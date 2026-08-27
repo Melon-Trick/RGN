@@ -204,8 +204,9 @@ int main() {
     partitionSettings.maximumVolumePartitionSize = 2.0F;
     partitionSettings.maximumSubVolumesPerAxis = 4;
     TriangleSoup emptyGeometry;
-    const auto partitions = Nav3DVolumeNavigationData::generatePartitions(
-        {{0.0F,0.0F,0.0F},{5.0F,2.0F,2.0F}}, emptyGeometry, partitionSettings);
+    const Nav3DBoundsVolume boundsDescriptor(
+        {{0.0F,0.0F,0.0F},{5.0F,2.0F,2.0F}}, partitionSettings, "partition-test");
+    const auto partitions = boundsDescriptor.generate(emptyGeometry);
     ok &= require(static_cast<bool>(partitions) && partitions.volumes.size() == 3,
                   "automatic volume partitioning must split oversized bounds deterministically");
     if (partitions) {

@@ -48,5 +48,16 @@ int main() {
     navQuery.maximumInterVolumeGap = std::numeric_limits<float>::quiet_NaN();
     ok &= require(navigation.findPath(navQuery).status == PathStatus::invalidRequest,
                   "non-finite volume gaps must be rejected");
+    Nav3DWorldSubsystem world;
+    ok &= require(world.registerVolume(first.volume) && world.registerVolume(second.volume) &&
+                      world.volume(first.volume->id()) == first.volume,
+                  "portable world subsystem must own and resolve registered volumes");
+    const auto worldPath = world.findPath(
+        {-3.5F,1.5F,1.5F}, {3.5F,1.5F,1.5F}, navQuery.pathfinding, 0.01F);
+    ok &= require(worldPath.status == PathStatus::success && world.volumeIds().size() == 2,
+                  "portable world subsystem must coordinate cross-volume queries");
+    ok &= require(world.unregisterVolume(second.volume->id()) &&
+                      world.volume(second.volume->id()) == nullptr,
+                  "portable world subsystem must unload volumes without stale identity entries");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -27,12 +27,12 @@ parity tests.
 
 | Upstream files | Action | Portable responsibility | State |
 |---|---|---|---|
-| `Private/Nav3DData.cpp`, `Public/Nav3DData.h` | PORT | SVO data, nodes, serialization, adjacency and spatial queries | partial, mirrored boundary restored |
+| `Private/Nav3DData.cpp`, `Public/Nav3DData.h` | PORT | SVO data, nodes, serialization, adjacency and spatial queries | implemented and mirrored |
 | `Private/Nav3DDataChunk.cpp`, `Public/Nav3DDataChunk.h` | PORT | chunk storage, coordinates, boundary voxels, bounded persistence and local volume ownership | implemented and mirrored |
 | `Private/Nav3DDataGenerator.cpp`, `Public/Nav3DDataGenerator.h` | PORT | geometry ingestion, voxel/SVO generation and generation budgets | implemented and mirrored |
 | `Private/Nav3DDynamicOcclusion.cpp`, `Public/Nav3DDynamicOcclusion.h` | PORT | local dynamic occupancy updates and coherent revisions | implemented and mirrored |
 | `Private/Nav3DSettings.cpp`, `Public/Nav3DSettings.h` | PORT | portable construction and query settings | implemented and mirrored |
-| `Private/Nav3DTypes.cpp`, `Public/Nav3DTypes.h` | PORT | node addresses, coordinates, regions, portals and result types | partial, mirrored boundary restored |
+| `Private/Nav3DTypes.cpp`, `Public/Nav3DTypes.h` | PORT | node addresses, coordinates, regions, portals and result types | implemented and mirrored |
 | `Private/Nav3DUtils.cpp`, `Public/Nav3DUtils.h` | PORT | Morton, bounds, coordinate and neighbourhood utilities | implemented and mirrored |
 | `Private/Nav3DVolumeIDSystem.cpp`, `Public/Nav3DVolumeIDSystem.h` | PORT | stable volume identity allocation | implemented and mirrored |
 | `Private/Nav3DVolumeNavigationData.cpp`, `Public/Nav3DVolumeNavigationData.h` | PORT | chunked volume ownership, streaming and volume-level queries | implemented and mirrored |
@@ -72,11 +72,11 @@ parity tests.
 | Upstream files | Action | Reason / portable replacement | State |
 |---|---|---|---|
 | `Nav3D.Build.cs` | REMOVE | Unreal Build Tool; replaced by CMake | done |
-| `Private/Nav3D.cpp`, `Public/Nav3D.h` | REPLACE | Unreal module entry; replaced by library umbrella | partial |
-| `Private/Nav3DBoundsVolume.cpp`, `Public/Nav3DBoundsVolume.h` | REPLACE | actor volume; replace with plain bounds descriptor | partial |
+| `Private/Nav3D.cpp`, `Public/Nav3D.h` | REPLACE | Unreal module entry; replaced by library umbrella | implemented and mirrored |
+| `Private/Nav3DBoundsVolume.cpp`, `Public/Nav3DBoundsVolume.h` | REPLACE | actor volume; replace with plain bounds descriptor | implemented and mirrored |
 | `Private/Nav3DDataChunkActor.cpp`, `Public/Nav3DDataChunkActor.h` | REMOVE | actor/World Partition shell; chunk data itself is ported | done |
 | `Private/Nav3DNavDataRenderingComponent.cpp`, `Public/Nav3DNavDataRenderingComponent.h` | REMOVE | Unreal rendering component; later portable debug primitives | done |
-| `Private/Nav3DWorldSubsystem.cpp`, `Public/Nav3DWorldSubsystem.h` | REPLACE | world subsystem; replace with explicit registry/service ownership | partial |
+| `Private/Nav3DWorldSubsystem.cpp`, `Public/Nav3DWorldSubsystem.h` | REPLACE | world subsystem; replace with explicit registry/service ownership | implemented and mirrored |
 | `Private/Pathfinding/Core/Nav3DPathLibrary.cpp`, `Public/Pathfinding/Core/Nav3DPathLibrary.h` | REPLACE | Blueprint helper; portable convenience functions | implemented and mirrored |
 | `Private/Pathfinding/Utils/Nav3DPathTestRenderingComponent.cpp`, `Public/Pathfinding/Utils/Nav3DPathTestRenderingComponent.h` | REMOVE | Unreal debug renderer | done |
 

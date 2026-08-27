@@ -1,6 +1,8 @@
 include_guard(GLOBAL)
 
 set(BEYONDTHESTARS_CORE_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Nav3D.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Nav3DBoundsVolume.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Nav3DTypes.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/TriBoxOverlap.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/VolumeRegionMatrix.cpp"
@@ -12,6 +14,7 @@ set(BEYONDTHESTARS_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Nav3DUtils.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Nav3DVolumeIDSystem.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Nav3DVolumeNavigationData.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Nav3DWorldSubsystem.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Raycasting/Nav3DRaycaster.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Raycasting/Nav3DMultiChunkRaycaster.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Raycasting/Nav3DMultiChunkConeCaster.cpp"
