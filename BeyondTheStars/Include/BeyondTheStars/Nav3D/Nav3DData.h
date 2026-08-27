@@ -90,6 +90,8 @@ public:
     [[nodiscard]] std::size_t hierarchyLayerCount() const;
     [[nodiscard]] std::uint8_t occupiedChildrenMask(
         LayerIndex layer, MortonCode parentMorton) const;
+    [[nodiscard]] std::uint8_t fullyOccupiedChildrenMask(
+        LayerIndex layer, MortonCode parentMorton) const;
     [[nodiscard]] std::vector<HierarchyLayerStats> hierarchyStats() const;
 
     bool setOccupied(Int3 coordinate, bool value);
@@ -116,6 +118,7 @@ private:
     std::unordered_map<Int3, std::size_t, Int3Hash> dynamicOcclusionCounts_;
     std::unordered_map<MortonCode, std::uint64_t> leafMasks_;
     std::vector<std::unordered_map<MortonCode, std::uint8_t>> hierarchyChildMasks_;
+    std::vector<std::unordered_map<MortonCode, std::uint8_t>> hierarchyFullChildMasks_;
     std::vector<std::size_t> occupiedNodesPerLayer_;
     std::atomic<std::uint64_t> revision_{1};
 };

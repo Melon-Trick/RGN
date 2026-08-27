@@ -187,6 +187,14 @@ std::uint8_t Volume::occupiedChildrenMask(
     return found == hierarchyChildMasks_[layer].end() ? 0 : found->second;
 }
 
+std::uint8_t Volume::fullyOccupiedChildrenMask(
+    LayerIndex layer, MortonCode parentMorton) const {
+    std::shared_lock lock(mutex_);
+    if (layer >= hierarchyFullChildMasks_.size()) return 0;
+    const auto found = hierarchyFullChildMasks_[layer].find(parentMorton);
+    return found == hierarchyFullChildMasks_[layer].end() ? 0 : found->second;
+}
+
 std::vector<HierarchyLayerStats> Volume::hierarchyStats() const {
     std::shared_lock lock(mutex_);
     std::vector<HierarchyLayerStats> result;
@@ -194,7 +202,8 @@ std::vector<HierarchyLayerStats> Volume::hierarchyStats() const {
     std::uint32_t scale = 2;
     for (std::size_t layer = 0; layer < hierarchyChildMasks_.size(); ++layer) {
         const auto& nodes = hierarchyChildMasks_[layer];
-        const auto full = std::count_if(nodes.begin(), nodes.end(), [](const auto& entry) {
+        const auto& fullNodes = hierarchyFullChildMasks_[layer];
+        const auto full = std::count_if(fullNodes.begin(), fullNodes.end(), [](const auto& entry) {
             return entry.second == 0xFFU;
         });
         result.push_back({static_cast<LayerIndex>(layer), scale, nodes.size(),
@@ -245,14 +254,18 @@ void Volume::rebuildHierarchyLocked() {
     }
 
     std::vector<std::unordered_map<MortonCode, std::uint8_t>> rebuiltHierarchy;
+    std::vector<std::unordered_map<MortonCode, std::uint8_t>> rebuiltFullHierarchy;
     std::vector<std::size_t> rebuiltOccupiedNodesPerLayer;
     std::unordered_set<Int3, Int3Hash> current = std::move(occupiedVoxels);
+    std::unordered_set<Int3, Int3Hash> fullyOccupied = current;
     std::uint32_t scale = 1;
     const auto maximumDimension = static_cast<std::uint32_t>(
         std::max({dimensions_.x, dimensions_.y, dimensions_.z}));
     while (scale < maximumDimension) {
         std::unordered_map<MortonCode, std::uint8_t> childMasks;
+        std::unordered_map<MortonCode, std::uint8_t> fullChildMasks;
         childMasks.reserve(current.size());
+        fullChildMasks.reserve(fullyOccupied.size());
         std::unordered_set<Int3, Int3Hash> parent;
         parent.reserve(current.size());
         for (const Int3 node : current) {
@@ -262,13 +275,27 @@ void Volume::rebuildHierarchyLocked() {
             childMasks[mortonEncode(parentCoordinate)] |= static_cast<std::uint8_t>(1U << child);
             parent.insert(parentCoordinate);
         }
+        for (const Int3 node : fullyOccupied) {
+            const Int3 parentCoordinate{node.x / 2, node.y / 2, node.z / 2};
+            const auto child = static_cast<unsigned>(
+                (node.x & 1) | ((node.y & 1) << 1) | ((node.z & 1) << 2));
+            fullChildMasks[mortonEncode(parentCoordinate)] |=
+                static_cast<std::uint8_t>(1U << child);
+        }
+        std::unordered_set<Int3, Int3Hash> fullyOccupiedParents;
+        fullyOccupiedParents.reserve(fullChildMasks.size());
+        for (const auto& [morton, mask] : fullChildMasks)
+            if (mask == 0xFFU) fullyOccupiedParents.insert(mortonDecode(morton));
         rebuiltOccupiedNodesPerLayer.push_back(childMasks.size());
         rebuiltHierarchy.push_back(std::move(childMasks));
+        rebuiltFullHierarchy.push_back(std::move(fullChildMasks));
         current = std::move(parent);
+        fullyOccupied = std::move(fullyOccupiedParents);
         scale *= 2U;
     }
     leafMasks_.swap(rebuiltLeafMasks);
     hierarchyChildMasks_.swap(rebuiltHierarchy);
+    hierarchyFullChildMasks_.swap(rebuiltFullHierarchy);
     occupiedNodesPerLayer_.swap(rebuiltOccupiedNodesPerLayer);
 }
 

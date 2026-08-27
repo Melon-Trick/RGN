@@ -69,6 +69,13 @@ int main() {
         ok &= require(hierarchy.size() == 3 && hierarchy.front().voxelScale == 2 &&
                           hierarchy.back().voxelScale == 8,
                       "hierarchy statistics must expose deterministic voxel scales");
+        for (std::int32_t z = 0; z < 2; ++z)
+            for (std::int32_t y = 0; y < 2; ++y)
+                for (std::int32_t x = 0; x < 2; ++x)
+                    clearanceVolume.volume->setOccupied(Int3{x,y,z}, true);
+        ok &= require(clearanceVolume.volume->fullyOccupiedChildrenMask(
+                          0, mortonEncode({0,0,0})) == 0xFFU,
+                      "hierarchy layers must distinguish fully blocked nodes from partial nodes");
         ok &= require(clearanceVolume.volume->traversable({3,4,4}, 0.4F), "small clearance must fit beside an occupied voxel");
         ok &= require(!clearanceVolume.volume->traversable({3,4,4}, 0.6F), "agent clearance must include obstacle voxel surfaces");
         Nav3DDynamicOcclusion firstOccluder(clearanceVolume.volume);
