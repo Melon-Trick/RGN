@@ -54,7 +54,18 @@ int main() {
         clearanceVolume.volume->setOccupied(Int3{4,4,4}, true);
         ok &= require(clearanceVolume.volume->traversable({3,4,4}, 0.4F), "small clearance must fit beside an occupied voxel");
         ok &= require(!clearanceVolume.volume->traversable({3,4,4}, 0.6F), "agent clearance must include obstacle voxel surfaces");
+        Nav3DDynamicOcclusion firstOccluder(clearanceVolume.volume);
+        Nav3DDynamicOcclusion secondOccluder(clearanceVolume.volume);
+        ok &= require(firstOccluder.update({{2,2,2}}) && secondOccluder.update({{2,2,2}}),
+                      "overlapping dynamic occluders must register atomically");
+        ok &= require(clearanceVolume.volume->occupied({2,2,2}),
+                      "dynamic occlusion must affect volume queries");
+        ok &= require(firstOccluder.clear() && clearanceVolume.volume->occupied({2,2,2}),
+                      "one overlapping occluder must not clear another owner");
+        ok &= require(secondOccluder.clear() && !clearanceVolume.volume->occupied({2,2,2}),
+                      "the last dynamic occluder must release its transient voxel");
     }
+    ok &= require(Nav3DSettings{}.valid(), "default portable Nav3D settings must be valid");
     ok &= require(Raycaster::trace(*built.volume, {-3.5F,0.0F,0.0F}, {3.5F,0.0F,0.0F}).blocked,
                   "ray must hit rasterized wall");
     ok &= require(Raycaster::trace(*built.volume,

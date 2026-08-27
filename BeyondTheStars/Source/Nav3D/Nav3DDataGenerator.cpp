@@ -1,0 +1,102 @@
+#include <BeyondTheStars/Nav3D/Nav3DDataGenerator.h>
+#include <BeyondTheStars/Nav3D/TriBoxOverlap.h>
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <mutex>
+
+namespace beyond_the_stars {
+namespace {
+
+std::int32_t nextPowerOfTwo(std::int32_t value) {
+    std::uint32_t result = 1;
+    while (result < static_cast<std::uint32_t>(value)) result <<= 1U;
+    return static_cast<std::int32_t>(result);
+}
+
+std::int32_t clampIndex(float value, float origin, float voxelSize, std::int32_t maximum) {
+    return std::clamp(static_cast<std::int32_t>(std::floor((value - origin) / voxelSize)),
+                      0, maximum - 1);
+}
+
+} // namespace
+
+void TriangleSoup::forEachTriangle(const std::function<void(const Triangle&)>& visitor) const {
+    for (const auto& triangle : triangles_) visitor(triangle);
+}
+
+BuildResult Volume::create(Aabb bounds, BuildSettings settings) {
+    if (!bounds.valid() || bounds.size().x <= 0.0F || bounds.size().y <= 0.0F ||
+        bounds.size().z <= 0.0F)
+        return {{}, BuildError::invalidBounds, "volume bounds must be finite and non-empty"};
+    if (!std::isfinite(settings.voxelSize) || settings.voxelSize <= 0.0F)
+        return {{}, BuildError::invalidVoxelSize, "voxel size must be finite and positive"};
+    if (!std::isfinite(settings.obstaclePadding) || settings.obstaclePadding < 0.0F)
+        return {{}, BuildError::invalidData, "obstacle padding must be finite and non-negative"};
+    const Vec3 size = bounds.size();
+    const double requestedValue = std::ceil(static_cast<double>(
+        std::max({size.x, size.y, size.z})) / static_cast<double>(settings.voxelSize));
+    if (!std::isfinite(requestedValue) || requestedValue > 2'097'151.0)
+        return {{}, BuildError::coordinateOverflow, "grid exceeds 21-bit Morton coordinates"};
+    const auto requested = static_cast<std::int32_t>(requestedValue);
+    const std::int32_t edge = std::max(4, nextPowerOfTwo(requested));
+    if (edge <= 0 || edge > 2'097'151)
+        return {{}, BuildError::coordinateOverflow, "grid exceeds 21-bit Morton coordinates"};
+    const std::uint64_t count = static_cast<std::uint64_t>(edge) *
+                                static_cast<std::uint64_t>(edge) *
+                                static_cast<std::uint64_t>(edge);
+    if (count > settings.maximumVoxelCount)
+        return {{}, BuildError::gridTooLarge,
+                "grid exceeds explicit maximumVoxelCount budget"};
+    const float navSize = static_cast<float>(edge) * settings.voxelSize;
+    const Vec3 center = bounds.center();
+    const Vec3 half{navSize * 0.5F, navSize * 0.5F, navSize * 0.5F};
+    auto volume = std::shared_ptr<Volume>(new Volume(
+        bounds, {center - half, center + half}, settings.voxelSize, {edge, edge, edge}));
+    return {std::move(volume), BuildError::none, {}};
+}
+
+BuildResult Volume::empty(Aabb bounds, BuildSettings settings) {
+    return create(bounds, settings);
+}
+
+BuildResult Volume::build(Aabb bounds, const GeometryProvider& geometry, BuildSettings settings) {
+    BuildResult result = create(bounds, settings);
+    if (!result) return result;
+    auto& volume = *result.volume;
+    geometry.forEachTriangle([&](const Triangle& triangle) {
+        if (!triangle.a.finite() || !triangle.b.finite() || !triangle.c.finite()) return;
+        const Aabb triangleBounds = triangle.bounds().expanded(settings.obstaclePadding);
+        if (!triangleBounds.intersects(volume.navigationBounds_)) return;
+        const Int3 first{
+            clampIndex(triangleBounds.min.x, volume.navigationBounds_.min.x,
+                       volume.voxelSize_, volume.dimensions_.x),
+            clampIndex(triangleBounds.min.y, volume.navigationBounds_.min.y,
+                       volume.voxelSize_, volume.dimensions_.y),
+            clampIndex(triangleBounds.min.z, volume.navigationBounds_.min.z,
+                       volume.voxelSize_, volume.dimensions_.z)};
+        const Int3 last{
+            clampIndex(triangleBounds.max.x, volume.navigationBounds_.min.x,
+                       volume.voxelSize_, volume.dimensions_.x),
+            clampIndex(triangleBounds.max.y, volume.navigationBounds_.min.y,
+                       volume.voxelSize_, volume.dimensions_.y),
+            clampIndex(triangleBounds.max.z, volume.navigationBounds_.min.z,
+                       volume.voxelSize_, volume.dimensions_.z)};
+        for (std::int32_t z = first.z; z <= last.z; ++z)
+            for (std::int32_t y = first.y; y <= last.y; ++y)
+                for (std::int32_t x = first.x; x <= last.x; ++x) {
+                    const Int3 coordinate{x, y, z};
+                    if (intersects(triangle,
+                                   volume.voxelBounds(coordinate).expanded(settings.obstaclePadding)))
+                        volume.occupied_.insert(coordinate);
+                }
+    });
+    {
+        std::unique_lock lock(volume.mutex_);
+        volume.rebuildHierarchyLocked();
+    }
+    return result;
+}
+
+} // namespace beyond_the_stars

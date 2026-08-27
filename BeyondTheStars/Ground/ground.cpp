@@ -1,4 +1,5 @@
 #include <beyond_the_stars/ground.hpp>
+#include <BeyondTheStars/Nav3D/Nav3DDataGenerator.h>
 
 #include <Recast.h>
 

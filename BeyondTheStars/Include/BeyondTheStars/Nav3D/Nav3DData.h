@@ -1,11 +1,11 @@
 #pragma once
 
 #include <BeyondTheStars/Nav3D/Nav3DTypes.h>
+#include <BeyondTheStars/Nav3D/Nav3DSettings.h>
 
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
-#include <functional>
 #include <iosfwd>
 #include <memory>
 #include <optional>
@@ -48,23 +48,6 @@ struct NodeAddress {
     constexpr bool operator==(const NodeAddress&) const noexcept = default;
 };
 
-class GeometryProvider {
-public:
-    virtual ~GeometryProvider() = default;
-    virtual void forEachTriangle(const std::function<void(const Triangle&)>& visitor) const = 0;
-};
-
-class TriangleSoup final : public GeometryProvider {
-public:
-    TriangleSoup() = default;
-    explicit TriangleSoup(std::vector<Triangle> triangles) : triangles_(std::move(triangles)) {}
-    void add(Triangle triangle) { triangles_.push_back(triangle); }
-    [[nodiscard]] const std::vector<Triangle>& triangles() const noexcept { return triangles_; }
-    void forEachTriangle(const std::function<void(const Triangle&)>& visitor) const override;
-private:
-    std::vector<Triangle> triangles_;
-};
-
 enum class BuildError {
     none,
     invalidBounds,
@@ -73,12 +56,6 @@ enum class BuildError {
     coordinateOverflow,
     invalidData,
     ioFailure,
-};
-
-struct BuildSettings {
-    float voxelSize{1.0F};
-    float obstaclePadding{};
-    std::uint64_t maximumVoxelCount{16'777'216ULL};
 };
 
 struct SvoStats {
@@ -90,11 +67,8 @@ struct SvoStats {
     std::uint64_t revision{};
 };
 
-struct SerializationLimits {
-    std::uint64_t maximumVoxelCount{67'108'864ULL};
-    std::uint64_t maximumOccupiedVoxelCount{16'777'216ULL};
-};
-
+class GeometryProvider;
+class Nav3DDynamicOcclusion;
 class Volume;
 
 struct BuildResult {
@@ -141,10 +115,15 @@ public:
     std::size_t setOccupied(const Aabb& area, bool value);
 
 private:
+    friend class Nav3DDynamicOcclusion;
     Volume(Aabb volumeBounds, Aabb navigationBounds, float voxelSize, Int3 dimensions);
     static BuildResult create(Aabb volumeBounds, BuildSettings settings);
     void rebuildHierarchyLocked();
+    [[nodiscard]] bool occupiedLocked(Int3 coordinate) const;
     [[nodiscard]] bool traversableLocked(Int3 coordinate, float radius) const;
+    [[nodiscard]] bool replaceDynamicOcclusion(
+        const std::unordered_set<Int3, Int3Hash>& previous,
+        const std::unordered_set<Int3, Int3Hash>& replacement);
 
     VolumeId id_{};
     Aabb volumeBounds_{};
@@ -153,6 +132,7 @@ private:
     Int3 dimensions_{};
     mutable std::shared_mutex mutex_;
     std::unordered_set<Int3, Int3Hash> occupied_;
+    std::unordered_map<Int3, std::size_t, Int3Hash> dynamicOcclusionCounts_;
     std::unordered_map<MortonCode, std::uint64_t> leafMasks_;
     std::vector<std::size_t> occupiedNodesPerLayer_;
     std::atomic<std::uint64_t> revision_{1};

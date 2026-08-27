@@ -29,9 +29,9 @@ parity tests.
 |---|---|---|---|
 | `Private/Nav3DData.cpp`, `Public/Nav3DData.h` | PORT | SVO data, nodes, serialization, adjacency and spatial queries | partial, mirrored boundary restored |
 | `Private/Nav3DDataChunk.cpp`, `Public/Nav3DDataChunk.h` | PORT | chunk storage, coordinates, boundary voxels, bounded persistence and local volume ownership | implemented and mirrored |
-| `Private/Nav3DDataGenerator.cpp`, `Public/Nav3DDataGenerator.h` | PORT | geometry ingestion, voxel/SVO generation and generation budgets | partial |
-| `Private/Nav3DDynamicOcclusion.cpp`, `Public/Nav3DDynamicOcclusion.h` | PORT | local dynamic occupancy updates and coherent revisions | partial |
-| `Private/Nav3DSettings.cpp`, `Public/Nav3DSettings.h` | PORT | portable construction and query settings | partial |
+| `Private/Nav3DDataGenerator.cpp`, `Public/Nav3DDataGenerator.h` | PORT | geometry ingestion, voxel/SVO generation and generation budgets | implemented and mirrored |
+| `Private/Nav3DDynamicOcclusion.cpp`, `Public/Nav3DDynamicOcclusion.h` | PORT | local dynamic occupancy updates and coherent revisions | implemented and mirrored |
+| `Private/Nav3DSettings.cpp`, `Public/Nav3DSettings.h` | PORT | portable construction and query settings | implemented and mirrored |
 | `Private/Nav3DTypes.cpp`, `Public/Nav3DTypes.h` | PORT | node addresses, coordinates, regions, portals and result types | partial, mirrored boundary restored |
 | `Private/Nav3DUtils.cpp`, `Public/Nav3DUtils.h` | PORT | Morton, bounds, coordinate and neighbourhood utilities | partial |
 | `Private/Nav3DVolumeIDSystem.cpp`, `Public/Nav3DVolumeIDSystem.h` | PORT | stable volume identity allocation | partial |
