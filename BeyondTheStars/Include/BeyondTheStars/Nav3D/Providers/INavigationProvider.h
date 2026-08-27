@@ -1,0 +1,36 @@
+#pragma once
+
+#include <BeyondTheStars/Nav3D/Pathfinding/Core/Nav3DPathLibrary.h>
+
+#include <memory>
+
+namespace beyond_the_stars {
+
+enum class NavDomain { volume, ground, surface, custom };
+
+class INavigationProvider {
+public:
+    virtual ~INavigationProvider() = default;
+    [[nodiscard]] virtual NavDomain domain() const noexcept = 0;
+    [[nodiscard]] virtual bool valid() const noexcept = 0;
+    [[nodiscard]] virtual PathResult findPath(
+        Vec3 start, Vec3 goal, const QueryOptions& options = {}) const = 0;
+};
+
+class Nav3DSVOProvider final : public INavigationProvider {
+public:
+    explicit Nav3DSVOProvider(std::shared_ptr<const Volume> volume)
+        : volume_(std::move(volume)) {}
+
+    [[nodiscard]] NavDomain domain() const noexcept override {
+        return NavDomain::volume;
+    }
+    [[nodiscard]] bool valid() const noexcept override { return volume_ != nullptr; }
+    [[nodiscard]] PathResult findPath(
+        Vec3 start, Vec3 goal, const QueryOptions& options = {}) const override;
+
+private:
+    std::shared_ptr<const Volume> volume_;
+};
+
+} // namespace beyond_the_stars

@@ -4,6 +4,10 @@
 #include <BeyondTheStars/Nav3D/Avoidance/Nav3DAvoidance.h>
 #endif
 
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+#include <BeyondTheStars/Nav3D/Ground/RecastNavigationProvider.h>
+#endif
+
 #include <BeyondTheStars/Nav3D/Nav3DBoundsVolume.h>
 #include <BeyondTheStars/Nav3D/Nav3DData.h>
 #include <BeyondTheStars/Nav3D/Nav3DDataChunk.h>
@@ -28,6 +32,7 @@
 #include <BeyondTheStars/Nav3D/Pathfinding/Search/Nav3DQueryFilter.h>
 #include <BeyondTheStars/Nav3D/Pathfinding/Search/Nav3DThetaStar.h>
 #include <BeyondTheStars/Nav3D/Pathfinding/Utils/Nav3DPathSmoothing.h>
+#include <BeyondTheStars/Nav3D/Providers/INavigationProvider.h>
 #include <BeyondTheStars/Nav3D/Raycasting/Nav3DMultiChunkConeCaster.h>
 #include <BeyondTheStars/Nav3D/Raycasting/Nav3DMultiChunkRaycaster.h>
 #include <BeyondTheStars/Nav3D/Raycasting/Nav3DRaycaster.h>

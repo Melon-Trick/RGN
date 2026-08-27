@@ -1,6 +1,7 @@
 include(GNUInstallDirs)
 
-# Extensions stay opt-in until the complete Nav3D parity gate is satisfied.
+# Domain backends are compiled into the same target and remain opt-in so
+# consumers only pay for the navigation domains they use.
 option(BEYONDTHESTARS_ENABLE_AVOIDANCE "Enable the post-Nav3D RVO2-3D extension" OFF)
 option(BEYONDTHESTARS_ENABLE_GROUND "Enable the post-Nav3D Recast extension" OFF)
 option(BEYONDTHESTARS_BUILD_TESTS "Build BeyondTheStars tests"

@@ -15,6 +15,7 @@ set(BEYONDTHESTARS_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Nav3DVolumeIDSystem.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Nav3DVolumeNavigationData.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Nav3DWorldSubsystem.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Providers/INavigationProvider.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Raycasting/Nav3DRaycaster.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Raycasting/Nav3DMultiChunkRaycaster.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Raycasting/Nav3DMultiChunkConeCaster.cpp"
@@ -52,7 +53,7 @@ set(BEYONDTHESTARS_AVOIDANCE_BACKEND_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/Avoidance/RVO2/src/Vector3.cc")
 
 set(BEYONDTHESTARS_GROUND_SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/Ground/ground.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Ground/RecastNavigationProvider.cpp")
 
 set(BEYONDTHESTARS_GROUND_BACKEND_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/Ground/Recast/Detour/Source/DetourAlloc.cpp"

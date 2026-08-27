@@ -1,21 +1,58 @@
 #include <beyond_the_stars/beyond_the_stars.hpp>
 
 #include <cstdlib>
+#include <iostream>
+
+namespace {
+bool require(bool condition, const char* message) {
+    if (!condition) std::cerr << message << '\n';
+    return condition;
+}
+}
 
 int main() {
     using namespace beyond_the_stars;
+    bool ok = true;
     TriangleSoup floor({
-        {{-2.0F,0.0F,-2.0F},{-2.0F,0.0F,2.0F},{2.0F,0.0F,2.0F}},
-        {{-2.0F,0.0F,-2.0F},{2.0F,0.0F,2.0F},{2.0F,0.0F,-2.0F}},
+        {{-4.0F,0.0F,-4.0F},{-4.0F,0.0F,4.0F},{4.0F,0.0F,4.0F}},
+        {{-4.0F,0.0F,-4.0F},{4.0F,0.0F,4.0F},{4.0F,0.0F,-4.0F}},
     });
-    const auto result = GroundNavigation{}.rasterize(floor, {{-2.0F,-1.0F,-2.0F},{2.0F,1.0F,2.0F}});
-    if (!result || result.field.triangleCount != 2 || result.field.width <= 0 || result.field.depth <= 0) return EXIT_FAILURE;
+    const Aabb bounds{{-4.0F,-1.0F,-4.0F},{4.0F,2.0F,4.0F}};
+    RecastNavigationProvider provider;
+    const auto result = provider.build(floor, bounds);
+    ok &= require(result && provider.valid() && provider.domain() == NavDomain::ground,
+                  "Recast provider must build a queryable ground navmesh");
+    ok &= require(result.field.triangleCount == 2 && result.field.width > 0 &&
+                      result.field.depth > 0 && result.field.walkableTriangleCount == 2 &&
+                      result.field.spanCount > 0 && result.field.polygonCount > 0,
+                  "Recast build statistics must describe the complete navmesh pipeline");
+    INavigationProvider& generic = provider;
+    const auto path = generic.findPath({-3.0F,0.0F,-3.0F}, {3.0F,0.0F,3.0F});
+    ok &= require(path.status == PathStatus::success && path.path.points.size() >= 2 &&
+                      distance(path.path.points.front().position, {-3.0F,0.0F,-3.0F}) < 1.0F &&
+                      distance(path.path.points.back().position, {3.0F,0.0F,3.0F}) < 1.0F,
+                  "Recast and SVO providers must return the same portable PathResult contract");
+
+    const auto svo = Volume::empty(
+        {{-4.0F,-4.0F,-4.0F},{4.0F,4.0F,4.0F}}, {1.0F,0.0F,1'024});
+    ok &= require(static_cast<bool>(svo), "generic SVO provider fixture must build");
+    if (svo) {
+        Nav3DSVOProvider svoProvider(svo.volume);
+        const auto volumePath = svoProvider.findPath(
+            {-3.5F,0.5F,-3.5F}, {3.5F,0.5F,3.5F});
+        ok &= require(svoProvider.domain() == NavDomain::volume && volumePath,
+                      "the provider abstraction must preserve volumetric Nav3D queries");
+    }
+
     GroundBuildSettings limited;
     limited.maximumCellCount = 1;
     const auto rejected = GroundNavigation{}.rasterize(
-        floor, {{-2.0F,-1.0F,-2.0F},{2.0F,1.0F,2.0F}}, limited);
-    return result.field.walkableTriangleCount == 2 && result.field.spanCount > 0 &&
-                   rejected.status == GroundBuildStatus::budgetExceeded
-               ? EXIT_SUCCESS
-               : EXIT_FAILURE;
+        floor, bounds, limited);
+    ok &= require(rejected.status == GroundBuildStatus::budgetExceeded,
+                  "Recast builds must enforce their explicit cell budget");
+    QueryOptions unsupported;
+    unsupported.agentRadius = 2.0F;
+    ok &= require(provider.findPath({}, {}, unsupported).status == PathStatus::invalidRequest,
+                  "ground queries larger than the baked agent radius must be rejected");
+    return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

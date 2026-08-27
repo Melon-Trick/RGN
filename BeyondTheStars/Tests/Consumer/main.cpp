@@ -1,4 +1,4 @@
-#include <beyond_the_stars/beyond_the_stars.hpp>
+#include <BeyondTheStars/Nav3D/Nav3D.h>
 
 int main() {
     using namespace beyond_the_stars;

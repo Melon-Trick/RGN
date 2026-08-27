@@ -40,7 +40,7 @@ Git history. No Unreal compatibility shim is present.
 | Tactical regions, visibility and ranking | `Source/Nav3D/Tactical/` |
 | Semantic modifiers, actions and traversal costs | `Source/Nav3D/Semantic/` |
 | Local multi-agent avoidance | `Source/Nav3D/Avoidance/Nav3DAvoidance.cpp` |
-| Ground rasterization/navigation | `BeyondTheStars/Ground/` |
+| Ground rasterization/navigation | `Source/Nav3D/Ground/RecastNavigationProvider.cpp` |
 
 “1:1” here means that distinct upstream algorithmic responsibilities remain
 distinct source units. It does not mean retaining Unreal files or Unreal types.
@@ -76,6 +76,8 @@ distinct source units. It does not mean retaining Unreal files or Unreal types.
 - Fail-closed validation for non-finite path, ray, cone, tactical, navigation
   and avoidance inputs.
 - An explicit Recast cell budget checked before heightfield allocation.
+- One provider contract and `PathResult` representation shared by Nav3D SVO
+  and full Recast/Detour navmesh queries.
 
 ## Integrated source snapshots
 

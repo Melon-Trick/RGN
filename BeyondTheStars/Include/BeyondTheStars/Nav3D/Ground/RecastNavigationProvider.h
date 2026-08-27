@@ -1,0 +1,93 @@
+#pragma once
+
+#include <BeyondTheStars/Nav3D/Nav3DDataGenerator.h>
+#include <BeyondTheStars/Nav3D/Providers/INavigationProvider.h>
+
+#include <cstddef>
+#include <memory>
+#include <string>
+
+namespace beyond_the_stars {
+
+struct GroundBuildSettings {
+    float cellSize{0.3F};
+    float cellHeight{0.2F};
+    float maximumWalkableSlopeDegrees{45.0F};
+    float agentHeight{2.0F};
+    float agentRadius{0.5F};
+    float maximumClimb{0.5F};
+    float maximumEdgeLength{12.0F};
+    float maximumEdgeError{1.3F};
+    int minimumRegionSize{8};
+    int mergedRegionSize{20};
+    int maximumVerticesPerPolygon{6};
+    float detailSampleDistance{6.0F};
+    float detailSampleMaximumError{1.0F};
+    int spanMergeThreshold{1};
+    std::size_t maximumTriangles{5'000'000};
+    std::size_t maximumCellCount{16'777'216};
+    std::size_t maximumPathPolygons{2'048};
+    std::size_t maximumStraightPathPoints{512};
+
+    [[nodiscard]] bool valid() const noexcept;
+};
+
+enum class GroundBuildStatus {
+    success,
+    invalidInput,
+    budgetExceeded,
+    allocationFailure,
+    rasterizationFailure,
+    navigationMeshFailure,
+};
+
+struct GroundField {
+    Aabb bounds{};
+    int width{};
+    int depth{};
+    std::size_t triangleCount{};
+    std::size_t walkableTriangleCount{};
+    std::size_t spanCount{};
+    std::size_t polygonCount{};
+};
+
+struct GroundBuildResult {
+    GroundBuildStatus status{GroundBuildStatus::invalidInput};
+    GroundField field{};
+    std::string message;
+    [[nodiscard]] explicit operator bool() const noexcept {
+        return status == GroundBuildStatus::success;
+    }
+};
+
+class GroundNavigation final {
+public:
+    [[nodiscard]] GroundBuildResult rasterize(
+        const GeometryProvider& geometry, Aabb bounds,
+        const GroundBuildSettings& settings = {}) const;
+};
+
+class RecastNavigationProvider final : public INavigationProvider {
+public:
+    RecastNavigationProvider();
+    ~RecastNavigationProvider() override;
+    RecastNavigationProvider(RecastNavigationProvider&&) noexcept;
+    RecastNavigationProvider& operator=(RecastNavigationProvider&&) noexcept;
+    RecastNavigationProvider(const RecastNavigationProvider&) = delete;
+    RecastNavigationProvider& operator=(const RecastNavigationProvider&) = delete;
+
+    [[nodiscard]] GroundBuildResult build(
+        const GeometryProvider& geometry, Aabb bounds,
+        const GroundBuildSettings& settings = {});
+    [[nodiscard]] NavDomain domain() const noexcept override { return NavDomain::ground; }
+    [[nodiscard]] bool valid() const noexcept override;
+    [[nodiscard]] PathResult findPath(
+        Vec3 start, Vec3 goal, const QueryOptions& options = {}) const override;
+    [[nodiscard]] const GroundField& field() const noexcept;
+
+private:
+    struct Implementation;
+    std::unique_ptr<Implementation> implementation_;
+};
+
+} // namespace beyond_the_stars

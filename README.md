@@ -17,9 +17,11 @@ has been converted to portable C++ and extended in one central product tree.
   full replanning when a volume revision invalidates the active route.
 - Independent semantic areas for doors, stairs, water, roads, air, vents,
   cover, danger and restrictions, with priority, actions and traversal costs.
+- A shared `INavigationProvider` contract implemented by volumetric Nav3D and
+  a complete Recast/Detour ground-navmesh builder/query provider.
 - Voxel raycasts, cone casts, tactical regions, visibility and position scoring.
-- The Nav3D parity matrix is complete. RVO2-3D avoidance is integrated behind
-  `ILocalAvoidance`; Recast/Detour remains the next opt-in domain extension.
+- The Nav3D parity matrix is complete. RVO2-3D avoidance and Recast/Detour
+  ground navigation are integrated as opt-in domains of the same library.
 - No Unreal dependency, nested Git repository, submodule or build-time download.
 
 ## One root, one API
