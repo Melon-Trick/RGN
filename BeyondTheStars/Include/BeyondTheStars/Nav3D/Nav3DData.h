@@ -37,6 +37,13 @@ struct SvoStats {
     std::uint64_t revision{};
 };
 
+struct HierarchyLayerStats {
+    LayerIndex layer{};
+    std::uint32_t voxelScale{1};
+    std::size_t occupiedNodeCount{};
+    std::size_t fullyOccupiedNodeCount{};
+};
+
 class GeometryProvider;
 class Nav3DDynamicOcclusion;
 class Volume;
@@ -80,6 +87,10 @@ public:
                                                   std::size_t maximumVisited = 100'000) const;
     [[nodiscard]] std::vector<Int3> occupiedVoxels() const;
     [[nodiscard]] std::uint64_t leafMask(Int3 leafCoordinate) const;
+    [[nodiscard]] std::size_t hierarchyLayerCount() const;
+    [[nodiscard]] std::uint8_t occupiedChildrenMask(
+        LayerIndex layer, MortonCode parentMorton) const;
+    [[nodiscard]] std::vector<HierarchyLayerStats> hierarchyStats() const;
 
     bool setOccupied(Int3 coordinate, bool value);
     std::size_t setOccupied(const Aabb& area, bool value);
@@ -104,6 +115,7 @@ private:
     std::unordered_set<Int3, Int3Hash> occupied_;
     std::unordered_map<Int3, std::size_t, Int3Hash> dynamicOcclusionCounts_;
     std::unordered_map<MortonCode, std::uint64_t> leafMasks_;
+    std::vector<std::unordered_map<MortonCode, std::uint8_t>> hierarchyChildMasks_;
     std::vector<std::size_t> occupiedNodesPerLayer_;
     std::atomic<std::uint64_t> revision_{1};
 };

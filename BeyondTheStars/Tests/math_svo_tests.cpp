@@ -60,6 +60,15 @@ int main() {
     ok &= require(static_cast<bool>(clearanceVolume), "clearance test volume must build");
     if (clearanceVolume) {
         clearanceVolume.volume->setOccupied(Int3{4,4,4}, true);
+        ok &= require(clearanceVolume.volume->hierarchyLayerCount() == 3,
+                      "an 8-voxel edge must produce three sparse hierarchy layers");
+        ok &= require(clearanceVolume.volume->occupiedChildrenMask(
+                          0, mortonEncode({2,2,2})) == 0x01U,
+                      "the first hierarchy layer must encode occupied child octants");
+        const auto hierarchy = clearanceVolume.volume->hierarchyStats();
+        ok &= require(hierarchy.size() == 3 && hierarchy.front().voxelScale == 2 &&
+                          hierarchy.back().voxelScale == 8,
+                      "hierarchy statistics must expose deterministic voxel scales");
         ok &= require(clearanceVolume.volume->traversable({3,4,4}, 0.4F), "small clearance must fit beside an occupied voxel");
         ok &= require(!clearanceVolume.volume->traversable({3,4,4}, 0.6F), "agent clearance must include obstacle voxel surfaces");
         Nav3DDynamicOcclusion firstOccluder(clearanceVolume.volume);
