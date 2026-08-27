@@ -164,5 +164,25 @@ int main() {
         ok &= require(leftConnected && rightConnected,
                       "chunk adjacency must be recorded in both directions");
     }
+
+    Nav3DSettings partitionSettings;
+    partitionSettings.build = {1.0F, 0.0F, 64};
+    partitionSettings.maximumVolumePartitionSize = 2.0F;
+    partitionSettings.maximumSubVolumesPerAxis = 4;
+    TriangleSoup emptyGeometry;
+    const auto partitions = Nav3DVolumeNavigationData::generatePartitions(
+        {{0.0F,0.0F,0.0F},{5.0F,2.0F,2.0F}}, emptyGeometry, partitionSettings);
+    ok &= require(static_cast<bool>(partitions) && partitions.volumes.size() == 3,
+                  "automatic volume partitioning must split oversized bounds deterministically");
+    if (partitions) {
+        ok &= require(partitions.volumes.front().voxelFromPosition({0.5F,0.5F,0.5F}).has_value() &&
+                          partitions.volumes.back().voxelFromPosition({4.5F,0.5F,0.5F}).has_value(),
+                      "partitioned volume data must preserve endpoint coverage");
+        std::vector<std::shared_ptr<Volume>> partitionVolumes;
+        for (const auto& partition : partitions.volumes)
+            partitionVolumes.push_back(partition.volume());
+        ok &= require(Nav3DVolumeIDSystem::validateNoCollisions(partitionVolumes),
+                      "generated partitions must own unique stable volume IDs");
+    }
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }
