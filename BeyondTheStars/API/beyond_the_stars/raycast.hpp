@@ -1,6 +1,6 @@
 #pragma once
 
-#include <beyond_the_stars/svo.hpp>
+#include <BeyondTheStars/Nav3D/Nav3DData.h>
 
 #include <cstddef>
 #include <optional>

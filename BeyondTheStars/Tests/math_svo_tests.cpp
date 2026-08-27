@@ -86,5 +86,29 @@ int main() {
     storage.clear(); storage.seekg(0);
     const auto rejected = Volume::deserialize(storage, {1024, 1});
     ok &= require(rejected.error == BuildError::invalidData, "deserialization must enforce allocation limits");
+
+    Nav3DDataChunk chunk;
+    ok &= require(chunk.addNavigationData(built.volume), "data chunk must accept its volume data");
+    const MortonCode edgeMorton = mortonEncode({0, 0, 0});
+    Nav3DEdgeVoxel edge;
+    edge.morton = edgeMorton;
+    edge.volumeIndex = 0;
+    edge.layer = 0;
+    edge.navigable = true;
+    edge.boundaryFaces = boundaryFaceBit(BoundaryFace::minimumX);
+    edge.adjacentChunkVoxels = {mortonEncode({1, 0, 0})};
+    ok &= require(chunk.setBoundaryVoxels({edge}),
+                  "data chunk must index validated boundary voxels");
+    ok &= require(chunk.boundaryVoxel(edgeMorton) != nullptr &&
+                      chunk.boundaryVoxel(edgeMorton)->on(BoundaryFace::minimumX),
+                  "boundary lookup must preserve face metadata");
+    std::stringstream chunkStorage(std::ios::in | std::ios::out | std::ios::binary);
+    ok &= require(chunk.serialize(chunkStorage), "data chunk serialization must succeed");
+    chunkStorage.seekg(0);
+    const auto restoredChunk = Nav3DDataChunk::deserialize(
+        chunkStorage, {4, 16, 32, {1024, 1024}});
+    ok &= require(restoredChunk.has_value() && restoredChunk->navigationData().size() == 1 &&
+                      restoredChunk->boundaryVoxel(edgeMorton) != nullptr,
+                  "bounded data chunk deserialization must restore volume and edge data");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -27,8 +27,8 @@ parity tests.
 
 | Upstream files | Action | Portable responsibility | State |
 |---|---|---|---|
-| `Private/Nav3DData.cpp`, `Public/Nav3DData.h` | PORT | SVO data, nodes, chunks, serialization, adjacency and spatial queries | partial |
-| `Private/Nav3DDataChunk.cpp`, `Public/Nav3DDataChunk.h` | PORT | chunk storage, coordinates and local node ownership | partial |
+| `Private/Nav3DData.cpp`, `Public/Nav3DData.h` | PORT | SVO data, nodes, serialization, adjacency and spatial queries | partial, mirrored boundary restored |
+| `Private/Nav3DDataChunk.cpp`, `Public/Nav3DDataChunk.h` | PORT | chunk storage, coordinates, boundary voxels, bounded persistence and local volume ownership | implemented and mirrored |
 | `Private/Nav3DDataGenerator.cpp`, `Public/Nav3DDataGenerator.h` | PORT | geometry ingestion, voxel/SVO generation and generation budgets | partial |
 | `Private/Nav3DDynamicOcclusion.cpp`, `Public/Nav3DDynamicOcclusion.h` | PORT | local dynamic occupancy updates and coherent revisions | partial |
 | `Private/Nav3DSettings.cpp`, `Public/Nav3DSettings.h` | PORT | portable construction and query settings | partial |

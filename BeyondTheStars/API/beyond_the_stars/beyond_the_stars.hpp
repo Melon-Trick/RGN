@@ -4,7 +4,8 @@
 #include <BeyondTheStars/Nav3D/Nav3DTypes.h>
 #include <BeyondTheStars/Nav3D/TriBoxOverlap.h>
 #include <BeyondTheStars/Nav3D/VolumeRegionMatrix.h>
-#include <beyond_the_stars/svo.hpp>
+#include <BeyondTheStars/Nav3D/Nav3DData.h>
+#include <BeyondTheStars/Nav3D/Nav3DDataChunk.h>
 #include <beyond_the_stars/raycast.hpp>
 #include <beyond_the_stars/pathfinding.hpp>
 #include <beyond_the_stars/tactical.hpp>
