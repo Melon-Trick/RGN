@@ -1,4 +1,4 @@
-# Development Plan — Universal Navigation Framework
+# Development Plan — BeyondTheStars
 
 ## 0. Objectif du plan
 
@@ -30,46 +30,38 @@ tests + benchmarks dès le début
 ```text
 /
 ├── CMakeLists.txt
-├── cmake/
-├── docs/
-│   ├── architecture/
-│   ├── adr/
-│   ├── api/
-│   └── benchmarks/
-├── examples/
-├── benchmarks/
-├── tests/
-├── modules/
-│   ├── avoidance/
-│   ├── ground/
-│   ├── planning/
-│   ├── collision/
-│   └── spatial/
-├── tools/
-├── include/
-│   └── nav3d/
-├── src/
-│   ├── core/
-│   ├── geometry/
-│   ├── svo/
-│   ├── search/
-│   ├── path/
-│   ├── avoidance/
-│   ├── semantics/
-│   └── adapters/
-└── bindings/
+├── BeyondTheStars/
+│   ├── API/beyond_the_stars/
+│   ├── Core/
+│   ├── Pathfinding/
+│   │   ├── AStar.cpp
+│   │   ├── ThetaStar.cpp
+│   │   └── LazyThetaStar.cpp
+│   ├── Raycasting/
+│   ├── Tactical/
+│   ├── Navigation/
+│   ├── Avoidance/RVO2/
+│   ├── Ground/Recast/
+│   ├── Spatial/Morton/
+│   ├── Tests/
+│   └── CMake/
+├── README.md
+├── MIGRATION.md
+├── plan.md
+└── development_plan.md
 ```
 
 Règle :
 
 ```text
-include/nav3d/
+BeyondTheStars/API/beyond_the_stars/
 ```
 
 contient uniquement l'API stable consommable. Le point d'entrée CMake public est
-unique : `Nav3D::Nav3D`.
+unique : `BeyondTheStars::BeyondTheStars`.
 
-Tout le reste est interne.
+Tout le code produit, les backends intégrés, les tests et la composition CMake
+restent sous le même root `BeyondTheStars/`.
 
 ---
 
@@ -111,7 +103,7 @@ Pas de support officiel Windows/macOS avant que le core soit stable.
 Stratégie retenue :
 
 ```text
-modules Nav3D intégrés par domaine, construits depuis des sources upstream épinglées
+sources intégrées par domaine dans BeyondTheStars, depuis des commits upstream épinglés
 ```
 
 Chaque snapshot provient d'un clone puis perd son dossier `.git`. Conserver :
@@ -126,10 +118,8 @@ sont construits par notre CMake local ; le CMake amont n'est pas exécuté.
 Pour les grosses libs :
 
 ```text
-option NAV3D_ENABLE_PLANNING
-option NAV3D_ENABLE_COLLISION
-option NAV3D_ENABLE_AVOIDANCE
-option NAV3D_ENABLE_GROUND
+option BEYONDTHESTARS_ENABLE_AVOIDANCE
+option BEYONDTHESTARS_ENABLE_GROUND
 ```
 
 Chaque intégration doit pouvoir être désactivée.
@@ -265,7 +255,7 @@ avoir une bibliothèque vide mais saine.
 Livrables :
 
 - CMake
-- target `nav_core`
+- target `BeyondTheStars::BeyondTheStars`
 - includes publics
 - tests
 - benchmark executable
@@ -349,10 +339,10 @@ Ordre recommandé :
 Ne pas compiler le plugin UE amont ni construire des stubs de types Unreal. Toute reprise de code
 doit être isolée, attribuée conformément à la licence MIT et débarrassée de son modèle d'ownership moteur.
 
-Créer un module :
+Maintenir ce domaine dans :
 
 ```text
-nav_svo
+BeyondTheStars/Core
 ```
 
 sans aucune dépendance moteur.

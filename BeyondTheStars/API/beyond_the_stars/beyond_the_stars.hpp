@@ -1,0 +1,17 @@
+#pragma once
+
+// Single supported entry point for the BeyondTheStars navigation API.
+#include <beyond_the_stars/math.hpp>
+#include <beyond_the_stars/svo.hpp>
+#include <beyond_the_stars/raycast.hpp>
+#include <beyond_the_stars/pathfinding.hpp>
+#include <beyond_the_stars/tactical.hpp>
+#include <beyond_the_stars/navigation.hpp>
+
+#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
+#include <beyond_the_stars/avoidance.hpp>
+#endif
+
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+#include <beyond_the_stars/ground.hpp>
+#endif

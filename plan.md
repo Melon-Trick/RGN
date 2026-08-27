@@ -8,6 +8,10 @@ Nav3D**, puis ajouter uniquement les briques qui apportent un gain mesuré.
 Décision ferme : ce dépôt n'est pas un projet Unreal. Nav3D est cloné comme base et ses structures utiles
 sont portées ; aucun code dépendant d'Unreal n'entre dans le noyau compilé.
 
+Le projet final s'appelle **BeyondTheStars**. Dans ce plan, le nom fonctionnel
+`nav_svo` désigne le domaine SVO situé sous `BeyondTheStars/Core` ; ce n'est ni
+un dépôt séparé, ni une dépendance, ni une seconde API.
+
 Le but final est de couvrir :
 
 - navigation volumétrique 3D

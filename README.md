@@ -1,31 +1,46 @@
-# Nav3D — standalone 3D navigation stack
+# BeyondTheStars
 
-This repository starts from the real `darbycostello/Nav3D` codebase and ports its
-Sparse Voxel Octree navigation core to portable C++20. It is not an Unreal Engine
-project: the plugin module, editor integration, Blueprint layer, actors, generated
-assets and Unreal binaries have been removed.
+BeyondTheStars is an engine-agnostic C++20 navigation stack built from the real
+[`darbycostello/Nav3D`](https://github.com/darbycostello/Nav3D) `v2.0` codebase.
+The Git history and `origin` still point to that repository. Unreal Engine code,
+assets, generated files and module glue have been removed; the navigation model
+has been converted to portable C++ and extended in one central product tree.
 
-The Unreal-independent port is complete for the Nav3D algorithm set that formed
-the migration baseline. No Unreal compatibility layer, generated header or engine
-container is required by the product.
+## What is integrated
 
-## Current working baseline
+- Nav3D-derived sparse voxel navigation with 4×4×4 leaf masks, Morton indexing,
+  dynamic occupancy, bounded persistence and multi-volume coordination.
+- Separate A*, Theta* and Lazy Theta* implementations, plus line-of-sight
+  shortcutting and collision-checked Catmull-Rom smoothing.
+- Voxel raycasts, cone casts, tactical regions, visibility and position scoring.
+- RVO2-3D local avoidance and Recast/Detour ground rasterization compiled into
+  the same library from pinned source snapshots.
+- No Unreal dependency, nested Git repository, submodule or build-time download.
 
-- Triangle rasterization into a Morton-indexed Sparse Voxel Octree with Nav3D's
-  4×4×4 leaf occupancy masks and power-of-two navigation bounds.
-- Dynamic occupancy updates, bounded binary serialization, closest-free queries,
-  voxel DDA raycasts and cone casts.
-- A*, Theta* and Lazy Theta* with explicit budgets, path projection, shortcutting
-  and collision-checked Catmull-Rom smoothing.
-- Multi-volume coordination and tactical region/visibility reasoning.
-- Integrated avoidance and ground modules built from pinned RVO2-3D and
-  Recast/Detour sources; no submodules or network download during the build.
-- One consumer target, `Nav3D::Nav3D`, and one umbrella header,
-  `<nav3d/nav3d.hpp>`. Internal module targets are implementation details.
-- Public-contract tests for geometry/SVO, pathfinding, tactical/multi-volume,
-  avoidance and ground rasterization.
+## One root, one API
 
-## Build
+All product code lives under `BeyondTheStars/`:
+
+```text
+BeyondTheStars/
+├── API/beyond_the_stars/       public C++ API
+├── Core/                       math, geometry and SVO
+├── Pathfinding/                A*, Theta*, Lazy Theta* and path processing
+├── Raycasting/                 voxel traversal and visibility
+├── Tactical/                   regions and tactical scoring
+├── Navigation/                 volume registry and cross-volume routing
+├── Avoidance/RVO2/             integrated RVO2-3D snapshot
+├── Ground/Recast/              integrated Recast/Detour snapshot
+├── Spatial/Morton/             integrated Morton primitives
+├── Tests/                      contracts and external consumer
+└── CMake/                      source manifest and package configuration
+```
+
+The only supported consumer target is `BeyondTheStars::BeyondTheStars`. The
+umbrella header is `<beyond_the_stars/beyond_the_stars.hpp>` and the public C++
+namespace is `beyond_the_stars`.
+
+## Build and test
 
 ```sh
 cmake -S . -B build
@@ -33,44 +48,42 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-Optional components can be disabled at configure time:
+Optional domains can be excluded without changing the API target:
 
 ```sh
-cmake -S . -B build -DNAV3D_ENABLE_AVOIDANCE=OFF -DNAV3D_ENABLE_GROUND=OFF
+cmake -S . -B build \
+  -DBEYONDTHESTARS_ENABLE_AVOIDANCE=OFF \
+  -DBEYONDTHESTARS_ENABLE_GROUND=OFF
 ```
 
-## Repository layout
+## Integrate from the source tree
 
-```text
-include/nav3d/       stable API and single umbrella header
-src/                 portable Nav3D implementation
-modules/avoidance/   integrated 3D multi-agent avoidance
-modules/ground/      integrated ground navigation
-modules/spatial/     integrated spatial primitives
-cmake/               build composition
-tests/               public-contract and internal-module tests
+```cmake
+add_subdirectory(path/to/BeyondTheStars)
+target_link_libraries(your_target PRIVATE BeyondTheStars::BeyondTheStars)
 ```
 
-`include/nav3d` replaces the ambiguous `Public` directory. Code outside this
-directory is not part of the supported API, even when its source is present in the
-repository.
+```cpp
+#include <beyond_the_stars/beyond_the_stars.hpp>
+```
 
-## Project direction
+## Integrate as an installed package
 
-- [`plan.md`](plan.md) defines the target stack and feature priorities.
-- [`development_plan.md`](development_plan.md) defines implementation order,
-  quality gates, architecture rules and the Conventional Commits workflow.
-- [`MIGRATION.md`](MIGRATION.md) records what was removed, imported and still has
-  to be ported from Nav3D.
+```sh
+cmake --install build --prefix /your/prefix
+```
+
+```cmake
+find_package(BeyondTheStars CONFIG REQUIRED)
+target_link_libraries(your_target PRIVATE BeyondTheStars::BeyondTheStars)
+```
+
+See [`MIGRATION.md`](MIGRATION.md) for the exact Nav3D conversion map and
+[`BeyondTheStars/PROVENANCE.md`](BeyondTheStars/PROVENANCE.md) for imported source
+commits and licences. [`plan.md`](plan.md) and
+[`development_plan.md`](development_plan.md) define the remaining roadmap.
 
 ## Git convention
 
-Use Conventional Commits: `feat:`, `fix:`, `refactor:`, `test:`, `docs:`,
-`build:`, `ci:`, `perf:` and `chore:`. Keep commits focused and do not mix a
-mechanical Unreal-type removal with behavioural changes.
-
-## Origin and licence
-
-The repository history and `origin` still point to
-[`darbycostello/Nav3D`](https://github.com/darbycostello/Nav3D). See the root
-[`LICENSE`](LICENSE) and each imported project's licence before redistribution.
+Commits use Conventional Commits: `feat:`, `fix:`, `refactor:`, `test:`,
+`docs:`, `build:`, `ci:`, `perf:` and `chore:`. Breaking API changes use `!`.
