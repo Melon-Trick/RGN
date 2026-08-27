@@ -150,6 +150,8 @@ struct Aabb {
     Vec3 min{};
     Vec3 max{};
 
+    constexpr bool operator==(const Aabb&) const noexcept = default;
+
     [[nodiscard]] bool valid() const noexcept;
     [[nodiscard]] Vec3 center() const noexcept { return (min + max) * 0.5F; }
     [[nodiscard]] Vec3 size() const noexcept { return max - min; }

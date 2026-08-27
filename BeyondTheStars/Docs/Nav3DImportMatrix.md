@@ -84,9 +84,9 @@ parity tests.
 
 | Upstream files | Action | Portable replacement | State |
 |---|---|---|---|
-| `Private/Pathfinding/Core/Nav3DPathTest.cpp`, `Public/Pathfinding/Core/Nav3DPathTest.h` | TEST | deterministic algorithm and path tests | partial |
-| `Private/Raycasting/Nav3DRaycasterTest.cpp`, `Public/Raycasting/Nav3DRaycasterTest.h` | TEST | traversal, boundary and obstruction tests | partial |
-| `Private/Tests/Nav3DTestVolume.cpp`, `Public/Tests/Nav3DTestVolume.h` | TEST | synthetic geometry/volume fixture | partial |
+| `Private/Pathfinding/Core/Nav3DPathTest.cpp`, `Public/Pathfinding/Core/Nav3DPathTest.h` | TEST | deterministic algorithm and path tests | implemented and mirrored |
+| `Private/Raycasting/Nav3DRaycasterTest.cpp`, `Public/Raycasting/Nav3DRaycasterTest.h` | TEST | traversal, boundary and obstruction tests | implemented and mirrored |
+| `Private/Tests/Nav3DTestVolume.cpp`, `Public/Tests/Nav3DTestVolume.h` | TEST | synthetic geometry/volume fixture | implemented and mirrored |
 | `Source/Nav3D/README.md` | DOC | preserve architecture notes with migration annotations | pending |
 
 ## Required portable layout

@@ -22,6 +22,7 @@ set(BEYONDTHESTARS_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Pathfinding/Core/Nav3DPath.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Pathfinding/Core/Nav3DPathCoordinator.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Pathfinding/Core/Nav3DPathLibrary.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Pathfinding/Core/Nav3DPathTest.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Pathfinding/Core/Nav3DVolumePathfinder.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Pathfinding/Search/Nav3DSearchInternal.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Pathfinding/Search/Nav3DAStar.cpp"
@@ -33,6 +34,8 @@ set(BEYONDTHESTARS_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Pathfinding/Utils/Nav3DPathSmoothing.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Tactical/Nav3DTacticalDataConverter.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Tactical/Nav3DTacticalReasoning.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Raycasting/Nav3DRaycasterTest.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Tests/Nav3DTestVolume.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Navigation/navigation.cpp")
 
 set(BEYONDTHESTARS_AVOIDANCE_SOURCES
