@@ -3,8 +3,10 @@ include(GNUInstallDirs)
 # Extensions stay opt-in until the complete Nav3D parity gate is satisfied.
 option(BEYONDTHESTARS_ENABLE_AVOIDANCE "Enable the post-Nav3D RVO2-3D extension" OFF)
 option(BEYONDTHESTARS_ENABLE_GROUND "Enable the post-Nav3D Recast extension" OFF)
-option(BEYONDTHESTARS_BUILD_TESTS "Build BeyondTheStars tests" ${PROJECT_IS_TOP_LEVEL})
-option(BEYONDTHESTARS_INSTALL "Generate BeyondTheStars package rules" ${PROJECT_IS_TOP_LEVEL})
+option(BEYONDTHESTARS_BUILD_TESTS "Build BeyondTheStars tests"
+    ${BEYONDTHESTARS_STANDALONE_BUILD})
+option(BEYONDTHESTARS_INSTALL "Generate BeyondTheStars package rules"
+    ${BEYONDTHESTARS_STANDALONE_BUILD})
 
 set(BEYONDTHESTARS_INSTALL_CMAKEDIR "${CMAKE_INSTALL_LIBDIR}/cmake/BeyondTheStars"
     CACHE STRING "Install location for BeyondTheStars CMake package files")
