@@ -1,4 +1,4 @@
-#include <beyond_the_stars/raycast.hpp>
+#include <BeyondTheStars/Nav3D/Raycasting/Nav3DRaycaster.h>
 
 #include <algorithm>
 #include <array>
@@ -82,25 +82,6 @@ RaycastHit Raycaster::trace(const Volume& volume, Vec3 start, Vec3 end, float ra
         if (axis == 2) lastNormal.z = static_cast<float>(-step[axis]);
     }
     result.position = end;
-    return result;
-}
-
-ConeCastResult castCone(const Volume& volume, const Cone& cone, std::size_t maximumResults) {
-    ConeCastResult result;
-    if (!cone.origin.finite() || !cone.direction.finite() || !std::isfinite(cone.length) ||
-        !std::isfinite(cone.halfAngleRadians) || cone.length <= 0.0F ||
-        cone.halfAngleRadians <= 0.0F || cone.halfAngleRadians >= 1.57079632679F) return result;
-    const Vec3 direction = cone.direction.normalized();
-    const float cosine = std::cos(cone.halfAngleRadians);
-    for (const Int3 coordinate : volume.occupiedVoxels()) {
-        ++result.testedVoxelCount;
-        const Vec3 offset = volume.voxelCenter(coordinate) - cone.origin;
-        const float range = offset.length();
-        if (range > cone.length + volume.voxelSize() * 0.8660254F || range <= 1.0e-6F) continue;
-        if (dot(offset / range, direction) < cosine) continue;
-        if (result.occupiedVoxels.size() == maximumResults) { result.truncated = true; break; }
-        result.occupiedVoxels.push_back(coordinate);
-    }
     return result;
 }
 

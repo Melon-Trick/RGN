@@ -95,6 +95,17 @@ int main() {
     const ConeCastResult invalidCone = castCone(*built.volume,
         {{-3.5F,0.0F,0.0F},{1.0F,0.0F,0.0F},std::numeric_limits<float>::infinity(),0.5F});
     ok &= require(invalidCone.occupiedVoxels.empty(), "non-finite cones must be rejected");
+    const std::vector<std::shared_ptr<Volume>> rayVolumes{built.volume};
+    const auto multiRay = Nav3DMultiChunkRaycaster::trace(
+        rayVolumes, {-3.5F,0.0F,0.0F}, {3.5F,0.0F,0.0F}, 0.0F, true);
+    ok &= require(multiRay.blocked && multiRay.volume == built.volume->id() &&
+                      !multiRay.multiChunkTraversal.empty(),
+                  "multi-chunk raycasting must preserve hit ownership and traversal");
+    const auto multiCone = Nav3DMultiChunkConeCaster::cast(
+        rayVolumes, {{-3.5F,0.0F,0.0F},{1.0F,0.0F,0.0F},7.0F,0.5F});
+    ok &= require(!multiCone.occupiedVoxels.empty() &&
+                      multiCone.occupiedVoxels.front().volume == built.volume->id(),
+                  "multi-chunk cone casting must preserve occupied-volume identity");
     std::stringstream storage(std::ios::in | std::ios::out | std::ios::binary);
     ok &= require(built.volume->serialize(storage), "bounded SVO serialization must succeed");
     storage.seekg(0);
