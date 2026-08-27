@@ -111,6 +111,12 @@ PathResult Nav3DPathCoordinator::find(
         if (!segment) return segment;
         combined.expandedNodes += segment.path.expandedNodes;
         combined.lineOfSightChecks += segment.path.lineOfSightChecks;
+        combined.hierarchyExpandedNodes += segment.path.hierarchyExpandedNodes;
+        combined.hierarchyFallback = combined.hierarchyFallback || segment.path.hierarchyFallback;
+        if (segment.path.hierarchyLayer != NodeAddress::invalidLayer &&
+            (combined.hierarchyLayer == NodeAddress::invalidLayer ||
+             segment.path.hierarchyLayer > combined.hierarchyLayer))
+            combined.hierarchyLayer = segment.path.hierarchyLayer;
         if (!combined.points.empty() && !segment.path.points.empty() &&
             distanceSquared(combined.points.back().position,
                             segment.path.points.front().position) < 1.0e-8F)

@@ -29,6 +29,9 @@ struct QueryOptions {
     bool allowPartial{};
     bool shortcutPath{true};
     std::uint32_t smoothingSubdivisions{};
+    bool useHierarchy{true};
+    std::size_t hierarchicalMinimumDistanceVoxels{32};
+    std::size_t maximumHierarchyExpandedNodes{50'000};
     std::shared_ptr<const Nav3DPathHeuristicCalculator> heuristicCalculator;
     std::shared_ptr<const Nav3DPathTraversalCostCalculator> traversalCostCalculator;
     std::shared_ptr<const Nav3DQueryFilter> queryFilter;
@@ -46,6 +49,9 @@ struct Path {
     std::size_t expandedNodes{};
     std::size_t lineOfSightChecks{};
     std::uint64_t volumeRevision{};
+    LayerIndex hierarchyLayer{NodeAddress::invalidLayer};
+    std::size_t hierarchyExpandedNodes{};
+    bool hierarchyFallback{};
     [[nodiscard]] bool empty() const noexcept { return points.empty(); }
 };
 

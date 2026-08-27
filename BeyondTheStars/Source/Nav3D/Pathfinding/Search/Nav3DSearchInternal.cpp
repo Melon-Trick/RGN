@@ -4,6 +4,7 @@
 #include <BeyondTheStars/Nav3D/Pathfinding/Search/Nav3DPathTraversalCostCalculator.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <unordered_set>
 
@@ -19,8 +20,119 @@ bool validQuery(Vec3 start, Vec3 goal, const QueryOptions& options) noexcept {
            options.heuristicWeight >= 0.0F && std::isfinite(options.heuristicWeight) &&
            options.agentRadius >= 0.0F && std::isfinite(options.agentRadius) &&
            options.fixedTraversalCost >= 0.0F && std::isfinite(options.fixedTraversalCost) &&
+           (!options.useHierarchy ||
+            (options.hierarchicalMinimumDistanceVoxels > 0 &&
+             options.maximumHierarchyExpandedNodes > 0)) &&
            (options.connectivity == 6 || options.connectivity == 18 || options.connectivity == 26) &&
            (options.heuristic == Heuristic::euclidean || options.heuristic == Heuristic::manhattan);
+}
+
+HierarchyCorridor buildHierarchyCorridor(
+    const Volume& volume, Int3 start, Int3 goal, const QueryOptions& options) {
+    HierarchyCorridor result;
+    if (!options.useHierarchy || volume.hierarchyLayerCount() == 0) return result;
+    const auto delta = static_cast<std::size_t>(std::max({
+        std::abs(goal.x - start.x), std::abs(goal.y - start.y),
+        std::abs(goal.z - start.z)}));
+    if (delta < options.hierarchicalMinimumDistanceVoxels) return result;
+
+    const std::size_t availableLayers = volume.hierarchyLayerCount();
+    result.layer = 0;
+    result.scale = 2;
+    while (static_cast<std::size_t>(result.layer) + 1 < availableLayers &&
+           delta / result.scale > options.hierarchicalMinimumDistanceVoxels) {
+        ++result.layer;
+        result.scale *= 2U;
+    }
+    const auto coarse = [&](Int3 value) {
+        const auto scale = static_cast<std::int32_t>(result.scale);
+        return Int3{value.x / scale, value.y / scale, value.z / scale};
+    };
+    const Int3 coarseStart = coarse(start);
+    const Int3 coarseGoal = coarse(goal);
+    const Int3 dimensions = volume.dimensions();
+    const auto coarseDimension = [&](std::int32_t value) {
+        return (value + static_cast<std::int32_t>(result.scale) - 1) /
+               static_cast<std::int32_t>(result.scale);
+    };
+    const Int3 coarseDimensions{coarseDimension(dimensions.x), coarseDimension(dimensions.y),
+                                coarseDimension(dimensions.z)};
+    const auto inside = [&](Int3 value) {
+        return value.x >= 0 && value.y >= 0 && value.z >= 0 &&
+               value.x < coarseDimensions.x && value.y < coarseDimensions.y &&
+               value.z < coarseDimensions.z;
+    };
+    const auto blocked = [&](Int3 value) {
+        if (value == coarseStart || value == coarseGoal) return false;
+        return volume.fullyOccupiedChildrenMask(result.layer, mortonEncode(value)) == 0xFFU;
+    };
+
+    Records records;
+    OpenSet open;
+    Record& first = records[coarseStart];
+    first.g = 0.0F;
+    first.parent = coarseStart;
+    first.hasParent = true;
+    open.push({heuristicCost(coarseStart, coarseGoal, Heuristic::euclidean, 1.0F),
+               0.0F, coarseStart});
+    constexpr std::array<Int3, 6> offsets{{{1,0,0},{-1,0,0},{0,1,0},
+                                           {0,-1,0},{0,0,1},{0,0,-1}}};
+    bool reached{};
+    while (!open.empty() && result.expandedNodes < options.maximumHierarchyExpandedNodes) {
+        const QueueEntry entry = open.top();
+        open.pop();
+        auto found = records.find(entry.coordinate);
+        if (found == records.end() || found->second.closed ||
+            entry.g > found->second.g + 1.0e-5F) continue;
+        found->second.closed = true;
+        ++result.expandedNodes;
+        if (entry.coordinate == coarseGoal) {
+            reached = true;
+            break;
+        }
+        for (const Int3 offset : offsets) {
+            const Int3 next = entry.coordinate + offset;
+            if (!inside(next) || blocked(next)) continue;
+            const float candidate = found->second.g + 1.0F;
+            Record& record = records[next];
+            if (record.closed || candidate + 1.0e-5F >= record.g) continue;
+            record.g = candidate;
+            record.parent = entry.coordinate;
+            record.hasParent = true;
+            open.push({candidate + heuristicCost(
+                                      next, coarseGoal, Heuristic::euclidean, 1.0F),
+                       candidate, next});
+        }
+    }
+    if (!reached) return result;
+
+    std::vector<Int3> reversed;
+    Int3 cursor = coarseGoal;
+    while (true) {
+        reversed.push_back(cursor);
+        if (cursor == coarseStart) break;
+        const auto found = records.find(cursor);
+        if (found == records.end() || !found->second.hasParent) {
+            result.cells.clear();
+            return result;
+        }
+        cursor = found->second.parent;
+    }
+    for (const Int3 cell : reversed)
+        for (std::int32_t z = -1; z <= 1; ++z)
+            for (std::int32_t y = -1; y <= 1; ++y)
+                for (std::int32_t x = -1; x <= 1; ++x) {
+                    const Int3 expanded = cell + Int3{x,y,z};
+                    if (inside(expanded)) result.cells.insert(expanded);
+                }
+    return result;
+}
+
+bool withinHierarchyCorridor(const SearchRequest& request, Int3 coordinate) noexcept {
+    if (!request.corridor || !request.corridor->active()) return true;
+    const auto scale = static_cast<std::int32_t>(request.corridor->scale);
+    return request.corridor->cells.contains(
+        {coordinate.x / scale, coordinate.y / scale, coordinate.z / scale});
 }
 
 float heuristicCost(Int3 from, Int3 to, Heuristic heuristic, float voxelSize) noexcept {
@@ -129,6 +241,10 @@ PathResult trivialPath(const SearchRequest& request) {
     Path path{{{safeStart, request.volume.id(), request.start},
                {safeGoal, request.volume.id(), request.goal}},
               distance(safeStart, safeGoal), 0, 0, request.revision};
+    if (request.corridor) {
+        path.hierarchyLayer = request.corridor->layer;
+        path.hierarchyExpandedNodes = request.corridor->expandedNodes;
+    }
     return {PathStatus::success, std::move(path), {}};
 }
 
@@ -163,6 +279,10 @@ PathResult finalize(const SearchRequest& request, SearchState&& state) {
     path.expandedNodes = state.expanded;
     path.lineOfSightChecks = state.lineOfSightChecks;
     path.volumeRevision = request.revision;
+    if (request.corridor) {
+        path.hierarchyLayer = request.corridor->layer;
+        path.hierarchyExpandedNodes = request.corridor->expandedNodes;
+    }
     path.points.reserve(reversed.size() + 2);
     const auto requestedStartVoxel = request.volume.worldToVoxel(request.requestedStart);
     const Vec3 safeStart = requestedStartVoxel && *requestedStartVoxel == request.start &&

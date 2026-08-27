@@ -54,6 +54,7 @@ BuildResult Volume::create(Aabb bounds, BuildSettings settings) {
     const Vec3 half{navSize * 0.5F, navSize * 0.5F, navSize * 0.5F};
     auto volume = std::shared_ptr<Volume>(new Volume(
         bounds, {center - half, center + half}, settings.voxelSize, {edge, edge, edge}));
+    volume->rebuildHierarchyLocked();
     return {std::move(volume), BuildError::none, {}};
 }
 

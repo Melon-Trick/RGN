@@ -17,6 +17,7 @@ PathResult runAStar(const SearchRequest& request) {
 
         for (const Int3 neighbour : request.volume.freeNeighbours(
                  entry.coordinate, request.options.connectivity, request.options.agentRadius)) {
+            if (!withinHierarchyCorridor(request, neighbour)) continue;
             if (request.options.queryFilter &&
                 !request.options.queryFilter->allow(request.volume, entry.coordinate, neighbour))
                 continue;

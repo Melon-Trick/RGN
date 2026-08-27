@@ -69,5 +69,48 @@ int main() {
                       *built.volume, {-3.5F,0.5F,0.5F}, {3.5F,0.5F,0.5F}, customized).status ==
                       PathStatus::success,
                   "engine-free path library must expose the volume pathfinder");
+    const auto longRange = Volume::empty(
+        {{0.0F,0.0F,0.0F},{64.0F,64.0F,64.0F}}, {1.0F,0.0F,300'000});
+    ok &= require(static_cast<bool>(longRange), "long-range hierarchy fixture must build");
+    if (longRange) {
+        QueryOptions hierarchical;
+        hierarchical.algorithm = SearchAlgorithm::aStar;
+        hierarchical.hierarchicalMinimumDistanceVoxels = 16;
+        hierarchical.maximumExpandedNodes = 20'000;
+        const auto guided = finder.find(*longRange.volume, {0.5F,0.5F,0.5F},
+                                        {63.5F,63.5F,63.5F}, hierarchical);
+        ok &= require(guided.status == PathStatus::success,
+                      "hierarchically guided long path must reach its goal");
+        ok &= require(guided.path.hierarchyLayer != NodeAddress::invalidLayer,
+                      "long path must report the octree layer used for guidance");
+        ok &= require(guided.path.hierarchyExpandedNodes > 0,
+                      "long path must report coarse octree node expansions");
+        ok &= require(!guided.path.hierarchyFallback,
+                      "open-space hierarchy fixture must not require unconstrained fallback");
+    }
+    const auto fallbackVolume = Volume::empty(
+        {{0.0F,0.0F,0.0F},{32.0F,32.0F,32.0F}}, {1.0F,0.0F,40'000});
+    ok &= require(static_cast<bool>(fallbackVolume),
+                  "hierarchy fallback fixture must build");
+    if (fallbackVolume) {
+        fallbackVolume.volume->setOccupied(
+            {{15.9F,12.0F,0.0F},{17.1F,24.0F,32.0F}}, true);
+        QueryOptions hierarchical;
+        hierarchical.algorithm = SearchAlgorithm::aStar;
+        hierarchical.hierarchicalMinimumDistanceVoxels = 8;
+        hierarchical.maximumExpandedNodes = 100'000;
+        const auto recovered = finder.find(
+            *fallbackVolume.volume, {0.5F,16.5F,16.5F}, {31.5F,16.5F,16.5F}, hierarchical);
+        ok &= require(recovered.status == PathStatus::success &&
+                          recovered.path.hierarchyExpandedNodes > 0 &&
+                          recovered.path.hierarchyFallback,
+                      "a failed coarse corridor must fall back to complete voxel search");
+    }
+    QueryOptions invalidHierarchy;
+    invalidHierarchy.maximumHierarchyExpandedNodes = 0;
+    ok &= require(finder.find(*built.volume, {-3.5F,0.5F,0.5F},
+                              {3.5F,0.5F,0.5F}, invalidHierarchy).status ==
+                      PathStatus::invalidRequest,
+                  "hierarchical pathfinding budgets must be explicit and non-zero");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

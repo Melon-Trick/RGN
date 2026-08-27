@@ -24,6 +24,7 @@ PathResult runLazyThetaStar(const SearchRequest& request) {
                 for (const Int3 neighbour : request.volume.freeNeighbours(
                          entry.coordinate, request.options.connectivity,
                          request.options.agentRadius)) {
+                    if (!withinHierarchyCorridor(request, neighbour)) continue;
                     const auto candidate = state.records.find(neighbour);
                     if (candidate == state.records.end() || !candidate->second.closed) continue;
                     const float candidateCost = candidate->second.g +
@@ -47,6 +48,7 @@ PathResult runLazyThetaStar(const SearchRequest& request) {
 
         for (const Int3 neighbour : request.volume.freeNeighbours(
                  entry.coordinate, request.options.connectivity, request.options.agentRadius)) {
+            if (!withinHierarchyCorridor(request, neighbour)) continue;
             if (request.options.queryFilter &&
                 !request.options.queryFilter->allow(request.volume, entry.coordinate, neighbour))
                 continue;

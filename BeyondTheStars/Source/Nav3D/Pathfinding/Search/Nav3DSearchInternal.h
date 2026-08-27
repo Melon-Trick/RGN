@@ -6,8 +6,20 @@
 #include <limits>
 #include <queue>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace beyond_the_stars::pathfinding_detail {
+
+struct HierarchyCorridor {
+    std::unordered_set<Int3, Int3Hash> cells;
+    std::uint32_t scale{1};
+    LayerIndex layer{NodeAddress::invalidLayer};
+    std::size_t expandedNodes{};
+
+    [[nodiscard]] bool active() const noexcept {
+        return scale > 1 && layer != NodeAddress::invalidLayer && !cells.empty();
+    }
+};
 
 struct SearchRequest {
     const Volume& volume;
@@ -17,6 +29,7 @@ struct SearchRequest {
     Int3 start;
     Int3 goal;
     std::uint64_t revision;
+    const HierarchyCorridor* corridor{};
 };
 
 struct Record {
@@ -53,6 +66,10 @@ struct SearchState {
 [[nodiscard]] float heuristicCost(Int3 from, Int3 to, Heuristic heuristic, float voxelSize) noexcept;
 [[nodiscard]] float heuristicCost(const SearchRequest& request, Int3 from, Int3 to) noexcept;
 [[nodiscard]] float traversalCost(const SearchRequest& request, Int3 from, Int3 to) noexcept;
+[[nodiscard]] HierarchyCorridor buildHierarchyCorridor(
+    const Volume& volume, Int3 start, Int3 goal, const QueryOptions& options);
+[[nodiscard]] bool withinHierarchyCorridor(
+    const SearchRequest& request, Int3 coordinate) noexcept;
 [[nodiscard]] SearchState initialize(const SearchRequest& request);
 [[nodiscard]] bool popNext(SearchState& state, QueueEntry& entry, Record*& record);
 void closeAndTrack(const SearchRequest& request, SearchState& state, const QueueEntry& entry,

@@ -16,16 +16,32 @@ PathResult Nav3DVolumePathfinder::find(const Volume& volume, Vec3 start, Vec3 go
     if (!startVoxel || !goalVoxel)
         return {PathStatus::noPath, {}, "start or goal has no reachable free voxel"};
 
+    HierarchyCorridor corridor = buildHierarchyCorridor(
+        volume, *startVoxel, *goalVoxel, options);
     const SearchRequest request{volume, start, goal, options, *startVoxel, *goalVoxel,
-                                volume.revision()};
+                                volume.revision(), corridor.active() ? &corridor : nullptr};
     if (*startVoxel == *goalVoxel) return trivialPath(request);
 
-    switch (options.algorithm) {
-    case SearchAlgorithm::aStar: return runAStar(request);
-    case SearchAlgorithm::thetaStar: return runThetaStar(request);
-    case SearchAlgorithm::lazyThetaStar: return runLazyThetaStar(request);
+    const auto execute = [&](const SearchRequest& selected) {
+        switch (options.algorithm) {
+        case SearchAlgorithm::aStar: return runAStar(selected);
+        case SearchAlgorithm::thetaStar: return runThetaStar(selected);
+        case SearchAlgorithm::lazyThetaStar: return runLazyThetaStar(selected);
+        }
+        return PathResult{PathStatus::invalidRequest, {}, "unknown search algorithm"};
+    };
+    PathResult result = execute(request);
+    if (request.corridor && result.status == PathStatus::noPath) {
+        const SearchRequest fallback{volume, start, goal, options, *startVoxel, *goalVoxel,
+                                     request.revision, nullptr};
+        result = execute(fallback);
+        if (result) {
+            result.path.hierarchyLayer = corridor.layer;
+            result.path.hierarchyExpandedNodes = corridor.expandedNodes;
+            result.path.hierarchyFallback = true;
+        }
     }
-    return {PathStatus::invalidRequest, {}, "unknown search algorithm"};
+    return result;
 }
 
 } // namespace beyond_the_stars
