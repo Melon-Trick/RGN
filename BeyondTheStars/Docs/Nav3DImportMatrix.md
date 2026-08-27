@@ -77,7 +77,7 @@ parity tests.
 | `Private/Nav3DDataChunkActor.cpp`, `Public/Nav3DDataChunkActor.h` | REMOVE | actor/World Partition shell; chunk data itself is ported | done |
 | `Private/Nav3DNavDataRenderingComponent.cpp`, `Public/Nav3DNavDataRenderingComponent.h` | REMOVE | Unreal rendering component; later portable debug primitives | done |
 | `Private/Nav3DWorldSubsystem.cpp`, `Public/Nav3DWorldSubsystem.h` | REPLACE | world subsystem; replace with explicit registry/service ownership | partial |
-| `Private/Pathfinding/Core/Nav3DPathLibrary.cpp`, `Public/Pathfinding/Core/Nav3DPathLibrary.h` | REPLACE | Blueprint helper; portable convenience functions | missing |
+| `Private/Pathfinding/Core/Nav3DPathLibrary.cpp`, `Public/Pathfinding/Core/Nav3DPathLibrary.h` | REPLACE | Blueprint helper; portable convenience functions | implemented and mirrored |
 | `Private/Pathfinding/Utils/Nav3DPathTestRenderingComponent.cpp`, `Public/Pathfinding/Utils/Nav3DPathTestRenderingComponent.h` | REMOVE | Unreal debug renderer | done |
 
 ## Tests and fixtures to migrate
