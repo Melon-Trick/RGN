@@ -1,0 +1,103 @@
+#include <BeyondTheStars/Nav3D/Nav3D.h>
+
+#include <cstdlib>
+#include <iostream>
+#include <memory>
+
+namespace {
+bool require(bool condition, const char* message) {
+    if (!condition) std::cerr << message << '\n';
+    return condition;
+}
+
+class BoxProvider final : public beyond_the_stars::INavigationProvider {
+public:
+    BoxProvider(beyond_the_stars::NavDomain domain, beyond_the_stars::Aabb bounds)
+        : domain_(domain), bounds_(bounds) {}
+
+    beyond_the_stars::NavDomain domain() const noexcept override { return domain_; }
+    bool valid() const noexcept override { return bounds_.valid(); }
+    beyond_the_stars::Aabb bounds() const noexcept override { return bounds_; }
+    beyond_the_stars::PathResult findPath(
+        beyond_the_stars::Vec3 start, beyond_the_stars::Vec3 goal,
+        const beyond_the_stars::QueryOptions&) const override {
+        using namespace beyond_the_stars;
+        if (!bounds_.contains(start, 0.001F) || !bounds_.contains(goal, 0.001F))
+            return {PathStatus::noPath, {}, "point outside mock provider"};
+        Path path;
+        path.points = {{start, 0, {}}, {goal, 0, {}}};
+        path.cost = distance(start, goal);
+        return {PathStatus::success, std::move(path), {}};
+    }
+
+private:
+    beyond_the_stars::NavDomain domain_;
+    beyond_the_stars::Aabb bounds_;
+};
+}
+
+int main() {
+    using namespace beyond_the_stars;
+    bool ok = true;
+    Nav3DMultiDomainPlanner planner;
+    const auto ground = planner.registerProvider(std::make_shared<BoxProvider>(
+        NavDomain::ground, Aabb{{-4.0F,-2.0F,-2.0F},{0.0F,2.0F,2.0F}}));
+    const auto volume = planner.registerProvider(std::make_shared<BoxProvider>(
+        NavDomain::volume, Aabb{{0.0F,-2.0F,-2.0F},{4.0F,2.0F,2.0F}}));
+    ok &= require(ground && volume && planner.providerIds().size() == 2,
+                  "multi-domain providers must receive stable registry IDs");
+    if (!ground || !volume) return EXIT_FAILURE;
+
+    NavDomainTransition ladder;
+    ladder.fromProvider = *ground;
+    ladder.toProvider = *volume;
+    ladder.entry = {-0.25F,0.0F,0.0F};
+    ladder.exit = {0.25F,0.0F,0.0F};
+    ladder.action = NavAction::climb;
+    ladder.traversalCost = 3.0F;
+    ladder.bidirectional = true;
+    ladder.userData = 9001;
+    const auto transition = planner.addTransition(ladder);
+    ok &= require(transition.has_value(),
+                  "typed domain transitions must be accepted between registered providers");
+
+    const auto forward = planner.findPath({-3.0F,0.0F,0.0F}, {3.0F,0.0F,0.0F});
+    ok &= require(forward && forward.segments.size() == 2 &&
+                      forward.transitions.size() == 1 &&
+                      forward.transitions.front().transition == *transition &&
+                      forward.transitions.front().action == NavAction::climb &&
+                      forward.transitions.front().userData == 9001 &&
+                      forward.segments.front().domain == NavDomain::ground &&
+                      forward.segments.back().domain == NavDomain::volume,
+                  "the planner must reconstruct one annotated cross-domain path");
+    ok &= require(forward.query.path.cost >= 8.5F &&
+                      forward.query.path.points.front().position == Vec3{-3.0F,0.0F,0.0F} &&
+                      forward.query.path.points.back().position == Vec3{3.0F,0.0F,0.0F},
+                  "transition distance and action cost must contribute to the route cost");
+
+    const auto reverse = planner.findPath({3.0F,0.0F,0.0F}, {-3.0F,0.0F,0.0F});
+    ok &= require(reverse && reverse.transitions.size() == 1 &&
+                      reverse.transitions.front().fromProvider == *volume &&
+                      reverse.transitions.front().toProvider == *ground,
+                  "bidirectional transitions must reverse their provider endpoints");
+
+    NavDomainTransition disabled = planner.transitions().front();
+    disabled.enabled = false;
+    ok &= require(planner.updateTransition(disabled) &&
+                      planner.findPath({-3.0F,0.0F,0.0F}, {3.0F,0.0F,0.0F})
+                              .query.status == PathStatus::noPath,
+                  "disabled transitions must be excluded from high-level routing");
+    disabled.enabled = true;
+    ok &= require(planner.updateTransition(disabled),
+                  "domain transitions must be mutable by stable ID");
+
+    Nav3DMultiDomainSettings invalid;
+    invalid.maximumHighLevelExpansions = 0;
+    ok &= require(planner.findPath({}, {}, {}, invalid).query.status ==
+                      PathStatus::invalidRequest,
+                  "high-level search budgets must be explicit and non-zero");
+    ok &= require(planner.unregisterProvider(*volume) && planner.transitions().empty() &&
+                      !planner.provider(*volume),
+                  "unregistering a provider must remove its dangling transitions");
+    return ok ? EXIT_SUCCESS : EXIT_FAILURE;
+}

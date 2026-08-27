@@ -16,6 +16,7 @@ set(BEYONDTHESTARS_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Nav3DVolumeNavigationData.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Nav3DWorldSubsystem.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Providers/INavigationProvider.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Providers/Nav3DMultiDomainPlanner.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Raycasting/Nav3DRaycaster.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Raycasting/Nav3DMultiChunkRaycaster.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Raycasting/Nav3DMultiChunkConeCaster.cpp"

@@ -13,6 +13,7 @@ public:
     virtual ~INavigationProvider() = default;
     [[nodiscard]] virtual NavDomain domain() const noexcept = 0;
     [[nodiscard]] virtual bool valid() const noexcept = 0;
+    [[nodiscard]] virtual Aabb bounds() const noexcept = 0;
     [[nodiscard]] virtual PathResult findPath(
         Vec3 start, Vec3 goal, const QueryOptions& options = {}) const = 0;
 };
@@ -26,6 +27,9 @@ public:
         return NavDomain::volume;
     }
     [[nodiscard]] bool valid() const noexcept override { return volume_ != nullptr; }
+    [[nodiscard]] Aabb bounds() const noexcept override {
+        return volume_ ? volume_->volumeBounds() : Aabb{};
+    }
     [[nodiscard]] PathResult findPath(
         Vec3 start, Vec3 goal, const QueryOptions& options = {}) const override;
 

@@ -33,6 +33,7 @@
 #include <BeyondTheStars/Nav3D/Pathfinding/Search/Nav3DThetaStar.h>
 #include <BeyondTheStars/Nav3D/Pathfinding/Utils/Nav3DPathSmoothing.h>
 #include <BeyondTheStars/Nav3D/Providers/INavigationProvider.h>
+#include <BeyondTheStars/Nav3D/Providers/Nav3DMultiDomainPlanner.h>
 #include <BeyondTheStars/Nav3D/Raycasting/Nav3DMultiChunkConeCaster.h>
 #include <BeyondTheStars/Nav3D/Raycasting/Nav3DMultiChunkRaycaster.h>
 #include <BeyondTheStars/Nav3D/Raycasting/Nav3DRaycaster.h>

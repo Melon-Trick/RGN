@@ -81,6 +81,7 @@ public:
         const GroundBuildSettings& settings = {});
     [[nodiscard]] NavDomain domain() const noexcept override { return NavDomain::ground; }
     [[nodiscard]] bool valid() const noexcept override;
+    [[nodiscard]] Aabb bounds() const noexcept override { return field().bounds; }
     [[nodiscard]] PathResult findPath(
         Vec3 start, Vec3 goal, const QueryOptions& options = {}) const override;
     [[nodiscard]] const GroundField& field() const noexcept;

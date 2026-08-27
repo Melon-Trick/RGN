@@ -19,6 +19,9 @@ has been converted to portable C++ and extended in one central product tree.
   cover, danger and restrictions, with priority, actions and traversal costs.
 - A shared `INavigationProvider` contract implemented by volumetric Nav3D and
   a complete Recast/Detour ground-navmesh builder/query provider.
+- A bounded multi-domain planner that joins provider-local paths through a
+  stable transition graph, preserving domain segments and typed actions such
+  as climbing, swimming, opening doors and entering vents.
 - Voxel raycasts, cone casts, tactical regions, visibility and position scoring.
 - The Nav3D parity matrix is complete. RVO2-3D avoidance and Recast/Detour
   ground navigation are integrated as opt-in domains of the same library.
@@ -32,6 +35,7 @@ All product code lives under `BeyondTheStars/`:
 BeyondTheStars/
 ├── Include/BeyondTheStars/     canonical public C++ API
 ├── Source/Nav3D/               unified portable implementation
+│   └── Providers/                cross-domain path composition
 ├── API/beyond_the_stars/       compatibility forwarding headers
 ├── Avoidance/RVO2/             integrated RVO2-3D snapshot
 ├── Ground/Recast/              integrated Recast/Detour snapshot

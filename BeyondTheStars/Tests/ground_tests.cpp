@@ -18,15 +18,15 @@ int main() {
         {{-4.0F,0.0F,-4.0F},{4.0F,0.0F,4.0F},{4.0F,0.0F,-4.0F}},
     });
     const Aabb bounds{{-4.0F,-1.0F,-4.0F},{4.0F,2.0F,4.0F}};
-    RecastNavigationProvider provider;
-    const auto result = provider.build(floor, bounds);
-    ok &= require(result && provider.valid() && provider.domain() == NavDomain::ground,
+    auto provider = std::make_shared<RecastNavigationProvider>();
+    const auto result = provider->build(floor, bounds);
+    ok &= require(result && provider->valid() && provider->domain() == NavDomain::ground,
                   "Recast provider must build a queryable ground navmesh");
     ok &= require(result.field.triangleCount == 2 && result.field.width > 0 &&
                       result.field.depth > 0 && result.field.walkableTriangleCount == 2 &&
                       result.field.spanCount > 0 && result.field.polygonCount > 0,
                   "Recast build statistics must describe the complete navmesh pipeline");
-    INavigationProvider& generic = provider;
+    INavigationProvider& generic = *provider;
     const auto path = generic.findPath({-3.0F,0.0F,-3.0F}, {3.0F,0.0F,3.0F});
     ok &= require(path.status == PathStatus::success && path.path.points.size() >= 2 &&
                       distance(path.path.points.front().position, {-3.0F,0.0F,-3.0F}) < 1.0F &&
@@ -34,14 +34,36 @@ int main() {
                   "Recast and SVO providers must return the same portable PathResult contract");
 
     const auto svo = Volume::empty(
-        {{-4.0F,-4.0F,-4.0F},{4.0F,4.0F,4.0F}}, {1.0F,0.0F,1'024});
+        {{4.0F,-4.0F,-4.0F},{12.0F,4.0F,4.0F}}, {1.0F,0.0F,1'024});
     ok &= require(static_cast<bool>(svo), "generic SVO provider fixture must build");
     if (svo) {
-        Nav3DSVOProvider svoProvider(svo.volume);
-        const auto volumePath = svoProvider.findPath(
-            {-3.5F,0.5F,-3.5F}, {3.5F,0.5F,3.5F});
-        ok &= require(svoProvider.domain() == NavDomain::volume && volumePath,
+        auto svoProvider = std::make_shared<Nav3DSVOProvider>(svo.volume);
+        const auto volumePath = svoProvider->findPath(
+            {4.5F,0.5F,0.5F}, {11.5F,0.5F,0.5F});
+        ok &= require(svoProvider->domain() == NavDomain::volume && volumePath,
                       "the provider abstraction must preserve volumetric Nav3D queries");
+
+        Nav3DMultiDomainPlanner planner;
+        const auto groundProvider = planner.registerProvider(provider);
+        const auto volumeProvider = planner.registerProvider(svoProvider);
+        NavDomainTransition transition;
+        if (groundProvider && volumeProvider) {
+            transition.fromProvider = *groundProvider;
+            transition.toProvider = *volumeProvider;
+        }
+        transition.entry = {3.0F,0.0F,0.0F};
+        transition.exit = {4.5F,0.5F,0.5F};
+        transition.action = NavAction::climb;
+        transition.traversalCost = 1.0F;
+        const auto transitionId = planner.addTransition(transition);
+        const auto multiDomain = planner.findPath(
+            {-3.0F,0.0F,-3.0F}, {11.5F,0.5F,0.5F});
+        ok &= require(groundProvider && volumeProvider && transitionId && multiDomain &&
+                          multiDomain.segments.size() == 2 &&
+                          multiDomain.segments.front().domain == NavDomain::ground &&
+                          multiDomain.segments.back().domain == NavDomain::volume &&
+                          multiDomain.transitions.front().action == NavAction::climb,
+                      "one planner must compose real Recast and Nav3D provider paths");
     }
 
     GroundBuildSettings limited;
@@ -52,7 +74,7 @@ int main() {
                   "Recast builds must enforce their explicit cell budget");
     QueryOptions unsupported;
     unsupported.agentRadius = 2.0F;
-    ok &= require(provider.findPath({}, {}, unsupported).status == PathStatus::invalidRequest,
+    ok &= require(provider->findPath({}, {}, unsupported).status == PathStatus::invalidRequest,
                   "ground queries larger than the baked agent radius must be rejected");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

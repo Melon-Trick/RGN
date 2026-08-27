@@ -39,6 +39,7 @@ Git history. No Unreal compatibility shim is present.
 | Multi-volume coordination | `Nav3DPathCoordinator`, `Nav3DWorldSubsystem` |
 | Tactical regions, visibility and ranking | `Source/Nav3D/Tactical/` |
 | Semantic modifiers, actions and traversal costs | `Source/Nav3D/Semantic/` |
+| Cross-domain path composition and typed transitions | `Source/Nav3D/Providers/` |
 | Local multi-agent avoidance | `Source/Nav3D/Avoidance/Nav3DAvoidance.cpp` |
 | Ground rasterization/navigation | `Source/Nav3D/Ground/RecastNavigationProvider.cpp` |
 
@@ -78,6 +79,8 @@ distinct source units. It does not mean retaining Unreal files or Unreal types.
 - An explicit Recast cell budget checked before heightfield allocation.
 - One provider contract and `PathResult` representation shared by Nav3D SVO
   and full Recast/Detour navmesh queries.
+- Stable provider and transition identifiers, bounded high-level expansion and
+  one combined result carrying provider segments plus typed transition actions.
 
 ## Integrated source snapshots
 
