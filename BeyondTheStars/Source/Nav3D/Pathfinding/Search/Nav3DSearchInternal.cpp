@@ -283,23 +283,26 @@ PathResult finalize(const SearchRequest& request, SearchState&& state) {
         path.hierarchyLayer = request.corridor->layer;
         path.hierarchyExpandedNodes = request.corridor->expandedNodes;
     }
-    path.points.reserve(reversed.size() + 2);
+    path.points.reserve(reversed.size());
+    for (const Int3 coordinate : reversed)
+        path.points.push_back({request.volume.voxelCenter(coordinate), request.volume.id(),
+                               coordinate});
+
     const auto requestedStartVoxel = request.volume.worldToVoxel(request.requestedStart);
-    const Vec3 safeStart = requestedStartVoxel && *requestedStartVoxel == request.start &&
-                                   request.volume.traversable(request.start, request.options.agentRadius)
-                               ? request.requestedStart
-                               : request.volume.voxelCenter(request.start);
-    path.points.push_back({safeStart, request.volume.id(), request.start});
-    for (std::size_t index = 1; index + 1 < reversed.size(); ++index)
-        path.points.push_back({request.volume.voxelCenter(reversed[index]), request.volume.id(),
-                               reversed[index]});
+    if (requestedStartVoxel && *requestedStartVoxel == request.start &&
+        request.volume.traversable(request.start, request.options.agentRadius) &&
+        (path.points.size() == 1 || Raycaster::lineOfSight(
+             request.volume, request.requestedStart, path.points[1].position,
+             request.options.agentRadius)))
+        path.points.front().position = request.requestedStart;
+
     const auto requestedGoalVoxel = request.volume.worldToVoxel(request.requestedGoal);
-    const Vec3 endPosition = state.reached && requestedGoalVoxel &&
-                                     *requestedGoalVoxel == state.best &&
-                                     request.volume.traversable(state.best, request.options.agentRadius)
-                                 ? request.requestedGoal
-                                 : request.volume.voxelCenter(state.best);
-    path.points.push_back({endPosition, request.volume.id(), state.best});
+    if (state.reached && requestedGoalVoxel && *requestedGoalVoxel == state.best &&
+        request.volume.traversable(state.best, request.options.agentRadius) &&
+        (path.points.size() == 1 || Raycaster::lineOfSight(
+             request.volume, path.points[path.points.size() - 2].position,
+             request.requestedGoal, request.options.agentRadius)))
+        path.points.back().position = request.requestedGoal;
     path.cost = pathLength(path);
     if (request.options.shortcutPath) shortcut(path, request.volume, request.options.agentRadius);
     if (request.options.smoothingSubdivisions > 0)

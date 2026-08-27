@@ -112,5 +112,28 @@ int main() {
                               {3.5F,0.5F,0.5F}, invalidHierarchy).status ==
                       PathStatus::invalidRequest,
                   "hierarchical pathfinding budgets must be explicit and non-zero");
+
+    const auto endpointVolume = Volume::empty(
+        {{-4.0F,-4.0F,-4.0F},{4.0F,4.0F,4.0F}}, {0.5F,0.0F,16'384});
+    ok &= require(static_cast<bool>(endpointVolume),
+                  "exact-endpoint collision fixture must build");
+    if (endpointVolume) {
+        endpointVolume.volume->setOccupied(
+            {{-0.5F,-3.0F,-1.0F},{0.5F,-0.5F,1.0F}}, true);
+        QueryOptions exactEndpoints;
+        exactEndpoints.algorithm = SearchAlgorithm::lazyThetaStar;
+        exactEndpoints.maximumExpandedNodes = 50'000;
+        const auto exact = finder.find(
+            *endpointVolume.volume, {-3.5F,-2.0F,0.0F}, {1.0F,-2.0F,0.0F},
+            exactEndpoints);
+        ok &= require(exact.status == PathStatus::success,
+                      "Lazy Theta* must detour around an endpoint-adjacent obstacle");
+        for (std::size_t index = 1; index < exact.path.points.size(); ++index)
+            ok &= require(Raycaster::lineOfSight(
+                              *endpointVolume.volume,
+                              exact.path.points[index - 1].position,
+                              exact.path.points[index].position),
+                          "exact requested endpoints must not invalidate a voxel-center path");
+    }
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }
