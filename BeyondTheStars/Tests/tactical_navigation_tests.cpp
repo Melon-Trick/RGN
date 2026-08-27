@@ -20,7 +20,8 @@ int main() {
     first.volume->setOccupied({{-2.1F,-0.6F,-2.0F},{-1.9F,0.6F,2.0F}}, true);
 
     TacticalReasoning tactical;
-    const auto tacticalData = tactical.build(*first.volume, {1024, 128, 10'000, true});
+    Nav3DTacticalDataConverter converter;
+    const auto tacticalData = converter.build(*first.volume, {1024, 128, 10'000, true});
     ok &= require(static_cast<bool>(tacticalData), "tactical region build must succeed");
     ok &= require(!tacticalData.data.regions.empty(), "tactical build must create regions");
     TacticalQuery query;

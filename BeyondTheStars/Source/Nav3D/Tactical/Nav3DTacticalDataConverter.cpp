@@ -1,4 +1,4 @@
-#include <beyond_the_stars/tactical.hpp>
+#include <BeyondTheStars/Nav3D/Tactical/Nav3DTacticalDataConverter.h>
 
 #include <algorithm>
 #include <cmath>
@@ -34,7 +34,8 @@ float separation(const Aabb& lhs, const Aabb& rhs) {
 }
 } // namespace
 
-TacticalBuildResult TacticalReasoning::build(const Volume& volume, const TacticalBuildSettings& settings) const {
+TacticalBuildResult Nav3DTacticalDataConverter::build(
+    const Volume& volume, const TacticalBuildSettings& settings) const {
     if (settings.maximumEnumeratedVoxels == 0 || settings.maximumRegions == 0 || settings.maximumVisibilityPairs == 0)
         return {TacticalBuildStatus::invalidSettings, {}, "tactical budgets must be non-zero"};
     const std::uint64_t revision = volume.revision();
@@ -111,42 +112,6 @@ TacticalBuildResult TacticalReasoning::build(const Volume& volume, const Tactica
     if (volume.revision() != revision)
         return {TacticalBuildStatus::staleVolume, {}, "volume changed during tactical build"};
     return {TacticalBuildStatus::success, std::move(data), {}};
-}
-
-std::vector<TacticalCandidate> TacticalReasoning::findBest(const Volume& volume, const TacticalData& data,
-                                                            const TacticalQuery& query) const {
-    if (data.volume != volume.id() || data.volumeRevision != volume.revision() || query.maximumResults == 0 ||
-        !query.origin.finite() || !std::isfinite(query.distanceWeight) ||
-        !std::isfinite(query.visibilityWeight) || !std::isfinite(query.spaceWeight) ||
-        std::any_of(query.observers.begin(), query.observers.end(),
-                    [](Vec3 observer) { return !observer.finite(); })) return {};
-    std::vector<TacticalCandidate> candidates;
-    candidates.reserve(data.regions.size());
-    float maximumDistance = volume.navigationBounds().size().length();
-    maximumDistance = std::max(maximumDistance, 1.0F);
-    std::size_t largest{};
-    for (const auto& region : data.regions) largest = std::max(largest, region.voxelCount);
-    for (const auto& region : data.regions) {
-        std::size_t visible{};
-        for (const Vec3 observer : query.observers)
-            visible += static_cast<std::size_t>(Raycaster::lineOfSight(volume, region.center, observer));
-        const float distanceScore = 1.0F - std::clamp(distance(query.origin, region.center) / maximumDistance, 0.0F, 1.0F);
-        const float visibleFraction = query.observers.empty() ? 0.0F :
-            static_cast<float>(visible) / static_cast<float>(query.observers.size());
-        float visibilityScore = 0.5F;
-        if (query.visibility == VisibilityPreference::preferVisible) visibilityScore = visibleFraction;
-        if (query.visibility == VisibilityPreference::preferHidden) visibilityScore = 1.0F - visibleFraction;
-        const float spaceScore = largest == 0 ? 0.0F : static_cast<float>(region.voxelCount) / static_cast<float>(largest);
-        candidates.push_back({region.id, region.center,
-                              query.distanceWeight * distanceScore + query.visibilityWeight * visibilityScore +
-                              query.spaceWeight * spaceScore, visible});
-    }
-    std::stable_sort(candidates.begin(), candidates.end(), [](const auto& lhs, const auto& rhs) {
-        if (lhs.score != rhs.score) return lhs.score > rhs.score;
-        return lhs.region < rhs.region;
-    });
-    if (candidates.size() > query.maximumResults) candidates.resize(query.maximumResults);
-    return candidates;
 }
 
 } // namespace beyond_the_stars

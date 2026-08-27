@@ -64,8 +64,8 @@ parity tests.
 | `Private/Raycasting/Nav3DRaycaster.cpp`, `Public/Raycasting/Nav3DRaycaster.h` | PORT | single-volume SVO traversal | implemented and mirrored |
 | `Private/Raycasting/Nav3DMultiChunkRaycaster.cpp`, `Public/Raycasting/Nav3DMultiChunkRaycaster.h` | PORT | chunk-boundary ray continuation | implemented and mirrored |
 | `Private/Raycasting/Nav3DMultiChunkConeCaster.cpp`, `Public/Raycasting/Nav3DMultiChunkConeCaster.h` | PORT | bounded multi-chunk cone traversal | implemented and mirrored |
-| `Private/Tactical/Nav3DTacticalDataConverter.cpp`, `Public/Tactical/Nav3DTacticalDataConverter.h` | PORT | SVO-to-tactical-region conversion | partial |
-| `Private/Tactical/Nav3DTacticalReasoning.cpp`, `Public/Tactical/Nav3DTacticalReasoning.h` | PORT | visibility, reachability and position selection | partial |
+| `Private/Tactical/Nav3DTacticalDataConverter.cpp`, `Public/Tactical/Nav3DTacticalDataConverter.h` | PORT | SVO-to-tactical-region conversion | implemented and mirrored |
+| `Private/Tactical/Nav3DTacticalReasoning.cpp`, `Public/Tactical/Nav3DTacticalReasoning.h` | PORT | visibility, reachability and position selection | implemented and mirrored |
 
 ## Unreal shells to replace or remove
 

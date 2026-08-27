@@ -28,7 +28,8 @@ set(BEYONDTHESTARS_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Pathfinding/Search/Nav3DPathTraversalCostCalculator.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Pathfinding/Search/Nav3DQueryFilter.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Pathfinding/Utils/Nav3DPathSmoothing.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Tactical/tactical.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Tactical/Nav3DTacticalDataConverter.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Tactical/Nav3DTacticalReasoning.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Navigation/navigation.cpp")
 
 set(BEYONDTHESTARS_AVOIDANCE_SOURCES
