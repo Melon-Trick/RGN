@@ -24,21 +24,21 @@ Git history. No Unreal compatibility shim is present.
 
 | Nav3D responsibility | BeyondTheStars location |
 |---|---|
-| Public navigation contracts | `BeyondTheStars/API/beyond_the_stars/` |
-| Vectors, bounds and triangle overlap | `BeyondTheStars/Core/math.cpp` |
-| Node addresses, Morton-backed SVO and 4×4×4 leaf masks | `BeyondTheStars/Core/svo.cpp` |
+| Public navigation contracts | `BeyondTheStars/Include/BeyondTheStars/Nav3D/` |
+| Vectors, bounds and triangle overlap | `Nav3DTypes.*`, `TriBoxOverlap.*` |
+| Node addresses, Morton-backed SVO and 4×4×4 leaf masks | `Nav3DData.*` |
 | Geometry ingestion and voxel generation | `GeometryProvider`, `TriangleSoup`, `Volume::build` |
 | Dynamic occlusion and volume revisions | `Volume::setOccupied` |
 | Versioned SVO persistence | `Volume::serialize`, `Volume::deserialize` |
-| Voxel raycaster and multi-chunk cone casting | `BeyondTheStars/Raycasting/` |
-| A* | `BeyondTheStars/Pathfinding/AStar.cpp` |
-| Theta* | `BeyondTheStars/Pathfinding/ThetaStar.cpp` |
-| Lazy Theta* | `BeyondTheStars/Pathfinding/LazyThetaStar.cpp` |
-| Search dispatch and shared records | `Pathfinder.cpp`, `SearchInternal.*` |
-| Path reconstruction, shortcut and smoothing | `BeyondTheStars/Pathfinding/Path.cpp` |
-| Multi-volume coordination | `BeyondTheStars/Navigation/` |
-| Tactical regions, visibility and ranking | `BeyondTheStars/Tactical/` |
-| Local multi-agent avoidance | `BeyondTheStars/Avoidance/` |
+| Voxel raycaster and multi-chunk cone casting | `Source/Nav3D/Raycasting/` |
+| A* | `Source/Nav3D/Pathfinding/Search/Nav3DAStar.cpp` |
+| Theta* | `Source/Nav3D/Pathfinding/Search/Nav3DThetaStar.cpp` |
+| Lazy Theta* | `Source/Nav3D/Pathfinding/Search/Nav3DLazyThetaStar.cpp` |
+| Search dispatch and shared records | `Source/Nav3D/Pathfinding/Core/`, `Search/` |
+| Path reconstruction, smoothing and following | `Source/Nav3D/Pathfinding/` |
+| Multi-volume coordination | `Nav3DPathCoordinator`, `Nav3DWorldSubsystem` |
+| Tactical regions, visibility and ranking | `Source/Nav3D/Tactical/` |
+| Local multi-agent avoidance | `Source/Nav3D/Avoidance/Nav3DAvoidance.cpp` |
 | Ground rasterization/navigation | `BeyondTheStars/Ground/` |
 
 “1:1” here means that distinct upstream algorithmic responsibilities remain
@@ -83,5 +83,6 @@ dependencies, submodules or runtime downloads:
 | `BeyondTheStars/Ground/Recast` | `9f4ce64458dfae86e1239c525ddc219c4e9e06f1` | zlib |
 | `BeyondTheStars/Spatial/Morton` | inherited from Nav3D upstream | MIT |
 
-Consumers link only `BeyondTheStars::BeyondTheStars` and include only headers
-under `<beyond_the_stars/...>`.
+Consumers link only `BeyondTheStars::BeyondTheStars`. New code includes headers
+under `<BeyondTheStars/Nav3D/...>`; `<beyond_the_stars/...>` remains available
+as a compatibility layer.

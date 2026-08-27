@@ -1,5 +1,9 @@
 #pragma once
 
+#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
+#include <BeyondTheStars/Nav3D/Avoidance/Nav3DAvoidance.h>
+#endif
+
 #include <BeyondTheStars/Nav3D/Nav3DBoundsVolume.h>
 #include <BeyondTheStars/Nav3D/Nav3DData.h>
 #include <BeyondTheStars/Nav3D/Nav3DDataChunk.h>

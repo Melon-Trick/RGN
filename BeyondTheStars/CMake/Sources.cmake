@@ -40,7 +40,7 @@ set(BEYONDTHESTARS_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/Navigation/navigation.cpp")
 
 set(BEYONDTHESTARS_AVOIDANCE_SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/Avoidance/avoidance.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Avoidance/Nav3DAvoidance.cpp")
 
 set(BEYONDTHESTARS_AVOIDANCE_BACKEND_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/Avoidance/RVO2/src/Agent.cc"

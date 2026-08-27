@@ -12,9 +12,10 @@ has been converted to portable C++ and extended in one central product tree.
   dynamic occupancy, bounded persistence and multi-volume coordination.
 - Separate A*, Theta* and Lazy Theta* implementations, plus line-of-sight
   shortcutting and collision-checked Catmull-Rom smoothing.
+- Acceleration-bounded 3D path following with look-ahead and endpoint slowdown.
 - Voxel raycasts, cone casts, tactical regions, visibility and position scoring.
-- Pinned RVO2-3D and Recast/Detour snapshots are present but remain opt-in until
-  the complete Nav3D parity gate is satisfied.
+- The Nav3D parity matrix is complete. RVO2-3D avoidance is integrated behind
+  `ILocalAvoidance`; Recast/Detour remains the next opt-in domain extension.
 - No Unreal dependency, nested Git repository, submodule or build-time download.
 
 ## One root, one API
@@ -23,12 +24,9 @@ All product code lives under `BeyondTheStars/`:
 
 ```text
 BeyondTheStars/
-├── API/beyond_the_stars/       public C++ API
-├── Core/                       math, geometry and SVO
-├── Pathfinding/                A*, Theta*, Lazy Theta* and path processing
-├── Raycasting/                 voxel traversal and visibility
-├── Tactical/                   regions and tactical scoring
-├── Navigation/                 volume registry and cross-volume routing
+├── Include/BeyondTheStars/     canonical public C++ API
+├── Source/Nav3D/               unified portable implementation
+├── API/beyond_the_stars/       compatibility forwarding headers
 ├── Avoidance/RVO2/             integrated RVO2-3D snapshot
 ├── Ground/Recast/              integrated Recast/Detour snapshot
 ├── Spatial/Morton/             integrated Morton primitives
@@ -37,8 +35,9 @@ BeyondTheStars/
 ```
 
 The only supported consumer target is `BeyondTheStars::BeyondTheStars`. The
-umbrella header is `<beyond_the_stars/beyond_the_stars.hpp>` and the public C++
-namespace is `beyond_the_stars`.
+canonical umbrella header is `<BeyondTheStars/Nav3D/Nav3D.h>`; the lowercase
+headers remain compatibility forwarders. The public namespace is
+`beyond_the_stars`.
 
 ## Build and test
 
@@ -48,8 +47,8 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-Post-Nav3D extensions are disabled by default. They can be enabled explicitly
-without changing the API target:
+Domain extensions are disabled by default. They can be enabled explicitly
+without changing the library target:
 
 ```sh
 cmake -S . -B build \
@@ -65,7 +64,7 @@ target_link_libraries(your_target PRIVATE BeyondTheStars::BeyondTheStars)
 ```
 
 ```cpp
-#include <beyond_the_stars/beyond_the_stars.hpp>
+#include <BeyondTheStars/Nav3D/Nav3D.h>
 ```
 
 ## Integrate as an installed package
