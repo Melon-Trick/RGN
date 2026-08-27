@@ -32,12 +32,12 @@ parity tests.
 | `Private/Nav3DDataGenerator.cpp`, `Public/Nav3DDataGenerator.h` | PORT | geometry ingestion, voxel/SVO generation and generation budgets | partial |
 | `Private/Nav3DDynamicOcclusion.cpp`, `Public/Nav3DDynamicOcclusion.h` | PORT | local dynamic occupancy updates and coherent revisions | partial |
 | `Private/Nav3DSettings.cpp`, `Public/Nav3DSettings.h` | PORT | portable construction and query settings | partial |
-| `Private/Nav3DTypes.cpp`, `Public/Nav3DTypes.h` | PORT | node addresses, coordinates, regions, portals and result types | partial |
+| `Private/Nav3DTypes.cpp`, `Public/Nav3DTypes.h` | PORT | node addresses, coordinates, regions, portals and result types | partial, mirrored boundary restored |
 | `Private/Nav3DUtils.cpp`, `Public/Nav3DUtils.h` | PORT | Morton, bounds, coordinate and neighbourhood utilities | partial |
 | `Private/Nav3DVolumeIDSystem.cpp`, `Public/Nav3DVolumeIDSystem.h` | PORT | stable volume identity allocation | partial |
 | `Private/Nav3DVolumeNavigationData.cpp`, `Public/Nav3DVolumeNavigationData.h` | PORT | chunked volume ownership, streaming and volume-level queries | partial |
-| `Private/TriBoxOverlap.cpp`, `Public/TriBoxOverlap.h` | PORT | triangle/AABB overlap | implemented, needs mirrored file |
-| `Private/VolumeRegionMatrix.cpp` | PORT | region relation matrix | missing |
+| `Private/TriBoxOverlap.cpp`, `Public/TriBoxOverlap.h` | PORT | triangle/AABB overlap | implemented and mirrored |
+| `Private/VolumeRegionMatrix.cpp` | PORT | region relation matrix | implemented and mirrored |
 
 ## Pathfinding
 

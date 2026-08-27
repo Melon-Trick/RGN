@@ -1,6 +1,6 @@
 #pragma once
 
-#include <beyond_the_stars/math.hpp>
+#include <BeyondTheStars/Nav3D/Nav3DTypes.h>
 
 #include <atomic>
 #include <cstddef>

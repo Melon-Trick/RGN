@@ -19,6 +19,20 @@ int main() {
     ok &= require(NodeAddress{address.packed()} == address, "packed address must round-trip");
     const NodeAddress boundary{14, NodeAddress::maximumNodeIndex, NodeAddress::maximumSubNodeIndex};
     ok &= require(NodeAddress{boundary.packed()} == boundary, "packed address boundary must round-trip");
+    VolumeRegionMatrix regionMatrix;
+    ok &= require(regionMatrix.setRegionReference(3, 42, 7),
+                  "cross-volume region reference must be accepted");
+    ok &= require(regionMatrix.hasReference(3, 42, 7) &&
+                      regionMatrix.referenceMask(3, 42) == (std::uint64_t{1} << 7U),
+                  "cross-volume region reference must round-trip through its sparse mask");
+    ok &= require(!regionMatrix.setRegionReference(3, 1024, 7),
+                  "out-of-range volume IDs must be rejected");
+    ok &= require(regionMatrix.setReferenceMask(3, 43, std::uint64_t{1} << 9U),
+                  "complete reference masks must be assignable");
+    ok &= require(regionMatrix.referencedVolumes(3) == std::vector<std::uint16_t>({42, 43}),
+                  "referenced volumes must be deterministic and sorted");
+    ok &= require(regionMatrix.clearRegionReferences(3) && regionMatrix.relationCount() == 0,
+                  "clearing a local region must remove all sparse references");
     const auto invalidPadding = Volume::empty({{-1.0F,-1.0F,-1.0F},{1.0F,1.0F,1.0F}},
                                               {1.0F, std::numeric_limits<float>::quiet_NaN(), 64});
     ok &= require(invalidPadding.error == BuildError::invalidData,

@@ -1,7 +1,9 @@
 #pragma once
 
 // Single supported entry point for the BeyondTheStars navigation API.
-#include <beyond_the_stars/math.hpp>
+#include <BeyondTheStars/Nav3D/Nav3DTypes.h>
+#include <BeyondTheStars/Nav3D/TriBoxOverlap.h>
+#include <BeyondTheStars/Nav3D/VolumeRegionMatrix.h>
 #include <beyond_the_stars/svo.hpp>
 #include <beyond_the_stars/raycast.hpp>
 #include <beyond_the_stars/pathfinding.hpp>

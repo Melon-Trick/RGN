@@ -1,4 +1,5 @@
 #include <beyond_the_stars/svo.hpp>
+#include <BeyondTheStars/Nav3D/TriBoxOverlap.h>
 
 #include <morton.h>
 

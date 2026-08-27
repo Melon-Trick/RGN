@@ -86,6 +86,4 @@ struct SegmentAabbIntersection {
 };
 
 [[nodiscard]] SegmentAabbIntersection intersectSegmentAabb(Vec3 start, Vec3 end, const Aabb& box) noexcept;
-[[nodiscard]] bool intersects(const Triangle& triangle, const Aabb& box) noexcept;
-
 } // namespace beyond_the_stars

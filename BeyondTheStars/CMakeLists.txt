@@ -28,6 +28,7 @@ add_library(beyond_the_stars ${beyond_the_stars_sources})
 add_library(BeyondTheStars::BeyondTheStars ALIAS beyond_the_stars)
 target_compile_features(beyond_the_stars PUBLIC cxx_std_20)
 target_include_directories(beyond_the_stars PUBLIC
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Include>"
     "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/API>"
     "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
 target_include_directories(beyond_the_stars SYSTEM PRIVATE
@@ -91,6 +92,7 @@ if(BEYONDTHESTARS_INSTALL)
         RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
         INCLUDES DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
     install(DIRECTORY API/beyond_the_stars DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
+    install(DIRECTORY Include/BeyondTheStars DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
     install(EXPORT BeyondTheStarsTargets
         FILE BeyondTheStarsTargets.cmake
         NAMESPACE BeyondTheStars::

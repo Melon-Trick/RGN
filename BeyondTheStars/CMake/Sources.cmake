@@ -1,7 +1,9 @@
 include_guard(GLOBAL)
 
 set(BEYONDTHESTARS_CORE_SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/Core/math.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Nav3DTypes.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/TriBoxOverlap.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/VolumeRegionMatrix.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/svo.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Raycasting/raycast.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Pathfinding/SearchInternal.cpp"
