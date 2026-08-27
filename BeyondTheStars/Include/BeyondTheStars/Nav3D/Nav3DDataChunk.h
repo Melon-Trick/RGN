@@ -26,10 +26,16 @@ enum class BoundaryFace : std::uint8_t {
 }
 
 struct Nav3DEdgeVoxel {
+    struct AdjacentVoxel {
+        VolumeId volume{};
+        MortonCode morton{};
+        constexpr bool operator==(const AdjacentVoxel&) const noexcept = default;
+    };
+
     MortonCode morton{};
     std::size_t volumeIndex{};
     std::uint8_t layer{};
-    std::vector<MortonCode> adjacentChunkVoxels;
+    std::vector<AdjacentVoxel> adjacentChunkVoxels;
     bool navigable{};
     std::uint8_t boundaryFaces{};
 
@@ -59,18 +65,31 @@ public:
     [[nodiscard]] const std::vector<Nav3DEdgeVoxel>& boundaryVoxels() const noexcept {
         return boundaryVoxels_;
     }
-    [[nodiscard]] const Nav3DEdgeVoxel* boundaryVoxel(MortonCode morton) const noexcept;
+    [[nodiscard]] const Nav3DEdgeVoxel* boundaryVoxel(
+        std::size_t volumeIndex, MortonCode morton) const noexcept;
+    [[nodiscard]] const Nav3DEdgeVoxel* boundaryVoxel(MortonCode morton) const noexcept {
+        return boundaryVoxel(0, morton);
+    }
 
     [[nodiscard]] bool serialize(std::ostream& output) const;
     [[nodiscard]] static std::optional<Nav3DDataChunk> deserialize(
         std::istream& input, const DataChunkLimits& limits = {});
 
 private:
+    struct BoundaryKey {
+        std::size_t volumeIndex{};
+        MortonCode morton{};
+        constexpr bool operator==(const BoundaryKey&) const noexcept = default;
+    };
+    struct BoundaryKeyHash {
+        [[nodiscard]] std::size_t operator()(const BoundaryKey& key) const noexcept;
+    };
+
     [[nodiscard]] bool rebuildBoundaryLookup();
 
     std::vector<std::shared_ptr<Volume>> navigationData_;
     std::vector<Nav3DEdgeVoxel> boundaryVoxels_;
-    std::unordered_map<MortonCode, std::size_t> boundaryLookup_;
+    std::unordered_map<BoundaryKey, std::size_t, BoundaryKeyHash> boundaryLookup_;
 };
 
 } // namespace beyond_the_stars

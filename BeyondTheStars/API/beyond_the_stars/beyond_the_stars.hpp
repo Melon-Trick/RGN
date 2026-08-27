@@ -9,6 +9,8 @@
 #include <BeyondTheStars/Nav3D/Nav3DDataGenerator.h>
 #include <BeyondTheStars/Nav3D/Nav3DDynamicOcclusion.h>
 #include <BeyondTheStars/Nav3D/Nav3DSettings.h>
+#include <BeyondTheStars/Nav3D/Nav3DUtils.h>
+#include <BeyondTheStars/Nav3D/Nav3DVolumeIDSystem.h>
 #include <beyond_the_stars/raycast.hpp>
 #include <beyond_the_stars/pathfinding.hpp>
 #include <beyond_the_stars/tactical.hpp>

@@ -2,6 +2,7 @@
 
 #include <BeyondTheStars/Nav3D/Nav3DTypes.h>
 #include <BeyondTheStars/Nav3D/Nav3DSettings.h>
+#include <BeyondTheStars/Nav3D/Nav3DUtils.h>
 
 #include <atomic>
 #include <cstddef>
@@ -16,9 +17,6 @@
 #include <vector>
 
 namespace beyond_the_stars {
-
-using MortonCode = std::uint64_t;
-using VolumeId = std::uint64_t;
 
 struct NodeAddress {
     static constexpr std::uint8_t invalidLayer = 15;
@@ -137,8 +135,5 @@ private:
     std::vector<std::size_t> occupiedNodesPerLayer_;
     std::atomic<std::uint64_t> revision_{1};
 };
-
-[[nodiscard]] MortonCode mortonEncode(Int3 coordinate) noexcept;
-[[nodiscard]] Int3 mortonDecode(MortonCode code) noexcept;
 
 } // namespace beyond_the_stars

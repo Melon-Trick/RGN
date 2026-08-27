@@ -1,5 +1,6 @@
 #include <beyond_the_stars/beyond_the_stars.hpp>
 
+#include <algorithm>
 #include <cstdlib>
 #include <iostream>
 #include <limits>
@@ -66,6 +67,14 @@ int main() {
                       "the last dynamic occluder must release its transient voxel");
     }
     ok &= require(Nav3DSettings{}.valid(), "default portable Nav3D settings must be valid");
+    ok &= require(parentMortonCode(mortonEncode({2, 4, 6})) == mortonEncode({1, 2, 3}),
+                  "Morton parent traversal must preserve octree coordinates");
+    const auto rayBox = rayBoxIntersection(
+        {{-1.0F,-1.0F,-1.0F},{1.0F,1.0F,1.0F}}, {-2.0F,0.0F,0.0F},
+        {1.0F,0.0F,0.0F}, 4.0F);
+    ok &= require(rayBox.has_value() && rayBox->entryDistance == 1.0F &&
+                      rayBox->exitDistance == 3.0F,
+                  "portable ray-box utility must return bounded entry and exit distances");
     ok &= require(Raycaster::trace(*built.volume, {-3.5F,0.0F,0.0F}, {3.5F,0.0F,0.0F}).blocked,
                   "ray must hit rasterized wall");
     ok &= require(Raycaster::trace(*built.volume,
@@ -91,9 +100,17 @@ int main() {
     storage.seekg(0);
     const auto restored = Volume::deserialize(storage, {1024, 1024});
     ok &= require(static_cast<bool>(restored), "bounded SVO deserialization must succeed");
-    if (restored)
+    if (restored) {
         ok &= require(restored.volume->stats().occupiedVoxelCount == built.volume->stats().occupiedVoxelCount,
                       "SVO serialization must preserve occupancy");
+        ok &= require(restored.volume->id() == built.volume->id(),
+                      "SVO serialization must preserve stable volume identity");
+        Nav3DVolumeIDSystem ids;
+        ok &= require(ids.registerVolume(built.volume) &&
+                          !ids.registerVolume(restored.volume) &&
+                          ids.findVolume(built.volume->id()) == built.volume,
+                      "volume registry must reject a distinct object with a colliding stable ID");
+    }
     storage.clear(); storage.seekg(0);
     const auto rejected = Volume::deserialize(storage, {1024, 1});
     ok &= require(rejected.error == BuildError::invalidData, "deserialization must enforce allocation limits");
@@ -107,7 +124,7 @@ int main() {
     edge.layer = 0;
     edge.navigable = true;
     edge.boundaryFaces = boundaryFaceBit(BoundaryFace::minimumX);
-    edge.adjacentChunkVoxels = {mortonEncode({1, 0, 0})};
+    edge.adjacentChunkVoxels = {{built.volume->id(), mortonEncode({1, 0, 0})}};
     ok &= require(chunk.setBoundaryVoxels({edge}),
                   "data chunk must index validated boundary voxels");
     ok &= require(chunk.boundaryVoxel(edgeMorton) != nullptr &&
@@ -121,5 +138,31 @@ int main() {
     ok &= require(restoredChunk.has_value() && restoredChunk->navigationData().size() == 1 &&
                       restoredChunk->boundaryVoxel(edgeMorton) != nullptr,
                   "bounded data chunk deserialization must restore volume and edge data");
+
+    const auto leftVolume = Volume::empty(
+        {{0.0F,0.0F,0.0F},{2.0F,2.0F,2.0F}}, {1.0F,0.0F,64});
+    const auto rightVolume = Volume::empty(
+        {{2.0F,0.0F,0.0F},{4.0F,2.0F,2.0F}}, {1.0F,0.0F,64});
+    ok &= require(static_cast<bool>(leftVolume) && static_cast<bool>(rightVolume),
+                  "adjacent utility test volumes must build");
+    if (leftVolume && rightVolume) {
+        Nav3DDataChunk leftChunk;
+        Nav3DDataChunk rightChunk;
+        ok &= require(leftChunk.addNavigationData(leftVolume.volume) &&
+                          rightChunk.addNavigationData(rightVolume.volume) &&
+                          identifyBoundaryVoxels(leftChunk, 64) &&
+                          identifyBoundaryVoxels(rightChunk, 64),
+                      "boundary extraction must cover engine-free data chunks");
+        ok &= require(buildAdjacencyBetweenChunks(leftChunk, rightChunk, 0.001F),
+                      "adjacent chunks must receive symmetric portal candidates");
+        const bool leftConnected = std::any_of(
+            leftChunk.boundaryVoxels().begin(), leftChunk.boundaryVoxels().end(),
+            [](const Nav3DEdgeVoxel& voxel) { return !voxel.adjacentChunkVoxels.empty(); });
+        const bool rightConnected = std::any_of(
+            rightChunk.boundaryVoxels().begin(), rightChunk.boundaryVoxels().end(),
+            [](const Nav3DEdgeVoxel& voxel) { return !voxel.adjacentChunkVoxels.empty(); });
+        ok &= require(leftConnected && rightConnected,
+                      "chunk adjacency must be recorded in both directions");
+    }
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

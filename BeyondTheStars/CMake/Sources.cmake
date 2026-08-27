@@ -9,6 +9,8 @@ set(BEYONDTHESTARS_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Nav3DDataGenerator.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Nav3DDynamicOcclusion.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Nav3DSettings.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Nav3DUtils.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Nav3DVolumeIDSystem.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Raycasting/raycast.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Pathfinding/SearchInternal.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Pathfinding/Pathfinder.cpp"

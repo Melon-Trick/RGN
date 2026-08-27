@@ -86,8 +86,16 @@ bool Nav3DDataChunk::setBoundaryVoxels(std::vector<Nav3DEdgeVoxel> voxels) {
     return false;
 }
 
-const Nav3DEdgeVoxel* Nav3DDataChunk::boundaryVoxel(MortonCode morton) const noexcept {
-    const auto found = boundaryLookup_.find(morton);
+std::size_t Nav3DDataChunk::BoundaryKeyHash::operator()(const BoundaryKey& key) const noexcept {
+    const std::size_t volumeHash = std::hash<std::size_t>{}(key.volumeIndex);
+    const std::size_t mortonHash = std::hash<MortonCode>{}(key.morton);
+    return volumeHash ^ (mortonHash + 0x9e3779b97f4a7c15ULL + (volumeHash << 6U) +
+                         (volumeHash >> 2U));
+}
+
+const Nav3DEdgeVoxel* Nav3DDataChunk::boundaryVoxel(
+    std::size_t volumeIndex, MortonCode morton) const noexcept {
+    const auto found = boundaryLookup_.find({volumeIndex, morton});
     return found == boundaryLookup_.end() ? nullptr : &boundaryVoxels_[found->second];
 }
 
@@ -95,7 +103,9 @@ bool Nav3DDataChunk::rebuildBoundaryLookup() {
     boundaryLookup_.clear();
     boundaryLookup_.reserve(boundaryVoxels_.size());
     for (std::size_t index = 0; index < boundaryVoxels_.size(); ++index)
-        if (!boundaryLookup_.emplace(boundaryVoxels_[index].morton, index).second) {
+        if (!boundaryLookup_.emplace(
+                BoundaryKey{boundaryVoxels_[index].volumeIndex,
+                            boundaryVoxels_[index].morton}, index).second) {
             boundaryLookup_.clear();
             return false;
         }
@@ -105,7 +115,7 @@ bool Nav3DDataChunk::rebuildBoundaryLookup() {
 bool Nav3DDataChunk::serialize(std::ostream& output) const {
     constexpr std::array<char, 8> magic{'N','3','D','C','H','N','K','1'};
     output.write(magic.data(), static_cast<std::streamsize>(magic.size()));
-    writeU32(output, 1);
+    writeU32(output, 2);
     if (navigationData_.size() > std::numeric_limits<std::uint32_t>::max() ||
         boundaryVoxels_.size() > std::numeric_limits<std::uint32_t>::max()) return false;
     writeU32(output, static_cast<std::uint32_t>(navigationData_.size()));
@@ -121,7 +131,10 @@ bool Nav3DDataChunk::serialize(std::ostream& output) const {
         output.put(static_cast<char>(voxel.navigable ? 1 : 0));
         output.put(static_cast<char>(voxel.boundaryFaces));
         writeU32(output, static_cast<std::uint32_t>(voxel.adjacentChunkVoxels.size()));
-        for (const MortonCode adjacent : voxel.adjacentChunkVoxels) writeU64(output, adjacent);
+        for (const auto& adjacent : voxel.adjacentChunkVoxels) {
+            writeU64(output, adjacent.volume);
+            writeU64(output, adjacent.morton);
+        }
     }
     return static_cast<bool>(output);
 }
@@ -135,7 +148,8 @@ std::optional<Nav3DDataChunk> Nav3DDataChunk::deserialize(
     input.read(magic.data(), static_cast<std::streamsize>(magic.size()));
     std::uint32_t version{};
     std::uint32_t volumeCount{};
-    if (!input || magic != expected || !readU32(input, version) || version != 1 ||
+    if (!input || magic != expected || !readU32(input, version) ||
+        (version != 1 && version != 2) ||
         !readU32(input, volumeCount) || volumeCount > limits.maximumVolumes) return std::nullopt;
 
     Nav3DDataChunk result;
@@ -171,8 +185,10 @@ std::optional<Nav3DDataChunk> Nav3DDataChunk::deserialize(
         edge.navigable = navigable != 0;
         edge.boundaryFaces = static_cast<std::uint8_t>(faces);
         edge.adjacentChunkVoxels.resize(adjacencyCount);
-        for (MortonCode& adjacent : edge.adjacentChunkVoxels)
-            if (!readU64(input, adjacent)) return std::nullopt;
+        for (auto& adjacent : edge.adjacentChunkVoxels) {
+            if (version == 2 && !readU64(input, adjacent.volume)) return std::nullopt;
+            if (!readU64(input, adjacent.morton)) return std::nullopt;
+        }
         edges.push_back(std::move(edge));
     }
     if (!result.setBoundaryVoxels(std::move(edges))) return std::nullopt;

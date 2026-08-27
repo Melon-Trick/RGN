@@ -9,6 +9,9 @@
 
 namespace beyond_the_stars {
 
+using MortonCode = std::uint64_t;
+using VolumeId = std::uint64_t;
+
 struct Vec3 {
     float x{};
     float y{};

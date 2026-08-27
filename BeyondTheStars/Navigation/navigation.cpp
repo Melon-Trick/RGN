@@ -9,13 +9,6 @@
 
 namespace beyond_the_stars {
 namespace {
-float boxDistance(const Aabb& lhs, const Aabb& rhs) {
-    const float x = std::max({lhs.min.x - rhs.max.x, rhs.min.x - lhs.max.x, 0.0F});
-    const float y = std::max({lhs.min.y - rhs.max.y, rhs.min.y - lhs.max.y, 0.0F});
-    const float z = std::max({lhs.min.z - rhs.max.z, rhs.min.z - lhs.max.z, 0.0F});
-    return std::sqrt(x*x + y*y + z*z);
-}
-
 std::pair<Vec3, Vec3> portal(const Aabb& from, const Aabb& to) {
     if (from.intersects(to)) {
         const Aabb overlap{{std::max(from.min.x, to.min.x), std::max(from.min.y, to.min.y), std::max(from.min.z, to.min.z)},

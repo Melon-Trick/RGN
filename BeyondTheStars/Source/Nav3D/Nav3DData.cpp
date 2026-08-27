@@ -1,5 +1,4 @@
 #include <BeyondTheStars/Nav3D/Nav3DData.h>
-#include <morton.h>
 
 #include <algorithm>
 #include <array>
@@ -15,6 +14,13 @@
 namespace beyond_the_stars {
 namespace {
 std::atomic<VolumeId> nextVolumeId{1};
+
+void reserveVolumeId(VolumeId id) noexcept {
+    if (id == std::numeric_limits<VolumeId>::max()) return;
+    VolumeId expected = nextVolumeId.load();
+    while (expected <= id &&
+           !nextVolumeId.compare_exchange_weak(expected, id + 1U)) {}
+}
 
 void writeU32(std::ostream& output, std::uint32_t value) {
     const std::array<char,4> bytes{static_cast<char>(value), static_cast<char>(value >> 8U),
@@ -49,19 +55,6 @@ bool readFloat(std::istream& input, float& value) {
     return true;
 }
 } // namespace
-
-MortonCode mortonEncode(Int3 coordinate) noexcept {
-    return static_cast<MortonCode>(morton3D_64_encode(static_cast<std::uint_fast32_t>(coordinate.x),
-                                                      static_cast<std::uint_fast32_t>(coordinate.y),
-                                                      static_cast<std::uint_fast32_t>(coordinate.z)));
-}
-Int3 mortonDecode(MortonCode code) noexcept {
-    std::uint_fast32_t x{};
-    std::uint_fast32_t y{};
-    std::uint_fast32_t z{};
-    morton3D_64_decode(code, x, y, z);
-    return {static_cast<std::int32_t>(x), static_cast<std::int32_t>(y), static_cast<std::int32_t>(z)};
-}
 
 Volume::Volume(Aabb volumeBounds, Aabb navigationBounds, float voxelSize, Int3 dimensions)
     : id_(nextVolumeId.fetch_add(1)), volumeBounds_(volumeBounds), navigationBounds_(navigationBounds),
@@ -253,7 +246,8 @@ bool Volume::serialize(std::ostream& output) const {
     constexpr std::array<char,8> magic{'N','A','V','3','D','S','V','O'};
     std::shared_lock lock(mutex_);
     output.write(magic.data(), static_cast<std::streamsize>(magic.size()));
-    writeU32(output, 1);
+    writeU32(output, 2);
+    writeU64(output, id_);
     for (const float value : {volumeBounds_.min.x, volumeBounds_.min.y, volumeBounds_.min.z,
                               volumeBounds_.max.x, volumeBounds_.max.y, volumeBounds_.max.z, voxelSize_})
         writeFloat(output, value);
@@ -279,13 +273,22 @@ BuildResult Volume::deserialize(std::istream& input, const SerializationLimits& 
     std::array<char,8> magic{};
     input.read(magic.data(), static_cast<std::streamsize>(magic.size()));
     std::uint32_t version{};
-    if (!input || magic != expected || !readU32(input, version) || version != 1)
+    if (!input || magic != expected || !readU32(input, version) ||
+        (version != 1 && version != 2))
         return {{}, BuildError::invalidData, "invalid Nav3D SVO header"};
+    VolumeId persistedId{};
+    if (version == 2 && (!readU64(input, persistedId) || persistedId == 0 ||
+                         persistedId == std::numeric_limits<VolumeId>::max()))
+        return {{}, BuildError::invalidData, "invalid persisted Nav3D volume ID"};
     std::array<float,7> values{};
     for (float& value : values) if (!readFloat(input, value)) return {{}, BuildError::ioFailure, "truncated Nav3D SVO header"};
     const Aabb bounds{{values[0],values[1],values[2]},{values[3],values[4],values[5]}};
     BuildResult result = create(bounds, {values[6], 0.0F, limits.maximumVoxelCount});
     if (!result) return result;
+    if (version == 2) {
+        result.volume->id_ = persistedId;
+        reserveVolumeId(persistedId);
+    }
     std::uint64_t count{};
     if (!readU64(input, count)) return {{}, BuildError::ioFailure, "missing occupied voxel count"};
     const auto stats = result.volume->stats();
