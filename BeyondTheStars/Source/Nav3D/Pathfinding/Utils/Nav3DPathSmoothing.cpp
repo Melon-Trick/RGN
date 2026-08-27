@@ -1,4 +1,5 @@
-#include <beyond_the_stars/pathfinding.hpp>
+#include <BeyondTheStars/Nav3D/Pathfinding/Utils/Nav3DPathSmoothing.h>
+#include <beyond_the_stars/raycast.hpp>
 
 #include <algorithm>
 
@@ -14,13 +15,6 @@ Vec3 catmullRom(Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3, float t) {
 }
 
 } // namespace
-
-float pathLength(const Path& path) noexcept {
-    float total{};
-    for (std::size_t index = 1; index < path.points.size(); ++index)
-        total += distance(path.points[index - 1].position, path.points[index].position);
-    return total;
-}
 
 void shortcut(Path& path, const Volume& volume, float agentRadius) {
     if (path.points.size() < 3) return;

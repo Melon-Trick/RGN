@@ -1,4 +1,7 @@
-#include "SearchInternal.hpp"
+#include "Nav3DSearchInternal.h"
+#include <BeyondTheStars/Nav3D/Pathfinding/Search/Nav3DLazyThetaStar.h>
+#include <BeyondTheStars/Nav3D/Pathfinding/Core/Nav3DVolumePathfinder.h>
+#include <BeyondTheStars/Nav3D/Pathfinding/Search/Nav3DQueryFilter.h>
 
 #include <cmath>
 
@@ -24,8 +27,7 @@ PathResult runLazyThetaStar(const SearchRequest& request) {
                     const auto candidate = state.records.find(neighbour);
                     if (candidate == state.records.end() || !candidate->second.closed) continue;
                     const float candidateCost = candidate->second.g +
-                        traversalCost(neighbour, entry.coordinate, request.options,
-                                      request.volume.voxelSize());
+                        traversalCost(request, neighbour, entry.coordinate);
                     if (candidateCost < replacementCost) {
                         replacementCost = candidateCost;
                         replacement = neighbour;
@@ -45,17 +47,18 @@ PathResult runLazyThetaStar(const SearchRequest& request) {
 
         for (const Int3 neighbour : request.volume.freeNeighbours(
                  entry.coordinate, request.options.connectivity, request.options.agentRadius)) {
+            if (request.options.queryFilter &&
+                !request.options.queryFilter->allow(request.volume, entry.coordinate, neighbour))
+                continue;
             if (!diagonalStepVisible(request, state, entry.coordinate, neighbour)) continue;
 
             Int3 parent = entry.coordinate;
-            float cost = currentCost + traversalCost(entry.coordinate, neighbour,
-                                                      request.options, request.volume.voxelSize());
+            float cost = currentCost + traversalCost(request, entry.coordinate, neighbour);
             if (currentHasParent && currentParent != entry.coordinate) {
                 const auto parentRecord = state.records.find(currentParent);
                 if (parentRecord != state.records.end()) {
                     cost = parentRecord->second.g +
-                           traversalCost(currentParent, neighbour, request.options,
-                                         request.volume.voxelSize());
+                           traversalCost(request, currentParent, neighbour);
                     parent = currentParent;
                 }
             }
@@ -68,3 +71,12 @@ PathResult runLazyThetaStar(const SearchRequest& request) {
 }
 
 } // namespace beyond_the_stars::pathfinding_detail
+
+namespace beyond_the_stars {
+PathResult Nav3DLazyThetaStar::find(
+    const Volume& volume, Vec3 start, Vec3 goal, const QueryOptions& options) const {
+    QueryOptions selected = options;
+    selected.algorithm = SearchAlgorithm::lazyThetaStar;
+    return Nav3DVolumePathfinder{}.find(volume, start, goal, selected);
+}
+} // namespace beyond_the_stars

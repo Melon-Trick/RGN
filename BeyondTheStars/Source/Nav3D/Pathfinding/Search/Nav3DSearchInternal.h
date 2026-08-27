@@ -1,6 +1,7 @@
 #pragma once
 
 #include <beyond_the_stars/pathfinding.hpp>
+#include <beyond_the_stars/raycast.hpp>
 
 #include <limits>
 #include <queue>
@@ -50,8 +51,8 @@ struct SearchState {
 
 [[nodiscard]] bool validQuery(Vec3 start, Vec3 goal, const QueryOptions& options) noexcept;
 [[nodiscard]] float heuristicCost(Int3 from, Int3 to, Heuristic heuristic, float voxelSize) noexcept;
-[[nodiscard]] float traversalCost(Int3 from, Int3 to, const QueryOptions& options,
-                                  float voxelSize) noexcept;
+[[nodiscard]] float heuristicCost(const SearchRequest& request, Int3 from, Int3 to) noexcept;
+[[nodiscard]] float traversalCost(const SearchRequest& request, Int3 from, Int3 to) noexcept;
 [[nodiscard]] SearchState initialize(const SearchRequest& request);
 [[nodiscard]] bool popNext(SearchState& state, QueueEntry& entry, Record*& record);
 void closeAndTrack(const SearchRequest& request, SearchState& state, const QueueEntry& entry,

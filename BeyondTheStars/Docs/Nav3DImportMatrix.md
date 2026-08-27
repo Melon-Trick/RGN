@@ -43,19 +43,19 @@ parity tests.
 
 | Upstream files | Action | Portable responsibility | State |
 |---|---|---|---|
-| `Private/Pathfinding/Core/INav3DPathFinder.cpp`, `Public/Pathfinding/Core/INav3DPathfinder.h` | PORT | common search interface | missing |
-| `Private/Pathfinding/Core/Nav3DPath.cpp`, `Public/Pathfinding/Core/Nav3DPath.h` | PORT | stable path value object | partial |
-| `Private/Pathfinding/Core/Nav3DPathCoordinator.cpp`, `Public/Pathfinding/Core/Nav3DPathCoordinator.h` | PORT | cross-volume query coordination | partial |
-| `Private/Pathfinding/Core/Nav3DPathLibrary.cpp`, `Public/Pathfinding/Core/Nav3DPathLibrary.h` | REPLACE | engine-free convenience API | missing |
-| `Private/Pathfinding/Core/Nav3DVolumePathfinder.cpp`, `Public/Pathfinding/Core/Nav3DVolumePathfinder.h` | PORT | query lifecycle, projection, reconstruction and budgets | partial |
-| `Public/Pathfinding/Core/Nav3DPathingTypes.h` | PORT | query/result/filter types | partial |
-| `Private/Pathfinding/Search/Nav3DAStar.cpp`, `Public/Pathfinding/Search/Nav3DAStar.h` | PORT | independent A* implementation | partial |
-| `Private/Pathfinding/Search/Nav3DThetaStar.cpp`, `Public/Pathfinding/Search/Nav3DThetaStar.h` | PORT | independent Theta* implementation | partial |
-| `Private/Pathfinding/Search/Nav3DLazyThetaStar.cpp`, `Public/Pathfinding/Search/Nav3DLazyThetaStar.h` | PORT | independent Lazy Theta* implementation | partial |
-| `Private/Pathfinding/Search/Nav3DPathHeuristicCalculator.cpp`, `Public/Pathfinding/Search/Nav3DPathHeuristicCalculator.h` | PORT | replaceable heuristic calculation | missing |
-| `Private/Pathfinding/Search/Nav3DPathTraversalCostCalculator.cpp`, `Public/Pathfinding/Search/Nav3DPathTraversalCostCalculator.h` | PORT | replaceable traversal costs | missing |
-| `Private/Pathfinding/Search/Nav3DQueryFilter.cpp`, `Public/Pathfinding/Search/Nav3DQueryFilter.h` | PORT | query filtering contract | missing |
-| `Private/Pathfinding/Utils/Nav3DPathSmoothing.cpp`, `Public/Pathfinding/Utils/Nav3DPathSmoothing.h` | PORT | collision-checked shortcut and smoothing | partial |
+| `Private/Pathfinding/Core/INav3DPathFinder.cpp`, `Public/Pathfinding/Core/INav3DPathfinder.h` | PORT | common search interface | implemented and mirrored |
+| `Private/Pathfinding/Core/Nav3DPath.cpp`, `Public/Pathfinding/Core/Nav3DPath.h` | PORT | stable path value object | implemented and mirrored |
+| `Private/Pathfinding/Core/Nav3DPathCoordinator.cpp`, `Public/Pathfinding/Core/Nav3DPathCoordinator.h` | PORT | cross-volume query coordination | implemented and mirrored |
+| `Private/Pathfinding/Core/Nav3DPathLibrary.cpp`, `Public/Pathfinding/Core/Nav3DPathLibrary.h` | REPLACE | engine-free convenience API | implemented and mirrored |
+| `Private/Pathfinding/Core/Nav3DVolumePathfinder.cpp`, `Public/Pathfinding/Core/Nav3DVolumePathfinder.h` | PORT | query lifecycle, projection, reconstruction and budgets | implemented and mirrored |
+| `Public/Pathfinding/Core/Nav3DPathingTypes.h` | PORT | query/result/filter types | implemented and mirrored |
+| `Private/Pathfinding/Search/Nav3DAStar.cpp`, `Public/Pathfinding/Search/Nav3DAStar.h` | PORT | independent A* implementation | implemented and mirrored |
+| `Private/Pathfinding/Search/Nav3DThetaStar.cpp`, `Public/Pathfinding/Search/Nav3DThetaStar.h` | PORT | independent Theta* implementation | implemented and mirrored |
+| `Private/Pathfinding/Search/Nav3DLazyThetaStar.cpp`, `Public/Pathfinding/Search/Nav3DLazyThetaStar.h` | PORT | independent Lazy Theta* implementation | implemented and mirrored |
+| `Private/Pathfinding/Search/Nav3DPathHeuristicCalculator.cpp`, `Public/Pathfinding/Search/Nav3DPathHeuristicCalculator.h` | PORT | replaceable heuristic calculation | implemented and mirrored |
+| `Private/Pathfinding/Search/Nav3DPathTraversalCostCalculator.cpp`, `Public/Pathfinding/Search/Nav3DPathTraversalCostCalculator.h` | PORT | replaceable traversal costs | implemented and mirrored |
+| `Private/Pathfinding/Search/Nav3DQueryFilter.cpp`, `Public/Pathfinding/Search/Nav3DQueryFilter.h` | PORT | query filtering contract | implemented and mirrored |
+| `Private/Pathfinding/Utils/Nav3DPathSmoothing.cpp`, `Public/Pathfinding/Utils/Nav3DPathSmoothing.h` | PORT | collision-checked shortcut and smoothing | implemented and mirrored |
 
 ## Raycasting and tactical navigation
 

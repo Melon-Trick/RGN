@@ -1,4 +1,7 @@
-#include "SearchInternal.hpp"
+#include "Nav3DSearchInternal.h"
+
+#include <BeyondTheStars/Nav3D/Pathfinding/Search/Nav3DPathHeuristicCalculator.h>
+#include <BeyondTheStars/Nav3D/Pathfinding/Search/Nav3DPathTraversalCostCalculator.h>
 
 #include <algorithm>
 #include <cmath>
@@ -28,16 +31,32 @@ float heuristicCost(Int3 from, Int3 to, Heuristic heuristic, float voxelSize) no
                                                           : std::sqrt(x * x + y * y + z * z));
 }
 
-float traversalCost(Int3 from, Int3 to, const QueryOptions& options, float voxelSize) noexcept {
-    if (options.fixedTraversalCost > 0.0F) return options.fixedTraversalCost;
-    return heuristicCost(from, to, Heuristic::euclidean, voxelSize);
+float heuristicCost(const SearchRequest& request, Int3 from, Int3 to) noexcept {
+    if (request.options.heuristicCalculator) {
+        const float value = request.options.heuristicCalculator->estimate(
+            from, to, request.volume.voxelSize());
+        return std::isfinite(value) && value >= 0.0F
+                   ? value : std::numeric_limits<float>::infinity();
+    }
+    return heuristicCost(from, to, request.options.heuristic, request.volume.voxelSize());
+}
+
+float traversalCost(const SearchRequest& request, Int3 from, Int3 to) noexcept {
+    if (request.options.traversalCostCalculator) {
+        const float value = request.options.traversalCostCalculator->cost(
+            request.volume, from, to);
+        return std::isfinite(value) && value >= 0.0F
+                   ? value : std::numeric_limits<float>::infinity();
+    }
+    if (request.options.fixedTraversalCost > 0.0F)
+        return request.options.fixedTraversalCost;
+    return heuristicCost(from, to, Heuristic::euclidean, request.volume.voxelSize());
 }
 
 SearchState initialize(const SearchRequest& request) {
     SearchState state;
     state.best = request.start;
-    state.bestHeuristic = heuristicCost(request.start, request.goal, request.options.heuristic,
-                                        request.volume.voxelSize());
+    state.bestHeuristic = heuristicCost(request, request.start, request.goal);
     Record& start = state.records[request.start];
     start.g = 0.0F;
     start.parent = request.start;
@@ -63,8 +82,7 @@ void closeAndTrack(const SearchRequest& request, SearchState& state, const Queue
                    Record& record) {
     record.closed = true;
     ++state.expanded;
-    const float remaining = heuristicCost(entry.coordinate, request.goal,
-                                          request.options.heuristic, request.volume.voxelSize());
+    const float remaining = heuristicCost(request, entry.coordinate, request.goal);
     if (remaining < state.bestHeuristic) {
         state.bestHeuristic = remaining;
         state.best = entry.coordinate;
@@ -86,13 +104,14 @@ bool diagonalStepVisible(const SearchRequest& request, SearchState& state, Int3 
 
 void enqueue(const SearchRequest& request, SearchState& state, Int3 coordinate,
              float cost, Int3 parent) {
+    if (!std::isfinite(cost) || cost < 0.0F) return;
     Record& next = state.records[coordinate];
     if (next.closed || cost + 1.0e-5F >= next.g) return;
     next.g = cost;
     next.parent = parent;
     next.hasParent = true;
-    const float h = heuristicCost(coordinate, request.goal, request.options.heuristic,
-                                  request.volume.voxelSize());
+    const float h = heuristicCost(request, coordinate, request.goal);
+    if (!std::isfinite(h)) return;
     state.open.push({cost + request.options.heuristicWeight * h, cost, coordinate});
 }
 

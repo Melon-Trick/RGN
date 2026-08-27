@@ -1,9 +1,10 @@
-#include "SearchInternal.hpp"
+#include "../Search/Nav3DSearchInternal.h"
+#include <BeyondTheStars/Nav3D/Pathfinding/Core/Nav3DVolumePathfinder.h>
 
 namespace beyond_the_stars {
 
-PathResult Pathfinder::find(const Volume& volume, Vec3 start, Vec3 goal,
-                            const QueryOptions& options) const {
+PathResult Nav3DVolumePathfinder::find(const Volume& volume, Vec3 start, Vec3 goal,
+                                       const QueryOptions& options) const {
     using namespace pathfinding_detail;
     if (!validQuery(start, goal, options))
         return {PathStatus::invalidRequest, {}, "invalid path query"};

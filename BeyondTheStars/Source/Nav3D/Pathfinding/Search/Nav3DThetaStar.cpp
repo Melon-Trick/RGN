@@ -1,4 +1,7 @@
-#include "SearchInternal.hpp"
+#include "Nav3DSearchInternal.h"
+#include <BeyondTheStars/Nav3D/Pathfinding/Search/Nav3DThetaStar.h>
+#include <BeyondTheStars/Nav3D/Pathfinding/Core/Nav3DVolumePathfinder.h>
+#include <BeyondTheStars/Nav3D/Pathfinding/Search/Nav3DQueryFilter.h>
 
 namespace beyond_the_stars::pathfinding_detail {
 
@@ -16,11 +19,13 @@ PathResult runThetaStar(const SearchRequest& request) {
 
         for (const Int3 neighbour : request.volume.freeNeighbours(
                  entry.coordinate, request.options.connectivity, request.options.agentRadius)) {
+            if (request.options.queryFilter &&
+                !request.options.queryFilter->allow(request.volume, entry.coordinate, neighbour))
+                continue;
             if (!diagonalStepVisible(request, state, entry.coordinate, neighbour)) continue;
 
             Int3 parent = entry.coordinate;
-            float cost = currentCost + traversalCost(entry.coordinate, neighbour,
-                                                      request.options, request.volume.voxelSize());
+            float cost = currentCost + traversalCost(request, entry.coordinate, neighbour);
             if (currentHasParent && currentParent != entry.coordinate) {
                 ++state.lineOfSightChecks;
                 if (Raycaster::lineOfSight(request.volume,
@@ -30,8 +35,7 @@ PathResult runThetaStar(const SearchRequest& request) {
                     const auto parentRecord = state.records.find(currentParent);
                     if (parentRecord != state.records.end()) {
                         const float parentCost = parentRecord->second.g +
-                            traversalCost(currentParent, neighbour, request.options,
-                                          request.volume.voxelSize());
+                            traversalCost(request, currentParent, neighbour);
                         if (parentCost < cost) {
                             cost = parentCost;
                             parent = currentParent;
@@ -48,3 +52,12 @@ PathResult runThetaStar(const SearchRequest& request) {
 }
 
 } // namespace beyond_the_stars::pathfinding_detail
+
+namespace beyond_the_stars {
+PathResult Nav3DThetaStar::find(
+    const Volume& volume, Vec3 start, Vec3 goal, const QueryOptions& options) const {
+    QueryOptions selected = options;
+    selected.algorithm = SearchAlgorithm::thetaStar;
+    return Nav3DVolumePathfinder{}.find(volume, start, goal, selected);
+}
+} // namespace beyond_the_stars

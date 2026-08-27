@@ -1,4 +1,7 @@
-#include "SearchInternal.hpp"
+#include "Nav3DSearchInternal.h"
+#include <BeyondTheStars/Nav3D/Pathfinding/Search/Nav3DAStar.h>
+#include <BeyondTheStars/Nav3D/Pathfinding/Core/Nav3DVolumePathfinder.h>
+#include <BeyondTheStars/Nav3D/Pathfinding/Search/Nav3DQueryFilter.h>
 
 namespace beyond_the_stars::pathfinding_detail {
 
@@ -14,9 +17,11 @@ PathResult runAStar(const SearchRequest& request) {
 
         for (const Int3 neighbour : request.volume.freeNeighbours(
                  entry.coordinate, request.options.connectivity, request.options.agentRadius)) {
+            if (request.options.queryFilter &&
+                !request.options.queryFilter->allow(request.volume, entry.coordinate, neighbour))
+                continue;
             if (!diagonalStepVisible(request, state, entry.coordinate, neighbour)) continue;
-            const float cost = currentCost + traversalCost(entry.coordinate, neighbour,
-                                                            request.options, request.volume.voxelSize());
+            const float cost = currentCost + traversalCost(request, entry.coordinate, neighbour);
             enqueue(request, state, neighbour, cost, entry.coordinate);
         }
         if (request.volume.revision() != request.revision)
@@ -26,3 +31,12 @@ PathResult runAStar(const SearchRequest& request) {
 }
 
 } // namespace beyond_the_stars::pathfinding_detail
+
+namespace beyond_the_stars {
+PathResult Nav3DAStar::find(
+    const Volume& volume, Vec3 start, Vec3 goal, const QueryOptions& options) const {
+    QueryOptions selected = options;
+    selected.algorithm = SearchAlgorithm::aStar;
+    return Nav3DVolumePathfinder{}.find(volume, start, goal, selected);
+}
+} // namespace beyond_the_stars
