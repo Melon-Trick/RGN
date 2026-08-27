@@ -65,6 +65,10 @@ distinct source units. It does not mean retaining Unreal files or Unreal types.
 - Explicit search and enumeration budgets.
 - Parent-chain cycle and missing-record detection.
 - Collision checks for diagonal grid moves.
+- Collision-checked substitution of exact requested endpoints after voxel-path
+  reconstruction.
+- Bounded local/partial/full dynamic replanning with complete repaired-path
+  validation before publication.
 - Concurrent volume revision detection in path and tactical results.
 - Stable-value copies before search-table growth, avoiding invalidated
   `unordered_map` references during A*/Theta* expansion.

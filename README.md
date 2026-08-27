@@ -13,6 +13,8 @@ has been converted to portable C++ and extended in one central product tree.
 - Separate A*, Theta* and Lazy Theta* implementations, plus line-of-sight
   shortcutting and collision-checked Catmull-Rom smoothing.
 - Acceleration-bounded 3D path following with look-ahead and endpoint slowdown.
+- Dynamic route recovery with local validation, partial path repair and bounded
+  full replanning when a volume revision invalidates the active route.
 - Voxel raycasts, cone casts, tactical regions, visibility and position scoring.
 - The Nav3D parity matrix is complete. RVO2-3D avoidance is integrated behind
   `ILocalAvoidance`; Recast/Detour remains the next opt-in domain extension.

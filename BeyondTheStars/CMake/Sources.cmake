@@ -24,6 +24,7 @@ set(BEYONDTHESTARS_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Pathfinding/Core/Nav3DPathLibrary.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Pathfinding/Core/Nav3DPathTest.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Pathfinding/Core/Nav3DVolumePathfinder.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Pathfinding/Dynamic/Nav3DDynamicReplanner.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Pathfinding/Following/Nav3DPathFollower.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Pathfinding/Search/Nav3DSearchInternal.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/Nav3D/Pathfinding/Search/Nav3DAStar.cpp"
