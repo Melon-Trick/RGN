@@ -20,6 +20,13 @@ int main() {
     ok &= require(NodeAddress{address.packed()} == address, "packed address must round-trip");
     const NodeAddress boundary{14, NodeAddress::maximumNodeIndex, NodeAddress::maximumSubNodeIndex};
     ok &= require(NodeAddress{boundary.packed()} == boundary, "packed address boundary must round-trip");
+    const Nav3DLeafNode leaf{std::uint64_t{1} << 17U};
+    ok &= require(leaf.subNodeOccluded(17) && !leaf.subNodeOccluded(18) && !leaf.completelyOccluded(),
+                  "portable leaf nodes must preserve their 64-subnode occupancy mask");
+    const Nav3DNode hierarchyNode{mortonEncode({1, 2, 3}), NodeAddress{0, 12}, {}, 0x05U};
+    ok &= require(hierarchyNode.hasChildren() && hierarchyNode.childOccupied(0) &&
+                      hierarchyNode.childOccupied(2) && !hierarchyNode.childOccupied(1),
+                  "portable hierarchy nodes must expose child occupancy without Unreal types");
     VolumeRegionMatrix regionMatrix;
     ok &= require(regionMatrix.setRegionReference(3, 42, 7),
                   "cross-volume region reference must be accepted");

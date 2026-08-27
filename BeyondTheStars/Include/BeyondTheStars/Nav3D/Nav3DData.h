@@ -18,34 +18,6 @@
 
 namespace beyond_the_stars {
 
-struct NodeAddress {
-    static constexpr std::uint8_t invalidLayer = 15;
-    static constexpr std::uint32_t maximumNodeIndex = (1U << 22U) - 1U;
-    static constexpr std::uint8_t maximumSubNodeIndex = 63;
-
-    std::uint8_t layer{invalidLayer};
-    std::uint32_t node{};
-    std::uint8_t subNode{};
-
-    constexpr NodeAddress() noexcept = default;
-    constexpr NodeAddress(std::uint8_t layerValue, std::uint32_t nodeValue,
-                          std::uint8_t subNodeValue = 0) noexcept
-        : layer(layerValue), node(nodeValue), subNode(subNodeValue) {}
-    explicit constexpr NodeAddress(std::uint32_t packed) noexcept
-        : layer(static_cast<std::uint8_t>((packed >> 28U) & 0x0FU)),
-          node((packed >> 6U) & maximumNodeIndex),
-          subNode(static_cast<std::uint8_t>(packed & maximumSubNodeIndex)) {}
-
-    [[nodiscard]] constexpr bool valid() const noexcept {
-        return layer < invalidLayer && node <= maximumNodeIndex && subNode <= maximumSubNodeIndex;
-    }
-    [[nodiscard]] constexpr std::uint32_t packed() const noexcept {
-        return valid() ? (static_cast<std::uint32_t>(layer) << 28U) | (node << 6U) | subNode
-                       : std::numeric_limits<std::uint32_t>::max();
-    }
-    constexpr bool operator==(const NodeAddress&) const noexcept = default;
-};
-
 enum class BuildError {
     none,
     invalidBounds,

@@ -6,11 +6,97 @@
 #include <cstdint>
 #include <functional>
 #include <limits>
+#include <optional>
+#include <vector>
 
 namespace beyond_the_stars {
 
 using MortonCode = std::uint64_t;
 using VolumeId = std::uint64_t;
+using LayerIndex = std::uint8_t;
+using NodeIndex = std::uint32_t;
+using LeafIndex = std::int32_t;
+using SubNodeIndex = std::uint8_t;
+using NeighbourDirection = std::uint8_t;
+
+enum class Nav3DVersion : std::uint8_t {
+    initial = 1,
+    stableVolumeIdentity = 2,
+    latest = stableVolumeIdentity,
+};
+
+struct NodeAddress {
+    static constexpr LayerIndex invalidLayer = 15;
+    static constexpr NodeIndex maximumNodeIndex = (1U << 22U) - 1U;
+    static constexpr SubNodeIndex maximumSubNodeIndex = 63;
+
+    LayerIndex layer{invalidLayer};
+    NodeIndex node{};
+    SubNodeIndex subNode{};
+
+    constexpr NodeAddress() noexcept = default;
+    constexpr NodeAddress(LayerIndex layerValue, NodeIndex nodeValue,
+                          SubNodeIndex subNodeValue = 0) noexcept
+        : layer(layerValue), node(nodeValue), subNode(subNodeValue) {}
+    explicit constexpr NodeAddress(std::uint32_t packed) noexcept
+        : layer(static_cast<LayerIndex>((packed >> 28U) & 0x0FU)),
+          node((packed >> 6U) & maximumNodeIndex),
+          subNode(static_cast<SubNodeIndex>(packed & maximumSubNodeIndex)) {}
+
+    [[nodiscard]] constexpr bool valid() const noexcept {
+        return layer < invalidLayer && node <= maximumNodeIndex &&
+               subNode <= maximumSubNodeIndex;
+    }
+    [[nodiscard]] constexpr std::uint32_t packed() const noexcept {
+        return valid() ? (static_cast<std::uint32_t>(layer) << 28U) |
+                             (node << 6U) | subNode
+                       : std::numeric_limits<std::uint32_t>::max();
+    }
+    constexpr bool operator==(const NodeAddress&) const noexcept = default;
+};
+
+struct Nav3DLeafNode {
+    std::uint64_t occlusionMask{};
+
+    [[nodiscard]] constexpr bool subNodeOccluded(SubNodeIndex index) const noexcept {
+        return index <= NodeAddress::maximumSubNodeIndex &&
+               (occlusionMask & (std::uint64_t{1} << index)) != 0;
+    }
+    [[nodiscard]] constexpr bool completelyOccluded() const noexcept {
+        return occlusionMask == std::numeric_limits<std::uint64_t>::max();
+    }
+    [[nodiscard]] constexpr bool empty() const noexcept { return occlusionMask == 0; }
+};
+
+struct Nav3DNode {
+    MortonCode morton{};
+    NodeAddress firstChild{};
+    std::array<NodeAddress, 6> neighbours{};
+    std::uint8_t occupiedChildrenMask{};
+
+    [[nodiscard]] constexpr bool hasChildren() const noexcept {
+        return firstChild.valid();
+    }
+    [[nodiscard]] constexpr bool childOccupied(std::uint8_t child) const noexcept {
+        return child < 8 && (occupiedChildrenMask & (std::uint8_t{1} << child)) != 0;
+    }
+};
+
+struct Nav3DVoxelConnection {
+    VolumeId localVolume{};
+    MortonCode local{};
+    VolumeId remoteVolume{};
+    MortonCode remote{};
+    LayerIndex localLayer{};
+    LayerIndex remoteLayer{};
+    constexpr bool operator==(const Nav3DVoxelConnection&) const noexcept = default;
+};
+
+struct Nav3DChunkAdjacency {
+    VolumeId firstVolume{};
+    VolumeId secondVolume{};
+    std::vector<Nav3DVoxelConnection> portals;
+};
 
 struct Vec3 {
     float x{};
