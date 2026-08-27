@@ -87,8 +87,8 @@ bool NavDomainTransition::valid() const noexcept {
     return fromProvider != 0 && toProvider != 0 && fromProvider != toProvider &&
            entry.finite() && exit.finite() && std::isfinite(traversalCost) &&
            traversalCost >= 0.0F &&
-           static_cast<std::uint8_t>(action) <=
-               static_cast<std::uint8_t>(NavAction::takeCover);
+           static_cast<std::uint8_t>(action) <
+               static_cast<std::uint8_t>(NavAction::count);
 }
 
 std::optional<NavProviderId> Nav3DMultiDomainPlanner::registerProvider(

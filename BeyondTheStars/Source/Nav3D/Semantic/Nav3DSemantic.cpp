@@ -10,8 +10,8 @@ namespace beyond_the_stars {
 bool NavAreaMetadata::valid() const noexcept {
     return static_cast<std::uint8_t>(semantic) <=
                static_cast<std::uint8_t>(NavSemantic::restricted) &&
-           static_cast<std::uint8_t>(action) <=
-               static_cast<std::uint8_t>(NavAction::takeCover) &&
+           static_cast<std::uint8_t>(action) <
+               static_cast<std::uint8_t>(NavAction::count) &&
            std::isfinite(traversalCostMultiplier) && traversalCostMultiplier >= 1.0F;
 }
 

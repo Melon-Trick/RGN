@@ -40,6 +40,7 @@ Git history. No Unreal compatibility shim is present.
 | Tactical regions, visibility and ranking | `Source/Nav3D/Tactical/` |
 | Semantic modifiers, actions and traversal costs | `Source/Nav3D/Semantic/` |
 | Cross-domain path composition and typed transitions | `Source/Nav3D/Providers/` |
+| Arbitrary floor, wall and ceiling navigation | `Source/Nav3D/Surface/` |
 | Local multi-agent avoidance | `Source/Nav3D/Avoidance/Nav3DAvoidance.cpp` |
 | Ground rasterization/navigation | `Source/Nav3D/Ground/RecastNavigationProvider.cpp` |
 
@@ -81,6 +82,8 @@ distinct source units. It does not mean retaining Unreal files or Unreal types.
   and full Recast/Detour navmesh queries.
 - Stable provider and transition identifiers, bounded high-level expansion and
   one combined result carrying provider segments plus typed transition actions.
+- Bounded surface graph construction, normal-angle constraints, endpoint
+  projection and localized patch enable/disable revisions.
 
 ## Integrated source snapshots
 

@@ -33,6 +33,11 @@ enum class NavAction : std::uint8_t {
     swim,
     enterVent,
     takeCover,
+    jump,
+    land,
+    changeGravity,
+    teleport,
+    count,
 };
 
 [[nodiscard]] constexpr std::uint32_t semanticBit(NavSemantic semantic) noexcept {
