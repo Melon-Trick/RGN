@@ -15,6 +15,7 @@
 #include <BeyondTheStars/Nav3D/VolumeRegionMatrix.h>
 #include <BeyondTheStars/Nav3D/Pathfinding/Core/Nav3DPathLibrary.h>
 #include <BeyondTheStars/Nav3D/Pathfinding/Core/Nav3DPathTest.h>
+#include <BeyondTheStars/Nav3D/Pathfinding/Following/Nav3DPathFollower.h>
 #include <BeyondTheStars/Nav3D/Pathfinding/Search/Nav3DAStar.h>
 #include <BeyondTheStars/Nav3D/Pathfinding/Search/Nav3DLazyThetaStar.h>
 #include <BeyondTheStars/Nav3D/Pathfinding/Search/Nav3DPathHeuristicCalculator.h>

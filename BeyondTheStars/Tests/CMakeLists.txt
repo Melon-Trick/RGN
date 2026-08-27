@@ -6,6 +6,7 @@ endfunction()
 
 beyond_the_stars_test(beyond-the-stars.math-svo math_svo_tests.cpp)
 beyond_the_stars_test(beyond-the-stars.pathfinding pathfinding_tests.cpp)
+beyond_the_stars_test(beyond-the-stars.path-following path_following_tests.cpp)
 beyond_the_stars_test(beyond-the-stars.tactical-navigation tactical_navigation_tests.cpp)
 beyond_the_stars_test(beyond-the-stars.upstream-parity upstream_parity_tests.cpp)
 

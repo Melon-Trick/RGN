@@ -1,0 +1,53 @@
+#include <BeyondTheStars/Nav3D/Nav3D.h>
+
+#include <cstdlib>
+#include <iostream>
+#include <limits>
+
+namespace {
+bool require(bool condition, const char* message) {
+    if (!condition) std::cerr << message << '\n';
+    return condition;
+}
+}
+
+int main() {
+    using namespace beyond_the_stars;
+    bool ok = true;
+    Path path;
+    path.points = {{{0.0F, 0.0F, 0.0F}},
+                   {{2.0F, 0.0F, 0.0F}},
+                   {{2.0F, 2.0F, 0.0F}},
+                   {{4.0F, 2.0F, 0.0F}}};
+
+    Nav3DPathFollower follower({0.2F, 1.0F, 3.0F, 4.0F, 2.0F});
+    ok &= require(follower.setPath(path), "finite paths must be accepted");
+    const auto initial = follower.follow({0.0F, 0.0F, 0.0F}, {}, 0.1F);
+    ok &= require(initial.valid && !initial.reachedPathEnd &&
+                      initial.velocity.x > 0.0F && initial.velocity.length() <= 0.401F,
+                  "path following must accelerate toward the next waypoint within budget");
+    ok &= require(follower.cursor() == 1,
+                  "path following must consume a reached first waypoint");
+
+    const auto corner = follower.follow({1.95F, 0.0F, 0.0F}, {2.0F, 0.0F, 0.0F}, 0.25F);
+    ok &= require(corner.valid && corner.pathPointIndex >= 2 && corner.velocity.finite(),
+                  "look-ahead must steer continuously through path corners");
+    const auto ending = follower.follow({3.5F, 2.0F, 0.0F}, {2.0F, 0.0F, 0.0F}, 0.1F);
+    ok &= require(ending.valid && ending.velocity.length() < 2.0F,
+                  "path following must decelerate near the endpoint");
+    const auto arrived = follower.follow({4.0F, 2.0F, 0.0F}, {}, 0.1F);
+    ok &= require(arrived.valid && arrived.reachedPathEnd && arrived.velocity == Vec3{},
+                  "path following must stop deterministically at the endpoint");
+
+    Path invalid = path;
+    invalid.points[1].position.x = std::numeric_limits<float>::quiet_NaN();
+    ok &= require(!follower.setPath(std::move(invalid)),
+                  "non-finite paths must be rejected without replacing the active path");
+    ok &= require(!follower.follow({}, {}, 0.0F).valid,
+                  "non-positive frame durations must be rejected");
+
+    follower.clear();
+    ok &= require(!follower.hasPath() && !follower.follow({}, {}, 0.1F).valid,
+                  "cleared followers must remain inert");
+    return ok ? EXIT_SUCCESS : EXIT_FAILURE;
+}
