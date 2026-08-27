@@ -38,6 +38,7 @@ Git history. No Unreal compatibility shim is present.
 | Path reconstruction, smoothing and following | `Source/Nav3D/Pathfinding/` |
 | Multi-volume coordination | `Nav3DPathCoordinator`, `Nav3DWorldSubsystem` |
 | Tactical regions, visibility and ranking | `Source/Nav3D/Tactical/` |
+| Semantic modifiers, actions and traversal costs | `Source/Nav3D/Semantic/` |
 | Local multi-agent avoidance | `Source/Nav3D/Avoidance/Nav3DAvoidance.cpp` |
 | Ground rasterization/navigation | `BeyondTheStars/Ground/` |
 

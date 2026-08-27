@@ -32,6 +32,7 @@
 #include <BeyondTheStars/Nav3D/Raycasting/Nav3DMultiChunkRaycaster.h>
 #include <BeyondTheStars/Nav3D/Raycasting/Nav3DRaycaster.h>
 #include <BeyondTheStars/Nav3D/Raycasting/Nav3DRaycasterTest.h>
+#include <BeyondTheStars/Nav3D/Semantic/Nav3DSemantic.h>
 #include <BeyondTheStars/Nav3D/Tactical/Nav3DTacticalDataConverter.h>
 #include <BeyondTheStars/Nav3D/Tactical/Nav3DTacticalReasoning.h>
 #include <BeyondTheStars/Nav3D/Tests/Nav3DTestVolume.h>

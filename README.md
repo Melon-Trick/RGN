@@ -15,6 +15,8 @@ has been converted to portable C++ and extended in one central product tree.
 - Acceleration-bounded 3D path following with look-ahead and endpoint slowdown.
 - Dynamic route recovery with local validation, partial path repair and bounded
   full replanning when a volume revision invalidates the active route.
+- Independent semantic areas for doors, stairs, water, roads, air, vents,
+  cover, danger and restrictions, with priority, actions and traversal costs.
 - Voxel raycasts, cone casts, tactical regions, visibility and position scoring.
 - The Nav3D parity matrix is complete. RVO2-3D avoidance is integrated behind
   `ILocalAvoidance`; Recast/Detour remains the next opt-in domain extension.

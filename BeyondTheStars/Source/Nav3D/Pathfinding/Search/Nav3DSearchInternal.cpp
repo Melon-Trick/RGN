@@ -304,8 +304,11 @@ PathResult finalize(const SearchRequest& request, SearchState&& state) {
              request.requestedGoal, request.options.agentRadius)))
         path.points.back().position = request.requestedGoal;
     path.cost = pathLength(path);
-    if (request.options.shortcutPath) shortcut(path, request.volume, request.options.agentRadius);
-    if (request.options.smoothingSubdivisions > 0)
+    const bool hasCustomTraversalPolicy = request.options.queryFilter ||
+                                          request.options.traversalCostCalculator;
+    if (request.options.shortcutPath && !hasCustomTraversalPolicy)
+        shortcut(path, request.volume, request.options.agentRadius);
+    if (request.options.smoothingSubdivisions > 0 && !hasCustomTraversalPolicy)
         smooth(path, request.volume, request.options.smoothingSubdivisions,
                request.options.agentRadius);
     if (request.volume.revision() != request.revision)
