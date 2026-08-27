@@ -13,8 +13,8 @@ has been converted to portable C++ and extended in one central product tree.
 - Separate A*, Theta* and Lazy Theta* implementations, plus line-of-sight
   shortcutting and collision-checked Catmull-Rom smoothing.
 - Voxel raycasts, cone casts, tactical regions, visibility and position scoring.
-- RVO2-3D local avoidance and Recast/Detour ground rasterization compiled into
-  the same library from pinned source snapshots.
+- Pinned RVO2-3D and Recast/Detour snapshots are present but remain opt-in until
+  the complete Nav3D parity gate is satisfied.
 - No Unreal dependency, nested Git repository, submodule or build-time download.
 
 ## One root, one API
@@ -48,12 +48,13 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-Optional domains can be excluded without changing the API target:
+Post-Nav3D extensions are disabled by default. They can be enabled explicitly
+without changing the API target:
 
 ```sh
 cmake -S . -B build \
-  -DBEYONDTHESTARS_ENABLE_AVOIDANCE=OFF \
-  -DBEYONDTHESTARS_ENABLE_GROUND=OFF
+  -DBEYONDTHESTARS_ENABLE_AVOIDANCE=ON \
+  -DBEYONDTHESTARS_ENABLE_GROUND=ON
 ```
 
 ## Integrate from the source tree

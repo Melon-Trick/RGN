@@ -1,7 +1,8 @@
 include(GNUInstallDirs)
 
-option(BEYONDTHESTARS_ENABLE_AVOIDANCE "Enable integrated 3D multi-agent avoidance" ON)
-option(BEYONDTHESTARS_ENABLE_GROUND "Enable integrated ground navigation" ON)
+# Extensions stay opt-in until the complete Nav3D parity gate is satisfied.
+option(BEYONDTHESTARS_ENABLE_AVOIDANCE "Enable the post-Nav3D RVO2-3D extension" OFF)
+option(BEYONDTHESTARS_ENABLE_GROUND "Enable the post-Nav3D Recast extension" OFF)
 option(BEYONDTHESTARS_BUILD_TESTS "Build BeyondTheStars tests" ${PROJECT_IS_TOP_LEVEL})
 option(BEYONDTHESTARS_INSTALL "Generate BeyondTheStars package rules" ${PROJECT_IS_TOP_LEVEL})
 
