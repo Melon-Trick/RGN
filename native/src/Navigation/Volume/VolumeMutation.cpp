@@ -1,6 +1,6 @@
-#include <BeyondTheStars/Navigation/Mutation/VolumeMutation.h>
+#include <BeyondTheStars/Navigation/Volume/VolumeMutation.h>
 
-#include <BeyondTheStars/Navigation/VolumeState.h>
+#include <BeyondTheStars/Navigation/Volume/VolumeState.h>
 
 #include <algorithm>
 #include <optional>

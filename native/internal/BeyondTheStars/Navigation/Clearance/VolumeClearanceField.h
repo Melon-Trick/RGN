@@ -1,6 +1,6 @@
 #pragma once
 
-#include <BeyondTheStars/Navigation/NavigationData.h>
+#include <BeyondTheStars/Navigation/Volume/Volume.h>
 #include <BeyondTheStars/Navigation/Occupancy/VolumeOccupancyView.h>
 
 #include <array>

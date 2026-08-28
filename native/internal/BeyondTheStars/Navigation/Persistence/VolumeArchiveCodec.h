@@ -1,6 +1,6 @@
 #pragma once
 
-#include <BeyondTheStars/Navigation/NavigationData.h>
+#include <BeyondTheStars/Navigation/Volume/Volume.h>
 
 namespace beyond_the_stars::detail {
 

@@ -2,7 +2,7 @@
 
 #include <BeyondTheStars/Navigation/Clearance/VolumeClearanceField.h>
 #include <BeyondTheStars/Navigation/Hierarchy/VolumeHierarchy.h>
-#include <BeyondTheStars/Navigation/NavigationData.h>
+#include <BeyondTheStars/Navigation/Volume/Volume.h>
 #include <BeyondTheStars/Navigation/Occupancy/VolumeOccupancyView.h>
 #include <BeyondTheStars/Navigation/PagedVoxelCounter.h>
 #include <BeyondTheStars/Navigation/PagedVoxelSet.h>

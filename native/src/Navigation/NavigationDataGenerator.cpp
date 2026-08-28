@@ -1,8 +1,8 @@
 #include <BeyondTheStars/Navigation/NavigationDataGenerator.h>
 #include <BeyondTheStars/Navigation/Geometry/VoxelGridGeometry.h>
-#include <BeyondTheStars/Navigation/Mutation/VolumeMutation.h>
+#include <BeyondTheStars/Navigation/Volume/VolumeMutation.h>
 #include <BeyondTheStars/Navigation/TriBoxOverlap.h>
-#include <BeyondTheStars/Navigation/VolumeState.h>
+#include <BeyondTheStars/Navigation/Volume/VolumeState.h>
 
 #include <algorithm>
 #include <cmath>

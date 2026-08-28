@@ -1,6 +1,6 @@
 #pragma once
 
-#include <BeyondTheStars/Navigation/NavigationData.h>
+#include <BeyondTheStars/Navigation/Volume/Volume.h>
 
 #include <cstddef>
 #include <span>

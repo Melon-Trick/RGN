@@ -1,6 +1,6 @@
 #include <BeyondTheStars/Navigation/Providers/INavigationProvider.h>
 
-#include <BeyondTheStars/Navigation/NavigationData.h>
+#include <BeyondTheStars/Navigation/Volume/Volume.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationPathLibrary.h>
 
 namespace beyond_the_stars {

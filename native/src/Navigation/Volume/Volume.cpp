@@ -1,11 +1,11 @@
-#include <BeyondTheStars/Navigation/NavigationData.h>
+#include <BeyondTheStars/Navigation/Volume/Volume.h>
 #include <BeyondTheStars/Navigation/Clearance/VolumeClearanceField.h>
 #include <BeyondTheStars/Navigation/Geometry/VoxelGridGeometry.h>
-#include <BeyondTheStars/Navigation/Mutation/VolumeMutation.h>
+#include <BeyondTheStars/Navigation/Volume/VolumeMutation.h>
 #include <BeyondTheStars/Navigation/Persistence/VolumeArchiveCodec.h>
 #include <BeyondTheStars/Navigation/Query/VolumeReachability.h>
 #include <BeyondTheStars/Navigation/Query/VolumeTraversalQuery.h>
-#include <BeyondTheStars/Navigation/VolumeState.h>
+#include <BeyondTheStars/Navigation/Volume/VolumeState.h>
 
 #include <atomic>
 #include <cmath>

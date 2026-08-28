@@ -18,7 +18,7 @@
 #include <BeyondTheStars/Navigation/Registry/NavigationProviderRegistry.h>
 #include <BeyondTheStars/Navigation/Registry/NavigationRegistryHandles.h>
 #include <BeyondTheStars/Navigation/NavigationBoundsVolume.h>
-#include <BeyondTheStars/Navigation/NavigationData.h>
+#include <BeyondTheStars/Navigation/Volume/Volume.h>
 #include <BeyondTheStars/Navigation/NavigationDataChunk.h>
 #include <BeyondTheStars/Navigation/NavigationDataGenerator.h>
 #include <BeyondTheStars/Navigation/NavigationDynamicOcclusion.h>

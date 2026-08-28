@@ -1,8 +1,8 @@
 #include <BeyondTheStars/Navigation/Persistence/VolumeArchiveCodec.h>
 
-#include <BeyondTheStars/Navigation/Mutation/VolumeMutation.h>
+#include <BeyondTheStars/Navigation/Volume/VolumeMutation.h>
 #include <BeyondTheStars/Navigation/Persistence/LittleEndianIO.h>
-#include <BeyondTheStars/Navigation/VolumeState.h>
+#include <BeyondTheStars/Navigation/Volume/VolumeState.h>
 
 #include <algorithm>
 #include <array>
