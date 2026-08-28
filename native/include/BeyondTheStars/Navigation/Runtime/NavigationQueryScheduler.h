@@ -1,5 +1,6 @@
 #pragma once
 
+#include <BeyondTheStars/Navigation/Events/NavigationEventStream.h>
 #include <BeyondTheStars/Navigation/Runtime/NavigationSnapshot.h>
 
 #include <chrono>
@@ -79,7 +80,8 @@ private:
 class NavigationQueryScheduler final {
 public:
     explicit NavigationQueryScheduler(
-        NavigationQuerySchedulerSettings settings = {});
+        NavigationQuerySchedulerSettings settings = {},
+        std::shared_ptr<NavigationEventSink> events = {});
     ~NavigationQueryScheduler();
     NavigationQueryScheduler(const NavigationQueryScheduler&) = delete;
     NavigationQueryScheduler& operator=(const NavigationQueryScheduler&) = delete;

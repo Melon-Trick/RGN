@@ -1,6 +1,7 @@
 #include <BeyondTheStars/Navigation/Registry/NavigationProviderRegistry.h>
 
 #include <BeyondTheStars/Navigation/Providers/INavigationProvider.h>
+#include <BeyondTheStars/Navigation/Registry/RegistryEventEmitter.h>
 #include <BeyondTheStars/Navigation/Registry/SlotRegistry.h>
 
 #include <utility>
@@ -8,13 +9,18 @@
 namespace beyond_the_stars {
 
 struct NavigationProviderRegistry::Impl {
+    explicit Impl(std::shared_ptr<NavigationEventSink> selectedEvents)
+        : events(std::move(selectedEvents)) {}
+
     registry_detail::SlotRegistry<
         std::shared_ptr<const INavigationProvider>, NavigationProviderHandle>
         entries;
+    std::shared_ptr<NavigationEventSink> events;
 };
 
-NavigationProviderRegistry::NavigationProviderRegistry()
-    : impl_(std::make_unique<Impl>()) {}
+NavigationProviderRegistry::NavigationProviderRegistry(
+    std::shared_ptr<NavigationEventSink> events)
+    : impl_(std::make_unique<Impl>(std::move(events))) {}
 
 NavigationProviderRegistry::~NavigationProviderRegistry() = default;
 NavigationProviderRegistry::NavigationProviderRegistry(
@@ -28,12 +34,22 @@ NavigationProviderRegistry::registerProvider(
     if (!provider || !provider->valid() || !provider->bounds().valid() ||
         !provider->domain().valid())
         return std::nullopt;
-    return impl_->entries.insert(std::move(provider));
+    const auto handle = impl_->entries.insert(std::move(provider));
+    if (handle)
+        registry_detail::emitRegistryEvent(
+            impl_->events, NavigationRegistryKind::provider,
+            NavigationRegistryEventPhase::registered, *handle);
+    return handle;
 }
 
 bool NavigationProviderRegistry::unregisterProvider(
     NavigationProviderHandle handle) {
-    return impl_->entries.erase(handle);
+    const bool removed = impl_->entries.erase(handle);
+    if (removed)
+        registry_detail::emitRegistryEvent(
+            impl_->events, NavigationRegistryKind::provider,
+            NavigationRegistryEventPhase::unregistered, handle);
+    return removed;
 }
 
 std::shared_ptr<const INavigationProvider> NavigationProviderRegistry::resolve(
@@ -52,7 +68,11 @@ std::size_t NavigationProviderRegistry::size() const {
 }
 
 void NavigationProviderRegistry::clear() {
+    const bool hadEntries = impl_->entries.size() != 0;
     impl_->entries.clear();
+    if (hadEntries)
+        registry_detail::emitRegistryCleared(
+            impl_->events, NavigationRegistryKind::provider);
 }
 
 } // namespace beyond_the_stars

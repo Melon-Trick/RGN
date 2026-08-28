@@ -83,8 +83,10 @@ struct NavigationQueryScheduler::Implementation {
         }
     };
 
-    explicit Implementation(NavigationQuerySchedulerSettings selected)
-        : settings(selected) {
+    Implementation(
+        NavigationQuerySchedulerSettings selected,
+        std::shared_ptr<NavigationEventSink> selectedEvents)
+        : settings(selected), events(std::move(selectedEvents)) {
         workers.reserve(settings.workerCount);
         for (std::size_t index = 0; index < settings.workerCount; ++index)
             workers.emplace_back([this](std::stop_token token) { run(token); });
@@ -125,6 +127,7 @@ struct NavigationQueryScheduler::Implementation {
                 continue;
             }
             work.state->state.store(NavigationQueryState::running);
+            emitQuery(work.state->id, NavigationQueryEventPhase::started);
             QueryOptions options = work.query.options;
             options.cancellationFlag = work.state->cancelled;
             if (work.query.maximumRuntime.count() > 0)
@@ -148,19 +151,31 @@ struct NavigationQueryScheduler::Implementation {
     void finish(const std::shared_ptr<detail::AsyncNavigationQueryState>& state,
                 NavigationQueryState finalState, PathResult result,
                 std::uint64_t executionNanoseconds) {
+        const PathStatus pathStatus = result.status;
         {
             std::lock_guard stateLock(state->mutex);
             state->result = std::move(result);
             state->state.store(finalState);
         }
         state->completed.notify_all();
-        std::lock_guard lock(mutex);
-        --running;
-        ++completed;
-        if (finalState == NavigationQueryState::cancelled) ++cancelled;
-        if (finalState == NavigationQueryState::timedOut) ++timedOut;
-        totalExecutionNanoseconds += executionNanoseconds;
-        active.erase(state->id);
+        {
+            std::lock_guard lock(mutex);
+            --running;
+            ++completed;
+            if (finalState == NavigationQueryState::cancelled) ++cancelled;
+            if (finalState == NavigationQueryState::timedOut) ++timedOut;
+            totalExecutionNanoseconds += executionNanoseconds;
+            active.erase(state->id);
+        }
+        emitQuery(
+            state->id, NavigationQueryEventPhase::finished, pathStatus);
+    }
+
+    void emitQuery(
+        NavigationQueryId id, NavigationQueryEventPhase phase,
+        std::optional<PathStatus> status = std::nullopt) noexcept {
+        if (events)
+            events->emit(NavigationQueryEvent{id, phase, status});
     }
 
     void stop() noexcept {
@@ -188,6 +203,9 @@ struct NavigationQueryScheduler::Implementation {
                 state->state.store(NavigationQueryState::cancelled);
             }
             state->completed.notify_all();
+            emitQuery(
+                state->id, NavigationQueryEventPhase::finished,
+                PathStatus::cancelled);
         }
         {
             std::lock_guard lock(mutex);
@@ -201,6 +219,7 @@ struct NavigationQueryScheduler::Implementation {
     }
 
     NavigationQuerySchedulerSettings settings;
+    std::shared_ptr<NavigationEventSink> events;
     mutable std::mutex mutex;
     std::condition_variable_any wake;
     std::priority_queue<Work, std::vector<Work>, WorkOrder> pending;
@@ -223,8 +242,11 @@ struct NavigationQueryScheduler::Implementation {
 };
 
 NavigationQueryScheduler::NavigationQueryScheduler(
-    NavigationQuerySchedulerSettings settings) {
-    if (settings.valid()) implementation_ = std::make_unique<Implementation>(settings);
+    NavigationQuerySchedulerSettings settings,
+    std::shared_ptr<NavigationEventSink> events) {
+    if (settings.valid())
+        implementation_ = std::make_unique<Implementation>(
+            settings, std::move(events));
 }
 NavigationQueryScheduler::~NavigationQueryScheduler() = default;
 NavigationQueryScheduler::NavigationQueryScheduler(NavigationQueryScheduler&&) noexcept = default;
@@ -235,25 +257,43 @@ NavigationQueryHandle NavigationQueryScheduler::submit(AsyncNavigationQuery quer
     auto state = std::make_shared<detail::AsyncNavigationQueryState>();
     if (!implementation_ || !query.snapshot || !query.start.finite() ||
         !query.goal.finite() || query.maximumQueueWait.count() < 0 ||
-        query.maximumRuntime.count() < 0)
-        return NavigationQueryHandle(std::move(state));
-    std::lock_guard lock(implementation_->mutex);
-    if (implementation_->stopping ||
-        implementation_->queued >= implementation_->settings.maximumQueuedQueries) {
-        ++implementation_->rejected;
+        query.maximumRuntime.count() < 0) {
+        if (implementation_)
+            implementation_->emitQuery(
+                0, NavigationQueryEventPhase::rejected,
+                PathStatus::invalidRequest);
         return NavigationQueryHandle(std::move(state));
     }
-    state->id = implementation_->nextId++;
-    state->state.store(NavigationQueryState::queued);
-    implementation_->pending.push({query.priority, implementation_->nextSequence++,
-                                   std::move(query), state,
-                                   std::chrono::steady_clock::now()});
-    implementation_->active.emplace(state->id, state);
-    ++implementation_->queued;
-    implementation_->queueHighWatermark = std::max(
-        implementation_->queueHighWatermark, implementation_->queued);
-    ++implementation_->submitted;
-    implementation_->wake.notify_one();
+    bool rejectedByBudget{};
+    {
+        std::lock_guard lock(implementation_->mutex);
+        if (implementation_->stopping ||
+            implementation_->queued >=
+                implementation_->settings.maximumQueuedQueries) {
+            ++implementation_->rejected;
+            rejectedByBudget = true;
+        } else {
+            state->id = implementation_->nextId++;
+            state->state.store(NavigationQueryState::queued);
+            implementation_->pending.push(
+                {query.priority, implementation_->nextSequence++,
+                 std::move(query), state, std::chrono::steady_clock::now()});
+            implementation_->active.emplace(state->id, state);
+            ++implementation_->queued;
+            implementation_->queueHighWatermark = std::max(
+                implementation_->queueHighWatermark, implementation_->queued);
+            ++implementation_->submitted;
+            implementation_->wake.notify_one();
+        }
+    }
+    if (rejectedByBudget) {
+        implementation_->emitQuery(
+            0, NavigationQueryEventPhase::rejected,
+            PathStatus::budgetExceeded);
+        return NavigationQueryHandle(std::move(state));
+    }
+    implementation_->emitQuery(
+        state->id, NavigationQueryEventPhase::submitted);
     return NavigationQueryHandle(std::move(state));
 }
 

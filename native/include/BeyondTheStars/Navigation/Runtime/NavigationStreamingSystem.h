@@ -1,5 +1,6 @@
 #pragma once
 
+#include <BeyondTheStars/Navigation/Events/NavigationEventStream.h>
 #include <BeyondTheStars/Navigation/Streaming/NavigationChunk.h>
 #include <BeyondTheStars/Navigation/Runtime/NavigationConnectivityGraph.h>
 #include <BeyondTheStars/Navigation/Runtime/VolumeRegistry.h>
@@ -64,7 +65,8 @@ struct NavigationStreamingStats {
 class NavigationStreamingSystem final {
 public:
     explicit NavigationStreamingSystem(
-        NavigationStreamingSettings settings = {});
+        NavigationStreamingSettings settings = {},
+        std::shared_ptr<NavigationEventSink> events = {});
 
     [[nodiscard]] bool valid() const noexcept;
     [[nodiscard]] bool registerChunk(NavigationChunkDescriptor descriptor);
@@ -101,6 +103,7 @@ private:
     std::unordered_map<NavigationChunkId, LoadedChunk> loaded_;
     VolumeRegistry registry_;
     NavigationConnectivityGraph connectivityGraph_;
+    std::shared_ptr<NavigationEventSink> events_;
     NavigationInvokerId nextInvokerId_{1};
     std::uint64_t loadCount_{};
     std::uint64_t unloadCount_{};

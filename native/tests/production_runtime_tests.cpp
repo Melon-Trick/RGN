@@ -1,6 +1,7 @@
 #include <BeyondTheStars/Navigation/Navigation.h>
 #include <BeyondTheStars/NativeApi.h>
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstdlib>
@@ -103,13 +104,29 @@ int main() {
                       legacyArchiveInput).has_value(),
                   "legacy world archives must remain readable");
 
-    NavigationStreamingSystem streaming({4, 4'096, 0.0F});
+    auto runtimeEvents = std::make_shared<NavigationEventStream>(128);
+    NavigationStreamingSystem streaming(
+        {4, 4'096, 0.0F}, runtimeEvents);
     ok &= require(restored->install(streaming),
                   "archive chunks must install into the unified streaming system");
     const auto invoker = streaming.addInvoker({8.0F, 4.0F, 4.0F}, 10.0F, 12.0F);
     ok &= require(invoker && streaming.update() && streaming.loaded(1) &&
                       streaming.loaded(2),
                   "installed archive chunks must stream through an invoker");
+    const auto streamingEvents = runtimeEvents->drain();
+    const auto countChunkPhase = [&](NavigationChunkEventPhase phase) {
+        return std::count_if(
+            streamingEvents.begin(), streamingEvents.end(),
+            [&](const NavigationEvent& event) {
+                const auto* chunk = std::get_if<NavigationChunkEvent>(
+                    &event.payload);
+                return chunk && chunk->phase == phase;
+            });
+    };
+    ok &= require(
+        countChunkPhase(NavigationChunkEventPhase::registered) == 2 &&
+            countChunkPhase(NavigationChunkEventPhase::loaded) == 2,
+        "streaming lifecycle events must be typed and externally drainable");
     const auto chunkRoute = streaming.connectivityGraph().route(
         {1.0F, 1.0F, 1.0F}, {15.0F, 1.0F, 1.0F});
     ok &= require(chunkRoute && chunkRoute.chunks ==
@@ -168,7 +185,7 @@ int main() {
     VolumeRegistry registry;
     ok &= require(registry.registerVolume(modifierVolume.volume),
                   "navigator fixture must register its world");
-    NavigationQueryScheduler scheduler({2, 32});
+    NavigationQueryScheduler scheduler({2, 32}, runtimeEvents);
     NavigationNavigator navigator(registry, scheduler);
     NavigationMoveSettings moveSettings;
     moveSettings.replanCheckInterval = 0.01F;
@@ -205,6 +222,21 @@ int main() {
                       schedulerStats.totalExecutionNanoseconds > 0,
                   "scheduler must expose queue and execution telemetry");
     scheduler.shutdown();
+    const auto queryEvents = runtimeEvents->drain();
+    const auto hasQueryPhase = [&](NavigationQueryEventPhase phase) {
+        return std::any_of(
+            queryEvents.begin(), queryEvents.end(),
+            [&](const NavigationEvent& event) {
+                const auto* query = std::get_if<NavigationQueryEvent>(
+                    &event.payload);
+                return query && query->phase == phase;
+            });
+    };
+    ok &= require(
+        hasQueryPhase(NavigationQueryEventPhase::submitted) &&
+            hasQueryPhase(NavigationQueryEventPhase::started) &&
+            hasQueryPhase(NavigationQueryEventPhase::finished),
+        "asynchronous query boundaries must publish lifecycle events");
 
     NavigationActionSystem actions;
     ok &= require(actions.registerHandler(

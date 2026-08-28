@@ -11,6 +11,7 @@
 namespace beyond_the_stars {
 
 class Volume;
+class NavigationEventSink;
 
 using NavigationPlannerFunction = PathResult (*)(
     const Volume&, Vec3, Vec3, const QueryOptions&);
@@ -31,7 +32,8 @@ struct NavigationPlannerDescriptor {
 
 class NavigationPlannerRegistry final {
 public:
-    NavigationPlannerRegistry();
+    explicit NavigationPlannerRegistry(
+        std::shared_ptr<NavigationEventSink> events = {});
     ~NavigationPlannerRegistry();
     NavigationPlannerRegistry(NavigationPlannerRegistry&&) noexcept;
     NavigationPlannerRegistry& operator=(NavigationPlannerRegistry&&) noexcept;

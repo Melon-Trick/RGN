@@ -13,6 +13,7 @@ namespace beyond_the_stars {
 
 using SpatialCode = std::uint64_t;
 using VolumeId = std::uint64_t;
+using NavigationChunkId = std::uint64_t;
 using LayerIndex = std::uint8_t;
 using NodeIndex = std::uint32_t;
 using LeafIndex = std::int32_t;

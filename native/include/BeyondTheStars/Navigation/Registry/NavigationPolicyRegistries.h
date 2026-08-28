@@ -11,10 +11,12 @@ namespace beyond_the_stars {
 class NavigationPathHeuristicCalculator;
 class NavigationPathTraversalCostCalculator;
 class NavigationQueryFilter;
+class NavigationEventSink;
 
 class NavigationCostRegistry final {
 public:
-    NavigationCostRegistry();
+    explicit NavigationCostRegistry(
+        std::shared_ptr<NavigationEventSink> events = {});
     ~NavigationCostRegistry();
     NavigationCostRegistry(NavigationCostRegistry&&) noexcept;
     NavigationCostRegistry& operator=(NavigationCostRegistry&&) noexcept;
@@ -36,7 +38,8 @@ private:
 
 class NavigationConstraintRegistry final {
 public:
-    NavigationConstraintRegistry();
+    explicit NavigationConstraintRegistry(
+        std::shared_ptr<NavigationEventSink> events = {});
     ~NavigationConstraintRegistry();
     NavigationConstraintRegistry(NavigationConstraintRegistry&&) noexcept;
     NavigationConstraintRegistry& operator=(NavigationConstraintRegistry&&) noexcept;
@@ -58,7 +61,8 @@ private:
 
 class NavigationHeuristicRegistry final {
 public:
-    NavigationHeuristicRegistry();
+    explicit NavigationHeuristicRegistry(
+        std::shared_ptr<NavigationEventSink> events = {});
     ~NavigationHeuristicRegistry();
     NavigationHeuristicRegistry(NavigationHeuristicRegistry&&) noexcept;
     NavigationHeuristicRegistry& operator=(NavigationHeuristicRegistry&&) noexcept;

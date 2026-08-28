@@ -4,6 +4,7 @@
 #include <cmath>
 #include <limits>
 #include <mutex>
+#include <utility>
 
 namespace beyond_the_stars {
 namespace {
@@ -21,24 +22,32 @@ bool NavigationInvoker::valid() const noexcept {
 }
 
 NavigationStreamingSystem::NavigationStreamingSystem(
-    NavigationStreamingSettings settings)
-    : settings_(settings) {}
+    NavigationStreamingSettings settings,
+    std::shared_ptr<NavigationEventSink> events)
+    : settings_(settings), events_(std::move(events)) {}
 
 bool NavigationStreamingSystem::valid() const noexcept { return settings_.valid(); }
 
 bool NavigationStreamingSystem::registerChunk(
     NavigationChunkDescriptor descriptor) {
     if (!valid() || !descriptor.valid()) return false;
-    std::lock_guard operationLock(operationMutex_);
-    std::unique_lock lock(mutex_);
-    const bool inserted = descriptors_.emplace(
-        descriptor.id, std::move(descriptor)).second;
-    if (inserted) rebuildConnectivityLocked();
+    const NavigationChunkId id = descriptor.id;
+    bool inserted{};
+    {
+        std::lock_guard operationLock(operationMutex_);
+        std::unique_lock lock(mutex_);
+        inserted = descriptors_.emplace(
+            descriptor.id, std::move(descriptor)).second;
+        if (inserted) rebuildConnectivityLocked();
+    }
+    if (inserted && events_)
+        events_->emit(NavigationChunkEvent{
+            id, NavigationChunkEventPhase::registered, 0});
     return inserted;
 }
 
 bool NavigationStreamingSystem::unregisterChunk(NavigationChunkId id) {
-    std::lock_guard operationLock(operationMutex_);
+    std::unique_lock operationLock(operationMutex_);
     std::shared_ptr<NavigationChunk> removed;
     {
         std::unique_lock lock(mutex_);
@@ -52,9 +61,18 @@ bool NavigationStreamingSystem::unregisterChunk(NavigationChunkId id) {
             ++unloadCount_;
         }
     }
+    const std::size_t volumeCount = removed ? removed->volumes().size() : 0;
     if (removed)
         for (const auto& volume : removed->volumes())
             static_cast<void>(registry_.unregisterVolume(volume->id()));
+    operationLock.unlock();
+    if (events_) {
+        if (removed)
+            events_->emit(NavigationChunkEvent{
+                id, NavigationChunkEventPhase::unloaded, volumeCount});
+        events_->emit(NavigationChunkEvent{
+            id, NavigationChunkEventPhase::unregistered, volumeCount});
+    }
     return true;
 }
 
@@ -88,7 +106,8 @@ bool NavigationStreamingSystem::removeInvoker(NavigationInvokerId id) {
 
 bool NavigationStreamingSystem::update() {
     if (!valid()) return false;
-    std::lock_guard operationLock(operationMutex_);
+    std::unique_lock operationLock(operationMutex_);
+    std::vector<NavigationChunkEvent> emitted;
     std::vector<NavigationChunkId> unloads;
     std::vector<NavigationChunkDescriptor> loads;
     {
@@ -137,6 +156,9 @@ bool NavigationStreamingSystem::update() {
         }
         for (const auto& volume : chunk->volumes())
             static_cast<void>(registry_.unregisterVolume(volume->id()));
+        emitted.push_back(
+            {id, NavigationChunkEventPhase::unloaded,
+             chunk->volumes().size()});
     }
 
     for (const auto& descriptor : loads) {
@@ -145,6 +167,8 @@ bool NavigationStreamingSystem::update() {
         if (!chunk || chunk->volumes().empty()) {
             std::unique_lock lock(mutex_);
             ++failedLoadCount_;
+            emitted.push_back(
+                {descriptor.id, NavigationChunkEventPhase::loadFailed, 0});
             continue;
         }
         std::vector<VolumeId> registered;
@@ -161,6 +185,9 @@ bool NavigationStreamingSystem::update() {
                 static_cast<void>(registry_.unregisterVolume(id));
             std::unique_lock lock(mutex_);
             ++failedLoadCount_;
+            emitted.push_back(
+                {descriptor.id, NavigationChunkEventPhase::loadFailed,
+                 chunk->volumes().size()});
             continue;
         }
         std::unique_lock lock(mutex_);
@@ -173,17 +200,27 @@ bool NavigationStreamingSystem::update() {
         loaded_.emplace(descriptor.id,
                         LoadedChunk{std::move(chunk), descriptor.estimatedBytes});
         ++loadCount_;
+        emitted.push_back(
+            {descriptor.id, NavigationChunkEventPhase::loaded,
+             registered.size()});
     }
+    operationLock.unlock();
+    if (events_)
+        for (const NavigationChunkEvent& event : emitted)
+            events_->emit(event);
     return true;
 }
 
 void NavigationStreamingSystem::clear() {
-    std::lock_guard operationLock(operationMutex_);
+    std::unique_lock operationLock(operationMutex_);
     std::vector<std::shared_ptr<NavigationChunk>> chunks;
+    std::vector<NavigationChunkEvent> emitted;
     {
         std::unique_lock lock(mutex_);
         for (auto& [id, loaded] : loaded_) {
-            static_cast<void>(id);
+            emitted.push_back(
+                {id, NavigationChunkEventPhase::unloaded,
+                 loaded.chunk ? loaded.chunk->volumes().size() : 0});
             chunks.push_back(std::move(loaded.chunk));
         }
         loaded_.clear();
@@ -192,6 +229,10 @@ void NavigationStreamingSystem::clear() {
         connectivityGraph_.clear();
     }
     registry_.clear();
+    operationLock.unlock();
+    if (events_)
+        for (const NavigationChunkEvent& event : emitted)
+            events_->emit(event);
 }
 
 bool NavigationStreamingSystem::loaded(NavigationChunkId id) const {

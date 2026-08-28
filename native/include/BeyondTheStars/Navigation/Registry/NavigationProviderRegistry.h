@@ -9,10 +9,12 @@
 namespace beyond_the_stars {
 
 class INavigationProvider;
+class NavigationEventSink;
 
 class NavigationProviderRegistry final {
 public:
-    NavigationProviderRegistry();
+    explicit NavigationProviderRegistry(
+        std::shared_ptr<NavigationEventSink> events = {});
     ~NavigationProviderRegistry();
     NavigationProviderRegistry(NavigationProviderRegistry&&) noexcept;
     NavigationProviderRegistry& operator=(NavigationProviderRegistry&&) noexcept;

@@ -1,6 +1,7 @@
 #include <BeyondTheStars/Navigation/Registry/NavigationPlannerRegistry.h>
 
 #include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationVolumePathfinder.h>
+#include <BeyondTheStars/Navigation/Registry/RegistryEventEmitter.h>
 #include <BeyondTheStars/Navigation/Registry/SlotRegistry.h>
 
 #include <utility>
@@ -33,12 +34,17 @@ NavigationPlannerDescriptor makeVolumePlannerDescriptor(
 }
 
 struct NavigationPlannerRegistry::Impl {
+    explicit Impl(std::shared_ptr<NavigationEventSink> selectedEvents)
+        : events(std::move(selectedEvents)) {}
+
     registry_detail::SlotRegistry<
         NavigationPlannerDescriptor, NavigationPlannerHandle> entries;
+    std::shared_ptr<NavigationEventSink> events;
 };
 
-NavigationPlannerRegistry::NavigationPlannerRegistry()
-    : impl_(std::make_unique<Impl>()) {}
+NavigationPlannerRegistry::NavigationPlannerRegistry(
+    std::shared_ptr<NavigationEventSink> events)
+    : impl_(std::make_unique<Impl>(std::move(events))) {}
 
 NavigationPlannerRegistry::~NavigationPlannerRegistry() = default;
 NavigationPlannerRegistry::NavigationPlannerRegistry(
@@ -50,12 +56,22 @@ std::optional<NavigationPlannerHandle>
 NavigationPlannerRegistry::registerPlanner(
     NavigationPlannerDescriptor descriptor) {
     if (!descriptor.valid()) return std::nullopt;
-    return impl_->entries.insert(std::move(descriptor));
+    const auto handle = impl_->entries.insert(std::move(descriptor));
+    if (handle)
+        registry_detail::emitRegistryEvent(
+            impl_->events, NavigationRegistryKind::planner,
+            NavigationRegistryEventPhase::registered, *handle);
+    return handle;
 }
 
 bool NavigationPlannerRegistry::unregisterPlanner(
     NavigationPlannerHandle handle) {
-    return impl_->entries.erase(handle);
+    const bool removed = impl_->entries.erase(handle);
+    if (removed)
+        registry_detail::emitRegistryEvent(
+            impl_->events, NavigationRegistryKind::planner,
+            NavigationRegistryEventPhase::unregistered, handle);
+    return removed;
 }
 
 std::optional<NavigationPlannerDescriptor> NavigationPlannerRegistry::resolve(
@@ -73,7 +89,11 @@ std::size_t NavigationPlannerRegistry::size() const {
 }
 
 void NavigationPlannerRegistry::clear() {
+    const bool hadEntries = impl_->entries.size() != 0;
     impl_->entries.clear();
+    if (hadEntries)
+        registry_detail::emitRegistryCleared(
+            impl_->events, NavigationRegistryKind::planner);
 }
 
 } // namespace beyond_the_stars

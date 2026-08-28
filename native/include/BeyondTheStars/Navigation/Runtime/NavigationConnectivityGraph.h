@@ -2,14 +2,11 @@
 
 #include <BeyondTheStars/Navigation/NavigationTypes.h>
 
-#include <cstdint>
 #include <shared_mutex>
 #include <span>
 #include <vector>
 
 namespace beyond_the_stars {
-
-using NavigationChunkId = std::uint64_t;
 
 struct NavigationConnectivityNode {
     NavigationChunkId chunk{};

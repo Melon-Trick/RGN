@@ -33,10 +33,29 @@ int main() {
                   NavigationPlannerHandle, NavigationCostHandle>);
 
     bool ok = true;
-    NavigationPlannerRegistry planners;
-    NavigationCostRegistry costs;
-    NavigationConstraintRegistry constraints;
-    NavigationHeuristicRegistry heuristics;
+    NavigationEventStream boundedEvents(2);
+    boundedEvents.emit(NavigationRegistryEvent{
+        NavigationRegistryKind::planner,
+        NavigationRegistryEventPhase::registered, 1});
+    boundedEvents.emit(NavigationRegistryEvent{
+        NavigationRegistryKind::cost,
+        NavigationRegistryEventPhase::registered, 2});
+    boundedEvents.emit(NavigationRegistryEvent{
+        NavigationRegistryKind::provider,
+        NavigationRegistryEventPhase::registered, 3});
+    const auto boundedStats = boundedEvents.stats();
+    const auto retainedEvents = boundedEvents.drain();
+    ok &= require(boundedStats.published == 3 && boundedStats.dropped == 1 &&
+                      retainedEvents.size() == 2 &&
+                      retainedEvents.front().sequence == 2 &&
+                      retainedEvents.back().sequence == 3,
+                  "event streams must remain bounded and preserve event order");
+
+    auto registryEvents = std::make_shared<NavigationEventStream>(32);
+    NavigationPlannerRegistry planners{registryEvents};
+    NavigationCostRegistry costs{registryEvents};
+    NavigationConstraintRegistry constraints{registryEvents};
+    NavigationHeuristicRegistry heuristics{registryEvents};
 
     const auto planner = planners.registerPlanner(
         makeVolumePlannerDescriptor(SearchAlgorithm::aStar));
@@ -70,7 +89,7 @@ int main() {
     ok &= require(static_cast<bool>(volume),
                   "registry pipeline fixture must build");
     if (!volume) return EXIT_FAILURE;
-    NavigationProviderRegistry providers;
+    NavigationProviderRegistry providers{registryEvents};
     const auto provider = providers.registerProvider(
         std::make_shared<VolumeNavigationProvider>(volume.volume));
     ok &= require(provider.has_value() && providers.resolve(*provider),
@@ -124,6 +143,32 @@ int main() {
                           "compiled constraint must control neighbour expansion");
         }
     }
+
+    const auto mutations = registryEvents->drain();
+    std::size_t plannerRegistrations{};
+    std::size_t plannerRemovals{};
+    std::size_t providerRegistrations{};
+    for (const auto& event : mutations) {
+        const auto* mutation =
+            std::get_if<NavigationRegistryEvent>(&event.payload);
+        if (!mutation) continue;
+        if (mutation->registry == NavigationRegistryKind::planner &&
+            mutation->phase ==
+                NavigationRegistryEventPhase::registered)
+            ++plannerRegistrations;
+        if (mutation->registry == NavigationRegistryKind::planner &&
+            mutation->phase ==
+                NavigationRegistryEventPhase::unregistered)
+            ++plannerRemovals;
+        if (mutation->registry == NavigationRegistryKind::provider &&
+            mutation->phase ==
+                NavigationRegistryEventPhase::registered)
+            ++providerRegistrations;
+    }
+    ok &= require(
+        plannerRegistrations == 2 && plannerRemovals == 1 &&
+            providerRegistrations == 1,
+        "registry mutations must publish typed lifecycle events");
 
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }
