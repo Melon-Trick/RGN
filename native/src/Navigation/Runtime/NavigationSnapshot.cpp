@@ -1,20 +1,47 @@
 #include <BeyondTheStars/Navigation/Runtime/NavigationSnapshot.h>
 
+#include <BeyondTheStars/Navigation/Runtime/WorldManifest.h>
+
 namespace beyond_the_stars {
+
+struct NavigationSnapshot::Impl {
+    Impl(std::uint64_t generation,
+         std::vector<std::shared_ptr<const Volume>> volumes)
+        : world(generation, std::move(volumes)) {}
+
+    detail::ImmutableWorldManifest world;
+};
 
 NavigationSnapshot::NavigationSnapshot(
     std::uint64_t generation,
     std::vector<std::shared_ptr<const Volume>> volumes)
-    : generation_(generation), volumes_(std::move(volumes)) {
-    manifest_.reserve(volumes_.size());
-    for (const auto& volume : volumes_)
-        manifest_.push_back(
-            {volume->id(), volume->revision(), volume->volumeBounds()});
-    std::vector<NavigationConnectivityNode> nodes;
-    nodes.reserve(volumes_.size());
-    for (const auto& volume : volumes_)
-        nodes.push_back({volume->id(), volume->volumeBounds(), {}});
-    static_cast<void>(connectivityGraph_.rebuild(nodes));
+    : impl_(std::make_unique<const Impl>(generation, std::move(volumes))) {}
+
+NavigationSnapshot::~NavigationSnapshot() = default;
+
+std::uint64_t NavigationSnapshot::generation() const noexcept {
+    return impl_->world.generation();
+}
+
+const std::vector<NavigationSnapshotVolume>&
+NavigationSnapshot::manifest() const noexcept {
+    return impl_->world.metadata();
+}
+
+std::size_t NavigationSnapshot::volumeCount() const noexcept {
+    return impl_->world.volumes().size();
+}
+
+std::optional<NavigationSnapshotVolume> NavigationSnapshot::volume(
+    VolumeId id) const {
+    const auto* metadata = impl_->world.metadata(id);
+    return metadata ? std::optional<NavigationSnapshotVolume>(*metadata) :
+                      std::nullopt;
+}
+
+std::optional<VolumeId> NavigationSnapshot::volumeAt(Vec3 position) const {
+    const auto found = impl_->world.volumeAt(position);
+    return found ? std::optional<VolumeId>(found->id()) : std::nullopt;
 }
 
 PathResult NavigationSnapshot::findPath(
@@ -22,17 +49,17 @@ PathResult NavigationSnapshot::findPath(
     float maximumInterVolumeGap) const {
     std::vector<VolumeId> route;
     if (maximumInterVolumeGap == 0.0F) {
-        const NavigationChunkRoute cached = connectivityGraph_.route(start, goal);
+        const NavigationChunkRoute cached = impl_->world.route(start, goal);
         route.assign(cached.chunks.begin(), cached.chunks.end());
     }
     return NavigationPathCoordinator{}.find(
-        volumes_, start, goal, options, maximumInterVolumeGap, route);
+        impl_->world.volumes(), start, goal, options, maximumInterVolumeGap, route);
 }
 
 MultiChunkRaycastHit NavigationSnapshot::raycast(
     Vec3 start, Vec3 end, float radius, bool collectTraversal) const {
     return NavigationMultiChunkRaycaster::trace(
-        volumes_, start, end, radius, collectTraversal);
+        impl_->world.volumes(), start, end, radius, collectTraversal);
 }
 
 } // namespace beyond_the_stars

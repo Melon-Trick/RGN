@@ -291,6 +291,19 @@ deltas behind a version, byte-order marker, explicit read limits and CRC32.
 `NavigationConnectivityGraph` supplies the coarse route between chunks; it is
 rebuilt by streaming and cached in immutable snapshots.
 
+`VolumeRegistry` publishes one immutable world manifest per structural
+generation. The volume list, revision metadata, ID lookup, spatial BVH and
+connectivity graph are built together and become visible through one atomic
+pointer swap. Readers never combine independently locked registries. Snapshot
+lookups are available through `volume(id)` and `volumeAt(position)` without
+exposing mutable volume ownership.
+
+The dedicated 128-volume Release benchmark measured allocation-free spatial
+lookup at roughly 0.33–0.37 microseconds, full immutable capture at 0.85–0.90
+ms, and progressive publication at 0.34–0.36 ms per added volume on the reference WSL run from
+2026-08-28. Publication includes rebuilding all immutable indexes and the
+connectivity graph; query-side reads acquire no registry-wide mutex.
+
 ## Streaming, kinematics and simulation
 
 `NavigationStreamingSystem` registers lazy chunk loaders and loads or unloads

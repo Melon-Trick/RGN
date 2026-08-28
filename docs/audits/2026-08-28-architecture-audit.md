@@ -462,7 +462,9 @@ Critère : `bts_model` et `bts_contracts` compilent seuls et ne dépendent d'auc
 
 Critère : coût de capture quasi constant hors chunks modifiés et aucun objet mutable atteignable depuis un snapshot.
 
-État au 28 août 2026 : capture partagée, const-correctness, occupation statique/dynamique paginée, distance paginée, hiérarchie paginée et isolation multi-générations sont terminées. La transaction `OccupancyDelta` garantit une publication locale cohérente. La publication atomique d'un manifeste monde complet reste nécessaire pour terminer cette étape.
+État au 28 août 2026 : capture partagée, const-correctness, occupation statique/dynamique paginée, distance paginée, hiérarchie paginée et isolation multi-générations sont terminées. La transaction `OccupancyDelta` garantit une publication locale cohérente. Le registre publie désormais un unique manifeste immuable contenant volumes, métadonnées, index par ID, BVH spatial et graphe de connectivité. Les lecteurs chargent ce manifeste une seule fois ; une capture reconstruit le même ensemble avec des volumes const figés. Un test concurrent vérifie qu'aucune génération déchirée n'est observable.
+
+Mesures Release WSL sur 128 volumes : recherche spatiale sans allocation moyenne de 0,33–0,37 µs, capture immuable complète de 0,85–0,90 ms et publication progressive moyenne de 0,34–0,36 ms par volume. Cette dernière mesure inclut volontairement la reconstruction des index et du graphe : le coût est payé par l'écriture afin de garder le chemin de lecture sans verrou global.
 
 ### Étape 3 — Unifier mutation et persistance
 

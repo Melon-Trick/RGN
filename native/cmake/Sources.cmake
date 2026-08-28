@@ -46,6 +46,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/NavigationWorldArchive.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/UnifiedNavigationSystem.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/VolumeRegistry.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/WorldManifest.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Providers/INavigationProvider.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Providers/MultiDomainPlanner.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Core/INavigationPathfinder.cpp"
