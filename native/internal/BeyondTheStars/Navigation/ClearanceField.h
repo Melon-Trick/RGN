@@ -24,6 +24,8 @@ public:
     ClearanceFieldCache(Int3 dimensions, float voxelSize,
                         std::uint64_t maximumPropagatedVoxelCount,
                         float maximumPropagatedDistance);
+    ClearanceFieldCache(const ClearanceFieldCache& other);
+    ClearanceFieldCache& operator=(const ClearanceFieldCache&) = delete;
     ~ClearanceFieldCache();
     [[nodiscard]] std::optional<float> lookup(
         Int3 coordinate, float maximumDistance);

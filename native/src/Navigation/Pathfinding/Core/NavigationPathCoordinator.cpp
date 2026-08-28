@@ -24,12 +24,11 @@ std::pair<Vec3, Vec3> portalEndpoints(const Aabb& from, const Aabb& to) {
     return {from.closestPoint(to.center()), to.closestPoint(from.center())};
 }
 
-} // namespace
-
-PathResult NavigationPathCoordinator::find(
-    std::span<const std::shared_ptr<Volume>> volumes, Vec3 start, Vec3 goal,
+template <typename VolumePointer>
+PathResult findVolumes(
+    std::span<const VolumePointer> volumes, Vec3 start, Vec3 goal,
     const QueryOptions& options, float maximumInterVolumeGap,
-    std::span<const VolumeId> preferredVolumeRoute) const {
+    std::span<const VolumeId> preferredVolumeRoute) {
     if (!start.finite() || !goal.finite() || !std::isfinite(maximumInterVolumeGap) ||
         maximumInterVolumeGap < 0.0F || volumes.empty())
         return {PathStatus::invalidRequest, {}, "invalid coordinated path query"};
@@ -158,6 +157,26 @@ PathResult NavigationPathCoordinator::find(
     }
     combined.cost = pathLength(combined);
     return {PathStatus::success, std::move(combined), {}};
+}
+
+} // namespace
+
+PathResult NavigationPathCoordinator::find(
+    std::span<const std::shared_ptr<Volume>> volumes, Vec3 start, Vec3 goal,
+    const QueryOptions& options, float maximumInterVolumeGap,
+    std::span<const VolumeId> preferredVolumeRoute) const {
+    return findVolumes(
+        volumes, start, goal, options, maximumInterVolumeGap,
+        preferredVolumeRoute);
+}
+
+PathResult NavigationPathCoordinator::find(
+    std::span<const std::shared_ptr<const Volume>> volumes, Vec3 start,
+    Vec3 goal, const QueryOptions& options, float maximumInterVolumeGap,
+    std::span<const VolumeId> preferredVolumeRoute) const {
+    return findVolumes(
+        volumes, start, goal, options, maximumInterVolumeGap,
+        preferredVolumeRoute);
 }
 
 } // namespace beyond_the_stars

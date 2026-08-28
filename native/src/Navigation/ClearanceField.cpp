@@ -35,6 +35,26 @@ ClearanceFieldCache::ClearanceFieldCache(
 
 ClearanceFieldCache::~ClearanceFieldCache() = default;
 
+ClearanceFieldCache::ClearanceFieldCache(const ClearanceFieldCache& other) {
+    std::lock_guard lock(other.mutex_);
+    dimensions_ = other.dimensions_;
+    voxelSize_ = other.voxelSize_;
+    maximumPropagatedDistance_ = other.maximumPropagatedDistance_;
+    tiles_ = other.tiles_;
+    if (other.propagation_)
+        propagation_ =
+            std::make_unique<distance_backend::DistancePropagation>(
+                *other.propagation_);
+    cachedSampleCount_ = other.cachedSampleCount_;
+    queryCount_ = other.queryCount_;
+    hitCount_ = other.hitCount_;
+    missCount_ = other.missCount_;
+    invalidationCount_ = other.invalidationCount_;
+    invalidatedTileCount_ = other.invalidatedTileCount_;
+    propagationUpdateCount_ = other.propagationUpdateCount_;
+    propagationWorkItemCount_ = other.propagationWorkItemCount_;
+}
+
 Int3 ClearanceFieldCache::tileCoordinate(Int3 coordinate) noexcept {
     return {coordinate.x / tileWidth,
             coordinate.y / tileWidth,

@@ -3,7 +3,8 @@
 namespace beyond_the_stars {
 
 NavigationSnapshot::NavigationSnapshot(
-    std::uint64_t generation, std::vector<std::shared_ptr<Volume>> volumes)
+    std::uint64_t generation,
+    std::vector<std::shared_ptr<const Volume>> volumes)
     : generation_(generation), volumes_(std::move(volumes)) {
     manifest_.reserve(volumes_.size());
     for (const auto& volume : volumes_)

@@ -1,0 +1,515 @@
+# Audit d'architecture — BeyondTheStars Native
+
+Date : 28 août 2026  
+Périmètre : `native/include`, `native/internal`, `native/src`, `native/backends`, CMake, tests, benchmarks, provenance et licences.  
+Nature : audit statique d'architecture et de duplication. Ce document n'est pas un avis juridique ni un audit de sécurité offensif.
+
+## Suivi d'implémentation
+
+Deux tranches correctives sont désormais intégrées :
+
+- `NavDomain`, `NavAction` et `NavCapability` ont été descendus dans `Foundation`, ce qui coupe le cycle direct entre `Runtime/AgentProfile` et `Providers` ;
+- des handles générationnels fortement typés empêchent la confusion entre planners, providers, coûts, contraintes et heuristiques ;
+- cinq registries spécialisés partagent uniquement un stockage privé et ne sont pas regroupés dans un service locator global ;
+- `NavigationQueryCompiler` résout les registries une fois et produit un `CompiledQueryPipeline` autonome ;
+- les registries et le pipeline sont compilés dans deux cibles objet internes, tout en conservant `BeyondTheStars::Native` comme unique produit installé ;
+- un test dédié couvre les handles périmés, la réutilisation générationnelle, les contraintes et l'indépendance du pipeline compilé ;
+- un benchmark Release sépare le coût de compilation du coût réel de recherche ;
+- les volumes de snapshot sont `const` de bout en bout, sans `const_pointer_cast` dans le registre, le coordinateur ou les raycasts multi-volumes ;
+- occupation statique, occlusion dynamique, hiérarchie et champ de distance partagent une génération COW lors de la capture ;
+- un test dédié prouve qu'aucune mutation statique ou dynamique ultérieure ne fuit dans deux générations déjà capturées ;
+- le champ de distance se clone directement au détachement au lieu d'être reconstruit depuis tous les obstacles.
+
+Validation cumulée : 16/16 tests du core minimal, 18/18 tests full-stack, consumer du package installé et benchmarks Release. Sur le cas de référence à 8 192 voxels occupés, la capture directe de 20 000 snapshots coûte en moyenne 200–226 ns. Le premier write après partage coûte encore 7,3–8,7 ms : le COW actuel détache le stockage du volume entier et doit donc être affiné par pages/chunks. La capture d'un snapshot runtime mono-volume complet est passée de la baseline historique de 5,00 ms à 0,0035 ms sur le run full-stack de référence.
+
+## 1. Verdict exécutif
+
+BeyondTheStars dispose déjà d'une base fonctionnelle large et utile. Il ne faut pas jeter la stack ni lancer un rewrite intégral. En revanche, la structure actuelle n'est pas encore assez modulaire pour devenir sereinement une bibliothèque native stable, puis servir de base à des bindings Java.
+
+Le principal problème n'est pas le nombre de fonctionnalités. C'est leur composition : une cible CMake unique contient encore la majorité du produit, des algorithmes et quatre backends intégrés ; plusieurs couches publiques se dépendent dans les deux sens ; `Volume` et `QueryOptions` concentrent trop de responsabilités ; le COW des snapshots est encore au grain du volume entier ; enfin, plusieurs façades conduisent au même moteur de pathfinding.
+
+Décision recommandée : **rewrite ciblé et progressif des frontières et du modèle de données**, derrière des tests de caractérisation. Conserver les algorithmes et backends qui fonctionnent, puis remplacer les zones problématiques par strangulation. Le risque d'un rewrite total est supérieur à son bénéfice.
+
+### Niveau de préparation actuel
+
+| Axe | Évaluation | Motif principal |
+|---|---:|---|
+| Couverture fonctionnelle | Bonne | SVO, ground, surface, multi-domain, avoidance, runtime, streaming, cinématique et diagnostics sont présents. |
+| Découpage physique | Moyen | Les dossiers sont lisibles, mais presque tout compile dans `beyond_the_stars_native`. |
+| Découplage logique | Faible à moyen | Cycles `Runtime` / `Pathfinding` / `Providers` et types fondamentaux placés trop haut. |
+| Évolutivité de l'API | Faible | API C++ très large, agrégateur massif, `QueryOptions` monolithique, C ABI trop étroite et non extensible par taille de structure. |
+| Snapshots et concurrence | En cours | Capture partagée et const-correcte acquise ; détachement encore monolithique au premier write. |
+| Testabilité | Moyenne | Bonne couverture de scénarios, mais peu d'unités fines et beaucoup de tests exécutables monolithiques. |
+| Provenance | Correctement documentée | Commits et licences sont répertoriés, mais cela interdit de supprimer les notices tant que le code dérivé reste présent. |
+
+## 2. Méthode et limites
+
+L'audit a couvert :
+
+- l'inventaire des sources et des cibles CMake ;
+- le graphe des includes entre domaines ;
+- les responsabilités des types centraux ;
+- une recherche de blocs de code normalisés répétés et de duplications sémantiques ;
+- les chemins de snapshot, de sérialisation et de planification multi-volume ;
+- la surface des APIs C++ et C ;
+- les mentions de provenance et les textes de licence embarqués.
+
+Le dépôt contient environ 29 000 lignes de code C/C++ dans le périmètre natif, dont une part importante provient des backends intégrés. Les cinq plus gros fichiers sont des sources ground issues de Recast/Detour ; leur taille ne doit pas être attribuée au code produit BeyondTheStars.
+
+Une analyse statique ne peut pas prouver qu'aucune duplication conceptuelle n'existe. Les duplications listées ci-dessous sont celles confirmées par le code, et non une promesse d'exhaustivité mathématique. Aucun changement fonctionnel n'avait été appliqué pendant la phase d'observation initiale ; le suivi en tête de document décrit les tranches réalisées ensuite.
+
+## 3. Constats prioritaires
+
+### P1 — Snapshots : défaut de capture corrigé, granularité COW encore insuffisante
+
+État initial observé :
+
+- `Volume::immutableSnapshot()` acquiert le verrou, alloue un nouveau `Volume`, recopie les ensembles, les maps et la hiérarchie, puis reconstruit le champ de clearance ;
+- `VolumeRegistry::captureSnapshot()` convertit ensuite le `shared_ptr<const Volume>` en `shared_ptr<Volume>` avec `std::const_pointer_cast` ;
+- `NavigationSnapshot` stocke donc des volumes mutables, même si l'instance est exposée via un pointeur const.
+
+Conséquences initiales :
+
+- coût de capture proportionnel à la taille totale du monde ;
+- pic mémoire à chaque snapshot ;
+- reconstruction de clearance pendant la capture ;
+- immutabilité non garantie par les types ;
+- streaming et requêtes asynchrones difficiles à faire monter en charge.
+
+Correction déjà appliquée : la capture partage désormais en O(1) l'état du volume et son champ de distance, et toutes les APIs de lecture transportent des `shared_ptr<const Volume>`, sans cast retirant `const`. Les tests couvrent l'isolation des obstacles statiques, de l'occlusion dynamique et des révisions.
+
+Reste à faire : remplacer le `Storage` COW monolithique par des pages/chunks immuables. La capture directe est quasi constante, mais le premier write après partage copie encore l'ensemble du stockage et du champ dense. Le cache de lectures reste également mutable en interne pour ses statistiques et ses échantillons, même si cette mutabilité n'affecte pas la sémantique de navigation du snapshot.
+
+### P1 — `Volume` est un objet central surchargé
+
+`Volume` gère actuellement :
+
+- repères et conversions monde/voxel ;
+- occupation statique et dynamique ;
+- feuilles SVO et hiérarchie ;
+- champ de distance et cache ;
+- mutations et révisions ;
+- recherche de voisinage et de voxel libre ;
+- reachability pruning ;
+- sérialisation ;
+- production de snapshots ;
+- synchronisation.
+
+Cette concentration explique le gros verrou partagé et rend chaque évolution risquée. Le type doit être séparé en données immuables de lecture, builder/mutateur transactionnel, index SVO, champ de distance et codec de persistance.
+
+### P1 — La planification multi-volume perd de l'information de coût
+
+`NavigationPathCoordinator` additionne certains compteurs de segments, concatène les points, puis remplace le coût final par `pathLength(combined)`.
+
+Cela supprime potentiellement :
+
+- les coûts sémantiques ;
+- les pénalités de clearance ;
+- les coûts verticaux et de virage ;
+- les coûts de transition ;
+- toute pondération propre aux providers.
+
+Le coordinateur n'agrège pas non plus complètement le corridor, les statistiques de post-traitement, la clearance minimale et les métadonnées de trajectoire. En outre, ses « portails » sont calculés depuis les AABB des volumes plutôt que depuis une connectivité navigable explicite.
+
+Correction cible : le graphe monde doit fournir des portails/links typés. Le composeur additionne les coûts détaillés de chaque segment et transition, puis produit un `PathSummary` agrégé sans recalcul destructeur.
+
+### P1 — Les dépendances de couches forment des cycles conceptuels
+
+Cycles confirmés :
+
+- `Runtime` dépend de `Pathfinding` pour les chemins, le follower, les filtres et le coordinateur ;
+- l'implémentation `Pathfinding/Search` dépend de `Runtime/NavigationDiagnostics` ;
+- `Providers/MultiDomainPlanner` dépend de `Runtime/AgentProfile` ;
+- `Runtime/AgentProfile` dépend de `Providers/INavigationProvider` uniquement pour obtenir `NavDomain` ;
+- `Runtime` dépend ensuite de `Providers/MultiDomainPlanner` via l'action system et le système unifié.
+
+Une arborescence ne constitue pas une architecture si les dépendances la traversent dans les deux sens. Les types `NavDomain`, `NavAction`, identifiants, chemins, statuts, budgets et interfaces d'observation doivent descendre dans un module `model`/`contracts` sans dépendance vers le runtime.
+
+### P1 — Une seule cible CMake masque les modules
+
+`BeyondTheStars::Native` est actuellement la seule bibliothèque produit. Les options ground/avoidance ajoutent ou retirent simplement des listes de sources dans cette cible. Les backends distance, spatial, avoidance et ground partagent donc l'unité de livraison et une partie de la configuration de compilation du produit.
+
+Conséquences :
+
+- frontières non vérifiées par l'éditeur de liens ;
+- temps de compilation et d'indexation plus élevés ;
+- impossible de tester facilement un module isolé ;
+- visibilité de symboles et licences plus difficiles à contrôler ;
+- optionalité essentiellement préprocesseur/source-list.
+
+La contrainte « une seule stack et une seule API » n'impose pas une seule cible interne. Il faut garder **une façade publique installable**, mais composer plusieurs bibliothèques privées.
+
+### P2 — `QueryOptions` mélange au moins six responsabilités
+
+Le même struct contient :
+
+- choix de l'algorithme et de l'heuristique ;
+- forme/taille de l'agent ;
+- modèle de coût et filtre ;
+- options hiérarchiques ;
+- post-traitement, corridor et trajectoire ;
+- cinématique ;
+- budget, deadline et annulation ;
+- observer de diagnostics.
+
+Cela rend la validation, le cache, la sérialisation, la compatibilité ABI et les tests combinatoires difficiles.
+
+Découpage proposé :
+
+- `AgentShape` ;
+- `SearchPolicy` ;
+- `TraversalPolicy` ;
+- `KinematicLimits` ;
+- `PostProcessPolicy` ;
+- `QueryBudget` ;
+- `QueryControl` pour annulation/deadline ;
+- `QueryTraceSink` injecté séparément.
+
+### P2 — Plusieurs façades publiques représentent la même opération
+
+La recherche volumétrique est exposée à travers :
+
+- `INavigationPathfinder` ;
+- `NavigationVolumePathfinder` ;
+- l'alias `Pathfinder` ;
+- `NavigationPathLibrary` ;
+- `NavigationAStar`, `NavigationThetaStar`, `NavigationLazyThetaStar` et `NavigationKinematicAStar` ;
+- des méthodes de commodité dans le registre et le snapshot.
+
+Les classes spécifiques sélectionnent souvent un enum puis rappellent `NavigationVolumePathfinder`. Cela multiplie la surface publique sans ajouter de capacité.
+
+Correction cible : une seule interface publique de requête (`INavigationService` ou `NavigationContext`), et des stratégies d'algorithme privées. Garder éventuellement une API experte dans un composant séparé, pas dans l'entrée principale.
+
+### P2 — Plusieurs index et graphes peuvent diverger
+
+`VolumeRegistry` maintient simultanément :
+
+- un `vector<shared_ptr<Volume>>` ;
+- un `NavigationVolumeIDSystem` séparé ;
+- deux modèles de verrouillage.
+
+`NavigationSnapshot` reconstruit de son côté un graphe de connectivité à partir des AABB à chaque capture, tandis que le streaming possède aussi son graphe. Ce sont des sources de vérité concurrentes.
+
+Correction cible : un `WorldState` unique et immuable contenant table d'identifiants, index spatial, graphe de portails et manifeste de chunks. La publication d'une génération remplace cet ensemble atomiquement.
+
+### P2 — La surface publique est trop large
+
+`<BeyondTheStars/BeyondTheStars.h>` inclut à la fois l'ABI C et un agrégateur C++ qui inclut presque tous les sous-systèmes. Plusieurs headers publics incluent des implémentations concrètes : par exemple `INavigationProvider.h` dépend de `NavigationPathLibrary.h`.
+
+Correction cible :
+
+- `BeyondTheStars/Native.h` : façade C++ minimale ;
+- `BeyondTheStars/NativeApi.h` : ABI C autonome ;
+- headers experts explicites par composant ;
+- implémentations concrètes et détails de recherche en privé ;
+- politique de symbol visibility explicite, sans dépendre de `WINDOWS_EXPORT_ALL_SYMBOLS` à terme.
+
+### P2 — L'ABI C n'est pas encore prête pour une évolution longue
+
+L'ABI C est proprement opaque pour les volumes et chemins, mais elle ne couvre que la création d'un volume simple et une recherche basique. Les structs publics n'ont pas de champ `struct_size`/version et les erreurs ne fournissent pas de diagnostic structuré.
+
+Avant les bindings Java, introduire un contexte opaque unique, des handles de snapshot et de requête, des descripteurs versionnés par taille, une récupération d'erreur par contexte et des fonctions d'annulation. L'ABI C doit appeler la façade d'application, pas instancier directement le modèle interne.
+
+### P3 — Bruit de manifeste et cohérence de nommage
+
+- `Navigation.cpp` et `Pathfinding/Core/INavigationPathfinder.cpp` ne contiennent qu'un include ;
+- le format sérialisé porte encore le magic `NAV3DSVO` ;
+- les namespaces sont presque entièrement plats (`beyond_the_stars`) malgré les domaines physiques ;
+- le mot « backend » est approprié pour une implémentation privée, mais les noms hérités visibles dans les guards, commentaires et formats doivent être confinés aux adapters ou codecs de compatibilité.
+
+Ces éléments ne justifient pas un rewrite, mais ils doivent être nettoyés pendant la migration.
+
+## 4. Duplications confirmées
+
+### 4.1 Boucles de recherche A* / Theta* / Lazy Theta*
+
+Les trois implémentations répètent la même orchestration : initialisation, pop de queue, interruption, fermeture, visite des voisins, filtrage du corridor, filtre de requête, contrôle diagonal, contrôle de révision et finalisation. Theta* et Lazy Theta* partagent en plus une grande partie de la relaxation par parent.
+
+Action : créer un moteur de recherche commun privé avec politiques de relaxation/réparation. Les variantes ne doivent définir que leur règle algorithmique. Ne pas rendre ce moteur public.
+
+### 4.2 Codec binaire
+
+`writeU32`, `writeU64`, `readU32`, `readU64` et les conversions float sont redéfinis dans :
+
+- `NavigationData.cpp` ;
+- `NavigationDataChunk.cpp` ;
+- `Runtime/NavigationWorldArchive.cpp`.
+
+Action : `serialization::BinaryReader`, `BinaryWriter`, `Crc32` et lecture bornée commune. Tous les parsers doivent partager les mêmes contrôles d'overflow, de taille maximale et d'endianess.
+
+### 4.3 Pipeline de mutation d'occupation
+
+La mise à jour du champ de clearance, la construction de `hierarchyChanges`, la mise à jour de hiérarchie et la révision sont répétées entre `NavigationData.cpp` et `NavigationDynamicOcclusion.cpp`, avec plusieurs variantes dans `NavigationData.cpp`.
+
+Action : une transaction `OccupancyDelta` validée, puis un unique `applyOccupancyDelta()` qui publie ensemble occupation, distance, hiérarchie et révision.
+
+### 4.4 Façades de pathfinding
+
+Les wrappers d'algorithme, la bibliothèque statique, le pathfinder concret, l'interface et les méthodes de commodité ne dupliquent pas forcément des corps de fonction, mais dupliquent la responsabilité publique. C'est une duplication d'API et de maintenance.
+
+Action : façade unique, stratégies privées et compatibilité temporaire via wrappers dépréciés.
+
+### 4.5 Façade multi-domain
+
+`UnifiedNavigationSystem` délègue presque toutes ses méthodes à `MultiDomainPlanner`, sauf l'application des capacités de l'agent avant `findPath`.
+
+Action : fusionner les deux au niveau application, ou conserver `MultiDomainPlanner` comme détail privé de `NavigationService`.
+
+### 4.6 Graphes et recherches de volume
+
+La sélection du meilleur volume par containment/taille apparaît dans le registre et le coordinateur. Les connectivités sont reconstruites ou maintenues à plusieurs endroits.
+
+Action : centraliser sélection spatiale, route coarse et portails dans `WorldIndex`.
+
+### Ce qui n'est pas une duplication à supprimer
+
+- les conversions de types à la frontière d'un backend sont des adapters légitimes ;
+- les sources Recast/Detour, RVO2-3D, dynamicEDT3D et libmorton ne doivent pas être « nettoyées » comme du code produit ;
+- des algorithmes réellement différents peuvent partager un moteur sans être fusionnés fonctionnellement.
+
+## 5. Architecture cible
+
+Le root produit reste `native/`. Les futurs bindings seront des packages frères. La stack conserve une API installable unique, mais son implémentation devient une composition de modules vérifiables.
+
+```text
+native/
+├── include/BeyondTheStars/
+│   ├── Native.h                  # façade C++ stable et minimale
+│   └── NativeApi.h               # ABI C stable
+├── src/
+│   ├── model/                    # Vec3, Aabb, IDs, Path, erreurs, domaines
+│   ├── contracts/                # interfaces sans dépendance runtime
+│   ├── world/
+│   │   ├── snapshot/             # état immuable, générations, COW
+│   │   ├── occupancy/            # deltas et transactions
+│   │   ├── spatial/              # SVO, index spatial, clearance
+│   │   └── serialization/        # codecs et formats versionnés
+│   ├── planning/
+│   │   ├── search/               # moteur commun + stratégies
+│   │   ├── hierarchy/            # coarse route, régions, portails
+│   │   ├── trajectory/           # post-process et cinématique
+│   │   └── multidomain/          # composition de providers
+│   ├── providers/
+│   │   ├── volume/
+│   │   ├── ground/
+│   │   └── surface/
+│   ├── motion/
+│   │   ├── following/
+│   │   ├── steering/
+│   │   └── avoidance/
+│   ├── runtime/
+│   │   ├── scheduler/
+│   │   ├── streaming/
+│   │   ├── actions/
+│   │   └── navigation_service/
+│   ├── observability/            # traces, métriques, debug primitives
+│   └── c_api/                    # traduction ABI vers NavigationService
+├── internal/                     # headers privés partagés entre modules
+├── backends/                     # snapshots upstream privés, inchangés
+├── tests/
+│   ├── unit/
+│   ├── component/
+│   ├── contract/
+│   ├── integration/
+│   ├── regression/
+│   └── fuzz/
+├── benchmarks/
+└── tools/
+```
+
+### Graphe de dépendances autorisé
+
+```text
+model
+  ↑
+contracts ───────────────┐
+  ↑                      │
+world ← backends spatial │
+  ↑                      │
+planning ← providers ← backends ground
+  ↑
+motion ← backend avoidance
+  ↑
+runtime
+  ↑
+public facade / C API / futurs bindings
+```
+
+Règles :
+
+1. `model` ne dépend d'aucun autre module produit.
+2. `contracts` dépend seulement de `model`.
+3. Un backend upstream n'est jamais inclus depuis un header public.
+4. `planning` ne dépend jamais de `runtime` ; il émet des événements via un contrat bas niveau.
+5. `runtime` orchestre, mais ne possède pas les algorithmes.
+6. Les bindings ne voient que l'ABI C.
+7. Les dépendances interdites sont testées en CI par cibles CMake distinctes.
+
+### Cibles CMake internes proposées
+
+```text
+bts_model
+bts_contracts
+bts_world
+bts_planning
+bts_providers
+bts_motion
+bts_runtime
+bts_observability
+bts_backend_spatial
+bts_backend_distance
+bts_backend_ground       # optionnel
+bts_backend_avoidance    # optionnel
+bts_c_api
+beyond_the_stars_native  # façade installable
+BeyondTheStars::Native   # alias public conservé
+```
+
+Les backends peuvent être des cibles `OBJECT` ou `STATIC` privées. Le choix doit être guidé par la visibilité des symboles, le packaging et le temps de link, pas par la volonté d'afficher plusieurs produits aux consommateurs.
+
+## 6. Stratégie de rewrite
+
+### À réécrire en priorité
+
+1. snapshot/world state, pour obtenir de la vraie immutabilité et du partage structurel ;
+2. transaction de mutation d'occupation ;
+3. codecs binaires communs et formats versionnés ;
+4. contrats fondamentaux et découpage de `QueryOptions` ;
+5. moteur commun de recherche ;
+6. route coarse/portails et composition des coûts multi-domain ;
+7. façade publique et ABI C versionnable.
+
+### À conserver et encapsuler
+
+- logique mathématique et géométrique déjà testée ;
+- SVO et requêtes spatiales dont le comportement est caractérisé ;
+- algorithmes A*/Theta*/Lazy Theta*/cinématique, après extraction de leur moteur commun ;
+- ground, surface, avoidance, steering, streaming et scheduler tant que les contrats les isolent ;
+- tests de scénario et benchmarks comme oracle de non-régression.
+
+### À ne pas réécrire maintenant
+
+- les sources upstream simplement pour changer leurs noms ;
+- Recast/Detour ou RVO2-3D sans preuve de limite mesurée ;
+- tout le produit en une branche longue sans jalons compilables.
+
+## 7. Licences et provenance
+
+Un rewrite ne fait **pas automatiquement** disparaître une licence. Renommer des classes, déplacer des fichiers, reformater, changer les namespaces ou réorganiser un algorithme dérivé ne transforme pas le code en œuvre indépendante.
+
+État constaté :
+
+- la base porte encore un copyright Nav3D dans le `LICENSE` racine ;
+- les sources avoidance indiquent explicitement être dérivées de RVO2-3D et portent Apache-2.0 ;
+- le champ de distance indique explicitement être dérivé de dynamicEDT3D et porte BSD-3-Clause ;
+- les sources ground conservent le copyright Recast/Detour et la licence zlib ;
+- le spatial intégré contient une licence MIT libmorton.
+
+Obligations textuelles pertinentes :
+
+- MIT exige de conserver le copyright et la permission dans les copies ou portions substantielles : <https://opensource.org/license/mit> ;
+- Apache-2.0 section 4 impose notamment la copie de la licence, l'indication des fichiers modifiés et la conservation des notices pertinentes dans les sources dérivées distribuées : <https://www.apache.org/licenses/LICENSE-2.0.html> ;
+- BSD-3-Clause impose la conservation du copyright, des conditions et du disclaimer dans les redistributions source : <https://opensource.org/license/BSD-3-clause> ;
+- zlib interdit de présenter une version altérée comme l'originale et interdit de retirer la notice d'une distribution source : <https://www.zlib.net/zlib_license.html>.
+
+Conclusion opérationnelle :
+
+- **ne supprimer aucune licence actuellement** ;
+- conserver les backends et leurs notices dans des frontières identifiables ;
+- pour remplacer un composant par une implémentation réellement indépendante, définir une spécification comportementale, faire écrire le nouveau code sans copier le code source, tracer la provenance des auteurs/commits et faire une comparaison seulement par tests black-box ;
+- supprimer la notice d'un composant uniquement après disparition de tout code et de toute portion substantielle dérivée de cette origine, avec revue juridique si l'objectif commercial le justifie ;
+- l'idée générale d'un algorithme peut être réimplémentée, mais ce constat ne permet pas de déclarer automatiquement une implémentation indépendante.
+
+La meilleure architecture n'est pas celle qui cache les origines. C'est celle qui rend leur périmètre précis, remplaçable et auditable.
+
+## 8. Plan de migration recommandé
+
+Chaque étape doit rester compilable, testée et benchmarkée. Les commits suivent Conventional Commits.
+
+### Étape 0 — Baseline et garde-fous
+
+- figer les résultats actuels de tous les tests et benchmarks ;
+- ajouter tests de caractérisation du coût multi-volume, des snapshots et de la sérialisation ;
+- ajouter une matrice de dépendances autorisées ;
+- supprimer seulement les unités de traduction vides.
+
+Exemples : `test(architecture): characterize snapshot and route composition`, puis `chore(native): remove empty translation units`.
+
+### Étape 1 — Extraire `model` et `contracts`
+
+- déplacer les types fondamentaux, IDs, domaines, actions, statuts et DTOs ;
+- introduire `QueryBudget`, `QueryControl`, `SearchPolicy`, `KinematicLimits` et `PostProcessPolicy` ;
+- déplacer le sink de diagnostics hors du runtime ;
+- couper les cycles d'include.
+
+Critère : `bts_model` et `bts_contracts` compilent seuls et ne dépendent d'aucun runtime/backend.
+
+### Étape 2 — Réécrire le world state et les snapshots
+
+- pages/chunks immuables ;
+- copy-on-write des seules régions touchées ;
+- index ID, spatial et graphe publiés dans la même génération ;
+- aucun `const_pointer_cast` ;
+- benchmark mémoire/latence de capture avant/après.
+
+Critère : coût de capture quasi constant hors chunks modifiés et aucun objet mutable atteignable depuis un snapshot.
+
+État au 28 août 2026 : capture partagée et const-correctness terminées ; isolation multi-générations testée. Le passage du COW monolithique au COW par pages/chunks, puis la publication atomique d'un manifeste monde complet, restent nécessaires pour terminer cette étape.
+
+### Étape 3 — Unifier mutation et persistance
+
+- `OccupancyDelta` transactionnel ;
+- mise à jour unique occupation/clearance/SVO/révision ;
+- reader/writer binaire commun ;
+- nouveau magic BeyondTheStars, avec lecteur de compatibilité isolé pour l'ancien format ;
+- tests fuzz et limites centralisés.
+
+### Étape 4 — Unifier le moteur de planification
+
+- moteur de recherche commun privé ;
+- stratégies A*, Theta*, Lazy Theta* et cinématique ;
+- graphe de portails explicites ;
+- agrégation correcte du coût, corridor, clearance et diagnostics ;
+- disparition progressive des façades redondantes.
+
+### Étape 5 — Composer les vraies cibles internes
+
+- créer les targets par module ;
+- rendre les backends privés et optionnels ;
+- appliquer warnings/lint par cible ;
+- vérifier que le core minimal compile sans ground/avoidance ;
+- conserver `BeyondTheStars::Native` comme unique contrat consommateur.
+
+### Étape 6 — Stabiliser façade et ABI
+
+- `NavigationContext`/`INavigationService` comme façade C++ ;
+- handles C pour contexte, snapshot, query et path ;
+- structs C extensibles via taille/version ;
+- annulation et diagnostics structurés ;
+- test d'un consumer installé et préparation des bindings Java, sans les créer maintenant.
+
+## 9. Critères de réussite
+
+La refonte est terminée lorsque :
+
+- aucun cycle de dépendance n'existe entre les modules ;
+- aucun backend upstream ne fuit dans les headers publics ;
+- les snapshots sont immuables par type et partagent les données non modifiées ;
+- une mutation publie atomiquement une génération cohérente ;
+- les coûts multi-volume conservent tous leurs composants ;
+- les codecs primitifs n'ont qu'une implémentation ;
+- les variantes de recherche utilisent un moteur commun ;
+- `QueryOptions` n'est plus un objet fourre-tout ;
+- l'API C++ principale tient dans une façade réduite ;
+- l'ABI C peut évoluer sans casser un ancien binding ;
+- le core minimal, le full build et chaque backend optionnel disposent de tests propres ;
+- les benchmarks démontrent que la refonte snapshot/mutation n'a pas régressé ;
+- toutes les obligations de provenance restent satisfaites.
+
+## 10. Décision finale
+
+BeyondTheStars doit être **refactoré en profondeur**, mais **pas réécrit intégralement**.
+
+La bonne trajectoire est : contrats bas niveau → snapshots immuables/COW → mutations et codecs → moteur de recherche commun → composition multi-domain correcte → cibles CMake internes → façade/ABI stable.
+
+Cette séquence transforme la stack actuelle en produit modulaire sans perdre les fonctionnalités déjà construites ni falsifier sa provenance.

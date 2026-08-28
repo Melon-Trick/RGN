@@ -11,6 +11,10 @@ public:
     [[nodiscard]] static PathResult findPath(
         std::span<const std::shared_ptr<Volume>> volumes, Vec3 start, Vec3 goal,
         const QueryOptions& options = {}, float maximumInterVolumeGap = 0.0F);
+    [[nodiscard]] static PathResult findPath(
+        std::span<const std::shared_ptr<const Volume>> volumes, Vec3 start,
+        Vec3 goal, const QueryOptions& options = {},
+        float maximumInterVolumeGap = 0.0F);
 };
 
 } // namespace beyond_the_stars

@@ -92,6 +92,7 @@ cold, warm and locally invalidated query costs as well as cache statistics:
 cmake --preset native-benchmark
 cmake --build --preset native-benchmark
 ./build/native-benchmark/native/benchmarks/beyond-the-stars.clearance-benchmark
+./build/native-benchmark/native/benchmarks/beyond-the-stars.registry-pipeline-benchmark
 ./build/native-benchmark/native/benchmarks/beyond-the-stars.navigation-pipeline-benchmark
 ./build/native-performance/native/benchmarks/beyond-the-stars.runtime-scalability-benchmark
 ./build/native-performance/native/benchmarks/beyond-the-stars.production-runtime-benchmark
@@ -107,9 +108,9 @@ the 256-node chunk graph took 0.42 ms and 1,000 full-span routes took 15.28 ms.
 
 The full-stack Release benchmark uses the `native-performance` preset. On the
 reference WSL run from 2026-08-28, an immutable snapshot was captured in
-5.00 ms, 24/24 asynchronous obstacle-course queries completed in 5.54 s with
+0.0035 ms, 24/24 asynchronous obstacle-course queries completed in 5.62 s with
 four workers, and context steering advanced 200 agents for 10 steps in
-65.19 ms. These are reproducible baselines, not universal hardware claims.
+78.16 ms. These are reproducible baselines, not universal hardware claims.
 
 The navigation-pipeline benchmark generates a three-wall 3D zigzag, a
 narrow-versus-wide passage and short/long dynamic-replan cases. A representative
@@ -193,6 +194,47 @@ sample and invalidation counters for profiling;
 `clearClearanceFieldCache()` provides an explicit cold-start control for tools
 and benchmarks.
 
+## Registry-compiled queries
+
+Registries are part of the control plane, not the pathfinding hot path.
+Planner, provider, cost, constraint and heuristic registries use distinct
+generational handle types. A stale handle cannot resolve to a replacement
+entry, and handles from different registries cannot be mixed accidentally.
+
+`NavigationQueryCompiler` resolves registry entries once and produces an
+independent `CompiledQueryPipeline`. Executing that pipeline performs no
+registry lookup and acquires no registry lock:
+
+```cpp
+NavigationPlannerRegistry planners;
+NavigationCostRegistry costs;
+NavigationConstraintRegistry constraints;
+NavigationHeuristicRegistry heuristics;
+
+const auto planner = planners.registerPlanner(
+    makeVolumePlannerDescriptor(SearchAlgorithm::aStar));
+
+if (planner) {
+    NavigationPipelineRequest request;
+    request.planner = *planner;
+    request.options.agentRadius = 0.5F;
+
+    NavigationQueryCompiler compiler{
+        planners, costs, constraints, heuristics};
+    const auto compiled = compiler.compile(request);
+    if (compiled) {
+        const PathResult path = compiled.pipeline->execute(volume, start, goal);
+    }
+}
+```
+
+Compiled pipelines retain resolved policies and an optional planner lifetime
+token. They remain usable after the corresponding registry entries are
+removed. On the reference WSL Release run from 2026-08-28, compiling a fully
+resolved pipeline took roughly 56–65 ns over 100,000 iterations. Direct and
+compiled path execution produced identical checksums and remained within the
+normal run-to-run timing variance of the underlying search.
+
 ## Runtime snapshots and asynchronous queries
 
 ```cpp
@@ -217,6 +259,19 @@ deadlines are checked in hierarchical and detailed searches. Queue capacity,
 maximum queue wait, worker count and node expansion limits are explicit
 budgets. `NavigationQueryScheduler::stats()` reports queue high-water mark,
 queue latency and execution time.
+
+Snapshot volumes expose `shared_ptr<const Volume>` all the way through path
+coordination and multi-volume raycasts. A capture shares the current occupancy,
+hierarchy and clearance generation; the live volume detaches them before its
+next mutation. Static and dynamic obstacles therefore remain frozen in every
+older generation without a full copy during capture.
+
+The dedicated Release benchmark captures 20,000 snapshots of a volume holding
+8,192 occupied voxels. On the reference WSL run from 2026-08-28, direct capture
+averaged 200–226 ns. The first write after sharing still costs 7.3–8.7 ms
+because the current transition copies the complete volume storage and distance
+state. This is an explicit baseline for the next step: page/chunk-level COW so
+only touched regions detach.
 
 `NavigationNavigator` builds on the same scheduler for `moveTo`, multi-waypoint
 and tracked-target requests. It automatically replans when a captured volume or

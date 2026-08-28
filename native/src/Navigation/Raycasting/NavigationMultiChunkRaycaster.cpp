@@ -3,9 +3,11 @@
 #include <cmath>
 
 namespace beyond_the_stars {
+namespace {
 
-MultiChunkRaycastHit NavigationMultiChunkRaycaster::trace(
-    std::span<const std::shared_ptr<Volume>> volumes, Vec3 start, Vec3 end,
+template <typename VolumePointer>
+MultiChunkRaycastHit traceVolumes(
+    std::span<const VolumePointer> volumes, Vec3 start, Vec3 end,
     float radius, bool collectTraversal) {
     MultiChunkRaycastHit result;
     if (!start.finite() || !end.finite() || !std::isfinite(radius) || radius < 0.0F) {
@@ -36,6 +38,20 @@ MultiChunkRaycastHit NavigationMultiChunkRaycaster::trace(
     }
     result.visitedVoxelCount = visited;
     return result;
+}
+
+} // namespace
+
+MultiChunkRaycastHit NavigationMultiChunkRaycaster::trace(
+    std::span<const std::shared_ptr<Volume>> volumes, Vec3 start, Vec3 end,
+    float radius, bool collectTraversal) {
+    return traceVolumes(volumes, start, end, radius, collectTraversal);
+}
+
+MultiChunkRaycastHit NavigationMultiChunkRaycaster::trace(
+    std::span<const std::shared_ptr<const Volume>> volumes, Vec3 start,
+    Vec3 end, float radius, bool collectTraversal) {
+    return traceVolumes(volumes, start, end, radius, collectTraversal);
 }
 
 } // namespace beyond_the_stars

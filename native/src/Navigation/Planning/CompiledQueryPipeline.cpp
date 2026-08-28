@@ -1,0 +1,57 @@
+#include <BeyondTheStars/Navigation/Planning/CompiledQueryPipeline.h>
+
+#include <utility>
+
+namespace beyond_the_stars {
+
+CompiledQueryPipeline::CompiledQueryPipeline(
+    std::string plannerName, NavigationPlannerFunction planner,
+    std::shared_ptr<const void> plannerLifetime, QueryOptions options)
+    : plannerName_(std::move(plannerName)), planner_(planner),
+      plannerLifetime_(std::move(plannerLifetime)),
+      options_(std::move(options)) {}
+
+PathResult CompiledQueryPipeline::execute(
+    const Volume& volume, Vec3 start, Vec3 goal) const {
+    if (!planner_)
+        return {PathStatus::invalidRequest, {},
+                "compiled query pipeline has no planner"};
+    return planner_(volume, start, goal, options_);
+}
+
+NavigationPipelineCompileResult NavigationQueryCompiler::compile(
+    const NavigationPipelineRequest& request) const {
+    const auto planner = planners_->resolve(request.planner);
+    if (!planner)
+        return {{}, NavigationPipelineCompileError::plannerNotFound,
+                "navigation planner handle is stale or unknown"};
+
+    QueryOptions options = request.options;
+    options.algorithm = planner->algorithm;
+
+    if (request.cost.valid()) {
+        options.traversalCostCalculator = costs_->resolve(request.cost);
+        if (!options.traversalCostCalculator)
+            return {{}, NavigationPipelineCompileError::costNotFound,
+                    "navigation cost handle is stale or unknown"};
+    }
+    if (request.constraint.valid()) {
+        options.queryFilter = constraints_->resolve(request.constraint);
+        if (!options.queryFilter)
+            return {{}, NavigationPipelineCompileError::constraintNotFound,
+                    "navigation constraint handle is stale or unknown"};
+    }
+    if (request.heuristic.valid()) {
+        options.heuristicCalculator = heuristics_->resolve(request.heuristic);
+        if (!options.heuristicCalculator)
+            return {{}, NavigationPipelineCompileError::heuristicNotFound,
+                    "navigation heuristic handle is stale or unknown"};
+    }
+
+    return {CompiledQueryPipeline{
+                planner->name, planner->execute, planner->lifetime,
+                std::move(options)},
+            NavigationPipelineCompileError::none, {}};
+}
+
+} // namespace beyond_the_stars

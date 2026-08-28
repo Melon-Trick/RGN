@@ -11,6 +11,23 @@ int main() {
                                                {0.5F, 0.5F, 0.5F},
                                                {3.5F, 3.5F, 3.5F});
     if (path.status != PathStatus::success) return 2;
+    NavigationPlannerRegistry planners;
+    NavigationCostRegistry costs;
+    NavigationConstraintRegistry constraints;
+    NavigationHeuristicRegistry heuristics;
+    const auto planner = planners.registerPlanner(
+        makeVolumePlannerDescriptor(SearchAlgorithm::aStar));
+    if (!planner) return 7;
+    NavigationPipelineRequest pipelineRequest;
+    pipelineRequest.planner = *planner;
+    const NavigationQueryCompiler compiler{
+        planners, costs, constraints, heuristics};
+    const auto pipeline = compiler.compile(pipelineRequest);
+    if (!pipeline ||
+        pipeline.pipeline->execute(
+            *result.volume, {0.5F, 0.5F, 0.5F},
+            {3.5F, 3.5F, 3.5F}).status != PathStatus::success)
+        return 8;
     MovementController movement;
     if (!movement.setPath(path.path)) return 3;
     MovementState state;

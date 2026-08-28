@@ -73,6 +73,14 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Tactical/NavigationTacticalDataConverter.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Tactical/NavigationTacticalReasoning.cpp")
 
+set(BEYONDTHESTARS_NATIVE_REGISTRY_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Registry/NavigationPlannerRegistry.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Registry/NavigationPolicyRegistries.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Registry/NavigationProviderRegistry.cpp")
+
+set(BEYONDTHESTARS_NATIVE_PLANNING_PIPELINE_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Planning/CompiledQueryPipeline.cpp")
+
 set(BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/ContextSteering.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/LocalAvoidance.cpp")

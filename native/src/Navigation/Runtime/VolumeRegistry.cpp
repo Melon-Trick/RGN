@@ -69,11 +69,11 @@ std::shared_ptr<const NavigationSnapshot> VolumeRegistry::captureSnapshot() cons
         sources = volumes_;
         capturedGeneration = generation_.load();
     }
-    std::vector<std::shared_ptr<Volume>> frozen;
+    std::vector<std::shared_ptr<const Volume>> frozen;
     frozen.reserve(sources.size());
     for (const auto& source : sources) {
         const auto immutable = source->immutableSnapshot();
-        frozen.push_back(std::const_pointer_cast<Volume>(immutable));
+        frozen.push_back(immutable);
     }
     return std::shared_ptr<const NavigationSnapshot>(
         new NavigationSnapshot(capturedGeneration, std::move(frozen)));

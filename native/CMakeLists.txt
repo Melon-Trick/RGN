@@ -19,8 +19,32 @@ set(BEYONDTHESTARS_NATIVE_INSTALL_CMAKEDIR
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/Sources.cmake")
 
+# Internal modules enforce dependency direction while the installed product
+# remains a single BeyondTheStars::Native library.
+add_library(bts_foundation INTERFACE)
+target_compile_features(bts_foundation INTERFACE cxx_std_20)
+target_include_directories(bts_foundation INTERFACE
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+
+add_library(bts_registry OBJECT ${BEYONDTHESTARS_NATIVE_REGISTRY_SOURCES})
+target_link_libraries(bts_registry PRIVATE bts_foundation)
+target_include_directories(bts_registry PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/internal")
+set_target_properties(bts_registry PROPERTIES
+    CXX_EXTENSIONS OFF
+    POSITION_INDEPENDENT_CODE ON)
+
+add_library(bts_planning_pipeline OBJECT
+    ${BEYONDTHESTARS_NATIVE_PLANNING_PIPELINE_SOURCES})
+target_link_libraries(bts_planning_pipeline PRIVATE bts_foundation)
+set_target_properties(bts_planning_pipeline PROPERTIES
+    CXX_EXTENSIONS OFF
+    POSITION_INDEPENDENT_CODE ON)
+
 set(beyond_the_stars_native_sources
     ${BEYONDTHESTARS_NATIVE_CORE_SOURCES}
+    $<TARGET_OBJECTS:bts_registry>
+    $<TARGET_OBJECTS:bts_planning_pipeline>
     ${BEYONDTHESTARS_NATIVE_PUBLIC_HEADERS}
     ${BEYONDTHESTARS_NATIVE_INTERNAL_HEADERS}
     ${BEYONDTHESTARS_NATIVE_DISTANCE_BACKEND_SOURCES}
@@ -84,6 +108,8 @@ endif()
 
 set(beyond_the_stars_owned_sources
     ${BEYONDTHESTARS_NATIVE_CORE_SOURCES}
+    ${BEYONDTHESTARS_NATIVE_REGISTRY_SOURCES}
+    ${BEYONDTHESTARS_NATIVE_PLANNING_PIPELINE_SOURCES}
     ${BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES}
     ${BEYONDTHESTARS_NATIVE_GROUND_SOURCES})
 if(MSVC)

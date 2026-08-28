@@ -35,10 +35,10 @@ public:
 private:
     friend class VolumeRegistry;
     NavigationSnapshot(std::uint64_t generation,
-                       std::vector<std::shared_ptr<Volume>> volumes);
+                       std::vector<std::shared_ptr<const Volume>> volumes);
 
     std::uint64_t generation_{};
-    std::vector<std::shared_ptr<Volume>> volumes_;
+    std::vector<std::shared_ptr<const Volume>> volumes_;
     std::vector<NavigationSnapshotVolume> manifest_;
     NavigationConnectivityGraph connectivityGraph_;
 };

@@ -14,4 +14,11 @@ PathResult NavigationPathLibrary::findPath(
         volumes, start, goal, options, maximumInterVolumeGap);
 }
 
+PathResult NavigationPathLibrary::findPath(
+    std::span<const std::shared_ptr<const Volume>> volumes, Vec3 start,
+    Vec3 goal, const QueryOptions& options, float maximumInterVolumeGap) {
+    return NavigationPathCoordinator{}.find(
+        volumes, start, goal, options, maximumInterVolumeGap);
+}
+
 } // namespace beyond_the_stars

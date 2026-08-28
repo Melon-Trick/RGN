@@ -1,6 +1,7 @@
 #pragma once
 
-#include <BeyondTheStars/Navigation/Runtime/AgentProfile.h>
+#include <BeyondTheStars/Navigation/Foundation/NavigationAction.h>
+#include <BeyondTheStars/Navigation/Foundation/NavigationCapabilities.h>
 #include <BeyondTheStars/Navigation/Providers/INavigationProvider.h>
 
 #include <cstddef>

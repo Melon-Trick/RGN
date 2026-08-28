@@ -1,5 +1,6 @@
 #pragma once
 
+#include <BeyondTheStars/Navigation/Foundation/NavigationAction.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationPathTraversalCostCalculator.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationQueryFilter.h>
 
@@ -24,20 +25,6 @@ enum class NavSemantic : std::uint8_t {
     cover,
     danger,
     restricted,
-};
-
-enum class NavAction : std::uint8_t {
-    none,
-    openDoor,
-    climb,
-    swim,
-    enterVent,
-    takeCover,
-    jump,
-    land,
-    changeGravity,
-    teleport,
-    count,
 };
 
 [[nodiscard]] constexpr std::uint32_t semanticBit(NavSemantic semantic) noexcept {

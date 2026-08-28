@@ -4,6 +4,13 @@ target_link_libraries(beyond-the-stars.clearance-benchmark PRIVATE
     BeyondTheStars::Native)
 target_compile_features(beyond-the-stars.clearance-benchmark PRIVATE cxx_std_20)
 
+add_executable(beyond-the-stars.registry-pipeline-benchmark
+    registry_pipeline_benchmark.cpp)
+target_link_libraries(beyond-the-stars.registry-pipeline-benchmark
+    PRIVATE BeyondTheStars::Native)
+target_compile_features(beyond-the-stars.registry-pipeline-benchmark
+    PRIVATE cxx_std_20)
+
 add_executable(beyond-the-stars.navigation-pipeline-benchmark
     navigation_pipeline_benchmark.cpp)
 target_link_libraries(beyond-the-stars.navigation-pipeline-benchmark PRIVATE
@@ -15,6 +22,12 @@ add_executable(beyond-the-stars.runtime-scalability-benchmark
 target_link_libraries(beyond-the-stars.runtime-scalability-benchmark PRIVATE
     BeyondTheStars::Native)
 target_compile_features(beyond-the-stars.runtime-scalability-benchmark PRIVATE cxx_std_20)
+
+add_executable(beyond-the-stars.snapshot-cow-benchmark
+    snapshot_cow_benchmark.cpp)
+target_link_libraries(beyond-the-stars.snapshot-cow-benchmark PRIVATE
+    BeyondTheStars::Native)
+target_compile_features(beyond-the-stars.snapshot-cow-benchmark PRIVATE cxx_std_20)
 
 add_executable(beyond-the-stars.production-runtime-benchmark
     production_runtime_benchmark.cpp)

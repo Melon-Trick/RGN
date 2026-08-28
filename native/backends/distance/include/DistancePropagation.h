@@ -22,10 +22,10 @@ class DistancePropagation final {
 public:
     DistancePropagation(Int3 dimensions, float maximumDistanceInVoxels);
     ~DistancePropagation();
+    DistancePropagation(const DistancePropagation& other);
+    DistancePropagation& operator=(const DistancePropagation& other);
     DistancePropagation(DistancePropagation&&) noexcept;
     DistancePropagation& operator=(DistancePropagation&&) noexcept;
-    DistancePropagation(const DistancePropagation&) = delete;
-    DistancePropagation& operator=(const DistancePropagation&) = delete;
 
     [[nodiscard]] bool valid() const noexcept;
     [[nodiscard]] Int3 dimensions() const noexcept;

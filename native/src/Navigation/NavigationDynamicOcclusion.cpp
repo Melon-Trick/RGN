@@ -1,4 +1,5 @@
 #include <BeyondTheStars/Navigation/NavigationDynamicOcclusion.h>
+#include <BeyondTheStars/Navigation/VolumeStorage.h>
 
 #include <algorithm>
 #include <mutex>
@@ -61,7 +62,7 @@ bool Volume::replaceDynamicOcclusion(
         if (!contains(coordinate)) return false;
 
     std::unique_lock lock(mutex_);
-    auto updatedCounts = dynamicOcclusionCounts_;
+    auto updatedCounts = storage_->dynamicOcclusionCounts;
     for (const Int3 coordinate : previous) {
         if (replacement.contains(coordinate)) continue;
         const auto found = updatedCounts.find(coordinate);
@@ -101,9 +102,9 @@ bool Volume::replaceDynamicOcclusion(
     if (changed) {
         std::vector<std::pair<Int3, bool>> clearanceChanges;
         const auto recordEffectiveChange = [&](Int3 coordinate) {
-            const bool wasOccupied = occupied_.contains(coordinate) ||
-                                     dynamicOcclusionCounts_.contains(coordinate);
-            const bool isOccupied = occupied_.contains(coordinate) ||
+            const bool wasOccupied = storage_->occupied.contains(coordinate) ||
+                                     storage_->dynamicOcclusionCounts.contains(coordinate);
+            const bool isOccupied = storage_->occupied.contains(coordinate) ||
                                     updatedCounts.contains(coordinate);
             if (wasOccupied == isOccupied) return;
             clearanceChanges.emplace_back(coordinate, isOccupied);
@@ -119,7 +120,8 @@ bool Volume::replaceDynamicOcclusion(
             if (!previous.contains(coordinate))
                 recordEffectiveChange(coordinate);
 
-        dynamicOcclusionCounts_.swap(updatedCounts);
+        detachForWriteLocked();
+        storage_->dynamicOcclusionCounts.swap(updatedCounts);
         if (removedMinimum)
             invalidateClearanceFieldLocked(*removedMinimum, *removedMaximum);
         if (addedMinimum)

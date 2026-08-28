@@ -1,6 +1,7 @@
 #include <BeyondTheStars/Navigation/Runtime/AgentProfile.h>
 
 #include <cmath>
+#include <initializer_list>
 
 namespace beyond_the_stars {
 
@@ -51,6 +52,7 @@ bool NavigationAgentProfile::supports(NavDomain domain) const noexcept {
         return supports(NavCapability::fly) || supports(NavCapability::swim);
     case NavDomain::surface: return supports(NavCapability::traverseSurface);
     case NavDomain::custom: return true;
+    case NavDomain::count: return false;
     }
     return false;
 }

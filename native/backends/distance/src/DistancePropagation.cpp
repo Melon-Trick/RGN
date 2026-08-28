@@ -183,6 +183,19 @@ DistancePropagation::DistancePropagation(
           dimensions, maximumDistanceInVoxels)) {}
 
 DistancePropagation::~DistancePropagation() = default;
+DistancePropagation::DistancePropagation(const DistancePropagation& other)
+    : implementation_(other.implementation_
+          ? std::make_unique<Implementation>(*other.implementation_)
+          : nullptr) {}
+DistancePropagation& DistancePropagation::operator=(
+    const DistancePropagation& other) {
+    if (this == &other) return *this;
+    auto replacement = other.implementation_
+        ? std::make_unique<Implementation>(*other.implementation_)
+        : nullptr;
+    implementation_ = std::move(replacement);
+    return *this;
+}
 DistancePropagation::DistancePropagation(DistancePropagation&&) noexcept = default;
 DistancePropagation& DistancePropagation::operator=(
     DistancePropagation&&) noexcept = default;

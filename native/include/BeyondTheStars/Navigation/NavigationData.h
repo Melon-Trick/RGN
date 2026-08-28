@@ -151,6 +151,7 @@ public:
 
 private:
     friend class NavigationDynamicOcclusion;
+    struct Storage;
     Volume(Aabb volumeBounds, Aabb navigationBounds, float voxelSize,
            Int3 dimensions, std::uint64_t maximumPropagatedVoxelCount,
            float maximumPropagatedDistance);
@@ -158,7 +159,14 @@ private:
            float voxelSize, Int3 dimensions,
            std::uint64_t maximumPropagatedVoxelCount,
            float maximumPropagatedDistance);
+    Volume(VolumeId id, Aabb volumeBounds, Aabb navigationBounds,
+           float voxelSize, Int3 dimensions,
+           std::uint64_t maximumPropagatedVoxelCount,
+           float maximumPropagatedDistance,
+           std::shared_ptr<Storage> storage,
+           std::shared_ptr<ClearanceFieldCache> clearanceField);
     static BuildResult create(Aabb volumeBounds, BuildSettings settings);
+    void detachForWriteLocked();
     void rebuildHierarchyLocked();
     void updateHierarchyLocked(std::span<const Int3> changedCoordinates);
     [[nodiscard]] bool occupiedLocked(Int3 coordinate) const;
@@ -179,13 +187,8 @@ private:
     float voxelSize_{};
     Int3 dimensions_{};
     mutable std::shared_mutex mutex_;
-    std::unordered_set<Int3, Int3Hash> occupied_;
-    std::unordered_map<Int3, std::size_t, Int3Hash> dynamicOcclusionCounts_;
-    std::unordered_map<SpatialCode, std::uint64_t> leafMasks_;
-    std::vector<std::unordered_map<SpatialCode, std::uint8_t>> hierarchyChildMasks_;
-    std::vector<std::unordered_map<SpatialCode, std::uint8_t>> hierarchyFullChildMasks_;
-    std::vector<std::size_t> occupiedNodesPerLayer_;
-    mutable std::unique_ptr<ClearanceFieldCache> clearanceField_;
+    std::shared_ptr<Storage> storage_;
+    mutable std::shared_ptr<ClearanceFieldCache> clearanceField_;
     std::uint64_t maximumPropagatedVoxelCount_{};
     float maximumPropagatedDistance_{};
     std::atomic<std::uint64_t> revision_{1};

@@ -9,6 +9,15 @@
 #include <BeyondTheStars/Navigation/Ground/GroundNavigationProvider.h>
 #endif
 
+#include <BeyondTheStars/Navigation/Foundation/GenerationalHandle.h>
+#include <BeyondTheStars/Navigation/Foundation/NavigationAction.h>
+#include <BeyondTheStars/Navigation/Foundation/NavigationCapabilities.h>
+#include <BeyondTheStars/Navigation/Foundation/NavigationDomain.h>
+#include <BeyondTheStars/Navigation/Planning/CompiledQueryPipeline.h>
+#include <BeyondTheStars/Navigation/Registry/NavigationPlannerRegistry.h>
+#include <BeyondTheStars/Navigation/Registry/NavigationPolicyRegistries.h>
+#include <BeyondTheStars/Navigation/Registry/NavigationProviderRegistry.h>
+#include <BeyondTheStars/Navigation/Registry/NavigationRegistryHandles.h>
 #include <BeyondTheStars/Navigation/NavigationBoundsVolume.h>
 #include <BeyondTheStars/Navigation/NavigationData.h>
 #include <BeyondTheStars/Navigation/NavigationDataChunk.h>

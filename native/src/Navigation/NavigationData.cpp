@@ -1,5 +1,6 @@
 #include <BeyondTheStars/Navigation/NavigationData.h>
 #include <BeyondTheStars/Navigation/ClearanceField.h>
+#include <BeyondTheStars/Navigation/VolumeStorage.h>
 
 #include <algorithm>
 #include <array>
@@ -70,13 +71,32 @@ Volume::Volume(VolumeId id, Aabb volumeBounds, Aabb navigationBounds,
                float maximumPropagatedDistance)
     : id_(id), volumeBounds_(volumeBounds), navigationBounds_(navigationBounds),
       voxelSize_(voxelSize), dimensions_(dimensions),
-      clearanceField_(std::make_unique<ClearanceFieldCache>(
+      storage_(std::make_shared<Storage>()),
+      clearanceField_(std::make_shared<ClearanceFieldCache>(
           dimensions, voxelSize, maximumPropagatedVoxelCount,
           maximumPropagatedDistance)),
       maximumPropagatedVoxelCount_(maximumPropagatedVoxelCount),
       maximumPropagatedDistance_(maximumPropagatedDistance) {}
 
+Volume::Volume(
+    VolumeId id, Aabb volumeBounds, Aabb navigationBounds, float voxelSize,
+    Int3 dimensions, std::uint64_t maximumPropagatedVoxelCount,
+    float maximumPropagatedDistance, std::shared_ptr<Storage> storage,
+    std::shared_ptr<ClearanceFieldCache> clearanceField)
+    : id_(id), volumeBounds_(volumeBounds), navigationBounds_(navigationBounds),
+      voxelSize_(voxelSize), dimensions_(dimensions),
+      storage_(std::move(storage)), clearanceField_(std::move(clearanceField)),
+      maximumPropagatedVoxelCount_(maximumPropagatedVoxelCount),
+      maximumPropagatedDistance_(maximumPropagatedDistance) {}
+
 Volume::~Volume() = default;
+
+void Volume::detachForWriteLocked() {
+    if (!storage_.unique()) storage_ = std::make_shared<Storage>(*storage_);
+    if (!clearanceField_.unique())
+        clearanceField_ =
+            std::make_shared<ClearanceFieldCache>(*clearanceField_);
+}
 
 bool Volume::contains(Int3 coordinate) const noexcept {
     return coordinate.x >= 0 && coordinate.y >= 0 && coordinate.z >= 0 &&
@@ -113,7 +133,8 @@ bool Volume::occupied(Int3 coordinate) const {
 }
 
 bool Volume::occupiedLocked(Int3 coordinate) const {
-    return occupied_.contains(coordinate) || dynamicOcclusionCounts_.contains(coordinate);
+    return storage_->occupied.contains(coordinate) ||
+           storage_->dynamicOcclusionCounts.contains(coordinate);
 }
 
 float Volume::clearanceLocked(Int3 coordinate, float maximumDistance) const {
@@ -227,10 +248,12 @@ Vec3 Volume::clearanceGradient(Int3 coordinate, float maximumDistance) const {
 }
 
 ClearanceFieldStats Volume::clearanceFieldStats() const {
+    std::shared_lock lock(mutex_);
     return clearanceField_->stats();
 }
 
 void Volume::clearClearanceFieldCache() const {
+    std::shared_lock lock(mutex_);
     clearanceField_->clear();
 }
 
@@ -271,49 +294,58 @@ std::optional<Int3> Volume::closestFree(Vec3 point, float radius, std::size_t ma
 
 std::vector<Int3> Volume::occupiedVoxels() const {
     std::shared_lock lock(mutex_);
-    std::vector<Int3> result(occupied_.begin(), occupied_.end());
-    result.reserve(occupied_.size() + dynamicOcclusionCounts_.size());
-    for (const auto& [coordinate, count] : dynamicOcclusionCounts_)
-        if (count > 0 && !occupied_.contains(coordinate)) result.push_back(coordinate);
+    std::vector<Int3> result(
+        storage_->occupied.begin(), storage_->occupied.end());
+    result.reserve(storage_->occupied.size() +
+                   storage_->dynamicOcclusionCounts.size());
+    for (const auto& [coordinate, count] : storage_->dynamicOcclusionCounts)
+        if (count > 0 && !storage_->occupied.contains(coordinate))
+            result.push_back(coordinate);
     return result;
 }
 
 std::uint64_t Volume::leafMask(Int3 leafCoordinate) const {
     if (leafCoordinate.x < 0 || leafCoordinate.y < 0 || leafCoordinate.z < 0) return 0;
     std::shared_lock lock(mutex_);
-    const auto found = leafMasks_.find(spatialEncode(leafCoordinate));
-    return found == leafMasks_.end() ? 0 : found->second;
+    const auto found = storage_->leafMasks.find(spatialEncode(leafCoordinate));
+    return found == storage_->leafMasks.end() ? 0 : found->second;
 }
 
 std::size_t Volume::hierarchyLayerCount() const {
     std::shared_lock lock(mutex_);
-    return hierarchyChildMasks_.size();
+    return storage_->hierarchyChildMasks.size();
 }
 
 std::uint8_t Volume::occupiedChildrenMask(
     LayerIndex layer, SpatialCode parentCode) const {
     std::shared_lock lock(mutex_);
-    if (layer >= hierarchyChildMasks_.size()) return 0;
-    const auto found = hierarchyChildMasks_[layer].find(parentCode);
-    return found == hierarchyChildMasks_[layer].end() ? 0 : found->second;
+    if (layer >= storage_->hierarchyChildMasks.size()) return 0;
+    const auto found = storage_->hierarchyChildMasks[layer].find(parentCode);
+    return found == storage_->hierarchyChildMasks[layer].end()
+               ? 0
+               : found->second;
 }
 
 std::uint8_t Volume::fullyOccupiedChildrenMask(
     LayerIndex layer, SpatialCode parentCode) const {
     std::shared_lock lock(mutex_);
-    if (layer >= hierarchyFullChildMasks_.size()) return 0;
-    const auto found = hierarchyFullChildMasks_[layer].find(parentCode);
-    return found == hierarchyFullChildMasks_[layer].end() ? 0 : found->second;
+    if (layer >= storage_->hierarchyFullChildMasks.size()) return 0;
+    const auto found =
+        storage_->hierarchyFullChildMasks[layer].find(parentCode);
+    return found == storage_->hierarchyFullChildMasks[layer].end()
+               ? 0
+               : found->second;
 }
 
 std::vector<HierarchyLayerStats> Volume::hierarchyStats() const {
     std::shared_lock lock(mutex_);
     std::vector<HierarchyLayerStats> result;
-    result.reserve(hierarchyChildMasks_.size());
+    result.reserve(storage_->hierarchyChildMasks.size());
     std::uint32_t scale = 2;
-    for (std::size_t layer = 0; layer < hierarchyChildMasks_.size(); ++layer) {
-        const auto& nodes = hierarchyChildMasks_[layer];
-        const auto& fullNodes = hierarchyFullChildMasks_[layer];
+    for (std::size_t layer = 0;
+         layer < storage_->hierarchyChildMasks.size(); ++layer) {
+        const auto& nodes = storage_->hierarchyChildMasks[layer];
+        const auto& fullNodes = storage_->hierarchyFullChildMasks[layer];
         const auto full = std::count_if(fullNodes.begin(), fullNodes.end(), [](const auto& entry) {
             return entry.second == 0xFFU;
         });
@@ -327,8 +359,12 @@ std::vector<HierarchyLayerStats> Volume::hierarchyStats() const {
 bool Volume::setOccupied(Int3 coordinate, bool value) {
     if (!contains(coordinate)) return false;
     std::unique_lock lock(mutex_);
+    if (storage_->occupied.contains(coordinate) == value) return false;
+    detachForWriteLocked();
     const bool wasOccupied = occupiedLocked(coordinate);
-    const bool changed = value ? occupied_.insert(coordinate).second : occupied_.erase(coordinate) != 0;
+    const bool changed = value
+        ? storage_->occupied.insert(coordinate).second
+        : storage_->occupied.erase(coordinate) != 0;
     if (changed) {
         const bool isOccupied = occupiedLocked(coordinate);
         if (wasOccupied != isOccupied) {
@@ -349,6 +385,7 @@ std::size_t Volume::setOccupied(const Aabb& area, bool value) {
     std::size_t changed{};
     std::vector<std::pair<Int3, bool>> clearanceChanges;
     std::unique_lock lock(mutex_);
+    detachForWriteLocked();
     for (std::int32_t z = first->z; z <= last->z; ++z)
         for (std::int32_t y = first->y; y <= last->y; ++y)
             for (std::int32_t x = first->x; x <= last->x; ++x) {
@@ -356,8 +393,8 @@ std::size_t Volume::setOccupied(const Aabb& area, bool value) {
                 if (!voxelBounds(coordinate).intersects(area)) continue;
                 const bool wasOccupied = occupiedLocked(coordinate);
                 const bool coordinateChanged = value
-                    ? occupied_.insert(coordinate).second
-                    : occupied_.erase(coordinate) != 0;
+                    ? storage_->occupied.insert(coordinate).second
+                    : storage_->occupied.erase(coordinate) != 0;
                 changed += static_cast<std::size_t>(coordinateChanged);
                 if (coordinateChanged && wasOccupied != occupiedLocked(coordinate))
                     clearanceChanges.emplace_back(coordinate, !wasOccupied);
@@ -394,6 +431,7 @@ std::size_t Volume::replaceOccupied(
     if (!first || !last) return 0;
 
     std::unique_lock lock(mutex_);
+    detachForWriteLocked();
     std::vector<std::pair<Int3, bool>> effectiveChanges;
     std::size_t changed{};
     for (std::int32_t z = first->z; z <= last->z; ++z)
@@ -402,11 +440,12 @@ std::size_t Volume::replaceOccupied(
                 const Int3 coordinate{x, y, z};
                 if (!voxelBounds(coordinate).intersects(area)) continue;
                 const bool desired = replacement.contains(coordinate);
-                const bool staticOccupied = occupied_.contains(coordinate);
+                const bool staticOccupied =
+                    storage_->occupied.contains(coordinate);
                 if (desired == staticOccupied) continue;
                 const bool before = occupiedLocked(coordinate);
-                if (desired) occupied_.insert(coordinate);
-                else occupied_.erase(coordinate);
+                if (desired) storage_->occupied.insert(coordinate);
+                else storage_->occupied.erase(coordinate);
                 ++changed;
                 const bool after = occupiedLocked(coordinate);
                 if (before != after) effectiveChanges.emplace_back(coordinate, after);
@@ -450,6 +489,7 @@ ReachabilityPruneResult Volume::retainReachableFrom(
     }
 
     std::unique_lock lock(mutex_);
+    detachForWriteLocked();
     std::queue<Int3> pending;
     std::unordered_set<Int3, Int3Hash> reachable;
     for (const Int3 seed : seedCoordinates)
@@ -484,7 +524,7 @@ ReachabilityPruneResult Volume::retainReachableFrom(
                 const Int3 coordinate{x, y, z};
                 if (!occupiedLocked(coordinate) &&
                     !reachable.contains(coordinate)) {
-                    occupied_.insert(coordinate);
+                    storage_->occupied.insert(coordinate);
                     ++result.prunedVoxelCount;
                 }
             }
@@ -507,18 +547,20 @@ void Volume::updateClearanceFieldLocked(
 }
 
 void Volume::rebuildClearanceFieldLocked() {
-    std::unordered_set<Int3, Int3Hash> occupiedVoxels = occupied_;
-    occupiedVoxels.reserve(occupied_.size() + dynamicOcclusionCounts_.size());
-    for (const auto& [coordinate, count] : dynamicOcclusionCounts_)
+    std::unordered_set<Int3, Int3Hash> occupiedVoxels = storage_->occupied;
+    occupiedVoxels.reserve(storage_->occupied.size() +
+                           storage_->dynamicOcclusionCounts.size());
+    for (const auto& [coordinate, count] : storage_->dynamicOcclusionCounts)
         if (count > 0) occupiedVoxels.insert(coordinate);
     clearanceField_->rebuild(occupiedVoxels);
 }
 
 void Volume::rebuildHierarchyLocked() {
     std::unordered_map<SpatialCode, std::uint64_t> rebuiltLeafMasks;
-    std::unordered_set<Int3, Int3Hash> occupiedVoxels = occupied_;
-    occupiedVoxels.reserve(occupied_.size() + dynamicOcclusionCounts_.size());
-    for (const auto& [coordinate, count] : dynamicOcclusionCounts_)
+    std::unordered_set<Int3, Int3Hash> occupiedVoxels = storage_->occupied;
+    occupiedVoxels.reserve(storage_->occupied.size() +
+                           storage_->dynamicOcclusionCounts.size());
+    for (const auto& [coordinate, count] : storage_->dynamicOcclusionCounts)
         if (count > 0) occupiedVoxels.insert(coordinate);
 
     for (const Int3 coordinate : occupiedVoxels) {
@@ -567,10 +609,10 @@ void Volume::rebuildHierarchyLocked() {
         fullyOccupied = std::move(fullyOccupiedParents);
         scale *= 2U;
     }
-    leafMasks_.swap(rebuiltLeafMasks);
-    hierarchyChildMasks_.swap(rebuiltHierarchy);
-    hierarchyFullChildMasks_.swap(rebuiltFullHierarchy);
-    occupiedNodesPerLayer_.swap(rebuiltOccupiedNodesPerLayer);
+    storage_->leafMasks.swap(rebuiltLeafMasks);
+    storage_->hierarchyChildMasks.swap(rebuiltHierarchy);
+    storage_->hierarchyFullChildMasks.swap(rebuiltFullHierarchy);
+    storage_->occupiedNodesPerLayer.swap(rebuiltOccupiedNodesPerLayer);
     fullHierarchyRebuildCount_.fetch_add(1);
     lastIncrementalHierarchyNodesTouched_.store(0);
 }
@@ -587,15 +629,16 @@ void Volume::updateHierarchyLocked(std::span<const Int3> changedCoordinates) {
         const auto bit = static_cast<unsigned>(
             (coordinate.x & 3) + ((coordinate.y & 3) << 2) +
             ((coordinate.z & 3) << 4));
-        std::uint64_t& mask = leafMasks_[leafCode];
+        std::uint64_t& mask = storage_->leafMasks[leafCode];
         if (occupiedLocked(coordinate)) mask |= std::uint64_t{1} << bit;
         else mask &= ~(std::uint64_t{1} << bit);
-        if (mask == 0) leafMasks_.erase(leafCode);
+        if (mask == 0) storage_->leafMasks.erase(leafCode);
 
         Int3 child = coordinate;
         bool occupiedChild = occupiedLocked(coordinate);
         bool fullChild = occupiedChild;
-        for (std::size_t layer = 0; layer < hierarchyChildMasks_.size(); ++layer) {
+        for (std::size_t layer = 0;
+             layer < storage_->hierarchyChildMasks.size(); ++layer) {
             const Int3 parent{child.x / 2, child.y / 2, child.z / 2};
             const auto childIndex = static_cast<unsigned>(
                 (child.x & 1) | ((child.y & 1) << 1) | ((child.z & 1) << 2));
@@ -603,22 +646,29 @@ void Volume::updateHierarchyLocked(std::span<const Int3> changedCoordinates) {
             const SpatialCode parentCode = spatialEncode(parent);
 
             std::uint8_t occupiedMask{};
-            if (const auto found = hierarchyChildMasks_[layer].find(parentCode);
-                found != hierarchyChildMasks_[layer].end())
+            if (const auto found =
+                    storage_->hierarchyChildMasks[layer].find(parentCode);
+                found != storage_->hierarchyChildMasks[layer].end())
                 occupiedMask = found->second;
             if (occupiedChild) occupiedMask |= childBit;
             else occupiedMask &= static_cast<std::uint8_t>(~childBit);
-            if (occupiedMask == 0) hierarchyChildMasks_[layer].erase(parentCode);
-            else hierarchyChildMasks_[layer][parentCode] = occupiedMask;
+            if (occupiedMask == 0)
+                storage_->hierarchyChildMasks[layer].erase(parentCode);
+            else
+                storage_->hierarchyChildMasks[layer][parentCode] =
+                    occupiedMask;
 
             std::uint8_t fullMask{};
-            if (const auto found = hierarchyFullChildMasks_[layer].find(parentCode);
-                found != hierarchyFullChildMasks_[layer].end())
+            if (const auto found =
+                    storage_->hierarchyFullChildMasks[layer].find(parentCode);
+                found != storage_->hierarchyFullChildMasks[layer].end())
                 fullMask = found->second;
             if (fullChild) fullMask |= childBit;
             else fullMask &= static_cast<std::uint8_t>(~childBit);
-            if (fullMask == 0) hierarchyFullChildMasks_[layer].erase(parentCode);
-            else hierarchyFullChildMasks_[layer][parentCode] = fullMask;
+            if (fullMask == 0)
+                storage_->hierarchyFullChildMasks[layer].erase(parentCode);
+            else
+                storage_->hierarchyFullChildMasks[layer][parentCode] = fullMask;
 
             occupiedChild = occupiedMask != 0;
             fullChild = fullMask == 0xFFU;
@@ -626,21 +676,26 @@ void Volume::updateHierarchyLocked(std::span<const Int3> changedCoordinates) {
             ++touched;
         }
     }
-    occupiedNodesPerLayer_.resize(hierarchyChildMasks_.size());
-    for (std::size_t layer = 0; layer < hierarchyChildMasks_.size(); ++layer)
-        occupiedNodesPerLayer_[layer] = hierarchyChildMasks_[layer].size();
+    storage_->occupiedNodesPerLayer.resize(
+        storage_->hierarchyChildMasks.size());
+    for (std::size_t layer = 0;
+         layer < storage_->hierarchyChildMasks.size(); ++layer)
+        storage_->occupiedNodesPerLayer[layer] =
+            storage_->hierarchyChildMasks[layer].size();
     incrementalHierarchyUpdateCount_.fetch_add(1);
     lastIncrementalHierarchyNodesTouched_.store(touched);
 }
 
 SvoStats Volume::stats() const {
     std::shared_lock lock(mutex_);
-    std::size_t occupiedCount = occupied_.size();
-    for (const auto& [coordinate, count] : dynamicOcclusionCounts_)
-        occupiedCount += static_cast<std::size_t>(count > 0 && !occupied_.contains(coordinate));
+    std::size_t occupiedCount = storage_->occupied.size();
+    for (const auto& [coordinate, count] : storage_->dynamicOcclusionCounts)
+        occupiedCount += static_cast<std::size_t>(
+            count > 0 && !storage_->occupied.contains(coordinate));
     return {dimensions_, static_cast<std::uint64_t>(dimensions_.x) * static_cast<std::uint64_t>(dimensions_.y) *
-                         static_cast<std::uint64_t>(dimensions_.z), occupiedCount, leafMasks_.size(),
-            occupiedNodesPerLayer_, revision_.load(), fullHierarchyRebuildCount_.load(),
+                         static_cast<std::uint64_t>(dimensions_.z), occupiedCount,
+            storage_->leafMasks.size(), storage_->occupiedNodesPerLayer,
+            revision_.load(), fullHierarchyRebuildCount_.load(),
             incrementalHierarchyUpdateCount_.load(),
             lastIncrementalHierarchyNodesTouched_.load()};
 }
@@ -649,21 +704,14 @@ std::shared_ptr<const Volume> Volume::immutableSnapshot() const {
     std::shared_lock lock(mutex_);
     auto result = std::shared_ptr<Volume>(new Volume(
         id_, volumeBounds_, navigationBounds_, voxelSize_, dimensions_,
-        maximumPropagatedVoxelCount_, maximumPropagatedDistance_));
-    result->occupied_ = occupied_;
-    for (const auto& [coordinate, count] : dynamicOcclusionCounts_)
-        if (count > 0) result->occupied_.insert(coordinate);
-    result->leafMasks_ = leafMasks_;
-    result->hierarchyChildMasks_ = hierarchyChildMasks_;
-    result->hierarchyFullChildMasks_ = hierarchyFullChildMasks_;
-    result->occupiedNodesPerLayer_ = occupiedNodesPerLayer_;
+        maximumPropagatedVoxelCount_, maximumPropagatedDistance_, storage_,
+        clearanceField_));
     result->revision_.store(revision_.load());
     result->fullHierarchyRebuildCount_.store(fullHierarchyRebuildCount_.load());
     result->incrementalHierarchyUpdateCount_.store(
         incrementalHierarchyUpdateCount_.load());
     result->lastIncrementalHierarchyNodesTouched_.store(
         lastIncrementalHierarchyNodesTouched_.load());
-    result->rebuildClearanceFieldLocked();
     return result;
 }
 
@@ -677,8 +725,9 @@ bool Volume::serialize(std::ostream& output) const {
     for (const float value : {volumeBounds_.min.x, volumeBounds_.min.y, volumeBounds_.min.z,
                               volumeBounds_.max.x, volumeBounds_.max.y, volumeBounds_.max.z, voxelSize_})
         writeFloat(output, value);
-    writeU64(output, static_cast<std::uint64_t>(occupied_.size()));
-    std::vector<Int3> ordered(occupied_.begin(), occupied_.end());
+    writeU64(output, static_cast<std::uint64_t>(storage_->occupied.size()));
+    std::vector<Int3> ordered(
+        storage_->occupied.begin(), storage_->occupied.end());
     std::sort(ordered.begin(), ordered.end(), [](Int3 lhs, Int3 rhs) {
         if (lhs.z != rhs.z) return lhs.z < rhs.z;
         if (lhs.y != rhs.y) return lhs.y < rhs.y;
@@ -722,7 +771,8 @@ BuildResult Volume::deserialize(std::istream& input, const SerializationLimits& 
         return {{}, BuildError::invalidData, "occupied voxel count exceeds configured limits"};
     {
         std::unique_lock lock(result.volume->mutex_);
-        result.volume->occupied_.reserve(static_cast<std::size_t>(count));
+        result.volume->storage_->occupied.reserve(
+            static_cast<std::size_t>(count));
         for (std::uint64_t index = 0; index < count; ++index) {
             std::uint32_t x{}, y{}, z{};
             if (!readU32(input, x) || !readU32(input, y) || !readU32(input, z))
@@ -732,7 +782,8 @@ BuildResult Volume::deserialize(std::istream& input, const SerializationLimits& 
                 z > static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max()))
                 return {{}, BuildError::invalidData, "voxel coordinate overflow"};
             const Int3 coordinate{static_cast<std::int32_t>(x), static_cast<std::int32_t>(y), static_cast<std::int32_t>(z)};
-            if (!result.volume->contains(coordinate) || !result.volume->occupied_.insert(coordinate).second)
+            if (!result.volume->contains(coordinate) ||
+                !result.volume->storage_->occupied.insert(coordinate).second)
                 return {{}, BuildError::invalidData, "invalid or duplicate occupied voxel"};
         }
         result.volume->rebuildHierarchyLocked();

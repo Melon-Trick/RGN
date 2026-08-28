@@ -1,12 +1,13 @@
 #pragma once
 
-#include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationPathLibrary.h>
+#include <BeyondTheStars/Navigation/Foundation/NavigationDomain.h>
+#include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationPathingTypes.h>
 
 #include <memory>
 
 namespace beyond_the_stars {
 
-enum class NavDomain { volume, ground, surface, custom };
+class Volume;
 
 class INavigationProvider {
 public:
@@ -20,16 +21,11 @@ public:
 
 class VolumeNavigationProvider final : public INavigationProvider {
 public:
-    explicit VolumeNavigationProvider(std::shared_ptr<const Volume> volume)
-        : volume_(std::move(volume)) {}
+    explicit VolumeNavigationProvider(std::shared_ptr<const Volume> volume);
 
-    [[nodiscard]] NavDomain domain() const noexcept override {
-        return NavDomain::volume;
-    }
-    [[nodiscard]] bool valid() const noexcept override { return volume_ != nullptr; }
-    [[nodiscard]] Aabb bounds() const noexcept override {
-        return volume_ ? volume_->volumeBounds() : Aabb{};
-    }
+    [[nodiscard]] NavDomain domain() const noexcept override;
+    [[nodiscard]] bool valid() const noexcept override;
+    [[nodiscard]] Aabb bounds() const noexcept override;
     [[nodiscard]] PathResult findPath(
         Vec3 start, Vec3 goal, const QueryOptions& options = {}) const override;
 
