@@ -20,9 +20,9 @@ legally required notices or stable serialized-format markers only.
 
 | Product area | Upstream | Revision | Licence |
 |---|---|---|---|
-| `Avoidance/Reciprocal` | [RVO2-3D](https://github.com/snape/RVO2-3D) | `4211e0255f45109b27656681e8075b28008c8e22` | Apache-2.0 |
-| `Ground/NavMesh` | [Recast Navigation](https://github.com/recastnavigation/recastnavigation) | `9f4ce64458dfae86e1239c525ddc219c4e9e06f1` | zlib |
-| `Spatial/Indexing` | [libmorton](https://github.com/Forceflow/libmorton), inherited through the foundation snapshot | foundation revision above | MIT |
+| `native/backends/avoidance` | [RVO2-3D](https://github.com/snape/RVO2-3D) | `4211e0255f45109b27656681e8075b28008c8e22` | Apache-2.0 |
+| `native/backends/ground` | [Recast Navigation](https://github.com/recastnavigation/recastnavigation) | `9f4ce64458dfae86e1239c525ddc219c4e9e06f1` | zlib |
+| `native/backends/spatial` | [libmorton](https://github.com/Forceflow/libmorton), inherited through the foundation snapshot | foundation revision above | MIT |
 
 The corresponding licence texts remain beside the integrated source and are
 installed with the package. Only the library code and required notices are

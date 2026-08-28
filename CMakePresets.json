@@ -1,0 +1,61 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 26,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "native-dev",
+      "displayName": "Native development",
+      "binaryDir": "${sourceDir}/build/native-dev",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": true,
+        "BEYONDTHESTARS_NATIVE_BUILD_TESTS": true,
+        "BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE": true,
+        "BEYONDTHESTARS_NATIVE_ENABLE_GROUND": true,
+        "BEYONDTHESTARS_NATIVE_INSTALL": true
+      }
+    },
+    {
+      "name": "native-minimal",
+      "displayName": "Native core only",
+      "binaryDir": "${sourceDir}/build/native-minimal",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BEYONDTHESTARS_NATIVE_BUILD_TESTS": true,
+        "BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE": false,
+        "BEYONDTHESTARS_NATIVE_ENABLE_GROUND": false,
+        "BEYONDTHESTARS_NATIVE_INSTALL": true
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "native-dev",
+      "configurePreset": "native-dev"
+    },
+    {
+      "name": "native-minimal",
+      "configurePreset": "native-minimal"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "native-dev",
+      "configurePreset": "native-dev",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "native-minimal",
+      "configurePreset": "native-minimal",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}

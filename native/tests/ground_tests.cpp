@@ -1,0 +1,80 @@
+#include <BeyondTheStars/BeyondTheStars.h>
+
+#include <cstdlib>
+#include <iostream>
+
+namespace {
+bool require(bool condition, const char* message) {
+    if (!condition) std::cerr << message << '\n';
+    return condition;
+}
+}
+
+int main() {
+    using namespace beyond_the_stars;
+    bool ok = true;
+    TriangleSoup floor({
+        {{-4.0F,0.0F,-4.0F},{-4.0F,0.0F,4.0F},{4.0F,0.0F,4.0F}},
+        {{-4.0F,0.0F,-4.0F},{4.0F,0.0F,4.0F},{4.0F,0.0F,-4.0F}},
+    });
+    const Aabb bounds{{-4.0F,-1.0F,-4.0F},{4.0F,2.0F,4.0F}};
+    auto provider = std::make_shared<GroundNavigationProvider>();
+    const auto result = provider->build(floor, bounds);
+    ok &= require(result && provider->valid() && provider->domain() == NavDomain::ground,
+                  "ground provider must build a queryable ground navmesh");
+    ok &= require(result.field.triangleCount == 2 && result.field.width > 0 &&
+                      result.field.depth > 0 && result.field.walkableTriangleCount == 2 &&
+                      result.field.spanCount > 0 && result.field.polygonCount > 0,
+                  "ground build statistics must describe the complete navmesh pipeline");
+    INavigationProvider& generic = *provider;
+    const auto path = generic.findPath({-3.0F,0.0F,-3.0F}, {3.0F,0.0F,3.0F});
+    ok &= require(path.status == PathStatus::success && path.path.points.size() >= 2 &&
+                      distance(path.path.points.front().position, {-3.0F,0.0F,-3.0F}) < 1.0F &&
+                      distance(path.path.points.back().position, {3.0F,0.0F,3.0F}) < 1.0F,
+                  "ground and volumetric providers must return the same portable PathResult contract");
+
+    const auto svo = Volume::empty(
+        {{4.0F,-4.0F,-4.0F},{12.0F,4.0F,4.0F}}, {1.0F,0.0F,1'024});
+    ok &= require(static_cast<bool>(svo), "generic volume provider fixture must build");
+    if (svo) {
+        auto svoProvider = std::make_shared<VolumeNavigationProvider>(svo.volume);
+        const auto volumePath = svoProvider->findPath(
+            {4.5F,0.5F,0.5F}, {11.5F,0.5F,0.5F});
+        ok &= require(svoProvider->domain() == NavDomain::volume && volumePath,
+                      "the provider abstraction must preserve volumetric Navigation queries");
+
+        MultiDomainPlanner planner;
+        const auto groundProvider = planner.registerProvider(provider);
+        const auto volumeProvider = planner.registerProvider(svoProvider);
+        NavDomainTransition transition;
+        if (groundProvider && volumeProvider) {
+            transition.fromProvider = *groundProvider;
+            transition.toProvider = *volumeProvider;
+        }
+        transition.entry = {3.0F,0.0F,0.0F};
+        transition.exit = {4.5F,0.5F,0.5F};
+        transition.action = NavAction::climb;
+        transition.traversalCost = 1.0F;
+        const auto transitionId = planner.addTransition(transition);
+        const auto multiDomain = planner.findPath(
+            {-3.0F,0.0F,-3.0F}, {11.5F,0.5F,0.5F});
+        ok &= require(groundProvider && volumeProvider && transitionId && multiDomain &&
+                          multiDomain.segments.size() == 2 &&
+                          multiDomain.segments.front().domain == NavDomain::ground &&
+                          multiDomain.segments.back().domain == NavDomain::volume &&
+                          multiDomain.transitions.front().action == NavAction::climb,
+                      "one planner must compose real ground and volumetric provider paths");
+    }
+
+    GroundBuildSettings limited;
+    limited.maximumCellCount = 1;
+    const auto rejected = GroundNavigation{}.rasterize(
+        floor, bounds, limited);
+    ok &= require(rejected.status == GroundBuildStatus::budgetExceeded,
+                  "ground builds must enforce their explicit cell budget");
+    QueryOptions unsupported;
+    unsupported.agentRadius = 2.0F;
+    ok &= require(provider->findPath({}, {}, unsupported).status == PathStatus::invalidRequest,
+                  "ground queries larger than the baked agent radius must be rejected");
+    return ok ? EXIT_SUCCESS : EXIT_FAILURE;
+}

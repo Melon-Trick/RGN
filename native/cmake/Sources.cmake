@@ -1,0 +1,77 @@
+include_guard(GLOBAL)
+
+set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Navigation.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/NavigationBoundsVolume.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/NavigationData.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/NavigationDataChunk.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/NavigationDataGenerator.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/NavigationDynamicOcclusion.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/NavigationSettings.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/NavigationTypes.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/NavigationUtils.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/NavigationVolumeIDSystem.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/NavigationVolumeNavigationData.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/TriBoxOverlap.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/VolumeRegionMatrix.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/AgentProfile.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/MovementController.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/UnifiedNavigationSystem.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/VolumeRegistry.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Providers/INavigationProvider.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Providers/MultiDomainPlanner.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Core/INavigationPathfinder.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Core/NavigationPath.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Core/NavigationPathCoordinator.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Core/NavigationPathLibrary.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Core/NavigationVolumePathfinder.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Dynamic/NavigationDynamicReplanner.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Following/NavigationPathFollower.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Search/NavigationSearchInternal.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Search/NavigationAStar.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Search/NavigationThetaStar.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Search/NavigationLazyThetaStar.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Search/NavigationPathHeuristicCalculator.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Search/NavigationPathTraversalCostCalculator.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Search/NavigationQueryFilter.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Utils/NavigationPathSmoothing.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Raycasting/NavigationRaycaster.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Raycasting/NavigationMultiChunkRaycaster.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Raycasting/NavigationMultiChunkConeCaster.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Semantic/NavigationSemantic.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Surface/SurfaceNavigationProvider.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Tactical/NavigationTacticalDataConverter.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Tactical/NavigationTacticalReasoning.cpp")
+
+set(BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/LocalAvoidance.cpp")
+
+set(BEYONDTHESTARS_NATIVE_AVOIDANCE_BACKEND_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/backends/avoidance/src/Agent.cc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/backends/avoidance/src/KdTree.cc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/backends/avoidance/src/Plane.cc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/backends/avoidance/src/ReciprocalSimulator.cc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/backends/avoidance/src/Vector3.cc")
+
+set(BEYONDTHESTARS_NATIVE_GROUND_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/GroundNavigationProvider.cpp")
+
+set(BEYONDTHESTARS_NATIVE_GROUND_BACKEND_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/query/src/GroundQueryAllocation.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/query/src/GroundQueryAssertions.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/query/src/GroundQueryCommon.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/query/src/GroundQueryMesh.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/query/src/GroundQueryMeshBuilder.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/query/src/GroundQuery.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/query/src/GroundQueryNode.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/build/src/GroundBuilder.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/build/src/GroundBuilderAllocation.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/build/src/GroundBuilderAreas.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/build/src/GroundBuilderAssertions.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/build/src/GroundBuilderContours.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/build/src/GroundBuilderFilters.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/build/src/GroundBuilderLayers.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/build/src/GroundBuilderMesh.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/build/src/GroundBuilderMeshDetail.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/build/src/GroundBuilderRasterization.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/build/src/GroundBuilderRegions.cpp")

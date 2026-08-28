@@ -30,38 +30,31 @@ tests + benchmarks dès le début
 ```text
 /
 ├── CMakeLists.txt
-├── BeyondTheStars/
-│   ├── API/beyond_the_stars/
-│   ├── Core/
-│   ├── Pathfinding/
-│   │   ├── AStar.cpp
-│   │   ├── ThetaStar.cpp
-│   │   └── LazyThetaStar.cpp
-│   ├── Raycasting/
-│   ├── Tactical/
-│   ├── Navigation/
-│   ├── Avoidance/RVO2/
-│   ├── Ground/Recast/
-│   ├── Spatial/Morton/
-│   ├── Tests/
-│   └── CMake/
+├── native/
+│   ├── include/BeyondTheStars/  # API C++ publique
+│   ├── src/                     # implémentation du produit
+│   ├── internal/                # headers privés
+│   ├── backends/                # sources intégrées et privées
+│   │   ├── avoidance/
+│   │   ├── ground/
+│   │   └── spatial/
+│   ├── tests/
+│   └── cmake/
 ├── README.md
-├── MIGRATION.md
+├── THIRD_PARTY.md
 ├── plan.md
 └── development_plan.md
 ```
 
 Règle :
 
-```text
-BeyondTheStars/API/beyond_the_stars/
-```
-
-contient uniquement l'API stable consommable. Le point d'entrée CMake public est
-unique : `BeyondTheStars::BeyondTheStars`.
+`native/include/BeyondTheStars/` contient uniquement l'API stable consommable.
+Le header d'entrée est `<BeyondTheStars/BeyondTheStars.h>` et le point d'entrée
+CMake public est unique : `BeyondTheStars::Native`.
 
 Tout le code produit, les backends intégrés, les tests et la composition CMake
-restent sous le même root `BeyondTheStars/`.
+restent sous le même root `native/`. Les futurs bindings seront des packages
+frères et ne modifieront pas ce contrat C++.
 
 ---
 
@@ -103,7 +96,7 @@ Pas de support officiel Windows/macOS avant que le core soit stable.
 Stratégie retenue :
 
 ```text
-sources intégrées par domaine dans BeyondTheStars, depuis des commits upstream épinglés
+sources intégrées par domaine dans native/backends, depuis des commits upstream épinglés
 ```
 
 Chaque snapshot provient d'un clone puis perd son dossier `.git`. Conserver :
@@ -118,8 +111,8 @@ sont construits par notre CMake local ; le CMake amont n'est pas exécuté.
 Pour les grosses libs :
 
 ```text
-option BEYONDTHESTARS_ENABLE_AVOIDANCE
-option BEYONDTHESTARS_ENABLE_GROUND
+option BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE
+option BEYONDTHESTARS_NATIVE_ENABLE_GROUND
 ```
 
 Chaque intégration doit pouvoir être désactivée.
@@ -255,7 +248,7 @@ avoir une bibliothèque vide mais saine.
 Livrables :
 
 - CMake
-- target `BeyondTheStars::BeyondTheStars`
+- target `BeyondTheStars::Native`
 - includes publics
 - tests
 - benchmark executable
@@ -342,7 +335,7 @@ doit être isolée, attribuée conformément à la licence MIT et débarrassée 
 Maintenir ce domaine dans :
 
 ```text
-BeyondTheStars/Core
+native/src/Navigation
 ```
 
 sans aucune dépendance moteur.
@@ -585,7 +578,7 @@ public:
 Le backend RVO2-3D devient :
 
 ```text
-RVO3DAvoidance
+ReciprocalAvoidanceBackend
 ```
 
 Tests :
@@ -671,7 +664,7 @@ Seulement une fois l'API publique suffisamment stable.
 Créer :
 
 ```text
-RecastNavigationProvider
+GroundNavigationProvider
 ```
 
 qui produit le même :
@@ -691,7 +684,7 @@ caller
 INavigationProvider
    |
    +-- SVOProvider
-   +-- RecastProvider
+   +-- GroundProvider
 ```
 
 ---
@@ -962,7 +955,7 @@ Exemple :
 0.4.0 cost/constraints
 0.5.0 avoidance
 0.6.0 semantics
-0.7.0 Recast
+0.7.0 ground navigation backend
 0.8.0 multi-domain
 0.9.0 stabilization
 1.0.0 stable public API
@@ -1159,7 +1152,7 @@ Créer de petits exécutables indépendants.
 example_basic_3d
 example_human_preferences
 example_dynamic_obstacle
-example_rvo_swarm
+example_avoidance_swarm
 example_multi_domain
 example_vehicle_ompl
 ```
@@ -1188,7 +1181,7 @@ M0  Repository / CI / types
  |
 M1  Geometry abstraction
  |
-M2  Nav3D SVO extraction
+M2  volumetric SVO foundation
  |
 M3  A* / Theta* / Lazy Theta*
  |
@@ -1198,13 +1191,13 @@ M5  Cost / constraints / HumanNatural
  |
 M6  Smoothing + follower
  |
-M7  RVO2-3D
+M7  reciprocal avoidance
  |
 M8  Dynamic updates / replanning
  |
 M9  Semantic navigation
  |
-M10 Recast provider
+M10 ground navigation provider
  |
 M11 Multi-domain planner
  |

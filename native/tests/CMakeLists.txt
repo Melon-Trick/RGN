@@ -1,0 +1,36 @@
+add_library(beyond_the_stars_test_support STATIC
+    src/NavigationPathTest.cpp
+    src/NavigationRaycasterTest.cpp
+    src/NavigationTestVolume.cpp)
+target_link_libraries(beyond_the_stars_test_support
+    PUBLIC BeyondTheStars::Native)
+target_include_directories(beyond_the_stars_test_support
+    PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_compile_features(beyond_the_stars_test_support PUBLIC cxx_std_20)
+
+function(beyond_the_stars_native_test name source)
+    add_executable(${name} ${source})
+    target_link_libraries(${name} PRIVATE
+        BeyondTheStars::Native
+        beyond_the_stars_test_support)
+    add_test(NAME ${name} COMMAND ${name})
+endfunction()
+
+beyond_the_stars_native_test(beyond-the-stars.math-svo math_svo_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.pathfinding pathfinding_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.path-following path_following_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.dynamic-navigation dynamic_navigation_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.semantic-navigation semantic_navigation_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.multi-domain multi_domain_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.unified-navigation unified_navigation_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.surface-navigation surface_navigation_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.tactical-navigation tactical_navigation_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.upstream-parity upstream_parity_tests.cpp)
+
+if(BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE)
+    beyond_the_stars_native_test(beyond-the-stars.avoidance avoidance_tests.cpp)
+endif()
+
+if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
+    beyond_the_stars_native_test(beyond-the-stars.ground ground_tests.cpp)
+endif()

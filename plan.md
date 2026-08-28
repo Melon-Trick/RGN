@@ -8,9 +8,11 @@ Nav3D**, puis ajouter uniquement les briques qui apportent un gain mesuré.
 Décision ferme : ce dépôt n'est pas un projet Unreal. Nav3D est cloné comme base et ses structures utiles
 sont portées ; aucun code dépendant d'Unreal n'entre dans le noyau compilé.
 
-Le projet final s'appelle **BeyondTheStars**. Dans ce plan, le nom fonctionnel
-`nav_svo` désigne le domaine SVO situé sous `BeyondTheStars/Core` ; ce n'est ni
-un dépôt séparé, ni une dépendance, ni une seconde API.
+Le projet final s'appelle **BeyondTheStars**. Dans ce plan, le terme fonctionnel
+`volume SVO` désigne le domaine volumétrique situé sous `native/src/Navigation` ;
+ce n'est ni un dépôt séparé, ni une dépendance, ni une seconde API. Le package
+C++ est `native`, son API est sous `native/include/BeyondTheStars` et sa cible
+CMake unique est `BeyondTheStars::Native`.
 
 Le but final est de couvrir :
 
@@ -59,7 +61,7 @@ Algorithmes déjà présents :
 - Theta*
 - Lazy Theta*
 
-Le module propre `nav_svo` doit devenir le **global spatial planner** de la stack. Il peut reprendre des
+Le module propre `VolumeSVO` doit devenir le **global spatial planner** de la stack. Il peut reprendre des
 idées de Nav3D avec provenance documentée, mais pas ses types Unreal.
 
 Il ne faut pas essayer de lui faire gérer directement :
@@ -75,7 +77,7 @@ Architecture :
 World Geometry
       |
       v
-   nav_svo
+   VolumeSVO
       |
       v
 Global 3D Path
@@ -99,7 +101,7 @@ Rôle :
 Pipeline :
 
 ```text
-nav_svo
+VolumeSVO
   |
   v
 Global Path
@@ -122,7 +124,7 @@ Movement Component
 
 ## Gain
 
-`nav_svo` trouve le chemin global.
+`VolumeSVO` trouve le chemin global.
 
 ORCA empêche les agents de se rentrer dedans sans refaire un pathfinding global à chaque interaction.
 
@@ -132,11 +134,11 @@ ORCA empêche les agents de se rentrer dedans sans refaire un pathfinding global
 
 # 3. Path follower custom
 
-Créer une couche entre `nav_svo` et l'adapter de mouvement.
+Créer une couche entre `VolumeSVO` et l'adapter de mouvement.
 
 Responsabilités :
 
-- suivre le chemin produit par `nav_svo`
+- suivre le chemin produit par `VolumeSVO`
 - choisir un lookahead point
 - calculer la vitesse désirée
 - gérer accélération / décélération
@@ -178,7 +180,7 @@ Possibilités :
 Pipeline :
 
 ```text
-Raw nav_svo Path
+Raw VolumeSVO Path
       |
       v
 Line-of-Sight Reduction
@@ -256,7 +258,7 @@ Recast
 Flying Agent
     |
     v
-nav_svo
+VolumeSVO
 ```
 
 Puis exposer la même API au gameplay.
@@ -320,7 +322,7 @@ Le système choisit automatiquement le planner.
           +-----------+-----------+
           |           |           |
           v           v           v
-       Recast      nav_svo      OMPL
+   GroundMesh     VolumeSVO     OMPL
        Ground       Volume     Constrained
 ```
 
@@ -328,7 +330,7 @@ Le système choisit automatiquement le planner.
 
 # 8. Surface navigation : murs / plafonds
 
-`nav_svo` sait traverser un volume, mais ce n'est pas identique à :
+`VolumeSVO` sait traverser un volume, mais ce n'est pas identique à :
 
 ```text
 "cet agent doit rester collé à une surface"
@@ -394,12 +396,12 @@ Exemples :
 - robot articulé
 - agent avec contraintes d'orientation
 
-`nav_svo` peut trouver un corridor grossier.
+`VolumeSVO` peut trouver un corridor grossier.
 
 OMPL affine à l'intérieur.
 
 ```text
-nav_svo
+VolumeSVO
  |
  v
 Broad Corridor
@@ -463,7 +465,7 @@ Utiliser FCL uniquement lorsque ça apporte quelque chose au planner.
 
 # 11. Replanification dynamique
 
-`nav_svo` devra gérer des mises à jour dynamiques du monde via des snapshots cohérents.
+`VolumeSVO` devra gérer des mises à jour dynamiques du monde via des snapshots cohérents.
 
 Ajouter une couche permettant de distinguer :
 
@@ -542,7 +544,7 @@ High-level Region Graph
 Relevant Chunks
  |
  v
-nav_svo Fine Search
+VolumeSVO Fine Search
  |
  v
 Final Path
@@ -617,7 +619,7 @@ Ajouter progressivement :
 - ambush positions
 - reachable safe positions
 
-Ne pas créer un second système de navigation tactique si `nav_svo` peut fournir les primitives spatiales.
+Ne pas créer un second système de navigation tactique si `VolumeSVO` peut fournir les primitives spatiales.
 
 ---
 
@@ -719,7 +721,7 @@ Recast Path
 Transition Link
      |
      v
-nav_svo Path
+VolumeSVO Path
      |
      v
 Transition Link
@@ -743,7 +745,7 @@ Créer un graphe haut niveau reliant les différents planners.
               +---------------+---------------+
               |               |               |
               v               v               v
-           Recast          nav_svo       Surface Nav
+        GroundMesh        VolumeSVO      Surface Nav
            Ground            SVO        Wall/Ceiling
               |               |               |
               +---------------+---------------+
@@ -944,7 +946,7 @@ Commencer par exploiter les idées validées de Nav3D sans importer son couplage
 ## Core
 
 ```text
-nav_svo (code propre, engine-agnostic)
+VolumeSVO (code propre, engine-agnostic)
 ```
 
 ## Ground
@@ -982,7 +984,7 @@ custom Surface Graph
 ## Dynamic replanning
 
 ```text
-nav_svo snapshots / mises à jour locales
+VolumeSVO snapshots / mises à jour locales
 puis éventuellement D* Lite / LPA*
 ```
 
@@ -992,7 +994,7 @@ puis éventuellement D* Lite / LPA*
 
 ### Très haute priorité
 
-- nav_svo
+- VolumeSVO
 - path follower
 - RVO2-3D
 - clearance
@@ -1040,7 +1042,7 @@ L'objectif est de construire :
        +---------------+---------------+
        |               |               |
     Ground          Volume          Surface
-    Recast         nav_svo        SurfaceGraph
+  GroundMesh      VolumeSVO       SurfaceGraph
        |               |               |
        +---------------+---------------+
                        |
@@ -1062,9 +1064,9 @@ L'objectif est de construire :
               Movement / Physics
 ```
 
-`nav_svo` reste le cœur volumétrique.
+`VolumeSVO` reste le cœur volumétrique.
 
-Les autres systèmes sont ajoutés uniquement lorsqu'ils font mieux que `nav_svo` sur un problème spécifique.
+Les autres systèmes sont ajoutés uniquement lorsqu'ils font mieux que `VolumeSVO` sur un problème spécifique.
 
 ---
 
@@ -1073,7 +1075,7 @@ Les autres systèmes sont ajoutés uniquement lorsqu'ils font mieux que `nav_svo
 Commencer uniquement par :
 
 ```text
-nav_svo
+VolumeSVO
   +
 Path Follower
   +
@@ -1113,7 +1115,7 @@ Source/
 Puis implémenter les frontières propres :
 
 ```text
-IGeometryProvider -> nav_svo
+IGeometryProvider -> VolumeSVO
   -> Unified Path
   -> Path Follower
   -> RVO2-3D
