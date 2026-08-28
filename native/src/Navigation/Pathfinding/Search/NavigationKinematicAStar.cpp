@@ -1,6 +1,6 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationKinematicAStar.h>
 
-#include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationVolumePathfinder.h>
+#include <BeyondTheStars/Navigation/Pathfinding/Core/PathQueryEngine.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationQueryFilter.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/SearchInternal.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Utils/NavigationPathPostProcessor.h>
@@ -269,9 +269,8 @@ namespace beyond_the_stars {
 PathResult NavigationKinematicAStar::find(
     const Volume& volume, Vec3 start, Vec3 goal,
     const QueryOptions& options) const {
-    QueryOptions selected = options;
-    selected.algorithm = SearchAlgorithm::kinematicAStar;
-    return NavigationVolumePathfinder{}.find(volume, start, goal, selected);
+    return pathfinding_detail::executePathQuery(
+        volume, start, goal, options, SearchAlgorithm::kinematicAStar);
 }
 
 } // namespace beyond_the_stars

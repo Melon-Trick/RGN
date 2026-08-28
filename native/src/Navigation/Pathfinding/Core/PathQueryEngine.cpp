@@ -1,0 +1,47 @@
+#include <BeyondTheStars/Navigation/Pathfinding/Core/PathQueryEngine.h>
+
+#include <BeyondTheStars/Navigation/Pathfinding/Search/SearchInternal.h>
+#include <BeyondTheStars/Navigation/Pathfinding/Search/SearchStrategy.h>
+
+namespace beyond_the_stars::pathfinding_detail {
+
+PathResult executePathQuery(
+    const Volume& volume, Vec3 start, Vec3 goal,
+    const QueryOptions& options, SearchAlgorithm algorithm) {
+    if (!validQuery(start, goal, options))
+        return {PathStatus::invalidRequest, {}, "invalid path query"};
+    if (const auto stop = interrupted(options)) return *stop;
+
+    const auto startVoxel = volume.closestFree(
+        start, options.agentRadius, options.maximumExpandedNodes);
+    const auto goalVoxel = volume.closestFree(
+        goal, options.agentRadius, options.maximumExpandedNodes);
+    if (!startVoxel || !goalVoxel)
+        return {PathStatus::noPath, {},
+                "start or goal has no reachable free voxel"};
+
+    HierarchyCorridor corridor = buildHierarchyCorridor(
+        volume, *startVoxel, *goalVoxel, options);
+    if (const auto stop = interrupted(options)) return *stop;
+
+    const SearchRequest request{
+        volume, start, goal, options, *startVoxel, *goalVoxel,
+        volume.revision(), corridor.active() ? &corridor : nullptr};
+    if (*startVoxel == *goalVoxel) return trivialPath(request);
+
+    PathResult result = executeSearch(request, algorithm);
+    if (request.corridor && result.status == PathStatus::noPath) {
+        const SearchRequest fallback{
+            volume, start, goal, options, *startVoxel, *goalVoxel,
+            request.revision, nullptr};
+        result = executeSearch(fallback, algorithm);
+        if (result) {
+            result.path.hierarchyLayer = corridor.layer;
+            result.path.hierarchyExpandedNodes = corridor.expandedNodes;
+            result.path.hierarchyFallback = true;
+        }
+    }
+    return result;
+}
+
+} // namespace beyond_the_stars::pathfinding_detail
