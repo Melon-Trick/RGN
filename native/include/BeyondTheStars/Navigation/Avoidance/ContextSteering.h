@@ -30,6 +30,7 @@ struct ContextSteeringSettings {
     float stuckSpeedThreshold{0.05F};
     float stuckDuration{0.75F};
     float recoveryDuration{1.0F};
+    std::size_t maximumNeighbours{64};
     ContextPairParameters defaultPair{};
 
     [[nodiscard]] bool valid() const noexcept;
@@ -38,6 +39,7 @@ struct ContextSteeringSettings {
 struct ContextSteeringAgentSettings {
     float radius{0.5F};
     float maximumSpeed{2.0F};
+    float maximumAcceleration{8.0F};
     float priority{1.0F};
     SteeringGroupId group{};
 

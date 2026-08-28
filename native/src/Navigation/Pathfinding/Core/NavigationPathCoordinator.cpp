@@ -28,7 +28,8 @@ std::pair<Vec3, Vec3> portalEndpoints(const Aabb& from, const Aabb& to) {
 
 PathResult NavigationPathCoordinator::find(
     std::span<const std::shared_ptr<Volume>> volumes, Vec3 start, Vec3 goal,
-    const QueryOptions& options, float maximumInterVolumeGap) const {
+    const QueryOptions& options, float maximumInterVolumeGap,
+    std::span<const VolumeId> preferredVolumeRoute) const {
     if (!start.finite() || !goal.finite() || !std::isfinite(maximumInterVolumeGap) ||
         maximumInterVolumeGap < 0.0F || volumes.empty())
         return {PathStatus::invalidRequest, {}, "invalid coordinated path query"};
@@ -51,47 +52,68 @@ PathResult NavigationPathCoordinator::find(
     NavigationVolumePathfinder pathfinder;
     if (startIndex == goalIndex) return pathfinder.find(*volumes[startIndex], start, goal, options);
 
-    struct Entry { float cost; std::size_t index; };
-    struct Greater {
-        bool operator()(const Entry& lhs, const Entry& rhs) const noexcept {
-            return lhs.cost > rhs.cost;
+    std::vector<std::size_t> route;
+    if (!preferredVolumeRoute.empty()) {
+        route.reserve(preferredVolumeRoute.size());
+        for (const VolumeId id : preferredVolumeRoute) {
+            const auto found = std::find_if(
+                volumes.begin(), volumes.end(),
+                [&](const auto& volume) { return volume->id() == id; });
+            if (found == volumes.end()) {
+                route.clear();
+                break;
+            }
+            route.push_back(static_cast<std::size_t>(found - volumes.begin()));
         }
-    };
-    std::priority_queue<Entry, std::vector<Entry>, Greater> pending;
-    std::vector<float> costs(volumes.size(), std::numeric_limits<float>::infinity());
-    std::vector<std::size_t> parents(volumes.size(), volumes.size());
-    costs[startIndex] = 0.0F;
-    pending.push({0.0F, startIndex});
-    while (!pending.empty()) {
-        const Entry current = pending.top();
-        pending.pop();
-        if (current.cost > costs[current.index]) continue;
-        if (current.index == goalIndex) break;
-        for (std::size_t next = 0; next < volumes.size(); ++next) {
-            if (next == current.index) continue;
-            const float gap = boxDistance(volumes[current.index]->volumeBounds(),
-                                          volumes[next]->volumeBounds());
-            if (gap > maximumInterVolumeGap) continue;
-            const float candidate = current.cost + gap +
-                distance(volumes[current.index]->volumeBounds().center(),
-                         volumes[next]->volumeBounds().center());
-            if (candidate < costs[next]) {
-                costs[next] = candidate;
-                parents[next] = current.index;
-                pending.push({candidate, next});
+        if (route.empty() || route.front() != startIndex ||
+            route.back() != goalIndex)
+            route.clear();
+    }
+    if (route.empty()) {
+        struct Entry { float cost; std::size_t index; };
+        struct Greater {
+            bool operator()(const Entry& lhs, const Entry& rhs) const noexcept {
+                return lhs.cost > rhs.cost;
+            }
+        };
+        std::priority_queue<Entry, std::vector<Entry>, Greater> pending;
+        std::vector<float> costs(
+            volumes.size(), std::numeric_limits<float>::infinity());
+        std::vector<std::size_t> parents(volumes.size(), volumes.size());
+        costs[startIndex] = 0.0F;
+        pending.push({0.0F, startIndex});
+        while (!pending.empty()) {
+            const Entry current = pending.top();
+            pending.pop();
+            if (current.cost > costs[current.index]) continue;
+            if (current.index == goalIndex) break;
+            for (std::size_t next = 0; next < volumes.size(); ++next) {
+                if (next == current.index) continue;
+                const float gap = boxDistance(
+                    volumes[current.index]->volumeBounds(),
+                    volumes[next]->volumeBounds());
+                if (gap > maximumInterVolumeGap) continue;
+                const float candidate = current.cost + gap + distance(
+                    volumes[current.index]->volumeBounds().center(),
+                    volumes[next]->volumeBounds().center());
+                if (candidate < costs[next]) {
+                    costs[next] = candidate;
+                    parents[next] = current.index;
+                    pending.push({candidate, next});
+                }
             }
         }
+        if (!std::isfinite(costs[goalIndex]))
+            return {PathStatus::noPath, {}, "no connected volume route"};
+        for (std::size_t cursor = goalIndex; cursor != volumes.size();
+             cursor = parents[cursor]) {
+            route.push_back(cursor);
+            if (cursor == startIndex) break;
+        }
+        if (route.empty() || route.back() != startIndex)
+            return {PathStatus::noPath, {}, "broken volume route"};
+        std::reverse(route.begin(), route.end());
     }
-    if (!std::isfinite(costs[goalIndex]))
-        return {PathStatus::noPath, {}, "no connected volume route"};
-    std::vector<std::size_t> route;
-    for (std::size_t cursor = goalIndex; cursor != volumes.size(); cursor = parents[cursor]) {
-        route.push_back(cursor);
-        if (cursor == startIndex) break;
-    }
-    if (route.empty() || route.back() != startIndex)
-        return {PathStatus::noPath, {}, "broken volume route"};
-    std::reverse(route.begin(), route.end());
 
     Path combined;
     Vec3 segmentStart = start;

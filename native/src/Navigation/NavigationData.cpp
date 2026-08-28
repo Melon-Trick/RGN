@@ -158,7 +158,8 @@ bool Volume::traversableLocked(Int3 coordinate, float radius) const {
     if (!contains(coordinate)) return false;
     const Vec3 center = voxelCenter(coordinate);
     if (!volumeBounds_.contains(center)) return false;
-    if (radius <= 0.0F) return !occupiedLocked(coordinate);
+    if (occupiedLocked(coordinate)) return false;
+    if (radius <= 0.0F) return true;
     const float margin = std::max(voxelSize_ * 1.0e-4F,
                                   std::numeric_limits<float>::epsilon());
     return clearanceLocked(coordinate, radius + margin) > radius;
@@ -424,6 +425,76 @@ std::size_t Volume::replaceOccupied(
     }
     revision_.fetch_add(1);
     return changed;
+}
+
+ReachabilityPruneResult Volume::retainReachableFrom(
+    std::span<const Vec3> seeds, float agentRadius,
+    std::size_t maximumVisitedVoxels) {
+    ReachabilityPruneResult result;
+    if (seeds.empty() || !std::isfinite(agentRadius) || agentRadius < 0.0F ||
+        maximumVisitedVoxels == 0)
+        return result;
+    const std::uint64_t voxelCount = static_cast<std::uint64_t>(dimensions_.x) *
+        static_cast<std::uint64_t>(dimensions_.y) *
+        static_cast<std::uint64_t>(dimensions_.z);
+    if (voxelCount > maximumVisitedVoxels) {
+        result.status = ReachabilityPruneStatus::budgetExceeded;
+        return result;
+    }
+    std::vector<Int3> seedCoordinates;
+    seedCoordinates.reserve(seeds.size());
+    for (const Vec3 seed : seeds) {
+        if (!seed.finite()) return result;
+        const auto coordinate = worldToVoxel(seed);
+        if (coordinate) seedCoordinates.push_back(*coordinate);
+    }
+
+    std::unique_lock lock(mutex_);
+    std::queue<Int3> pending;
+    std::unordered_set<Int3, Int3Hash> reachable;
+    for (const Int3 seed : seedCoordinates)
+        if (!occupiedLocked(seed) &&
+            clearanceLocked(seed, agentRadius + voxelSize_) > agentRadius &&
+            reachable.insert(seed).second)
+            pending.push(seed);
+    if (pending.empty()) {
+        result.status = ReachabilityPruneStatus::noValidSeed;
+        return result;
+    }
+    constexpr std::array<Int3, 6> neighbours{{
+        {1, 0, 0}, {-1, 0, 0}, {0, 1, 0},
+        {0, -1, 0}, {0, 0, 1}, {0, 0, -1}}};
+    while (!pending.empty()) {
+        const Int3 current = pending.front();
+        pending.pop();
+        for (const Int3 offset : neighbours) {
+            const Int3 next = current + offset;
+            if (!contains(next) || reachable.contains(next) ||
+                occupiedLocked(next) ||
+                clearanceLocked(next, agentRadius + voxelSize_) <= agentRadius)
+                continue;
+            reachable.insert(next);
+            pending.push(next);
+        }
+    }
+    result.reachableVoxelCount = reachable.size();
+    for (std::int32_t z = 0; z < dimensions_.z; ++z)
+        for (std::int32_t y = 0; y < dimensions_.y; ++y)
+            for (std::int32_t x = 0; x < dimensions_.x; ++x) {
+                const Int3 coordinate{x, y, z};
+                if (!occupiedLocked(coordinate) &&
+                    !reachable.contains(coordinate)) {
+                    occupied_.insert(coordinate);
+                    ++result.prunedVoxelCount;
+                }
+            }
+    if (result.prunedVoxelCount > 0) {
+        rebuildHierarchyLocked();
+        rebuildClearanceFieldLocked();
+        revision_.fetch_add(1);
+    }
+    result.status = ReachabilityPruneStatus::success;
+    return result;
 }
 
 void Volume::invalidateClearanceFieldLocked(Int3 minimum, Int3 maximum) {

@@ -38,6 +38,7 @@ struct AsyncNavigationQuery {
     QueryOptions options{};
     float maximumInterVolumeGap{};
     int priority{};
+    std::chrono::milliseconds maximumQueueWait{};
     std::chrono::milliseconds maximumRuntime{};
 };
 
@@ -49,6 +50,9 @@ struct NavigationQuerySchedulerStats {
     std::uint64_t cancelled{};
     std::uint64_t timedOut{};
     std::uint64_t rejected{};
+    std::size_t queueHighWatermark{};
+    std::uint64_t totalQueueWaitNanoseconds{};
+    std::uint64_t totalExecutionNanoseconds{};
 };
 
 namespace detail { struct AsyncNavigationQueryState; }

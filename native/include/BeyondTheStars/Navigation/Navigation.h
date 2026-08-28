@@ -23,9 +23,15 @@
 #include <BeyondTheStars/Navigation/Runtime/NavigationSnapshot.h>
 #include <BeyondTheStars/Navigation/Runtime/NavigationQueryScheduler.h>
 #include <BeyondTheStars/Navigation/Runtime/NavigationStreamingSystem.h>
+#include <BeyondTheStars/Navigation/Runtime/NavigationWorldArchive.h>
 #include <BeyondTheStars/Navigation/Runtime/MovementController.h>
+#include <BeyondTheStars/Navigation/Runtime/NavigationConnectivityGraph.h>
+#include <BeyondTheStars/Navigation/Runtime/NavigationDiagnostics.h>
+#include <BeyondTheStars/Navigation/Runtime/NavigationModifierSystem.h>
+#include <BeyondTheStars/Navigation/Runtime/NavigationNavigator.h>
 #include <BeyondTheStars/Navigation/Runtime/UnifiedNavigationSystem.h>
 #include <BeyondTheStars/Navigation/Runtime/AgentProfile.h>
+#include <BeyondTheStars/Navigation/Runtime/NavigationActionSystem.h>
 #include <BeyondTheStars/Navigation/TriBoxOverlap.h>
 #include <BeyondTheStars/Navigation/VolumeRegionMatrix.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationPathLibrary.h>

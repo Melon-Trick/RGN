@@ -31,7 +31,10 @@ bool NavigationStreamingSystem::registerChunk(
     if (!valid() || !descriptor.valid()) return false;
     std::lock_guard operationLock(operationMutex_);
     std::unique_lock lock(mutex_);
-    return descriptors_.emplace(descriptor.id, std::move(descriptor)).second;
+    const bool inserted = descriptors_.emplace(
+        descriptor.id, std::move(descriptor)).second;
+    if (inserted) rebuildConnectivityLocked();
+    return inserted;
 }
 
 bool NavigationStreamingSystem::unregisterChunk(NavigationChunkId id) {
@@ -42,6 +45,7 @@ bool NavigationStreamingSystem::unregisterChunk(NavigationChunkId id) {
         const auto descriptor = descriptors_.find(id);
         if (descriptor == descriptors_.end()) return false;
         descriptors_.erase(descriptor);
+        rebuildConnectivityLocked();
         if (const auto loaded = loaded_.find(id); loaded != loaded_.end()) {
             removed = std::move(loaded->second.chunk);
             loaded_.erase(loaded);
@@ -185,6 +189,7 @@ void NavigationStreamingSystem::clear() {
         loaded_.clear();
         descriptors_.clear();
         invokers_.clear();
+        connectivityGraph_.clear();
     }
     registry_.clear();
 }
@@ -215,6 +220,15 @@ NavigationStreamingStats NavigationStreamingSystem::stats() const {
     }
     return {descriptors_.size(), loaded_.size(), registry_.volumeIds().size(),
             bytes, loadCount_, unloadCount_, failedLoadCount_};
+}
+
+void NavigationStreamingSystem::rebuildConnectivityLocked() {
+    std::vector<NavigationConnectivityNode> nodes;
+    nodes.reserve(descriptors_.size());
+    for (const auto& [id, descriptor] : descriptors_)
+        nodes.push_back({id, descriptor.bounds, {}});
+    static_cast<void>(connectivityGraph_.rebuild(
+        nodes, settings_.maximumConnectionGap));
 }
 
 } // namespace beyond_the_stars

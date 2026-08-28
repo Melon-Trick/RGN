@@ -27,6 +27,13 @@ beyond_the_stars_native_test(beyond-the-stars.surface-navigation surface_navigat
 beyond_the_stars_native_test(beyond-the-stars.tactical-navigation tactical_navigation_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.upstream-parity upstream_parity_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.runtime-scalability runtime_scalability_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.production-runtime production_runtime_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.archive-fuzz archive_fuzz_tests.cpp)
+
+add_executable(beyond-the-stars.c-api c_api_tests.c)
+target_link_libraries(beyond-the-stars.c-api PRIVATE BeyondTheStars::Native)
+set_target_properties(beyond-the-stars.c-api PROPERTIES LINKER_LANGUAGE CXX)
+add_test(NAME beyond-the-stars.c-api COMMAND beyond-the-stars.c-api)
 
 if(BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE)
     beyond_the_stars_native_test(beyond-the-stars.avoidance avoidance_tests.cpp)

@@ -1,5 +1,6 @@
 #include <BeyondTheStars/Navigation/Runtime/NavigationQueryScheduler.h>
 
+#include <algorithm>
 #include <atomic>
 #include <condition_variable>
 #include <mutex>
@@ -73,6 +74,7 @@ struct NavigationQueryScheduler::Implementation {
         std::uint64_t sequence{};
         AsyncNavigationQuery query;
         std::shared_ptr<detail::AsyncNavigationQueryState> state;
+        std::chrono::steady_clock::time_point queuedAt{};
     };
     struct WorkOrder {
         bool operator()(const Work& lhs, const Work& rhs) const noexcept {
@@ -93,6 +95,7 @@ struct NavigationQueryScheduler::Implementation {
     void run(std::stop_token token) {
         while (!token.stop_requested()) {
             Work work;
+            std::uint64_t queueWaitNanoseconds{};
             {
                 std::unique_lock lock(mutex);
                 wake.wait(lock, token, [&] { return stopping || !pending.empty(); });
@@ -101,11 +104,24 @@ struct NavigationQueryScheduler::Implementation {
                 pending.pop();
                 --queued;
                 ++running;
+                queueWaitNanoseconds = static_cast<std::uint64_t>(
+                    std::chrono::duration_cast<std::chrono::nanoseconds>(
+                        std::chrono::steady_clock::now() - work.queuedAt).count());
+                totalQueueWaitNanoseconds += queueWaitNanoseconds;
             }
 
             if (work.state->cancelled->load()) {
                 finish(work.state, NavigationQueryState::cancelled,
-                       {PathStatus::cancelled, {}, "query cancelled before execution"});
+                       {PathStatus::cancelled, {}, "query cancelled before execution"}, 0);
+                continue;
+            }
+            if (work.query.maximumQueueWait.count() > 0 &&
+                queueWaitNanoseconds >= static_cast<std::uint64_t>(
+                    std::chrono::duration_cast<std::chrono::nanoseconds>(
+                        work.query.maximumQueueWait).count())) {
+                finish(work.state, NavigationQueryState::timedOut,
+                       {PathStatus::timedOut, {},
+                        "query exceeded its queue-wait budget"}, 0);
                 continue;
             }
             work.state->state.store(NavigationQueryState::running);
@@ -114,19 +130,24 @@ struct NavigationQueryScheduler::Implementation {
             if (work.query.maximumRuntime.count() > 0)
                 options.deadline = std::chrono::steady_clock::now() +
                                    work.query.maximumRuntime;
+            const auto executionStarted = std::chrono::steady_clock::now();
             PathResult result = work.query.snapshot->findPath(
                 work.query.start, work.query.goal, options,
                 work.query.maximumInterVolumeGap);
+            const auto executionNanoseconds = static_cast<std::uint64_t>(
+                std::chrono::duration_cast<std::chrono::nanoseconds>(
+                    std::chrono::steady_clock::now() - executionStarted).count());
             NavigationQueryState state = NavigationQueryState::failed;
             if (result.status == PathStatus::cancelled) state = NavigationQueryState::cancelled;
             else if (result.status == PathStatus::timedOut) state = NavigationQueryState::timedOut;
             else if (result) state = NavigationQueryState::succeeded;
-            finish(work.state, state, std::move(result));
+            finish(work.state, state, std::move(result), executionNanoseconds);
         }
     }
 
     void finish(const std::shared_ptr<detail::AsyncNavigationQueryState>& state,
-                NavigationQueryState finalState, PathResult result) {
+                NavigationQueryState finalState, PathResult result,
+                std::uint64_t executionNanoseconds) {
         {
             std::lock_guard stateLock(state->mutex);
             state->result = std::move(result);
@@ -138,6 +159,7 @@ struct NavigationQueryScheduler::Implementation {
         ++completed;
         if (finalState == NavigationQueryState::cancelled) ++cancelled;
         if (finalState == NavigationQueryState::timedOut) ++timedOut;
+        totalExecutionNanoseconds += executionNanoseconds;
         active.erase(state->id);
     }
 
@@ -194,6 +216,9 @@ struct NavigationQueryScheduler::Implementation {
     std::uint64_t cancelled{};
     std::uint64_t timedOut{};
     std::uint64_t rejected{};
+    std::size_t queueHighWatermark{};
+    std::uint64_t totalQueueWaitNanoseconds{};
+    std::uint64_t totalExecutionNanoseconds{};
     bool stopping{};
 };
 
@@ -209,7 +234,8 @@ bool NavigationQueryScheduler::valid() const noexcept { return implementation_ !
 NavigationQueryHandle NavigationQueryScheduler::submit(AsyncNavigationQuery query) {
     auto state = std::make_shared<detail::AsyncNavigationQueryState>();
     if (!implementation_ || !query.snapshot || !query.start.finite() ||
-        !query.goal.finite() || query.maximumRuntime.count() < 0)
+        !query.goal.finite() || query.maximumQueueWait.count() < 0 ||
+        query.maximumRuntime.count() < 0)
         return NavigationQueryHandle(std::move(state));
     std::lock_guard lock(implementation_->mutex);
     if (implementation_->stopping ||
@@ -220,9 +246,12 @@ NavigationQueryHandle NavigationQueryScheduler::submit(AsyncNavigationQuery quer
     state->id = implementation_->nextId++;
     state->state.store(NavigationQueryState::queued);
     implementation_->pending.push({query.priority, implementation_->nextSequence++,
-                                   std::move(query), state});
+                                   std::move(query), state,
+                                   std::chrono::steady_clock::now()});
     implementation_->active.emplace(state->id, state);
     ++implementation_->queued;
+    implementation_->queueHighWatermark = std::max(
+        implementation_->queueHighWatermark, implementation_->queued);
     ++implementation_->submitted;
     implementation_->wake.notify_one();
     return NavigationQueryHandle(std::move(state));
@@ -245,7 +274,10 @@ NavigationQuerySchedulerStats NavigationQueryScheduler::stats() const noexcept {
     return {implementation_->queued, implementation_->running,
             implementation_->submitted, implementation_->completed,
             implementation_->cancelled, implementation_->timedOut,
-            implementation_->rejected};
+            implementation_->rejected,
+            implementation_->queueHighWatermark,
+            implementation_->totalQueueWaitNanoseconds,
+            implementation_->totalExecutionNanoseconds};
 }
 
 } // namespace beyond_the_stars

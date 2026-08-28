@@ -15,6 +15,7 @@ namespace beyond_the_stars {
 class NavigationPathHeuristicCalculator;
 class NavigationPathTraversalCostCalculator;
 class NavigationQueryFilter;
+class NavigationQueryObserver;
 
 enum class SearchAlgorithm { aStar, thetaStar, lazyThetaStar, kinematicAStar };
 enum class Heuristic { euclidean, manhattan };
@@ -51,14 +52,21 @@ struct QueryOptions {
     std::size_t maximumHierarchyExpandedNodes{50'000};
     Vec3 initialDirection{1.0F, 0.0F, 0.0F};
     float minimumTurningRadius{};
+    float maximumKinematicTurnRadiansPerStep{3.14159265358979323846F};
+    float maximumPitchRadians{1.57079632679489661923F};
+    float verticalMovementCostMultiplier{1.0F};
     bool allowReverse{};
     float reverseCostMultiplier{2.0F};
+    bool requireGoalDirection{};
+    Vec3 goalDirection{1.0F, 0.0F, 0.0F};
+    float goalDirectionToleranceRadians{0.17453292519943295F};
     std::shared_ptr<const std::atomic_bool> cancellationFlag;
     std::chrono::steady_clock::time_point deadline{
         std::chrono::steady_clock::time_point::max()};
     std::shared_ptr<const NavigationPathHeuristicCalculator> heuristicCalculator;
     std::shared_ptr<const NavigationPathTraversalCostCalculator> traversalCostCalculator;
     std::shared_ptr<const NavigationQueryFilter> queryFilter;
+    std::shared_ptr<NavigationQueryObserver> observer;
 };
 
 struct PathPoint {

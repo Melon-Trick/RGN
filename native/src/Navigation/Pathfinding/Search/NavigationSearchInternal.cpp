@@ -4,6 +4,7 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationPathTraversalCostCalculator.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationQueryFilter.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Utils/NavigationPathPostProcessor.h>
+#include <BeyondTheStars/Navigation/Runtime/NavigationDiagnostics.h>
 
 #include <algorithm>
 #include <array>
@@ -38,8 +39,23 @@ bool validQuery(Vec3 start, Vec3 goal, const QueryOptions& options) noexcept {
            options.initialDirection.lengthSquared() > 1.0e-8F &&
            options.minimumTurningRadius >= 0.0F &&
            std::isfinite(options.minimumTurningRadius) &&
+           options.maximumKinematicTurnRadiansPerStep >= 0.0F &&
+           options.maximumKinematicTurnRadiansPerStep <=
+               3.14159265358979323846F &&
+           std::isfinite(options.maximumKinematicTurnRadiansPerStep) &&
+           options.maximumPitchRadians >= 0.0F &&
+           options.maximumPitchRadians <= 1.57079632679489661923F &&
+           std::isfinite(options.maximumPitchRadians) &&
+           options.verticalMovementCostMultiplier >= 1.0F &&
+           std::isfinite(options.verticalMovementCostMultiplier) &&
            options.reverseCostMultiplier >= 1.0F &&
            std::isfinite(options.reverseCostMultiplier) &&
+           options.goalDirection.finite() &&
+           options.goalDirection.lengthSquared() > 1.0e-8F &&
+           options.goalDirectionToleranceRadians >= 0.0F &&
+           options.goalDirectionToleranceRadians <=
+               3.14159265358979323846F &&
+           std::isfinite(options.goalDirectionToleranceRadians) &&
            (!options.useHierarchy ||
             (options.hierarchicalMinimumDistanceVoxels > 0 &&
              options.maximumHierarchyExpandedNodes > 0)) &&
@@ -196,6 +212,13 @@ float traversalCost(const SearchRequest& request, Int3 from, Int3 to) noexcept {
         result = heuristicCost(
             from, to, Heuristic::euclidean, request.volume.voxelSize());
     }
+    if (request.options.queryFilter) {
+        const float multiplier = request.options.queryFilter->costMultiplier(
+            request.volume, from, to);
+        if (!std::isfinite(multiplier) || multiplier < 1.0F)
+            return std::numeric_limits<float>::infinity();
+        result *= multiplier;
+    }
     if (!std::isfinite(result) || request.options.clearanceWeight <= 0.0F ||
         request.options.preferredClearance <= 0.0F)
         return result;
@@ -254,6 +277,9 @@ void closeAndTrack(const SearchRequest& request, SearchState& state, const Queue
                    Record& record) {
     record.closed = true;
     ++state.expanded;
+    if (request.options.observer)
+        request.options.observer->expanded(
+            request.volume.id(), entry.coordinate, entry.g);
     const float remaining = heuristicCost(request, entry.coordinate, request.goal);
     if (remaining < state.bestHeuristic) {
         state.bestHeuristic = remaining;

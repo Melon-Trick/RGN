@@ -9,13 +9,23 @@ NavigationSnapshot::NavigationSnapshot(
     for (const auto& volume : volumes_)
         manifest_.push_back(
             {volume->id(), volume->revision(), volume->volumeBounds()});
+    std::vector<NavigationConnectivityNode> nodes;
+    nodes.reserve(volumes_.size());
+    for (const auto& volume : volumes_)
+        nodes.push_back({volume->id(), volume->volumeBounds(), {}});
+    static_cast<void>(connectivityGraph_.rebuild(nodes));
 }
 
 PathResult NavigationSnapshot::findPath(
     Vec3 start, Vec3 goal, const QueryOptions& options,
     float maximumInterVolumeGap) const {
+    std::vector<VolumeId> route;
+    if (maximumInterVolumeGap == 0.0F) {
+        const NavigationChunkRoute cached = connectivityGraph_.route(start, goal);
+        route.assign(cached.chunks.begin(), cached.chunks.end());
+    }
     return NavigationPathCoordinator{}.find(
-        volumes_, start, goal, options, maximumInterVolumeGap);
+        volumes_, start, goal, options, maximumInterVolumeGap, route);
 }
 
 MultiChunkRaycastHit NavigationSnapshot::raycast(

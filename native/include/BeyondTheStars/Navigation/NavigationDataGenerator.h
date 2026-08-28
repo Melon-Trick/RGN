@@ -34,6 +34,21 @@ public:
     [[nodiscard]] BuildResult generateEmpty(Aabb bounds, BuildSettings settings = {}) const {
         return Volume::empty(bounds, settings);
     }
+
+    struct StagedBuildResult {
+        BuildResult lowResolution;
+        BuildResult fullResolution;
+
+        [[nodiscard]] explicit operator bool() const noexcept {
+            return static_cast<bool>(lowResolution) &&
+                   static_cast<bool>(fullResolution);
+        }
+    };
+
+    [[nodiscard]] StagedBuildResult generateStaged(
+        Aabb bounds, const GeometryProvider& geometry,
+        BuildSettings fullResolutionSettings = {},
+        float lowResolutionScale = 4.0F) const;
 };
 
 } // namespace beyond_the_stars

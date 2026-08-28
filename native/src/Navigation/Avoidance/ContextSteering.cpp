@@ -76,12 +76,14 @@ bool ContextSteeringSettings::valid() const noexcept {
            std::isfinite(stuckSpeedThreshold) && stuckSpeedThreshold >= 0.0F &&
            std::isfinite(stuckDuration) && stuckDuration > 0.0F &&
            std::isfinite(recoveryDuration) && recoveryDuration > 0.0F &&
+           maximumNeighbours > 0 &&
            defaultPair.valid();
 }
 
 bool ContextSteeringAgentSettings::valid() const noexcept {
     return std::isfinite(radius) && radius >= 0.0F &&
            std::isfinite(maximumSpeed) && maximumSpeed >= 0.0F &&
+           std::isfinite(maximumAcceleration) && maximumAcceleration > 0.0F &&
            std::isfinite(priority) && priority > 0.0F;
 }
 
@@ -236,8 +238,23 @@ bool ContextSteeringSystem::step(const Volume& volume) {
                     neighbours[index].insert(neighbours[index].end(),
                                              found->second.begin(), found->second.end());
                 }
+        auto& selectedNeighbours = neighbours[index];
+        std::sort(selectedNeighbours.begin(), selectedNeighbours.end(),
+                  [&](std::size_t lhs, std::size_t rhs) {
+                      return distanceSquared(
+                                 previous[index].state.position,
+                                 previous[lhs].state.position) <
+                             distanceSquared(
+                                 previous[index].state.position,
+                                 previous[rhs].state.position);
+                  });
+        if (selectedNeighbours.size() >
+            implementation_->settings.maximumNeighbours + 1U)
+            selectedNeighbours.resize(
+                implementation_->settings.maximumNeighbours + 1U);
     }
     std::vector<Vec3> selected(previous.size());
+    std::vector<bool> hasForwardCandidate(previous.size());
     for (std::size_t index = 0; index < previous.size(); ++index) {
         const auto& agent = previous[index];
         std::vector<Vec3> candidates;
@@ -329,7 +346,32 @@ bool ContextSteeringSystem::step(const Volume& volume) {
                 best = candidate;
             }
         }
-        selected[index] = best;
+        Vec3 velocityDelta = best - agent.state.velocity;
+        const float maximumDelta =
+            agent.settings.maximumAcceleration *
+            implementation_->settings.timeStep;
+        if (velocityDelta.lengthSquared() > maximumDelta * maximumDelta)
+            velocityDelta = velocityDelta.normalized() * maximumDelta;
+        selected[index] = agent.state.velocity + velocityDelta;
+        const Vec3 preferredDirection =
+            agent.state.preferredVelocity.normalized();
+        hasForwardCandidate[index] =
+            dot(best, preferredDirection) >
+            implementation_->settings.stuckSpeedThreshold;
+        const Vec3 nextPosition = agent.state.position + selected[index] *
+            implementation_->settings.timeStep;
+        const auto nextVoxel = volume.worldToVoxel(nextPosition);
+        const RaycastHit appliedMotion = NavigationRaycaster::trace(
+            volume, agent.state.position, nextPosition,
+            agent.settings.radius + implementation_->settings.wallPadding,
+            false);
+        if (!nextVoxel || !volume.traversable(
+                *nextVoxel, agent.settings.radius +
+                                implementation_->settings.wallPadding) ||
+            appliedMotion.blocked) {
+            selected[index] = {};
+            hasForwardCandidate[index] = false;
+        }
     }
 
     for (std::size_t index = 0; index < implementation_->agents.size(); ++index) {
@@ -337,10 +379,7 @@ bool ContextSteeringSystem::step(const Volume& volume) {
         const bool wantsMovement =
             agent.state.preferredVelocity.length() >
             implementation_->settings.stuckSpeedThreshold;
-        const bool wasStopped =
-            previous[index].state.velocity.length() <=
-            implementation_->settings.stuckSpeedThreshold;
-        if (wantsMovement && wasStopped)
+        if (wantsMovement && !hasForwardCandidate[index])
             agent.state.stuckTime += implementation_->settings.timeStep;
         else
             agent.state.stuckTime = 0.0F;

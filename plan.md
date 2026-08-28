@@ -46,6 +46,12 @@ de production sont maintenant intégrées dans la cible unique
 - A* cinématique dont l'état contient position et orientation ;
 - context steering avec contraintes statiques/dynamiques et récupération de blocage ;
 - simulateur déterministe et benchmark Release de la stack assemblée.
+- archives monde versionnées avec deltas locaux, graphe global de chunks et
+  reconstruction coarse-to-full ;
+- modificateurs runtime, `MoveTo`/waypoints/tracking et replanification automatique ;
+- exécution réservée des links/actions, diagnostics structurés et debug renderer-agnostic ;
+- limites 3D de pitch/virage/vitesse verticale, freinage/jerk et reachability par seeds ;
+- ABI C stable pour les futurs bindings, fuzzing des archives, TSan et soak de foule.
 
 Cela termine la surface fonctionnelle du cœur décrite par ce plan. La parité
 produit complète avec un middleware commercial reste conditionnée par les soak

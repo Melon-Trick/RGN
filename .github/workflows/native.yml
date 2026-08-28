@@ -1,0 +1,68 @@
+name: native
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure minimal native package
+        run: cmake --preset native-minimal
+      - name: Build minimal native package
+        run: cmake --build --preset native-minimal --parallel
+      - name: Test minimal native package
+        run: ctest --preset native-minimal --output-on-failure
+
+  full-and-sanitized:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure full native stack
+        run: cmake --preset native-dev
+      - name: Build full native stack
+        run: cmake --build --preset native-dev --parallel
+      - name: Test full native stack
+        run: ctest --preset native-dev --output-on-failure
+      - name: Configure sanitizers
+        run: >-
+          cmake -S . -B build/native-sanitize -DCMAKE_BUILD_TYPE=Debug
+          -DBEYONDTHESTARS_NATIVE_BUILD_TESTS=ON
+          -DBEYONDTHESTARS_NATIVE_BUILD_TOOLS=OFF
+          -DBEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE=ON
+          -DBEYONDTHESTARS_NATIVE_ENABLE_GROUND=ON
+          -DCMAKE_CXX_FLAGS=-fsanitize=address,undefined\ -fno-omit-frame-pointer
+          -DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined
+      - name: Build sanitizers
+        run: cmake --build build/native-sanitize --parallel
+      - name: Test sanitizers
+        run: ctest --test-dir build/native-sanitize --output-on-failure
+
+  thread-sanitized-runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure thread sanitizer
+        run: >-
+          cmake -S . -B build/native-tsan -DCMAKE_BUILD_TYPE=Debug
+          -DBEYONDTHESTARS_NATIVE_BUILD_TESTS=ON
+          -DBEYONDTHESTARS_NATIVE_BUILD_TOOLS=OFF
+          -DBEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE=ON
+          -DBEYONDTHESTARS_NATIVE_ENABLE_GROUND=OFF
+          -DCMAKE_CXX_FLAGS="-fsanitize=thread -fno-omit-frame-pointer"
+          -DCMAKE_EXE_LINKER_FLAGS=-fsanitize=thread
+      - name: Build concurrent runtime tests
+        run: >-
+          cmake --build build/native-tsan --parallel --target
+          beyond-the-stars.runtime-scalability
+          beyond-the-stars.production-runtime
+      - name: Test concurrent runtime
+        run: >-
+          ctest --test-dir build/native-tsan --output-on-failure
+          -R "runtime-scalability|production-runtime"

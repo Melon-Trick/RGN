@@ -26,6 +26,31 @@ void TriangleSoup::forEachTriangle(const std::function<void(const Triangle&)>& v
     for (const auto& triangle : triangles_) visitor(triangle);
 }
 
+NavigationDataGenerator::StagedBuildResult
+NavigationDataGenerator::generateStaged(
+    Aabb bounds, const GeometryProvider& geometry,
+    BuildSettings fullResolutionSettings,
+    float lowResolutionScale) const {
+    StagedBuildResult result;
+    if (!std::isfinite(lowResolutionScale) || lowResolutionScale <= 1.0F) {
+        result.lowResolution = {
+            {}, BuildError::invalidData,
+            "low-resolution scale must be finite and greater than one"};
+        return result;
+    }
+    BuildSettings lowResolutionSettings = fullResolutionSettings;
+    lowResolutionSettings.voxelSize *= lowResolutionScale;
+    lowResolutionSettings.obstaclePadding = std::max(
+        lowResolutionSettings.obstaclePadding,
+        fullResolutionSettings.obstaclePadding);
+    result.lowResolution = Volume::build(
+        bounds, geometry, lowResolutionSettings);
+    if (!result.lowResolution) return result;
+    result.fullResolution = Volume::build(
+        bounds, geometry, fullResolutionSettings);
+    return result;
+}
+
 BuildResult Volume::create(Aabb bounds, BuildSettings settings) {
     if (!bounds.valid() || bounds.size().x <= 0.0F || bounds.size().y <= 0.0F ||
         bounds.size().z <= 0.0F)

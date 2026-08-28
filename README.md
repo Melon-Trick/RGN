@@ -45,6 +45,12 @@ The public namespace remains `beyond_the_stars`.
 - Priority-based asynchronous queries with cancellation, deadlines and queue budgets.
 - Incremental hierarchy repair limited to the ancestors of changed voxels.
 - Memory-budgeted chunk streaming driven by hysteresis-based navigation invokers.
+- Versioned, checksummed world archives with ordered local occupancy deltas.
+- A global chunk-connectivity graph reused by immutable snapshots and long routes.
+- Runtime modifier volumes for forbidden areas, usage flags and weighted costs.
+- `MoveTo`, waypoint and tracked-target navigation with automatic revision replans.
+- Executable transition actions with handler capacity, reservation and timeout.
+- Bounded query traces, structured logs and renderer-independent debug frames.
 - A*, Theta* and Lazy Theta* with bounded hierarchical guidance.
 - Orientation-state kinematic A* with turning-radius and reverse constraints.
 - Hard agent-radius validation and clearance-weighted safe routing.
@@ -55,8 +61,10 @@ The public namespace remains `beyond_the_stars`.
 - Multi-volume and multi-domain routing with capability-gated transitions.
 - Navigation on floors, walls and ceilings with arbitrary gravity directions.
 - Ground-navmesh construction and path queries.
-- Acceleration-bounded path following, ORCA and context steering with priority,
+- Acceleration-, deceleration- and jerk-bounded path following, ORCA and context steering with priority,
   repulsion, cohesion, wall constraints and deterministic stuck recovery.
+- Seed-based reachability pruning and coarse-to-full staged navigation builds.
+- A stable C ABI (`NativeApi.h`) for future Java and other language bindings.
 - Semantic costs, raycasts, cone casts, tactical regions and visibility.
 
 ## Build
@@ -86,7 +94,16 @@ cmake --build --preset native-benchmark
 ./build/native-benchmark/native/benchmarks/beyond-the-stars.clearance-benchmark
 ./build/native-benchmark/native/benchmarks/beyond-the-stars.navigation-pipeline-benchmark
 ./build/native-performance/native/benchmarks/beyond-the-stars.runtime-scalability-benchmark
+./build/native-performance/native/benchmarks/beyond-the-stars.production-runtime-benchmark
 ```
+
+The production-runtime benchmark measures checksummed archive round-trips,
+global routing over 256 chunks and 100,000 indexed lookups through 4,096
+immutable modifier volumes. It emits raw timings and checksums so regressions
+can be compared without hiding work behind a synthetic score.
+On the reference WSL Release run from 2026-08-28, the 4,096-volume modifier
+snapshot took 1.13 ms and its 100,000 indexed lookups took 6.05 ms; rebuilding
+the 256-node chunk graph took 0.42 ms and 1,000 full-span routes took 15.28 ms.
 
 The full-stack Release benchmark uses the `native-performance` preset. On the
 reference WSL run from 2026-08-28, an immutable snapshot was captured in
@@ -197,7 +214,21 @@ NavigationQueryHandle handle = scheduler.submit(std::move(query));
 
 Each query sees exactly the captured volume revisions. Cancellation and
 deadlines are checked in hierarchical and detailed searches. Queue capacity,
-worker count and node expansion limits are explicit budgets.
+maximum queue wait, worker count and node expansion limits are explicit
+budgets. `NavigationQueryScheduler::stats()` reports queue high-water mark,
+queue latency and execution time.
+
+`NavigationNavigator` builds on the same scheduler for `moveTo`, multi-waypoint
+and tracked-target requests. It automatically replans when a captured volume or
+an intersecting `NavigationModifierSystem` region changes. Domain transitions
+are executed through `NavigationActionSystem`, whose handlers reserve bounded
+capacity for doors, jumps, elevators, gravity changes or application-defined
+actions.
+
+`NavigationWorldArchive` persists streamed chunks and ordered local occupancy
+deltas behind a version, byte-order marker, explicit read limits and CRC32.
+`NavigationConnectivityGraph` supplies the coarse route between chunks; it is
+rebuilt by streaming and cached in immutable snapshots.
 
 ## Streaming, kinematics and simulation
 

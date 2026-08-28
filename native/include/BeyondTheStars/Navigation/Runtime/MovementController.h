@@ -16,6 +16,7 @@ struct MovementControllerSettings {
 struct MovementState {
     Vec3 position{};
     Vec3 velocity{};
+    Vec3 acceleration{};
     Vec3 forward{1.0F, 0.0F, 0.0F};
     Vec3 up{0.0F, 0.0F, 1.0F};
 
@@ -26,6 +27,7 @@ struct MovementCommand {
     Vec3 desiredDirection{};
     Vec3 desiredVelocity{};
     Vec3 desiredAcceleration{};
+    Vec3 desiredJerk{};
     Vec3 desiredForward{};
     Vec3 desiredUp{};
     Vec3 target{};

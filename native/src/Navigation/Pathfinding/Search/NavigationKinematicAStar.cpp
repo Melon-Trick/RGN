@@ -4,6 +4,7 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationQueryFilter.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/SearchInternal.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Utils/NavigationPathPostProcessor.h>
+#include <BeyondTheStars/Navigation/Runtime/NavigationDiagnostics.h>
 
 #include <algorithm>
 #include <array>
@@ -119,6 +120,9 @@ PathResult runKinematicAStar(const SearchRequest& request) {
             entry.cost > found->second.cost + 1.0e-5F) continue;
         found->second.closed = true;
         ++expanded;
+        if (request.options.observer)
+            request.options.observer->expanded(
+                request.volume.id(), entry.key.coordinate, entry.cost);
         const float remaining = heuristicCost(
             request, entry.key.coordinate, request.goal);
         if (remaining < bestHeuristic) {
@@ -126,9 +130,16 @@ PathResult runKinematicAStar(const SearchRequest& request) {
             best = entry.key;
         }
         if (entry.key.coordinate == request.goal) {
-            best = entry.key;
-            reached = true;
-            break;
+            const float goalAngle = std::acos(std::clamp(
+                dot(directionVector(directions()[entry.key.heading]),
+                    request.options.goalDirection.normalized()),
+                -1.0F, 1.0F));
+            if (!request.options.requireGoalDirection ||
+                goalAngle <= request.options.goalDirectionToleranceRadians) {
+                best = entry.key;
+                reached = true;
+                break;
+            }
         }
 
         const Vec3 facing = directionVector(directions()[entry.key.heading]);
@@ -143,15 +154,22 @@ PathResult runKinematicAStar(const SearchRequest& request) {
             const Int3 offset = neighbour - entry.key.coordinate;
             const std::uint8_t movementHeading = headingForOffset(offset);
             const Vec3 movement = directionVector(offset);
+            const float pitch = std::asin(std::clamp(
+                std::abs(movement.z), 0.0F, 1.0F));
+            if (pitch > request.options.maximumPitchRadians + 1.0e-5F)
+                continue;
             const float stepDistance = distance(
                 request.volume.voxelCenter(entry.key.coordinate),
                 request.volume.voxelCenter(neighbour));
             const float alignment = std::clamp(dot(facing, movement), -1.0F, 1.0F);
             const float forwardAngle = std::acos(alignment);
             const float reverseAngle = std::acos(-alignment);
-            const float maximumTurn = request.options.minimumTurningRadius > 0.0F
+            const float radiusTurn = request.options.minimumTurningRadius > 0.0F
                 ? stepDistance / request.options.minimumTurningRadius
                 : 3.14159265358979323846F;
+            const float maximumTurn = std::min(
+                radiusTurn,
+                request.options.maximumKinematicTurnRadiansPerStep);
             const bool forward = forwardAngle <= maximumTurn + 1.0e-5F;
             const bool reverse = !forward && request.options.allowReverse &&
                                  reverseAngle <= maximumTurn + 1.0e-5F;
@@ -170,9 +188,12 @@ PathResult runKinematicAStar(const SearchRequest& request) {
                 0.25F * (forward ? forwardAngle : reverseAngle);
             const float directionPenalty =
                 reverse ? request.options.reverseCostMultiplier : 1.0F;
+            const float verticalPenalty = 1.0F +
+                (request.options.verticalMovementCostMultiplier - 1.0F) *
+                    std::abs(movement.z);
             const float candidate = found->second.cost +
                 traversalCost(request, entry.key.coordinate, neighbour) *
-                    turnPenalty * directionPenalty;
+                    turnPenalty * directionPenalty * verticalPenalty;
             KinematicRecord& nextRecord = records[next];
             if (nextRecord.closed || candidate + 1.0e-5F >= nextRecord.cost)
                 continue;

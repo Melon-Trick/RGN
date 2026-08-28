@@ -28,6 +28,8 @@ bool NavigationAgentProfile::valid() const noexcept {
            std::isfinite(height) && height > 0.0F &&
            std::isfinite(maximumSpeed) && maximumSpeed > 0.0F &&
            std::isfinite(maximumAcceleration) && maximumAcceleration > 0.0F &&
+           std::isfinite(maximumDeceleration) && maximumDeceleration > 0.0F &&
+           std::isfinite(maximumJerk) && maximumJerk > 0.0F &&
            std::isfinite(maximumTurnRateRadians) &&
            maximumTurnRateRadians >= 0.0F;
 }

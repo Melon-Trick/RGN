@@ -1,10 +1,12 @@
 #pragma once
 
 #include <BeyondTheStars/Navigation/NavigationDataChunk.h>
+#include <BeyondTheStars/Navigation/Runtime/NavigationConnectivityGraph.h>
 #include <BeyondTheStars/Navigation/Runtime/VolumeRegistry.h>
 
 #include <cstddef>
 #include <cstdint>
+#include <cmath>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -15,7 +17,6 @@
 
 namespace beyond_the_stars {
 
-using NavigationChunkId = std::uint64_t;
 using NavigationInvokerId = std::uint64_t;
 
 struct NavigationChunkDescriptor {
@@ -41,9 +42,12 @@ struct NavigationInvoker {
 struct NavigationStreamingSettings {
     std::size_t maximumLoadedChunks{256};
     std::size_t memoryBudgetBytes{512U * 1024U * 1024U};
+    float maximumConnectionGap{};
 
     [[nodiscard]] bool valid() const noexcept {
-        return maximumLoadedChunks > 0 && memoryBudgetBytes > 0;
+        return maximumLoadedChunks > 0 && memoryBudgetBytes > 0 &&
+               std::isfinite(maximumConnectionGap) &&
+               maximumConnectionGap >= 0.0F;
     }
 };
 
@@ -77,12 +81,17 @@ public:
     [[nodiscard]] NavigationStreamingStats stats() const;
     [[nodiscard]] VolumeRegistry& registry() noexcept { return registry_; }
     [[nodiscard]] const VolumeRegistry& registry() const noexcept { return registry_; }
+    [[nodiscard]] const NavigationConnectivityGraph& connectivityGraph() const noexcept {
+        return connectivityGraph_;
+    }
 
 private:
     struct LoadedChunk {
         std::shared_ptr<NavigationDataChunk> chunk;
         std::size_t estimatedBytes{};
     };
+
+    void rebuildConnectivityLocked();
 
     NavigationStreamingSettings settings_;
     mutable std::mutex operationMutex_;
@@ -91,6 +100,7 @@ private:
     std::unordered_map<NavigationInvokerId, NavigationInvoker> invokers_;
     std::unordered_map<NavigationChunkId, LoadedChunk> loaded_;
     VolumeRegistry registry_;
+    NavigationConnectivityGraph connectivityGraph_;
     NavigationInvokerId nextInvokerId_{1};
     std::uint64_t loadCount_{};
     std::uint64_t unloadCount_{};

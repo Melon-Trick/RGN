@@ -2,6 +2,7 @@
 
 #include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationPathCoordinator.h>
 #include <BeyondTheStars/Navigation/Raycasting/NavigationMultiChunkRaycaster.h>
+#include <BeyondTheStars/Navigation/Runtime/NavigationConnectivityGraph.h>
 
 #include <cstdint>
 #include <memory>
@@ -39,6 +40,7 @@ private:
     std::uint64_t generation_{};
     std::vector<std::shared_ptr<Volume>> volumes_;
     std::vector<NavigationSnapshotVolume> manifest_;
+    NavigationConnectivityGraph connectivityGraph_;
 };
 
 } // namespace beyond_the_stars

@@ -25,17 +25,23 @@ tests + benchmarks dès le début
 
 ## État d'implémentation — 2026-08-28
 
-Le modèle de threading décrit plus bas est implémenté : snapshots immuables,
-pool `std::jthread`, priorité, annulation coopérative, échéances, limites de file
-et budgets de recherche. Les mutations d'occupation mettent à jour uniquement
-les ancêtres hiérarchiques affectés. Le streaming par chunks/invokers, la
-recherche cinématique, le context steering et le simulateur reproductible sont
-également intégrés.
+Le runtime de production décrit plus bas est implémenté : snapshots immuables,
+pool `std::jthread`, priorité, annulation coopérative, échéances, attente maximale,
+métriques de file et budgets de recherche. Les mutations d'occupation mettent à
+jour localement la hiérarchie et peuvent être persistées sous forme de deltas
+ordonnés dans des archives versionnées et vérifiées par checksum.
 
-Validation courante : 13 tests full-stack, 11 tests du core minimal, consumer
-du package installé et benchmark `native-performance`. Les prochains jalons ne
-doivent plus ajouter un deuxième framework de navigation ; ils portent sur le
-durcissement, les soak tests et les adapters externes.
+Le streaming par chunks/invokers alimente un graphe de connectivité global. Les
+modificateurs de coût/usage, `MoveTo`/waypoints/tracking avec replan automatique,
+actions de transition réservables, diagnostics bornés, contraintes cinématiques
+3D, reachability depuis des seeds, génération coarse-to-full, crowd steering et
+ABI C stable sont également intégrés dans la cible unique.
+
+Validation courante : 16 tests full-stack, 14 tests du core minimal, fuzzing
+déterministe des archives, consumer du package installé, ASan/UBSan, job TSan,
+benchmark `native-performance` et soak hebdomadaire à 1000 agents. Les prochains
+jalons ne doivent plus ajouter un deuxième framework de navigation ; ils portent
+sur les adapters externes, le profiling matériel et la stabilisation de l'ABI.
 
 ---
 

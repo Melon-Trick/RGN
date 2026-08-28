@@ -50,7 +50,8 @@ bool MovementControllerSettings::valid() const noexcept {
 }
 
 bool MovementState::valid() const noexcept {
-    return position.finite() && velocity.finite() && forward.finite() &&
+    return position.finite() && velocity.finite() && acceleration.finite() &&
+           forward.finite() &&
            up.finite() && forward.lengthSquared() > 1.0e-8F &&
            up.lengthSquared() > 1.0e-8F;
 }
@@ -98,17 +99,30 @@ MovementCommand MovementController::update(
     if (agent_.moveOnlyInFacingDirection) requestedDirection = requestedFacing;
 
     const Vec3 requestedVelocity = requestedDirection * pathMotion.speed;
-    Vec3 velocityDelta = requestedVelocity - state.velocity;
-    const float maximumVelocityDelta = agent_.maximumAcceleration * deltaTime;
+    const Vec3 unconstrainedDelta = requestedVelocity - state.velocity;
+    Vec3 velocityDelta = unconstrainedDelta;
+    const bool braking = dot(unconstrainedDelta, state.velocity) < 0.0F;
+    const float maximumVelocityDelta =
+        (braking ? agent_.maximumDeceleration : agent_.maximumAcceleration) *
+        deltaTime;
     if (velocityDelta.lengthSquared() >
         maximumVelocityDelta * maximumVelocityDelta)
         velocityDelta = velocityDelta.normalized() * maximumVelocityDelta;
-    result.desiredVelocity = state.velocity + velocityDelta;
+    Vec3 requestedAcceleration = velocityDelta / deltaTime;
+    Vec3 accelerationDelta = requestedAcceleration - state.acceleration;
+    const float maximumAccelerationDelta = agent_.maximumJerk * deltaTime;
+    if (accelerationDelta.lengthSquared() >
+        maximumAccelerationDelta * maximumAccelerationDelta)
+        accelerationDelta =
+            accelerationDelta.normalized() * maximumAccelerationDelta;
+    result.desiredAcceleration = state.acceleration + accelerationDelta;
+    result.desiredJerk = accelerationDelta / deltaTime;
+    result.desiredVelocity =
+        state.velocity + result.desiredAcceleration * deltaTime;
     result.desiredSpeed = result.desiredVelocity.length();
     result.desiredDirection = result.desiredSpeed > 1.0e-6F
                                   ? result.desiredVelocity / result.desiredSpeed
                                   : requestedDirection;
-    result.desiredAcceleration = velocityDelta / deltaTime;
     result.desiredForward = requestedFacing;
     result.desiredUp = stabilizedUp(result.desiredForward, state.up);
     result.target = pathMotion.target;
@@ -117,6 +131,7 @@ MovementCommand MovementController::update(
     result.reachedPathEnd = pathMotion.reachedPathEnd;
     result.valid = result.desiredVelocity.finite() &&
                    result.desiredAcceleration.finite() &&
+                   result.desiredJerk.finite() &&
                    result.desiredForward.finite() && result.desiredUp.finite();
     return result;
 }

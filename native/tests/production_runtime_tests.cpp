@@ -1,0 +1,288 @@
+#include <BeyondTheStars/Navigation/Navigation.h>
+#include <BeyondTheStars/NativeApi.h>
+
+#include <array>
+#include <chrono>
+#include <cstdlib>
+#include <iostream>
+#include <memory>
+#include <sstream>
+#include <string>
+#include <thread>
+
+namespace {
+
+bool require(bool condition, const char* message) {
+    if (!condition) std::cerr << message << '\n';
+    return condition;
+}
+
+std::shared_ptr<beyond_the_stars::NavigationDataChunk> makeChunk(
+    beyond_the_stars::Aabb bounds) {
+    const auto built = beyond_the_stars::Volume::empty(
+        bounds, {1.0F, 0.0F, 100'000});
+    if (!built) return {};
+    auto chunk = std::make_shared<beyond_the_stars::NavigationDataChunk>();
+    if (!chunk->addNavigationData(built.volume)) return {};
+    return chunk;
+}
+
+class TimedAction final : public beyond_the_stars::INavigationActionHandler {
+public:
+    bool begin(
+        const beyond_the_stars::NavigationActionContext&) noexcept override {
+        return true;
+    }
+
+    beyond_the_stars::NavigationActionStatus update(
+        const beyond_the_stars::NavigationActionContext& context,
+        float) noexcept override {
+        return context.elapsedSeconds >= 0.1F
+                   ? beyond_the_stars::NavigationActionStatus::succeeded
+                   : beyond_the_stars::NavigationActionStatus::running;
+    }
+
+    void cancel(
+        const beyond_the_stars::NavigationActionContext&) noexcept override {}
+};
+
+} // namespace
+
+int main() {
+    using namespace beyond_the_stars;
+    bool ok = true;
+
+    NavigationWorldArchive archive;
+    const auto firstChunk = makeChunk(
+        {{0.0F, 0.0F, 0.0F}, {8.0F, 8.0F, 8.0F}});
+    const auto secondChunk = makeChunk(
+        {{8.0F, 0.0F, 0.0F}, {16.0F, 8.0F, 8.0F}});
+    if (!firstChunk || !secondChunk) return EXIT_FAILURE;
+    ok &= require(archive.addChunk({1, 512, firstChunk}) &&
+                      archive.addChunk({2, 512, secondChunk}),
+                  "world archive must accept unique chunks");
+    ok &= require(archive.addDelta(
+                      {1, 1,
+                       {{2.0F, 2.0F, 2.0F}, {3.0F, 3.0F, 3.0F}},
+                       {{2, 2, 2}}}),
+                  "world archive must accept ordered local deltas");
+
+    std::ostringstream encoded(std::ios::binary | std::ios::out);
+    ok &= require(archive.serialize(encoded),
+                  "versioned world archive must serialize");
+    const std::string archiveBytes = encoded.str();
+    std::istringstream archiveInput(
+        archiveBytes, std::ios::binary | std::ios::in);
+    auto restored = NavigationWorldArchive::deserialize(archiveInput);
+    ok &= require(restored.has_value() && restored->chunks().size() == 2 &&
+                      restored->deltas().size() == 1,
+                  "world archive must round-trip with chunks and deltas");
+    if (!restored) return EXIT_FAILURE;
+    const auto deltaResult = restored->applyDeltas();
+    ok &= require(deltaResult.deltasApplied == 1 &&
+                      deltaResult.voxelsChanged == 1 &&
+                      restored->chunks().front().data->primaryNavigationData()->occupied(
+                          {2, 2, 2}),
+                  "restored deltas must rebuild only their local region");
+
+    std::string corrupted = archiveBytes;
+    corrupted.back() = static_cast<char>(corrupted.back() ^ 0x7F);
+    std::istringstream corruptInput(
+        corrupted, std::ios::binary | std::ios::in);
+    ok &= require(!NavigationWorldArchive::deserialize(corruptInput),
+                  "archive checksum must reject corrupted navigation data");
+
+    NavigationStreamingSystem streaming({4, 4'096, 0.0F});
+    ok &= require(restored->install(streaming),
+                  "archive chunks must install into the unified streaming system");
+    const auto invoker = streaming.addInvoker({8.0F, 4.0F, 4.0F}, 10.0F, 12.0F);
+    ok &= require(invoker && streaming.update() && streaming.loaded(1) &&
+                      streaming.loaded(2),
+                  "installed archive chunks must stream through an invoker");
+    const auto chunkRoute = streaming.connectivityGraph().route(
+        {1.0F, 1.0F, 1.0F}, {15.0F, 1.0F, 1.0F});
+    ok &= require(chunkRoute && chunkRoute.chunks ==
+                      std::vector<NavigationChunkId>({1, 2}),
+                  "global connectivity graph must route across streamed chunks");
+
+    const auto modifierVolume = Volume::empty(
+        {{0.0F, 0.0F, 0.0F}, {12.0F, 6.0F, 3.0F}},
+        {1.0F, 0.0F, 100'000});
+    if (!modifierVolume) return EXIT_FAILURE;
+    NavigationModifierSystem modifiers;
+    const auto modifier = modifiers.add(
+        {0, {{4.0F, 2.0F, 0.0F}, {8.0F, 4.0F, 3.0F}}, 15.0F, 1U, true});
+    NavigationUsagePolicy policy;
+    auto modifierFilter = std::make_shared<NavigationModifierQueryFilter>(
+        modifiers.snapshot(), policy);
+    QueryOptions modifiedQuery;
+    modifiedQuery.algorithm = SearchAlgorithm::aStar;
+    modifiedQuery.shortcutPath = false;
+    modifiedQuery.queryFilter = modifierFilter;
+    const auto modifiedPath = NavigationPathLibrary::findPath(
+        *modifierVolume.volume, {1.5F, 2.5F, 1.5F},
+        {10.5F, 2.5F, 1.5F}, modifiedQuery);
+    bool detoured{};
+    if (modifiedPath)
+        for (const auto& point : modifiedPath.path.points)
+            detoured = detoured || point.position.y < 2.0F ||
+                       point.position.y >= 4.0F;
+    ok &= require(modifier && modifiedPath && detoured,
+                  "modifier cost must alter the selected route");
+    const std::uint64_t modifierRevision = modifiers.revision();
+    Path directPath;
+    directPath.points = {{{1.5F, 2.5F, 1.5F}}, {{10.5F, 2.5F, 1.5F}}};
+    auto changedModifier = modifiers.modifier(*modifier);
+    if (!changedModifier) return EXIT_FAILURE;
+    changedModifier->costMultiplier = 2.0F;
+    ok &= require(modifiers.update(*changedModifier) &&
+                      modifiers.pathAffected(directPath, modifierRevision),
+                  "modifier changes must invalidate intersecting paths");
+
+    auto trace = std::make_shared<NavigationQueryDebugTrace>(10'000);
+    QueryOptions traced;
+    traced.algorithm = SearchAlgorithm::aStar;
+    traced.observer = trace;
+    const auto tracedPath = NavigationPathLibrary::findPath(
+        *modifierVolume.volume, {1.5F, 1.5F, 1.5F},
+        {10.5F, 4.5F, 1.5F}, traced);
+    const auto expanded = trace->nodes();
+    const auto debugFrame = NavigationDebugFrameBuilder::capture(
+        *modifierVolume.volume,
+        tracedPath ? &tracedPath.path : nullptr, expanded, 20'000);
+    ok &= require(tracedPath && !expanded.empty() &&
+                      !debugFrame.primitives.empty(),
+                  "query traces must produce renderer-independent debug data");
+
+    VolumeRegistry registry;
+    ok &= require(registry.registerVolume(modifierVolume.volume),
+                  "navigator fixture must register its world");
+    NavigationQueryScheduler scheduler({2, 32});
+    NavigationNavigator navigator(registry, scheduler);
+    NavigationMoveSettings moveSettings;
+    moveSettings.replanCheckInterval = 0.01F;
+    moveSettings.maximumQueryRuntime = std::chrono::seconds(2);
+    const auto move = navigator.moveThrough(
+        {1.5F, 1.5F, 1.5F},
+        std::array<Vec3, 2>{{{8.5F, 1.5F, 1.5F},
+                             {10.5F, 4.5F, 1.5F}}},
+        moveSettings);
+    MovementState movement;
+    movement.position = {1.5F, 1.5F, 1.5F};
+    const auto deadline = std::chrono::steady_clock::now() +
+                          std::chrono::seconds(3);
+    while (navigator.state() == NavigationMoveState::awaitingPath &&
+           std::chrono::steady_clock::now() < deadline) {
+        static_cast<void>(navigator.update(movement, 0.01F));
+        std::this_thread::yield();
+    }
+    ok &= require(move && navigator.state() == NavigationMoveState::moving,
+                  "navigator must consume asynchronous paths");
+    modifierVolume.volume->setOccupied(Int3{0, 0, 0}, true);
+    static_cast<void>(navigator.update(movement, 0.02F));
+    const auto navigationEvents = navigator.drainEvents();
+    ok &= require(std::any_of(
+                      navigationEvents.begin(), navigationEvents.end(),
+                      [](const auto& event) {
+                          return event.type == NavigationMoveEventType::replanning;
+                      }),
+                  "navigator must automatically replan after world revisions");
+    static_cast<void>(navigator.cancel());
+    const auto schedulerStats = scheduler.stats();
+    ok &= require(schedulerStats.submitted > 0 &&
+                      schedulerStats.queueHighWatermark > 0 &&
+                      schedulerStats.totalExecutionNanoseconds > 0,
+                  "scheduler must expose queue and execution telemetry");
+    scheduler.shutdown();
+
+    NavigationActionSystem actions;
+    ok &= require(actions.registerHandler(
+                      NavAction::jump,
+                      {[] { return std::make_unique<TimedAction>(); }, 1}),
+                  "action handler must register with capacity");
+    TransitionTraversal traversal;
+    traversal.transition = 42;
+    traversal.action = NavAction::jump;
+    const auto execution = actions.begin(1, traversal, {});
+    const auto blockedExecution = actions.begin(2, traversal, {});
+    ok &= require(execution && !blockedExecution &&
+                      actions.update(*execution, {}, 0.1F) ==
+                          NavigationActionStatus::succeeded &&
+                      actions.release(*execution),
+                  "transition actions must reserve capacity and release it on completion");
+
+    QueryOptions noVertical;
+    noVertical.algorithm = SearchAlgorithm::kinematicAStar;
+    noVertical.maximumPitchRadians = 0.0F;
+    const auto verticalPath = NavigationKinematicAStar{}.find(
+        *modifierVolume.volume, {1.5F, 1.5F, 0.5F},
+        {1.5F, 1.5F, 2.5F}, noVertical);
+    ok &= require(!verticalPath,
+                  "kinematic pitch constraints must reject infeasible climbs");
+
+    Path movementPath;
+    movementPath.points = {{{0.0F, 0.0F, 0.0F}},
+                           {{10.0F, 0.0F, 0.0F}}};
+    NavigationAgentProfile dynamicAgent;
+    dynamicAgent.maximumAcceleration = 8.0F;
+    dynamicAgent.maximumDeceleration = 12.0F;
+    dynamicAgent.maximumJerk = 20.0F;
+    MovementController movementController(dynamicAgent);
+    MovementState dynamicState;
+    dynamicState.position = {0.0F, 0.0F, 0.0F};
+    const bool acceptedMovementPath = movementController.setPath(movementPath);
+    const auto dynamicCommand = movementController.update(dynamicState, 0.1F);
+    ok &= require(acceptedMovementPath && dynamicCommand.valid &&
+                      dynamicCommand.desiredJerk.length() <= 20.001F &&
+                      dynamicCommand.desiredAcceleration.length() <= 2.001F,
+                  "movement output must obey acceleration jerk limits");
+
+    const auto reachabilityVolume = Volume::empty(
+        {{0.0F, 0.0F, 0.0F}, {5.0F, 5.0F, 5.0F}},
+        {1.0F, 0.0F, 10'000});
+    if (!reachabilityVolume) return EXIT_FAILURE;
+    const Int3 reachableSeed = *reachabilityVolume.volume->worldToVoxel(
+        {2.5F, 2.5F, 2.5F});
+    for (int z = -1; z <= 1; ++z)
+        for (int y = -1; y <= 1; ++y)
+            for (int x = -1; x <= 1; ++x)
+                if (x != 0 || y != 0 || z != 0)
+                    reachabilityVolume.volume->setOccupied(
+                        reachableSeed + Int3{x, y, z}, true);
+    const auto pruned = reachabilityVolume.volume->retainReachableFrom(
+        std::array<Vec3, 1>{{{2.5F, 2.5F, 2.5F}}}, 0.0F, 10'000);
+    ok &= require(pruned && pruned.reachableVoxelCount == 1 &&
+                      pruned.prunedVoxelCount > 0,
+                  "seed reachability must remove disconnected free space");
+
+    TriangleSoup emptyGeometry;
+    BuildSettings fullResolution;
+    fullResolution.voxelSize = 0.5F;
+    fullResolution.maximumVoxelCount = 100'000;
+    const auto staged = NavigationDataGenerator{}.generateStaged(
+        {{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}}, emptyGeometry,
+        fullResolution, 4.0F);
+    ok &= require(staged &&
+                      staged.lowResolution.volume->voxelSize() >
+                          staged.fullResolution.volume->voxelSize(),
+                  "staged builds must publish a coarse result before full resolution");
+
+    BtsNavigationVolume* cVolume{};
+    const BtsAabb cBounds{{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}};
+    ok &= require(bts_native_api_version() == 1 &&
+                      bts_navigation_volume_create_empty(
+                          cBounds, 1.0F, 64, &cVolume) ==
+                          BTS_NAVIGATION_SUCCESS && cVolume,
+                  "stable C ABI must create navigation volumes");
+    BtsNavigationPath* cPath{};
+    ok &= require(cVolume && bts_navigation_find_path(
+                      cVolume, {0.5F, 0.5F, 0.5F},
+                      {3.5F, 3.5F, 3.5F}, 0.0F, &cPath) ==
+                          BTS_NAVIGATION_SUCCESS &&
+                      bts_navigation_path_point_count(cPath) >= 2,
+                  "stable C ABI must expose path queries for future bindings");
+    bts_navigation_path_destroy(cPath);
+    bts_navigation_volume_destroy(cVolume);
+
+    return ok ? EXIT_SUCCESS : EXIT_FAILURE;
+}

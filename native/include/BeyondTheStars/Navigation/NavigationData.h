@@ -49,6 +49,23 @@ struct HierarchyLayerStats {
     std::size_t fullyOccupiedNodeCount{};
 };
 
+enum class ReachabilityPruneStatus {
+    success,
+    invalidRequest,
+    noValidSeed,
+    budgetExceeded,
+};
+
+struct ReachabilityPruneResult {
+    ReachabilityPruneStatus status{ReachabilityPruneStatus::invalidRequest};
+    std::size_t reachableVoxelCount{};
+    std::size_t prunedVoxelCount{};
+
+    [[nodiscard]] explicit operator bool() const noexcept {
+        return status == ReachabilityPruneStatus::success;
+    }
+};
+
 struct ClearanceFieldStats {
     std::size_t cachedTileCount{};
     std::size_t cachedSampleCount{};
@@ -128,6 +145,9 @@ public:
     std::size_t setOccupied(const Aabb& area, bool value);
     std::size_t replaceOccupied(
         const Aabb& area, std::span<const Int3> occupiedCoordinates);
+    [[nodiscard]] ReachabilityPruneResult retainReachableFrom(
+        std::span<const Vec3> seeds, float agentRadius = 0.0F,
+        std::size_t maximumVisitedVoxels = 10'000'000);
 
 private:
     friend class NavigationDynamicOcclusion;

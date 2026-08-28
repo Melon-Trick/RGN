@@ -177,11 +177,14 @@ int main() {
             {{0.0F, 0.0F, 0.0F}, {5.0F, 5.0F, 5.0F}},
             {1.0F, 0.0F, 1'000});
         if (trappedVolume) {
-            for (int z = 1; z <= 3; ++z)
-                for (int y = 1; y <= 3; ++y)
-                    for (int x = 1; x <= 3; ++x)
-                        if (x != 2 || y != 2 || z != 2)
-                            trappedVolume.volume->setOccupied(Int3{x, y, z}, true);
+            const Int3 center = *trappedVolume.volume->worldToVoxel(
+                {2.5F, 2.5F, 2.5F});
+            for (int z = -1; z <= 1; ++z)
+                for (int y = -1; y <= 1; ++y)
+                    for (int x = -1; x <= 1; ++x)
+                        if (x != 0 || y != 0 || z != 0)
+                            trappedVolume.volume->setOccupied(
+                                center + Int3{x, y, z}, true);
             ContextSteeringAgentSettings trappedSettings;
             trappedSettings.radius = 0.1F;
             ContextSteeringSystem recovery(contextSettings);

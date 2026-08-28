@@ -50,6 +50,8 @@ struct NavigationAgentProfile {
     float height{1.8F};
     float maximumSpeed{2.0F};
     float maximumAcceleration{8.0F};
+    float maximumDeceleration{12.0F};
+    float maximumJerk{64.0F};
     float maximumTurnRateRadians{3.14159265358979323846F};
     bool moveOnlyInFacingDirection{};
 
