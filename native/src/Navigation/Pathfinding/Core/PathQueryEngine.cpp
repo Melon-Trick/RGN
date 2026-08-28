@@ -1,6 +1,7 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Core/PathQueryEngine.h>
 
-#include <BeyondTheStars/Navigation/Pathfinding/Search/SearchInternal.h>
+#include <BeyondTheStars/Navigation/Pathfinding/Search/PathQuery.h>
+#include <BeyondTheStars/Navigation/Pathfinding/Search/PathReconstruction.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/SearchStrategy.h>
 
 namespace beyond_the_stars::pathfinding_detail {
@@ -8,9 +9,9 @@ namespace beyond_the_stars::pathfinding_detail {
 PathResult executePathQuery(
     const Volume& volume, Vec3 start, Vec3 goal,
     const QueryOptions& options, SearchAlgorithm algorithm) {
-    if (!validQuery(start, goal, options))
+    if (!validPathQuery(start, goal, options))
         return {PathStatus::invalidRequest, {}, "invalid path query"};
-    if (const auto stop = interrupted(options)) return *stop;
+    if (const auto stop = queryInterruption(options)) return *stop;
 
     const auto startVoxel = volume.closestFree(
         start, options.agentRadius, options.maximumExpandedNodes);
@@ -22,16 +23,16 @@ PathResult executePathQuery(
 
     HierarchyCorridor corridor = buildHierarchyCorridor(
         volume, *startVoxel, *goalVoxel, options);
-    if (const auto stop = interrupted(options)) return *stop;
+    if (const auto stop = queryInterruption(options)) return *stop;
 
-    const SearchRequest request{
+    const PreparedPathQuery request{
         volume, start, goal, options, *startVoxel, *goalVoxel,
         volume.revision(), corridor.active() ? &corridor : nullptr};
-    if (*startVoxel == *goalVoxel) return trivialPath(request);
+    if (*startVoxel == *goalVoxel) return buildTrivialPath(request);
 
     PathResult result = executeSearch(request, algorithm);
     if (request.corridor && result.status == PathStatus::noPath) {
-        const SearchRequest fallback{
+        const PreparedPathQuery fallback{
             volume, start, goal, options, *startVoxel, *goalVoxel,
             request.revision, nullptr};
         result = executeSearch(fallback, algorithm);

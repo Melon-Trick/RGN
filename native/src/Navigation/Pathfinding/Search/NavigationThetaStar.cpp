@@ -1,44 +1,49 @@
-#include <BeyondTheStars/Navigation/Pathfinding/Search/SearchInternal.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationThetaStar.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Core/PathQueryEngine.h>
+#include <BeyondTheStars/Navigation/Pathfinding/Search/PathReconstruction.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationQueryFilter.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Utils/NavigationPathPostProcessor.h>
 
 namespace beyond_the_stars::pathfinding_detail {
 
-PathResult runThetaStar(const SearchRequest& request) {
-    SearchState state = initialize(request);
-    QueueEntry entry;
-    Record* current{};
-    while (state.expanded < request.options.maximumExpandedNodes &&
-           popNext(state, entry, current)) {
-        if (const auto stop = interrupted(request.options)) return *stop;
-        closeAndTrack(request, state, entry, *current);
-        if (state.reached) break;
-        const float currentCost = current->g;
+PathResult runThetaStar(const PreparedPathQuery& query) {
+    SearchContext context = makeSearchContext(query);
+    PendingSearchNode pending;
+    SearchNodeRecord* current{};
+    while (context.expandedNodes < query.options.maximumExpandedNodes &&
+           takeNextNode(context, pending, current)) {
+        if (const auto stop = queryInterruption(query.options)) return *stop;
+        closeSearchNode(query, context, pending, *current);
+        if (context.reachedGoal) break;
+        const float currentCost = current->pathCost;
         const Int3 currentParent = current->parent;
         const bool currentHasParent = current->hasParent;
 
-        for (const Int3 neighbour : request.volume.freeNeighbours(
-                 entry.coordinate, request.options.connectivity, request.options.agentRadius)) {
-            if (!withinHierarchyCorridor(request, neighbour)) continue;
-            if (request.options.queryFilter &&
-                !request.options.queryFilter->allow(request.volume, entry.coordinate, neighbour))
+        for (const Int3 neighbour : query.volume.freeNeighbours(
+                 pending.coordinate, query.options.connectivity,
+                 query.options.agentRadius)) {
+            if (!withinHierarchyCorridor(query, neighbour)) continue;
+            if (query.options.queryFilter &&
+                !query.options.queryFilter->allow(
+                    query.volume, pending.coordinate, neighbour))
                 continue;
-            if (!diagonalStepVisible(request, state, entry.coordinate, neighbour)) continue;
+            if (!diagonalTransitionAllowed(
+                    query, context, pending.coordinate, neighbour))
+                continue;
 
-            Int3 parent = entry.coordinate;
-            float cost = currentCost + traversalCost(request, entry.coordinate, neighbour);
-            if (currentHasParent && currentParent != entry.coordinate) {
-                ++state.lineOfSightChecks;
+            Int3 parent = pending.coordinate;
+            float cost = currentCost + transitionCost(
+                query, pending.coordinate, neighbour);
+            if (currentHasParent && currentParent != pending.coordinate) {
+                ++context.lineOfSightChecks;
                 const auto direct = NavigationPathPostProcessor::evaluateSegment(
-                    request.volume, request.volume.voxelCenter(currentParent),
-                    request.volume.voxelCenter(neighbour), request.options);
+                    query.volume, query.volume.voxelCenter(currentParent),
+                    query.volume.voxelCenter(neighbour), query.options);
                 if (direct.valid) {
-                    const auto parentRecord = state.records.find(currentParent);
-                    if (parentRecord != state.records.end()) {
+                    const auto parentRecord = context.records.find(currentParent);
+                    if (parentRecord != context.records.end()) {
                         const float parentCost =
-                            parentRecord->second.g + direct.cost;
+                            parentRecord->second.pathCost + direct.cost;
                         if (parentCost < cost) {
                             cost = parentCost;
                             parent = currentParent;
@@ -46,12 +51,12 @@ PathResult runThetaStar(const SearchRequest& request) {
                     }
                 }
             }
-            enqueue(request, state, neighbour, cost, parent);
+            relaxSearchNode(query, context, neighbour, cost, parent);
         }
-        if (request.volume.revision() != request.revision)
+        if (query.volume.revision() != query.revision)
             return {PathStatus::staleVolume, {}, "volume changed during Theta* search"};
     }
-    return finalize(request, std::move(state));
+    return buildSearchResult(query, std::move(context));
 }
 
 } // namespace beyond_the_stars::pathfinding_detail

@@ -2,7 +2,7 @@
 
 #include <BeyondTheStars/Navigation/Pathfinding/Core/PathQueryEngine.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationQueryFilter.h>
-#include <BeyondTheStars/Navigation/Pathfinding/Search/SearchInternal.h>
+#include <BeyondTheStars/Navigation/Pathfinding/Search/PathQuery.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Utils/NavigationPathPostProcessor.h>
 #include <BeyondTheStars/Navigation/Runtime/NavigationDiagnostics.h>
 
@@ -94,7 +94,7 @@ std::uint8_t headingForOffset(Int3 offset) noexcept {
 
 } // namespace
 
-PathResult runKinematicAStar(const SearchRequest& request) {
+PathResult runKinematicAStar(const PreparedPathQuery& request) {
     using KinematicRecords =
         std::unordered_map<KinematicKey, KinematicRecord, KinematicKeyHash>;
     using Pending = std::priority_queue<KinematicQueueEntry,
@@ -103,7 +103,7 @@ PathResult runKinematicAStar(const SearchRequest& request) {
     const KinematicKey start{request.start,
                              closestHeading(request.options.initialDirection)};
     KinematicKey best = start;
-    float bestHeuristic = heuristicCost(request, request.start, request.goal);
+    float bestHeuristic = estimateCost(request, request.start, request.goal);
     KinematicRecords records;
     Pending pending;
     records[start] = {0.0F, start, true, false};
@@ -112,7 +112,7 @@ PathResult runKinematicAStar(const SearchRequest& request) {
     bool reached{};
 
     while (!pending.empty() && expanded < request.options.maximumExpandedNodes) {
-        if (const auto stop = interrupted(request.options)) return *stop;
+        if (const auto stop = queryInterruption(request.options)) return *stop;
         const KinematicQueueEntry entry = pending.top();
         pending.pop();
         auto found = records.find(entry.key);
@@ -123,7 +123,7 @@ PathResult runKinematicAStar(const SearchRequest& request) {
         if (request.options.observer)
             request.options.observer->expanded(
                 request.volume.id(), entry.key.coordinate, entry.cost);
-        const float remaining = heuristicCost(
+        const float remaining = estimateCost(
             request, entry.key.coordinate, request.goal);
         if (remaining < bestHeuristic) {
             bestHeuristic = remaining;
@@ -192,7 +192,7 @@ PathResult runKinematicAStar(const SearchRequest& request) {
                 (request.options.verticalMovementCostMultiplier - 1.0F) *
                     std::abs(movement.z);
             const float candidate = found->second.cost +
-                traversalCost(request, entry.key.coordinate, neighbour) *
+                transitionCost(request, entry.key.coordinate, neighbour) *
                     turnPenalty * directionPenalty * verticalPenalty;
             KinematicRecord& nextRecord = records[next];
             if (nextRecord.closed || candidate + 1.0e-5F >= nextRecord.cost)
@@ -201,7 +201,7 @@ PathResult runKinematicAStar(const SearchRequest& request) {
             nextRecord.parent = entry.key;
             nextRecord.hasParent = true;
             const float estimate = candidate + request.options.heuristicWeight *
-                heuristicCost(request, neighbour, request.goal);
+                estimateCost(request, neighbour, request.goal);
             pending.push({estimate, candidate, next});
         }
         if (request.volume.revision() != request.revision)

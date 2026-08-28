@@ -1,0 +1,156 @@
+#include <BeyondTheStars/Navigation/Pathfinding/Search/PathReconstruction.h>
+
+#include <BeyondTheStars/Navigation/Pathfinding/Utils/NavigationPathPostProcessor.h>
+#include <BeyondTheStars/Navigation/Pathfinding/Utils/NavigationPathSmoothing.h>
+
+#include <algorithm>
+#include <cmath>
+#include <unordered_set>
+
+namespace beyond_the_stars::pathfinding_detail {
+
+PathResult buildTrivialPath(const PreparedPathQuery& query) {
+    const auto requestedStartVoxel =
+        query.volume.worldToVoxel(query.requestedStart);
+    const auto requestedGoalVoxel =
+        query.volume.worldToVoxel(query.requestedGoal);
+    const Vec3 safeStart =
+        requestedStartVoxel && *requestedStartVoxel == query.start &&
+                query.volume.traversable(
+                    query.start, query.options.agentRadius)
+            ? query.requestedStart
+            : query.volume.voxelCenter(query.start);
+    const Vec3 safeGoal =
+        requestedGoalVoxel && *requestedGoalVoxel == query.goal &&
+                query.volume.traversable(
+                    query.goal, query.options.agentRadius)
+            ? query.requestedGoal
+            : query.volume.voxelCenter(query.goal);
+
+    Path path;
+    path.points = {
+        {safeStart, query.volume.id(), query.start},
+        {safeGoal, query.volume.id(), query.goal}};
+    path.cost = distance(safeStart, safeGoal);
+    path.volumeRevision = query.revision;
+    path.volumeRevisions = {{query.volume.id(), query.revision}};
+    if (query.corridor) {
+        path.hierarchyLayer = query.corridor->layer;
+        path.hierarchyExpandedNodes = query.corridor->expandedNodes;
+    }
+    if (!NavigationPathPostProcessor::process(
+            path, query.volume, query.options))
+        return {
+            PathStatus::noPath, {},
+            "path post-processing could not preserve query constraints"};
+    path.cost = path.length;
+    return {PathStatus::success, std::move(path), {}};
+}
+
+PathResult buildSearchResult(
+    const PreparedPathQuery& query, SearchContext&& context) {
+    const bool budgetExceeded =
+        !context.reachedGoal && !context.frontier.empty() &&
+        context.expandedNodes >= query.options.maximumExpandedNodes;
+    if (!context.reachedGoal && !query.options.allowPartial) {
+        return {
+            budgetExceeded ? PathStatus::budgetExceeded
+                           : PathStatus::noPath,
+            {}, budgetExceeded ? "explicit expansion budget exhausted"
+                               : "open set exhausted"};
+    }
+    if (!context.reachedGoal &&
+        context.bestCoordinate == query.start) {
+        return {
+            budgetExceeded ? PathStatus::budgetExceeded
+                           : PathStatus::noPath,
+            {}, "no progress toward goal"};
+    }
+
+    const auto terminal = context.records.find(context.bestCoordinate);
+    if (terminal == context.records.end() ||
+        !std::isfinite(terminal->second.pathCost))
+        return {
+            PathStatus::noPath, {}, "missing terminal search cost"};
+    const float searchCost = terminal->second.pathCost;
+
+    std::vector<Int3> reversed;
+    std::unordered_set<Int3, Int3Hash> visited;
+    Int3 cursor = context.bestCoordinate;
+    while (true) {
+        if (!visited.insert(cursor).second)
+            return {
+                PathStatus::noPath, {},
+                "cycle detected during reconstruction"};
+        reversed.push_back(cursor);
+        if (cursor == query.start) break;
+        const auto record = context.records.find(cursor);
+        if (record == context.records.end() ||
+            !record->second.hasParent)
+            return {PathStatus::noPath, {}, "broken parent chain"};
+        cursor = record->second.parent;
+    }
+    std::reverse(reversed.begin(), reversed.end());
+
+    Path path;
+    path.expandedNodes = context.expandedNodes;
+    path.lineOfSightChecks = context.lineOfSightChecks;
+    path.volumeRevision = query.revision;
+    path.volumeRevisions = {{query.volume.id(), query.revision}};
+    if (query.corridor) {
+        path.hierarchyLayer = query.corridor->layer;
+        path.hierarchyExpandedNodes = query.corridor->expandedNodes;
+    }
+    path.points.reserve(reversed.size());
+    for (const Int3 coordinate : reversed)
+        path.points.push_back({
+            query.volume.voxelCenter(coordinate), query.volume.id(),
+            coordinate});
+
+    const auto requestedStartVoxel =
+        query.volume.worldToVoxel(query.requestedStart);
+    if (requestedStartVoxel && *requestedStartVoxel == query.start &&
+        query.volume.traversable(
+            query.start, query.options.agentRadius) &&
+        (path.points.size() == 1 ||
+         NavigationPathPostProcessor::evaluateSegment(
+             query.volume, query.requestedStart,
+             path.points[1].position, query.options).valid))
+        path.points.front().position = query.requestedStart;
+
+    const auto requestedGoalVoxel =
+        query.volume.worldToVoxel(query.requestedGoal);
+    if (context.reachedGoal && requestedGoalVoxel &&
+        *requestedGoalVoxel == context.bestCoordinate &&
+        query.volume.traversable(
+            context.bestCoordinate, query.options.agentRadius) &&
+        (path.points.size() == 1 ||
+         NavigationPathPostProcessor::evaluateSegment(
+             query.volume,
+             path.points[path.points.size() - 2].position,
+             query.requestedGoal, query.options).valid))
+        path.points.back().position = query.requestedGoal;
+
+    const bool hasTraversalPolicy =
+        query.options.queryFilter ||
+        query.options.traversalCostCalculator ||
+        query.options.fixedTraversalCost > 0.0F ||
+        query.options.clearanceWeight > 0.0F;
+    if (!NavigationPathPostProcessor::process(
+            path, query.volume, query.options))
+        return {
+            PathStatus::noPath, {},
+            "path post-processing could not preserve query constraints"};
+    if (query.volume.revision() != query.revision)
+        return {
+            PathStatus::staleVolume, {},
+            "volume changed while finalizing path"};
+
+    path.length = pathLength(path);
+    path.cost = hasTraversalPolicy ? searchCost : path.length;
+    return {
+        context.reachedGoal ? PathStatus::success : PathStatus::partial,
+        std::move(path), context.reachedGoal ? "" : "partial path"};
+}
+
+} // namespace beyond_the_stars::pathfinding_detail

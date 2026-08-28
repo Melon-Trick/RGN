@@ -1,20 +1,20 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Search/SearchStrategy.h>
 
-#include <BeyondTheStars/Navigation/Pathfinding/Search/SearchInternal.h>
+#include <BeyondTheStars/Navigation/Pathfinding/Search/PathQuery.h>
 
 namespace beyond_the_stars::pathfinding_detail {
 
 PathResult executeSearch(
-    const SearchRequest& request, SearchAlgorithm algorithm) {
+    const PreparedPathQuery& query, SearchAlgorithm algorithm) {
     switch (algorithm) {
     case SearchAlgorithm::aStar:
-        return runAStar(request);
+        return runAStar(query);
     case SearchAlgorithm::thetaStar:
-        return runThetaStar(request);
+        return runThetaStar(query);
     case SearchAlgorithm::lazyThetaStar:
-        return runLazyThetaStar(request);
+        return runLazyThetaStar(query);
     case SearchAlgorithm::kinematicAStar:
-        return runKinematicAStar(request);
+        return runKinematicAStar(query);
     }
     return {PathStatus::invalidRequest, {}, "unknown search algorithm"};
 }

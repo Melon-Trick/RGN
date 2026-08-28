@@ -1,35 +1,41 @@
-#include <BeyondTheStars/Navigation/Pathfinding/Search/SearchInternal.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationAStar.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Core/PathQueryEngine.h>
+#include <BeyondTheStars/Navigation/Pathfinding/Search/PathReconstruction.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationQueryFilter.h>
 
 namespace beyond_the_stars::pathfinding_detail {
 
-PathResult runAStar(const SearchRequest& request) {
-    SearchState state = initialize(request);
-    QueueEntry entry;
-    Record* current{};
-    while (state.expanded < request.options.maximumExpandedNodes &&
-           popNext(state, entry, current)) {
-        if (const auto stop = interrupted(request.options)) return *stop;
-        closeAndTrack(request, state, entry, *current);
-        if (state.reached) break;
-        const float currentCost = current->g;
+PathResult runAStar(const PreparedPathQuery& query) {
+    SearchContext context = makeSearchContext(query);
+    PendingSearchNode pending;
+    SearchNodeRecord* current{};
+    while (context.expandedNodes < query.options.maximumExpandedNodes &&
+           takeNextNode(context, pending, current)) {
+        if (const auto stop = queryInterruption(query.options)) return *stop;
+        closeSearchNode(query, context, pending, *current);
+        if (context.reachedGoal) break;
+        const float currentCost = current->pathCost;
 
-        for (const Int3 neighbour : request.volume.freeNeighbours(
-                 entry.coordinate, request.options.connectivity, request.options.agentRadius)) {
-            if (!withinHierarchyCorridor(request, neighbour)) continue;
-            if (request.options.queryFilter &&
-                !request.options.queryFilter->allow(request.volume, entry.coordinate, neighbour))
+        for (const Int3 neighbour : query.volume.freeNeighbours(
+                 pending.coordinate, query.options.connectivity,
+                 query.options.agentRadius)) {
+            if (!withinHierarchyCorridor(query, neighbour)) continue;
+            if (query.options.queryFilter &&
+                !query.options.queryFilter->allow(
+                    query.volume, pending.coordinate, neighbour))
                 continue;
-            if (!diagonalStepVisible(request, state, entry.coordinate, neighbour)) continue;
-            const float cost = currentCost + traversalCost(request, entry.coordinate, neighbour);
-            enqueue(request, state, neighbour, cost, entry.coordinate);
+            if (!diagonalTransitionAllowed(
+                    query, context, pending.coordinate, neighbour))
+                continue;
+            const float cost = currentCost + transitionCost(
+                query, pending.coordinate, neighbour);
+            relaxSearchNode(
+                query, context, neighbour, cost, pending.coordinate);
         }
-        if (request.volume.revision() != request.revision)
+        if (query.volume.revision() != query.revision)
             return {PathStatus::staleVolume, {}, "volume changed during A* search"};
     }
-    return finalize(request, std::move(state));
+    return buildSearchResult(query, std::move(context));
 }
 
 } // namespace beyond_the_stars::pathfinding_detail
