@@ -1,62 +1,27 @@
 #include <BeyondTheStars/Navigation/NavigationData.h>
 #include <BeyondTheStars/Navigation/ClearanceField.h>
+#include <BeyondTheStars/Navigation/Persistence/VolumeArchiveCodec.h>
 #include <BeyondTheStars/Navigation/VolumeStorage.h>
 
 #include <algorithm>
 #include <array>
-#include <bit>
 #include <cmath>
-#include <cstring>
-#include <istream>
 #include <limits>
 #include <mutex>
-#include <ostream>
 #include <queue>
 
 namespace beyond_the_stars {
 namespace {
 std::atomic<VolumeId> nextVolumeId{1};
 
-void reserveVolumeId(VolumeId id) noexcept {
+} // namespace
+
+void Volume::reserveId(VolumeId id) noexcept {
     if (id == std::numeric_limits<VolumeId>::max()) return;
     VolumeId expected = nextVolumeId.load();
     while (expected <= id &&
            !nextVolumeId.compare_exchange_weak(expected, id + 1U)) {}
 }
-
-void writeU32(std::ostream& output, std::uint32_t value) {
-    const std::array<char,4> bytes{static_cast<char>(value), static_cast<char>(value >> 8U),
-                                   static_cast<char>(value >> 16U), static_cast<char>(value >> 24U)};
-    output.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-}
-void writeU64(std::ostream& output, std::uint64_t value) {
-    for (unsigned shift = 0; shift < 64; shift += 8) output.put(static_cast<char>(value >> shift));
-}
-void writeFloat(std::ostream& output, float value) { writeU32(output, std::bit_cast<std::uint32_t>(value)); }
-bool readU32(std::istream& input, std::uint32_t& value) {
-    std::array<unsigned char,4> bytes{};
-    input.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
-    if (!input) return false;
-    value = static_cast<std::uint32_t>(bytes[0]) | static_cast<std::uint32_t>(bytes[1]) << 8U |
-            static_cast<std::uint32_t>(bytes[2]) << 16U | static_cast<std::uint32_t>(bytes[3]) << 24U;
-    return true;
-}
-bool readU64(std::istream& input, std::uint64_t& value) {
-    value = 0;
-    for (unsigned shift = 0; shift < 64; shift += 8) {
-        const int byte = input.get();
-        if (byte == std::char_traits<char>::eof()) return false;
-        value |= static_cast<std::uint64_t>(static_cast<unsigned char>(byte)) << shift;
-    }
-    return true;
-}
-bool readFloat(std::istream& input, float& value) {
-    std::uint32_t bits{};
-    if (!readU32(input, bits)) return false;
-    value = std::bit_cast<float>(bits);
-    return true;
-}
-} // namespace
 
 Volume::Volume(Aabb volumeBounds, Aabb navigationBounds, float voxelSize,
                Int3 dimensions, std::uint64_t maximumPropagatedVoxelCount,
@@ -775,81 +740,11 @@ std::shared_ptr<const Volume> Volume::immutableSnapshot() const {
 }
 
 bool Volume::serialize(std::ostream& output) const {
-    static_assert(sizeof(float) == sizeof(std::uint32_t));
-    constexpr std::array<char,8> magic{'N','A','V','3','D','S','V','O'};
-    std::shared_lock lock(mutex_);
-    output.write(magic.data(), static_cast<std::streamsize>(magic.size()));
-    writeU32(output, 2);
-    writeU64(output, id_);
-    for (const float value : {volumeBounds_.min.x, volumeBounds_.min.y, volumeBounds_.min.z,
-                              volumeBounds_.max.x, volumeBounds_.max.y, volumeBounds_.max.z, voxelSize_})
-        writeFloat(output, value);
-    writeU64(output, static_cast<std::uint64_t>(storage_->occupied.size()));
-    std::vector<Int3> ordered;
-    ordered.reserve(storage_->occupied.size());
-    storage_->occupied.appendTo(ordered);
-    std::sort(ordered.begin(), ordered.end(), [](Int3 lhs, Int3 rhs) {
-        if (lhs.z != rhs.z) return lhs.z < rhs.z;
-        if (lhs.y != rhs.y) return lhs.y < rhs.y;
-        return lhs.x < rhs.x;
-    });
-    for (const Int3 coordinate : ordered) {
-        writeU32(output, static_cast<std::uint32_t>(coordinate.x));
-        writeU32(output, static_cast<std::uint32_t>(coordinate.y));
-        writeU32(output, static_cast<std::uint32_t>(coordinate.z));
-    }
-    return static_cast<bool>(output);
+    return detail::VolumeArchiveCodec::write(*this, output);
 }
 
 BuildResult Volume::deserialize(std::istream& input, const SerializationLimits& limits) {
-    if (limits.maximumVoxelCount == 0 || limits.maximumOccupiedVoxelCount == 0)
-        return {{}, BuildError::invalidData, "serialization limits must be non-zero"};
-    constexpr std::array<char,8> expected{'N','A','V','3','D','S','V','O'};
-    std::array<char,8> magic{};
-    input.read(magic.data(), static_cast<std::streamsize>(magic.size()));
-    std::uint32_t version{};
-    if (!input || magic != expected || !readU32(input, version) ||
-        (version != 1 && version != 2))
-        return {{}, BuildError::invalidData, "invalid Navigation SVO header"};
-    VolumeId persistedId{};
-    if (version == 2 && (!readU64(input, persistedId) || persistedId == 0 ||
-                         persistedId == std::numeric_limits<VolumeId>::max()))
-        return {{}, BuildError::invalidData, "invalid persisted Navigation volume ID"};
-    std::array<float,7> values{};
-    for (float& value : values) if (!readFloat(input, value)) return {{}, BuildError::ioFailure, "truncated Navigation SVO header"};
-    const Aabb bounds{{values[0],values[1],values[2]},{values[3],values[4],values[5]}};
-    BuildResult result = create(bounds, {values[6], 0.0F, limits.maximumVoxelCount});
-    if (!result) return result;
-    if (version == 2) {
-        result.volume->id_ = persistedId;
-        reserveVolumeId(persistedId);
-    }
-    std::uint64_t count{};
-    if (!readU64(input, count)) return {{}, BuildError::ioFailure, "missing occupied voxel count"};
-    const auto stats = result.volume->stats();
-    if (count > limits.maximumOccupiedVoxelCount || count > stats.voxelCount)
-        return {{}, BuildError::invalidData, "occupied voxel count exceeds configured limits"};
-    {
-        std::unique_lock lock(result.volume->mutex_);
-        result.volume->storage_->occupied.reserve(
-            static_cast<std::size_t>(count));
-        for (std::uint64_t index = 0; index < count; ++index) {
-            std::uint32_t x{}, y{}, z{};
-            if (!readU32(input, x) || !readU32(input, y) || !readU32(input, z))
-                return {{}, BuildError::ioFailure, "truncated occupied voxel data"};
-            if (x > static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max()) ||
-                y > static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max()) ||
-                z > static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max()))
-                return {{}, BuildError::invalidData, "voxel coordinate overflow"};
-            const Int3 coordinate{static_cast<std::int32_t>(x), static_cast<std::int32_t>(y), static_cast<std::int32_t>(z)};
-            if (!result.volume->contains(coordinate) ||
-                !result.volume->storage_->occupied.insert(coordinate))
-                return {{}, BuildError::invalidData, "invalid or duplicate occupied voxel"};
-        }
-        result.volume->rebuildHierarchyLocked();
-        result.volume->rebuildClearanceFieldLocked();
-    }
-    return result;
+    return detail::VolumeArchiveCodec::read(input, limits);
 }
 
 } // namespace beyond_the_stars

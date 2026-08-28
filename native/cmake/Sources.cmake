@@ -31,6 +31,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/NavigationUtils.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/NavigationVolumeIDSystem.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/NavigationVolumeNavigationData.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Persistence/VolumeArchiveCodec.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/TriBoxOverlap.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/VolumeRegionMatrix.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/AgentProfile.cpp"

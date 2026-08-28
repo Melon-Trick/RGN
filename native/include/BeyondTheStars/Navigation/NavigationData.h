@@ -20,6 +20,10 @@
 
 namespace beyond_the_stars {
 
+namespace detail {
+class VolumeArchiveCodec;
+}
+
 enum class BuildError {
     none,
     invalidBounds,
@@ -151,6 +155,7 @@ public:
 
 private:
     friend class NavigationDynamicOcclusion;
+    friend class detail::VolumeArchiveCodec;
     struct OccupancyDelta;
     struct Storage;
     Volume(Aabb volumeBounds, Aabb navigationBounds, float voxelSize,
@@ -167,6 +172,7 @@ private:
            std::shared_ptr<Storage> storage,
            std::shared_ptr<ClearanceFieldCache> clearanceField);
     static BuildResult create(Aabb volumeBounds, BuildSettings settings);
+    static void reserveId(VolumeId id) noexcept;
     void detachForWriteLocked();
     [[nodiscard]] std::size_t applyOccupancyDeltaLocked(
         OccupancyDelta delta);

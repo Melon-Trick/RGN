@@ -7,6 +7,7 @@
 #include <iostream>
 #include <limits>
 #include <sstream>
+#include <string>
 
 namespace {
 bool require(bool condition, const char* message) {
@@ -295,6 +296,10 @@ int main() {
                   "multi-chunk cone casting must preserve occupied-volume identity");
     std::stringstream storage(std::ios::in | std::ios::out | std::ios::binary);
     ok &= require(built.volume->serialize(storage), "bounded SVO serialization must succeed");
+    const std::string encodedVolume = storage.str();
+    ok &= require(encodedVolume.size() >= 8 &&
+                      encodedVolume.substr(0, 8) == "BTSVOL01",
+                  "new volume archives must use the BeyondTheStars magic");
     storage.seekg(0);
     const auto restored = Volume::deserialize(storage, {1024, 1024});
     ok &= require(static_cast<bool>(restored), "bounded SVO deserialization must succeed");
@@ -312,6 +317,13 @@ int main() {
     storage.clear(); storage.seekg(0);
     const auto rejected = Volume::deserialize(storage, {1024, 1});
     ok &= require(rejected.error == BuildError::invalidData, "deserialization must enforce allocation limits");
+    std::string legacyVolume = encodedVolume;
+    legacyVolume.replace(0, 8, "NAV3DSVO");
+    std::istringstream legacyStorage(
+        legacyVolume, std::ios::in | std::ios::binary);
+    ok &= require(static_cast<bool>(Volume::deserialize(
+                      legacyStorage, {1024, 1024})),
+                  "legacy volume archives must remain readable");
 
     NavigationDataChunk chunk;
     ok &= require(chunk.addNavigationData(built.volume), "data chunk must accept its volume data");
