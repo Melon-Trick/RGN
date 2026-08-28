@@ -94,6 +94,7 @@ NavigationReplanResult NavigationDynamicReplanner::repair(
             return result;
         }
         refreshed.volumeRevision = volume.revision();
+        refreshed.volumeRevisions = {{volume.id(), volume.revision()}};
         result.level = NavigationReplanLevel::localAvoidance;
         result.reusedPathPoints = refreshed.points.size();
         result.query = {PathStatus::success, std::move(refreshed), {}};
@@ -119,6 +120,7 @@ NavigationReplanResult NavigationDynamicReplanner::repair(
                     repaired.path, volume, queryOptions))
                 continue;
             repaired.path.volumeRevision = volume.revision();
+            repaired.path.volumeRevisions = {{volume.id(), volume.revision()}};
             result.level = NavigationReplanLevel::partialReplan;
             result.rejoinPointIndex = candidate;
             result.reusedPathPoints = currentPath.points.size() - candidate;

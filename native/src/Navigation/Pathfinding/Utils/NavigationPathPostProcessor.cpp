@@ -194,7 +194,8 @@ void buildCorridorAndTrajectory(Path& path, const Volume& volume,
         if (!path.corridor.empty() && path.corridor.back().voxel == *voxel)
             return;
         path.corridor.push_back(
-            {point, *voxel, std::max(0.0F, clearance - options.agentRadius)});
+            {point, *voxel, std::max(0.0F, clearance - options.agentRadius),
+             volume.id()});
     };
 
     appendCorridorSample(path.points.front().position);

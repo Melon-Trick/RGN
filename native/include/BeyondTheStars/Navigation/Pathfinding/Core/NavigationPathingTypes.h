@@ -84,6 +84,14 @@ struct NavigationPathCorridorSample {
     Vec3 center{};
     Int3 voxel{};
     float availableRadius{};
+    VolumeId volume{};
+};
+
+struct PathVolumeRevision {
+    VolumeId volume{};
+    std::uint64_t revision{};
+
+    constexpr bool operator==(const PathVolumeRevision&) const noexcept = default;
 };
 
 struct NavigationPathPostProcessStats {
@@ -100,6 +108,7 @@ struct NavigationPathPostProcessStats {
 struct Path {
     std::vector<PathPoint> points;
     std::vector<NavigationPathCorridorSample> corridor;
+    std::vector<PathVolumeRevision> volumeRevisions;
     NavigationPathPostProcessStats postProcess{};
     float cost{};
     std::size_t expandedNodes{};

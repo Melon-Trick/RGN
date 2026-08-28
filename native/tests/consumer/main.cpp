@@ -1,3 +1,4 @@
+#include <BeyondTheStars/Navigation/Volume/Volume.h>
 #include <BeyondTheStars/BeyondTheStars.h>
 
 #include <chrono>

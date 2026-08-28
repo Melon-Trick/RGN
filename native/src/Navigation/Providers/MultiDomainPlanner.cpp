@@ -1,6 +1,6 @@
 #include <BeyondTheStars/Navigation/Providers/MultiDomainPlanner.h>
 
-#include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationPath.h>
+#include <BeyondTheStars/Navigation/Pathfinding/Core/PathComposer.h>
 
 #include <algorithm>
 #include <cmath>
@@ -54,31 +54,6 @@ std::shared_ptr<const INavigationProvider> findProvider(
         providers.begin(), providers.end(),
         [&](const auto& entry) { return entry.id == id; });
     return found == providers.end() ? nullptr : found->provider;
-}
-
-std::pair<std::size_t, std::size_t> appendPath(Path& combined, const Path& addition) {
-    if (addition.points.empty()) return {invalidIndex, invalidIndex};
-    std::size_t sourceIndex{};
-    std::size_t first = combined.points.size();
-    if (!combined.points.empty() &&
-        distanceSquared(combined.points.back().position,
-                        addition.points.front().position) < 1.0e-8F) {
-        sourceIndex = 1;
-        first = combined.points.size() - 1;
-    }
-    combined.points.insert(
-        combined.points.end(),
-        addition.points.begin() + static_cast<std::ptrdiff_t>(sourceIndex),
-        addition.points.end());
-    combined.expandedNodes += addition.expandedNodes;
-    combined.lineOfSightChecks += addition.lineOfSightChecks;
-    combined.hierarchyExpandedNodes += addition.hierarchyExpandedNodes;
-    combined.hierarchyFallback = combined.hierarchyFallback || addition.hierarchyFallback;
-    if (addition.hierarchyLayer != NodeAddress::invalidLayer &&
-        (combined.hierarchyLayer == NodeAddress::invalidLayer ||
-         addition.hierarchyLayer > combined.hierarchyLayer))
-        combined.hierarchyLayer = addition.hierarchyLayer;
-    return {first, combined.points.size() - 1};
 }
 
 } // namespace
@@ -326,26 +301,32 @@ MultiDomainPathResult MultiDomainPlanner::findPath(
         const SearchRecord& record = records[node];
         const OrientedTransition& orientation = orientations[record.orientation];
         const auto sourceProvider = findProvider(providers, orientation.from);
-        const auto [first, last] = appendPath(combined, record.incomingPath);
-        if (first != invalidIndex)
+        const detail::AppendedPathRange range =
+            detail::PathComposer::appendSegment(
+                combined, record.incomingPath);
+        if (range)
             result.segments.push_back(
-                {orientation.from, sourceProvider->domain(), first, last});
-        if (combined.points.empty() ||
-            distanceSquared(combined.points.back().position, orientation.entry) >= 1.0e-8F)
-            combined.points.push_back({orientation.entry, 0, {}});
-        if (distanceSquared(orientation.entry, orientation.exit) >= 1.0e-8F)
-            combined.points.push_back({orientation.exit, 0, {}});
+                {orientation.from, sourceProvider->domain(), range.first,
+                 range.last});
+        static_cast<void>(detail::PathComposer::appendConnector(
+            combined, {orientation.entry, 0, {}}));
+        const std::size_t transitionPoint =
+            detail::PathComposer::appendConnector(
+                combined, {orientation.exit, 0, {}},
+                orientation.transition.traversalCost);
         result.transitions.push_back(
             {orientation.transition.id, orientation.from, orientation.to,
-             orientation.transition.action, combined.points.size() - 1,
-             orientation.transition.traversalCost, orientation.transition.userData});
+              orientation.transition.action, transitionPoint,
+              orientation.transition.traversalCost, orientation.transition.userData});
     }
     const SearchNode& goalNode = nodes[bestGoalNode];
     const auto goalProvider = findProvider(providers, goalNode.provider);
-    const auto [first, last] = appendPath(combined, bestGoalPath);
-    if (first != invalidIndex)
-        result.segments.push_back({goalNode.provider, goalProvider->domain(), first, last});
-    combined.cost = bestGoalCost;
+    const detail::AppendedPathRange range =
+        detail::PathComposer::appendSegment(combined, bestGoalPath);
+    if (range)
+        result.segments.push_back(
+            {goalNode.provider, goalProvider->domain(), range.first,
+             range.last});
     result.query = {PathStatus::success, std::move(combined), {}};
     return result;
 }

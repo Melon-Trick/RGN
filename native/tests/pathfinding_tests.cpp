@@ -1,5 +1,7 @@
 #include <BeyondTheStars/BeyondTheStars.h>
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
@@ -42,6 +44,9 @@ int main() {
                                                  result.path.points[index].position),
                           "every returned path segment must be collision-free");
         ok &= require(!result.path.corridor.empty() &&
+                          result.path.volumeRevisions ==
+                              std::vector<PathVolumeRevision>{{
+                                  built.volume->id(), built.volume->revision()}} &&
                           result.path.postProcess.rawPointCount >= 3 &&
                           result.path.postProcess.finalPointCount ==
                               result.path.points.size(),
@@ -142,6 +147,69 @@ int main() {
                               {3.5F,0.5F,0.5F}, invalidHierarchy).status ==
                       PathStatus::invalidRequest,
                   "hierarchical pathfinding budgets must be explicit and non-zero");
+
+    const auto firstCoordinated = Volume::empty(
+        {{-4.0F,-2.0F,-2.0F},{1.0F,3.0F,3.0F}},
+        {1.0F,0.0F,1'024});
+    const auto secondCoordinated = Volume::empty(
+        {{0.0F,-2.0F,-2.0F},{4.0F,3.0F,3.0F}},
+        {1.0F,0.0F,1'024});
+    ok &= require(firstCoordinated && secondCoordinated,
+                  "coordinated path fixtures must build");
+    if (firstCoordinated && secondCoordinated) {
+        std::array<std::shared_ptr<Volume>, 2> volumes{
+            firstCoordinated.volume, secondCoordinated.volume};
+        QueryOptions coordinatedOptions;
+        coordinatedOptions.algorithm = SearchAlgorithm::aStar;
+        coordinatedOptions.connectivity = 6;
+        coordinatedOptions.fixedTraversalCost = 2.0F;
+        coordinatedOptions.shortcutPath = false;
+        coordinatedOptions.useHierarchy = false;
+        const PathResult coordinated = NavigationPathCoordinator{}.find(
+            volumes, {-3.5F,0.5F,0.5F}, {3.5F,0.5F,0.5F},
+            coordinatedOptions);
+        ok &= require(coordinated.status == PathStatus::success,
+                      "overlapping volumes must compose one path");
+        ok &= require(coordinated.path.volumeRevision == 0 &&
+                          coordinated.path.volumeRevisions.size() == 2 &&
+                          std::find(
+                              coordinated.path.volumeRevisions.begin(),
+                              coordinated.path.volumeRevisions.end(),
+                              PathVolumeRevision{firstCoordinated.volume->id(),
+                                                 firstCoordinated.volume->revision()}) !=
+                              coordinated.path.volumeRevisions.end() &&
+                          std::find(
+                              coordinated.path.volumeRevisions.begin(),
+                              coordinated.path.volumeRevisions.end(),
+                              PathVolumeRevision{secondCoordinated.volume->id(),
+                                                 secondCoordinated.volume->revision()}) !=
+                              coordinated.path.volumeRevisions.end(),
+                      "a composed path must retain every volume generation");
+        bool sawFirstCorridor{};
+        bool sawSecondCorridor{};
+        for (const NavigationPathCorridorSample& sample :
+             coordinated.path.corridor) {
+            sawFirstCorridor |= sample.volume == firstCoordinated.volume->id();
+            sawSecondCorridor |= sample.volume == secondCoordinated.volume->id();
+        }
+        bool sawTypedBoundary{};
+        for (std::size_t index = 1;
+             index < coordinated.path.points.size(); ++index)
+            sawTypedBoundary |=
+                coordinated.path.points[index - 1].volume !=
+                coordinated.path.points[index].volume;
+        ok &= require(sawFirstCorridor && sawSecondCorridor,
+                      "corridor samples must retain their owning volume");
+        ok &= require(sawTypedBoundary,
+                      "volume boundaries must remain explicitly typed");
+        ok &= require(coordinated.path.length > 0.0F &&
+                          coordinated.path.cost > coordinated.path.length,
+                      "composition must preserve weighted traversal costs");
+        ok &= require(coordinated.path.postProcess.rawPointCount > 0 &&
+                          coordinated.path.postProcess.finalPointCount ==
+                              coordinated.path.points.size(),
+                      "composition must preserve post-process diagnostics");
+    }
 
     const auto clearanceVolume = Volume::empty(
         {{0.0F,0.0F,0.0F},{12.0F,11.0F,5.0F}}, {1.0F,0.0F,100'000});

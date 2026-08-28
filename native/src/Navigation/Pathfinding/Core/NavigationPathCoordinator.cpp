@@ -1,5 +1,5 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationPathCoordinator.h>
-#include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationPath.h>
+#include <BeyondTheStars/Navigation/Pathfinding/Core/PathComposer.h>
 
 #include <BeyondTheStars/Navigation/NavigationUtils.h>
 
@@ -130,20 +130,8 @@ PathResult findVolumes(
         PathResult segment = pathfinder.find(
             *volumes[currentIndex], segmentStart, segmentGoal, options);
         if (!segment) return segment;
-        combined.expandedNodes += segment.path.expandedNodes;
-        combined.lineOfSightChecks += segment.path.lineOfSightChecks;
-        combined.hierarchyExpandedNodes += segment.path.hierarchyExpandedNodes;
-        combined.hierarchyFallback = combined.hierarchyFallback || segment.path.hierarchyFallback;
-        if (segment.path.hierarchyLayer != NodeAddress::invalidLayer &&
-            (combined.hierarchyLayer == NodeAddress::invalidLayer ||
-             segment.path.hierarchyLayer > combined.hierarchyLayer))
-            combined.hierarchyLayer = segment.path.hierarchyLayer;
-        if (!combined.points.empty() && !segment.path.points.empty() &&
-            distanceSquared(combined.points.back().position,
-                            segment.path.points.front().position) < 1.0e-8F)
-            segment.path.points.erase(segment.path.points.begin());
-        combined.points.insert(combined.points.end(), segment.path.points.begin(),
-                               segment.path.points.end());
+        static_cast<void>(
+            detail::PathComposer::appendSegment(combined, segment.path));
         if (routeIndex + 1 < route.size()) {
             const auto& nextVolume = volumes[route[routeIndex + 1]];
             const auto entryVoxel = nextVolume->closestFree(
@@ -151,11 +139,11 @@ PathResult findVolumes(
             if (!entryVoxel)
                 return {PathStatus::noPath, {}, "next volume has no free portal entry"};
             nextEntry = nextVolume->voxelCenter(*entryVoxel);
-            combined.points.push_back({nextEntry, nextVolume->id(), *entryVoxel});
+            static_cast<void>(detail::PathComposer::appendConnector(
+                combined, {nextEntry, nextVolume->id(), *entryVoxel}));
             segmentStart = nextEntry;
         }
     }
-    combined.cost = pathLength(combined);
     return {PathStatus::success, std::move(combined), {}};
 }
 

@@ -346,6 +346,7 @@ PathResult trivialPath(const SearchRequest& request) {
                    {safeGoal, request.volume.id(), request.goal}};
     path.cost = distance(safeStart, safeGoal);
     path.volumeRevision = request.revision;
+    path.volumeRevisions = {{request.volume.id(), request.revision}};
     if (request.corridor) {
         path.hierarchyLayer = request.corridor->layer;
         path.hierarchyExpandedNodes = request.corridor->expandedNodes;
@@ -394,6 +395,7 @@ PathResult finalize(const SearchRequest& request, SearchState&& state) {
     path.expandedNodes = state.expanded;
     path.lineOfSightChecks = state.lineOfSightChecks;
     path.volumeRevision = request.revision;
+    path.volumeRevisions = {{request.volume.id(), request.revision}};
     if (request.corridor) {
         path.hierarchyLayer = request.corridor->layer;
         path.hierarchyExpandedNodes = request.corridor->expandedNodes;
@@ -422,6 +424,7 @@ PathResult finalize(const SearchRequest& request, SearchState&& state) {
         path.points.back().position = request.requestedGoal;
     const bool hasTraversalPolicy = request.options.queryFilter ||
                                     request.options.traversalCostCalculator ||
+                                    request.options.fixedTraversalCost > 0.0F ||
                                     request.options.clearanceWeight > 0.0F;
     if (!NavigationPathPostProcessor::process(
             path, request.volume, request.options))

@@ -235,6 +235,7 @@ PathResult runKinematicAStar(const SearchRequest& request) {
     Path path;
     path.expandedNodes = expanded;
     path.volumeRevision = request.revision;
+    path.volumeRevisions = {{request.volume.id(), request.revision}};
     path.cost = records.at(best).cost;
     if (request.corridor) {
         path.hierarchyLayer = request.corridor->layer;
