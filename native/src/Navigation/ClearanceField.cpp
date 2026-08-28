@@ -1,7 +1,10 @@
 #include <BeyondTheStars/Navigation/ClearanceField.h>
 
+#include <DistancePropagation.h>
+
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace beyond_the_stars {
 namespace {
@@ -13,6 +16,24 @@ bool intervalsOverlap(
 }
 
 } // namespace
+
+ClearanceFieldCache::ClearanceFieldCache(
+    Int3 dimensions, float voxelSize,
+    std::uint64_t maximumPropagatedVoxelCount,
+    float maximumPropagatedDistance)
+    : dimensions_(dimensions), voxelSize_(voxelSize),
+      maximumPropagatedDistance_(maximumPropagatedDistance) {
+    const auto voxelCount = static_cast<std::uint64_t>(dimensions.x) *
+                            static_cast<std::uint64_t>(dimensions.y) *
+                            static_cast<std::uint64_t>(dimensions.z);
+    if (maximumPropagatedVoxelCount != 0 &&
+        voxelCount <= maximumPropagatedVoxelCount)
+        propagation_ =
+            std::make_unique<distance_backend::DistancePropagation>(
+                dimensions, maximumPropagatedDistance / voxelSize);
+}
+
+ClearanceFieldCache::~ClearanceFieldCache() = default;
 
 Int3 ClearanceFieldCache::tileCoordinate(Int3 coordinate) noexcept {
     return {coordinate.x / tileWidth,
@@ -42,6 +63,16 @@ std::optional<float> ClearanceFieldCache::lookup(
     }
     ++missCount_;
     return std::nullopt;
+}
+
+std::optional<float> ClearanceFieldCache::propagatedDistance(
+    Int3 coordinate, float maximumDistance) const {
+    std::lock_guard lock(mutex_);
+    if (!propagation_ || !propagation_->valid() ||
+        maximumDistance > maximumPropagatedDistance_)
+        return std::nullopt;
+    return std::min(maximumDistance,
+                    propagation_->distanceInVoxels(coordinate) * voxelSize_);
 }
 
 void ClearanceFieldCache::store(
@@ -113,10 +144,50 @@ void ClearanceFieldCache::clear() {
     cachedSampleCount_ = 0;
 }
 
+void ClearanceFieldCache::updateOccupancy(
+    const std::vector<std::pair<Int3, bool>>& changes) {
+    std::lock_guard lock(mutex_);
+    if (!propagation_ || changes.empty()) return;
+    bool changed{};
+    for (const auto& [coordinate, occupied] : changes)
+        changed |= propagation_->setOccupied(coordinate, occupied);
+    if (!changed) return;
+    propagation_->update();
+    ++propagationUpdateCount_;
+    propagationWorkItemCount_ += propagation_->lastUpdateWorkItemCount();
+}
+
+void ClearanceFieldCache::rebuild(
+    const std::unordered_set<Int3, Int3Hash>& occupied) {
+    std::lock_guard lock(mutex_);
+    if (!propagation_) return;
+    propagation_ =
+        std::make_unique<distance_backend::DistancePropagation>(
+            dimensions_, maximumPropagatedDistance_ / voxelSize_);
+    for (const Int3 coordinate : occupied)
+        static_cast<void>(propagation_->setOccupied(coordinate, true));
+    propagation_->update();
+    ++propagationUpdateCount_;
+    propagationWorkItemCount_ += propagation_->lastUpdateWorkItemCount();
+}
+
 ClearanceFieldStats ClearanceFieldCache::stats() const {
     std::lock_guard lock(mutex_);
+    const bool propagationEnabled = propagation_ && propagation_->valid();
+    std::size_t propagatedVoxelCount{};
+    if (propagationEnabled) {
+        const Int3 dimensions = propagation_->dimensions();
+        propagatedVoxelCount =
+            static_cast<std::size_t>(dimensions.x) *
+            static_cast<std::size_t>(dimensions.y) *
+            static_cast<std::size_t>(dimensions.z);
+    }
+
     return {tiles_.size(), cachedSampleCount_, queryCount_, hitCount_,
-            missCount_, invalidationCount_, invalidatedTileCount_};
+            missCount_, invalidationCount_, invalidatedTileCount_,
+            propagatedVoxelCount,
+            propagationUpdateCount_, propagationWorkItemCount_,
+            propagationEnabled};
 }
 
 } // namespace beyond_the_stars

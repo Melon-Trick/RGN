@@ -18,6 +18,7 @@ native/
 ├── internal/                private headers
 ├── backends/                integrated implementation details
 │   ├── avoidance/
+│   ├── distance/
 │   ├── ground/
 │   └── spatial/
 ├── tests/                   fixtures, integration tests and consumer test
@@ -42,6 +43,7 @@ The public namespace remains `beyond_the_stars`.
 - Sparse volumetric occupancy with chunking and dynamic updates.
 - A*, Theta* and Lazy Theta* with bounded hierarchical guidance.
 - Hard agent-radius validation and clearance-weighted safe routing.
+- Incrementally propagated clearance gradients for wall-aware movement.
 - Separate geometric length, weighted cost and minimum-clearance diagnostics.
 - Multi-volume and multi-domain routing with capability-gated transitions.
 - Navigation on floors, walls and ceilings with arbitrary gravity directions.
@@ -117,9 +119,12 @@ if (result) {
 ```
 
 `Volume::clearance()` is backed by a sparse, horizon-limited field. Samples are
-created lazily in 4×4×4 tiles, reused by path queries, and invalidated only where
-static or dynamic occupancy changes can affect them. `clearanceFieldStats()`
-exposes hit, miss, sample and invalidation counters for profiling;
+created lazily in 4×4×4 tiles and accelerated by a bounded Euclidean propagation
+layer when the configured voxel budget permits it. Static and dynamic occupancy
+updates propagate locally; larger volumes retain the sparse exact fallback.
+`clearanceGradient()` returns the direction of increasing free space for
+wall-aware steering. `clearanceFieldStats()` exposes hit, miss, propagation,
+sample and invalidation counters for profiling;
 `clearClearanceFieldCache()` provides an explicit cold-start control for tools
 and benchmarks.
 

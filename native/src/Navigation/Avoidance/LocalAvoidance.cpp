@@ -155,10 +155,48 @@ bool LocalAvoidanceSystem::step(const Volume& navigationVolume, float boundaryPa
     if (!valid() || !std::isfinite(boundaryPadding) || boundaryPadding < 0.0F)
         return false;
     std::vector<Vec3> previous;
+    std::vector<Vec3> originalPreferredVelocities;
     previous.reserve(agentCount());
-    for (std::size_t index = 0; index < agentCount(); ++index)
-        previous.push_back(convert(implementation_->simulator.getAgentPosition(index)));
+    originalPreferredVelocities.reserve(agentCount());
+    for (std::size_t index = 0; index < agentCount(); ++index) {
+        const Vec3 agentPosition =
+            convert(implementation_->simulator.getAgentPosition(index));
+        const Vec3 preferredVelocity =
+            convert(implementation_->simulator.getAgentPrefVelocity(index));
+        previous.push_back(agentPosition);
+        originalPreferredVelocities.push_back(preferredVelocity);
+
+        const float radius = implementation_->simulator.getAgentRadius(index);
+        const float maximumSpeed =
+            implementation_->simulator.getAgentMaxSpeed(index);
+        const float desiredClearance = radius + boundaryPadding +
+                                       maximumSpeed * implementation_->timeStep;
+        const auto coordinate = navigationVolume.worldToVoxel(agentPosition);
+        if (!coordinate || desiredClearance <= 0.0F) continue;
+        const float clearance =
+            navigationVolume.clearance(*coordinate, desiredClearance);
+        if (clearance >= desiredClearance) continue;
+        const Vec3 gradient =
+            navigationVolume.clearanceGradient(*coordinate, desiredClearance);
+        if (gradient.lengthSquared() < 0.5F) continue;
+
+        Vec3 correctedPreference = preferredVelocity;
+        const float inwardComponent = dot(correctedPreference, gradient);
+        if (inwardComponent < 0.0F)
+            correctedPreference -= gradient * inwardComponent;
+        const float pressure = std::clamp(
+            (desiredClearance - clearance) / desiredClearance, 0.0F, 1.0F);
+        correctedPreference += gradient * (maximumSpeed * pressure);
+        if (correctedPreference.lengthSquared() > maximumSpeed * maximumSpeed)
+            correctedPreference = correctedPreference.normalized() * maximumSpeed;
+        implementation_->simulator.setAgentPrefVelocity(
+            index, convert(correctedPreference));
+    }
     implementation_->simulator.doStep();
+
+    for (std::size_t index = 0; index < agentCount(); ++index)
+        implementation_->simulator.setAgentPrefVelocity(
+            index, convert(originalPreferredVelocities[index]));
 
     for (std::size_t index = 0; index < agentCount(); ++index) {
         const Vec3 candidate = convert(implementation_->simulator.getAgentPosition(index));

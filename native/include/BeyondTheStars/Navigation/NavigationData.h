@@ -14,6 +14,7 @@
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace beyond_the_stars {
@@ -52,6 +53,10 @@ struct ClearanceFieldStats {
     std::uint64_t missCount{};
     std::uint64_t invalidationCount{};
     std::uint64_t invalidatedTileCount{};
+    std::size_t propagatedVoxelCount{};
+    std::uint64_t propagationUpdateCount{};
+    std::uint64_t propagationWorkItemCount{};
+    bool incrementalPropagationEnabled{};
 };
 
 class ClearanceFieldCache;
@@ -95,6 +100,8 @@ public:
     [[nodiscard]] bool traversable(Int3 coordinate, float radius = 0.0F) const;
     [[nodiscard]] float clearance(
         Int3 coordinate, float maximumDistance) const;
+    [[nodiscard]] Vec3 clearanceGradient(
+        Int3 coordinate, float maximumDistance) const;
     [[nodiscard]] ClearanceFieldStats clearanceFieldStats() const;
     void clearClearanceFieldCache() const;
     [[nodiscard]] std::vector<Int3> freeNeighbours(Int3 coordinate, int connectivity = 26,
@@ -115,7 +122,9 @@ public:
 
 private:
     friend class NavigationDynamicOcclusion;
-    Volume(Aabb volumeBounds, Aabb navigationBounds, float voxelSize, Int3 dimensions);
+    Volume(Aabb volumeBounds, Aabb navigationBounds, float voxelSize,
+           Int3 dimensions, std::uint64_t maximumPropagatedVoxelCount,
+           float maximumPropagatedDistance);
     static BuildResult create(Aabb volumeBounds, BuildSettings settings);
     void rebuildHierarchyLocked();
     [[nodiscard]] bool occupiedLocked(Int3 coordinate) const;
@@ -123,6 +132,9 @@ private:
         Int3 coordinate, float maximumDistance) const;
     [[nodiscard]] bool traversableLocked(Int3 coordinate, float radius) const;
     void invalidateClearanceFieldLocked(Int3 minimum, Int3 maximum);
+    void updateClearanceFieldLocked(
+        const std::vector<std::pair<Int3, bool>>& changes);
+    void rebuildClearanceFieldLocked();
     [[nodiscard]] bool replaceDynamicOcclusion(
         const std::unordered_set<Int3, Int3Hash>& previous,
         const std::unordered_set<Int3, Int3Hash>& replacement);

@@ -34,6 +34,11 @@ BuildResult Volume::create(Aabb bounds, BuildSettings settings) {
         return {{}, BuildError::invalidVoxelSize, "voxel size must be finite and positive"};
     if (!std::isfinite(settings.obstaclePadding) || settings.obstaclePadding < 0.0F)
         return {{}, BuildError::invalidData, "obstacle padding must be finite and non-negative"};
+    if (settings.maximumPropagatedDistanceFieldVoxelCount != 0 &&
+        (!std::isfinite(settings.maximumPropagatedDistance) ||
+         settings.maximumPropagatedDistance <= 0.0F))
+        return {{}, BuildError::invalidData,
+                "propagated distance must be finite and positive"};
     const Vec3 size = bounds.size();
     const double requestedValue = std::ceil(static_cast<double>(
         std::max({size.x, size.y, size.z})) / static_cast<double>(settings.voxelSize));
@@ -53,7 +58,9 @@ BuildResult Volume::create(Aabb bounds, BuildSettings settings) {
     const Vec3 center = bounds.center();
     const Vec3 half{navSize * 0.5F, navSize * 0.5F, navSize * 0.5F};
     auto volume = std::shared_ptr<Volume>(new Volume(
-        bounds, {center - half, center + half}, settings.voxelSize, {edge, edge, edge}));
+        bounds, {center - half, center + half}, settings.voxelSize,
+        {edge, edge, edge}, settings.maximumPropagatedDistanceFieldVoxelCount,
+        settings.maximumPropagatedDistance));
     volume->rebuildHierarchyLocked();
     return {std::move(volume), BuildError::none, {}};
 }
@@ -96,6 +103,7 @@ BuildResult Volume::build(Aabb bounds, const GeometryProvider& geometry, BuildSe
     {
         std::unique_lock lock(volume.mutex_);
         volume.rebuildHierarchyLocked();
+        volume.rebuildClearanceFieldLocked();
     }
     return result;
 }

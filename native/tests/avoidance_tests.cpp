@@ -77,14 +77,17 @@ int main() {
         boundarySettings.timeStep = 1.0F;
         boundarySettings.defaultMaximumSpeed = 4.0F;
         LocalAvoidanceSystem bounded(boundarySettings);
-        const auto agent = bounded.addAgent({3.5F, 0.0F, 0.0F});
+        const auto agent = bounded.addAgent({3.0F, 0.0F, 0.0F});
         ok &= require(agent && bounded.setPreferredVelocity(*agent, {4.0F, 0.0F, 0.0F}) &&
                           bounded.step(*volume.volume),
                       "ORCA must support a navigation-constrained simulation step");
         const auto constrainedPosition = agent ? bounded.position(*agent) : std::nullopt;
+        const auto constrainedVelocity = agent ? bounded.velocity(*agent) : std::nullopt;
         ok &= require(constrainedPosition && volume.volume->contains(*constrainedPosition) &&
-                          constrainedPosition->x <= 3.5F,
+                          constrainedPosition->x < 3.0F,
                       "navigation-constrained ORCA must not leave the SVO boundary");
+        ok &= require(constrainedVelocity && constrainedVelocity->x < 0.0F,
+                      "the distance gradient must proactively steer ORCA away from walls");
 
         Path path;
         path.points = {{{-3.0F, 0.0F, 0.0F}}, {{3.0F, 0.0F, 0.0F}}};

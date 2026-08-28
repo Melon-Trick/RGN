@@ -71,9 +71,15 @@ int main() {
     const auto incrementalMisses = afterIncremental.missCount - afterEdit.missCount;
     const auto invalidatedTiles =
         afterEdit.invalidatedTileCount - afterWarm.invalidatedTileCount;
+    const auto propagationWorkItems =
+        afterEdit.propagationWorkItemCount -
+        afterWarm.propagationWorkItemCount;
     const bool valid = cold.checksum == warm.checksum &&
                        warmHits == samples.size() && updated &&
                        invalidatedTiles > 0 &&
+                       afterCold.incrementalPropagationEnabled &&
+                       afterEdit.propagationUpdateCount >
+                           afterWarm.propagationUpdateCount &&
                        afterEdit.cachedTileCount > 0 &&
                        incrementalHits > 0 && incrementalMisses > 0;
 
@@ -89,6 +95,7 @@ int main() {
               << "cached_tiles=" << afterIncremental.cachedTileCount << '\n'
               << "cached_samples=" << afterIncremental.cachedSampleCount << '\n'
               << "invalidated_tiles=" << invalidatedTiles << '\n'
+              << "propagation_work_items=" << propagationWorkItems << '\n'
               << "incremental_hits=" << incrementalHits << '\n'
               << "incremental_misses=" << incrementalMisses << '\n'
               << "checksum_before=" << warm.checksum << '\n'

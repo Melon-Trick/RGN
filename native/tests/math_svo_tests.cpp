@@ -1,6 +1,8 @@
 #include <BeyondTheStars/BeyondTheStars.h>
 
 #include <algorithm>
+#include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <iostream>
 #include <limits>
@@ -45,6 +47,11 @@ int main() {
                                               {1.0F, std::numeric_limits<float>::quiet_NaN(), 64});
     ok &= require(invalidPadding.error == BuildError::invalidData,
                   "non-finite obstacle padding must be rejected");
+    const auto invalidPropagation = Volume::empty(
+        {{-1.0F,-1.0F,-1.0F},{1.0F,1.0F,1.0F}},
+        {1.0F, 0.0F, 64, 64, std::numeric_limits<float>::infinity()});
+    ok &= require(invalidPropagation.error == BuildError::invalidData,
+                  "non-finite propagated distance must be rejected");
 
     TriangleSoup geometry;
     geometry.add({{0.0F,-3.0F,-3.0F},{0.0F,3.0F,-3.0F},{0.0F,3.0F,3.0F}});
@@ -124,6 +131,16 @@ int main() {
                       "a nearby edit must invalidate every affected cached tile");
         ok &= require(volume.clearance(sample, 4.0F) == 1.5F,
                       "the recomputed field must measure the new obstacle surface");
+        const Vec3 wallGradient = volume.clearanceGradient(sample, 4.0F);
+        ok &= require(wallGradient.x < -0.99F &&
+                          std::abs(wallGradient.y) < 0.01F &&
+                          std::abs(wallGradient.z) < 0.01F,
+                      "the clearance gradient must point away from a nearby wall");
+        const ClearanceFieldStats propagatedField = volume.clearanceFieldStats();
+        ok &= require(propagatedField.incrementalPropagationEnabled &&
+                          propagatedField.propagatedVoxelCount == 4096 &&
+                          propagatedField.propagationUpdateCount > 0,
+                      "bounded volumes must activate incremental distance propagation");
         ok &= require(volume.setOccupied(Int3{10,8,8}, false) &&
                           volume.clearance(sample, 4.0F) == 4.0F,
                       "removing a static obstacle must restore local clearance");
@@ -167,6 +184,68 @@ int main() {
         ok &= require(dynamicObstacle.clear() &&
                           volume.clearance(sample, 4.0F) == 4.0F,
                       "clearing dynamic occlusion must refresh the field again");
+
+        ok &= require(volume.setOccupied(Int3{10,10,10}, true),
+                      "a diagonal obstacle must update the propagated field");
+        const float expectedDiagonalClearance =
+            std::sqrt(1.5F * 1.5F * 3.0F);
+        ok &= require(std::abs(volume.clearance(sample, 4.0F) -
+                                   expectedDiagonalClearance) < 1.0e-4F,
+                      "propagation must retain exact voxel-surface distance diagonally");
+        static_cast<void>(volume.setOccupied(Int3{10,10,10}, false));
+    }
+    const auto sparseFallbackVolume = Volume::empty(
+        {{0.0F,0.0F,0.0F},{16.0F,16.0F,16.0F}},
+        {1.0F, 0.0F, 4096, 0});
+    ok &= require(static_cast<bool>(sparseFallbackVolume) &&
+                      !sparseFallbackVolume.volume->clearanceFieldStats()
+                           .incrementalPropagationEnabled,
+                  "the propagated field budget must permit an explicit sparse fallback");
+    if (sparseFallbackVolume) {
+        static_cast<void>(sparseFallbackVolume.volume->setOccupied(
+            Int3{10,10,10}, true));
+        const float expected = std::sqrt(1.5F * 1.5F * 3.0F);
+        ok &= require(std::abs(sparseFallbackVolume.volume->clearance(
+                                   {8,8,8}, 4.0F) - expected) < 1.0e-4F,
+                      "the sparse fallback must match propagated surface distance");
+    }
+
+    const auto propagatedDifferential = Volume::empty(
+        {{0.0F,0.0F,0.0F},{16.0F,16.0F,16.0F}},
+        {1.0F, 0.0F, 4096, 4096, 8.0F});
+    const auto exactDifferential = Volume::empty(
+        {{0.0F,0.0F,0.0F},{16.0F,16.0F,16.0F}},
+        {1.0F, 0.0F, 4096, 0});
+    ok &= require(static_cast<bool>(propagatedDifferential) &&
+                      static_cast<bool>(exactDifferential),
+                  "differential distance-field volumes must build");
+    if (propagatedDifferential && exactDifferential) {
+        std::uint32_t sequence = 0xB37A5EEDU;
+        const auto nextCoordinate = [&sequence]() {
+            const auto next = [&sequence]() {
+                sequence = sequence * 1'664'525U + 1'013'904'223U;
+                return static_cast<std::int32_t>(2U + sequence % 12U);
+            };
+            return Int3{next(), next(), next()};
+        };
+        for (std::size_t update = 0; update < 64; ++update) {
+            const Int3 edited = nextCoordinate();
+            const bool occupied =
+                !propagatedDifferential.volume->occupied(edited);
+            ok &= require(
+                propagatedDifferential.volume->setOccupied(edited, occupied) &&
+                    exactDifferential.volume->setOccupied(edited, occupied),
+                "differential occupancy edits must remain synchronized");
+            for (std::size_t query = 0; query < 8; ++query) {
+                const Int3 sampleCoordinate = nextCoordinate();
+                const float propagated = propagatedDifferential.volume->clearance(
+                    sampleCoordinate, 5.0F);
+                const float exact = exactDifferential.volume->clearance(
+                    sampleCoordinate, 5.0F);
+                ok &= require(std::abs(propagated - exact) < 1.0e-4F,
+                              "incremental propagation must match exact clearance after edits");
+            }
+        }
     }
     ok &= require(NavigationSettings{}.valid(), "default portable Navigation settings must be valid");
     ok &= require(parentSpatialCode(spatialEncode({2, 4, 6})) == spatialEncode({1, 2, 3}),

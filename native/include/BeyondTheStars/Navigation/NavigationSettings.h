@@ -9,6 +9,8 @@ struct BuildSettings {
     float voxelSize{1.0F};
     float obstaclePadding{};
     std::uint64_t maximumVoxelCount{16'777'216ULL};
+    std::uint64_t maximumPropagatedDistanceFieldVoxelCount{1'048'576ULL};
+    float maximumPropagatedDistance{8.0F};
 };
 
 struct SerializationLimits {

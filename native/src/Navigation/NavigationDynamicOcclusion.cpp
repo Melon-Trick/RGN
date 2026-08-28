@@ -91,16 +91,34 @@ bool Volume::replaceDynamicOcclusion(
         const auto found = updatedCounts.find(coordinate);
         if (found->second == 1) updatedCounts.erase(found);
         else --found->second;
-        recordChange(coordinate, removedMinimum, removedMaximum);
         changed = true;
     }
     for (const Int3 coordinate : replacement) {
         if (previous.contains(coordinate)) continue;
         ++updatedCounts[coordinate];
-        recordChange(coordinate, addedMinimum, addedMaximum);
         changed = true;
     }
     if (changed) {
+        std::vector<std::pair<Int3, bool>> clearanceChanges;
+        const auto recordEffectiveChange = [&](Int3 coordinate) {
+            const bool wasOccupied = occupied_.contains(coordinate) ||
+                                     dynamicOcclusionCounts_.contains(coordinate);
+            const bool isOccupied = occupied_.contains(coordinate) ||
+                                    updatedCounts.contains(coordinate);
+            if (wasOccupied == isOccupied) return;
+            clearanceChanges.emplace_back(coordinate, isOccupied);
+            if (isOccupied)
+                recordChange(coordinate, addedMinimum, addedMaximum);
+            else
+                recordChange(coordinate, removedMinimum, removedMaximum);
+        };
+        for (const Int3 coordinate : previous)
+            if (!replacement.contains(coordinate))
+                recordEffectiveChange(coordinate);
+        for (const Int3 coordinate : replacement)
+            if (!previous.contains(coordinate))
+                recordEffectiveChange(coordinate);
+
         dynamicOcclusionCounts_.swap(updatedCounts);
         try {
             rebuildHierarchyLocked();
@@ -112,6 +130,7 @@ bool Volume::replaceDynamicOcclusion(
             invalidateClearanceFieldLocked(*removedMinimum, *removedMaximum);
         if (addedMinimum)
             invalidateClearanceFieldLocked(*addedMinimum, *addedMaximum);
+        updateClearanceFieldLocked(clearanceChanges);
         revision_.fetch_add(1);
     }
     return true;
