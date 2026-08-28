@@ -123,7 +123,8 @@ BuildResult Volume::build(Aabb bounds, const GeometryProvider& geometry, BuildSe
                     const Int3 coordinate{x, y, z};
                     if (intersects(triangle,
                                    volume.voxelBounds(coordinate).expanded(settings.obstaclePadding)))
-                        volume.storage_->occupied.insert(coordinate);
+                        static_cast<void>(
+                            volume.storage_->occupied.insert(coordinate));
                 }
     });
     {

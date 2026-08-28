@@ -1,9 +1,7 @@
 #include <BeyondTheStars/Navigation/NavigationDynamicOcclusion.h>
 #include <BeyondTheStars/Navigation/VolumeStorage.h>
 
-#include <algorithm>
 #include <mutex>
-#include <optional>
 #include <utility>
 
 namespace beyond_the_stars {
@@ -68,74 +66,23 @@ bool Volume::replaceDynamicOcclusion(
         const auto found = updatedCounts.find(coordinate);
         if (found == updatedCounts.end() || found->second == 0) return false;
     }
-    bool changed{};
-    std::optional<Int3> removedMinimum;
-    std::optional<Int3> removedMaximum;
-    std::optional<Int3> addedMinimum;
-    std::optional<Int3> addedMaximum;
-    const auto recordChange = [](Int3 coordinate, std::optional<Int3>& minimum,
-                                 std::optional<Int3>& maximum) {
-        if (!minimum) {
-            minimum = coordinate;
-            maximum = coordinate;
-            return;
-        }
-        minimum->x = std::min(minimum->x, coordinate.x);
-        minimum->y = std::min(minimum->y, coordinate.y);
-        minimum->z = std::min(minimum->z, coordinate.z);
-        maximum->x = std::max(maximum->x, coordinate.x);
-        maximum->y = std::max(maximum->y, coordinate.y);
-        maximum->z = std::max(maximum->z, coordinate.z);
-    };
+    OccupancyDelta delta;
     for (const Int3 coordinate : previous) {
         if (replacement.contains(coordinate)) continue;
         const auto found = updatedCounts.find(coordinate);
         if (found->second == 1) updatedCounts.erase(found);
         else --found->second;
-        changed = true;
+        delta.dynamicTouched.push_back(coordinate);
     }
     for (const Int3 coordinate : replacement) {
         if (previous.contains(coordinate)) continue;
         ++updatedCounts[coordinate];
-        changed = true;
+        delta.dynamicTouched.push_back(coordinate);
     }
-    if (changed) {
-        std::vector<std::pair<Int3, bool>> clearanceChanges;
-        const auto recordEffectiveChange = [&](Int3 coordinate) {
-            const bool wasOccupied = storage_->occupied.contains(coordinate) ||
-                                     storage_->dynamicOcclusionCounts.contains(coordinate);
-            const bool isOccupied = storage_->occupied.contains(coordinate) ||
-                                    updatedCounts.contains(coordinate);
-            if (wasOccupied == isOccupied) return;
-            clearanceChanges.emplace_back(coordinate, isOccupied);
-            if (isOccupied)
-                recordChange(coordinate, addedMinimum, addedMaximum);
-            else
-                recordChange(coordinate, removedMinimum, removedMaximum);
-        };
-        for (const Int3 coordinate : previous)
-            if (!replacement.contains(coordinate))
-                recordEffectiveChange(coordinate);
-        for (const Int3 coordinate : replacement)
-            if (!previous.contains(coordinate))
-                recordEffectiveChange(coordinate);
-
-        detachForWriteLocked();
-        storage_->dynamicOcclusionCounts.swap(updatedCounts);
-        if (removedMinimum)
-            invalidateClearanceFieldLocked(*removedMinimum, *removedMaximum);
-        if (addedMinimum)
-            invalidateClearanceFieldLocked(*addedMinimum, *addedMaximum);
-        updateClearanceFieldLocked(clearanceChanges);
-        std::vector<Int3> hierarchyChanges;
-        hierarchyChanges.reserve(clearanceChanges.size());
-        for (const auto& [coordinate, occupied] : clearanceChanges) {
-            static_cast<void>(occupied);
-            hierarchyChanges.push_back(coordinate);
-        }
-        updateHierarchyLocked(hierarchyChanges);
-        revision_.fetch_add(1);
-    }
+    if (delta.dynamicTouched.empty()) return true;
+    delta.dynamicCounts = std::move(updatedCounts);
+    delta.reportedChangeCount = delta.dynamicTouched.size();
+    static_cast<void>(applyOccupancyDeltaLocked(std::move(delta)));
     return true;
 }
 

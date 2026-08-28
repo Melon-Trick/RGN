@@ -18,9 +18,12 @@ Deux tranches correctives sont désormais intégrées :
 - les volumes de snapshot sont `const` de bout en bout, sans `const_pointer_cast` dans le registre, le coordinateur ou les raycasts multi-volumes ;
 - occupation statique, occlusion dynamique, hiérarchie et champ de distance partagent une génération COW lors de la capture ;
 - un test dédié prouve qu'aucune mutation statique ou dynamique ultérieure ne fuit dans deux générations déjà capturées ;
-- le champ de distance se clone directement au détachement au lieu d'être reconstruit depuis tous les obstacles.
+- le champ de distance se clone directement au détachement au lieu d'être reconstruit depuis tous les obstacles ;
+- l'occupation statique utilise des pages COW de 8×8×8 voxels et les tableaux denses de propagation utilisent eux aussi des pages COW ;
+- `OccupancyDelta` est désormais l'unique transaction qui coordonne changements statiques/dynamiques, invalidation, distance, hiérarchie et révision ;
+- un test transactionnel couvre les sources dynamiques superposées, la superposition statique/dynamique et les batchs sans effet.
 
-Validation cumulée : 16/16 tests du core minimal, 18/18 tests full-stack, consumer du package installé et benchmarks Release. Sur le cas de référence à 8 192 voxels occupés, la capture directe de 20 000 snapshots coûte en moyenne 200–226 ns. Le premier write après partage coûte encore 7,3–8,7 ms : le COW actuel détache le stockage du volume entier et doit donc être affiné par pages/chunks. La capture d'un snapshot runtime mono-volume complet est passée de la baseline historique de 5,00 ms à 0,0035 ms sur le run full-stack de référence.
+Validation cumulée : 17/17 tests du core minimal, 19/19 tests full-stack, consumer du package installé et benchmarks Release. Sur le cas de référence à 8 192 voxels occupés, la capture directe de 20 000 snapshots coûte 209–217 ns. Le premier write après partage coûte 0,48–0,58 ms, contre 7,3–8,7 ms avant pagination. La capture d'un snapshot runtime mono-volume complet est passée de la baseline historique de 5,00 ms à 0,0035 ms sur le run full-stack de référence.
 
 ## 1. Verdict exécutif
 
@@ -38,7 +41,7 @@ Décision recommandée : **rewrite ciblé et progressif des frontières et du mo
 | Découpage physique | Moyen | Les dossiers sont lisibles, mais presque tout compile dans `beyond_the_stars_native`. |
 | Découplage logique | Faible à moyen | Cycles `Runtime` / `Pathfinding` / `Providers` et types fondamentaux placés trop haut. |
 | Évolutivité de l'API | Faible | API C++ très large, agrégateur massif, `QueryOptions` monolithique, C ABI trop étroite et non extensible par taille de structure. |
-| Snapshots et concurrence | En cours | Capture partagée et const-correcte acquise ; détachement encore monolithique au premier write. |
+| Snapshots et concurrence | En cours | Occupation et distance paginées ; hiérarchie et compteurs dynamiques encore à partitionner. |
 | Testabilité | Moyenne | Bonne couverture de scénarios, mais peu d'unités fines et beaucoup de tests exécutables monolithiques. |
 | Provenance | Correctement documentée | Commits et licences sont répertoriés, mais cela interdit de supprimer les notices tant que le code dérivé reste présent. |
 
@@ -78,7 +81,9 @@ Conséquences initiales :
 
 Correction déjà appliquée : la capture partage désormais en O(1) l'état du volume et son champ de distance, et toutes les APIs de lecture transportent des `shared_ptr<const Volume>`, sans cast retirant `const`. Les tests couvrent l'isolation des obstacles statiques, de l'occlusion dynamique et des révisions.
 
-Reste à faire : remplacer le `Storage` COW monolithique par des pages/chunks immuables. La capture directe est quasi constante, mais le premier write après partage copie encore l'ensemble du stockage et du champ dense. Le cache de lectures reste également mutable en interne pour ses statistiques et ses échantillons, même si cette mutabilité n'affecte pas la sémantique de navigation du snapshot.
+Correction supplémentaire appliquée : l'occupation statique est répartie en pages COW de 8×8×8 voxels. Les cellules et bits d'occupation du champ de distance propagé sont également paginés ; une copie de génération ne duplique donc plus leur stockage dense. Le coût du premier write mesuré a été divisé par environ quinze.
+
+Reste à faire : partitionner les maps de hiérarchie et les compteurs de sources dynamiques, puis publier ensemble l'index ID, l'index spatial et le graphe monde. Le cache de lectures reste également mutable en interne pour ses statistiques et ses échantillons, même si cette mutabilité n'affecte pas la sémantique de navigation du snapshot.
 
 ### P1 — `Volume` est un objet central surchargé
 
@@ -454,7 +459,7 @@ Critère : `bts_model` et `bts_contracts` compilent seuls et ne dépendent d'auc
 
 Critère : coût de capture quasi constant hors chunks modifiés et aucun objet mutable atteignable depuis un snapshot.
 
-État au 28 août 2026 : capture partagée et const-correctness terminées ; isolation multi-générations testée. Le passage du COW monolithique au COW par pages/chunks, puis la publication atomique d'un manifeste monde complet, restent nécessaires pour terminer cette étape.
+État au 28 août 2026 : capture partagée, const-correctness, occupation paginée, distance paginée et isolation multi-générations sont terminées. La transaction `OccupancyDelta` garantit une publication locale cohérente. La pagination de la hiérarchie et des compteurs dynamiques, puis la publication atomique d'un manifeste monde complet, restent nécessaires pour terminer cette étape.
 
 ### Étape 3 — Unifier mutation et persistance
 

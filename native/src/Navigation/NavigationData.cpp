@@ -98,6 +98,93 @@ void Volume::detachForWriteLocked() {
             std::make_shared<ClearanceFieldCache>(*clearanceField_);
 }
 
+std::size_t Volume::applyOccupancyDeltaLocked(OccupancyDelta delta) {
+    if (delta.reportedChangeCount == 0) return 0;
+
+    std::vector<Int3> affected;
+    affected.reserve(delta.staticChanges.size() + delta.dynamicTouched.size());
+    for (const auto& change : delta.staticChanges)
+        affected.push_back(change.coordinate);
+    affected.insert(affected.end(), delta.dynamicTouched.begin(),
+                    delta.dynamicTouched.end());
+    std::sort(affected.begin(), affected.end(), [](Int3 lhs, Int3 rhs) {
+        if (lhs.z != rhs.z) return lhs.z < rhs.z;
+        if (lhs.y != rhs.y) return lhs.y < rhs.y;
+        return lhs.x < rhs.x;
+    });
+    affected.erase(std::unique(affected.begin(), affected.end()),
+                   affected.end());
+
+    std::vector<bool> before;
+    before.reserve(affected.size());
+    for (const Int3 coordinate : affected)
+        before.push_back(occupiedLocked(coordinate));
+
+    detachForWriteLocked();
+    for (const auto& change : delta.staticChanges) {
+        if (change.occupied)
+            static_cast<void>(storage_->occupied.insert(change.coordinate));
+        else
+            static_cast<void>(storage_->occupied.erase(change.coordinate));
+    }
+    if (delta.dynamicCounts)
+        storage_->dynamicOcclusionCounts.swap(*delta.dynamicCounts);
+
+    if (delta.rebuildDerivedState) {
+        rebuildHierarchyLocked();
+        rebuildClearanceFieldLocked();
+        revision_.fetch_add(1);
+        return delta.reportedChangeCount;
+    }
+
+    std::vector<std::pair<Int3, bool>> effectiveChanges;
+    effectiveChanges.reserve(affected.size());
+    std::optional<Int3> addedMinimum;
+    std::optional<Int3> addedMaximum;
+    std::optional<Int3> removedMinimum;
+    std::optional<Int3> removedMaximum;
+    const auto extend = [](Int3 coordinate, std::optional<Int3>& minimum,
+                           std::optional<Int3>& maximum) {
+        if (!minimum) {
+            minimum = coordinate;
+            maximum = coordinate;
+            return;
+        }
+        minimum->x = std::min(minimum->x, coordinate.x);
+        minimum->y = std::min(minimum->y, coordinate.y);
+        minimum->z = std::min(minimum->z, coordinate.z);
+        maximum->x = std::max(maximum->x, coordinate.x);
+        maximum->y = std::max(maximum->y, coordinate.y);
+        maximum->z = std::max(maximum->z, coordinate.z);
+    };
+    for (std::size_t index = 0; index < affected.size(); ++index) {
+        const bool after = occupiedLocked(affected[index]);
+        if (before[index] == after) continue;
+        effectiveChanges.emplace_back(affected[index], after);
+        if (after)
+            extend(affected[index], addedMinimum, addedMaximum);
+        else
+            extend(affected[index], removedMinimum, removedMaximum);
+    }
+
+    if (removedMinimum)
+        invalidateClearanceFieldLocked(*removedMinimum, *removedMaximum);
+    if (addedMinimum)
+        invalidateClearanceFieldLocked(*addedMinimum, *addedMaximum);
+    if (!effectiveChanges.empty()) {
+        updateClearanceFieldLocked(effectiveChanges);
+        std::vector<Int3> hierarchyChanges;
+        hierarchyChanges.reserve(effectiveChanges.size());
+        for (const auto& [coordinate, occupied] : effectiveChanges) {
+            static_cast<void>(occupied);
+            hierarchyChanges.push_back(coordinate);
+        }
+        updateHierarchyLocked(hierarchyChanges);
+    }
+    revision_.fetch_add(1);
+    return delta.reportedChangeCount;
+}
+
 bool Volume::contains(Int3 coordinate) const noexcept {
     return coordinate.x >= 0 && coordinate.y >= 0 && coordinate.z >= 0 &&
            coordinate.x < dimensions_.x && coordinate.y < dimensions_.y && coordinate.z < dimensions_.z;
@@ -294,10 +381,10 @@ std::optional<Int3> Volume::closestFree(Vec3 point, float radius, std::size_t ma
 
 std::vector<Int3> Volume::occupiedVoxels() const {
     std::shared_lock lock(mutex_);
-    std::vector<Int3> result(
-        storage_->occupied.begin(), storage_->occupied.end());
+    std::vector<Int3> result;
     result.reserve(storage_->occupied.size() +
                    storage_->dynamicOcclusionCounts.size());
+    storage_->occupied.appendTo(result);
     for (const auto& [coordinate, count] : storage_->dynamicOcclusionCounts)
         if (count > 0 && !storage_->occupied.contains(coordinate))
             result.push_back(coordinate);
@@ -360,21 +447,10 @@ bool Volume::setOccupied(Int3 coordinate, bool value) {
     if (!contains(coordinate)) return false;
     std::unique_lock lock(mutex_);
     if (storage_->occupied.contains(coordinate) == value) return false;
-    detachForWriteLocked();
-    const bool wasOccupied = occupiedLocked(coordinate);
-    const bool changed = value
-        ? storage_->occupied.insert(coordinate).second
-        : storage_->occupied.erase(coordinate) != 0;
-    if (changed) {
-        const bool isOccupied = occupiedLocked(coordinate);
-        if (wasOccupied != isOccupied) {
-            invalidateClearanceFieldLocked(coordinate, coordinate);
-            updateClearanceFieldLocked({{coordinate, isOccupied}});
-            updateHierarchyLocked(std::span<const Int3>(&coordinate, 1));
-        }
-        revision_.fetch_add(1);
-    }
-    return changed;
+    OccupancyDelta delta;
+    delta.staticChanges.push_back({coordinate, value});
+    delta.reportedChangeCount = 1;
+    return applyOccupancyDeltaLocked(std::move(delta)) != 0;
 }
 
 std::size_t Volume::setOccupied(const Aabb& area, bool value) {
@@ -382,38 +458,18 @@ std::size_t Volume::setOccupied(const Aabb& area, bool value) {
     const auto first = worldToVoxel(navigationBounds_.closestPoint(area.min));
     const auto last = worldToVoxel(navigationBounds_.closestPoint(area.max));
     if (!first || !last) return 0;
-    std::size_t changed{};
-    std::vector<std::pair<Int3, bool>> clearanceChanges;
     std::unique_lock lock(mutex_);
-    detachForWriteLocked();
+    OccupancyDelta delta;
     for (std::int32_t z = first->z; z <= last->z; ++z)
         for (std::int32_t y = first->y; y <= last->y; ++y)
             for (std::int32_t x = first->x; x <= last->x; ++x) {
                 const Int3 coordinate{x,y,z};
                 if (!voxelBounds(coordinate).intersects(area)) continue;
-                const bool wasOccupied = occupiedLocked(coordinate);
-                const bool coordinateChanged = value
-                    ? storage_->occupied.insert(coordinate).second
-                    : storage_->occupied.erase(coordinate) != 0;
-                changed += static_cast<std::size_t>(coordinateChanged);
-                if (coordinateChanged && wasOccupied != occupiedLocked(coordinate))
-                    clearanceChanges.emplace_back(coordinate, !wasOccupied);
+                if (storage_->occupied.contains(coordinate) == value) continue;
+                delta.staticChanges.push_back({coordinate, value});
             }
-    if (changed != 0) {
-        if (!clearanceChanges.empty()) {
-            invalidateClearanceFieldLocked(*first, *last);
-            updateClearanceFieldLocked(clearanceChanges);
-            std::vector<Int3> hierarchyChanges;
-            hierarchyChanges.reserve(clearanceChanges.size());
-            for (const auto& [coordinate, occupied] : clearanceChanges) {
-                static_cast<void>(occupied);
-                hierarchyChanges.push_back(coordinate);
-            }
-            updateHierarchyLocked(hierarchyChanges);
-        }
-        revision_.fetch_add(1);
-    }
-    return changed;
+    delta.reportedChangeCount = delta.staticChanges.size();
+    return applyOccupancyDeltaLocked(std::move(delta));
 }
 
 std::size_t Volume::replaceOccupied(
@@ -431,9 +487,7 @@ std::size_t Volume::replaceOccupied(
     if (!first || !last) return 0;
 
     std::unique_lock lock(mutex_);
-    detachForWriteLocked();
-    std::vector<std::pair<Int3, bool>> effectiveChanges;
-    std::size_t changed{};
+    OccupancyDelta delta;
     for (std::int32_t z = first->z; z <= last->z; ++z)
         for (std::int32_t y = first->y; y <= last->y; ++y)
             for (std::int32_t x = first->x; x <= last->x; ++x) {
@@ -443,27 +497,10 @@ std::size_t Volume::replaceOccupied(
                 const bool staticOccupied =
                     storage_->occupied.contains(coordinate);
                 if (desired == staticOccupied) continue;
-                const bool before = occupiedLocked(coordinate);
-                if (desired) storage_->occupied.insert(coordinate);
-                else storage_->occupied.erase(coordinate);
-                ++changed;
-                const bool after = occupiedLocked(coordinate);
-                if (before != after) effectiveChanges.emplace_back(coordinate, after);
+                delta.staticChanges.push_back({coordinate, desired});
             }
-    if (changed == 0) return 0;
-    if (!effectiveChanges.empty()) {
-        invalidateClearanceFieldLocked(*first, *last);
-        updateClearanceFieldLocked(effectiveChanges);
-        std::vector<Int3> hierarchyChanges;
-        hierarchyChanges.reserve(effectiveChanges.size());
-        for (const auto& [coordinate, occupied] : effectiveChanges) {
-            static_cast<void>(occupied);
-            hierarchyChanges.push_back(coordinate);
-        }
-        updateHierarchyLocked(hierarchyChanges);
-    }
-    revision_.fetch_add(1);
-    return changed;
+    delta.reportedChangeCount = delta.staticChanges.size();
+    return applyOccupancyDeltaLocked(std::move(delta));
 }
 
 ReachabilityPruneResult Volume::retainReachableFrom(
@@ -489,7 +526,6 @@ ReachabilityPruneResult Volume::retainReachableFrom(
     }
 
     std::unique_lock lock(mutex_);
-    detachForWriteLocked();
     std::queue<Int3> pending;
     std::unordered_set<Int3, Int3Hash> reachable;
     for (const Int3 seed : seedCoordinates)
@@ -518,20 +554,21 @@ ReachabilityPruneResult Volume::retainReachableFrom(
         }
     }
     result.reachableVoxelCount = reachable.size();
+    OccupancyDelta delta;
     for (std::int32_t z = 0; z < dimensions_.z; ++z)
         for (std::int32_t y = 0; y < dimensions_.y; ++y)
             for (std::int32_t x = 0; x < dimensions_.x; ++x) {
                 const Int3 coordinate{x, y, z};
                 if (!occupiedLocked(coordinate) &&
                     !reachable.contains(coordinate)) {
-                    storage_->occupied.insert(coordinate);
+                    delta.staticChanges.push_back({coordinate, true});
                     ++result.prunedVoxelCount;
                 }
             }
     if (result.prunedVoxelCount > 0) {
-        rebuildHierarchyLocked();
-        rebuildClearanceFieldLocked();
-        revision_.fetch_add(1);
+        delta.reportedChangeCount = result.prunedVoxelCount;
+        delta.rebuildDerivedState = true;
+        static_cast<void>(applyOccupancyDeltaLocked(std::move(delta)));
     }
     result.status = ReachabilityPruneStatus::success;
     return result;
@@ -547,9 +584,10 @@ void Volume::updateClearanceFieldLocked(
 }
 
 void Volume::rebuildClearanceFieldLocked() {
-    std::unordered_set<Int3, Int3Hash> occupiedVoxels = storage_->occupied;
+    std::unordered_set<Int3, Int3Hash> occupiedVoxels;
     occupiedVoxels.reserve(storage_->occupied.size() +
                            storage_->dynamicOcclusionCounts.size());
+    storage_->occupied.copyTo(occupiedVoxels);
     for (const auto& [coordinate, count] : storage_->dynamicOcclusionCounts)
         if (count > 0) occupiedVoxels.insert(coordinate);
     clearanceField_->rebuild(occupiedVoxels);
@@ -557,9 +595,10 @@ void Volume::rebuildClearanceFieldLocked() {
 
 void Volume::rebuildHierarchyLocked() {
     std::unordered_map<SpatialCode, std::uint64_t> rebuiltLeafMasks;
-    std::unordered_set<Int3, Int3Hash> occupiedVoxels = storage_->occupied;
+    std::unordered_set<Int3, Int3Hash> occupiedVoxels;
     occupiedVoxels.reserve(storage_->occupied.size() +
                            storage_->dynamicOcclusionCounts.size());
+    storage_->occupied.copyTo(occupiedVoxels);
     for (const auto& [coordinate, count] : storage_->dynamicOcclusionCounts)
         if (count > 0) occupiedVoxels.insert(coordinate);
 
@@ -726,8 +765,9 @@ bool Volume::serialize(std::ostream& output) const {
                               volumeBounds_.max.x, volumeBounds_.max.y, volumeBounds_.max.z, voxelSize_})
         writeFloat(output, value);
     writeU64(output, static_cast<std::uint64_t>(storage_->occupied.size()));
-    std::vector<Int3> ordered(
-        storage_->occupied.begin(), storage_->occupied.end());
+    std::vector<Int3> ordered;
+    ordered.reserve(storage_->occupied.size());
+    storage_->occupied.appendTo(ordered);
     std::sort(ordered.begin(), ordered.end(), [](Int3 lhs, Int3 rhs) {
         if (lhs.z != rhs.z) return lhs.z < rhs.z;
         if (lhs.y != rhs.y) return lhs.y < rhs.y;
@@ -783,7 +823,7 @@ BuildResult Volume::deserialize(std::istream& input, const SerializationLimits& 
                 return {{}, BuildError::invalidData, "voxel coordinate overflow"};
             const Int3 coordinate{static_cast<std::int32_t>(x), static_cast<std::int32_t>(y), static_cast<std::int32_t>(z)};
             if (!result.volume->contains(coordinate) ||
-                !result.volume->storage_->occupied.insert(coordinate).second)
+                !result.volume->storage_->occupied.insert(coordinate))
                 return {{}, BuildError::invalidData, "invalid or duplicate occupied voxel"};
         }
         result.volume->rebuildHierarchyLocked();

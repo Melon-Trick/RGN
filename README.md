@@ -268,10 +268,16 @@ older generation without a full copy during capture.
 
 The dedicated Release benchmark captures 20,000 snapshots of a volume holding
 8,192 occupied voxels. On the reference WSL run from 2026-08-28, direct capture
-averaged 200–226 ns. The first write after sharing still costs 7.3–8.7 ms
-because the current transition copies the complete volume storage and distance
-state. This is an explicit baseline for the next step: page/chunk-level COW so
-only touched regions detach.
+averaged 209–217 ns. Static occupancy is stored in shared 8×8×8 pages and the
+propagated distance state uses COW arrays, so only affected pages detach. The
+first write after sharing now costs 0.48–0.58 ms on the same case, down from
+the earlier 7.3–8.7 ms whole-volume baseline. Hierarchy maps and dynamic-source
+counters are the next structures to partition.
+
+All static and dynamic edits commit through one private `OccupancyDelta`
+transaction. It applies source changes and then updates cache invalidation,
+distance propagation, hierarchy and revision as one locked operation. No-op
+batches do not detach storage or advance the generation.
 
 `NavigationNavigator` builds on the same scheduler for `moveTo`, multi-waypoint
 and tracked-target requests. It automatically replans when a captured volume or

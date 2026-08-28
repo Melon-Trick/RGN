@@ -10,6 +10,7 @@
 
 #include <DistancePropagation.h>
 
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <functional>
@@ -20,6 +21,37 @@
 
 namespace beyond_the_stars::distance_backend {
 namespace {
+
+template <typename T, std::size_t PageSize>
+class CopyOnWritePagedArray final {
+public:
+    void resize(std::size_t size, const T& initial = T{}) {
+        size_ = size;
+        pages_.clear();
+        pages_.reserve((size + PageSize - 1) / PageSize);
+        for (std::size_t offset = 0; offset < size; offset += PageSize)
+            pages_.push_back(std::make_shared<Page>(initial));
+    }
+
+    [[nodiscard]] const T& read(std::size_t index) const noexcept {
+        return pages_[index / PageSize]->values[index % PageSize];
+    }
+
+    [[nodiscard]] T& write(std::size_t index) {
+        auto& page = pages_[index / PageSize];
+        if (!page.unique()) page = std::make_shared<Page>(*page);
+        return page->values[index % PageSize];
+    }
+
+private:
+    struct Page {
+        explicit Page(const T& initial) { values.fill(initial); }
+        std::array<T, PageSize> values;
+    };
+
+    std::vector<std::shared_ptr<Page>> pages_;
+    std::size_t size_{};
+};
 
 constexpr Int3 invalidCoordinate{
     std::numeric_limits<std::int32_t>::max(),
@@ -82,10 +114,10 @@ struct DistancePropagation::Implementation {
             return;
         const auto doubled = static_cast<std::int64_t>(doubledDistance);
         maximumDistanceSquared4 = doubled * doubled;
-        cells.resize(static_cast<std::size_t>(count));
-        occupiedCells.resize(static_cast<std::size_t>(count), false);
-        for (Cell& cell : cells)
-            cell.distanceSquared4 = maximumDistanceSquared4;
+        Cell initialCell;
+        initialCell.distanceSquared4 = maximumDistanceSquared4;
+        cells.resize(static_cast<std::size_t>(count), initialCell);
+        occupiedCells.resize(static_cast<std::size_t>(count), std::uint8_t{});
         initialized = true;
     }
 
@@ -104,11 +136,12 @@ struct DistancePropagation::Implementation {
     }
 
     [[nodiscard]] bool sourceOccupied(Int3 coordinate) const noexcept {
-        return contains(coordinate) && occupiedCells[index(coordinate)];
+        return contains(coordinate) &&
+               occupiedCells.read(index(coordinate)) != 0;
     }
 
     void push(std::int64_t priority, Int3 coordinate) {
-        Cell& cell = cells[index(coordinate)];
+        Cell& cell = cells.write(index(coordinate));
         if (priority >= cell.queuedPriority) return;
         cell.queuedPriority = priority;
         open.push({priority, coordinate});
@@ -132,9 +165,9 @@ struct DistancePropagation::Implementation {
     }
 
     void raise(Int3 coordinate) {
-        Cell& cell = cells[index(coordinate)];
+        Cell& cell = cells.write(index(coordinate));
         forEachNeighbour(coordinate, [&](Int3 neighbour) {
-            Cell& candidate = cells[index(neighbour)];
+            Cell& candidate = cells.write(index(neighbour));
             if (!validCoordinate(candidate.closest) || candidate.needsRaise)
                 return;
             if (!sourceOccupied(candidate.closest)) {
@@ -151,12 +184,12 @@ struct DistancePropagation::Implementation {
     }
 
     void lower(Int3 coordinate) {
-        const Cell source = cells[index(coordinate)];
+        const Cell source = cells.read(index(coordinate));
         if (!validCoordinate(source.closest) ||
             !sourceOccupied(source.closest))
             return;
         forEachNeighbour(coordinate, [&](Int3 neighbour) {
-            Cell& candidate = cells[index(neighbour)];
+            Cell& candidate = cells.write(index(neighbour));
             if (candidate.needsRaise) return;
             const std::int64_t distance =
                 surfaceDistanceSquared4(neighbour, source.closest);
@@ -169,8 +202,8 @@ struct DistancePropagation::Implementation {
 
     Int3 dimensions{};
     std::int64_t maximumDistanceSquared4{};
-    std::vector<Cell> cells;
-    std::vector<bool> occupiedCells;
+    CopyOnWritePagedArray<Cell, 1'024> cells;
+    CopyOnWritePagedArray<std::uint8_t, 4'096> occupiedCells;
     std::priority_queue<QueueEntry, std::vector<QueueEntry>,
                         std::greater<QueueEntry>> open;
     std::size_t lastWorkItemCount{};
@@ -211,9 +244,11 @@ Int3 DistancePropagation::dimensions() const noexcept {
 bool DistancePropagation::setOccupied(Int3 coordinate, bool value) {
     if (!valid() || !implementation_->contains(coordinate)) return false;
     const std::size_t index = implementation_->index(coordinate);
-    if (implementation_->occupiedCells[index] == value) return false;
-    implementation_->occupiedCells[index] = value;
-    Implementation::Cell& cell = implementation_->cells[index];
+    if ((implementation_->occupiedCells.read(index) != 0) == value)
+        return false;
+    implementation_->occupiedCells.write(index) =
+        static_cast<std::uint8_t>(value);
+    Implementation::Cell& cell = implementation_->cells.write(index);
     if (value) {
         cell.closest = coordinate;
         cell.distanceSquared4 = 0;
@@ -233,8 +268,8 @@ void DistancePropagation::update() {
     while (!implementation_->open.empty()) {
         const Implementation::QueueEntry entry = implementation_->pop();
         const Int3 coordinate = entry.coordinate;
-        Implementation::Cell& cell =
-            implementation_->cells[implementation_->index(coordinate)];
+        Implementation::Cell& cell = implementation_->cells.write(
+            implementation_->index(coordinate));
         if (entry.priority != cell.queuedPriority) continue;
         cell.queuedPriority = std::numeric_limits<std::int64_t>::max();
         ++implementation_->lastWorkItemCount;
@@ -245,13 +280,15 @@ void DistancePropagation::update() {
 
 bool DistancePropagation::occupied(Int3 coordinate) const noexcept {
     return valid() && implementation_->contains(coordinate) &&
-           implementation_->occupiedCells[implementation_->index(coordinate)];
+           implementation_->occupiedCells.read(
+               implementation_->index(coordinate)) != 0;
 }
 
 float DistancePropagation::distanceInVoxels(Int3 coordinate) const noexcept {
     if (!valid() || !implementation_->contains(coordinate))
         return std::numeric_limits<float>::infinity();
-    const auto& cell = implementation_->cells[implementation_->index(coordinate)];
+    const auto& cell = implementation_->cells.read(
+        implementation_->index(coordinate));
     if (!validCoordinate(cell.closest))
         return std::numeric_limits<float>::infinity();
     return static_cast<float>(std::sqrt(
@@ -262,7 +299,8 @@ std::optional<Int3> DistancePropagation::closestObstacle(
     Int3 coordinate) const noexcept {
     if (!valid() || !implementation_->contains(coordinate)) return std::nullopt;
     const Int3 result =
-        implementation_->cells[implementation_->index(coordinate)].closest;
+        implementation_->cells.read(
+            implementation_->index(coordinate)).closest;
     return validCoordinate(result) ? std::optional<Int3>{result} : std::nullopt;
 }
 

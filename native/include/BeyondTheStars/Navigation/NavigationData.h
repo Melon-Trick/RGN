@@ -151,6 +151,7 @@ public:
 
 private:
     friend class NavigationDynamicOcclusion;
+    struct OccupancyDelta;
     struct Storage;
     Volume(Aabb volumeBounds, Aabb navigationBounds, float voxelSize,
            Int3 dimensions, std::uint64_t maximumPropagatedVoxelCount,
@@ -167,6 +168,8 @@ private:
            std::shared_ptr<ClearanceFieldCache> clearanceField);
     static BuildResult create(Aabb volumeBounds, BuildSettings settings);
     void detachForWriteLocked();
+    [[nodiscard]] std::size_t applyOccupancyDeltaLocked(
+        OccupancyDelta delta);
     void rebuildHierarchyLocked();
     void updateHierarchyLocked(std::span<const Int3> changedCoordinates);
     [[nodiscard]] bool occupiedLocked(Int3 coordinate) const;
