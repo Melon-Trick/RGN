@@ -67,6 +67,15 @@ cmake -S . -B build \
 
 The `native-minimal` preset validates the dependency-free volumetric core.
 
+The clearance-field benchmark has a dedicated optimized preset. It reports
+cold, warm and locally invalidated query costs as well as cache statistics:
+
+```sh
+cmake --preset native-benchmark
+cmake --build --preset native-benchmark
+./build/native-benchmark/native/benchmarks/beyond-the-stars.clearance-benchmark
+```
+
 For CLion, select the `native-dev` CMake preset and reload the CMake project.
 All public, private and enabled-backend headers are registered on
 `BeyondTheStars::Native`, so navigation and inspections work from every file.
@@ -106,6 +115,13 @@ if (result) {
     const float minimumClearance = result.path.minimumClearance;
 }
 ```
+
+`Volume::clearance()` is backed by a sparse, horizon-limited field. Samples are
+created lazily in 4×4×4 tiles, reused by path queries, and invalidated only where
+static or dynamic occupancy changes can affect them. `clearanceFieldStats()`
+exposes hit, miss, sample and invalidation counters for profiling;
+`clearClearanceFieldCache()` provides an explicit cold-start control for tools
+and benchmarks.
 
 Imported-source attribution and licences are centralized in
 [`THIRD_PARTY.md`](THIRD_PARTY.md). [`plan.md`](plan.md) and

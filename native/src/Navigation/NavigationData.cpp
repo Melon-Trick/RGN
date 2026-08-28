@@ -1,4 +1,5 @@
 #include <BeyondTheStars/Navigation/NavigationData.h>
+#include <BeyondTheStars/Navigation/ClearanceField.h>
 
 #include <algorithm>
 #include <array>
@@ -58,7 +59,10 @@ bool readFloat(std::istream& input, float& value) {
 
 Volume::Volume(Aabb volumeBounds, Aabb navigationBounds, float voxelSize, Int3 dimensions)
     : id_(nextVolumeId.fetch_add(1)), volumeBounds_(volumeBounds), navigationBounds_(navigationBounds),
-      voxelSize_(voxelSize), dimensions_(dimensions) {}
+      voxelSize_(voxelSize), dimensions_(dimensions),
+      clearanceField_(std::make_unique<ClearanceFieldCache>()) {}
+
+Volume::~Volume() = default;
 
 bool Volume::contains(Int3 coordinate) const noexcept {
     return coordinate.x >= 0 && coordinate.y >= 0 && coordinate.z >= 0 &&
@@ -98,25 +102,47 @@ bool Volume::occupiedLocked(Int3 coordinate) const {
     return occupied_.contains(coordinate) || dynamicOcclusionCounts_.contains(coordinate);
 }
 
+float Volume::clearanceLocked(Int3 coordinate, float maximumDistance) const {
+    if (const auto cached = clearanceField_->lookup(coordinate, maximumDistance))
+        return *cached;
+
+    float result{};
+    if (!occupiedLocked(coordinate)) {
+        const Vec3 center = voxelCenter(coordinate);
+        result = std::min({maximumDistance,
+                           center.x - volumeBounds_.min.x,
+                           volumeBounds_.max.x - center.x,
+                           center.y - volumeBounds_.min.y,
+                           volumeBounds_.max.y - center.y,
+                           center.z - volumeBounds_.min.z,
+                           volumeBounds_.max.z - center.z});
+        if (result > 0.0F) {
+            const auto radiusInVoxels = static_cast<std::int32_t>(
+                std::ceil(result / voxelSize_)) + 1;
+            for (std::int32_t z = -radiusInVoxels; z <= radiusInVoxels; ++z)
+                for (std::int32_t y = -radiusInVoxels; y <= radiusInVoxels; ++y)
+                    for (std::int32_t x = -radiusInVoxels; x <= radiusInVoxels; ++x) {
+                        const Int3 sample = coordinate + Int3{x, y, z};
+                        if (!contains(sample) || !occupiedLocked(sample)) continue;
+                        result = std::min(
+                            result,
+                            distance(center, voxelBounds(sample).closestPoint(center)));
+                    }
+        }
+    }
+    result = std::clamp(result, 0.0F, maximumDistance);
+    clearanceField_->store(coordinate, maximumDistance, result);
+    return result;
+}
+
 bool Volume::traversableLocked(Int3 coordinate, float radius) const {
     if (!contains(coordinate)) return false;
     const Vec3 center = voxelCenter(coordinate);
     if (!volumeBounds_.contains(center)) return false;
-    if (radius > 0.0F) {
-        const Vec3 extent{radius, radius, radius};
-        if (!volumeBounds_.contains(center - extent) || !volumeBounds_.contains(center + extent)) return false;
-    }
-    const std::int32_t cells = radius > 0.0F ? static_cast<std::int32_t>(std::ceil(radius / voxelSize_)) + 1 : 0;
-    const float radiusSquared = radius * radius;
-    for (std::int32_t z = -cells; z <= cells; ++z)
-        for (std::int32_t y = -cells; y <= cells; ++y)
-            for (std::int32_t x = -cells; x <= cells; ++x) {
-                const Int3 sample = coordinate + Int3{x, y, z};
-                if (!contains(sample) || !occupiedLocked(sample)) continue;
-                if (radius <= 0.0F || distanceSquared(center, voxelBounds(sample).closestPoint(center)) <= radiusSquared)
-                    return false;
-            }
-    return true;
+    if (radius <= 0.0F) return !occupiedLocked(coordinate);
+    const float margin = std::max(voxelSize_ * 1.0e-4F,
+                                  std::numeric_limits<float>::epsilon());
+    return clearanceLocked(coordinate, radius + margin) > radius;
 }
 bool Volume::traversable(Int3 coordinate, float radius) const {
     std::shared_lock lock(mutex_);
@@ -129,30 +155,15 @@ float Volume::clearance(Int3 coordinate, float maximumDistance) const {
         return 0.0F;
 
     std::shared_lock lock(mutex_);
-    if (occupiedLocked(coordinate)) return 0.0F;
+    return clearanceLocked(coordinate, maximumDistance);
+}
 
-    const Vec3 center = voxelCenter(coordinate);
-    float result = std::min({maximumDistance,
-                             center.x - volumeBounds_.min.x,
-                             volumeBounds_.max.x - center.x,
-                             center.y - volumeBounds_.min.y,
-                             volumeBounds_.max.y - center.y,
-                             center.z - volumeBounds_.min.z,
-                             volumeBounds_.max.z - center.z});
-    if (result <= 0.0F) return 0.0F;
+ClearanceFieldStats Volume::clearanceFieldStats() const {
+    return clearanceField_->stats();
+}
 
-    const auto radiusInVoxels = static_cast<std::int32_t>(
-        std::ceil(maximumDistance / voxelSize_)) + 1;
-    for (std::int32_t z = -radiusInVoxels; z <= radiusInVoxels; ++z)
-        for (std::int32_t y = -radiusInVoxels; y <= radiusInVoxels; ++y)
-            for (std::int32_t x = -radiusInVoxels; x <= radiusInVoxels; ++x) {
-                const Int3 sample = coordinate + Int3{x, y, z};
-                if (!contains(sample) || !occupiedLocked(sample)) continue;
-                result = std::min(
-                    result,
-                    distance(center, voxelBounds(sample).closestPoint(center)));
-            }
-    return std::clamp(result, 0.0F, maximumDistance);
+void Volume::clearClearanceFieldCache() const {
+    clearanceField_->clear();
 }
 
 std::vector<Int3> Volume::freeNeighbours(Int3 coordinate, int connectivity, float radius) const {
@@ -249,7 +260,11 @@ bool Volume::setOccupied(Int3 coordinate, bool value) {
     if (!contains(coordinate)) return false;
     std::unique_lock lock(mutex_);
     const bool changed = value ? occupied_.insert(coordinate).second : occupied_.erase(coordinate) != 0;
-    if (changed) { rebuildHierarchyLocked(); revision_.fetch_add(1); }
+    if (changed) {
+        invalidateClearanceFieldLocked(coordinate, coordinate);
+        rebuildHierarchyLocked();
+        revision_.fetch_add(1);
+    }
     return changed;
 }
 
@@ -268,8 +283,16 @@ std::size_t Volume::setOccupied(const Aabb& area, bool value) {
                 changed += value ? static_cast<std::size_t>(occupied_.insert(coordinate).second)
                                  : static_cast<std::size_t>(occupied_.erase(coordinate) != 0);
             }
-    if (changed != 0) { rebuildHierarchyLocked(); revision_.fetch_add(1); }
+    if (changed != 0) {
+        invalidateClearanceFieldLocked(*first, *last);
+        rebuildHierarchyLocked();
+        revision_.fetch_add(1);
+    }
     return changed;
+}
+
+void Volume::invalidateClearanceFieldLocked(Int3 minimum, Int3 maximum) {
+    clearanceField_->invalidate(minimum, maximum, voxelSize_);
 }
 
 void Volume::rebuildHierarchyLocked() {

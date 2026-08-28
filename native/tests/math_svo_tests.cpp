@@ -89,6 +89,85 @@ int main() {
         ok &= require(secondOccluder.clear() && !clearanceVolume.volume->occupied({2,2,2}),
                       "the last dynamic occluder must release its transient voxel");
     }
+
+    const auto incrementalFieldVolume = Volume::empty(
+        {{0.0F,0.0F,0.0F},{16.0F,16.0F,16.0F}}, {1.0F,0.0F,4096});
+    ok &= require(static_cast<bool>(incrementalFieldVolume),
+                  "incremental clearance-field test volume must build");
+    if (incrementalFieldVolume) {
+        const Int3 sample{8,8,8};
+        auto& volume = *incrementalFieldVolume.volume;
+        volume.clearClearanceFieldCache();
+        const ClearanceFieldStats emptyField = volume.clearanceFieldStats();
+        ok &= require(volume.clearance(sample, 4.0F) == 4.0F,
+                      "a cold clearance-field sample must preserve exact clearance");
+        const ClearanceFieldStats coldField = volume.clearanceFieldStats();
+        ok &= require(coldField.missCount == emptyField.missCount + 1 &&
+                          coldField.cachedTileCount == 1 &&
+                          coldField.cachedSampleCount == 1,
+                      "a cold query must populate one sparse field sample");
+        ok &= require(volume.clearance(sample, 2.0F) == 2.0F,
+                      "a larger cached horizon must answer a smaller query exactly");
+        const ClearanceFieldStats warmField = volume.clearanceFieldStats();
+        ok &= require(warmField.hitCount == coldField.hitCount + 1,
+                      "a repeated clearance query must hit the sparse field cache");
+        ok &= require(volume.clearance(sample, std::numeric_limits<float>::max()) ==
+                          7.5F,
+                      "an extreme finite horizon must remain bounded by the volume");
+
+        ok &= require(volume.setOccupied(Int3{10,8,8}, true),
+                      "a nearby static obstacle must update the volume");
+        const ClearanceFieldStats invalidatedField = volume.clearanceFieldStats();
+        ok &= require(invalidatedField.invalidatedTileCount >
+                          warmField.invalidatedTileCount &&
+                          invalidatedField.cachedTileCount == 0,
+                      "a nearby edit must invalidate every affected cached tile");
+        ok &= require(volume.clearance(sample, 4.0F) == 1.5F,
+                      "the recomputed field must measure the new obstacle surface");
+        ok &= require(volume.setOccupied(Int3{10,8,8}, false) &&
+                          volume.clearance(sample, 4.0F) == 4.0F,
+                      "removing a static obstacle must restore local clearance");
+
+        volume.clearClearanceFieldCache();
+        ok &= require(volume.clearance({12,12,12}, 2.0F) == 2.0F,
+                      "a remote sparse field tile must be cacheable");
+        const ClearanceFieldStats beforeRemoteEdit = volume.clearanceFieldStats();
+        ok &= require(volume.setOccupied(Int3{0,0,0}, true),
+                      "a remote edit must update occupancy");
+        const ClearanceFieldStats afterRemoteEdit = volume.clearanceFieldStats();
+        ok &= require(afterRemoteEdit.cachedTileCount ==
+                          beforeRemoteEdit.cachedTileCount &&
+                          afterRemoteEdit.invalidatedTileCount ==
+                          beforeRemoteEdit.invalidatedTileCount,
+                      "an edit outside a tile's horizon must preserve that tile");
+        static_cast<void>(volume.clearance({12,12,12}, 2.0F));
+        ok &= require(volume.clearanceFieldStats().hitCount ==
+                          afterRemoteEdit.hitCount + 1,
+                      "a tile preserved by incremental invalidation must remain warm");
+        static_cast<void>(volume.setOccupied(Int3{0,0,0}, false));
+
+        volume.clearClearanceFieldCache();
+        static_cast<void>(volume.clearance({7,7,7}, 2.0F));
+        NavigationDynamicOcclusion movingObstacle(incrementalFieldVolume.volume);
+        ok &= require(movingObstacle.update({{0,0,0}}),
+                      "a remote moving obstacle must be accepted");
+        const ClearanceFieldStats beforeLongMove = volume.clearanceFieldStats();
+        ok &= require(movingObstacle.update({{15,15,15}}),
+                      "a dynamic obstacle must move atomically");
+        const ClearanceFieldStats afterLongMove = volume.clearanceFieldStats();
+        ok &= require(afterLongMove.invalidatedTileCount ==
+                          beforeLongMove.invalidatedTileCount,
+                      "a long dynamic move must invalidate its endpoints, not the space between");
+        static_cast<void>(movingObstacle.clear());
+
+        NavigationDynamicOcclusion dynamicObstacle(incrementalFieldVolume.volume);
+        ok &= require(dynamicObstacle.update({{9,8,8}}) &&
+                          volume.clearance(sample, 4.0F) == 0.5F,
+                      "dynamic occlusion must invalidate and refresh nearby clearance");
+        ok &= require(dynamicObstacle.clear() &&
+                          volume.clearance(sample, 4.0F) == 4.0F,
+                      "clearing dynamic occlusion must refresh the field again");
+    }
     ok &= require(NavigationSettings{}.valid(), "default portable Navigation settings must be valid");
     ok &= require(parentSpatialCode(spatialEncode({2, 4, 6})) == spatialEncode({1, 2, 3}),
                   "spatial parent traversal must preserve octree coordinates");

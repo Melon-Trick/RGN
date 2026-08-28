@@ -6,6 +6,8 @@ option(BEYONDTHESTARS_NATIVE_ENABLE_GROUND
     "Enable integrated ground navigation" ${BEYONDTHESTARS_NATIVE_STANDALONE})
 option(BEYONDTHESTARS_NATIVE_BUILD_TESTS
     "Build native package tests" ${BEYONDTHESTARS_NATIVE_STANDALONE})
+option(BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS
+    "Build native performance benchmarks" OFF)
 option(BEYONDTHESTARS_NATIVE_INSTALL
     "Generate native package install rules" ${BEYONDTHESTARS_NATIVE_STANDALONE})
 
@@ -140,4 +142,8 @@ endif()
 
 if(BEYONDTHESTARS_NATIVE_BUILD_TESTS)
     add_subdirectory(tests)
+endif()
+
+if(BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS)
+    add_subdirectory(benchmarks)
 endif()

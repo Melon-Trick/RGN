@@ -13,6 +13,7 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "CMAKE_EXPORT_COMPILE_COMMANDS": true,
+        "BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS": true,
         "BEYONDTHESTARS_NATIVE_BUILD_TESTS": true,
         "BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE": true,
         "BEYONDTHESTARS_NATIVE_ENABLE_GROUND": true,
@@ -25,10 +26,22 @@
       "binaryDir": "${sourceDir}/build/native-minimal",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
+        "BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS": false,
         "BEYONDTHESTARS_NATIVE_BUILD_TESTS": true,
         "BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE": false,
         "BEYONDTHESTARS_NATIVE_ENABLE_GROUND": false,
         "BEYONDTHESTARS_NATIVE_INSTALL": true
+      }
+    },
+    {
+      "name": "native-benchmark",
+      "displayName": "Native performance benchmarks",
+      "inherits": "native-minimal",
+      "binaryDir": "${sourceDir}/build/native-benchmark",
+      "cacheVariables": {
+        "BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS": true,
+        "BEYONDTHESTARS_NATIVE_BUILD_TESTS": false,
+        "BEYONDTHESTARS_NATIVE_INSTALL": false
       }
     }
   ],
@@ -40,6 +53,10 @@
     {
       "name": "native-minimal",
       "configurePreset": "native-minimal"
+    },
+    {
+      "name": "native-benchmark",
+      "configurePreset": "native-benchmark"
     }
   ],
   "testPresets": [

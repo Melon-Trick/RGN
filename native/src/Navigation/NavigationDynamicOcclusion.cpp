@@ -1,6 +1,8 @@
 #include <BeyondTheStars/Navigation/NavigationDynamicOcclusion.h>
 
+#include <algorithm>
 #include <mutex>
+#include <optional>
 #include <utility>
 
 namespace beyond_the_stars {
@@ -66,16 +68,36 @@ bool Volume::replaceDynamicOcclusion(
         if (found == updatedCounts.end() || found->second == 0) return false;
     }
     bool changed{};
+    std::optional<Int3> removedMinimum;
+    std::optional<Int3> removedMaximum;
+    std::optional<Int3> addedMinimum;
+    std::optional<Int3> addedMaximum;
+    const auto recordChange = [](Int3 coordinate, std::optional<Int3>& minimum,
+                                 std::optional<Int3>& maximum) {
+        if (!minimum) {
+            minimum = coordinate;
+            maximum = coordinate;
+            return;
+        }
+        minimum->x = std::min(minimum->x, coordinate.x);
+        minimum->y = std::min(minimum->y, coordinate.y);
+        minimum->z = std::min(minimum->z, coordinate.z);
+        maximum->x = std::max(maximum->x, coordinate.x);
+        maximum->y = std::max(maximum->y, coordinate.y);
+        maximum->z = std::max(maximum->z, coordinate.z);
+    };
     for (const Int3 coordinate : previous) {
         if (replacement.contains(coordinate)) continue;
         const auto found = updatedCounts.find(coordinate);
         if (found->second == 1) updatedCounts.erase(found);
         else --found->second;
+        recordChange(coordinate, removedMinimum, removedMaximum);
         changed = true;
     }
     for (const Int3 coordinate : replacement) {
         if (previous.contains(coordinate)) continue;
         ++updatedCounts[coordinate];
+        recordChange(coordinate, addedMinimum, addedMaximum);
         changed = true;
     }
     if (changed) {
@@ -86,6 +108,10 @@ bool Volume::replaceDynamicOcclusion(
             dynamicOcclusionCounts_.swap(updatedCounts);
             throw;
         }
+        if (removedMinimum)
+            invalidateClearanceFieldLocked(*removedMinimum, *removedMaximum);
+        if (addedMinimum)
+            invalidateClearanceFieldLocked(*addedMinimum, *addedMaximum);
         revision_.fetch_add(1);
     }
     return true;

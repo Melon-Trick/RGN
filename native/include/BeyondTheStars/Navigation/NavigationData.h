@@ -44,6 +44,17 @@ struct HierarchyLayerStats {
     std::size_t fullyOccupiedNodeCount{};
 };
 
+struct ClearanceFieldStats {
+    std::size_t cachedTileCount{};
+    std::size_t cachedSampleCount{};
+    std::uint64_t queryCount{};
+    std::uint64_t hitCount{};
+    std::uint64_t missCount{};
+    std::uint64_t invalidationCount{};
+    std::uint64_t invalidatedTileCount{};
+};
+
+class ClearanceFieldCache;
 class GeometryProvider;
 class NavigationDynamicOcclusion;
 class Volume;
@@ -63,6 +74,7 @@ public:
 
     Volume(const Volume&) = delete;
     Volume& operator=(const Volume&) = delete;
+    ~Volume();
 
     [[nodiscard]] VolumeId id() const noexcept { return id_; }
     [[nodiscard]] const Aabb& volumeBounds() const noexcept { return volumeBounds_; }
@@ -83,6 +95,8 @@ public:
     [[nodiscard]] bool traversable(Int3 coordinate, float radius = 0.0F) const;
     [[nodiscard]] float clearance(
         Int3 coordinate, float maximumDistance) const;
+    [[nodiscard]] ClearanceFieldStats clearanceFieldStats() const;
+    void clearClearanceFieldCache() const;
     [[nodiscard]] std::vector<Int3> freeNeighbours(Int3 coordinate, int connectivity = 26,
                                                    float radius = 0.0F) const;
     [[nodiscard]] std::optional<Int3> closestFree(Vec3 point, float radius = 0.0F,
@@ -105,7 +119,10 @@ private:
     static BuildResult create(Aabb volumeBounds, BuildSettings settings);
     void rebuildHierarchyLocked();
     [[nodiscard]] bool occupiedLocked(Int3 coordinate) const;
+    [[nodiscard]] float clearanceLocked(
+        Int3 coordinate, float maximumDistance) const;
     [[nodiscard]] bool traversableLocked(Int3 coordinate, float radius) const;
+    void invalidateClearanceFieldLocked(Int3 minimum, Int3 maximum);
     [[nodiscard]] bool replaceDynamicOcclusion(
         const std::unordered_set<Int3, Int3Hash>& previous,
         const std::unordered_set<Int3, Int3Hash>& replacement);
@@ -122,6 +139,7 @@ private:
     std::vector<std::unordered_map<SpatialCode, std::uint8_t>> hierarchyChildMasks_;
     std::vector<std::unordered_map<SpatialCode, std::uint8_t>> hierarchyFullChildMasks_;
     std::vector<std::size_t> occupiedNodesPerLayer_;
+    mutable std::unique_ptr<ClearanceFieldCache> clearanceField_;
     std::atomic<std::uint64_t> revision_{1};
 };
 
