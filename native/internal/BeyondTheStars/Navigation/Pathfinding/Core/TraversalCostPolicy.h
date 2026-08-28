@@ -11,7 +11,7 @@
 
 namespace beyond_the_stars::pathfinding_detail {
 
-[[nodiscard]] inline float calculateTraversalCost(
+[[nodiscard]] inline float calculateTraversalBaseCost(
     const Volume& volume, const QueryOptions& options,
     Int3 from, Int3 to) noexcept {
     float result{};
@@ -35,10 +35,33 @@ namespace beyond_the_stars::pathfinding_detail {
             return std::numeric_limits<float>::infinity();
         result *= multiplier;
     }
-    if (!std::isfinite(result) ||
+    return result;
+}
+
+[[nodiscard]] inline float applyTraversalClearanceCost(
+    float baseCost, float availableClearance,
+    const QueryOptions& options) noexcept {
+    if (!std::isfinite(baseCost) ||
         options.traversal.clearanceWeight <= 0.0F ||
         options.traversal.preferredClearance <= 0.0F)
-        return result;
+        return baseCost;
+    const float deficit = std::clamp(
+        (options.traversal.preferredClearance - availableClearance) /
+            options.traversal.preferredClearance,
+        0.0F, 1.0F);
+    return baseCost *
+           (1.0F + options.traversal.clearanceWeight * deficit);
+}
+
+[[nodiscard]] inline float calculateTraversalCost(
+    const Volume& volume, const QueryOptions& options,
+    Int3 from, Int3 to) noexcept {
+    const float baseCost = calculateTraversalBaseCost(
+        volume, options, from, to);
+    if (!std::isfinite(baseCost) ||
+        options.traversal.clearanceWeight <= 0.0F ||
+        options.traversal.preferredClearance <= 0.0F)
+        return baseCost;
 
     const Vec3 start = volume.voxelCenter(from);
     const Vec3 end = volume.voxelCenter(to);
@@ -63,8 +86,23 @@ namespace beyond_the_stars::pathfinding_detail {
                     options.traversal.preferredClearance,
                 0.0F, 1.0F));
     }
-    return result *
+    return baseCost *
            (1.0F + options.traversal.clearanceWeight * maximumDeficit);
+}
+
+[[nodiscard]] inline float calculateEndpointTraversalCost(
+    const Volume& volume, const QueryOptions& options,
+    Int3 from, Int3 to) noexcept {
+    const float baseCost = calculateTraversalBaseCost(
+        volume, options, from, to);
+    if (!std::isfinite(baseCost) ||
+        options.traversal.clearanceWeight <= 0.0F ||
+        options.traversal.preferredClearance <= 0.0F)
+        return baseCost;
+    return applyTraversalClearanceCost(
+        baseCost,
+        volume.clearance(to, options.traversal.preferredClearance),
+        options);
 }
 
 } // namespace beyond_the_stars::pathfinding_detail

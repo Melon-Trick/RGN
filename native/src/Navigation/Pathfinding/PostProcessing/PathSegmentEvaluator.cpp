@@ -90,8 +90,9 @@ NavigationPathSegmentEvaluation PathSegmentEvaluator::evaluate(
             if (options.policies.queryFilter &&
                 !options.policies.queryFilter->allow(volume, from, to))
                 return result;
-            const float cost = pathfinding_detail::calculateTraversalCost(
-                volume, options, from, to);
+            const float cost =
+                pathfinding_detail::calculateEndpointTraversalCost(
+                    volume, options, from, to);
             if (!std::isfinite(cost)) return result;
             result.cost += cost;
         }
