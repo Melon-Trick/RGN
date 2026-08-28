@@ -90,7 +90,7 @@ int main() {
                       SurfaceBuildStatus::budgetExceeded,
                   "surface construction must enforce its triangle budget");
     QueryOptions unsupportedRadius;
-    unsupportedRadius.agentRadius = 0.5F;
+    unsupportedRadius.traversal.agentRadius = 0.5F;
     ok &= require(surface->findPath({}, {}, unsupportedRadius).status ==
                       PathStatus::invalidRequest,
                   "surface clearance requests must fail until clearance is baked");

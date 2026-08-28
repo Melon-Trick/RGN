@@ -1,5 +1,7 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Core/PathQueryEngine.h>
 
+#include <BeyondTheStars/Navigation/Volume/Volume.h>
+
 #include <BeyondTheStars/Navigation/Pathfinding/Search/HierarchyCorridor.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/PathQuery.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/PathReconstruction.h>
@@ -15,9 +17,9 @@ PathResult executePathQuery(
     if (const auto stop = queryInterruption(options)) return *stop;
 
     const auto startVoxel = volume.closestFree(
-        start, options.agentRadius, options.maximumExpandedNodes);
+        start, options.traversal.agentRadius, options.search.maximumExpandedNodes);
     const auto goalVoxel = volume.closestFree(
-        goal, options.agentRadius, options.maximumExpandedNodes);
+        goal, options.traversal.agentRadius, options.search.maximumExpandedNodes);
     if (!startVoxel || !goalVoxel)
         return {PathStatus::noPath, {},
                 "start or goal has no reachable free voxel"};

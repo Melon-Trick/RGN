@@ -76,8 +76,8 @@ int main() {
     for (const auto algorithm : {SearchAlgorithm::aStar, SearchAlgorithm::thetaStar,
                                  SearchAlgorithm::lazyThetaStar}) {
         QueryOptions options;
-        options.algorithm = algorithm;
-        options.maximumExpandedNodes = 10'000;
+        options.search.algorithm = algorithm;
+        options.search.maximumExpandedNodes = 10'000;
         const auto path = NavigationPathTest::run(
             *empty.volume, {-3.5F, 0.5F, 0.5F}, {3.5F, 0.5F, 0.5F}, options);
         ok &= require(path.query.status == PathStatus::success && path.reachedTarget,

@@ -78,7 +78,7 @@ int main() {
     ok &= require(rejected.status == GroundBuildStatus::budgetExceeded,
                   "ground builds must enforce their explicit cell budget");
     QueryOptions unsupported;
-    unsupported.agentRadius = 2.0F;
+    unsupported.traversal.agentRadius = 2.0F;
     ok &= require(provider->findPath({}, {}, unsupported).status == PathStatus::invalidRequest,
                   "ground queries larger than the baked agent radius must be rejected");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

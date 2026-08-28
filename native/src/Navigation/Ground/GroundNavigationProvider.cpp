@@ -312,10 +312,10 @@ bool GroundNavigationProvider::valid() const noexcept {
 PathResult GroundNavigationProvider::findPath(
     Vec3 start, Vec3 goal, const QueryOptions& options) const {
     if (!valid() || !start.finite() || !goal.finite() ||
-        options.maximumExpandedNodes == 0 || options.queryFilter ||
-        options.traversalCostCalculator)
+        options.search.maximumExpandedNodes == 0 || options.policies.queryFilter ||
+        options.policies.traversalCostCalculator)
         return {PathStatus::invalidRequest, {}, "invalid ground path request"};
-    if (options.agentRadius > implementation_->settings.agentRadius)
+    if (options.traversal.agentRadius > implementation_->settings.agentRadius)
         return {PathStatus::invalidRequest, {},
                 "query agent radius exceeds the baked ground-navigation radius"};
 
@@ -344,7 +344,7 @@ PathResult GroundNavigationProvider::findPath(
 
     const std::size_t polygonBudget = std::min({
         implementation_->settings.maximumPathPolygons,
-        options.maximumExpandedNodes,
+        options.search.maximumExpandedNodes,
         static_cast<std::size_t>(std::numeric_limits<int>::max())});
     std::vector<dtPolyRef> corridor(polygonBudget);
     int corridorCount{};

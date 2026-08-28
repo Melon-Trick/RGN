@@ -73,8 +73,8 @@ int main() {
     request.planner = *planner;
     request.cost = *cost;
     request.heuristic = *heuristic;
-    request.options.maximumExpandedNodes = 10'000;
-    request.options.useHierarchy = false;
+    request.options.search.maximumExpandedNodes = 10'000;
+    request.options.hierarchy.enabled = false;
     const auto compiled = compiler.compile(request);
     ok &= require(static_cast<bool>(compiled),
                   "registered strategies must compile into a pipeline");
@@ -130,8 +130,8 @@ int main() {
         NavigationPipelineRequest blockedRequest;
         blockedRequest.planner = *replacement;
         blockedRequest.constraint = *reject;
-        blockedRequest.options.maximumExpandedNodes = 10'000;
-        blockedRequest.options.useHierarchy = false;
+        blockedRequest.options.search.maximumExpandedNodes = 10'000;
+        blockedRequest.options.hierarchy.enabled = false;
         const auto blockedPipeline = compiler.compile(blockedRequest);
         ok &= require(static_cast<bool>(blockedPipeline),
                       "registered constraint must resolve during compilation");

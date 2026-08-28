@@ -1,5 +1,7 @@
 #include <BeyondTheStars/Navigation/Runtime/NavigationDiagnostics.h>
 
+#include <BeyondTheStars/Navigation/Volume/Volume.h>
+
 #include <algorithm>
 #include <utility>
 

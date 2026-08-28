@@ -1,4 +1,5 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationThetaStar.h>
+#include <BeyondTheStars/Navigation/Volume/Volume.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Core/PathQueryEngine.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/HierarchyCorridor.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/PathReconstruction.h>
@@ -12,7 +13,7 @@ PathResult runThetaStar(const PreparedPathQuery& query) {
     SearchContext context = makeSearchContext(query);
     PendingSearchNode pending;
     SearchNodeRecord* current{};
-    while (context.expandedNodes < query.options.maximumExpandedNodes &&
+    while (context.expandedNodes < query.options.search.maximumExpandedNodes &&
            takeNextNode(context, pending, current)) {
         if (const auto stop = queryInterruption(query.options)) return *stop;
         closeSearchNode(query, context, pending, *current);
@@ -22,11 +23,11 @@ PathResult runThetaStar(const PreparedPathQuery& query) {
         const bool currentHasParent = current->hasParent;
 
         for (const Int3 neighbour : query.volume.freeNeighbours(
-                 pending.coordinate, query.options.connectivity,
-                 query.options.agentRadius)) {
+                 pending.coordinate, query.options.search.connectivity,
+                 query.options.traversal.agentRadius)) {
             if (!withinHierarchyCorridor(query, neighbour)) continue;
-            if (query.options.queryFilter &&
-                !query.options.queryFilter->allow(
+            if (query.options.policies.queryFilter &&
+                !query.options.policies.queryFilter->allow(
                     query.volume, pending.coordinate, neighbour))
                 continue;
             if (!diagonalTransitionAllowed(

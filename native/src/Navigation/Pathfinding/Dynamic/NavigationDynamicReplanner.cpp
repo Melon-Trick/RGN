@@ -1,5 +1,7 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Dynamic/NavigationDynamicReplanner.h>
 
+#include <BeyondTheStars/Navigation/Volume/Volume.h>
+
 #include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationPath.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Utils/NavigationPathPostProcessor.h>
 

@@ -75,7 +75,7 @@ int main() {
     built.volume->setOccupied(
         {{7.0F, 0.0F, 0.0F}, {8.0F, 8.0F, 8.0F}}, true);
     QueryOptions direct;
-    direct.shortcutPath = false;
+    direct.postProcessing.shortcutPath = false;
     const auto frozenPath = snapshot->findPath(
         {1.5F, 3.5F, 3.5F}, {14.5F, 3.5F, 3.5F}, direct);
     const auto livePath = registry.findPath(
@@ -97,12 +97,12 @@ int main() {
                   "asynchronous snapshot query must complete through the scheduler");
     QueryOptions preCancelled;
     auto cancellation = std::make_shared<std::atomic_bool>(true);
-    preCancelled.cancellationFlag = cancellation;
+    preCancelled.execution.cancellationFlag = cancellation;
     ok &= require(snapshot->findPath(async.start, async.goal, preCancelled).status ==
                       PathStatus::cancelled,
                   "cooperative cancellation must stop a query before expansion");
     QueryOptions expired;
-    expired.deadline = std::chrono::steady_clock::now() -
+    expired.execution.deadline = std::chrono::steady_clock::now() -
                        std::chrono::milliseconds(1);
     ok &= require(snapshot->findPath(async.start, async.goal, expired).status ==
                       PathStatus::timedOut,
@@ -144,18 +144,19 @@ int main() {
     if (!kinematicVolume) return EXIT_FAILURE;
     kinematicVolume.volume->setOccupied(
         {{8.0F, 2.0F, 0.0F}, {9.0F, 7.0F, 3.0F}}, true);
-    QueryOptions kinematic;
-    kinematic.algorithm = SearchAlgorithm::kinematicAStar;
-    kinematic.initialDirection = {1.0F, 0.0F, 0.0F};
-    kinematic.minimumTurningRadius = 1.0F;
-    kinematic.maximumExpandedNodes = 100'000;
+    QueryOptions kinematicOptions;
+    kinematicOptions.search.algorithm = SearchAlgorithm::kinematicAStar;
+    kinematicOptions.kinematic.initialDirection = {1.0F, 0.0F, 0.0F};
+    kinematicOptions.kinematic.minimumTurningRadius = 1.0F;
+    kinematicOptions.search.maximumExpandedNodes = 100'000;
     const auto constrained = NavigationKinematicAStar{}.find(
         *kinematicVolume.volume, {1.5F, 4.5F, 1.5F},
-        {18.5F, 4.5F, 1.5F}, kinematic);
+        {18.5F, 4.5F, 1.5F}, kinematicOptions);
     ok &= require(constrained && constrained.path.points.size() > 2,
                   "kinematic state lattice must find a followable obstacle detour");
     if (constrained) {
-        Vec3 previousDirection = kinematic.initialDirection.normalized();
+        Vec3 previousDirection =
+            kinematicOptions.kinematic.initialDirection.normalized();
         for (std::size_t index = 1; index < constrained.path.points.size(); ++index) {
             const Vec3 segment = (constrained.path.points[index].position -
                                   constrained.path.points[index - 1].position).normalized();
@@ -164,8 +165,11 @@ int main() {
             const float length = distance(
                 constrained.path.points[index - 1].position,
                 constrained.path.points[index].position);
-            ok &= require(angle <= length / kinematic.minimumTurningRadius + 1.0e-4F,
-                          "every kinematic transition must respect the turning radius");
+            ok &= require(
+                angle <= length /
+                             kinematicOptions.kinematic.minimumTurningRadius +
+                             1.0e-4F,
+                           "every kinematic transition must respect the turning radius");
             previousDirection = segment;
         }
     }
@@ -179,8 +183,8 @@ int main() {
             for (int z = 0; z < 5; ++z)
                 if (y != 2 || z != 2)
                     reverseVolume.volume->setOccupied(Int3{x, y, z}, true);
-    QueryOptions reverse = kinematic;
-    reverse.minimumTurningRadius = 2.0F;
+    QueryOptions reverse = kinematicOptions;
+    reverse.kinematic.minimumTurningRadius = 2.0F;
     const auto forwardOnly = NavigationKinematicAStar{}.find(
         *reverseVolume.volume, {8.5F, 2.5F, 2.5F},
         {1.5F, 2.5F, 2.5F}, reverse);
@@ -188,7 +192,7 @@ int main() {
         !forwardOnly,
         "forward-only kinematic search must reject an unavoidable reverse");
 
-    reverse.allowReverse = true;
+    reverse.kinematic.allowReverse = true;
     const auto reversed = NavigationKinematicAStar{}.find(
         *reverseVolume.volume, {8.5F, 2.5F, 2.5F},
         {1.5F, 2.5F, 2.5F}, reverse);
@@ -198,9 +202,9 @@ int main() {
                        reversed.path.points[0].position).x < 0.0F,
                    "reverse kinematic paths must preserve facing separately from motion");
 
-    reverse.requireGoalDirection = true;
-    reverse.goalDirection = {1.0F, 0.0F, 0.0F};
-    reverse.goalDirectionToleranceRadians = 0.01F;
+    reverse.kinematic.requireGoalDirection = true;
+    reverse.kinematic.goalDirection = {1.0F, 0.0F, 0.0F};
+    reverse.kinematic.goalDirectionToleranceRadians = 0.01F;
     const auto matchingGoalHeading = NavigationKinematicAStar{}.find(
         *reverseVolume.volume, {8.5F, 2.5F, 2.5F},
         {1.5F, 2.5F, 2.5F}, reverse);
@@ -208,20 +212,20 @@ int main() {
         static_cast<bool>(matchingGoalHeading),
         "reverse kinematic search must accept a matching terminal heading");
 
-    reverse.goalDirection = {-1.0F, 0.0F, 0.0F};
+    reverse.kinematic.goalDirection = {-1.0F, 0.0F, 0.0F};
     const auto incompatibleGoalHeading = NavigationKinematicAStar{}.find(
         *reverseVolume.volume, {8.5F, 2.5F, 2.5F},
         {1.5F, 2.5F, 2.5F}, reverse);
     ok &= require(
         !incompatibleGoalHeading,
         "kinematic search must reject an unreachable terminal heading");
-    reverse.requireGoalDirection = false;
+    reverse.kinematic.requireGoalDirection = false;
 
     const auto reverseTurningVolume = Volume::empty(
         {{0.0F, 0.0F, 0.0F}, {10.0F, 10.0F, 5.0F}},
         {1.0F, 0.0F, 8'192});
     if (!reverseTurningVolume) return EXIT_FAILURE;
-    reverse.minimumTurningRadius = 1.5F;
+    reverse.kinematic.minimumTurningRadius = 1.5F;
     const auto reverseTurn = NavigationKinematicAStar{}.find(
         *reverseTurningVolume.volume, {5.5F, 5.5F, 2.5F},
         {3.5F, 7.5F, 2.5F}, reverse);

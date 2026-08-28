@@ -53,8 +53,8 @@ int main(int argc, char** argv) {
         query.snapshot = snapshot;
         query.start = {std::cos(angle) * 14.0F, std::sin(angle) * 14.0F, 0.5F};
         query.goal = {-query.start.x, -query.start.y, query.start.z};
-        query.options.agentRadius = 0.25F;
-        query.options.maximumExpandedNodes = 100'000;
+        query.options.traversal.agentRadius = 0.25F;
+        query.options.search.maximumExpandedNodes = 100'000;
         query.maximumRuntime = std::chrono::seconds(2);
         queries.push_back(scheduler.submit(std::move(query)));
     }

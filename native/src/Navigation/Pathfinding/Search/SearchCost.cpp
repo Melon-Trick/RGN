@@ -1,5 +1,7 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Search/SearchCost.h>
 
+#include <BeyondTheStars/Navigation/Volume/Volume.h>
+
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationPathHeuristicCalculator.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationPathTraversalCostCalculator.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationQueryFilter.h>
@@ -24,44 +26,44 @@ float estimateCost(
 
 float estimateCost(
     const PreparedPathQuery& query, Int3 from, Int3 to) noexcept {
-    if (query.options.heuristicCalculator) {
-        const float value = query.options.heuristicCalculator->estimate(
+    if (query.options.policies.heuristicCalculator) {
+        const float value = query.options.policies.heuristicCalculator->estimate(
             from, to, query.volume.voxelSize());
         return std::isfinite(value) && value >= 0.0F
                    ? value
                    : std::numeric_limits<float>::infinity();
     }
     return estimateCost(
-        from, to, query.options.heuristic, query.volume.voxelSize());
+        from, to, query.options.search.heuristic, query.volume.voxelSize());
 }
 
 float transitionCost(
     const PreparedPathQuery& query, Int3 from, Int3 to) noexcept {
     float result{};
-    if (query.options.traversalCostCalculator) {
-        const float value = query.options.traversalCostCalculator->cost(
+    if (query.options.policies.traversalCostCalculator) {
+        const float value = query.options.policies.traversalCostCalculator->cost(
             query.volume, from, to);
         result = std::isfinite(value) && value >= 0.0F
                      ? value
                      : std::numeric_limits<float>::infinity();
-    } else if (query.options.fixedTraversalCost > 0.0F) {
-        result = query.options.fixedTraversalCost;
+    } else if (query.options.traversal.fixedTraversalCost > 0.0F) {
+        result = query.options.traversal.fixedTraversalCost;
     } else {
         result = estimateCost(
             from, to, Heuristic::euclidean,
             query.volume.voxelSize());
     }
 
-    if (query.options.queryFilter) {
-        const float multiplier = query.options.queryFilter->costMultiplier(
+    if (query.options.policies.queryFilter) {
+        const float multiplier = query.options.policies.queryFilter->costMultiplier(
             query.volume, from, to);
         if (!std::isfinite(multiplier) || multiplier < 1.0F)
             return std::numeric_limits<float>::infinity();
         result *= multiplier;
     }
     if (!std::isfinite(result) ||
-        query.options.clearanceWeight <= 0.0F ||
-        query.options.preferredClearance <= 0.0F)
+        query.options.traversal.clearanceWeight <= 0.0F ||
+        query.options.traversal.preferredClearance <= 0.0F)
         return result;
 
     const Vec3 start = query.volume.voxelCenter(from);
@@ -79,16 +81,16 @@ float transitionCost(
         if (!coordinate)
             return std::numeric_limits<float>::infinity();
         const float available = query.volume.clearance(
-            *coordinate, query.options.preferredClearance);
+            *coordinate, query.options.traversal.preferredClearance);
         maximumDeficit = std::max(
             maximumDeficit,
             std::clamp(
-                (query.options.preferredClearance - available) /
-                    query.options.preferredClearance,
+                (query.options.traversal.preferredClearance - available) /
+                    query.options.traversal.preferredClearance,
                 0.0F, 1.0F));
     }
     return result *
-           (1.0F + query.options.clearanceWeight * maximumDeficit);
+           (1.0F + query.options.traversal.clearanceWeight * maximumDeficit);
 }
 
 } // namespace beyond_the_stars::pathfinding_detail

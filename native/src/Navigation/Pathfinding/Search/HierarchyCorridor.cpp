@@ -1,5 +1,7 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Search/HierarchyCorridor.h>
 
+#include <BeyondTheStars/Navigation/Volume/Volume.h>
+
 #include <BeyondTheStars/Navigation/Pathfinding/Search/PathQuery.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/SearchCost.h>
 
@@ -48,13 +50,13 @@ HierarchyCorridor buildHierarchyCorridor(
     const Volume& volume, Int3 start, Int3 goal,
     const QueryOptions& options) {
     HierarchyCorridor result;
-    if (!options.useHierarchy || volume.hierarchyLayerCount() == 0)
+    if (!options.hierarchy.enabled || volume.hierarchyLayerCount() == 0)
         return result;
 
     const auto distanceInVoxels = static_cast<std::size_t>(std::max({
         std::abs(goal.x - start.x), std::abs(goal.y - start.y),
         std::abs(goal.z - start.z)}));
-    if (distanceInVoxels < options.hierarchicalMinimumDistanceVoxels)
+    if (distanceInVoxels < options.hierarchy.minimumDistanceVoxels)
         return result;
 
     const std::size_t availableLayers = volume.hierarchyLayerCount();
@@ -62,7 +64,7 @@ HierarchyCorridor buildHierarchyCorridor(
     result.scale = 2;
     while (static_cast<std::size_t>(result.layer) + 1 < availableLayers &&
            distanceInVoxels / result.scale >
-               options.hierarchicalMinimumDistanceVoxels) {
+               options.hierarchy.minimumDistanceVoxels) {
         ++result.layer;
         result.scale *= 2U;
     }
@@ -113,7 +115,7 @@ HierarchyCorridor buildHierarchyCorridor(
         {0, -1, 0}, {0, 0, 1}, {0, 0, -1}}};
     bool reachedGoal{};
     while (!frontier.empty() &&
-           result.expandedNodes < options.maximumHierarchyExpandedNodes) {
+           result.expandedNodes < options.hierarchy.maximumExpandedNodes) {
         if ((result.expandedNodes & 0xFFU) == 0 &&
             queryInterruption(options))
             return {};

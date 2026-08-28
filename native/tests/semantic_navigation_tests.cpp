@@ -43,13 +43,13 @@ int main() {
     if (!built) return EXIT_FAILURE;
     auto policy = std::make_shared<NavigationSemanticPolicy>(semantics);
     QueryOptions weighted;
-    weighted.algorithm = SearchAlgorithm::aStar;
-    weighted.connectivity = 6;
-    weighted.maximumExpandedNodes = 20'000;
-    weighted.queryFilter = policy;
-    weighted.traversalCostCalculator = policy;
-    weighted.shortcutPath = true;
-    weighted.smoothingSubdivisions = 4;
+    weighted.search.algorithm = SearchAlgorithm::aStar;
+    weighted.search.connectivity = 6;
+    weighted.search.maximumExpandedNodes = 20'000;
+    weighted.policies.queryFilter = policy;
+    weighted.policies.traversalCostCalculator = policy;
+    weighted.postProcessing.shortcutPath = true;
+    weighted.postProcessing.smoothingSubdivisions = 4;
     const auto detour = NavigationPathLibrary::findPath(
         *built.volume, {-3.5F,0.5F,0.5F}, {3.5F,0.5F,0.5F}, weighted);
     ok &= require(detour.status == PathStatus::success && detour.path.points.size() > 2,

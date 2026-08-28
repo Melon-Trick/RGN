@@ -34,7 +34,7 @@ int main() {
                   "invalid tactical observers must be rejected");
 
     QueryOptions navOptions;
-    navOptions.maximumExpandedNodes = 10'000;
+    navOptions.search.maximumExpandedNodes = 10'000;
     VolumeRegistry navigation;
     ok &= require(navigation.registerVolume(first.volume) &&
                       navigation.registerVolume(second.volume),

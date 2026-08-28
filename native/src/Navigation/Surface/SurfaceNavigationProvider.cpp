@@ -343,12 +343,12 @@ Aabb SurfaceNavigationProvider::bounds() const noexcept {
 PathResult SurfaceNavigationProvider::findPath(
     Vec3 start, Vec3 goal, const QueryOptions& options) const {
     if (!implementation_ || !start.finite() || !goal.finite() ||
-        options.maximumExpandedNodes == 0 ||
-        !std::isfinite(options.heuristicWeight) || options.heuristicWeight < 0.0F ||
-        !std::isfinite(options.fixedTraversalCost) ||
-        options.fixedTraversalCost < 0.0F ||
-        !std::isfinite(options.agentRadius) || options.agentRadius != 0.0F ||
-        options.queryFilter || options.traversalCostCalculator)
+        options.search.maximumExpandedNodes == 0 ||
+        !std::isfinite(options.search.heuristicWeight) || options.search.heuristicWeight < 0.0F ||
+        !std::isfinite(options.traversal.fixedTraversalCost) ||
+        options.traversal.fixedTraversalCost < 0.0F ||
+        !std::isfinite(options.traversal.agentRadius) || options.traversal.agentRadius != 0.0F ||
+        options.policies.queryFilter || options.policies.traversalCostCalculator)
         return {PathStatus::invalidRequest, {}, "invalid surface path request"};
 
     SurfaceSnapshot snapshot;
@@ -390,7 +390,7 @@ PathResult SurfaceNavigationProvider::findPath(
     pending.push({0.0F, projectedStart.patch});
     std::size_t expanded{};
     bool reached{};
-    while (!pending.empty() && expanded < options.maximumExpandedNodes) {
+    while (!pending.empty() && expanded < options.search.maximumExpandedNodes) {
         const QueueEntry current = pending.top();
         pending.pop();
         Record& currentRecord = records[current.patch];
@@ -410,12 +410,12 @@ PathResult SurfaceNavigationProvider::findPath(
                 currentRecord.cost + distance(currentPatch.center, next.center) +
                 snapshot.settings.normalChangeCost *
                     normalAngle(currentPatch.normal, next.normal) +
-                options.fixedTraversalCost;
+                options.traversal.fixedTraversalCost;
             if (candidate + 1.0e-6F >= nextRecord.cost) continue;
             nextRecord.cost = candidate;
             nextRecord.parent = current.patch;
             const float heuristic = distance(next.center, projectedGoal.point);
-            pending.push({candidate + options.heuristicWeight * heuristic,
+            pending.push({candidate + options.search.heuristicWeight * heuristic,
                           neighbour});
         }
     }
@@ -441,7 +441,7 @@ PathResult SurfaceNavigationProvider::findPath(
     for (std::size_t index = 1; index < chain.size(); ++index)
         path.cost += snapshot.settings.normalChangeCost * normalAngle(
             snapshot.patches[chain[index - 1]].normal,
-            snapshot.patches[chain[index]].normal) + options.fixedTraversalCost;
+            snapshot.patches[chain[index]].normal) + options.traversal.fixedTraversalCost;
 
     {
         std::shared_lock lock(implementation_->mutex);

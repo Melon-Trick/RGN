@@ -1,6 +1,8 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationPathCoordinator.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Core/PathComposer.h>
 
+#include <BeyondTheStars/Navigation/Volume/Volume.h>
+
 #include <BeyondTheStars/Navigation/NavigationUtils.h>
 
 #include <algorithm>
@@ -135,7 +137,7 @@ PathResult findVolumes(
         if (routeIndex + 1 < route.size()) {
             const auto& nextVolume = volumes[route[routeIndex + 1]];
             const auto entryVoxel = nextVolume->closestFree(
-                nextEntry, options.agentRadius, options.maximumExpandedNodes);
+                nextEntry, options.traversal.agentRadius, options.search.maximumExpandedNodes);
             if (!entryVoxel)
                 return {PathStatus::noPath, {}, "next volume has no free portal entry"};
             nextEntry = nextVolume->voxelCenter(*entryVoxel);

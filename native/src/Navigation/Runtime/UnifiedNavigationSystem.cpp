@@ -49,16 +49,16 @@ MultiDomainPathResult UnifiedNavigationSystem::findPath(
     const UnifiedNavigationQuery& query) const {
     MultiDomainPathResult result;
     if (!query.agent.valid() || !query.start.finite() || !query.goal.finite() ||
-        !std::isfinite(query.pathfinding.agentRadius) ||
-        query.pathfinding.agentRadius < 0.0F) {
+        !std::isfinite(query.pathfinding.traversal.agentRadius) ||
+        query.pathfinding.traversal.agentRadius < 0.0F) {
         result.query = {PathStatus::invalidRequest, {},
                         "invalid agent navigation query"};
         return result;
     }
 
     QueryOptions pathfinding = query.pathfinding;
-    pathfinding.agentRadius = std::max(pathfinding.agentRadius,
-                                       query.agent.radius);
+    pathfinding.traversal.agentRadius = std::max(
+        pathfinding.traversal.agentRadius, query.agent.radius);
     MultiDomainSettings routing = query.routing;
     routing.allowedDomains.intersect(query.agent.domains);
     routing.actions.intersect(query.agent.actions);

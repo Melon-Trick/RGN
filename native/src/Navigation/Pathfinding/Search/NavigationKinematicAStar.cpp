@@ -1,5 +1,7 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationKinematicAStar.h>
 
+#include <BeyondTheStars/Navigation/Volume/Volume.h>
+
 #include <BeyondTheStars/Navigation/Pathfinding/Core/PathQueryEngine.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/KinematicMotion.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/KinematicPathReconstruction.h>
@@ -10,7 +12,7 @@ PathResult runKinematicAStar(const PreparedPathQuery& query) {
     KinematicSearchContext context = makeKinematicSearchContext(query);
     PendingKinematicState pending;
     KinematicSearchNodeRecord* current{};
-    while (context.expandedNodes < query.options.maximumExpandedNodes &&
+    while (context.expandedNodes < query.options.search.maximumExpandedNodes &&
            takeNextKinematicState(context, pending, current)) {
         if (const auto stop = queryInterruption(query.options)) return *stop;
         closeKinematicState(query, context, pending, *current);
@@ -18,8 +20,8 @@ PathResult runKinematicAStar(const PreparedPathQuery& query) {
         const float currentCost = current->pathCost;
 
         for (const Int3 neighbour : query.volume.freeNeighbours(
-                 pending.state.coordinate, query.options.connectivity,
-                 query.options.agentRadius)) {
+                 pending.state.coordinate, query.options.search.connectivity,
+                 query.options.traversal.agentRadius)) {
             const auto transition = evaluateKinematicTransition(
                 query, pending.state, neighbour);
             if (!transition) continue;

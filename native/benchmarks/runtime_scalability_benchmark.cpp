@@ -36,7 +36,7 @@ int main() {
         query.snapshot = snapshot;
         query.start = {-14.0F, offset, 0.5F};
         query.goal = {14.0F, -offset, 0.5F};
-        query.options.maximumExpandedNodes = 100'000;
+        query.options.search.maximumExpandedNodes = 100'000;
         query.maximumRuntime = std::chrono::seconds(2);
         handles.push_back(scheduler.submit(std::move(query)));
     }

@@ -1,5 +1,7 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Search/SearchContext.h>
 
+#include <BeyondTheStars/Navigation/Volume/Volume.h>
+
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationQueryFilter.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/SearchCost.h>
 #include <BeyondTheStars/Navigation/Runtime/NavigationDiagnostics.h>
@@ -26,7 +28,7 @@ SearchContext makeSearchContext(const PreparedPathQuery& query) {
     start.parent = query.start;
     start.hasParent = true;
     context.frontier.push({
-        context.bestEstimatedCost * query.options.heuristicWeight,
+        context.bestEstimatedCost * query.options.search.heuristicWeight,
         0.0F, query.start});
     return context;
 }
@@ -52,8 +54,8 @@ void closeSearchNode(
     const PendingSearchNode& pending, SearchNodeRecord& record) {
     record.closed = true;
     ++context.expandedNodes;
-    if (query.options.observer)
-        query.options.observer->expanded(
+    if (query.options.execution.observer)
+        query.options.execution.observer->expanded(
             query.volume.id(), pending.coordinate, pending.pathCost);
 
     const float remaining = estimateCost(
@@ -87,12 +89,12 @@ bool diagonalTransitionAllowed(
         if (intermediate == from || intermediate == to) continue;
         if (!query.volume.contains(intermediate) ||
             !query.volume.traversable(
-                intermediate, query.options.agentRadius))
+                intermediate, query.options.traversal.agentRadius))
             return false;
-        if (query.options.queryFilter &&
-            (!query.options.queryFilter->allow(
+        if (query.options.policies.queryFilter &&
+            (!query.options.policies.queryFilter->allow(
                  query.volume, from, intermediate) ||
-             !query.options.queryFilter->allow(
+             !query.options.policies.queryFilter->allow(
                  query.volume, intermediate, to)))
             return false;
     }
@@ -113,7 +115,7 @@ void relaxSearchNode(
         query, coordinate, query.goal);
     if (!std::isfinite(estimatedRemaining)) return;
     context.frontier.push({
-        pathCost + query.options.heuristicWeight * estimatedRemaining,
+        pathCost + query.options.search.heuristicWeight * estimatedRemaining,
         pathCost, coordinate});
 }
 

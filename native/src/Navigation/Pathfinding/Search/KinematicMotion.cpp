@@ -1,5 +1,7 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Search/KinematicMotion.h>
 
+#include <BeyondTheStars/Navigation/Volume/Volume.h>
+
 #include <BeyondTheStars/Navigation/Pathfinding/Search/HierarchyCorridor.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationQueryFilter.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/PathQuery.h>
@@ -28,8 +30,8 @@ std::optional<KinematicTransition> evaluateKinematicTransition(
     const PreparedPathQuery& query, const KinematicState& current,
     Int3 neighbour) {
     if (!withinHierarchyCorridor(query, neighbour)) return std::nullopt;
-    if (query.options.queryFilter &&
-        !query.options.queryFilter->allow(
+    if (query.options.policies.queryFilter &&
+        !query.options.policies.queryFilter->allow(
             query.volume, current.coordinate, neighbour))
         return std::nullopt;
 
@@ -37,7 +39,7 @@ std::optional<KinematicTransition> evaluateKinematicTransition(
     const Vec3 movement = movementDirection(offset);
     const float pitch = std::asin(std::clamp(
         std::abs(movement.z), 0.0F, 1.0F));
-    if (pitch > query.options.maximumPitchRadians + comparisonTolerance)
+    if (pitch > query.options.kinematic.maximumPitchRadians + comparisonTolerance)
         return std::nullopt;
 
     const Vec3 facing = directionForHeading(current.heading);
@@ -47,16 +49,16 @@ std::optional<KinematicTransition> evaluateKinematicTransition(
     const float stepDistance = distance(
         query.volume.voxelCenter(current.coordinate),
         query.volume.voxelCenter(neighbour));
-    const float radiusLimitedTurn = query.options.minimumTurningRadius > 0.0F
-        ? stepDistance / query.options.minimumTurningRadius
+    const float radiusLimitedTurn = query.options.kinematic.minimumTurningRadius > 0.0F
+        ? stepDistance / query.options.kinematic.minimumTurningRadius
         : pi;
     const float maximumTurn = std::min(
         radiusLimitedTurn,
-        query.options.maximumKinematicTurnRadiansPerStep);
+        query.options.kinematic.maximumTurnRadiansPerStep);
     const bool movingForward =
         forwardAngle <= maximumTurn + comparisonTolerance;
     const bool movingInReverse =
-        !movingForward && query.options.allowReverse &&
+        !movingForward && query.options.kinematic.allowReverse &&
         reverseAngle <= maximumTurn + comparisonTolerance;
     if (!movingForward && !movingInReverse) return std::nullopt;
 
@@ -72,10 +74,10 @@ std::optional<KinematicTransition> evaluateKinematicTransition(
     const float turnPenalty = 1.0F +
         0.25F * (movingForward ? forwardAngle : reverseAngle);
     const float directionPenalty = movingInReverse
-        ? query.options.reverseCostMultiplier
+        ? query.options.kinematic.reverseCostMultiplier
         : 1.0F;
     const float verticalPenalty = 1.0F +
-        (query.options.verticalMovementCostMultiplier - 1.0F) *
+        (query.options.kinematic.verticalMovementCostMultiplier - 1.0F) *
             std::abs(movement.z);
 
     return KinematicTransition{

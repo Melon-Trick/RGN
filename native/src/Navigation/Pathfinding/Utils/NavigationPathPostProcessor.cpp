@@ -1,5 +1,7 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Utils/NavigationPathPostProcessor.h>
 
+#include <BeyondTheStars/Navigation/Volume/Volume.h>
+
 #include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationPath.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationPathTraversalCostCalculator.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationQueryFilter.h>
@@ -24,33 +26,33 @@ Vec3 catmullRom(Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3, float t) noexcept {
 }
 
 float clearanceHorizon(const Volume& volume, const QueryOptions& options) noexcept {
-    return std::max({options.preferredClearance, options.agentRadius,
+    return std::max({options.traversal.preferredClearance, options.traversal.agentRadius,
                      volume.voxelSize() * 4.0F});
 }
 
 float transitionCost(const Volume& volume, Int3 from, Int3 to,
                      const QueryOptions& options) noexcept {
     float result{};
-    if (options.traversalCostCalculator) {
-        result = options.traversalCostCalculator->cost(volume, from, to);
-    } else if (options.fixedTraversalCost > 0.0F) {
-        result = options.fixedTraversalCost;
+    if (options.policies.traversalCostCalculator) {
+        result = options.policies.traversalCostCalculator->cost(volume, from, to);
+    } else if (options.traversal.fixedTraversalCost > 0.0F) {
+        result = options.traversal.fixedTraversalCost;
     } else {
         result = distance(volume.voxelCenter(from), volume.voxelCenter(to));
     }
     if (!std::isfinite(result) || result < 0.0F) {
         return std::numeric_limits<float>::infinity();
     }
-    if (options.clearanceWeight <= 0.0F ||
-        options.preferredClearance <= 0.0F) {
+    if (options.traversal.clearanceWeight <= 0.0F ||
+        options.traversal.preferredClearance <= 0.0F) {
         return result;
     }
-    const float available = volume.clearance(to, options.preferredClearance);
+    const float available = volume.clearance(to, options.traversal.preferredClearance);
     const float deficit = std::clamp(
-        (options.preferredClearance - available) /
-            options.preferredClearance,
+        (options.traversal.preferredClearance - available) /
+            options.traversal.preferredClearance,
         0.0F, 1.0F);
-    return result * (1.0F + options.clearanceWeight * deficit);
+    return result * (1.0F + options.traversal.clearanceWeight * deficit);
 }
 
 NavigationPathSegmentEvaluation evaluatePathRange(
@@ -74,13 +76,13 @@ NavigationPathSegmentEvaluation evaluatePathRange(
 bool withinCost(float candidate, float replaced,
                 const QueryOptions& options) noexcept {
     return std::isfinite(candidate) && std::isfinite(replaced) &&
-           candidate <= replaced * (1.0F + options.postProcessCostTolerance) +
+           candidate <= replaced * (1.0F + options.postProcessing.postProcessCostTolerance) +
                             comparisonEpsilon;
 }
 
 void shortcutPath(Path& path, const Volume& volume,
                   const QueryOptions& options) {
-    if (!options.shortcutPath || path.points.size() < 3) return;
+    if (!options.postProcessing.shortcutPath || path.points.size() < 3) return;
     const std::vector<PathPoint> source = path.points;
     std::vector<float> prefixCost(source.size());
     for (std::size_t index = 1; index < source.size(); ++index) {
@@ -119,9 +121,9 @@ void shortcutPath(Path& path, const Volume& volume,
 
 void smoothPath(Path& path, const Volume& volume,
                 const QueryOptions& options) {
-    if (options.smoothingSubdivisions == 0 || path.points.size() < 3) return;
+    if (options.postProcessing.smoothingSubdivisions == 0 || path.points.size() < 3) return;
     const auto subdivisions =
-        std::min<std::uint32_t>(options.smoothingSubdivisions, 64);
+        std::min<std::uint32_t>(options.postProcessing.smoothingSubdivisions, 64);
     const std::vector<PathPoint> source = path.points;
     std::vector<PathPoint> smoothed;
     smoothed.reserve((source.size() - 1) * subdivisions + 1);
@@ -180,8 +182,8 @@ void buildCorridorAndTrajectory(Path& path, const Volume& volume,
     path.corridor.clear();
     if (path.points.empty()) return;
     const float horizon = clearanceHorizon(volume, options);
-    const float requestedSpacing = options.corridorSampleSpacing > 0.0F
-                                       ? options.corridorSampleSpacing
+    const float requestedSpacing = options.postProcessing.corridorSampleSpacing > 0.0F
+                                       ? options.postProcessing.corridorSampleSpacing
                                        : volume.voxelSize() * 0.5F;
     const float spacing = std::min(requestedSpacing, volume.voxelSize() * 0.5F);
     path.minimumClearance = horizon;
@@ -194,7 +196,7 @@ void buildCorridorAndTrajectory(Path& path, const Volume& volume,
         if (!path.corridor.empty() && path.corridor.back().voxel == *voxel)
             return;
         path.corridor.push_back(
-            {point, *voxel, std::max(0.0F, clearance - options.agentRadius),
+            {point, *voxel, std::max(0.0F, clearance - options.traversal.agentRadius),
              volume.id()});
     };
 
@@ -235,17 +237,17 @@ void buildCorridorAndTrajectory(Path& path, const Volume& volume,
                 point.curvature = std::acos(cosine) / averageLength;
             }
         }
-        float speed = options.trajectoryMaximumSpeed;
+        float speed = options.trajectory.maximumSpeed;
         if (point.curvature > comparisonEpsilon) {
             speed = std::min(
-                speed, std::sqrt(options.trajectoryMaximumLateralAcceleration /
+                speed, std::sqrt(options.trajectory.maximumLateralAcceleration /
                                  point.curvature));
         }
-        if (options.preferredClearance > options.agentRadius) {
+        if (options.traversal.preferredClearance > options.traversal.agentRadius) {
             const float desiredRoom =
-                options.preferredClearance - options.agentRadius;
+                options.traversal.preferredClearance - options.traversal.agentRadius;
             const float availableRoom =
-                std::max(0.0F, point.clearance - options.agentRadius);
+                std::max(0.0F, point.clearance - options.traversal.agentRadius);
             speed *= std::clamp(availableRoom / desiredRoom, 0.1F, 1.0F);
         }
         point.recommendedSpeed = speed;
@@ -269,13 +271,13 @@ NavigationPathSegmentEvaluation NavigationPathPostProcessor::evaluateSegment(
         result.validationSamples = 1;
         result.minimumClearance = volume.clearanceAt(
             start, result.minimumClearance);
-        if (result.minimumClearance <= options.agentRadius) return result;
+        if (result.minimumClearance <= options.traversal.agentRadius) return result;
         result.valid = true;
         return result;
     }
 
     const RaycastHit hit = NavigationRaycaster::trace(
-        volume, start, end, options.agentRadius, true);
+        volume, start, end, options.traversal.agentRadius, true);
     if (hit.blocked || hit.traversal.empty()) return result;
 
     const float spacing = volume.voxelSize() * 0.5F;
@@ -298,13 +300,13 @@ NavigationPathSegmentEvaluation NavigationPathPostProcessor::evaluateSegment(
                       *coordinate,
                       horizon + centerOffset + coverageMargin) - centerOffset);
         const float conservativeClearance = centerBound >
-                options.agentRadius + coverageMargin
+                options.traversal.agentRadius + coverageMargin
             ? centerBound - coverageMargin
             : std::max(
                   0.0F, volume.clearanceAt(
                             position, horizon + coverageMargin) -
                             coverageMargin);
-        if (conservativeClearance <= options.agentRadius) return result;
+        if (conservativeClearance <= options.traversal.agentRadius) return result;
         result.minimumClearance = std::min(
             result.minimumClearance, conservativeClearance);
     }
@@ -315,8 +317,8 @@ NavigationPathSegmentEvaluation NavigationPathPostProcessor::evaluateSegment(
         for (std::size_t index = 1; index < hit.traversal.size(); ++index) {
             const Int3 from = hit.traversal[index - 1];
             const Int3 to = hit.traversal[index];
-            if (options.queryFilter &&
-                !options.queryFilter->allow(volume, from, to))
+            if (options.policies.queryFilter &&
+                !options.policies.queryFilter->allow(volume, from, to))
                 return result;
             const float cost = transitionCost(volume, from, to, options);
             if (!std::isfinite(cost)) return result;

@@ -154,9 +154,9 @@ target_link_libraries(your_target PRIVATE BeyondTheStars::Native)
 using namespace beyond_the_stars;
 
 QueryOptions options;
-options.agentRadius = 0.5F;
-options.preferredClearance = 2.0F;
-options.clearanceWeight = 8.0F;
+options.traversal.agentRadius = 0.5F;
+options.traversal.preferredClearance = 2.0F;
+options.traversal.clearanceWeight = 8.0F;
 
 const PathResult result = Pathfinder{}.find(volume, start, goal, options);
 if (result) {
@@ -172,6 +172,10 @@ if (result) {
     }
 }
 ```
+
+`QueryOptions` groups settings by responsibility: `search`, `traversal`,
+`postProcessing`, `trajectory`, `hierarchy`, `kinematic`, `execution`, and
+`policies`. Each value object validates its own invariants through `valid()`.
 
 Shortcutting and smoothing use the same agent radius, query filter, semantic
 cost calculator and clearance penalty as the search. Candidate curves are

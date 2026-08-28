@@ -1,5 +1,7 @@
 #include <BeyondTheStars/Navigation/Runtime/NavigationModifierSystem.h>
 
+#include <BeyondTheStars/Navigation/Volume/Volume.h>
+
 #include <algorithm>
 #include <cmath>
 #include <limits>

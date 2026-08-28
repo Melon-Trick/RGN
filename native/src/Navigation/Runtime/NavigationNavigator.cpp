@@ -89,7 +89,7 @@ bool NavigationNavigator::submit(
     snapshot_ = registry_->captureSnapshot();
     if (!snapshot_ || snapshot_->volumeCount() == 0) return false;
     QueryOptions options = settings_.query;
-    options.agentRadius = std::max(options.agentRadius, controller_.agent().radius);
+    options.traversal.agentRadius = std::max(options.traversal.agentRadius, controller_.agent().radius);
     modifierSnapshot_.reset();
     if (modifiers_) {
         modifierSnapshot_ = modifiers_->snapshot();
@@ -97,12 +97,12 @@ bool NavigationNavigator::submit(
         auto modifierFilter = std::make_shared<NavigationModifierQueryFilter>(
             modifierSnapshot_, settings_.usage);
         if (!modifierFilter->valid()) return false;
-        if (options.queryFilter)
-            options.queryFilter = std::make_shared<NavigationCompositeQueryFilter>(
+        if (options.policies.queryFilter)
+            options.policies.queryFilter = std::make_shared<NavigationCompositeQueryFilter>(
                 std::vector<std::shared_ptr<const NavigationQueryFilter>>{
-                    options.queryFilter, std::move(modifierFilter)});
+                    options.policies.queryFilter, std::move(modifierFilter)});
         else
-            options.queryFilter = std::move(modifierFilter);
+            options.policies.queryFilter = std::move(modifierFilter);
     }
     AsyncNavigationQuery query;
     query.snapshot = snapshot_;

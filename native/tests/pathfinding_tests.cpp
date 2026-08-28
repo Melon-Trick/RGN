@@ -30,12 +30,12 @@ int main() {
     Pathfinder finder;
     for (const auto algorithm : {SearchAlgorithm::aStar, SearchAlgorithm::thetaStar, SearchAlgorithm::lazyThetaStar}) {
         QueryOptions options;
-        options.algorithm = algorithm;
-        options.maximumExpandedNodes = 10'000;
-        options.shortcutPath = true;
-        options.smoothingSubdivisions = 4;
-        options.trajectoryMaximumSpeed = 6.0F;
-        options.trajectoryMaximumLateralAcceleration = 2.0F;
+        options.search.algorithm = algorithm;
+        options.search.maximumExpandedNodes = 10'000;
+        options.postProcessing.shortcutPath = true;
+        options.postProcessing.smoothingSubdivisions = 4;
+        options.trajectory.maximumSpeed = 6.0F;
+        options.trajectory.maximumLateralAcceleration = 2.0F;
         const PathResult result = finder.find(*built.volume, {-3.5F,0.5F,0.5F}, {3.5F,0.5F,0.5F}, options);
         ok &= require(result.status == PathStatus::success, "every search algorithm must find the detour");
         ok &= require(result.path.points.size() >= 3, "blocked direct route must contain a detour");
@@ -67,35 +67,48 @@ int main() {
                       "curved trajectory points must receive a lower safe speed");
     }
     QueryOptions limited;
-    limited.maximumExpandedNodes = 1;
+    limited.search.maximumExpandedNodes = 1;
     const auto exhausted = finder.find(*built.volume, {-3.5F,0.5F,0.5F}, {3.5F,0.5F,0.5F}, limited);
     ok &= require(exhausted.status == PathStatus::budgetExceeded, "explicit search budget must be observable");
     QueryOptions invalidCost;
-    invalidCost.fixedTraversalCost = std::numeric_limits<float>::infinity();
+    invalidCost.traversal.fixedTraversalCost = std::numeric_limits<float>::infinity();
     ok &= require(finder.find(*built.volume, {-3.5F,0.5F,0.5F}, {3.5F,0.5F,0.5F}, invalidCost).status ==
                       PathStatus::invalidRequest,
                   "non-finite traversal costs must be rejected");
     QueryOptions invalidConnectivity;
-    invalidConnectivity.connectivity = 7;
+    invalidConnectivity.search.connectivity = 7;
     ok &= require(finder.find(*built.volume, {-3.5F,0.5F,0.5F}, {3.5F,0.5F,0.5F}, invalidConnectivity).status ==
                       PathStatus::invalidRequest,
                   "unsupported connectivity must be rejected");
     QueryOptions invalidPostProcess;
-    invalidPostProcess.postProcessCostTolerance =
+    invalidPostProcess.postProcessing.postProcessCostTolerance =
         std::numeric_limits<float>::infinity();
     ok &= require(finder.find(*built.volume, {-3.5F,0.5F,0.5F},
-                              {3.5F,0.5F,0.5F}, invalidPostProcess).status ==
+                               {3.5F,0.5F,0.5F}, invalidPostProcess).status ==
+                       PathStatus::invalidRequest,
+                   "non-finite post-process settings must be rejected");
+    QueryOptions invalidTrajectory;
+    invalidTrajectory.trajectory.maximumSpeed = 0.0F;
+    ok &= require(finder.find(*built.volume, {-3.5F,0.5F,0.5F},
+                               {3.5F,0.5F,0.5F}, invalidTrajectory).status ==
                       PathStatus::invalidRequest,
-                  "non-finite post-process settings must be rejected");
+                  "non-positive trajectory limits must be rejected");
+    QueryOptions invalidKinematics;
+    invalidKinematics.kinematic.maximumPitchRadians =
+        std::numeric_limits<float>::infinity();
+    ok &= require(finder.find(*built.volume, {-3.5F,0.5F,0.5F},
+                               {3.5F,0.5F,0.5F}, invalidKinematics).status ==
+                      PathStatus::invalidRequest,
+                  "non-finite kinematic settings must be rejected");
     QueryOptions filtered;
-    filtered.queryFilter = std::make_shared<RejectAllFilter>();
+    filtered.policies.queryFilter = std::make_shared<RejectAllFilter>();
     ok &= require(finder.find(*built.volume, {-3.5F,0.5F,0.5F},
                               {3.5F,0.5F,0.5F}, filtered).status == PathStatus::noPath,
                   "replaceable query filters must control neighbour expansion");
     QueryOptions customized;
-    customized.heuristicCalculator = std::make_shared<NavigationEuclideanHeuristic>();
-    customized.traversalCostCalculator = std::make_shared<NavigationEuclideanTraversalCost>();
-    customized.maximumExpandedNodes = 10'000;
+    customized.policies.heuristicCalculator = std::make_shared<NavigationEuclideanHeuristic>();
+    customized.policies.traversalCostCalculator = std::make_shared<NavigationEuclideanTraversalCost>();
+    customized.search.maximumExpandedNodes = 10'000;
     ok &= require(NavigationAStar{}.find(*built.volume, {-3.5F,0.5F,0.5F},
                                     {3.5F,0.5F,0.5F}, customized).status ==
                       PathStatus::success,
@@ -109,9 +122,9 @@ int main() {
     ok &= require(static_cast<bool>(longRange), "long-range hierarchy fixture must build");
     if (longRange) {
         QueryOptions hierarchical;
-        hierarchical.algorithm = SearchAlgorithm::aStar;
-        hierarchical.hierarchicalMinimumDistanceVoxels = 16;
-        hierarchical.maximumExpandedNodes = 20'000;
+        hierarchical.search.algorithm = SearchAlgorithm::aStar;
+        hierarchical.hierarchy.minimumDistanceVoxels = 16;
+        hierarchical.search.maximumExpandedNodes = 20'000;
         const auto guided = finder.find(*longRange.volume, {0.5F,0.5F,0.5F},
                                         {63.5F,63.5F,63.5F}, hierarchical);
         ok &= require(guided.status == PathStatus::success,
@@ -131,9 +144,9 @@ int main() {
         fallbackVolume.volume->setOccupied(
             {{15.9F,12.0F,0.0F},{17.1F,24.0F,32.0F}}, true);
         QueryOptions hierarchical;
-        hierarchical.algorithm = SearchAlgorithm::aStar;
-        hierarchical.hierarchicalMinimumDistanceVoxels = 8;
-        hierarchical.maximumExpandedNodes = 100'000;
+        hierarchical.search.algorithm = SearchAlgorithm::aStar;
+        hierarchical.hierarchy.minimumDistanceVoxels = 8;
+        hierarchical.search.maximumExpandedNodes = 100'000;
         const auto recovered = finder.find(
             *fallbackVolume.volume, {0.5F,16.5F,16.5F}, {31.5F,16.5F,16.5F}, hierarchical);
         ok &= require(recovered.status == PathStatus::success &&
@@ -142,7 +155,7 @@ int main() {
                       "a failed coarse corridor must fall back to complete voxel search");
     }
     QueryOptions invalidHierarchy;
-    invalidHierarchy.maximumHierarchyExpandedNodes = 0;
+    invalidHierarchy.hierarchy.maximumExpandedNodes = 0;
     ok &= require(finder.find(*built.volume, {-3.5F,0.5F,0.5F},
                               {3.5F,0.5F,0.5F}, invalidHierarchy).status ==
                       PathStatus::invalidRequest,
@@ -160,11 +173,11 @@ int main() {
         std::array<std::shared_ptr<Volume>, 2> volumes{
             firstCoordinated.volume, secondCoordinated.volume};
         QueryOptions coordinatedOptions;
-        coordinatedOptions.algorithm = SearchAlgorithm::aStar;
-        coordinatedOptions.connectivity = 6;
-        coordinatedOptions.fixedTraversalCost = 2.0F;
-        coordinatedOptions.shortcutPath = false;
-        coordinatedOptions.useHierarchy = false;
+        coordinatedOptions.search.algorithm = SearchAlgorithm::aStar;
+        coordinatedOptions.search.connectivity = 6;
+        coordinatedOptions.traversal.fixedTraversalCost = 2.0F;
+        coordinatedOptions.postProcessing.shortcutPath = false;
+        coordinatedOptions.hierarchy.enabled = false;
         const PathResult coordinated = NavigationPathCoordinator{}.find(
             volumes, {-3.5F,0.5F,0.5F}, {3.5F,0.5F,0.5F},
             coordinatedOptions);
@@ -227,10 +240,10 @@ int main() {
                 }
 
         QueryOptions shortestOptions;
-        shortestOptions.algorithm = SearchAlgorithm::aStar;
-        shortestOptions.connectivity = 6;
-        shortestOptions.shortcutPath = false;
-        shortestOptions.useHierarchy = false;
+        shortestOptions.search.algorithm = SearchAlgorithm::aStar;
+        shortestOptions.search.connectivity = 6;
+        shortestOptions.postProcessing.shortcutPath = false;
+        shortestOptions.hierarchy.enabled = false;
         const auto shortest = finder.find(
             *clearanceVolume.volume, {1.5F,6.5F,2.5F}, {10.5F,6.5F,2.5F},
             shortestOptions);
@@ -238,10 +251,10 @@ int main() {
                       "shortest route must cross the narrow opening");
 
         QueryOptions saferOptions = shortestOptions;
-        saferOptions.preferredClearance = 1.5F;
-        saferOptions.clearanceWeight = 30.0F;
-        saferOptions.shortcutPath = true;
-        saferOptions.smoothingSubdivisions = 4;
+        saferOptions.traversal.preferredClearance = 1.5F;
+        saferOptions.traversal.clearanceWeight = 30.0F;
+        saferOptions.postProcessing.shortcutPath = true;
+        saferOptions.postProcessing.smoothingSubdivisions = 4;
         const auto safer = finder.find(
             *clearanceVolume.volume, {1.5F,6.5F,2.5F}, {10.5F,6.5F,2.5F},
             saferOptions);
@@ -281,8 +294,8 @@ int main() {
         endpointVolume.volume->setOccupied(
             {{-0.5F,-3.0F,-1.0F},{0.5F,-0.5F,1.0F}}, true);
         QueryOptions exactEndpoints;
-        exactEndpoints.algorithm = SearchAlgorithm::lazyThetaStar;
-        exactEndpoints.maximumExpandedNodes = 50'000;
+        exactEndpoints.search.algorithm = SearchAlgorithm::lazyThetaStar;
+        exactEndpoints.search.maximumExpandedNodes = 50'000;
         const auto exact = finder.find(
             *endpointVolume.volume, {-3.5F,-2.0F,0.0F}, {1.0F,-2.0F,0.0F},
             exactEndpoints);

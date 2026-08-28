@@ -1,5 +1,7 @@
 #include <BeyondTheStars/Navigation/Semantic/NavigationSemantic.h>
 
+#include <BeyondTheStars/Navigation/Volume/Volume.h>
+
 #include <algorithm>
 #include <cmath>
 #include <limits>

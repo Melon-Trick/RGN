@@ -34,10 +34,10 @@ int main() {
     NavigationQueryCompiler compiler{planners, costs, constraints, heuristics};
     NavigationPipelineRequest request;
     request.planner = *planner;
-    request.options.algorithm = SearchAlgorithm::aStar;
-    request.options.maximumExpandedNodes = 100'000;
-    request.options.useHierarchy = false;
-    request.options.shortcutPath = false;
+    request.options.search.algorithm = SearchAlgorithm::aStar;
+    request.options.search.maximumExpandedNodes = 100'000;
+    request.options.hierarchy.enabled = false;
+    request.options.postProcessing.shortcutPath = false;
     const auto compiled = compiler.compile(request);
     if (!compiled) return EXIT_FAILURE;
 

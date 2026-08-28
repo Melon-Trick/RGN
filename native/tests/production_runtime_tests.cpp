@@ -144,9 +144,9 @@ int main() {
     auto modifierFilter = std::make_shared<NavigationModifierQueryFilter>(
         modifiers.snapshot(), policy);
     QueryOptions modifiedQuery;
-    modifiedQuery.algorithm = SearchAlgorithm::aStar;
-    modifiedQuery.shortcutPath = false;
-    modifiedQuery.queryFilter = modifierFilter;
+    modifiedQuery.search.algorithm = SearchAlgorithm::aStar;
+    modifiedQuery.postProcessing.shortcutPath = false;
+    modifiedQuery.policies.queryFilter = modifierFilter;
     const auto modifiedPath = NavigationPathLibrary::findPath(
         *modifierVolume.volume, {1.5F, 2.5F, 1.5F},
         {10.5F, 2.5F, 1.5F}, modifiedQuery);
@@ -169,8 +169,8 @@ int main() {
 
     auto trace = std::make_shared<NavigationQueryDebugTrace>(10'000);
     QueryOptions traced;
-    traced.algorithm = SearchAlgorithm::aStar;
-    traced.observer = trace;
+    traced.search.algorithm = SearchAlgorithm::aStar;
+    traced.execution.observer = trace;
     const auto tracedPath = NavigationPathLibrary::findPath(
         *modifierVolume.volume, {1.5F, 1.5F, 1.5F},
         {10.5F, 4.5F, 1.5F}, traced);
@@ -270,8 +270,8 @@ int main() {
                   "custom movement actions must execute without changing the core");
 
     QueryOptions noVertical;
-    noVertical.algorithm = SearchAlgorithm::kinematicAStar;
-    noVertical.maximumPitchRadians = 0.0F;
+    noVertical.search.algorithm = SearchAlgorithm::kinematicAStar;
+    noVertical.kinematic.maximumPitchRadians = 0.0F;
     const auto verticalPath = NavigationKinematicAStar{}.find(
         *modifierVolume.volume, {1.5F, 1.5F, 0.5F},
         {1.5F, 1.5F, 2.5F}, noVertical);

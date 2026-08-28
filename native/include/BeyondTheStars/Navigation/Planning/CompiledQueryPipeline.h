@@ -33,7 +33,7 @@ public:
         return plannerName_;
     }
     [[nodiscard]] SearchAlgorithm algorithm() const noexcept {
-        return options_.algorithm;
+        return options_.search.algorithm;
     }
     [[nodiscard]] const QueryOptions& options() const noexcept {
         return options_;

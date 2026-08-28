@@ -1,5 +1,7 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Search/PathReconstruction.h>
 
+#include <BeyondTheStars/Navigation/Volume/Volume.h>
+
 #include <BeyondTheStars/Navigation/Pathfinding/Search/HierarchyCorridor.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Utils/NavigationPathPostProcessor.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Utils/NavigationPathSmoothing.h>
@@ -18,13 +20,13 @@ PathResult buildTrivialPath(const PreparedPathQuery& query) {
     const Vec3 safeStart =
         requestedStartVoxel && *requestedStartVoxel == query.start &&
                 query.volume.traversable(
-                    query.start, query.options.agentRadius)
+                    query.start, query.options.traversal.agentRadius)
             ? query.requestedStart
             : query.volume.voxelCenter(query.start);
     const Vec3 safeGoal =
         requestedGoalVoxel && *requestedGoalVoxel == query.goal &&
                 query.volume.traversable(
-                    query.goal, query.options.agentRadius)
+                    query.goal, query.options.traversal.agentRadius)
             ? query.requestedGoal
             : query.volume.voxelCenter(query.goal);
 
@@ -52,8 +54,8 @@ PathResult buildSearchResult(
     const PreparedPathQuery& query, SearchContext&& context) {
     const bool budgetExceeded =
         !context.reachedGoal && !context.frontier.empty() &&
-        context.expandedNodes >= query.options.maximumExpandedNodes;
-    if (!context.reachedGoal && !query.options.allowPartial) {
+        context.expandedNodes >= query.options.search.maximumExpandedNodes;
+    if (!context.reachedGoal && !query.options.search.allowPartial) {
         return {
             budgetExceeded ? PathStatus::budgetExceeded
                            : PathStatus::noPath,
@@ -112,7 +114,7 @@ PathResult buildSearchResult(
         query.volume.worldToVoxel(query.requestedStart);
     if (requestedStartVoxel && *requestedStartVoxel == query.start &&
         query.volume.traversable(
-            query.start, query.options.agentRadius) &&
+            query.start, query.options.traversal.agentRadius) &&
         (path.points.size() == 1 ||
          NavigationPathPostProcessor::evaluateSegment(
              query.volume, query.requestedStart,
@@ -124,7 +126,7 @@ PathResult buildSearchResult(
     if (context.reachedGoal && requestedGoalVoxel &&
         *requestedGoalVoxel == context.bestCoordinate &&
         query.volume.traversable(
-            context.bestCoordinate, query.options.agentRadius) &&
+            context.bestCoordinate, query.options.traversal.agentRadius) &&
         (path.points.size() == 1 ||
          NavigationPathPostProcessor::evaluateSegment(
              query.volume,
@@ -133,10 +135,10 @@ PathResult buildSearchResult(
         path.points.back().position = query.requestedGoal;
 
     const bool hasTraversalPolicy =
-        query.options.queryFilter ||
-        query.options.traversalCostCalculator ||
-        query.options.fixedTraversalCost > 0.0F ||
-        query.options.clearanceWeight > 0.0F;
+        query.options.policies.queryFilter ||
+        query.options.policies.traversalCostCalculator ||
+        query.options.traversal.fixedTraversalCost > 0.0F ||
+        query.options.traversal.clearanceWeight > 0.0F;
     if (!NavigationPathPostProcessor::process(
             path, query.volume, query.options))
         return {

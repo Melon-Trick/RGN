@@ -6,8 +6,8 @@ namespace beyond_the_stars {
 
 void shortcut(Path& path, const Volume& volume, float agentRadius) {
     QueryOptions options;
-    options.agentRadius = agentRadius;
-    options.shortcutPath = true;
+    options.traversal.agentRadius = agentRadius;
+    options.postProcessing.shortcutPath = true;
     static_cast<void>(NavigationPathPostProcessor::process(
         path, volume, options));
 }
@@ -15,9 +15,9 @@ void shortcut(Path& path, const Volume& volume, float agentRadius) {
 void smooth(Path& path, const Volume& volume, std::uint32_t subdivisions,
             float agentRadius) {
     QueryOptions options;
-    options.agentRadius = agentRadius;
-    options.shortcutPath = false;
-    options.smoothingSubdivisions = subdivisions;
+    options.traversal.agentRadius = agentRadius;
+    options.postProcessing.shortcutPath = false;
+    options.postProcessing.smoothingSubdivisions = subdivisions;
     static_cast<void>(NavigationPathPostProcessor::process(
         path, volume, options));
 }

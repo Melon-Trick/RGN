@@ -56,10 +56,10 @@ int main() {
         {{8.0F, 2.0F, 0.0F}, {9.0F, 7.0F, 3.0F}}, true);
 
     QueryOptions detourOptions;
-    detourOptions.initialDirection = {1.0F, 0.0F, 0.0F};
-    detourOptions.minimumTurningRadius = 1.0F;
-    detourOptions.maximumExpandedNodes = 100'000;
-    detourOptions.useHierarchy = false;
+    detourOptions.kinematic.initialDirection = {1.0F, 0.0F, 0.0F};
+    detourOptions.kinematic.minimumTurningRadius = 1.0F;
+    detourOptions.search.maximumExpandedNodes = 100'000;
+    detourOptions.hierarchy.enabled = false;
     const BenchmarkResult detour = runQueries(
         *detourVolume.volume, {1.5F, 4.5F, 1.5F},
         {18.5F, 4.5F, 1.5F}, detourOptions, iterations);
@@ -78,8 +78,8 @@ int main() {
     }
 
     QueryOptions reverseOptions = detourOptions;
-    reverseOptions.allowReverse = true;
-    reverseOptions.minimumTurningRadius = 2.0F;
+    reverseOptions.kinematic.allowReverse = true;
+    reverseOptions.kinematic.minimumTurningRadius = 2.0F;
     const BenchmarkResult reverse = runQueries(
         *reverseVolume.volume, {8.5F, 2.5F, 2.5F},
         {1.5F, 2.5F, 2.5F}, reverseOptions, iterations);

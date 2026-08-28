@@ -27,23 +27,24 @@ NavigationPipelineCompileResult NavigationQueryCompiler::compile(
                 "navigation planner handle is stale or unknown"};
 
     QueryOptions options = request.options;
-    options.algorithm = planner->algorithm;
+    options.search.algorithm = planner->algorithm;
 
     if (request.cost.valid()) {
-        options.traversalCostCalculator = costs_->resolve(request.cost);
-        if (!options.traversalCostCalculator)
+        options.policies.traversalCostCalculator = costs_->resolve(request.cost);
+        if (!options.policies.traversalCostCalculator)
             return {{}, NavigationPipelineCompileError::costNotFound,
                     "navigation cost handle is stale or unknown"};
     }
     if (request.constraint.valid()) {
-        options.queryFilter = constraints_->resolve(request.constraint);
-        if (!options.queryFilter)
+        options.policies.queryFilter = constraints_->resolve(request.constraint);
+        if (!options.policies.queryFilter)
             return {{}, NavigationPipelineCompileError::constraintNotFound,
                     "navigation constraint handle is stale or unknown"};
     }
     if (request.heuristic.valid()) {
-        options.heuristicCalculator = heuristics_->resolve(request.heuristic);
-        if (!options.heuristicCalculator)
+        options.policies.heuristicCalculator =
+            heuristics_->resolve(request.heuristic);
+        if (!options.policies.heuristicCalculator)
             return {{}, NavigationPipelineCompileError::heuristicNotFound,
                     "navigation heuristic handle is stale or unknown"};
     }

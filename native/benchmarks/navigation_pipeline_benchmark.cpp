@@ -61,17 +61,17 @@ int main() {
     if (!zigzag || !clearance) return EXIT_FAILURE;
 
     QueryOptions rawOptions;
-    rawOptions.algorithm = SearchAlgorithm::aStar;
-    rawOptions.connectivity = 6;
-    rawOptions.shortcutPath = false;
-    rawOptions.useHierarchy = false;
-    rawOptions.maximumExpandedNodes = 100'000;
+    rawOptions.search.algorithm = SearchAlgorithm::aStar;
+    rawOptions.search.connectivity = 6;
+    rawOptions.postProcessing.shortcutPath = false;
+    rawOptions.hierarchy.enabled = false;
+    rawOptions.search.maximumExpandedNodes = 100'000;
 
     QueryOptions processedOptions = rawOptions;
-    processedOptions.shortcutPath = true;
-    processedOptions.smoothingSubdivisions = 8;
-    processedOptions.trajectoryMaximumSpeed = 8.0F;
-    processedOptions.trajectoryMaximumLateralAcceleration = 3.0F;
+    processedOptions.postProcessing.shortcutPath = true;
+    processedOptions.postProcessing.smoothingSubdivisions = 8;
+    processedOptions.trajectory.maximumSpeed = 8.0F;
+    processedOptions.trajectory.maximumLateralAcceleration = 3.0F;
 
     const Vec3 zigzagStart{1.5F,3.5F,16.5F};
     const Vec3 zigzagGoal{30.5F,28.5F,16.5F};
@@ -94,14 +94,14 @@ int main() {
     });
 
     QueryOptions shortestOptions = rawOptions;
-    shortestOptions.shortcutPath = true;
+    shortestOptions.postProcessing.shortcutPath = true;
     const PathResult shortest = NavigationPathLibrary::findPath(
         *clearance.volume, {1.5F,8.5F,8.5F}, {14.5F,8.5F,8.5F},
         shortestOptions);
     QueryOptions largeAgentOptions = processedOptions;
-    largeAgentOptions.agentRadius = 0.75F;
-    largeAgentOptions.preferredClearance = 2.0F;
-    largeAgentOptions.clearanceWeight = 20.0F;
+    largeAgentOptions.traversal.agentRadius = 0.75F;
+    largeAgentOptions.traversal.preferredClearance = 2.0F;
+    largeAgentOptions.traversal.clearanceWeight = 20.0F;
     const PathResult largeAgent = NavigationPathLibrary::findPath(
         *clearance.volume, {1.5F,8.5F,8.5F}, {14.5F,8.5F,8.5F},
         largeAgentOptions);
@@ -128,7 +128,7 @@ int main() {
 
     NavigationDynamicReplanner replanner;
     QueryOptions replanOptions;
-    replanOptions.maximumExpandedNodes = 50'000;
+    replanOptions.search.maximumExpandedNodes = 50'000;
     const auto shortRepair = replanner.repair(
         *shortDynamicWorld.volume, shortRoute,
         shortRoute.points.front().position,

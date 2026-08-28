@@ -129,9 +129,9 @@ struct NavigationQueryScheduler::Implementation {
             work.state->state.store(NavigationQueryState::running);
             emitQuery(work.state->id, NavigationQueryEventPhase::started);
             QueryOptions options = work.query.options;
-            options.cancellationFlag = work.state->cancelled;
+            options.execution.cancellationFlag = work.state->cancelled;
             if (work.query.maximumRuntime.count() > 0)
-                options.deadline = std::chrono::steady_clock::now() +
+                options.execution.deadline = std::chrono::steady_clock::now() +
                                    work.query.maximumRuntime;
             const auto executionStarted = std::chrono::steady_clock::now();
             PathResult result = work.query.snapshot->findPath(

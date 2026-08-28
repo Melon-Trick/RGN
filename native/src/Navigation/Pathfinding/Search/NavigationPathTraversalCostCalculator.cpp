@@ -1,5 +1,7 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationPathTraversalCostCalculator.h>
 
+#include <BeyondTheStars/Navigation/Volume/Volume.h>
+
 namespace beyond_the_stars {
 
 float NavigationEuclideanTraversalCost::cost(

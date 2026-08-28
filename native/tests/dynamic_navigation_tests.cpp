@@ -19,7 +19,7 @@ int main() {
     if (!built) return EXIT_FAILURE;
 
     QueryOptions options;
-    options.maximumExpandedNodes = 50'000;
+    options.search.maximumExpandedNodes = 50'000;
     NavigationDynamicReplanner replanner;
 
     Path routed;

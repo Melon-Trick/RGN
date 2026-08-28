@@ -1,5 +1,7 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Search/KinematicPathReconstruction.h>
 
+#include <BeyondTheStars/Navigation/Volume/Volume.h>
+
 #include <BeyondTheStars/Navigation/Pathfinding/Search/HierarchyCorridor.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Utils/NavigationPathPostProcessor.h>
 
@@ -13,8 +15,8 @@ PathResult buildKinematicSearchResult(
     const PreparedPathQuery& query, KinematicSearchContext&& context) {
     const bool budgetExceeded =
         !context.reachedGoal && !context.frontier.empty() &&
-        context.expandedNodes >= query.options.maximumExpandedNodes;
-    if (!context.reachedGoal && !query.options.allowPartial) {
+        context.expandedNodes >= query.options.search.maximumExpandedNodes;
+    if (!context.reachedGoal && !query.options.search.allowPartial) {
         return {
             budgetExceeded ? PathStatus::budgetExceeded : PathStatus::noPath,
             {}, budgetExceeded ? "kinematic expansion budget exhausted"
@@ -64,8 +66,8 @@ PathResult buildKinematicSearchResult(
     }
 
     QueryOptions postProcess = query.options;
-    postProcess.shortcutPath = false;
-    postProcess.smoothingSubdivisions = 0;
+    postProcess.postProcessing.shortcutPath = false;
+    postProcess.postProcessing.smoothingSubdivisions = 0;
     if (!NavigationPathPostProcessor::process(
             path, query.volume, postProcess))
         return {

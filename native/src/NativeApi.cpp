@@ -94,7 +94,7 @@ BtsNavigationStatus bts_navigation_find_path(
         return BTS_NAVIGATION_INVALID_ARGUMENT;
     try {
         beyond_the_stars::QueryOptions options;
-        options.agentRadius = agentRadius;
+        options.traversal.agentRadius = agentRadius;
         auto result = beyond_the_stars::NavigationPathLibrary::findPath(
             *volume->value, convertedStart, convertedGoal, options);
         if (!result) return BTS_NAVIGATION_NO_PATH;

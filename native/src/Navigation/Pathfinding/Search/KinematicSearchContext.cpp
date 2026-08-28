@@ -1,5 +1,7 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Search/KinematicSearchContext.h>
 
+#include <BeyondTheStars/Navigation/Volume/Volume.h>
+
 #include <BeyondTheStars/Navigation/Pathfinding/Search/SearchCost.h>
 #include <BeyondTheStars/Navigation/Runtime/NavigationDiagnostics.h>
 
@@ -21,7 +23,7 @@ KinematicSearchContext makeKinematicSearchContext(
     KinematicSearchContext context;
     context.start = {
         query.start,
-        closestKinematicHeading(query.options.initialDirection)};
+        closestKinematicHeading(query.options.kinematic.initialDirection)};
     context.bestState = context.start;
     context.bestEstimatedCost = estimateCost(
         query, query.start, query.goal);
@@ -30,7 +32,7 @@ KinematicSearchContext makeKinematicSearchContext(
     start.parent = context.start;
     start.hasParent = true;
     context.frontier.push({
-        context.bestEstimatedCost * query.options.heuristicWeight,
+        context.bestEstimatedCost * query.options.search.heuristicWeight,
         0.0F, context.start});
     return context;
 }
@@ -57,8 +59,8 @@ void closeKinematicState(
     KinematicSearchNodeRecord& record) {
     record.closed = true;
     ++context.expandedNodes;
-    if (query.options.observer)
-        query.options.observer->expanded(
+    if (query.options.execution.observer)
+        query.options.execution.observer->expanded(
             query.volume.id(), pending.state.coordinate,
             pending.pathCost);
 
@@ -72,10 +74,10 @@ void closeKinematicState(
 
     const float goalAngle = std::acos(std::clamp(
         dot(directionForHeading(pending.state.heading),
-            query.options.goalDirection.normalized()),
+            query.options.kinematic.goalDirection.normalized()),
         -1.0F, 1.0F));
-    if (!query.options.requireGoalDirection ||
-        goalAngle <= query.options.goalDirectionToleranceRadians) {
+    if (!query.options.kinematic.requireGoalDirection ||
+        goalAngle <= query.options.kinematic.goalDirectionToleranceRadians) {
         context.bestState = pending.state;
         context.reachedGoal = true;
     }
@@ -96,7 +98,7 @@ void relaxKinematicState(
         query, state.coordinate, query.goal);
     if (!std::isfinite(estimatedRemaining)) return;
     context.frontier.push({
-        pathCost + query.options.heuristicWeight * estimatedRemaining,
+        pathCost + query.options.search.heuristicWeight * estimatedRemaining,
         pathCost, state});
 }
 
