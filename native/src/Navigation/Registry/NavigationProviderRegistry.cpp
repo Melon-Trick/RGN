@@ -26,7 +26,7 @@ std::optional<NavigationProviderHandle>
 NavigationProviderRegistry::registerProvider(
     std::shared_ptr<const INavigationProvider> provider) {
     if (!provider || !provider->valid() || !provider->bounds().valid() ||
-        domainBit(provider->domain()) == 0)
+        !provider->domain().valid())
         return std::nullopt;
     return impl_->entries.insert(std::move(provider));
 }

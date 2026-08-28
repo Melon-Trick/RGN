@@ -32,7 +32,8 @@ int main() {
     settings.maximumProjectionDistance = 0.5F;
     const SurfaceBuildResult built = surface->build(geometry, settings);
     ok &= require(built && built.patchCount == 6 && built.edgeCount == 5 &&
-                      surface->valid() && surface->domain() == NavDomain::surface,
+                      surface->valid() && surface->domain() ==
+                          navigation_domains::surface,
                   "surface provider must build a linked arbitrary-orientation graph");
 
     const PathResult gravityPath = surface->findPath(
@@ -110,18 +111,21 @@ int main() {
         }
         gravityTransition.entry = {1.5F,0.5F,2.0F};
         gravityTransition.exit = {3.5F,0.5F,2.0F};
-        gravityTransition.action = NavAction::changeGravity;
+        gravityTransition.action =
+            NavAction::fromName("test.change-gravity");
         gravityTransition.traversalCost = 2.0F;
         const auto transition = planner.addTransition(gravityTransition);
         const auto combined = planner.findPath(
             {0.5F,0.5F,0.2F}, {10.5F,0.5F,2.0F});
         ok &= require(surfaceId && volumeId && transition && combined &&
                           combined.segments.size() == 2 &&
-                          combined.segments.front().domain == NavDomain::surface &&
-                          combined.segments.back().domain == NavDomain::volume &&
+                          combined.segments.front().domain ==
+                              navigation_domains::surface &&
+                          combined.segments.back().domain ==
+                              navigation_domains::volume &&
                           combined.transitions.size() == 1 &&
                           combined.transitions.front().action ==
-                              NavAction::changeGravity,
+                              NavAction::fromName("test.change-gravity"),
                       "surface paths must compose with Navigation through the unified graph");
     }
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

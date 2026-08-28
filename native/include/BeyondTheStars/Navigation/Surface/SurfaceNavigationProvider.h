@@ -64,7 +64,7 @@ public:
         const GeometryProvider& geometry,
         const SurfaceBuildSettings& settings = {});
     [[nodiscard]] NavDomain domain() const noexcept override {
-        return NavDomain::surface;
+        return navigation_domains::surface;
     }
     [[nodiscard]] bool valid() const noexcept override;
     [[nodiscard]] Aabb bounds() const noexcept override;

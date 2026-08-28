@@ -83,7 +83,7 @@ int main() {
 
     NavAreaMetadata door;
     door.semantic = NavSemantic::door;
-    door.action = NavAction::openDoor;
+    door.action = NavAction::fromName("test.open-door");
     door.priority = 40;
     door.userData = 1234;
     const auto doorId = semantics.addArea(
@@ -93,7 +93,8 @@ int main() {
     const auto annotations = semantics.annotate(annotated);
     ok &= require(doorId && annotations.size() == 1 &&
                       annotations.front().pathPointIndex == 1 &&
-                      annotations.front().area.metadata.action == NavAction::openDoor &&
+                      annotations.front().area.metadata.action ==
+                          NavAction::fromName("test.open-door") &&
                       annotations.front().area.metadata.userData == 1234,
                   "semantic path annotations must preserve actions and caller metadata");
 

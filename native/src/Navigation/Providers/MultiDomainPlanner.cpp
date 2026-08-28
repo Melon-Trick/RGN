@@ -84,17 +84,16 @@ std::pair<std::size_t, std::size_t> appendPath(Path& combined, const Path& addit
 } // namespace
 
 bool NavDomainTransition::valid() const noexcept {
-    return fromProvider != 0 && toProvider != 0 && fromProvider != toProvider &&
+    return fromProvider != 0 && toProvider != 0 &&
            entry.finite() && exit.finite() && std::isfinite(traversalCost) &&
-           traversalCost >= 0.0F &&
-           (requiredCapabilities & ~allNavCapabilities) == 0 &&
-           static_cast<std::uint8_t>(action) <
-               static_cast<std::uint8_t>(NavAction::count);
+           traversalCost >= 0.0F;
 }
 
 std::optional<NavProviderId> MultiDomainPlanner::registerProvider(
     std::shared_ptr<const INavigationProvider> providerValue) {
-    if (!providerValue || !providerValue->valid() || !providerValue->bounds().valid())
+    if (!providerValue || !providerValue->valid() ||
+        !providerValue->domain().valid() ||
+        !providerValue->bounds().valid())
         return std::nullopt;
     std::unique_lock lock(mutex_);
     if (nextProviderId_ == std::numeric_limits<NavProviderId>::max())
@@ -223,14 +222,12 @@ MultiDomainPathResult MultiDomainPlanner::findPath(
     orientations.reserve(transitions.size() * 2U);
     const auto providerAllowed = [&](NavProviderId id) {
         const auto value = findProvider(providers, id);
-        return value &&
-               (settings.allowedDomains & domainBit(value->domain())) != 0;
+        return value && settings.allowedDomains.allows(value->domain());
     };
     for (const NavDomainTransition& transition : transitions) {
-        const NavCapabilityMask required =
-            transition.requiredCapabilities | capabilityForAction(transition.action);
         if (!transition.enabled ||
-            !hasCapabilities(settings.capabilities, required) ||
+            (transition.action.valid() &&
+             !settings.actions.allows(transition.action)) ||
             !providerAllowed(transition.fromProvider) ||
             !providerAllowed(transition.toProvider))
             continue;

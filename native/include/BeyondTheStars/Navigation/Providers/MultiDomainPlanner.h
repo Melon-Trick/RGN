@@ -1,7 +1,6 @@
 #pragma once
 
 #include <BeyondTheStars/Navigation/Foundation/NavigationAction.h>
-#include <BeyondTheStars/Navigation/Foundation/NavigationCapabilities.h>
 #include <BeyondTheStars/Navigation/Providers/INavigationProvider.h>
 
 #include <cstddef>
@@ -21,8 +20,7 @@ struct NavDomainTransition {
     NavProviderId toProvider{};
     Vec3 entry{};
     Vec3 exit{};
-    NavAction action{NavAction::none};
-    NavCapabilityMask requiredCapabilities{};
+    NavAction action{};
     float traversalCost{};
     bool bidirectional{};
     bool enabled{true};
@@ -33,7 +31,7 @@ struct NavDomainTransition {
 
 struct DomainSegment {
     NavProviderId provider{};
-    NavDomain domain{NavDomain::custom};
+    NavDomain domain{};
     std::size_t firstPathPoint{};
     std::size_t lastPathPoint{};
 };
@@ -42,7 +40,7 @@ struct TransitionTraversal {
     NavTransitionId transition{};
     NavProviderId fromProvider{};
     NavProviderId toProvider{};
-    NavAction action{NavAction::none};
+    NavAction action{};
     std::size_t pathPointIndex{};
     float traversalCost{};
     std::uint64_t userData{};
@@ -51,13 +49,12 @@ struct TransitionTraversal {
 struct MultiDomainSettings {
     std::size_t maximumHighLevelExpansions{1'024};
     std::size_t maximumTransitions{4'096};
-    NavDomainMask allowedDomains{allNavDomains};
-    NavCapabilityMask capabilities{allNavCapabilities};
+    NavigationDomainSet allowedDomains{NavigationDomainSet::all()};
+    NavigationActionSet actions{NavigationActionSet::all()};
 
     [[nodiscard]] bool valid() const noexcept {
         return maximumHighLevelExpansions > 0 && maximumTransitions > 0 &&
-               allowedDomains != 0 && (allowedDomains & ~allNavDomains) == 0 &&
-               (capabilities & ~allNavCapabilities) == 0;
+               !allowedDomains.empty();
     }
 };
 

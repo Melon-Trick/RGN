@@ -52,7 +52,7 @@ MultiDomainPathResult UnifiedNavigationSystem::findPath(
         !std::isfinite(query.pathfinding.agentRadius) ||
         query.pathfinding.agentRadius < 0.0F) {
         result.query = {PathStatus::invalidRequest, {},
-                        "invalid capability-driven navigation query"};
+                        "invalid agent navigation query"};
         return result;
     }
 
@@ -60,8 +60,8 @@ MultiDomainPathResult UnifiedNavigationSystem::findPath(
     pathfinding.agentRadius = std::max(pathfinding.agentRadius,
                                        query.agent.radius);
     MultiDomainSettings routing = query.routing;
-    routing.allowedDomains &= query.agent.domainMask();
-    routing.capabilities &= query.agent.capabilities;
+    routing.allowedDomains.intersect(query.agent.domains);
+    routing.actions.intersect(query.agent.actions);
     if (!routing.valid()) {
         result.query = {PathStatus::invalidRequest, {},
                         "agent cannot use any requested navigation domain"};

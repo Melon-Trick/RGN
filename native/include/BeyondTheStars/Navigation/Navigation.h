@@ -11,7 +11,6 @@
 
 #include <BeyondTheStars/Navigation/Foundation/GenerationalHandle.h>
 #include <BeyondTheStars/Navigation/Foundation/NavigationAction.h>
-#include <BeyondTheStars/Navigation/Foundation/NavigationCapabilities.h>
 #include <BeyondTheStars/Navigation/Foundation/NavigationDomain.h>
 #include <BeyondTheStars/Navigation/Planning/CompiledQueryPipeline.h>
 #include <BeyondTheStars/Navigation/Registry/NavigationPlannerRegistry.h>

@@ -8,8 +8,7 @@ namespace beyond_the_stars {
 
 bool NavigationActionSystem::registerHandler(
     NavAction action, NavigationActionRegistration registration) {
-    if (action == NavAction::none || action == NavAction::count ||
-        !registration.valid())
+    if (!action.valid() || !registration.valid())
         return false;
     std::lock_guard lock(mutex_);
     return actionHandlers_.emplace(
@@ -46,8 +45,7 @@ std::optional<NavigationActionExecutionId> NavigationActionSystem::begin(
     NavigationMoveRequestId request, TransitionTraversal traversal,
     Vec3 agentPosition, float timeoutSeconds) {
     if (request == 0 || traversal.transition == 0 ||
-        traversal.action == NavAction::none ||
-        traversal.action == NavAction::count || !agentPosition.finite() ||
+        !traversal.action.valid() || !agentPosition.finite() ||
         !std::isfinite(timeoutSeconds) || timeoutSeconds <= 0.0F)
         return std::nullopt;
     RegisteredHandler* selected{};

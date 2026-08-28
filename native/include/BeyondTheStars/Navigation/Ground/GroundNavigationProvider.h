@@ -79,7 +79,9 @@ public:
     [[nodiscard]] GroundBuildResult build(
         const GeometryProvider& geometry, Aabb bounds,
         const GroundBuildSettings& settings = {});
-    [[nodiscard]] NavDomain domain() const noexcept override { return NavDomain::ground; }
+    [[nodiscard]] NavDomain domain() const noexcept override {
+        return navigation_domains::ground;
+    }
     [[nodiscard]] bool valid() const noexcept override;
     [[nodiscard]] Aabb bounds() const noexcept override { return field().bounds; }
     [[nodiscard]] PathResult findPath(

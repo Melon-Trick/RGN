@@ -58,7 +58,7 @@ The public namespace remains `beyond_the_stars`.
 - Constraint-preserving shortcuts, spline smoothing and volumetric corridors.
 - Trajectory directions, curvature, safe speed and clearance per path point.
 - Separate geometric length, weighted cost and minimum-clearance diagnostics.
-- Multi-volume and multi-domain routing with capability-gated transitions.
+- Multi-volume and multi-domain routing with locomotion- and action-gated transitions.
 - Navigation on floors, walls and ceilings with arbitrary gravity directions.
 - Ground-navmesh construction and path queries.
 - Acceleration-, deceleration- and jerk-bounded path following, ORCA and context steering with priority,
@@ -304,6 +304,45 @@ an intersecting `NavigationModifierSystem` region changes. Domain transitions
 are executed through `NavigationActionSystem`, whose handlers reserve bounded
 capacity for doors, jumps, elevators, gravity changes or application-defined
 actions.
+
+## Generic navigation domains and movement actions
+
+BeyondTheStars does not impose a closed list of movement modes. `NavDomain` and
+`NavAction` are distinct, strongly typed 64-bit identifiers derived from stable,
+application-owned names. The provided `ground`, `volume` and `surface` domains
+are convenience presets for the bundled providers, not an exhaustive enum.
+
+An application can therefore add zero gravity, rail movement, a portal, a
+grapple or any other mechanism without reserving a framework bit or modifying
+the native library:
+
+```cpp
+constexpr NavDomain zeroGravity =
+    NavDomain::fromName("com.example.navigation.zero-gravity");
+constexpr NavAction teleport =
+    NavAction::fromName("com.example.navigation.teleport");
+
+NavigationAgentProfile agent;
+agent.domains = {navigation_domains::ground, zeroGravity};
+agent.actions = {teleport};
+
+NavDomainTransition link;
+link.action = teleport;
+link.entry = entry;
+link.exit = exit;
+link.traversalCost = 2.0F;
+
+actionSystem.registerHandler(teleport, {makeTeleportHandler, 8});
+```
+
+The custom provider returns `zeroGravity` from `domain()`. A link may connect
+different providers or two disconnected locations in one provider. The planner
+only decides whether the annotated link belongs in the route; the registered handler
+owns execution, capacity, timeout, cancellation and the actual motion. A link
+with no action remains a normal connection. High-level identifier sets are
+intersected once before planning and do not add string work or virtual dispatch
+to voxel search loops. Use globally qualified, durable names when data is
+persisted or exchanged between processes.
 
 `NavigationWorldArchive` persists streamed chunks and ordered local occupancy
 deltas behind a version, byte-order marker, explicit read limits and CRC32.

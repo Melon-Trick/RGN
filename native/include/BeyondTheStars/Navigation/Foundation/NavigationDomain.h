@@ -1,27 +1,22 @@
 #pragma once
 
-#include <cstdint>
+#include <BeyondTheStars/Navigation/Foundation/NavigationIdentifier.h>
 
 namespace beyond_the_stars {
 
-enum class NavDomain : std::uint8_t {
-    volume,
-    ground,
-    surface,
-    custom,
-    count,
-};
+struct NavDomainTag;
+using NavDomain = NavigationIdentifier<NavDomainTag>;
+using NavigationDomainSet = NavigationIdentifierSet<NavDomain>;
 
-using NavDomainMask = std::uint32_t;
+namespace navigation_domains {
 
-inline constexpr NavDomainMask allNavDomains =
-    (NavDomainMask{1} << static_cast<std::uint8_t>(NavDomain::count)) - 1U;
+inline constexpr NavDomain ground =
+    NavDomain::fromName("beyond-the-stars.ground");
+inline constexpr NavDomain volume =
+    NavDomain::fromName("beyond-the-stars.volume");
+inline constexpr NavDomain surface =
+    NavDomain::fromName("beyond-the-stars.surface");
 
-[[nodiscard]] constexpr NavDomainMask domainBit(NavDomain domain) noexcept {
-    const auto index = static_cast<std::uint8_t>(domain);
-    return index < static_cast<std::uint8_t>(NavDomain::count)
-               ? NavDomainMask{1} << index
-               : NavDomainMask{};
-}
+} // namespace navigation_domains
 
 } // namespace beyond_the_stars

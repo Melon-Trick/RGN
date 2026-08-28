@@ -41,9 +41,11 @@ int main() {
     bool ok = true;
     MultiDomainPlanner planner;
     const auto ground = planner.registerProvider(std::make_shared<BoxProvider>(
-        NavDomain::ground, Aabb{{-4.0F,-2.0F,-2.0F},{0.0F,2.0F,2.0F}}));
+        navigation_domains::ground,
+        Aabb{{-4.0F,-2.0F,-2.0F},{0.0F,2.0F,2.0F}}));
     const auto volume = planner.registerProvider(std::make_shared<BoxProvider>(
-        NavDomain::volume, Aabb{{0.0F,-2.0F,-2.0F},{4.0F,2.0F,2.0F}}));
+        navigation_domains::volume,
+        Aabb{{0.0F,-2.0F,-2.0F},{4.0F,2.0F,2.0F}}));
     ok &= require(ground && volume && planner.providerIds().size() == 2,
                   "multi-domain providers must receive stable registry IDs");
     if (!ground || !volume) return EXIT_FAILURE;
@@ -53,7 +55,7 @@ int main() {
     ladder.toProvider = *volume;
     ladder.entry = {-0.25F,0.0F,0.0F};
     ladder.exit = {0.25F,0.0F,0.0F};
-    ladder.action = NavAction::climb;
+    ladder.action = NavAction::fromName("test.climb");
     ladder.traversalCost = 3.0F;
     ladder.bidirectional = true;
     ladder.userData = 9001;
@@ -65,10 +67,13 @@ int main() {
     ok &= require(forward && forward.segments.size() == 2 &&
                       forward.transitions.size() == 1 &&
                       forward.transitions.front().transition == *transition &&
-                      forward.transitions.front().action == NavAction::climb &&
+                      forward.transitions.front().action ==
+                          NavAction::fromName("test.climb") &&
                       forward.transitions.front().userData == 9001 &&
-                      forward.segments.front().domain == NavDomain::ground &&
-                      forward.segments.back().domain == NavDomain::volume,
+                      forward.segments.front().domain ==
+                          navigation_domains::ground &&
+                      forward.segments.back().domain ==
+                          navigation_domains::volume,
                   "the planner must reconstruct one annotated cross-domain path");
     ok &= require(forward.query.path.cost >= 8.5F &&
                       forward.query.path.points.front().position == Vec3{-3.0F,0.0F,0.0F} &&
@@ -90,6 +95,16 @@ int main() {
     disabled.enabled = true;
     ok &= require(planner.updateTransition(disabled),
                   "domain transitions must be mutable by stable ID");
+
+    NavDomainTransition localTeleport;
+    localTeleport.fromProvider = *ground;
+    localTeleport.toProvider = *ground;
+    localTeleport.entry = {-3.0F, 0.0F, 0.0F};
+    localTeleport.exit = {-1.0F, 0.0F, 0.0F};
+    localTeleport.action = NavAction::fromName("test.teleport");
+    const auto localTeleportId = planner.addTransition(localTeleport);
+    ok &= require(localTeleportId && planner.removeTransition(*localTeleportId),
+                  "custom links must connect locations in the same provider");
 
     MultiDomainSettings invalid;
     invalid.maximumHighLevelExpansions = 0;

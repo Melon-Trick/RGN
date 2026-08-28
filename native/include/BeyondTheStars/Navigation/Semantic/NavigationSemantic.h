@@ -33,7 +33,7 @@ enum class NavSemantic : std::uint8_t {
 
 struct NavAreaMetadata {
     NavSemantic semantic{NavSemantic::none};
-    NavAction action{NavAction::none};
+    NavAction action{};
     float traversalCostMultiplier{1.0F};
     std::int32_t priority{};
     bool blocked{};

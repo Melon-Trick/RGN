@@ -1,6 +1,6 @@
 #pragma once
 
-#include <BeyondTheStars/Navigation/Foundation/NavigationCapabilities.h>
+#include <BeyondTheStars/Navigation/Foundation/NavigationAction.h>
 #include <BeyondTheStars/Navigation/Foundation/NavigationDomain.h>
 
 #include <cstdint>
@@ -8,7 +8,8 @@
 namespace beyond_the_stars {
 
 struct NavigationAgentProfile {
-    NavCapabilityMask capabilities{capabilityBit(NavCapability::walk)};
+    NavigationDomainSet domains{navigation_domains::ground};
+    NavigationActionSet actions;
     float radius{};
     float height{1.8F};
     float maximumSpeed{2.0F};
@@ -19,10 +20,8 @@ struct NavigationAgentProfile {
     bool moveOnlyInFacingDirection{};
 
     [[nodiscard]] bool valid() const noexcept;
-    [[nodiscard]] bool supports(NavCapability capability) const noexcept;
     [[nodiscard]] bool supports(NavAction action) const noexcept;
     [[nodiscard]] bool supports(NavDomain domain) const noexcept;
-    [[nodiscard]] NavDomainMask domainMask() const noexcept;
 };
 
 } // namespace beyond_the_stars

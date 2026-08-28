@@ -20,7 +20,8 @@ int main() {
     const Aabb bounds{{-4.0F,-1.0F,-4.0F},{4.0F,2.0F,4.0F}};
     auto provider = std::make_shared<GroundNavigationProvider>();
     const auto result = provider->build(floor, bounds);
-    ok &= require(result && provider->valid() && provider->domain() == NavDomain::ground,
+    ok &= require(result && provider->valid() &&
+                      provider->domain() == navigation_domains::ground,
                   "ground provider must build a queryable ground navmesh");
     ok &= require(result.field.triangleCount == 2 && result.field.width > 0 &&
                       result.field.depth > 0 && result.field.walkableTriangleCount == 2 &&
@@ -40,7 +41,8 @@ int main() {
         auto svoProvider = std::make_shared<VolumeNavigationProvider>(svo.volume);
         const auto volumePath = svoProvider->findPath(
             {4.5F,0.5F,0.5F}, {11.5F,0.5F,0.5F});
-        ok &= require(svoProvider->domain() == NavDomain::volume && volumePath,
+        ok &= require(svoProvider->domain() == navigation_domains::volume &&
+                          volumePath,
                       "the provider abstraction must preserve volumetric Navigation queries");
 
         MultiDomainPlanner planner;
@@ -53,16 +55,19 @@ int main() {
         }
         transition.entry = {3.0F,0.0F,0.0F};
         transition.exit = {4.5F,0.5F,0.5F};
-        transition.action = NavAction::climb;
+        transition.action = NavAction::fromName("test.climb");
         transition.traversalCost = 1.0F;
         const auto transitionId = planner.addTransition(transition);
         const auto multiDomain = planner.findPath(
             {-3.0F,0.0F,-3.0F}, {11.5F,0.5F,0.5F});
         ok &= require(groundProvider && volumeProvider && transitionId && multiDomain &&
                           multiDomain.segments.size() == 2 &&
-                          multiDomain.segments.front().domain == NavDomain::ground &&
-                          multiDomain.segments.back().domain == NavDomain::volume &&
-                          multiDomain.transitions.front().action == NavAction::climb,
+                          multiDomain.segments.front().domain ==
+                              navigation_domains::ground &&
+                          multiDomain.segments.back().domain ==
+                              navigation_domains::volume &&
+                          multiDomain.transitions.front().action ==
+                              NavAction::fromName("test.climb"),
                       "one planner must compose real ground and volumetric provider paths");
     }
 

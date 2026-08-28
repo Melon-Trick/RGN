@@ -10,7 +10,7 @@ VolumeNavigationProvider::VolumeNavigationProvider(
     : volume_(std::move(volume)) {}
 
 NavDomain VolumeNavigationProvider::domain() const noexcept {
-    return NavDomain::volume;
+    return navigation_domains::volume;
 }
 
 bool VolumeNavigationProvider::valid() const noexcept {

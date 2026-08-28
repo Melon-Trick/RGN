@@ -46,10 +46,25 @@ int main() {
     using namespace beyond_the_stars;
     bool ok = true;
     UnifiedNavigationSystem navigation;
+    constexpr NavDomain zeroGravity =
+        NavDomain::fromName("test.zero-gravity");
+    ok &= require(
+        zeroGravity.valid() &&
+            zeroGravity == NavDomain::fromName("test.zero-gravity") &&
+            zeroGravity != navigation_domains::volume &&
+            !NavigationDomainSet::all().allows({}),
+        "named domains must be stable, distinct and reject invalid identifiers");
+    ok &= require(
+        !navigation.registerProvider(std::make_shared<BoxProvider>(
+            NavDomain{}, Aabb{{-1.0F, -1.0F, -1.0F},
+                              {1.0F, 1.0F, 1.0F}})),
+        "providers must publish a valid navigation domain");
     const auto ground = navigation.registerProvider(std::make_shared<BoxProvider>(
-        NavDomain::ground, Aabb{{-4.0F,-2.0F,-2.0F},{0.0F,2.0F,2.0F}}));
+        navigation_domains::ground,
+        Aabb{{-4.0F,-2.0F,-2.0F},{0.0F,2.0F,2.0F}}));
     const auto volume = navigation.registerProvider(std::make_shared<BoxProvider>(
-        NavDomain::volume, Aabb{{0.0F,-2.0F,-2.0F},{4.0F,2.0F,2.0F}}));
+        zeroGravity,
+        Aabb{{0.0F,-2.0F,-2.0F},{4.0F,2.0F,2.0F}}));
     if (!ground || !volume) return EXIT_FAILURE;
 
     NavDomainTransition invalid;
@@ -65,10 +80,12 @@ int main() {
     gravity.toProvider = *volume;
     gravity.entry = {-0.25F,0.0F,0.0F};
     gravity.exit = {0.25F,0.0F,0.0F};
-    gravity.action = NavAction::changeGravity;
+    constexpr NavAction changeGravity =
+        NavAction::fromName("test.change-gravity");
+    gravity.action = changeGravity;
     const auto gravityId = navigation.addTransition(gravity);
     ok &= require(gravityId.has_value(),
-                  "valid capability-gated transitions must be registered");
+                  "valid action-gated transitions must be registered");
 
     UnifiedNavigationQuery query;
     query.start = {-3.0F,0.0F,0.0F};
@@ -76,24 +93,41 @@ int main() {
     ok &= require(navigation.findPath(query).query.status == PathStatus::noPath,
                   "a walking agent must not enter a volumetric provider");
 
-    query.agent.capabilities = capabilityBit(NavCapability::walk) |
-                               capabilityBit(NavCapability::fly);
+    static_cast<void>(query.agent.domains.allow(zeroGravity));
     ok &= require(navigation.findPath(query).query.status == PathStatus::noPath,
                   "domain access must not bypass a transition action capability");
-    query.agent.capabilities |= capabilityBit(NavCapability::changeGravity);
+    static_cast<void>(query.agent.actions.allow(changeGravity));
     const auto routed = navigation.findPath(query);
     ok &= require(routed && routed.segments.size() == 2 &&
-                      routed.segments.front().domain == NavDomain::ground &&
-                      routed.segments.back().domain == NavDomain::volume &&
+                      routed.segments.front().domain ==
+                          navigation_domains::ground &&
+                      routed.segments.back().domain == zeroGravity &&
                       routed.transitions.size() == 1 &&
-                      routed.transitions.front().action == NavAction::changeGravity,
-                  "one query must select providers from the agent capabilities");
-    query.routing.allowedDomains = domainBit(NavDomain::ground);
+                      routed.transitions.front().action == changeGravity,
+                  "one query must select providers from the agent permissions");
+
+    constexpr NavAction teleport =
+        NavAction::fromName("test.teleport");
+    NavDomainTransition custom = navigation.transitions().front();
+    custom.action = teleport;
+    ok &= require(teleport.valid() && navigation.updateTransition(custom) &&
+                      navigation.findPath(query).query.status ==
+                          PathStatus::noPath,
+                  "custom traversal actions must remain agent-gated");
+    static_cast<void>(query.agent.actions.allow(teleport));
+    const auto customRouted = navigation.findPath(query);
+    ok &= require(customRouted && customRouted.transitions.size() == 1 &&
+                      customRouted.transitions.front().action == teleport,
+                  "application-defined traversal actions must route without core changes");
+
+    query.routing.allowedDomains =
+        NavigationDomainSet{navigation_domains::ground};
     ok &= require(navigation.findPath(query).query.status == PathStatus::noPath,
-                  "explicit domain restrictions must narrow agent capabilities");
+                  "explicit domain restrictions must narrow agent permissions");
 
     NavigationAgentProfile directionalAgent;
-    directionalAgent.capabilities = capabilityBit(NavCapability::fly);
+    directionalAgent.domains =
+        NavigationDomainSet{zeroGravity};
     directionalAgent.maximumSpeed = 4.0F;
     directionalAgent.maximumAcceleration = 10.0F;
     directionalAgent.maximumTurnRateRadians = 1.57079632679489661923F;

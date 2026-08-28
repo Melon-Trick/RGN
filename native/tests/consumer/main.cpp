@@ -5,6 +5,16 @@
 
 int main() {
     using namespace beyond_the_stars;
+    constexpr NavDomain customDomain =
+        NavDomain::fromName("consumer.custom-domain");
+    constexpr NavAction customAction =
+        NavAction::fromName("consumer.custom-action");
+    NavigationAgentProfile agent;
+    agent.domains = {navigation_domains::ground, customDomain};
+    agent.actions = {customAction};
+    if (!agent.valid() || !agent.supports(customDomain) ||
+        !agent.supports(customAction))
+        return 9;
     const BuildResult result = Volume::empty({{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}});
     if (!result) return 1;
     const PathResult path = Pathfinder{}.find(*result.volume,

@@ -1,21 +1,11 @@
 #pragma once
 
-#include <cstdint>
+#include <BeyondTheStars/Navigation/Foundation/NavigationIdentifier.h>
 
 namespace beyond_the_stars {
 
-enum class NavAction : std::uint8_t {
-    none,
-    openDoor,
-    climb,
-    swim,
-    enterVent,
-    takeCover,
-    jump,
-    land,
-    changeGravity,
-    teleport,
-    count,
-};
+struct NavActionTag;
+using NavAction = NavigationIdentifier<NavActionTag>;
+using NavigationActionSet = NavigationIdentifierSet<NavAction>;
 
 } // namespace beyond_the_stars

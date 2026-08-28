@@ -8,7 +8,7 @@ Nature : audit statique d'architecture et de duplication. Ce document n'est pas 
 
 Les tranches correctives suivantes sont désormais intégrées :
 
-- `NavDomain`, `NavAction` et `NavCapability` ont été descendus dans `Foundation`, ce qui coupe le cycle direct entre `Runtime/AgentProfile` et `Providers` ;
+- `NavDomain` et `NavAction` ont été descendus dans `Foundation` et sont désormais des identifiants nommés ouverts, ce qui coupe le cycle direct entre `Runtime/AgentProfile` et `Providers` sans imposer une taxonomie de jeu ;
 - des handles générationnels fortement typés empêchent la confusion entre planners, providers, coûts, contraintes et heuristiques ;
 - cinq registries spécialisés partagent uniquement un stockage privé et ne sont pas regroupés dans un service locator global ;
 - `NavigationQueryCompiler` résout les registries une fois et produit un `CompiledQueryPipeline` autonome ;
@@ -27,7 +27,9 @@ Les tranches correctives suivantes sont désormais intégrées :
 - les codecs volume, chunk et monde partagent un unique lecteur/writer little-endian borné ;
 - `VolumeHierarchy` possède désormais les pages, rebuilds et mises à jour incrémentales de la hiérarchie spatiale ;
 - `VolumeClearanceField` possède le fallback exact, le cache, la propagation, les gradients, les invalidations et leur télémétrie ;
-- hiérarchie et clearance consomment une même `VolumeOccupancyView` sans interface virtuelle, et les calculs géométriques de grille ne sont plus dupliqués.
+- hiérarchie et clearance consomment une même `VolumeOccupancyView` sans interface virtuelle, et les calculs géométriques de grille ne sont plus dupliqués ;
+- les anciens bits hétérogènes de capacité sont remplacés par deux espaces d'identifiants fortement typés et extensibles : domaines de navigation et actions de transition ; les presets `ground`, `volume` et `surface` ne ferment pas le modèle ;
+- les domaines et actions applicatifs sont filtrés par des sets génériques, les actions sont routées comme links puis exécutées par le registre de handlers avec capacité, timeout et annulation ; les tests couvrent un domaine zéro-gravité, une téléportation et une action custom jusqu'à son exécution.
 
 Validation cumulée : 18/18 tests du core minimal, 20/20 tests full-stack, consumer du package installé et benchmarks Release. Sur le cas de référence à 8 192 voxels occupés, la capture directe de 20 000 snapshots coûte 201–233 ns selon les runs Release conservés. Les écritures après partage restent sous la milliseconde (0,80–0,91 ms statique, 0,47–0,73 ms dynamique), contre 7,3–8,7 ms avant pagination. Sur 21 952 échantillons de clearance, le run d'extraction mesure 183,45 ns/requête à froid, 76,31 ns à chaud et 81,08 ns après mise à jour dynamique locale. La capture d'un snapshot runtime mono-volume complet est passée de la baseline historique de 5,00 ms à 0,0035 ms sur le run full-stack de référence.
 

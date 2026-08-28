@@ -208,12 +208,12 @@ int main() {
 
     NavigationActionSystem actions;
     ok &= require(actions.registerHandler(
-                      NavAction::jump,
+                      NavAction::fromName("test.jump"),
                       {[] { return std::make_unique<TimedAction>(); }, 1}),
                   "action handler must register with capacity");
     TransitionTraversal traversal;
     traversal.transition = 42;
-    traversal.action = NavAction::jump;
+    traversal.action = NavAction::fromName("test.jump");
     const auto execution = actions.begin(1, traversal, {});
     const auto blockedExecution = actions.begin(2, traversal, {});
     ok &= require(execution && !blockedExecution &&
@@ -221,6 +221,21 @@ int main() {
                           NavigationActionStatus::succeeded &&
                       actions.release(*execution),
                   "transition actions must reserve capacity and release it on completion");
+
+    constexpr NavAction phaseShift =
+        NavAction::fromName("test.phase-shift");
+    ok &= require(actions.registerHandler(
+                      phaseShift,
+                      {[] { return std::make_unique<TimedAction>(); }, 1}),
+                  "application-defined action handlers must register by stable ID");
+    traversal.transition = 43;
+    traversal.action = phaseShift;
+    const auto customExecution = actions.begin(3, traversal, {});
+    ok &= require(customExecution &&
+                      actions.update(*customExecution, {}, 0.1F) ==
+                          NavigationActionStatus::succeeded &&
+                      actions.release(*customExecution),
+                  "custom movement actions must execute without changing the core");
 
     QueryOptions noVertical;
     noVertical.algorithm = SearchAlgorithm::kinematicAStar;
