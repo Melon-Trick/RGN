@@ -167,6 +167,38 @@ float Volume::clearance(Int3 coordinate, float maximumDistance) const {
     return clearanceLocked(coordinate, maximumDistance);
 }
 
+float Volume::clearanceAt(Vec3 position, float maximumDistance) const {
+    if (!position.finite() || !std::isfinite(maximumDistance) ||
+        maximumDistance <= 0.0F || !navigationBounds_.contains(position))
+        return 0.0F;
+    const auto coordinate = worldToVoxel(position);
+    if (!coordinate) return 0.0F;
+    std::shared_lock lock(mutex_);
+    if (occupiedLocked(*coordinate)) return 0.0F;
+
+    float result = std::min(
+        {maximumDistance,
+         position.x - volumeBounds_.min.x,
+         volumeBounds_.max.x - position.x,
+         position.y - volumeBounds_.min.y,
+         volumeBounds_.max.y - position.y,
+         position.z - volumeBounds_.min.z,
+         volumeBounds_.max.z - position.z});
+    if (result <= 0.0F) return 0.0F;
+    const auto radiusInVoxels = static_cast<std::int32_t>(
+        std::ceil(result / voxelSize_)) + 1;
+    for (std::int32_t z = -radiusInVoxels; z <= radiusInVoxels; ++z)
+        for (std::int32_t y = -radiusInVoxels; y <= radiusInVoxels; ++y)
+            for (std::int32_t x = -radiusInVoxels; x <= radiusInVoxels; ++x) {
+                const Int3 sample = *coordinate + Int3{x,y,z};
+                if (!contains(sample) || !occupiedLocked(sample)) continue;
+                result = std::min(
+                    result,
+                    distance(position, voxelBounds(sample).closestPoint(position)));
+            }
+    return std::clamp(result, 0.0F, maximumDistance);
+}
+
 Vec3 Volume::clearanceGradient(Int3 coordinate, float maximumDistance) const {
     if (!contains(coordinate) || !std::isfinite(maximumDistance) ||
         maximumDistance <= 0.0F)

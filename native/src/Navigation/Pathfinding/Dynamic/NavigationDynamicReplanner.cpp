@@ -1,7 +1,7 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Dynamic/NavigationDynamicReplanner.h>
 
 #include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationPath.h>
-#include <BeyondTheStars/Navigation/Raycasting/NavigationRaycaster.h>
+#include <BeyondTheStars/Navigation/Pathfinding/Utils/NavigationPathPostProcessor.h>
 
 #include <algorithm>
 #include <limits>
@@ -22,18 +22,24 @@ std::size_t closestForwardPoint(const Path& path, Vec3 position) {
     return closest;
 }
 
-bool validateSuffix(const Volume& volume, const Path& path, std::size_t first,
-                    float radius, std::size_t budget, std::size_t& validated) {
-    if (first >= path.points.size()) return false;
-    const std::size_t last = std::min(path.points.size() - 1, first + budget);
-    for (std::size_t index = first; index < last; ++index) {
+std::vector<bool> validSuffixes(
+    const Volume& volume, const Path& path, std::size_t first,
+    const QueryOptions& options, std::size_t budget,
+    std::size_t& validated) {
+    std::vector<bool> result(path.points.size(), false);
+    if (first >= path.points.size()) return result;
+    result.back() = true;
+    const std::size_t earliest = path.points.size() - 1 > budget
+                                     ? path.points.size() - 1 - budget : 0;
+    for (std::size_t index = path.points.size() - 1;
+         index > first && index > earliest; --index) {
+        const auto segment = NavigationPathPostProcessor::evaluateSegment(
+            volume, path.points[index - 1].position,
+            path.points[index].position, options);
         ++validated;
-        if (!NavigationRaycaster::lineOfSight(
-                volume, path.points[index].position,
-                path.points[index + 1].position, radius))
-            return false;
+        result[index - 1] = segment.valid && result[index];
     }
-    return last + 1 == path.points.size();
+    return result;
 }
 
 Path combineRepair(Path repair, const Path& original, std::size_t rejoin) {
@@ -46,15 +52,6 @@ Path combineRepair(Path repair, const Path& original, std::size_t rejoin) {
                          original.points.end());
     repair.cost = pathLength(repair);
     return repair;
-}
-
-bool validateCompletePath(const Volume& volume, const Path& path, float radius) {
-    for (std::size_t index = 1; index < path.points.size(); ++index)
-        if (!NavigationRaycaster::lineOfSight(
-                volume, path.points[index - 1].position,
-                path.points[index].position, radius))
-            return false;
-    return !path.points.empty();
 }
 
 } // namespace
@@ -76,19 +73,30 @@ NavigationReplanResult NavigationDynamicReplanner::repair(
         }
 
     const std::size_t cursor = closestForwardPoint(currentPath, currentPosition);
-    bool currentValid = NavigationRaycaster::lineOfSight(
+    const auto connection = NavigationPathPostProcessor::evaluateSegment(
         volume, currentPosition, currentPath.points[cursor].position,
-        queryOptions.agentRadius);
+        queryOptions);
+    ++result.validatedSegments;
+    const std::vector<bool> suffixValid = validSuffixes(
+        volume, currentPath, cursor, queryOptions,
+        settings.maximumValidatedSegments, result.validatedSegments);
+    const bool currentValid = connection.valid && suffixValid[cursor];
     if (currentValid) {
-        ++result.validatedSegments;
-        currentValid = validateSuffix(volume, currentPath, cursor,
-                                      queryOptions.agentRadius,
-                                      settings.maximumValidatedSegments,
-                                      result.validatedSegments);
-    }
-    if (currentValid) {
+        Path refreshed = currentPath;
+        refreshed.points.erase(
+            refreshed.points.begin(),
+            refreshed.points.begin() + static_cast<std::ptrdiff_t>(cursor));
+        refreshed.points.front().position = currentPosition;
+        if (!NavigationPathPostProcessor::process(
+                refreshed, volume, queryOptions)) {
+            result.query = {PathStatus::noPath, {},
+                            "validated path could not be refreshed"};
+            return result;
+        }
+        refreshed.volumeRevision = volume.revision();
         result.level = NavigationReplanLevel::localAvoidance;
-        result.query = {PathStatus::success, currentPath, {}};
+        result.reusedPathPoints = refreshed.points.size();
+        result.query = {PathStatus::success, std::move(refreshed), {}};
         return result;
     }
 
@@ -96,27 +104,24 @@ NavigationReplanResult NavigationDynamicReplanner::repair(
         const std::size_t finalCandidate = currentPath.points.size() - 1;
         std::size_t attempted{};
         for (std::size_t candidate = cursor + 1;
-             candidate < finalCandidate && attempted < settings.maximumRepairCandidates;
-             ++candidate, ++attempted) {
-            std::size_t suffixValidated{};
-            if (!validateSuffix(volume, currentPath, candidate,
-                                queryOptions.agentRadius,
-                                settings.maximumValidatedSegments,
-                                suffixValidated)) {
-                result.validatedSegments += suffixValidated;
-                continue;
-            }
-            result.validatedSegments += suffixValidated;
+            candidate < finalCandidate && attempted < settings.maximumRepairCandidates;
+             ++candidate) {
+            if (!suffixValid[candidate]) continue;
+            ++attempted;
+            ++result.repairCandidatesEvaluated;
             PathResult repaired = NavigationPathLibrary::findPath(
                 volume, currentPosition, currentPath.points[candidate].position,
                 queryOptions);
+            result.searchedNodes += repaired.path.expandedNodes;
             if (!repaired) continue;
             repaired.path = combineRepair(std::move(repaired.path), currentPath, candidate);
-            if (!validateCompletePath(volume, repaired.path, queryOptions.agentRadius))
+            if (!NavigationPathPostProcessor::process(
+                    repaired.path, volume, queryOptions))
                 continue;
             repaired.path.volumeRevision = volume.revision();
             result.level = NavigationReplanLevel::partialReplan;
             result.rejoinPointIndex = candidate;
+            result.reusedPathPoints = currentPath.points.size() - candidate;
             result.query = std::move(repaired);
             return result;
         }
@@ -124,6 +129,7 @@ NavigationReplanResult NavigationDynamicReplanner::repair(
 
     result.query = NavigationPathLibrary::findPath(
         volume, currentPosition, goal, queryOptions);
+    result.searchedNodes += result.query.path.expandedNodes;
     if (result.query) {
         result.level = NavigationReplanLevel::fullReplan;
         return result;

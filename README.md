@@ -44,6 +44,8 @@ The public namespace remains `beyond_the_stars`.
 - A*, Theta* and Lazy Theta* with bounded hierarchical guidance.
 - Hard agent-radius validation and clearance-weighted safe routing.
 - Incrementally propagated clearance gradients for wall-aware movement.
+- Constraint-preserving shortcuts, spline smoothing and volumetric corridors.
+- Trajectory directions, curvature, safe speed and clearance per path point.
 - Separate geometric length, weighted cost and minimum-clearance diagnostics.
 - Multi-volume and multi-domain routing with capability-gated transitions.
 - Navigation on floors, walls and ceilings with arbitrary gravity directions.
@@ -76,7 +78,26 @@ cold, warm and locally invalidated query costs as well as cache statistics:
 cmake --preset native-benchmark
 cmake --build --preset native-benchmark
 ./build/native-benchmark/native/benchmarks/beyond-the-stars.clearance-benchmark
+./build/native-benchmark/native/benchmarks/beyond-the-stars.navigation-pipeline-benchmark
 ```
+
+The navigation-pipeline benchmark generates a three-wall 3D zigzag, a
+narrow-versus-wide passage and short/long dynamic-replan cases. A representative
+WSL Release run reduced the zigzag from 89 to 21 points and from 88.00 to 74.08
+world units. The large-agent route increased minimum clearance from 0.50 to
+1.50. With continuous collision validation enabled, the long obstructed
+corridor's suffix repair expanded 556 nodes in 18.96 ms while a complete replan
+expanded 15,784 nodes in 26.53 ms.
+
+On that generated zigzag, the complete processed query costs 27.16 ms versus
+23.83 ms raw (about 14% overhead) for policy checks, continuous clearance,
+corridor construction and trajectory metadata.
+
+The short dynamic case also favors suffix repair at 165 expanded nodes versus
+513 for a complete replan. Suffix validity is computed once backwards and
+reused by every rejoin candidate instead of repeatedly scanning the same path.
+D* Lite/LPA* remain deferred until repeated-update benchmarks demonstrate a
+need beyond this bounded strategy.
 
 For CLion, select the `native-dev` CMake preset and reload the CMake project.
 All public, private and enabled-backend headers are registered on
@@ -115,8 +136,22 @@ if (result) {
     const float length = result.path.length;
     const float weightedCost = result.path.cost;
     const float minimumClearance = result.path.minimumClearance;
+    const auto& safeTube = result.path.corridor;
+    for (const PathPoint& point : result.path.points) {
+        const Vec3 direction = point.direction;
+        const float curvature = point.curvature;
+        const float speed = point.recommendedSpeed;
+        const float clearance = point.clearance;
+    }
 }
 ```
+
+Shortcutting and smoothing use the same agent radius, query filter, semantic
+cost calculator and clearance penalty as the search. Candidate curves are
+validated at no more than half-voxel spacing and through voxel ray traversal.
+If a candidate changes policy cost beyond `postProcessCostTolerance`, it is
+rejected locally; a final validation can still restore the raw path. Corridor
+samples describe a conservative free-space tube through `availableRadius`.
 
 `Volume::clearance()` is backed by a sparse, horizon-limited field. Samples are
 created lazily in 4×4×4 tiles and accelerated by a bounded Euclidean propagation

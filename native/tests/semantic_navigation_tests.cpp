@@ -35,6 +35,8 @@ int main() {
     ok &= require(roadId && overlap && overlap->id == *roadId &&
                       overlap->metadata.semantic == NavSemantic::road,
                   "overlapping semantic areas must resolve by deterministic priority");
+    ok &= require(roadId && semantics.removeArea(*roadId),
+                  "the overlap fixture must be removable before route-cost validation");
 
     const auto built = Volume::empty(
         {{-4.0F,-4.0F,-4.0F},{4.0F,4.0F,4.0F}}, {1.0F,0.0F,1'024});
@@ -52,10 +54,18 @@ int main() {
         *built.volume, {-3.5F,0.5F,0.5F}, {3.5F,0.5F,0.5F}, weighted);
     ok &= require(detour.status == PathStatus::success && detour.path.points.size() > 2,
                   "high semantic traversal costs must produce a deliberate detour");
+    ok &= require(detour.path.postProcess.shortcutAttempts > 0 &&
+                      !detour.path.postProcess.revertedToRawPath &&
+                      !detour.path.corridor.empty() &&
+                      NavigationPathPostProcessor::validate(
+                          detour.path, *built.volume, weighted),
+                  "semantic-aware post-processing must remain active and validated");
     for (const PathPoint& point : detour.path.points)
-        ok &= require(!central.contains(point.position) ||
-                          semantics.resolve(point.position)->metadata.semantic == NavSemantic::road,
+        ok &= require(!central.contains(point.position),
                       "semantic-aware post-processing must not shortcut through costly areas");
+    for (const NavigationPathCorridorSample& sample : detour.path.corridor)
+        ok &= require(!central.contains(sample.center),
+                      "the complete corridor must avoid costly semantic space");
 
     NavAreaMetadata restricted;
     restricted.semantic = NavSemantic::restricted;

@@ -1,5 +1,6 @@
 #include <BeyondTheStars/BeyondTheStars.h>
 
+#include <cmath>
 #include <cstdlib>
 #include <iostream>
 #include <limits>
@@ -30,6 +31,9 @@ int main() {
         options.algorithm = algorithm;
         options.maximumExpandedNodes = 10'000;
         options.shortcutPath = true;
+        options.smoothingSubdivisions = 4;
+        options.trajectoryMaximumSpeed = 6.0F;
+        options.trajectoryMaximumLateralAcceleration = 2.0F;
         const PathResult result = finder.find(*built.volume, {-3.5F,0.5F,0.5F}, {3.5F,0.5F,0.5F}, options);
         ok &= require(result.status == PathStatus::success, "every search algorithm must find the detour");
         ok &= require(result.path.points.size() >= 3, "blocked direct route must contain a detour");
@@ -37,6 +41,25 @@ int main() {
             ok &= require(Raycaster::lineOfSight(*built.volume, result.path.points[index-1].position,
                                                  result.path.points[index].position),
                           "every returned path segment must be collision-free");
+        ok &= require(!result.path.corridor.empty() &&
+                          result.path.postProcess.rawPointCount >= 3 &&
+                          result.path.postProcess.finalPointCount ==
+                              result.path.points.size(),
+                      "every volume path must expose its validated volumetric corridor");
+        bool slowedForCurvature{};
+        for (const PathPoint& point : result.path.points) {
+            ok &= require(point.direction.finite() &&
+                              std::isfinite(point.clearance) &&
+                              std::isfinite(point.curvature) &&
+                              std::isfinite(point.recommendedSpeed) &&
+                              point.recommendedSpeed > 0.0F &&
+                              point.recommendedSpeed <= 6.0F,
+                          "trajectory points must expose finite motion guidance");
+            slowedForCurvature |= point.curvature > 0.0F &&
+                                   point.recommendedSpeed < 6.0F;
+        }
+        ok &= require(slowedForCurvature,
+                      "curved trajectory points must receive a lower safe speed");
     }
     QueryOptions limited;
     limited.maximumExpandedNodes = 1;
@@ -52,6 +75,13 @@ int main() {
     ok &= require(finder.find(*built.volume, {-3.5F,0.5F,0.5F}, {3.5F,0.5F,0.5F}, invalidConnectivity).status ==
                       PathStatus::invalidRequest,
                   "unsupported connectivity must be rejected");
+    QueryOptions invalidPostProcess;
+    invalidPostProcess.postProcessCostTolerance =
+        std::numeric_limits<float>::infinity();
+    ok &= require(finder.find(*built.volume, {-3.5F,0.5F,0.5F},
+                              {3.5F,0.5F,0.5F}, invalidPostProcess).status ==
+                      PathStatus::invalidRequest,
+                  "non-finite post-process settings must be rejected");
     QueryOptions filtered;
     filtered.queryFilter = std::make_shared<RejectAllFilter>();
     ok &= require(finder.find(*built.volume, {-3.5F,0.5F,0.5F},
@@ -142,15 +172,17 @@ int main() {
         QueryOptions saferOptions = shortestOptions;
         saferOptions.preferredClearance = 1.5F;
         saferOptions.clearanceWeight = 30.0F;
+        saferOptions.shortcutPath = true;
+        saferOptions.smoothingSubdivisions = 4;
         const auto safer = finder.find(
             *clearanceVolume.volume, {1.5F,6.5F,2.5F}, {10.5F,6.5F,2.5F},
             saferOptions);
         ok &= require(safer.status == PathStatus::success,
                       "clearance-aware route must remain complete");
         const auto crossesWideOpening = [](const PathResult& result) {
-            for (const PathPoint& point : result.path.points)
-                if (point.position.x >= 6.0F && point.position.x <= 7.0F &&
-                    point.position.y >= 1.0F && point.position.y <= 4.0F)
+            for (const NavigationPathCorridorSample& sample : result.path.corridor)
+                if (sample.center.x >= 6.0F && sample.center.x <= 7.0F &&
+                    sample.center.y >= 1.0F && sample.center.y <= 4.0F)
                     return true;
             return false;
         };
@@ -163,6 +195,14 @@ int main() {
         ok &= require(safer.path.length > shortest.path.length &&
                           safer.path.cost >= safer.path.length,
                       "path length and weighted search cost must remain distinct");
+        ok &= require(safer.path.postProcess.shortcutAttempts > 0 &&
+                          !safer.path.postProcess.revertedToRawPath &&
+                          NavigationPathPostProcessor::validate(
+                              safer.path, *clearanceVolume.volume, saferOptions),
+                      "clearance-aware routes must keep safe post-processing enabled");
+        for (const NavigationPathCorridorSample& sample : safer.path.corridor)
+            ok &= require(sample.availableRadius >= 0.0F,
+                          "corridor samples must expose non-negative available radius");
     }
 
     const auto endpointVolume = Volume::empty(

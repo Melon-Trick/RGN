@@ -20,7 +20,12 @@ NavigationPathFollower::NavigationPathFollower(NavigationPathFollowerSettings se
 bool NavigationPathFollower::setPath(Path path) {
     if (!settings_.valid() || path.points.empty()) return false;
     for (const PathPoint& point : path.points)
-        if (!point.position.finite()) return false;
+        if (!point.position.finite() || !point.direction.finite() ||
+            !std::isfinite(point.clearance) || point.clearance < 0.0F ||
+            !std::isfinite(point.curvature) || point.curvature < 0.0F ||
+            !std::isfinite(point.recommendedSpeed) ||
+            point.recommendedSpeed < 0.0F)
+            return false;
     path_ = std::move(path);
     cursor_ = 0;
     return true;
@@ -86,7 +91,12 @@ NavigationDesiredMotion NavigationPathFollower::follow(
     result.remainingDistance = remainingDistance(position);
     const float slowdown = std::clamp(
         result.remainingDistance / settings_.slowdownDistance, 0.0F, 1.0F);
-    const Vec3 requestedVelocity = direction * (settings_.maximumSpeed * slowdown);
+    const float trajectorySpeed = path_.points[targetIndex].recommendedSpeed;
+    const float maximumSpeed = trajectorySpeed > 0.0F
+                                   ? std::min(settings_.maximumSpeed,
+                                              trajectorySpeed)
+                                   : settings_.maximumSpeed;
+    const Vec3 requestedVelocity = direction * (maximumSpeed * slowdown);
     Vec3 velocityDelta = requestedVelocity - currentVelocity;
     const float maximumDelta = settings_.maximumAcceleration * deltaTime;
     if (velocityDelta.lengthSquared() > maximumDelta * maximumDelta)

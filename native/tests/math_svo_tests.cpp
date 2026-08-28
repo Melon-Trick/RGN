@@ -192,6 +192,12 @@ int main() {
         ok &= require(std::abs(volume.clearance(sample, 4.0F) -
                                    expectedDiagonalClearance) < 1.0e-4F,
                       "propagation must retain exact voxel-surface distance diagonally");
+        const float expectedPositionClearance =
+            std::sqrt(1.25F * 1.25F + 1.5F * 1.5F + 1.5F * 1.5F);
+        ok &= require(std::abs(volume.clearanceAt(
+                                   {8.75F,8.5F,8.5F}, 4.0F) -
+                                   expectedPositionClearance) < 1.0e-4F,
+                      "position clearance must measure exact obstacle-surface distance off-center");
         static_cast<void>(volume.setOccupied(Int3{10,10,10}, false));
     }
     const auto sparseFallbackVolume = Volume::empty(

@@ -49,8 +49,13 @@ int main() {
     ok &= require(partiallyRepaired &&
                       partiallyRepaired.level == NavigationReplanLevel::partialReplan &&
                       partiallyRepaired.rejoinPointIndex > 0 &&
+                      partiallyRepaired.repairCandidatesEvaluated == 1 &&
+                      partiallyRepaired.validatedSegments <= routed.points.size() &&
+                      partiallyRepaired.reusedPathPoints > 0 &&
+                      partiallyRepaired.searchedNodes > 0 &&
+                      !partiallyRepaired.query.path.corridor.empty() &&
                       partiallyRepaired.query.path.volumeRevision == built.volume->revision(),
-                  "a local obstruction must reconnect to the valid path suffix");
+                  "a local obstruction must reconnect once to a prevalidated path suffix");
     for (std::size_t index = 1; index < partiallyRepaired.query.path.points.size(); ++index) {
         const bool clear = NavigationRaycaster::lineOfSight(
             *built.volume,
@@ -81,6 +86,7 @@ int main() {
         *built.volume, direct, direct.points.front().position,
         direct.points.back().position, options);
     ok &= require(full && full.level == NavigationReplanLevel::fullReplan &&
+                      full.searchedNodes > 0 &&
                       full.query.path.points.size() >= 3,
                   "a closed door on a two-point route must trigger a complete detour");
 

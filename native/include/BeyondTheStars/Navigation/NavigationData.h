@@ -100,6 +100,8 @@ public:
     [[nodiscard]] bool traversable(Int3 coordinate, float radius = 0.0F) const;
     [[nodiscard]] float clearance(
         Int3 coordinate, float maximumDistance) const;
+    [[nodiscard]] float clearanceAt(
+        Vec3 position, float maximumDistance) const;
     [[nodiscard]] Vec3 clearanceGradient(
         Int3 coordinate, float maximumDistance) const;
     [[nodiscard]] ClearanceFieldStats clearanceFieldStats() const;

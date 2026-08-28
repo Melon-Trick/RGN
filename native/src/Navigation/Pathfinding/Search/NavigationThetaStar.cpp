@@ -2,6 +2,7 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationThetaStar.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationVolumePathfinder.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationQueryFilter.h>
+#include <BeyondTheStars/Navigation/Pathfinding/Utils/NavigationPathPostProcessor.h>
 
 namespace beyond_the_stars::pathfinding_detail {
 
@@ -29,14 +30,14 @@ PathResult runThetaStar(const SearchRequest& request) {
             float cost = currentCost + traversalCost(request, entry.coordinate, neighbour);
             if (currentHasParent && currentParent != entry.coordinate) {
                 ++state.lineOfSightChecks;
-                if (Raycaster::lineOfSight(request.volume,
-                                            request.volume.voxelCenter(currentParent),
-                                            request.volume.voxelCenter(neighbour),
-                                            request.options.agentRadius)) {
+                const auto direct = NavigationPathPostProcessor::evaluateSegment(
+                    request.volume, request.volume.voxelCenter(currentParent),
+                    request.volume.voxelCenter(neighbour), request.options);
+                if (direct.valid) {
                     const auto parentRecord = state.records.find(currentParent);
                     if (parentRecord != state.records.end()) {
-                        const float parentCost = parentRecord->second.g +
-                            traversalCost(request, currentParent, neighbour);
+                        const float parentCost =
+                            parentRecord->second.g + direct.cost;
                         if (parentCost < cost) {
                             cost = parentCost;
                             parent = currentParent;

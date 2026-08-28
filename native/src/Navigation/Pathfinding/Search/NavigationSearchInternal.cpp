@@ -2,6 +2,8 @@
 
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationPathHeuristicCalculator.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationPathTraversalCostCalculator.h>
+#include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationQueryFilter.h>
+#include <BeyondTheStars/Navigation/Pathfinding/Utils/NavigationPathPostProcessor.h>
 
 #include <algorithm>
 #include <array>
@@ -24,6 +26,14 @@ bool validQuery(Vec3 start, Vec3 goal, const QueryOptions& options) noexcept {
            options.clearanceWeight >= 0.0F &&
            std::isfinite(options.clearanceWeight) &&
            options.fixedTraversalCost >= 0.0F && std::isfinite(options.fixedTraversalCost) &&
+           options.postProcessCostTolerance >= 0.0F &&
+           std::isfinite(options.postProcessCostTolerance) &&
+           options.corridorSampleSpacing >= 0.0F &&
+           std::isfinite(options.corridorSampleSpacing) &&
+           options.trajectoryMaximumSpeed > 0.0F &&
+           std::isfinite(options.trajectoryMaximumSpeed) &&
+           options.trajectoryMaximumLateralAcceleration > 0.0F &&
+           std::isfinite(options.trajectoryMaximumLateralAcceleration) &&
            (!options.useHierarchy ||
             (options.hierarchicalMinimumDistanceVoxels > 0 &&
              options.maximumHierarchyExpandedNodes > 0)) &&
@@ -244,8 +254,25 @@ bool diagonalStepVisible(const SearchRequest& request, SearchState& state, Int3 
     const int changedAxes = (offset.x != 0) + (offset.y != 0) + (offset.z != 0);
     if (changedAxes <= 1) return true;
     ++state.lineOfSightChecks;
-    return Raycaster::lineOfSight(request.volume, request.volume.voxelCenter(from),
-                                  request.volume.voxelCenter(to), request.options.agentRadius);
+    const Int3 components[3]{{offset.x,0,0},{0,offset.y,0},{0,0,offset.z}};
+    for (std::uint32_t mask = 1; mask < 7; ++mask) {
+        Int3 intermediate = from;
+        for (std::size_t axis = 0; axis < 3; ++axis)
+            if ((mask & (1U << axis)) != 0)
+                intermediate = intermediate + components[axis];
+        if (intermediate == from || intermediate == to) continue;
+        if (!request.volume.contains(intermediate) ||
+            !request.volume.traversable(
+                intermediate, request.options.agentRadius))
+            return false;
+        if (request.options.queryFilter &&
+            (!request.options.queryFilter->allow(
+                 request.volume, from, intermediate) ||
+             !request.options.queryFilter->allow(
+                 request.volume, intermediate, to)))
+            return false;
+    }
+    return true;
 }
 
 void enqueue(const SearchRequest& request, SearchState& state, Int3 coordinate,
@@ -272,20 +299,20 @@ PathResult trivialPath(const SearchRequest& request) {
                                   request.volume.traversable(request.goal, request.options.agentRadius)
                               ? request.requestedGoal
                               : request.volume.voxelCenter(request.goal);
-    Path path{{{safeStart, request.volume.id(), request.start},
-               {safeGoal, request.volume.id(), request.goal}},
-              distance(safeStart, safeGoal), 0, 0, request.revision};
+    Path path;
+    path.points = {{safeStart, request.volume.id(), request.start},
+                   {safeGoal, request.volume.id(), request.goal}};
+    path.cost = distance(safeStart, safeGoal);
+    path.volumeRevision = request.revision;
     if (request.corridor) {
         path.hierarchyLayer = request.corridor->layer;
         path.hierarchyExpandedNodes = request.corridor->expandedNodes;
     }
-    path.length = path.cost;
-    const float clearanceHorizon = std::max(
-        {request.options.preferredClearance, request.options.agentRadius,
-         request.volume.voxelSize() * 4.0F});
-    path.minimumClearance = std::min(
-        request.volume.clearance(request.start, clearanceHorizon),
-        request.volume.clearance(request.goal, clearanceHorizon));
+    if (!NavigationPathPostProcessor::process(
+            path, request.volume, request.options))
+        return {PathStatus::noPath, {},
+                "path post-processing could not preserve query constraints"};
+    path.cost = path.length;
     return {PathStatus::success, std::move(path), {}};
 }
 
@@ -337,38 +364,31 @@ PathResult finalize(const SearchRequest& request, SearchState&& state) {
     const auto requestedStartVoxel = request.volume.worldToVoxel(request.requestedStart);
     if (requestedStartVoxel && *requestedStartVoxel == request.start &&
         request.volume.traversable(request.start, request.options.agentRadius) &&
-        (path.points.size() == 1 || Raycaster::lineOfSight(
-             request.volume, request.requestedStart, path.points[1].position,
-             request.options.agentRadius)))
+        (path.points.size() == 1 ||
+         NavigationPathPostProcessor::evaluateSegment(
+             request.volume, request.requestedStart,
+             path.points[1].position, request.options).valid))
         path.points.front().position = request.requestedStart;
 
     const auto requestedGoalVoxel = request.volume.worldToVoxel(request.requestedGoal);
     if (state.reached && requestedGoalVoxel && *requestedGoalVoxel == state.best &&
         request.volume.traversable(state.best, request.options.agentRadius) &&
-        (path.points.size() == 1 || Raycaster::lineOfSight(
+        (path.points.size() == 1 ||
+         NavigationPathPostProcessor::evaluateSegment(
              request.volume, path.points[path.points.size() - 2].position,
-             request.requestedGoal, request.options.agentRadius)))
+             request.requestedGoal, request.options).valid))
         path.points.back().position = request.requestedGoal;
     const bool hasTraversalPolicy = request.options.queryFilter ||
                                     request.options.traversalCostCalculator ||
                                     request.options.clearanceWeight > 0.0F;
-    if (request.options.shortcutPath && !hasTraversalPolicy)
-        shortcut(path, request.volume, request.options.agentRadius);
-    if (request.options.smoothingSubdivisions > 0 && !hasTraversalPolicy)
-        smooth(path, request.volume, request.options.smoothingSubdivisions,
-               request.options.agentRadius);
+    if (!NavigationPathPostProcessor::process(
+            path, request.volume, request.options))
+        return {PathStatus::noPath, {},
+                "path post-processing could not preserve query constraints"};
     if (request.volume.revision() != request.revision)
         return {PathStatus::staleVolume, {}, "volume changed while finalizing path"};
     path.length = pathLength(path);
     path.cost = hasTraversalPolicy ? searchCost : path.length;
-    const float clearanceHorizon = std::max(
-        {request.options.preferredClearance, request.options.agentRadius,
-         request.volume.voxelSize() * 4.0F});
-    path.minimumClearance = clearanceHorizon;
-    for (const PathPoint& point : path.points)
-        path.minimumClearance = std::min(
-            path.minimumClearance,
-            request.volume.clearance(point.voxel, clearanceHorizon));
     return {state.reached ? PathStatus::success : PathStatus::partial, std::move(path),
             state.reached ? "" : "partial path"};
 }

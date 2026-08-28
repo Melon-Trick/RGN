@@ -49,6 +49,16 @@ int main() {
     ok &= require(!follower.follow({}, {}, 0.0F).valid,
                   "non-positive frame durations must be rejected");
 
+    Path speedLimited;
+    speedLimited.points = {{{0.0F,0.0F,0.0F}},
+                           {{2.0F,0.0F,0.0F}}};
+    speedLimited.points[1].recommendedSpeed = 0.5F;
+    NavigationPathFollower trajectoryFollower(
+        {0.2F, 1.0F, 3.0F, 4.0F, 2.0F});
+    ok &= require(trajectoryFollower.setPath(speedLimited) &&
+                      trajectoryFollower.follow({}, {}, 1.0F).speed <= 0.501F,
+                  "the follower must honor curvature/clearance trajectory speed limits");
+
     follower.clear();
     ok &= require(!follower.hasPath() && !follower.follow({}, {}, 0.1F).valid,
                   "cleared followers must remain inert");

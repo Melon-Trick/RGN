@@ -31,6 +31,10 @@ struct QueryOptions {
     bool allowPartial{};
     bool shortcutPath{true};
     std::uint32_t smoothingSubdivisions{};
+    float postProcessCostTolerance{0.05F};
+    float corridorSampleSpacing{};
+    float trajectoryMaximumSpeed{1.0F};
+    float trajectoryMaximumLateralAcceleration{1.0F};
     bool useHierarchy{true};
     std::size_t hierarchicalMinimumDistanceVoxels{32};
     std::size_t maximumHierarchyExpandedNodes{50'000};
@@ -43,10 +47,33 @@ struct PathPoint {
     Vec3 position{};
     VolumeId volume{};
     Int3 voxel{};
+    Vec3 direction{};
+    float clearance{};
+    float curvature{};
+    float recommendedSpeed{};
+};
+
+struct NavigationPathCorridorSample {
+    Vec3 center{};
+    Int3 voxel{};
+    float availableRadius{};
+};
+
+struct NavigationPathPostProcessStats {
+    std::size_t rawPointCount{};
+    std::size_t finalPointCount{};
+    std::size_t shortcutAttempts{};
+    std::size_t acceptedShortcuts{};
+    std::size_t smoothingAttempts{};
+    std::size_t acceptedSmoothSegments{};
+    std::size_t validationSamples{};
+    bool revertedToRawPath{};
 };
 
 struct Path {
     std::vector<PathPoint> points;
+    std::vector<NavigationPathCorridorSample> corridor;
+    NavigationPathPostProcessStats postProcess{};
     float cost{};
     std::size_t expandedNodes{};
     std::size_t lineOfSightChecks{};

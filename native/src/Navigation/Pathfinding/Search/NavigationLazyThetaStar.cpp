@@ -2,6 +2,7 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationLazyThetaStar.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationVolumePathfinder.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationQueryFilter.h>
+#include <BeyondTheStars/Navigation/Pathfinding/Utils/NavigationPathPostProcessor.h>
 
 #include <cmath>
 
@@ -15,10 +16,10 @@ PathResult runLazyThetaStar(const SearchRequest& request) {
            popNext(state, entry, current)) {
         if (current->hasParent && current->parent != entry.coordinate) {
             ++state.lineOfSightChecks;
-            if (!Raycaster::lineOfSight(request.volume,
-                                        request.volume.voxelCenter(current->parent),
-                                        request.volume.voxelCenter(entry.coordinate),
-                                        request.options.agentRadius)) {
+            const auto direct = NavigationPathPostProcessor::evaluateSegment(
+                request.volume, request.volume.voxelCenter(current->parent),
+                request.volume.voxelCenter(entry.coordinate), request.options);
+            if (!direct.valid) {
                 float replacementCost = std::numeric_limits<float>::infinity();
                 Int3 replacement{};
                 for (const Int3 neighbour : request.volume.freeNeighbours(
@@ -27,8 +28,15 @@ PathResult runLazyThetaStar(const SearchRequest& request) {
                     if (!withinHierarchyCorridor(request, neighbour)) continue;
                     const auto candidate = state.records.find(neighbour);
                     if (candidate == state.records.end() || !candidate->second.closed) continue;
+                    const auto replacementSegment =
+                        NavigationPathPostProcessor::evaluateSegment(
+                            request.volume,
+                            request.volume.voxelCenter(neighbour),
+                            request.volume.voxelCenter(entry.coordinate),
+                            request.options);
+                    if (!replacementSegment.valid) continue;
                     const float candidateCost = candidate->second.g +
-                        traversalCost(request, neighbour, entry.coordinate);
+                                                replacementSegment.cost;
                     if (candidateCost < replacementCost) {
                         replacementCost = candidateCost;
                         replacement = neighbour;
@@ -37,6 +45,10 @@ PathResult runLazyThetaStar(const SearchRequest& request) {
                 if (!std::isfinite(replacementCost)) continue;
                 current->g = replacementCost;
                 current->parent = replacement;
+            } else {
+                const auto parentRecord = state.records.find(current->parent);
+                if (parentRecord != state.records.end())
+                    current->g = parentRecord->second.g + direct.cost;
             }
         }
 
@@ -59,9 +71,14 @@ PathResult runLazyThetaStar(const SearchRequest& request) {
             if (currentHasParent && currentParent != entry.coordinate) {
                 const auto parentRecord = state.records.find(currentParent);
                 if (parentRecord != state.records.end()) {
-                    cost = parentRecord->second.g +
-                           traversalCost(request, currentParent, neighbour);
-                    parent = currentParent;
+                    const auto direct = NavigationPathPostProcessor::evaluateSegment(
+                        request.volume,
+                        request.volume.voxelCenter(currentParent),
+                        request.volume.voxelCenter(neighbour), request.options);
+                    if (direct.valid) {
+                        cost = parentRecord->second.g + direct.cost;
+                        parent = currentParent;
+                    }
                 }
             }
             enqueue(request, state, neighbour, cost, parent);

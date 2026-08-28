@@ -28,6 +28,9 @@ struct NavigationReplanResult {
     PathResult query{};
     std::size_t rejoinPointIndex{};
     std::size_t validatedSegments{};
+    std::size_t repairCandidatesEvaluated{};
+    std::size_t reusedPathPoints{};
+    std::size_t searchedNodes{};
 
     [[nodiscard]] explicit operator bool() const noexcept {
         return level != NavigationReplanLevel::failed && static_cast<bool>(query);
