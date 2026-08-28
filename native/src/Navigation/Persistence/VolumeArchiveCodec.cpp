@@ -1,5 +1,6 @@
 #include <BeyondTheStars/Navigation/Persistence/VolumeArchiveCodec.h>
 
+#include <BeyondTheStars/Navigation/Mutation/VolumeMutation.h>
 #include <BeyondTheStars/Navigation/Persistence/LittleEndianIO.h>
 #include <BeyondTheStars/Navigation/VolumeState.h>
 
@@ -128,8 +129,8 @@ BuildResult VolumeArchiveCodec::read(
             return {{}, BuildError::invalidData,
                     "invalid or duplicate occupied voxel"};
     }
-    result.volume->rebuildHierarchyLocked();
-    result.volume->rebuildClearanceFieldLocked();
+    VolumeMutation::rebuildDerived(
+        *result.volume->state_, result.volume->dimensions_);
     return result;
 }
 

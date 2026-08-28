@@ -1,5 +1,6 @@
 #include <BeyondTheStars/Navigation/NavigationDataGenerator.h>
 #include <BeyondTheStars/Navigation/Geometry/VoxelGridGeometry.h>
+#include <BeyondTheStars/Navigation/Mutation/VolumeMutation.h>
 #include <BeyondTheStars/Navigation/TriBoxOverlap.h>
 #include <BeyondTheStars/Navigation/VolumeState.h>
 
@@ -83,7 +84,8 @@ BuildResult Volume::create(Aabb bounds, BuildSettings settings) {
         bounds, {center - half, center + half}, settings.voxelSize,
         {edge, edge, edge}, settings.maximumPropagatedDistanceFieldVoxelCount,
         settings.maximumPropagatedDistance));
-    volume->rebuildHierarchyLocked();
+    detail::VolumeMutation::rebuildHierarchy(
+        *volume->state_, volume->dimensions_);
     return {std::move(volume), BuildError::none, {}};
 }
 
@@ -131,8 +133,8 @@ BuildResult Volume::build(Aabb bounds, const GeometryProvider& geometry, BuildSe
     });
     {
         std::unique_lock lock(volume.mutex_);
-        volume.rebuildHierarchyLocked();
-        volume.rebuildClearanceFieldLocked();
+        detail::VolumeMutation::rebuildDerived(
+            *volume.state_, volume.dimensions_);
     }
     return result;
 }

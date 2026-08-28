@@ -302,12 +302,20 @@ Only affected pages detach. The median first write after sharing is 0.98 ms for
 static occupancy and 0.62 ms for a dynamic source on the same case, down from
 the earlier 7.3–8.7 ms whole-volume baseline.
 
-All static and dynamic edits commit through one private `OccupancyDelta`
-transaction. It applies source changes and then updates cache invalidation,
-distance propagation, hierarchy and revision as one locked operation. No-op
-batches do not detach state or advance the generation. Query-cache samples and
-their counters remain internally synchronized performance data; they do not
-change the navigation semantics of a generation.
+The later `VolumeMutation` extraction was checked against its parent commit in
+five alternating Release pairs on the same WSL session. Median capture was
+290 ns versus 304 ns, the first static write 1.419 ms versus 1.478 ms, and the
+first dynamic write 0.703 ms versus 0.752 ms. The absolute timings varied with
+host load, but the paired comparison found no extraction regression.
+
+All static and dynamic edits commit through the internal `VolumeMutation`
+component. `Volume` validates requests and owns the lock; the mutation component
+then detaches the generation when necessary and updates source counts, cache
+invalidation, distance propagation, hierarchy and revision as one operation.
+Count-only source changes skip derived updates, while no-op batches do not
+detach state or advance the generation. Query-cache samples and their counters
+remain internally synchronized performance data; they do not change the
+navigation semantics of a generation.
 
 The paged spatial hierarchy is owned by the internal `VolumeHierarchy`
 component. It encapsulates leaf masks, parent layers, full-child masks, full

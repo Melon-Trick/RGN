@@ -34,11 +34,19 @@ int main() {
         return EXIT_FAILURE;
 
     const auto revisionWithTwoSources = built.volume->revision();
+    const auto hierarchyWithTwoSources = built.volume->stats();
+    const auto clearanceWithTwoSources = built.volume->clearanceFieldStats();
     if (!require(first.clear(), "first dynamic source did not clear") ||
         !require(built.volume->occupied(coordinate),
                  "clearing one source removed another source") ||
         !require(built.volume->revision() > revisionWithTwoSources,
-                 "count-only dynamic mutation did not advance revision"))
+                 "count-only dynamic mutation did not advance revision") ||
+        !require(built.volume->stats().incrementalHierarchyUpdateCount ==
+                     hierarchyWithTwoSources.incrementalHierarchyUpdateCount,
+                 "count-only mutation unnecessarily updated hierarchy") ||
+        !require(built.volume->clearanceFieldStats().invalidationCount ==
+                     clearanceWithTwoSources.invalidationCount,
+                 "count-only mutation unnecessarily invalidated clearance"))
         return EXIT_FAILURE;
 
     const auto frozenDynamic = built.volume->immutableSnapshot();
@@ -46,7 +54,14 @@ int main() {
         !require(!built.volume->occupied(coordinate),
                  "last dynamic source did not release the voxel") ||
         !require(frozenDynamic->occupied(coordinate),
-                 "dynamic release leaked into an older snapshot"))
+                 "dynamic release leaked into an older snapshot") ||
+        !require(built.volume->stats().incrementalHierarchyUpdateCount ==
+                     hierarchyWithTwoSources.incrementalHierarchyUpdateCount +
+                         1,
+                 "effective release did not update hierarchy exactly once") ||
+        !require(built.volume->clearanceFieldStats().invalidationCount >
+                     clearanceWithTwoSources.invalidationCount,
+                 "effective release did not invalidate clearance"))
         return EXIT_FAILURE;
 
     if (!require(built.volume->setOccupied(coordinate, true),

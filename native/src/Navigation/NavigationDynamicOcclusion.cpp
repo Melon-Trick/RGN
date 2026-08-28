@@ -1,5 +1,5 @@
 #include <BeyondTheStars/Navigation/NavigationDynamicOcclusion.h>
-#include <BeyondTheStars/Navigation/VolumeMutation.h>
+#include <BeyondTheStars/Navigation/Mutation/VolumeMutation.h>
 #include <BeyondTheStars/Navigation/VolumeState.h>
 
 #include <mutex>
@@ -65,7 +65,7 @@ bool Volume::replaceDynamicOcclusion(
         if (replacement.contains(coordinate)) continue;
         if (!state_->dynamicOcclusionCounts.contains(coordinate)) return false;
     }
-    OccupancyDelta delta;
+    detail::OccupancyDelta delta;
     for (const Int3 coordinate : previous) {
         if (replacement.contains(coordinate)) continue;
         delta.dynamicChanges.push_back({coordinate, -1});
@@ -75,8 +75,8 @@ bool Volume::replaceDynamicOcclusion(
         delta.dynamicChanges.push_back({coordinate, 1});
     }
     if (delta.dynamicChanges.empty()) return true;
-    delta.reportedChangeCount = delta.dynamicChanges.size();
-    static_cast<void>(applyOccupancyDeltaLocked(std::move(delta)));
+    static_cast<void>(detail::VolumeMutation::apply(
+        state_, dimensions_, std::move(delta)));
     return true;
 }
 

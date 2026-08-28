@@ -1,13 +1,12 @@
 #include <BeyondTheStars/Navigation/NavigationData.h>
 #include <BeyondTheStars/Navigation/Clearance/VolumeClearanceField.h>
 #include <BeyondTheStars/Navigation/Geometry/VoxelGridGeometry.h>
+#include <BeyondTheStars/Navigation/Mutation/VolumeMutation.h>
 #include <BeyondTheStars/Navigation/Persistence/VolumeArchiveCodec.h>
 #include <BeyondTheStars/Navigation/Query/VolumeReachability.h>
 #include <BeyondTheStars/Navigation/Query/VolumeTraversalQuery.h>
-#include <BeyondTheStars/Navigation/VolumeMutation.h>
 #include <BeyondTheStars/Navigation/VolumeState.h>
 
-#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <limits>
@@ -56,102 +55,6 @@ Volume::Volume(
       maximumPropagatedDistance_(maximumPropagatedDistance) {}
 
 Volume::~Volume() = default;
-
-void Volume::detachForWriteLocked() {
-    if (!state_.unique()) state_ = std::make_shared<State>(*state_);
-}
-
-std::size_t Volume::applyOccupancyDeltaLocked(OccupancyDelta delta) {
-    if (delta.reportedChangeCount == 0) return 0;
-
-    std::vector<Int3> affected;
-    affected.reserve(delta.staticChanges.size() + delta.dynamicChanges.size());
-    for (const auto& change : delta.staticChanges)
-        affected.push_back(change.coordinate);
-    for (const auto& change : delta.dynamicChanges)
-        affected.push_back(change.coordinate);
-    std::sort(affected.begin(), affected.end(), [](Int3 lhs, Int3 rhs) {
-        if (lhs.z != rhs.z) return lhs.z < rhs.z;
-        if (lhs.y != rhs.y) return lhs.y < rhs.y;
-        return lhs.x < rhs.x;
-    });
-    affected.erase(std::unique(affected.begin(), affected.end()),
-                   affected.end());
-
-    std::vector<bool> before;
-    before.reserve(affected.size());
-    for (const Int3 coordinate : affected)
-        before.push_back(occupiedLocked(coordinate));
-
-    detachForWriteLocked();
-    for (const auto& change : delta.staticChanges) {
-        if (change.occupied)
-            static_cast<void>(state_->occupied.insert(change.coordinate));
-        else
-            static_cast<void>(state_->occupied.erase(change.coordinate));
-    }
-    for (const auto& change : delta.dynamicChanges) {
-        if (change.delta > 0)
-            state_->dynamicOcclusionCounts.increment(change.coordinate);
-        else
-            static_cast<void>(
-                state_->dynamicOcclusionCounts.decrement(change.coordinate));
-    }
-
-    if (delta.rebuildDerivedState) {
-        rebuildHierarchyLocked();
-        rebuildClearanceFieldLocked();
-        ++state_->revision;
-        return delta.reportedChangeCount;
-    }
-
-    std::vector<std::pair<Int3, bool>> effectiveChanges;
-    effectiveChanges.reserve(affected.size());
-    std::optional<Int3> addedMinimum;
-    std::optional<Int3> addedMaximum;
-    std::optional<Int3> removedMinimum;
-    std::optional<Int3> removedMaximum;
-    const auto extend = [](Int3 coordinate, std::optional<Int3>& minimum,
-                           std::optional<Int3>& maximum) {
-        if (!minimum) {
-            minimum = coordinate;
-            maximum = coordinate;
-            return;
-        }
-        minimum->x = std::min(minimum->x, coordinate.x);
-        minimum->y = std::min(minimum->y, coordinate.y);
-        minimum->z = std::min(minimum->z, coordinate.z);
-        maximum->x = std::max(maximum->x, coordinate.x);
-        maximum->y = std::max(maximum->y, coordinate.y);
-        maximum->z = std::max(maximum->z, coordinate.z);
-    };
-    for (std::size_t index = 0; index < affected.size(); ++index) {
-        const bool after = occupiedLocked(affected[index]);
-        if (before[index] == after) continue;
-        effectiveChanges.emplace_back(affected[index], after);
-        if (after)
-            extend(affected[index], addedMinimum, addedMaximum);
-        else
-            extend(affected[index], removedMinimum, removedMaximum);
-    }
-
-    if (removedMinimum)
-        invalidateClearanceFieldLocked(*removedMinimum, *removedMaximum);
-    if (addedMinimum)
-        invalidateClearanceFieldLocked(*addedMinimum, *addedMaximum);
-    if (!effectiveChanges.empty()) {
-        updateClearanceFieldLocked(effectiveChanges);
-        std::vector<Int3> hierarchyChanges;
-        hierarchyChanges.reserve(effectiveChanges.size());
-        for (const auto& [coordinate, occupied] : effectiveChanges) {
-            static_cast<void>(occupied);
-            hierarchyChanges.push_back(coordinate);
-        }
-        updateHierarchyLocked(hierarchyChanges);
-    }
-    ++state_->revision;
-    return delta.reportedChangeCount;
-}
 
 bool Volume::contains(Int3 coordinate) const noexcept {
     return detail::gridContains(dimensions_, coordinate);
@@ -286,10 +189,10 @@ bool Volume::setOccupied(Int3 coordinate, bool value) {
     if (!contains(coordinate)) return false;
     std::unique_lock lock(mutex_);
     if (state_->occupied.contains(coordinate) == value) return false;
-    OccupancyDelta delta;
+    detail::OccupancyDelta delta;
     delta.staticChanges.push_back({coordinate, value});
-    delta.reportedChangeCount = 1;
-    return applyOccupancyDeltaLocked(std::move(delta)) != 0;
+    return detail::VolumeMutation::apply(
+        state_, dimensions_, std::move(delta)) != 0;
 }
 
 std::size_t Volume::setOccupied(const Aabb& area, bool value) {
@@ -298,7 +201,7 @@ std::size_t Volume::setOccupied(const Aabb& area, bool value) {
     const auto last = worldToVoxel(navigationBounds_.closestPoint(area.max));
     if (!first || !last) return 0;
     std::unique_lock lock(mutex_);
-    OccupancyDelta delta;
+    detail::OccupancyDelta delta;
     for (std::int32_t z = first->z; z <= last->z; ++z)
         for (std::int32_t y = first->y; y <= last->y; ++y)
             for (std::int32_t x = first->x; x <= last->x; ++x) {
@@ -307,8 +210,8 @@ std::size_t Volume::setOccupied(const Aabb& area, bool value) {
                 if (state_->occupied.contains(coordinate) == value) continue;
                 delta.staticChanges.push_back({coordinate, value});
             }
-    delta.reportedChangeCount = delta.staticChanges.size();
-    return applyOccupancyDeltaLocked(std::move(delta));
+    return detail::VolumeMutation::apply(
+        state_, dimensions_, std::move(delta));
 }
 
 std::size_t Volume::replaceOccupied(
@@ -326,7 +229,7 @@ std::size_t Volume::replaceOccupied(
     if (!first || !last) return 0;
 
     std::unique_lock lock(mutex_);
-    OccupancyDelta delta;
+    detail::OccupancyDelta delta;
     for (std::int32_t z = first->z; z <= last->z; ++z)
         for (std::int32_t y = first->y; y <= last->y; ++y)
             for (std::int32_t x = first->x; x <= last->x; ++x) {
@@ -338,8 +241,8 @@ std::size_t Volume::replaceOccupied(
                 if (desired == staticOccupied) continue;
                 delta.staticChanges.push_back({coordinate, desired});
             }
-    delta.reportedChangeCount = delta.staticChanges.size();
-    return applyOccupancyDeltaLocked(std::move(delta));
+    return detail::VolumeMutation::apply(
+        state_, dimensions_, std::move(delta));
 }
 
 ReachabilityPruneResult Volume::retainReachableFrom(
@@ -357,43 +260,16 @@ ReachabilityPruneResult Volume::retainReachableFrom(
     if (analysis.status != ReachabilityPruneStatus::success)
         return result;
 
-    OccupancyDelta delta;
+    detail::OccupancyDelta delta;
     delta.staticChanges.reserve(analysis.prunedCoordinates.size());
     for (const Int3 coordinate : analysis.prunedCoordinates)
         delta.staticChanges.push_back({coordinate, true});
     if (result.prunedVoxelCount > 0) {
-        delta.reportedChangeCount = result.prunedVoxelCount;
         delta.rebuildDerivedState = true;
-        static_cast<void>(applyOccupancyDeltaLocked(std::move(delta)));
+        static_cast<void>(detail::VolumeMutation::apply(
+            state_, dimensions_, std::move(delta)));
     }
     return result;
-}
-
-void Volume::invalidateClearanceFieldLocked(Int3 minimum, Int3 maximum) {
-    state_->clearanceField.invalidate(minimum, maximum);
-}
-
-void Volume::updateClearanceFieldLocked(
-    const std::vector<std::pair<Int3, bool>>& changes) {
-    state_->clearanceField.updateOccupancy(changes);
-}
-
-void Volume::rebuildClearanceFieldLocked() {
-    state_->clearanceField.rebuild(state_->occupancyView());
-}
-
-void Volume::rebuildHierarchyLocked() {
-    state_->hierarchy.rebuild(state_->occupancyView(), dimensions_);
-    ++state_->fullHierarchyRebuildCount;
-    state_->lastIncrementalHierarchyNodesTouched = 0;
-}
-
-void Volume::updateHierarchyLocked(std::span<const Int3> changedCoordinates) {
-    if (changedCoordinates.empty()) return;
-    const std::size_t touched = state_->hierarchy.update(
-        changedCoordinates, state_->occupancyView());
-    ++state_->incrementalHierarchyUpdateCount;
-    state_->lastIncrementalHierarchyNodesTouched = touched;
 }
 
 SvoStats Volume::stats() const {

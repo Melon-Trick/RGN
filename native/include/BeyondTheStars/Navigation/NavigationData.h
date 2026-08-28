@@ -21,6 +21,7 @@ namespace beyond_the_stars {
 
 namespace detail {
 class VolumeArchiveCodec;
+class VolumeMutation;
 }
 
 enum class BuildError {
@@ -154,7 +155,7 @@ public:
 private:
     friend class NavigationDynamicOcclusion;
     friend class detail::VolumeArchiveCodec;
-    struct OccupancyDelta;
+    friend class detail::VolumeMutation;
     struct State;
     Volume(Aabb volumeBounds, Aabb navigationBounds, float voxelSize,
            Int3 dimensions, std::uint64_t maximumPropagatedVoxelCount,
@@ -170,16 +171,7 @@ private:
            std::shared_ptr<State> state);
     static BuildResult create(Aabb volumeBounds, BuildSettings settings);
     static void reserveId(VolumeId id) noexcept;
-    void detachForWriteLocked();
-    [[nodiscard]] std::size_t applyOccupancyDeltaLocked(
-        OccupancyDelta delta);
-    void rebuildHierarchyLocked();
-    void updateHierarchyLocked(std::span<const Int3> changedCoordinates);
     [[nodiscard]] bool occupiedLocked(Int3 coordinate) const;
-    void invalidateClearanceFieldLocked(Int3 minimum, Int3 maximum);
-    void updateClearanceFieldLocked(
-        const std::vector<std::pair<Int3, bool>>& changes);
-    void rebuildClearanceFieldLocked();
     [[nodiscard]] bool replaceDynamicOcclusion(
         const std::unordered_set<Int3, Int3Hash>& previous,
         const std::unordered_set<Int3, Int3Hash>& replacement);
