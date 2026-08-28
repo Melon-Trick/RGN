@@ -1,0 +1,26 @@
+#pragma once
+
+#include <BeyondTheStars/Navigation/Runtime/QueryScheduler/ScheduledNavigationQuery.h>
+
+#include <cstdint>
+#include <optional>
+
+namespace beyond_the_stars::runtime_detail {
+
+struct NavigationQueryExecutionResult {
+    NavigationQueryState state{NavigationQueryState::failed};
+    PathResult path;
+    std::uint64_t executionNanoseconds{};
+};
+
+class NavigationQueryExecutor final {
+public:
+    [[nodiscard]] static std::optional<NavigationQueryExecutionResult>
+    preflight(
+        const ScheduledNavigationQuery& query,
+        std::uint64_t queueWaitNanoseconds);
+    [[nodiscard]] static NavigationQueryExecutionResult execute(
+        const ScheduledNavigationQuery& query);
+};
+
+} // namespace beyond_the_stars::runtime_detail

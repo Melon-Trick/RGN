@@ -56,7 +56,7 @@ struct NavigationQuerySchedulerStats {
     std::uint64_t totalExecutionNanoseconds{};
 };
 
-namespace detail { struct AsyncNavigationQueryState; }
+namespace runtime_detail { class NavigationQueryControlBlock; }
 
 class NavigationQueryHandle final {
 public:
@@ -73,8 +73,8 @@ public:
 private:
     friend class NavigationQueryScheduler;
     explicit NavigationQueryHandle(
-        std::shared_ptr<detail::AsyncNavigationQueryState> state);
-    std::shared_ptr<detail::AsyncNavigationQueryState> state_;
+        std::shared_ptr<runtime_detail::NavigationQueryControlBlock> state);
+    std::shared_ptr<runtime_detail::NavigationQueryControlBlock> state_;
 };
 
 class NavigationQueryScheduler final {

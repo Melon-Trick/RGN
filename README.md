@@ -291,6 +291,13 @@ maximum queue wait, worker count and node expansion limits are explicit
 budgets. `NavigationQueryScheduler::stats()` reports queue high-water mark,
 queue latency and execution time.
 
+The public scheduler remains a small facade. Its concurrent control block,
+stable priority queue, lifecycle metrics and query executor are separate
+private components under `internal/Runtime/QueryScheduler`; none of those
+implementation headers are installed with the package. This keeps worker
+orchestration independent from result synchronization, queue policy and path
+execution while preserving one native library for consumers.
+
 Snapshot volumes expose `shared_ptr<const Volume>` all the way through path
 coordination and multi-volume raycasts. Occupancy, dynamic-source counters,
 hierarchy, clearance propagation, revision and hierarchy telemetry belong to
