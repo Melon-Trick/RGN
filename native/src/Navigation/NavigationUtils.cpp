@@ -1,6 +1,6 @@
 #include <BeyondTheStars/Navigation/NavigationUtils.h>
 
-#include <BeyondTheStars/Navigation/NavigationDataChunk.h>
+#include <BeyondTheStars/Navigation/Streaming/NavigationChunk.h>
 
 #include <SpatialIndex.h>
 
@@ -19,8 +19,8 @@ bool rangesOverlap(float firstMin, float firstMax, float secondMin, float second
     return firstMax >= secondMin && secondMax >= firstMin;
 }
 
-bool oppositeFacesOverlap(const NavigationEdgeVoxel& first, const Aabb& firstBounds,
-                          const NavigationEdgeVoxel& second, const Aabb& secondBounds,
+bool oppositeFacesOverlap(const ChunkBoundaryVoxel& first, const Aabb& firstBounds,
+                          const ChunkBoundaryVoxel& second, const Aabb& secondBounds,
                           float maximumGap) noexcept {
     const auto connected = [&](BoundaryFace firstFace, BoundaryFace secondFace, float gap,
                                bool firstOverlap, bool secondOverlap) {
@@ -129,10 +129,10 @@ float boxDistance(const Aabb& first, const Aabb& second) noexcept {
 }
 
 bool identifyBoundaryVoxels(
-    NavigationDataChunk& chunk, std::size_t maximumBoundaryVoxels) {
+    NavigationChunk& chunk, std::size_t maximumBoundaryVoxels) {
     if (maximumBoundaryVoxels == 0) return false;
-    std::vector<NavigationEdgeVoxel> result;
-    const auto& volumes = chunk.navigationData();
+    std::vector<ChunkBoundaryVoxel> result;
+    const auto& volumes = chunk.volumes();
     for (std::size_t volumeIndex = 0; volumeIndex < volumes.size(); ++volumeIndex) {
         const auto& volume = volumes[volumeIndex];
         if (!volume) return false;
@@ -164,7 +164,8 @@ bool identifyBoundaryVoxels(
 }
 
 bool areChunksAdjacent(
-    const NavigationDataChunk& first, const NavigationDataChunk& second, float threshold) noexcept {
+    const NavigationChunk& first, const NavigationChunk& second,
+    float threshold) noexcept {
     if (!std::isfinite(threshold) || threshold < 0.0F) return false;
     const auto firstBounds = first.bounds();
     const auto secondBounds = second.bounds();
@@ -172,15 +173,15 @@ bool areChunksAdjacent(
 }
 
 bool buildAdjacencyBetweenChunks(
-    NavigationDataChunk& first, NavigationDataChunk& second, float maximumGap,
+    NavigationChunk& first, NavigationChunk& second, float maximumGap,
     std::size_t maximumNeighboursPerVoxel) {
     if (!std::isfinite(maximumGap) || maximumGap < 0.0F ||
         maximumNeighboursPerVoxel == 0 || !areChunksAdjacent(first, second, maximumGap))
         return false;
     auto firstEdges = first.boundaryVoxels();
     auto secondEdges = second.boundaryVoxels();
-    const auto& firstVolumes = first.navigationData();
-    const auto& secondVolumes = second.navigationData();
+    const auto& firstVolumes = first.volumes();
+    const auto& secondVolumes = second.volumes();
     if (firstEdges.empty() || secondEdges.empty()) return false;
 
     const auto connect = [&](auto& sources, const auto& sourceVolumes,
@@ -189,7 +190,7 @@ bool buildAdjacencyBetweenChunks(
             if (source.volumeIndex >= sourceVolumes.size()) return false;
             const auto& sourceVolume = sourceVolumes[source.volumeIndex];
             const Aabb sourceBounds = sourceVolume->voxelBounds(spatialDecode(source.spatialCode));
-            std::vector<std::pair<float, NavigationEdgeVoxel::AdjacentVoxel>> candidates;
+            std::vector<std::pair<float, ChunkBoundaryVoxel::AdjacentVoxel>> candidates;
             for (const auto& target : targets) {
                 if (target.volumeIndex >= targetVolumes.size()) return false;
                 const auto& targetVolume = targetVolumes[target.volumeIndex];

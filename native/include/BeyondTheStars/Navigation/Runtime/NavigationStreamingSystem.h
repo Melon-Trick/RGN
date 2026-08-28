@@ -1,6 +1,6 @@
 #pragma once
 
-#include <BeyondTheStars/Navigation/NavigationDataChunk.h>
+#include <BeyondTheStars/Navigation/Streaming/NavigationChunk.h>
 #include <BeyondTheStars/Navigation/Runtime/NavigationConnectivityGraph.h>
 #include <BeyondTheStars/Navigation/Runtime/VolumeRegistry.h>
 
@@ -22,7 +22,7 @@ using NavigationInvokerId = std::uint64_t;
 struct NavigationChunkDescriptor {
     NavigationChunkId id{};
     Aabb bounds{};
-    std::function<std::shared_ptr<NavigationDataChunk>()> loader;
+    std::function<std::shared_ptr<NavigationChunk>()> loader;
     std::size_t estimatedBytes{};
 
     [[nodiscard]] bool valid() const noexcept {
@@ -87,7 +87,7 @@ public:
 
 private:
     struct LoadedChunk {
-        std::shared_ptr<NavigationDataChunk> chunk;
+        std::shared_ptr<NavigationChunk> chunk;
         std::size_t estimatedBytes{};
     };
 

@@ -330,10 +330,10 @@ int main() {
                       legacyStorage, {1024, 1024})),
                   "legacy volume archives must remain readable");
 
-    NavigationDataChunk chunk;
-    ok &= require(chunk.addNavigationData(built.volume), "data chunk must accept its volume data");
+    NavigationChunk chunk;
+    ok &= require(chunk.addVolume(built.volume), "chunk must accept its volume");
     const SpatialCode edgeCode = spatialEncode({0, 0, 0});
-    NavigationEdgeVoxel edge;
+    ChunkBoundaryVoxel edge;
     edge.spatialCode = edgeCode;
     edge.volumeIndex = 0;
     edge.layer = 0;
@@ -352,16 +352,16 @@ int main() {
                       encodedChunk.substr(0, 8) == "BTSCHK01",
                   "new chunk archives must use the BeyondTheStars magic");
     chunkStorage.seekg(0);
-    const auto restoredChunk = NavigationDataChunk::deserialize(
+    const auto restoredChunk = NavigationChunk::deserialize(
         chunkStorage, {4, 16, 32, {1024, 1024}});
-    ok &= require(restoredChunk.has_value() && restoredChunk->navigationData().size() == 1 &&
+    ok &= require(restoredChunk.has_value() && restoredChunk->volumes().size() == 1 &&
                       restoredChunk->boundaryVoxel(edgeCode) != nullptr,
                    "bounded data chunk deserialization must restore volume and edge data");
     std::string legacyChunk = encodedChunk;
     legacyChunk.replace(0, 8, "N3DCHNK1");
     std::istringstream legacyChunkStorage(
         legacyChunk, std::ios::in | std::ios::binary);
-    ok &= require(NavigationDataChunk::deserialize(
+    ok &= require(NavigationChunk::deserialize(
                       legacyChunkStorage, {4, 16, 32, {1024, 1024}}).has_value(),
                   "legacy chunk archives must remain readable");
 
@@ -372,10 +372,10 @@ int main() {
     ok &= require(static_cast<bool>(leftVolume) && static_cast<bool>(rightVolume),
                   "adjacent utility test volumes must build");
     if (leftVolume && rightVolume) {
-        NavigationDataChunk leftChunk;
-        NavigationDataChunk rightChunk;
-        ok &= require(leftChunk.addNavigationData(leftVolume.volume) &&
-                          rightChunk.addNavigationData(rightVolume.volume) &&
+        NavigationChunk leftChunk;
+        NavigationChunk rightChunk;
+        ok &= require(leftChunk.addVolume(leftVolume.volume) &&
+                           rightChunk.addVolume(rightVolume.volume) &&
                           identifyBoundaryVoxels(leftChunk, 64) &&
                           identifyBoundaryVoxels(rightChunk, 64),
                       "boundary extraction must cover engine-free data chunks");
@@ -383,10 +383,10 @@ int main() {
                       "adjacent chunks must receive symmetric portal candidates");
         const bool leftConnected = std::any_of(
             leftChunk.boundaryVoxels().begin(), leftChunk.boundaryVoxels().end(),
-            [](const NavigationEdgeVoxel& voxel) { return !voxel.adjacentChunkVoxels.empty(); });
+            [](const ChunkBoundaryVoxel& voxel) { return !voxel.adjacentChunkVoxels.empty(); });
         const bool rightConnected = std::any_of(
             rightChunk.boundaryVoxels().begin(), rightChunk.boundaryVoxels().end(),
-            [](const NavigationEdgeVoxel& voxel) { return !voxel.adjacentChunkVoxels.empty(); });
+            [](const ChunkBoundaryVoxel& voxel) { return !voxel.adjacentChunkVoxels.empty(); });
         ok &= require(leftConnected && rightConnected,
                       "chunk adjacency must be recorded in both directions");
     }

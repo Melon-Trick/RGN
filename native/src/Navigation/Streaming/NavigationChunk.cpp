@@ -1,4 +1,4 @@
-#include <BeyondTheStars/Navigation/NavigationDataChunk.h>
+#include <BeyondTheStars/Navigation/Streaming/NavigationChunk.h>
 
 #include <BeyondTheStars/Navigation/Persistence/LittleEndianIO.h>
 
@@ -18,30 +18,30 @@ constexpr std::array<char, 8> legacyMagic{
 constexpr std::uint32_t currentVersion = 2;
 } // namespace
 
-bool NavigationDataChunk::addNavigationData(std::shared_ptr<Volume> volume) {
+bool NavigationChunk::addVolume(std::shared_ptr<Volume> volume) {
     if (!volume) return false;
-    if (std::any_of(navigationData_.begin(), navigationData_.end(), [&](const auto& current) {
+    if (std::any_of(volumes_.begin(), volumes_.end(), [&](const auto& current) {
             return current->id() == volume->id();
         })) return false;
-    navigationData_.push_back(std::move(volume));
+    volumes_.push_back(std::move(volume));
     return true;
 }
 
-void NavigationDataChunk::releaseNavigationData() noexcept {
-    navigationData_.clear();
+void NavigationChunk::clearVolumes() noexcept {
+    volumes_.clear();
     boundaryVoxels_.clear();
     boundaryLookup_.clear();
 }
 
-std::shared_ptr<const Volume> NavigationDataChunk::primaryNavigationData() const noexcept {
-    return navigationData_.empty() ? nullptr : navigationData_.front();
+std::shared_ptr<const Volume> NavigationChunk::primaryVolume() const noexcept {
+    return volumes_.empty() ? nullptr : volumes_.front();
 }
 
-std::optional<Aabb> NavigationDataChunk::bounds() const noexcept {
-    if (navigationData_.empty()) return std::nullopt;
-    Aabb result = navigationData_.front()->volumeBounds();
-    for (std::size_t index = 1; index < navigationData_.size(); ++index) {
-        const Aabb& next = navigationData_[index]->volumeBounds();
+std::optional<Aabb> NavigationChunk::bounds() const noexcept {
+    if (volumes_.empty()) return std::nullopt;
+    Aabb result = volumes_.front()->volumeBounds();
+    for (std::size_t index = 1; index < volumes_.size(); ++index) {
+        const Aabb& next = volumes_[index]->volumeBounds();
         result.min = {std::min(result.min.x, next.min.x), std::min(result.min.y, next.min.y),
                       std::min(result.min.z, next.min.z)};
         result.max = {std::max(result.max.x, next.max.x), std::max(result.max.y, next.max.y),
@@ -50,10 +50,10 @@ std::optional<Aabb> NavigationDataChunk::bounds() const noexcept {
     return result;
 }
 
-NavigationChunkUpdateResult NavigationDataChunk::replaceOccupied(
+NavigationChunkUpdateResult NavigationChunk::replaceOccupied(
     const Aabb& area, std::span<const Int3> occupiedCoordinates) {
     NavigationChunkUpdateResult result;
-    for (const auto& volume : navigationData_) {
+    for (const auto& volume : volumes_) {
         if (!volume || !volume->navigationBounds().intersects(area)) continue;
         std::vector<Int3> local;
         local.reserve(occupiedCoordinates.size());
@@ -71,9 +71,9 @@ NavigationChunkUpdateResult NavigationDataChunk::replaceOccupied(
     return result;
 }
 
-bool NavigationDataChunk::setBoundaryVoxels(std::vector<NavigationEdgeVoxel> voxels) {
+bool NavigationChunk::setBoundaryVoxels(std::vector<ChunkBoundaryVoxel> voxels) {
     for (const auto& voxel : voxels)
-        if (voxel.volumeIndex >= navigationData_.size() ||
+        if (voxel.volumeIndex >= volumes_.size() ||
             (voxel.boundaryFaces & 0xC0U) != 0) return false;
     auto previous = std::move(boundaryVoxels_);
     boundaryVoxels_ = std::move(voxels);
@@ -83,20 +83,20 @@ bool NavigationDataChunk::setBoundaryVoxels(std::vector<NavigationEdgeVoxel> vox
     return false;
 }
 
-std::size_t NavigationDataChunk::BoundaryKeyHash::operator()(const BoundaryKey& key) const noexcept {
+std::size_t NavigationChunk::BoundaryKeyHash::operator()(const BoundaryKey& key) const noexcept {
     const std::size_t volumeHash = std::hash<std::size_t>{}(key.volumeIndex);
     const std::size_t codeHash = std::hash<SpatialCode>{}(key.spatialCode);
     return volumeHash ^ (codeHash + 0x9e3779b97f4a7c15ULL + (volumeHash << 6U) +
                          (volumeHash >> 2U));
 }
 
-const NavigationEdgeVoxel* NavigationDataChunk::boundaryVoxel(
+const ChunkBoundaryVoxel* NavigationChunk::boundaryVoxel(
     std::size_t volumeIndex, SpatialCode spatialCode) const noexcept {
     const auto found = boundaryLookup_.find({volumeIndex, spatialCode});
     return found == boundaryLookup_.end() ? nullptr : &boundaryVoxels_[found->second];
 }
 
-bool NavigationDataChunk::rebuildBoundaryLookup() {
+bool NavigationChunk::rebuildBoundaryLookup() {
     boundaryLookup_.clear();
     boundaryLookup_.reserve(boundaryVoxels_.size());
     for (std::size_t index = 0; index < boundaryVoxels_.size(); ++index)
@@ -109,12 +109,12 @@ bool NavigationDataChunk::rebuildBoundaryLookup() {
     return true;
 }
 
-bool NavigationDataChunk::serialize(std::ostream& output) const {
+bool NavigationChunk::serialize(std::ostream& output) const {
     detail::LittleEndianWriter writer(output);
     if (!writer.bytes(currentMagic) || !writer.u32(currentVersion) ||
-        !writer.count(navigationData_.size()))
+        !writer.count(volumes_.size()))
         return false;
-    for (const auto& volume : navigationData_)
+    for (const auto& volume : volumes_)
         if (!volume || !volume->serialize(output)) return false;
     if (!writer.count(boundaryVoxels_.size())) return false;
     for (const auto& voxel : boundaryVoxels_) {
@@ -135,8 +135,8 @@ bool NavigationDataChunk::serialize(std::ostream& output) const {
     return writer.valid();
 }
 
-std::optional<NavigationDataChunk> NavigationDataChunk::deserialize(
-    std::istream& input, const DataChunkLimits& limits) {
+std::optional<NavigationChunk> NavigationChunk::deserialize(
+    std::istream& input, const NavigationChunkLimits& limits) {
     if (limits.maximumVolumes == 0 || limits.maximumBoundaryVoxels == 0 ||
         limits.maximumAdjacencyEntries == 0) return std::nullopt;
     detail::LittleEndianReader reader(input);
@@ -152,22 +152,22 @@ std::optional<NavigationDataChunk> NavigationDataChunk::deserialize(
         !reader.u32(volumeCount) || volumeCount > limits.maximumVolumes)
         return std::nullopt;
 
-    NavigationDataChunk result;
-    result.navigationData_.reserve(volumeCount);
+    NavigationChunk result;
+    result.volumes_.reserve(volumeCount);
     for (std::uint32_t index = 0; index < volumeCount; ++index) {
         BuildResult volume = Volume::deserialize(input, limits.volumeLimits);
-        if (!volume || !result.addNavigationData(std::move(volume.volume))) return std::nullopt;
+        if (!volume || !result.addVolume(std::move(volume.volume))) return std::nullopt;
     }
 
     std::uint32_t boundaryCount{};
     if (!reader.u32(boundaryCount) ||
         boundaryCount > limits.maximumBoundaryVoxels)
         return std::nullopt;
-    std::vector<NavigationEdgeVoxel> edges;
+    std::vector<ChunkBoundaryVoxel> edges;
     edges.reserve(boundaryCount);
     std::size_t adjacencyTotal{};
     for (std::uint32_t index = 0; index < boundaryCount; ++index) {
-        NavigationEdgeVoxel edge;
+        ChunkBoundaryVoxel edge;
         std::uint32_t volumeIndex{};
         std::uint32_t adjacencyCount{};
         std::uint64_t spatialCode{};

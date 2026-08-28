@@ -18,8 +18,8 @@ int main() {
             {{x, 0.0F, 0.0F}, {x + 4.0F, 4.0F, 4.0F}},
             {1.0F, 0.0F, 10'000});
         if (!built) return EXIT_FAILURE;
-        auto chunk = std::make_shared<NavigationDataChunk>();
-        if (!chunk->addNavigationData(built.volume) ||
+        auto chunk = std::make_shared<NavigationChunk>();
+        if (!chunk->addVolume(built.volume) ||
             !archive.addChunk({index + 1, 4'096, std::move(chunk)}))
             return EXIT_FAILURE;
     }

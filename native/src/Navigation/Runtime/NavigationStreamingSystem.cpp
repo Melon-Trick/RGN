@@ -39,7 +39,7 @@ bool NavigationStreamingSystem::registerChunk(
 
 bool NavigationStreamingSystem::unregisterChunk(NavigationChunkId id) {
     std::lock_guard operationLock(operationMutex_);
-    std::shared_ptr<NavigationDataChunk> removed;
+    std::shared_ptr<NavigationChunk> removed;
     {
         std::unique_lock lock(mutex_);
         const auto descriptor = descriptors_.find(id);
@@ -53,7 +53,7 @@ bool NavigationStreamingSystem::unregisterChunk(NavigationChunkId id) {
         }
     }
     if (removed)
-        for (const auto& volume : removed->navigationData())
+        for (const auto& volume : removed->volumes())
             static_cast<void>(registry_.unregisterVolume(volume->id()));
     return true;
 }
@@ -126,7 +126,7 @@ bool NavigationStreamingSystem::update() {
     }
 
     for (const NavigationChunkId id : unloads) {
-        std::shared_ptr<NavigationDataChunk> chunk;
+        std::shared_ptr<NavigationChunk> chunk;
         {
             std::unique_lock lock(mutex_);
             const auto found = loaded_.find(id);
@@ -135,21 +135,21 @@ bool NavigationStreamingSystem::update() {
             loaded_.erase(found);
             ++unloadCount_;
         }
-        for (const auto& volume : chunk->navigationData())
+        for (const auto& volume : chunk->volumes())
             static_cast<void>(registry_.unregisterVolume(volume->id()));
     }
 
     for (const auto& descriptor : loads) {
-        std::shared_ptr<NavigationDataChunk> chunk;
+        std::shared_ptr<NavigationChunk> chunk;
         try { chunk = descriptor.loader(); } catch (...) { chunk.reset(); }
-        if (!chunk || chunk->navigationData().empty()) {
+        if (!chunk || chunk->volumes().empty()) {
             std::unique_lock lock(mutex_);
             ++failedLoadCount_;
             continue;
         }
         std::vector<VolumeId> registered;
         bool accepted = true;
-        for (const auto& volume : chunk->navigationData()) {
+        for (const auto& volume : chunk->volumes()) {
             if (!registry_.registerVolume(volume)) {
                 accepted = false;
                 break;
@@ -179,7 +179,7 @@ bool NavigationStreamingSystem::update() {
 
 void NavigationStreamingSystem::clear() {
     std::lock_guard operationLock(operationMutex_);
-    std::vector<std::shared_ptr<NavigationDataChunk>> chunks;
+    std::vector<std::shared_ptr<NavigationChunk>> chunks;
     {
         std::unique_lock lock(mutex_);
         for (auto& [id, loaded] : loaded_) {

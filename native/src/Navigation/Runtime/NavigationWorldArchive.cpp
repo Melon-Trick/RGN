@@ -214,12 +214,12 @@ std::optional<NavigationWorldArchive> NavigationWorldArchive::deserialize(
                 std::span<char>(encoded.data(), encoded.size())))
             return std::nullopt;
         std::istringstream chunkInput(encoded, std::ios::binary | std::ios::in);
-        auto chunk = NavigationDataChunk::deserialize(
+        auto chunk = NavigationChunk::deserialize(
             chunkInput, limits.chunkLimits);
         if (!chunk || chunkInput.peek() != std::char_traits<char>::eof() ||
             !result.addChunk(
                 {id, static_cast<std::size_t>(estimatedBytes),
-                 std::make_shared<NavigationDataChunk>(std::move(*chunk))}))
+                 std::make_shared<NavigationChunk>(std::move(*chunk))}))
             return std::nullopt;
     }
 

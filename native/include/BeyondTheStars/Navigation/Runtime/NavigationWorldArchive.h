@@ -14,7 +14,7 @@ namespace beyond_the_stars {
 struct NavigationWorldChunkRecord {
     NavigationChunkId id{};
     std::size_t estimatedBytes{};
-    std::shared_ptr<NavigationDataChunk> data;
+    std::shared_ptr<NavigationChunk> data;
 
     [[nodiscard]] bool valid() const noexcept;
 };
@@ -33,7 +33,7 @@ struct NavigationWorldArchiveLimits {
     std::size_t maximumChunks{65'536};
     std::size_t maximumDeltas{1'000'000};
     std::size_t maximumDeltaVoxels{16'000'000};
-    DataChunkLimits chunkLimits{};
+    NavigationChunkLimits chunkLimits{};
 
     [[nodiscard]] bool valid() const noexcept;
 };

@@ -26,7 +26,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Volume/Volume.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Volume/VolumeBuilder.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Volume/VolumeBuildRegion.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/NavigationDataChunk.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Streaming/NavigationChunk.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/NavigationDynamicOcclusion.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/NavigationSettings.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/NavigationTypes.cpp"

@@ -7,7 +7,7 @@
 
 namespace beyond_the_stars {
 
-class NavigationDataChunk;
+class NavigationChunk;
 
 struct RayBoxIntersection {
     float entryDistance{};
@@ -28,11 +28,12 @@ struct RayBoxIntersection {
 [[nodiscard]] float boxDistance(const Aabb& first, const Aabb& second) noexcept;
 
 [[nodiscard]] bool identifyBoundaryVoxels(
-    NavigationDataChunk& chunk, std::size_t maximumBoundaryVoxels = 1'000'000);
+    NavigationChunk& chunk, std::size_t maximumBoundaryVoxels = 1'000'000);
 [[nodiscard]] bool areChunksAdjacent(
-    const NavigationDataChunk& first, const NavigationDataChunk& second, float threshold) noexcept;
+    const NavigationChunk& first, const NavigationChunk& second,
+    float threshold) noexcept;
 [[nodiscard]] bool buildAdjacencyBetweenChunks(
-    NavigationDataChunk& first, NavigationDataChunk& second, float maximumGap,
+    NavigationChunk& first, NavigationChunk& second, float maximumGap,
     std::size_t maximumNeighboursPerVoxel = 3);
 
 } // namespace beyond_the_stars

@@ -12,8 +12,8 @@ int main() {
         {{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}},
         {1.0F, 0.0F, 64});
     if (!volume) return EXIT_FAILURE;
-    auto chunk = std::make_shared<NavigationDataChunk>();
-    if (!chunk->addNavigationData(volume.volume)) return EXIT_FAILURE;
+    auto chunk = std::make_shared<NavigationChunk>();
+    if (!chunk->addVolume(volume.volume)) return EXIT_FAILURE;
     NavigationWorldArchive archive;
     if (!archive.addChunk({1, 256, std::move(chunk)})) return EXIT_FAILURE;
     std::ostringstream output(std::ios::binary | std::ios::out);

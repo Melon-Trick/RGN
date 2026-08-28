@@ -17,13 +17,13 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 
-std::shared_ptr<beyond_the_stars::NavigationDataChunk> makeChunk(
+std::shared_ptr<beyond_the_stars::NavigationChunk> makeChunk(
     beyond_the_stars::Aabb bounds) {
     const auto built = beyond_the_stars::Volume::empty(
         bounds, {1.0F, 0.0F, 100'000});
     if (!built) return {};
-    auto chunk = std::make_shared<beyond_the_stars::NavigationDataChunk>();
-    if (!chunk->addNavigationData(built.volume)) return {};
+    auto chunk = std::make_shared<beyond_the_stars::NavigationChunk>();
+    if (!chunk->addVolume(built.volume)) return {};
     return chunk;
 }
 
@@ -84,7 +84,7 @@ int main() {
     const auto deltaResult = restored->applyDeltas();
     ok &= require(deltaResult.deltasApplied == 1 &&
                       deltaResult.voxelsChanged == 1 &&
-                      restored->chunks().front().data->primaryNavigationData()->occupied(
+                      restored->chunks().front().data->primaryVolume()->occupied(
                           {2, 2, 2}),
                   "restored deltas must rebuild only their local region");
 
