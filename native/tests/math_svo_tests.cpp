@@ -300,6 +300,11 @@ int main() {
     ok &= require(encodedVolume.size() >= 8 &&
                       encodedVolume.substr(0, 8) == "BTSVOL01",
                   "new volume archives must use the BeyondTheStars magic");
+    ok &= require(encodedVolume.size() >= 12 &&
+                      static_cast<unsigned char>(encodedVolume[8]) == 2U &&
+                      encodedVolume[9] == 0 && encodedVolume[10] == 0 &&
+                      encodedVolume[11] == 0,
+                  "shared binary primitives must encode integers little-endian");
     storage.seekg(0);
     const auto restored = Volume::deserialize(storage, {1024, 1024});
     ok &= require(static_cast<bool>(restored), "bounded SVO deserialization must succeed");
@@ -342,12 +347,23 @@ int main() {
                   "boundary lookup must preserve face metadata");
     std::stringstream chunkStorage(std::ios::in | std::ios::out | std::ios::binary);
     ok &= require(chunk.serialize(chunkStorage), "data chunk serialization must succeed");
+    const std::string encodedChunk = chunkStorage.str();
+    ok &= require(encodedChunk.size() >= 8 &&
+                      encodedChunk.substr(0, 8) == "BTSCHK01",
+                  "new chunk archives must use the BeyondTheStars magic");
     chunkStorage.seekg(0);
     const auto restoredChunk = NavigationDataChunk::deserialize(
         chunkStorage, {4, 16, 32, {1024, 1024}});
     ok &= require(restoredChunk.has_value() && restoredChunk->navigationData().size() == 1 &&
                       restoredChunk->boundaryVoxel(edgeCode) != nullptr,
-                  "bounded data chunk deserialization must restore volume and edge data");
+                   "bounded data chunk deserialization must restore volume and edge data");
+    std::string legacyChunk = encodedChunk;
+    legacyChunk.replace(0, 8, "N3DCHNK1");
+    std::istringstream legacyChunkStorage(
+        legacyChunk, std::ios::in | std::ios::binary);
+    ok &= require(NavigationDataChunk::deserialize(
+                      legacyChunkStorage, {4, 16, 32, {1024, 1024}}).has_value(),
+                  "legacy chunk archives must remain readable");
 
     const auto leftVolume = Volume::empty(
         {{0.0F,0.0F,0.0F},{2.0F,2.0F,2.0F}}, {1.0F,0.0F,64});

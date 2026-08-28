@@ -1,10 +1,9 @@
 #include <BeyondTheStars/Navigation/Runtime/NavigationWorldArchive.h>
 
+#include <BeyondTheStars/Navigation/Persistence/LittleEndianIO.h>
+
 #include <algorithm>
 #include <array>
-#include <bit>
-#include <cmath>
-#include <cstring>
 #include <istream>
 #include <limits>
 #include <ostream>
@@ -13,60 +12,12 @@
 
 namespace beyond_the_stars {
 namespace {
-
-void writeU32(std::ostream& output, std::uint32_t value) {
-    for (unsigned shift = 0; shift < 32; shift += 8)
-        output.put(static_cast<char>(value >> shift));
-}
-
-void writeU64(std::ostream& output, std::uint64_t value) {
-    for (unsigned shift = 0; shift < 64; shift += 8)
-        output.put(static_cast<char>(value >> shift));
-}
-
-void writeI32(std::ostream& output, std::int32_t value) {
-    writeU32(output, std::bit_cast<std::uint32_t>(value));
-}
-
-void writeFloat(std::ostream& output, float value) {
-    writeU32(output, std::bit_cast<std::uint32_t>(value));
-}
-
-bool readU32(std::istream& input, std::uint32_t& value) {
-    value = 0;
-    for (unsigned shift = 0; shift < 32; shift += 8) {
-        const int byte = input.get();
-        if (byte == std::char_traits<char>::eof()) return false;
-        value |= static_cast<std::uint32_t>(
-                     static_cast<unsigned char>(byte)) << shift;
-    }
-    return true;
-}
-
-bool readU64(std::istream& input, std::uint64_t& value) {
-    value = 0;
-    for (unsigned shift = 0; shift < 64; shift += 8) {
-        const int byte = input.get();
-        if (byte == std::char_traits<char>::eof()) return false;
-        value |= static_cast<std::uint64_t>(
-                     static_cast<unsigned char>(byte)) << shift;
-    }
-    return true;
-}
-
-bool readI32(std::istream& input, std::int32_t& value) {
-    std::uint32_t bits{};
-    if (!readU32(input, bits)) return false;
-    value = std::bit_cast<std::int32_t>(bits);
-    return true;
-}
-
-bool readFloat(std::istream& input, float& value) {
-    std::uint32_t bits{};
-    if (!readU32(input, bits)) return false;
-    value = std::bit_cast<float>(bits);
-    return std::isfinite(value);
-}
+constexpr std::array<char, 8> currentMagic{
+    'B', 'T', 'S', 'W', 'L', 'D', '0', '1'};
+constexpr std::array<char, 8> legacyMagic{
+    'B', 'T', 'S', 'N', 'A', 'V', 'W', '1'};
+constexpr std::uint32_t currentVersion = 1;
+constexpr std::uint32_t byteOrderMarker = 0x01020304U;
 
 std::uint32_t checksum(std::string_view bytes) noexcept {
     std::uint32_t result = 0xFFFFFFFFU;
@@ -77,12 +28,6 @@ std::uint32_t checksum(std::string_view bytes) noexcept {
                      (0xEDB88320U & (0U - (result & 1U)));
     }
     return ~result;
-}
-
-bool writeCount(std::ostream& output, std::size_t count) {
-    if (count > std::numeric_limits<std::uint32_t>::max()) return false;
-    writeU32(output, static_cast<std::uint32_t>(count));
-    return true;
 }
 
 } // namespace
@@ -177,88 +122,97 @@ bool NavigationWorldArchive::install(
 
 bool NavigationWorldArchive::serialize(std::ostream& output) const {
     std::ostringstream payload(std::ios::binary | std::ios::out);
-    if (!writeCount(payload, chunks_.size())) return false;
+    detail::LittleEndianWriter payloadWriter(payload);
+    if (!payloadWriter.count(chunks_.size())) return false;
     for (const auto& chunk : chunks_) {
         if (!chunk.valid()) return false;
         std::ostringstream encoded(std::ios::binary | std::ios::out);
         if (!chunk.data->serialize(encoded)) return false;
         const std::string bytes = encoded.str();
-        writeU64(payload, chunk.id);
-        writeU64(payload, static_cast<std::uint64_t>(chunk.estimatedBytes));
-        writeU64(payload, static_cast<std::uint64_t>(bytes.size()));
-        payload.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+        if (!payloadWriter.u64(chunk.id) ||
+            !payloadWriter.u64(
+                static_cast<std::uint64_t>(chunk.estimatedBytes)) ||
+            !payloadWriter.u64(static_cast<std::uint64_t>(bytes.size())) ||
+            !payloadWriter.bytes(bytes))
+            return false;
     }
-    if (!writeCount(payload, deltas_.size())) return false;
+    if (!payloadWriter.count(deltas_.size())) return false;
     for (const auto& delta : deltas_) {
         if (!delta.valid()) return false;
-        writeU64(payload, delta.sequence);
-        writeU64(payload, delta.chunk);
-        writeFloat(payload, delta.bounds.min.x);
-        writeFloat(payload, delta.bounds.min.y);
-        writeFloat(payload, delta.bounds.min.z);
-        writeFloat(payload, delta.bounds.max.x);
-        writeFloat(payload, delta.bounds.max.y);
-        writeFloat(payload, delta.bounds.max.z);
-        if (!writeCount(payload, delta.occupiedCoordinates.size())) return false;
+        if (!payloadWriter.u64(delta.sequence) ||
+            !payloadWriter.u64(delta.chunk) ||
+            !payloadWriter.f32(delta.bounds.min.x) ||
+            !payloadWriter.f32(delta.bounds.min.y) ||
+            !payloadWriter.f32(delta.bounds.min.z) ||
+            !payloadWriter.f32(delta.bounds.max.x) ||
+            !payloadWriter.f32(delta.bounds.max.y) ||
+            !payloadWriter.f32(delta.bounds.max.z) ||
+            !payloadWriter.count(delta.occupiedCoordinates.size()))
+            return false;
         for (const Int3 coordinate : delta.occupiedCoordinates) {
-            writeI32(payload, coordinate.x);
-            writeI32(payload, coordinate.y);
-            writeI32(payload, coordinate.z);
+            if (!payloadWriter.i32(coordinate.x) ||
+                !payloadWriter.i32(coordinate.y) ||
+                !payloadWriter.i32(coordinate.z))
+                return false;
         }
     }
-    if (!payload) return false;
+    if (!payloadWriter.valid()) return false;
     const std::string bytes = payload.str();
-    constexpr std::array<char, 8> magic{'B','T','S','N','A','V','W','1'};
-    output.write(magic.data(), static_cast<std::streamsize>(magic.size()));
-    writeU32(output, 1);
-    writeU32(output, 0x01020304U);
-    writeU64(output, static_cast<std::uint64_t>(bytes.size()));
-    writeU32(output, checksum(bytes));
-    output.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-    return static_cast<bool>(output);
+    detail::LittleEndianWriter writer(output);
+    return writer.bytes(currentMagic) && writer.u32(currentVersion) &&
+           writer.u32(byteOrderMarker) &&
+           writer.u64(static_cast<std::uint64_t>(bytes.size())) &&
+           writer.u32(checksum(bytes)) && writer.bytes(bytes);
 }
 
 std::optional<NavigationWorldArchive> NavigationWorldArchive::deserialize(
     std::istream& input, const NavigationWorldArchiveLimits& limits) {
     if (!limits.valid()) return std::nullopt;
-    constexpr std::array<char, 8> expected{'B','T','S','N','A','V','W','1'};
+    detail::LittleEndianReader reader(input);
     std::array<char, 8> magic{};
-    input.read(magic.data(), static_cast<std::streamsize>(magic.size()));
     std::uint32_t version{};
     std::uint32_t byteOrder{};
     std::uint64_t payloadSize{};
     std::uint32_t expectedChecksum{};
-    if (!input || magic != expected || !readU32(input, version) || version != 1 ||
-        !readU32(input, byteOrder) || byteOrder != 0x01020304U ||
-        !readU64(input, payloadSize) ||
+    if (!reader.bytes(magic)) return std::nullopt;
+    const bool currentFormat = magic == currentMagic;
+    const bool legacyFormat = magic == legacyMagic;
+    if ((!currentFormat && !legacyFormat) || !reader.u32(version) ||
+        version != currentVersion || !reader.u32(byteOrder) ||
+        byteOrder != byteOrderMarker || !reader.u64(payloadSize) ||
         payloadSize > limits.maximumArchiveBytes ||
         payloadSize > static_cast<std::uint64_t>(
             std::numeric_limits<std::streamsize>::max()) ||
-        !readU32(input, expectedChecksum))
+        !reader.u32(expectedChecksum))
         return std::nullopt;
     std::string bytes(static_cast<std::size_t>(payloadSize), '\0');
-    input.read(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-    if (!input || checksum(bytes) != expectedChecksum) return std::nullopt;
+    if (!reader.bytes(std::span<char>(bytes.data(), bytes.size())) ||
+        checksum(bytes) != expectedChecksum)
+        return std::nullopt;
     std::istringstream payload(bytes, std::ios::binary | std::ios::in);
+    detail::LittleEndianReader payloadReader(payload);
 
     std::uint32_t chunkCount{};
-    if (!readU32(payload, chunkCount) || chunkCount > limits.maximumChunks)
+    if (!payloadReader.u32(chunkCount) ||
+        chunkCount > limits.maximumChunks)
         return std::nullopt;
     NavigationWorldArchive result;
     for (std::uint32_t index = 0; index < chunkCount; ++index) {
         std::uint64_t id{};
         std::uint64_t estimatedBytes{};
         std::uint64_t encodedSize{};
-        if (!readU64(payload, id) || !readU64(payload, estimatedBytes) ||
+        if (!payloadReader.u64(id) ||
+            !payloadReader.u64(estimatedBytes) ||
             estimatedBytes > std::numeric_limits<std::size_t>::max() ||
-            !readU64(payload, encodedSize) ||
+            !payloadReader.u64(encodedSize) ||
             encodedSize > limits.maximumArchiveBytes ||
             encodedSize > static_cast<std::uint64_t>(
                 std::numeric_limits<std::streamsize>::max()))
             return std::nullopt;
         std::string encoded(static_cast<std::size_t>(encodedSize), '\0');
-        payload.read(encoded.data(), static_cast<std::streamsize>(encoded.size()));
-        if (!payload) return std::nullopt;
+        if (!payloadReader.bytes(
+                std::span<char>(encoded.data(), encoded.size())))
+            return std::nullopt;
         std::istringstream chunkInput(encoded, std::ios::binary | std::ios::in);
         auto chunk = NavigationDataChunk::deserialize(
             chunkInput, limits.chunkLimits);
@@ -270,20 +224,22 @@ std::optional<NavigationWorldArchive> NavigationWorldArchive::deserialize(
     }
 
     std::uint32_t deltaCount{};
-    if (!readU32(payload, deltaCount) || deltaCount > limits.maximumDeltas)
+    if (!payloadReader.u32(deltaCount) ||
+        deltaCount > limits.maximumDeltas)
         return std::nullopt;
     std::size_t totalDeltaVoxels{};
     for (std::uint32_t index = 0; index < deltaCount; ++index) {
         NavigationWorldDelta delta;
         std::uint32_t coordinateCount{};
-        if (!readU64(payload, delta.sequence) || !readU64(payload, delta.chunk) ||
-            !readFloat(payload, delta.bounds.min.x) ||
-            !readFloat(payload, delta.bounds.min.y) ||
-            !readFloat(payload, delta.bounds.min.z) ||
-            !readFloat(payload, delta.bounds.max.x) ||
-            !readFloat(payload, delta.bounds.max.y) ||
-            !readFloat(payload, delta.bounds.max.z) ||
-            !readU32(payload, coordinateCount) ||
+        if (!payloadReader.u64(delta.sequence) ||
+            !payloadReader.u64(delta.chunk) ||
+            !payloadReader.f32(delta.bounds.min.x) ||
+            !payloadReader.f32(delta.bounds.min.y) ||
+            !payloadReader.f32(delta.bounds.min.z) ||
+            !payloadReader.f32(delta.bounds.max.x) ||
+            !payloadReader.f32(delta.bounds.max.y) ||
+            !payloadReader.f32(delta.bounds.max.z) ||
+            !payloadReader.u32(coordinateCount) ||
             coordinateCount > limits.maximumDeltaVoxels -
                                   std::min(totalDeltaVoxels,
                                            limits.maximumDeltaVoxels))
@@ -291,9 +247,9 @@ std::optional<NavigationWorldArchive> NavigationWorldArchive::deserialize(
         totalDeltaVoxels += coordinateCount;
         delta.occupiedCoordinates.resize(coordinateCount);
         for (auto& coordinate : delta.occupiedCoordinates)
-            if (!readI32(payload, coordinate.x) ||
-                !readI32(payload, coordinate.y) ||
-                !readI32(payload, coordinate.z))
+            if (!payloadReader.i32(coordinate.x) ||
+                !payloadReader.i32(coordinate.y) ||
+                !payloadReader.i32(coordinate.z))
                 return std::nullopt;
         if (!result.addDelta(std::move(delta))) return std::nullopt;
     }

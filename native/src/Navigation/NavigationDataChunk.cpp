@@ -1,5 +1,7 @@
 #include <BeyondTheStars/Navigation/NavigationDataChunk.h>
 
+#include <BeyondTheStars/Navigation/Persistence/LittleEndianIO.h>
+
 #include <algorithm>
 #include <array>
 #include <istream>
@@ -9,37 +11,11 @@
 
 namespace beyond_the_stars {
 namespace {
-
-void writeU32(std::ostream& output, std::uint32_t value) {
-    for (unsigned shift = 0; shift < 32; shift += 8)
-        output.put(static_cast<char>(value >> shift));
-}
-
-void writeU64(std::ostream& output, std::uint64_t value) {
-    for (unsigned shift = 0; shift < 64; shift += 8)
-        output.put(static_cast<char>(value >> shift));
-}
-
-bool readU32(std::istream& input, std::uint32_t& value) {
-    value = 0;
-    for (unsigned shift = 0; shift < 32; shift += 8) {
-        const int byte = input.get();
-        if (byte == std::char_traits<char>::eof()) return false;
-        value |= static_cast<std::uint32_t>(static_cast<unsigned char>(byte)) << shift;
-    }
-    return true;
-}
-
-bool readU64(std::istream& input, std::uint64_t& value) {
-    value = 0;
-    for (unsigned shift = 0; shift < 64; shift += 8) {
-        const int byte = input.get();
-        if (byte == std::char_traits<char>::eof()) return false;
-        value |= static_cast<std::uint64_t>(static_cast<unsigned char>(byte)) << shift;
-    }
-    return true;
-}
-
+constexpr std::array<char, 8> currentMagic{
+    'B', 'T', 'S', 'C', 'H', 'K', '0', '1'};
+constexpr std::array<char, 8> legacyMagic{
+    'N', '3', 'D', 'C', 'H', 'N', 'K', '1'};
+constexpr std::uint32_t currentVersion = 2;
 } // namespace
 
 bool NavigationDataChunk::addNavigationData(std::shared_ptr<Volume> volume) {
@@ -134,44 +110,47 @@ bool NavigationDataChunk::rebuildBoundaryLookup() {
 }
 
 bool NavigationDataChunk::serialize(std::ostream& output) const {
-    constexpr std::array<char, 8> magic{'N','3','D','C','H','N','K','1'};
-    output.write(magic.data(), static_cast<std::streamsize>(magic.size()));
-    writeU32(output, 2);
-    if (navigationData_.size() > std::numeric_limits<std::uint32_t>::max() ||
-        boundaryVoxels_.size() > std::numeric_limits<std::uint32_t>::max()) return false;
-    writeU32(output, static_cast<std::uint32_t>(navigationData_.size()));
+    detail::LittleEndianWriter writer(output);
+    if (!writer.bytes(currentMagic) || !writer.u32(currentVersion) ||
+        !writer.count(navigationData_.size()))
+        return false;
     for (const auto& volume : navigationData_)
         if (!volume || !volume->serialize(output)) return false;
-    writeU32(output, static_cast<std::uint32_t>(boundaryVoxels_.size()));
+    if (!writer.count(boundaryVoxels_.size())) return false;
     for (const auto& voxel : boundaryVoxels_) {
         if (voxel.volumeIndex > std::numeric_limits<std::uint32_t>::max() ||
-            voxel.adjacentChunkVoxels.size() > std::numeric_limits<std::uint32_t>::max()) return false;
-        writeU64(output, voxel.spatialCode);
-        writeU32(output, static_cast<std::uint32_t>(voxel.volumeIndex));
-        output.put(static_cast<char>(voxel.layer));
-        output.put(static_cast<char>(voxel.navigable ? 1 : 0));
-        output.put(static_cast<char>(voxel.boundaryFaces));
-        writeU32(output, static_cast<std::uint32_t>(voxel.adjacentChunkVoxels.size()));
+            !writer.u64(voxel.spatialCode) ||
+            !writer.u32(static_cast<std::uint32_t>(voxel.volumeIndex)) ||
+            !writer.u8(voxel.layer) ||
+            !writer.u8(static_cast<std::uint8_t>(voxel.navigable ? 1 : 0)) ||
+            !writer.u8(voxel.boundaryFaces) ||
+            !writer.count(voxel.adjacentChunkVoxels.size()))
+            return false;
         for (const auto& adjacent : voxel.adjacentChunkVoxels) {
-            writeU64(output, adjacent.volume);
-            writeU64(output, adjacent.spatialCode);
+            if (!writer.u64(adjacent.volume) ||
+                !writer.u64(adjacent.spatialCode))
+                return false;
         }
     }
-    return static_cast<bool>(output);
+    return writer.valid();
 }
 
 std::optional<NavigationDataChunk> NavigationDataChunk::deserialize(
     std::istream& input, const DataChunkLimits& limits) {
     if (limits.maximumVolumes == 0 || limits.maximumBoundaryVoxels == 0 ||
         limits.maximumAdjacencyEntries == 0) return std::nullopt;
-    constexpr std::array<char, 8> expected{'N','3','D','C','H','N','K','1'};
+    detail::LittleEndianReader reader(input);
     std::array<char, 8> magic{};
-    input.read(magic.data(), static_cast<std::streamsize>(magic.size()));
     std::uint32_t version{};
     std::uint32_t volumeCount{};
-    if (!input || magic != expected || !readU32(input, version) ||
-        (version != 1 && version != 2) ||
-        !readU32(input, volumeCount) || volumeCount > limits.maximumVolumes) return std::nullopt;
+    if (!reader.bytes(magic)) return std::nullopt;
+    const bool currentFormat = magic == currentMagic;
+    const bool legacyFormat = magic == legacyMagic;
+    if ((!currentFormat && !legacyFormat) || !reader.u32(version) ||
+        (currentFormat && version != currentVersion) ||
+        (legacyFormat && version != 1 && version != currentVersion) ||
+        !reader.u32(volumeCount) || volumeCount > limits.maximumVolumes)
+        return std::nullopt;
 
     NavigationDataChunk result;
     result.navigationData_.reserve(volumeCount);
@@ -181,7 +160,8 @@ std::optional<NavigationDataChunk> NavigationDataChunk::deserialize(
     }
 
     std::uint32_t boundaryCount{};
-    if (!readU32(input, boundaryCount) || boundaryCount > limits.maximumBoundaryVoxels)
+    if (!reader.u32(boundaryCount) ||
+        boundaryCount > limits.maximumBoundaryVoxels)
         return std::nullopt;
     std::vector<NavigationEdgeVoxel> edges;
     edges.reserve(boundaryCount);
@@ -191,24 +171,26 @@ std::optional<NavigationDataChunk> NavigationDataChunk::deserialize(
         std::uint32_t volumeIndex{};
         std::uint32_t adjacencyCount{};
         std::uint64_t spatialCode{};
-        if (!readU64(input, spatialCode) || !readU32(input, volumeIndex)) return std::nullopt;
-        const int layer = input.get();
-        const int navigable = input.get();
-        const int faces = input.get();
-        if (layer == std::char_traits<char>::eof() || navigable == std::char_traits<char>::eof() ||
-            faces == std::char_traits<char>::eof() || !readU32(input, adjacencyCount) ||
-            volumeIndex >= volumeCount || (static_cast<unsigned>(faces) & 0xC0U) != 0 ||
-            adjacencyCount > limits.maximumAdjacencyEntries - adjacencyTotal) return std::nullopt;
+        std::uint8_t layer{};
+        std::uint8_t navigable{};
+        std::uint8_t faces{};
+        if (!reader.u64(spatialCode) || !reader.u32(volumeIndex) ||
+            !reader.u8(layer) || !reader.u8(navigable) ||
+            !reader.u8(faces) || !reader.u32(adjacencyCount) ||
+            volumeIndex >= volumeCount || (faces & 0xC0U) != 0 ||
+            adjacencyCount > limits.maximumAdjacencyEntries - adjacencyTotal)
+            return std::nullopt;
         adjacencyTotal += adjacencyCount;
         edge.spatialCode = spatialCode;
         edge.volumeIndex = volumeIndex;
-        edge.layer = static_cast<std::uint8_t>(layer);
+        edge.layer = layer;
         edge.navigable = navigable != 0;
-        edge.boundaryFaces = static_cast<std::uint8_t>(faces);
+        edge.boundaryFaces = faces;
         edge.adjacentChunkVoxels.resize(adjacencyCount);
         for (auto& adjacent : edge.adjacentChunkVoxels) {
-            if (version == 2 && !readU64(input, adjacent.volume)) return std::nullopt;
-            if (!readU64(input, adjacent.spatialCode)) return std::nullopt;
+            if (version == currentVersion && !reader.u64(adjacent.volume))
+                return std::nullopt;
+            if (!reader.u64(adjacent.spatialCode)) return std::nullopt;
         }
         edges.push_back(std::move(edge));
     }

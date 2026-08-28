@@ -71,6 +71,9 @@ int main() {
     ok &= require(archive.serialize(encoded),
                   "versioned world archive must serialize");
     const std::string archiveBytes = encoded.str();
+    ok &= require(archiveBytes.size() >= 8 &&
+                      archiveBytes.substr(0, 8) == "BTSWLD01",
+                  "new world archives must use the BeyondTheStars magic");
     std::istringstream archiveInput(
         archiveBytes, std::ios::binary | std::ios::in);
     auto restored = NavigationWorldArchive::deserialize(archiveInput);
@@ -91,6 +94,14 @@ int main() {
         corrupted, std::ios::binary | std::ios::in);
     ok &= require(!NavigationWorldArchive::deserialize(corruptInput),
                   "archive checksum must reject corrupted navigation data");
+
+    std::string legacyArchive = archiveBytes;
+    legacyArchive.replace(0, 8, "BTSNAVW1");
+    std::istringstream legacyArchiveInput(
+        legacyArchive, std::ios::binary | std::ios::in);
+    ok &= require(NavigationWorldArchive::deserialize(
+                      legacyArchiveInput).has_value(),
+                  "legacy world archives must remain readable");
 
     NavigationStreamingSystem streaming({4, 4'096, 0.0F});
     ok &= require(restored->install(streaming),

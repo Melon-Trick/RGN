@@ -221,7 +221,7 @@ Avant les bindings Java, introduire un contexte opaque unique, des handles de sn
 ### P3 — Bruit de manifeste et cohérence de nommage
 
 - `Navigation.cpp` et `Pathfinding/Core/INavigationPathfinder.cpp` ne contiennent qu'un include ;
-- le lecteur conserve `NAV3DSVO` uniquement pour la compatibilité des archives historiques ; les nouvelles archives utilisent `BTSVOL01` ;
+- les lecteurs conservent les anciens magics uniquement pour la compatibilité des archives historiques ; les nouvelles archives utilisent `BTSVOL01`, `BTSCHK01` et `BTSWLD01` ;
 - les namespaces sont presque entièrement plats (`beyond_the_stars`) malgré les domaines physiques ;
 - le mot « backend » est approprié pour une implémentation privée, mais les noms hérités visibles dans les guards, commentaires et formats doivent être confinés aux adapters ou codecs de compatibilité.
 
@@ -474,7 +474,7 @@ Mesures Release WSL sur 128 volumes : recherche spatiale sans allocation moyenne
 - nouveau magic BeyondTheStars, avec lecteur de compatibilité isolé pour l'ancien format ;
 - tests fuzz et limites centralisés.
 
-État au 28 août 2026 : la transaction d'occupation est unifiée et le codec d'archive volume a été extrait de `Volume` vers le module interne `Persistence`. Les nouvelles archives portent le magic `BTSVOL01`; le lecteur accepte encore `NAV3DSVO` comme format historique. La prochaine tranche de cette étape doit mutualiser les primitives binaires avec `NavigationWorldArchive`, puis versionner le codec commun sans élargir l'API publique.
+État au 28 août 2026 : la transaction d'occupation est unifiée et le codec d'archive volume a été extrait de `Volume` vers le module interne `Persistence`. Volume, chunk et monde utilisent désormais un unique lecteur/writer little-endian borné. Les nouveaux magics sont `BTSVOL01`, `BTSCHK01` et `BTSWLD01`; les lecteurs acceptent encore les trois formats historiques. Aucune primitive binaire n'est dupliquée dans les codecs natifs. La prochaine tranche doit extraire la hiérarchie spatiale de `Volume`.
 
 ### Étape 4 — Unifier le moteur de planification
 

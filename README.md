@@ -291,10 +291,11 @@ deltas behind a version, byte-order marker, explicit read limits and CRC32.
 `NavigationConnectivityGraph` supplies the coarse route between chunks; it is
 rebuilt by streaming and cached in immutable snapshots.
 
-Standalone volume archives now write the BeyondTheStars `BTSVOL01` magic.
-The historical `NAV3DSVO` header remains accepted only by the compatibility
-reader; it is never emitted for newly serialized data. Binary parsing lives in
-an internal persistence codec rather than in the `Volume` implementation.
+New volume, chunk and world archives now write the BeyondTheStars magics
+`BTSVOL01`, `BTSCHK01` and `BTSWLD01`. Historical headers remain accepted only
+by compatibility readers; they are never emitted for newly serialized data.
+All codecs share one bounded little-endian reader/writer in the internal
+persistence module rather than duplicating primitive binary parsing.
 
 `VolumeRegistry` publishes one immutable world manifest per structural
 generation. The volume list, revision metadata, ID lookup, spatial BVH and
