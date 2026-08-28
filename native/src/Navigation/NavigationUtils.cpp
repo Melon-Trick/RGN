@@ -2,7 +2,7 @@
 
 #include <BeyondTheStars/Navigation/Streaming/NavigationChunk.h>
 
-#include <SpatialIndex.h>
+#include <BeyondTheStars/Navigation/Spatial/SpatialIndex.h>
 
 #include <algorithm>
 #include <array>

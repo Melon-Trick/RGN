@@ -6,7 +6,7 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * Modified by BeyondTheStars contributors in 2026:
- * renamed and integrated into the private avoidance backend.
+ * renamed and integrated into the private reciprocal-avoidance module.
  */
 
 #ifndef BTS_AVOIDANCE_VECTOR3_H_
@@ -22,7 +22,7 @@
 
 #include "Export.h"
 
-namespace beyond_the_stars::avoidance_backend {
+namespace beyond_the_stars::avoidance_detail {
 /**
  * @brief Defines a three-dimensional vector.
  */
@@ -289,6 +289,6 @@ BTS_AVOIDANCE_EXPORT Vector3 cross(const Vector3 &vector1, const Vector3 &vector
  * @return    The normalization of the three-dimensional vector.
  */
 BTS_AVOIDANCE_EXPORT Vector3 normalize(const Vector3 &vector);
-} /* namespace beyond_the_stars::avoidance_backend */
+} /* namespace beyond_the_stars::avoidance_detail */
 
 #endif /* BTS_AVOIDANCE_VECTOR3_H_ */

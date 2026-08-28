@@ -33,7 +33,7 @@ int main() {
                   "head-on ORCA velocities must remain finite");
     ok &= require(avoidance.removeAgent(*first) && !avoidance.position(*first) &&
                       avoidance.position(*second).has_value() && avoidance.agentCount() == 1,
-                  "public agent IDs must remain stable when the avoidance backend compacts its indices");
+                  "public agent IDs must remain stable when reciprocal avoidance compacts its indices");
 
     AvoidanceAgentSettings invalid;
     invalid.maximumSpeed = std::numeric_limits<float>::infinity();
@@ -42,7 +42,7 @@ int main() {
     AvoidanceSettings invalidGlobal;
     invalidGlobal.timeStep = 0.0F;
     ok &= require(!LocalAvoidanceSystem(invalidGlobal).valid(),
-                  "invalid global settings must leave the backend inert");
+                  "invalid global settings must leave avoidance inert");
 
     AvoidanceSettings crowdSettings;
     crowdSettings.timeStep = 0.05F;
@@ -63,7 +63,7 @@ int main() {
         }
     }
     ok &= require(crowdIds.size() == 100 && crowd.step(),
-                  "the integrated backend must simulate the planned 100-agent swarm fixture");
+                  "the reciprocal module must simulate the planned 100-agent swarm fixture");
     for (const AgentId id : crowdIds)
         ok &= require(crowd.position(id).has_value() && crowd.velocity(id).has_value() &&
                           crowd.position(id)->finite() && crowd.velocity(id)->finite(),
@@ -101,7 +101,7 @@ int main() {
                           integrated.setPreferredVelocity(*followedAgent, desired.velocity) &&
                           integrated.preferredVelocity(*followedAgent) == desired.velocity &&
                           integrated.step(*volume.volume),
-                      "path-following motion must feed the unified ORCA backend directly");
+                      "path-following motion must feed reciprocal avoidance directly");
 
         ContextSteeringSettings contextSettings;
         contextSettings.timeStep = 0.05F;

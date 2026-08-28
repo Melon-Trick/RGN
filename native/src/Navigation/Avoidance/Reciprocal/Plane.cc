@@ -6,11 +6,11 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * Modified by BeyondTheStars contributors in 2026:
- * renamed and integrated into the private avoidance backend.
+ * renamed and integrated into the private reciprocal-avoidance module.
  */
 
 #include "Plane.h"
 
-namespace beyond_the_stars::avoidance_backend {
+namespace beyond_the_stars::avoidance_detail {
 Plane::Plane() {}
-} /* namespace beyond_the_stars::avoidance_backend */
+} /* namespace beyond_the_stars::avoidance_detail */

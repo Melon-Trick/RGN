@@ -6,7 +6,7 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * Modified by BeyondTheStars contributors in 2026:
- * renamed and integrated into the private avoidance backend.
+ * renamed and integrated into the private reciprocal-avoidance module.
  */
 
 #include "KdTree.h"
@@ -18,7 +18,7 @@
 #include "ReciprocalSimulator.h"
 #include "Vector3.h"
 
-namespace beyond_the_stars::avoidance_backend {
+namespace beyond_the_stars::avoidance_detail {
 namespace {
 /**
  * @brief The maximum size of a k-D leaf node.
@@ -239,4 +239,4 @@ void KdTree::queryAgentTreeRecursive(Agent *agent, float &rangeSq,
     }
   }
 }
-} /* namespace beyond_the_stars::avoidance_backend */
+} /* namespace beyond_the_stars::avoidance_detail */

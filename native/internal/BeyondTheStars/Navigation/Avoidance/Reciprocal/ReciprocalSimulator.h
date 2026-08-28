@@ -6,7 +6,7 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * Modified by BeyondTheStars contributors in 2026:
- * renamed and integrated into the private avoidance backend.
+ * renamed and integrated into the private reciprocal-avoidance module.
  */
 
 #ifndef BTS_AVOIDANCE_RECIPROCAL_SIMULATOR_H_
@@ -24,14 +24,14 @@
 #include "Export.h"
 #include "Vector3.h"
 
-namespace beyond_the_stars::avoidance_backend {
+namespace beyond_the_stars::avoidance_detail {
 class Agent;
 class KdTree;
 class Plane;
 
 /**
  * @brief Error value. A value equal to the largest unsigned integer, which is
- *        returned in case of an error by functions in avoidance_backend::ReciprocalSimulator.
+ *        returned in case of an error by functions in avoidance_detail::ReciprocalSimulator.
  */
 const std::size_t invalidAgentIndex = std::numeric_limits<std::size_t>::max();
 
@@ -87,7 +87,7 @@ class BTS_AVOIDANCE_EXPORT ReciprocalSimulator {
   /**
    * @brief     Adds a new agent with default properties to the simulation.
    * @param[in] position The three-dimensional starting position of this agent.
-   * @return    The number of the agent or avoidance_backend::invalidAgentIndex when the agent
+   * @return    The number of the agent or avoidance_detail::invalidAgentIndex when the agent
    *            defaults have not been set.
    */
   std::size_t addAgent(const Vector3 &position);
@@ -388,6 +388,6 @@ class BTS_AVOIDANCE_EXPORT ReciprocalSimulator {
   friend class Agent;
   friend class KdTree;
 };
-} /* namespace beyond_the_stars::avoidance_backend */
+} /* namespace beyond_the_stars::avoidance_detail */
 
 #endif /* BTS_AVOIDANCE_RECIPROCAL_SIMULATOR_H_ */

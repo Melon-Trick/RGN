@@ -6,7 +6,7 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * Modified by BeyondTheStars contributors in 2026:
- * renamed and integrated into the private avoidance backend.
+ * renamed and integrated into the private reciprocal-avoidance module.
  */
 
 #include "Vector3.h"
@@ -14,7 +14,7 @@
 #include <cmath>
 #include <ostream>
 
-namespace beyond_the_stars::avoidance_backend {
+namespace beyond_the_stars::avoidance_detail {
 Vector3::Vector3() : val_() {
   val_[0] = 0.0F;
   val_[1] = 0.0F;
@@ -145,4 +145,4 @@ Vector3 cross(const Vector3 &vector1, const Vector3 &vector2) {
 
 Vector3 normalize(const Vector3 &vector) { return vector / abs(vector); }
 
-} /* namespace beyond_the_stars::avoidance_backend */
+} /* namespace beyond_the_stars::avoidance_detail */

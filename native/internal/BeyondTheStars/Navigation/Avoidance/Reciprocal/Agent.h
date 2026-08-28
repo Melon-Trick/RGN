@@ -6,7 +6,7 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * Modified by BeyondTheStars contributors in 2026:
- * renamed and integrated into the private avoidance backend.
+ * renamed and integrated into the private reciprocal-avoidance module.
  */
 
 #ifndef BTS_AVOIDANCE_AGENT_H_
@@ -24,7 +24,7 @@
 #include "Plane.h"
 #include "Vector3.h"
 
-namespace beyond_the_stars::avoidance_backend {
+namespace beyond_the_stars::avoidance_detail {
 class ReciprocalSimulator;
 
 /**
@@ -91,6 +91,6 @@ class Agent {
   friend class KdTree;
   friend class ReciprocalSimulator;
 };
-} /* namespace beyond_the_stars::avoidance_backend */
+} /* namespace beyond_the_stars::avoidance_detail */
 
 #endif /* BTS_AVOIDANCE_AGENT_H_ */

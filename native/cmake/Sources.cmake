@@ -7,20 +7,11 @@ file(GLOB_RECURSE BEYONDTHESTARS_NATIVE_PUBLIC_HEADERS CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/include/*.h")
 file(GLOB_RECURSE BEYONDTHESTARS_NATIVE_INTERNAL_HEADERS CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/internal/*.h")
-file(GLOB_RECURSE BEYONDTHESTARS_NATIVE_SPATIAL_BACKEND_HEADERS CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/spatial/include/*.h")
-file(GLOB_RECURSE BEYONDTHESTARS_NATIVE_DISTANCE_BACKEND_HEADERS CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/distance/include/*.h")
-file(GLOB_RECURSE BEYONDTHESTARS_NATIVE_AVOIDANCE_BACKEND_HEADERS CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/avoidance/include/*.h")
-file(GLOB_RECURSE BEYONDTHESTARS_NATIVE_GROUND_BACKEND_HEADERS CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/build/include/*.h"
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/query/include/*.h")
-
 set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/NativeApi.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Events/NavigationEventStream.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Geometry/TriangleSoup.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Clearance/DistancePropagation.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Clearance/VolumeClearanceField.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Hierarchy/VolumeHierarchy.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Navigation.cpp"
@@ -93,35 +84,32 @@ set(BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/ContextSteering.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/LocalAvoidance.cpp")
 
-set(BEYONDTHESTARS_NATIVE_DISTANCE_BACKEND_SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/distance/src/DistancePropagation.cpp")
-
-set(BEYONDTHESTARS_NATIVE_AVOIDANCE_BACKEND_SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/avoidance/src/Agent.cc"
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/avoidance/src/KdTree.cc"
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/avoidance/src/Plane.cc"
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/avoidance/src/ReciprocalSimulator.cc"
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/avoidance/src/Vector3.cc")
+set(BEYONDTHESTARS_NATIVE_RECIPROCAL_AVOIDANCE_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/Reciprocal/Agent.cc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/Reciprocal/KdTree.cc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/Reciprocal/Plane.cc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/Reciprocal/ReciprocalSimulator.cc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/Reciprocal/Vector3.cc")
 
 set(BEYONDTHESTARS_NATIVE_GROUND_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/GroundNavigationProvider.cpp")
 
-set(BEYONDTHESTARS_NATIVE_GROUND_BACKEND_SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/query/src/GroundQueryAllocation.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/query/src/GroundQueryAssertions.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/query/src/GroundQueryCommon.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/query/src/GroundQueryMesh.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/query/src/GroundQueryMeshBuilder.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/query/src/GroundQuery.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/query/src/GroundQueryNode.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/build/src/GroundBuilder.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/build/src/GroundBuilderAllocation.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/build/src/GroundBuilderAreas.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/build/src/GroundBuilderAssertions.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/build/src/GroundBuilderContours.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/build/src/GroundBuilderFilters.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/build/src/GroundBuilderLayers.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/build/src/GroundBuilderMesh.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/build/src/GroundBuilderMeshDetail.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/build/src/GroundBuilderRasterization.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/build/src/GroundBuilderRegions.cpp")
+set(BEYONDTHESTARS_NATIVE_GROUND_INTERNAL_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Query/GroundQueryAllocation.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Query/GroundQueryAssertions.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Query/GroundQueryCommon.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Query/GroundQueryMesh.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Query/GroundQueryMeshBuilder.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Query/GroundQuery.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Query/GroundQueryNode.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Build/GroundBuilder.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Build/GroundBuilderAllocation.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Build/GroundBuilderAreas.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Build/GroundBuilderAssertions.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Build/GroundBuilderContours.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Build/GroundBuilderFilters.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Build/GroundBuilderLayers.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Build/GroundBuilderMesh.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Build/GroundBuilderMeshDetail.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Build/GroundBuilderRasterization.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Build/GroundBuilderRegions.cpp")

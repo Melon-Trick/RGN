@@ -1,7 +1,7 @@
 #include <BeyondTheStars/Navigation/Avoidance/LocalAvoidance.h>
 #include <BeyondTheStars/Navigation/Raycasting/NavigationRaycaster.h>
 
-#include <ReciprocalAvoidance.h>
+#include <BeyondTheStars/Navigation/Avoidance/Reciprocal/ReciprocalAvoidance.h>
 
 #include <cmath>
 #include <limits>
@@ -11,8 +11,8 @@
 
 namespace beyond_the_stars {
 namespace {
-avoidance_backend::Vector3 convert(Vec3 value) { return {value.x, value.y, value.z}; }
-Vec3 convert(const avoidance_backend::Vector3& value) { return {value.x(), value.y(), value.z()}; }
+avoidance_detail::Vector3 convert(Vec3 value) { return {value.x, value.y, value.z}; }
+Vec3 convert(const avoidance_detail::Vector3& value) { return {value.x(), value.y(), value.z()}; }
 }
 
 bool AvoidanceSettings::valid() const noexcept {
@@ -51,7 +51,7 @@ struct LocalAvoidanceSystem::Implementation {
         return id;
     }
 
-    avoidance_backend::ReciprocalSimulator simulator;
+    avoidance_detail::ReciprocalSimulator simulator;
     float timeStep{};
     AgentId nextId{1};
     std::unordered_map<AgentId, std::size_t> indexById;
@@ -69,7 +69,7 @@ bool LocalAvoidanceSystem::valid() const noexcept { return implementation_ != nu
 std::optional<AgentId> LocalAvoidanceSystem::addAgent(Vec3 positionValue) {
     if (!valid() || !positionValue.finite()) return std::nullopt;
     const auto index = implementation_->simulator.addAgent(convert(positionValue));
-    if (index == avoidance_backend::invalidAgentIndex || index != implementation_->idByIndex.size())
+    if (index == avoidance_detail::invalidAgentIndex || index != implementation_->idByIndex.size())
         return std::nullopt;
     const AgentId id = implementation_->registerIndex(index);
     return id == 0 ? std::nullopt : std::optional<AgentId>{id};
@@ -82,7 +82,7 @@ std::optional<AgentId> LocalAvoidanceSystem::addAgent(
         convert(positionValue), settings.neighbourDistance, settings.maximumNeighbours,
         settings.timeHorizon, settings.radius, settings.maximumSpeed,
         convert(settings.velocity));
-    if (index == avoidance_backend::invalidAgentIndex || index != implementation_->idByIndex.size())
+    if (index == avoidance_detail::invalidAgentIndex || index != implementation_->idByIndex.size())
         return std::nullopt;
     const AgentId id = implementation_->registerIndex(index);
     return id == 0 ? std::nullopt : std::optional<AgentId>{id};

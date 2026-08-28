@@ -16,17 +16,13 @@ native/
 ├── include/BeyondTheStars/  installed public API
 ├── src/                     C++ implementations
 ├── internal/                private headers
-├── backends/                integrated implementation details
-│   ├── avoidance/
-│   ├── distance/
-│   ├── ground/
-│   └── spatial/
+├── licenses/                third-party licence texts
 ├── tests/                   fixtures, integration tests and consumer test
 └── cmake/                   source manifest and package configuration
 ```
 
-Headers and implementations are separated. Test fixtures and backend headers
-are never installed. The only public entry point and CMake target are:
+Headers and implementations are separated. Test fixtures and private module
+headers are never installed. The only public entry point and CMake target are:
 
 ```cpp
 #include <BeyondTheStars/BeyondTheStars.h>
@@ -131,7 +127,7 @@ D* Lite/LPA* remain deferred until repeated-update benchmarks demonstrate a
 need beyond this bounded strategy.
 
 For CLion, select the `native-dev` CMake preset and reload the CMake project.
-All public, private and enabled-backend headers are registered on
+All public, private and optional-module headers are registered on
 `BeyondTheStars::Native`, so navigation and inspections work from every file.
 
 ## Source-tree integration

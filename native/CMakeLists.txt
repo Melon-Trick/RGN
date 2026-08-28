@@ -46,21 +46,16 @@ set(beyond_the_stars_native_sources
     $<TARGET_OBJECTS:bts_registry>
     $<TARGET_OBJECTS:bts_planning_pipeline>
     ${BEYONDTHESTARS_NATIVE_PUBLIC_HEADERS}
-    ${BEYONDTHESTARS_NATIVE_INTERNAL_HEADERS}
-    ${BEYONDTHESTARS_NATIVE_DISTANCE_BACKEND_SOURCES}
-    ${BEYONDTHESTARS_NATIVE_DISTANCE_BACKEND_HEADERS}
-    ${BEYONDTHESTARS_NATIVE_SPATIAL_BACKEND_HEADERS})
+    ${BEYONDTHESTARS_NATIVE_INTERNAL_HEADERS})
 if(BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE)
     list(APPEND beyond_the_stars_native_sources
         ${BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES}
-        ${BEYONDTHESTARS_NATIVE_AVOIDANCE_BACKEND_SOURCES}
-        ${BEYONDTHESTARS_NATIVE_AVOIDANCE_BACKEND_HEADERS})
+        ${BEYONDTHESTARS_NATIVE_RECIPROCAL_AVOIDANCE_SOURCES})
 endif()
 if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
     list(APPEND beyond_the_stars_native_sources
         ${BEYONDTHESTARS_NATIVE_GROUND_SOURCES}
-        ${BEYONDTHESTARS_NATIVE_GROUND_BACKEND_SOURCES}
-        ${BEYONDTHESTARS_NATIVE_GROUND_BACKEND_HEADERS})
+        ${BEYONDTHESTARS_NATIVE_GROUND_INTERNAL_SOURCES})
 endif()
 
 add_library(beyond_the_stars_native ${beyond_the_stars_native_sources})
@@ -77,8 +72,7 @@ target_include_directories(beyond_the_stars_native
     PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/internal")
 target_include_directories(beyond_the_stars_native SYSTEM PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/distance/include"
-    "${CMAKE_CURRENT_SOURCE_DIR}/backends/spatial/include")
+    "${CMAKE_CURRENT_SOURCE_DIR}/internal/BeyondTheStars/Navigation/Spatial")
 
 if(BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE)
     include(GenerateExportHeader)
@@ -88,7 +82,7 @@ if(BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE)
     generate_export_header(beyond_the_stars_native BASE_NAME BTS_AVOIDANCE
         EXPORT_FILE_NAME "${avoidance_generated}/Export.h")
     target_include_directories(beyond_the_stars_native SYSTEM PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/backends/avoidance/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/internal/BeyondTheStars/Navigation/Avoidance/Reciprocal"
         "${avoidance_generated}")
     target_compile_definitions(beyond_the_stars_native
         PUBLIC BEYONDTHESTARS_HAS_AVOIDANCE=1)
@@ -96,8 +90,8 @@ endif()
 
 if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
     target_include_directories(beyond_the_stars_native SYSTEM PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/build/include"
-        "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/query/include")
+        "${CMAKE_CURRENT_SOURCE_DIR}/internal/BeyondTheStars/Navigation/Ground/Build"
+        "${CMAKE_CURRENT_SOURCE_DIR}/internal/BeyondTheStars/Navigation/Ground/Query")
     target_compile_definitions(beyond_the_stars_native
         PUBLIC BEYONDTHESTARS_HAS_GROUND=1)
 endif()
@@ -121,9 +115,8 @@ else()
 endif()
 
 set_source_files_properties(
-    ${BEYONDTHESTARS_NATIVE_DISTANCE_BACKEND_SOURCES}
-    ${BEYONDTHESTARS_NATIVE_AVOIDANCE_BACKEND_SOURCES}
-    ${BEYONDTHESTARS_NATIVE_GROUND_BACKEND_SOURCES}
+    ${BEYONDTHESTARS_NATIVE_RECIPROCAL_AVOIDANCE_SOURCES}
+    ${BEYONDTHESTARS_NATIVE_GROUND_INTERNAL_SOURCES}
     PROPERTIES SKIP_LINTING ON)
 
 set_target_properties(beyond_the_stars_native PROPERTIES
@@ -167,15 +160,18 @@ if(BEYONDTHESTARS_NATIVE_INSTALL)
         "${PROJECT_SOURCE_DIR}/LICENSE"
         "${PROJECT_SOURCE_DIR}/THIRD_PARTY.md"
         DESTINATION "${CMAKE_INSTALL_DATADIR}/BeyondTheStars")
-    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/backends/avoidance/LICENSE"
+    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/licenses/AVOIDANCE_LICENSE"
         DESTINATION "${CMAKE_INSTALL_DATADIR}/BeyondTheStars/licenses"
         RENAME AVOIDANCE-LICENSE)
-    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/backends/distance/LICENSE"
+    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/licenses/DISTANCE_FIELD_LICENSE"
         DESTINATION "${CMAKE_INSTALL_DATADIR}/BeyondTheStars/licenses"
         RENAME DISTANCE-FIELD-LICENSE)
-    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/LICENSE"
+    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/licenses/GROUND_NAVMESH_LICENSE"
         DESTINATION "${CMAKE_INSTALL_DATADIR}/BeyondTheStars/licenses"
         RENAME GROUND-NAVMESH-LICENSE)
+    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/licenses/SPATIAL_INDEX_LICENSE"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/BeyondTheStars/licenses"
+        RENAME SPATIAL-INDEX-LICENSE)
 endif()
 
 if(BEYONDTHESTARS_NATIVE_BUILD_TESTS)

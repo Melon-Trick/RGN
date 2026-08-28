@@ -6,7 +6,7 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * Modified by BeyondTheStars contributors in 2026:
- * renamed and integrated into the private avoidance backend.
+ * renamed and integrated into the private reciprocal-avoidance module.
  */
 
 #ifndef BTS_AVOIDANCE_RECIPROCAL_AVOIDANCE_H_
@@ -24,7 +24,7 @@
 @file  ReciprocalAvoidance.h
 @brief Includes all public headers in the library.
 
-@namespace beyond_the_stars::avoidance_backend
+@namespace beyond_the_stars::avoidance_detail
 @brief     Contains all classes, functions, and constants used in the library.
 
 @mainpage  RVO2-3D Library
@@ -49,7 +49,7 @@ Please follow the following steps to install and use <b>RVO2-3D Library</b>.
 @li @subpage using
 @li @subpage params
 
-See the documentation of the avoidance_backend::ReciprocalSimulator class for an exhaustive list of
+See the documentation of the avoidance_detail::ReciprocalSimulator class for an exhaustive list of
 public functions of <b>RVO2-3D Library</b>.
 
 <b>RVO2-3D Library</b>, accompanying example code, and this documentation is
@@ -97,10 +97,10 @@ global structure.
 
 int main() {
   // Create a new simulator instance.
-  avoidance_backend::ReciprocalSimulator *sim = new avoidance_backend::ReciprocalSimulator();
+  avoidance_detail::ReciprocalSimulator *sim = new avoidance_detail::ReciprocalSimulator();
 
   // Store the goals of the agents.
-  std::vector<avoidance_backend::Vector3> goals;
+  std::vector<avoidance_detail::Vector3> goals;
 
   // Set up the scenario.
   setupScenario(sim, goals);
@@ -119,7 +119,7 @@ int main() {
 @endcode
 
 In order to use <b>RVO2-3D Library</b>, the user needs to include ReciprocalAvoidance.h. The
-first step is then to create an instance of avoidance_backend::ReciprocalSimulator. Then, the process
+first step is then to create an instance of avoidance_detail::ReciprocalSimulator. Then, the process
 consists of two stages. The first stage is specifying the simulation scenario
 and its parameters. In the above example program, this is done in the method
 <tt>setupScenario(...)</tt>, which we will discuss below. The second stage is
@@ -151,7 +151,7 @@ external application.
 The following example creates a scenario with eight agents exchanging positions.
 
 @code{.cpp}
-void setupScenario(avoidance_backend::ReciprocalSimulator *sim, std::vector<avoidance_backend::Vector3> &goals) {
+void setupScenario(avoidance_detail::ReciprocalSimulator *sim, std::vector<avoidance_detail::Vector3> &goals) {
   // Specify global time step of the simulation.
   sim->setTimeStep(0.25F);
 
@@ -159,14 +159,14 @@ void setupScenario(avoidance_backend::ReciprocalSimulator *sim, std::vector<avoi
   sim->setAgentDefaults(15.0F, 10U, 10.0F, 2.0F, 2.0F);
 
   // Add agents, specifying their start position.
-  sim->addAgent(avoidance_backend::Vector3(-50.0F, -50.0F, -50.0F));
-  sim->addAgent(avoidance_backend::Vector3(50.0F, -50.0F, -50.0F));
-  sim->addAgent(avoidance_backend::Vector3(50.0F, 50.0F, -50.0F));
-  sim->addAgent(avoidance_backend::Vector3(-50.0F, 50.0F, -50.0F));
-  sim->addAgent(avoidance_backend::Vector3(-50.0F, -50.0F, 50.0F));
-  sim->addAgent(avoidance_backend::Vector3(50.0F, -50.0F, 50.0F));
-  sim->addAgent(avoidance_backend::Vector3(50.0F, 50.0F, 50.0F));
-  sim->addAgent(avoidance_backend::Vector3(-50.0F, 50.0F, 50.0F));
+  sim->addAgent(avoidance_detail::Vector3(-50.0F, -50.0F, -50.0F));
+  sim->addAgent(avoidance_detail::Vector3(50.0F, -50.0F, -50.0F));
+  sim->addAgent(avoidance_detail::Vector3(50.0F, 50.0F, -50.0F));
+  sim->addAgent(avoidance_detail::Vector3(-50.0F, 50.0F, -50.0F));
+  sim->addAgent(avoidance_detail::Vector3(-50.0F, -50.0F, 50.0F));
+  sim->addAgent(avoidance_detail::Vector3(50.0F, -50.0F, 50.0F));
+  sim->addAgent(avoidance_detail::Vector3(50.0F, 50.0F, 50.0F));
+  sim->addAgent(avoidance_detail::Vector3(-50.0F, 50.0F, 50.0F));
 
   // Create goals (simulator is unaware of these).
   for (std::size_t i = 0U; i < sim->getNumAgents(); ++i) {
@@ -175,7 +175,7 @@ void setupScenario(avoidance_backend::ReciprocalSimulator *sim, std::vector<avoi
 }
 @endcode
 
-See the documentation on avoidance_backend::ReciprocalSimulator for a full overview of the
+See the documentation on avoidance_detail::ReciprocalSimulator for a full overview of the
 functionality to specify scenarios.
 
 @section ret Retrieving Information from the Simulation
@@ -192,7 +192,7 @@ their goals.
 @code{.cpp}
 #include <iostream>
 
-void updateVisualization(avoidance_backend::ReciprocalSimulator *sim) {
+void updateVisualization(avoidance_detail::ReciprocalSimulator *sim) {
   // Output the current global time.
   std::cout << sim->getGlobalTime() << " ";
 
@@ -206,8 +206,8 @@ void updateVisualization(avoidance_backend::ReciprocalSimulator *sim) {
 @endcode
 
 @code{.cpp}
-bool reachedGoal(avoidance_backend::ReciprocalSimulator *sim,
-                 const std::vector<avoidance_backend::Vector3> &goals) {
+bool reachedGoal(avoidance_detail::ReciprocalSimulator *sim,
+                 const std::vector<avoidance_detail::Vector3> &goals) {
   // Check whether all agents have arrived at their goals.
   for (std::size_t i = 0U; i < sim->getNumAgents(); ++i) {
     if (absSq(goals[i] - sim->getAgentPosition(i)) > sim->getAgentRadius(i) *
@@ -224,7 +224,7 @@ bool reachedGoal(avoidance_backend::ReciprocalSimulator *sim,
 Using similar functions as the ones used in this example, the user can access
 information about other parameters of the agents, as well as the global
 parameters, and the obstacles. See the documentation of the class
-avoidance_backend::ReciprocalSimulator for an exhaustive list of public functions for retrieving
+avoidance_detail::ReciprocalSimulator for an exhaustive list of public functions for retrieving
 simulation information.
 
 @section manip Manipulating the Simulation
@@ -235,7 +235,7 @@ changing the global parameters, or changing the parameters of the agents
 agents a new position, which make them jump through the scene. New agents can be
 added to the simulation at any time.
 
-See the documentation of the class avoidance_backend::ReciprocalSimulator for an exhaustive list of
+See the documentation of the class avoidance_detail::ReciprocalSimulator for an exhaustive list of
 public functions for manipulating the simulation.
 
 To provide global guidance to the agents, the preferred velocities of the agents
@@ -245,14 +245,14 @@ example that simply sets the preferred velocity to the unit vector towards the
 agent's goal for each agent (i.e., the preferred speed is <tt>1.0</tt>).
 
 @code{.cpp}
-void setPreferredVelocities(avoidance_backend::ReciprocalSimulator *sim,
-                            const std::vector<avoidance_backend::Vector3> &goals) {
+void setPreferredVelocities(avoidance_detail::ReciprocalSimulator *sim,
+                            const std::vector<avoidance_detail::Vector3> &goals) {
   // Set the preferred velocity for each agent.
   for (std::size_t i = 0U; i < sim->getNumAgents(); ++i) {
     if (absSq(goals[i] - sim->getAgentPosition(i)) < sim->getAgentRadius(i) *
         sim->getAgentRadius(i) ) {
       // Agent is within one radius of its goal, set preferred velocity to zero.
-      sim->setAgentPrefVelocity(i, avoidance_backend::Vector3());
+      sim->setAgentPrefVelocity(i, avoidance_detail::Vector3());
     } else {
       // Agent is far away from its goal, set preferred velocity as unit vector
       // towards agent's goal.
@@ -324,12 +324,12 @@ simulation will not be safe. Must be non-negative.</td>
 </tr>
 <tr>
 <td valign="top" width="150">position</td>
-<td valign="top" width="150">avoidance_backend::Vector3 (distance, distance)</td>
+<td valign="top" width="150">avoidance_detail::Vector3 (distance, distance)</td>
 <td valign="top">The current position of the agent.</td>
 </tr>
 <tr>
 <td valign="top" width="150">prefVelocity</td>
-<td valign="top" width="150">avoidance_backend::Vector3 (distance/time, distance/time)
+<td valign="top" width="150">avoidance_detail::Vector3 (distance/time, distance/time)
 </td>
 <td valign="top">The current preferred velocity of the agent. This is the
 velocity the agent would take if no other agents or obstacles were around. The
@@ -353,7 +353,7 @@ positive.</td>
 </tr>
 <tr>
 <td valign="top" width="150">velocity</td>
-<td valign="top" width="150">avoidance_backend::Vector3 (distance/time, distance/time)</td>
+<td valign="top" width="150">avoidance_detail::Vector3 (distance/time, distance/time)</td>
 <td valign="top">The (current) velocity of the agent.</td>
 </tr>
 </table>

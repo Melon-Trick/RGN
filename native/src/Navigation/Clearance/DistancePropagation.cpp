@@ -8,7 +8,7 @@
  * bounded integer arithmetic, product-native types and obstacle-surface metric.
  */
 
-#include <DistancePropagation.h>
+#include <BeyondTheStars/Navigation/Clearance/DistancePropagation.h>
 
 #include <array>
 #include <cmath>
@@ -19,7 +19,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::distance_backend {
+namespace beyond_the_stars::clearance_detail {
 namespace {
 
 template <typename T, std::size_t PageSize>
@@ -308,4 +308,4 @@ std::size_t DistancePropagation::lastUpdateWorkItemCount() const noexcept {
     return valid() ? implementation_->lastWorkItemCount : 0;
 }
 
-} // namespace beyond_the_stars::distance_backend
+} // namespace beyond_the_stars::clearance_detail

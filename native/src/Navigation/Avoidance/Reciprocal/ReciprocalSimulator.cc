@@ -6,7 +6,7 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * Modified by BeyondTheStars contributors in 2026:
- * renamed and integrated into the private avoidance backend.
+ * renamed and integrated into the private reciprocal-avoidance module.
  */
 
 #include "ReciprocalSimulator.h"
@@ -21,7 +21,7 @@
 #include "KdTree.h"
 #include "Plane.h"
 
-namespace beyond_the_stars::avoidance_backend {
+namespace beyond_the_stars::avoidance_detail {
 ReciprocalSimulator::ReciprocalSimulator()
     : defaultAgent_(NULL),
       kdTree_(new KdTree(this)),
@@ -225,4 +225,4 @@ void ReciprocalSimulator::setAgentVelocity(std::size_t agentNo,
                                     const Vector3 &velocity) {
   agents_[agentNo]->velocity_ = velocity;
 }
-} /* namespace beyond_the_stars::avoidance_backend */
+} /* namespace beyond_the_stars::avoidance_detail */

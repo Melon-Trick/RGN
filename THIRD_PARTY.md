@@ -20,30 +20,30 @@ legally required notices or stable serialized-format markers only.
 
 | Product area | Upstream | Revision | Licence |
 |---|---|---|---|
-| `native/backends/avoidance` | [RVO2-3D](https://github.com/snape/RVO2-3D) | `4211e0255f45109b27656681e8075b28008c8e22` | Apache-2.0 |
-| `native/backends/distance` | [OctoMap dynamicEDT3D](https://github.com/OctoMap/octomap/tree/v1.10.0/dynamicEDT3D) | `007a0b5b6e4d3bb6c54f2c65a12234e03adcd72f` | BSD-3-Clause |
-| `native/backends/ground` | [Recast Navigation](https://github.com/recastnavigation/recastnavigation) | `9f4ce64458dfae86e1239c525ddc219c4e9e06f1` | zlib |
-| `native/backends/spatial` | [libmorton](https://github.com/Forceflow/libmorton), inherited through the foundation snapshot | foundation revision above | MIT |
+| `Navigation/Avoidance/Reciprocal` | [RVO2-3D](https://github.com/snape/RVO2-3D) | `4211e0255f45109b27656681e8075b28008c8e22` | Apache-2.0 |
+| `Navigation/Clearance` | [OctoMap dynamicEDT3D](https://github.com/OctoMap/octomap/tree/v1.10.0/dynamicEDT3D) | `007a0b5b6e4d3bb6c54f2c65a12234e03adcd72f` | BSD-3-Clause |
+| `Navigation/Ground` | [Recast Navigation](https://github.com/recastnavigation/recastnavigation) | `9f4ce64458dfae86e1239c525ddc219c4e9e06f1` | zlib |
+| `Navigation/Spatial` | [libmorton](https://github.com/Forceflow/libmorton), inherited through the foundation snapshot | foundation revision above | MIT |
 
-The corresponding licence texts remain beside the integrated source and are
+The corresponding licence texts are centralized in `native/licenses` and are
 installed with the package. Only the library code and required notices are
 kept; upstream examples, demos, CI metadata, package files and nested `.git`
 directories are not included.
 
-The distance backend is a modernized, product-native derivative of the
+The clearance implementation is a modernized, product-native derivative of the
 dynamicEDT3D propagation algorithm. It uses contiguous storage, bounded
 integer arithmetic and exact center-to-voxel-surface distance. OctoMap itself,
 its probabilistic map, ROS integration and viewer are not included.
 
 ### Avoidance attribution
 
-The avoidance backend retains the original 2008 copyright of the University
+The reciprocal-avoidance implementation retains the original 2008 copyright of the University
 of North Carolina at Chapel Hill. Its original authors are Jur van den Berg,
 Stephen J. Guy, Jamie Snape, Ming C. Lin and Dinesh Manocha. The upstream
 project page is <https://gamma.cs.unc.edu/RVO2/> and its historical bug-report
 contact is `geom@cs.unc.edu`. BeyondTheStars-modified files carry a compact
 SPDX notice and an explicit modification statement; the complete Apache-2.0
-text remains in `native/backends/avoidance/LICENSE`.
+text remains in `native/licenses/AVOIDANCE_LICENSE`.
 
 ## Design reference
 

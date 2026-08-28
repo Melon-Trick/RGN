@@ -1,7 +1,7 @@
 #include <BeyondTheStars/Navigation/Clearance/VolumeClearanceField.h>
 #include <BeyondTheStars/Navigation/Geometry/VoxelGridGeometry.h>
 
-#include <DistancePropagation.h>
+#include <BeyondTheStars/Navigation/Clearance/DistancePropagation.h>
 
 #include <algorithm>
 #include <cmath>
@@ -31,7 +31,7 @@ VolumeClearanceField::VolumeClearanceField(
     if (maximumPropagatedVoxelCount != 0 &&
         voxelCount <= maximumPropagatedVoxelCount)
         propagation_ =
-            std::make_unique<distance_backend::DistancePropagation>(
+            std::make_unique<clearance_detail::DistancePropagation>(
                 dimensions, maximumPropagatedDistance / voxelSize);
 }
 
@@ -48,7 +48,7 @@ VolumeClearanceField::VolumeClearanceField(
     tiles_ = other.tiles_;
     if (other.propagation_)
         propagation_ =
-            std::make_unique<distance_backend::DistancePropagation>(
+            std::make_unique<clearance_detail::DistancePropagation>(
                 *other.propagation_);
     cachedSampleCount_ = other.cachedSampleCount_;
     queryCount_ = other.queryCount_;
@@ -289,7 +289,7 @@ void VolumeClearanceField::rebuild(const VolumeOccupancyView& occupancy) {
     std::lock_guard lock(mutex_);
     if (!propagation_) return;
     propagation_ =
-        std::make_unique<distance_backend::DistancePropagation>(
+        std::make_unique<clearance_detail::DistancePropagation>(
             dimensions_, maximumPropagatedDistance_ / voxelSize_);
     occupancy.forEachOccupied([&](Int3 coordinate) {
         static_cast<void>(propagation_->setOccupied(coordinate, true));

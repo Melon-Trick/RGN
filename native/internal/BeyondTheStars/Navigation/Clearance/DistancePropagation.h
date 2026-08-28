@@ -16,7 +16,7 @@
 #include <memory>
 #include <optional>
 
-namespace beyond_the_stars::distance_backend {
+namespace beyond_the_stars::clearance_detail {
 
 class DistancePropagation final {
 public:
@@ -42,4 +42,4 @@ private:
     std::unique_ptr<Implementation> implementation_;
 };
 
-} // namespace beyond_the_stars::distance_backend
+} // namespace beyond_the_stars::clearance_detail

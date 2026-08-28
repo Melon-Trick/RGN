@@ -13,7 +13,7 @@
 #include <utility>
 #include <vector>
 
-namespace beyond_the_stars::distance_backend {
+namespace beyond_the_stars::clearance_detail {
 class DistancePropagation;
 }
 
@@ -80,7 +80,7 @@ private:
     float voxelSize_{};
     float maximumPropagatedDistance_{};
     std::unordered_map<Int3, Tile, Int3Hash> tiles_;
-    std::unique_ptr<distance_backend::DistancePropagation> propagation_;
+    std::unique_ptr<clearance_detail::DistancePropagation> propagation_;
     std::size_t cachedSampleCount_{};
     std::uint64_t queryCount_{};
     std::uint64_t hitCount_{};
