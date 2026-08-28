@@ -54,8 +54,7 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationPathTraversalCostCalculator.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationQueryFilter.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationThetaStar.h>
-#include <BeyondTheStars/Navigation/Pathfinding/Utils/NavigationPathSmoothing.h>
-#include <BeyondTheStars/Navigation/Pathfinding/Utils/NavigationPathPostProcessor.h>
+#include <BeyondTheStars/Navigation/Pathfinding/PostProcessing/NavigationPathPostProcessor.h>
 #include <BeyondTheStars/Navigation/Providers/INavigationProvider.h>
 #include <BeyondTheStars/Navigation/Providers/MultiDomainPlanner.h>
 #include <BeyondTheStars/Navigation/Raycasting/NavigationMultiChunkConeCaster.h>

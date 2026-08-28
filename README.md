@@ -177,6 +177,12 @@ if (result) {
 `postProcessing`, `trajectory`, `hierarchy`, `kinematic`, `execution`, and
 `policies`. Each value object validates its own invariants through `valid()`.
 
+Path post-processing is exposed through the single
+`NavigationPathPostProcessor` facade in the `Pathfinding/PostProcessing`
+package. Segment validation, shortcut and smoothing optimization, corridor
+construction, and trajectory annotation remain private compile-time stages;
+the stage sequencing itself adds no virtual dispatch.
+
 Shortcutting and smoothing use the same agent radius, query filter, semantic
 cost calculator and clearance penalty as the search. Candidate curves are
 validated at no more than half-voxel spacing and through voxel ray traversal.

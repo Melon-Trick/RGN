@@ -6,7 +6,7 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationQueryFilter.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/PathQuery.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/SearchCost.h>
-#include <BeyondTheStars/Navigation/Pathfinding/Utils/NavigationPathPostProcessor.h>
+#include <BeyondTheStars/Navigation/Pathfinding/PostProcessing/NavigationPathPostProcessor.h>
 
 #include <algorithm>
 #include <cmath>

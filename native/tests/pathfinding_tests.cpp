@@ -19,6 +19,15 @@ public:
     bool allow(const beyond_the_stars::Volume&, beyond_the_stars::Int3,
                beyond_the_stars::Int3) const noexcept override { return false; }
 };
+
+class TripleCostFilter final : public beyond_the_stars::NavigationQueryFilter {
+public:
+    bool allow(const beyond_the_stars::Volume&, beyond_the_stars::Int3,
+               beyond_the_stars::Int3) const noexcept override { return true; }
+    float costMultiplier(
+        const beyond_the_stars::Volume&, beyond_the_stars::Int3,
+        beyond_the_stars::Int3) const noexcept override { return 3.0F; }
+};
 }
 
 int main() {
@@ -100,6 +109,17 @@ int main() {
                                {3.5F,0.5F,0.5F}, invalidKinematics).status ==
                       PathStatus::invalidRequest,
                   "non-finite kinematic settings must be rejected");
+    QueryOptions multipliedCost;
+    multipliedCost.policies.queryFilter =
+        std::make_shared<TripleCostFilter>();
+    const auto multipliedSegment =
+        NavigationPathPostProcessor::evaluateSegment(
+            *built.volume, {-3.5F, 0.5F, 0.5F},
+            {-2.5F, 0.5F, 0.5F}, multipliedCost);
+    ok &= require(
+        multipliedSegment.valid &&
+            std::abs(multipliedSegment.cost - 3.0F) < 1.0e-4F,
+        "post-processing must apply query-filter cost multipliers");
     QueryOptions filtered;
     filtered.policies.queryFilter = std::make_shared<RejectAllFilter>();
     ok &= require(finder.find(*built.volume, {-3.5F,0.5F,0.5F},

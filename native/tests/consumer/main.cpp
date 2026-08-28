@@ -1,3 +1,4 @@
+#include <BeyondTheStars/Navigation/Pathfinding/PostProcessing/NavigationPathPostProcessor.h>
 #include <BeyondTheStars/Navigation/Volume/Volume.h>
 #include <BeyondTheStars/BeyondTheStars.h>
 
@@ -22,6 +23,9 @@ int main() {
                                                {0.5F, 0.5F, 0.5F},
                                                {3.5F, 3.5F, 3.5F});
     if (path.status != PathStatus::success) return 2;
+    if (!NavigationPathPostProcessor::validate(
+            path.path, *result.volume, QueryOptions{}))
+        return 10;
     NavigationPlannerRegistry planners;
     NavigationCostRegistry costs;
     NavigationConstraintRegistry constraints;

@@ -3,7 +3,7 @@
 #include <BeyondTheStars/Navigation/Volume/Volume.h>
 
 #include <BeyondTheStars/Navigation/Pathfinding/Search/HierarchyCorridor.h>
-#include <BeyondTheStars/Navigation/Pathfinding/Utils/NavigationPathPostProcessor.h>
+#include <BeyondTheStars/Navigation/Pathfinding/PostProcessing/NavigationPathPostProcessor.h>
 
 #include <algorithm>
 #include <cmath>

@@ -5,7 +5,7 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Search/PathReconstruction.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/SearchCost.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationQueryFilter.h>
-#include <BeyondTheStars/Navigation/Pathfinding/Utils/NavigationPathPostProcessor.h>
+#include <BeyondTheStars/Navigation/Pathfinding/PostProcessing/NavigationPathPostProcessor.h>
 
 namespace beyond_the_stars::pathfinding_detail {
 
