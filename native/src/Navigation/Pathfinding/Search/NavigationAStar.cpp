@@ -1,6 +1,8 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationAStar.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Core/PathQueryEngine.h>
+#include <BeyondTheStars/Navigation/Pathfinding/Search/HierarchyCorridor.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/PathReconstruction.h>
+#include <BeyondTheStars/Navigation/Pathfinding/Search/SearchCost.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationQueryFilter.h>
 
 namespace beyond_the_stars::pathfinding_detail {

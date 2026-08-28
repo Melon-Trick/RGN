@@ -1,5 +1,6 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Search/PathReconstruction.h>
 
+#include <BeyondTheStars/Navigation/Pathfinding/Search/HierarchyCorridor.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Utils/NavigationPathPostProcessor.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Utils/NavigationPathSmoothing.h>
 

@@ -1,6 +1,7 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Search/SearchContext.h>
 
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationQueryFilter.h>
+#include <BeyondTheStars/Navigation/Pathfinding/Search/SearchCost.h>
 #include <BeyondTheStars/Navigation/Runtime/NavigationDiagnostics.h>
 
 #include <cmath>
