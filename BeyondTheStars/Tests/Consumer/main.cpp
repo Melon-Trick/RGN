@@ -7,5 +7,10 @@ int main() {
     const PathResult path = Pathfinder{}.find(*result.volume,
                                                {0.5F, 0.5F, 0.5F},
                                                {3.5F, 3.5F, 3.5F});
-    return path.status == PathStatus::success ? 0 : 2;
+    if (path.status != PathStatus::success) return 2;
+    Nav3DMovementController movement;
+    if (!movement.setPath(path.path)) return 3;
+    Nav3DMovementState state;
+    state.position = path.path.points.front().position;
+    return movement.update(state, 0.1F).valid ? 0 : 4;
 }

@@ -19,6 +19,9 @@
 #include <BeyondTheStars/Nav3D/Nav3DVolumeIDSystem.h>
 #include <BeyondTheStars/Nav3D/Nav3DVolumeNavigationData.h>
 #include <BeyondTheStars/Nav3D/Nav3DWorldSubsystem.h>
+#include <BeyondTheStars/Nav3D/Navigation/Nav3DMovementController.h>
+#include <BeyondTheStars/Nav3D/Navigation/Nav3DNavigationSystem.h>
+#include <BeyondTheStars/Nav3D/Navigation/Nav3DNavigationTypes.h>
 #include <BeyondTheStars/Nav3D/TriBoxOverlap.h>
 #include <BeyondTheStars/Nav3D/VolumeRegionMatrix.h>
 #include <BeyondTheStars/Nav3D/Pathfinding/Core/Nav3DPathLibrary.h>

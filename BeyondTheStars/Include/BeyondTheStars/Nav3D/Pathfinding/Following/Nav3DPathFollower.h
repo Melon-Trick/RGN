@@ -18,7 +18,11 @@ struct Nav3DPathFollowerSettings {
 
 struct Nav3DDesiredMotion {
     Vec3 velocity{};
+    Vec3 direction{};
+    Vec3 acceleration{};
     Vec3 target{};
+    float speed{};
+    float remainingDistance{};
     std::size_t pathPointIndex{};
     bool reachedPathEnd{};
     bool valid{};
@@ -39,10 +43,9 @@ public:
 
     [[nodiscard]] Nav3DDesiredMotion follow(
         Vec3 position, Vec3 currentVelocity, float deltaTime);
-
-private:
     [[nodiscard]] float remainingDistance(Vec3 position) const noexcept;
 
+private:
     Nav3DPathFollowerSettings settings_;
     Path path_;
     std::size_t cursor_{};

@@ -65,6 +65,7 @@ Nav3DDesiredMotion Nav3DPathFollower::follow(
     if (cursor_ + 1 == path_.points.size() &&
         distance(position, endpoint) <= settings_.waypointTolerance) {
         result.target = endpoint;
+        result.remainingDistance = distance(position, endpoint);
         result.pathPointIndex = cursor_;
         result.reachedPathEnd = true;
         result.valid = true;
@@ -82,8 +83,9 @@ Nav3DDesiredMotion Nav3DPathFollower::follow(
 
     const Vec3 target = path_.points[targetIndex].position;
     const Vec3 direction = (target - position).normalized();
+    result.remainingDistance = remainingDistance(position);
     const float slowdown = std::clamp(
-        remainingDistance(position) / settings_.slowdownDistance, 0.0F, 1.0F);
+        result.remainingDistance / settings_.slowdownDistance, 0.0F, 1.0F);
     const Vec3 requestedVelocity = direction * (settings_.maximumSpeed * slowdown);
     Vec3 velocityDelta = requestedVelocity - currentVelocity;
     const float maximumDelta = settings_.maximumAcceleration * deltaTime;
@@ -91,6 +93,9 @@ Nav3DDesiredMotion Nav3DPathFollower::follow(
         velocityDelta = velocityDelta.normalized() * maximumDelta;
 
     result.velocity = currentVelocity + velocityDelta;
+    result.direction = result.velocity.normalized();
+    result.acceleration = velocityDelta / deltaTime;
+    result.speed = result.velocity.length();
     result.target = target;
     result.pathPointIndex = targetIndex;
     result.valid = result.velocity.finite();

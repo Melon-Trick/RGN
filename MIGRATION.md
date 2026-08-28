@@ -82,6 +82,8 @@ distinct source units. It does not mean retaining Unreal files or Unreal types.
   and full Recast/Detour navmesh queries.
 - Stable provider and transition identifiers, bounded high-level expansion and
   one combined result carrying provider segments plus typed transition actions.
+- Agent capability masks drive domain and transition selection; the movement
+  controller emits bounded directional velocity, acceleration and orientation.
 - Bounded surface graph construction, normal-angle constraints, endpoint
   projection and localized patch enable/disable revisions.
 

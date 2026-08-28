@@ -1,7 +1,7 @@
 #pragma once
 
+#include <BeyondTheStars/Nav3D/Navigation/Nav3DNavigationTypes.h>
 #include <BeyondTheStars/Nav3D/Providers/INavigationProvider.h>
-#include <BeyondTheStars/Nav3D/Semantic/Nav3DSemantic.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -21,6 +21,7 @@ struct NavDomainTransition {
     Vec3 entry{};
     Vec3 exit{};
     NavAction action{NavAction::none};
+    NavCapabilityMask requiredCapabilities{};
     float traversalCost{};
     bool bidirectional{};
     bool enabled{true};
@@ -49,9 +50,13 @@ struct Nav3DTransitionTraversal {
 struct Nav3DMultiDomainSettings {
     std::size_t maximumHighLevelExpansions{1'024};
     std::size_t maximumTransitions{4'096};
+    NavDomainMask allowedDomains{allNavDomains};
+    NavCapabilityMask capabilities{allNavCapabilities};
 
     [[nodiscard]] bool valid() const noexcept {
-        return maximumHighLevelExpansions > 0 && maximumTransitions > 0;
+        return maximumHighLevelExpansions > 0 && maximumTransitions > 0 &&
+               allowedDomains != 0 && (allowedDomains & ~allNavDomains) == 0 &&
+               (capabilities & ~allNavCapabilities) == 0;
     }
 };
 

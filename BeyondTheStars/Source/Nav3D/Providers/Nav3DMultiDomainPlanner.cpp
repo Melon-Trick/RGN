@@ -87,6 +87,7 @@ bool NavDomainTransition::valid() const noexcept {
     return fromProvider != 0 && toProvider != 0 && fromProvider != toProvider &&
            entry.finite() && exit.finite() && std::isfinite(traversalCost) &&
            traversalCost >= 0.0F &&
+           (requiredCapabilities & ~allNavCapabilities) == 0 &&
            static_cast<std::uint8_t>(action) <
                static_cast<std::uint8_t>(NavAction::count);
 }
@@ -142,6 +143,11 @@ std::optional<NavTransitionId> Nav3DMultiDomainPlanner::addTransition(
     if (!exists(transition.fromProvider) || !exists(transition.toProvider) ||
         nextTransitionId_ == std::numeric_limits<NavTransitionId>::max())
         return std::nullopt;
+    const auto from = findProvider(providers_, transition.fromProvider);
+    const auto to = findProvider(providers_, transition.toProvider);
+    if (!from->bounds().contains(transition.entry, 1.0e-3F) ||
+        !to->bounds().contains(transition.exit, 1.0e-3F))
+        return std::nullopt;
     transition.id = nextTransitionId_++;
     transitions_.push_back(transition);
     return transition.id;
@@ -159,6 +165,11 @@ bool Nav3DMultiDomainPlanner::updateTransition(NavDomainTransition transition) {
                            [&](const ProviderEntry& entry) { return entry.id == id; });
     };
     if (!exists(transition.fromProvider) || !exists(transition.toProvider)) return false;
+    const auto from = findProvider(providers_, transition.fromProvider);
+    const auto to = findProvider(providers_, transition.toProvider);
+    if (!from->bounds().contains(transition.entry, 1.0e-3F) ||
+        !to->bounds().contains(transition.exit, 1.0e-3F))
+        return false;
     *found = transition;
     return true;
 }
@@ -210,8 +221,19 @@ Nav3DMultiDomainPathResult Nav3DMultiDomainPlanner::findPath(
 
     std::vector<OrientedTransition> orientations;
     orientations.reserve(transitions.size() * 2U);
+    const auto providerAllowed = [&](NavProviderId id) {
+        const auto value = findProvider(providers, id);
+        return value &&
+               (settings.allowedDomains & domainBit(value->domain())) != 0;
+    };
     for (const NavDomainTransition& transition : transitions) {
-        if (!transition.enabled) continue;
+        const NavCapabilityMask required =
+            transition.requiredCapabilities | capabilityForAction(transition.action);
+        if (!transition.enabled ||
+            !hasCapabilities(settings.capabilities, required) ||
+            !providerAllowed(transition.fromProvider) ||
+            !providerAllowed(transition.toProvider))
+            continue;
         orientations.push_back({transition, transition.fromProvider,
                                 transition.toProvider, transition.entry, transition.exit});
         if (transition.bidirectional)
@@ -221,7 +243,8 @@ Nav3DMultiDomainPathResult Nav3DMultiDomainPlanner::findPath(
 
     std::vector<SearchNode> nodes;
     for (const ProviderEntry& entry : providers)
-        if (entry.provider->valid() && entry.provider->bounds().contains(start))
+        if (entry.provider->valid() && providerAllowed(entry.id) &&
+            entry.provider->bounds().contains(start))
             nodes.push_back({entry.id, start, invalidIndex});
     const std::size_t seedCount = nodes.size();
     if (seedCount == 0) {

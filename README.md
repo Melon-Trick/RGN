@@ -22,6 +22,8 @@ has been converted to portable C++ and extended in one central product tree.
 - A bounded multi-domain planner that joins provider-local paths through a
   stable transition graph, preserving domain segments and typed actions such
   as climbing, swimming, opening doors and entering vents.
+- Capability-driven provider selection and vector movement commands carrying
+  desired direction, velocity, acceleration, facing and up vectors.
 - Portable arbitrary-surface navigation across linked floor, wall and ceiling
   triangles, with gravity-normal constraints and localized patch updates.
 - Voxel raycasts, cone casts, tactical regions, visibility and position scoring.
@@ -79,6 +81,33 @@ target_link_libraries(your_target PRIVATE BeyondTheStars::BeyondTheStars)
 ```cpp
 #include <BeyondTheStars/Nav3D/Nav3D.h>
 ```
+
+## Capability-driven movement
+
+`UnifiedNavigationSystem` selects compatible providers and transitions from a
+`NavigationAgentProfile`. The resulting path feeds `Nav3DMovementController`,
+which emits engine-agnostic directional vectors:
+
+```cpp
+NavigationAgentProfile agent;
+agent.capabilities = capabilityBit(NavCapability::walk) |
+                     capabilityBit(NavCapability::fly) |
+                     capabilityBit(NavCapability::changeGravity);
+agent.moveOnlyInFacingDirection = true;
+
+UnifiedNavigationQuery query{start, goal, agent};
+const auto route = navigation.findPath(query);
+
+Nav3DMovementController movement(agent);
+movement.setPath(route.query.path);
+const Nav3DMovementCommand command = movement.update(state, deltaTime);
+// command.desiredDirection / desiredVelocity / desiredAcceleration
+// command.desiredForward / desiredUp
+```
+
+`desiredVelocity` is the preferred velocity sent to local avoidance. The host
+application remains responsible for applying the final collision-free velocity
+to its movement or physics layer.
 
 ## Integrate as an installed package
 
