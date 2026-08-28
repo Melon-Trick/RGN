@@ -1,7 +1,9 @@
 #pragma once
 
 #include <BeyondTheStars/Navigation/NavigationData.h>
+#include <BeyondTheStars/Navigation/PagedVoxelCounter.h>
 #include <BeyondTheStars/Navigation/PagedVoxelSet.h>
+#include <BeyondTheStars/Navigation/PagedSpatialMap.h>
 
 namespace beyond_the_stars {
 
@@ -11,22 +13,23 @@ struct Volume::OccupancyDelta {
         bool occupied{};
     };
 
+    struct DynamicChange {
+        Int3 coordinate{};
+        int delta{};
+    };
+
     std::vector<StaticChange> staticChanges;
-    std::optional<std::unordered_map<Int3, std::size_t, Int3Hash>>
-        dynamicCounts;
-    std::vector<Int3> dynamicTouched;
+    std::vector<DynamicChange> dynamicChanges;
     std::size_t reportedChangeCount{};
     bool rebuildDerivedState{};
 };
 
 struct Volume::Storage {
     PagedVoxelSet occupied;
-    std::unordered_map<Int3, std::size_t, Int3Hash> dynamicOcclusionCounts;
-    std::unordered_map<SpatialCode, std::uint64_t> leafMasks;
-    std::vector<std::unordered_map<SpatialCode, std::uint8_t>>
-        hierarchyChildMasks;
-    std::vector<std::unordered_map<SpatialCode, std::uint8_t>>
-        hierarchyFullChildMasks;
+    PagedVoxelCounter dynamicOcclusionCounts;
+    PagedSpatialMap<std::uint64_t> leafMasks;
+    std::vector<PagedSpatialMap<std::uint8_t>> hierarchyChildMasks;
+    std::vector<PagedSpatialMap<std::uint8_t>> hierarchyFullChildMasks;
     std::vector<std::size_t> occupiedNodesPerLayer;
 };
 

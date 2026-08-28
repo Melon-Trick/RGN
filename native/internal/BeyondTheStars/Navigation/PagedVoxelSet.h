@@ -1,6 +1,6 @@
 #pragma once
 
-#include <BeyondTheStars/Navigation/NavigationUtils.h>
+#include <BeyondTheStars/Navigation/VoxelPageLayout.h>
 
 #include <array>
 #include <bit>
@@ -17,7 +17,8 @@ public:
     PagedVoxelSet() : directory_(std::make_shared<Directory>()) {}
 
     [[nodiscard]] bool contains(Int3 coordinate) const noexcept {
-        const auto found = directory_->pages.find(pageCode(coordinate));
+        const auto found = directory_->pages.find(
+            VoxelPageLayout::pageCode(coordinate));
         if (found == directory_->pages.end()) return false;
         const auto [word, bit] = localBit(coordinate);
         return (found->second->words[word] & (std::uint64_t{1} << bit)) != 0;
@@ -26,7 +27,7 @@ public:
     [[nodiscard]] bool insert(Int3 coordinate) {
         if (contains(coordinate)) return false;
         detachDirectory();
-        const SpatialCode code = pageCode(coordinate);
+        const SpatialCode code = VoxelPageLayout::pageCode(coordinate);
         auto& page = directory_->pages[code];
         if (!page) page = std::make_shared<Page>();
         else if (!page.unique()) page = std::make_shared<Page>(*page);
@@ -40,7 +41,7 @@ public:
     [[nodiscard]] std::size_t erase(Int3 coordinate) {
         if (!contains(coordinate)) return 0;
         detachDirectory();
-        const SpatialCode code = pageCode(coordinate);
+        const SpatialCode code = VoxelPageLayout::pageCode(coordinate);
         auto found = directory_->pages.find(code);
         if (!found->second.unique())
             found->second = std::make_shared<Page>(*found->second);
@@ -66,7 +67,6 @@ public:
     template <typename Visitor>
     void forEach(Visitor&& visitor) const {
         for (const auto& [code, page] : directory_->pages) {
-            const Int3 pageCoordinate = spatialDecode(code);
             for (std::size_t wordIndex = 0; wordIndex < wordsPerPage;
                  ++wordIndex) {
                 std::uint64_t bits = page->words[wordIndex];
@@ -74,15 +74,7 @@ public:
                     const auto bit = static_cast<std::size_t>(
                         std::countr_zero(bits));
                     const std::size_t local = wordIndex * bitsPerWord + bit;
-                    visitor(Int3{
-                        pageCoordinate.x * pageWidth +
-                            static_cast<std::int32_t>(local % pageWidth),
-                        pageCoordinate.y * pageWidth +
-                            static_cast<std::int32_t>(
-                                (local / pageWidth) % pageWidth),
-                        pageCoordinate.z * pageWidth +
-                            static_cast<std::int32_t>(
-                                local / (pageWidth * pageWidth))});
+                    visitor(VoxelPageLayout::coordinate(code, local));
                     bits &= bits - 1;
                 }
             }
@@ -100,10 +92,9 @@ public:
     }
 
 private:
-    static constexpr std::int32_t pageWidth = 8;
     static constexpr std::size_t bitsPerWord = 64;
     static constexpr std::size_t voxelsPerPage =
-        static_cast<std::size_t>(pageWidth * pageWidth * pageWidth);
+        VoxelPageLayout::voxelCount;
     static constexpr std::size_t wordsPerPage = voxelsPerPage / bitsPerWord;
 
     struct Page {
@@ -116,18 +107,9 @@ private:
         std::size_t size{};
     };
 
-    [[nodiscard]] static SpatialCode pageCode(Int3 coordinate) noexcept {
-        return spatialEncode({coordinate.x / pageWidth,
-                              coordinate.y / pageWidth,
-                              coordinate.z / pageWidth});
-    }
-
     [[nodiscard]] static std::pair<std::size_t, std::size_t> localBit(
         Int3 coordinate) noexcept {
-        const auto x = static_cast<std::size_t>(coordinate.x % pageWidth);
-        const auto y = static_cast<std::size_t>(coordinate.y % pageWidth);
-        const auto z = static_cast<std::size_t>(coordinate.z % pageWidth);
-        const std::size_t index = x + y * pageWidth + z * pageWidth * pageWidth;
+        const std::size_t index = VoxelPageLayout::localIndex(coordinate);
         return {index / bitsPerWord, index % bitsPerWord};
     }
 

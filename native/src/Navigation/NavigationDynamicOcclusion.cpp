@@ -60,28 +60,21 @@ bool Volume::replaceDynamicOcclusion(
         if (!contains(coordinate)) return false;
 
     std::unique_lock lock(mutex_);
-    auto updatedCounts = storage_->dynamicOcclusionCounts;
     for (const Int3 coordinate : previous) {
         if (replacement.contains(coordinate)) continue;
-        const auto found = updatedCounts.find(coordinate);
-        if (found == updatedCounts.end() || found->second == 0) return false;
+        if (!storage_->dynamicOcclusionCounts.contains(coordinate)) return false;
     }
     OccupancyDelta delta;
     for (const Int3 coordinate : previous) {
         if (replacement.contains(coordinate)) continue;
-        const auto found = updatedCounts.find(coordinate);
-        if (found->second == 1) updatedCounts.erase(found);
-        else --found->second;
-        delta.dynamicTouched.push_back(coordinate);
+        delta.dynamicChanges.push_back({coordinate, -1});
     }
     for (const Int3 coordinate : replacement) {
         if (previous.contains(coordinate)) continue;
-        ++updatedCounts[coordinate];
-        delta.dynamicTouched.push_back(coordinate);
+        delta.dynamicChanges.push_back({coordinate, 1});
     }
-    if (delta.dynamicTouched.empty()) return true;
-    delta.dynamicCounts = std::move(updatedCounts);
-    delta.reportedChangeCount = delta.dynamicTouched.size();
+    if (delta.dynamicChanges.empty()) return true;
+    delta.reportedChangeCount = delta.dynamicChanges.size();
     static_cast<void>(applyOccupancyDeltaLocked(std::move(delta)));
     return true;
 }

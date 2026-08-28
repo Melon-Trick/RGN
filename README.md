@@ -268,11 +268,11 @@ older generation without a full copy during capture.
 
 The dedicated Release benchmark captures 20,000 snapshots of a volume holding
 8,192 occupied voxels. On the reference WSL run from 2026-08-28, direct capture
-averaged 209–217 ns. Static occupancy is stored in shared 8×8×8 pages and the
-propagated distance state uses COW arrays, so only affected pages detach. The
-first write after sharing now costs 0.48–0.58 ms on the same case, down from
-the earlier 7.3–8.7 ms whole-volume baseline. Hierarchy maps and dynamic-source
-counters are the next structures to partition.
+averaged 201–204 ns. Static occupancy and dynamic-source counters use shared
+8×8×8 pages; propagated distance arrays and SVO hierarchy maps are paged too.
+Only affected pages detach. The first static write after sharing costs about
+0.476 ms and the first dynamic write about 0.421–0.424 ms on the same case,
+down from the earlier 7.3–8.7 ms whole-volume baseline.
 
 All static and dynamic edits commit through one private `OccupancyDelta`
 transaction. It applies source changes and then updates cache invalidation,

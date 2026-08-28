@@ -41,11 +41,24 @@ int main() {
         built.volume->revision() <= revisionBeforeMutation)
         return EXIT_FAILURE;
 
+    const Int3 dynamicWrite{2, 1, 1};
+    const auto beforeDynamic = built.volume->immutableSnapshot();
+    NavigationDynamicOcclusion dynamicOcclusion{built.volume};
+    const auto dynamicDetachStart = Clock::now();
+    const bool dynamicChanged = dynamicOcclusion.update({dynamicWrite});
+    const auto dynamicDetachElapsed = Clock::now() - dynamicDetachStart;
+    if (!dynamicChanged || beforeDynamic->occupied(dynamicWrite) ||
+        !built.volume->occupied(dynamicWrite))
+        return EXIT_FAILURE;
+
     const double captureAverageNs =
         std::chrono::duration<double, std::nano>(captureElapsed).count() /
         static_cast<double>(captureCount);
     const double firstDetachUs =
         std::chrono::duration<double, std::micro>(detachElapsed).count();
+    const double firstDynamicDetachUs =
+        std::chrono::duration<double, std::micro>(
+            dynamicDetachElapsed).count();
 
     std::uint64_t checksum{};
     for (const auto& snapshot : snapshots) checksum += snapshot->revision();
@@ -54,6 +67,8 @@ int main() {
               << "snapshot_count=" << captureCount << '\n'
               << "snapshot_capture_average_ns=" << captureAverageNs << '\n'
               << "first_detach_and_write_us=" << firstDetachUs << '\n'
+              << "first_dynamic_detach_and_write_us="
+              << firstDynamicDetachUs << '\n'
               << "revision_checksum=" << checksum << '\n';
     return EXIT_SUCCESS;
 }
