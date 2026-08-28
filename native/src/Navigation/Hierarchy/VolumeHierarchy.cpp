@@ -4,11 +4,16 @@
 
 #include <algorithm>
 #include <limits>
+#include <unordered_set>
 
 namespace beyond_the_stars::detail {
 
 void VolumeHierarchy::rebuild(
-    const std::unordered_set<Int3, Int3Hash>& occupied, Int3 dimensions) {
+    const VolumeOccupancyView& occupancy, Int3 dimensions) {
+    std::unordered_set<Int3, Int3Hash> occupied;
+    occupied.reserve(occupancy.size());
+    occupancy.forEachOccupied(
+        [&](Int3 coordinate) { occupied.insert(coordinate); });
     PagedSpatialMap<std::uint64_t> leafMasks;
     for (const Int3 coordinate : occupied) {
         const Int3 leaf{
@@ -79,7 +84,7 @@ void VolumeHierarchy::rebuild(
 
 std::size_t VolumeHierarchy::update(
     std::span<const Int3> changedCoordinates,
-    const OccupancyQuery& occupied) {
+    const VolumeOccupancyView& occupancy) {
     if (changedCoordinates.empty()) return 0;
     std::size_t touched{};
     const std::unordered_set<Int3, Int3Hash> unique(
@@ -92,13 +97,13 @@ std::size_t VolumeHierarchy::update(
             (coordinate.x & 3) + ((coordinate.y & 3) << 2) +
             ((coordinate.z & 3) << 4));
         std::uint64_t mask = leafMasks_.get(leafCode).value_or(0);
-        if (occupied(coordinate)) mask |= std::uint64_t{1} << bit;
+        if (occupancy.occupied(coordinate)) mask |= std::uint64_t{1} << bit;
         else mask &= ~(std::uint64_t{1} << bit);
         if (mask == 0) static_cast<void>(leafMasks_.erase(leafCode));
         else leafMasks_.set(leafCode, mask);
 
         Int3 child = coordinate;
-        bool occupiedChild = occupied(coordinate);
+        bool occupiedChild = occupancy.occupied(coordinate);
         bool fullChild = occupiedChild;
         for (std::size_t layer = 0; layer < childMasks_.size(); ++layer) {
             const Int3 parent{child.x / 2, child.y / 2, child.z / 2};

@@ -19,7 +19,7 @@ file(GLOB_RECURSE BEYONDTHESTARS_NATIVE_GROUND_BACKEND_HEADERS CONFIGURE_DEPENDS
 
 set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/NativeApi.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/ClearanceField.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Clearance/VolumeClearanceField.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Hierarchy/VolumeHierarchy.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Navigation.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/NavigationBoundsVolume.cpp"

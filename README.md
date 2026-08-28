@@ -194,6 +194,19 @@ sample and invalidation counters for profiling;
 `clearClearanceFieldCache()` provides an explicit cold-start control for tools
 and benchmarks.
 
+The complete implementation lives in the internal `VolumeClearanceField`
+component: exact fallback, lazy tile cache, bounded propagation, gradients,
+invalidation and telemetry share one focused ownership boundary. It consumes a
+lightweight `VolumeOccupancyView`, also used by `VolumeHierarchy`, so neither
+hot component calls back through the public `Volume` facade or a virtual
+interface. Grid bounds and center calculations are centralized in one geometry
+primitive to keep both components in the same coordinate convention.
+
+On the 2026-08-28 Release reference run, 21,952 clearance samples averaged
+183.45 ns cold, 76.31 ns warm and 81.08 ns after a local dynamic update. The
+incremental pass retained 20,224 cache hits while recomputing 1,728 invalidated
+samples.
+
 ## Registry-compiled queries
 
 Registries are part of the control plane, not the pathfinding hot path.

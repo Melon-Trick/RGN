@@ -22,6 +22,7 @@ namespace beyond_the_stars {
 
 namespace detail {
 class VolumeArchiveCodec;
+class VolumeClearanceField;
 }
 
 enum class BuildError {
@@ -84,7 +85,6 @@ struct ClearanceFieldStats {
     bool incrementalPropagationEnabled{};
 };
 
-class ClearanceFieldCache;
 class GeometryProvider;
 class NavigationDynamicOcclusion;
 class Volume;
@@ -170,7 +170,7 @@ private:
            std::uint64_t maximumPropagatedVoxelCount,
            float maximumPropagatedDistance,
            std::shared_ptr<Storage> storage,
-           std::shared_ptr<ClearanceFieldCache> clearanceField);
+           std::shared_ptr<detail::VolumeClearanceField> clearanceField);
     static BuildResult create(Aabb volumeBounds, BuildSettings settings);
     static void reserveId(VolumeId id) noexcept;
     void detachForWriteLocked();
@@ -197,7 +197,7 @@ private:
     Int3 dimensions_{};
     mutable std::shared_mutex mutex_;
     std::shared_ptr<Storage> storage_;
-    mutable std::shared_ptr<ClearanceFieldCache> clearanceField_;
+    mutable std::shared_ptr<detail::VolumeClearanceField> clearanceField_;
     std::uint64_t maximumPropagatedVoxelCount_{};
     float maximumPropagatedDistance_{};
     std::atomic<std::uint64_t> revision_{1};

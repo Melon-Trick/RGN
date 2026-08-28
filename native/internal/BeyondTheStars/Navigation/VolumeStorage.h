@@ -2,6 +2,7 @@
 
 #include <BeyondTheStars/Navigation/NavigationData.h>
 #include <BeyondTheStars/Navigation/Hierarchy/VolumeHierarchy.h>
+#include <BeyondTheStars/Navigation/Occupancy/VolumeOccupancyView.h>
 #include <BeyondTheStars/Navigation/PagedVoxelCounter.h>
 #include <BeyondTheStars/Navigation/PagedVoxelSet.h>
 
@@ -28,6 +29,10 @@ struct Volume::Storage {
     PagedVoxelSet occupied;
     PagedVoxelCounter dynamicOcclusionCounts;
     detail::VolumeHierarchy hierarchy;
+
+    [[nodiscard]] detail::VolumeOccupancyView occupancyView() const noexcept {
+        return {occupied, dynamicOcclusionCounts};
+    }
 };
 
 } // namespace beyond_the_stars

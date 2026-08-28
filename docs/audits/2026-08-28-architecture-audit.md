@@ -25,9 +25,11 @@ Les tranches correctives suivantes sont désormais intégrées :
 - un test transactionnel couvre les sources dynamiques superposées, la superposition statique/dynamique et les batchs sans effet ;
 - le registre publie désormais volumes, index ID, BVH spatial et graphe via un manifeste monde immuable unique ;
 - les codecs volume, chunk et monde partagent un unique lecteur/writer little-endian borné ;
-- `VolumeHierarchy` possède désormais les pages, rebuilds et mises à jour incrémentales de la hiérarchie spatiale ; `Volume` ne fait plus que l'orchestration transactionnelle.
+- `VolumeHierarchy` possède désormais les pages, rebuilds et mises à jour incrémentales de la hiérarchie spatiale ;
+- `VolumeClearanceField` possède le fallback exact, le cache, la propagation, les gradients, les invalidations et leur télémétrie ;
+- hiérarchie et clearance consomment une même `VolumeOccupancyView` sans interface virtuelle, et les calculs géométriques de grille ne sont plus dupliqués.
 
-Validation cumulée : 18/18 tests du core minimal, 20/20 tests full-stack, consumer du package installé et benchmarks Release. Sur le cas de référence à 8 192 voxels occupés, la capture directe de 20 000 snapshots coûte 201–220 ns selon les runs Release conservés. Les écritures après partage restent sous la milliseconde sur le run d'extraction de hiérarchie (0,80–0,87 ms statique, 0,47–0,64 ms dynamique), contre 7,3–8,7 ms avant pagination. La capture d'un snapshot runtime mono-volume complet est passée de la baseline historique de 5,00 ms à 0,0035 ms sur le run full-stack de référence.
+Validation cumulée : 18/18 tests du core minimal, 20/20 tests full-stack, consumer du package installé et benchmarks Release. Sur le cas de référence à 8 192 voxels occupés, la capture directe de 20 000 snapshots coûte 201–233 ns selon les runs Release conservés. Les écritures après partage restent sous la milliseconde (0,80–0,91 ms statique, 0,47–0,73 ms dynamique), contre 7,3–8,7 ms avant pagination. Sur 21 952 échantillons de clearance, le run d'extraction mesure 183,45 ns/requête à froid, 76,31 ns à chaud et 81,08 ns après mise à jour dynamique locale. La capture d'un snapshot runtime mono-volume complet est passée de la baseline historique de 5,00 ms à 0,0035 ms sur le run full-stack de référence.
 
 ## 1. Verdict exécutif
 
@@ -97,20 +99,17 @@ navigation du snapshot.
 
 ### P1 — `Volume` est un objet central surchargé
 
-`Volume` gère actuellement :
+Après les extractions réalisées, `Volume` conserve actuellement :
 
 - repères et conversions monde/voxel ;
-- occupation statique et dynamique ;
-- feuilles SVO et hiérarchie ;
-- champ de distance et cache ;
-- mutations et révisions ;
+- façade publique de lecture de l'occupation, de la hiérarchie et de la clearance ;
+- orchestration transactionnelle des mutations et révisions ;
 - recherche de voisinage et de voxel libre ;
 - reachability pruning ;
-- sérialisation ;
 - production de snapshots ;
 - synchronisation.
 
-Cette concentration explique le gros verrou partagé et rend chaque évolution risquée. Le codec de persistance et la hiérarchie spatiale sont maintenant extraits ; `OccupancyDelta` constitue la frontière unique de mutation. Restent à isoler le champ de distance, les recherches locales/reachability et, à terme, une vue de lecture immuable distincte du mutateur.
+Le codec de persistance, la hiérarchie spatiale et le champ de distance sont maintenant extraits ; `OccupancyDelta` constitue la frontière unique de mutation. Le fichier d'implémentation de `Volume` est descendu à environ 520 lignes. Restent à isoler les recherches locales/reachability, puis à séparer à terme une vue de lecture immuable du mutateur.
 
 ### P1 — La planification multi-volume perd de l'information de coût
 
@@ -481,7 +480,7 @@ Mesures Release WSL sur 128 volumes : recherche spatiale sans allocation moyenne
 - nouveau magic BeyondTheStars, avec lecteur de compatibilité isolé pour l'ancien format ;
 - tests fuzz et limites centralisés.
 
-État au 28 août 2026 : la transaction d'occupation est unifiée et le codec d'archive volume a été extrait de `Volume` vers le module interne `Persistence`. Volume, chunk et monde utilisent désormais un unique lecteur/writer little-endian borné. Les nouveaux magics sont `BTSVOL01`, `BTSCHK01` et `BTSWLD01`; les lecteurs acceptent encore les trois formats historiques. Aucune primitive binaire n'est dupliquée dans les codecs natifs. La hiérarchie spatiale est également extraite dans `VolumeHierarchy`, qui possède ses pages, ses rebuilds et sa propagation incrémentale. La prochaine tranche doit isoler la propriété et les mutations du champ de distance derrière une frontière équivalente.
+État au 28 août 2026 : la transaction d'occupation est unifiée et le codec d'archive volume a été extrait de `Volume` vers le module interne `Persistence`. Volume, chunk et monde utilisent désormais un unique lecteur/writer little-endian borné. Les nouveaux magics sont `BTSVOL01`, `BTSCHK01` et `BTSWLD01`; les lecteurs acceptent encore les trois formats historiques. Aucune primitive binaire n'est dupliquée dans les codecs natifs. La hiérarchie spatiale est extraite dans `VolumeHierarchy`. Le calcul de clearance complet est extrait dans `VolumeClearanceField`, qui possède cache, propagation, fallback exact, gradients et invalidations. Les deux composants consomment `VolumeOccupancyView` sans callback virtuel ; `VoxelGridGeometry` centralise les formules de repère. La prochaine tranche doit extraire les recherches locales et le reachability pruning de la façade `Volume`.
 
 ### Étape 4 — Unifier le moteur de planification
 
