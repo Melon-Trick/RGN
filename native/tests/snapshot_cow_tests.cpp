@@ -47,6 +47,8 @@ int main() {
 
     const auto frozen = built.volume->immutableSnapshot();
     const auto frozenRevision = frozen->revision();
+    const auto frozenStats = frozen->stats();
+    const float frozenObstacleClearance = frozen->clearance(oldStatic, 8.0F);
 
     if (!require(built.volume->setOccupied(oldStatic, false),
                  "old static obstacle was not removed") ||
@@ -56,6 +58,7 @@ int main() {
                  "dynamic obstacle was not moved"))
         return EXIT_FAILURE;
 
+    const auto frozenStatsAfterMutation = frozen->stats();
     if (!require(frozen->occupied(oldStatic),
                  "snapshot lost its static obstacle") ||
         !require(!frozen->occupied(newStatic),
@@ -74,6 +77,18 @@ int main() {
                  "live volume lost its new dynamic obstacle") ||
         !require(frozen->revision() == frozenRevision,
                  "snapshot revision changed after a live mutation") ||
+        !require(frozenStatsAfterMutation.occupiedVoxelCount ==
+                     frozenStats.occupiedVoxelCount &&
+                     frozenStatsAfterMutation.leafCount ==
+                         frozenStats.leafCount &&
+                     frozenStatsAfterMutation.occupiedNodesPerLayer ==
+                         frozenStats.occupiedNodesPerLayer,
+                 "snapshot hierarchy changed after a live mutation") ||
+        !require(frozenObstacleClearance == 0.0F &&
+                     frozen->clearance(oldStatic, 8.0F) == 0.0F,
+                 "snapshot clearance changed after a live mutation") ||
+        !require(built.volume->clearance(oldStatic, 8.0F) > 0.0F,
+                 "live clearance did not follow the new generation") ||
         !require(built.volume->revision() > frozenRevision,
                  "live revision did not advance"))
         return EXIT_FAILURE;

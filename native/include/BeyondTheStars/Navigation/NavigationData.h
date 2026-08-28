@@ -4,7 +4,6 @@
 #include <BeyondTheStars/Navigation/NavigationSettings.h>
 #include <BeyondTheStars/Navigation/NavigationUtils.h>
 
-#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <iosfwd>
@@ -22,7 +21,6 @@ namespace beyond_the_stars {
 
 namespace detail {
 class VolumeArchiveCodec;
-class VolumeClearanceField;
 }
 
 enum class BuildError {
@@ -111,7 +109,7 @@ public:
     [[nodiscard]] const Aabb& navigationBounds() const noexcept { return navigationBounds_; }
     [[nodiscard]] float voxelSize() const noexcept { return voxelSize_; }
     [[nodiscard]] Int3 dimensions() const noexcept { return dimensions_; }
-    [[nodiscard]] std::uint64_t revision() const noexcept { return revision_.load(); }
+    [[nodiscard]] std::uint64_t revision() const;
     [[nodiscard]] SvoStats stats() const;
     [[nodiscard]] bool serialize(std::ostream& output) const;
     static BuildResult deserialize(std::istream& input, const SerializationLimits& limits = {});
@@ -157,7 +155,7 @@ private:
     friend class NavigationDynamicOcclusion;
     friend class detail::VolumeArchiveCodec;
     struct OccupancyDelta;
-    struct Storage;
+    struct State;
     Volume(Aabb volumeBounds, Aabb navigationBounds, float voxelSize,
            Int3 dimensions, std::uint64_t maximumPropagatedVoxelCount,
            float maximumPropagatedDistance);
@@ -169,8 +167,7 @@ private:
            float voxelSize, Int3 dimensions,
            std::uint64_t maximumPropagatedVoxelCount,
            float maximumPropagatedDistance,
-           std::shared_ptr<Storage> storage,
-           std::shared_ptr<detail::VolumeClearanceField> clearanceField);
+           std::shared_ptr<State> state);
     static BuildResult create(Aabb volumeBounds, BuildSettings settings);
     static void reserveId(VolumeId id) noexcept;
     void detachForWriteLocked();
@@ -193,14 +190,9 @@ private:
     float voxelSize_{};
     Int3 dimensions_{};
     mutable std::shared_mutex mutex_;
-    std::shared_ptr<Storage> storage_;
-    mutable std::shared_ptr<detail::VolumeClearanceField> clearanceField_;
+    std::shared_ptr<State> state_;
     std::uint64_t maximumPropagatedVoxelCount_{};
     float maximumPropagatedDistance_{};
-    std::atomic<std::uint64_t> revision_{1};
-    std::atomic<std::uint64_t> fullHierarchyRebuildCount_{};
-    std::atomic<std::uint64_t> incrementalHierarchyUpdateCount_{};
-    std::atomic<std::size_t> lastIncrementalHierarchyNodesTouched_{};
 };
 
 } // namespace beyond_the_stars

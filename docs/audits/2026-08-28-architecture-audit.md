@@ -29,10 +29,11 @@ Les tranches correctives suivantes sont désormais intégrées :
 - `VolumeClearanceField` possède le fallback exact, le cache, la propagation, les gradients, les invalidations et leur télémétrie ;
 - hiérarchie et clearance consomment une même `VolumeOccupancyView` sans interface virtuelle, et les calculs géométriques de grille ne sont plus dupliqués ;
 - `VolumeTraversalQuery` possède la traversabilité, les voisinages et la recherche du voxel libre sous une vue verrouillée unique ; `VolumeReachability` réutilise ce contrat et ne renvoie qu'une analyse à la transaction de `Volume` ;
+- occupation statique, compteurs dynamiques, hiérarchie, clearance, révision et télémétrie dérivée appartiennent désormais à une seule génération interne `Volume::State` ; un snapshot partage cette génération et le premier write la détache en une opération ;
 - les anciens bits hétérogènes de capacité sont remplacés par deux espaces d'identifiants fortement typés et extensibles : domaines de navigation et actions de transition ; les presets `ground`, `volume` et `surface` ne ferment pas le modèle ;
 - les domaines et actions applicatifs sont filtrés par des sets génériques, les actions sont routées comme links puis exécutées par le registre de handlers avec capacité, timeout et annulation ; les tests couvrent un domaine zéro-gravité, une téléportation et une action custom jusqu'à son exécution.
 
-Validation cumulée : 19/19 tests du core minimal, 21/21 tests full-stack, consumer du package installé et benchmarks Release. Sur le cas de référence à 8 192 voxels occupés, la capture directe de 20 000 snapshots coûte 201–233 ns selon les runs Release conservés. Les écritures après partage restent sous la milliseconde (0,80–0,91 ms statique, 0,47–0,73 ms dynamique), contre 7,3–8,7 ms avant pagination. Sur 21 952 échantillons de clearance, le run d'extraction mesure 183,45 ns/requête à froid, 76,31 ns à chaud et 81,08 ns après mise à jour dynamique locale. La capture d'un snapshot runtime mono-volume complet est passée de la baseline historique de 5,00 ms à 0,0035 ms sur le run full-stack de référence. Sur la recherche locale de référence, la vue verrouillée unique mesure 12,30 µs contre 14,40 µs pour la baseline reprenant le verrou par voxel, soit 1,17× plus rapide ; le pruning d'un volume 32³ séparé en deux prend 19,05 ms.
+Validation cumulée : 19/19 tests du core minimal, 21/21 tests full-stack, consumer du package installé et benchmarks Release. Sur huit runs du cas de référence à 8 192 voxels occupés, la capture directe de 20 000 snapshots a une médiane de 197 ns ; le premier write partagé a une médiane de 0,98 ms en statique et 0,62 ms en dynamique, contre 7,3–8,7 ms avant pagination. Sur 21 952 échantillons de clearance, le run d'extraction mesure 183,45 ns/requête à froid, 76,31 ns à chaud et 81,08 ns après mise à jour dynamique locale. La capture d'un snapshot runtime mono-volume complet est passée de la baseline historique de 5,00 ms à 0,0035 ms sur le run full-stack de référence. Sur la recherche locale de référence, la vue verrouillée unique mesure 12,30 µs contre 14,40 µs pour la baseline reprenant le verrou par voxel, soit 1,17× plus rapide ; le pruning d'un volume 32³ séparé en deux prend 19,05 ms.
 
 ## 1. Verdict exécutif
 
@@ -92,13 +93,15 @@ Correction déjà appliquée : la capture partage désormais en O(1) l'état du 
 
 Correction supplémentaire appliquée : l'occupation statique est répartie en pages COW de 8×8×8 voxels. Les cellules et bits d'occupation du champ de distance propagé sont également paginés ; une copie de génération ne duplique donc plus leur stockage dense. Le coût du premier write mesuré a été divisé par environ quinze.
 
-Correction finale de cette tranche : les maps de hiérarchie et les compteurs de sources dynamiques sont eux aussi paginés. L'ensemble de l'état navigation d'un volume partage maintenant ses pages non modifiées entre générations.
+Correction finale de cette tranche : les maps de hiérarchie et les compteurs de sources dynamiques sont eux aussi paginés. L'ensemble de l'état navigation d'un volume partage maintenant ses pages non modifiées entre générations. Les pointeurs COW auparavant séparés et les compteurs atomiques externes ont ensuite été réunis dans une génération `Volume::State` unique : occupation, propagation de distance, hiérarchie et révision ne peuvent plus provenir de générations différentes. Le test COW caractérise aussi la stabilité de la clearance et de la hiérarchie après mutation du volume live.
 
 La publication monde atomique est désormais appliquée : index ID, BVH spatial,
 graphe de connectivité et volumes proviennent de la même génération immuable.
-Le cache de lectures reste mutable en interne pour ses statistiques et ses
-échantillons, même si cette mutabilité n'affecte pas la sémantique de
-navigation du snapshot.
+Le cache de lectures reste mutable et synchronisé en interne pour ses
+statistiques et ses échantillons, même si cette mutabilité n'affecte pas la
+sémantique de navigation du snapshot. Sa séparation éventuelle en cache
+éphémère par lecteur est une optimisation de contention, pas une correction de
+cohérence.
 
 ### P1 — `Volume` est un objet central surchargé
 
@@ -110,7 +113,7 @@ Après les extractions réalisées, `Volume` conserve actuellement :
 - production de snapshots ;
 - synchronisation.
 
-Le codec de persistance, la hiérarchie spatiale, le champ de distance, les recherches locales et l'analyse de reachability sont maintenant extraits ; `OccupancyDelta` constitue la frontière unique de mutation. `Volume` délègue les requêtes à une vue interne cohérente sous un verrou unique, puis applique les coordonnées à pruner via sa transaction. Le fichier d'implémentation est descendu à environ 390 lignes. La prochaine séparation structurante consiste à distinguer une vue de lecture immuable du mutateur, sans casser la façade publique.
+Le codec de persistance, la hiérarchie spatiale, le champ de distance, les recherches locales et l'analyse de reachability sont maintenant extraits ; `OccupancyDelta` constitue la frontière unique de mutation. `Volume` délègue les requêtes à une vue interne cohérente sous un verrou unique, puis applique les coordonnées à pruner via sa transaction. Le fichier d'implémentation tient à environ 430 lignes et tout son état navigation appartient à une génération interne unique. La prochaine séparation structurante consiste à extraire l'orchestration de mutation dans un composant transactionnel dédié, sans casser la façade publique.
 
 ### P1 — La planification multi-volume perd de l'information de coût
 
@@ -469,7 +472,7 @@ Critère : `bts_model` et `bts_contracts` compilent seuls et ne dépendent d'auc
 
 Critère : coût de capture quasi constant hors chunks modifiés et aucun objet mutable atteignable depuis un snapshot.
 
-État au 28 août 2026 : capture partagée, const-correctness, occupation statique/dynamique paginée, distance paginée, hiérarchie paginée et isolation multi-générations sont terminées. La transaction `OccupancyDelta` garantit une publication locale cohérente. Le registre publie désormais un unique manifeste immuable contenant volumes, métadonnées, index par ID, BVH spatial et graphe de connectivité. Les lecteurs chargent ce manifeste une seule fois ; une capture reconstruit le même ensemble avec des volumes const figés. Un test concurrent vérifie qu'aucune génération déchirée n'est observable.
+État au 28 août 2026 : capture partagée, const-correctness, occupation statique/dynamique paginée, distance paginée, hiérarchie paginée et isolation multi-générations sont terminées. La transaction `OccupancyDelta` garantit une publication locale cohérente. Une génération volume unique possède sources, structures dérivées et révision ; le premier write après snapshot détache cette génération une seule fois. Le registre publie désormais un unique manifeste immuable contenant volumes, métadonnées, index par ID, BVH spatial et graphe de connectivité. Les lecteurs chargent ce manifeste une seule fois ; une capture reconstruit le même ensemble avec des volumes const figés. Un test concurrent vérifie qu'aucune génération déchirée n'est observable.
 
 Mesures Release WSL sur 128 volumes : recherche spatiale sans allocation moyenne de 0,33–0,37 µs, capture immuable complète de 0,85–0,90 ms et publication progressive moyenne de 0,34–0,36 ms par volume. Cette dernière mesure inclut volontairement la reconstruction des index et du graphe : le coût est payé par l'écriture afin de garder le chemin de lecture sans verrou global.
 

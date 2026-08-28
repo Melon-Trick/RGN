@@ -1,5 +1,6 @@
 #include <BeyondTheStars/Navigation/NavigationDynamicOcclusion.h>
-#include <BeyondTheStars/Navigation/VolumeStorage.h>
+#include <BeyondTheStars/Navigation/VolumeMutation.h>
+#include <BeyondTheStars/Navigation/VolumeState.h>
 
 #include <mutex>
 #include <utility>
@@ -62,7 +63,7 @@ bool Volume::replaceDynamicOcclusion(
     std::unique_lock lock(mutex_);
     for (const Int3 coordinate : previous) {
         if (replacement.contains(coordinate)) continue;
-        if (!storage_->dynamicOcclusionCounts.contains(coordinate)) return false;
+        if (!state_->dynamicOcclusionCounts.contains(coordinate)) return false;
     }
     OccupancyDelta delta;
     for (const Int3 coordinate : previous) {

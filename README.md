@@ -286,23 +286,28 @@ budgets. `NavigationQueryScheduler::stats()` reports queue high-water mark,
 queue latency and execution time.
 
 Snapshot volumes expose `shared_ptr<const Volume>` all the way through path
-coordination and multi-volume raycasts. A capture shares the current occupancy,
-hierarchy and clearance generation; the live volume detaches them before its
-next mutation. Static and dynamic obstacles therefore remain frozen in every
-older generation without a full copy during capture.
+coordination and multi-volume raycasts. Occupancy, dynamic-source counters,
+hierarchy, clearance propagation, revision and hierarchy telemetry belong to
+one internal `Volume::State` generation. A capture shares exactly that object;
+the live volume clones it once before its next mutation. Static and dynamic
+obstacles and every derived structure therefore remain coherent in older
+generations without a full copy during capture.
 
 The dedicated Release benchmark captures 20,000 snapshots of a volume holding
-8,192 occupied voxels. On the reference WSL run from 2026-08-28, direct capture
-averaged 201–204 ns. Static occupancy and dynamic-source counters use shared
-8×8×8 pages; propagated distance arrays and SVO hierarchy maps are paged too.
-Only affected pages detach. The first static write after sharing costs about
-0.476 ms and the first dynamic write about 0.421–0.424 ms on the same case,
-down from the earlier 7.3–8.7 ms whole-volume baseline.
+8,192 occupied voxels. Across eight reference WSL runs from 2026-08-28, direct
+capture has a 197 ns median. Static occupancy and dynamic-source counters use
+shared 8×8×8 pages; propagated distance arrays and SVO hierarchy maps are paged
+too.
+Only affected pages detach. The median first write after sharing is 0.98 ms for
+static occupancy and 0.62 ms for a dynamic source on the same case, down from
+the earlier 7.3–8.7 ms whole-volume baseline.
 
 All static and dynamic edits commit through one private `OccupancyDelta`
 transaction. It applies source changes and then updates cache invalidation,
 distance propagation, hierarchy and revision as one locked operation. No-op
-batches do not detach storage or advance the generation.
+batches do not detach state or advance the generation. Query-cache samples and
+their counters remain internally synchronized performance data; they do not
+change the navigation semantics of a generation.
 
 The paged spatial hierarchy is owned by the internal `VolumeHierarchy`
 component. It encapsulates leaf masks, parent layers, full-child masks, full

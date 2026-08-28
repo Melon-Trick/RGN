@@ -1,7 +1,7 @@
 #include <BeyondTheStars/Navigation/Persistence/VolumeArchiveCodec.h>
 
 #include <BeyondTheStars/Navigation/Persistence/LittleEndianIO.h>
-#include <BeyondTheStars/Navigation/VolumeStorage.h>
+#include <BeyondTheStars/Navigation/VolumeState.h>
 
 #include <algorithm>
 #include <array>
@@ -34,11 +34,11 @@ bool VolumeArchiveCodec::write(const Volume& volume, std::ostream& output) {
              volume.voxelSize_})
         if (!writer.f32(value)) return false;
     if (!writer.u64(
-            static_cast<std::uint64_t>(volume.storage_->occupied.size())))
+            static_cast<std::uint64_t>(volume.state_->occupied.size())))
         return false;
     std::vector<Int3> ordered;
-    ordered.reserve(volume.storage_->occupied.size());
-    volume.storage_->occupied.appendTo(ordered);
+    ordered.reserve(volume.state_->occupied.size());
+    volume.state_->occupied.appendTo(ordered);
     std::sort(ordered.begin(), ordered.end(), [](Int3 lhs, Int3 rhs) {
         if (lhs.z != rhs.z) return lhs.z < rhs.z;
         if (lhs.y != rhs.y) return lhs.y < rhs.y;
@@ -106,7 +106,7 @@ BuildResult VolumeArchiveCodec::read(
                 "occupied voxel count exceeds configured limits"};
 
     std::unique_lock lock(result.volume->mutex_);
-    result.volume->storage_->occupied.reserve(static_cast<std::size_t>(count));
+    result.volume->state_->occupied.reserve(static_cast<std::size_t>(count));
     for (std::uint64_t index = 0; index < count; ++index) {
         std::uint32_t x{}, y{}, z{};
         if (!reader.u32(x) || !reader.u32(y) || !reader.u32(z))
@@ -124,7 +124,7 @@ BuildResult VolumeArchiveCodec::read(
             static_cast<std::int32_t>(x), static_cast<std::int32_t>(y),
             static_cast<std::int32_t>(z)};
         if (!result.volume->contains(coordinate) ||
-            !result.volume->storage_->occupied.insert(coordinate))
+            !result.volume->state_->occupied.insert(coordinate))
             return {{}, BuildError::invalidData,
                     "invalid or duplicate occupied voxel"};
     }

@@ -1,7 +1,7 @@
 #include <BeyondTheStars/Navigation/NavigationDataGenerator.h>
 #include <BeyondTheStars/Navigation/Geometry/VoxelGridGeometry.h>
 #include <BeyondTheStars/Navigation/TriBoxOverlap.h>
-#include <BeyondTheStars/Navigation/VolumeStorage.h>
+#include <BeyondTheStars/Navigation/VolumeState.h>
 
 #include <algorithm>
 #include <cmath>
@@ -126,7 +126,7 @@ BuildResult Volume::build(Aabb bounds, const GeometryProvider& geometry, BuildSe
                     if (intersects(triangle,
                                    volume.voxelBounds(coordinate).expanded(settings.obstaclePadding)))
                         static_cast<void>(
-                            volume.storage_->occupied.insert(coordinate));
+                            volume.state_->occupied.insert(coordinate));
                 }
     });
     {
