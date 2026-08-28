@@ -6,7 +6,7 @@ Nature : audit statique d'architecture et de duplication. Ce document n'est pas 
 
 ## Suivi d'implémentation
 
-Deux tranches correctives sont désormais intégrées :
+Les tranches correctives suivantes sont désormais intégrées :
 
 - `NavDomain`, `NavAction` et `NavCapability` ont été descendus dans `Foundation`, ce qui coupe le cycle direct entre `Runtime/AgentProfile` et `Providers` ;
 - des handles générationnels fortement typés empêchent la confusion entre planners, providers, coûts, contraintes et heuristiques ;
@@ -22,9 +22,12 @@ Deux tranches correctives sont désormais intégrées :
 - l'occupation statique utilise des pages COW de 8×8×8 voxels et les tableaux denses de propagation utilisent eux aussi des pages COW ;
 - les compteurs d'occlusion dynamique et les maps de hiérarchie SVO sont désormais paginés selon le même modèle ;
 - `OccupancyDelta` est désormais l'unique transaction qui coordonne changements statiques/dynamiques, invalidation, distance, hiérarchie et révision ;
-- un test transactionnel couvre les sources dynamiques superposées, la superposition statique/dynamique et les batchs sans effet.
+- un test transactionnel couvre les sources dynamiques superposées, la superposition statique/dynamique et les batchs sans effet ;
+- le registre publie désormais volumes, index ID, BVH spatial et graphe via un manifeste monde immuable unique ;
+- les codecs volume, chunk et monde partagent un unique lecteur/writer little-endian borné ;
+- `VolumeHierarchy` possède désormais les pages, rebuilds et mises à jour incrémentales de la hiérarchie spatiale ; `Volume` ne fait plus que l'orchestration transactionnelle.
 
-Validation cumulée : 17/17 tests du core minimal, 19/19 tests full-stack, consumer du package installé et benchmarks Release. Sur le cas de référence à 8 192 voxels occupés, la capture directe de 20 000 snapshots coûte 201–204 ns. Le premier write statique après partage coûte environ 0,476 ms et le premier write dynamique 0,421–0,424 ms, contre 7,3–8,7 ms avant pagination. La capture d'un snapshot runtime mono-volume complet est passée de la baseline historique de 5,00 ms à 0,0035 ms sur le run full-stack de référence.
+Validation cumulée : 18/18 tests du core minimal, 20/20 tests full-stack, consumer du package installé et benchmarks Release. Sur le cas de référence à 8 192 voxels occupés, la capture directe de 20 000 snapshots coûte 201–220 ns selon les runs Release conservés. Les écritures après partage restent sous la milliseconde sur le run d'extraction de hiérarchie (0,80–0,87 ms statique, 0,47–0,64 ms dynamique), contre 7,3–8,7 ms avant pagination. La capture d'un snapshot runtime mono-volume complet est passée de la baseline historique de 5,00 ms à 0,0035 ms sur le run full-stack de référence.
 
 ## 1. Verdict exécutif
 
@@ -42,7 +45,7 @@ Décision recommandée : **rewrite ciblé et progressif des frontières et du mo
 | Découpage physique | Moyen | Les dossiers sont lisibles, mais presque tout compile dans `beyond_the_stars_native`. |
 | Découplage logique | Faible à moyen | Cycles `Runtime` / `Pathfinding` / `Providers` et types fondamentaux placés trop haut. |
 | Évolutivité de l'API | Faible | API C++ très large, agrégateur massif, `QueryOptions` monolithique, C ABI trop étroite et non extensible par taille de structure. |
-| Snapshots et concurrence | En cours avancé | État volume paginé ; publication atomique du manifeste monde encore à faire. |
+| Snapshots et concurrence | Avancé | État volume paginé et manifeste monde publié atomiquement ; budgets de contention à mesurer sous charges longues. |
 | Testabilité | Moyenne | Bonne couverture de scénarios, mais peu d'unités fines et beaucoup de tests exécutables monolithiques. |
 | Provenance | Correctement documentée | Commits et licences sont répertoriés, mais cela interdit de supprimer les notices tant que le code dérivé reste présent. |
 
@@ -86,7 +89,11 @@ Correction supplémentaire appliquée : l'occupation statique est répartie en p
 
 Correction finale de cette tranche : les maps de hiérarchie et les compteurs de sources dynamiques sont eux aussi paginés. L'ensemble de l'état navigation d'un volume partage maintenant ses pages non modifiées entre générations.
 
-Reste à faire : publier ensemble l'index ID, l'index spatial et le graphe monde dans un manifeste atomique. Le cache de lectures reste également mutable en interne pour ses statistiques et ses échantillons, même si cette mutabilité n'affecte pas la sémantique de navigation du snapshot.
+La publication monde atomique est désormais appliquée : index ID, BVH spatial,
+graphe de connectivité et volumes proviennent de la même génération immuable.
+Le cache de lectures reste mutable en interne pour ses statistiques et ses
+échantillons, même si cette mutabilité n'affecte pas la sémantique de
+navigation du snapshot.
 
 ### P1 — `Volume` est un objet central surchargé
 
@@ -103,7 +110,7 @@ Reste à faire : publier ensemble l'index ID, l'index spatial et le graphe monde
 - production de snapshots ;
 - synchronisation.
 
-Cette concentration explique le gros verrou partagé et rend chaque évolution risquée. Le type doit être séparé en données immuables de lecture, builder/mutateur transactionnel, index SVO, champ de distance et codec de persistance.
+Cette concentration explique le gros verrou partagé et rend chaque évolution risquée. Le codec de persistance et la hiérarchie spatiale sont maintenant extraits ; `OccupancyDelta` constitue la frontière unique de mutation. Restent à isoler le champ de distance, les recherches locales/reachability et, à terme, une vue de lecture immuable distincte du mutateur.
 
 ### P1 — La planification multi-volume perd de l'information de coût
 
@@ -474,7 +481,7 @@ Mesures Release WSL sur 128 volumes : recherche spatiale sans allocation moyenne
 - nouveau magic BeyondTheStars, avec lecteur de compatibilité isolé pour l'ancien format ;
 - tests fuzz et limites centralisés.
 
-État au 28 août 2026 : la transaction d'occupation est unifiée et le codec d'archive volume a été extrait de `Volume` vers le module interne `Persistence`. Volume, chunk et monde utilisent désormais un unique lecteur/writer little-endian borné. Les nouveaux magics sont `BTSVOL01`, `BTSCHK01` et `BTSWLD01`; les lecteurs acceptent encore les trois formats historiques. Aucune primitive binaire n'est dupliquée dans les codecs natifs. La prochaine tranche doit extraire la hiérarchie spatiale de `Volume`.
+État au 28 août 2026 : la transaction d'occupation est unifiée et le codec d'archive volume a été extrait de `Volume` vers le module interne `Persistence`. Volume, chunk et monde utilisent désormais un unique lecteur/writer little-endian borné. Les nouveaux magics sont `BTSVOL01`, `BTSCHK01` et `BTSWLD01`; les lecteurs acceptent encore les trois formats historiques. Aucune primitive binaire n'est dupliquée dans les codecs natifs. La hiérarchie spatiale est également extraite dans `VolumeHierarchy`, qui possède ses pages, ses rebuilds et sa propagation incrémentale. La prochaine tranche doit isoler la propriété et les mutations du champ de distance derrière une frontière équivalente.
 
 ### Étape 4 — Unifier le moteur de planification
 

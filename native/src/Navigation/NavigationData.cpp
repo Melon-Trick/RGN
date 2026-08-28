@@ -364,50 +364,30 @@ std::vector<Int3> Volume::occupiedVoxels() const {
 }
 
 std::uint64_t Volume::leafMask(Int3 leafCoordinate) const {
-    if (leafCoordinate.x < 0 || leafCoordinate.y < 0 || leafCoordinate.z < 0) return 0;
     std::shared_lock lock(mutex_);
-    return storage_->leafMasks.get(spatialEncode(leafCoordinate)).value_or(0);
+    return storage_->hierarchy.leafMask(leafCoordinate);
 }
 
 std::size_t Volume::hierarchyLayerCount() const {
     std::shared_lock lock(mutex_);
-    return storage_->hierarchyChildMasks.size();
+    return storage_->hierarchy.layerCount();
 }
 
 std::uint8_t Volume::occupiedChildrenMask(
     LayerIndex layer, SpatialCode parentCode) const {
     std::shared_lock lock(mutex_);
-    if (layer >= storage_->hierarchyChildMasks.size()) return 0;
-    return storage_->hierarchyChildMasks[layer].get(parentCode).value_or(0);
+    return storage_->hierarchy.occupiedChildrenMask(layer, parentCode);
 }
 
 std::uint8_t Volume::fullyOccupiedChildrenMask(
     LayerIndex layer, SpatialCode parentCode) const {
     std::shared_lock lock(mutex_);
-    if (layer >= storage_->hierarchyFullChildMasks.size()) return 0;
-    return storage_->hierarchyFullChildMasks[layer].get(parentCode)
-        .value_or(0);
+    return storage_->hierarchy.fullyOccupiedChildrenMask(layer, parentCode);
 }
 
 std::vector<HierarchyLayerStats> Volume::hierarchyStats() const {
     std::shared_lock lock(mutex_);
-    std::vector<HierarchyLayerStats> result;
-    result.reserve(storage_->hierarchyChildMasks.size());
-    std::uint32_t scale = 2;
-    for (std::size_t layer = 0;
-         layer < storage_->hierarchyChildMasks.size(); ++layer) {
-        const auto& nodes = storage_->hierarchyChildMasks[layer];
-        const auto& fullNodes = storage_->hierarchyFullChildMasks[layer];
-        std::size_t full{};
-        fullNodes.forEach([&](SpatialCode code, std::uint8_t mask) {
-            static_cast<void>(code);
-            full += static_cast<std::size_t>(mask == 0xFFU);
-        });
-        result.push_back({static_cast<LayerIndex>(layer), scale, nodes.size(),
-                          full});
-        if (scale <= std::numeric_limits<std::uint32_t>::max() / 2U) scale *= 2U;
-    }
-    return result;
+    return storage_->hierarchy.stats();
 }
 
 bool Volume::setOccupied(Int3 coordinate, bool value) {
@@ -563,7 +543,6 @@ void Volume::rebuildClearanceFieldLocked() {
 }
 
 void Volume::rebuildHierarchyLocked() {
-    PagedSpatialMap<std::uint64_t> rebuiltLeafMasks;
     std::unordered_set<Int3, Int3Hash> occupiedVoxels;
     occupiedVoxels.reserve(storage_->occupied.size() +
                            storage_->dynamicOcclusionCounts.size());
@@ -573,137 +552,16 @@ void Volume::rebuildHierarchyLocked() {
             if (count > 0) occupiedVoxels.insert(coordinate);
         });
 
-    for (const Int3 coordinate : occupiedVoxels) {
-        const Int3 leaf{coordinate.x / 4, coordinate.y / 4, coordinate.z / 4};
-        const auto bit = static_cast<unsigned>((coordinate.x & 3) + ((coordinate.y & 3) << 2) + ((coordinate.z & 3) << 4));
-        const SpatialCode code = spatialEncode(leaf);
-        rebuiltLeafMasks.set(
-            code, rebuiltLeafMasks.get(code).value_or(0) |
-                      (std::uint64_t{1} << bit));
-    }
-
-    std::vector<PagedSpatialMap<std::uint8_t>> rebuiltHierarchy;
-    std::vector<PagedSpatialMap<std::uint8_t>> rebuiltFullHierarchy;
-    std::vector<std::size_t> rebuiltOccupiedNodesPerLayer;
-    std::unordered_set<Int3, Int3Hash> current = std::move(occupiedVoxels);
-    std::unordered_set<Int3, Int3Hash> fullyOccupied = current;
-    std::uint32_t scale = 1;
-    const auto maximumDimension = static_cast<std::uint32_t>(
-        std::max({dimensions_.x, dimensions_.y, dimensions_.z}));
-    while (scale < maximumDimension) {
-        PagedSpatialMap<std::uint8_t> childMasks;
-        PagedSpatialMap<std::uint8_t> fullChildMasks;
-        std::unordered_set<Int3, Int3Hash> parent;
-        parent.reserve(current.size());
-        for (const Int3 node : current) {
-            const Int3 parentCoordinate{node.x / 2, node.y / 2, node.z / 2};
-            const auto child = static_cast<unsigned>(
-                (node.x & 1) | ((node.y & 1) << 1) | ((node.z & 1) << 2));
-            const SpatialCode code = spatialEncode(parentCoordinate);
-            childMasks.set(
-                code, static_cast<std::uint8_t>(
-                          childMasks.get(code).value_or(0) | (1U << child)));
-            parent.insert(parentCoordinate);
-        }
-        for (const Int3 node : fullyOccupied) {
-            const Int3 parentCoordinate{node.x / 2, node.y / 2, node.z / 2};
-            const auto child = static_cast<unsigned>(
-                (node.x & 1) | ((node.y & 1) << 1) | ((node.z & 1) << 2));
-            const SpatialCode code = spatialEncode(parentCoordinate);
-            fullChildMasks.set(
-                code, static_cast<std::uint8_t>(
-                          fullChildMasks.get(code).value_or(0) |
-                          (1U << child)));
-        }
-        std::unordered_set<Int3, Int3Hash> fullyOccupiedParents;
-        fullyOccupiedParents.reserve(fullChildMasks.size());
-        fullChildMasks.forEach(
-            [&](SpatialCode spatialCode, std::uint8_t mask) {
-                if (mask == 0xFFU)
-                    fullyOccupiedParents.insert(spatialDecode(spatialCode));
-            });
-        rebuiltOccupiedNodesPerLayer.push_back(childMasks.size());
-        rebuiltHierarchy.push_back(std::move(childMasks));
-        rebuiltFullHierarchy.push_back(std::move(fullChildMasks));
-        current = std::move(parent);
-        fullyOccupied = std::move(fullyOccupiedParents);
-        scale *= 2U;
-    }
-    storage_->leafMasks.swap(rebuiltLeafMasks);
-    storage_->hierarchyChildMasks.swap(rebuiltHierarchy);
-    storage_->hierarchyFullChildMasks.swap(rebuiltFullHierarchy);
-    storage_->occupiedNodesPerLayer.swap(rebuiltOccupiedNodesPerLayer);
+    storage_->hierarchy.rebuild(occupiedVoxels, dimensions_);
     fullHierarchyRebuildCount_.fetch_add(1);
     lastIncrementalHierarchyNodesTouched_.store(0);
 }
 
 void Volume::updateHierarchyLocked(std::span<const Int3> changedCoordinates) {
     if (changedCoordinates.empty()) return;
-    std::size_t touched{};
-    std::unordered_set<Int3, Int3Hash> uniqueCoordinates(
-        changedCoordinates.begin(), changedCoordinates.end());
-
-    for (const Int3 coordinate : uniqueCoordinates) {
-        const Int3 leaf{coordinate.x / 4, coordinate.y / 4, coordinate.z / 4};
-        const SpatialCode leafCode = spatialEncode(leaf);
-        const auto bit = static_cast<unsigned>(
-            (coordinate.x & 3) + ((coordinate.y & 3) << 2) +
-            ((coordinate.z & 3) << 4));
-        std::uint64_t mask = storage_->leafMasks.get(leafCode).value_or(0);
-        if (occupiedLocked(coordinate)) mask |= std::uint64_t{1} << bit;
-        else mask &= ~(std::uint64_t{1} << bit);
-        if (mask == 0)
-            static_cast<void>(storage_->leafMasks.erase(leafCode));
-        else
-            storage_->leafMasks.set(leafCode, mask);
-
-        Int3 child = coordinate;
-        bool occupiedChild = occupiedLocked(coordinate);
-        bool fullChild = occupiedChild;
-        for (std::size_t layer = 0;
-             layer < storage_->hierarchyChildMasks.size(); ++layer) {
-            const Int3 parent{child.x / 2, child.y / 2, child.z / 2};
-            const auto childIndex = static_cast<unsigned>(
-                (child.x & 1) | ((child.y & 1) << 1) | ((child.z & 1) << 2));
-            const std::uint8_t childBit = static_cast<std::uint8_t>(1U << childIndex);
-            const SpatialCode parentCode = spatialEncode(parent);
-
-            std::uint8_t occupiedMask =
-                storage_->hierarchyChildMasks[layer].get(parentCode)
-                    .value_or(0);
-            if (occupiedChild) occupiedMask |= childBit;
-            else occupiedMask &= static_cast<std::uint8_t>(~childBit);
-            if (occupiedMask == 0)
-                static_cast<void>(
-                    storage_->hierarchyChildMasks[layer].erase(parentCode));
-            else
-                storage_->hierarchyChildMasks[layer].set(
-                    parentCode, occupiedMask);
-
-            std::uint8_t fullMask =
-                storage_->hierarchyFullChildMasks[layer].get(parentCode)
-                    .value_or(0);
-            if (fullChild) fullMask |= childBit;
-            else fullMask &= static_cast<std::uint8_t>(~childBit);
-            if (fullMask == 0)
-                static_cast<void>(
-                    storage_->hierarchyFullChildMasks[layer].erase(parentCode));
-            else
-                storage_->hierarchyFullChildMasks[layer].set(
-                    parentCode, fullMask);
-
-            occupiedChild = occupiedMask != 0;
-            fullChild = fullMask == 0xFFU;
-            child = parent;
-            ++touched;
-        }
-    }
-    storage_->occupiedNodesPerLayer.resize(
-        storage_->hierarchyChildMasks.size());
-    for (std::size_t layer = 0;
-         layer < storage_->hierarchyChildMasks.size(); ++layer)
-        storage_->occupiedNodesPerLayer[layer] =
-            storage_->hierarchyChildMasks[layer].size();
+    const std::size_t touched = storage_->hierarchy.update(
+        changedCoordinates,
+        [this](Int3 coordinate) { return occupiedLocked(coordinate); });
     incrementalHierarchyUpdateCount_.fetch_add(1);
     lastIncrementalHierarchyNodesTouched_.store(touched);
 }
@@ -718,7 +576,8 @@ SvoStats Volume::stats() const {
         });
     return {dimensions_, static_cast<std::uint64_t>(dimensions_.x) * static_cast<std::uint64_t>(dimensions_.y) *
                          static_cast<std::uint64_t>(dimensions_.z), occupiedCount,
-            storage_->leafMasks.size(), storage_->occupiedNodesPerLayer,
+            storage_->hierarchy.leafCount(),
+            storage_->hierarchy.occupiedNodesPerLayer(),
             revision_.load(), fullHierarchyRebuildCount_.load(),
             incrementalHierarchyUpdateCount_.load(),
             lastIncrementalHierarchyNodesTouched_.load()};

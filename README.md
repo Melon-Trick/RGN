@@ -279,6 +279,12 @@ transaction. It applies source changes and then updates cache invalidation,
 distance propagation, hierarchy and revision as one locked operation. No-op
 batches do not detach storage or advance the generation.
 
+The paged spatial hierarchy is owned by the internal `VolumeHierarchy`
+component. It encapsulates leaf masks, parent layers, full-child masks, full
+rebuilds and incremental propagation. `Volume` only supplies the committed
+occupancy view and retains transaction/revision orchestration, so hierarchy
+storage can evolve without turning the public volume type into a god object.
+
 `NavigationNavigator` builds on the same scheduler for `moveTo`, multi-waypoint
 and tracked-target requests. It automatically replans when a captured volume or
 an intersecting `NavigationModifierSystem` region changes. Domain transitions

@@ -1,9 +1,9 @@
 #pragma once
 
 #include <BeyondTheStars/Navigation/NavigationData.h>
+#include <BeyondTheStars/Navigation/Hierarchy/VolumeHierarchy.h>
 #include <BeyondTheStars/Navigation/PagedVoxelCounter.h>
 #include <BeyondTheStars/Navigation/PagedVoxelSet.h>
-#include <BeyondTheStars/Navigation/PagedSpatialMap.h>
 
 namespace beyond_the_stars {
 
@@ -27,10 +27,7 @@ struct Volume::OccupancyDelta {
 struct Volume::Storage {
     PagedVoxelSet occupied;
     PagedVoxelCounter dynamicOcclusionCounts;
-    PagedSpatialMap<std::uint64_t> leafMasks;
-    std::vector<PagedSpatialMap<std::uint8_t>> hierarchyChildMasks;
-    std::vector<PagedSpatialMap<std::uint8_t>> hierarchyFullChildMasks;
-    std::vector<std::size_t> occupiedNodesPerLayer;
+    detail::VolumeHierarchy hierarchy;
 };
 
 } // namespace beyond_the_stars
