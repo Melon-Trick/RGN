@@ -11,7 +11,7 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 
-class RejectAllFilter final : public beyond_the_stars::Nav3DQueryFilter {
+class RejectAllFilter final : public beyond_the_stars::NavigationQueryFilter {
 public:
     bool allow(const beyond_the_stars::Volume&, beyond_the_stars::Int3,
                beyond_the_stars::Int3) const noexcept override { return false; }
@@ -58,14 +58,14 @@ int main() {
                               {3.5F,0.5F,0.5F}, filtered).status == PathStatus::noPath,
                   "replaceable query filters must control neighbour expansion");
     QueryOptions customized;
-    customized.heuristicCalculator = std::make_shared<Nav3DEuclideanHeuristic>();
-    customized.traversalCostCalculator = std::make_shared<Nav3DEuclideanTraversalCost>();
+    customized.heuristicCalculator = std::make_shared<NavigationEuclideanHeuristic>();
+    customized.traversalCostCalculator = std::make_shared<NavigationEuclideanTraversalCost>();
     customized.maximumExpandedNodes = 10'000;
-    ok &= require(Nav3DAStar{}.find(*built.volume, {-3.5F,0.5F,0.5F},
+    ok &= require(NavigationAStar{}.find(*built.volume, {-3.5F,0.5F,0.5F},
                                     {3.5F,0.5F,0.5F}, customized).status ==
                       PathStatus::success,
                   "standalone A* must honor replaceable heuristic and traversal calculators");
-    ok &= require(Nav3DPathLibrary::findPath(
+    ok &= require(NavigationPathLibrary::findPath(
                       *built.volume, {-3.5F,0.5F,0.5F}, {3.5F,0.5F,0.5F}, customized).status ==
                       PathStatus::success,
                   "engine-free path library must expose the volume pathfinder");

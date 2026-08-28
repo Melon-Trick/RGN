@@ -1,4 +1,4 @@
-#include <BeyondTheStars/Nav3D/Nav3D.h>
+#include <BeyondTheStars/Navigation/Navigation.h>
 
 #include <cstdlib>
 #include <iostream>
@@ -39,7 +39,7 @@ private:
 int main() {
     using namespace beyond_the_stars;
     bool ok = true;
-    Nav3DMultiDomainPlanner planner;
+    MultiDomainPlanner planner;
     const auto ground = planner.registerProvider(std::make_shared<BoxProvider>(
         NavDomain::ground, Aabb{{-4.0F,-2.0F,-2.0F},{0.0F,2.0F,2.0F}}));
     const auto volume = planner.registerProvider(std::make_shared<BoxProvider>(
@@ -91,7 +91,7 @@ int main() {
     ok &= require(planner.updateTransition(disabled),
                   "domain transitions must be mutable by stable ID");
 
-    Nav3DMultiDomainSettings invalid;
+    MultiDomainSettings invalid;
     invalid.maximumHighLevelExpansions = 0;
     ok &= require(planner.findPath({}, {}, {}, invalid).query.status ==
                       PathStatus::invalidRequest,

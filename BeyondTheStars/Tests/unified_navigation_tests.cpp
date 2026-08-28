@@ -1,4 +1,4 @@
-#include <BeyondTheStars/Nav3D/Nav3D.h>
+#include <BeyondTheStars/Navigation/Navigation.h>
 
 #include <cstdlib>
 #include <cmath>
@@ -98,12 +98,12 @@ int main() {
     directionalAgent.maximumAcceleration = 10.0F;
     directionalAgent.maximumTurnRateRadians = 1.57079632679489661923F;
     directionalAgent.moveOnlyInFacingDirection = true;
-    Nav3DMovementController controller(directionalAgent);
+    MovementController controller(directionalAgent);
     Path movementPath;
     movementPath.points = {{{0.0F,0.0F,0.0F}}, {{0.0F,10.0F,0.0F}}};
     ok &= require(controller.setPath(movementPath),
                   "valid paths must feed the vector movement controller");
-    Nav3DMovementState state;
+    MovementState state;
     const auto command = controller.update(state, 0.5F);
     ok &= require(command.valid && command.desiredForward.x > 0.70F &&
                       command.desiredForward.y > 0.70F &&
@@ -115,7 +115,7 @@ int main() {
                   "forward-only motion must rotate its direction within turn and acceleration limits");
 
     directionalAgent.moveOnlyInFacingDirection = false;
-    Nav3DMovementController omnidirectional(directionalAgent);
+    MovementController omnidirectional(directionalAgent);
     ok &= require(omnidirectional.setPath(std::move(movementPath)),
                   "omnidirectional controller fixture must accept the path");
     const auto direct = omnidirectional.update(state, 0.5F);

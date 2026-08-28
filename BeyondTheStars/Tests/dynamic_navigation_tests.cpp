@@ -1,4 +1,4 @@
-#include <BeyondTheStars/Nav3D/Nav3D.h>
+#include <BeyondTheStars/Navigation/Navigation.h>
 
 #include <cstdlib>
 #include <iostream>
@@ -20,7 +20,7 @@ int main() {
 
     QueryOptions options;
     options.maximumExpandedNodes = 50'000;
-    Nav3DDynamicReplanner replanner;
+    NavigationDynamicReplanner replanner;
 
     Path routed;
     routed.points = {
@@ -34,10 +34,10 @@ int main() {
     const auto unchanged = replanner.repair(
         *built.volume, routed, routed.points.front().position,
         routed.points.back().position, options);
-    ok &= require(unchanged && unchanged.level == Nav3DReplanLevel::localAvoidance,
+    ok &= require(unchanged && unchanged.level == NavigationReplanLevel::localAvoidance,
                   "an unobstructed route must stay at the local-avoidance level");
 
-    Nav3DDynamicOcclusion movingWall(built.volume);
+    NavigationDynamicOcclusion movingWall(built.volume);
     std::vector<Int3> wall;
     for (int z = 6; z <= 9; ++z)
         for (int y = 2; y <= 6; ++y)
@@ -47,12 +47,12 @@ int main() {
         *built.volume, routed, routed.points.front().position,
         routed.points.back().position, options);
     ok &= require(partiallyRepaired &&
-                      partiallyRepaired.level == Nav3DReplanLevel::partialReplan &&
+                      partiallyRepaired.level == NavigationReplanLevel::partialReplan &&
                       partiallyRepaired.rejoinPointIndex > 0 &&
                       partiallyRepaired.query.path.volumeRevision == built.volume->revision(),
                   "a local obstruction must reconnect to the valid path suffix");
     for (std::size_t index = 1; index < partiallyRepaired.query.path.points.size(); ++index) {
-        const bool clear = Nav3DRaycaster::lineOfSight(
+        const bool clear = NavigationRaycaster::lineOfSight(
             *built.volume,
             partiallyRepaired.query.path.points[index - 1].position,
             partiallyRepaired.query.path.points[index].position);
@@ -70,7 +70,7 @@ int main() {
     const auto recovered = replanner.repair(
         *built.volume, routed, routed.points.front().position,
         routed.points.back().position, options);
-    ok &= require(recovered && recovered.level == Nav3DReplanLevel::localAvoidance,
+    ok &= require(recovered && recovered.level == NavigationReplanLevel::localAvoidance,
                   "clearing a temporary crowd/obstacle must avoid unnecessary replanning");
 
     Path direct;
@@ -80,7 +80,7 @@ int main() {
     const auto full = replanner.repair(
         *built.volume, direct, direct.points.front().position,
         direct.points.back().position, options);
-    ok &= require(full && full.level == Nav3DReplanLevel::fullReplan &&
+    ok &= require(full && full.level == NavigationReplanLevel::fullReplan &&
                       full.query.path.points.size() >= 3,
                   "a closed door on a two-point route must trigger a complete detour");
 
@@ -88,11 +88,11 @@ int main() {
     const auto blocked = replanner.repair(
         *built.volume, direct, direct.points.front().position,
         direct.points.back().position, options);
-    ok &= require(!blocked && blocked.level == Nav3DReplanLevel::failed &&
+    ok &= require(!blocked && blocked.level == NavigationReplanLevel::failed &&
                       blocked.query.status == PathStatus::noPath,
                   "a permanently blocked corridor must report failure without a stale path");
 
-    Nav3DReplanSettings invalid;
+    NavigationReplanSettings invalid;
     invalid.maximumRepairCandidates = 0;
     ok &= require(replanner.repair(*built.volume, direct, {}, {}, options, invalid)
                           .query.status == PathStatus::invalidRequest,

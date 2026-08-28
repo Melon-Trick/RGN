@@ -1,4 +1,4 @@
-#include <BeyondTheStars/Nav3D/Nav3D.h>
+#include <BeyondTheStars/Navigation/Navigation.h>
 
 #include <cstdlib>
 #include <iostream>
@@ -20,7 +20,7 @@ int main() {
                    {{2.0F, 2.0F, 0.0F}},
                    {{4.0F, 2.0F, 0.0F}}};
 
-    Nav3DPathFollower follower({0.2F, 1.0F, 3.0F, 4.0F, 2.0F});
+    NavigationPathFollower follower({0.2F, 1.0F, 3.0F, 4.0F, 2.0F});
     ok &= require(follower.setPath(path), "finite paths must be accepted");
     const auto initial = follower.follow({0.0F, 0.0F, 0.0F}, {}, 0.1F);
     ok &= require(initial.valid && !initial.reachedPathEnd &&

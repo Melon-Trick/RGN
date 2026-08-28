@@ -1,0 +1,41 @@
+#include <BeyondTheStars/Navigation/Raycasting/NavigationMultiChunkRaycaster.h>
+
+#include <cmath>
+
+namespace beyond_the_stars {
+
+MultiChunkRaycastHit NavigationMultiChunkRaycaster::trace(
+    std::span<const std::shared_ptr<Volume>> volumes, Vec3 start, Vec3 end,
+    float radius, bool collectTraversal) {
+    MultiChunkRaycastHit result;
+    if (!start.finite() || !end.finite() || !std::isfinite(radius) || radius < 0.0F) {
+        result.blocked = true;
+        result.fraction = 0.0F;
+        result.position = start;
+        return result;
+    }
+    result.position = end;
+    std::size_t visited{};
+    for (const auto& volume : volumes) {
+        if (!volume) {
+            result.blocked = true;
+            result.fraction = 0.0F;
+            result.position = start;
+            return result;
+        }
+        RaycastHit local = NavigationRaycaster::trace(
+            *volume, start, end, radius, collectTraversal);
+        visited += local.visitedVoxelCount;
+        if (collectTraversal)
+            for (const Int3 coordinate : local.traversal)
+                result.multiChunkTraversal.push_back({volume->id(), coordinate});
+        if (local.blocked && (!result.blocked || local.fraction < result.fraction)) {
+            static_cast<RaycastHit&>(result) = std::move(local);
+            result.volume = volume->id();
+        }
+    }
+    result.visitedVoxelCount = visited;
+    return result;
+}
+
+} // namespace beyond_the_stars

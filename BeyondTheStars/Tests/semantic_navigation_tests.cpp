@@ -1,4 +1,4 @@
-#include <BeyondTheStars/Nav3D/Nav3D.h>
+#include <BeyondTheStars/Navigation/Navigation.h>
 
 #include <cstdlib>
 #include <iostream>
@@ -14,7 +14,7 @@ bool require(bool condition, const char* message) {
 int main() {
     using namespace beyond_the_stars;
     bool ok = true;
-    Nav3DSemanticLayer semantics;
+    NavigationSemanticLayer semantics;
 
     NavAreaMetadata danger;
     danger.semantic = NavSemantic::danger;
@@ -39,7 +39,7 @@ int main() {
     const auto built = Volume::empty(
         {{-4.0F,-4.0F,-4.0F},{4.0F,4.0F,4.0F}}, {1.0F,0.0F,1'024});
     if (!built) return EXIT_FAILURE;
-    auto policy = std::make_shared<Nav3DSemanticPolicy>(semantics);
+    auto policy = std::make_shared<NavigationSemanticPolicy>(semantics);
     QueryOptions weighted;
     weighted.algorithm = SearchAlgorithm::aStar;
     weighted.connectivity = 6;
@@ -48,7 +48,7 @@ int main() {
     weighted.traversalCostCalculator = policy;
     weighted.shortcutPath = true;
     weighted.smoothingSubdivisions = 4;
-    const auto detour = Nav3DPathLibrary::findPath(
+    const auto detour = NavigationPathLibrary::findPath(
         *built.volume, {-3.5F,0.5F,0.5F}, {3.5F,0.5F,0.5F}, weighted);
     ok &= require(detour.status == PathStatus::success && detour.path.points.size() > 2,
                   "high semantic traversal costs must produce a deliberate detour");
@@ -63,7 +63,7 @@ int main() {
     restricted.priority = 30;
     const auto restrictedId = semantics.addArea(
         {{-1.0F,-1.0F,-1.0F},{1.0F,1.0F,1.0F}}, restricted);
-    const auto restrictedPath = Nav3DPathLibrary::findPath(
+    const auto restrictedPath = NavigationPathLibrary::findPath(
         *built.volume, {-3.5F,0.5F,0.5F}, {3.5F,0.5F,0.5F}, weighted);
     ok &= require(restrictedId && restrictedPath.status == PathStatus::success,
                   "restricted regions must be avoidable when free space exists around them");

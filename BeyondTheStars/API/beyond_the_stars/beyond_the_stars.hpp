@@ -1,7 +1,7 @@
 #pragma once
 
-// Compatibility entry point; new code should include BeyondTheStars/Nav3D/Nav3D.h.
-#include <BeyondTheStars/Nav3D/Nav3D.h>
+// Compatibility entry point; new code should include BeyondTheStars/Navigation/Navigation.h.
+#include <BeyondTheStars/Navigation/Navigation.h>
 #include <beyond_the_stars/navigation.hpp>
 
 #if defined(BEYONDTHESTARS_HAS_AVOIDANCE)

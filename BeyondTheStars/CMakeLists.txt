@@ -2,8 +2,8 @@ include(GNUInstallDirs)
 
 # Domain backends are compiled into the same target and remain opt-in so
 # consumers only pay for the navigation domains they use.
-option(BEYONDTHESTARS_ENABLE_AVOIDANCE "Enable the post-Nav3D RVO2-3D extension" OFF)
-option(BEYONDTHESTARS_ENABLE_GROUND "Enable the post-Nav3D Recast extension" OFF)
+option(BEYONDTHESTARS_ENABLE_AVOIDANCE "Enable integrated local avoidance" OFF)
+option(BEYONDTHESTARS_ENABLE_GROUND "Enable integrated ground navigation" OFF)
 option(BEYONDTHESTARS_BUILD_TESTS "Build BeyondTheStars tests"
     ${BEYONDTHESTARS_STANDALONE_BUILD})
 option(BEYONDTHESTARS_INSTALL "Generate BeyondTheStars package rules"
@@ -34,25 +34,27 @@ target_include_directories(beyond_the_stars PUBLIC
     "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Include>"
     "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/API>"
     "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
+target_include_directories(beyond_the_stars PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/Internal")
 target_include_directories(beyond_the_stars SYSTEM PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/Spatial/Morton")
+    "${CMAKE_CURRENT_SOURCE_DIR}/Spatial/Indexing")
 
 if(BEYONDTHESTARS_ENABLE_AVOIDANCE)
     include(GenerateExportHeader)
-    set(rvo_generated "${CMAKE_CURRENT_BINARY_DIR}/Generated/RVO2")
-    file(MAKE_DIRECTORY "${rvo_generated}")
+    set(avoidance_generated "${CMAKE_CURRENT_BINARY_DIR}/Generated/Avoidance")
+    file(MAKE_DIRECTORY "${avoidance_generated}")
     generate_export_header(beyond_the_stars BASE_NAME RVO3D
-        EXPORT_FILE_NAME "${rvo_generated}/Export.h")
+        EXPORT_FILE_NAME "${avoidance_generated}/Export.h")
     target_include_directories(beyond_the_stars SYSTEM PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/Avoidance/RVO2/src"
-        "${rvo_generated}")
+        "${CMAKE_CURRENT_SOURCE_DIR}/Avoidance/Reciprocal/src"
+        "${avoidance_generated}")
     target_compile_definitions(beyond_the_stars PUBLIC BEYONDTHESTARS_HAS_AVOIDANCE=1)
 endif()
 
 if(BEYONDTHESTARS_ENABLE_GROUND)
     target_include_directories(beyond_the_stars SYSTEM PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/Ground/Recast/Recast/Include"
-        "${CMAKE_CURRENT_SOURCE_DIR}/Ground/Recast/Detour/Include")
+        "${CMAKE_CURRENT_SOURCE_DIR}/Ground/NavMesh/Recast/Include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Ground/NavMesh/Detour/Include")
     target_compile_definitions(beyond_the_stars PUBLIC BEYONDTHESTARS_HAS_GROUND=1)
 endif()
 
@@ -115,15 +117,14 @@ if(BEYONDTHESTARS_INSTALL)
         DESTINATION "${BEYONDTHESTARS_INSTALL_CMAKEDIR}")
     install(FILES
         "${PROJECT_SOURCE_DIR}/LICENSE"
-        "${PROJECT_SOURCE_DIR}/MIGRATION.md"
-        "${CMAKE_CURRENT_SOURCE_DIR}/PROVENANCE.md"
+        "${PROJECT_SOURCE_DIR}/THIRD_PARTY.md"
         DESTINATION "${CMAKE_INSTALL_DATADIR}/BeyondTheStars")
-    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/Avoidance/RVO2/LICENSE"
+    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/Avoidance/Reciprocal/LICENSE"
         DESTINATION "${CMAKE_INSTALL_DATADIR}/BeyondTheStars/licenses"
-        RENAME RVO2-3D-LICENSE)
-    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/Ground/Recast/License.txt"
+        RENAME AVOIDANCE-LICENSE)
+    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/Ground/NavMesh/License.txt"
         DESTINATION "${CMAKE_INSTALL_DATADIR}/BeyondTheStars/licenses"
-        RENAME RecastNavigation-LICENSE)
+        RENAME GROUND-NAVMESH-LICENSE)
 endif()
 
 if(BEYONDTHESTARS_BUILD_TESTS)

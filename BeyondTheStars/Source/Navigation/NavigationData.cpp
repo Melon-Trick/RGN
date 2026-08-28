@@ -1,0 +1,385 @@
+#include <BeyondTheStars/Navigation/NavigationData.h>
+
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cmath>
+#include <cstring>
+#include <istream>
+#include <limits>
+#include <mutex>
+#include <ostream>
+#include <queue>
+
+namespace beyond_the_stars {
+namespace {
+std::atomic<VolumeId> nextVolumeId{1};
+
+void reserveVolumeId(VolumeId id) noexcept {
+    if (id == std::numeric_limits<VolumeId>::max()) return;
+    VolumeId expected = nextVolumeId.load();
+    while (expected <= id &&
+           !nextVolumeId.compare_exchange_weak(expected, id + 1U)) {}
+}
+
+void writeU32(std::ostream& output, std::uint32_t value) {
+    const std::array<char,4> bytes{static_cast<char>(value), static_cast<char>(value >> 8U),
+                                   static_cast<char>(value >> 16U), static_cast<char>(value >> 24U)};
+    output.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+}
+void writeU64(std::ostream& output, std::uint64_t value) {
+    for (unsigned shift = 0; shift < 64; shift += 8) output.put(static_cast<char>(value >> shift));
+}
+void writeFloat(std::ostream& output, float value) { writeU32(output, std::bit_cast<std::uint32_t>(value)); }
+bool readU32(std::istream& input, std::uint32_t& value) {
+    std::array<unsigned char,4> bytes{};
+    input.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    if (!input) return false;
+    value = static_cast<std::uint32_t>(bytes[0]) | static_cast<std::uint32_t>(bytes[1]) << 8U |
+            static_cast<std::uint32_t>(bytes[2]) << 16U | static_cast<std::uint32_t>(bytes[3]) << 24U;
+    return true;
+}
+bool readU64(std::istream& input, std::uint64_t& value) {
+    value = 0;
+    for (unsigned shift = 0; shift < 64; shift += 8) {
+        const int byte = input.get();
+        if (byte == std::char_traits<char>::eof()) return false;
+        value |= static_cast<std::uint64_t>(static_cast<unsigned char>(byte)) << shift;
+    }
+    return true;
+}
+bool readFloat(std::istream& input, float& value) {
+    std::uint32_t bits{};
+    if (!readU32(input, bits)) return false;
+    value = std::bit_cast<float>(bits);
+    return true;
+}
+} // namespace
+
+Volume::Volume(Aabb volumeBounds, Aabb navigationBounds, float voxelSize, Int3 dimensions)
+    : id_(nextVolumeId.fetch_add(1)), volumeBounds_(volumeBounds), navigationBounds_(navigationBounds),
+      voxelSize_(voxelSize), dimensions_(dimensions) {}
+
+bool Volume::contains(Int3 coordinate) const noexcept {
+    return coordinate.x >= 0 && coordinate.y >= 0 && coordinate.z >= 0 &&
+           coordinate.x < dimensions_.x && coordinate.y < dimensions_.y && coordinate.z < dimensions_.z;
+}
+
+std::optional<Int3> Volume::worldToVoxel(Vec3 point) const noexcept {
+    if (!navigationBounds_.contains(point)) return std::nullopt;
+    const auto convert = [&](float value, float origin, std::int32_t maximum) {
+        return std::clamp(static_cast<std::int32_t>(std::floor((value - origin) / voxelSize_)), 0, maximum - 1);
+    };
+    return Int3{convert(point.x, navigationBounds_.min.x, dimensions_.x),
+                convert(point.y, navigationBounds_.min.y, dimensions_.y),
+                convert(point.z, navigationBounds_.min.z, dimensions_.z)};
+}
+
+Vec3 Volume::voxelCenter(Int3 coordinate) const noexcept {
+    return navigationBounds_.min + Vec3{(static_cast<float>(coordinate.x) + 0.5F) * voxelSize_,
+                                        (static_cast<float>(coordinate.y) + 0.5F) * voxelSize_,
+                                        (static_cast<float>(coordinate.z) + 0.5F) * voxelSize_};
+}
+Aabb Volume::voxelBounds(Int3 coordinate) const noexcept {
+    const Vec3 minimum = navigationBounds_.min + Vec3{static_cast<float>(coordinate.x) * voxelSize_,
+                                                       static_cast<float>(coordinate.y) * voxelSize_,
+                                                       static_cast<float>(coordinate.z) * voxelSize_};
+    const Vec3 delta{voxelSize_, voxelSize_, voxelSize_};
+    return {minimum, minimum + delta};
+}
+
+bool Volume::occupied(Int3 coordinate) const {
+    if (!contains(coordinate)) return true;
+    std::shared_lock lock(mutex_);
+    return occupiedLocked(coordinate);
+}
+
+bool Volume::occupiedLocked(Int3 coordinate) const {
+    return occupied_.contains(coordinate) || dynamicOcclusionCounts_.contains(coordinate);
+}
+
+bool Volume::traversableLocked(Int3 coordinate, float radius) const {
+    if (!contains(coordinate)) return false;
+    const Vec3 center = voxelCenter(coordinate);
+    if (!volumeBounds_.contains(center)) return false;
+    if (radius > 0.0F) {
+        const Vec3 extent{radius, radius, radius};
+        if (!volumeBounds_.contains(center - extent) || !volumeBounds_.contains(center + extent)) return false;
+    }
+    const std::int32_t cells = radius > 0.0F ? static_cast<std::int32_t>(std::ceil(radius / voxelSize_)) + 1 : 0;
+    const float radiusSquared = radius * radius;
+    for (std::int32_t z = -cells; z <= cells; ++z)
+        for (std::int32_t y = -cells; y <= cells; ++y)
+            for (std::int32_t x = -cells; x <= cells; ++x) {
+                const Int3 sample = coordinate + Int3{x, y, z};
+                if (!contains(sample) || !occupiedLocked(sample)) continue;
+                if (radius <= 0.0F || distanceSquared(center, voxelBounds(sample).closestPoint(center)) <= radiusSquared)
+                    return false;
+            }
+    return true;
+}
+bool Volume::traversable(Int3 coordinate, float radius) const {
+    std::shared_lock lock(mutex_);
+    return traversableLocked(coordinate, std::max(0.0F, radius));
+}
+
+std::vector<Int3> Volume::freeNeighbours(Int3 coordinate, int connectivity, float radius) const {
+    connectivity = connectivity == 6 || connectivity == 18 ? connectivity : 26;
+    std::vector<Int3> result;
+    result.reserve(static_cast<std::size_t>(connectivity));
+    std::shared_lock lock(mutex_);
+    for (std::int32_t z = -1; z <= 1; ++z)
+        for (std::int32_t y = -1; y <= 1; ++y)
+            for (std::int32_t x = -1; x <= 1; ++x) {
+                const int axes = (x != 0) + (y != 0) + (z != 0);
+                if (axes == 0 || (connectivity == 6 && axes != 1) || (connectivity == 18 && axes == 3)) continue;
+                const Int3 neighbour = coordinate + Int3{x, y, z};
+                if (traversableLocked(neighbour, radius)) result.push_back(neighbour);
+            }
+    return result;
+}
+
+std::optional<Int3> Volume::closestFree(Vec3 point, float radius, std::size_t maximumVisited) const {
+    auto origin = worldToVoxel(navigationBounds_.closestPoint(point));
+    if (!origin) return std::nullopt;
+    std::queue<Int3> pending;
+    std::unordered_set<Int3, Int3Hash> visited;
+    pending.push(*origin);
+    visited.insert(*origin);
+    constexpr std::array<Int3, 6> directions{{{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}}};
+    while (!pending.empty() && visited.size() <= maximumVisited) {
+        const Int3 current = pending.front(); pending.pop();
+        if (traversable(current, radius)) return current;
+        for (const Int3 direction : directions) {
+            const Int3 next = current + direction;
+            if (contains(next) && visited.insert(next).second) pending.push(next);
+        }
+    }
+    return std::nullopt;
+}
+
+std::vector<Int3> Volume::occupiedVoxels() const {
+    std::shared_lock lock(mutex_);
+    std::vector<Int3> result(occupied_.begin(), occupied_.end());
+    result.reserve(occupied_.size() + dynamicOcclusionCounts_.size());
+    for (const auto& [coordinate, count] : dynamicOcclusionCounts_)
+        if (count > 0 && !occupied_.contains(coordinate)) result.push_back(coordinate);
+    return result;
+}
+
+std::uint64_t Volume::leafMask(Int3 leafCoordinate) const {
+    if (leafCoordinate.x < 0 || leafCoordinate.y < 0 || leafCoordinate.z < 0) return 0;
+    std::shared_lock lock(mutex_);
+    const auto found = leafMasks_.find(spatialEncode(leafCoordinate));
+    return found == leafMasks_.end() ? 0 : found->second;
+}
+
+std::size_t Volume::hierarchyLayerCount() const {
+    std::shared_lock lock(mutex_);
+    return hierarchyChildMasks_.size();
+}
+
+std::uint8_t Volume::occupiedChildrenMask(
+    LayerIndex layer, SpatialCode parentCode) const {
+    std::shared_lock lock(mutex_);
+    if (layer >= hierarchyChildMasks_.size()) return 0;
+    const auto found = hierarchyChildMasks_[layer].find(parentCode);
+    return found == hierarchyChildMasks_[layer].end() ? 0 : found->second;
+}
+
+std::uint8_t Volume::fullyOccupiedChildrenMask(
+    LayerIndex layer, SpatialCode parentCode) const {
+    std::shared_lock lock(mutex_);
+    if (layer >= hierarchyFullChildMasks_.size()) return 0;
+    const auto found = hierarchyFullChildMasks_[layer].find(parentCode);
+    return found == hierarchyFullChildMasks_[layer].end() ? 0 : found->second;
+}
+
+std::vector<HierarchyLayerStats> Volume::hierarchyStats() const {
+    std::shared_lock lock(mutex_);
+    std::vector<HierarchyLayerStats> result;
+    result.reserve(hierarchyChildMasks_.size());
+    std::uint32_t scale = 2;
+    for (std::size_t layer = 0; layer < hierarchyChildMasks_.size(); ++layer) {
+        const auto& nodes = hierarchyChildMasks_[layer];
+        const auto& fullNodes = hierarchyFullChildMasks_[layer];
+        const auto full = std::count_if(fullNodes.begin(), fullNodes.end(), [](const auto& entry) {
+            return entry.second == 0xFFU;
+        });
+        result.push_back({static_cast<LayerIndex>(layer), scale, nodes.size(),
+                          static_cast<std::size_t>(full)});
+        if (scale <= std::numeric_limits<std::uint32_t>::max() / 2U) scale *= 2U;
+    }
+    return result;
+}
+
+bool Volume::setOccupied(Int3 coordinate, bool value) {
+    if (!contains(coordinate)) return false;
+    std::unique_lock lock(mutex_);
+    const bool changed = value ? occupied_.insert(coordinate).second : occupied_.erase(coordinate) != 0;
+    if (changed) { rebuildHierarchyLocked(); revision_.fetch_add(1); }
+    return changed;
+}
+
+std::size_t Volume::setOccupied(const Aabb& area, bool value) {
+    if (!area.valid() || !area.intersects(navigationBounds_)) return 0;
+    const auto first = worldToVoxel(navigationBounds_.closestPoint(area.min));
+    const auto last = worldToVoxel(navigationBounds_.closestPoint(area.max));
+    if (!first || !last) return 0;
+    std::size_t changed{};
+    std::unique_lock lock(mutex_);
+    for (std::int32_t z = first->z; z <= last->z; ++z)
+        for (std::int32_t y = first->y; y <= last->y; ++y)
+            for (std::int32_t x = first->x; x <= last->x; ++x) {
+                const Int3 coordinate{x,y,z};
+                if (!voxelBounds(coordinate).intersects(area)) continue;
+                changed += value ? static_cast<std::size_t>(occupied_.insert(coordinate).second)
+                                 : static_cast<std::size_t>(occupied_.erase(coordinate) != 0);
+            }
+    if (changed != 0) { rebuildHierarchyLocked(); revision_.fetch_add(1); }
+    return changed;
+}
+
+void Volume::rebuildHierarchyLocked() {
+    std::unordered_map<SpatialCode, std::uint64_t> rebuiltLeafMasks;
+    std::unordered_set<Int3, Int3Hash> occupiedVoxels = occupied_;
+    occupiedVoxels.reserve(occupied_.size() + dynamicOcclusionCounts_.size());
+    for (const auto& [coordinate, count] : dynamicOcclusionCounts_)
+        if (count > 0) occupiedVoxels.insert(coordinate);
+
+    for (const Int3 coordinate : occupiedVoxels) {
+        const Int3 leaf{coordinate.x / 4, coordinate.y / 4, coordinate.z / 4};
+        const auto bit = static_cast<unsigned>((coordinate.x & 3) + ((coordinate.y & 3) << 2) + ((coordinate.z & 3) << 4));
+        rebuiltLeafMasks[spatialEncode(leaf)] |= std::uint64_t{1} << bit;
+    }
+
+    std::vector<std::unordered_map<SpatialCode, std::uint8_t>> rebuiltHierarchy;
+    std::vector<std::unordered_map<SpatialCode, std::uint8_t>> rebuiltFullHierarchy;
+    std::vector<std::size_t> rebuiltOccupiedNodesPerLayer;
+    std::unordered_set<Int3, Int3Hash> current = std::move(occupiedVoxels);
+    std::unordered_set<Int3, Int3Hash> fullyOccupied = current;
+    std::uint32_t scale = 1;
+    const auto maximumDimension = static_cast<std::uint32_t>(
+        std::max({dimensions_.x, dimensions_.y, dimensions_.z}));
+    while (scale < maximumDimension) {
+        std::unordered_map<SpatialCode, std::uint8_t> childMasks;
+        std::unordered_map<SpatialCode, std::uint8_t> fullChildMasks;
+        childMasks.reserve(current.size());
+        fullChildMasks.reserve(fullyOccupied.size());
+        std::unordered_set<Int3, Int3Hash> parent;
+        parent.reserve(current.size());
+        for (const Int3 node : current) {
+            const Int3 parentCoordinate{node.x / 2, node.y / 2, node.z / 2};
+            const auto child = static_cast<unsigned>(
+                (node.x & 1) | ((node.y & 1) << 1) | ((node.z & 1) << 2));
+            childMasks[spatialEncode(parentCoordinate)] |= static_cast<std::uint8_t>(1U << child);
+            parent.insert(parentCoordinate);
+        }
+        for (const Int3 node : fullyOccupied) {
+            const Int3 parentCoordinate{node.x / 2, node.y / 2, node.z / 2};
+            const auto child = static_cast<unsigned>(
+                (node.x & 1) | ((node.y & 1) << 1) | ((node.z & 1) << 2));
+            fullChildMasks[spatialEncode(parentCoordinate)] |=
+                static_cast<std::uint8_t>(1U << child);
+        }
+        std::unordered_set<Int3, Int3Hash> fullyOccupiedParents;
+        fullyOccupiedParents.reserve(fullChildMasks.size());
+        for (const auto& [spatialCode, mask] : fullChildMasks)
+            if (mask == 0xFFU) fullyOccupiedParents.insert(spatialDecode(spatialCode));
+        rebuiltOccupiedNodesPerLayer.push_back(childMasks.size());
+        rebuiltHierarchy.push_back(std::move(childMasks));
+        rebuiltFullHierarchy.push_back(std::move(fullChildMasks));
+        current = std::move(parent);
+        fullyOccupied = std::move(fullyOccupiedParents);
+        scale *= 2U;
+    }
+    leafMasks_.swap(rebuiltLeafMasks);
+    hierarchyChildMasks_.swap(rebuiltHierarchy);
+    hierarchyFullChildMasks_.swap(rebuiltFullHierarchy);
+    occupiedNodesPerLayer_.swap(rebuiltOccupiedNodesPerLayer);
+}
+
+SvoStats Volume::stats() const {
+    std::shared_lock lock(mutex_);
+    std::size_t occupiedCount = occupied_.size();
+    for (const auto& [coordinate, count] : dynamicOcclusionCounts_)
+        occupiedCount += static_cast<std::size_t>(count > 0 && !occupied_.contains(coordinate));
+    return {dimensions_, static_cast<std::uint64_t>(dimensions_.x) * static_cast<std::uint64_t>(dimensions_.y) *
+                         static_cast<std::uint64_t>(dimensions_.z), occupiedCount, leafMasks_.size(),
+            occupiedNodesPerLayer_, revision_.load()};
+}
+
+bool Volume::serialize(std::ostream& output) const {
+    static_assert(sizeof(float) == sizeof(std::uint32_t));
+    constexpr std::array<char,8> magic{'N','A','V','3','D','S','V','O'};
+    std::shared_lock lock(mutex_);
+    output.write(magic.data(), static_cast<std::streamsize>(magic.size()));
+    writeU32(output, 2);
+    writeU64(output, id_);
+    for (const float value : {volumeBounds_.min.x, volumeBounds_.min.y, volumeBounds_.min.z,
+                              volumeBounds_.max.x, volumeBounds_.max.y, volumeBounds_.max.z, voxelSize_})
+        writeFloat(output, value);
+    writeU64(output, static_cast<std::uint64_t>(occupied_.size()));
+    std::vector<Int3> ordered(occupied_.begin(), occupied_.end());
+    std::sort(ordered.begin(), ordered.end(), [](Int3 lhs, Int3 rhs) {
+        if (lhs.z != rhs.z) return lhs.z < rhs.z;
+        if (lhs.y != rhs.y) return lhs.y < rhs.y;
+        return lhs.x < rhs.x;
+    });
+    for (const Int3 coordinate : ordered) {
+        writeU32(output, static_cast<std::uint32_t>(coordinate.x));
+        writeU32(output, static_cast<std::uint32_t>(coordinate.y));
+        writeU32(output, static_cast<std::uint32_t>(coordinate.z));
+    }
+    return static_cast<bool>(output);
+}
+
+BuildResult Volume::deserialize(std::istream& input, const SerializationLimits& limits) {
+    if (limits.maximumVoxelCount == 0 || limits.maximumOccupiedVoxelCount == 0)
+        return {{}, BuildError::invalidData, "serialization limits must be non-zero"};
+    constexpr std::array<char,8> expected{'N','A','V','3','D','S','V','O'};
+    std::array<char,8> magic{};
+    input.read(magic.data(), static_cast<std::streamsize>(magic.size()));
+    std::uint32_t version{};
+    if (!input || magic != expected || !readU32(input, version) ||
+        (version != 1 && version != 2))
+        return {{}, BuildError::invalidData, "invalid Navigation SVO header"};
+    VolumeId persistedId{};
+    if (version == 2 && (!readU64(input, persistedId) || persistedId == 0 ||
+                         persistedId == std::numeric_limits<VolumeId>::max()))
+        return {{}, BuildError::invalidData, "invalid persisted Navigation volume ID"};
+    std::array<float,7> values{};
+    for (float& value : values) if (!readFloat(input, value)) return {{}, BuildError::ioFailure, "truncated Navigation SVO header"};
+    const Aabb bounds{{values[0],values[1],values[2]},{values[3],values[4],values[5]}};
+    BuildResult result = create(bounds, {values[6], 0.0F, limits.maximumVoxelCount});
+    if (!result) return result;
+    if (version == 2) {
+        result.volume->id_ = persistedId;
+        reserveVolumeId(persistedId);
+    }
+    std::uint64_t count{};
+    if (!readU64(input, count)) return {{}, BuildError::ioFailure, "missing occupied voxel count"};
+    const auto stats = result.volume->stats();
+    if (count > limits.maximumOccupiedVoxelCount || count > stats.voxelCount)
+        return {{}, BuildError::invalidData, "occupied voxel count exceeds configured limits"};
+    {
+        std::unique_lock lock(result.volume->mutex_);
+        result.volume->occupied_.reserve(static_cast<std::size_t>(count));
+        for (std::uint64_t index = 0; index < count; ++index) {
+            std::uint32_t x{}, y{}, z{};
+            if (!readU32(input, x) || !readU32(input, y) || !readU32(input, z))
+                return {{}, BuildError::ioFailure, "truncated occupied voxel data"};
+            if (x > static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max()) ||
+                y > static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max()) ||
+                z > static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max()))
+                return {{}, BuildError::invalidData, "voxel coordinate overflow"};
+            const Int3 coordinate{static_cast<std::int32_t>(x), static_cast<std::int32_t>(y), static_cast<std::int32_t>(z)};
+            if (!result.volume->contains(coordinate) || !result.volume->occupied_.insert(coordinate).second)
+                return {{}, BuildError::invalidData, "invalid or duplicate occupied voxel"};
+        }
+        result.volume->rebuildHierarchyLocked();
+    }
+    return result;
+}
+
+} // namespace beyond_the_stars

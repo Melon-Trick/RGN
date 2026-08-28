@@ -20,10 +20,10 @@ int main() {
     ok &= require(NodeAddress{address.packed()} == address, "packed address must round-trip");
     const NodeAddress boundary{14, NodeAddress::maximumNodeIndex, NodeAddress::maximumSubNodeIndex};
     ok &= require(NodeAddress{boundary.packed()} == boundary, "packed address boundary must round-trip");
-    const Nav3DLeafNode leaf{std::uint64_t{1} << 17U};
+    const NavigationLeafNode leaf{std::uint64_t{1} << 17U};
     ok &= require(leaf.subNodeOccluded(17) && !leaf.subNodeOccluded(18) && !leaf.completelyOccluded(),
                   "portable leaf nodes must preserve their 64-subnode occupancy mask");
-    const Nav3DNode hierarchyNode{mortonEncode({1, 2, 3}), NodeAddress{0, 12}, {}, 0x05U};
+    const NavigationNode hierarchyNode{spatialEncode({1, 2, 3}), NodeAddress{0, 12}, {}, 0x05U};
     ok &= require(hierarchyNode.hasChildren() && hierarchyNode.childOccupied(0) &&
                       hierarchyNode.childOccupied(2) && !hierarchyNode.childOccupied(1),
                   "portable hierarchy nodes must expose child occupancy without Unreal types");
@@ -63,7 +63,7 @@ int main() {
         ok &= require(clearanceVolume.volume->hierarchyLayerCount() == 3,
                       "an 8-voxel edge must produce three sparse hierarchy layers");
         ok &= require(clearanceVolume.volume->occupiedChildrenMask(
-                          0, mortonEncode({2,2,2})) == 0x01U,
+                          0, spatialEncode({2,2,2})) == 0x01U,
                       "the first hierarchy layer must encode occupied child octants");
         const auto hierarchy = clearanceVolume.volume->hierarchyStats();
         ok &= require(hierarchy.size() == 3 && hierarchy.front().voxelScale == 2 &&
@@ -74,12 +74,12 @@ int main() {
                 for (std::int32_t x = 0; x < 2; ++x)
                     clearanceVolume.volume->setOccupied(Int3{x,y,z}, true);
         ok &= require(clearanceVolume.volume->fullyOccupiedChildrenMask(
-                          0, mortonEncode({0,0,0})) == 0xFFU,
+                          0, spatialEncode({0,0,0})) == 0xFFU,
                       "hierarchy layers must distinguish fully blocked nodes from partial nodes");
         ok &= require(clearanceVolume.volume->traversable({3,4,4}, 0.4F), "small clearance must fit beside an occupied voxel");
         ok &= require(!clearanceVolume.volume->traversable({3,4,4}, 0.6F), "agent clearance must include obstacle voxel surfaces");
-        Nav3DDynamicOcclusion firstOccluder(clearanceVolume.volume);
-        Nav3DDynamicOcclusion secondOccluder(clearanceVolume.volume);
+        NavigationDynamicOcclusion firstOccluder(clearanceVolume.volume);
+        NavigationDynamicOcclusion secondOccluder(clearanceVolume.volume);
         ok &= require(firstOccluder.update({{2,2,2}}) && secondOccluder.update({{2,2,2}}),
                       "overlapping dynamic occluders must register atomically");
         ok &= require(clearanceVolume.volume->occupied({2,2,2}),
@@ -89,9 +89,9 @@ int main() {
         ok &= require(secondOccluder.clear() && !clearanceVolume.volume->occupied({2,2,2}),
                       "the last dynamic occluder must release its transient voxel");
     }
-    ok &= require(Nav3DSettings{}.valid(), "default portable Nav3D settings must be valid");
-    ok &= require(parentMortonCode(mortonEncode({2, 4, 6})) == mortonEncode({1, 2, 3}),
-                  "Morton parent traversal must preserve octree coordinates");
+    ok &= require(NavigationSettings{}.valid(), "default portable Navigation settings must be valid");
+    ok &= require(parentSpatialCode(spatialEncode({2, 4, 6})) == spatialEncode({1, 2, 3}),
+                  "spatial parent traversal must preserve octree coordinates");
     const auto rayBox = rayBoxIntersection(
         {{-1.0F,-1.0F,-1.0F},{1.0F,1.0F,1.0F}}, {-2.0F,0.0F,0.0F},
         {1.0F,0.0F,0.0F}, 4.0F);
@@ -119,12 +119,12 @@ int main() {
         {{-3.5F,0.0F,0.0F},{1.0F,0.0F,0.0F},std::numeric_limits<float>::infinity(),0.5F});
     ok &= require(invalidCone.occupiedVoxels.empty(), "non-finite cones must be rejected");
     const std::vector<std::shared_ptr<Volume>> rayVolumes{built.volume};
-    const auto multiRay = Nav3DMultiChunkRaycaster::trace(
+    const auto multiRay = NavigationMultiChunkRaycaster::trace(
         rayVolumes, {-3.5F,0.0F,0.0F}, {3.5F,0.0F,0.0F}, 0.0F, true);
     ok &= require(multiRay.blocked && multiRay.volume == built.volume->id() &&
                       !multiRay.multiChunkTraversal.empty(),
                   "multi-chunk raycasting must preserve hit ownership and traversal");
-    const auto multiCone = Nav3DMultiChunkConeCaster::cast(
+    const auto multiCone = NavigationMultiChunkConeCaster::cast(
         rayVolumes, {{-3.5F,0.0F,0.0F},{1.0F,0.0F,0.0F},7.0F,0.5F});
     ok &= require(!multiCone.occupiedVoxels.empty() &&
                       multiCone.occupiedVoxels.front().volume == built.volume->id(),
@@ -139,7 +139,7 @@ int main() {
                       "SVO serialization must preserve occupancy");
         ok &= require(restored.volume->id() == built.volume->id(),
                       "SVO serialization must preserve stable volume identity");
-        Nav3DVolumeIDSystem ids;
+        NavigationVolumeIDSystem ids;
         ok &= require(ids.registerVolume(built.volume) &&
                           !ids.registerVolume(restored.volume) &&
                           ids.findVolume(built.volume->id()) == built.volume,
@@ -149,28 +149,28 @@ int main() {
     const auto rejected = Volume::deserialize(storage, {1024, 1});
     ok &= require(rejected.error == BuildError::invalidData, "deserialization must enforce allocation limits");
 
-    Nav3DDataChunk chunk;
+    NavigationDataChunk chunk;
     ok &= require(chunk.addNavigationData(built.volume), "data chunk must accept its volume data");
-    const MortonCode edgeMorton = mortonEncode({0, 0, 0});
-    Nav3DEdgeVoxel edge;
-    edge.morton = edgeMorton;
+    const SpatialCode edgeCode = spatialEncode({0, 0, 0});
+    NavigationEdgeVoxel edge;
+    edge.spatialCode = edgeCode;
     edge.volumeIndex = 0;
     edge.layer = 0;
     edge.navigable = true;
     edge.boundaryFaces = boundaryFaceBit(BoundaryFace::minimumX);
-    edge.adjacentChunkVoxels = {{built.volume->id(), mortonEncode({1, 0, 0})}};
+    edge.adjacentChunkVoxels = {{built.volume->id(), spatialEncode({1, 0, 0})}};
     ok &= require(chunk.setBoundaryVoxels({edge}),
                   "data chunk must index validated boundary voxels");
-    ok &= require(chunk.boundaryVoxel(edgeMorton) != nullptr &&
-                      chunk.boundaryVoxel(edgeMorton)->on(BoundaryFace::minimumX),
+    ok &= require(chunk.boundaryVoxel(edgeCode) != nullptr &&
+                      chunk.boundaryVoxel(edgeCode)->on(BoundaryFace::minimumX),
                   "boundary lookup must preserve face metadata");
     std::stringstream chunkStorage(std::ios::in | std::ios::out | std::ios::binary);
     ok &= require(chunk.serialize(chunkStorage), "data chunk serialization must succeed");
     chunkStorage.seekg(0);
-    const auto restoredChunk = Nav3DDataChunk::deserialize(
+    const auto restoredChunk = NavigationDataChunk::deserialize(
         chunkStorage, {4, 16, 32, {1024, 1024}});
     ok &= require(restoredChunk.has_value() && restoredChunk->navigationData().size() == 1 &&
-                      restoredChunk->boundaryVoxel(edgeMorton) != nullptr,
+                      restoredChunk->boundaryVoxel(edgeCode) != nullptr,
                   "bounded data chunk deserialization must restore volume and edge data");
 
     const auto leftVolume = Volume::empty(
@@ -180,8 +180,8 @@ int main() {
     ok &= require(static_cast<bool>(leftVolume) && static_cast<bool>(rightVolume),
                   "adjacent utility test volumes must build");
     if (leftVolume && rightVolume) {
-        Nav3DDataChunk leftChunk;
-        Nav3DDataChunk rightChunk;
+        NavigationDataChunk leftChunk;
+        NavigationDataChunk rightChunk;
         ok &= require(leftChunk.addNavigationData(leftVolume.volume) &&
                           rightChunk.addNavigationData(rightVolume.volume) &&
                           identifyBoundaryVoxels(leftChunk, 64) &&
@@ -191,20 +191,20 @@ int main() {
                       "adjacent chunks must receive symmetric portal candidates");
         const bool leftConnected = std::any_of(
             leftChunk.boundaryVoxels().begin(), leftChunk.boundaryVoxels().end(),
-            [](const Nav3DEdgeVoxel& voxel) { return !voxel.adjacentChunkVoxels.empty(); });
+            [](const NavigationEdgeVoxel& voxel) { return !voxel.adjacentChunkVoxels.empty(); });
         const bool rightConnected = std::any_of(
             rightChunk.boundaryVoxels().begin(), rightChunk.boundaryVoxels().end(),
-            [](const Nav3DEdgeVoxel& voxel) { return !voxel.adjacentChunkVoxels.empty(); });
+            [](const NavigationEdgeVoxel& voxel) { return !voxel.adjacentChunkVoxels.empty(); });
         ok &= require(leftConnected && rightConnected,
                       "chunk adjacency must be recorded in both directions");
     }
 
-    Nav3DSettings partitionSettings;
+    NavigationSettings partitionSettings;
     partitionSettings.build = {1.0F, 0.0F, 64};
     partitionSettings.maximumVolumePartitionSize = 2.0F;
     partitionSettings.maximumSubVolumesPerAxis = 4;
     TriangleSoup emptyGeometry;
-    const Nav3DBoundsVolume boundsDescriptor(
+    const NavigationBoundsVolume boundsDescriptor(
         {{0.0F,0.0F,0.0F},{5.0F,2.0F,2.0F}}, partitionSettings, "partition-test");
     const auto partitions = boundsDescriptor.generate(emptyGeometry);
     ok &= require(static_cast<bool>(partitions) && partitions.volumes.size() == 3,
@@ -216,7 +216,7 @@ int main() {
         std::vector<std::shared_ptr<Volume>> partitionVolumes;
         for (const auto& partition : partitions.volumes)
             partitionVolumes.push_back(partition.volume());
-        ok &= require(Nav3DVolumeIDSystem::validateNoCollisions(partitionVolumes),
+        ok &= require(NavigationVolumeIDSystem::validateNoCollisions(partitionVolumes),
                       "generated partitions must own unique stable volume IDs");
     }
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

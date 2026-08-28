@@ -1,0 +1,12 @@
+#include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationPath.h>
+
+namespace beyond_the_stars {
+
+float pathLength(const Path& path) noexcept {
+    float total{};
+    for (std::size_t index = 1; index < path.points.size(); ++index)
+        total += distance(path.points[index - 1].position, path.points[index].position);
+    return total;
+}
+
+} // namespace beyond_the_stars

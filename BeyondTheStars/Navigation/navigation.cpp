@@ -1,6 +1,6 @@
 #include <beyond_the_stars/navigation.hpp>
 
-#include <BeyondTheStars/Nav3D/Pathfinding/Core/Nav3DPathCoordinator.h>
+#include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationPathCoordinator.h>
 
 #include <algorithm>
 #include <mutex>
@@ -59,7 +59,7 @@ PathResult NavigationSystem::findPath(const NavigationQuery& query) const {
         std::shared_lock lock(mutex_);
         snapshot = volumes_;
     }
-    return Nav3DPathCoordinator{}.find(
+    return NavigationPathCoordinator{}.find(
         snapshot, query.start, query.goal, query.pathfinding,
         query.maximumInterVolumeGap);
 }

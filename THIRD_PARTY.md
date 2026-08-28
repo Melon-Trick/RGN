@@ -1,0 +1,38 @@
+# Third-party notices
+
+BeyondTheStars is distributed as one source tree and one CMake target. The
+components below are integrated source, not public package dependencies,
+submodules, nested repositories or runtime downloads.
+
+## Foundation
+
+BeyondTheStars started from the portable conversion of
+[darbycostello/Nav3D](https://github.com/darbycostello/Nav3D), branch/tag `v2.0`,
+commit `e678569` (MIT). Its sparse-volume algorithms, pathfinding responsibilities
+and test scenarios were retained while Unreal Engine modules, reflection,
+actors, assets, rendering components and generated glue were removed.
+
+The current product-facing API, file names and architecture are owned by
+BeyondTheStars. The upstream name is retained here for provenance and in
+legally required notices or stable serialized-format markers only.
+
+## Integrated source
+
+| Product area | Upstream | Revision | Licence |
+|---|---|---|---|
+| `Avoidance/Reciprocal` | [RVO2-3D](https://github.com/snape/RVO2-3D) | `4211e0255f45109b27656681e8075b28008c8e22` | Apache-2.0 |
+| `Ground/NavMesh` | [Recast Navigation](https://github.com/recastnavigation/recastnavigation) | `9f4ce64458dfae86e1239c525ddc219c4e9e06f1` | zlib |
+| `Spatial/Indexing` | [libmorton](https://github.com/Forceflow/libmorton), inherited through the foundation snapshot | foundation revision above | MIT |
+
+The corresponding licence texts remain beside the integrated source and are
+installed with the package. Only the library code and required notices are
+kept; upstream examples, demos, CI metadata, package files and nested `.git`
+directories are not included.
+
+## Design reference
+
+The portable arbitrary-surface provider is an original C++20 implementation
+informed by the section, edge-tile and oriented-normal model evaluated from
+[darbycostello/TileNav](https://github.com/darbycostello/TileNav), commit
+`e166d2fdc5c40ff654012d5d099d1b3c4c4e6420` (MIT). No Unreal source, generated
+header, asset or module glue from that repository is vendored or compiled.

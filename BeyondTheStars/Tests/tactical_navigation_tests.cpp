@@ -20,7 +20,7 @@ int main() {
     first.volume->setOccupied({{-2.1F,-0.6F,-2.0F},{-1.9F,0.6F,2.0F}}, true);
 
     TacticalReasoning tactical;
-    Nav3DTacticalDataConverter converter;
+    NavigationTacticalDataConverter converter;
     const auto tacticalData = converter.build(*first.volume, {1024, 128, 10'000, true});
     ok &= require(static_cast<bool>(tacticalData), "tactical region build must succeed");
     ok &= require(!tacticalData.data.regions.empty(), "tactical build must create regions");
@@ -48,7 +48,7 @@ int main() {
     navQuery.maximumInterVolumeGap = std::numeric_limits<float>::quiet_NaN();
     ok &= require(navigation.findPath(navQuery).status == PathStatus::invalidRequest,
                   "non-finite volume gaps must be rejected");
-    Nav3DWorldSubsystem world;
+    NavigationWorldSubsystem world;
     ok &= require(world.registerVolume(first.volume) && world.registerVolume(second.volume) &&
                       world.volume(first.volume->id()) == first.volume,
                   "portable world subsystem must own and resolve registered volumes");

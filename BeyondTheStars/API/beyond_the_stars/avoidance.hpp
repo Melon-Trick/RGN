@@ -1,4 +1,4 @@
 #pragma once
 
-// Compatibility include. The canonical API lives in the unified Nav3D tree.
-#include <BeyondTheStars/Nav3D/Avoidance/Nav3DAvoidance.h>
+// Compatibility include. The canonical API lives in the unified Navigation tree.
+#include <BeyondTheStars/Navigation/Avoidance/LocalAvoidance.h>

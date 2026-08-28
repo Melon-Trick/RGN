@@ -1,4 +1,4 @@
-#include <BeyondTheStars/Nav3D/Nav3D.h>
+#include <BeyondTheStars/Navigation/Navigation.h>
 
 #include <cstdlib>
 #include <iostream>
@@ -97,12 +97,12 @@ int main() {
     const auto volume = Volume::empty(
         {{3.0F,-4.0F,-4.0F},{11.0F,4.0F,4.0F}}, {1.0F,0.0F,4'096});
     ok &= require(static_cast<bool>(volume),
-                  "surface-to-volume fixture must build its Nav3D domain");
+                  "surface-to-volume fixture must build its Navigation domain");
     if (volume) {
-        Nav3DMultiDomainPlanner planner;
+        MultiDomainPlanner planner;
         const auto surfaceId = planner.registerProvider(surface);
         const auto volumeId = planner.registerProvider(
-            std::make_shared<Nav3DSVOProvider>(volume.volume));
+            std::make_shared<NavigationSVOProvider>(volume.volume));
         NavDomainTransition gravityTransition;
         if (surfaceId && volumeId) {
             gravityTransition.fromProvider = *surfaceId;
@@ -122,7 +122,7 @@ int main() {
                           combined.transitions.size() == 1 &&
                           combined.transitions.front().action ==
                               NavAction::changeGravity,
-                      "surface paths must compose with Nav3D through the unified graph");
+                      "surface paths must compose with Navigation through the unified graph");
     }
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

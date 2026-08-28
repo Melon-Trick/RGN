@@ -1,4 +1,4 @@
 #pragma once
 
-#include <BeyondTheStars/Nav3D/Tactical/Nav3DTacticalDataConverter.h>
-#include <BeyondTheStars/Nav3D/Tactical/Nav3DTacticalReasoning.h>
+#include <BeyondTheStars/Navigation/Tactical/NavigationTacticalDataConverter.h>
+#include <BeyondTheStars/Navigation/Tactical/NavigationTacticalReasoning.h>

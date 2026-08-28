@@ -17,7 +17,7 @@ bool require(bool condition, const char* message) {
 int main() {
     using namespace beyond_the_stars;
     bool ok = true;
-    RVO3DAvoidance avoidance;
+    LocalAvoidanceSystem avoidance;
     ILocalAvoidance& interface = avoidance;
     const auto first = avoidance.addAgent({-1.0F,0.0F,0.0F});
     const auto second = avoidance.addAgent({1.0F,0.0F,0.0F});
@@ -41,7 +41,7 @@ int main() {
                   "invalid per-agent settings must fail explicitly");
     AvoidanceSettings invalidGlobal;
     invalidGlobal.timeStep = 0.0F;
-    ok &= require(!RVO3DAvoidance(invalidGlobal).valid(),
+    ok &= require(!LocalAvoidanceSystem(invalidGlobal).valid(),
                   "invalid global settings must leave the backend inert");
 
     AvoidanceSettings crowdSettings;
@@ -50,7 +50,7 @@ int main() {
     crowdSettings.defaultMaximumSpeed = 1.5F;
     crowdSettings.neighbourDistance = 4.0F;
     crowdSettings.maximumNeighbours = 24;
-    RVO3DAvoidance crowd(crowdSettings);
+    LocalAvoidanceSystem crowd(crowdSettings);
     std::vector<AgentId> crowdIds;
     for (std::size_t index = 0; index < 100; ++index) {
         const float angle = 6.28318530718F * static_cast<float>(index) / 100.0F;
@@ -76,7 +76,7 @@ int main() {
         AvoidanceSettings boundarySettings;
         boundarySettings.timeStep = 1.0F;
         boundarySettings.defaultMaximumSpeed = 4.0F;
-        RVO3DAvoidance bounded(boundarySettings);
+        LocalAvoidanceSystem bounded(boundarySettings);
         const auto agent = bounded.addAgent({3.5F, 0.0F, 0.0F});
         ok &= require(agent && bounded.setPreferredVelocity(*agent, {4.0F, 0.0F, 0.0F}) &&
                           bounded.step(*volume.volume),
@@ -88,11 +88,11 @@ int main() {
 
         Path path;
         path.points = {{{-3.0F, 0.0F, 0.0F}}, {{3.0F, 0.0F, 0.0F}}};
-        Nav3DPathFollower follower;
+        NavigationPathFollower follower;
         ok &= require(follower.setPath(path),
                       "avoidance integration path must be accepted");
         const auto desired = follower.follow({-3.0F, 0.0F, 0.0F}, {}, 0.1F);
-        RVO3DAvoidance integrated;
+        LocalAvoidanceSystem integrated;
         const auto followedAgent = integrated.addAgent({-3.0F, 0.0F, 0.0F});
         ok &= require(desired.valid && followedAgent &&
                           integrated.setPreferredVelocity(*followedAgent, desired.velocity) &&

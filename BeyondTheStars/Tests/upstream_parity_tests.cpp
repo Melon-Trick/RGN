@@ -1,4 +1,4 @@
-#include <BeyondTheStars/Nav3D/Nav3D.h>
+#include <BeyondTheStars/Navigation/Navigation.h>
 
 #include <array>
 #include <cstdlib>
@@ -17,15 +17,15 @@ int main() {
     bool ok = true;
 
     const std::array distributions{
-        Nav3DTestDistribution::uniform,
-        Nav3DTestDistribution::clustered,
-        Nav3DTestDistribution::perlinNoise,
-        Nav3DTestDistribution::ring,
-        Nav3DTestDistribution::disc,
-        Nav3DTestDistribution::spline,
+        NavigationTestDistribution::uniform,
+        NavigationTestDistribution::clustered,
+        NavigationTestDistribution::perlinNoise,
+        NavigationTestDistribution::ring,
+        NavigationTestDistribution::disc,
+        NavigationTestDistribution::spline,
     };
     for (const auto distribution : distributions) {
-        Nav3DTestVolumeSettings settings;
+        NavigationTestVolumeSettings settings;
         settings.bounds = {{-8.0F, -8.0F, -8.0F}, {8.0F, 8.0F, 8.0F}};
         settings.distribution = distribution;
         settings.randomSeed = 42;
@@ -42,8 +42,8 @@ int main() {
         settings.splineLength = 12.0F;
         settings.splinePointCount = 16;
 
-        Nav3DTestVolume first(settings);
-        Nav3DTestVolume second(settings);
+        NavigationTestVolume first(settings);
+        NavigationTestVolume second(settings);
         ok &= require(first.generate() && second.generate(),
                       "every upstream procedural distribution must generate");
         ok &= require(!first.obstacles().empty(),
@@ -58,9 +58,9 @@ int main() {
                           "procedural obstacles must stay inside the fixture bounds");
     }
 
-    Nav3DTestVolumeSettings invalid;
+    NavigationTestVolumeSettings invalid;
     invalid.occlusionFraction = std::numeric_limits<float>::quiet_NaN();
-    Nav3DTestVolume rejected(invalid);
+    NavigationTestVolume rejected(invalid);
     ok &= require(!rejected.generate() && !rejected.error().empty(),
                   "invalid procedural settings must fail explicitly");
 
@@ -75,7 +75,7 @@ int main() {
         QueryOptions options;
         options.algorithm = algorithm;
         options.maximumExpandedNodes = 10'000;
-        const auto path = Nav3DPathTest::run(
+        const auto path = NavigationPathTest::run(
             *empty.volume, {-3.5F, 0.5F, 0.5F}, {3.5F, 0.5F, 0.5F}, options);
         ok &= require(path.query.status == PathStatus::success && path.reachedTarget,
                       "portable upstream path harness must validate every algorithm");
@@ -83,17 +83,17 @@ int main() {
                       "portable upstream path harness must preserve obstacle detours");
     }
 
-    const auto blocked = Nav3DRaycasterTest::run(
+    const auto blocked = NavigationRaycasterTest::run(
         *empty.volume, {-3.5F, 0.5F, 0.5F}, {3.5F, 0.5F, 0.5F});
     ok &= require(blocked.hit.blocked && !blocked.reachedEnd &&
                       !blocked.hit.traversal.empty() && blocked.hit.visitedVoxelCount > 0,
                   "portable upstream ray harness must retain its obstruction traversal");
-    const auto clear = Nav3DRaycasterTest::run(
+    const auto clear = NavigationRaycasterTest::run(
         *empty.volume, {-3.5F, 3.5F, 3.5F}, {3.5F, 3.5F, 3.5F});
     ok &= require(!clear.hit.blocked && clear.reachedEnd &&
                       clear.hit.fraction >= 1.0F && !clear.hit.traversal.empty(),
                   "portable upstream ray harness must report complete clear traversal");
-    const auto invalidRay = Nav3DRaycasterTest::run(
+    const auto invalidRay = NavigationRaycasterTest::run(
         *empty.volume, {std::numeric_limits<float>::quiet_NaN(), 0.0F, 0.0F},
         {3.5F, 0.0F, 0.0F});
     ok &= require(invalidRay.hit.blocked && !invalidRay.reachedEnd,

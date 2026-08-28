@@ -1,4 +1,4 @@
-#include <BeyondTheStars/Nav3D/Nav3D.h>
+#include <BeyondTheStars/Navigation/Navigation.h>
 
 int main() {
     using namespace beyond_the_stars;
@@ -8,9 +8,9 @@ int main() {
                                                {0.5F, 0.5F, 0.5F},
                                                {3.5F, 3.5F, 3.5F});
     if (path.status != PathStatus::success) return 2;
-    Nav3DMovementController movement;
+    MovementController movement;
     if (!movement.setPath(path.path)) return 3;
-    Nav3DMovementState state;
+    MovementState state;
     state.position = path.path.points.front().position;
     return movement.update(state, 0.1F).valid ? 0 : 4;
 }

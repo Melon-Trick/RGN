@@ -1,5 +1,5 @@
 #pragma once
 
-#include <BeyondTheStars/Nav3D/Raycasting/Nav3DMultiChunkConeCaster.h>
-#include <BeyondTheStars/Nav3D/Raycasting/Nav3DMultiChunkRaycaster.h>
-#include <BeyondTheStars/Nav3D/Raycasting/Nav3DRaycaster.h>
+#include <BeyondTheStars/Navigation/Raycasting/NavigationMultiChunkConeCaster.h>
+#include <BeyondTheStars/Navigation/Raycasting/NavigationMultiChunkRaycaster.h>
+#include <BeyondTheStars/Navigation/Raycasting/NavigationRaycaster.h>
