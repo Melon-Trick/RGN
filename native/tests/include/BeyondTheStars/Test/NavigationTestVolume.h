@@ -1,6 +1,6 @@
 #pragma once
 
-#include <BeyondTheStars/Navigation/NavigationDataGenerator.h>
+#include <BeyondTheStars/Navigation/Volume/VolumeBuilder.h>
 
 #include <cstddef>
 #include <cstdint>

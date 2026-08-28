@@ -1,4 +1,4 @@
-#include <BeyondTheStars/Navigation/NavigationDataGenerator.h>
+#include <BeyondTheStars/Navigation/Volume/VolumeBuilder.h>
 #include <BeyondTheStars/Navigation/Geometry/VoxelGridGeometry.h>
 #include <BeyondTheStars/Navigation/Volume/VolumeMutation.h>
 #include <BeyondTheStars/Navigation/TriBoxOverlap.h>
@@ -18,18 +18,34 @@ std::int32_t nextPowerOfTwo(std::int32_t value) {
     return static_cast<std::int32_t>(result);
 }
 
-} // namespace
-
-void TriangleSoup::forEachTriangle(const std::function<void(const Triangle&)>& visitor) const {
-    for (const auto& triangle : triangles_) visitor(triangle);
+std::optional<Int3> partitionCounts(
+    const Aabb& bounds, const NavigationSettings& settings) {
+    if (!bounds.valid() || !settings.valid()) return std::nullopt;
+    if (!settings.enableAutomaticVolumePartitioning) return Int3{1, 1, 1};
+    const Vec3 size = bounds.size();
+    const auto count = [&](float length) -> std::optional<std::int32_t> {
+        const double value = std::ceil(
+            static_cast<double>(length) /
+            static_cast<double>(settings.maximumVolumePartitionSize));
+        if (!std::isfinite(value) || value < 1.0 ||
+            value > static_cast<double>(settings.maximumSubVolumesPerAxis))
+            return std::nullopt;
+        return static_cast<std::int32_t>(value);
+    };
+    const auto x = count(size.x);
+    const auto y = count(size.y);
+    const auto z = count(size.z);
+    if (!x || !y || !z) return std::nullopt;
+    return Int3{*x, *y, *z};
 }
 
-NavigationDataGenerator::StagedBuildResult
-NavigationDataGenerator::generateStaged(
+} // namespace
+
+StagedVolumeBuildResult VolumeBuilder::buildStaged(
     Aabb bounds, const GeometryProvider& geometry,
     BuildSettings fullResolutionSettings,
     float lowResolutionScale) const {
-    StagedBuildResult result;
+    StagedVolumeBuildResult result;
     if (!std::isfinite(lowResolutionScale) || lowResolutionScale <= 1.0F) {
         result.lowResolution = {
             {}, BuildError::invalidData,
@@ -46,6 +62,68 @@ NavigationDataGenerator::generateStaged(
     if (!result.lowResolution) return result;
     result.fullResolution = Volume::build(
         bounds, geometry, fullResolutionSettings);
+    return result;
+}
+
+BuildResult VolumeBuilder::build(
+    Aabb bounds, const GeometryProvider& geometry,
+    BuildSettings settings) const {
+    return Volume::build(bounds, geometry, settings);
+}
+
+BuildResult VolumeBuilder::buildEmpty(
+    Aabb bounds, BuildSettings settings) const {
+    return Volume::empty(bounds, settings);
+}
+
+PartitionedVolumeBuildResult VolumeBuilder::buildPartitioned(
+    Aabb bounds, const GeometryProvider& geometry,
+    const NavigationSettings& settings, std::string labelPrefix) const {
+    const auto counts = partitionCounts(bounds, settings);
+    if (!counts)
+        return {{}, BuildError::invalidData,
+                "invalid partition bounds/settings or partition budget exceeded"};
+    const std::uint64_t total = static_cast<std::uint64_t>(counts->x) *
+                                static_cast<std::uint64_t>(counts->y) *
+                                static_cast<std::uint64_t>(counts->z);
+    if (total > static_cast<std::uint64_t>(
+                    std::numeric_limits<std::size_t>::max()))
+        return {{}, BuildError::gridTooLarge,
+                "partition count exceeds addressable memory"};
+
+    PartitionedVolumeBuildResult result;
+    result.partitions.reserve(static_cast<std::size_t>(total));
+    const Vec3 size = bounds.size();
+    const Vec3 step{size.x / static_cast<float>(counts->x),
+                    size.y / static_cast<float>(counts->y),
+                    size.z / static_cast<float>(counts->z)};
+    std::size_t index{};
+    for (std::int32_t z = 0; z < counts->z; ++z) {
+        for (std::int32_t y = 0; y < counts->y; ++y) {
+            for (std::int32_t x = 0; x < counts->x; ++x) {
+                const Vec3 minimum = bounds.min +
+                    Vec3{step.x * static_cast<float>(x),
+                         step.y * static_cast<float>(y),
+                         step.z * static_cast<float>(z)};
+                const Vec3 maximum{
+                    x + 1 == counts->x ? bounds.max.x : minimum.x + step.x,
+                    y + 1 == counts->y ? bounds.max.y : minimum.y + step.y,
+                    z + 1 == counts->z ? bounds.max.z : minimum.z + step.z};
+                const Aabb partitionBounds{minimum, maximum};
+                BuildResult built = build(
+                    partitionBounds, geometry, settings.build);
+                if (!built)
+                    return {{}, built.error, std::move(built.message)};
+                const std::string label = labelPrefix.empty()
+                    ? std::to_string(index)
+                    : labelPrefix + '-' + std::to_string(index);
+                result.partitions.push_back(
+                    {std::move(built.volume), partitionBounds, index,
+                     std::move(label)});
+                ++index;
+            }
+        }
+    }
     return result;
 }
 

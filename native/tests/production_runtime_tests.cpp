@@ -285,7 +285,7 @@ int main() {
     BuildSettings fullResolution;
     fullResolution.voxelSize = 0.5F;
     fullResolution.maximumVoxelCount = 100'000;
-    const auto staged = NavigationDataGenerator{}.generateStaged(
+    const auto staged = VolumeBuilder{}.buildStaged(
         {{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}}, emptyGeometry,
         fullResolution, 4.0F);
     ok &= require(staged &&

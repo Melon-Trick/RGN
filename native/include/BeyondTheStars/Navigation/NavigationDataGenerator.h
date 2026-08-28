@@ -1,54 +1,30 @@
 #pragma once
 
-#include <BeyondTheStars/Navigation/Volume/Volume.h>
-
-#include <functional>
-#include <vector>
+// Transitional compatibility facade. New code uses Volume/VolumeBuilder.h.
+#include <BeyondTheStars/Navigation/Volume/VolumeBuilder.h>
 
 namespace beyond_the_stars {
 
-class GeometryProvider {
-public:
-    virtual ~GeometryProvider() = default;
-    virtual void forEachTriangle(const std::function<void(const Triangle&)>& visitor) const = 0;
-};
-
-class TriangleSoup final : public GeometryProvider {
-public:
-    TriangleSoup() = default;
-    explicit TriangleSoup(std::vector<Triangle> triangles) : triangles_(std::move(triangles)) {}
-    void add(Triangle triangle) { triangles_.push_back(triangle); }
-    [[nodiscard]] const std::vector<Triangle>& triangles() const noexcept { return triangles_; }
-    void forEachTriangle(const std::function<void(const Triangle&)>& visitor) const override;
-
-private:
-    std::vector<Triangle> triangles_;
-};
-
 class NavigationDataGenerator final {
 public:
-    [[nodiscard]] BuildResult generate(Aabb bounds, const GeometryProvider& geometry,
-                                       BuildSettings settings = {}) const {
-        return Volume::build(bounds, geometry, settings);
+    using StagedBuildResult = StagedVolumeBuildResult;
+
+    [[nodiscard]] BuildResult generate(
+        Aabb bounds, const GeometryProvider& geometry,
+        BuildSettings settings = {}) const {
+        return VolumeBuilder{}.build(bounds, geometry, settings);
     }
-    [[nodiscard]] BuildResult generateEmpty(Aabb bounds, BuildSettings settings = {}) const {
-        return Volume::empty(bounds, settings);
+    [[nodiscard]] BuildResult generateEmpty(
+        Aabb bounds, BuildSettings settings = {}) const {
+        return VolumeBuilder{}.buildEmpty(bounds, settings);
     }
-
-    struct StagedBuildResult {
-        BuildResult lowResolution;
-        BuildResult fullResolution;
-
-        [[nodiscard]] explicit operator bool() const noexcept {
-            return static_cast<bool>(lowResolution) &&
-                   static_cast<bool>(fullResolution);
-        }
-    };
-
     [[nodiscard]] StagedBuildResult generateStaged(
         Aabb bounds, const GeometryProvider& geometry,
-        BuildSettings fullResolutionSettings = {},
-        float lowResolutionScale = 4.0F) const;
+        BuildSettings settings = {},
+        float lowResolutionScale = 4.0F) const {
+        return VolumeBuilder{}.buildStaged(
+            bounds, geometry, settings, lowResolutionScale);
+    }
 };
 
 } // namespace beyond_the_stars

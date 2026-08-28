@@ -396,18 +396,20 @@ int main() {
     partitionSettings.maximumVolumePartitionSize = 2.0F;
     partitionSettings.maximumSubVolumesPerAxis = 4;
     TriangleSoup emptyGeometry;
-    const NavigationBoundsVolume boundsDescriptor(
+    const VolumeBuildRegion boundsDescriptor(
         {{0.0F,0.0F,0.0F},{5.0F,2.0F,2.0F}}, partitionSettings, "partition-test");
-    const auto partitions = boundsDescriptor.generate(emptyGeometry);
-    ok &= require(static_cast<bool>(partitions) && partitions.volumes.size() == 3,
+    const auto partitions = boundsDescriptor.build(emptyGeometry);
+    ok &= require(static_cast<bool>(partitions) && partitions.partitions.size() == 3,
                   "automatic volume partitioning must split oversized bounds deterministically");
     if (partitions) {
-        ok &= require(partitions.volumes.front().voxelFromPosition({0.5F,0.5F,0.5F}).has_value() &&
-                          partitions.volumes.back().voxelFromPosition({4.5F,0.5F,0.5F}).has_value(),
+        ok &= require(partitions.partitions.front().volume->worldToVoxel(
+                          {0.5F,0.5F,0.5F}).has_value() &&
+                          partitions.partitions.back().volume->worldToVoxel(
+                              {4.5F,0.5F,0.5F}).has_value(),
                       "partitioned volume data must preserve endpoint coverage");
         std::vector<std::shared_ptr<Volume>> partitionVolumes;
-        for (const auto& partition : partitions.volumes)
-            partitionVolumes.push_back(partition.volume());
+        for (const auto& partition : partitions.partitions)
+            partitionVolumes.push_back(partition.volume);
         ok &= require(NavigationVolumeIDSystem::validateNoCollisions(partitionVolumes),
                       "generated partitions must own unique stable volume IDs");
     }

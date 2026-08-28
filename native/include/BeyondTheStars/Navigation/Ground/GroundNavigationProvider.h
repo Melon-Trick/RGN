@@ -1,6 +1,6 @@
 #pragma once
 
-#include <BeyondTheStars/Navigation/NavigationDataGenerator.h>
+#include <BeyondTheStars/Navigation/Geometry/GeometryProvider.h>
 #include <BeyondTheStars/Navigation/Providers/INavigationProvider.h>
 
 #include <cstddef>

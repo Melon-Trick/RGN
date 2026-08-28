@@ -213,7 +213,7 @@ float NavigationTestVolume::estimatedOcclusionFraction() const noexcept {
 BuildResult NavigationTestVolume::build(BuildSettings settings) const {
     if (!settings_.valid())
         return {{}, BuildError::invalidData, "invalid procedural test-volume settings"};
-    return NavigationDataGenerator{}.generate(settings_.bounds, *this, settings);
+    return VolumeBuilder{}.build(settings_.bounds, *this, settings);
 }
 
 void NavigationTestVolume::forEachTriangle(
