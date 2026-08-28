@@ -202,10 +202,22 @@ hot component calls back through the public `Volume` facade or a virtual
 interface. Grid bounds and center calculations are centralized in one geometry
 primitive to keep both components in the same coordinate convention.
 
+Local traversal is isolated in the internal `VolumeTraversalQuery` component.
+Neighbour expansion and closest-free searches share one locked occupancy view
+instead of reacquiring the public `Volume` lock for every visited voxel.
+`VolumeReachability` reuses the same traversability contract and returns a
+pruning analysis; `Volume` remains responsible only for applying that analysis
+through its occupancy transaction. World-to-voxel conversion and cardinal
+directions are shared geometry primitives rather than repeated formulas.
+
 On the 2026-08-28 Release reference run, 21,952 clearance samples averaged
 183.45 ns cold, 76.31 ns warm and 81.08 ns after a local dynamic update. The
 incremental pass retained 20,224 cache hits while recomputing 1,728 invalidated
 samples.
+
+On the local-query reference case, the single-view closest-free component took
+12.30 µs versus 14.40 µs for the characterized per-voxel-lock baseline, a 1.17×
+speedup. Reachability analyzed and pruned a 32³ split volume in 19.05 ms.
 
 ## Registry-compiled queries
 

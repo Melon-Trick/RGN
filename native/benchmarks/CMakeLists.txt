@@ -40,3 +40,9 @@ add_executable(beyond-the-stars.production-runtime-benchmark
 target_link_libraries(beyond-the-stars.production-runtime-benchmark PRIVATE
     BeyondTheStars::Native)
 target_compile_features(beyond-the-stars.production-runtime-benchmark PRIVATE cxx_std_20)
+
+add_executable(beyond-the-stars.volume-query-benchmark
+    volume_query_benchmark.cpp)
+target_link_libraries(beyond-the-stars.volume-query-benchmark PRIVATE
+    BeyondTheStars::Native)
+target_compile_features(beyond-the-stars.volume-query-benchmark PRIVATE cxx_std_20)

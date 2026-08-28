@@ -2,7 +2,16 @@
 
 #include <BeyondTheStars/Navigation/NavigationTypes.h>
 
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <optional>
+
 namespace beyond_the_stars::detail {
+
+inline constexpr std::array<Int3, 6> cardinalVoxelDirections{{
+    {1, 0, 0}, {-1, 0, 0}, {0, 1, 0},
+    {0, -1, 0}, {0, 0, 1}, {0, 0, -1}}};
 
 [[nodiscard]] inline bool gridContains(
     Int3 dimensions, Int3 coordinate) noexcept {
@@ -17,6 +26,31 @@ namespace beyond_the_stars::detail {
            Vec3{(static_cast<float>(coordinate.x) + 0.5F) * voxelSize,
                 (static_cast<float>(coordinate.y) + 0.5F) * voxelSize,
                 (static_cast<float>(coordinate.z) + 0.5F) * voxelSize};
+}
+
+[[nodiscard]] inline std::int32_t gridCoordinateIndex(
+    float value, float origin, float voxelSize,
+    std::int32_t maximum) noexcept {
+    return std::clamp(
+        static_cast<std::int32_t>(
+            std::floor((value - origin) / voxelSize)),
+        0, maximum - 1);
+}
+
+[[nodiscard]] inline std::optional<Int3> gridWorldToVoxel(
+    Aabb navigationBounds, float voxelSize, Int3 dimensions,
+    Vec3 point) noexcept {
+    if (!point.finite() || !navigationBounds.contains(point) ||
+        !std::isfinite(voxelSize) || voxelSize <= 0.0F ||
+        dimensions.x <= 0 || dimensions.y <= 0 || dimensions.z <= 0)
+        return std::nullopt;
+    return Int3{
+        gridCoordinateIndex(
+            point.x, navigationBounds.min.x, voxelSize, dimensions.x),
+        gridCoordinateIndex(
+            point.y, navigationBounds.min.y, voxelSize, dimensions.y),
+        gridCoordinateIndex(
+            point.z, navigationBounds.min.z, voxelSize, dimensions.z)};
 }
 
 [[nodiscard]] inline Aabb gridVoxelBounds(

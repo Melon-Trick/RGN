@@ -1,4 +1,5 @@
 #include <BeyondTheStars/Navigation/NavigationDataGenerator.h>
+#include <BeyondTheStars/Navigation/Geometry/VoxelGridGeometry.h>
 #include <BeyondTheStars/Navigation/TriBoxOverlap.h>
 #include <BeyondTheStars/Navigation/VolumeStorage.h>
 
@@ -14,11 +15,6 @@ std::int32_t nextPowerOfTwo(std::int32_t value) {
     std::uint32_t result = 1;
     while (result < static_cast<std::uint32_t>(value)) result <<= 1U;
     return static_cast<std::int32_t>(result);
-}
-
-std::int32_t clampIndex(float value, float origin, float voxelSize, std::int32_t maximum) {
-    return std::clamp(static_cast<std::int32_t>(std::floor((value - origin) / voxelSize)),
-                      0, maximum - 1);
 }
 
 } // namespace
@@ -104,19 +100,25 @@ BuildResult Volume::build(Aabb bounds, const GeometryProvider& geometry, BuildSe
         const Aabb triangleBounds = triangle.bounds().expanded(settings.obstaclePadding);
         if (!triangleBounds.intersects(volume.navigationBounds_)) return;
         const Int3 first{
-            clampIndex(triangleBounds.min.x, volume.navigationBounds_.min.x,
-                       volume.voxelSize_, volume.dimensions_.x),
-            clampIndex(triangleBounds.min.y, volume.navigationBounds_.min.y,
-                       volume.voxelSize_, volume.dimensions_.y),
-            clampIndex(triangleBounds.min.z, volume.navigationBounds_.min.z,
-                       volume.voxelSize_, volume.dimensions_.z)};
+            detail::gridCoordinateIndex(
+                triangleBounds.min.x, volume.navigationBounds_.min.x,
+                volume.voxelSize_, volume.dimensions_.x),
+            detail::gridCoordinateIndex(
+                triangleBounds.min.y, volume.navigationBounds_.min.y,
+                volume.voxelSize_, volume.dimensions_.y),
+            detail::gridCoordinateIndex(
+                triangleBounds.min.z, volume.navigationBounds_.min.z,
+                volume.voxelSize_, volume.dimensions_.z)};
         const Int3 last{
-            clampIndex(triangleBounds.max.x, volume.navigationBounds_.min.x,
-                       volume.voxelSize_, volume.dimensions_.x),
-            clampIndex(triangleBounds.max.y, volume.navigationBounds_.min.y,
-                       volume.voxelSize_, volume.dimensions_.y),
-            clampIndex(triangleBounds.max.z, volume.navigationBounds_.min.z,
-                       volume.voxelSize_, volume.dimensions_.z)};
+            detail::gridCoordinateIndex(
+                triangleBounds.max.x, volume.navigationBounds_.min.x,
+                volume.voxelSize_, volume.dimensions_.x),
+            detail::gridCoordinateIndex(
+                triangleBounds.max.y, volume.navigationBounds_.min.y,
+                volume.voxelSize_, volume.dimensions_.y),
+            detail::gridCoordinateIndex(
+                triangleBounds.max.z, volume.navigationBounds_.min.z,
+                volume.voxelSize_, volume.dimensions_.z)};
         for (std::int32_t z = first.z; z <= last.z; ++z)
             for (std::int32_t y = first.y; y <= last.y; ++y)
                 for (std::int32_t x = first.x; x <= last.x; ++x) {

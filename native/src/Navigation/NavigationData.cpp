@@ -2,14 +2,14 @@
 #include <BeyondTheStars/Navigation/Clearance/VolumeClearanceField.h>
 #include <BeyondTheStars/Navigation/Geometry/VoxelGridGeometry.h>
 #include <BeyondTheStars/Navigation/Persistence/VolumeArchiveCodec.h>
+#include <BeyondTheStars/Navigation/Query/VolumeReachability.h>
+#include <BeyondTheStars/Navigation/Query/VolumeTraversalQuery.h>
 #include <BeyondTheStars/Navigation/VolumeStorage.h>
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <limits>
 #include <mutex>
-#include <queue>
 
 namespace beyond_the_stars {
 namespace {
@@ -161,13 +161,8 @@ bool Volume::contains(Int3 coordinate) const noexcept {
 }
 
 std::optional<Int3> Volume::worldToVoxel(Vec3 point) const noexcept {
-    if (!navigationBounds_.contains(point)) return std::nullopt;
-    const auto convert = [&](float value, float origin, std::int32_t maximum) {
-        return std::clamp(static_cast<std::int32_t>(std::floor((value - origin) / voxelSize_)), 0, maximum - 1);
-    };
-    return Int3{convert(point.x, navigationBounds_.min.x, dimensions_.x),
-                convert(point.y, navigationBounds_.min.y, dimensions_.y),
-                convert(point.z, navigationBounds_.min.z, dimensions_.z)};
+    return detail::gridWorldToVoxel(
+        navigationBounds_, voxelSize_, dimensions_, point);
 }
 
 Vec3 Volume::voxelCenter(Int3 coordinate) const noexcept {
@@ -189,24 +184,12 @@ bool Volume::occupiedLocked(Int3 coordinate) const {
     return storage_->occupancyView().occupied(coordinate);
 }
 
-float Volume::clearanceLocked(Int3 coordinate, float maximumDistance) const {
-    return clearanceField_->clearance(
-        coordinate, maximumDistance, storage_->occupancyView());
-}
-
-bool Volume::traversableLocked(Int3 coordinate, float radius) const {
-    if (!contains(coordinate)) return false;
-    const Vec3 center = voxelCenter(coordinate);
-    if (!volumeBounds_.contains(center)) return false;
-    if (occupiedLocked(coordinate)) return false;
-    if (radius <= 0.0F) return true;
-    const float margin = std::max(voxelSize_ * 1.0e-4F,
-                                  std::numeric_limits<float>::epsilon());
-    return clearanceLocked(coordinate, radius + margin) > radius;
-}
 bool Volume::traversable(Int3 coordinate, float radius) const {
     std::shared_lock lock(mutex_);
-    return traversableLocked(coordinate, std::max(0.0F, radius));
+    const detail::VolumeTraversalQuery query{
+        volumeBounds_, navigationBounds_, dimensions_, voxelSize_,
+        storage_->occupancyView(), *clearanceField_};
+    return query.traversable(coordinate, radius);
 }
 
 float Volume::clearance(Int3 coordinate, float maximumDistance) const {
@@ -215,7 +198,8 @@ float Volume::clearance(Int3 coordinate, float maximumDistance) const {
         return 0.0F;
 
     std::shared_lock lock(mutex_);
-    return clearanceLocked(coordinate, maximumDistance);
+    return clearanceField_->clearance(
+        coordinate, maximumDistance, storage_->occupancyView());
 }
 
 float Volume::clearanceAt(Vec3 position, float maximumDistance) const {
@@ -249,38 +233,19 @@ void Volume::clearClearanceFieldCache() const {
 }
 
 std::vector<Int3> Volume::freeNeighbours(Int3 coordinate, int connectivity, float radius) const {
-    connectivity = connectivity == 6 || connectivity == 18 ? connectivity : 26;
-    std::vector<Int3> result;
-    result.reserve(static_cast<std::size_t>(connectivity));
     std::shared_lock lock(mutex_);
-    for (std::int32_t z = -1; z <= 1; ++z)
-        for (std::int32_t y = -1; y <= 1; ++y)
-            for (std::int32_t x = -1; x <= 1; ++x) {
-                const int axes = (x != 0) + (y != 0) + (z != 0);
-                if (axes == 0 || (connectivity == 6 && axes != 1) || (connectivity == 18 && axes == 3)) continue;
-                const Int3 neighbour = coordinate + Int3{x, y, z};
-                if (traversableLocked(neighbour, radius)) result.push_back(neighbour);
-            }
-    return result;
+    const detail::VolumeTraversalQuery query{
+        volumeBounds_, navigationBounds_, dimensions_, voxelSize_,
+        storage_->occupancyView(), *clearanceField_};
+    return query.freeNeighbours(coordinate, connectivity, radius);
 }
 
 std::optional<Int3> Volume::closestFree(Vec3 point, float radius, std::size_t maximumVisited) const {
-    auto origin = worldToVoxel(navigationBounds_.closestPoint(point));
-    if (!origin) return std::nullopt;
-    std::queue<Int3> pending;
-    std::unordered_set<Int3, Int3Hash> visited;
-    pending.push(*origin);
-    visited.insert(*origin);
-    constexpr std::array<Int3, 6> directions{{{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}}};
-    while (!pending.empty() && visited.size() <= maximumVisited) {
-        const Int3 current = pending.front(); pending.pop();
-        if (traversable(current, radius)) return current;
-        for (const Int3 direction : directions) {
-            const Int3 next = current + direction;
-            if (contains(next) && visited.insert(next).second) pending.push(next);
-        }
-    }
-    return std::nullopt;
+    std::shared_lock lock(mutex_);
+    const detail::VolumeTraversalQuery query{
+        volumeBounds_, navigationBounds_, dimensions_, voxelSize_,
+        storage_->occupancyView(), *clearanceField_};
+    return query.closestFree(point, radius, maximumVisited);
 }
 
 std::vector<Int3> Volume::occupiedVoxels() const {
@@ -383,71 +348,27 @@ std::size_t Volume::replaceOccupied(
 ReachabilityPruneResult Volume::retainReachableFrom(
     std::span<const Vec3> seeds, float agentRadius,
     std::size_t maximumVisitedVoxels) {
-    ReachabilityPruneResult result;
-    if (seeds.empty() || !std::isfinite(agentRadius) || agentRadius < 0.0F ||
-        maximumVisitedVoxels == 0)
-        return result;
-    const std::uint64_t voxelCount = static_cast<std::uint64_t>(dimensions_.x) *
-        static_cast<std::uint64_t>(dimensions_.y) *
-        static_cast<std::uint64_t>(dimensions_.z);
-    if (voxelCount > maximumVisitedVoxels) {
-        result.status = ReachabilityPruneStatus::budgetExceeded;
-        return result;
-    }
-    std::vector<Int3> seedCoordinates;
-    seedCoordinates.reserve(seeds.size());
-    for (const Vec3 seed : seeds) {
-        if (!seed.finite()) return result;
-        const auto coordinate = worldToVoxel(seed);
-        if (coordinate) seedCoordinates.push_back(*coordinate);
-    }
-
     std::unique_lock lock(mutex_);
-    std::queue<Int3> pending;
-    std::unordered_set<Int3, Int3Hash> reachable;
-    for (const Int3 seed : seedCoordinates)
-        if (!occupiedLocked(seed) &&
-            clearanceLocked(seed, agentRadius + voxelSize_) > agentRadius &&
-            reachable.insert(seed).second)
-            pending.push(seed);
-    if (pending.empty()) {
-        result.status = ReachabilityPruneStatus::noValidSeed;
+    const detail::VolumeTraversalQuery query{
+        volumeBounds_, navigationBounds_, dimensions_, voxelSize_,
+        storage_->occupancyView(), *clearanceField_};
+    auto analysis = detail::VolumeReachability::analyze(
+        seeds, agentRadius, maximumVisitedVoxels, query);
+    ReachabilityPruneResult result{
+        analysis.status, analysis.reachableVoxelCount,
+        analysis.prunedCoordinates.size()};
+    if (analysis.status != ReachabilityPruneStatus::success)
         return result;
-    }
-    constexpr std::array<Int3, 6> neighbours{{
-        {1, 0, 0}, {-1, 0, 0}, {0, 1, 0},
-        {0, -1, 0}, {0, 0, 1}, {0, 0, -1}}};
-    while (!pending.empty()) {
-        const Int3 current = pending.front();
-        pending.pop();
-        for (const Int3 offset : neighbours) {
-            const Int3 next = current + offset;
-            if (!contains(next) || reachable.contains(next) ||
-                occupiedLocked(next) ||
-                clearanceLocked(next, agentRadius + voxelSize_) <= agentRadius)
-                continue;
-            reachable.insert(next);
-            pending.push(next);
-        }
-    }
-    result.reachableVoxelCount = reachable.size();
+
     OccupancyDelta delta;
-    for (std::int32_t z = 0; z < dimensions_.z; ++z)
-        for (std::int32_t y = 0; y < dimensions_.y; ++y)
-            for (std::int32_t x = 0; x < dimensions_.x; ++x) {
-                const Int3 coordinate{x, y, z};
-                if (!occupiedLocked(coordinate) &&
-                    !reachable.contains(coordinate)) {
-                    delta.staticChanges.push_back({coordinate, true});
-                    ++result.prunedVoxelCount;
-                }
-            }
+    delta.staticChanges.reserve(analysis.prunedCoordinates.size());
+    for (const Int3 coordinate : analysis.prunedCoordinates)
+        delta.staticChanges.push_back({coordinate, true});
     if (result.prunedVoxelCount > 0) {
         delta.reportedChangeCount = result.prunedVoxelCount;
         delta.rebuildDerivedState = true;
         static_cast<void>(applyOccupancyDeltaLocked(std::move(delta)));
     }
-    result.status = ReachabilityPruneStatus::success;
     return result;
 }
 

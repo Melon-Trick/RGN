@@ -31,6 +31,7 @@ beyond_the_stars_native_test(beyond-the-stars.runtime-scalability runtime_scalab
 beyond_the_stars_native_test(beyond-the-stars.world-manifest world_manifest_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.snapshot-cow snapshot_cow_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.occupancy-delta occupancy_delta_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.volume-query volume_query_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.production-runtime production_runtime_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.archive-fuzz archive_fuzz_tests.cpp)
 

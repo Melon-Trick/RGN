@@ -28,10 +28,11 @@ Les tranches correctives suivantes sont désormais intégrées :
 - `VolumeHierarchy` possède désormais les pages, rebuilds et mises à jour incrémentales de la hiérarchie spatiale ;
 - `VolumeClearanceField` possède le fallback exact, le cache, la propagation, les gradients, les invalidations et leur télémétrie ;
 - hiérarchie et clearance consomment une même `VolumeOccupancyView` sans interface virtuelle, et les calculs géométriques de grille ne sont plus dupliqués ;
+- `VolumeTraversalQuery` possède la traversabilité, les voisinages et la recherche du voxel libre sous une vue verrouillée unique ; `VolumeReachability` réutilise ce contrat et ne renvoie qu'une analyse à la transaction de `Volume` ;
 - les anciens bits hétérogènes de capacité sont remplacés par deux espaces d'identifiants fortement typés et extensibles : domaines de navigation et actions de transition ; les presets `ground`, `volume` et `surface` ne ferment pas le modèle ;
 - les domaines et actions applicatifs sont filtrés par des sets génériques, les actions sont routées comme links puis exécutées par le registre de handlers avec capacité, timeout et annulation ; les tests couvrent un domaine zéro-gravité, une téléportation et une action custom jusqu'à son exécution.
 
-Validation cumulée : 18/18 tests du core minimal, 20/20 tests full-stack, consumer du package installé et benchmarks Release. Sur le cas de référence à 8 192 voxels occupés, la capture directe de 20 000 snapshots coûte 201–233 ns selon les runs Release conservés. Les écritures après partage restent sous la milliseconde (0,80–0,91 ms statique, 0,47–0,73 ms dynamique), contre 7,3–8,7 ms avant pagination. Sur 21 952 échantillons de clearance, le run d'extraction mesure 183,45 ns/requête à froid, 76,31 ns à chaud et 81,08 ns après mise à jour dynamique locale. La capture d'un snapshot runtime mono-volume complet est passée de la baseline historique de 5,00 ms à 0,0035 ms sur le run full-stack de référence.
+Validation cumulée : 19/19 tests du core minimal, 21/21 tests full-stack, consumer du package installé et benchmarks Release. Sur le cas de référence à 8 192 voxels occupés, la capture directe de 20 000 snapshots coûte 201–233 ns selon les runs Release conservés. Les écritures après partage restent sous la milliseconde (0,80–0,91 ms statique, 0,47–0,73 ms dynamique), contre 7,3–8,7 ms avant pagination. Sur 21 952 échantillons de clearance, le run d'extraction mesure 183,45 ns/requête à froid, 76,31 ns à chaud et 81,08 ns après mise à jour dynamique locale. La capture d'un snapshot runtime mono-volume complet est passée de la baseline historique de 5,00 ms à 0,0035 ms sur le run full-stack de référence. Sur la recherche locale de référence, la vue verrouillée unique mesure 12,30 µs contre 14,40 µs pour la baseline reprenant le verrou par voxel, soit 1,17× plus rapide ; le pruning d'un volume 32³ séparé en deux prend 19,05 ms.
 
 ## 1. Verdict exécutif
 
@@ -106,12 +107,10 @@ Après les extractions réalisées, `Volume` conserve actuellement :
 - repères et conversions monde/voxel ;
 - façade publique de lecture de l'occupation, de la hiérarchie et de la clearance ;
 - orchestration transactionnelle des mutations et révisions ;
-- recherche de voisinage et de voxel libre ;
-- reachability pruning ;
 - production de snapshots ;
 - synchronisation.
 
-Le codec de persistance, la hiérarchie spatiale et le champ de distance sont maintenant extraits ; `OccupancyDelta` constitue la frontière unique de mutation. Le fichier d'implémentation de `Volume` est descendu à environ 520 lignes. Restent à isoler les recherches locales/reachability, puis à séparer à terme une vue de lecture immuable du mutateur.
+Le codec de persistance, la hiérarchie spatiale, le champ de distance, les recherches locales et l'analyse de reachability sont maintenant extraits ; `OccupancyDelta` constitue la frontière unique de mutation. `Volume` délègue les requêtes à une vue interne cohérente sous un verrou unique, puis applique les coordonnées à pruner via sa transaction. Le fichier d'implémentation est descendu à environ 390 lignes. La prochaine séparation structurante consiste à distinguer une vue de lecture immuable du mutateur, sans casser la façade publique.
 
 ### P1 — La planification multi-volume perd de l'information de coût
 
@@ -482,7 +481,7 @@ Mesures Release WSL sur 128 volumes : recherche spatiale sans allocation moyenne
 - nouveau magic BeyondTheStars, avec lecteur de compatibilité isolé pour l'ancien format ;
 - tests fuzz et limites centralisés.
 
-État au 28 août 2026 : la transaction d'occupation est unifiée et le codec d'archive volume a été extrait de `Volume` vers le module interne `Persistence`. Volume, chunk et monde utilisent désormais un unique lecteur/writer little-endian borné. Les nouveaux magics sont `BTSVOL01`, `BTSCHK01` et `BTSWLD01`; les lecteurs acceptent encore les trois formats historiques. Aucune primitive binaire n'est dupliquée dans les codecs natifs. La hiérarchie spatiale est extraite dans `VolumeHierarchy`. Le calcul de clearance complet est extrait dans `VolumeClearanceField`, qui possède cache, propagation, fallback exact, gradients et invalidations. Les deux composants consomment `VolumeOccupancyView` sans callback virtuel ; `VoxelGridGeometry` centralise les formules de repère. La prochaine tranche doit extraire les recherches locales et le reachability pruning de la façade `Volume`.
+État au 28 août 2026 : la transaction d'occupation est unifiée et le codec d'archive volume a été extrait de `Volume` vers le module interne `Persistence`. Volume, chunk et monde utilisent désormais un unique lecteur/writer little-endian borné. Les nouveaux magics sont `BTSVOL01`, `BTSCHK01` et `BTSWLD01`; les lecteurs acceptent encore les trois formats historiques. Aucune primitive binaire n'est dupliquée dans les codecs natifs. La hiérarchie spatiale est extraite dans `VolumeHierarchy`. Le calcul de clearance complet est extrait dans `VolumeClearanceField`, qui possède cache, propagation, fallback exact, gradients et invalidations. Les composants consomment `VolumeOccupancyView` sans callback virtuel ; `VoxelGridGeometry` centralise les formules de repère, la conversion monde/voxel et les directions cardinales. `VolumeTraversalQuery` regroupe traversabilité, voisinages et closest-free sous une vue verrouillée unique. `VolumeReachability` produit une analyse pure que `Volume` applique ensuite via `OccupancyDelta`. Une suite dédiée caractérise les connectivités, les budgets exacts, les entrées invalides, l'absence de mutation sur échec et le pruning d'une composante déconnectée.
 
 ### Étape 4 — Unifier le moteur de planification
 

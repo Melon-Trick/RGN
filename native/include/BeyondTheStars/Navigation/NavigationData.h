@@ -179,9 +179,6 @@ private:
     void rebuildHierarchyLocked();
     void updateHierarchyLocked(std::span<const Int3> changedCoordinates);
     [[nodiscard]] bool occupiedLocked(Int3 coordinate) const;
-    [[nodiscard]] float clearanceLocked(
-        Int3 coordinate, float maximumDistance) const;
-    [[nodiscard]] bool traversableLocked(Int3 coordinate, float radius) const;
     void invalidateClearanceFieldLocked(Int3 minimum, Int3 maximum);
     void updateClearanceFieldLocked(
         const std::vector<std::pair<Int3, bool>>& changes);
