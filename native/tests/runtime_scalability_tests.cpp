@@ -180,8 +180,15 @@ int main() {
                 if (y != 2 || z != 2)
                     reverseVolume.volume->setOccupied(Int3{x, y, z}, true);
     QueryOptions reverse = kinematic;
-    reverse.allowReverse = true;
     reverse.minimumTurningRadius = 2.0F;
+    const auto forwardOnly = NavigationKinematicAStar{}.find(
+        *reverseVolume.volume, {8.5F, 2.5F, 2.5F},
+        {1.5F, 2.5F, 2.5F}, reverse);
+    ok &= require(
+        !forwardOnly,
+        "forward-only kinematic search must reject an unavoidable reverse");
+
+    reverse.allowReverse = true;
     const auto reversed = NavigationKinematicAStar{}.find(
         *reverseVolume.volume, {8.5F, 2.5F, 2.5F},
         {1.5F, 2.5F, 2.5F}, reverse);
@@ -189,7 +196,26 @@ int main() {
                       reversed.path.points.front().facingDirection.x > 0.9F &&
                       (reversed.path.points[1].position -
                        reversed.path.points[0].position).x < 0.0F,
-                  "reverse kinematic paths must preserve facing separately from motion");
+                   "reverse kinematic paths must preserve facing separately from motion");
+
+    reverse.requireGoalDirection = true;
+    reverse.goalDirection = {1.0F, 0.0F, 0.0F};
+    reverse.goalDirectionToleranceRadians = 0.01F;
+    const auto matchingGoalHeading = NavigationKinematicAStar{}.find(
+        *reverseVolume.volume, {8.5F, 2.5F, 2.5F},
+        {1.5F, 2.5F, 2.5F}, reverse);
+    ok &= require(
+        static_cast<bool>(matchingGoalHeading),
+        "reverse kinematic search must accept a matching terminal heading");
+
+    reverse.goalDirection = {-1.0F, 0.0F, 0.0F};
+    const auto incompatibleGoalHeading = NavigationKinematicAStar{}.find(
+        *reverseVolume.volume, {8.5F, 2.5F, 2.5F},
+        {1.5F, 2.5F, 2.5F}, reverse);
+    ok &= require(
+        !incompatibleGoalHeading,
+        "kinematic search must reject an unreachable terminal heading");
+    reverse.requireGoalDirection = false;
 
     const auto reverseTurningVolume = Volume::empty(
         {{0.0F, 0.0F, 0.0F}, {10.0F, 10.0F, 5.0F}},
