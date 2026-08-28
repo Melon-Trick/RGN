@@ -29,6 +29,16 @@ installed with the package. Only the library code and required notices are
 kept; upstream examples, demos, CI metadata, package files and nested `.git`
 directories are not included.
 
+### Avoidance attribution
+
+The avoidance backend retains the original 2008 copyright of the University
+of North Carolina at Chapel Hill. Its original authors are Jur van den Berg,
+Stephen J. Guy, Jamie Snape, Ming C. Lin and Dinesh Manocha. The upstream
+project page is <https://gamma.cs.unc.edu/RVO2/> and its historical bug-report
+contact is `geom@cs.unc.edu`. BeyondTheStars-modified files carry a compact
+SPDX notice and an explicit modification statement; the complete Apache-2.0
+text remains in `native/backends/avoidance/LICENSE`.
+
 ## Design reference
 
 The portable arbitrary-surface provider is an original C++20 implementation
