@@ -1,5 +1,20 @@
 include_guard(GLOBAL)
 
+# Headers are registered as target sources so IDEs such as CLion can associate
+# every file with the native target. CONFIGURE_DEPENDS keeps this IDE manifest
+# current when a header is added without using a glob for compiled sources.
+file(GLOB_RECURSE BEYONDTHESTARS_NATIVE_PUBLIC_HEADERS CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/include/*.h")
+file(GLOB_RECURSE BEYONDTHESTARS_NATIVE_INTERNAL_HEADERS CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/internal/*.h")
+file(GLOB_RECURSE BEYONDTHESTARS_NATIVE_SPATIAL_BACKEND_HEADERS CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/backends/spatial/include/*.h")
+file(GLOB_RECURSE BEYONDTHESTARS_NATIVE_AVOIDANCE_BACKEND_HEADERS CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/backends/avoidance/include/*.h")
+file(GLOB_RECURSE BEYONDTHESTARS_NATIVE_GROUND_BACKEND_HEADERS CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/build/include/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/backends/ground/query/include/*.h")
+
 set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Navigation.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/NavigationBoundsVolume.cpp"

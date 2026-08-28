@@ -67,6 +67,10 @@ cmake -S . -B build \
 
 The `native-minimal` preset validates the dependency-free volumetric core.
 
+For CLion, select the `native-dev` CMake preset and reload the CMake project.
+All public, private and enabled-backend headers are registered on
+`BeyondTheStars::Native`, so navigation and inspections work from every file.
+
 ## Source-tree integration
 
 ```cmake
