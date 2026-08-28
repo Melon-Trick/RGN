@@ -88,10 +88,14 @@ MovementCommand MovementController::update(
     Vec3 requestedDirection = pathMotion.direction;
     if (requestedDirection.lengthSquared() < 1.0e-8F)
         requestedDirection = state.forward.normalized();
-    if (agent_.moveOnlyInFacingDirection)
-        requestedDirection = rotateTowards(
-            state.forward, requestedDirection, state.up,
+    Vec3 requestedFacing = pathMotion.facingDirection;
+    if (requestedFacing.lengthSquared() < 1.0e-8F)
+        requestedFacing = requestedDirection;
+    if (agent_.moveOnlyInFacingDirection || pathMotion.hasFacingDirection)
+        requestedFacing = rotateTowards(
+            state.forward, requestedFacing, state.up,
             agent_.maximumTurnRateRadians * deltaTime);
+    if (agent_.moveOnlyInFacingDirection) requestedDirection = requestedFacing;
 
     const Vec3 requestedVelocity = requestedDirection * pathMotion.speed;
     Vec3 velocityDelta = requestedVelocity - state.velocity;
@@ -105,7 +109,7 @@ MovementCommand MovementController::update(
                                   ? result.desiredVelocity / result.desiredSpeed
                                   : requestedDirection;
     result.desiredAcceleration = velocityDelta / deltaTime;
-    result.desiredForward = requestedDirection;
+    result.desiredForward = requestedFacing;
     result.desiredUp = stabilizedUp(result.desiredForward, state.up);
     result.target = pathMotion.target;
     result.remainingDistance = pathMotion.remainingDistance;

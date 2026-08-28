@@ -23,6 +23,20 @@ library-first
 tests + benchmarks dès le début
 ```
 
+## État d'implémentation — 2026-08-28
+
+Le modèle de threading décrit plus bas est implémenté : snapshots immuables,
+pool `std::jthread`, priorité, annulation coopérative, échéances, limites de file
+et budgets de recherche. Les mutations d'occupation mettent à jour uniquement
+les ancêtres hiérarchiques affectés. Le streaming par chunks/invokers, la
+recherche cinématique, le context steering et le simulateur reproductible sont
+également intégrés.
+
+Validation courante : 13 tests full-stack, 11 tests du core minimal, consumer
+du package installé et benchmark `native-performance`. Les prochains jalons ne
+doivent plus ajouter un deuxième framework de navigation ; ils portent sur le
+durcissement, les soak tests et les adapters externes.
+
 ---
 
 # 1. Structure du repository

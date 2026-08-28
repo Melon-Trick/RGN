@@ -1,0 +1,83 @@
+#pragma once
+
+#include <BeyondTheStars/Navigation/Avoidance/LocalAvoidance.h>
+
+#include <cstdint>
+#include <memory>
+#include <optional>
+
+namespace beyond_the_stars {
+
+using SteeringGroupId = std::uint64_t;
+
+struct ContextPairParameters {
+    float avoidanceWeight{8.0F};
+    float repulsionWeight{1.0F};
+    float cohesionWeight{};
+    float repulsionDistance{2.0F};
+    float cohesionDistance{6.0F};
+    bool ignore{};
+
+    [[nodiscard]] bool valid() const noexcept;
+};
+
+struct ContextSteeringSettings {
+    float timeStep{0.05F};
+    float predictionTime{1.5F};
+    float wallPadding{0.1F};
+    float pathWeight{2.0F};
+    float velocityContinuityWeight{0.15F};
+    float stuckSpeedThreshold{0.05F};
+    float stuckDuration{0.75F};
+    float recoveryDuration{1.0F};
+    ContextPairParameters defaultPair{};
+
+    [[nodiscard]] bool valid() const noexcept;
+};
+
+struct ContextSteeringAgentSettings {
+    float radius{0.5F};
+    float maximumSpeed{2.0F};
+    float priority{1.0F};
+    SteeringGroupId group{};
+
+    [[nodiscard]] bool valid() const noexcept;
+};
+
+struct ContextSteeringAgentState {
+    Vec3 position{};
+    Vec3 velocity{};
+    Vec3 preferredVelocity{};
+    float stuckTime{};
+    bool recovering{};
+};
+
+class ContextSteeringSystem final {
+public:
+    explicit ContextSteeringSystem(ContextSteeringSettings settings = {});
+    ~ContextSteeringSystem();
+    ContextSteeringSystem(ContextSteeringSystem&&) noexcept;
+    ContextSteeringSystem& operator=(ContextSteeringSystem&&) noexcept;
+    ContextSteeringSystem(const ContextSteeringSystem&) = delete;
+    ContextSteeringSystem& operator=(const ContextSteeringSystem&) = delete;
+
+    [[nodiscard]] bool valid() const noexcept;
+    [[nodiscard]] std::optional<AgentId> addAgent(
+        Vec3 position, ContextSteeringAgentSettings settings = {});
+    bool removeAgent(AgentId id);
+    bool setPosition(AgentId id, Vec3 position);
+    bool setPreferredVelocity(AgentId id, Vec3 velocity);
+    bool setPairParameters(
+        AgentId observer, AgentId neighbour, ContextPairParameters parameters);
+    bool clearPairParameters(AgentId observer, AgentId neighbour);
+    [[nodiscard]] std::optional<ContextSteeringAgentState> state(
+        AgentId id) const;
+    [[nodiscard]] std::size_t agentCount() const noexcept;
+    [[nodiscard]] bool step(const Volume& navigationVolume);
+
+private:
+    struct Implementation;
+    std::unique_ptr<Implementation> implementation_;
+};
+
+} // namespace beyond_the_stars

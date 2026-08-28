@@ -102,6 +102,99 @@ int main() {
                           integrated.preferredVelocity(*followedAgent) == desired.velocity &&
                           integrated.step(*volume.volume),
                       "path-following motion must feed the unified ORCA backend directly");
+
+        ContextSteeringSettings contextSettings;
+        contextSettings.timeStep = 0.05F;
+        contextSettings.stuckDuration = 0.25F;
+        ContextSteeringSystem contextual(contextSettings);
+        ContextSteeringAgentSettings contextAgent;
+        contextAgent.radius = 0.2F;
+        contextAgent.maximumSpeed = 1.0F;
+        const auto contextFirst = contextual.addAgent({-2.0F, 0.0F, 0.0F}, contextAgent);
+        const auto contextSecond = contextual.addAgent({2.0F, 0.0F, 0.0F}, contextAgent);
+        ok &= require(contextFirst && contextSecond &&
+                          contextual.setPreferredVelocity(*contextFirst, {1.0F, 0.0F, 0.0F}) &&
+                          contextual.setPreferredVelocity(*contextSecond, {-1.0F, 0.0F, 0.0F}),
+                      "context-steering agents must accept independent intents");
+        for (int step = 0; step < 40; ++step)
+            ok &= require(contextual.step(*volume.volume),
+                          "context-steering crowd step must succeed");
+        const auto contextFirstState = contextual.state(*contextFirst);
+        const auto contextSecondState = contextual.state(*contextSecond);
+        ok &= require(contextFirstState && contextSecondState &&
+                          contextFirstState->position.finite() &&
+                          contextSecondState->position.finite() &&
+                          distance(contextFirstState->position,
+                                   contextSecondState->position) >= 0.35F,
+                      "context steering must preserve dynamic-agent separation");
+
+        ContextSteeringSettings cohesionSettings;
+        cohesionSettings.defaultPair.repulsionDistance = 0.0F;
+        cohesionSettings.defaultPair.cohesionDistance = 1.0F;
+        cohesionSettings.defaultPair.cohesionWeight = 10.0F;
+        ContextSteeringSystem cohesion(cohesionSettings);
+        contextAgent.group = 1;
+        const auto cohesionFirst = cohesion.addAgent(
+            {-2.5F, 1.0F, 0.0F}, contextAgent);
+        const auto cohesionSecond = cohesion.addAgent(
+            {2.5F, 1.0F, 0.0F}, contextAgent);
+        ok &= require(cohesionFirst && cohesionSecond &&
+                          cohesion.step(*volume.volume),
+                      "same-group context agents must evaluate cohesion");
+        const auto cohesionFirstState = cohesion.state(*cohesionFirst);
+        const auto cohesionSecondState = cohesion.state(*cohesionSecond);
+        ok &= require(cohesionFirstState && cohesionSecondState &&
+                          cohesionFirstState->velocity.x > 0.0F &&
+                          cohesionSecondState->velocity.x < 0.0F,
+                      "cohesion weights must influence selected velocities");
+
+        ContextSteeringSettings repulsionSettings;
+        repulsionSettings.defaultPair.avoidanceWeight = 0.0F;
+        repulsionSettings.defaultPair.repulsionWeight = 100.0F;
+        repulsionSettings.defaultPair.repulsionDistance = 2.0F;
+        repulsionSettings.defaultPair.cohesionDistance = 2.0F;
+        ContextSteeringSystem repulsion(repulsionSettings);
+        contextAgent.group = 0;
+        const auto repulsionFirst = repulsion.addAgent(
+            {-0.5F, -1.0F, 0.0F}, contextAgent);
+        const auto repulsionSecond = repulsion.addAgent(
+            {0.5F, -1.0F, 0.0F}, contextAgent);
+        ok &= require(repulsionFirst && repulsionSecond &&
+                          repulsion.setPreferredVelocity(
+                              *repulsionFirst, {1.0F, 0.0F, 0.0F}) &&
+                          repulsion.setPreferredVelocity(
+                              *repulsionSecond, {-1.0F, 0.0F, 0.0F}) &&
+                          repulsion.step(*volume.volume),
+                      "close context agents must evaluate repulsion");
+        const auto repulsionFirstState = repulsion.state(*repulsionFirst);
+        const auto repulsionSecondState = repulsion.state(*repulsionSecond);
+        ok &= require(repulsionFirstState && repulsionSecondState &&
+                          repulsionFirstState->velocity.x < 0.0F &&
+                          repulsionSecondState->velocity.x > 0.0F,
+                      "repulsion weights must redirect approaching agents");
+
+        const auto trappedVolume = Volume::empty(
+            {{0.0F, 0.0F, 0.0F}, {5.0F, 5.0F, 5.0F}},
+            {1.0F, 0.0F, 1'000});
+        if (trappedVolume) {
+            for (int z = 1; z <= 3; ++z)
+                for (int y = 1; y <= 3; ++y)
+                    for (int x = 1; x <= 3; ++x)
+                        if (x != 2 || y != 2 || z != 2)
+                            trappedVolume.volume->setOccupied(Int3{x, y, z}, true);
+            ContextSteeringAgentSettings trappedSettings;
+            trappedSettings.radius = 0.1F;
+            ContextSteeringSystem recovery(contextSettings);
+            const auto trapped = recovery.addAgent({2.5F, 2.5F, 2.5F}, trappedSettings);
+            ok &= require(trapped && recovery.setPreferredVelocity(*trapped, {1.0F, 0.0F, 0.0F}),
+                          "blocked-agent recovery fixture must initialize");
+            for (int step = 0; step < 24; ++step)
+                ok &= require(recovery.step(*trappedVolume.volume),
+                              "blocked-agent recovery step must succeed");
+            const auto trappedState = recovery.state(*trapped);
+            ok &= require(trappedState && trappedState->recovering,
+                          "persistent lack of progress must enter deterministic recovery mode");
+        }
     }
 
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

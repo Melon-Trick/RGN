@@ -33,6 +33,25 @@ Le but final est de couvrir :
 - tactical navigation / visibilité / cover
 - API commune pour tous les agents
 
+## État consolidé — 2026-08-28
+
+Les sept fondations de runtime prévues pour rapprocher le noyau d'un middleware
+de production sont maintenant intégrées dans la cible unique
+`BeyondTheStars::Native` :
+
+- snapshots SVO réellement immuables, avec manifeste de révisions ;
+- ordonnanceur `std::jthread` prioritaire, annulable et borné ;
+- réparation locale de la hiérarchie et remplacement d'occupation par chunk ;
+- streaming automatique sous budgets mémoire/nombre de chunks, piloté par invokers ;
+- A* cinématique dont l'état contient position et orientation ;
+- context steering avec contraintes statiques/dynamiques et récupération de blocage ;
+- simulateur déterministe et benchmark Release de la stack assemblée.
+
+Cela termine la surface fonctionnelle du cœur décrite par ce plan. La parité
+produit complète avec un middleware commercial reste conditionnée par les soak
+tests longue durée, les profils sur grands mondes et les adapters des moteurs
+consommateurs ; ces éléments ne doivent pas être confondus avec le core natif.
+
 ---
 
 # 1. Base principale : clone Nav3D, port SVO engine-agnostic

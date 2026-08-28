@@ -41,7 +41,12 @@ The public namespace remains `beyond_the_stars`.
 ## Capabilities
 
 - Sparse volumetric occupancy with chunking and dynamic updates.
+- Immutable navigation snapshots for isolated, revision-stable queries.
+- Priority-based asynchronous queries with cancellation, deadlines and queue budgets.
+- Incremental hierarchy repair limited to the ancestors of changed voxels.
+- Memory-budgeted chunk streaming driven by hysteresis-based navigation invokers.
 - A*, Theta* and Lazy Theta* with bounded hierarchical guidance.
+- Orientation-state kinematic A* with turning-radius and reverse constraints.
 - Hard agent-radius validation and clearance-weighted safe routing.
 - Incrementally propagated clearance gradients for wall-aware movement.
 - Constraint-preserving shortcuts, spline smoothing and volumetric corridors.
@@ -50,7 +55,8 @@ The public namespace remains `beyond_the_stars`.
 - Multi-volume and multi-domain routing with capability-gated transitions.
 - Navigation on floors, walls and ceilings with arbitrary gravity directions.
 - Ground-navmesh construction and path queries.
-- Acceleration-bounded path following and multi-agent local avoidance.
+- Acceleration-bounded path following, ORCA and context steering with priority,
+  repulsion, cohesion, wall constraints and deterministic stuck recovery.
 - Semantic costs, raycasts, cone casts, tactical regions and visibility.
 
 ## Build
@@ -79,7 +85,14 @@ cmake --preset native-benchmark
 cmake --build --preset native-benchmark
 ./build/native-benchmark/native/benchmarks/beyond-the-stars.clearance-benchmark
 ./build/native-benchmark/native/benchmarks/beyond-the-stars.navigation-pipeline-benchmark
+./build/native-performance/native/benchmarks/beyond-the-stars.runtime-scalability-benchmark
 ```
+
+The full-stack Release benchmark uses the `native-performance` preset. On the
+reference WSL run from 2026-08-28, an immutable snapshot was captured in
+5.00 ms, 24/24 asynchronous obstacle-course queries completed in 5.54 s with
+four workers, and context steering advanced 200 agents for 10 steps in
+65.19 ms. These are reproducible baselines, not universal hardware claims.
 
 The navigation-pipeline benchmark generates a three-wall 3D zigzag, a
 narrow-versus-wide passage and short/long dynamic-replan cases. A representative
@@ -162,6 +175,53 @@ wall-aware steering. `clearanceFieldStats()` exposes hit, miss, propagation,
 sample and invalidation counters for profiling;
 `clearClearanceFieldCache()` provides an explicit cold-start control for tools
 and benchmarks.
+
+## Runtime snapshots and asynchronous queries
+
+```cpp
+VolumeRegistry registry;
+registry.registerVolume(volume);
+const auto snapshot = registry.captureSnapshot();
+
+NavigationQueryScheduler scheduler({4, 1024});
+AsyncNavigationQuery query;
+query.snapshot = snapshot;
+query.start = start;
+query.goal = goal;
+query.priority = 10;
+query.maximumRuntime = std::chrono::milliseconds(8);
+
+NavigationQueryHandle handle = scheduler.submit(std::move(query));
+// handle.cancel() is safe while queued or running.
+```
+
+Each query sees exactly the captured volume revisions. Cancellation and
+deadlines are checked in hierarchical and detailed searches. Queue capacity,
+worker count and node expansion limits are explicit budgets.
+
+## Streaming, kinematics and simulation
+
+`NavigationStreamingSystem` registers lazy chunk loaders and loads or unloads
+them around `NavigationInvoker` positions with separate load/unload radii.
+Loaded chunks feed the same `VolumeRegistry`; no second navigation API exists.
+
+For constrained agents, select `SearchAlgorithm::kinematicAStar` and configure
+`initialDirection`, `minimumTurningRadius`, `allowReverse` and
+`reverseCostMultiplier`. Orientation is part of the searched state lattice and
+remains distinct from movement direction on reverse segments.
+
+The native simulator generates deterministic obstacle terrain and exercises
+snapshot queries plus crowd steering:
+
+```sh
+cmake --preset native-performance
+cmake --build --preset native-performance
+./build/native-performance/native/tools/beyond-the-stars.simulator \
+  --agents 128 --steps 100 --seed 42
+```
+
+The denser simulator is intentionally a stress case: timed-out paths are
+reported instead of silently overrunning their runtime budget.
 
 Imported-source attribution and licences are centralized in
 [`THIRD_PARTY.md`](THIRD_PARTY.md). [`plan.md`](plan.md) and

@@ -9,3 +9,9 @@ add_executable(beyond-the-stars.navigation-pipeline-benchmark
 target_link_libraries(beyond-the-stars.navigation-pipeline-benchmark PRIVATE
     BeyondTheStars::Native)
 target_compile_features(beyond-the-stars.navigation-pipeline-benchmark PRIVATE cxx_std_20)
+
+add_executable(beyond-the-stars.runtime-scalability-benchmark
+    runtime_scalability_benchmark.cpp)
+target_link_libraries(beyond-the-stars.runtime-scalability-benchmark PRIVATE
+    BeyondTheStars::Native)
+target_compile_features(beyond-the-stars.runtime-scalability-benchmark PRIVATE cxx_std_20)

@@ -8,6 +8,8 @@ option(BEYONDTHESTARS_NATIVE_BUILD_TESTS
     "Build native package tests" ${BEYONDTHESTARS_NATIVE_STANDALONE})
 option(BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS
     "Build native performance benchmarks" OFF)
+option(BEYONDTHESTARS_NATIVE_BUILD_TOOLS
+    "Build native simulator and diagnostic tools" ${BEYONDTHESTARS_NATIVE_STANDALONE})
 option(BEYONDTHESTARS_NATIVE_INSTALL
     "Generate native package install rules" ${BEYONDTHESTARS_NATIVE_STANDALONE})
 
@@ -39,6 +41,9 @@ endif()
 
 add_library(beyond_the_stars_native ${beyond_the_stars_native_sources})
 add_library(BeyondTheStars::Native ALIAS beyond_the_stars_native)
+
+find_package(Threads REQUIRED)
+target_link_libraries(beyond_the_stars_native PUBLIC Threads::Threads)
 
 target_compile_features(beyond_the_stars_native PUBLIC cxx_std_20)
 target_include_directories(beyond_the_stars_native
@@ -153,4 +158,8 @@ endif()
 
 if(BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS)
     add_subdirectory(benchmarks)
+endif()
+
+if(BEYONDTHESTARS_NATIVE_BUILD_TOOLS)
+    add_subdirectory(tools)
 endif()

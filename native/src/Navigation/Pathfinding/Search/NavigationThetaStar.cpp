@@ -12,6 +12,7 @@ PathResult runThetaStar(const SearchRequest& request) {
     Record* current{};
     while (state.expanded < request.options.maximumExpandedNodes &&
            popNext(state, entry, current)) {
+        if (const auto stop = interrupted(request.options)) return *stop;
         closeAndTrack(request, state, entry, *current);
         if (state.reached) break;
         const float currentCost = current->g;

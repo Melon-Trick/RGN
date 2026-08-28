@@ -74,6 +74,27 @@ std::optional<Aabb> NavigationDataChunk::bounds() const noexcept {
     return result;
 }
 
+NavigationChunkUpdateResult NavigationDataChunk::replaceOccupied(
+    const Aabb& area, std::span<const Int3> occupiedCoordinates) {
+    NavigationChunkUpdateResult result;
+    for (const auto& volume : navigationData_) {
+        if (!volume || !volume->navigationBounds().intersects(area)) continue;
+        std::vector<Int3> local;
+        local.reserve(occupiedCoordinates.size());
+        for (const Int3 coordinate : occupiedCoordinates)
+            if (volume->contains(coordinate) &&
+                area.intersects(volume->voxelBounds(coordinate)))
+                local.push_back(coordinate);
+        const std::size_t changed = volume->replaceOccupied(area, local);
+        if (changed == 0) continue;
+        ++result.volumesTouched;
+        result.voxelsChanged += changed;
+        result.hierarchyNodesTouched +=
+            volume->stats().lastIncrementalHierarchyNodesTouched;
+    }
+    return result;
+}
+
 bool NavigationDataChunk::setBoundaryVoxels(std::vector<NavigationEdgeVoxel> voxels) {
     for (const auto& voxel : voxels)
         if (voxel.volumeIndex >= navigationData_.size() ||

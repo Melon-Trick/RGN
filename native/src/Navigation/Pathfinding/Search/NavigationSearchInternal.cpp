@@ -34,11 +34,25 @@ bool validQuery(Vec3 start, Vec3 goal, const QueryOptions& options) noexcept {
            std::isfinite(options.trajectoryMaximumSpeed) &&
            options.trajectoryMaximumLateralAcceleration > 0.0F &&
            std::isfinite(options.trajectoryMaximumLateralAcceleration) &&
+           options.initialDirection.finite() &&
+           options.initialDirection.lengthSquared() > 1.0e-8F &&
+           options.minimumTurningRadius >= 0.0F &&
+           std::isfinite(options.minimumTurningRadius) &&
+           options.reverseCostMultiplier >= 1.0F &&
+           std::isfinite(options.reverseCostMultiplier) &&
            (!options.useHierarchy ||
             (options.hierarchicalMinimumDistanceVoxels > 0 &&
              options.maximumHierarchyExpandedNodes > 0)) &&
            (options.connectivity == 6 || options.connectivity == 18 || options.connectivity == 26) &&
            (options.heuristic == Heuristic::euclidean || options.heuristic == Heuristic::manhattan);
+}
+
+std::optional<PathResult> interrupted(const QueryOptions& options) {
+    if (options.cancellationFlag && options.cancellationFlag->load())
+        return PathResult{PathStatus::cancelled, {}, "path query cancelled"};
+    if (std::chrono::steady_clock::now() >= options.deadline)
+        return PathResult{PathStatus::timedOut, {}, "path query deadline exceeded"};
+    return std::nullopt;
 }
 
 HierarchyCorridor buildHierarchyCorridor(
@@ -93,6 +107,8 @@ HierarchyCorridor buildHierarchyCorridor(
                                            {0,-1,0},{0,0,1},{0,0,-1}}};
     bool reached{};
     while (!open.empty() && result.expandedNodes < options.maximumHierarchyExpandedNodes) {
+        if ((result.expandedNodes & 0xFFU) == 0 && interrupted(options))
+            return {};
         const QueueEntry entry = open.top();
         open.pop();
         auto found = records.find(entry.coordinate);

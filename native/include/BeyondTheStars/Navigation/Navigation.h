@@ -1,6 +1,7 @@
 #pragma once
 
 #if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
+#include <BeyondTheStars/Navigation/Avoidance/ContextSteering.h>
 #include <BeyondTheStars/Navigation/Avoidance/LocalAvoidance.h>
 #endif
 
@@ -19,6 +20,9 @@
 #include <BeyondTheStars/Navigation/NavigationVolumeIDSystem.h>
 #include <BeyondTheStars/Navigation/NavigationVolumeNavigationData.h>
 #include <BeyondTheStars/Navigation/Runtime/VolumeRegistry.h>
+#include <BeyondTheStars/Navigation/Runtime/NavigationSnapshot.h>
+#include <BeyondTheStars/Navigation/Runtime/NavigationQueryScheduler.h>
+#include <BeyondTheStars/Navigation/Runtime/NavigationStreamingSystem.h>
 #include <BeyondTheStars/Navigation/Runtime/MovementController.h>
 #include <BeyondTheStars/Navigation/Runtime/UnifiedNavigationSystem.h>
 #include <BeyondTheStars/Navigation/Runtime/AgentProfile.h>
@@ -29,6 +33,7 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Following/NavigationPathFollower.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationAStar.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationLazyThetaStar.h>
+#include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationKinematicAStar.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationPathHeuristicCalculator.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationPathTraversalCostCalculator.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationQueryFilter.h>

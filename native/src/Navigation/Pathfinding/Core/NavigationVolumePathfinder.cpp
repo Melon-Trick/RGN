@@ -8,6 +8,7 @@ PathResult NavigationVolumePathfinder::find(const Volume& volume, Vec3 start, Ve
     using namespace pathfinding_detail;
     if (!validQuery(start, goal, options))
         return {PathStatus::invalidRequest, {}, "invalid path query"};
+    if (const auto stop = interrupted(options)) return *stop;
 
     const auto startVoxel = volume.closestFree(start, options.agentRadius,
                                                options.maximumExpandedNodes);
@@ -18,6 +19,7 @@ PathResult NavigationVolumePathfinder::find(const Volume& volume, Vec3 start, Ve
 
     HierarchyCorridor corridor = buildHierarchyCorridor(
         volume, *startVoxel, *goalVoxel, options);
+    if (const auto stop = interrupted(options)) return *stop;
     const SearchRequest request{volume, start, goal, options, *startVoxel, *goalVoxel,
                                 volume.revision(), corridor.active() ? &corridor : nullptr};
     if (*startVoxel == *goalVoxel) return trivialPath(request);
@@ -27,6 +29,7 @@ PathResult NavigationVolumePathfinder::find(const Volume& volume, Vec3 start, Ve
         case SearchAlgorithm::aStar: return runAStar(selected);
         case SearchAlgorithm::thetaStar: return runThetaStar(selected);
         case SearchAlgorithm::lazyThetaStar: return runLazyThetaStar(selected);
+        case SearchAlgorithm::kinematicAStar: return runKinematicAStar(selected);
         }
         return PathResult{PathStatus::invalidRequest, {}, "unknown search algorithm"};
     };

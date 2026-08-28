@@ -1,0 +1,251 @@
+#include <BeyondTheStars/Navigation/Runtime/NavigationQueryScheduler.h>
+
+#include <atomic>
+#include <condition_variable>
+#include <mutex>
+#include <queue>
+#include <thread>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
+namespace beyond_the_stars {
+namespace detail {
+
+struct AsyncNavigationQueryState {
+    NavigationQueryId id{};
+    std::atomic<NavigationQueryState> state{NavigationQueryState::rejected};
+    std::shared_ptr<std::atomic_bool> cancelled =
+        std::make_shared<std::atomic_bool>(false);
+    mutable std::mutex mutex;
+    std::condition_variable completed;
+    std::optional<PathResult> result;
+};
+
+} // namespace detail
+namespace {
+
+bool terminal(NavigationQueryState state) noexcept {
+    return state == NavigationQueryState::rejected ||
+           state == NavigationQueryState::succeeded ||
+           state == NavigationQueryState::failed ||
+           state == NavigationQueryState::cancelled ||
+           state == NavigationQueryState::timedOut;
+}
+
+} // namespace
+
+NavigationQueryHandle::NavigationQueryHandle(
+    std::shared_ptr<detail::AsyncNavigationQueryState> state)
+    : state_(std::move(state)) {}
+
+NavigationQueryId NavigationQueryHandle::id() const noexcept {
+    return state_ ? state_->id : 0;
+}
+bool NavigationQueryHandle::valid() const noexcept {
+    return state_ && state_->state.load() != NavigationQueryState::rejected;
+}
+NavigationQueryState NavigationQueryHandle::state() const noexcept {
+    return state_ ? state_->state.load() : NavigationQueryState::rejected;
+}
+bool NavigationQueryHandle::ready() const noexcept { return terminal(state()); }
+bool NavigationQueryHandle::cancel() const noexcept {
+    if (!state_ || terminal(state_->state.load())) return false;
+    state_->cancelled->store(true);
+    return true;
+}
+bool NavigationQueryHandle::waitFor(std::chrono::milliseconds timeout) const {
+    if (!state_ || timeout.count() < 0) return false;
+    std::unique_lock lock(state_->mutex);
+    return state_->completed.wait_for(lock, timeout, [&] {
+        return terminal(state_->state.load());
+    });
+}
+std::optional<PathResult> NavigationQueryHandle::result() const {
+    if (!state_ || !ready()) return std::nullopt;
+    std::lock_guard lock(state_->mutex);
+    return state_->result;
+}
+
+struct NavigationQueryScheduler::Implementation {
+    struct Work {
+        int priority{};
+        std::uint64_t sequence{};
+        AsyncNavigationQuery query;
+        std::shared_ptr<detail::AsyncNavigationQueryState> state;
+    };
+    struct WorkOrder {
+        bool operator()(const Work& lhs, const Work& rhs) const noexcept {
+            if (lhs.priority != rhs.priority) return lhs.priority < rhs.priority;
+            return lhs.sequence > rhs.sequence;
+        }
+    };
+
+    explicit Implementation(NavigationQuerySchedulerSettings selected)
+        : settings(selected) {
+        workers.reserve(settings.workerCount);
+        for (std::size_t index = 0; index < settings.workerCount; ++index)
+            workers.emplace_back([this](std::stop_token token) { run(token); });
+    }
+
+    ~Implementation() { stop(); }
+
+    void run(std::stop_token token) {
+        while (!token.stop_requested()) {
+            Work work;
+            {
+                std::unique_lock lock(mutex);
+                wake.wait(lock, token, [&] { return stopping || !pending.empty(); });
+                if (stopping || token.stop_requested()) return;
+                work = pending.top();
+                pending.pop();
+                --queued;
+                ++running;
+            }
+
+            if (work.state->cancelled->load()) {
+                finish(work.state, NavigationQueryState::cancelled,
+                       {PathStatus::cancelled, {}, "query cancelled before execution"});
+                continue;
+            }
+            work.state->state.store(NavigationQueryState::running);
+            QueryOptions options = work.query.options;
+            options.cancellationFlag = work.state->cancelled;
+            if (work.query.maximumRuntime.count() > 0)
+                options.deadline = std::chrono::steady_clock::now() +
+                                   work.query.maximumRuntime;
+            PathResult result = work.query.snapshot->findPath(
+                work.query.start, work.query.goal, options,
+                work.query.maximumInterVolumeGap);
+            NavigationQueryState state = NavigationQueryState::failed;
+            if (result.status == PathStatus::cancelled) state = NavigationQueryState::cancelled;
+            else if (result.status == PathStatus::timedOut) state = NavigationQueryState::timedOut;
+            else if (result) state = NavigationQueryState::succeeded;
+            finish(work.state, state, std::move(result));
+        }
+    }
+
+    void finish(const std::shared_ptr<detail::AsyncNavigationQueryState>& state,
+                NavigationQueryState finalState, PathResult result) {
+        {
+            std::lock_guard stateLock(state->mutex);
+            state->result = std::move(result);
+            state->state.store(finalState);
+        }
+        state->completed.notify_all();
+        std::lock_guard lock(mutex);
+        --running;
+        ++completed;
+        if (finalState == NavigationQueryState::cancelled) ++cancelled;
+        if (finalState == NavigationQueryState::timedOut) ++timedOut;
+        active.erase(state->id);
+    }
+
+    void stop() noexcept {
+        std::vector<std::shared_ptr<detail::AsyncNavigationQueryState>> abandoned;
+        {
+            std::lock_guard lock(mutex);
+            if (stopping) return;
+            stopping = true;
+            for (const auto& [id, state] : active) {
+                static_cast<void>(id);
+                state->cancelled->store(true);
+            }
+            while (!pending.empty()) {
+                abandoned.push_back(pending.top().state);
+                pending.pop();
+            }
+            queued = 0;
+        }
+        for (const auto& state : abandoned) {
+            state->cancelled->store(true);
+            {
+                std::lock_guard stateLock(state->mutex);
+                state->result = PathResult{
+                    PathStatus::cancelled, {}, "scheduler shut down"};
+                state->state.store(NavigationQueryState::cancelled);
+            }
+            state->completed.notify_all();
+        }
+        {
+            std::lock_guard lock(mutex);
+            completed += abandoned.size();
+            cancelled += abandoned.size();
+            for (const auto& state : abandoned) active.erase(state->id);
+        }
+        for (auto& worker : workers) worker.request_stop();
+        wake.notify_all();
+        workers.clear();
+    }
+
+    NavigationQuerySchedulerSettings settings;
+    mutable std::mutex mutex;
+    std::condition_variable_any wake;
+    std::priority_queue<Work, std::vector<Work>, WorkOrder> pending;
+    std::unordered_map<NavigationQueryId,
+                       std::shared_ptr<detail::AsyncNavigationQueryState>> active;
+    std::vector<std::jthread> workers;
+    NavigationQueryId nextId{1};
+    std::uint64_t nextSequence{};
+    std::size_t queued{};
+    std::size_t running{};
+    std::uint64_t submitted{};
+    std::uint64_t completed{};
+    std::uint64_t cancelled{};
+    std::uint64_t timedOut{};
+    std::uint64_t rejected{};
+    bool stopping{};
+};
+
+NavigationQueryScheduler::NavigationQueryScheduler(
+    NavigationQuerySchedulerSettings settings) {
+    if (settings.valid()) implementation_ = std::make_unique<Implementation>(settings);
+}
+NavigationQueryScheduler::~NavigationQueryScheduler() = default;
+NavigationQueryScheduler::NavigationQueryScheduler(NavigationQueryScheduler&&) noexcept = default;
+NavigationQueryScheduler& NavigationQueryScheduler::operator=(NavigationQueryScheduler&&) noexcept = default;
+bool NavigationQueryScheduler::valid() const noexcept { return implementation_ != nullptr; }
+
+NavigationQueryHandle NavigationQueryScheduler::submit(AsyncNavigationQuery query) {
+    auto state = std::make_shared<detail::AsyncNavigationQueryState>();
+    if (!implementation_ || !query.snapshot || !query.start.finite() ||
+        !query.goal.finite() || query.maximumRuntime.count() < 0)
+        return NavigationQueryHandle(std::move(state));
+    std::lock_guard lock(implementation_->mutex);
+    if (implementation_->stopping ||
+        implementation_->queued >= implementation_->settings.maximumQueuedQueries) {
+        ++implementation_->rejected;
+        return NavigationQueryHandle(std::move(state));
+    }
+    state->id = implementation_->nextId++;
+    state->state.store(NavigationQueryState::queued);
+    implementation_->pending.push({query.priority, implementation_->nextSequence++,
+                                   std::move(query), state});
+    implementation_->active.emplace(state->id, state);
+    ++implementation_->queued;
+    ++implementation_->submitted;
+    implementation_->wake.notify_one();
+    return NavigationQueryHandle(std::move(state));
+}
+
+void NavigationQueryScheduler::cancelAll() noexcept {
+    if (!implementation_) return;
+    std::lock_guard lock(implementation_->mutex);
+    for (const auto& [id, state] : implementation_->active) {
+        static_cast<void>(id);
+        state->cancelled->store(true);
+    }
+}
+void NavigationQueryScheduler::shutdown() noexcept {
+    if (implementation_) implementation_->stop();
+}
+NavigationQuerySchedulerStats NavigationQueryScheduler::stats() const noexcept {
+    if (!implementation_) return {};
+    std::lock_guard lock(implementation_->mutex);
+    return {implementation_->queued, implementation_->running,
+            implementation_->submitted, implementation_->completed,
+            implementation_->cancelled, implementation_->timedOut,
+            implementation_->rejected};
+}
+
+} // namespace beyond_the_stars

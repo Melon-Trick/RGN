@@ -5,6 +5,7 @@
 #include <BeyondTheStars/Navigation/Raycasting/NavigationRaycaster.h>
 
 #include <limits>
+#include <optional>
 #include <queue>
 #include <unordered_map>
 #include <unordered_set>
@@ -64,6 +65,8 @@ struct SearchState {
 };
 
 [[nodiscard]] bool validQuery(Vec3 start, Vec3 goal, const QueryOptions& options) noexcept;
+[[nodiscard]] std::optional<PathResult> interrupted(
+    const QueryOptions& options);
 [[nodiscard]] float heuristicCost(Int3 from, Int3 to, Heuristic heuristic, float voxelSize) noexcept;
 [[nodiscard]] float heuristicCost(const SearchRequest& request, Int3 from, Int3 to) noexcept;
 [[nodiscard]] float traversalCost(const SearchRequest& request, Int3 from, Int3 to) noexcept;
@@ -85,5 +88,6 @@ void enqueue(const SearchRequest& request, SearchState& state, Int3 coordinate,
 [[nodiscard]] PathResult runAStar(const SearchRequest& request);
 [[nodiscard]] PathResult runThetaStar(const SearchRequest& request);
 [[nodiscard]] PathResult runLazyThetaStar(const SearchRequest& request);
+[[nodiscard]] PathResult runKinematicAStar(const SearchRequest& request);
 
 } // namespace beyond_the_stars::pathfinding_detail

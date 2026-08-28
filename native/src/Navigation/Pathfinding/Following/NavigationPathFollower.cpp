@@ -21,6 +21,7 @@ bool NavigationPathFollower::setPath(Path path) {
     if (!settings_.valid() || path.points.empty()) return false;
     for (const PathPoint& point : path.points)
         if (!point.position.finite() || !point.direction.finite() ||
+            !point.facingDirection.finite() ||
             !std::isfinite(point.clearance) || point.clearance < 0.0F ||
             !std::isfinite(point.curvature) || point.curvature < 0.0F ||
             !std::isfinite(point.recommendedSpeed) ||
@@ -104,11 +105,16 @@ NavigationDesiredMotion NavigationPathFollower::follow(
 
     result.velocity = currentVelocity + velocityDelta;
     result.direction = result.velocity.normalized();
+    const Vec3 trajectoryFacing = path_.points[targetIndex].facingDirection;
+    result.hasFacingDirection = trajectoryFacing.lengthSquared() > 1.0e-8F;
+    result.facingDirection = trajectoryFacing.lengthSquared() > 1.0e-8F
+                                 ? trajectoryFacing.normalized()
+                                 : result.direction;
     result.acceleration = velocityDelta / deltaTime;
     result.speed = result.velocity.length();
     result.target = target;
     result.pathPointIndex = targetIndex;
-    result.valid = result.velocity.finite();
+    result.valid = result.velocity.finite() && result.facingDirection.finite();
     return result;
 }
 

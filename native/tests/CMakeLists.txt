@@ -26,6 +26,7 @@ beyond_the_stars_native_test(beyond-the-stars.unified-navigation unified_navigat
 beyond_the_stars_native_test(beyond-the-stars.surface-navigation surface_navigation_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.tactical-navigation tactical_navigation_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.upstream-parity upstream_parity_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.runtime-scalability runtime_scalability_tests.cpp)
 
 if(BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE)
     beyond_the_stars_native_test(beyond-the-stars.avoidance avoidance_tests.cpp)

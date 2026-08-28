@@ -11,6 +11,7 @@
 #include <memory>
 #include <optional>
 #include <shared_mutex>
+#include <span>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -36,6 +37,9 @@ struct SvoStats {
     std::size_t leafCount{};
     std::vector<std::size_t> occupiedNodesPerLayer;
     std::uint64_t revision{};
+    std::uint64_t fullHierarchyRebuildCount{};
+    std::uint64_t incrementalHierarchyUpdateCount{};
+    std::size_t lastIncrementalHierarchyNodesTouched{};
 };
 
 struct HierarchyLayerStats {
@@ -118,17 +122,25 @@ public:
     [[nodiscard]] std::uint8_t fullyOccupiedChildrenMask(
         LayerIndex layer, SpatialCode parentCode) const;
     [[nodiscard]] std::vector<HierarchyLayerStats> hierarchyStats() const;
+    [[nodiscard]] std::shared_ptr<const Volume> immutableSnapshot() const;
 
     bool setOccupied(Int3 coordinate, bool value);
     std::size_t setOccupied(const Aabb& area, bool value);
+    std::size_t replaceOccupied(
+        const Aabb& area, std::span<const Int3> occupiedCoordinates);
 
 private:
     friend class NavigationDynamicOcclusion;
     Volume(Aabb volumeBounds, Aabb navigationBounds, float voxelSize,
            Int3 dimensions, std::uint64_t maximumPropagatedVoxelCount,
            float maximumPropagatedDistance);
+    Volume(VolumeId id, Aabb volumeBounds, Aabb navigationBounds,
+           float voxelSize, Int3 dimensions,
+           std::uint64_t maximumPropagatedVoxelCount,
+           float maximumPropagatedDistance);
     static BuildResult create(Aabb volumeBounds, BuildSettings settings);
     void rebuildHierarchyLocked();
+    void updateHierarchyLocked(std::span<const Int3> changedCoordinates);
     [[nodiscard]] bool occupiedLocked(Int3 coordinate) const;
     [[nodiscard]] float clearanceLocked(
         Int3 coordinate, float maximumDistance) const;
@@ -154,7 +166,12 @@ private:
     std::vector<std::unordered_map<SpatialCode, std::uint8_t>> hierarchyFullChildMasks_;
     std::vector<std::size_t> occupiedNodesPerLayer_;
     mutable std::unique_ptr<ClearanceFieldCache> clearanceField_;
+    std::uint64_t maximumPropagatedVoxelCount_{};
+    float maximumPropagatedDistance_{};
     std::atomic<std::uint64_t> revision_{1};
+    std::atomic<std::uint64_t> fullHierarchyRebuildCount_{};
+    std::atomic<std::uint64_t> incrementalHierarchyUpdateCount_{};
+    std::atomic<std::size_t> lastIncrementalHierarchyNodesTouched_{};
 };
 
 } // namespace beyond_the_stars

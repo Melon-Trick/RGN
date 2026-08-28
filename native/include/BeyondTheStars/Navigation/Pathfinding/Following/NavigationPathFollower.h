@@ -19,12 +19,14 @@ struct NavigationPathFollowerSettings {
 struct NavigationDesiredMotion {
     Vec3 velocity{};
     Vec3 direction{};
+    Vec3 facingDirection{};
     Vec3 acceleration{};
     Vec3 target{};
     float speed{};
     float remainingDistance{};
     std::size_t pathPointIndex{};
     bool reachedPathEnd{};
+    bool hasFacingDirection{};
     bool valid{};
 };
 

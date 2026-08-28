@@ -7,6 +7,7 @@
 #include <iosfwd>
 #include <memory>
 #include <optional>
+#include <span>
 #include <unordered_map>
 #include <vector>
 
@@ -51,6 +52,12 @@ struct DataChunkLimits {
     SerializationLimits volumeLimits{};
 };
 
+struct NavigationChunkUpdateResult {
+    std::size_t volumesTouched{};
+    std::size_t voxelsChanged{};
+    std::size_t hierarchyNodesTouched{};
+};
+
 class NavigationDataChunk final {
 public:
     [[nodiscard]] bool addNavigationData(std::shared_ptr<Volume> volume);
@@ -60,6 +67,8 @@ public:
     }
     [[nodiscard]] std::shared_ptr<const Volume> primaryNavigationData() const noexcept;
     [[nodiscard]] std::optional<Aabb> bounds() const noexcept;
+    [[nodiscard]] NavigationChunkUpdateResult replaceOccupied(
+        const Aabb& area, std::span<const Int3> occupiedCoordinates);
 
     [[nodiscard]] bool setBoundaryVoxels(std::vector<NavigationEdgeVoxel> voxels);
     [[nodiscard]] const std::vector<NavigationEdgeVoxel>& boundaryVoxels() const noexcept {

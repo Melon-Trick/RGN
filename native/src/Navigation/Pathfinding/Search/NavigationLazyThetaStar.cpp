@@ -14,6 +14,7 @@ PathResult runLazyThetaStar(const SearchRequest& request) {
     Record* current{};
     while (state.expanded < request.options.maximumExpandedNodes &&
            popNext(state, entry, current)) {
+        if (const auto stop = interrupted(request.options)) return *stop;
         if (current->hasParent && current->parent != entry.coordinate) {
             ++state.lineOfSightChecks;
             const auto direct = NavigationPathPostProcessor::evaluateSegment(

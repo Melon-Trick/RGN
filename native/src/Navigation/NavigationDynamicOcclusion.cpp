@@ -120,17 +120,18 @@ bool Volume::replaceDynamicOcclusion(
                 recordEffectiveChange(coordinate);
 
         dynamicOcclusionCounts_.swap(updatedCounts);
-        try {
-            rebuildHierarchyLocked();
-        } catch (...) {
-            dynamicOcclusionCounts_.swap(updatedCounts);
-            throw;
-        }
         if (removedMinimum)
             invalidateClearanceFieldLocked(*removedMinimum, *removedMaximum);
         if (addedMinimum)
             invalidateClearanceFieldLocked(*addedMinimum, *addedMaximum);
         updateClearanceFieldLocked(clearanceChanges);
+        std::vector<Int3> hierarchyChanges;
+        hierarchyChanges.reserve(clearanceChanges.size());
+        for (const auto& [coordinate, occupied] : clearanceChanges) {
+            static_cast<void>(occupied);
+            hierarchyChanges.push_back(coordinate);
+        }
+        updateHierarchyLocked(hierarchyChanges);
         revision_.fetch_add(1);
     }
     return true;

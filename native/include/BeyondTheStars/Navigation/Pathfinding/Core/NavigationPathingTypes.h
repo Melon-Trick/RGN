@@ -2,6 +2,8 @@
 
 #include <BeyondTheStars/Navigation/NavigationData.h>
 
+#include <atomic>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -14,9 +16,18 @@ class NavigationPathHeuristicCalculator;
 class NavigationPathTraversalCostCalculator;
 class NavigationQueryFilter;
 
-enum class SearchAlgorithm { aStar, thetaStar, lazyThetaStar };
+enum class SearchAlgorithm { aStar, thetaStar, lazyThetaStar, kinematicAStar };
 enum class Heuristic { euclidean, manhattan };
-enum class PathStatus { success, partial, noPath, invalidRequest, budgetExceeded, staleVolume };
+enum class PathStatus {
+    success,
+    partial,
+    noPath,
+    invalidRequest,
+    budgetExceeded,
+    staleVolume,
+    cancelled,
+    timedOut,
+};
 
 struct QueryOptions {
     SearchAlgorithm algorithm{SearchAlgorithm::lazyThetaStar};
@@ -38,6 +49,13 @@ struct QueryOptions {
     bool useHierarchy{true};
     std::size_t hierarchicalMinimumDistanceVoxels{32};
     std::size_t maximumHierarchyExpandedNodes{50'000};
+    Vec3 initialDirection{1.0F, 0.0F, 0.0F};
+    float minimumTurningRadius{};
+    bool allowReverse{};
+    float reverseCostMultiplier{2.0F};
+    std::shared_ptr<const std::atomic_bool> cancellationFlag;
+    std::chrono::steady_clock::time_point deadline{
+        std::chrono::steady_clock::time_point::max()};
     std::shared_ptr<const NavigationPathHeuristicCalculator> heuristicCalculator;
     std::shared_ptr<const NavigationPathTraversalCostCalculator> traversalCostCalculator;
     std::shared_ptr<const NavigationQueryFilter> queryFilter;
@@ -48,6 +66,7 @@ struct PathPoint {
     VolumeId volume{};
     Int3 voxel{};
     Vec3 direction{};
+    Vec3 facingDirection{};
     float clearance{};
     float curvature{};
     float recommendedSpeed{};
