@@ -495,6 +495,14 @@ Mesures Release WSL sur 128 volumes : recherche spatiale sans allocation moyenne
 - agrégation correcte du coût, corridor, clearance et diagnostics ;
 - disparition progressive des façades redondantes.
 
+État au 29 août 2026 : le provider Surface ne contient plus la soudure de
+géométrie, la construction du graphe et A*. Ces responsabilités vivent dans
+trois composants internes purs, tandis que la façade publie des générations de
+graphe immuables partagées. Les lectures ne recopient plus tous les patches à
+chaque requête ; les changements locaux publient une nouvelle génération. Le
+contrat d'exécution Surface couvre désormais annulation et deadline, et un
+benchmark Release dédié caractérise 8 192 patches et 50 requêtes répétées.
+
 ### Étape 5 — Composer les vraies cibles internes
 
 - créer les targets par module ;

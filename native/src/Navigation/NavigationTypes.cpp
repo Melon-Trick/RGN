@@ -1,5 +1,7 @@
 #include <BeyondTheStars/Navigation/NavigationTypes.h>
 
+#include <BeyondTheStars/Navigation/Foundation/HashMix.h>
+
 namespace beyond_the_stars {
 
 bool Vec3::finite() const noexcept { return std::isfinite(x) && std::isfinite(y) && std::isfinite(z); }
@@ -14,14 +16,12 @@ float distanceSquared(Vec3 lhs, Vec3 rhs) noexcept { return (lhs - rhs).lengthSq
 Vec3 lerp(Vec3 lhs, Vec3 rhs, float t) noexcept { return lhs + (rhs - lhs) * t; }
 
 std::size_t Int3Hash::operator()(Int3 value) const noexcept {
-    const auto mix = [](std::uint64_t x) {
-        x ^= x >> 30U; x *= 0xbf58476d1ce4e5b9ULL;
-        x ^= x >> 27U; x *= 0x94d049bb133111ebULL;
-        return x ^ (x >> 31U);
-    };
-    const auto x = mix(static_cast<std::uint32_t>(value.x));
-    const auto y = mix(static_cast<std::uint32_t>(value.y) + 0x9e3779b9U);
-    const auto z = mix(static_cast<std::uint32_t>(value.z) + 0x85ebca6bU);
+    const auto x = foundation_detail::mixHash64(
+        static_cast<std::uint32_t>(value.x));
+    const auto y = foundation_detail::mixHash64(
+        static_cast<std::uint32_t>(value.y) + 0x9e3779b9U);
+    const auto z = foundation_detail::mixHash64(
+        static_cast<std::uint32_t>(value.z) + 0x85ebca6bU);
     return static_cast<std::size_t>(x ^ (y << 1U) ^ (z << 7U));
 }
 

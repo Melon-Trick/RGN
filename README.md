@@ -343,6 +343,18 @@ are executed through `NavigationActionSystem`, whose handlers reserve bounded
 capacity for doors, jumps, elevators, gravity changes or application-defined
 actions.
 
+Arbitrary-surface navigation follows the same separation. The public
+`SurfaceNavigationProvider` only publishes immutable graph generations and
+coordinates thread-safe updates; private geometry, graph-building and search
+components own vertex welding, adjacency construction, projection and A*.
+Queries share their graph generation without copying every patch and honor the
+standard cancellation and deadline controls.
+
+The dedicated Release benchmark builds an 8,192-patch surface and repeats 50
+corner-to-corner queries. On the reference WSL run from 2026-08-29, the build
+took 19.1 ms and queries averaged 240 microseconds while sharing the immutable
+graph generation.
+
 ## Generic navigation domains and movement actions
 
 BeyondTheStars does not impose a closed list of movement modes. `NavDomain` and

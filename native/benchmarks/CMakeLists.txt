@@ -52,3 +52,10 @@ add_executable(beyond-the-stars.volume-query-benchmark
 target_link_libraries(beyond-the-stars.volume-query-benchmark PRIVATE
     BeyondTheStars::Native)
 target_compile_features(beyond-the-stars.volume-query-benchmark PRIVATE cxx_std_20)
+
+add_executable(beyond-the-stars.surface-navigation-benchmark
+    surface_navigation_benchmark.cpp)
+target_link_libraries(beyond-the-stars.surface-navigation-benchmark PRIVATE
+    BeyondTheStars::Native)
+target_compile_features(beyond-the-stars.surface-navigation-benchmark PRIVATE
+    cxx_std_20)

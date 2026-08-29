@@ -1,0 +1,241 @@
+#include <BeyondTheStars/Navigation/Surface/SurfaceGraphBuilder.h>
+
+#include <BeyondTheStars/Navigation/Foundation/HashMix.h>
+#include <BeyondTheStars/Navigation/Surface/SurfaceGeometry.h>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <limits>
+#include <optional>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
+namespace beyond_the_stars::surface_detail {
+namespace {
+
+struct CellKey {
+    std::int64_t x{};
+    std::int64_t y{};
+    std::int64_t z{};
+    constexpr bool operator==(const CellKey&) const noexcept = default;
+};
+
+struct EdgeKey {
+    std::size_t first{};
+    std::size_t second{};
+    constexpr bool operator==(const EdgeKey&) const noexcept = default;
+};
+
+struct CellKeyHash {
+    std::size_t operator()(CellKey cell) const noexcept {
+        return static_cast<std::size_t>(
+            foundation_detail::mixHash64(
+                static_cast<std::uint64_t>(cell.x)) ^
+            (foundation_detail::mixHash64(
+                 static_cast<std::uint64_t>(cell.y)) << 1U) ^
+            (foundation_detail::mixHash64(
+                 static_cast<std::uint64_t>(cell.z)) << 7U));
+    }
+};
+
+struct EdgeKeyHash {
+    std::size_t operator()(EdgeKey edge) const noexcept {
+        return static_cast<std::size_t>(
+            foundation_detail::mixHash64(edge.first) ^
+            (foundation_detail::mixHash64(edge.second) << 1U));
+    }
+};
+
+std::optional<CellKey> cellFor(Vec3 point, float tolerance) noexcept {
+    constexpr double limit = static_cast<double>(
+        std::numeric_limits<std::int64_t>::max() / 2);
+    const std::array<double, 3> scaled{
+        static_cast<double>(point.x) / tolerance,
+        static_cast<double>(point.y) / tolerance,
+        static_cast<double>(point.z) / tolerance};
+    if (!std::isfinite(scaled[0]) || !std::isfinite(scaled[1]) ||
+        !std::isfinite(scaled[2]) || std::abs(scaled[0]) > limit ||
+        std::abs(scaled[1]) > limit || std::abs(scaled[2]) > limit) {
+        return std::nullopt;
+    }
+    return CellKey{
+        static_cast<std::int64_t>(std::floor(scaled[0])),
+        static_cast<std::int64_t>(std::floor(scaled[1])),
+        static_cast<std::int64_t>(std::floor(scaled[2]))};
+}
+
+class VertexWelder final {
+public:
+    explicit VertexWelder(float tolerance) noexcept
+        : tolerance_(tolerance),
+          toleranceSquared_(tolerance * tolerance) {}
+
+    [[nodiscard]] std::optional<std::size_t> add(Vec3 point) {
+        const auto cell = cellFor(point, tolerance_);
+        if (!cell) return std::nullopt;
+        for (std::int64_t x = -1; x <= 1; ++x) {
+            for (std::int64_t y = -1; y <= 1; ++y) {
+                for (std::int64_t z = -1; z <= 1; ++z) {
+                    const CellKey neighbour{
+                        cell->x + x, cell->y + y, cell->z + z};
+                    const auto bucket = cells_.find(neighbour);
+                    if (bucket == cells_.end()) continue;
+                    for (const std::size_t vertex : bucket->second) {
+                        if (distanceSquared(vertices_[vertex], point) <=
+                            toleranceSquared_) {
+                            return vertex;
+                        }
+                    }
+                }
+            }
+        }
+
+        const std::size_t id = vertices_.size();
+        vertices_.push_back(point);
+        cells_[*cell].push_back(id);
+        return id;
+    }
+
+private:
+    float tolerance_{};
+    float toleranceSquared_{};
+    std::vector<Vec3> vertices_;
+    std::unordered_map<CellKey, std::vector<std::size_t>, CellKeyHash> cells_;
+};
+
+EdgeKey makeEdgeKey(std::size_t first, std::size_t second) noexcept {
+    if (second < first) std::swap(first, second);
+    return {first, second};
+}
+
+SurfaceGraphBuildOutput failure(
+    SurfaceBuildStatus status, std::size_t patches,
+    std::size_t edges, std::string message) {
+    return {{status, patches, edges, std::move(message)}, {}};
+}
+
+} // namespace
+
+SurfaceGraphBuildOutput SurfaceGraphBuilder::build(
+    const GeometryProvider& geometry,
+    const SurfaceBuildSettings& settings) {
+    SurfaceGraph graph;
+    graph.settings = settings;
+    bool exceeded{};
+    bool invalid{};
+    geometry.forEachTriangle([&](const Triangle& triangle) {
+        if (exceeded || invalid) return;
+        if (graph.patches.size() >= settings.maximumTriangles) {
+            exceeded = true;
+            return;
+        }
+        if (!triangle.a.finite() || !triangle.b.finite() ||
+            !triangle.c.finite()) {
+            invalid = true;
+            return;
+        }
+        const Vec3 normal = triangle.normal();
+        const Vec3 center = (triangle.a + triangle.b + triangle.c) / 3.0F;
+        if (!normal.finite() || !center.finite() ||
+            normal.lengthSquared() < 0.99F) {
+            invalid = true;
+            return;
+        }
+        graph.patches.push_back({
+            static_cast<SurfacePatchId>(graph.patches.size() + 1U),
+            triangle, center, normal, {}, true});
+    });
+
+    if (exceeded) {
+        return failure(
+            SurfaceBuildStatus::budgetExceeded, graph.patches.size(), 0,
+            "surface triangle budget exceeded");
+    }
+    if (invalid || graph.patches.empty()) {
+        return failure(
+            SurfaceBuildStatus::invalidInput, graph.patches.size(), 0,
+            invalid ? "surface geometry contains an invalid triangle"
+                    : "surface geometry is empty");
+    }
+
+    std::unordered_map<EdgeKey, std::vector<std::size_t>, EdgeKeyHash> edges;
+    edges.reserve(graph.patches.size() * 3U);
+    VertexWelder welder(settings.edgeWeldTolerance);
+    for (std::size_t index = 0; index < graph.patches.size(); ++index) {
+        const Triangle& triangle = graph.patches[index].triangle;
+        for (const auto& [first, second] :
+             {std::pair{triangle.a, triangle.b},
+              std::pair{triangle.b, triangle.c},
+              std::pair{triangle.c, triangle.a}}) {
+            const auto firstVertex = welder.add(first);
+            const auto secondVertex = welder.add(second);
+            if (!firstVertex || !secondVertex) {
+                return failure(
+                    SurfaceBuildStatus::invalidInput,
+                    graph.patches.size(), 0,
+                    "surface coordinates exceed weld quantization range");
+            }
+            if (*firstVertex == *secondVertex) {
+                return failure(
+                    SurfaceBuildStatus::invalidInput,
+                    graph.patches.size(), 0,
+                    "surface edge collapses within weld tolerance");
+            }
+            edges[makeEdgeKey(*firstVertex, *secondVertex)].push_back(index);
+        }
+    }
+
+    const float maximumAngleRadians =
+        settings.maximumNormalAngleDegrees *
+        (3.14159265358979323846F / 180.0F);
+    for (const auto& [key, owners] : edges) {
+        static_cast<void>(key);
+        for (std::size_t first = 0; first < owners.size(); ++first) {
+            for (std::size_t second = first + 1;
+                 second < owners.size(); ++second) {
+                const std::size_t a = owners[first];
+                const std::size_t b = owners[second];
+                if (a == b ||
+                    surfaceNormalAngle(
+                        graph.patches[a].normal,
+                        graph.patches[b].normal) >
+                        maximumAngleRadians + 1.0e-6F) {
+                    continue;
+                }
+                if (graph.edgeCount >= settings.maximumEdges) {
+                    return failure(
+                        SurfaceBuildStatus::budgetExceeded,
+                        graph.patches.size(), graph.edgeCount,
+                        "surface edge budget exceeded");
+                }
+                graph.patches[a].neighbours.push_back(b);
+                graph.patches[b].neighbours.push_back(a);
+                ++graph.edgeCount;
+            }
+        }
+    }
+
+    graph.bounds = graph.patches.front().triangle.bounds();
+    for (const SurfacePatch& patch : graph.patches) {
+        const Aabb patchBounds = patch.triangle.bounds();
+        graph.bounds.min = {
+            std::min(graph.bounds.min.x, patchBounds.min.x),
+            std::min(graph.bounds.min.y, patchBounds.min.y),
+            std::min(graph.bounds.min.z, patchBounds.min.z)};
+        graph.bounds.max = {
+            std::max(graph.bounds.max.x, patchBounds.max.x),
+            std::max(graph.bounds.max.y, patchBounds.max.y),
+            std::max(graph.bounds.max.z, patchBounds.max.z)};
+    }
+    graph.bounds = graph.bounds.expanded(settings.maximumProjectionDistance);
+
+    const SurfaceBuildResult result{
+        SurfaceBuildStatus::success, graph.patches.size(),
+        graph.edgeCount, {}};
+    return {result, std::move(graph)};
+}
+
+} // namespace beyond_the_stars::surface_detail

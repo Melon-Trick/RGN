@@ -1,5 +1,7 @@
 #include <BeyondTheStars/Navigation/Navigation.h>
 
+#include <atomic>
+#include <chrono>
 #include <cstdlib>
 #include <iostream>
 #include <memory>
@@ -94,6 +96,22 @@ int main() {
     ok &= require(surface->findPath({}, {}, unsupportedRadius).status ==
                       PathStatus::invalidRequest,
                   "surface clearance requests must fail until clearance is baked");
+    QueryOptions preCancelled;
+    preCancelled.execution.cancellationFlag =
+        std::make_shared<std::atomic_bool>(true);
+    ok &= require(
+        surface->findPath(
+            {0.5F,0.5F,0.2F}, {1.5F,0.5F,1.8F},
+            preCancelled).status == PathStatus::cancelled,
+        "surface queries must honor cooperative cancellation");
+    QueryOptions expired;
+    expired.execution.deadline = std::chrono::steady_clock::now() -
+                                 std::chrono::milliseconds(1);
+    ok &= require(
+        surface->findPath(
+            {0.5F,0.5F,0.2F}, {1.5F,0.5F,1.8F},
+            expired).status == PathStatus::timedOut,
+        "surface queries must honor caller deadlines");
 
     const auto volume = Volume::empty(
         {{3.0F,-4.0F,-4.0F},{11.0F,4.0F,4.0F}}, {1.0F,0.0F,4'096});
