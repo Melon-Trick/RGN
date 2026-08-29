@@ -60,7 +60,14 @@ The public namespace remains `beyond_the_stars`.
 - Hard agent-radius validation and clearance-weighted safe routing.
 - Incrementally propagated clearance gradients for wall-aware movement.
 - Constraint-preserving shortcuts, spline smoothing and volumetric corridors.
-- Trajectory directions, curvature, safe speed and clearance per path point.
+- Collision-validated continuous trajectories with arc-length sampling,
+  curvature-aware speed and local retargeting without another graph search.
+- Sphere, capsule and oriented-box collision shapes for agents and externally
+  controlled moving obstacles.
+- Versioned moving reference frames for platforms, including velocity-based
+  prediction and deterministic stale-path detection.
+- Budgeted spatial projection, deterministic random/reachable-point queries
+  and automatic deduplicated transitions between nearby providers.
 - Separate geometric length, weighted cost and minimum-clearance diagnostics.
 - Multi-volume and multi-domain routing with locomotion- and action-gated transitions.
 - Navigation on floors, walls and ceilings with arbitrary gravity directions.
@@ -107,6 +114,7 @@ cmake --build --preset native-benchmark
 ./build/native-performance/native/benchmarks/beyond-the-stars.runtime-scalability-benchmark
 ./build/native-performance/native/benchmarks/beyond-the-stars.production-runtime-benchmark
 ./build/native-performance/native/benchmarks/beyond-the-stars.multi-domain-benchmark
+./build/native-performance/native/benchmarks/beyond-the-stars.trajectory-benchmark
 ```
 
 The production-runtime benchmark measures checksummed archive round-trips,

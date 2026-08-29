@@ -695,3 +695,29 @@ correcte → cibles CMake internes → façade/ABI stable.
 La stack est désormais un produit modulaire, vérifié dans ses configurations
 full-stack et minimale, installable par CMake, consommable de l'extérieur et
 prêt à recevoir une couche de plugins versionnée dans un chantier séparé.
+
+## 11. Extension mouvement et monde dynamique — 29 août 2026
+
+La modularité a été conservée pendant l'ajout des capacités avancées :
+
+- `Foundation` porte uniquement les valeurs géométriques génériques
+  `NavigationShape` et `NavigationTransform` ;
+- `World` porte la projection, les tests de navigabilité et l'échantillonnage
+  spatial déterministe, sans dépendre du pathfinder ;
+- `Planning` compose séparément les requêtes atteignables et construit des
+  trajectoires continues validées segment par segment contre le volume ;
+- `Providers` génère, valide, budgète et déduplique les transitions proches ;
+- `Runtime` encapsule les providers locaux dans des repères mobiles versionnés
+  et invalide les chemins lorsque leur repère change ;
+- l'avoidance accepte des formes directionnelles et distingue les agents
+  intégrés des obstacles cinématiques contrôlés par l'application.
+
+La validation CMake a effectivement rejeté une première dépendance `World ->
+Pathfinding`. La requête concernée a été divisée en service spatial pur et
+service de planification, plutôt que d'élargir les dépendances autorisées. Les
+tests `trajectory-shape` et `spatial-runtime` couvrent la collision continue,
+le retargeting, les budgets, les formes, les repères, l'invalidation, les
+transitions automatiques et leur déduplication. Le benchmark dédié mesure la
+construction et l'échantillonnage de trajectoires longues avec un checksum
+stable. Après intégration, les 30 tests full-stack et les 28 tests du package
+minimal sans ground ni avoidance passent sous WSL.
