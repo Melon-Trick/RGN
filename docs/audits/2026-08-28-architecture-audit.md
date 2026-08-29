@@ -508,6 +508,16 @@ lookups chauds restent privés et sans dispatch dynamique ; la façade publique
 ne contient plus l'algorithme de foule monolithique.
 Le benchmark Release de référence après extraction conserve 200 agents et 10
 steps, produit le checksum déterministe 407.158 et termine la foule en 91,87 ms.
+Le planner multi-domaines est désormais une façade opaque sur un store qui
+publie des générations de graphe immuables. La recherche de route utilise un
+index des transitions sortantes par provider, respecte annulation, deadline,
+budgets de transitions et d'expansions, puis délègue l'assemblage et la
+préservation des diagnostics à un composant séparé. Les actions restent des
+identifiants applicatifs : les tests opposent notamment `test.climb` et
+`test.phase-shift`, ainsi qu'un lien intra-provider de téléportation, sans aucun
+cas spécial dans le moteur. Le benchmark Release à 256 providers et 255
+transitions construit le graphe en 6,89 ms et résout 50 chaînes complètes en
+6,37 ms, soit 127 µs par route, avec checksum `76650`.
 
 ### Étape 5 — Composer les vraies cibles internes
 

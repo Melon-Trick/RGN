@@ -1,334 +1,91 @@
 #include <BeyondTheStars/Navigation/Providers/MultiDomainPlanner.h>
 
-#include <BeyondTheStars/Navigation/Pathfinding/Core/PathComposer.h>
+#include <BeyondTheStars/Navigation/Providers/MultiDomain/MultiDomainPathAssembler.h>
+#include <BeyondTheStars/Navigation/Providers/MultiDomain/MultiDomainRouteSearch.h>
+#include <BeyondTheStars/Navigation/Providers/MultiDomain/MultiDomainStore.h>
 
-#include <algorithm>
 #include <cmath>
-#include <limits>
-#include <mutex>
-#include <queue>
 #include <utility>
 
 namespace beyond_the_stars {
-namespace {
-
-constexpr std::size_t invalidIndex = std::numeric_limits<std::size_t>::max();
-
-struct OrientedTransition {
-    NavDomainTransition transition{};
-    NavProviderId from{};
-    NavProviderId to{};
-    Vec3 entry{};
-    Vec3 exit{};
-};
-
-struct SearchNode {
-    NavProviderId provider{};
-    Vec3 position{};
-    std::size_t orientation{invalidIndex};
-};
-
-struct SearchRecord {
-    float cost{std::numeric_limits<float>::infinity()};
-    std::size_t parent{invalidIndex};
-    Path incomingPath;
-    std::size_t orientation{invalidIndex};
-    bool closed{};
-};
-
-struct QueueEntry {
-    float cost{};
-    std::size_t node{};
-};
-
-struct QueueGreater {
-    bool operator()(const QueueEntry& lhs, const QueueEntry& rhs) const noexcept {
-        return lhs.cost > rhs.cost;
-    }
-};
-
-template <typename ProviderEntries>
-std::shared_ptr<const INavigationProvider> findProvider(
-    const ProviderEntries& providers, NavProviderId id) {
-    const auto found = std::find_if(
-        providers.begin(), providers.end(),
-        [&](const auto& entry) { return entry.id == id; });
-    return found == providers.end() ? nullptr : found->provider;
-}
-
-} // namespace
 
 bool NavDomainTransition::valid() const noexcept {
-    return fromProvider != 0 && toProvider != 0 &&
-           entry.finite() && exit.finite() && std::isfinite(traversalCost) &&
+    return fromProvider != 0 && toProvider != 0 && entry.finite() &&
+           exit.finite() && std::isfinite(traversalCost) &&
            traversalCost >= 0.0F;
 }
 
+struct MultiDomainPlanner::Implementation {
+    multi_domain_detail::MultiDomainStore store;
+};
+
+MultiDomainPlanner::MultiDomainPlanner()
+    : implementation_(std::make_unique<Implementation>()) {}
+
+MultiDomainPlanner::~MultiDomainPlanner() = default;
+MultiDomainPlanner::MultiDomainPlanner(MultiDomainPlanner&&) noexcept = default;
+MultiDomainPlanner& MultiDomainPlanner::operator=(
+    MultiDomainPlanner&&) noexcept = default;
+
 std::optional<NavProviderId> MultiDomainPlanner::registerProvider(
-    std::shared_ptr<const INavigationProvider> providerValue) {
-    if (!providerValue || !providerValue->valid() ||
-        !providerValue->domain().valid() ||
-        !providerValue->bounds().valid())
-        return std::nullopt;
-    std::unique_lock lock(mutex_);
-    if (nextProviderId_ == std::numeric_limits<NavProviderId>::max())
-        return std::nullopt;
-    const NavProviderId id = nextProviderId_++;
-    providers_.push_back({id, std::move(providerValue)});
-    return id;
+    std::shared_ptr<const INavigationProvider> provider) {
+    return implementation_
+               ? implementation_->store.registerProvider(std::move(provider))
+               : std::nullopt;
 }
 
 bool MultiDomainPlanner::unregisterProvider(NavProviderId id) {
-    std::unique_lock lock(mutex_);
-    const std::size_t previous = providers_.size();
-    std::erase_if(providers_, [&](const ProviderEntry& entry) { return entry.id == id; });
-    if (providers_.size() == previous) return false;
-    std::erase_if(transitions_, [&](const NavDomainTransition& transition) {
-        return transition.fromProvider == id || transition.toProvider == id;
-    });
-    return true;
+    return implementation_ && implementation_->store.unregisterProvider(id);
 }
 
 std::shared_ptr<const INavigationProvider> MultiDomainPlanner::provider(
     NavProviderId id) const {
-    std::shared_lock lock(mutex_);
-    const auto found = std::find_if(
-        providers_.begin(), providers_.end(),
-        [&](const ProviderEntry& entry) { return entry.id == id; });
-    return found == providers_.end() ? nullptr : found->provider;
+    return implementation_ ? implementation_->store.provider(id) : nullptr;
 }
 
 std::vector<NavProviderId> MultiDomainPlanner::providerIds() const {
-    std::shared_lock lock(mutex_);
-    std::vector<NavProviderId> result;
-    result.reserve(providers_.size());
-    for (const ProviderEntry& entry : providers_) result.push_back(entry.id);
-    return result;
+    return implementation_ ? implementation_->store.providerIds()
+                           : std::vector<NavProviderId>{};
 }
 
 std::optional<NavTransitionId> MultiDomainPlanner::addTransition(
     NavDomainTransition transition) {
-    if (!transition.valid()) return std::nullopt;
-    std::unique_lock lock(mutex_);
-    const auto exists = [&](NavProviderId id) {
-        return std::any_of(providers_.begin(), providers_.end(),
-                           [&](const ProviderEntry& entry) { return entry.id == id; });
-    };
-    if (!exists(transition.fromProvider) || !exists(transition.toProvider) ||
-        nextTransitionId_ == std::numeric_limits<NavTransitionId>::max())
-        return std::nullopt;
-    const auto from = findProvider(providers_, transition.fromProvider);
-    const auto to = findProvider(providers_, transition.toProvider);
-    if (!from->bounds().contains(transition.entry, 1.0e-3F) ||
-        !to->bounds().contains(transition.exit, 1.0e-3F))
-        return std::nullopt;
-    transition.id = nextTransitionId_++;
-    transitions_.push_back(transition);
-    return transition.id;
+    return implementation_
+               ? implementation_->store.addTransition(std::move(transition))
+               : std::nullopt;
 }
 
 bool MultiDomainPlanner::updateTransition(NavDomainTransition transition) {
-    if (transition.id == 0 || !transition.valid()) return false;
-    std::unique_lock lock(mutex_);
-    const auto found = std::find_if(
-        transitions_.begin(), transitions_.end(),
-        [&](const NavDomainTransition& value) { return value.id == transition.id; });
-    if (found == transitions_.end()) return false;
-    const auto exists = [&](NavProviderId id) {
-        return std::any_of(providers_.begin(), providers_.end(),
-                           [&](const ProviderEntry& entry) { return entry.id == id; });
-    };
-    if (!exists(transition.fromProvider) || !exists(transition.toProvider)) return false;
-    const auto from = findProvider(providers_, transition.fromProvider);
-    const auto to = findProvider(providers_, transition.toProvider);
-    if (!from->bounds().contains(transition.entry, 1.0e-3F) ||
-        !to->bounds().contains(transition.exit, 1.0e-3F))
-        return false;
-    *found = transition;
-    return true;
+    return implementation_ &&
+           implementation_->store.updateTransition(std::move(transition));
 }
 
 bool MultiDomainPlanner::removeTransition(NavTransitionId id) {
-    std::unique_lock lock(mutex_);
-    const std::size_t previous = transitions_.size();
-    std::erase_if(transitions_, [&](const NavDomainTransition& value) {
-        return value.id == id;
-    });
-    return transitions_.size() != previous;
+    return implementation_ && implementation_->store.removeTransition(id);
 }
 
 std::vector<NavDomainTransition> MultiDomainPlanner::transitions() const {
-    std::shared_lock lock(mutex_);
-    return transitions_;
+    return implementation_ ? implementation_->store.transitions()
+                           : std::vector<NavDomainTransition>{};
 }
 
 void MultiDomainPlanner::clear() {
-    std::unique_lock lock(mutex_);
-    providers_.clear();
-    transitions_.clear();
+    if (implementation_) implementation_->store.clear();
 }
 
 MultiDomainPathResult MultiDomainPlanner::findPath(
     Vec3 start, Vec3 goal, const QueryOptions& queryOptions,
     const MultiDomainSettings& settings) const {
-    MultiDomainPathResult result;
-    if (!start.finite() || !goal.finite() || !settings.valid()) {
-        result.query = {PathStatus::invalidRequest, {}, "invalid multi-domain query"};
-        return result;
-    }
-
-    std::vector<ProviderEntry> providers;
-    std::vector<NavDomainTransition> transitions;
-    {
-        std::shared_lock lock(mutex_);
-        providers = providers_;
-        transitions = transitions_;
-    }
-    if (providers.empty() || transitions.size() > settings.maximumTransitions) {
-        result.query = {transitions.size() > settings.maximumTransitions
-                            ? PathStatus::budgetExceeded : PathStatus::invalidRequest,
-                        {}, transitions.size() > settings.maximumTransitions
-                                ? "multi-domain transition budget exceeded"
-                                : "multi-domain planner has no providers"};
-        return result;
-    }
-
-    std::vector<OrientedTransition> orientations;
-    orientations.reserve(transitions.size() * 2U);
-    const auto providerAllowed = [&](NavProviderId id) {
-        const auto value = findProvider(providers, id);
-        return value && settings.allowedDomains.allows(value->domain());
-    };
-    for (const NavDomainTransition& transition : transitions) {
-        if (!transition.enabled ||
-            (transition.action.valid() &&
-             !settings.actions.allows(transition.action)) ||
-            !providerAllowed(transition.fromProvider) ||
-            !providerAllowed(transition.toProvider))
-            continue;
-        orientations.push_back({transition, transition.fromProvider,
-                                transition.toProvider, transition.entry, transition.exit});
-        if (transition.bidirectional)
-            orientations.push_back({transition, transition.toProvider,
-                                    transition.fromProvider, transition.exit, transition.entry});
-    }
-
-    std::vector<SearchNode> nodes;
-    for (const ProviderEntry& entry : providers)
-        if (entry.provider->valid() && providerAllowed(entry.id) &&
-            entry.provider->bounds().contains(start))
-            nodes.push_back({entry.id, start, invalidIndex});
-    const std::size_t seedCount = nodes.size();
-    if (seedCount == 0) {
+    if (!implementation_) {
+        MultiDomainPathResult result;
         result.query = {PathStatus::invalidRequest, {},
-                        "start is outside every navigation provider"};
+                        "multi-domain planner has no implementation"};
         return result;
     }
-    for (std::size_t index = 0; index < orientations.size(); ++index)
-        nodes.push_back({orientations[index].to, orientations[index].exit, index});
-
-    std::vector<SearchRecord> records(nodes.size());
-    std::priority_queue<QueueEntry, std::vector<QueueEntry>, QueueGreater> pending;
-    for (std::size_t index = 0; index < seedCount; ++index) {
-        records[index].cost = 0.0F;
-        pending.push({0.0F, index});
-    }
-
-    float bestGoalCost = std::numeric_limits<float>::infinity();
-    std::size_t bestGoalNode = invalidIndex;
-    Path bestGoalPath;
-    while (!pending.empty() &&
-           result.highLevelExpansions < settings.maximumHighLevelExpansions) {
-        const QueueEntry current = pending.top();
-        pending.pop();
-        SearchRecord& currentRecord = records[current.node];
-        if (currentRecord.closed || current.cost > currentRecord.cost + 1.0e-5F) continue;
-        if (current.cost >= bestGoalCost) break;
-        currentRecord.closed = true;
-        ++result.highLevelExpansions;
-        const SearchNode& currentNode = nodes[current.node];
-        const auto currentProvider = findProvider(providers, currentNode.provider);
-        if (!currentProvider || !currentProvider->valid()) continue;
-
-        if (currentProvider->bounds().contains(goal)) {
-            PathResult finalPath = currentProvider->findPath(
-                currentNode.position, goal, queryOptions);
-            if (finalPath && current.cost + finalPath.path.cost < bestGoalCost) {
-                bestGoalCost = current.cost + finalPath.path.cost;
-                bestGoalNode = current.node;
-                bestGoalPath = std::move(finalPath.path);
-            }
-        }
-
-        for (std::size_t orientationIndex = 0;
-             orientationIndex < orientations.size(); ++orientationIndex) {
-            const OrientedTransition& orientation = orientations[orientationIndex];
-            if (orientation.from != currentNode.provider) continue;
-            PathResult segment = currentProvider->findPath(
-                currentNode.position, orientation.entry, queryOptions);
-            if (!segment) continue;
-            const float candidate = current.cost + segment.path.cost +
-                                    distance(orientation.entry, orientation.exit) +
-                                    orientation.transition.traversalCost;
-            const std::size_t nextNode = seedCount + orientationIndex;
-            SearchRecord& nextRecord = records[nextNode];
-            if (nextRecord.closed || candidate + 1.0e-5F >= nextRecord.cost) continue;
-            nextRecord.cost = candidate;
-            nextRecord.parent = current.node;
-            nextRecord.incomingPath = std::move(segment.path);
-            nextRecord.orientation = orientationIndex;
-            pending.push({candidate, nextNode});
-        }
-    }
-
-    if (bestGoalNode == invalidIndex) {
-        const bool exhausted = !pending.empty() &&
-                               result.highLevelExpansions >= settings.maximumHighLevelExpansions;
-        result.query = {exhausted ? PathStatus::budgetExceeded : PathStatus::noPath, {},
-                        exhausted ? "multi-domain expansion budget exhausted"
-                                  : "no connected domain route"};
-        return result;
-    }
-
-    std::vector<std::size_t> steps;
-    for (std::size_t node = bestGoalNode; records[node].parent != invalidIndex;
-         node = records[node].parent)
-        steps.push_back(node);
-    std::reverse(steps.begin(), steps.end());
-
-    Path combined;
-    for (const std::size_t node : steps) {
-        const SearchRecord& record = records[node];
-        const OrientedTransition& orientation = orientations[record.orientation];
-        const auto sourceProvider = findProvider(providers, orientation.from);
-        const detail::AppendedPathRange range =
-            detail::PathComposer::appendSegment(
-                combined, record.incomingPath);
-        if (range)
-            result.segments.push_back(
-                {orientation.from, sourceProvider->domain(), range.first,
-                 range.last});
-        static_cast<void>(detail::PathComposer::appendConnector(
-            combined, {orientation.entry, 0, {}}));
-        const std::size_t transitionPoint =
-            detail::PathComposer::appendConnector(
-                combined, {orientation.exit, 0, {}},
-                orientation.transition.traversalCost);
-        result.transitions.push_back(
-            {orientation.transition.id, orientation.from, orientation.to,
-              orientation.transition.action, transitionPoint,
-              orientation.transition.traversalCost, orientation.transition.userData});
-    }
-    const SearchNode& goalNode = nodes[bestGoalNode];
-    const auto goalProvider = findProvider(providers, goalNode.provider);
-    const detail::AppendedPathRange range =
-        detail::PathComposer::appendSegment(combined, bestGoalPath);
-    if (range)
-        result.segments.push_back(
-            {goalNode.provider, goalProvider->domain(), range.first,
-             range.last});
-    result.query = {PathStatus::success, std::move(combined), {}};
-    return result;
+    const auto graph = implementation_->store.snapshot();
+    return multi_domain_detail::MultiDomainPathAssembler::assemble(
+        *graph, multi_domain_detail::MultiDomainRouteSearch::find(
+                    *graph, start, goal, queryOptions, settings));
 }
 
 } // namespace beyond_the_stars

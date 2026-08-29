@@ -6,7 +6,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <shared_mutex>
 #include <vector>
 
 namespace beyond_the_stars {
@@ -71,6 +70,13 @@ struct MultiDomainPathResult {
 
 class MultiDomainPlanner final {
 public:
+    MultiDomainPlanner();
+    ~MultiDomainPlanner();
+    MultiDomainPlanner(const MultiDomainPlanner&) = delete;
+    MultiDomainPlanner& operator=(const MultiDomainPlanner&) = delete;
+    MultiDomainPlanner(MultiDomainPlanner&&) noexcept;
+    MultiDomainPlanner& operator=(MultiDomainPlanner&&) noexcept;
+
     [[nodiscard]] std::optional<NavProviderId> registerProvider(
         std::shared_ptr<const INavigationProvider> provider);
     bool unregisterProvider(NavProviderId id);
@@ -90,16 +96,8 @@ public:
         const MultiDomainSettings& settings = {}) const;
 
 private:
-    struct ProviderEntry {
-        NavProviderId id{};
-        std::shared_ptr<const INavigationProvider> provider;
-    };
-
-    mutable std::shared_mutex mutex_;
-    std::vector<ProviderEntry> providers_;
-    std::vector<NavDomainTransition> transitions_;
-    NavProviderId nextProviderId_{1};
-    NavTransitionId nextTransitionId_{1};
+    struct Implementation;
+    std::unique_ptr<Implementation> implementation_;
 };
 
 } // namespace beyond_the_stars

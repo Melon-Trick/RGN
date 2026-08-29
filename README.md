@@ -92,6 +92,7 @@ cmake --build --preset native-benchmark
 ./build/native-benchmark/native/benchmarks/beyond-the-stars.navigation-pipeline-benchmark
 ./build/native-performance/native/benchmarks/beyond-the-stars.runtime-scalability-benchmark
 ./build/native-performance/native/benchmarks/beyond-the-stars.production-runtime-benchmark
+./build/native-performance/native/benchmarks/beyond-the-stars.multi-domain-benchmark
 ```
 
 The production-runtime benchmark measures checksummed archive round-trips,
@@ -407,6 +408,14 @@ with no action remains a normal connection. High-level identifier sets are
 intersected once before planning and do not add string work or virtual dispatch
 to voxel search loops. Use globally qualified, durable names when data is
 persisted or exchanged between processes.
+
+The multi-domain planner publishes immutable graph generations. Queries load
+one generation, use an indexed list of outgoing transitions for each provider,
+run a budgeted and cancellable high-level search, then pass the selected route
+to a separate path assembler. On the reference WSL Release run from 2026-08-29,
+the benchmark built 256 providers and 255 transitions in 6.89 ms, then resolved
+50 full-chain routes in 6.37 ms total (127 microseconds per route) with checksum
+`76650`.
 
 `NavigationWorldArchive` persists streamed chunks and ordered local occupancy
 deltas behind a version, byte-order marker, explicit read limits and CRC32.

@@ -1,5 +1,7 @@
 #include <BeyondTheStars/Navigation/Navigation.h>
 
+#include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -119,6 +121,51 @@ int main() {
                       reverse.transitions.front().toProvider == *ground,
                   "bidirectional transitions must reverse their provider endpoints");
 
+    NavDomainTransition shortcut = ladder;
+    shortcut.entry = {-1.0F, 0.0F, 0.0F};
+    shortcut.exit = {1.0F, 0.0F, 0.0F};
+    shortcut.action = NavAction::fromName("test.phase-shift");
+    shortcut.traversalCost = 0.0F;
+    const auto shortcutId = planner.addTransition(shortcut);
+    if (!shortcutId) return EXIT_FAILURE;
+    const auto cheapest = planner.findPath(
+        {-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 0.0F});
+    ok &= require(shortcutId && cheapest &&
+                      cheapest.transitions.front().transition == *shortcutId &&
+                      std::abs(cheapest.query.path.cost - 6.0F) < 1.0e-5F,
+                  "high-level routing must select the cheapest custom transition");
+    MultiDomainSettings climbOnly;
+    climbOnly.actions = NavigationActionSet{NavAction::fromName("test.climb")};
+    const auto restricted = planner.findPath(
+        {-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 0.0F}, {}, climbOnly);
+    ok &= require(restricted &&
+                      restricted.transitions.front().transition == *transition,
+                  "action policies must filter custom transitions before search");
+    ok &= require(planner.removeTransition(*shortcutId),
+                  "temporary route alternatives must be removable by stable ID");
+
+    MultiDomainSettings oneExpansion;
+    oneExpansion.maximumHighLevelExpansions = 1;
+    ok &= require(planner.findPath(
+                      {-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 0.0F}, {},
+                      oneExpansion).query.status == PathStatus::budgetExceeded,
+                  "high-level expansion budgets must stop domain search exactly");
+
+    QueryOptions cancelledQuery;
+    cancelledQuery.execution.cancellationFlag =
+        std::make_shared<const std::atomic_bool>(true);
+    ok &= require(planner.findPath(
+                      {-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 0.0F},
+                      cancelledQuery).query.status == PathStatus::cancelled,
+                  "multi-domain search must honor cancellation before expansion");
+    QueryOptions expiredQuery;
+    expiredQuery.execution.deadline =
+        std::chrono::steady_clock::now() - std::chrono::milliseconds(1);
+    ok &= require(planner.findPath(
+                      {-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 0.0F},
+                      expiredQuery).query.status == PathStatus::timedOut,
+                  "multi-domain search must honor query deadlines");
+
     NavDomainTransition disabled = planner.transitions().front();
     disabled.enabled = false;
     ok &= require(planner.updateTransition(disabled) &&
@@ -136,7 +183,14 @@ int main() {
     localTeleport.exit = {-1.0F, 0.0F, 0.0F};
     localTeleport.action = NavAction::fromName("test.teleport");
     const auto localTeleportId = planner.addTransition(localTeleport);
-    ok &= require(localTeleportId && planner.removeTransition(*localTeleportId),
+    MultiDomainSettings oneTransition;
+    oneTransition.maximumTransitions = 1;
+    ok &= require(localTeleportId &&
+                      planner.findPath(
+                          {-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 0.0F}, {},
+                          oneTransition).query.status ==
+                          PathStatus::budgetExceeded &&
+                      planner.removeTransition(*localTeleportId),
                   "custom links must connect locations in the same provider");
 
     MultiDomainSettings invalid;
@@ -147,5 +201,8 @@ int main() {
     ok &= require(planner.unregisterProvider(*volume) && planner.transitions().empty() &&
                       !planner.provider(*volume),
                   "unregistering a provider must remove its dangling transitions");
+    MultiDomainPlanner moved(std::move(planner));
+    ok &= require(moved.provider(*ground) && !planner.provider(*ground),
+                  "planner ownership must transfer without copying graph state");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }
