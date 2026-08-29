@@ -20,13 +20,35 @@ cmake --build --preset lab
 ctest --preset lab
 ```
 
-The smoke scenario writes `summary.json`, `events.ndjson`, `frames.ndjson`, the
+The procedural hills scenario writes `summary.json`, `events.ndjson`,
+`frames.ndjson`, the
 exact `scenario.json` and `telemetry.rrd` below
-`build/lab/test/lab/artifacts/smoke`.
+`build/lab/test/lab/artifacts/procedural_hills`.
 `summary.json` is the stable CI contract and the process returns non-zero when
 any mandatory check fails.
 
 ## Inspect live
+
+From PowerShell, the dynamic launcher discovers every scenario JSON in
+`test/lab/scenarios`, builds the WSL laboratory, installs the pinned Windows
+viewer when needed and opens each run in sequence:
+
+```powershell
+.\test\lab\run_visual_tests.ps1
+```
+
+List the discovered scenarios or run only selected scenario identifiers:
+
+```powershell
+.\test\lab\run_visual_tests.ps1 -ListOnly
+.\test\lab\run_visual_tests.ps1 -Scenario procedural_hills,large_agent -SkipBuild
+```
+
+Files ending in `.schema.json` are ignored. Therefore adding a valid scenario
+JSON to the scenarios directory automatically includes it in the next visual
+run and registers it as a headless CTest scenario on the next configuration.
+
+From WSL or Linux, a single live scenario can be started directly:
 
 ```sh
 ./build/lab/test/lab/beyond-the-stars.lab \

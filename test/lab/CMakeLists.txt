@@ -24,17 +24,23 @@ else()
         -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
-function(bts_add_lab_scenario name scenario)
-    add_test(NAME beyond-the-stars.lab-${name}
+function(bts_add_lab_scenario scenario)
+    get_filename_component(scenario_id "${scenario}" NAME_WE)
+    string(REPLACE "_" "-" test_id "${scenario_id}")
+    add_test(NAME beyond-the-stars.lab-${test_id}
         COMMAND beyond-the-stars.lab
-            --scenario ${CMAKE_CURRENT_SOURCE_DIR}/scenarios/${scenario}
-            --output ${CMAKE_CURRENT_BINARY_DIR}/artifacts/${name}
+            --scenario "${scenario}"
+            --output ${CMAKE_CURRENT_BINARY_DIR}/artifacts/${scenario_id}
             --headless)
-    set_tests_properties(beyond-the-stars.lab-${name} PROPERTIES
+    set_tests_properties(beyond-the-stars.lab-${test_id} PROPERTIES
         LABELS "lab;physics;navigation"
         TIMEOUT 60)
 endfunction()
 
-bts_add_lab_scenario(smoke procedural_hills.json)
-bts_add_lab_scenario(dynamic-repair dynamic_interception.json)
-bts_add_lab_scenario(large-agent large_agent.json)
+file(GLOB lab_scenarios CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/scenarios/*.json")
+foreach(scenario IN LISTS lab_scenarios)
+    if(NOT scenario MATCHES "\\.schema\\.json$")
+        bts_add_lab_scenario(${scenario})
+    endif()
+endforeach()
