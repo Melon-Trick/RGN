@@ -22,6 +22,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Streaming/NavigationChunkIncrementalBuilder.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/NavigationDynamicOcclusion.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/NavigationReferenceFrameSystem.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/NavigationResolutionSystem.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Volume/VolumeBuildSettings.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Foundation/NavigationTypes.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Foundation/NavigationShape.cpp"

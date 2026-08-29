@@ -79,6 +79,16 @@ int main() {
     ok &= require(
         built.volume->setOccupied(Int3{2, 2, 2}, true),
         "projection fixture must contain an obstacle");
+    const auto dynamicVolume = Volume::empty(
+        {{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}}, {0.5F, 0.0F, 32'768});
+    NavigationDynamicOcclusion shapedObstacle(dynamicVolume.volume);
+    NavigationTransform obstacleTransform;
+    obstacleTransform.translation = {2.0F, 2.0F, 2.0F};
+    ok &= require(
+        shapedObstacle.updateShape(
+            NavigationShape::orientedBox({0.75F, 0.25F, 0.5F}),
+            obstacleTransform) && !shapedObstacle.voxels().empty(),
+        "dynamic navigation must rasterize oriented obstacle shapes");
     NavigationSpatialQuerySettings spatial;
     spatial.maximumProjectionDistance = 2.0F;
     spatial.randomSeed = 42;
@@ -110,6 +120,25 @@ int main() {
     ok &= require(
         reachable.size() == 3 && reachable.front().pathLength >= 0.0F,
         "reachable sampling must compose spatial and planning modules");
+
+    TriangleSoup emptyGeometry;
+    std::array<NavigationResolutionRegion, 2> resolutionRegions;
+    resolutionRegions[0].bounds = {{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}};
+    resolutionRegions[0].settings.voxelSize = 0.5F;
+    resolutionRegions[0].name = "detail";
+    resolutionRegions[1].bounds = {{4.0F, 0.0F, 0.0F}, {8.0F, 4.0F, 4.0F}};
+    resolutionRegions[1].settings.voxelSize = 1.0F;
+    resolutionRegions[1].name = "coarse";
+    NavigationResolutionSystem resolutionWorld;
+    const auto resolutionBuild = resolutionWorld.build(
+        emptyGeometry, resolutionRegions);
+    ok &= require(
+        resolutionBuild && resolutionWorld.volumes().size() == 2 &&
+            resolutionWorld.volumes()[0]->voxelSize() == 0.5F &&
+            resolutionWorld.volumes()[1]->voxelSize() == 1.0F &&
+            resolutionWorld.findPath({0.75F, 0.75F, 0.75F},
+                                     {7.5F, 0.75F, 0.75F}),
+        "regional resolution must route across non-overlapping voxel scales");
     Path sampledPath;
     sampledPath.points = {{{0.0F, 0.0F, 0.0F}}, {{2.0F, 0.0F, 0.0F}}};
     ok &= require(

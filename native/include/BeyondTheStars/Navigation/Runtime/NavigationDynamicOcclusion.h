@@ -1,6 +1,8 @@
 #pragma once
 
 #include <BeyondTheStars/Navigation/Volume/Volume.h>
+#include <BeyondTheStars/Navigation/Foundation/NavigationShape.h>
+#include <BeyondTheStars/Navigation/Foundation/NavigationTransform.h>
 
 #include <memory>
 #include <unordered_set>
@@ -23,6 +25,9 @@ public:
         return voxels_;
     }
     [[nodiscard]] bool update(std::vector<Int3> occupiedVoxels);
+    [[nodiscard]] bool updateShape(
+        NavigationShape shape, NavigationTransform transform = {},
+        std::size_t maximumVoxelTests = 1'000'000);
     [[nodiscard]] bool clear() noexcept;
 
 private:
