@@ -64,5 +64,19 @@ int main() {
     const auto handle = scheduler.submit(std::move(query));
     if (!handle.waitFor(std::chrono::seconds(2)) || !handle.result() ||
         !static_cast<bool>(*handle.result())) return 6;
+
+    NavigationConnectivityGraph topology;
+    const std::array topologyNodes{
+        NavigationConnectivityNode{1, {{0.0F, 0.0F, 0.0F},
+                                       {2.0F, 2.0F, 2.0F}}},
+        NavigationConnectivityNode{2, {{2.0F, 0.0F, 0.0F},
+                                       {4.0F, 2.0F, 2.0F}}}};
+    if (!topology.rebuild(topologyNodes)) return 11;
+    const NavigationRoute coarseRoute = topology.route(1, 2);
+    if (!coarseRoute || coarseRoute.nodes.size() != 2 ||
+        coarseRoute.portals.size() != 1 ||
+        coarseRoute.portals.front().from != 1 ||
+        coarseRoute.portals.front().to != 2)
+        return 12;
     return 0;
 }

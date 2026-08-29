@@ -98,14 +98,15 @@ WorldConnectivityIndex::WorldConnectivityIndex(
     std::vector<NavigationConnectivityNode> nodes;
     nodes.reserve(volumes.size());
     for (const auto& volume : volumes)
-        nodes.push_back({volume.id, volume.bounds, {}});
+        nodes.push_back({volume.id, volume.bounds});
     static_cast<void>(graph_.rebuild(nodes));
 }
 
-NavigationChunkRoute WorldConnectivityIndex::route(
-    Vec3 start, Vec3 goal) const {
-    NavigationChunkRoute result = graph_.route(start, goal);
-    result.graphGeneration = worldGeneration_;
+NavigationRoute WorldConnectivityIndex::route(
+    NavigationTopologyNodeId start,
+    NavigationTopologyNodeId goal) const {
+    NavigationRoute result = graph_.route(start, goal);
+    result.topologyGeneration = worldGeneration_;
     return result;
 }
 

@@ -235,6 +235,15 @@ int main() {
                       "corridor samples must retain their owning volume");
         ok &= require(sawTypedBoundary,
                       "volume boundaries must remain explicitly typed");
+        ok &= require(
+            coordinated.path.portalTraversals.size() == 1 &&
+                coordinated.path.portalTraversals.front().portal.from ==
+                    firstCoordinated.volume->id() &&
+                coordinated.path.portalTraversals.front().portal.to ==
+                    secondCoordinated.volume->id() &&
+                coordinated.path.portalTraversals.front().pathPointIndex <
+                    coordinated.path.points.size(),
+            "automatic world topology must retain its oriented portal");
         ok &= require(coordinated.path.length > 0.0F &&
                           coordinated.path.cost > coordinated.path.length,
                       "composition must preserve weighted traversal costs");

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <BeyondTheStars/Navigation/Foundation/NavigationTopology.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Core/QueryOptions.h>
 
 #include <cstddef>
@@ -56,10 +57,16 @@ struct NavigationPathPostProcessStats {
     bool revertedToRawPath{};
 };
 
+struct PathPortalTraversal {
+    NavigationPortal portal{};
+    std::size_t pathPointIndex{};
+};
+
 struct Path {
     std::vector<PathPoint> points;
     std::vector<NavigationPathCorridorSample> corridor;
     std::vector<PathVolumeRevision> volumeRevisions;
+    std::vector<PathPortalTraversal> portalTraversals;
     NavigationPathPostProcessStats postProcess{};
     float cost{};
     std::size_t expandedNodes{};

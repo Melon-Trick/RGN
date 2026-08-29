@@ -1,6 +1,6 @@
 #pragma once
 
-#include <BeyondTheStars/Navigation/Runtime/NavigationConnectivityGraph.h>
+#include <BeyondTheStars/Navigation/Topology/NavigationConnectivityGraph.h>
 #include <BeyondTheStars/Navigation/Runtime/NavigationSnapshot.h>
 
 #include <algorithm>
@@ -44,7 +44,9 @@ public:
     WorldConnectivityIndex(std::uint64_t worldGeneration,
                            std::span<const NavigationSnapshotVolume> volumes);
 
-    [[nodiscard]] NavigationChunkRoute route(Vec3 start, Vec3 goal) const;
+    [[nodiscard]] NavigationRoute route(
+        NavigationTopologyNodeId start,
+        NavigationTopologyNodeId goal) const;
 
 private:
     std::uint64_t worldGeneration_{};
@@ -89,8 +91,12 @@ public:
         const auto index = spatial_.finestContaining(position, metadata_);
         return index ? volumes_[*index] : VolumePointer{};
     }
-    [[nodiscard]] NavigationChunkRoute route(Vec3 start, Vec3 goal) const {
-        return connectivity_.route(start, goal);
+    [[nodiscard]] NavigationRoute route(Vec3 start, Vec3 goal) const {
+        const auto startIndex = spatial_.finestContaining(start, metadata_);
+        const auto goalIndex = spatial_.finestContaining(goal, metadata_);
+        if (!startIndex || !goalIndex) return {};
+        return connectivity_.route(
+            metadata_[*startIndex].id, metadata_[*goalIndex].id);
     }
 
 private:

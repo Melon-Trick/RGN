@@ -100,8 +100,10 @@ global routing over 256 chunks and 100,000 indexed lookups through 4,096
 immutable modifier volumes. It emits raw timings and checksums so regressions
 can be compared without hiding work behind a synthetic score.
 On the reference WSL Release run from 2026-08-28, the 4,096-volume modifier
-snapshot took 1.13 ms and its 100,000 indexed lookups took 6.05 ms; rebuilding
-the 256-node chunk graph took 0.42 ms and 1,000 full-span routes took 15.28 ms.
+snapshot took 1.13 ms and its 100,000 indexed lookups took 6.05 ms. After the
+typed-topology extraction, the median 2026-08-29 WSL Release run rebuilt the
+256-node chunk graph in 0.158 ms and resolved 1,000 full-span routes in
+13.93 ms.
 
 The full-stack Release benchmark uses the `native-performance` preset. On the
 reference WSL run from 2026-08-28, an immutable snapshot was captured in
@@ -438,10 +440,22 @@ MultiDomainPathResult route = agentRoutes.findPath(query);
 
 `NavigationWorldArchive` persists streamed chunks and ordered local occupancy
 deltas behind a version, byte-order marker, explicit read limits and CRC32.
-`NavigationConnectivityGraph` is the common coarse-routing primitive. Immutable
-world states use it for loaded volumes, while streaming exposes
+`NavigationConnectivityGraph` is the common coarse-routing primitive in the
+`Topology` module. It publishes generic nodes and directed `NavigationPortal`
+edges with explicit exit/entry positions, additional cost and application data.
+Routing returns a typed `NavigationRoute`; Dijkstra is used because application
+portals may be cheaper than their geometric distance and would make a Euclidean
+heuristic inadmissible. Automatic world and streaming graphs still derive
+bidirectional geometric portals from adjacent bounds, while callers that own
+real boundary metadata can publish explicit directed portals.
+
+Immutable world states use the graph for loaded volumes, while streaming exposes
 `routeRegisteredChunks()` for the distinct catalog of registered, potentially
-unloaded chunks. The catalog is no longer exposed as another mutable world API.
+unloaded chunks. The path coordinator consumes the same route instead of
+reimplementing graph search or AABB portal selection. Composed paths retain each
+traversed portal, its final entry-point index, its application data and its
+additional cost. The streaming catalog is no longer exposed as another mutable
+world API.
 
 New volume, chunk and world archives now write the BeyondTheStars magics
 `BTSVOL01`, `BTSCHK01` and `BTSWLD01`. Historical headers remain accepted only

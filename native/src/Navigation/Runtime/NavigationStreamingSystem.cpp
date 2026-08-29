@@ -263,7 +263,7 @@ NavigationStreamingStats NavigationStreamingSystem::stats() const {
             bytes, loadCount_, unloadCount_, failedLoadCount_};
 }
 
-NavigationChunkRoute NavigationStreamingSystem::routeRegisteredChunks(
+NavigationRoute NavigationStreamingSystem::routeRegisteredChunks(
     Vec3 start, Vec3 goal) const {
     return registeredChunkGraph_.route(start, goal);
 }
@@ -272,7 +272,7 @@ void NavigationStreamingSystem::rebuildConnectivityLocked() {
     std::vector<NavigationConnectivityNode> nodes;
     nodes.reserve(descriptors_.size());
     for (const auto& [id, descriptor] : descriptors_)
-        nodes.push_back({id, descriptor.bounds, {}});
+        nodes.push_back({id, descriptor.bounds});
     static_cast<void>(registeredChunkGraph_.rebuild(
         nodes, settings_.maximumConnectionGap));
 }

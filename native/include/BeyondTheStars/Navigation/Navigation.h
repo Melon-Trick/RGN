@@ -12,6 +12,7 @@
 #include <BeyondTheStars/Navigation/Foundation/GenerationalHandle.h>
 #include <BeyondTheStars/Navigation/Foundation/NavigationAction.h>
 #include <BeyondTheStars/Navigation/Foundation/NavigationDomain.h>
+#include <BeyondTheStars/Navigation/Foundation/NavigationTopology.h>
 #include <BeyondTheStars/Navigation/Events/NavigationEventStream.h>
 #include <BeyondTheStars/Navigation/Planning/CompiledQueryPipeline.h>
 #include <BeyondTheStars/Navigation/Registry/NavigationPlannerRegistry.h>
@@ -34,7 +35,7 @@
 #include <BeyondTheStars/Navigation/Runtime/NavigationStreamingSystem.h>
 #include <BeyondTheStars/Navigation/Runtime/NavigationWorldArchive.h>
 #include <BeyondTheStars/Navigation/Runtime/MovementController.h>
-#include <BeyondTheStars/Navigation/Runtime/NavigationConnectivityGraph.h>
+#include <BeyondTheStars/Navigation/Topology/NavigationConnectivityGraph.h>
 #include <BeyondTheStars/Navigation/Runtime/NavigationDiagnostics.h>
 #include <BeyondTheStars/Navigation/Runtime/NavigationModifierSystem.h>
 #include <BeyondTheStars/Navigation/Runtime/NavigationNavigator.h>

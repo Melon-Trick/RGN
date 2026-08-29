@@ -2,7 +2,7 @@
 
 #include <BeyondTheStars/Navigation/Events/NavigationEventStream.h>
 #include <BeyondTheStars/Navigation/Streaming/NavigationChunk.h>
-#include <BeyondTheStars/Navigation/Runtime/NavigationConnectivityGraph.h>
+#include <BeyondTheStars/Navigation/Topology/NavigationConnectivityGraph.h>
 #include <BeyondTheStars/Navigation/Runtime/VolumeRegistry.h>
 
 #include <cstddef>
@@ -83,7 +83,7 @@ public:
     [[nodiscard]] NavigationStreamingStats stats() const;
     [[nodiscard]] VolumeRegistry& registry() noexcept { return registry_; }
     [[nodiscard]] const VolumeRegistry& registry() const noexcept { return registry_; }
-    [[nodiscard]] NavigationChunkRoute routeRegisteredChunks(
+    [[nodiscard]] NavigationRoute routeRegisteredChunks(
         Vec3 start, Vec3 goal) const;
 
 private:

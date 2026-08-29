@@ -114,6 +114,10 @@ AppendedPathRange PathComposer::appendSegment(
         sourceIndex = 1;
         first = destination.points.size() - 1;
     }
+    for (const PathPortalTraversal& traversal : segment.portalTraversals)
+        if (traversal.pathPointIndex < segment.points.size())
+            destination.portalTraversals.push_back(
+                {traversal.portal, first + traversal.pathPointIndex});
     destination.points.insert(
         destination.points.end(),
         segment.points.begin() + static_cast<std::ptrdiff_t>(sourceIndex),

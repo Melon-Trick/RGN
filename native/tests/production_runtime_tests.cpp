@@ -129,8 +129,11 @@ int main() {
         "streaming lifecycle events must be typed and externally drainable");
     const auto chunkRoute = streaming.routeRegisteredChunks(
         {1.0F, 1.0F, 1.0F}, {15.0F, 1.0F, 1.0F});
-    ok &= require(chunkRoute && chunkRoute.chunks ==
-                      std::vector<NavigationChunkId>({1, 2}),
+    ok &= require(chunkRoute && chunkRoute.nodes ==
+                      std::vector<NavigationChunkId>({1, 2}) &&
+                      chunkRoute.portals.size() == 1 &&
+                      chunkRoute.portals.front().from == 1 &&
+                      chunkRoute.portals.front().to == 2,
                   "global connectivity graph must route across streamed chunks");
 
     const auto modifierVolume = Volume::empty(

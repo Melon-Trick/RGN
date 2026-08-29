@@ -11,13 +11,19 @@ class NavigationPathCoordinator final {
 public:
     [[nodiscard]] PathResult find(
         std::span<const std::shared_ptr<Volume>> volumes, Vec3 start, Vec3 goal,
-        const QueryOptions& options = {}, float maximumInterVolumeGap = 0.0F,
-        std::span<const VolumeId> preferredVolumeRoute = {}) const;
+        const QueryOptions& options = {},
+        float maximumInterVolumeGap = 0.0F) const;
     [[nodiscard]] PathResult find(
         std::span<const std::shared_ptr<const Volume>> volumes, Vec3 start,
         Vec3 goal, const QueryOptions& options = {},
-        float maximumInterVolumeGap = 0.0F,
-        std::span<const VolumeId> preferredVolumeRoute = {}) const;
+        float maximumInterVolumeGap = 0.0F) const;
+    [[nodiscard]] PathResult findAlongRoute(
+        std::span<const std::shared_ptr<Volume>> volumes, Vec3 start, Vec3 goal,
+        const NavigationRoute& route, const QueryOptions& options = {}) const;
+    [[nodiscard]] PathResult findAlongRoute(
+        std::span<const std::shared_ptr<const Volume>> volumes, Vec3 start,
+        Vec3 goal, const NavigationRoute& route,
+        const QueryOptions& options = {}) const;
 };
 
 } // namespace beyond_the_stars

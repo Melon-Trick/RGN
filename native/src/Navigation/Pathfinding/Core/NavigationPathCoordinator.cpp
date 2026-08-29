@@ -1,172 +1,177 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationPathCoordinator.h>
-#include <BeyondTheStars/Navigation/Pathfinding/Core/PathComposer.h>
 
+#include <BeyondTheStars/Navigation/Pathfinding/Core/PathComposer.h>
+#include <BeyondTheStars/Navigation/Topology/NavigationConnectivityGraph.h>
 #include <BeyondTheStars/Navigation/Volume/Volume.h>
 
-#include <BeyondTheStars/Navigation/NavigationUtils.h>
-
-#include <algorithm>
 #include <cmath>
-#include <limits>
-#include <queue>
+#include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace beyond_the_stars {
 namespace {
 
-std::pair<Vec3, Vec3> portalEndpoints(const Aabb& from, const Aabb& to) {
-    if (from.intersects(to)) {
-        const Aabb overlap{{std::max(from.min.x, to.min.x), std::max(from.min.y, to.min.y),
-                            std::max(from.min.z, to.min.z)},
-                           {std::min(from.max.x, to.max.x), std::min(from.max.y, to.max.y),
-                            std::min(from.max.z, to.max.z)}};
-        const Vec3 center = overlap.center();
-        return {center, center};
-    }
-    return {from.closestPoint(to.center()), to.closestPoint(from.center())};
+template <typename VolumePointer>
+std::size_t chooseVolume(
+    std::span<const VolumePointer> volumes, Vec3 position) {
+    std::size_t best = volumes.size();
+    for (std::size_t index = 0; index < volumes.size(); ++index)
+        if (volumes[index]->contains(position) &&
+            (best == volumes.size() ||
+             volumes[index]->voxelSize() < volumes[best]->voxelSize()))
+            best = index;
+    return best;
 }
 
 template <typename VolumePointer>
-PathResult findVolumes(
+PathResult followRoute(
     std::span<const VolumePointer> volumes, Vec3 start, Vec3 goal,
-    const QueryOptions& options, float maximumInterVolumeGap,
-    std::span<const VolumeId> preferredVolumeRoute) {
-    if (!start.finite() || !goal.finite() || !std::isfinite(maximumInterVolumeGap) ||
-        maximumInterVolumeGap < 0.0F || volumes.empty())
-        return {PathStatus::invalidRequest, {}, "invalid coordinated path query"};
-    for (const auto& volume : volumes)
-        if (!volume) return {PathStatus::invalidRequest, {}, "null volume in coordinated query"};
-
-    const auto choose = [&](Vec3 position) -> std::size_t {
-        std::size_t best = volumes.size();
-        for (std::size_t index = 0; index < volumes.size(); ++index)
-            if (volumes[index]->contains(position) &&
-                (best == volumes.size() ||
-                 volumes[index]->voxelSize() < volumes[best]->voxelSize())) best = index;
-        return best;
-    };
-    const std::size_t startIndex = choose(start);
-    const std::size_t goalIndex = choose(goal);
-    if (startIndex == volumes.size() || goalIndex == volumes.size())
+    const NavigationRoute& route, const QueryOptions& options) {
+    if (!start.finite() || !goal.finite() || volumes.empty() || !route.valid())
         return {PathStatus::invalidRequest, {},
-                "start and goal must be inside registered volumes"};
-    NavigationVolumePathfinder pathfinder;
-    if (startIndex == goalIndex) return pathfinder.find(*volumes[startIndex], start, goal, options);
+                "invalid coordinated path route"};
 
-    std::vector<std::size_t> route;
-    if (!preferredVolumeRoute.empty()) {
-        route.reserve(preferredVolumeRoute.size());
-        for (const VolumeId id : preferredVolumeRoute) {
-            const auto found = std::find_if(
-                volumes.begin(), volumes.end(),
-                [&](const auto& volume) { return volume->id() == id; });
-            if (found == volumes.end()) {
-                route.clear();
-                break;
-            }
-            route.push_back(static_cast<std::size_t>(found - volumes.begin()));
-        }
-        if (route.empty() || route.front() != startIndex ||
-            route.back() != goalIndex)
-            route.clear();
+    std::unordered_map<VolumeId, std::size_t> indices;
+    indices.reserve(volumes.size());
+    for (std::size_t index = 0; index < volumes.size(); ++index) {
+        const auto& volume = volumes[index];
+        if (!volume || volume->id() == 0 ||
+            !indices.emplace(volume->id(), index).second)
+            return {PathStatus::invalidRequest, {},
+                    "invalid volume set for coordinated path"};
     }
-    if (route.empty()) {
-        struct Entry { float cost; std::size_t index; };
-        struct Greater {
-            bool operator()(const Entry& lhs, const Entry& rhs) const noexcept {
-                return lhs.cost > rhs.cost;
-            }
-        };
-        std::priority_queue<Entry, std::vector<Entry>, Greater> pending;
-        std::vector<float> costs(
-            volumes.size(), std::numeric_limits<float>::infinity());
-        std::vector<std::size_t> parents(volumes.size(), volumes.size());
-        costs[startIndex] = 0.0F;
-        pending.push({0.0F, startIndex});
-        while (!pending.empty()) {
-            const Entry current = pending.top();
-            pending.pop();
-            if (current.cost > costs[current.index]) continue;
-            if (current.index == goalIndex) break;
-            for (std::size_t next = 0; next < volumes.size(); ++next) {
-                if (next == current.index) continue;
-                const float gap = boxDistance(
-                    volumes[current.index]->volumeBounds(),
-                    volumes[next]->volumeBounds());
-                if (gap > maximumInterVolumeGap) continue;
-                const float candidate = current.cost + gap + distance(
-                    volumes[current.index]->volumeBounds().center(),
-                    volumes[next]->volumeBounds().center());
-                if (candidate < costs[next]) {
-                    costs[next] = candidate;
-                    parents[next] = current.index;
-                    pending.push({candidate, next});
-                }
-            }
-        }
-        if (!std::isfinite(costs[goalIndex]))
-            return {PathStatus::noPath, {}, "no connected volume route"};
-        for (std::size_t cursor = goalIndex; cursor != volumes.size();
-             cursor = parents[cursor]) {
-            route.push_back(cursor);
-            if (cursor == startIndex) break;
-        }
-        if (route.empty() || route.back() != startIndex)
-            return {PathStatus::noPath, {}, "broken volume route"};
-        std::reverse(route.begin(), route.end());
+
+    std::vector<std::size_t> routeIndices;
+    routeIndices.reserve(route.nodes.size());
+    for (const NavigationTopologyNodeId id : route.nodes) {
+        const auto found = indices.find(id);
+        if (found == indices.end())
+            return {PathStatus::invalidRequest, {},
+                    "coordinated route references an unavailable volume"};
+        routeIndices.push_back(found->second);
     }
+    if (!volumes[routeIndices.front()]->contains(start) ||
+        !volumes[routeIndices.back()]->contains(goal))
+        return {PathStatus::invalidRequest, {},
+                "coordinated route does not match query endpoints"};
+    for (std::size_t index = 0; index < route.portals.size(); ++index) {
+        const NavigationPortal& portal = route.portals[index];
+        if (!volumes[routeIndices[index]]->volumeBounds().contains(
+                portal.exit, 1.0e-4F) ||
+            !volumes[routeIndices[index + 1]]->volumeBounds().contains(
+                portal.entry, 1.0e-4F))
+            return {PathStatus::invalidRequest, {},
+                    "coordinated route contains an invalid portal"};
+    }
+
+    NavigationVolumePathfinder pathfinder;
+    if (routeIndices.size() == 1)
+        return pathfinder.find(*volumes[routeIndices.front()],
+                               start, goal, options);
 
     Path combined;
     Vec3 segmentStart = start;
-    for (std::size_t routeIndex = 0; routeIndex < route.size(); ++routeIndex) {
-        const std::size_t currentIndex = route[routeIndex];
-        Vec3 segmentGoal = goal;
-        Vec3 nextEntry{};
-        if (routeIndex + 1 < route.size()) {
-            const auto endpoints = portalEndpoints(
-                volumes[currentIndex]->volumeBounds(),
-                volumes[route[routeIndex + 1]]->volumeBounds());
-            segmentGoal = endpoints.first;
-            nextEntry = endpoints.second;
-        }
+    for (std::size_t routeIndex = 0;
+         routeIndex < routeIndices.size(); ++routeIndex) {
+        const std::size_t currentIndex = routeIndices[routeIndex];
+        const bool hasPortal = routeIndex < route.portals.size();
+        const Vec3 segmentGoal = hasPortal
+                                     ? route.portals[routeIndex].exit
+                                     : goal;
         PathResult segment = pathfinder.find(
             *volumes[currentIndex], segmentStart, segmentGoal, options);
         if (!segment) return segment;
         static_cast<void>(
             detail::PathComposer::appendSegment(combined, segment.path));
-        if (routeIndex + 1 < route.size()) {
-            const auto& nextVolume = volumes[route[routeIndex + 1]];
-            const auto entryVoxel = nextVolume->closestFree(
-                nextEntry, options.traversal.agentRadius, options.search.maximumExpandedNodes);
-            if (!entryVoxel)
-                return {PathStatus::noPath, {}, "next volume has no free portal entry"};
-            nextEntry = nextVolume->voxelCenter(*entryVoxel);
-            static_cast<void>(detail::PathComposer::appendConnector(
-                combined, {nextEntry, nextVolume->id(), *entryVoxel}));
-            segmentStart = nextEntry;
-        }
+        if (!hasPortal) continue;
+
+        const auto& nextVolume = volumes[routeIndices[routeIndex + 1]];
+        const NavigationPortal& portal = route.portals[routeIndex];
+        const auto entryVoxel = nextVolume->closestFree(
+            portal.entry, options.traversal.agentRadius,
+            options.search.maximumExpandedNodes);
+        if (!entryVoxel)
+            return {PathStatus::noPath, {},
+                    "next volume has no free portal entry"};
+        const Vec3 nextEntry = nextVolume->voxelCenter(*entryVoxel);
+        NavigationPortal traversed = portal;
+        traversed.exit = combined.points.back().position;
+        traversed.entry = nextEntry;
+        const std::size_t entryPoint =
+            detail::PathComposer::appendConnector(
+                combined,
+                {nextEntry, nextVolume->id(), *entryVoxel},
+                portal.traversalCost);
+        combined.portalTraversals.push_back({traversed, entryPoint});
+        segmentStart = nextEntry;
     }
     return {PathStatus::success, std::move(combined), {}};
+}
+
+template <typename VolumePointer>
+PathResult findVolumes(
+    std::span<const VolumePointer> volumes, Vec3 start, Vec3 goal,
+    const QueryOptions& options, float maximumInterVolumeGap) {
+    if (!start.finite() || !goal.finite() ||
+        !std::isfinite(maximumInterVolumeGap) ||
+        maximumInterVolumeGap < 0.0F || volumes.empty())
+        return {PathStatus::invalidRequest, {},
+                "invalid coordinated path query"};
+    for (const auto& volume : volumes)
+        if (!volume)
+            return {PathStatus::invalidRequest, {},
+                    "null volume in coordinated path query"};
+
+    const std::size_t startIndex = chooseVolume(volumes, start);
+    const std::size_t goalIndex = chooseVolume(volumes, goal);
+    if (startIndex == volumes.size() || goalIndex == volumes.size())
+        return {PathStatus::invalidRequest, {},
+                "start and goal must be inside registered volumes"};
+
+    std::vector<NavigationConnectivityNode> nodes;
+    nodes.reserve(volumes.size());
+    for (const auto& volume : volumes)
+        nodes.push_back({volume->id(), volume->volumeBounds()});
+    NavigationConnectivityGraph topology;
+    if (!topology.rebuild(nodes, maximumInterVolumeGap))
+        return {PathStatus::invalidRequest, {},
+                "invalid coordinated path topology"};
+    const NavigationRoute route = topology.route(
+        volumes[startIndex]->id(), volumes[goalIndex]->id());
+    if (!route)
+        return {PathStatus::noPath, {}, "no connected volume route"};
+    return followRoute(volumes, start, goal, route, options);
 }
 
 } // namespace
 
 PathResult NavigationPathCoordinator::find(
     std::span<const std::shared_ptr<Volume>> volumes, Vec3 start, Vec3 goal,
-    const QueryOptions& options, float maximumInterVolumeGap,
-    std::span<const VolumeId> preferredVolumeRoute) const {
+    const QueryOptions& options, float maximumInterVolumeGap) const {
     return findVolumes(
-        volumes, start, goal, options, maximumInterVolumeGap,
-        preferredVolumeRoute);
+        volumes, start, goal, options, maximumInterVolumeGap);
 }
 
 PathResult NavigationPathCoordinator::find(
     std::span<const std::shared_ptr<const Volume>> volumes, Vec3 start,
-    Vec3 goal, const QueryOptions& options, float maximumInterVolumeGap,
-    std::span<const VolumeId> preferredVolumeRoute) const {
+    Vec3 goal, const QueryOptions& options,
+    float maximumInterVolumeGap) const {
     return findVolumes(
-        volumes, start, goal, options, maximumInterVolumeGap,
-        preferredVolumeRoute);
+        volumes, start, goal, options, maximumInterVolumeGap);
+}
+
+PathResult NavigationPathCoordinator::findAlongRoute(
+    std::span<const std::shared_ptr<Volume>> volumes, Vec3 start, Vec3 goal,
+    const NavigationRoute& route, const QueryOptions& options) const {
+    return followRoute(volumes, start, goal, route, options);
+}
+
+PathResult NavigationPathCoordinator::findAlongRoute(
+    std::span<const std::shared_ptr<const Volume>> volumes, Vec3 start,
+    Vec3 goal, const NavigationRoute& route,
+    const QueryOptions& options) const {
+    return followRoute(volumes, start, goal, route, options);
 }
 
 } // namespace beyond_the_stars

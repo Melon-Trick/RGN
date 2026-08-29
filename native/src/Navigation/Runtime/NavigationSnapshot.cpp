@@ -47,13 +47,18 @@ std::optional<VolumeId> NavigationSnapshot::volumeAt(Vec3 position) const {
 PathResult NavigationSnapshot::findPath(
     Vec3 start, Vec3 goal, const QueryOptions& options,
     float maximumInterVolumeGap) const {
-    std::vector<VolumeId> route;
     if (maximumInterVolumeGap == 0.0F) {
-        const NavigationChunkRoute cached = impl_->world.route(start, goal);
-        route.assign(cached.chunks.begin(), cached.chunks.end());
+        const NavigationRoute route = impl_->world.route(start, goal);
+        if (route)
+            return NavigationPathCoordinator{}.findAlongRoute(
+                impl_->world.volumes(), start, goal, route, options);
+        if (!impl_->world.volumeAt(start) || !impl_->world.volumeAt(goal))
+            return {PathStatus::invalidRequest, {},
+                    "start and goal must be inside registered volumes"};
+        return {PathStatus::noPath, {}, "no connected volume route"};
     }
     return NavigationPathCoordinator{}.find(
-        impl_->world.volumes(), start, goal, options, maximumInterVolumeGap, route);
+        impl_->world.volumes(), start, goal, options, maximumInterVolumeGap);
 }
 
 MultiChunkRaycastHit NavigationSnapshot::raycast(

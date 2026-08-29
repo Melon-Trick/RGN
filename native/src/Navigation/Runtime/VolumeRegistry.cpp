@@ -121,13 +121,18 @@ PathResult VolumeRegistry::findPath(
     Vec3 start, Vec3 goal, const QueryOptions& options,
     float maximumInterVolumeGap) const {
     const auto world = impl_->current.load(std::memory_order_acquire);
-    std::vector<VolumeId> route;
     if (maximumInterVolumeGap == 0.0F) {
-        const NavigationChunkRoute cached = world->route(start, goal);
-        route.assign(cached.chunks.begin(), cached.chunks.end());
+        const NavigationRoute route = world->route(start, goal);
+        if (route)
+            return NavigationPathCoordinator{}.findAlongRoute(
+                world->volumes(), start, goal, route, options);
+        if (!world->volumeAt(start) || !world->volumeAt(goal))
+            return {PathStatus::invalidRequest, {},
+                    "start and goal must be inside registered volumes"};
+        return {PathStatus::noPath, {}, "no connected volume route"};
     }
     return NavigationPathCoordinator{}.find(
-        world->volumes(), start, goal, options, maximumInterVolumeGap, route);
+        world->volumes(), start, goal, options, maximumInterVolumeGap);
 }
 
 MultiChunkRaycastHit VolumeRegistry::raycast(

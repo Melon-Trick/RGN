@@ -43,7 +43,7 @@ int main() {
     for (std::size_t index = 0; index < graphNodeCount; ++index) {
         const float x = static_cast<float>(index);
         nodes.push_back({index + 1,
-                         {{x, 0.0F, 0.0F}, {x + 1.0F, 1.0F, 1.0F}}, {}});
+                         {{x, 0.0F, 0.0F}, {x + 1.0F, 1.0F, 1.0F}}});
     }
     NavigationConnectivityGraph graph;
     const auto graphStarted = Clock::now();
@@ -58,7 +58,7 @@ int main() {
             {0.5F, 0.5F, 0.5F},
             {static_cast<float>(graphNodeCount) - 0.5F, 0.5F, 0.5F});
         if (!route) return EXIT_FAILURE;
-        routeChecksum += route.chunks.size();
+        routeChecksum += route.nodes.size();
     }
     const double routesMs = std::chrono::duration<double, std::milli>(
         Clock::now() - routesStarted).count();
