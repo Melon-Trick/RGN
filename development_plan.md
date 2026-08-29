@@ -93,7 +93,7 @@ rebuild complet, soit 13,7×, avec 800 paires candidates au lieu de 51 000.
 /
 ├── CMakeLists.txt
 ├── native/
-│   ├── include/BeyondTheStars/  # API C++ publique
+│   ├── include/beyond_the_stars/  # API C++ publique
 │   ├── src/                     # implémentation du produit
 │   ├── internal/                # contrats privés et backends intégrés
 │   ├── tests/
@@ -106,12 +106,12 @@ rebuild complet, soit 13,7×, avec 800 paires candidates au lieu de 51 000.
 
 Règle :
 
-`native/include/BeyondTheStars/` contient uniquement l'API stable consommable.
-Le header d'entrée réduit est `<BeyondTheStars/BeyondTheStars.h>` et le point
+`native/include/beyond_the_stars/` contient uniquement l'API stable consommable.
+Le header d'entrée réduit est `<beyond_the_stars/beyond_the_stars.h>` et le point
 d'entrée CMake public est unique : `BeyondTheStars::Native`. L'agrégateur
-`<BeyondTheStars/Navigation/Navigation.h>` est réservé aux applications qui
+`<beyond_the_stars/navigation/navigation.h>` est réservé aux applications qui
 veulent explicitement toute la surface runtime. L'ABI C autonome s'inclut via
-`<BeyondTheStars/NativeApi.h>`.
+`<beyond_the_stars/native_api.h>`.
 
 Tout le code produit, les backends intégrés, les tests et la composition CMake
 restent sous le même root `native/`. Les futurs bindings seront des packages
@@ -396,7 +396,7 @@ doit être isolée, attribuée conformément à la licence MIT et débarrassée 
 Maintenir ce domaine dans :
 
 ```text
-native/src/Navigation
+native/src/navigation
 ```
 
 sans aucune dépendance moteur.

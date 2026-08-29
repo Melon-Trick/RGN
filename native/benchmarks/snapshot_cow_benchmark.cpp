@@ -1,4 +1,4 @@
-#include <BeyondTheStars/Navigation/Navigation.h>
+#include <beyond_the_stars/navigation/navigation.h>
 
 #include <chrono>
 #include <cstdint>

@@ -1,10 +1,10 @@
 add_executable(beyond-the-stars.lab
-    src/LabRunner.cpp
-    src/ObstacleMotion.cpp
-    src/PhysicsWorld.cpp
-    src/Scenario.cpp
-    src/Telemetry.cpp
-    src/Terrain.cpp
+    src/lab_runner.cpp
+    src/obstacle_motion.cpp
+    src/physics_world.cpp
+    src/scenario.cpp
+    src/telemetry.cpp
+    src/terrain.cpp
     src/main.cpp)
 
 target_compile_features(beyond-the-stars.lab PRIVATE cxx_std_20)

@@ -3,7 +3,7 @@ set(RERUN_ARROW_LINK_SHARED OFF CACHE BOOL "" FORCE)
 add_subdirectory(sdk/rerun_cpp_sdk sdk-build EXCLUDE_FROM_ALL)
 
 add_library(bts_tool_rerun STATIC
-    src/RerunTelemetry.cpp)
+    src/rerun_telemetry.cpp)
 add_library(BeyondTheStars::RerunTelemetry ALIAS bts_tool_rerun)
 
 target_compile_features(bts_tool_rerun PUBLIC cxx_std_20)

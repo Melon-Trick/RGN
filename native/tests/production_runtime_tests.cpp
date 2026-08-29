@@ -1,5 +1,5 @@
-#include <BeyondTheStars/Navigation/Navigation.h>
-#include <BeyondTheStars/NativeApi.h>
+#include <beyond_the_stars/navigation/navigation.h>
+#include <beyond_the_stars/native_api.h>
 
 #include <algorithm>
 #include <array>

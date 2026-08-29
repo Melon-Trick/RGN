@@ -171,10 +171,10 @@ sans préparation manuelle.
 Cycles confirmés :
 
 - `Runtime` dépend de `Pathfinding` pour les chemins, le follower, les filtres et le coordinateur ;
-- l'implémentation `Pathfinding/Search` dépend de `Runtime/NavigationDiagnostics` ;
-- `Providers/MultiDomainPlanner` dépend de `Runtime/AgentProfile` ;
+- l'implémentation `pathfinding/search` dépend de `Runtime/NavigationDiagnostics` ;
+- `providers/multi_domainPlanner` dépend de `Runtime/AgentProfile` ;
 - `Runtime/AgentProfile` dépend de `Providers/INavigationProvider` uniquement pour obtenir `NavDomain` ;
-- `Runtime` dépend ensuite de `Providers/MultiDomainPlanner` via l'action system et le système unifié.
+- `Runtime` dépend ensuite de `providers/multi_domainPlanner` via l'action system et le système unifié.
 
 Une arborescence ne constitue pas une architecture si les dépendances la traversent dans les deux sens. Les types `NavDomain`, `NavAction`, identifiants, chemins, statuts, budgets et interfaces d'observation doivent descendre dans un module `model`/`contracts` sans dépendance vers le runtime.
 
@@ -251,12 +251,12 @@ mais il n'est plus exposé comme état du monde : seule l'opération explicite
 
 ### P2 — La surface publique est trop large
 
-`<BeyondTheStars/BeyondTheStars.h>` inclut à la fois l'ABI C et un agrégateur C++ qui inclut presque tous les sous-systèmes. Plusieurs headers publics incluent des implémentations concrètes : par exemple `INavigationProvider.h` dépend de `NavigationPathLibrary.h`.
+`<beyond_the_stars/beyond_the_stars.h>` inclut à la fois l'ABI C et un agrégateur C++ qui inclut presque tous les sous-systèmes. Plusieurs headers publics incluent des implémentations concrètes : par exemple `i_navigation_provider.h` dépend de `NavigationPathLibrary.h`.
 
 Correction cible :
 
 - `BeyondTheStars/Native.h` : façade C++ minimale ;
-- `BeyondTheStars/NativeApi.h` : ABI C autonome ;
+- `beyond_the_stars/native_api.h` : ABI C autonome ;
 - headers experts explicites par composant ;
 - implémentations concrètes et détails de recherche en privé ;
 - politique de symbol visibility explicite, sans dépendre de `WINDOWS_EXPORT_ALL_SYMBOLS` à terme.
@@ -269,7 +269,7 @@ Avant les bindings Java, introduire un contexte opaque unique, des handles de sn
 
 ### P3 — Bruit de manifeste et cohérence de nommage
 
-- `Navigation.cpp` et `Pathfinding/Core/INavigationPathfinder.cpp` ne contiennent qu'un include ;
+- `Navigation.cpp` et `pathfinding/core/INavigationPathfinder.cpp` ne contiennent qu'un include ;
 - les lecteurs conservent les anciens magics uniquement pour la compatibilité des archives historiques ; les nouvelles archives utilisent `BTSVOL01`, `BTSCHK01` et `BTSWLD01` ;
 - les namespaces sont presque entièrement plats (`beyond_the_stars`) malgré les domaines physiques ;
 - le mot « backend » est approprié pour une implémentation privée, mais les noms hérités visibles dans les guards, commentaires et formats doivent être confinés aux adapters ou codecs de compatibilité.
@@ -290,13 +290,13 @@ Action : créer un moteur de recherche commun privé avec politiques de relaxati
 
 - `NavigationData.cpp` ;
 - `NavigationDataChunk.cpp` ;
-- `Runtime/NavigationWorldArchive.cpp`.
+- `runtime/navigation_world_archive.cpp`.
 
 Action : `serialization::BinaryReader`, `BinaryWriter`, `Crc32` et lecture bornée commune. Tous les parsers doivent partager les mêmes contrôles d'overflow, de taille maximale et d'endianess.
 
 ### 4.3 Pipeline de mutation d'occupation
 
-La mise à jour du champ de clearance, la construction de `hierarchyChanges`, la mise à jour de hiérarchie et la révision sont répétées entre `NavigationData.cpp` et `NavigationDynamicOcclusion.cpp`, avec plusieurs variantes dans `NavigationData.cpp`.
+La mise à jour du champ de clearance, la construction de `hierarchyChanges`, la mise à jour de hiérarchie et la révision sont répétées entre `NavigationData.cpp` et `navigation_dynamic_occlusion.cpp`, avec plusieurs variantes dans `NavigationData.cpp`.
 
 Action : une transaction `OccupancyDelta` validée, puis un unique `applyOccupancyDelta()` qui publie ensemble occupation, distance, hiérarchie et révision.
 
@@ -344,9 +344,9 @@ Le root produit reste `native/`. Les futurs bindings seront des packages frères
 
 ```text
 native/
-├── include/BeyondTheStars/
+├── include/beyond_the_stars/
 │   ├── Native.h                  # façade C++ stable et minimale
-│   └── NativeApi.h               # ABI C stable
+│   └── native_api.h               # ABI C stable
 ├── src/
 │   ├── model/                    # Vec3, Aabb, IDs, Path, erreurs, domaines
 │   ├── contracts/                # interfaces sans dépendance runtime
@@ -652,13 +652,13 @@ d'état privée `NavigatorStateMachine` gère le cycle de vie sans dispatch
 dynamique par frame. Un test dédié couvre validation, événements, waypoints,
 look target, annulation idempotente, reset, tracking/replan, stop et move. Les
 27 tests full-stack, les 25 tests minimaux et un consumer du package installé
-passent ; aucun header `Runtime/Navigator` privé n'est installé.
+passent ; aucun header `runtime/navigator` privé n'est installé.
 
 Clôture de l'étape : le contrat de requête est découpé en valeurs de politique
-nommées et validées indépendamment. `<BeyondTheStars/BeyondTheStars.h>` ne
+nommées et validées indépendamment. `<beyond_the_stars/beyond_the_stars.h>` ne
 réexporte plus le runtime complet ni l'ABI C : il contient uniquement le noyau
 de construction et de recherche directe. L'agrégateur complet et
-`NativeApi.h` sont des choix explicites. L'ABI C 1.1 expose sa version et ses
+`native_api.h` sont des choix explicites. L'ABI C 1.1 expose sa version et ses
 capacités ; ses nouvelles requêtes utilisent des structures initialisées avec
 `struct_size`/`struct_version`, acceptent une extension en fin de structure et
 conservent les anciens points d'entrée comme adaptateurs de compatibilité. Les

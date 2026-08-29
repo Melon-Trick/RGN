@@ -1,7 +1,7 @@
 add_library(beyond_the_stars_test_support STATIC
-    src/NavigationPathTest.cpp
-    src/NavigationRaycasterTest.cpp
-    src/NavigationTestVolume.cpp)
+    src/navigation_path_test.cpp
+    src/navigation_raycaster_test.cpp
+    src/navigation_test_volume.cpp)
 target_link_libraries(beyond_the_stars_test_support
     PUBLIC BeyondTheStars::Native)
 target_include_directories(beyond_the_stars_test_support

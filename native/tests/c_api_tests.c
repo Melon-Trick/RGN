@@ -1,4 +1,4 @@
-#include <BeyondTheStars/NativeApi.h>
+#include <beyond_the_stars/native_api.h>
 
 #include <stddef.h>
 #include <stdint.h>

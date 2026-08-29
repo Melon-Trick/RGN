@@ -1,4 +1,4 @@
-#include <BeyondTheStars/PluginApi.h>
+#include <beyond_the_stars/plugin_api.h>
 
 #include <math.h>
 #include <stdlib.h>

@@ -1,0 +1,75 @@
+#pragma once
+
+#include <beyond_the_stars/navigation/streaming/navigation_chunk.h>
+#include <beyond_the_stars/navigation/volume/volume_builder.h>
+
+#include <cstddef>
+#include <memory>
+#include <span>
+#include <string>
+#include <vector>
+
+namespace beyond_the_stars {
+
+struct NavigationChunkBuildSettings {
+    static constexpr std::size_t maximumWorkerCount{256};
+
+    float maximumConnectionGap{0.001F};
+    std::size_t maximumBoundaryVoxelsPerChunk{1'000'000};
+    std::size_t maximumNeighboursPerVoxel{3};
+    // Zero selects workload-aware, bounded hardware concurrency.
+    std::size_t workerCount{};
+
+    [[nodiscard]] bool valid() const noexcept;
+};
+
+struct NavigationChunkBuildStats {
+    // chunks is the resulting world size. Evaluated counters describe work;
+    // rebuilt/reused counters describe the published generation.
+    std::size_t chunks{};
+    std::size_t chunksEvaluated{};
+    std::size_t chunksRebuilt{};
+    std::size_t chunksReused{};
+    std::size_t volumes{};
+    std::size_t boundaryVoxels{};
+    std::size_t connections{};
+    std::size_t spatialBuckets{};
+    std::size_t candidatePairsTested{};
+    std::size_t workersUsed{};
+};
+
+struct NavigationChunkReplacement {
+    std::size_t index{};
+    std::shared_ptr<NavigationChunk> chunk;
+};
+
+struct NavigationChunkBuildResult {
+    std::vector<std::shared_ptr<NavigationChunk>> chunks;
+    NavigationChunkBuildStats stats{};
+    std::string message;
+
+    [[nodiscard]] explicit operator bool() const noexcept {
+        return message.empty() && !chunks.empty();
+    }
+};
+
+// Offline composition boundary between volume generation and runtime streaming.
+// All work happens on copies: failed builds never modify their inputs.
+class NavigationChunkBuilder final {
+public:
+    [[nodiscard]] static std::shared_ptr<NavigationChunk> fromPartitions(
+        const PartitionedVolumeBuildResult& partitions);
+
+    [[nodiscard]] static NavigationChunkBuildResult prepare(
+        std::span<const std::shared_ptr<NavigationChunk>> chunks,
+        const NavigationChunkBuildSettings& settings = {});
+
+    // Rebuilds changed chunks and their old/new geometric neighbours. Chunks
+    // outside that local set retain their original shared ownership.
+    [[nodiscard]] static NavigationChunkBuildResult prepareIncremental(
+        std::span<const std::shared_ptr<NavigationChunk>> preparedChunks,
+        std::span<const NavigationChunkReplacement> replacements,
+        const NavigationChunkBuildSettings& settings = {});
+};
+
+} // namespace beyond_the_stars

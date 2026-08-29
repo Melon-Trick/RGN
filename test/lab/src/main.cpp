@@ -1,4 +1,4 @@
-#include <BeyondTheStars/TestLab/LabRunner.h>
+#include <beyond_the_stars/test_lab/lab_runner.h>
 
 #include <filesystem>
 #include <iostream>

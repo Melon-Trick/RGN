@@ -8,107 +8,107 @@ file(GLOB_RECURSE BEYONDTHESTARS_NATIVE_PUBLIC_HEADERS CONFIGURE_DEPENDS
 file(GLOB_RECURSE BEYONDTHESTARS_NATIVE_INTERNAL_HEADERS CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/internal/*.h")
 set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/NativeApi.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Events/NavigationEventStream.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Geometry/TriangleSoup.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Clearance/DistancePropagation.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Clearance/VolumeClearanceField.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Hierarchy/VolumeHierarchy.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Volume/Volume.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Volume/VolumeBuilder.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Volume/VolumeBuildRegion.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Streaming/NavigationChunk.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Streaming/NavigationChunkBuilder.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Streaming/NavigationChunkIncrementalBuilder.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/NavigationDynamicOcclusion.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/NavigationReferenceFrameSystem.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/NavigationResolutionSystem.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/SurfaceNavigationRuntime.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Volume/VolumeBuildSettings.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Foundation/NavigationTypes.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Foundation/NavigationShape.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Foundation/NavigationTransform.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Spatial/SpatialMath.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Volume/VolumeMutation.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Persistence/VolumeArchiveCodec.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Query/VolumeReachability.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Query/NavigationSpatialQuery.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Query/VolumeTraversalQuery.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Geometry/TriangleBoxIntersection.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Topology/VolumeRegionMatrix.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Topology/NavigationConnectivityGraph.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/AgentProfile.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/AgentRoutePlanner.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/AgentRouting/AgentRoutePolicyCompiler.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/NavigationActionSystem.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/MovementController.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/Motion/NavigationMotionModel.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Observability/NavigationDiagnostics.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/NavigationModifierSystem.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/NavigationNavigator.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/Navigator/NavigatorQueryPipeline.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/Navigator/NavigatorStateMachine.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/NavigationQueryScheduler.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/QueryScheduler/NavigationQueryControlBlock.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/QueryScheduler/NavigationQueryExecutor.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/QueryScheduler/NavigationQueryHandle.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/QueryScheduler/NavigationQueryMetrics.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/QueryScheduler/NavigationQueryQueue.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/Streaming/ChunkWorldAssembler.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/NavigationSnapshot.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/NavigationStreamingSystem.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/NavigationWorldArchive.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/VolumeRegistry.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/WorldState.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Providers/INavigationProvider.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Providers/NavigationTransitionGenerator.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Providers/NavigationKinematicLinkGenerator.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Providers/MultiDomainPlanner.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Providers/MultiDomain/MultiDomainGraph.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Providers/MultiDomain/MultiDomainPathAssembler.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Providers/MultiDomain/MultiDomainRouteSearch.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Providers/MultiDomain/MultiDomainStore.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Core/NavigationPath.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Core/QueryOptions.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Core/PathQueryEngine.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Core/PathComposer.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Core/NavigationPlanner.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Queries/NavigationReachabilityQuery.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Dynamic/NavigationDynamicReplanner.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Following/NavigationPathFollower.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Search/PathQuery.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Search/HierarchyCorridor.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Search/SearchCost.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Search/SearchContext.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Search/PathReconstruction.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Search/KinematicState.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Search/KinematicMotion.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Search/KinematicSearchContext.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Search/KinematicPathReconstruction.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Search/SearchStrategy.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Search/NavigationAStar.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Search/NavigationThetaStar.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Search/NavigationLazyThetaStar.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Search/NavigationKinematicAStar.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Search/NavigationPathHeuristicCalculator.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Search/NavigationPathTraversalCostCalculator.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Search/NavigationQueryFilter.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/PostProcessing/NavigationPathPostProcessor.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/PostProcessing/PathAnnotationStages.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/PostProcessing/PathOptimizationStages.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/PostProcessing/PathSegmentEvaluator.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Raycasting/NavigationRaycaster.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Raycasting/NavigationMultiChunkRaycaster.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Raycasting/NavigationMultiChunkConeCaster.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Semantic/NavigationSemantic.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Surface/SurfaceGeometry.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Surface/SurfaceGraphBuilder.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Surface/SurfaceNavigationProvider.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Surface/SurfacePathfinder.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Tactical/NavigationTacticalDataConverter.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Tactical/NavigationTacticalReasoning.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Trajectory/NavigationTrajectory.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Trajectory/NavigationTrajectoryTracker.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/native_api.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/events/navigation_event_stream.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/geometry/triangle_soup.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/clearance/distance_propagation.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/clearance/volume_clearance_field.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/hierarchy/volume_hierarchy.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/volume/volume.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/volume/volume_builder.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/volume/volume_build_region.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/streaming/navigation_chunk.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/streaming/navigation_chunk_builder.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/streaming/navigation_chunk_incremental_builder.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigation_dynamic_occlusion.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigation_reference_frame_system.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigation_resolution_system.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/surface_navigation_runtime.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/volume/volume_build_settings.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/foundation/navigation_types.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/foundation/navigation_shape.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/foundation/navigation_transform.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/spatial/spatial_math.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/volume/volume_mutation.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/persistence/volume_archive_codec.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/query/volume_reachability.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/query/navigation_spatial_query.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/query/volume_traversal_query.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/geometry/triangle_box_intersection.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/topology/volume_region_matrix.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/topology/navigation_connectivity_graph.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/agent_profile.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/agent_route_planner.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/agent_routing/agent_route_policy_compiler.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigation_action_system.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/movement_controller.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/motion/navigation_motion_model.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/observability/navigation_diagnostics.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigation_modifier_system.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigation_navigator.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigator/navigator_query_pipeline.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigator/navigator_state_machine.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigation_query_scheduler.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/query_scheduler/navigation_query_control_block.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/query_scheduler/navigation_query_executor.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/query_scheduler/navigation_query_handle.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/query_scheduler/navigation_query_metrics.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/query_scheduler/navigation_query_queue.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/streaming/chunk_world_assembler.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigation_snapshot.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigation_streaming_system.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigation_world_archive.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/volume_registry.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/world_state.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/i_navigation_provider.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/navigation_transition_generator.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/navigation_kinematic_link_generator.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/multi_domain_planner.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/multi_domain/multi_domain_graph.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/multi_domain/multi_domain_path_assembler.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/multi_domain/multi_domain_route_search.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/multi_domain/multi_domain_store.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/core/navigation_path.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/core/query_options.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/core/path_query_engine.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/core/path_composer.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/core/navigation_planner.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/queries/navigation_reachability_query.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/dynamic/navigation_dynamic_replanner.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/following/navigation_path_follower.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/search/path_query.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/search/hierarchy_corridor.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/search/search_cost.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/search/search_context.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/search/path_reconstruction.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/search/kinematic_state.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/search/kinematic_motion.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/search/kinematic_search_context.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/search/kinematic_path_reconstruction.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/search/search_strategy.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/search/navigation_a_star.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/search/navigation_theta_star.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/search/navigation_lazy_theta_star.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/search/navigation_kinematic_a_star.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/search/navigation_path_heuristic_calculator.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/search/navigation_path_traversal_cost_calculator.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/search/navigation_query_filter.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/post_processing/navigation_path_post_processor.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/post_processing/path_annotation_stages.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/post_processing/path_optimization_stages.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/post_processing/path_segment_evaluator.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/raycasting/navigation_raycaster.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/raycasting/navigation_multi_chunk_raycaster.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/raycasting/navigation_multi_chunk_cone_caster.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/semantic/navigation_semantic.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/surface/surface_geometry.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/surface/surface_graph_builder.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/surface/surface_navigation_provider.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/surface/surface_pathfinder.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/tactical/navigation_tactical_data_converter.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/tactical/navigation_tactical_reasoning.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/trajectory/navigation_trajectory.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/trajectory/navigation_trajectory_tracker.cpp")
 
 # Keep one explicit manifest, then classify every owned source exactly once.
 # An unclassified source is an architecture error rather than an implicit
@@ -122,19 +122,19 @@ set(BEYONDTHESTARS_NATIVE_OBSERVABILITY_SOURCES)
 set(BEYONDTHESTARS_NATIVE_C_API_SOURCES)
 
 foreach(source IN LISTS BEYONDTHESTARS_NATIVE_CORE_SOURCES)
-    if(source MATCHES "/src/NativeApi\\.cpp$")
+    if(source MATCHES "/src/native_api\\.cpp$")
         list(APPEND BEYONDTHESTARS_NATIVE_C_API_SOURCES "${source}")
-    elseif(source MATCHES "/src/Navigation/Foundation/")
+    elseif(source MATCHES "/src/navigation/foundation/")
         list(APPEND BEYONDTHESTARS_NATIVE_FOUNDATION_SOURCES "${source}")
-    elseif(source MATCHES "/src/Navigation/(Clearance|Geometry|Hierarchy|Persistence|Query|Raycasting|Spatial|Streaming|Topology|Volume)/")
+    elseif(source MATCHES "/src/navigation/(clearance|geometry|hierarchy|persistence|query|raycasting|spatial|streaming|topology|volume)/")
         list(APPEND BEYONDTHESTARS_NATIVE_WORLD_SOURCES "${source}")
-    elseif(source MATCHES "/src/Navigation/(Pathfinding|Semantic|Tactical|Trajectory)/")
+    elseif(source MATCHES "/src/navigation/(pathfinding|semantic|tactical|trajectory)/")
         list(APPEND BEYONDTHESTARS_NATIVE_PLANNING_SOURCES "${source}")
-    elseif(source MATCHES "/src/Navigation/(Providers|Surface)/")
+    elseif(source MATCHES "/src/navigation/(providers|surface)/")
         list(APPEND BEYONDTHESTARS_NATIVE_PROVIDER_SOURCES "${source}")
-    elseif(source MATCHES "/src/Navigation/(Events|Runtime)/")
+    elseif(source MATCHES "/src/navigation/(events|runtime)/")
         list(APPEND BEYONDTHESTARS_NATIVE_RUNTIME_SOURCES "${source}")
-    elseif(source MATCHES "/src/Navigation/Observability/")
+    elseif(source MATCHES "/src/navigation/observability/")
         list(APPEND BEYONDTHESTARS_NATIVE_OBSERVABILITY_SOURCES "${source}")
     else()
         message(FATAL_ERROR "Unclassified native source: ${source}")
@@ -142,50 +142,50 @@ foreach(source IN LISTS BEYONDTHESTARS_NATIVE_CORE_SOURCES)
 endforeach()
 
 set(BEYONDTHESTARS_NATIVE_REGISTRY_SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Registry/NavigationMotionModelRegistry.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Registry/NavigationPlannerRegistry.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Registry/NavigationPolicyRegistries.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Registry/NavigationProviderRegistry.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/registry/navigation_motion_model_registry.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/registry/navigation_planner_registry.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/registry/navigation_policy_registries.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/registry/navigation_provider_registry.cpp")
 
 set(BEYONDTHESTARS_NATIVE_PLANNING_PIPELINE_SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Planning/CompiledQueryPipeline.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/planning/compiled_query_pipeline.cpp")
 
 set(BEYONDTHESTARS_NATIVE_PLUGIN_SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Plugins/NavigationPluginHost.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/plugins/navigation_plugin_host.cpp")
 
 set(BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/ContextSteering.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/LocalAvoidance.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/Steering/SteeringNeighbourhoodBuilder.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/Steering/SteeringRecoveryIntegrator.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/Steering/SteeringVelocitySolver.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/context_steering.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/local_avoidance.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/steering/steering_neighbourhood_builder.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/steering/steering_recovery_integrator.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/steering/steering_velocity_solver.cpp")
 
 set(BEYONDTHESTARS_NATIVE_RECIPROCAL_AVOIDANCE_SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/Reciprocal/Agent.cc"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/Reciprocal/KdTree.cc"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/Reciprocal/Plane.cc"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/Reciprocal/ReciprocalSimulator.cc"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/Reciprocal/Vector3.cc")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/reciprocal/agent.cc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/reciprocal/kd_tree.cc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/reciprocal/plane.cc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/reciprocal/reciprocal_simulator.cc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/reciprocal/vector3.cc")
 
 set(BEYONDTHESTARS_NATIVE_GROUND_SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/GroundNavigationProvider.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_provider.cpp")
 
 set(BEYONDTHESTARS_NATIVE_GROUND_INTERNAL_SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Query/GroundQueryAllocation.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Query/GroundQueryAssertions.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Query/GroundQueryCommon.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Query/GroundQueryMesh.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Query/GroundQueryMeshBuilder.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Query/GroundQuery.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Query/GroundQueryNode.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Build/GroundBuilder.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Build/GroundBuilderAllocation.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Build/GroundBuilderAreas.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Build/GroundBuilderAssertions.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Build/GroundBuilderContours.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Build/GroundBuilderFilters.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Build/GroundBuilderLayers.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Build/GroundBuilderMesh.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Build/GroundBuilderMeshDetail.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Build/GroundBuilderRasterization.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Ground/Build/GroundBuilderRegions.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query_allocation.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query_assertions.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query_common.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query_mesh.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query_mesh_builder.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query_node.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_allocation.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_areas.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_assertions.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_contours.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_filters.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_layers.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_mesh.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_mesh_detail.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_rasterization.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_regions.cpp")

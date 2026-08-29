@@ -1,4 +1,4 @@
-#include <BeyondTheStars/BeyondTheStars.h>
+#include <beyond_the_stars/beyond_the_stars.h>
 
 int main() {
     using namespace beyond_the_stars;

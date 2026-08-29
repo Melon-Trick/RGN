@@ -120,7 +120,7 @@ if(BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE)
         EXPORT_FILE_NAME "${avoidance_generated}/Export.h")
     foreach(target bts_motion bts_backend_avoidance)
         target_include_directories(${target} SYSTEM PRIVATE
-            "${CMAKE_CURRENT_SOURCE_DIR}/internal/BeyondTheStars/Navigation/Avoidance/Reciprocal"
+            "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/navigation/avoidance/reciprocal"
             "${avoidance_generated}")
     endforeach()
     list(APPEND bts_product_objects
@@ -138,8 +138,8 @@ if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
     bts_enable_owned_warnings(bts_ground_provider)
     foreach(target bts_ground_provider bts_backend_ground)
         target_include_directories(${target} SYSTEM PRIVATE
-            "${CMAKE_CURRENT_SOURCE_DIR}/internal/BeyondTheStars/Navigation/Ground/Build"
-            "${CMAKE_CURRENT_SOURCE_DIR}/internal/BeyondTheStars/Navigation/Ground/Query")
+            "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/navigation/ground/build"
+            "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/navigation/ground/query")
     endforeach()
     list(APPEND bts_product_objects
         $<TARGET_OBJECTS:bts_ground_provider>
@@ -188,7 +188,7 @@ if(BEYONDTHESTARS_NATIVE_INSTALL)
         LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
         RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
         INCLUDES DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
-    install(DIRECTORY include/BeyondTheStars
+    install(DIRECTORY include/beyond_the_stars
         DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
     install(EXPORT BeyondTheStarsNativeTargets
         FILE BeyondTheStarsNativeTargets.cmake

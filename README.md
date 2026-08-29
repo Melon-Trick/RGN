@@ -8,19 +8,18 @@ Volumetric navigation, ground navigation, arbitrary surfaces, multi-domain
 routing, tactical queries, local avoidance and directional movement compile
 into one library. The native package has no Unreal Engine dependency,
 submodule, nested Git repository or build-time download. The optional
-laboratory is isolated under `test`; its first Foxglove build resolves the
-exact crates locked by the integrated `Cargo.lock`.
+laboratory is isolated under `test` and records replayable native Rerun scenes.
 
 ## Native package
 
 ```text
 native/
-├── include/BeyondTheStars/  installed public API
-├── src/                     C++ implementations
-├── internal/                private headers
-├── licenses/                third-party licence texts
-├── tests/                   fixtures, integration tests and consumer test
-└── cmake/                   source manifest and package configuration
+├── include/beyond_the_stars/  installed public API
+├── src/                       C++ implementations
+├── internal/                  private headers
+├── licenses/                  third-party licence texts
+├── tests/                     fixtures, integration tests and consumer test
+└── cmake/                     source manifest and package configuration
 ```
 
 Headers and implementations are separated. Test fixtures and private module
@@ -29,13 +28,13 @@ Registries, Providers, Observability, Runtime, the C API and optional backends
 compile as independent object targets. Consumers still see one product target:
 
 ```cpp
-#include <BeyondTheStars/BeyondTheStars.h>
+#include <beyond_the_stars/beyond_the_stars.h>
 ```
 
 This primary header contains only the stable construction and direct-query
 core. Applications that intentionally use the complete runtime can include
-`<BeyondTheStars/Navigation/Navigation.h>`. C and foreign-language bindings
-include `<BeyondTheStars/NativeApi.h>` directly; the C ABI is not pulled into
+`<beyond_the_stars/navigation/navigation.h>`. C and foreign-language bindings
+include `<beyond_the_stars/native_api.h>` directly; the C ABI is not pulled into
 C++ translation units implicitly.
 
 ```cmake
@@ -43,6 +42,12 @@ target_link_libraries(your_target PRIVATE BeyondTheStars::Native)
 ```
 
 The public namespace remains `beyond_the_stars`.
+
+Owned C++ folders, filenames and include paths use `lower_snake_case`; public
+types use `PascalCase`, while functions and variables use `camelCase`. CMake
+validates the filesystem convention at configure time. See
+[`docs/cpp_style.md`](docs/cpp_style.md) for the complete, intentionally small
+rule set. Vendored code keeps its upstream convention.
 
 ## Capabilities
 
@@ -83,7 +88,7 @@ The public namespace remains `beyond_the_stars`.
 - Acceleration-, deceleration- and jerk-bounded path following, ORCA and context steering with priority,
   repulsion, cohesion, wall constraints and deterministic stuck recovery.
 - Seed-based reachability pruning and coarse-to-full staged navigation builds.
-- A versioned C ABI (`NativeApi.h`) with sized structures, capability discovery
+- A versioned C ABI (`native_api.h`) with sized structures, capability discovery
   and compatibility entry points for future Java and other language bindings.
 - A versioned native plugin ABI with transactional loading, safe deferred
   unloading and extension points for geometry, planning policies, providers
@@ -244,7 +249,7 @@ if (result) {
 `policies`. Each value object validates its own invariants through `valid()`.
 
 Path post-processing is exposed through the single
-`NavigationPathPostProcessor` facade in the `Pathfinding/PostProcessing`
+`NavigationPathPostProcessor` facade in the `pathfinding/post_processing`
 package. Segment validation, shortcut and smoothing optimization, corridor
 construction, and trajectory annotation remain private compile-time stages;
 the stage sequencing itself adds no virtual dispatch.
@@ -359,7 +364,7 @@ queue latency and execution time.
 
 The public scheduler remains a small facade. Its concurrent control block,
 stable priority queue, lifecycle metrics and query executor are separate
-private components under `internal/Runtime/QueryScheduler`; none of those
+private components under `internal/runtime/query_scheduler`; none of those
 implementation headers are installed with the package. This keeps worker
 orchestration independent from result synchronization, queue policy and path
 execution while preserving one native library for consumers.

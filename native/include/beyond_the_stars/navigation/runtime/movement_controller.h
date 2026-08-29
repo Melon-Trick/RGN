@@ -1,0 +1,82 @@
+#pragma once
+
+#include <beyond_the_stars/navigation/runtime/agent_profile.h>
+#include <beyond_the_stars/navigation/pathfinding/following/navigation_path_follower.h>
+#include <beyond_the_stars/navigation/trajectory/navigation_trajectory.h>
+#include <beyond_the_stars/navigation/trajectory/navigation_trajectory_tracker.h>
+
+#include <optional>
+
+namespace beyond_the_stars {
+
+struct MovementControllerSettings {
+    float waypointTolerance{0.25F};
+    float lookAheadDistance{2.0F};
+    float slowdownDistance{2.0F};
+
+    [[nodiscard]] bool valid() const noexcept;
+};
+
+struct MovementState {
+    Vec3 position{};
+    Vec3 velocity{};
+    Vec3 acceleration{};
+    Vec3 forward{1.0F, 0.0F, 0.0F};
+    Vec3 up{0.0F, 0.0F, 1.0F};
+
+    [[nodiscard]] bool valid() const noexcept;
+};
+
+struct MovementCommand {
+    Vec3 desiredDirection{};
+    Vec3 desiredVelocity{};
+    Vec3 desiredAcceleration{};
+    Vec3 desiredJerk{};
+    Vec3 desiredForward{};
+    Vec3 desiredUp{};
+    Vec3 target{};
+    float desiredSpeed{};
+    float remainingDistance{};
+    std::size_t pathPointIndex{};
+    bool reachedPathEnd{};
+    bool valid{};
+};
+
+class MovementController final {
+public:
+    explicit MovementController(
+        NavigationAgentProfile agent = {},
+        MovementControllerSettings settings = {});
+
+    [[nodiscard]] bool valid() const noexcept;
+    [[nodiscard]] bool setPath(Path path);
+    [[nodiscard]] bool setTrajectory(NavigationTrajectory trajectory);
+    [[nodiscard]] NavigationTrajectoryBuildStatus retargetTrajectory(
+        const Volume& volume, Vec3 destination);
+    [[nodiscard]] NavigationTrajectoryTrackingStatus maintainTrajectory(
+        const Volume& volume, Vec3 agentPosition, Vec3 targetPosition);
+    void clear() noexcept;
+    [[nodiscard]] bool hasPath() const noexcept { return follower_.hasPath(); }
+    [[nodiscard]] bool hasTrajectory() const noexcept {
+        return trajectory_.has_value() && trajectory_->valid();
+    }
+    [[nodiscard]] const NavigationTrajectory* trajectory() const noexcept {
+        return hasTrajectory() ? &*trajectory_ : nullptr;
+    }
+    [[nodiscard]] const Path& path() const noexcept { return follower_.path(); }
+    [[nodiscard]] const NavigationAgentProfile& agent() const noexcept {
+        return agent_;
+    }
+    [[nodiscard]] MovementCommand update(
+        const MovementState& state, float deltaTime);
+
+private:
+    NavigationAgentProfile agent_;
+    MovementControllerSettings settings_;
+    NavigationPathFollower follower_;
+    std::optional<NavigationTrajectory> trajectory_;
+    float trajectoryCursor_{};
+    NavigationTrajectoryTracker trajectoryTracker_;
+};
+
+} // namespace beyond_the_stars

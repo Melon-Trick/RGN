@@ -20,10 +20,10 @@ legally required notices or stable serialized-format markers only.
 
 | Product area | Upstream | Revision | Licence |
 |---|---|---|---|
-| `Navigation/Avoidance/Reciprocal` | [RVO2-3D](https://github.com/snape/RVO2-3D) | `4211e0255f45109b27656681e8075b28008c8e22` | Apache-2.0 |
-| `Navigation/Clearance` | [OctoMap dynamicEDT3D](https://github.com/OctoMap/octomap/tree/v1.10.0/dynamicEDT3D) | `007a0b5b6e4d3bb6c54f2c65a12234e03adcd72f` | BSD-3-Clause |
-| `Navigation/Ground` | [Recast Navigation](https://github.com/recastnavigation/recastnavigation) | `9f4ce64458dfae86e1239c525ddc219c4e9e06f1` | zlib |
-| `Navigation/Spatial` | [libmorton](https://github.com/Forceflow/libmorton), inherited through the foundation snapshot | foundation revision above | MIT |
+| `navigation/avoidance/reciprocal` | [RVO2-3D](https://github.com/snape/RVO2-3D) | `4211e0255f45109b27656681e8075b28008c8e22` | Apache-2.0 |
+| `navigation/clearance` | [OctoMap dynamicEDT3D](https://github.com/OctoMap/octomap/tree/v1.10.0/dynamicEDT3D) | `007a0b5b6e4d3bb6c54f2c65a12234e03adcd72f` | BSD-3-Clause |
+| `navigation/ground` | [Recast Navigation](https://github.com/recastnavigation/recastnavigation) | `9f4ce64458dfae86e1239c525ddc219c4e9e06f1` | zlib |
+| `navigation/spatial` | [libmorton](https://github.com/Forceflow/libmorton), inherited through the foundation snapshot | foundation revision above | MIT |
 
 The corresponding licence texts are centralized in `native/licenses` and are
 installed with the package. Only the library code and required notices are

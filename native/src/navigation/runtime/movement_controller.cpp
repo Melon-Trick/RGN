@@ -1,0 +1,252 @@
+#include <beyond_the_stars/navigation/runtime/movement_controller.h>
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <utility>
+
+namespace beyond_the_stars {
+namespace {
+
+Vec3 orthogonalAxis(Vec3 direction, Vec3 preferredUp) noexcept {
+    Vec3 axis = cross(direction, preferredUp).normalized();
+    if (axis.lengthSquared() > 0.5F) return axis;
+    const Vec3 basis = std::abs(direction.x) < 0.8F
+                           ? Vec3{1.0F, 0.0F, 0.0F}
+                           : Vec3{0.0F, 1.0F, 0.0F};
+    return cross(direction, basis).normalized();
+}
+
+Vec3 rotateTowards(
+    Vec3 current, Vec3 target, Vec3 up, float maximumAngle) noexcept {
+    current = current.normalized();
+    target = target.normalized();
+    const float cosine = std::clamp(dot(current, target), -1.0F, 1.0F);
+    const float angle = std::acos(cosine);
+    if (angle <= maximumAngle || angle <= 1.0e-6F) return target;
+    Vec3 axis = cross(current, target).normalized();
+    if (axis.lengthSquared() < 0.5F) axis = orthogonalAxis(current, up);
+    const float applied = std::min(angle, maximumAngle);
+    const float sine = std::sin(applied);
+    const float rotatedCosine = std::cos(applied);
+    return (current * rotatedCosine + cross(axis, current) * sine +
+            axis * (dot(axis, current) * (1.0F - rotatedCosine))).normalized();
+}
+
+Vec3 stabilizedUp(Vec3 forward, Vec3 preferredUp) noexcept {
+    forward = forward.normalized();
+    Vec3 result = preferredUp - forward * dot(preferredUp, forward);
+    if (result.lengthSquared() < 1.0e-8F)
+        result = cross(orthogonalAxis(forward, preferredUp), forward);
+    return result.normalized();
+}
+
+NavigationDesiredMotion followTrajectory(
+    const NavigationTrajectory& trajectory, float& cursor,
+    const NavigationAgentProfile& agent,
+    const MovementControllerSettings& settings,
+    Vec3 position, Vec3 currentVelocity, float deltaTime) {
+    NavigationDesiredMotion result;
+    if (!trajectory.valid()) return result;
+    const float length = trajectory.length();
+    const float searchStart = std::max(0.0F, cursor - settings.lookAheadDistance);
+    const float searchEnd = std::min(
+        length, cursor + settings.lookAheadDistance * 2.0F +
+                    currentVelocity.length() * deltaTime);
+    const float searchStep = std::max(
+        0.025F, settings.lookAheadDistance / 24.0F);
+    float closestDistance = cursor;
+    float closestSquared = std::numeric_limits<float>::infinity();
+    for (float selected = searchStart; selected <= searchEnd;
+         selected += searchStep) {
+        const auto sample = trajectory.sample(selected);
+        if (!sample) continue;
+        const float squared = distanceSquared(position, sample->position);
+        if (squared < closestSquared) {
+            closestSquared = squared;
+            closestDistance = selected;
+        }
+    }
+    cursor = std::max(cursor, closestDistance);
+    const auto endpoint = trajectory.sample(length);
+    if (!endpoint) return result;
+    if (distance(position, endpoint->position) <= settings.waypointTolerance) {
+        cursor = length;
+        result.target = endpoint->position;
+        result.facingDirection = endpoint->facing;
+        result.hasFacingDirection = true;
+        result.pathPointIndex = endpoint->segment;
+        result.reachedPathEnd = true;
+        result.valid = true;
+        return result;
+    }
+
+    const float targetDistance = std::min(
+        length, cursor + settings.lookAheadDistance);
+    const auto target = trajectory.sample(targetDistance);
+    if (!target) return result;
+    Vec3 direction = (target->position - position).normalized();
+    if (direction.lengthSquared() < 0.5F) direction = target->tangent;
+    result.remainingDistance = std::max(0.0F, length - cursor);
+    const float slowdown = std::clamp(
+        result.remainingDistance / settings.slowdownDistance, 0.0F, 1.0F);
+    float maximumSpeed = agent.maximumSpeed;
+    if (target->curvature > 1.0e-6F)
+        maximumSpeed = std::min(
+            maximumSpeed,
+            std::sqrt(agent.maximumAcceleration / target->curvature));
+    const Vec3 requestedVelocity = direction * (maximumSpeed * slowdown);
+    Vec3 velocityDelta = requestedVelocity - currentVelocity;
+    const float maximumDelta = agent.maximumAcceleration * deltaTime;
+    if (velocityDelta.lengthSquared() > maximumDelta * maximumDelta)
+        velocityDelta = velocityDelta.normalized() * maximumDelta;
+    result.velocity = currentVelocity + velocityDelta;
+    result.direction = result.velocity.lengthSquared() > 1.0e-8F
+                           ? result.velocity.normalized()
+                           : direction;
+    result.facingDirection = target->facing;
+    result.hasFacingDirection = true;
+    result.acceleration = velocityDelta / deltaTime;
+    result.speed = result.velocity.length();
+    result.target = target->position;
+    result.pathPointIndex = target->segment;
+    result.valid = result.velocity.finite() && result.facingDirection.finite();
+    return result;
+}
+
+} // namespace
+
+bool MovementControllerSettings::valid() const noexcept {
+    return std::isfinite(waypointTolerance) && waypointTolerance >= 0.0F &&
+           std::isfinite(lookAheadDistance) &&
+           lookAheadDistance >= waypointTolerance &&
+           std::isfinite(slowdownDistance) && slowdownDistance > 0.0F;
+}
+
+bool MovementState::valid() const noexcept {
+    return position.finite() && velocity.finite() && acceleration.finite() &&
+           forward.finite() &&
+           up.finite() && forward.lengthSquared() > 1.0e-8F &&
+           up.lengthSquared() > 1.0e-8F;
+}
+
+MovementController::MovementController(
+    NavigationAgentProfile agent, MovementControllerSettings settings)
+    : agent_(agent), settings_(settings),
+      follower_({settings.waypointTolerance, settings.lookAheadDistance,
+                 agent.maximumSpeed, agent.maximumAcceleration,
+                 settings.slowdownDistance}) {}
+
+bool MovementController::valid() const noexcept {
+    return agent_.valid() && settings_.valid();
+}
+
+bool MovementController::setPath(Path path) {
+    if (!valid() || !follower_.setPath(std::move(path))) return false;
+    trajectory_.reset();
+    trajectoryCursor_ = 0.0F;
+    return true;
+}
+
+bool MovementController::setTrajectory(NavigationTrajectory trajectory) {
+    if (!valid() || !trajectory.valid() ||
+        !follower_.setPath(trajectory.sourcePath()))
+        return false;
+    trajectory_ = std::move(trajectory);
+    trajectoryCursor_ = 0.0F;
+    trajectoryTracker_.reset();
+    return true;
+}
+
+NavigationTrajectoryBuildStatus MovementController::retargetTrajectory(
+    const Volume& volume, Vec3 destination) {
+    if (!hasTrajectory())
+        return NavigationTrajectoryBuildStatus::invalidPath;
+    const auto status = trajectory_->retarget(volume, destination);
+    if (status == NavigationTrajectoryBuildStatus::success)
+        static_cast<void>(follower_.setPath(trajectory_->sourcePath()));
+    return status;
+}
+
+NavigationTrajectoryTrackingStatus MovementController::maintainTrajectory(
+    const Volume& volume, Vec3 agentPosition, Vec3 targetPosition) {
+    if (!hasTrajectory()) return NavigationTrajectoryTrackingStatus::invalid;
+    const auto status = trajectoryTracker_.update(
+        *trajectory_, volume, agentPosition, targetPosition);
+    if (status == NavigationTrajectoryTrackingStatus::retargeted)
+        static_cast<void>(follower_.setPath(trajectory_->sourcePath()));
+    return status;
+}
+
+void MovementController::clear() noexcept {
+    follower_.clear();
+    trajectory_.reset();
+    trajectoryCursor_ = 0.0F;
+    trajectoryTracker_.reset();
+}
+
+MovementCommand MovementController::update(
+    const MovementState& state, float deltaTime) {
+    MovementCommand result;
+    if (!valid() || !state.valid() || !std::isfinite(deltaTime) ||
+        deltaTime <= 0.0F)
+        return result;
+
+    const NavigationDesiredMotion pathMotion = hasTrajectory()
+        ? followTrajectory(
+              *trajectory_, trajectoryCursor_, agent_, settings_,
+              state.position, state.velocity, deltaTime)
+        : follower_.follow(state.position, state.velocity, deltaTime);
+    if (!pathMotion.valid) return result;
+
+    Vec3 requestedDirection = pathMotion.direction;
+    if (requestedDirection.lengthSquared() < 1.0e-8F)
+        requestedDirection = state.forward.normalized();
+    Vec3 requestedFacing = pathMotion.facingDirection;
+    if (requestedFacing.lengthSquared() < 1.0e-8F)
+        requestedFacing = requestedDirection;
+    if (agent_.moveOnlyInFacingDirection || pathMotion.hasFacingDirection)
+        requestedFacing = rotateTowards(
+            state.forward, requestedFacing, state.up,
+            agent_.maximumTurnRateRadians * deltaTime);
+    if (agent_.moveOnlyInFacingDirection) requestedDirection = requestedFacing;
+
+    const Vec3 requestedVelocity = requestedDirection * pathMotion.speed;
+    const Vec3 unconstrainedDelta = requestedVelocity - state.velocity;
+    Vec3 velocityDelta = unconstrainedDelta;
+    const bool braking = dot(unconstrainedDelta, state.velocity) < 0.0F;
+    const float maximumVelocityDelta =
+        (braking ? agent_.maximumDeceleration : agent_.maximumAcceleration) *
+        deltaTime;
+    if (velocityDelta.lengthSquared() >
+        maximumVelocityDelta * maximumVelocityDelta)
+        velocityDelta = velocityDelta.normalized() * maximumVelocityDelta;
+    Vec3 requestedAcceleration = velocityDelta / deltaTime;
+    Vec3 accelerationDelta = requestedAcceleration - state.acceleration;
+    const float maximumAccelerationDelta = agent_.maximumJerk * deltaTime;
+    if (accelerationDelta.lengthSquared() >
+        maximumAccelerationDelta * maximumAccelerationDelta)
+        accelerationDelta =
+            accelerationDelta.normalized() * maximumAccelerationDelta;
+    result.desiredAcceleration = state.acceleration + accelerationDelta;
+    result.desiredJerk = accelerationDelta / deltaTime;
+    result.desiredVelocity =
+        state.velocity + result.desiredAcceleration * deltaTime;
+    result.desiredSpeed = result.desiredVelocity.length();
+    result.desiredDirection = result.desiredSpeed > 1.0e-6F
+                                  ? result.desiredVelocity / result.desiredSpeed
+                                  : requestedDirection;
+    result.desiredForward = requestedFacing;
+    result.desiredUp = stabilizedUp(result.desiredForward, state.up);
+    result.target = pathMotion.target;
+    result.remainingDistance = pathMotion.remainingDistance;
+    result.pathPointIndex = pathMotion.pathPointIndex;
+    result.reachedPathEnd = pathMotion.reachedPathEnd;
+    result.valid = result.desiredVelocity.finite() &&
+                   result.desiredAcceleration.finite() &&
+                   result.desiredJerk.finite() &&
+                   result.desiredForward.finite() && result.desiredUp.finite();
+    return result;
+}
+
+} // namespace beyond_the_stars

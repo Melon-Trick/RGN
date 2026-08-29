@@ -1,7 +1,7 @@
-#include <BeyondTheStars/Navigation/Navigation.h>
-#include <BeyondTheStars/Test/NavigationPathTest.h>
-#include <BeyondTheStars/Test/NavigationRaycasterTest.h>
-#include <BeyondTheStars/Test/NavigationTestVolume.h>
+#include <beyond_the_stars/navigation/navigation.h>
+#include <beyond_the_stars/test/navigation_path_test.h>
+#include <beyond_the_stars/test/navigation_raycaster_test.h>
+#include <beyond_the_stars/test/navigation_test_volume.h>
 
 #include <array>
 #include <cstdlib>

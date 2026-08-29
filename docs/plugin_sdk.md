@@ -26,7 +26,7 @@ target_link_libraries(my_application PRIVATE BeyondTheStars::Native)
 A plugin exports one C entry point:
 
 ```c
-#include <BeyondTheStars/PluginApi.h>
+#include <beyond_the_stars/plugin_api.h>
 
 BTS_PLUGIN_EXPORT BtsPluginStatus BTS_PLUGIN_CALL bts_plugin_get_descriptor(
     BtsPluginDescriptor* descriptor) {
@@ -104,7 +104,7 @@ rejected on collision instead of silently replacing an existing model.
 - Plugin IDs are stable ASCII identifiers, not display names or filesystem paths.
 - Plugins must declare exactly the capabilities registered during `load`.
 
-`PluginApi.h` is the only binary contract. The C++ host facade may evolve under
+`plugin_api.h` is the only binary contract. The C++ host facade may evolve under
 the normal native library versioning policy without changing an already-built
 plugin ABI.
 
