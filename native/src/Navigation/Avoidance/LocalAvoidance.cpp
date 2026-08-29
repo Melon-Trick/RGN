@@ -27,6 +27,7 @@ bool AvoidanceAgentSettings::valid() const noexcept {
     return std::isfinite(neighbourDistance) && neighbourDistance >= 0.0F &&
            maximumNeighbours > 0 && std::isfinite(timeHorizon) && timeHorizon > 0.0F &&
            std::isfinite(radius) && radius >= 0.0F &&
+           (!shape || shape->valid()) && collisionShape().valid() &&
            std::isfinite(maximumSpeed) && maximumSpeed >= 0.0F && velocity.finite();
 }
 
@@ -80,7 +81,8 @@ std::optional<AgentId> LocalAvoidanceSystem::addAgent(
     if (!valid() || !positionValue.finite() || !settings.valid()) return std::nullopt;
     const auto index = implementation_->simulator.addAgent(
         convert(positionValue), settings.neighbourDistance, settings.maximumNeighbours,
-        settings.timeHorizon, settings.radius, settings.maximumSpeed,
+        settings.timeHorizon, settings.collisionShape().boundingRadius(),
+        settings.maximumSpeed,
         convert(settings.velocity));
     if (index == avoidance_detail::invalidAgentIndex || index != implementation_->idByIndex.size())
         return std::nullopt;

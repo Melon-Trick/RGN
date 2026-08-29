@@ -22,7 +22,7 @@ AgentNeighbourhoods SteeringNeighbourhoodBuilder::build(
         neighbourhoodDistance = std::max(
             neighbourhoodDistance,
             agent.settings.maximumSpeed * settings.predictionTime * 2.0F +
-                agent.settings.radius * 2.0F);
+                agent.settings.collisionShape().boundingRadius() * 2.0F);
     }
 
     const float cellSize = std::max(neighbourhoodDistance, 0.001F);

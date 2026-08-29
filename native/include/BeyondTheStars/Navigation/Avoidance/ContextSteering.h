@@ -38,12 +38,20 @@ struct ContextSteeringSettings {
 
 struct ContextSteeringAgentSettings {
     float radius{0.5F};
+    std::optional<NavigationShape> shape;
     float maximumSpeed{2.0F};
     float maximumAcceleration{8.0F};
     float priority{1.0F};
     SteeringGroupId group{};
+    bool externallyControlled{};
 
     [[nodiscard]] bool valid() const noexcept;
+    [[nodiscard]] NavigationShape collisionShape() const noexcept {
+        return shape.value_or(NavigationShape::sphere(radius));
+    }
+    [[nodiscard]] float wallClearance() const noexcept {
+        return collisionShape().boundingRadius();
+    }
 };
 
 struct ContextSteeringAgentState {
@@ -66,9 +74,13 @@ public:
     [[nodiscard]] bool valid() const noexcept;
     [[nodiscard]] std::optional<AgentId> addAgent(
         Vec3 position, ContextSteeringAgentSettings settings = {});
+    [[nodiscard]] std::optional<AgentId> addObstacle(
+        Vec3 position, NavigationShape shape, Vec3 velocity = {});
     bool removeAgent(AgentId id);
     bool setPosition(AgentId id, Vec3 position);
     bool setPreferredVelocity(AgentId id, Vec3 velocity);
+    bool setVelocity(AgentId id, Vec3 velocity);
+    bool setShape(AgentId id, NavigationShape shape);
     bool setPairParameters(
         AgentId observer, AgentId neighbour, ContextPairParameters parameters);
     bool clearPairParameters(AgentId observer, AgentId neighbour);

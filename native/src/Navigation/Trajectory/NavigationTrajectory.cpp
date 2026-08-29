@@ -1,0 +1,361 @@
+#include <BeyondTheStars/Navigation/Trajectory/NavigationTrajectory.h>
+
+#include <BeyondTheStars/Navigation/Raycasting/NavigationRaycaster.h>
+#include <BeyondTheStars/Navigation/Volume/Volume.h>
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <utility>
+#include <vector>
+
+namespace beyond_the_stars {
+namespace {
+
+constexpr float trajectoryEpsilon = 1.0e-6F;
+constexpr std::size_t maximumSubdivisionDepth = 20;
+
+struct CurveSegment {
+    Vec3 start{};
+    Vec3 end{};
+    Vec3 startTangent{};
+    Vec3 endTangent{};
+};
+
+struct ArcSample {
+    Vec3 position{};
+    float parameter{};
+    float distance{};
+    std::size_t segment{};
+};
+
+Vec3 evaluate(const CurveSegment& segment, float t) noexcept {
+    const float t2 = t * t;
+    const float t3 = t2 * t;
+    const float h00 = 2.0F * t3 - 3.0F * t2 + 1.0F;
+    const float h10 = t3 - 2.0F * t2 + t;
+    const float h01 = -2.0F * t3 + 3.0F * t2;
+    const float h11 = t3 - t2;
+    return segment.start * h00 + segment.startTangent * h10 +
+           segment.end * h01 + segment.endTangent * h11;
+}
+
+Vec3 derivative(const CurveSegment& segment, float t) noexcept {
+    const float t2 = t * t;
+    return segment.start * (6.0F * t2 - 6.0F * t) +
+           segment.startTangent * (3.0F * t2 - 4.0F * t + 1.0F) +
+           segment.end * (-6.0F * t2 + 6.0F * t) +
+           segment.endTangent * (3.0F * t2 - 2.0F * t);
+}
+
+Vec3 secondDerivative(const CurveSegment& segment, float t) noexcept {
+    return segment.start * (12.0F * t - 6.0F) +
+           segment.startTangent * (6.0F * t - 4.0F) +
+           segment.end * (-12.0F * t + 6.0F) +
+           segment.endTangent * (6.0F * t - 2.0F);
+}
+
+float pointSegmentDistance(Vec3 point, Vec3 start, Vec3 end) noexcept {
+    const Vec3 edge = end - start;
+    const float lengthSquared = edge.lengthSquared();
+    if (lengthSquared <= trajectoryEpsilon) return distance(point, start);
+    const float t = std::clamp(
+        dot(point - start, edge) / lengthSquared, 0.0F, 1.0F);
+    return distance(point, start + edge * t);
+}
+
+bool appendFlattened(
+    const CurveSegment& segment, float t0, Vec3 p0, float t1, Vec3 p1,
+    const NavigationTrajectorySettings& settings, std::size_t depth,
+    std::vector<std::pair<float, Vec3>>& output) {
+    if (output.size() >= settings.maximumSamples) return false;
+    const float middleT = (t0 + t1) * 0.5F;
+    const Vec3 middle = evaluate(segment, middleT);
+    const bool flatEnough =
+        pointSegmentDistance(middle, p0, p1) <=
+            settings.maximumCurveDeviation &&
+        distance(p0, p1) <= settings.maximumChordLength;
+    if (flatEnough || depth >= maximumSubdivisionDepth) {
+        output.emplace_back(t1, p1);
+        return true;
+    }
+    return appendFlattened(
+               segment, t0, p0, middleT, middle, settings,
+               depth + 1, output) &&
+           appendFlattened(
+               segment, middleT, middle, t1, p1, settings,
+               depth + 1, output);
+}
+
+std::vector<Vec3> baseTangents(
+    const Path& path, float tangentScale) {
+    std::vector<Vec3> result(path.points.size());
+    if (path.points.size() < 2) return result;
+    result.front() =
+        (path.points[1].position - path.points[0].position) * tangentScale;
+    result.back() =
+        (path.points.back().position -
+         path.points[path.points.size() - 2].position) * tangentScale;
+    for (std::size_t index = 1; index + 1 < path.points.size(); ++index)
+        result[index] =
+            (path.points[index + 1].position -
+             path.points[index - 1].position) * (0.5F * tangentScale);
+    return result;
+}
+
+CurveSegment makeSegment(
+    const Path& path, const std::vector<Vec3>& tangents,
+    const std::vector<float>& tangentFactors, std::size_t index) {
+    return {
+        path.points[index].position, path.points[index + 1].position,
+        tangents[index] * tangentFactors[index],
+        tangents[index + 1] * tangentFactors[index + 1]};
+}
+
+NavigationTrajectoryBuildStatus validateAndFlatten(
+    const CurveSegment& segment, const Volume& volume,
+    const NavigationTrajectorySettings& settings,
+    std::vector<std::pair<float, Vec3>>& flattened) {
+    flattened.clear();
+    flattened.emplace_back(0.0F, segment.start);
+    if (!appendFlattened(
+            segment, 0.0F, segment.start, 1.0F, segment.end,
+            settings, 0, flattened))
+        return NavigationTrajectoryBuildStatus::sampleBudgetExceeded;
+    const float conservativeRadius =
+        settings.agentRadius + settings.maximumCurveDeviation;
+    for (std::size_t index = 1; index < flattened.size(); ++index) {
+        if (NavigationRaycaster::trace(
+                volume, flattened[index - 1].second,
+                flattened[index].second, conservativeRadius, false).blocked)
+            return NavigationTrajectoryBuildStatus::noCollisionFreeCurve;
+    }
+    return NavigationTrajectoryBuildStatus::success;
+}
+
+} // namespace
+
+struct NavigationTrajectory::Implementation {
+    NavigationTrajectorySettings settings;
+    Path source;
+    std::vector<CurveSegment> segments;
+    std::vector<ArcSample> samples;
+    float length{};
+    VolumeId volume{};
+    std::uint64_t revision{};
+};
+
+bool NavigationTrajectorySettings::valid() const noexcept {
+    return std::isfinite(agentRadius) && agentRadius >= 0.0F &&
+           std::isfinite(tangentScale) && tangentScale >= 0.0F &&
+           tangentScale <= 2.0F && std::isfinite(maximumChordLength) &&
+           maximumChordLength > 0.0F &&
+           std::isfinite(maximumCurveDeviation) &&
+           maximumCurveDeviation > 0.0F && maximumSamples >= 2 &&
+           maximumRepairIterations > 0;
+}
+
+bool NavigationTrajectorySample::valid() const noexcept {
+    return position.finite() && tangent.finite() && facing.finite() &&
+           tangent.lengthSquared() > 0.5F && facing.lengthSquared() > 0.5F &&
+           std::isfinite(distance) && distance >= 0.0F &&
+           std::isfinite(normalizedDistance) && normalizedDistance >= 0.0F &&
+           normalizedDistance <= 1.0F && std::isfinite(curvature) &&
+           curvature >= 0.0F;
+}
+
+NavigationTrajectory::NavigationTrajectory() = default;
+NavigationTrajectory::~NavigationTrajectory() = default;
+NavigationTrajectory::NavigationTrajectory(NavigationTrajectory&&) noexcept =
+    default;
+NavigationTrajectory& NavigationTrajectory::operator=(
+    NavigationTrajectory&&) noexcept = default;
+NavigationTrajectory::NavigationTrajectory(
+    std::unique_ptr<Implementation> implementation)
+    : implementation_(std::move(implementation)) {}
+
+NavigationTrajectoryBuildResult NavigationTrajectory::build(
+    const Path& path, const Volume& volume,
+    NavigationTrajectorySettings settings) {
+    if (!settings.valid())
+        return {{}, NavigationTrajectoryBuildStatus::invalidSettings,
+                "invalid trajectory settings"};
+    if (path.points.size() < 2)
+        return {{}, NavigationTrajectoryBuildStatus::invalidPath,
+                "a trajectory requires at least two path points"};
+    for (const PathPoint& point : path.points)
+        if (!point.position.finite() || !volume.contains(point.position))
+            return {{}, NavigationTrajectoryBuildStatus::invalidPath,
+                    "path point lies outside the selected volume"};
+
+    auto implementation = std::make_unique<Implementation>();
+    implementation->settings = settings;
+    implementation->source = path;
+    implementation->volume = volume.id();
+    implementation->revision = volume.revision();
+    const std::vector<Vec3> tangents = baseTangents(path, settings.tangentScale);
+    std::vector<float> tangentFactors(path.points.size(), 1.0F);
+    std::vector<std::pair<float, Vec3>> flattened;
+    NavigationTrajectoryBuildStatus failure =
+        NavigationTrajectoryBuildStatus::noCollisionFreeCurve;
+
+    for (std::size_t repair = 0;
+         repair <= settings.maximumRepairIterations; ++repair) {
+        implementation->segments.clear();
+        implementation->samples.clear();
+        implementation->length = 0.0F;
+        std::vector<std::uint8_t> invalid(path.points.size(), 0);
+        bool allValid = true;
+        implementation->samples.push_back(
+            {path.points.front().position, 0.0F, 0.0F, 0});
+        for (std::size_t index = 0; index + 1 < path.points.size(); ++index) {
+            const CurveSegment segment = makeSegment(
+                path, tangents, tangentFactors, index);
+            const auto status = validateAndFlatten(
+                segment, volume, settings, flattened);
+            if (status != NavigationTrajectoryBuildStatus::success) {
+                allValid = false;
+                failure = status;
+                invalid[index] = 1;
+                invalid[index + 1] = 1;
+                continue;
+            }
+            if (implementation->samples.size() + flattened.size() - 1 >
+                settings.maximumSamples) {
+                allValid = false;
+                failure =
+                    NavigationTrajectoryBuildStatus::sampleBudgetExceeded;
+                break;
+            }
+            implementation->segments.push_back(segment);
+            for (std::size_t sampleIndex = 1;
+                 sampleIndex < flattened.size(); ++sampleIndex) {
+                implementation->length += distance(
+                    flattened[sampleIndex - 1].second,
+                    flattened[sampleIndex].second);
+                implementation->samples.push_back({
+                    flattened[sampleIndex].second,
+                    flattened[sampleIndex].first,
+                    implementation->length, index});
+            }
+        }
+        if (allValid && implementation->segments.size() + 1 ==
+                            path.points.size()) {
+            NavigationTrajectory trajectory{std::move(implementation)};
+            return {
+                std::optional<NavigationTrajectory>{std::move(trajectory)},
+                NavigationTrajectoryBuildStatus::success, {}};
+        }
+        if (failure == NavigationTrajectoryBuildStatus::sampleBudgetExceeded)
+            return {{}, failure, "trajectory sample budget exceeded"};
+        if (repair == settings.maximumRepairIterations) break;
+        for (std::size_t index = 0; index < tangentFactors.size(); ++index)
+            if (invalid[index]) tangentFactors[index] *= 0.5F;
+    }
+    return {{}, failure, "no collision-free continuous curve was found"};
+}
+
+bool NavigationTrajectory::valid() const noexcept {
+    return implementation_ && !implementation_->segments.empty() &&
+           implementation_->samples.size() >= 2 &&
+           implementation_->length > 0.0F;
+}
+
+bool NavigationTrajectory::validFor(const Volume& volume) const noexcept {
+    return valid() && implementation_->volume == volume.id() &&
+           implementation_->revision == volume.revision();
+}
+
+float NavigationTrajectory::length() const noexcept {
+    return valid() ? implementation_->length : 0.0F;
+}
+
+std::size_t NavigationTrajectory::segmentCount() const noexcept {
+    return valid() ? implementation_->segments.size() : 0;
+}
+
+std::size_t NavigationTrajectory::sampleCount() const noexcept {
+    return valid() ? implementation_->samples.size() : 0;
+}
+
+std::uint64_t NavigationTrajectory::volumeRevision() const noexcept {
+    return valid() ? implementation_->revision : 0;
+}
+
+const Path& NavigationTrajectory::sourcePath() const noexcept {
+    static const Path empty;
+    return valid() ? implementation_->source : empty;
+}
+
+std::optional<NavigationTrajectorySample> NavigationTrajectory::sample(
+    float selectedDistance) const noexcept {
+    if (!valid() || !std::isfinite(selectedDistance)) return std::nullopt;
+    selectedDistance = std::clamp(
+        selectedDistance, 0.0F, implementation_->length);
+    const auto upper = std::lower_bound(
+        implementation_->samples.begin(), implementation_->samples.end(),
+        selectedDistance,
+        [](const ArcSample& sample, float value) {
+            return sample.distance < value;
+        });
+    const std::size_t upperIndex = static_cast<std::size_t>(
+        std::distance(implementation_->samples.begin(), upper));
+    const std::size_t selectedUpper = std::min(
+        upperIndex, implementation_->samples.size() - 1);
+    const std::size_t lowerIndex = selectedUpper == 0 ? 0 : selectedUpper - 1;
+    const ArcSample& lower = implementation_->samples[lowerIndex];
+    const ArcSample& higher = implementation_->samples[selectedUpper];
+    const float span = higher.distance - lower.distance;
+    const float blend = span > trajectoryEpsilon
+                            ? (selectedDistance - lower.distance) / span
+                            : 0.0F;
+    const std::size_t segmentIndex = std::min(
+        higher.segment, implementation_->segments.size() - 1);
+    const float parameter = lower.segment == higher.segment
+                                ? std::lerp(
+                                      lower.parameter, higher.parameter, blend)
+                                : higher.parameter * blend;
+    const CurveSegment& segment = implementation_->segments[segmentIndex];
+    Vec3 tangent = derivative(segment, parameter);
+    if (tangent.lengthSquared() <= trajectoryEpsilon)
+        tangent = segment.end - segment.start;
+    tangent = tangent.normalized();
+    const Vec3 acceleration = secondDerivative(segment, parameter);
+    const float speed = derivative(segment, parameter).length();
+    const float curvature = speed > trajectoryEpsilon
+                                ? cross(
+                                      derivative(segment, parameter),
+                                      acceleration).length() /
+                                      (speed * speed * speed)
+                                : 0.0F;
+    NavigationTrajectorySample result{
+        evaluate(segment, parameter), tangent, tangent, selectedDistance,
+        implementation_->length > trajectoryEpsilon
+            ? selectedDistance / implementation_->length
+            : 0.0F,
+        std::isfinite(curvature) ? curvature : 0.0F, segmentIndex};
+    return result.valid()
+               ? std::optional<NavigationTrajectorySample>{result}
+               : std::nullopt;
+}
+
+std::optional<NavigationTrajectorySample>
+NavigationTrajectory::sampleNormalized(float normalizedDistance) const noexcept {
+    if (!valid() || !std::isfinite(normalizedDistance)) return std::nullopt;
+    return sample(
+        std::clamp(normalizedDistance, 0.0F, 1.0F) * implementation_->length);
+}
+
+NavigationTrajectoryBuildStatus NavigationTrajectory::retarget(
+    const Volume& volume, Vec3 destination) {
+    if (!valid() || !destination.finite())
+        return NavigationTrajectoryBuildStatus::invalidPath;
+    Path candidate = implementation_->source;
+    candidate.points.back().position = destination;
+    auto rebuilt = build(candidate, volume, implementation_->settings);
+    if (!rebuilt) return rebuilt.status;
+    *this = std::move(*rebuilt.trajectory);
+    return NavigationTrajectoryBuildStatus::success;
+}
+
+} // namespace beyond_the_stars

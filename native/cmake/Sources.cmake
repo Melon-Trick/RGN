@@ -21,12 +21,16 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Streaming/NavigationChunkBuilder.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Streaming/NavigationChunkIncrementalBuilder.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/NavigationDynamicOcclusion.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/NavigationReferenceFrameSystem.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Volume/VolumeBuildSettings.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Foundation/NavigationTypes.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Foundation/NavigationShape.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Foundation/NavigationTransform.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Spatial/SpatialMath.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Volume/VolumeMutation.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Persistence/VolumeArchiveCodec.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Query/VolumeReachability.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Query/NavigationSpatialQuery.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Query/VolumeTraversalQuery.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Geometry/TriangleBoxIntersection.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Topology/VolumeRegionMatrix.cpp"
@@ -54,6 +58,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/VolumeRegistry.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/WorldState.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Providers/INavigationProvider.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Providers/NavigationTransitionGenerator.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Providers/MultiDomainPlanner.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Providers/MultiDomain/MultiDomainGraph.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Providers/MultiDomain/MultiDomainPathAssembler.cpp"
@@ -64,6 +69,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Core/PathQueryEngine.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Core/PathComposer.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Core/NavigationPlanner.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Queries/NavigationReachabilityQuery.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Dynamic/NavigationDynamicReplanner.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Following/NavigationPathFollower.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Pathfinding/Search/PathQuery.cpp"
@@ -96,7 +102,8 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Surface/SurfaceNavigationProvider.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Surface/SurfacePathfinder.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Tactical/NavigationTacticalDataConverter.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Tactical/NavigationTacticalReasoning.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Tactical/NavigationTacticalReasoning.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Trajectory/NavigationTrajectory.cpp")
 
 # Keep one explicit manifest, then classify every owned source exactly once.
 # An unclassified source is an architecture error rather than an implicit
@@ -116,7 +123,7 @@ foreach(source IN LISTS BEYONDTHESTARS_NATIVE_CORE_SOURCES)
         list(APPEND BEYONDTHESTARS_NATIVE_FOUNDATION_SOURCES "${source}")
     elseif(source MATCHES "/src/Navigation/(Clearance|Geometry|Hierarchy|Persistence|Query|Raycasting|Spatial|Streaming|Topology|Volume)/")
         list(APPEND BEYONDTHESTARS_NATIVE_WORLD_SOURCES "${source}")
-    elseif(source MATCHES "/src/Navigation/(Pathfinding|Semantic|Tactical)/")
+    elseif(source MATCHES "/src/Navigation/(Pathfinding|Semantic|Tactical|Trajectory)/")
         list(APPEND BEYONDTHESTARS_NATIVE_PLANNING_SOURCES "${source}")
     elseif(source MATCHES "/src/Navigation/(Providers|Surface)/")
         list(APPEND BEYONDTHESTARS_NATIVE_PROVIDER_SOURCES "${source}")

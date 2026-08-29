@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <utility>
 
 namespace beyond_the_stars {
@@ -40,6 +41,79 @@ Vec3 stabilizedUp(Vec3 forward, Vec3 preferredUp) noexcept {
     return result.normalized();
 }
 
+NavigationDesiredMotion followTrajectory(
+    const NavigationTrajectory& trajectory, float& cursor,
+    const NavigationAgentProfile& agent,
+    const MovementControllerSettings& settings,
+    Vec3 position, Vec3 currentVelocity, float deltaTime) {
+    NavigationDesiredMotion result;
+    if (!trajectory.valid()) return result;
+    const float length = trajectory.length();
+    const float searchStart = std::max(0.0F, cursor - settings.lookAheadDistance);
+    const float searchEnd = std::min(
+        length, cursor + settings.lookAheadDistance * 2.0F +
+                    currentVelocity.length() * deltaTime);
+    const float searchStep = std::max(
+        0.025F, settings.lookAheadDistance / 24.0F);
+    float closestDistance = cursor;
+    float closestSquared = std::numeric_limits<float>::infinity();
+    for (float selected = searchStart; selected <= searchEnd;
+         selected += searchStep) {
+        const auto sample = trajectory.sample(selected);
+        if (!sample) continue;
+        const float squared = distanceSquared(position, sample->position);
+        if (squared < closestSquared) {
+            closestSquared = squared;
+            closestDistance = selected;
+        }
+    }
+    cursor = std::max(cursor, closestDistance);
+    const auto endpoint = trajectory.sample(length);
+    if (!endpoint) return result;
+    if (distance(position, endpoint->position) <= settings.waypointTolerance) {
+        cursor = length;
+        result.target = endpoint->position;
+        result.facingDirection = endpoint->facing;
+        result.hasFacingDirection = true;
+        result.pathPointIndex = endpoint->segment;
+        result.reachedPathEnd = true;
+        result.valid = true;
+        return result;
+    }
+
+    const float targetDistance = std::min(
+        length, cursor + settings.lookAheadDistance);
+    const auto target = trajectory.sample(targetDistance);
+    if (!target) return result;
+    Vec3 direction = (target->position - position).normalized();
+    if (direction.lengthSquared() < 0.5F) direction = target->tangent;
+    result.remainingDistance = std::max(0.0F, length - cursor);
+    const float slowdown = std::clamp(
+        result.remainingDistance / settings.slowdownDistance, 0.0F, 1.0F);
+    float maximumSpeed = agent.maximumSpeed;
+    if (target->curvature > 1.0e-6F)
+        maximumSpeed = std::min(
+            maximumSpeed,
+            std::sqrt(agent.maximumAcceleration / target->curvature));
+    const Vec3 requestedVelocity = direction * (maximumSpeed * slowdown);
+    Vec3 velocityDelta = requestedVelocity - currentVelocity;
+    const float maximumDelta = agent.maximumAcceleration * deltaTime;
+    if (velocityDelta.lengthSquared() > maximumDelta * maximumDelta)
+        velocityDelta = velocityDelta.normalized() * maximumDelta;
+    result.velocity = currentVelocity + velocityDelta;
+    result.direction = result.velocity.lengthSquared() > 1.0e-8F
+                           ? result.velocity.normalized()
+                           : direction;
+    result.facingDirection = target->facing;
+    result.hasFacingDirection = true;
+    result.acceleration = velocityDelta / deltaTime;
+    result.speed = result.velocity.length();
+    result.target = target->position;
+    result.pathPointIndex = target->segment;
+    result.valid = result.velocity.finite() && result.facingDirection.finite();
+    return result;
+}
+
 } // namespace
 
 bool MovementControllerSettings::valid() const noexcept {
@@ -68,11 +142,35 @@ bool MovementController::valid() const noexcept {
 }
 
 bool MovementController::setPath(Path path) {
-    return valid() && follower_.setPath(std::move(path));
+    if (!valid() || !follower_.setPath(std::move(path))) return false;
+    trajectory_.reset();
+    trajectoryCursor_ = 0.0F;
+    return true;
+}
+
+bool MovementController::setTrajectory(NavigationTrajectory trajectory) {
+    if (!valid() || !trajectory.valid() ||
+        !follower_.setPath(trajectory.sourcePath()))
+        return false;
+    trajectory_ = std::move(trajectory);
+    trajectoryCursor_ = 0.0F;
+    return true;
+}
+
+NavigationTrajectoryBuildStatus MovementController::retargetTrajectory(
+    const Volume& volume, Vec3 destination) {
+    if (!hasTrajectory())
+        return NavigationTrajectoryBuildStatus::invalidPath;
+    const auto status = trajectory_->retarget(volume, destination);
+    if (status == NavigationTrajectoryBuildStatus::success)
+        static_cast<void>(follower_.setPath(trajectory_->sourcePath()));
+    return status;
 }
 
 void MovementController::clear() noexcept {
     follower_.clear();
+    trajectory_.reset();
+    trajectoryCursor_ = 0.0F;
 }
 
 MovementCommand MovementController::update(
@@ -82,8 +180,11 @@ MovementCommand MovementController::update(
         deltaTime <= 0.0F)
         return result;
 
-    const NavigationDesiredMotion pathMotion = follower_.follow(
-        state.position, state.velocity, deltaTime);
+    const NavigationDesiredMotion pathMotion = hasTrajectory()
+        ? followTrajectory(
+              *trajectory_, trajectoryCursor_, agent_, settings_,
+              state.position, state.velocity, deltaTime)
+        : follower_.follow(state.position, state.velocity, deltaTime);
     if (!pathMotion.valid) return result;
 
     Vec3 requestedDirection = pathMotion.direction;

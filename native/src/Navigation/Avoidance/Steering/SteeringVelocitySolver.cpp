@@ -65,7 +65,8 @@ std::vector<Vec3> candidatesFor(
         if (coordinate) {
             const Vec3 gradient = volume.clearanceGradient(
                 *coordinate,
-                agent.settings.radius + settings.wallPadding + 2.0F);
+                agent.settings.wallClearance() +
+                    settings.wallPadding + 2.0F);
             if (gradient.lengthSquared() > 0.5F) {
                 candidates.push_back(
                     gradient * agent.settings.maximumSpeed);
@@ -82,7 +83,8 @@ bool traversableCandidate(
     const SteeringAgent& agent, Vec3 candidate,
     const ContextSteeringSettings& settings,
     const Volume& volume) {
-    const float clearance = agent.settings.radius + settings.wallPadding;
+    const float clearance =
+        agent.settings.wallClearance() + settings.wallPadding;
     const Vec3 target =
         agent.state.position + candidate * settings.timeStep;
     const auto targetVoxel = volume.worldToVoxel(target);
@@ -131,8 +133,12 @@ float interactionScore(
         }
         const float predictedDistance =
             (relativePosition + relativeVelocity * closestTime).length();
+        const Vec3 separationDirection = relativePosition.normalized();
         const float combinedRadius =
-            agent.settings.radius + other.settings.radius;
+            agent.settings.collisionShape().supportRadius(
+                separationDirection) +
+            other.settings.collisionShape().supportRadius(
+                -separationDirection);
         if (predictedDistance < combinedRadius) {
             score += pair.avoidanceWeight *
                      square(combinedRadius - predictedDistance + 1.0F) *
@@ -171,7 +177,8 @@ bool motionRemainsTraversable(
     const Vec3 nextPosition =
         agent.state.position + selected * settings.timeStep;
     const auto nextVoxel = volume.worldToVoxel(nextPosition);
-    const float clearance = agent.settings.radius + settings.wallPadding;
+    const float clearance =
+        agent.settings.wallClearance() + settings.wallPadding;
     if (!nextVoxel || !volume.traversable(*nextVoxel, clearance)) return false;
     return !NavigationRaycaster::trace(
                 volume, agent.state.position, nextPosition,

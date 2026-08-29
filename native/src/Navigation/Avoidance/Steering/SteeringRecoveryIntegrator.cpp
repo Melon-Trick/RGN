@@ -10,6 +10,7 @@ void SteeringRecoveryIntegrator::integrate(
     const ContextSteeringSettings& settings) {
     for (std::size_t index = 0; index < agents.size(); ++index) {
         SteeringAgent& agent = agents[index];
+        if (agent.settings.externallyControlled) continue;
         const bool wantsMovement =
             agent.state.preferredVelocity.length() >
             settings.stuckSpeedThreshold;

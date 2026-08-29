@@ -12,6 +12,8 @@
 #include <BeyondTheStars/Navigation/Foundation/GenerationalHandle.h>
 #include <BeyondTheStars/Navigation/Foundation/NavigationAction.h>
 #include <BeyondTheStars/Navigation/Foundation/NavigationDomain.h>
+#include <BeyondTheStars/Navigation/Foundation/NavigationShape.h>
+#include <BeyondTheStars/Navigation/Foundation/NavigationTransform.h>
 #include <BeyondTheStars/Navigation/Foundation/NavigationTopology.h>
 #include <BeyondTheStars/Navigation/Events/NavigationEventStream.h>
 #include <BeyondTheStars/Navigation/Planning/CompiledQueryPipeline.h>
@@ -26,6 +28,7 @@
 #include <BeyondTheStars/Navigation/Streaming/NavigationChunk.h>
 #include <BeyondTheStars/Navigation/Streaming/NavigationChunkBuilder.h>
 #include <BeyondTheStars/Navigation/Runtime/NavigationDynamicOcclusion.h>
+#include <BeyondTheStars/Navigation/Runtime/NavigationReferenceFrameSystem.h>
 #include <BeyondTheStars/Navigation/Volume/VolumeBuildSettings.h>
 #include <BeyondTheStars/Navigation/Foundation/NavigationTypes.h>
 #include <BeyondTheStars/Navigation/Spatial/SpatialMath.h>
@@ -46,6 +49,7 @@
 #include <BeyondTheStars/Navigation/Runtime/NavigationActionSystem.h>
 #include <BeyondTheStars/Navigation/Topology/VolumeRegionMatrix.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationPlanner.h>
+#include <BeyondTheStars/Navigation/Pathfinding/Queries/NavigationReachabilityQuery.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Dynamic/NavigationDynamicReplanner.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Following/NavigationPathFollower.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationPathHeuristicCalculator.h>
@@ -53,7 +57,9 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationQueryFilter.h>
 #include <BeyondTheStars/Navigation/Pathfinding/PostProcessing/NavigationPathPostProcessor.h>
 #include <BeyondTheStars/Navigation/Providers/INavigationProvider.h>
+#include <BeyondTheStars/Navigation/Providers/NavigationTransitionGenerator.h>
 #include <BeyondTheStars/Navigation/Providers/MultiDomainPlanner.h>
+#include <BeyondTheStars/Navigation/Query/NavigationSpatialQuery.h>
 #include <BeyondTheStars/Navigation/Raycasting/NavigationMultiChunkConeCaster.h>
 #include <BeyondTheStars/Navigation/Raycasting/NavigationMultiChunkRaycaster.h>
 #include <BeyondTheStars/Navigation/Raycasting/NavigationRaycaster.h>
@@ -61,3 +67,4 @@
 #include <BeyondTheStars/Navigation/Surface/SurfaceNavigationProvider.h>
 #include <BeyondTheStars/Navigation/Tactical/NavigationTacticalDataConverter.h>
 #include <BeyondTheStars/Navigation/Tactical/NavigationTacticalReasoning.h>
+#include <BeyondTheStars/Navigation/Trajectory/NavigationTrajectory.h>

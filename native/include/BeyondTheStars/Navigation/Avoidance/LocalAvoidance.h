@@ -1,5 +1,6 @@
 #pragma once
 
+#include <BeyondTheStars/Navigation/Foundation/NavigationShape.h>
 #include <BeyondTheStars/Navigation/Volume/Volume.h>
 
 #include <cstddef>
@@ -27,10 +28,14 @@ struct AvoidanceAgentSettings {
     std::size_t maximumNeighbours{16};
     float timeHorizon{5.0F};
     float radius{0.5F};
+    std::optional<NavigationShape> shape;
     float maximumSpeed{2.0F};
     Vec3 velocity{};
 
     [[nodiscard]] bool valid() const noexcept;
+    [[nodiscard]] NavigationShape collisionShape() const noexcept {
+        return shape.value_or(NavigationShape::sphere(radius));
+    }
 };
 
 class ILocalAvoidance {

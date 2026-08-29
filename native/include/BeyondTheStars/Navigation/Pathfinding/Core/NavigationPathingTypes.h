@@ -46,6 +46,14 @@ struct PathVolumeRevision {
     constexpr bool operator==(const PathVolumeRevision&) const noexcept = default;
 };
 
+struct PathReferenceFrameRevision {
+    NavigationReferenceFrameId frame{};
+    std::uint64_t revision{};
+
+    constexpr bool operator==(
+        const PathReferenceFrameRevision&) const noexcept = default;
+};
+
 struct NavigationPathPostProcessStats {
     std::size_t rawPointCount{};
     std::size_t finalPointCount{};
@@ -66,6 +74,7 @@ struct Path {
     std::vector<PathPoint> points;
     std::vector<NavigationPathCorridorSample> corridor;
     std::vector<PathVolumeRevision> volumeRevisions;
+    std::vector<PathReferenceFrameRevision> referenceFrameRevisions;
     std::vector<PathPortalTraversal> portalTraversals;
     NavigationPathPostProcessStats postProcess{};
     float cost{};

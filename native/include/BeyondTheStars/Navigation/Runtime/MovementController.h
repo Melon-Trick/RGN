@@ -2,6 +2,9 @@
 
 #include <BeyondTheStars/Navigation/Runtime/AgentProfile.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Following/NavigationPathFollower.h>
+#include <BeyondTheStars/Navigation/Trajectory/NavigationTrajectory.h>
+
+#include <optional>
 
 namespace beyond_the_stars {
 
@@ -46,8 +49,17 @@ public:
 
     [[nodiscard]] bool valid() const noexcept;
     [[nodiscard]] bool setPath(Path path);
+    [[nodiscard]] bool setTrajectory(NavigationTrajectory trajectory);
+    [[nodiscard]] NavigationTrajectoryBuildStatus retargetTrajectory(
+        const Volume& volume, Vec3 destination);
     void clear() noexcept;
     [[nodiscard]] bool hasPath() const noexcept { return follower_.hasPath(); }
+    [[nodiscard]] bool hasTrajectory() const noexcept {
+        return trajectory_.has_value() && trajectory_->valid();
+    }
+    [[nodiscard]] const NavigationTrajectory* trajectory() const noexcept {
+        return hasTrajectory() ? &*trajectory_ : nullptr;
+    }
     [[nodiscard]] const Path& path() const noexcept { return follower_.path(); }
     [[nodiscard]] const NavigationAgentProfile& agent() const noexcept {
         return agent_;
@@ -59,6 +71,8 @@ private:
     NavigationAgentProfile agent_;
     MovementControllerSettings settings_;
     NavigationPathFollower follower_;
+    std::optional<NavigationTrajectory> trajectory_;
+    float trajectoryCursor_{};
 };
 
 } // namespace beyond_the_stars

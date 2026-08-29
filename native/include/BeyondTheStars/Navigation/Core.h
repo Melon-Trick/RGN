@@ -2,6 +2,8 @@
 
 #include <BeyondTheStars/Navigation/Foundation/NavigationAction.h>
 #include <BeyondTheStars/Navigation/Foundation/NavigationDomain.h>
+#include <BeyondTheStars/Navigation/Foundation/NavigationShape.h>
+#include <BeyondTheStars/Navigation/Foundation/NavigationTransform.h>
 #include <BeyondTheStars/Navigation/Foundation/NavigationTopology.h>
 #include <BeyondTheStars/Navigation/Foundation/NavigationTypes.h>
 #include <BeyondTheStars/Navigation/Geometry/GeometryProvider.h>

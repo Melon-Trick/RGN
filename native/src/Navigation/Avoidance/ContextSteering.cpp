@@ -39,6 +39,7 @@ bool ContextSteeringSettings::valid() const noexcept {
 
 bool ContextSteeringAgentSettings::valid() const noexcept {
     return std::isfinite(radius) && radius >= 0.0F &&
+           (!shape || shape->valid()) && collisionShape().valid() &&
            std::isfinite(maximumSpeed) && maximumSpeed >= 0.0F &&
            std::isfinite(maximumAcceleration) && maximumAcceleration > 0.0F &&
            std::isfinite(priority) && priority > 0.0F;
@@ -94,6 +95,20 @@ std::optional<AgentId> ContextSteeringSystem::addAgent(
     return id;
 }
 
+std::optional<AgentId> ContextSteeringSystem::addObstacle(
+    Vec3 position, NavigationShape shape, Vec3 velocity) {
+    if (!shape.valid() || !velocity.finite()) return std::nullopt;
+    ContextSteeringAgentSettings settings;
+    settings.shape = shape;
+    settings.radius = shape.boundingRadius();
+    settings.maximumSpeed = velocity.length();
+    settings.priority = 1'000'000.0F;
+    settings.externallyControlled = true;
+    const auto id = addAgent(position, settings);
+    if (id) static_cast<void>(setVelocity(*id, velocity));
+    return id;
+}
+
 bool ContextSteeringSystem::removeAgent(AgentId id) {
     if (!valid()) return false;
     const auto found = implementation_->indices.find(id);
@@ -135,6 +150,23 @@ bool ContextSteeringSystem::setPreferredVelocity(
         velocity = velocity.normalized() * agent->settings.maximumSpeed;
     }
     agent->state.preferredVelocity = velocity;
+    return true;
+}
+
+bool ContextSteeringSystem::setVelocity(AgentId id, Vec3 velocity) {
+    if (!valid() || !velocity.finite()) return false;
+    auto* agent = implementation_->find(id);
+    if (!agent) return false;
+    agent->state.velocity = velocity;
+    return true;
+}
+
+bool ContextSteeringSystem::setShape(
+    AgentId id, NavigationShape shape) {
+    if (!valid() || !shape.valid()) return false;
+    auto* agent = implementation_->find(id);
+    if (!agent) return false;
+    agent->settings.shape = shape;
     return true;
 }
 
