@@ -665,7 +665,7 @@ The denser simulator is intentionally a stress case: timed-out paths are
 reported instead of silently overrunning their runtime budget.
 
 Imported-source attribution and licences are centralized in
-[`THIRD_PARTY.md`](THIRD_PARTY.md). [`plan.md`](plan.md) and
+[`third_party.md`](third_party.md). [`plan.md`](plan.md) and
 [`development_plan.md`](development_plan.md) define the longer roadmap.
 
 Commits follow Conventional Commits. Breaking API changes use `!`.

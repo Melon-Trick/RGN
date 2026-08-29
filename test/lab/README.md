@@ -38,7 +38,7 @@ any mandatory check fails.
 Install the checksum-verified native viewer once:
 
 ```sh
-./Tools/Rerun/install_viewer.sh
+./tools/rerun/install_viewer.sh
 ```
 
 The live command opens Rerun directly. Its 3D view and simulation timeline are

@@ -17,8 +17,8 @@ set(BEYONDTHESTARS_NATIVE_INSTALL_CMAKEDIR
     "${CMAKE_INSTALL_LIBDIR}/cmake/BeyondTheStars"
     CACHE STRING "Install location for BeyondTheStars CMake package files")
 
-include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/Sources.cmake")
-include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/ValidateArchitecture.cmake")
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/sources.cmake")
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/validate_architecture.cmake")
 
 # Private targets enforce module boundaries while consumers still install and
 # link one BeyondTheStars::Native product.
@@ -196,7 +196,7 @@ if(BEYONDTHESTARS_NATIVE_INSTALL)
         DESTINATION "${BEYONDTHESTARS_NATIVE_INSTALL_CMAKEDIR}")
 
     configure_package_config_file(
-        cmake/BeyondTheStarsConfig.cmake.in
+        cmake/beyond_the_stars_config.cmake.in
         "${CMAKE_CURRENT_BINARY_DIR}/BeyondTheStarsConfig.cmake"
         INSTALL_DESTINATION "${BEYONDTHESTARS_NATIVE_INSTALL_CMAKEDIR}")
     write_basic_package_version_file(
@@ -209,7 +209,7 @@ if(BEYONDTHESTARS_NATIVE_INSTALL)
         DESTINATION "${BEYONDTHESTARS_NATIVE_INSTALL_CMAKEDIR}")
     install(FILES
         "${PROJECT_SOURCE_DIR}/LICENSE"
-        "${PROJECT_SOURCE_DIR}/THIRD_PARTY.md"
+        "${PROJECT_SOURCE_DIR}/third_party.md"
         DESTINATION "${CMAKE_INSTALL_DATADIR}/BeyondTheStars")
     install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/licenses/AVOIDANCE_LICENSE"
         DESTINATION "${CMAKE_INSTALL_DATADIR}/BeyondTheStars/licenses"

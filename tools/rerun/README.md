@@ -15,7 +15,7 @@ laboratory is private by default.
 ## WSL or Linux
 
 ```sh
-./Tools/Rerun/install_viewer.sh
+./tools/rerun/install_viewer.sh
 ./build/lab/test/lab/beyond-the-stars.lab \
   --scenario test/lab/scenarios/procedural_hills.json \
   --output test/artifacts/live \
@@ -25,7 +25,7 @@ laboratory is private by default.
 ## Windows
 
 ```powershell
-./Tools/Rerun/install_viewer.ps1
+./tools/rerun/install_viewer.ps1
 ./build/lab/test/lab/Release/beyond-the-stars.lab.exe `
   --scenario test/lab/scenarios/procedural_hills.json `
   --output test/artifacts/live `
@@ -34,7 +34,7 @@ laboratory is private by default.
 
 The viewer provides a native 3D camera, a simulation timeline, entity
 inspection and scalar plots. A completed `.rrd` remains replayable with
-`Tools/Rerun/bin/rerun path/to/telemetry.rrd`.
+`tools/rerun/bin/rerun path/to/telemetry.rrd`.
 
 When both installers have been run, a WSL laboratory automatically launches
 the Windows viewer. This keeps the C++ simulation in Linux while rendering on

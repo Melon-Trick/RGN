@@ -14,7 +14,7 @@ add_subdirectory(integrations/json EXCLUDE_FROM_ALL)
 set(nlohmann_json_FOUND TRUE)
 
 add_subdirectory(
-    ${PROJECT_SOURCE_DIR}/Tools/Rerun
+    ${PROJECT_SOURCE_DIR}/tools/rerun
     ${CMAKE_CURRENT_BINARY_DIR}/tools/rerun)
 add_subdirectory(benchmarks)
 add_subdirectory(lab)

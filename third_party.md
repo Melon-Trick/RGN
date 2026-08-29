@@ -51,7 +51,7 @@ laboratory-only integration patches: unrelated upstream targets are disabled,
 and the source-integrated Corrosion and JSON targets are reused. Foxglove's
 transitive Rust dependencies are version-locked by its integrated `Cargo.lock`
 and resolved by Cargo on the first laboratory build. The application-facing
-laboratory code is under `test/lab`. Rerun is isolated under `Tools/Rerun`; its
+laboratory code is under `test/lab`. Rerun is isolated under `tools/rerun`; its
 pinned C++ SDK builds the upstream-pinned Arrow release on the first laboratory
 build. Native viewer binaries are installed on demand by checksum-verified
 scripts and are ignored by Git.

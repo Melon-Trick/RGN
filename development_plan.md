@@ -99,7 +99,7 @@ rebuild complet, soit 13,7×, avec 800 paires candidates au lieu de 51 000.
 │   ├── tests/
 │   └── cmake/
 ├── README.md
-├── THIRD_PARTY.md
+├── third_party.md
 ├── plan.md
 └── development_plan.md
 ```
