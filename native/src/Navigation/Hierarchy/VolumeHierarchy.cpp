@@ -1,6 +1,6 @@
 #include <BeyondTheStars/Navigation/Hierarchy/VolumeHierarchy.h>
 
-#include <BeyondTheStars/Navigation/Foundation/SpatialMath.h>
+#include <BeyondTheStars/Navigation/Spatial/SpatialMath.h>
 
 #include <algorithm>
 #include <limits>

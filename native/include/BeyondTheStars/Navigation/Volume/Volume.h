@@ -2,7 +2,7 @@
 
 #include <BeyondTheStars/Navigation/Foundation/NavigationTypes.h>
 #include <BeyondTheStars/Navigation/Volume/VolumeBuildSettings.h>
-#include <BeyondTheStars/Navigation/Foundation/SpatialMath.h>
+#include <BeyondTheStars/Navigation/Spatial/SpatialMath.h>
 
 #include <cstddef>
 #include <cstdint>

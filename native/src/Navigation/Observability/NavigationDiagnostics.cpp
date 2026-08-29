@@ -1,4 +1,4 @@
-#include <BeyondTheStars/Navigation/Runtime/NavigationDiagnostics.h>
+#include <BeyondTheStars/Navigation/Observability/NavigationDiagnostics.h>
 
 #include <BeyondTheStars/Navigation/Volume/Volume.h>
 

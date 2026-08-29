@@ -37,6 +37,13 @@ actions de transition réservables, diagnostics bornés, contraintes cinématiqu
 3D, reachability depuis des seeds, génération coarse-to-full, crowd steering et
 ABI C stable sont également intégrés dans la cible unique.
 
+La cible produit unique est désormais composée de cibles objet privées pour
+Foundation, World, Planning, Registries, Providers, Observability, Runtime et
+l'ABI C. Ground et avoidance sont chacun séparés entre adapter détenu et
+backend intégré. Un contrôle CMake inspecte les includes et refuse les
+dépendances ascendantes interdites ; le package installé demeure exclusivement
+`BeyondTheStars::Native`.
+
 Validation courante : 26 tests full-stack, 24 tests du core minimal, fuzzing
 déterministe des archives, consumer du package installé, ASan/UBSan, job TSan,
 benchmark `native-performance` et soak hebdomadaire à 1000 agents. Les prochains
@@ -81,11 +88,7 @@ rebuild complet, soit 13,7×, avec 800 paires candidates au lieu de 51 000.
 ├── native/
 │   ├── include/BeyondTheStars/  # API C++ publique
 │   ├── src/                     # implémentation du produit
-│   ├── internal/                # headers privés
-│   ├── backends/                # sources intégrées et privées
-│   │   ├── avoidance/
-│   │   ├── ground/
-│   │   └── spatial/
+│   ├── internal/                # contrats privés et backends intégrés
 │   ├── tests/
 │   └── cmake/
 ├── README.md

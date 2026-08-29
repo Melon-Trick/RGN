@@ -1,5 +1,6 @@
 #pragma once
 
+#include <BeyondTheStars/Navigation/Observability/NavigationQueryObserver.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationPathingTypes.h>
 
 #include <chrono>
@@ -38,13 +39,6 @@ struct NavigationExpandedNode {
     VolumeId volume{};
     Int3 coordinate{};
     float accumulatedCost{};
-};
-
-class NavigationQueryObserver {
-public:
-    virtual ~NavigationQueryObserver() = default;
-    virtual void expanded(
-        VolumeId volume, Int3 coordinate, float accumulatedCost) noexcept = 0;
 };
 
 class NavigationQueryDebugTrace final : public NavigationQueryObserver {

@@ -14,7 +14,6 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Clearance/DistancePropagation.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Clearance/VolumeClearanceField.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Hierarchy/VolumeHierarchy.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Navigation.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Volume/Volume.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Volume/VolumeBuilder.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Volume/VolumeBuildRegion.cpp"
@@ -24,7 +23,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/NavigationDynamicOcclusion.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Volume/VolumeBuildSettings.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Foundation/NavigationTypes.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Foundation/SpatialMath.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Spatial/SpatialMath.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Volume/VolumeMutation.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Persistence/VolumeArchiveCodec.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Query/VolumeReachability.cpp"
@@ -37,7 +36,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/AgentRouting/AgentRoutePolicyCompiler.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/NavigationActionSystem.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/MovementController.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/NavigationDiagnostics.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Observability/NavigationDiagnostics.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/NavigationModifierSystem.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/NavigationNavigator.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/Navigator/NavigatorQueryPipeline.cpp"
@@ -98,6 +97,37 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Surface/SurfacePathfinder.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Tactical/NavigationTacticalDataConverter.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Tactical/NavigationTacticalReasoning.cpp")
+
+# Keep one explicit manifest, then classify every owned source exactly once.
+# An unclassified source is an architecture error rather than an implicit
+# addition to the product facade.
+set(BEYONDTHESTARS_NATIVE_FOUNDATION_SOURCES)
+set(BEYONDTHESTARS_NATIVE_WORLD_SOURCES)
+set(BEYONDTHESTARS_NATIVE_PLANNING_SOURCES)
+set(BEYONDTHESTARS_NATIVE_PROVIDER_SOURCES)
+set(BEYONDTHESTARS_NATIVE_RUNTIME_SOURCES)
+set(BEYONDTHESTARS_NATIVE_OBSERVABILITY_SOURCES)
+set(BEYONDTHESTARS_NATIVE_C_API_SOURCES)
+
+foreach(source IN LISTS BEYONDTHESTARS_NATIVE_CORE_SOURCES)
+    if(source MATCHES "/src/NativeApi\\.cpp$")
+        list(APPEND BEYONDTHESTARS_NATIVE_C_API_SOURCES "${source}")
+    elseif(source MATCHES "/src/Navigation/Foundation/")
+        list(APPEND BEYONDTHESTARS_NATIVE_FOUNDATION_SOURCES "${source}")
+    elseif(source MATCHES "/src/Navigation/(Clearance|Geometry|Hierarchy|Persistence|Query|Raycasting|Spatial|Streaming|Topology|Volume)/")
+        list(APPEND BEYONDTHESTARS_NATIVE_WORLD_SOURCES "${source}")
+    elseif(source MATCHES "/src/Navigation/(Pathfinding|Semantic|Tactical)/")
+        list(APPEND BEYONDTHESTARS_NATIVE_PLANNING_SOURCES "${source}")
+    elseif(source MATCHES "/src/Navigation/(Providers|Surface)/")
+        list(APPEND BEYONDTHESTARS_NATIVE_PROVIDER_SOURCES "${source}")
+    elseif(source MATCHES "/src/Navigation/(Events|Runtime)/")
+        list(APPEND BEYONDTHESTARS_NATIVE_RUNTIME_SOURCES "${source}")
+    elseif(source MATCHES "/src/Navigation/Observability/")
+        list(APPEND BEYONDTHESTARS_NATIVE_OBSERVABILITY_SOURCES "${source}")
+    else()
+        message(FATAL_ERROR "Unclassified native source: ${source}")
+    endif()
+endforeach()
 
 set(BEYONDTHESTARS_NATIVE_REGISTRY_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Registry/NavigationPlannerRegistry.cpp"

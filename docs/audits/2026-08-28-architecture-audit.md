@@ -619,6 +619,16 @@ contre 23,068 ms pour le rebuild complet, soit un gain de 13,7×.
 - vérifier que le core minimal compile sans ground/avoidance ;
 - conserver `BeyondTheStars::Native` comme unique contrat consommateur.
 
+État au 29 août 2026 : terminé. Les sources explicites sont classées une seule
+fois dans les cibles objet `bts_foundation`, `bts_world`, `bts_planning`,
+`bts_registry`, `bts_providers`, `bts_observability`, `bts_runtime` et
+`bts_c_api`. Ground et avoidance séparent leur adapter détenu de leur backend
+intégré. Les warnings stricts s'appliquent par cible détenue, les backends
+restent privés et `BeyondTheStars::Native` est le seul produit installé. Une
+validation CMake interdit les dépendances ascendantes Foundation/World/Planning/
+Providers. Les 26 tests full-stack, les 24 tests minimaux et un consommateur
+recompilé depuis le package installé passent après cette séparation.
+
 ### Étape 6 — Stabiliser façade et ABI
 
 - `NavigationContext`/`INavigationService` comme façade C++ ;

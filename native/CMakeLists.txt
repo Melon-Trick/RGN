@@ -18,106 +18,144 @@ set(BEYONDTHESTARS_NATIVE_INSTALL_CMAKEDIR
     CACHE STRING "Install location for BeyondTheStars CMake package files")
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/Sources.cmake")
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/ValidateArchitecture.cmake")
 
-# Internal modules enforce dependency direction while the installed product
-# remains a single BeyondTheStars::Native library.
-add_library(bts_foundation INTERFACE)
-target_compile_features(bts_foundation INTERFACE cxx_std_20)
-target_include_directories(bts_foundation INTERFACE
+# Private targets enforce module boundaries while consumers still install and
+# link one BeyondTheStars::Native product.
+add_library(bts_contracts INTERFACE)
+target_compile_features(bts_contracts INTERFACE cxx_std_20)
+target_include_directories(bts_contracts INTERFACE
     "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
 
-add_library(bts_registry OBJECT ${BEYONDTHESTARS_NATIVE_REGISTRY_SOURCES})
-target_link_libraries(bts_registry PRIVATE bts_foundation)
-target_include_directories(bts_registry PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/internal")
-set_target_properties(bts_registry PROPERTIES
-    CXX_EXTENSIONS OFF
-    POSITION_INDEPENDENT_CODE ON)
-
-add_library(bts_planning_pipeline OBJECT
-    ${BEYONDTHESTARS_NATIVE_PLANNING_PIPELINE_SOURCES})
-target_link_libraries(bts_planning_pipeline PRIVATE bts_foundation)
-set_target_properties(bts_planning_pipeline PROPERTIES
-    CXX_EXTENSIONS OFF
-    POSITION_INDEPENDENT_CODE ON)
-
-set(beyond_the_stars_native_sources
-    ${BEYONDTHESTARS_NATIVE_CORE_SOURCES}
-    $<TARGET_OBJECTS:bts_registry>
-    $<TARGET_OBJECTS:bts_planning_pipeline>
-    ${BEYONDTHESTARS_NATIVE_PUBLIC_HEADERS}
-    ${BEYONDTHESTARS_NATIVE_INTERNAL_HEADERS})
-if(BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE)
-    list(APPEND beyond_the_stars_native_sources
-        ${BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES}
-        ${BEYONDTHESTARS_NATIVE_RECIPROCAL_AVOIDANCE_SOURCES})
-endif()
-if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
-    list(APPEND beyond_the_stars_native_sources
-        ${BEYONDTHESTARS_NATIVE_GROUND_SOURCES}
-        ${BEYONDTHESTARS_NATIVE_GROUND_INTERNAL_SOURCES})
-endif()
-
-add_library(beyond_the_stars_native ${beyond_the_stars_native_sources})
-add_library(BeyondTheStars::Native ALIAS beyond_the_stars_native)
-
-find_package(Threads REQUIRED)
-target_link_libraries(beyond_the_stars_native PUBLIC Threads::Threads)
-
-target_compile_features(beyond_the_stars_native PUBLIC cxx_std_20)
-target_include_directories(beyond_the_stars_native
-    PUBLIC
-        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
-        "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>"
-    PRIVATE
+function(bts_configure_object_target target)
+    target_link_libraries(${target} PRIVATE bts_contracts)
+    target_include_directories(${target} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/internal")
-target_include_directories(beyond_the_stars_native SYSTEM PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/internal/BeyondTheStars/Navigation/Spatial")
+    target_compile_features(${target} PRIVATE cxx_std_20)
+    set_target_properties(${target} PROPERTIES
+        CXX_EXTENSIONS OFF
+        POSITION_INDEPENDENT_CODE ON)
+    if(WIN32)
+        target_compile_definitions(${target} PRIVATE NOMINMAX)
+    endif()
+endfunction()
+
+function(bts_enable_owned_warnings target)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(${target} PRIVATE
+            -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+    endif()
+endfunction()
+
+add_library(bts_foundation OBJECT
+    ${BEYONDTHESTARS_NATIVE_FOUNDATION_SOURCES})
+add_library(bts_world OBJECT
+    ${BEYONDTHESTARS_NATIVE_WORLD_SOURCES})
+add_library(bts_planning OBJECT
+    ${BEYONDTHESTARS_NATIVE_PLANNING_SOURCES}
+    ${BEYONDTHESTARS_NATIVE_PLANNING_PIPELINE_SOURCES})
+add_library(bts_registry OBJECT
+    ${BEYONDTHESTARS_NATIVE_REGISTRY_SOURCES})
+add_library(bts_providers OBJECT
+    ${BEYONDTHESTARS_NATIVE_PROVIDER_SOURCES})
+add_library(bts_observability OBJECT
+    ${BEYONDTHESTARS_NATIVE_OBSERVABILITY_SOURCES})
+add_library(bts_runtime OBJECT
+    ${BEYONDTHESTARS_NATIVE_RUNTIME_SOURCES})
+add_library(bts_c_api OBJECT
+    ${BEYONDTHESTARS_NATIVE_C_API_SOURCES})
+
+set(bts_owned_targets
+    bts_foundation
+    bts_world
+    bts_planning
+    bts_registry
+    bts_providers
+    bts_observability
+    bts_runtime
+    bts_c_api)
+foreach(target IN LISTS bts_owned_targets)
+    bts_configure_object_target(${target})
+    bts_enable_owned_warnings(${target})
+endforeach()
+
+set(bts_product_objects
+    $<TARGET_OBJECTS:bts_foundation>
+    $<TARGET_OBJECTS:bts_world>
+    $<TARGET_OBJECTS:bts_planning>
+    $<TARGET_OBJECTS:bts_registry>
+    $<TARGET_OBJECTS:bts_providers>
+    $<TARGET_OBJECTS:bts_observability>
+    $<TARGET_OBJECTS:bts_runtime>
+    $<TARGET_OBJECTS:bts_c_api>)
 
 if(BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE)
+    add_library(bts_motion OBJECT
+        ${BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES})
+    add_library(bts_backend_avoidance OBJECT
+        ${BEYONDTHESTARS_NATIVE_RECIPROCAL_AVOIDANCE_SOURCES})
+    bts_configure_object_target(bts_motion)
+    bts_configure_object_target(bts_backend_avoidance)
+    bts_enable_owned_warnings(bts_motion)
+
     include(GenerateExportHeader)
     set(avoidance_generated
         "${CMAKE_CURRENT_BINARY_DIR}/generated/avoidance")
     file(MAKE_DIRECTORY "${avoidance_generated}")
-    generate_export_header(beyond_the_stars_native BASE_NAME BTS_AVOIDANCE
+    generate_export_header(bts_backend_avoidance BASE_NAME BTS_AVOIDANCE
         EXPORT_FILE_NAME "${avoidance_generated}/Export.h")
-    target_include_directories(beyond_the_stars_native SYSTEM PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/internal/BeyondTheStars/Navigation/Avoidance/Reciprocal"
-        "${avoidance_generated}")
-    target_compile_definitions(beyond_the_stars_native
-        PUBLIC BEYONDTHESTARS_HAS_AVOIDANCE=1)
+    foreach(target bts_motion bts_backend_avoidance)
+        target_include_directories(${target} SYSTEM PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/internal/BeyondTheStars/Navigation/Avoidance/Reciprocal"
+            "${avoidance_generated}")
+    endforeach()
+    list(APPEND bts_product_objects
+        $<TARGET_OBJECTS:bts_motion>
+        $<TARGET_OBJECTS:bts_backend_avoidance>)
 endif()
 
 if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
-    target_include_directories(beyond_the_stars_native SYSTEM PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/internal/BeyondTheStars/Navigation/Ground/Build"
-        "${CMAKE_CURRENT_SOURCE_DIR}/internal/BeyondTheStars/Navigation/Ground/Query")
+    add_library(bts_ground_provider OBJECT
+        ${BEYONDTHESTARS_NATIVE_GROUND_SOURCES})
+    add_library(bts_backend_ground OBJECT
+        ${BEYONDTHESTARS_NATIVE_GROUND_INTERNAL_SOURCES})
+    bts_configure_object_target(bts_ground_provider)
+    bts_configure_object_target(bts_backend_ground)
+    bts_enable_owned_warnings(bts_ground_provider)
+    foreach(target bts_ground_provider bts_backend_ground)
+        target_include_directories(${target} SYSTEM PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/internal/BeyondTheStars/Navigation/Ground/Build"
+            "${CMAKE_CURRENT_SOURCE_DIR}/internal/BeyondTheStars/Navigation/Ground/Query")
+    endforeach()
+    list(APPEND bts_product_objects
+        $<TARGET_OBJECTS:bts_ground_provider>
+        $<TARGET_OBJECTS:bts_backend_ground>)
+endif()
+
+add_library(beyond_the_stars_native
+    ${bts_product_objects}
+    ${BEYONDTHESTARS_NATIVE_PUBLIC_HEADERS}
+    ${BEYONDTHESTARS_NATIVE_INTERNAL_HEADERS})
+add_library(BeyondTheStars::Native ALIAS beyond_the_stars_native)
+
+find_package(Threads REQUIRED)
+target_link_libraries(beyond_the_stars_native PUBLIC Threads::Threads)
+target_compile_features(beyond_the_stars_native PUBLIC cxx_std_20)
+target_include_directories(beyond_the_stars_native
+    PUBLIC
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+        "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
+
+if(BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE)
+    target_compile_definitions(beyond_the_stars_native
+        PUBLIC BEYONDTHESTARS_HAS_AVOIDANCE=1)
+endif()
+if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
     target_compile_definitions(beyond_the_stars_native
         PUBLIC BEYONDTHESTARS_HAS_GROUND=1)
 endif()
-
-if(WIN32)
-    target_compile_definitions(beyond_the_stars_native PRIVATE NOMINMAX)
-endif()
-
-set(beyond_the_stars_owned_sources
-    ${BEYONDTHESTARS_NATIVE_CORE_SOURCES}
-    ${BEYONDTHESTARS_NATIVE_REGISTRY_SOURCES}
-    ${BEYONDTHESTARS_NATIVE_PLANNING_PIPELINE_SOURCES}
-    ${BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES}
-    ${BEYONDTHESTARS_NATIVE_GROUND_SOURCES})
-if(MSVC)
-    set_source_files_properties(${beyond_the_stars_owned_sources}
-        PROPERTIES COMPILE_OPTIONS "/W4;/permissive-")
-else()
-    set_source_files_properties(${beyond_the_stars_owned_sources}
-        PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Wpedantic;-Wconversion;-Wshadow")
-endif()
-
-set_source_files_properties(
-    ${BEYONDTHESTARS_NATIVE_RECIPROCAL_AVOIDANCE_SOURCES}
-    ${BEYONDTHESTARS_NATIVE_GROUND_INTERNAL_SOURCES}
-    PROPERTIES SKIP_LINTING ON)
 
 set_target_properties(beyond_the_stars_native PROPERTIES
     CXX_EXTENSIONS OFF

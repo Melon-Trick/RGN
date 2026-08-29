@@ -22,7 +22,9 @@ native/
 ```
 
 Headers and implementations are separated. Test fixtures and private module
-headers are never installed. The only public entry point and CMake target are:
+headers are never installed. Internally, Foundation, World, Planning,
+Registries, Providers, Observability, Runtime, the C API and optional backends
+compile as independent object targets. Consumers still see one product target:
 
 ```cpp
 #include <BeyondTheStars/BeyondTheStars.h>
@@ -79,7 +81,9 @@ cmake -S . -B build \
   -DBEYONDTHESTARS_NATIVE_ENABLE_GROUND=ON
 ```
 
-The `native-minimal` preset validates the dependency-free volumetric core.
+The `native-minimal` preset validates the volumetric core without ground or
+avoidance. Configuration also rejects forbidden upward dependencies, such as a
+Planning source including Runtime or a World source including Providers.
 
 The clearance-field benchmark has a dedicated optimized preset. It reports
 cold, warm and locally invalidated query costs as well as cache statistics:

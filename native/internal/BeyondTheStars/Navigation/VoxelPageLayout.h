@@ -1,6 +1,6 @@
 #pragma once
 
-#include <BeyondTheStars/Navigation/Foundation/SpatialMath.h>
+#include <BeyondTheStars/Navigation/Spatial/SpatialMath.h>
 
 #include <cstddef>
 #include <cstdint>

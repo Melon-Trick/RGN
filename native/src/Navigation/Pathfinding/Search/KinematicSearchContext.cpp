@@ -3,7 +3,7 @@
 #include <BeyondTheStars/Navigation/Volume/Volume.h>
 
 #include <BeyondTheStars/Navigation/Pathfinding/Search/SearchCost.h>
-#include <BeyondTheStars/Navigation/Runtime/NavigationDiagnostics.h>
+#include <BeyondTheStars/Navigation/Observability/NavigationQueryObserver.h>
 
 #include <algorithm>
 #include <cmath>

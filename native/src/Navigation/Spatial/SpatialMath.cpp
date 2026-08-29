@@ -1,4 +1,4 @@
-#include <BeyondTheStars/Navigation/Foundation/SpatialMath.h>
+#include <BeyondTheStars/Navigation/Spatial/SpatialMath.h>
 
 #include <BeyondTheStars/Navigation/Spatial/SpatialIndex.h>
 
