@@ -48,6 +48,27 @@ int main() {
     using namespace beyond_the_stars;
     bool ok = true;
 
+    NavigationMotionModelRegistry motionModels;
+    const auto vehicleId = NavigationMotionModelId::fromName("test.vehicle");
+    const auto flightId = NavigationMotionModelId::fromName("test.flight");
+    ok &= require(
+        motionModels.registerModel(vehicleId, std::make_shared<GroundVehicleMotionModel>()) &&
+            motionModels.registerModel(flightId, std::make_shared<SixDofMotionModel>()) &&
+            motionModels.ids().size() == 2,
+        "motion models must be replaceable through a typed registry");
+    NavigationMotionState physicalState;
+    NavigationMotionControl throttle;
+    throttle.throttle = 1.0F;
+    const auto vehicleStep = motionModels.resolve(vehicleId)->step(
+        physicalState, throttle, {}, 0.02F);
+    const auto flightStep = motionModels.resolve(flightId)->step(
+        physicalState, throttle, {}, 0.02F);
+    ok &= require(
+        vehicleStep.valid() && vehicleStep.state.linearVelocity.x > 0.0F &&
+            vehicleStep.state.gear == 1 && vehicleStep.rolloverRisk >= 0.0F &&
+            flightStep.valid() && flightStep.stalled,
+        "built-in vehicle and 6-DoF models must expose physical state and risk");
+
     const auto built = Volume::empty(
         {{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}},
         {0.5F, 0.0F, 32'768});
@@ -110,6 +131,24 @@ int main() {
         frameId && frames.updateFrame(*frameId, platformTransform) &&
             !frames.pathCurrent(framePath.path),
         "moving a platform must invalidate paths stamped with its old revision");
+    Path rebased = framePath.path;
+    ok &= require(
+        frames.rebase(rebased) && frames.pathCurrent(rebased) &&
+            rebased.points.front().position.x > framePath.path.points.front().position.x,
+        "frame-relative paths must rebase onto a moving platform without graph search");
+
+    Path trackingPath;
+    trackingPath.points = {{{0.75F, 0.75F, 0.75F}}, {{3.25F, 0.75F, 0.75F}}};
+    auto trackedTrajectory = NavigationTrajectory::build(
+        trackingPath, *built.volume);
+    NavigationTrajectoryTracker tracker;
+    const auto trackingStatus = trackedTrajectory
+        ? tracker.update(*trackedTrajectory.trajectory, *built.volume,
+                         {0.75F, 0.75F, 0.75F}, {3.25F, 1.25F, 0.75F})
+        : NavigationTrajectoryTrackingStatus::invalid;
+    ok &= require(
+        trackingStatus == NavigationTrajectoryTrackingStatus::retargeted,
+        "trajectory tracking must automatically retarget a moving destination");
 
     MultiDomainPlanner planner;
     const auto ground = planner.registerProvider(std::make_shared<BoxProvider>(

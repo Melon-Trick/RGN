@@ -19,6 +19,7 @@
 #include <BeyondTheStars/Navigation/Planning/CompiledQueryPipeline.h>
 #include <BeyondTheStars/Navigation/Plugins/NavigationPluginHost.h>
 #include <BeyondTheStars/Navigation/Registry/NavigationPlannerRegistry.h>
+#include <BeyondTheStars/Navigation/Registry/NavigationMotionModelRegistry.h>
 #include <BeyondTheStars/Navigation/Registry/NavigationPolicyRegistries.h>
 #include <BeyondTheStars/Navigation/Registry/NavigationProviderRegistry.h>
 #include <BeyondTheStars/Navigation/Registry/NavigationRegistryHandles.h>
@@ -40,6 +41,7 @@
 #include <BeyondTheStars/Navigation/Runtime/NavigationStreamingSystem.h>
 #include <BeyondTheStars/Navigation/Runtime/NavigationWorldArchive.h>
 #include <BeyondTheStars/Navigation/Runtime/MovementController.h>
+#include <BeyondTheStars/Navigation/Runtime/Motion/NavigationMotionModel.h>
 #include <BeyondTheStars/Navigation/Topology/NavigationConnectivityGraph.h>
 #include <BeyondTheStars/Navigation/Observability/NavigationDiagnostics.h>
 #include <BeyondTheStars/Navigation/Runtime/NavigationModifierSystem.h>
@@ -68,3 +70,4 @@
 #include <BeyondTheStars/Navigation/Tactical/NavigationTacticalDataConverter.h>
 #include <BeyondTheStars/Navigation/Tactical/NavigationTacticalReasoning.h>
 #include <BeyondTheStars/Navigation/Trajectory/NavigationTrajectory.h>
+#include <BeyondTheStars/Navigation/Trajectory/NavigationTrajectoryTracker.h>

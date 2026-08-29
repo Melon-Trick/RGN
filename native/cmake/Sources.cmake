@@ -40,6 +40,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/AgentRouting/AgentRoutePolicyCompiler.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/NavigationActionSystem.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/MovementController.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/Motion/NavigationMotionModel.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Observability/NavigationDiagnostics.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/NavigationModifierSystem.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/NavigationNavigator.cpp"
@@ -103,7 +104,8 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Surface/SurfacePathfinder.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Tactical/NavigationTacticalDataConverter.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Tactical/NavigationTacticalReasoning.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Trajectory/NavigationTrajectory.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Trajectory/NavigationTrajectory.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Trajectory/NavigationTrajectoryTracker.cpp")
 
 # Keep one explicit manifest, then classify every owned source exactly once.
 # An unclassified source is an architecture error rather than an implicit
@@ -137,6 +139,7 @@ foreach(source IN LISTS BEYONDTHESTARS_NATIVE_CORE_SOURCES)
 endforeach()
 
 set(BEYONDTHESTARS_NATIVE_REGISTRY_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Registry/NavigationMotionModelRegistry.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Registry/NavigationPlannerRegistry.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Registry/NavigationPolicyRegistries.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Registry/NavigationProviderRegistry.cpp")

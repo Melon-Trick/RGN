@@ -11,14 +11,18 @@
 namespace beyond_the_stars {
 namespace {
 
-void transformPath(Path& path, const NavigationTransform& transform) {
+void transformPath(Path& path, const NavigationTransform& transform,
+                   NavigationReferenceFrameId frame) {
     for (auto& point : path.points) {
         point.position = transform.transformPoint(point.position);
         point.direction = transform.transformVector(point.direction);
         point.facingDirection = transform.transformVector(point.facingDirection);
+        point.referenceFrame = frame;
     }
-    for (auto& sample : path.corridor)
+    for (auto& sample : path.corridor) {
         sample.center = transform.transformPoint(sample.center);
+        sample.referenceFrame = frame;
+    }
     for (auto& traversal : path.portalTraversals) {
         traversal.portal.exit = transform.transformPoint(traversal.portal.exit);
         traversal.portal.entry = transform.transformPoint(traversal.portal.entry);
@@ -103,8 +107,8 @@ PathResult NavigationReferenceFrameProvider::findPath(
         transform.inverseTransformPoint(start),
         transform.inverseTransformPoint(goal), options);
     if (result) {
-        transformPath(result.path, transform);
-        result.path.referenceFrameRevisions.push_back({id, revision});
+        transformPath(result.path, transform, id);
+        result.path.referenceFrameRevisions.push_back({id, revision, transform});
     }
     return result;
 }
@@ -237,6 +241,30 @@ bool NavigationReferenceFrameSystem::pathCurrent(const Path& path) const {
     for (const auto& reference : path.referenceFrameRevisions) {
         const auto selected = provider(reference.frame);
         if (!selected || !selected->pathCurrent(path)) return false;
+    }
+    return true;
+}
+
+bool NavigationReferenceFrameSystem::rebase(Path& path) const {
+    for (auto& reference : path.referenceFrameRevisions) {
+        const auto current = frame(reference.frame);
+        if (!current || !current->valid() || !reference.transform.valid()) return false;
+        for (auto& point : path.points) {
+            if (point.referenceFrame != reference.frame) continue;
+            const Vec3 local = reference.transform.inverseTransformPoint(point.position);
+            point.position = current->transform.transformPoint(local);
+            point.direction = current->transform.transformVector(
+                reference.transform.inverseTransformVector(point.direction));
+            point.facingDirection = current->transform.transformVector(
+                reference.transform.inverseTransformVector(point.facingDirection));
+        }
+        for (auto& sample : path.corridor) {
+            if (sample.referenceFrame != reference.frame) continue;
+            sample.center = current->transform.transformPoint(
+                reference.transform.inverseTransformPoint(sample.center));
+        }
+        reference.revision = current->revision;
+        reference.transform = current->transform;
     }
     return true;
 }

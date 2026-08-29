@@ -1,6 +1,7 @@
 #pragma once
 
 #include <BeyondTheStars/Navigation/Foundation/NavigationTopology.h>
+#include <BeyondTheStars/Navigation/Foundation/NavigationTransform.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Core/QueryOptions.h>
 
 #include <cstddef>
@@ -30,6 +31,7 @@ struct PathPoint {
     float clearance{};
     float curvature{};
     float recommendedSpeed{};
+    NavigationReferenceFrameId referenceFrame{};
 };
 
 struct NavigationPathCorridorSample {
@@ -37,6 +39,7 @@ struct NavigationPathCorridorSample {
     Int3 voxel{};
     float availableRadius{};
     VolumeId volume{};
+    NavigationReferenceFrameId referenceFrame{};
 };
 
 struct PathVolumeRevision {
@@ -49,6 +52,7 @@ struct PathVolumeRevision {
 struct PathReferenceFrameRevision {
     NavigationReferenceFrameId frame{};
     std::uint64_t revision{};
+    NavigationTransform transform{};
 
     constexpr bool operator==(
         const PathReferenceFrameRevision&) const noexcept = default;

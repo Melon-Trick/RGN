@@ -73,6 +73,7 @@ public:
         NavigationReferenceFrameId id) const;
     [[nodiscard]] std::vector<NavigationReferenceFrameState> frames() const;
     [[nodiscard]] bool pathCurrent(const Path& path) const;
+    bool rebase(Path& path) const;
 
 private:
     struct Implementation;
