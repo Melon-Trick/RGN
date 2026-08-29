@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://beyond-the-stars.dev/schemas/test-lab-scenario-v1.json",
+  "title": "BeyondTheStars closed-loop laboratory scenario",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "seed",
+    "time_step",
+    "maximum_steps",
+    "telemetry_stride",
+    "navigation_voxel_size",
+    "replan_interval_seconds",
+    "maximum_initial_query_milliseconds",
+    "terrain",
+    "agent",
+    "obstacle"
+  ],
+  "properties": {
+    "$schema": {"type": "string"},
+    "name": {"type": "string", "minLength": 1},
+    "seed": {"type": "integer", "minimum": 0},
+    "time_step": {"type": "number", "exclusiveMinimum": 0, "maximum": 0.1},
+    "maximum_steps": {"type": "integer", "minimum": 1},
+    "telemetry_stride": {"type": "integer", "minimum": 1},
+    "navigation_voxel_size": {"type": "number", "exclusiveMinimum": 0},
+    "replan_interval_seconds": {"type": "number", "exclusiveMinimum": 0},
+    "maximum_initial_query_milliseconds": {"type": "number", "exclusiveMinimum": 0},
+    "terrain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["resolution", "cell_size", "base_height", "amplitude", "frequency", "octaves", "persistence"],
+      "properties": {
+        "resolution": {"type": "integer", "minimum": 9, "maximum": 513},
+        "cell_size": {"type": "number", "exclusiveMinimum": 0},
+        "base_height": {"type": "number"},
+        "amplitude": {"type": "number", "minimum": 0},
+        "frequency": {"type": "number", "exclusiveMinimum": 0},
+        "octaves": {"type": "integer", "minimum": 1, "maximum": 12},
+        "persistence": {"type": "number", "exclusiveMinimum": 0, "maximum": 1}
+      }
+    },
+    "agent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "goal", "radius", "half_height", "mass", "gravity_factor", "maximum_speed", "maximum_acceleration", "goal_tolerance"],
+      "properties": {
+        "start": {"$ref": "#/$defs/vector"},
+        "goal": {"$ref": "#/$defs/vector"},
+        "radius": {"type": "number", "exclusiveMinimum": 0},
+        "half_height": {"type": "number", "minimum": 0},
+        "mass": {"type": "number", "exclusiveMinimum": 0},
+        "gravity_factor": {"type": "number", "minimum": 0, "maximum": 4},
+        "maximum_speed": {"type": "number", "exclusiveMinimum": 0},
+        "maximum_acceleration": {"type": "number", "exclusiveMinimum": 0},
+        "goal_tolerance": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "obstacle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["center", "half_extents", "travel_axis", "travel_distance", "period_seconds"],
+      "properties": {
+        "center": {"$ref": "#/$defs/vector"},
+        "half_extents": {"$ref": "#/$defs/positiveVector"},
+        "travel_axis": {"$ref": "#/$defs/vector"},
+        "travel_distance": {"type": "number", "minimum": 0},
+        "period_seconds": {"type": "number", "exclusiveMinimum": 0}
+      }
+    }
+  },
+  "$defs": {
+    "vector": {
+      "type": "array",
+      "prefixItems": [{"type": "number"}, {"type": "number"}, {"type": "number"}],
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "positiveVector": {
+      "type": "array",
+      "prefixItems": [
+        {"type": "number", "exclusiveMinimum": 0},
+        {"type": "number", "exclusiveMinimum": 0},
+        {"type": "number", "exclusiveMinimum": 0}
+      ],
+      "minItems": 3,
+      "maxItems": 3
+    }
+  }
+}

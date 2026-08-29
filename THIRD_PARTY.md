@@ -30,6 +30,27 @@ installed with the package. Only the library code and required notices are
 kept; upstream examples, demos, CI metadata, package files and nested `.git`
 directories are not included.
 
+## Test-only infrastructure
+
+The source-integrated validation laboratory under `test` is excluded from the
+installed native package and from normal builds.
+
+| Test area | Upstream | Revision | Licence |
+|---|---|---|---|
+| Independent rigid-body simulation | [Jolt Physics](https://github.com/jrouwe/JoltPhysics) | `v5.5.0` (`23dadd0e603f1b321142d4c74df07fce85064989`) | MIT |
+| Live 3D telemetry and MCAP writing | [Foxglove SDK](https://github.com/foxglove/foxglove-sdk) | `sdk/v0.26.0` (`86ab07b03a1086055eaba38941f31fa7702af005`) | MIT |
+| Scenario and summary JSON | [JSON for Modern C++](https://github.com/nlohmann/json) | `v3.12.0` (`55f93686c01528224f448c19128836e7df245f72`) | MIT |
+| Local Rust/CMake bridge for Foxglove | [Corrosion](https://github.com/corrosion-rs/corrosion) | `v0.5.1` (`b1fab721655c5c4b1b08a083d3cd29f163af75d0`) | MIT |
+
+These directories are pinned source snapshots, not submodules or nested Git
+repositories. Their upstream licence and notice files remain beside their
+source. Foxglove's CMake and Cargo workspace manifests contain minimal
+laboratory-only integration patches: unrelated upstream targets are disabled,
+and the source-integrated Corrosion and JSON targets are reused. Foxglove's
+transitive Rust dependencies are version-locked by its integrated `Cargo.lock`
+and resolved by Cargo on the first laboratory build. The application-facing
+laboratory code is under `test/lab`.
+
 The clearance implementation is a modernized, product-native derivative of the
 dynamicEDT3D propagation algorithm. It uses contiguous storage, bounded
 integer arithmetic and exact center-to-voxel-surface distance. OctoMap itself,

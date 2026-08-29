@@ -1,0 +1,17 @@
+# Validation laboratory
+
+`test` contains product-level validation infrastructure, not installed library
+code. Unit and focused integration tests remain in `native/tests`.
+
+```text
+test/
+├── lab/             closed-loop navigation and physics runner
+└── integrations/    pinned, source-integrated test infrastructure
+```
+
+The laboratory runs the production `BeyondTheStars::Native` target against a
+deterministically generated 3D terrain. Jolt supplies an independent physical
+world; Foxglove records an inspectable 3D scene and machine-readable metrics in
+MCAP. Nothing in this directory is linked into the installed native package.
+
+See [lab/README.md](lab/README.md) for execution and pass/fail semantics.

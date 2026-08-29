@@ -1,0 +1,38 @@
+{
+  "$schema": "./scenario.schema.json",
+  "name": "procedural-hills-moving-obstacle",
+  "seed": 20260829,
+  "time_step": 0.016666667,
+  "maximum_steps": 2400,
+  "telemetry_stride": 2,
+  "navigation_voxel_size": 0.75,
+  "replan_interval_seconds": 0.75,
+  "maximum_initial_query_milliseconds": 2500.0,
+  "terrain": {
+    "resolution": 49,
+    "cell_size": 1.0,
+    "base_height": 0.0,
+    "amplitude": 1.25,
+    "frequency": 0.045,
+    "octaves": 4,
+    "persistence": 0.5
+  },
+  "agent": {
+    "start": [-16.0, -16.0, 0.0],
+    "goal": [16.0, 16.0, 0.0],
+    "radius": 0.4,
+    "half_height": 0.6,
+    "mass": 80.0,
+    "gravity_factor": 0.0,
+    "maximum_speed": 5.0,
+    "maximum_acceleration": 14.0,
+    "goal_tolerance": 1.25
+  },
+  "obstacle": {
+    "center": [0.0, 0.0, 0.0],
+    "half_extents": [1.25, 2.5, 1.5],
+    "travel_axis": [0.0, 1.0, 0.0],
+    "travel_distance": 6.0,
+    "period_seconds": 8.0
+  }
+}

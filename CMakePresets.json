@@ -58,6 +58,22 @@
         "BEYONDTHESTARS_NATIVE_ENABLE_GROUND": true,
         "BEYONDTHESTARS_NATIVE_INSTALL": false
       }
+    },
+    {
+      "name": "lab",
+      "displayName": "Closed-loop validation laboratory",
+      "binaryDir": "${sourceDir}/build/lab",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": true,
+        "BEYONDTHESTARS_BUILD_LAB": true,
+        "BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS": false,
+        "BEYONDTHESTARS_NATIVE_BUILD_TESTS": true,
+        "BEYONDTHESTARS_NATIVE_BUILD_TOOLS": false,
+        "BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE": true,
+        "BEYONDTHESTARS_NATIVE_ENABLE_GROUND": true,
+        "BEYONDTHESTARS_NATIVE_INSTALL": false
+      }
     }
   ],
   "buildPresets": [
@@ -76,6 +92,11 @@
     {
       "name": "native-performance",
       "configurePreset": "native-performance"
+    },
+    {
+      "name": "lab",
+      "configurePreset": "lab",
+      "targets": ["beyond-the-stars.lab"]
     }
   ],
   "testPresets": [
@@ -89,6 +110,18 @@
     {
       "name": "native-minimal",
       "configurePreset": "native-minimal",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "lab",
+      "configurePreset": "lab",
+      "filter": {
+        "include": {
+          "label": "lab"
+        }
+      },
       "output": {
         "outputOnFailure": true
       }

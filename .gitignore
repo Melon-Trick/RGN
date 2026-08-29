@@ -3,6 +3,7 @@
 /build-*/
 /install-*/
 /out/
+/test/artifacts/
 
 # CMake user state
 CMakeUserPresets.json

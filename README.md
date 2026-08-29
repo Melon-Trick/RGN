@@ -6,8 +6,10 @@ be added later as sibling packages without changing the native API or layout.
 
 Volumetric navigation, ground navigation, arbitrary surfaces, multi-domain
 routing, tactical queries, local avoidance and directional movement compile
-into one library. There is no Unreal Engine dependency, submodule, nested Git
-repository or build-time download.
+into one library. The native package has no Unreal Engine dependency,
+submodule, nested Git repository or build-time download. The optional
+laboratory is isolated under `test`; its first Foxglove build resolves the
+exact crates locked by the integrated `Cargo.lock`.
 
 ## Native package
 
@@ -164,6 +166,24 @@ need beyond this bounded strategy.
 For CLion, select the `native-dev` CMake preset and reload the CMake project.
 All public, private and optional-module headers are registered on
 `BeyondTheStars::Native`, so navigation and inspections work from every file.
+
+## Closed-loop validation laboratory
+
+The optional `test` package connects the production native target to a seeded
+physical world, live 3D inspection and durable telemetry without adding any
+dependency to the installed library:
+
+```sh
+cmake --preset lab
+cmake --build --preset lab
+ctest --preset lab
+```
+
+Jolt simulates the terrain, dynamic capsule and moving obstacle independently
+from the navigation volume. The runner checks deterministic replay, an A*
+oracle, continuous physical execution, replanning, collision absence, numeric
+stability and query budgets. Foxglove/MCAP output makes every failure
+inspectable. Details and artifact paths are documented in `test/lab/README.md`.
 
 ## Source-tree integration
 
