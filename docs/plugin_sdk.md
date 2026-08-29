@@ -53,9 +53,11 @@ NavigationConstraintRegistry constraints;
 NavigationHeuristicRegistry heuristics;
 NavigationProviderRegistry providers;
 NavigationActionSystem actions;
+NavigationMotionModelRegistry motionModels;
 
 NavigationPluginHost plugins({
-    &planners, &costs, &constraints, &heuristics, &providers, &actions});
+    &planners, &costs, &constraints, &heuristics, &providers, &actions,
+    &motionModels});
 
 const NavigationPluginLoadResult loaded = plugins.load(pluginPath);
 ```
@@ -74,6 +76,7 @@ may own independent hosts and registry sets.
 | Search policy | `HEURISTIC` | `NavigationHeuristicRegistry` |
 | Navigation domain | `PROVIDER` | `NavigationProviderRegistry` |
 | Runtime transition | `ACTION` | `NavigationActionSystem` |
+| Physical movement | `MOTION_MODEL` | `NavigationMotionModelRegistry` |
 
 Planners receive a read-only volume view with bounds, dimensions, revision,
 occupancy, clearance and voxel-center queries. They append value-based path
@@ -83,6 +86,12 @@ allocator crosses the ABI.
 Query callbacks also receive cooperative cancellation and their remaining
 deadline budget. A plugin used by the asynchronous scheduler must check those
 controls during long searches.
+
+Motion-model callbacks receive versioned value snapshots for transform,
+velocities, controls and environment. They return the next state plus linear
+and angular acceleration, traction use, rollover risk and stall state. Model
+identifiers are application-wide stable non-zero integers; registration is
+rejected on collision instead of silently replacing an existing model.
 
 ## Compatibility contract
 
@@ -138,6 +147,12 @@ Traversal costs, constraints and heuristics run inside node expansion and are
 therefore hot-path callbacks. Use them for project-specific policy that cannot
 be expressed with built-in data, keep them allocation-free, and benchmark them
 with the same workloads as the final application.
+
+Motion models are also direct hot-path callbacks because they run every
+simulation tick. The host performs fixed-size value marshalling and validation,
+but no allocation or registry lookup is required after the caller resolves a
+model. Keep the callback allocation-free and benchmark it at the intended tick
+rate and agent count.
 
 ## Trust boundary
 

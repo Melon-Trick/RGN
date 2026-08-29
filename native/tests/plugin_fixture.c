@@ -142,6 +142,32 @@ static void action_cancel(
     (void)context;
 }
 
+static BtsPluginStatus motion_step(
+    void* user_data, const BtsPluginMotionState* state,
+    const BtsPluginMotionControl* control,
+    const BtsPluginMotionEnvironment* environment, float delta_time,
+    BtsPluginMotionStep* output) {
+    (void)user_data;
+    (void)environment;
+    if (state == NULL || control == NULL || output == NULL ||
+        delta_time <= 0.0F)
+        return BTS_PLUGIN_INVALID_ARGUMENT;
+    output->struct_size = sizeof(*output);
+    output->struct_version = BTS_PLUGIN_STRUCT_VERSION_1;
+    output->state = *state;
+    output->linear_acceleration =
+        (BtsVec3){control->throttle * 2.0F, 0.0F, 0.0F};
+    output->angular_acceleration = (BtsVec3){0.0F, 0.0F, control->steering};
+    output->state.linear_velocity.x +=
+        output->linear_acceleration.x * delta_time;
+    output->state.transform.translation.x +=
+        output->state.linear_velocity.x * delta_time;
+    output->traction_usage = control->throttle;
+    output->rollover_risk = 0.0F;
+    output->stalled = 0;
+    return BTS_PLUGIN_SUCCESS;
+}
+
 static BtsPluginStatus plugin_load(
     const BtsPluginHostApi* host, void* plugin_data) {
     (void)plugin_data;
@@ -191,6 +217,10 @@ static BtsPluginStatus plugin_load(
         action_create, action_destroy, action_begin, action_update,
         action_cancel
     };
+    BtsPluginMotionModelDescriptor motion = {
+        sizeof(BtsPluginMotionModelDescriptor), BTS_PLUGIN_STRUCT_VERSION_1,
+        STRING_VIEW("fixture.motion"), UINT64_C(0xB001), NULL, motion_step
+    };
     if (host->register_traversal_cost(
             host->context, &cost, &extension) != BTS_PLUGIN_SUCCESS ||
         host->register_constraint(
@@ -204,7 +234,9 @@ static BtsPluginStatus plugin_load(
             host->context, &geometry_descriptor, &extension) !=
                 BTS_PLUGIN_SUCCESS ||
         host->register_action(
-            host->context, &action, &extension) != BTS_PLUGIN_SUCCESS)
+            host->context, &action, &extension) != BTS_PLUGIN_SUCCESS ||
+        host->register_motion_model(
+            host->context, &motion, &extension) != BTS_PLUGIN_SUCCESS)
         return BTS_PLUGIN_REGISTRATION_FAILED;
     return BTS_PLUGIN_SUCCESS;
 #endif
@@ -244,7 +276,8 @@ BTS_PLUGIN_EXPORT BtsPluginStatus BTS_PLUGIN_CALL bts_plugin_get_descriptor(
         BTS_PLUGIN_CAPABILITY_HEURISTIC |
         BTS_PLUGIN_CAPABILITY_PROVIDER |
         BTS_PLUGIN_CAPABILITY_GEOMETRY |
-        BTS_PLUGIN_CAPABILITY_ACTION;
+        BTS_PLUGIN_CAPABILITY_ACTION |
+        BTS_PLUGIN_CAPABILITY_MOTION_MODEL;
 #endif
     descriptor->version_major = 1;
     descriptor->version_minor = 2;

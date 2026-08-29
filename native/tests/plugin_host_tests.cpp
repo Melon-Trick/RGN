@@ -43,8 +43,10 @@ int main(int argc, char** argv) {
     NavigationHeuristicRegistry heuristics{events};
     NavigationProviderRegistry providers{events};
     NavigationActionSystem actions;
+    NavigationMotionModelRegistry motionModels;
     NavigationPluginHost host{{
-        &planners, &costs, &constraints, &heuristics, &providers, &actions}};
+        &planners, &costs, &constraints, &heuristics, &providers, &actions,
+        &motionModels}};
     events->host = &host;
     ok &= require(host.valid(), "complete plugin services must form a valid host");
 
@@ -89,14 +91,16 @@ int main(int argc, char** argv) {
                  BTS_PLUGIN_CAPABILITY_HEURISTIC |
                  BTS_PLUGIN_CAPABILITY_PROVIDER |
                  BTS_PLUGIN_CAPABILITY_GEOMETRY |
-                 BTS_PLUGIN_CAPABILITY_ACTION) &&
+                 BTS_PLUGIN_CAPABILITY_ACTION |
+                 BTS_PLUGIN_CAPABILITY_MOTION_MODEL) &&
             info.extensions.planners.size() == 1 &&
             info.extensions.costs.size() == 1 &&
             info.extensions.constraints.size() == 1 &&
             info.extensions.heuristics.size() == 1 &&
             info.extensions.providers.size() == 1 &&
             info.extensions.geometry.size() == 1 &&
-            info.extensions.actions.size() == 1,
+            info.extensions.actions.size() == 1 &&
+            info.extensions.motionModels.size() == 1,
         "plugin metadata and every declared extension must be retained");
     ok &= require(host.plugins().size() == 1 && host.plugin(info.id),
                   "loaded plugins must be discoverable by stable ID");
@@ -191,6 +195,22 @@ int main(int argc, char** argv) {
     ok &= require(triangles == 1,
                   "plugin geometry must enumerate host-owned triangle values");
 
+    const auto motionModel =
+        motionModels.resolve(info.extensions.motionModels.front());
+    NavigationMotionState motionState;
+    NavigationMotionControl motionControl;
+    motionControl.throttle = 0.5F;
+    const auto motionStep = motionModel
+        ? motionModel->step(
+              motionState, motionControl, NavigationMotionEnvironment{}, 0.5F)
+        : NavigationMotionStep{};
+    ok &= require(
+        motionModel && motionModel->name() == "fixture.motion" &&
+            motionStep.valid() &&
+            std::abs(motionStep.linearAcceleration.x - 1.0F) < 1.0e-6F &&
+            std::abs(motionStep.state.linearVelocity.x - 0.5F) < 1.0e-6F,
+        "plugin motion models must execute through their registry adapter");
+
     const NavAction action = info.extensions.actions.front();
     TransitionTraversal traversal;
     traversal.transition = 1;
@@ -217,7 +237,7 @@ int main(int argc, char** argv) {
             !host.plugin(info.id) && host.plugins().empty() &&
             planners.size() == 0 && costs.size() == 0 &&
             constraints.size() == 0 && heuristics.size() == 0 &&
-            providers.size() == 0,
+            providers.size() == 0 && motionModels.ids().empty(),
         "unload must detach all registries and defer library release for leases");
 
     const auto detachedPath = pipeline.pipeline->execute(
@@ -230,6 +250,11 @@ int main(int argc, char** argv) {
         [&](const Triangle&) { ++triangles; });
     ok &= require(triangles == 1,
                   "detached geometry adapters must retain the shared library");
+    ok &= require(
+        motionModel && motionModel->step(
+                           motionState, motionControl,
+                           NavigationMotionEnvironment{}, 0.5F).valid(),
+        "detached motion models must retain a safe plugin lease");
     ok &= require(
         host.unload(info.id) == NavigationPluginUnloadStatus::notFound,
         "detached plugins must disappear from host discovery immediately");

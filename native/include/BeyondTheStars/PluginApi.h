@@ -19,7 +19,7 @@ extern "C" {
 
 enum {
     BTS_PLUGIN_API_VERSION_MAJOR = 1,
-    BTS_PLUGIN_API_VERSION_MINOR = 0,
+    BTS_PLUGIN_API_VERSION_MINOR = 1,
     BTS_PLUGIN_API_VERSION_PATCH = 0,
     BTS_PLUGIN_STRUCT_VERSION_1 = 1
 };
@@ -42,7 +42,8 @@ enum {
     BTS_PLUGIN_CAPABILITY_HEURISTIC = UINT64_C(1) << 3,
     BTS_PLUGIN_CAPABILITY_PROVIDER = UINT64_C(1) << 4,
     BTS_PLUGIN_CAPABILITY_GEOMETRY = UINT64_C(1) << 5,
-    BTS_PLUGIN_CAPABILITY_ACTION = UINT64_C(1) << 6
+    BTS_PLUGIN_CAPABILITY_ACTION = UINT64_C(1) << 6,
+    BTS_PLUGIN_CAPABILITY_MOTION_MODEL = UINT64_C(1) << 7
 };
 
 typedef struct BtsPluginStringView {
@@ -263,6 +264,70 @@ typedef struct BtsPluginActionDescriptor {
     BtsPluginActionCancelFunction cancel;
 } BtsPluginActionDescriptor;
 
+typedef struct BtsPluginTransform {
+    BtsVec3 translation;
+    BtsVec3 forward;
+    BtsVec3 up;
+} BtsPluginTransform;
+
+typedef struct BtsPluginMotionState {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    BtsPluginTransform transform;
+    BtsVec3 linear_velocity;
+    BtsVec3 angular_velocity;
+    float engine_speed_radians;
+    int32_t gear;
+} BtsPluginMotionState;
+
+typedef struct BtsPluginMotionControl {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    float throttle;
+    float brake;
+    float steering;
+    float pitch;
+    float yaw;
+    float roll;
+    float lift;
+} BtsPluginMotionControl;
+
+typedef struct BtsPluginMotionEnvironment {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    BtsVec3 gravity;
+    BtsVec3 surface_normal;
+    float surface_friction;
+    float fluid_density;
+    uint32_t grounded;
+} BtsPluginMotionEnvironment;
+
+typedef struct BtsPluginMotionStep {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    BtsPluginMotionState state;
+    BtsVec3 linear_acceleration;
+    BtsVec3 angular_acceleration;
+    float traction_usage;
+    float rollover_risk;
+    uint32_t stalled;
+} BtsPluginMotionStep;
+
+typedef BtsPluginStatus (BTS_PLUGIN_CALL *BtsPluginMotionStepFunction)(
+    void* user_data, const BtsPluginMotionState* state,
+    const BtsPluginMotionControl* control,
+    const BtsPluginMotionEnvironment* environment, float delta_time,
+    BtsPluginMotionStep* output);
+
+typedef struct BtsPluginMotionModelDescriptor {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    BtsPluginStringView name;
+    uint64_t model;
+    void* user_data;
+    BtsPluginMotionStepFunction step;
+} BtsPluginMotionModelDescriptor;
+
 typedef struct BtsPluginHostApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -290,6 +355,9 @@ typedef struct BtsPluginHostApi {
         uint64_t* extension);
     BtsPluginStatus (BTS_PLUGIN_CALL *register_action)(
         void* context, const BtsPluginActionDescriptor* descriptor,
+        uint64_t* extension);
+    BtsPluginStatus (BTS_PLUGIN_CALL *register_motion_model)(
+        void* context, const BtsPluginMotionModelDescriptor* descriptor,
         uint64_t* extension);
 } BtsPluginHostApi;
 
@@ -342,6 +410,9 @@ typedef BtsPluginStatus (BTS_PLUGIN_CALL *BtsPluginGetDescriptorFunction)(
 #define BTS_PLUGIN_ACTION_DESCRIPTOR_INIT \
     { sizeof(BtsPluginActionDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, \
       {NULL, 0}, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL }
+#define BTS_PLUGIN_MOTION_MODEL_DESCRIPTOR_INIT \
+    { sizeof(BtsPluginMotionModelDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, \
+      {NULL, 0}, 0, NULL, NULL }
 #define BTS_PLUGIN_DESCRIPTOR_INIT \
     { sizeof(BtsPluginDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, \
       BTS_PLUGIN_API_VERSION_MAJOR, BTS_PLUGIN_API_VERSION_MINOR, \

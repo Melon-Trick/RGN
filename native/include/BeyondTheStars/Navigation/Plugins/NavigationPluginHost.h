@@ -1,6 +1,7 @@
 #pragma once
 
 #include <BeyondTheStars/Navigation/Foundation/NavigationAction.h>
+#include <BeyondTheStars/Navigation/Registry/NavigationMotionModelRegistry.h>
 #include <BeyondTheStars/Navigation/Registry/NavigationPlannerRegistry.h>
 #include <BeyondTheStars/Navigation/Registry/NavigationPolicyRegistries.h>
 #include <BeyondTheStars/Navigation/Registry/NavigationProviderRegistry.h>
@@ -25,6 +26,7 @@ struct NavigationPluginServices {
     NavigationHeuristicRegistry* heuristics{};
     NavigationProviderRegistry* providers{};
     NavigationActionSystem* actions{};
+    NavigationMotionModelRegistry* motionModels{};
 
     [[nodiscard]] bool valid() const noexcept {
         return planners && costs && constraints && heuristics && providers;
@@ -48,6 +50,7 @@ struct NavigationPluginExtensions {
     std::vector<NavigationProviderHandle> providers;
     std::vector<std::shared_ptr<const GeometryProvider>> geometry;
     std::vector<NavAction> actions;
+    std::vector<NavigationMotionModelId> motionModels;
 };
 
 struct NavigationPluginInfo {

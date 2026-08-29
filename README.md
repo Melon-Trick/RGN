@@ -85,7 +85,7 @@ The public namespace remains `beyond_the_stars`.
   and compatibility entry points for future Java and other language bindings.
 - A versioned native plugin ABI with transactional loading, safe deferred
   unloading and extension points for geometry, planning policies, providers
-  and transition actions.
+  transition actions and hot-path physical motion models.
 - Semantic costs, raycasts, cone casts, tactical regions and visibility.
 
 ## Build

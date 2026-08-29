@@ -6,7 +6,7 @@ prétend pas remplacer les années de validation terrain d'un produit commercial
 
 | Domaine | Contrat BeyondTheStars | Preuve native |
 |---|---|---|
-| Mouvement physique | Registry de modèles remplaçables, modèle véhicule avec traction, freinage, rapports, drag et risque de basculement ; modèle 6-DoF avec poussée, lift, drag, stall, inertie et gravité configurable | `spatial-runtime`, `advanced-runtime-benchmark` |
+| Mouvement physique | Registry de modèles remplaçables, ABI de plugin C, modèle véhicule avec traction, freinage, rapports, drag et risque de basculement ; modèle 6-DoF avec poussée, lift, drag, stall, inertie et gravité configurable | `spatial-runtime`, `plugin-host`, `advanced-runtime-benchmark` |
 | Trajectoires | Courbes cubiques continues validées contre le volume, table de longueur d'arc, courbure, vitesse sûre, retargeting et détection automatique des déviations/cibles mobiles | `trajectory-shape` |
 | Formes | Sphère, capsule et boîte orientée ; rayons de support directionnels dans context steering et ORCA ; obstacles cinématiques externes | `trajectory-shape`, `avoidance` |
 | Mondes mobiles | Providers attachés à des repères versionnés, prédiction linéaire/angulaire, chemins relatifs rebasables et invalidation déterministe | `spatial-runtime` |
