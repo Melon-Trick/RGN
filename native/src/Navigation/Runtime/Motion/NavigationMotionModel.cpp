@@ -121,8 +121,17 @@ NavigationMotionStep SixDofMotionModel::step(
                                   ? std::clamp(airSpeed / settings_.stallSpeed, 0.0F, 1.0F)
                                   : 1.0F;
     const Vec3 thrust = forward * (clamp01(control.throttle) * settings_.maximumThrust);
-    const Vec3 lift = up * (dynamicPressure * settings_.wingArea * settings_.liftCoefficient *
-                            stallFactor + control.lift * settings_.maximumLift);
+    const Vec3 airDirection = airSpeed > 1.0e-6F
+                                  ? input.linearVelocity / airSpeed
+                                  : forward;
+    Vec3 liftDirection = up - airDirection * dot(up, airDirection);
+    if (liftDirection.lengthSquared() > 1.0e-8F)
+        liftDirection = liftDirection.normalized();
+    else
+        liftDirection = {};
+    const Vec3 lift = liftDirection *
+        (dynamicPressure * settings_.wingArea * settings_.liftCoefficient * stallFactor) +
+        up * (control.lift * settings_.maximumLift);
     const Vec3 drag = airSpeed > 1.0e-6F
                           ? -input.linearVelocity.normalized() *
                                 (dynamicPressure * settings_.wingArea * settings_.dragCoefficient)
