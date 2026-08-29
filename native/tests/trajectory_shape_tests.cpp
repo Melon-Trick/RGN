@@ -87,6 +87,11 @@ int main() {
     ok &= require(
         controller.setTrajectory(std::move(*trajectory.trajectory)),
         "movement controllers must accept continuous trajectories directly");
+    ok &= require(
+        controller.maintainTrajectory(
+            *built.volume, path.points.front().position, retargetedGoal) ==
+            NavigationTrajectoryTrackingStatus::retargeted,
+        "movement controllers must maintain moving trajectory targets automatically");
     MovementState movement;
     movement.position = path.points.front().position;
     const MovementCommand command = controller.update(movement, 0.05F);

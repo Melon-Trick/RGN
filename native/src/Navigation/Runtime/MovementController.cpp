@@ -154,6 +154,7 @@ bool MovementController::setTrajectory(NavigationTrajectory trajectory) {
         return false;
     trajectory_ = std::move(trajectory);
     trajectoryCursor_ = 0.0F;
+    trajectoryTracker_.reset();
     return true;
 }
 
@@ -167,10 +168,21 @@ NavigationTrajectoryBuildStatus MovementController::retargetTrajectory(
     return status;
 }
 
+NavigationTrajectoryTrackingStatus MovementController::maintainTrajectory(
+    const Volume& volume, Vec3 agentPosition, Vec3 targetPosition) {
+    if (!hasTrajectory()) return NavigationTrajectoryTrackingStatus::invalid;
+    const auto status = trajectoryTracker_.update(
+        *trajectory_, volume, agentPosition, targetPosition);
+    if (status == NavigationTrajectoryTrackingStatus::retargeted)
+        static_cast<void>(follower_.setPath(trajectory_->sourcePath()));
+    return status;
+}
+
 void MovementController::clear() noexcept {
     follower_.clear();
     trajectory_.reset();
     trajectoryCursor_ = 0.0F;
+    trajectoryTracker_.reset();
 }
 
 MovementCommand MovementController::update(

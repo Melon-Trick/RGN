@@ -3,6 +3,7 @@
 #include <BeyondTheStars/Navigation/Runtime/AgentProfile.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Following/NavigationPathFollower.h>
 #include <BeyondTheStars/Navigation/Trajectory/NavigationTrajectory.h>
+#include <BeyondTheStars/Navigation/Trajectory/NavigationTrajectoryTracker.h>
 
 #include <optional>
 
@@ -52,6 +53,8 @@ public:
     [[nodiscard]] bool setTrajectory(NavigationTrajectory trajectory);
     [[nodiscard]] NavigationTrajectoryBuildStatus retargetTrajectory(
         const Volume& volume, Vec3 destination);
+    [[nodiscard]] NavigationTrajectoryTrackingStatus maintainTrajectory(
+        const Volume& volume, Vec3 agentPosition, Vec3 targetPosition);
     void clear() noexcept;
     [[nodiscard]] bool hasPath() const noexcept { return follower_.hasPath(); }
     [[nodiscard]] bool hasTrajectory() const noexcept {
@@ -73,6 +76,7 @@ private:
     NavigationPathFollower follower_;
     std::optional<NavigationTrajectory> trajectory_;
     float trajectoryCursor_{};
+    NavigationTrajectoryTracker trajectoryTracker_;
 };
 
 } // namespace beyond_the_stars
