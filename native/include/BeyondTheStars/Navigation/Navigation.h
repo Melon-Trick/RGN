@@ -24,7 +24,7 @@
 #include <BeyondTheStars/Navigation/Volume/Volume.h>
 #include <BeyondTheStars/Navigation/Streaming/NavigationChunk.h>
 #include <BeyondTheStars/Navigation/Streaming/NavigationChunkBuilder.h>
-#include <BeyondTheStars/Navigation/NavigationDynamicOcclusion.h>
+#include <BeyondTheStars/Navigation/Runtime/NavigationDynamicOcclusion.h>
 #include <BeyondTheStars/Navigation/NavigationSettings.h>
 #include <BeyondTheStars/Navigation/NavigationTypes.h>
 #include <BeyondTheStars/Navigation/NavigationUtils.h>
@@ -43,8 +43,7 @@
 #include <BeyondTheStars/Navigation/Runtime/AgentRoutePlanner.h>
 #include <BeyondTheStars/Navigation/Runtime/AgentProfile.h>
 #include <BeyondTheStars/Navigation/Runtime/NavigationActionSystem.h>
-#include <BeyondTheStars/Navigation/TriBoxOverlap.h>
-#include <BeyondTheStars/Navigation/VolumeRegionMatrix.h>
+#include <BeyondTheStars/Navigation/Topology/VolumeRegionMatrix.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationPathLibrary.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Dynamic/NavigationDynamicReplanner.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Following/NavigationPathFollower.h>

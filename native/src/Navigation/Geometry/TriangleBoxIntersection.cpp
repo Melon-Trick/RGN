@@ -1,6 +1,6 @@
-#include <BeyondTheStars/Navigation/TriBoxOverlap.h>
+#include <BeyondTheStars/Navigation/Geometry/TriangleBoxIntersection.h>
 
-namespace beyond_the_stars {
+namespace beyond_the_stars::geometry_detail {
 
 bool intersects(const Triangle& triangle, const Aabb& box) noexcept {
     if (!triangle.bounds().intersects(box)) return false;
@@ -32,4 +32,4 @@ bool intersects(const Triangle& triangle, const Aabb& box) noexcept {
     return true;
 }
 
-} // namespace beyond_the_stars
+} // namespace beyond_the_stars::geometry_detail

@@ -1,4 +1,4 @@
-#include <BeyondTheStars/Navigation/NavigationDynamicOcclusion.h>
+#include <BeyondTheStars/Navigation/Runtime/NavigationDynamicOcclusion.h>
 #include <BeyondTheStars/Navigation/Volume/VolumeMutation.h>
 #include <BeyondTheStars/Navigation/Volume/VolumeState.h>
 

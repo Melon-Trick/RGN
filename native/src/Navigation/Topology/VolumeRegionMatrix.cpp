@@ -1,4 +1,4 @@
-#include <BeyondTheStars/Navigation/VolumeRegionMatrix.h>
+#include <BeyondTheStars/Navigation/Topology/VolumeRegionMatrix.h>
 
 #include <algorithm>
 
