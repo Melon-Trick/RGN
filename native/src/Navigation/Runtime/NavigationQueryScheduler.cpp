@@ -111,13 +111,16 @@ struct NavigationQueryScheduler::Implementation {
         runtime_detail::NavigationQueryExecutionResult outcome) {
         const PathStatus pathStatus = outcome.path.status;
         const NavigationQueryState finalState = outcome.state;
-        control->complete(finalState, std::move(outcome.path));
         {
             std::lock_guard lock(mutex);
             metrics.recordCompletion(
                 finalState, outcome.executionNanoseconds);
             queue.erase(control->id());
         }
+        // A terminal handle is an externally visible completion barrier.
+        // Publish aggregate bookkeeping first so waitFor() followed by stats()
+        // can never observe a completed query with stale lifecycle metrics.
+        control->complete(finalState, std::move(outcome.path));
         emitQuery(
             control->id(), NavigationQueryEventPhase::finished, pathStatus);
     }
