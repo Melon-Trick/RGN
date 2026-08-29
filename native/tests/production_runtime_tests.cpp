@@ -59,9 +59,11 @@ int main() {
     const auto secondChunk = makeChunk(
         {{8.0F, 0.0F, 0.0F}, {16.0F, 8.0F, 8.0F}});
     if (!firstChunk || !secondChunk) return EXIT_FAILURE;
-    ok &= require(archive.addChunk({1, 512, firstChunk}) &&
-                      archive.addChunk({2, 512, secondChunk}),
-                  "world archive must accept unique chunks");
+    const auto generatedTopology = archive.addGeneratedChunks(
+        {{1, 512, firstChunk}, {2, 512, secondChunk}});
+    ok &= require(generatedTopology && generatedTopology->chunks == 2 &&
+                      generatedTopology->connections > 0,
+                  "world archive must prepare generated chunks as one transaction");
     ok &= require(archive.addDelta(
                       {1, 1,
                        {{2.0F, 2.0F, 2.0F}, {3.0F, 3.0F, 3.0F}},
@@ -127,6 +129,16 @@ int main() {
         countChunkPhase(NavigationChunkEventPhase::registered) == 2 &&
             countChunkPhase(NavigationChunkEventPhase::loaded) == 2,
         "streaming lifecycle events must be typed and externally drainable");
+    QueryOptions generatedOptions;
+    generatedOptions.search.algorithm = SearchAlgorithm::aStar;
+    generatedOptions.search.connectivity = 6;
+    generatedOptions.postProcessing.shortcutPath = false;
+    generatedOptions.hierarchy.enabled = false;
+    const PathResult generatedPath = streaming.registry().findPath(
+        {0.5F, 0.5F, 0.5F}, {15.5F, 0.5F, 0.5F}, generatedOptions);
+    ok &= require(generatedPath &&
+                      generatedPath.path.portalTraversals.size() == 1,
+                  "generated archive chunks must stream with baked portals");
     const auto chunkRoute = streaming.routeRegisteredChunks(
         {1.0F, 1.0F, 1.0F}, {15.0F, 1.0F, 1.0F});
     ok &= require(chunkRoute && chunkRoute.nodes ==

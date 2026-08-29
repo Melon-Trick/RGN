@@ -440,6 +440,24 @@ MultiDomainPathResult route = agentRoutes.findPath(query);
 
 `NavigationWorldArchive` persists streamed chunks and ordered local occupancy
 deltas behind a version, byte-order marker, explicit read limits and CRC32.
+Generated data uses one higher-level path: `NavigationChunkBuilder` converts a
+partition result into a chunk, and `NavigationWorldArchive::addGeneratedChunks`
+initializes an empty archive from the complete batch. It extracts traversable
+boundary voxels, selects
+neighbours globally across every adjacent chunk and every partition, and commits
+only prepared copies. A failure therefore leaves both the archive and all source
+chunks unchanged. Raw `addChunk` remains available only for topology that was
+already authored or decoded and must be preserved exactly.
+
+```cpp
+auto chunk = NavigationChunkBuilder::fromPartitions(partitions);
+NavigationWorldArchive archive;
+const auto topology = archive.addGeneratedChunks({{1, bytes, chunk}});
+if (!topology) {
+    // Invalid settings, duplicate IDs or a boundary budget violation.
+}
+```
+
 `NavigationConnectivityGraph` is the common coarse-routing primitive in the
 `Topology` module. It publishes generic nodes and directed `NavigationPortal`
 edges with explicit exit/entry positions, additional cost and application data.
@@ -453,6 +471,14 @@ one immutable generation. Missing boundary metadata therefore means
 disconnected chunks rather than an invented geometric transition. Boundary
 faces, traversability and the configured maximum gap are validated before the
 new loaded world becomes visible.
+
+The batch builder replaces the former pairwise boundary helper. This matters for
+a chunk with two or more neighbours: candidate portals are accumulated and
+ranked once per source voxel, so preparing the right neighbour cannot erase the
+already prepared left neighbour. The 32-chunk Debug reference run prepares
+1,792 boundary voxels and 2,976 directed connections in 65.24 ms; the metric is
+reported by `beyond-the-stars.production-runtime-benchmark` for future Release
+baselines and regression tracking.
 
 Immutable world states use the graph for loaded volumes, while streaming exposes
 `routeRegisteredChunks()` for the distinct catalog of registered, potentially

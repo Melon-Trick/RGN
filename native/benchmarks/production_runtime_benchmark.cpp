@@ -12,6 +12,8 @@ int main() {
 
     constexpr std::size_t chunkCount = 32;
     NavigationWorldArchive archive;
+    std::vector<NavigationWorldChunkRecord> generatedChunks;
+    generatedChunks.reserve(chunkCount);
     for (std::size_t index = 0; index < chunkCount; ++index) {
         const float x = static_cast<float>(index * 4);
         const auto built = Volume::empty(
@@ -19,10 +21,17 @@ int main() {
             {1.0F, 0.0F, 10'000});
         if (!built) return EXIT_FAILURE;
         auto chunk = std::make_shared<NavigationChunk>();
-        if (!chunk->addVolume(built.volume) ||
-            !archive.addChunk({index + 1, 4'096, std::move(chunk)}))
+        if (!chunk->addVolume(built.volume))
             return EXIT_FAILURE;
+        generatedChunks.push_back({index + 1, 4'096, std::move(chunk)});
     }
+    const auto topologyStarted = Clock::now();
+    const auto topologyStats = archive.addGeneratedChunks(
+        std::move(generatedChunks));
+    const double topologyMs = std::chrono::duration<double, std::milli>(
+        Clock::now() - topologyStarted).count();
+    if (!topologyStats || topologyStats->chunks != chunkCount)
+        return EXIT_FAILURE;
     const auto serializeStarted = Clock::now();
     std::ostringstream encoded(std::ios::binary | std::ios::out);
     if (!archive.serialize(encoded)) return EXIT_FAILURE;
@@ -143,6 +152,11 @@ int main() {
             Clock::now() - lookupsStarted).count();
 
     std::cout << "archive_chunks=" << chunkCount << '\n'
+              << "chunk_topology_boundary_voxels="
+              << topologyStats->boundaryVoxels << '\n'
+              << "chunk_topology_connections="
+              << topologyStats->connections << '\n'
+              << "chunk_topology_build_ms=" << topologyMs << '\n'
               << "archive_bytes=" << bytes.size() << '\n'
               << "archive_serialize_ms=" << serializeMs << '\n'
               << "archive_deserialize_ms=" << deserializeMs << '\n'

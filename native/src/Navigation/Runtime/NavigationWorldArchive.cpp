@@ -5,10 +5,12 @@
 #include <algorithm>
 #include <array>
 #include <istream>
+#include <iterator>
 #include <limits>
 #include <ostream>
 #include <sstream>
 #include <string>
+#include <unordered_set>
 
 namespace beyond_the_stars {
 namespace {
@@ -57,6 +59,32 @@ bool NavigationWorldArchive::addChunk(NavigationWorldChunkRecord chunk) {
         return false;
     chunks_.push_back(std::move(chunk));
     return true;
+}
+
+std::optional<NavigationChunkBuildStats>
+NavigationWorldArchive::addGeneratedChunks(
+    std::vector<NavigationWorldChunkRecord> chunks,
+    const NavigationChunkBuildSettings& settings) {
+    // Generated topology must see the complete world in one batch. Appending a
+    // second batch would either miss cross-batch portals or rewrite raw topology.
+    if (chunks.empty() || !chunks_.empty()) return std::nullopt;
+    std::unordered_set<NavigationChunkId> ids;
+    std::vector<std::shared_ptr<NavigationChunk>> sourceChunks;
+    sourceChunks.reserve(chunks.size());
+    for (const auto& chunk : chunks) {
+        if (!chunk.valid() || !ids.insert(chunk.id).second)
+            return std::nullopt;
+        sourceChunks.push_back(chunk.data);
+    }
+    NavigationChunkBuildResult prepared = NavigationChunkBuilder::prepare(
+        sourceChunks, settings);
+    if (!prepared) return std::nullopt;
+    for (std::size_t index = 0; index < chunks.size(); ++index)
+        chunks[index].data = std::move(prepared.chunks[index]);
+    chunks_.insert(chunks_.end(),
+                   std::make_move_iterator(chunks.begin()),
+                   std::make_move_iterator(chunks.end()));
+    return prepared.stats;
 }
 
 bool NavigationWorldArchive::addDelta(NavigationWorldDelta delta) {

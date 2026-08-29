@@ -23,6 +23,7 @@
 #include <BeyondTheStars/Navigation/Geometry/TriangleSoup.h>
 #include <BeyondTheStars/Navigation/Volume/Volume.h>
 #include <BeyondTheStars/Navigation/Streaming/NavigationChunk.h>
+#include <BeyondTheStars/Navigation/Streaming/NavigationChunkBuilder.h>
 #include <BeyondTheStars/Navigation/NavigationDynamicOcclusion.h>
 #include <BeyondTheStars/Navigation/NavigationSettings.h>
 #include <BeyondTheStars/Navigation/NavigationTypes.h>

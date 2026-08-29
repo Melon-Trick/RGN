@@ -4,7 +4,9 @@
 
 #include <array>
 #include <chrono>
+#include <memory>
 #include <utility>
+#include <vector>
 
 int main() {
     using namespace beyond_the_stars;
@@ -80,5 +82,20 @@ int main() {
         coarseRoute.portals.front().from != 1 ||
         coarseRoute.portals.front().to != 2)
         return 12;
+
+    const BuildResult adjacent = Volume::empty(
+        {{4.0F, 0.0F, 0.0F}, {8.0F, 4.0F, 4.0F}});
+    if (!adjacent) return 13;
+    auto firstChunk = std::make_shared<NavigationChunk>();
+    auto secondChunk = std::make_shared<NavigationChunk>();
+    if (!firstChunk->addVolume(result.volume) ||
+        !secondChunk->addVolume(adjacent.volume))
+        return 14;
+    NavigationWorldArchive generatedArchive;
+    const auto generated = generatedArchive.addGeneratedChunks(
+        {{1, 256, std::move(firstChunk)},
+         {2, 256, std::move(secondChunk)}});
+    if (!generated || generated->chunks != 2 || generated->connections == 0)
+        return 15;
     return 0;
 }

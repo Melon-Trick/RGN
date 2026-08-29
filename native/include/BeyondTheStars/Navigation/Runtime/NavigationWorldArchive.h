@@ -1,6 +1,7 @@
 #pragma once
 
 #include <BeyondTheStars/Navigation/Runtime/NavigationStreamingSystem.h>
+#include <BeyondTheStars/Navigation/Streaming/NavigationChunkBuilder.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -48,6 +49,10 @@ struct NavigationWorldDeltaResult {
 class NavigationWorldArchive final {
 public:
     [[nodiscard]] bool addChunk(NavigationWorldChunkRecord chunk);
+    // Initializes an empty archive from one complete generated-world batch.
+    [[nodiscard]] std::optional<NavigationChunkBuildStats> addGeneratedChunks(
+        std::vector<NavigationWorldChunkRecord> chunks,
+        const NavigationChunkBuildSettings& settings = {});
     [[nodiscard]] bool addDelta(NavigationWorldDelta delta);
     void clear();
 

@@ -1,13 +1,16 @@
 #include <BeyondTheStars/BeyondTheStars.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
 #include <limits>
+#include <memory>
 #include <sstream>
 #include <string>
+#include <vector>
 
 namespace {
 bool require(bool condition, const char* message) {
@@ -367,28 +370,50 @@ int main() {
 
     const auto leftVolume = Volume::empty(
         {{0.0F,0.0F,0.0F},{2.0F,2.0F,2.0F}}, {1.0F,0.0F,64});
-    const auto rightVolume = Volume::empty(
+    const auto middleVolume = Volume::empty(
         {{2.0F,0.0F,0.0F},{4.0F,2.0F,2.0F}}, {1.0F,0.0F,64});
-    ok &= require(static_cast<bool>(leftVolume) && static_cast<bool>(rightVolume),
-                  "adjacent utility test volumes must build");
-    if (leftVolume && rightVolume) {
-        NavigationChunk leftChunk;
-        NavigationChunk rightChunk;
-        ok &= require(leftChunk.addVolume(leftVolume.volume) &&
-                           rightChunk.addVolume(rightVolume.volume) &&
-                          identifyBoundaryVoxels(leftChunk, 64) &&
-                          identifyBoundaryVoxels(rightChunk, 64),
-                      "boundary extraction must cover engine-free data chunks");
-        ok &= require(buildAdjacencyBetweenChunks(leftChunk, rightChunk, 0.001F),
-                      "adjacent chunks must receive symmetric portal candidates");
-        const bool leftConnected = std::any_of(
-            leftChunk.boundaryVoxels().begin(), leftChunk.boundaryVoxels().end(),
-            [](const ChunkBoundaryVoxel& voxel) { return !voxel.adjacentChunkVoxels.empty(); });
-        const bool rightConnected = std::any_of(
-            rightChunk.boundaryVoxels().begin(), rightChunk.boundaryVoxels().end(),
-            [](const ChunkBoundaryVoxel& voxel) { return !voxel.adjacentChunkVoxels.empty(); });
-        ok &= require(leftConnected && rightConnected,
-                      "chunk adjacency must be recorded in both directions");
+    const auto farRightVolume = Volume::empty(
+        {{4.0F,0.0F,0.0F},{6.0F,2.0F,2.0F}}, {1.0F,0.0F,64});
+    ok &= require(leftVolume && middleVolume && farRightVolume,
+                  "adjacent chunk-builder test volumes must build");
+    if (leftVolume && middleVolume && farRightVolume) {
+        auto left = std::make_shared<NavigationChunk>();
+        auto middle = std::make_shared<NavigationChunk>();
+        auto right = std::make_shared<NavigationChunk>();
+        ok &= require(left->addVolume(leftVolume.volume) &&
+                          middle->addVolume(middleVolume.volume) &&
+                          right->addVolume(farRightVolume.volume),
+                      "batch topology fixtures must accept their volumes");
+        const std::vector<std::shared_ptr<NavigationChunk>> sources{
+            left, middle, right};
+        const NavigationChunkBuildResult prepared =
+            NavigationChunkBuilder::prepare(sources);
+        ok &= require(static_cast<bool>(prepared) &&
+                          prepared.stats.chunks == 3 &&
+                          prepared.stats.volumes == 3 &&
+                          prepared.stats.connections > 0,
+                      "batch preparation must extract and connect chunk boundaries");
+        bool middleToLeft{};
+        bool middleToRight{};
+        if (prepared) {
+            for (const auto& boundary : prepared.chunks[1]->boundaryVoxels())
+                for (const auto& adjacent : boundary.adjacentChunkVoxels) {
+                    middleToLeft |= adjacent.volume == leftVolume.volume->id();
+                    middleToRight |= adjacent.volume == farRightVolume.volume->id();
+                }
+        }
+        ok &= require(middleToLeft && middleToRight,
+                      "one generated chunk must retain portals to every neighbour");
+        ok &= require(left->boundaryVoxels().empty() &&
+                          middle->boundaryVoxels().empty() &&
+                          right->boundaryVoxels().empty(),
+                      "chunk preparation must never mutate source chunks");
+        NavigationChunkBuildSettings rejectedSettings;
+        rejectedSettings.maximumBoundaryVoxelsPerChunk = 1;
+        const NavigationChunkBuildResult rejected =
+            NavigationChunkBuilder::prepare(sources, rejectedSettings);
+        ok &= require(!rejected && left->boundaryVoxels().empty(),
+                      "failed topology preparation must be transactional");
     }
 
     NavigationSettings partitionSettings;
@@ -415,6 +440,16 @@ int main() {
                           partitionRegistry.volumeIds().size() ==
                               partitionVolumes.size(),
                       "generated partitions must own unique stable volume IDs");
+        const auto partitionChunk = NavigationChunkBuilder::fromPartitions(
+            partitions);
+        const std::array<std::shared_ptr<NavigationChunk>, 1> partitionSources{
+            partitionChunk};
+        const NavigationChunkBuildResult preparedPartitions =
+            NavigationChunkBuilder::prepare(partitionSources);
+        ok &= require(partitionChunk && preparedPartitions &&
+                          preparedPartitions.stats.volumes == 3 &&
+                          preparedPartitions.stats.connections > 0,
+                      "partition output must become streaming-ready without manual portals");
     }
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

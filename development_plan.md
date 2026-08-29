@@ -37,11 +37,18 @@ actions de transition réservables, diagnostics bornés, contraintes cinématiqu
 3D, reachability depuis des seeds, génération coarse-to-full, crowd steering et
 ABI C stable sont également intégrés dans la cible unique.
 
-Validation courante : 16 tests full-stack, 14 tests du core minimal, fuzzing
+Validation courante : 25 tests full-stack, 23 tests du core minimal, fuzzing
 déterministe des archives, consumer du package installé, ASan/UBSan, job TSan,
 benchmark `native-performance` et soak hebdomadaire à 1000 agents. Les prochains
 jalons ne doivent plus ajouter un deuxième framework de navigation ; ils portent
 sur les adapters externes, le profiling matériel et la stabilisation de l'ABI.
+
+La génération de chunks est également centralisée : les partitions deviennent
+des chunks via `NavigationChunkBuilder`, puis l'archive prépare un lot complet
+avec extraction des frontières et sélection globale des portails. Le pipeline
+est transactionnel et ne modifie jamais ses chunks sources ; l'ancienne
+construction manuelle paire par paire a été supprimée pour éviter les topologies
+partielles lorsqu'un chunk possède plusieurs voisins.
 
 ---
 

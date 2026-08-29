@@ -1,71 +1,13 @@
 #include <BeyondTheStars/Navigation/NavigationUtils.h>
 
-#include <BeyondTheStars/Navigation/Streaming/NavigationChunk.h>
-
 #include <BeyondTheStars/Navigation/Spatial/SpatialIndex.h>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <limits>
-#include <unordered_set>
 #include <utility>
-#include <vector>
 
 namespace beyond_the_stars {
-namespace {
-
-bool rangesOverlap(float firstMin, float firstMax, float secondMin, float secondMax) noexcept {
-    return firstMax >= secondMin && secondMax >= firstMin;
-}
-
-bool oppositeFacesOverlap(const ChunkBoundaryVoxel& first, const Aabb& firstBounds,
-                          const ChunkBoundaryVoxel& second, const Aabb& secondBounds,
-                          float maximumGap) noexcept {
-    const auto connected = [&](BoundaryFace firstFace, BoundaryFace secondFace, float gap,
-                               bool firstOverlap, bool secondOverlap) {
-        return first.on(firstFace) && second.on(secondFace) && gap <= maximumGap &&
-               firstOverlap && secondOverlap;
-    };
-    return connected(BoundaryFace::maximumX, BoundaryFace::minimumX,
-                     std::abs(firstBounds.max.x - secondBounds.min.x),
-                     rangesOverlap(firstBounds.min.y, firstBounds.max.y,
-                                   secondBounds.min.y, secondBounds.max.y),
-                     rangesOverlap(firstBounds.min.z, firstBounds.max.z,
-                                   secondBounds.min.z, secondBounds.max.z)) ||
-           connected(BoundaryFace::minimumX, BoundaryFace::maximumX,
-                     std::abs(firstBounds.min.x - secondBounds.max.x),
-                     rangesOverlap(firstBounds.min.y, firstBounds.max.y,
-                                   secondBounds.min.y, secondBounds.max.y),
-                     rangesOverlap(firstBounds.min.z, firstBounds.max.z,
-                                   secondBounds.min.z, secondBounds.max.z)) ||
-           connected(BoundaryFace::maximumY, BoundaryFace::minimumY,
-                     std::abs(firstBounds.max.y - secondBounds.min.y),
-                     rangesOverlap(firstBounds.min.x, firstBounds.max.x,
-                                   secondBounds.min.x, secondBounds.max.x),
-                     rangesOverlap(firstBounds.min.z, firstBounds.max.z,
-                                   secondBounds.min.z, secondBounds.max.z)) ||
-           connected(BoundaryFace::minimumY, BoundaryFace::maximumY,
-                     std::abs(firstBounds.min.y - secondBounds.max.y),
-                     rangesOverlap(firstBounds.min.x, firstBounds.max.x,
-                                   secondBounds.min.x, secondBounds.max.x),
-                     rangesOverlap(firstBounds.min.z, firstBounds.max.z,
-                                   secondBounds.min.z, secondBounds.max.z)) ||
-           connected(BoundaryFace::maximumZ, BoundaryFace::minimumZ,
-                     std::abs(firstBounds.max.z - secondBounds.min.z),
-                     rangesOverlap(firstBounds.min.x, firstBounds.max.x,
-                                   secondBounds.min.x, secondBounds.max.x),
-                     rangesOverlap(firstBounds.min.y, firstBounds.max.y,
-                                   secondBounds.min.y, secondBounds.max.y)) ||
-           connected(BoundaryFace::minimumZ, BoundaryFace::maximumZ,
-                     std::abs(firstBounds.min.z - secondBounds.max.z),
-                     rangesOverlap(firstBounds.min.x, firstBounds.max.x,
-                                   secondBounds.min.x, secondBounds.max.x),
-                     rangesOverlap(firstBounds.min.y, firstBounds.max.y,
-                                   secondBounds.min.y, secondBounds.max.y));
-}
-
-} // namespace
 
 SpatialCode spatialEncode(Int3 coordinate) noexcept {
     if (coordinate.x < 0 || coordinate.y < 0 || coordinate.z < 0) return 0;
@@ -126,98 +68,6 @@ float boxDistance(const Aabb& first, const Aabb& second) noexcept {
     const float y = std::max({first.min.y - second.max.y, second.min.y - first.max.y, 0.0F});
     const float z = std::max({first.min.z - second.max.z, second.min.z - first.max.z, 0.0F});
     return std::sqrt(x * x + y * y + z * z);
-}
-
-bool identifyBoundaryVoxels(
-    NavigationChunk& chunk, std::size_t maximumBoundaryVoxels) {
-    if (maximumBoundaryVoxels == 0) return false;
-    std::vector<ChunkBoundaryVoxel> result;
-    const auto& volumes = chunk.volumes();
-    for (std::size_t volumeIndex = 0; volumeIndex < volumes.size(); ++volumeIndex) {
-        const auto& volume = volumes[volumeIndex];
-        if (!volume) return false;
-        const float epsilon = std::max(volume->voxelSize() * 1.0e-4F, 1.0e-6F);
-        const Vec3 inset{epsilon, epsilon, epsilon};
-        const auto first = volume->worldToVoxel(volume->volumeBounds().min + inset);
-        const auto last = volume->worldToVoxel(volume->volumeBounds().max - inset);
-        if (!first || !last) return false;
-        for (std::int32_t z = first->z; z <= last->z; ++z) {
-            for (std::int32_t y = first->y; y <= last->y; ++y) {
-                for (std::int32_t x = first->x; x <= last->x; ++x) {
-                    std::uint8_t faces{};
-                    if (x == first->x) faces |= boundaryFaceBit(BoundaryFace::minimumX);
-                    if (x == last->x) faces |= boundaryFaceBit(BoundaryFace::maximumX);
-                    if (y == first->y) faces |= boundaryFaceBit(BoundaryFace::minimumY);
-                    if (y == last->y) faces |= boundaryFaceBit(BoundaryFace::maximumY);
-                    if (z == first->z) faces |= boundaryFaceBit(BoundaryFace::minimumZ);
-                    if (z == last->z) faces |= boundaryFaceBit(BoundaryFace::maximumZ);
-                    if (faces == 0) continue;
-                    const Int3 coordinate{x, y, z};
-                    if (!volume->traversable(coordinate)) continue;
-                    if (result.size() == maximumBoundaryVoxels) return false;
-                    result.push_back({spatialEncode(coordinate), volumeIndex, 0, {}, true, faces});
-                }
-            }
-        }
-    }
-    return chunk.setBoundaryVoxels(std::move(result));
-}
-
-bool areChunksAdjacent(
-    const NavigationChunk& first, const NavigationChunk& second,
-    float threshold) noexcept {
-    if (!std::isfinite(threshold) || threshold < 0.0F) return false;
-    const auto firstBounds = first.bounds();
-    const auto secondBounds = second.bounds();
-    return firstBounds && secondBounds && boxDistance(*firstBounds, *secondBounds) <= threshold;
-}
-
-bool buildAdjacencyBetweenChunks(
-    NavigationChunk& first, NavigationChunk& second, float maximumGap,
-    std::size_t maximumNeighboursPerVoxel) {
-    if (!std::isfinite(maximumGap) || maximumGap < 0.0F ||
-        maximumNeighboursPerVoxel == 0 || !areChunksAdjacent(first, second, maximumGap))
-        return false;
-    auto firstEdges = first.boundaryVoxels();
-    auto secondEdges = second.boundaryVoxels();
-    const auto& firstVolumes = first.volumes();
-    const auto& secondVolumes = second.volumes();
-    if (firstEdges.empty() || secondEdges.empty()) return false;
-
-    const auto connect = [&](auto& sources, const auto& sourceVolumes,
-                             const auto& targets, const auto& targetVolumes) {
-        for (auto& source : sources) {
-            if (source.volumeIndex >= sourceVolumes.size()) return false;
-            const auto& sourceVolume = sourceVolumes[source.volumeIndex];
-            const Aabb sourceBounds = sourceVolume->voxelBounds(spatialDecode(source.spatialCode));
-            std::vector<std::pair<float, ChunkBoundaryVoxel::AdjacentVoxel>> candidates;
-            for (const auto& target : targets) {
-                if (target.volumeIndex >= targetVolumes.size()) return false;
-                const auto& targetVolume = targetVolumes[target.volumeIndex];
-                const Aabb targetBounds = targetVolume->voxelBounds(spatialDecode(target.spatialCode));
-                if (!oppositeFacesOverlap(source, sourceBounds, target, targetBounds, maximumGap))
-                    continue;
-                candidates.push_back({boxDistance(sourceBounds, targetBounds),
-                                      {targetVolume->id(), target.spatialCode}});
-            }
-            std::sort(candidates.begin(), candidates.end(), [](const auto& lhs, const auto& rhs) {
-                if (lhs.first != rhs.first) return lhs.first < rhs.first;
-                if (lhs.second.volume != rhs.second.volume)
-                    return lhs.second.volume < rhs.second.volume;
-                return lhs.second.spatialCode < rhs.second.spatialCode;
-            });
-            if (candidates.size() > maximumNeighboursPerVoxel)
-                candidates.resize(maximumNeighboursPerVoxel);
-            source.adjacentChunkVoxels.clear();
-            for (const auto& candidate : candidates)
-                source.adjacentChunkVoxels.push_back(candidate.second);
-        }
-        return true;
-    };
-    if (!connect(firstEdges, firstVolumes, secondEdges, secondVolumes) ||
-        !connect(secondEdges, secondVolumes, firstEdges, firstVolumes)) return false;
-    return first.setBoundaryVoxels(std::move(firstEdges)) &&
-           second.setBoundaryVoxels(std::move(secondEdges));
 }
 
 } // namespace beyond_the_stars

@@ -146,6 +146,18 @@ un portail volontairement décentré afin de prouver qu'aucun centre d'AABB n'es
 réintroduit. Le déchargement retire les volumes et portails en une génération,
 tandis qu'un snapshot antérieur conserve sa route.
 
+Complément du 29 août 2026 : la production de ces métadonnées est désormais
+centralisée dans `NavigationChunkBuilder`. Le builder travaille sur des copies,
+extrait les frontières de toutes les partitions, accumule les candidats de tous
+les chunks avant le tri et applique une seule limite globale par voxel. Il
+supprime ainsi la faille de l'ancien helper paire par paire, qui effaçait les
+connexions déjà calculées lorsqu'un troisième chunk était traité. L'archive
+expose `addGeneratedChunks()` comme transaction complète ; `addChunk()` conserve
+sa sémantique brute pour les archives décodées ou les topologies explicitement
+créées. Les tests prouvent le cas gauche-centre-droite, l'absence de mutation
+sur échec, les partitions internes, le round-trip archive et un trajet runtime
+sans préparation manuelle.
+
 ### P1 — Les dépendances de couches forment des cycles conceptuels
 
 Cycles confirmés :
@@ -563,6 +575,10 @@ un composant privé sans dispatch virtuel ; la seule transaction publique est
 `VolumeRegistry::publishWorld()`. Sur cinq runs Release à 256 volumes et 255
 portails, les médianes sont de 0,217 ms pour la publication, 0,174 ms pour la
 capture et 5,38 ms pour une route traversant les 255 portails.
+La génération en amont est maintenant mesurée séparément : le run WSL Debug de
+référence prépare 32 chunks, 1 792 voxels de frontière et 2 976 connexions
+dirigées en 65,24 ms. Une baseline Release multi-échelle reste à figer avant
+toute optimisation de l'index spatial de cuisson.
 
 ### Étape 5 — Composer les vraies cibles internes
 
@@ -588,7 +604,7 @@ compose les filtres, capture les générations et soumet les requêtes ; la mach
 d'état privée `NavigatorStateMachine` gère le cycle de vie sans dispatch
 dynamique par frame. Un test dédié couvre validation, événements, waypoints,
 look target, annulation idempotente, reset, tracking/replan, stop et move. Les
-23 tests full-stack, les 21 tests minimaux et un consumer du package installé
+25 tests full-stack, les 23 tests minimaux et un consumer du package installé
 passent ; aucun header `Runtime/Navigator` privé n'est installé.
 
 ## 9. Critères de réussite
