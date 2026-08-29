@@ -120,6 +120,14 @@ int main() {
     ok &= require(
         reachable.size() == 3 && reachable.front().pathLength >= 0.0F,
         "reachable sampling must compose spatial and planning modules");
+    const std::array<Vec3, 2> lengthGoals{
+        Vec3{2.25F, 0.75F, 0.75F}, Vec3{3.25F, 0.75F, 0.75F}};
+    const auto pathLengths = NavigationReachabilityQuery::pathLengths(
+        *built.volume, {0.75F, 0.75F, 0.75F}, lengthGoals);
+    ok &= require(
+        pathLengths.size() == 2 && pathLengths[0] && pathLengths[1] &&
+            *pathLengths[1] >= *pathLengths[0],
+        "batch path-distance queries must preserve ordered reachable results");
 
     TriangleSoup emptyGeometry;
     std::array<NavigationResolutionRegion, 2> resolutionRegions;
@@ -233,6 +241,18 @@ int main() {
                 NavigationTransitionMotion::ballistic &&
             jumpPlanner.transitions().front().constraint.duration > 0.0F,
         "ballistic links must solve and retain executable kinematic constraints");
+    const auto guided = jumpFrom && jumpTo
+        ? NavigationKinematicLinkGenerator::addGuided(
+              jumpPlanner, *jumpFrom, *jumpTo,
+              {{3.9F, 2.0F, 2.0F}, {4.25F, 2.5F, 2.5F},
+               {4.6F, 2.0F, 2.0F}},
+              5.0F)
+        : std::nullopt;
+    ok &= require(
+        guided && jumpPlanner.transitions().back().constraint.motion ==
+                      NavigationTransitionMotion::guided &&
+            jumpPlanner.transitions().back().constraint.guidePoints.size() == 3,
+        "guided links must retain their rail geometry and speed constraint");
 
 #if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
     ContextSteeringSystem steering;
