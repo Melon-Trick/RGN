@@ -136,6 +136,101 @@ int main() {
                       chunkRoute.portals.front().to == 2,
                   "global connectivity graph must route across streamed chunks");
 
+    const auto portalLeft = makeChunk(
+        {{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}});
+    const auto portalRight = makeChunk(
+        {{4.0F, 0.0F, 0.0F}, {8.0F, 4.0F, 4.0F}});
+    if (!portalLeft || !portalRight) return EXIT_FAILURE;
+    ChunkBoundaryVoxel directedBoundary;
+    directedBoundary.spatialCode = spatialEncode({3, 0, 0});
+    directedBoundary.volumeIndex = 0;
+    directedBoundary.navigable = true;
+    directedBoundary.boundaryFaces = boundaryFaceBit(BoundaryFace::maximumX);
+    directedBoundary.adjacentChunkVoxels = {
+        {portalRight->primaryVolume()->id(), spatialEncode({0, 0, 0})}};
+    ok &= require(portalLeft->setBoundaryVoxels({directedBoundary}),
+                  "streaming fixture must accept a directed boundary portal");
+
+    NavigationStreamingSystem portalStreaming({2, 4'096, 0.0F});
+    ok &= require(
+        portalStreaming.registerChunk(
+            {101, *portalLeft->bounds(), [portalLeft] { return portalLeft; },
+             256}) &&
+            portalStreaming.registerChunk(
+                {102, *portalRight->bounds(),
+                 [portalRight] { return portalRight; }, 256}),
+        "explicit-portal chunks must register");
+    const auto portalInvoker = portalStreaming.addInvoker(
+        {4.0F, 0.5F, 0.5F}, 0.0F, 0.0F);
+    ok &= require(
+        portalInvoker && portalStreaming.update() &&
+            portalStreaming.loaded(101) && portalStreaming.loaded(102),
+        "a boundary invoker must load both explicit-portal chunks");
+    QueryOptions portalOptions;
+    portalOptions.search.algorithm = SearchAlgorithm::aStar;
+    portalOptions.search.connectivity = 6;
+    portalOptions.postProcessing.shortcutPath = false;
+    portalOptions.hierarchy.enabled = false;
+    const PathResult streamedForward = portalStreaming.registry().findPath(
+        {0.5F, 0.5F, 0.5F}, {7.5F, 0.5F, 0.5F}, portalOptions);
+    const PathResult streamedReverse = portalStreaming.registry().findPath(
+        {7.5F, 0.5F, 0.5F}, {0.5F, 0.5F, 0.5F}, portalOptions);
+    ok &= require(
+        streamedForward &&
+            streamedForward.path.portalTraversals.size() == 1 &&
+            streamedForward.path.portalTraversals.front().portal.exit ==
+                Vec3{3.5F, 0.5F, 0.5F} &&
+            streamedForward.path.portalTraversals.front().portal.entry ==
+                Vec3{4.5F, 0.5F, 0.5F} &&
+            streamedReverse.status == PathStatus::noPath,
+        "streaming must publish exact directed voxel portals, not AABB centers");
+
+    const auto loadedPortalSnapshot =
+        portalStreaming.registry().captureSnapshot();
+    const std::uint64_t loadedPortalGeneration =
+        portalStreaming.registry().generation();
+    ok &= require(
+        portalStreaming.updateInvoker(
+            {*portalInvoker, {1.0F, 0.5F, 0.5F}, 0.0F, 0.0F}) &&
+            portalStreaming.update() && portalStreaming.loaded(101) &&
+            !portalStreaming.loaded(102) &&
+            portalStreaming.registry().generation() ==
+                loadedPortalGeneration + 1 &&
+            portalStreaming.registry().findPath(
+                {0.5F, 0.5F, 0.5F},
+                {7.5F, 0.5F, 0.5F}, portalOptions).status ==
+                PathStatus::invalidRequest &&
+            static_cast<bool>(loadedPortalSnapshot->findPath(
+                {0.5F, 0.5F, 0.5F},
+                {7.5F, 0.5F, 0.5F}, portalOptions)),
+        "chunk unload must remove live portals in one generation without mutating snapshots");
+
+    const auto distantLeft = makeChunk(
+        {{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}});
+    const auto distantRight = makeChunk(
+        {{8.0F, 0.0F, 0.0F}, {12.0F, 4.0F, 4.0F}});
+    if (!distantLeft || !distantRight) return EXIT_FAILURE;
+    ChunkBoundaryVoxel distantBoundary = directedBoundary;
+    distantBoundary.adjacentChunkVoxels = {
+        {distantRight->primaryVolume()->id(), spatialEncode({0, 0, 0})}};
+    ok &= require(distantLeft->setBoundaryVoxels({distantBoundary}),
+                  "distant portal fixture must be structurally valid");
+    NavigationStreamingSystem guardedStreaming({2, 4'096, 0.0F});
+    ok &= require(
+        guardedStreaming.registerChunk(
+            {201, *distantLeft->bounds(),
+             [distantLeft] { return distantLeft; }, 256}) &&
+            guardedStreaming.registerChunk(
+                {202, *distantRight->bounds(),
+                 [distantRight] { return distantRight; }, 256}) &&
+            guardedStreaming.addInvoker(
+                {6.0F, 1.0F, 1.0F}, 10.0F, 10.0F) &&
+            guardedStreaming.update() &&
+            guardedStreaming.stats().loadedChunks == 1 &&
+            guardedStreaming.stats().failedLoadCount == 1 &&
+            guardedStreaming.registry().volumeIds().size() == 1,
+        "streaming must reject a boundary portal beyond its configured gap");
+
     const auto modifierVolume = Volume::empty(
         {{0.0F, 0.0F, 0.0F}, {12.0F, 6.0F, 3.0F}},
         {1.0F, 0.0F, 100'000});

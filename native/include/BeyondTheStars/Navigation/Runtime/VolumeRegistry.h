@@ -20,6 +20,9 @@ public:
     [[nodiscard]] bool registerVolume(std::shared_ptr<Volume> volume);
     [[nodiscard]] bool registerVolumes(
         std::span<const std::shared_ptr<Volume>> volumes);
+    [[nodiscard]] bool publishWorld(
+        std::span<const std::shared_ptr<Volume>> volumes,
+        std::span<const NavigationPortal> portals);
     [[nodiscard]] bool unregisterVolume(VolumeId id);
     [[nodiscard]] bool unregisterVolumes(std::span<const VolumeId> ids);
     void clear();

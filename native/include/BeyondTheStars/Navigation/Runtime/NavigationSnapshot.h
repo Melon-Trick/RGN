@@ -39,6 +39,10 @@ private:
     friend class VolumeRegistry;
     NavigationSnapshot(std::uint64_t generation,
                        std::vector<std::shared_ptr<const Volume>> volumes);
+    NavigationSnapshot(
+        std::uint64_t generation,
+        std::vector<std::shared_ptr<const Volume>> volumes,
+        std::vector<NavigationPortal> portals);
 
     struct Impl;
     std::unique_ptr<const Impl> impl_;

@@ -63,6 +63,56 @@ int main() {
     const double routesMs = std::chrono::duration<double, std::milli>(
         Clock::now() - routesStarted).count();
 
+    std::vector<std::shared_ptr<Volume>> worldVolumes;
+    std::vector<NavigationPortal> worldPortals;
+    worldVolumes.reserve(graphNodeCount);
+    worldPortals.reserve(graphNodeCount - 1);
+    for (std::size_t index = 0; index < graphNodeCount; ++index) {
+        const float x = static_cast<float>(index * 2);
+        const auto volume = Volume::empty(
+            {{x, 0.0F, 0.0F}, {x + 2.0F, 4.0F, 4.0F}},
+            {1.0F, 0.0F, 256});
+        if (!volume) return EXIT_FAILURE;
+        if (!worldVolumes.empty())
+            worldPortals.push_back(
+                {worldVolumes.back()->id(), volume.volume->id(),
+                 {x - 0.5F, 1.5F, 1.5F}, {x + 0.5F, 1.5F, 1.5F},
+                 0.0F, index});
+        worldVolumes.push_back(volume.volume);
+    }
+    VolumeRegistry explicitWorld;
+    const auto worldPublishStarted = Clock::now();
+    if (!explicitWorld.publishWorld(worldVolumes, worldPortals)) {
+        std::cerr << "explicit world publication failed\n";
+        return EXIT_FAILURE;
+    }
+    const double worldPublishMs = std::chrono::duration<double, std::milli>(
+        Clock::now() - worldPublishStarted).count();
+    const auto worldSnapshotStarted = Clock::now();
+    const auto worldSnapshot = explicitWorld.captureSnapshot();
+    const double worldSnapshotMs = std::chrono::duration<double, std::milli>(
+        Clock::now() - worldSnapshotStarted).count();
+    QueryOptions worldOptions;
+    worldOptions.search.algorithm = SearchAlgorithm::aStar;
+    worldOptions.search.connectivity = 6;
+    worldOptions.postProcessing.shortcutPath = false;
+    worldOptions.hierarchy.enabled = false;
+    const auto worldRouteStarted = Clock::now();
+    const PathResult worldRoute = worldSnapshot->findPath(
+        {0.5F, 1.5F, 1.5F},
+        {static_cast<float>(graphNodeCount * 2) - 0.5F, 1.5F, 1.5F},
+        worldOptions);
+    const double worldRouteMs = std::chrono::duration<double, std::milli>(
+        Clock::now() - worldRouteStarted).count();
+    if (!worldRoute ||
+        worldRoute.path.portalTraversals.size() != graphNodeCount - 1) {
+        std::cerr << "explicit world route failed: status="
+                  << static_cast<int>(worldRoute.status)
+                  << " portals=" << worldRoute.path.portalTraversals.size()
+                  << " message=" << worldRoute.message << '\n';
+        return EXIT_FAILURE;
+    }
+
     NavigationModifierSystem modifiers;
     constexpr std::size_t modifierSide = 64;
     for (std::size_t y = 0; y < modifierSide; ++y)
@@ -101,6 +151,11 @@ int main() {
               << "graph_routes=" << routeCount << '\n'
               << "graph_routes_ms=" << routesMs << '\n'
               << "graph_checksum=" << routeChecksum << '\n'
+              << "explicit_world_volumes=" << worldVolumes.size() << '\n'
+              << "explicit_world_portals=" << worldPortals.size() << '\n'
+              << "explicit_world_publish_ms=" << worldPublishMs << '\n'
+              << "explicit_world_snapshot_ms=" << worldSnapshotMs << '\n'
+              << "explicit_world_route_ms=" << worldRouteMs << '\n'
               << "modifiers=" << modifierSnapshot->volumes().size() << '\n'
               << "modifier_snapshot_ms=" << modifierSnapshotMs << '\n'
               << "modifier_lookups=" << lookupCount << '\n'

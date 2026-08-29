@@ -1,5 +1,7 @@
 #include <BeyondTheStars/Navigation/Runtime/NavigationStreamingSystem.h>
 
+#include <BeyondTheStars/Navigation/Runtime/Streaming/ChunkWorldAssembler.h>
+
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -53,22 +55,16 @@ bool NavigationStreamingSystem::unregisterChunk(NavigationChunkId id) {
         std::unique_lock lock(mutex_);
         const auto descriptor = descriptors_.find(id);
         if (descriptor == descriptors_.end()) return false;
-        descriptors_.erase(descriptor);
-        rebuildConnectivityLocked();
         if (const auto loaded = loaded_.find(id); loaded != loaded_.end()) {
-            removed = std::move(loaded->second.chunk);
+            if (!publishLoadedWorldLocked(std::span{&id, 1})) return false;
+            removed = loaded->second.chunk;
             loaded_.erase(loaded);
             ++unloadCount_;
         }
+        descriptors_.erase(descriptor);
+        rebuildConnectivityLocked();
     }
     const std::size_t volumeCount = removed ? removed->volumes().size() : 0;
-    if (removed) {
-        std::vector<VolumeId> volumeIds;
-        volumeIds.reserve(removed->volumes().size());
-        for (const auto& volume : removed->volumes())
-            volumeIds.push_back(volume->id());
-        static_cast<void>(registry_.unregisterVolumes(volumeIds));
-    }
     operationLock.unlock();
     if (events_) {
         if (removed)
@@ -148,24 +144,18 @@ bool NavigationStreamingSystem::update() {
         }
     }
 
-    for (const NavigationChunkId id : unloads) {
-        std::shared_ptr<NavigationChunk> chunk;
-        {
-            std::unique_lock lock(mutex_);
+    if (!unloads.empty()) {
+        std::unique_lock lock(mutex_);
+        if (!publishLoadedWorldLocked(unloads)) return false;
+        for (const NavigationChunkId id : unloads) {
             const auto found = loaded_.find(id);
             if (found == loaded_.end()) continue;
-            chunk = std::move(found->second.chunk);
+            const std::size_t volumeCount = found->second.chunk->volumes().size();
             loaded_.erase(found);
             ++unloadCount_;
+            emitted.push_back(
+                {id, NavigationChunkEventPhase::unloaded, volumeCount});
         }
-        std::vector<VolumeId> volumeIds;
-        volumeIds.reserve(chunk->volumes().size());
-        for (const auto& volume : chunk->volumes())
-            volumeIds.push_back(volume->id());
-        static_cast<void>(registry_.unregisterVolumes(volumeIds));
-        emitted.push_back(
-            {id, NavigationChunkEventPhase::unloaded,
-             chunk->volumes().size()});
     }
 
     for (const auto& descriptor : loads) {
@@ -178,22 +168,15 @@ bool NavigationStreamingSystem::update() {
                 {descriptor.id, NavigationChunkEventPhase::loadFailed, 0});
             continue;
         }
-        if (!registry_.registerVolumes(chunk->volumes())) {
-            std::unique_lock lock(mutex_);
+        std::unique_lock lock(mutex_);
+        if (loaded_.contains(descriptor.id)) {
+            continue;
+        }
+        if (!publishLoadedWorldLocked({}, chunk)) {
             ++failedLoadCount_;
             emitted.push_back(
                 {descriptor.id, NavigationChunkEventPhase::loadFailed,
                  chunk->volumes().size()});
-            continue;
-        }
-        std::unique_lock lock(mutex_);
-        if (loaded_.contains(descriptor.id)) {
-            lock.unlock();
-            std::vector<VolumeId> volumeIds;
-            volumeIds.reserve(chunk->volumes().size());
-            for (const auto& volume : chunk->volumes())
-                volumeIds.push_back(volume->id());
-            static_cast<void>(registry_.unregisterVolumes(volumeIds));
             continue;
         }
         const std::size_t volumeCount = chunk->volumes().size();
@@ -266,6 +249,20 @@ NavigationStreamingStats NavigationStreamingSystem::stats() const {
 NavigationRoute NavigationStreamingSystem::routeRegisteredChunks(
     Vec3 start, Vec3 goal) const {
     return registeredChunkGraph_.route(start, goal);
+}
+
+bool NavigationStreamingSystem::publishLoadedWorldLocked(
+    std::span<const NavigationChunkId> excluded,
+    std::shared_ptr<NavigationChunk> addition) {
+    std::vector<std::shared_ptr<NavigationChunk>> chunks;
+    chunks.reserve(loaded_.size() + (addition ? 1U : 0U));
+    for (const auto& [id, loaded] : loaded_)
+        if (std::find(excluded.begin(), excluded.end(), id) == excluded.end())
+            chunks.push_back(loaded.chunk);
+    if (addition) chunks.push_back(std::move(addition));
+    const auto world = detail::assembleChunkWorld(
+        chunks, settings_.maximumConnectionGap);
+    return world && registry_.publishWorld(world->volumes, world->portals);
 }
 
 void NavigationStreamingSystem::rebuildConnectivityLocked() {

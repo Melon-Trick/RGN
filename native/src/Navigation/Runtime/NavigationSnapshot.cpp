@@ -8,6 +8,10 @@ struct NavigationSnapshot::Impl {
     Impl(std::uint64_t generation,
          std::vector<std::shared_ptr<const Volume>> volumes)
         : world(generation, std::move(volumes)) {}
+    Impl(std::uint64_t generation,
+         std::vector<std::shared_ptr<const Volume>> volumes,
+         std::vector<NavigationPortal> portals)
+        : world(generation, std::move(volumes), std::move(portals)) {}
 
     detail::ImmutableWorldState world;
 };
@@ -16,6 +20,13 @@ NavigationSnapshot::NavigationSnapshot(
     std::uint64_t generation,
     std::vector<std::shared_ptr<const Volume>> volumes)
     : impl_(std::make_unique<const Impl>(generation, std::move(volumes))) {}
+
+NavigationSnapshot::NavigationSnapshot(
+    std::uint64_t generation,
+    std::vector<std::shared_ptr<const Volume>> volumes,
+    std::vector<NavigationPortal> portals)
+    : impl_(std::make_unique<const Impl>(
+          generation, std::move(volumes), std::move(portals))) {}
 
 NavigationSnapshot::~NavigationSnapshot() = default;
 

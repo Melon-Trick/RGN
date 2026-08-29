@@ -53,8 +53,37 @@ bool VolumeRegistry::registerVolumes(
     auto replacementVolumes = current->volumes();
     replacementVolumes.insert(
         replacementVolumes.end(), additions.begin(), additions.end());
+    std::shared_ptr<const detail::MutableWorldState> replacement;
+    if (current->explicitTopology())
+        replacement = std::make_shared<const detail::MutableWorldState>(
+            current->generation() + 1, std::move(replacementVolumes),
+            current->portals());
+    else
+        replacement = std::make_shared<const detail::MutableWorldState>(
+            current->generation() + 1, std::move(replacementVolumes));
+    if (!replacement->valid()) return false;
+    impl_->current.store(std::move(replacement), std::memory_order_release);
+    return true;
+}
+
+bool VolumeRegistry::publishWorld(
+    std::span<const std::shared_ptr<Volume>> volumes,
+    std::span<const NavigationPortal> portals) {
+    std::lock_guard lock(impl_->writerMutex);
+    std::unordered_set<VolumeId> ids;
+    ids.reserve(volumes.size());
+    std::vector<std::shared_ptr<Volume>> published;
+    published.reserve(volumes.size());
+    for (const auto& volume : volumes) {
+        if (!volume || volume->id() == 0 || !ids.insert(volume->id()).second)
+            return false;
+        published.push_back(volume);
+    }
+    const auto current = impl_->current.load(std::memory_order_acquire);
     auto replacement = std::make_shared<const detail::MutableWorldState>(
-        current->generation() + 1, std::move(replacementVolumes));
+        current->generation() + 1, std::move(published),
+        std::vector<NavigationPortal>(portals.begin(), portals.end()));
+    if (!replacement->valid()) return false;
     impl_->current.store(std::move(replacement), std::memory_order_release);
     return true;
 }
@@ -77,8 +106,21 @@ bool VolumeRegistry::unregisterVolumes(std::span<const VolumeId> ids) {
     volumes.reserve(current->volumes().size() - removals.size());
     for (const auto& volume : current->volumes())
         if (!removals.contains(volume->id())) volumes.push_back(volume);
-    auto replacement = std::make_shared<const detail::MutableWorldState>(
-        current->generation() + 1, std::move(volumes));
+    std::shared_ptr<const detail::MutableWorldState> replacement;
+    if (current->explicitTopology()) {
+        std::vector<NavigationPortal> portals;
+        for (const NavigationPortal& portal : current->portals())
+            if (!removals.contains(portal.from) &&
+                !removals.contains(portal.to))
+                portals.push_back(portal);
+        replacement = std::make_shared<const detail::MutableWorldState>(
+            current->generation() + 1, std::move(volumes),
+            std::move(portals));
+    }
+    else
+        replacement = std::make_shared<const detail::MutableWorldState>(
+            current->generation() + 1, std::move(volumes));
+    if (!replacement->valid()) return false;
     impl_->current.store(std::move(replacement), std::memory_order_release);
     return true;
 }
@@ -86,8 +128,16 @@ bool VolumeRegistry::unregisterVolumes(std::span<const VolumeId> ids) {
 void VolumeRegistry::clear() {
     std::lock_guard lock(impl_->writerMutex);
     const auto current = impl_->current.load(std::memory_order_acquire);
-    auto replacement = std::make_shared<const detail::MutableWorldState>(
-        current->generation() + 1, std::vector<std::shared_ptr<Volume>>{});
+    std::shared_ptr<const detail::MutableWorldState> replacement;
+    if (current->explicitTopology())
+        replacement = std::make_shared<const detail::MutableWorldState>(
+            current->generation() + 1,
+            std::vector<std::shared_ptr<Volume>>{},
+            std::vector<NavigationPortal>{});
+    else
+        replacement = std::make_shared<const detail::MutableWorldState>(
+            current->generation() + 1,
+            std::vector<std::shared_ptr<Volume>>{});
     impl_->current.store(std::move(replacement), std::memory_order_release);
 }
 
@@ -113,6 +163,10 @@ std::shared_ptr<const NavigationSnapshot> VolumeRegistry::captureSnapshot() cons
     frozen.reserve(source->volumes().size());
     for (const auto& volume : source->volumes())
         frozen.push_back(volume->immutableSnapshot());
+    if (source->explicitTopology())
+        return std::shared_ptr<const NavigationSnapshot>(
+            new NavigationSnapshot(
+                source->generation(), std::move(frozen), source->portals()));
     return std::shared_ptr<const NavigationSnapshot>(
         new NavigationSnapshot(source->generation(), std::move(frozen)));
 }

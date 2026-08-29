@@ -12,6 +12,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <span>
 #include <shared_mutex>
 #include <unordered_map>
 #include <vector>
@@ -81,7 +82,6 @@ public:
     [[nodiscard]] bool loaded(NavigationChunkId id) const;
     [[nodiscard]] std::vector<NavigationChunkId> loadedChunkIds() const;
     [[nodiscard]] NavigationStreamingStats stats() const;
-    [[nodiscard]] VolumeRegistry& registry() noexcept { return registry_; }
     [[nodiscard]] const VolumeRegistry& registry() const noexcept { return registry_; }
     [[nodiscard]] NavigationRoute routeRegisteredChunks(
         Vec3 start, Vec3 goal) const;
@@ -92,6 +92,9 @@ private:
         std::size_t estimatedBytes{};
     };
 
+    [[nodiscard]] bool publishLoadedWorldLocked(
+        std::span<const NavigationChunkId> excluded,
+        std::shared_ptr<NavigationChunk> addition = {});
     void rebuildConnectivityLocked();
 
     NavigationStreamingSettings settings_;

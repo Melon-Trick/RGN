@@ -445,9 +445,14 @@ deltas behind a version, byte-order marker, explicit read limits and CRC32.
 edges with explicit exit/entry positions, additional cost and application data.
 Routing returns a typed `NavigationRoute`; Dijkstra is used because application
 portals may be cheaper than their geometric distance and would make a Euclidean
-heuristic inadmissible. Automatic world and streaming graphs still derive
-bidirectional geometric portals from adjacent bounds, while callers that own
-real boundary metadata can publish explicit directed portals.
+heuristic inadmissible. Automatic construction from adjacent bounds remains a
+convenience for manually registered volumes and for the unloaded descriptor
+catalog. The loaded streaming world instead resolves serialized boundary-voxel
+connections into exact directed portals and publishes them with its volumes in
+one immutable generation. Missing boundary metadata therefore means
+disconnected chunks rather than an invented geometric transition. Boundary
+faces, traversability and the configured maximum gap are validated before the
+new loaded world becomes visible.
 
 Immutable world states use the graph for loaded volumes, while streaming exposes
 `routeRegisteredChunks()` for the distinct catalog of registered, potentially
@@ -472,6 +477,12 @@ partial chunk. Readers never combine independently locked registries. Snapshot
 lookups are available through `volume(id)` and `volumeAt(position)` without
 exposing mutable volume ownership.
 
+`publishWorld()` is the full-state transaction used when a caller already owns
+explicit topology. Validation of volume identities, portal endpoints and
+direction happens before publication; failure leaves the current generation
+untouched. Snapshots preserve whether the live world used explicit topology and
+never regenerate AABB links behind the caller's back.
+
 Across six runs of the dedicated 128-volume Release benchmark, median
 transactional publication was 49.9 microseconds versus 3.42 milliseconds for
 128 progressive publications, a 68.5x reduction. Median allocation-free spatial
@@ -485,7 +496,13 @@ registry-wide mutex.
 `NavigationStreamingSystem` registers lazy chunk loaders and loads or unloads
 them around `NavigationInvoker` positions with separate load/unload radii.
 Loaded chunks feed the same `VolumeRegistry` through atomic batch publication;
-no second volume or ID registry exists.
+no second volume or ID registry exists. Its registry view is read-only to
+callers, so streaming updates cannot be bypassed by an external mutation.
+
+On the reference 2026-08-29 WSL Release run, five executions of a 256-volume,
+255-portal explicit world produced medians of 0.217 ms for atomic publication,
+0.174 ms for immutable capture and 5.38 ms for one path traversing every
+portal.
 
 For constrained agents, select `SearchAlgorithm::kinematicAStar` and configure
 `initialDirection`, `minimumTurningRadius`, `allowReverse` and

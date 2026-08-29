@@ -99,7 +99,19 @@ WorldConnectivityIndex::WorldConnectivityIndex(
     nodes.reserve(volumes.size());
     for (const auto& volume : volumes)
         nodes.push_back({volume.id, volume.bounds});
-    static_cast<void>(graph_.rebuild(nodes));
+    valid_ = graph_.rebuild(nodes);
+}
+
+WorldConnectivityIndex::WorldConnectivityIndex(
+    std::uint64_t worldGeneration,
+    std::span<const NavigationSnapshotVolume> volumes,
+    std::span<const NavigationPortal> portals)
+    : worldGeneration_(worldGeneration) {
+    std::vector<NavigationConnectivityNode> nodes;
+    nodes.reserve(volumes.size());
+    for (const auto& volume : volumes)
+        nodes.push_back({volume.id, volume.bounds});
+    valid_ = graph_.rebuild(nodes, portals);
 }
 
 NavigationRoute WorldConnectivityIndex::route(
@@ -108,6 +120,10 @@ NavigationRoute WorldConnectivityIndex::route(
     NavigationRoute result = graph_.route(start, goal);
     result.topologyGeneration = worldGeneration_;
     return result;
+}
+
+std::vector<NavigationPortal> WorldConnectivityIndex::portals() const {
+    return graph_.portals();
 }
 
 } // namespace beyond_the_stars::detail

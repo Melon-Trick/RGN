@@ -52,7 +52,9 @@ int main() {
 
     VolumeRegistry registry;
     const std::array published{result.volume};
-    if (!registry.registerVolumes(published) || registry.generation() != 2)
+    const std::array<NavigationPortal, 0> publishedPortals{};
+    if (!registry.publishWorld(published, publishedPortals) ||
+        registry.generation() != 2)
         return 5;
     const auto snapshot = registry.captureSnapshot();
     NavigationQueryScheduler scheduler({1, 4});

@@ -43,14 +43,21 @@ class WorldConnectivityIndex final {
 public:
     WorldConnectivityIndex(std::uint64_t worldGeneration,
                            std::span<const NavigationSnapshotVolume> volumes);
+    WorldConnectivityIndex(
+        std::uint64_t worldGeneration,
+        std::span<const NavigationSnapshotVolume> volumes,
+        std::span<const NavigationPortal> portals);
 
     [[nodiscard]] NavigationRoute route(
         NavigationTopologyNodeId start,
         NavigationTopologyNodeId goal) const;
+    [[nodiscard]] std::vector<NavigationPortal> portals() const;
+    [[nodiscard]] bool valid() const noexcept { return valid_; }
 
 private:
     std::uint64_t worldGeneration_{};
     NavigationConnectivityGraph graph_;
+    bool valid_{};
 };
 
 template <class VolumePointer>
@@ -60,15 +67,27 @@ public:
         : generation_(generation), volumes_(std::move(volumes)),
           metadata_(makeMetadata(volumes_)), spatial_(metadata_),
           connectivity_(generation_, metadata_) {
-        ids_.reserve(volumes_.size());
-        sortedIds_.reserve(volumes_.size());
-        for (std::size_t index = 0; index < volumes_.size(); ++index) {
-            ids_.emplace(volumes_[index]->id(), index);
-            sortedIds_.push_back(volumes_[index]->id());
-        }
-        std::sort(sortedIds_.begin(), sortedIds_.end());
+        buildIds();
+    }
+    WorldState(
+        std::uint64_t generation, std::vector<VolumePointer> volumes,
+        std::vector<NavigationPortal> portals)
+        : generation_(generation), volumes_(std::move(volumes)),
+          metadata_(makeMetadata(volumes_)), spatial_(metadata_),
+          connectivity_(generation_, metadata_, portals),
+          explicitTopology_(true) {
+        buildIds();
     }
 
+    [[nodiscard]] bool valid() const noexcept {
+        return ids_.size() == volumes_.size() && connectivity_.valid();
+    }
+    [[nodiscard]] bool explicitTopology() const noexcept {
+        return explicitTopology_;
+    }
+    [[nodiscard]] std::vector<NavigationPortal> portals() const {
+        return connectivity_.portals();
+    }
     [[nodiscard]] std::uint64_t generation() const noexcept { return generation_; }
     [[nodiscard]] const std::vector<VolumePointer>& volumes() const noexcept {
         return volumes_;
@@ -100,6 +119,15 @@ public:
     }
 
 private:
+    void buildIds() {
+        ids_.reserve(volumes_.size());
+        sortedIds_.reserve(volumes_.size());
+        for (std::size_t index = 0; index < volumes_.size(); ++index) {
+            ids_.emplace(volumes_[index]->id(), index);
+            sortedIds_.push_back(volumes_[index]->id());
+        }
+        std::sort(sortedIds_.begin(), sortedIds_.end());
+    }
     [[nodiscard]] static std::vector<NavigationSnapshotVolume> makeMetadata(
         const std::vector<VolumePointer>& volumes) {
         std::vector<NavigationSnapshotVolume> result;
@@ -118,6 +146,7 @@ private:
     std::vector<VolumeId> sortedIds_;
     WorldSpatialIndex spatial_;
     WorldConnectivityIndex connectivity_;
+    bool explicitTopology_{};
 };
 
 using MutableWorldState = WorldState<std::shared_ptr<Volume>>;

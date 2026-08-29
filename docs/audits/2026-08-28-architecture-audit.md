@@ -26,6 +26,7 @@ Les tranches correctives suivantes sont désormais intégrées :
 - le registre publie désormais volumes, index ID, BVH spatial et graphe via un `WorldState` immuable unique ; les chunks multi-volumes entrent et sortent en une transaction de génération ;
 - la topologie coarse possède désormais des nœuds génériques, des portails orientés typés et des routes versionnées ; le coordinateur consomme ces routes sans réimplémenter A* ni calculer ses propres portails AABB ;
 - la composition multi-volume conserve les coûts de segments et de transitions, les diagnostics ainsi que l'identité, les données applicatives et l'index d'entrée de chaque portail traversé ;
+- le streaming résout les connexions de voxels de frontière sérialisées en portails monde exacts, puis publie volumes et topologie en une génération ; son registre n'est plus mutable depuis l'extérieur ;
 - les codecs volume, chunk et monde partagent un unique lecteur/writer little-endian borné ;
 - `VolumeHierarchy` possède désormais les pages, rebuilds et mises à jour incrémentales de la hiérarchie spatiale ;
 - `VolumeClearanceField` possède le fallback exact, le cache, la propagation, les gradients, les invalidations et leur télémétrie ;
@@ -36,7 +37,7 @@ Les tranches correctives suivantes sont désormais intégrées :
 - les anciens bits hétérogènes de capacité sont remplacés par deux espaces d'identifiants fortement typés et extensibles : domaines de navigation et actions de transition ; les presets `ground`, `volume` et `surface` ne ferment pas le modèle ;
 - les domaines et actions applicatifs sont filtrés par des sets génériques, les actions sont routées comme links puis exécutées par le registre de handlers avec capacité, timeout et annulation ; les tests couvrent un domaine zéro-gravité, une téléportation et une action custom jusqu'à son exécution.
 
-Validation cumulée : 23/23 tests du core minimal, 25/25 tests full-stack, consumer du package installé et benchmarks Release. Sur cinq runs de la topologie à 256 nœuds, la reconstruction a une médiane de 0,158 ms et 1 000 routes complètes une médiane de 13,93 ms. Sur six runs du `WorldState` à 128 volumes, la publication transactionnelle a une médiane de 49,9 µs contre 3,42 ms pour 128 publications progressives, soit 68,5× moins ; la recherche spatiale médiane mesure 91,2 ns et la capture complète 121 µs. Sur huit runs du cas de référence à 8 192 voxels occupés, la capture directe de 20 000 snapshots a une médiane de 197 ns ; le premier write partagé a une médiane de 0,98 ms en statique et 0,62 ms en dynamique, contre 7,3–8,7 ms avant pagination. Une comparaison contrôlée de l'extraction `VolumeMutation`, sur cinq paires Release alternées avec son commit parent dans la même session WSL, mesure respectivement 290 contre 304 ns pour la capture, 1,419 contre 1,478 ms pour le write statique et 0,703 contre 0,752 ms pour le write dynamique : aucune régression n'est observée malgré la variation de charge absolue. Sur 21 952 échantillons de clearance, le run d'extraction mesure 183,45 ns/requête à froid, 76,31 ns à chaud et 81,08 ns après mise à jour dynamique locale. La capture d'un snapshot runtime mono-volume complet est passée de la baseline historique de 5,00 ms à 0,0035 ms sur le run full-stack de référence. Sur la recherche locale de référence, la vue verrouillée unique mesure 12,30 µs contre 14,40 µs pour la baseline reprenant le verrou par voxel, soit 1,17× plus rapide ; le pruning d'un volume 32³ séparé en deux prend 19,05 ms.
+Validation cumulée : 23/23 tests du core minimal, 25/25 tests full-stack, consumer du package installé et benchmarks Release. Sur cinq runs d'un monde explicite à 256 volumes et 255 portails, la publication atomique a une médiane de 0,217 ms, la capture immuable de 0,174 ms et une route traversant les 255 portails de 5,38 ms. Sur cinq runs de la topologie à 256 nœuds, la reconstruction a une médiane de 0,158 ms et 1 000 routes complètes une médiane de 13,93 ms. Sur six runs du `WorldState` à 128 volumes, la publication transactionnelle a une médiane de 49,9 µs contre 3,42 ms pour 128 publications progressives, soit 68,5× moins ; la recherche spatiale médiane mesure 91,2 ns et la capture complète 121 µs. Sur huit runs du cas de référence à 8 192 voxels occupés, la capture directe de 20 000 snapshots a une médiane de 197 ns ; le premier write partagé a une médiane de 0,98 ms en statique et 0,62 ms en dynamique, contre 7,3–8,7 ms avant pagination. Une comparaison contrôlée de l'extraction `VolumeMutation`, sur cinq paires Release alternées avec son commit parent dans la même session WSL, mesure respectivement 290 contre 304 ns pour la capture, 1,419 contre 1,478 ms pour le write statique et 0,703 contre 0,752 ms pour le write dynamique : aucune régression n'est observée malgré la variation de charge absolue. Sur 21 952 échantillons de clearance, le run d'extraction mesure 183,45 ns/requête à froid, 76,31 ns à chaud et 81,08 ns après mise à jour dynamique locale. La capture d'un snapshot runtime mono-volume complet est passée de la baseline historique de 5,00 ms à 0,0035 ms sur le run full-stack de référence. Sur la recherche locale de référence, la vue verrouillée unique mesure 12,30 µs contre 14,40 µs pour la baseline reprenant le verrou par voxel, soit 1,17× plus rapide ; le pruning d'un volume 32³ séparé en deux prend 19,05 ms.
 
 ## 1. Verdict exécutif
 
@@ -134,11 +135,16 @@ que l'index du point d'entrée final. Les tests couvrent le choix de la route
 orientée la moins chère, le coût applicatif, la donnée opaque, la composition
 et le rejet transactionnel d'un portail invalide.
 
-Limite restante : le `WorldState` fabrique encore ses portails automatiques à
-partir des limites géométriques des volumes. L'API topologique et le
-coordinateur acceptent déjà de vrais portails explicites, mais le registre
-monde doit encore recevoir les métadonnées de frontière produites par les
-builders/chunks pour les publier automatiquement.
+Correction finale de cette tranche : l'assembleur privé du streaming résout les
+connexions sérialisées `ChunkBoundaryVoxel` vers les volumes chargés, vérifie
+que les deux voxels sont des frontières traversables et que leur écart respecte
+le budget du streaming, puis produit les positions monde exactes.
+`VolumeRegistry::publishWorld()` valide et publie simultanément
+la liste complète des volumes et des portails. Une connexion sans réciproque
+reste directionnelle ; un chunk sans métadonnée reste déconnecté. Le test utilise
+un portail volontairement décentré afin de prouver qu'aucun centre d'AABB n'est
+réintroduit. Le déchargement retire les volumes et portails en une génération,
+tandis qu'un snapshot antérieur conserve sa route.
 
 ### P1 — Les dépendances de couches forment des cycles conceptuels
 
@@ -551,6 +557,12 @@ génération. Le coordinateur planifie les segments selon cette route et le
 composeur remappe les métadonnées de portail après fusion des points. Le
 benchmark Release à 256 nœuds mesure une médiane de 0,158 ms pour reconstruire
 le graphe et 13,93 ms pour 1 000 routes complètes.
+Le streaming consomme désormais les connexions de frontière persistées au lieu
+de reconstruire des liens géométriques entre chunks chargés. L'assemblage reste
+un composant privé sans dispatch virtuel ; la seule transaction publique est
+`VolumeRegistry::publishWorld()`. Sur cinq runs Release à 256 volumes et 255
+portails, les médianes sont de 0,217 ms pour la publication, 0,174 ms pour la
+capture et 5,38 ms pour une route traversant les 255 portails.
 
 ### Étape 5 — Composer les vraies cibles internes
 

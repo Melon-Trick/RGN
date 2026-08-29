@@ -106,5 +106,28 @@ int main() {
             malformed, options).status == PathStatus::invalidRequest,
         "the coordinator must reject portals outside their declared volumes");
 
+    VolumeRegistry explicitWorld;
+    ok &= require(explicitWorld.publishWorld(volumes, volumePortals),
+                  "a registry must publish volumes and explicit portals atomically");
+    const std::uint64_t worldGeneration = explicitWorld.generation();
+    const auto explicitSnapshot = explicitWorld.captureSnapshot();
+    const PathResult publishedForward = explicitSnapshot->findPath(
+        {0.5F, 1.5F, 1.5F}, {7.5F, 1.5F, 1.5F}, options);
+    ok &= require(
+        publishedForward &&
+            publishedForward.path.portalTraversals.size() == 1 &&
+            publishedForward.path.portalTraversals.front().portal.userData ==
+                portalData &&
+            explicitSnapshot->findPath(
+                {7.5F, 1.5F, 1.5F},
+                {0.5F, 1.5F, 1.5F}, options).status == PathStatus::noPath,
+        "snapshots must preserve directed explicit world topology");
+    ok &= require(
+        !explicitWorld.publishWorld(volumes, malformed.portals) &&
+            explicitWorld.generation() == worldGeneration &&
+            static_cast<bool>(explicitWorld.findPath(
+                {0.5F, 1.5F, 1.5F}, {7.5F, 1.5F, 1.5F}, options)),
+        "an invalid world publication must preserve the previous generation");
+
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }
