@@ -39,7 +39,7 @@
 #include <BeyondTheStars/Navigation/Runtime/NavigationDiagnostics.h>
 #include <BeyondTheStars/Navigation/Runtime/NavigationModifierSystem.h>
 #include <BeyondTheStars/Navigation/Runtime/NavigationNavigator.h>
-#include <BeyondTheStars/Navigation/Runtime/UnifiedNavigationSystem.h>
+#include <BeyondTheStars/Navigation/Runtime/AgentRoutePlanner.h>
 #include <BeyondTheStars/Navigation/Runtime/AgentProfile.h>
 #include <BeyondTheStars/Navigation/Runtime/NavigationActionSystem.h>
 #include <BeyondTheStars/Navigation/TriBoxOverlap.h>

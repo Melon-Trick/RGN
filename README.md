@@ -417,6 +417,25 @@ the benchmark built 256 providers and 255 transitions in 6.89 ms, then resolved
 50 full-chain routes in 6.37 ms total (127 microseconds per route) with checksum
 `76650`.
 
+Agent constraints are applied by composition rather than another owning
+"system" facade. The application owns one `MultiDomainPlanner`, configures its
+providers and transitions, then gives a const reference to `AgentRoutePlanner`.
+`AgentRouteQuery` intersects requested domains and actions with the agent
+profile and raises the effective traversal radius before using the same
+configured topology:
+
+```cpp
+MultiDomainPlanner topology;
+AgentRoutePlanner agentRoutes(topology);
+
+// Configure topology.registerProvider(...) and topology.addTransition(...).
+AgentRouteQuery query;
+query.agent = agent;
+query.start = start;
+query.goal = goal;
+MultiDomainPathResult route = agentRoutes.findPath(query);
+```
+
 `NavigationWorldArchive` persists streamed chunks and ordered local occupancy
 deltas behind a version, byte-order marker, explicit read limits and CRC32.
 `NavigationConnectivityGraph` supplies the coarse route between chunks; it is
