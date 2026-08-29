@@ -1,0 +1,152 @@
+#include <BeyondTheStars/Navigation/Navigation.h>
+
+#include <cmath>
+#include <cstdlib>
+#include <iostream>
+#include <memory>
+
+namespace {
+
+bool require(bool condition, const char* message) {
+    if (!condition) std::cerr << message << '\n';
+    return condition;
+}
+
+class BoxProvider final : public beyond_the_stars::INavigationProvider {
+public:
+    BoxProvider(beyond_the_stars::Aabb bounds,
+                beyond_the_stars::NavDomain domain)
+        : bounds_(bounds), domain_(domain) {}
+
+    beyond_the_stars::NavDomain domain() const noexcept override {
+        return domain_;
+    }
+    bool valid() const noexcept override { return bounds_.valid(); }
+    beyond_the_stars::Aabb bounds() const noexcept override { return bounds_; }
+    beyond_the_stars::PathResult findPath(
+        beyond_the_stars::Vec3 start, beyond_the_stars::Vec3 goal,
+        const beyond_the_stars::QueryOptions&) const override {
+        using namespace beyond_the_stars;
+        if (!bounds_.contains(start, 1.0e-4F) ||
+            !bounds_.contains(goal, 1.0e-4F))
+            return {PathStatus::noPath, {}, "outside provider"};
+        Path path;
+        path.points = {{start}, {goal}};
+        path.length = distance(start, goal);
+        path.cost = path.length;
+        return {PathStatus::success, std::move(path), {}};
+    }
+
+private:
+    beyond_the_stars::Aabb bounds_;
+    beyond_the_stars::NavDomain domain_;
+};
+
+} // namespace
+
+int main() {
+    using namespace beyond_the_stars;
+    bool ok = true;
+
+    const auto built = Volume::empty(
+        {{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}},
+        {0.5F, 0.0F, 32'768});
+    ok &= require(static_cast<bool>(built), "spatial fixture must build");
+    if (!built) return EXIT_FAILURE;
+
+    ok &= require(
+        built.volume->setOccupied(Int3{2, 2, 2}, true),
+        "projection fixture must contain an obstacle");
+    NavigationSpatialQuerySettings spatial;
+    spatial.maximumProjectionDistance = 2.0F;
+    spatial.randomSeed = 42;
+    const Vec3 blocked = built.volume->voxelCenter({2, 2, 2});
+    const auto projection = NavigationSpatialQuery::project(
+        *built.volume, blocked, spatial);
+    ok &= require(
+        projection && projection->distance > 0.0F &&
+            NavigationSpatialQuery::navigable(
+                *built.volume, projection->position),
+        "projection must return the closest navigable voxel");
+    const auto randomFirst = NavigationSpatialQuery::randomNavigable(
+        *built.volume, built.volume->volumeBounds(), 8, spatial);
+    const auto randomSecond = NavigationSpatialQuery::randomNavigable(
+        *built.volume, built.volume->volumeBounds(), 8, spatial);
+    ok &= require(
+        randomFirst.size() == 8 && randomFirst == randomSecond,
+        "random spatial queries must be deterministic and budgeted");
+    const auto reachable = NavigationReachabilityQuery::randomPoints(
+        *built.volume, {0.75F, 0.75F, 0.75F},
+        built.volume->volumeBounds(), 3, {}, spatial);
+    ok &= require(
+        reachable.size() == 3 && reachable.front().pathLength >= 0.0F,
+        "reachable sampling must compose spatial and planning modules");
+
+    NavigationReferenceFrameSystem frames;
+    NavigationTransform platformTransform;
+    platformTransform.translation = {10.0F, 0.0F, 0.0F};
+    const auto frameId = frames.registerFrame(
+        std::make_shared<VolumeNavigationProvider>(built.volume),
+        platformTransform, {2.0F, 0.0F, 0.0F});
+    ok &= require(frameId.has_value(), "moving reference frame must register");
+    const auto frameProvider = frameId ? frames.provider(*frameId) : nullptr;
+    const auto framePath = frameProvider
+        ? frameProvider->findPath(
+              {10.75F, 0.75F, 0.75F}, {13.25F, 0.75F, 0.75F})
+        : PathResult{};
+    ok &= require(
+        framePath && framePath.path.referenceFrameRevisions.size() == 1 &&
+            frameProvider->pathCurrent(framePath.path) &&
+            distance(framePath.path.points.front().position,
+                     Vec3{10.75F, 0.75F, 0.75F}) < 0.51F,
+        "frame providers must transform queries and stamp path revisions");
+    const auto predicted = frameProvider ? frameProvider->predict(0.5F)
+                                         : NavigationTransform{};
+    ok &= require(
+        std::abs(predicted.translation.x - 11.0F) < 1.0e-5F,
+        "reference frame motion must be predictable");
+    platformTransform.translation = {12.0F, 0.0F, 0.0F};
+    ok &= require(
+        frameId && frames.updateFrame(*frameId, platformTransform) &&
+            !frames.pathCurrent(framePath.path),
+        "moving a platform must invalidate paths stamped with its old revision");
+
+    MultiDomainPlanner planner;
+    const auto ground = planner.registerProvider(std::make_shared<BoxProvider>(
+        Aabb{{-4.0F, -2.0F, -2.0F}, {0.0F, 2.0F, 2.0F}},
+        navigation_domains::ground));
+    const auto volume = planner.registerProvider(std::make_shared<BoxProvider>(
+        Aabb{{0.4F, -2.0F, -2.0F}, {4.0F, 2.0F, 2.0F}},
+        navigation_domains::volume));
+    NavigationTransitionGenerationSettings transitionSettings;
+    transitionSettings.maximumGap = 0.5F;
+    transitionSettings.endpointInset = 0.05F;
+    const auto generated = NavigationTransitionGenerator::generate(
+        planner, transitionSettings);
+    const auto repeated = NavigationTransitionGenerator::generate(
+        planner, transitionSettings);
+    ok &= require(
+        ground && volume && generated.generatedTransitions.size() == 1 &&
+            repeated.generatedTransitions.empty() &&
+            repeated.duplicateTransitions == 1 &&
+            planner.findPath({-3.0F, 0.0F, 0.0F},
+                             {3.0F, 0.0F, 0.0F}),
+        "automatic transitions must connect nearby providers without duplicates");
+
+#if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
+    ContextSteeringSystem steering;
+    const auto obstacle = steering.addObstacle(
+        {2.0F, 2.0F, 2.0F},
+        NavigationShape::orientedBox({1.0F, 0.5F, 0.5F}),
+        {0.25F, 0.0F, 0.0F});
+    const auto before = obstacle ? steering.state(*obstacle)
+                                 : std::optional<ContextSteeringAgentState>{};
+    ok &= require(
+        obstacle && steering.step(*built.volume) &&
+            steering.state(*obstacle)->position == before->position &&
+            steering.state(*obstacle)->velocity == before->velocity,
+        "externally controlled shaped obstacles must not be integrated by avoidance");
+#endif
+
+    return ok ? EXIT_SUCCESS : EXIT_FAILURE;
+}

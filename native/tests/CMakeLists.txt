@@ -40,6 +40,10 @@ beyond_the_stars_native_test(beyond-the-stars.production-runtime production_runt
 beyond_the_stars_native_test(beyond-the-stars.incremental-topology incremental_topology_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.archive-fuzz archive_fuzz_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.core-api core_api_tests.cpp)
+beyond_the_stars_native_test(
+    beyond-the-stars.trajectory-shape trajectory_shape_tests.cpp)
+beyond_the_stars_native_test(
+    beyond-the-stars.spatial-runtime spatial_runtime_tests.cpp)
 
 function(beyond_the_stars_test_plugin target)
     add_library(${target} MODULE plugin_fixture.c)
