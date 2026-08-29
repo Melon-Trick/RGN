@@ -1,5 +1,6 @@
 #include <BeyondTheStars/Navigation/Streaming/NavigationChunk.h>
 
+#include <BeyondTheStars/Navigation/Foundation/HashMix.h>
 #include <BeyondTheStars/Navigation/Persistence/LittleEndianIO.h>
 
 #include <algorithm>
@@ -86,8 +87,7 @@ bool NavigationChunk::setBoundaryVoxels(std::vector<ChunkBoundaryVoxel> voxels) 
 std::size_t NavigationChunk::BoundaryKeyHash::operator()(const BoundaryKey& key) const noexcept {
     const std::size_t volumeHash = std::hash<std::size_t>{}(key.volumeIndex);
     const std::size_t codeHash = std::hash<SpatialCode>{}(key.spatialCode);
-    return volumeHash ^ (codeHash + 0x9e3779b97f4a7c15ULL + (volumeHash << 6U) +
-                         (volumeHash >> 2U));
+    return foundation_detail::combineHash(volumeHash, codeHash);
 }
 
 const ChunkBoundaryVoxel* NavigationChunk::boundaryVoxel(

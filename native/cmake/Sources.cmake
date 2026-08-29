@@ -103,7 +103,10 @@ set(BEYONDTHESTARS_NATIVE_PLANNING_PIPELINE_SOURCES
 
 set(BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/ContextSteering.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/LocalAvoidance.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/LocalAvoidance.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/Steering/SteeringNeighbourhoodBuilder.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/Steering/SteeringRecoveryIntegrator.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/Steering/SteeringVelocitySolver.cpp")
 
 set(BEYONDTHESTARS_NATIVE_RECIPROCAL_AVOIDANCE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/Reciprocal/Agent.cc"

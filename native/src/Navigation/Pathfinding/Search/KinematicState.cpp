@@ -1,12 +1,12 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Search/KinematicState.h>
 
+#include <BeyondTheStars/Navigation/Foundation/HashMix.h>
+
 #include <cassert>
 #include <limits>
 
 namespace beyond_the_stars::pathfinding_detail {
 namespace {
-
-constexpr std::size_t hashCombineSeed = 0x9e3779b97f4a7c15ULL;
 
 [[nodiscard]] Vec3 normalizedDirection(Int3 direction) noexcept {
     return Vec3{
@@ -20,10 +20,8 @@ constexpr std::size_t hashCombineSeed = 0x9e3779b97f4a7c15ULL;
 std::size_t KinematicStateHash::operator()(
     const KinematicState& state) const noexcept {
     const std::size_t coordinateHash = Int3Hash{}(state.coordinate);
-    return coordinateHash ^
-           (static_cast<std::size_t>(state.heading) +
-            hashCombineSeed + (coordinateHash << 6U) +
-            (coordinateHash >> 2U));
+    return foundation_detail::combineHash(
+        coordinateHash, static_cast<std::size_t>(state.heading));
 }
 
 const std::array<Int3, 26>& kinematicDirections() noexcept {

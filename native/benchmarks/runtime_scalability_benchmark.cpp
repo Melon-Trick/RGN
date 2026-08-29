@@ -52,6 +52,8 @@ int main() {
     ContextSteeringSettings settings;
     ContextSteeringSystem crowd(settings);
     constexpr std::size_t crowdSize = 200;
+    std::vector<AgentId> crowdAgents;
+    crowdAgents.reserve(crowdSize);
     constexpr float tau = 6.28318530717958647692F;
     for (std::size_t index = 0; index < crowdSize; ++index) {
         const float angle = tau * static_cast<float>(index) /
@@ -61,16 +63,31 @@ int main() {
         ContextSteeringAgentSettings agent;
         agent.radius = 0.15F;
         const auto id = crowd.addAgent(position, agent);
-        if (id) crowd.setPreferredVelocity(*id, (-position).normalized() * 2.0F);
+        if (id) {
+            crowdAgents.push_back(*id);
+            crowd.setPreferredVelocity(*id, (-position).normalized() * 2.0F);
+        }
     }
     const auto crowdStart = Clock::now();
     for (int step = 0; step < crowdSteps; ++step)
         if (!crowd.step(*world.volume)) return EXIT_FAILURE;
     const double crowdMs = std::chrono::duration<double, std::milli>(
         Clock::now() - crowdStart).count();
+    double crowdChecksum{};
+    for (const AgentId id : crowdAgents) {
+        const auto state = crowd.state(id);
+        if (!state) return EXIT_FAILURE;
+        crowdChecksum += static_cast<double>(state->position.x) * 3.0 +
+                         static_cast<double>(state->position.y) * 5.0 +
+                         static_cast<double>(state->position.z) * 7.0 +
+                         static_cast<double>(state->velocity.x) * 11.0 +
+                         static_cast<double>(state->velocity.y) * 13.0 +
+                         static_cast<double>(state->velocity.z) * 17.0;
+    }
 #else
     constexpr std::size_t crowdSize{};
     const double crowdMs{};
+    const double crowdChecksum{};
 #endif
 
     std::cout << "snapshot_ms=" << snapshotMs << '\n'
@@ -79,6 +96,7 @@ int main() {
               << "async_total_ms=" << queriesMs << '\n'
               << "crowd_agents=" << crowdSize << '\n'
               << "crowd_steps=" << crowdSteps << '\n'
-              << "crowd_total_ms=" << crowdMs << '\n';
+              << "crowd_total_ms=" << crowdMs << '\n'
+              << "crowd_checksum=" << crowdChecksum << '\n';
     return completed > 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }

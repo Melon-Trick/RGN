@@ -502,6 +502,12 @@ graphe immuables partagées. Les lectures ne recopient plus tous les patches à
 chaque requête ; les changements locaux publient une nouvelle génération. Le
 contrat d'exécution Surface couvre désormais annulation et deadline, et un
 benchmark Release dédié caractérise 8 192 patches et 50 requêtes répétées.
+Le context steering est également séparé en construction du voisinage spatial,
+résolution des vitesses et intégration de la récupération. Les structures et
+lookups chauds restent privés et sans dispatch dynamique ; la façade publique
+ne contient plus l'algorithme de foule monolithique.
+Le benchmark Release de référence après extraction conserve 200 agents et 10
+steps, produit le checksum déterministe 407.158 et termine la foule en 91,87 ms.
 
 ### Étape 5 — Composer les vraies cibles internes
 

@@ -107,6 +107,9 @@ reference WSL run from 2026-08-28, an immutable snapshot was captured in
 0.0035 ms, 24/24 asynchronous obstacle-course queries completed in 5.62 s with
 four workers, and context steering advanced 200 agents for 10 steps in
 78.16 ms. These are reproducible baselines, not universal hardware claims.
+After the steering-pipeline extraction, the 2026-08-29 WSL Release run advanced
+the same 200 agents in 91.87 ms with deterministic checksum `407.158`, within
+the observed host-load variance of the original monolithic implementation.
 
 The navigation-pipeline benchmark generates a three-wall 3D zigzag, a
 narrow-versus-wide passage and short/long dynamic-replan cases. A representative
@@ -354,6 +357,11 @@ The dedicated Release benchmark builds an 8,192-patch surface and repeats 50
 corner-to-corner queries. On the reference WSL run from 2026-08-29, the build
 took 19.1 ms and queries averaged 240 microseconds while sharing the immutable
 graph generation.
+
+Context steering is likewise a staged private pipeline: spatial-neighbourhood
+construction feeds a velocity solver, then a recovery integrator updates agent
+state. Pair-specific policies remain a constant-time lookup in the hot scoring
+loop; the public system owns only agent registration and step orchestration.
 
 ## Generic navigation domains and movement actions
 
