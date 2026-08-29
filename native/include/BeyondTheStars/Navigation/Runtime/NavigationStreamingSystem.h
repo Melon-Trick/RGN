@@ -83,9 +83,8 @@ public:
     [[nodiscard]] NavigationStreamingStats stats() const;
     [[nodiscard]] VolumeRegistry& registry() noexcept { return registry_; }
     [[nodiscard]] const VolumeRegistry& registry() const noexcept { return registry_; }
-    [[nodiscard]] const NavigationConnectivityGraph& connectivityGraph() const noexcept {
-        return connectivityGraph_;
-    }
+    [[nodiscard]] NavigationChunkRoute routeRegisteredChunks(
+        Vec3 start, Vec3 goal) const;
 
 private:
     struct LoadedChunk {
@@ -102,7 +101,7 @@ private:
     std::unordered_map<NavigationInvokerId, NavigationInvoker> invokers_;
     std::unordered_map<NavigationChunkId, LoadedChunk> loaded_;
     VolumeRegistry registry_;
-    NavigationConnectivityGraph connectivityGraph_;
+    NavigationConnectivityGraph registeredChunkGraph_;
     std::shared_ptr<NavigationEventSink> events_;
     NavigationInvokerId nextInvokerId_{1};
     std::uint64_t loadCount_{};

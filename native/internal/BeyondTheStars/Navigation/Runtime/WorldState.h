@@ -52,9 +52,9 @@ private:
 };
 
 template <class VolumePointer>
-class WorldManifest final {
+class WorldState final {
 public:
-    WorldManifest(std::uint64_t generation, std::vector<VolumePointer> volumes)
+    WorldState(std::uint64_t generation, std::vector<VolumePointer> volumes)
         : generation_(generation), volumes_(std::move(volumes)),
           metadata_(makeMetadata(volumes_)), spatial_(metadata_),
           connectivity_(generation_, metadata_) {
@@ -114,7 +114,7 @@ private:
     WorldConnectivityIndex connectivity_;
 };
 
-using MutableWorldManifest = WorldManifest<std::shared_ptr<Volume>>;
-using ImmutableWorldManifest = WorldManifest<std::shared_ptr<const Volume>>;
+using MutableWorldState = WorldState<std::shared_ptr<Volume>>;
+using ImmutableWorldState = WorldState<std::shared_ptr<const Volume>>;
 
 } // namespace beyond_the_stars::detail

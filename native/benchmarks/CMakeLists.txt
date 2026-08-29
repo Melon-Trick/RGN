@@ -29,11 +29,11 @@ target_link_libraries(beyond-the-stars.runtime-scalability-benchmark PRIVATE
     BeyondTheStars::Native)
 target_compile_features(beyond-the-stars.runtime-scalability-benchmark PRIVATE cxx_std_20)
 
-add_executable(beyond-the-stars.world-manifest-benchmark
-    world_manifest_benchmark.cpp)
-target_link_libraries(beyond-the-stars.world-manifest-benchmark PRIVATE
+add_executable(beyond-the-stars.world-state-benchmark
+    world_state_benchmark.cpp)
+target_link_libraries(beyond-the-stars.world-state-benchmark PRIVATE
     BeyondTheStars::Native)
-target_compile_features(beyond-the-stars.world-manifest-benchmark PRIVATE cxx_std_20)
+target_compile_features(beyond-the-stars.world-state-benchmark PRIVATE cxx_std_20)
 
 add_executable(beyond-the-stars.snapshot-cow-benchmark
     snapshot_cow_benchmark.cpp)

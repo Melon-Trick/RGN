@@ -1,49 +1,83 @@
 #include <BeyondTheStars/Navigation/Runtime/VolumeRegistry.h>
 
-#include <BeyondTheStars/Navigation/Runtime/WorldManifest.h>
+#include <BeyondTheStars/Navigation/Runtime/WorldState.h>
 
 #include <atomic>
 #include <mutex>
+#include <unordered_map>
+#include <unordered_set>
 
 namespace beyond_the_stars {
 
 struct VolumeRegistry::Impl {
     Impl()
-        : current(std::make_shared<const detail::MutableWorldManifest>(
+        : current(std::make_shared<const detail::MutableWorldState>(
               1, std::vector<std::shared_ptr<Volume>>{})) {}
 
     std::mutex writerMutex;
-    std::atomic<std::shared_ptr<const detail::MutableWorldManifest>> current;
+    std::atomic<std::shared_ptr<const detail::MutableWorldState>> current;
 };
 
 VolumeRegistry::VolumeRegistry() : impl_(std::make_unique<Impl>()) {}
 VolumeRegistry::~VolumeRegistry() = default;
 
 bool VolumeRegistry::registerVolume(std::shared_ptr<Volume> volume) {
-    if (!volume || volume->id() == 0) return false;
+    const std::shared_ptr<Volume> candidate = std::move(volume);
+    return registerVolumes(std::span{&candidate, 1});
+}
+
+bool VolumeRegistry::registerVolumes(
+    std::span<const std::shared_ptr<Volume>> volumes) {
+    if (volumes.empty()) return false;
     std::lock_guard lock(impl_->writerMutex);
     const auto current = impl_->current.load(std::memory_order_acquire);
-    if (const auto existing = current->volume(volume->id()))
-        return existing.get() == volume.get();
+    std::unordered_map<VolumeId, const Volume*> identities;
+    identities.reserve(current->volumes().size() + volumes.size());
+    for (const auto& existing : current->volumes())
+        identities.emplace(existing->id(), existing.get());
 
-    auto volumes = current->volumes();
-    volumes.push_back(std::move(volume));
-    auto replacement = std::make_shared<const detail::MutableWorldManifest>(
-        current->generation() + 1, std::move(volumes));
+    std::vector<std::shared_ptr<Volume>> additions;
+    additions.reserve(volumes.size());
+    for (const auto& volume : volumes) {
+        if (!volume || volume->id() == 0) return false;
+        const auto [found, inserted] = identities.emplace(
+            volume->id(), volume.get());
+        if (!inserted) {
+            if (found->second != volume.get()) return false;
+            continue;
+        }
+        additions.push_back(volume);
+    }
+    if (additions.empty()) return true;
+
+    auto replacementVolumes = current->volumes();
+    replacementVolumes.insert(
+        replacementVolumes.end(), additions.begin(), additions.end());
+    auto replacement = std::make_shared<const detail::MutableWorldState>(
+        current->generation() + 1, std::move(replacementVolumes));
     impl_->current.store(std::move(replacement), std::memory_order_release);
     return true;
 }
 
 bool VolumeRegistry::unregisterVolume(VolumeId id) {
+    return unregisterVolumes(std::span{&id, 1});
+}
+
+bool VolumeRegistry::unregisterVolumes(std::span<const VolumeId> ids) {
+    if (ids.empty()) return false;
     std::lock_guard lock(impl_->writerMutex);
     const auto current = impl_->current.load(std::memory_order_acquire);
-    if (!current->volume(id)) return false;
+    std::unordered_set<VolumeId> removals;
+    removals.reserve(ids.size());
+    for (const VolumeId id : ids)
+        if (id == 0 || !removals.insert(id).second || !current->volume(id))
+            return false;
 
     std::vector<std::shared_ptr<Volume>> volumes;
-    volumes.reserve(current->volumes().size() - 1);
+    volumes.reserve(current->volumes().size() - removals.size());
     for (const auto& volume : current->volumes())
-        if (volume->id() != id) volumes.push_back(volume);
-    auto replacement = std::make_shared<const detail::MutableWorldManifest>(
+        if (!removals.contains(volume->id())) volumes.push_back(volume);
+    auto replacement = std::make_shared<const detail::MutableWorldState>(
         current->generation() + 1, std::move(volumes));
     impl_->current.store(std::move(replacement), std::memory_order_release);
     return true;
@@ -52,7 +86,7 @@ bool VolumeRegistry::unregisterVolume(VolumeId id) {
 void VolumeRegistry::clear() {
     std::lock_guard lock(impl_->writerMutex);
     const auto current = impl_->current.load(std::memory_order_acquire);
-    auto replacement = std::make_shared<const detail::MutableWorldManifest>(
+    auto replacement = std::make_shared<const detail::MutableWorldState>(
         current->generation() + 1, std::vector<std::shared_ptr<Volume>>{});
     impl_->current.store(std::move(replacement), std::memory_order_release);
 }
@@ -67,10 +101,6 @@ std::shared_ptr<Volume> VolumeRegistry::volumeAt(Vec3 position) const {
 
 std::vector<VolumeId> VolumeRegistry::volumeIds() const {
     return impl_->current.load(std::memory_order_acquire)->volumeIds();
-}
-
-std::vector<std::shared_ptr<Volume>> VolumeRegistry::snapshot() const {
-    return impl_->current.load(std::memory_order_acquire)->volumes();
 }
 
 std::uint64_t VolumeRegistry::generation() const noexcept {

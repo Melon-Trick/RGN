@@ -23,7 +23,7 @@ Les tranches correctives suivantes sont désormais intégrées :
 - les compteurs d'occlusion dynamique et les maps de hiérarchie SVO sont désormais paginés selon le même modèle ;
 - `OccupancyDelta` est désormais l'unique transaction qui coordonne changements statiques/dynamiques, invalidation, distance, hiérarchie et révision ;
 - un test transactionnel couvre les sources dynamiques superposées, la superposition statique/dynamique et les batchs sans effet ;
-- le registre publie désormais volumes, index ID, BVH spatial et graphe via un manifeste monde immuable unique ;
+- le registre publie désormais volumes, index ID, BVH spatial et graphe via un `WorldState` immuable unique ; les chunks multi-volumes entrent et sortent en une transaction de génération ;
 - les codecs volume, chunk et monde partagent un unique lecteur/writer little-endian borné ;
 - `VolumeHierarchy` possède désormais les pages, rebuilds et mises à jour incrémentales de la hiérarchie spatiale ;
 - `VolumeClearanceField` possède le fallback exact, le cache, la propagation, les gradients, les invalidations et leur télémétrie ;
@@ -34,7 +34,7 @@ Les tranches correctives suivantes sont désormais intégrées :
 - les anciens bits hétérogènes de capacité sont remplacés par deux espaces d'identifiants fortement typés et extensibles : domaines de navigation et actions de transition ; les presets `ground`, `volume` et `surface` ne ferment pas le modèle ;
 - les domaines et actions applicatifs sont filtrés par des sets génériques, les actions sont routées comme links puis exécutées par le registre de handlers avec capacité, timeout et annulation ; les tests couvrent un domaine zéro-gravité, une téléportation et une action custom jusqu'à son exécution.
 
-Validation cumulée : 22/22 tests du core minimal, 24/24 tests full-stack, consumer du package installé et benchmarks Release. Sur huit runs du cas de référence à 8 192 voxels occupés, la capture directe de 20 000 snapshots a une médiane de 197 ns ; le premier write partagé a une médiane de 0,98 ms en statique et 0,62 ms en dynamique, contre 7,3–8,7 ms avant pagination. Une comparaison contrôlée de l'extraction `VolumeMutation`, sur cinq paires Release alternées avec son commit parent dans la même session WSL, mesure respectivement 290 contre 304 ns pour la capture, 1,419 contre 1,478 ms pour le write statique et 0,703 contre 0,752 ms pour le write dynamique : aucune régression n'est observée malgré la variation de charge absolue. Sur 21 952 échantillons de clearance, le run d'extraction mesure 183,45 ns/requête à froid, 76,31 ns à chaud et 81,08 ns après mise à jour dynamique locale. La capture d'un snapshot runtime mono-volume complet est passée de la baseline historique de 5,00 ms à 0,0035 ms sur le run full-stack de référence. Sur la recherche locale de référence, la vue verrouillée unique mesure 12,30 µs contre 14,40 µs pour la baseline reprenant le verrou par voxel, soit 1,17× plus rapide ; le pruning d'un volume 32³ séparé en deux prend 19,05 ms.
+Validation cumulée : 22/22 tests du core minimal, 24/24 tests full-stack, consumer du package installé et benchmarks Release. Sur six runs du `WorldState` à 128 volumes, la publication transactionnelle a une médiane de 49,9 µs contre 3,42 ms pour 128 publications progressives, soit 68,5× moins ; la recherche spatiale médiane mesure 91,2 ns et la capture complète 121 µs. Sur huit runs du cas de référence à 8 192 voxels occupés, la capture directe de 20 000 snapshots a une médiane de 197 ns ; le premier write partagé a une médiane de 0,98 ms en statique et 0,62 ms en dynamique, contre 7,3–8,7 ms avant pagination. Une comparaison contrôlée de l'extraction `VolumeMutation`, sur cinq paires Release alternées avec son commit parent dans la même session WSL, mesure respectivement 290 contre 304 ns pour la capture, 1,419 contre 1,478 ms pour le write statique et 0,703 contre 0,752 ms pour le write dynamique : aucune régression n'est observée malgré la variation de charge absolue. Sur 21 952 échantillons de clearance, le run d'extraction mesure 183,45 ns/requête à froid, 76,31 ns à chaud et 81,08 ns après mise à jour dynamique locale. La capture d'un snapshot runtime mono-volume complet est passée de la baseline historique de 5,00 ms à 0,0035 ms sur le run full-stack de référence. Sur la recherche locale de référence, la vue verrouillée unique mesure 12,30 µs contre 14,40 µs pour la baseline reprenant le verrou par voxel, soit 1,17× plus rapide ; le pruning d'un volume 32³ séparé en deux prend 19,05 ms.
 
 ## 1. Verdict exécutif
 
@@ -52,7 +52,7 @@ Décision recommandée : **rewrite ciblé et progressif des frontières et du mo
 | Découpage physique | Moyen | Les dossiers sont lisibles, mais presque tout compile dans `beyond_the_stars_native`. |
 | Découplage logique | Faible à moyen | Cycles `Runtime` / `Pathfinding` / `Providers` et types fondamentaux placés trop haut. |
 | Évolutivité de l'API | Faible | API C++ très large, agrégateur massif, `QueryOptions` monolithique, C ABI trop étroite et non extensible par taille de structure. |
-| Snapshots et concurrence | Avancé | État volume paginé et manifeste monde publié atomiquement ; budgets de contention à mesurer sous charges longues. |
+| Snapshots et concurrence | Avancé | État volume paginé et `WorldState` publié atomiquement, y compris pour les chunks multi-volumes ; budgets de contention à mesurer sous charges longues. |
 | Testabilité | Moyenne | Bonne couverture de scénarios, mais peu d'unités fines et beaucoup de tests exécutables monolithiques. |
 | Provenance | Correctement documentée | Commits et licences sont répertoriés, mais cela interdit de supprimer les notices tant que le code dérivé reste présent. |
 
@@ -199,17 +199,21 @@ Les classes spécifiques sélectionnent souvent un enum puis rappellent `Navigat
 
 Correction cible : une seule interface publique de requête (`INavigationService` ou `NavigationContext`), et des stratégies d'algorithme privées. Garder éventuellement une API experte dans un composant séparé, pas dans l'entrée principale.
 
-### P2 — Plusieurs index et graphes peuvent diverger
+### P2 — Plusieurs index et graphes pouvaient diverger
 
-`VolumeRegistry` maintient simultanément :
+État initial : `VolumeRegistry` coexistait avec un
+`NavigationVolumeIDSystem` public et le streaming exposait son graphe de chunks
+comme une seconde autorité de navigation. Les opérations de streaming
+publiaient en outre les volumes d'un même chunk un par un.
 
-- un `vector<shared_ptr<Volume>>` ;
-- un `NavigationVolumeIDSystem` séparé ;
-- deux modèles de verrouillage.
-
-`NavigationSnapshot` reconstruit de son côté un graphe de connectivité à partir des AABB à chaque capture, tandis que le streaming possède aussi son graphe. Ce sont des sources de vérité concurrentes.
-
-Correction cible : un `WorldState` unique et immuable contenant table d'identifiants, index spatial, graphe de portails et manifeste de chunks. La publication d'une génération remplace cet ensemble atomiquement.
+État au 29 août 2026 : `NavigationVolumeIDSystem` est supprimé. Le
+`WorldState` interne possède dans une génération la table d'identifiants, les
+métadonnées, le BVH spatial, la connectivité et les volumes. Les mutations par
+lot sont validées avant une unique publication atomique ; un chunk de plusieurs
+volumes ne peut plus être observé partiellement. Le graphe des descripteurs de
+streaming reste un catalogue légitime de chunks éventuellement non chargés,
+mais il n'est plus exposé comme état du monde : seule l'opération explicite
+`routeRegisteredChunks()` est publique.
 
 ### P2 — La surface publique est trop large
 
@@ -481,9 +485,9 @@ Critère : `bts_model` et `bts_contracts` compilent seuls et ne dépendent d'auc
 
 Critère : coût de capture quasi constant hors chunks modifiés et aucun objet mutable atteignable depuis un snapshot.
 
-État au 28 août 2026 : capture partagée, const-correctness, occupation statique/dynamique paginée, distance paginée, hiérarchie paginée et isolation multi-générations sont terminées. La transaction `OccupancyDelta` garantit une publication locale cohérente. Une génération volume unique possède sources, structures dérivées et révision ; le premier write après snapshot détache cette génération une seule fois. Le registre publie désormais un unique manifeste immuable contenant volumes, métadonnées, index par ID, BVH spatial et graphe de connectivité. Les lecteurs chargent ce manifeste une seule fois ; une capture reconstruit le même ensemble avec des volumes const figés. Un test concurrent vérifie qu'aucune génération déchirée n'est observable.
+État au 29 août 2026 : capture partagée, const-correctness, occupation statique/dynamique paginée, distance paginée, hiérarchie paginée et isolation multi-générations sont terminées. La transaction `OccupancyDelta` garantit une publication locale cohérente. Une génération volume unique possède sources, structures dérivées et révision ; le premier write après snapshot détache cette génération une seule fois. Le registre publie désormais un unique `WorldState` immuable contenant volumes, métadonnées, index par ID, BVH spatial et graphe de connectivité. Les lecteurs chargent cet état une seule fois ; une capture reconstruit le même ensemble avec des volumes const figés. Les mutations structurelles par lot et les chargements/déchargements de chunks multi-volumes publient une seule génération. Un test concurrent vérifie qu'aucune génération déchirée ou aucun chunk partiel n'est observable.
 
-Mesures Release WSL sur 128 volumes : recherche spatiale sans allocation moyenne de 0,33–0,37 µs, capture immuable complète de 0,85–0,90 ms et publication progressive moyenne de 0,34–0,36 ms par volume. Cette dernière mesure inclut volontairement la reconstruction des index et du graphe : le coût est payé par l'écriture afin de garder le chemin de lecture sans verrou global.
+Mesures Release WSL sur six runs à 128 volumes : médiane de 49,9 µs pour une publication transactionnelle contre 3,42 ms pour 128 publications progressives, soit 68,5× moins. La recherche spatiale sans allocation a une médiane de 91,2 ns et la capture immuable complète de 121 µs. La publication inclut volontairement la reconstruction des index et du graphe : le coût est payé par l'écriture afin de garder le chemin de lecture sans verrou global.
 
 ### Étape 3 — Unifier mutation et persistance
 

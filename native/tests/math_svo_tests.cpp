@@ -313,10 +313,10 @@ int main() {
                       "SVO serialization must preserve occupancy");
         ok &= require(restored.volume->id() == built.volume->id(),
                       "SVO serialization must preserve stable volume identity");
-        NavigationVolumeIDSystem ids;
+        VolumeRegistry ids;
         ok &= require(ids.registerVolume(built.volume) &&
                           !ids.registerVolume(restored.volume) &&
-                          ids.findVolume(built.volume->id()) == built.volume,
+                          ids.volume(built.volume->id()) == built.volume,
                       "volume registry must reject a distinct object with a colliding stable ID");
     }
     storage.clear(); storage.seekg(0);
@@ -410,7 +410,10 @@ int main() {
         std::vector<std::shared_ptr<Volume>> partitionVolumes;
         for (const auto& partition : partitions.partitions)
             partitionVolumes.push_back(partition.volume);
-        ok &= require(NavigationVolumeIDSystem::validateNoCollisions(partitionVolumes),
+        VolumeRegistry partitionRegistry;
+        ok &= require(partitionRegistry.registerVolumes(partitionVolumes) &&
+                          partitionRegistry.volumeIds().size() ==
+                              partitionVolumes.size(),
                       "generated partitions must own unique stable volume IDs");
     }
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

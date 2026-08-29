@@ -22,12 +22,20 @@ int main() {
         volumes.push_back(built.volume);
     }
 
-    VolumeRegistry registry;
-    const auto publishStart = Clock::now();
+    VolumeRegistry progressive;
+    const auto progressiveStart = Clock::now();
     for (const auto& volume : volumes)
-        if (!registry.registerVolume(volume)) return EXIT_FAILURE;
-    const double publishUs = std::chrono::duration<double, std::micro>(
-        Clock::now() - publishStart).count();
+        if (!progressive.registerVolume(volume)) return EXIT_FAILURE;
+    const double progressiveUs = std::chrono::duration<double, std::micro>(
+        Clock::now() - progressiveStart).count();
+
+    VolumeRegistry registry;
+    const auto batchStart = Clock::now();
+    if (!registry.registerVolumes(volumes)) return EXIT_FAILURE;
+    const double batchUs = std::chrono::duration<double, std::micro>(
+        Clock::now() - batchStart).count();
+    if (registry.generation() != 2 || registry.volumeIds().size() != volumeCount)
+        return EXIT_FAILURE;
 
     constexpr std::size_t lookupCount = 200'000;
     std::uint64_t checksum{};
@@ -50,8 +58,10 @@ int main() {
         return EXIT_FAILURE;
 
     std::cout << "volumes=" << volumeCount << '\n'
-              << "publish_total_us=" << publishUs << '\n'
-              << "publish_mean_us=" << publishUs / volumeCount << '\n'
+              << "progressive_publish_total_us=" << progressiveUs << '\n'
+              << "progressive_publish_mean_us="
+              << progressiveUs / volumeCount << '\n'
+              << "batch_publish_us=" << batchUs << '\n'
               << "spatial_lookup_mean_ns=" << lookupNs << '\n'
               << "snapshot_capture_us=" << captureUs << '\n'
               << "checksum=" << checksum << '\n';

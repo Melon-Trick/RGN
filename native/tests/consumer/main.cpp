@@ -2,6 +2,7 @@
 #include <BeyondTheStars/Navigation/Volume/Volume.h>
 #include <BeyondTheStars/BeyondTheStars.h>
 
+#include <array>
 #include <chrono>
 #include <utility>
 
@@ -50,7 +51,9 @@ int main() {
     if (!movement.update(state, 0.1F).valid) return 4;
 
     VolumeRegistry registry;
-    if (!registry.registerVolume(result.volume)) return 5;
+    const std::array published{result.volume};
+    if (!registry.registerVolumes(published) || registry.generation() != 2)
+        return 5;
     const auto snapshot = registry.captureSnapshot();
     NavigationQueryScheduler scheduler({1, 4});
     AsyncNavigationQuery query;

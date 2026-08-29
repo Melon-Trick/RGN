@@ -62,9 +62,13 @@ bool NavigationStreamingSystem::unregisterChunk(NavigationChunkId id) {
         }
     }
     const std::size_t volumeCount = removed ? removed->volumes().size() : 0;
-    if (removed)
+    if (removed) {
+        std::vector<VolumeId> volumeIds;
+        volumeIds.reserve(removed->volumes().size());
         for (const auto& volume : removed->volumes())
-            static_cast<void>(registry_.unregisterVolume(volume->id()));
+            volumeIds.push_back(volume->id());
+        static_cast<void>(registry_.unregisterVolumes(volumeIds));
+    }
     operationLock.unlock();
     if (events_) {
         if (removed)
@@ -154,8 +158,11 @@ bool NavigationStreamingSystem::update() {
             loaded_.erase(found);
             ++unloadCount_;
         }
+        std::vector<VolumeId> volumeIds;
+        volumeIds.reserve(chunk->volumes().size());
         for (const auto& volume : chunk->volumes())
-            static_cast<void>(registry_.unregisterVolume(volume->id()));
+            volumeIds.push_back(volume->id());
+        static_cast<void>(registry_.unregisterVolumes(volumeIds));
         emitted.push_back(
             {id, NavigationChunkEventPhase::unloaded,
              chunk->volumes().size()});
@@ -171,18 +178,7 @@ bool NavigationStreamingSystem::update() {
                 {descriptor.id, NavigationChunkEventPhase::loadFailed, 0});
             continue;
         }
-        std::vector<VolumeId> registered;
-        bool accepted = true;
-        for (const auto& volume : chunk->volumes()) {
-            if (!registry_.registerVolume(volume)) {
-                accepted = false;
-                break;
-            }
-            registered.push_back(volume->id());
-        }
-        if (!accepted) {
-            for (const VolumeId id : registered)
-                static_cast<void>(registry_.unregisterVolume(id));
+        if (!registry_.registerVolumes(chunk->volumes())) {
             std::unique_lock lock(mutex_);
             ++failedLoadCount_;
             emitted.push_back(
@@ -193,16 +189,20 @@ bool NavigationStreamingSystem::update() {
         std::unique_lock lock(mutex_);
         if (loaded_.contains(descriptor.id)) {
             lock.unlock();
-            for (const VolumeId id : registered)
-                static_cast<void>(registry_.unregisterVolume(id));
+            std::vector<VolumeId> volumeIds;
+            volumeIds.reserve(chunk->volumes().size());
+            for (const auto& volume : chunk->volumes())
+                volumeIds.push_back(volume->id());
+            static_cast<void>(registry_.unregisterVolumes(volumeIds));
             continue;
         }
+        const std::size_t volumeCount = chunk->volumes().size();
         loaded_.emplace(descriptor.id,
                         LoadedChunk{std::move(chunk), descriptor.estimatedBytes});
         ++loadCount_;
         emitted.push_back(
             {descriptor.id, NavigationChunkEventPhase::loaded,
-             registered.size()});
+             volumeCount});
     }
     operationLock.unlock();
     if (events_)
@@ -226,7 +226,7 @@ void NavigationStreamingSystem::clear() {
         loaded_.clear();
         descriptors_.clear();
         invokers_.clear();
-        connectivityGraph_.clear();
+        registeredChunkGraph_.clear();
     }
     registry_.clear();
     operationLock.unlock();
@@ -263,12 +263,17 @@ NavigationStreamingStats NavigationStreamingSystem::stats() const {
             bytes, loadCount_, unloadCount_, failedLoadCount_};
 }
 
+NavigationChunkRoute NavigationStreamingSystem::routeRegisteredChunks(
+    Vec3 start, Vec3 goal) const {
+    return registeredChunkGraph_.route(start, goal);
+}
+
 void NavigationStreamingSystem::rebuildConnectivityLocked() {
     std::vector<NavigationConnectivityNode> nodes;
     nodes.reserve(descriptors_.size());
     for (const auto& [id, descriptor] : descriptors_)
         nodes.push_back({id, descriptor.bounds, {}});
-    static_cast<void>(connectivityGraph_.rebuild(
+    static_cast<void>(registeredChunkGraph_.rebuild(
         nodes, settings_.maximumConnectionGap));
 }
 

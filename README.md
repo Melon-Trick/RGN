@@ -438,8 +438,10 @@ MultiDomainPathResult route = agentRoutes.findPath(query);
 
 `NavigationWorldArchive` persists streamed chunks and ordered local occupancy
 deltas behind a version, byte-order marker, explicit read limits and CRC32.
-`NavigationConnectivityGraph` supplies the coarse route between chunks; it is
-rebuilt by streaming and cached in immutable snapshots.
+`NavigationConnectivityGraph` is the common coarse-routing primitive. Immutable
+world states use it for loaded volumes, while streaming exposes
+`routeRegisteredChunks()` for the distinct catalog of registered, potentially
+unloaded chunks. The catalog is no longer exposed as another mutable world API.
 
 New volume, chunk and world archives now write the BeyondTheStars magics
 `BTSVOL01`, `BTSCHK01` and `BTSWLD01`. Historical headers remain accepted only
@@ -447,24 +449,29 @@ by compatibility readers; they are never emitted for newly serialized data.
 All codecs share one bounded little-endian reader/writer in the internal
 persistence module rather than duplicating primitive binary parsing.
 
-`VolumeRegistry` publishes one immutable world manifest per structural
+`VolumeRegistry` publishes one immutable `WorldState` per structural
 generation. The volume list, revision metadata, ID lookup, spatial BVH and
 connectivity graph are built together and become visible through one atomic
-pointer swap. Readers never combine independently locked registries. Snapshot
+pointer swap. Multi-volume batches are validated completely before that swap,
+so loading or unloading a chunk advances one generation without exposing a
+partial chunk. Readers never combine independently locked registries. Snapshot
 lookups are available through `volume(id)` and `volumeAt(position)` without
 exposing mutable volume ownership.
 
-The dedicated 128-volume Release benchmark measured allocation-free spatial
-lookup at roughly 0.33–0.37 microseconds, full immutable capture at 0.85–0.90
-ms, and progressive publication at 0.34–0.36 ms per added volume on the reference WSL run from
-2026-08-28. Publication includes rebuilding all immutable indexes and the
-connectivity graph; query-side reads acquire no registry-wide mutex.
+Across six runs of the dedicated 128-volume Release benchmark, median
+transactional publication was 49.9 microseconds versus 3.42 milliseconds for
+128 progressive publications, a 68.5x reduction. Median allocation-free spatial
+lookup was 91.2 nanoseconds and full immutable capture was 121 microseconds on
+the reference WSL run from 2026-08-29. Publication includes rebuilding all
+immutable indexes and the connectivity graph; query-side reads acquire no
+registry-wide mutex.
 
 ## Streaming, kinematics and simulation
 
 `NavigationStreamingSystem` registers lazy chunk loaders and loads or unloads
 them around `NavigationInvoker` positions with separate load/unload radii.
-Loaded chunks feed the same `VolumeRegistry`; no second navigation API exists.
+Loaded chunks feed the same `VolumeRegistry` through atomic batch publication;
+no second volume or ID registry exists.
 
 For constrained agents, select `SearchAlgorithm::kinematicAStar` and configure
 `initialDirection`, `minimumTurningRadius`, `allowReverse` and

@@ -1,4 +1,4 @@
-#include <BeyondTheStars/Navigation/Runtime/WorldManifest.h>
+#include <BeyondTheStars/Navigation/Runtime/WorldState.h>
 
 #include <algorithm>
 #include <array>
@@ -102,7 +102,8 @@ WorldConnectivityIndex::WorldConnectivityIndex(
     static_cast<void>(graph_.rebuild(nodes));
 }
 
-NavigationChunkRoute WorldConnectivityIndex::route(Vec3 start, Vec3 goal) const {
+NavigationChunkRoute WorldConnectivityIndex::route(
+    Vec3 start, Vec3 goal) const {
     NavigationChunkRoute result = graph_.route(start, goal);
     result.graphGeneration = worldGeneration_;
     return result;

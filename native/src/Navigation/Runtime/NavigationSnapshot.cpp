@@ -1,6 +1,6 @@
 #include <BeyondTheStars/Navigation/Runtime/NavigationSnapshot.h>
 
-#include <BeyondTheStars/Navigation/Runtime/WorldManifest.h>
+#include <BeyondTheStars/Navigation/Runtime/WorldState.h>
 
 namespace beyond_the_stars {
 
@@ -9,7 +9,7 @@ struct NavigationSnapshot::Impl {
          std::vector<std::shared_ptr<const Volume>> volumes)
         : world(generation, std::move(volumes)) {}
 
-    detail::ImmutableWorldManifest world;
+    detail::ImmutableWorldState world;
 };
 
 NavigationSnapshot::NavigationSnapshot(

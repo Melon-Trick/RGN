@@ -5,6 +5,7 @@
 #include <BeyondTheStars/Navigation/Runtime/NavigationSnapshot.h>
 
 #include <memory>
+#include <span>
 #include <vector>
 
 namespace beyond_the_stars {
@@ -17,13 +18,15 @@ public:
     VolumeRegistry& operator=(const VolumeRegistry&) = delete;
 
     [[nodiscard]] bool registerVolume(std::shared_ptr<Volume> volume);
+    [[nodiscard]] bool registerVolumes(
+        std::span<const std::shared_ptr<Volume>> volumes);
     [[nodiscard]] bool unregisterVolume(VolumeId id);
+    [[nodiscard]] bool unregisterVolumes(std::span<const VolumeId> ids);
     void clear();
 
     [[nodiscard]] std::shared_ptr<Volume> volume(VolumeId id) const;
     [[nodiscard]] std::shared_ptr<Volume> volumeAt(Vec3 position) const;
     [[nodiscard]] std::vector<VolumeId> volumeIds() const;
-    [[nodiscard]] std::vector<std::shared_ptr<Volume>> snapshot() const;
     [[nodiscard]] std::shared_ptr<const NavigationSnapshot> captureSnapshot() const;
     [[nodiscard]] std::uint64_t generation() const noexcept;
 
