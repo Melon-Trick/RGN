@@ -346,6 +346,12 @@ are executed through `NavigationActionSystem`, whose handlers reserve bounded
 capacity for doors, jumps, elevators, gravity changes or application-defined
 actions.
 
+The navigator's public type is a stable owning facade rather than a container
+for runtime internals. A private query pipeline captures immutable world and
+modifier generations, composes filters and submits budgeted work; a separate
+non-virtual state machine owns request lifecycle, path consumption, movement,
+tracking and replanning. The installed package exposes neither component.
+
 Arbitrary-surface navigation follows the same separation. The public
 `SurfaceNavigationProvider` only publishes immutable graph generations and
 coordinates thread-safe updates; private geometry, graph-building and search

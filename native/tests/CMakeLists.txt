@@ -29,6 +29,7 @@ beyond_the_stars_native_test(beyond-the-stars.tactical-navigation tactical_navig
 beyond_the_stars_native_test(beyond-the-stars.upstream-parity upstream_parity_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.runtime-scalability runtime_scalability_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.query-scheduler query_scheduler_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.navigator navigator_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.world-manifest world_manifest_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.snapshot-cow snapshot_cow_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.occupancy-delta occupancy_delta_tests.cpp)

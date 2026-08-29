@@ -34,7 +34,7 @@ Les tranches correctives suivantes sont désormais intégrées :
 - les anciens bits hétérogènes de capacité sont remplacés par deux espaces d'identifiants fortement typés et extensibles : domaines de navigation et actions de transition ; les presets `ground`, `volume` et `surface` ne ferment pas le modèle ;
 - les domaines et actions applicatifs sont filtrés par des sets génériques, les actions sont routées comme links puis exécutées par le registre de handlers avec capacité, timeout et annulation ; les tests couvrent un domaine zéro-gravité, une téléportation et une action custom jusqu'à son exécution.
 
-Validation cumulée : 19/19 tests du core minimal, 21/21 tests full-stack, consumer du package installé et benchmarks Release. Sur huit runs du cas de référence à 8 192 voxels occupés, la capture directe de 20 000 snapshots a une médiane de 197 ns ; le premier write partagé a une médiane de 0,98 ms en statique et 0,62 ms en dynamique, contre 7,3–8,7 ms avant pagination. Une comparaison contrôlée de l'extraction `VolumeMutation`, sur cinq paires Release alternées avec son commit parent dans la même session WSL, mesure respectivement 290 contre 304 ns pour la capture, 1,419 contre 1,478 ms pour le write statique et 0,703 contre 0,752 ms pour le write dynamique : aucune régression n'est observée malgré la variation de charge absolue. Sur 21 952 échantillons de clearance, le run d'extraction mesure 183,45 ns/requête à froid, 76,31 ns à chaud et 81,08 ns après mise à jour dynamique locale. La capture d'un snapshot runtime mono-volume complet est passée de la baseline historique de 5,00 ms à 0,0035 ms sur le run full-stack de référence. Sur la recherche locale de référence, la vue verrouillée unique mesure 12,30 µs contre 14,40 µs pour la baseline reprenant le verrou par voxel, soit 1,17× plus rapide ; le pruning d'un volume 32³ séparé en deux prend 19,05 ms.
+Validation cumulée : 21/21 tests du core minimal, 23/23 tests full-stack, consumer du package installé et benchmarks Release. Sur huit runs du cas de référence à 8 192 voxels occupés, la capture directe de 20 000 snapshots a une médiane de 197 ns ; le premier write partagé a une médiane de 0,98 ms en statique et 0,62 ms en dynamique, contre 7,3–8,7 ms avant pagination. Une comparaison contrôlée de l'extraction `VolumeMutation`, sur cinq paires Release alternées avec son commit parent dans la même session WSL, mesure respectivement 290 contre 304 ns pour la capture, 1,419 contre 1,478 ms pour le write statique et 0,703 contre 0,752 ms pour le write dynamique : aucune régression n'est observée malgré la variation de charge absolue. Sur 21 952 échantillons de clearance, le run d'extraction mesure 183,45 ns/requête à froid, 76,31 ns à chaud et 81,08 ns après mise à jour dynamique locale. La capture d'un snapshot runtime mono-volume complet est passée de la baseline historique de 5,00 ms à 0,0035 ms sur le run full-stack de référence. Sur la recherche locale de référence, la vue verrouillée unique mesure 12,30 µs contre 14,40 µs pour la baseline reprenant le verrou par voxel, soit 1,17× plus rapide ; le pruning d'un volume 32³ séparé en deux prend 19,05 ms.
 
 ## 1. Verdict exécutif
 
@@ -524,6 +524,17 @@ steps, produit le checksum déterministe 407.158 et termine la foule en 91,87 ms
 - structs C extensibles via taille/version ;
 - annulation et diagnostics structurés ;
 - test d'un consumer installé et préparation des bindings Java, sans les créer maintenant.
+
+État au 29 août 2026 : `NavigationNavigator` est maintenant une façade à
+implémentation opaque, non copiable et transférable. Son header public ne
+stocke plus le scheduler, les snapshots, la file de destinations, le contrôleur
+ni les drapeaux de transition. Le pipeline privé `NavigatorQueryPipeline`
+compose les filtres, capture les générations et soumet les requêtes ; la machine
+d'état privée `NavigatorStateMachine` gère le cycle de vie sans dispatch
+dynamique par frame. Un test dédié couvre validation, événements, waypoints,
+look target, annulation idempotente, reset, tracking/replan, stop et move. Les
+23 tests full-stack, les 21 tests minimaux et un consumer du package installé
+passent ; aucun header `Runtime/Navigator` privé n'est installé.
 
 ## 9. Critères de réussite
 

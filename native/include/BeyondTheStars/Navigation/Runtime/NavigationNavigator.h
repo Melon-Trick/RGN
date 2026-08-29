@@ -1,19 +1,21 @@
 #pragma once
 
+#include <BeyondTheStars/Navigation/Pathfinding/Core/QueryOptions.h>
 #include <BeyondTheStars/Navigation/Runtime/MovementController.h>
 #include <BeyondTheStars/Navigation/Runtime/NavigationModifierSystem.h>
-#include <BeyondTheStars/Navigation/Runtime/NavigationQueryScheduler.h>
-#include <BeyondTheStars/Navigation/Runtime/VolumeRegistry.h>
 
 #include <chrono>
 #include <cstdint>
-#include <deque>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
 #include <vector>
 
 namespace beyond_the_stars {
+
+class NavigationQueryScheduler;
+class VolumeRegistry;
 
 using NavigationMoveRequestId = std::uint64_t;
 
@@ -75,6 +77,11 @@ public:
         NavigationAgentProfile agent = {},
         MovementControllerSettings controllerSettings = {},
         NavigationModifierSystem* modifiers = nullptr);
+    ~NavigationNavigator();
+    NavigationNavigator(const NavigationNavigator&) = delete;
+    NavigationNavigator& operator=(const NavigationNavigator&) = delete;
+    NavigationNavigator(NavigationNavigator&&) noexcept;
+    NavigationNavigator& operator=(NavigationNavigator&&) noexcept;
 
     [[nodiscard]] bool valid() const noexcept;
     [[nodiscard]] std::optional<NavigationMoveRequestId> moveTo(
@@ -95,42 +102,13 @@ public:
 
     [[nodiscard]] NavigationNavigatorOutput update(
         const MovementState& state, float deltaTime);
-    [[nodiscard]] NavigationMoveState state() const noexcept { return state_; }
-    [[nodiscard]] NavigationMoveRequestId requestId() const noexcept {
-        return requestId_;
-    }
+    [[nodiscard]] NavigationMoveState state() const noexcept;
+    [[nodiscard]] NavigationMoveRequestId requestId() const noexcept;
     [[nodiscard]] std::vector<NavigationMoveEvent> drainEvents();
 
 private:
-    bool beginRequest(
-        Vec3 currentPosition, std::span<const Vec3> destinations,
-        NavigationMoveSettings settings, bool tracking);
-    bool submit(Vec3 currentPosition, NavigationMoveEventType eventType);
-    bool snapshotCurrent() const;
-    void fail(PathStatus status, std::string message);
-    void emit(NavigationMoveEventType type, PathStatus status,
-              std::string message = {});
-
-    VolumeRegistry* registry_{};
-    NavigationQueryScheduler* scheduler_{};
-    NavigationModifierSystem* modifiers_{};
-    MovementController controller_;
-    NavigationMoveSettings settings_{};
-    NavigationQueryHandle query_{};
-    std::shared_ptr<const NavigationSnapshot> snapshot_;
-    std::shared_ptr<const NavigationModifierSnapshot> modifierSnapshot_;
-    std::deque<Vec3> destinations_;
-    std::vector<NavigationMoveEvent> events_;
-    std::optional<Vec3> lookTarget_;
-    NavigationMoveState state_{NavigationMoveState::idle};
-    NavigationMoveRequestId requestId_{};
-    NavigationMoveRequestId nextRequestId_{1};
-    std::uint64_t modifierRevision_{};
-    float replanElapsed_{};
-    std::size_t replanCount_{};
-    bool tracking_{};
-    bool targetDirty_{};
-    bool partialPath_{};
+    struct Implementation;
+    std::unique_ptr<Implementation> implementation_;
 };
 
 } // namespace beyond_the_stars
