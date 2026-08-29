@@ -37,6 +37,13 @@ actions de transition réservables, diagnostics bornés, contraintes cinématiqu
 3D, reachability depuis des seeds, génération coarse-to-full, crowd steering et
 ABI C stable sont également intégrés dans la cible unique.
 
+Le SDK de plugins natifs est également intégré. Sa frontière binaire est une
+ABI C versionnée et header-only, distincte de l'API C++ du runtime. Les plugins
+peuvent enregistrer géométrie, planners, coûts, contraintes, heuristiques,
+providers et actions. Le chargement est transactionnel ; le déchargement retire
+les registries immédiatement puis conserve une lease de bibliothèque pour les
+pipelines et adapters encore utilisés.
+
 La cible produit unique est désormais composée de cibles objet privées pour
 Foundation, World, Planning, Registries, Providers, Observability, Runtime et
 l'ABI C. Ground et avoidance sont chacun séparés entre adapter détenu et
@@ -44,7 +51,7 @@ backend intégré. Un contrôle CMake inspecte les includes et refuse les
 dépendances ascendantes interdites ; le package installé demeure exclusivement
 `BeyondTheStars::Native`.
 
-Validation courante : 27 tests full-stack, 25 tests du core minimal, fuzzing
+Validation courante : 28 tests full-stack, 26 tests du core minimal, fuzzing
 déterministe des archives, consumer du package installé, ASan/UBSan, job TSan,
 benchmark `native-performance` et soak hebdomadaire à 1000 agents. Les prochains
 jalons ne doivent plus ajouter un deuxième framework de navigation ; ils portent

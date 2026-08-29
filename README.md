@@ -70,6 +70,9 @@ The public namespace remains `beyond_the_stars`.
 - Seed-based reachability pruning and coarse-to-full staged navigation builds.
 - A versioned C ABI (`NativeApi.h`) with sized structures, capability discovery
   and compatibility entry points for future Java and other language bindings.
+- A versioned native plugin ABI with transactional loading, safe deferred
+  unloading and extension points for geometry, planning policies, providers
+  and transition actions.
 - Semantic costs, raycasts, cone casts, tactical regions and visibility.
 
 ## Build
@@ -153,6 +156,16 @@ All public, private and optional-module headers are registered on
 add_subdirectory(path/to/BeyondTheStars)
 target_link_libraries(your_target PRIVATE BeyondTheStars::Native)
 ```
+
+Plugins compile against the header-only SDK and do not link the runtime:
+
+```cmake
+add_library(your_plugin MODULE plugin.c)
+target_link_libraries(your_plugin PRIVATE BeyondTheStars::PluginSDK)
+```
+
+The complete ABI and lifetime contract is documented in
+[`docs/plugin_sdk.md`](docs/plugin_sdk.md).
 
 ## Installed-package integration
 
