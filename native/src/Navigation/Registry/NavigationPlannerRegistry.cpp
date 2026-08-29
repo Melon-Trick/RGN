@@ -10,7 +10,7 @@ namespace beyond_the_stars {
 namespace {
 
 PathResult executeVolumePlanner(
-    const Volume& volume, Vec3 start, Vec3 goal,
+    const void*, const Volume& volume, Vec3 start, Vec3 goal,
     const QueryOptions& options) {
     return NavigationPlanner::findPath(volume, start, goal, options);
 }
@@ -30,7 +30,7 @@ std::string defaultPlannerName(SearchAlgorithm algorithm) {
 NavigationPlannerDescriptor makeVolumePlannerDescriptor(
     SearchAlgorithm algorithm, std::string name) {
     if (name.empty()) name = defaultPlannerName(algorithm);
-    return {std::move(name), algorithm, &executeVolumePlanner, {}};
+    return {std::move(name), algorithm, &executeVolumePlanner, nullptr, {}};
 }
 
 struct NavigationPlannerRegistry::Impl {

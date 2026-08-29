@@ -14,12 +14,13 @@ class Volume;
 class NavigationEventSink;
 
 using NavigationPlannerFunction = PathResult (*)(
-    const Volume&, Vec3, Vec3, const QueryOptions&);
+    const void*, const Volume&, Vec3, Vec3, const QueryOptions&);
 
 struct NavigationPlannerDescriptor {
     std::string name;
-    SearchAlgorithm algorithm{SearchAlgorithm::lazyThetaStar};
+    std::optional<SearchAlgorithm> builtInAlgorithm;
     NavigationPlannerFunction execute{};
+    const void* context{};
     std::shared_ptr<const void> lifetime;
 
     [[nodiscard]] bool valid() const noexcept {

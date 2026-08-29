@@ -54,7 +54,7 @@ int main() {
         for (std::size_t iteration = 0; iteration < compileIterations;
              ++iteration) {
             const auto pipeline = compiler.compile(request);
-            compileChecksum += pipeline && pipeline.pipeline->algorithm() ==
+            compileChecksum += pipeline && pipeline.pipeline->builtInAlgorithm() ==
                                                SearchAlgorithm::aStar;
         }
     });

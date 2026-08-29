@@ -79,7 +79,7 @@ int main() {
     ok &= require(static_cast<bool>(compiled),
                   "registered strategies must compile into a pipeline");
     if (!compiled) return EXIT_FAILURE;
-    ok &= require(compiled.pipeline->algorithm() == SearchAlgorithm::aStar &&
+    ok &= require(compiled.pipeline->builtInAlgorithm() == SearchAlgorithm::aStar &&
                       compiled.pipeline->plannerName() == "a-star",
                   "compiled pipeline must retain its resolved planner metadata");
 

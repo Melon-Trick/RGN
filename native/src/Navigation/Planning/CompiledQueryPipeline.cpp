@@ -6,8 +6,12 @@ namespace beyond_the_stars {
 
 CompiledQueryPipeline::CompiledQueryPipeline(
     std::string plannerName, NavigationPlannerFunction planner,
+    const void* plannerContext,
+    std::optional<SearchAlgorithm> builtInAlgorithm,
     std::shared_ptr<const void> plannerLifetime, QueryOptions options)
     : plannerName_(std::move(plannerName)), planner_(planner),
+      plannerContext_(plannerContext),
+      builtInAlgorithm_(builtInAlgorithm),
       plannerLifetime_(std::move(plannerLifetime)),
       options_(std::move(options)) {}
 
@@ -16,7 +20,7 @@ PathResult CompiledQueryPipeline::execute(
     if (!planner_)
         return {PathStatus::invalidRequest, {},
                 "compiled query pipeline has no planner"};
-    return planner_(volume, start, goal, options_);
+    return planner_(plannerContext_, volume, start, goal, options_);
 }
 
 NavigationPipelineCompileResult NavigationQueryCompiler::compile(
@@ -27,7 +31,8 @@ NavigationPipelineCompileResult NavigationQueryCompiler::compile(
                 "navigation planner handle is stale or unknown"};
 
     QueryOptions options = request.options;
-    options.search.algorithm = planner->algorithm;
+    if (planner->builtInAlgorithm)
+        options.search.algorithm = *planner->builtInAlgorithm;
 
     if (request.cost.valid()) {
         options.policies.traversalCostCalculator = costs_->resolve(request.cost);
@@ -50,7 +55,9 @@ NavigationPipelineCompileResult NavigationQueryCompiler::compile(
     }
 
     return {CompiledQueryPipeline{
-                planner->name, planner->execute, planner->lifetime,
+                planner->name, planner->execute, planner->context,
+                planner->builtInAlgorithm,
+                planner->lifetime,
                 std::move(options)},
             NavigationPipelineCompileError::none, {}};
 }

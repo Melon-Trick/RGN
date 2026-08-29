@@ -32,8 +32,8 @@ public:
     [[nodiscard]] std::string_view plannerName() const noexcept {
         return plannerName_;
     }
-    [[nodiscard]] SearchAlgorithm algorithm() const noexcept {
-        return options_.search.algorithm;
+    [[nodiscard]] std::optional<SearchAlgorithm> builtInAlgorithm() const noexcept {
+        return builtInAlgorithm_;
     }
     [[nodiscard]] const QueryOptions& options() const noexcept {
         return options_;
@@ -43,10 +43,14 @@ private:
     friend class NavigationQueryCompiler;
     CompiledQueryPipeline(
         std::string plannerName, NavigationPlannerFunction planner,
+        const void* plannerContext,
+        std::optional<SearchAlgorithm> builtInAlgorithm,
         std::shared_ptr<const void> plannerLifetime, QueryOptions options);
 
     std::string plannerName_;
     NavigationPlannerFunction planner_{};
+    const void* plannerContext_{};
+    std::optional<SearchAlgorithm> builtInAlgorithm_;
     std::shared_ptr<const void> plannerLifetime_;
     QueryOptions options_;
 };
