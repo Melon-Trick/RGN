@@ -391,12 +391,21 @@ int main() {
                       "batch topology fixtures must accept their volumes");
         const std::vector<std::shared_ptr<NavigationChunk>> sources{
             left, middle, right, separated};
+        NavigationChunkBuildSettings parallelSettings;
+        parallelSettings.workerCount = 4;
         const NavigationChunkBuildResult prepared =
-            NavigationChunkBuilder::prepare(sources);
+            NavigationChunkBuilder::prepare(sources, parallelSettings);
+        NavigationChunkBuildSettings singleWorkerSettings;
+        singleWorkerSettings.workerCount = 1;
+        const NavigationChunkBuildResult singleWorkerPrepared =
+            NavigationChunkBuilder::prepare(sources, singleWorkerSettings);
         ok &= require(static_cast<bool>(prepared) &&
+                          static_cast<bool>(singleWorkerPrepared) &&
                           prepared.stats.chunks == 4 &&
                           prepared.stats.volumes == 4 &&
-                          prepared.stats.connections > 0,
+                          prepared.stats.connections > 0 &&
+                          prepared.stats.workersUsed == 4 &&
+                          singleWorkerPrepared.stats.workersUsed == 1,
                       "batch preparation must extract and connect chunk boundaries");
         ok &= require(
             prepared && prepared.stats.spatialBuckets > 0 &&
@@ -404,6 +413,24 @@ int main() {
                     prepared.stats.boundaryVoxels *
                         prepared.stats.boundaryVoxels,
             "spatial baking must prune the quadratic boundary-pair search");
+        const auto serializePrepared =
+            [](const NavigationChunkBuildResult& build) {
+                std::ostringstream encoded(std::ios::binary | std::ios::out);
+                for (const auto& preparedChunk : build.chunks)
+                    if (!preparedChunk || !preparedChunk->serialize(encoded))
+                        return std::string{};
+                return encoded.str();
+            };
+        ok &= require(
+            prepared.stats.connections ==
+                    singleWorkerPrepared.stats.connections &&
+                prepared.stats.spatialBuckets ==
+                    singleWorkerPrepared.stats.spatialBuckets &&
+                prepared.stats.candidatePairsTested ==
+                    singleWorkerPrepared.stats.candidatePairsTested &&
+                serializePrepared(prepared) ==
+                    serializePrepared(singleWorkerPrepared),
+            "parallel topology baking must be byte-for-byte deterministic");
         bool middleToLeft{};
         bool middleToRight{};
         bool crossedRejectedGap{};
@@ -438,6 +465,13 @@ int main() {
             NavigationChunkBuilder::prepare(sources, rejectedSettings);
         ok &= require(!rejected && left->boundaryVoxels().empty(),
                       "failed topology preparation must be transactional");
+        NavigationChunkBuildSettings excessiveWorkerSettings;
+        excessiveWorkerSettings.workerCount =
+            NavigationChunkBuildSettings::maximumWorkerCount + 1;
+        const NavigationChunkBuildResult excessiveWorkers =
+            NavigationChunkBuilder::prepare(sources, excessiveWorkerSettings);
+        ok &= require(!excessiveWorkers && left->boundaryVoxels().empty(),
+                      "topology worker limits must be validated transactionally");
     }
 
     NavigationSettings partitionSettings;
@@ -472,7 +506,8 @@ int main() {
             NavigationChunkBuilder::prepare(partitionSources);
         ok &= require(partitionChunk && preparedPartitions &&
                           preparedPartitions.stats.volumes == 3 &&
-                          preparedPartitions.stats.connections > 0,
+                          preparedPartitions.stats.connections > 0 &&
+                          preparedPartitions.stats.workersUsed == 1,
                       "partition output must become streaming-ready without manual portals");
     }
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

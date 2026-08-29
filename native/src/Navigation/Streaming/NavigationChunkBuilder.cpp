@@ -6,10 +6,12 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstdint>
 #include <limits>
 #include <optional>
+#include <thread>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -44,6 +46,11 @@ struct IndexedBoundary {
     std::size_t boundaryIndex{};
     std::size_t volumeIndex{};
     Aabb bounds{};
+    std::array<SpatialCell, 6> faceCells{};
+};
+
+struct alignas(64) ChunkBakeWorkerStats {
+    std::size_t candidatePairsTested{};
 };
 
 Vec3 faceCenter(const Aabb& bounds, BoundaryFace face) noexcept {
@@ -168,7 +175,8 @@ bool candidateLess(const Candidate& first, const Candidate& second) noexcept {
 
 bool NavigationChunkBuildSettings::valid() const noexcept {
     return std::isfinite(maximumConnectionGap) && maximumConnectionGap >= 0.0F &&
-           maximumBoundaryVoxelsPerChunk > 0 && maximumNeighboursPerVoxel > 0;
+           maximumBoundaryVoxelsPerChunk > 0 && maximumNeighboursPerVoxel > 0 &&
+           workerCount <= maximumWorkerCount;
 }
 
 std::shared_ptr<NavigationChunk> NavigationChunkBuilder::fromPartitions(
@@ -265,8 +273,8 @@ NavigationChunkBuildResult NavigationChunkBuilder::prepare(
             const Aabb bounds = volumes[boundary.volumeIndex]->voxelBounds(
                 spatialDecode(boundary.spatialCode));
             const std::size_t index = indexedBoundaries.size();
-            indexedBoundaries.push_back(
-                {chunkIndex, boundaryIndex, boundary.volumeIndex, bounds});
+            IndexedBoundary indexed{
+                chunkIndex, boundaryIndex, boundary.volumeIndex, bounds, {}};
             for (std::size_t faceIndex = 0;
                  faceIndex < boundaryFaces.size(); ++faceIndex) {
                 if (!boundary.on(boundaryFaces[faceIndex])) continue;
@@ -277,94 +285,176 @@ NavigationChunkBuildResult NavigationChunkBuilder::prepare(
                         "boundary face exceeds the spatial-index range";
                     return result;
                 }
-                faceBuckets[faceIndex][*cell].push_back(index);
+                indexed.faceCells[faceIndex] = *cell;
             }
+            indexedBoundaries.push_back(indexed);
+            for (std::size_t faceIndex = 0;
+                 faceIndex < boundaryFaces.size(); ++faceIndex)
+                if (boundary.on(boundaryFaces[faceIndex]))
+                    faceBuckets[faceIndex][indexed.faceCells[faceIndex]]
+                        .push_back(index);
         }
     }
     for (const auto& buckets : faceBuckets)
         result.stats.spatialBuckets += buckets.size();
 
-    std::vector<std::size_t> visited(
-        indexedBoundaries.size(), std::numeric_limits<std::size_t>::max());
-    for (std::size_t sourceIndex = 0;
-         sourceIndex < indexedBoundaries.size(); ++sourceIndex) {
-        const IndexedBoundary& sourceReference = indexedBoundaries[sourceIndex];
-        auto& source = boundariesByChunk[sourceReference.chunkIndex]
-                                       [sourceReference.boundaryIndex];
-        const auto& sourceVolume = result.chunks[sourceReference.chunkIndex]
-                                      ->volumes()[sourceReference.volumeIndex];
-        std::vector<Candidate> candidates;
-        for (std::size_t faceIndex = 0;
-             faceIndex < boundaryFaces.size(); ++faceIndex) {
-            if (!source.on(boundaryFaces[faceIndex])) continue;
-            const std::size_t oppositeFaceIndex = faceIndex ^ 1U;
-            const auto& oppositeBuckets = faceBuckets[oppositeFaceIndex];
-            const auto sourceCell = spatialCell(
-                faceCenter(sourceReference.bounds, boundaryFaces[faceIndex]),
-                bucketWidth);
-            if (!sourceCell) {
-                result.message = "source face exceeds the spatial-index range";
-                return result;
-            }
-            for (int z = -1; z <= 1; ++z) {
-                for (int y = -1; y <= 1; ++y) {
-                    for (int x = -1; x <= 1; ++x) {
-                        const auto cell = offsetCell(
-                            *sourceCell, x, y, z);
-                        if (!cell) continue;
-                        const auto bucket = oppositeBuckets.find(*cell);
-                        if (bucket == oppositeBuckets.end()) continue;
-                        for (const std::size_t targetIndex : bucket->second) {
-                            if (visited[targetIndex] == sourceIndex) continue;
-                            visited[targetIndex] = sourceIndex;
-                            const IndexedBoundary& targetReference =
-                                indexedBoundaries[targetIndex];
-                            const auto& target =
-                                boundariesByChunk[targetReference.chunkIndex]
-                                                 [targetReference.boundaryIndex];
-                            const auto& targetVolume =
-                                result.chunks[targetReference.chunkIndex]
-                                    ->volumes()[targetReference.volumeIndex];
-                            if (sourceVolume->id() == targetVolume->id() ||
-                                boxDistance(sourceVolume->volumeBounds(),
-                                            targetVolume->volumeBounds()) >
-                                    settings.maximumConnectionGap)
-                                continue;
-                            ++result.stats.candidatePairsTested;
-                            // Independent power-of-two grids can shift their
-                            // edge cells by at most one voxel at a valid seam.
-                            const float faceAlignmentTolerance =
-                                settings.maximumConnectionGap +
-                                std::max(sourceVolume->voxelSize(),
-                                         targetVolume->voxelSize());
-                            if (!detail::oppositeBoundaryFacesOverlap(
-                                    source, sourceReference.bounds, target,
-                                    targetReference.bounds,
-                                    faceAlignmentTolerance))
-                                continue;
-                            candidates.push_back(
-                                {boxDistance(sourceReference.bounds,
-                                             targetReference.bounds),
-                                 {targetVolume->id(), target.spatialCode}});
+    constexpr std::size_t boundariesPerAutomaticWorker{256};
+    const std::size_t workloadWorkerCount = indexedBoundaries.empty()
+        ? 1U
+        : 1U + (indexedBoundaries.size() - 1U) /
+                   boundariesPerAutomaticWorker;
+    const std::size_t hardwareWorkerCount = std::max<std::size_t>(
+        1U, static_cast<std::size_t>(
+                std::thread::hardware_concurrency()));
+    const std::size_t automaticWorkerCount = std::min({
+        NavigationChunkBuildSettings::maximumWorkerCount,
+        hardwareWorkerCount,
+        workloadWorkerCount});
+    const std::size_t requestedWorkerCount = settings.workerCount == 0
+        ? automaticWorkerCount
+        : settings.workerCount;
+    const std::size_t workerCount = std::min(
+        requestedWorkerCount, indexedBoundaries.size());
+    result.stats.workersUsed = workerCount;
+    std::atomic_size_t nextSource{};
+    std::atomic_bool workerFailed{};
+    std::vector<ChunkBakeWorkerStats> workerStats(workerCount);
+
+    const auto runWorker = [&](std::size_t workerIndex) noexcept {
+        try {
+            std::vector<Candidate> candidates;
+            std::unordered_set<std::size_t> visitedTargets;
+            candidates.reserve(16);
+            visitedTargets.reserve(64);
+            constexpr std::size_t workBatchSize{32};
+            while (!workerFailed.load(std::memory_order_relaxed)) {
+                const std::size_t firstSource = nextSource.fetch_add(
+                    workBatchSize, std::memory_order_relaxed);
+                if (firstSource >= indexedBoundaries.size()) break;
+                const std::size_t sourceEnd = std::min(
+                    firstSource + workBatchSize, indexedBoundaries.size());
+                for (std::size_t sourceIndex = firstSource;
+                     sourceIndex < sourceEnd; ++sourceIndex) {
+                    candidates.clear();
+                    visitedTargets.clear();
+                    const IndexedBoundary& sourceReference =
+                        indexedBoundaries[sourceIndex];
+                    auto& source =
+                        boundariesByChunk[sourceReference.chunkIndex]
+                                         [sourceReference.boundaryIndex];
+                    const auto& sourceVolume =
+                        result.chunks[sourceReference.chunkIndex]
+                            ->volumes()[sourceReference.volumeIndex];
+                    for (std::size_t faceIndex = 0;
+                         faceIndex < boundaryFaces.size(); ++faceIndex) {
+                        if (!source.on(boundaryFaces[faceIndex])) continue;
+                        const auto& oppositeBuckets =
+                            faceBuckets[faceIndex ^ 1U];
+                        for (int z = -1; z <= 1; ++z) {
+                            for (int y = -1; y <= 1; ++y) {
+                                for (int x = -1; x <= 1; ++x) {
+                                    const auto cell = offsetCell(
+                                        sourceReference.faceCells[faceIndex],
+                                        x, y, z);
+                                    if (!cell) continue;
+                                    const auto bucket =
+                                        oppositeBuckets.find(*cell);
+                                    if (bucket == oppositeBuckets.end())
+                                        continue;
+                                    for (const std::size_t targetIndex :
+                                         bucket->second) {
+                                        if (!visitedTargets.insert(
+                                                targetIndex).second)
+                                            continue;
+                                        const IndexedBoundary& targetReference =
+                                            indexedBoundaries[targetIndex];
+                                        const auto& target =
+                                            boundariesByChunk[
+                                                targetReference.chunkIndex]
+                                                [targetReference.boundaryIndex];
+                                        const auto& targetVolume =
+                                            result.chunks[
+                                                targetReference.chunkIndex]
+                                                ->volumes()[
+                                                    targetReference.volumeIndex];
+                                        if (sourceVolume->id() ==
+                                                targetVolume->id() ||
+                                            boxDistance(
+                                                sourceVolume->volumeBounds(),
+                                                targetVolume->volumeBounds()) >
+                                                settings.maximumConnectionGap)
+                                            continue;
+                                        ++workerStats[workerIndex]
+                                              .candidatePairsTested;
+                                        const float faceAlignmentTolerance =
+                                            settings.maximumConnectionGap +
+                                            std::max(
+                                                sourceVolume->voxelSize(),
+                                                targetVolume->voxelSize());
+                                        const bool facesOverlap =
+                                            detail::oppositeBoundaryFacesOverlap(
+                                                source,
+                                                sourceReference.bounds,
+                                                target,
+                                                targetReference.bounds,
+                                                faceAlignmentTolerance);
+                                        if (!facesOverlap)
+                                            continue;
+                                        candidates.push_back(
+                                            {boxDistance(
+                                                 sourceReference.bounds,
+                                                 targetReference.bounds),
+                                             {targetVolume->id(),
+                                              target.spatialCode}});
+                                    }
+                                }
+                            }
                         }
                     }
+                    std::sort(
+                        candidates.begin(), candidates.end(), candidateLess);
+                    candidates.erase(
+                        std::unique(
+                            candidates.begin(), candidates.end(),
+                            [](const Candidate& first,
+                               const Candidate& second) {
+                                return first.target == second.target;
+                            }),
+                        candidates.end());
+                    if (candidates.size() >
+                        settings.maximumNeighboursPerVoxel)
+                        candidates.resize(
+                            settings.maximumNeighboursPerVoxel);
+                    source.adjacentChunkVoxels.clear();
+                    source.adjacentChunkVoxels.reserve(candidates.size());
+                    for (const Candidate& candidate : candidates)
+                        source.adjacentChunkVoxels.push_back(candidate.target);
                 }
             }
+        } catch (...) {
+            workerFailed.store(true, std::memory_order_relaxed);
         }
-        std::sort(candidates.begin(), candidates.end(), candidateLess);
-        candidates.erase(
-            std::unique(candidates.begin(), candidates.end(),
-                        [](const Candidate& first, const Candidate& second) {
-                            return first.target == second.target;
-                        }),
-            candidates.end());
-        if (candidates.size() > settings.maximumNeighboursPerVoxel)
-            candidates.resize(settings.maximumNeighboursPerVoxel);
-        source.adjacentChunkVoxels.clear();
-        source.adjacentChunkVoxels.reserve(candidates.size());
-        for (const Candidate& candidate : candidates)
-            source.adjacentChunkVoxels.push_back(candidate.target);
+    };
+
+    if (workerCount == 1) {
+        runWorker(0);
+    } else if (workerCount > 1) {
+        try {
+            std::vector<std::jthread> workers;
+            workers.reserve(workerCount);
+            for (std::size_t worker = 0; worker < workerCount; ++worker)
+                workers.emplace_back(runWorker, worker);
+        } catch (...) {
+            result.message = "chunk topology workers could not be started";
+            return result;
+        }
     }
+    if (workerFailed.load(std::memory_order_relaxed)) {
+        result.message = "chunk topology worker failed";
+        return result;
+    }
+    for (const auto& stats : workerStats)
+        result.stats.candidatePairsTested += stats.candidatePairsTested;
     for (std::size_t chunkIndex = 0; chunkIndex < result.chunks.size();
          ++chunkIndex) {
         if (!result.chunks[chunkIndex]->setBoundaryVoxels(

@@ -579,10 +579,21 @@ La génération en amont est maintenant mesurée séparément. Le hash spatial p
 partitionné par orientation de face, réduit la médiane de cinq runs WSL Debug à
 32 chunks de 65,24 à 47,93 ms, soit 1,36×, en ne soumettant que 6 200 des
 3 211 264 paires possibles aux validations exactes (99,8 % rejetées au broad
-phase). À 256 chunks, cinq runs Release donnent une médiane de 73,34 ms pour
-14 336 voxels de frontière et 24 480 connexions ; 51 000 paires seulement sont
-testées sur 205 520 896 possibles. Les tests couvrent aussi des coordonnées
-négatives et des volumes adjacents de résolutions différentes.
+phase). Avant la parallélisation, cinq runs Release à 256 chunks donnaient une
+médiane de 73,34 ms pour 14 336 voxels de frontière et 24 480 connexions ;
+51 000 paires seulement étaient testées sur 205 520 896 possibles. Les tests
+couvrent aussi des coordonnées négatives et des volumes adjacents de résolutions
+différentes.
+
+État au 29 août 2026 : la validation exacte des candidats est maintenant
+parallélisée par lots bornés, avec un nombre de workers configurable et un mode
+automatique plafonné. Le tri et la troncature restent locaux à chaque voxel ; un
+test sérialise les résultats à un et quatre workers et exige une égalité octet
+par octet. Les échecs d'allocation ou de démarrage d'un worker restent confinés
+à la copie de préparation. Sur cinq runs WSL Release à 256 chunks, la médiane
+mono-worker est de 58,28 ms et celle du mode automatique à 16 workers de 21,05
+ms, soit 2,77× plus rapide. Les deux modes testent exactement 51 000 candidats
+et produisent 14 336 voxels de frontière et 24 480 connexions.
 
 ### Étape 5 — Composer les vraies cibles internes
 

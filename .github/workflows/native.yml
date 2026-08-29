@@ -60,9 +60,10 @@ jobs:
       - name: Build concurrent runtime tests
         run: >-
           cmake --build build/native-tsan --parallel --target
+          beyond-the-stars.math-svo
           beyond-the-stars.runtime-scalability
           beyond-the-stars.production-runtime
       - name: Test concurrent runtime
         run: >-
           ctest --test-dir build/native-tsan --output-on-failure
-          -R "runtime-scalability|production-runtime"
+          -R "math-svo|runtime-scalability|production-runtime"

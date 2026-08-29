@@ -13,17 +13,25 @@ int main(int argc, char** argv) {
     using Clock = std::chrono::steady_clock;
 
     std::size_t chunkCount = 256;
-    if (argc > 2) return EXIT_FAILURE;
-    if (argc == 2) {
-        const std::string_view encodedCount{argv[1]};
+    std::size_t topologyWorkerCount{};
+    if (argc > 3) return EXIT_FAILURE;
+    const auto parseSize = [](const char* encoded,
+                              std::size_t& result) noexcept {
+        const std::string_view value{encoded};
         const auto parsed = std::from_chars(
-            encodedCount.data(), encodedCount.data() + encodedCount.size(),
-            chunkCount);
+            value.data(), value.data() + value.size(), result);
         if (parsed.ec != std::errc{} ||
-            parsed.ptr != encodedCount.data() + encodedCount.size() ||
-            chunkCount == 0)
-            return EXIT_FAILURE;
-    }
+            parsed.ptr != value.data() + value.size())
+            return false;
+        return true;
+    };
+    if (argc >= 2 && (!parseSize(argv[1], chunkCount) || chunkCount == 0))
+        return EXIT_FAILURE;
+    if (argc == 3 &&
+        (!parseSize(argv[2], topologyWorkerCount) ||
+         topologyWorkerCount >
+             NavigationChunkBuildSettings::maximumWorkerCount))
+        return EXIT_FAILURE;
     NavigationWorldArchive archive;
     std::vector<NavigationWorldChunkRecord> generatedChunks;
     generatedChunks.reserve(chunkCount);
@@ -38,9 +46,11 @@ int main(int argc, char** argv) {
             return EXIT_FAILURE;
         generatedChunks.push_back({index + 1, 4'096, std::move(chunk)});
     }
+    NavigationChunkBuildSettings topologySettings;
+    topologySettings.workerCount = topologyWorkerCount;
     const auto topologyStarted = Clock::now();
     const auto topologyStats = archive.addGeneratedChunks(
-        std::move(generatedChunks));
+        std::move(generatedChunks), topologySettings);
     const double topologyMs = std::chrono::duration<double, std::milli>(
         Clock::now() - topologyStarted).count();
     if (!topologyStats || topologyStats->chunks != chunkCount)
@@ -173,6 +183,8 @@ int main(int argc, char** argv) {
               << topologyStats->spatialBuckets << '\n'
               << "chunk_topology_candidate_pairs="
               << topologyStats->candidatePairsTested << '\n'
+              << "chunk_topology_workers="
+              << topologyStats->workersUsed << '\n'
               << "chunk_topology_naive_pairs="
               << topologyStats->boundaryVoxels *
                      topologyStats->boundaryVoxels << '\n'

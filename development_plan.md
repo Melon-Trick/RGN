@@ -50,9 +50,15 @@ est transactionnel et ne modifie jamais ses chunks sources ; l'ancienne
 construction manuelle paire par paire a été supprimée pour éviter les topologies
 partielles lorsqu'un chunk possède plusieurs voisins.
 La cuisson utilise un hash spatial monde avant ses validations géométriques
-exactes. Les statistiques exposent le nombre de buckets et de paires candidates,
-afin de détecter une dégradation algorithmique sans dépendre uniquement du temps
-mur de la machine de benchmark.
+exactes, puis distribue ces validations par lots bornés. Zéro worker configuré
+sélectionne automatiquement la concurrence matérielle, tandis qu'une valeur
+explicite rend les benchmarks reproductibles. Le tri reste local à chaque voxel
+et un test compare les archives mono-worker et multi-worker octet par octet.
+Les statistiques exposent le nombre effectif de workers, de buckets et de
+paires candidates, afin de détecter une dégradation algorithmique sans dépendre
+uniquement du temps mur de la machine de benchmark. Sur cinq runs WSL Release à
+256 chunks, la médiane passe de 58,28 ms avec un worker à 21,05 ms avec les 16
+workers automatiques (2,77×), sans changer les 51 000 validations exactes.
 
 ---
 

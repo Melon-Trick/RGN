@@ -452,7 +452,10 @@ already authored or decoded and must be preserved exactly.
 ```cpp
 auto chunk = NavigationChunkBuilder::fromPartitions(partitions);
 NavigationWorldArchive archive;
-const auto topology = archive.addGeneratedChunks({{1, bytes, chunk}});
+NavigationChunkBuildSettings buildSettings;
+buildSettings.workerCount = 0; // Automatic hardware-aware parallelism.
+const auto topology = archive.addGeneratedChunks(
+    {{1, bytes, chunk}}, buildSettings);
 if (!topology) {
     // Invalid settings, duplicate IDs or a boundary budget violation.
 }
@@ -477,13 +480,21 @@ a chunk with two or more neighbours: candidate portals are accumulated and
 ranked once per source voxel, so preparing the right neighbour cannot erase the
 already prepared left neighbour. Boundary faces are indexed by orientation in a
 private world-space hash grid before the exact face, source-volume gap and
-traversability checks. On five 32-chunk Debug runs, this reduced median baking
+traversability checks. The exact-candidate stage is distributed in bounded
+batches; each source voxel is still ranked independently, so worker completion
+order cannot affect the archive. Automatic mode also limits concurrency for
+small inputs instead of starting idle threads. Builds with one and multiple
+workers are covered by a byte-for-byte serialization test, and allocation or
+worker-start failures preserve the transactional contract.
+
+On five 32-chunk Debug runs, the spatial index reduced median baking
 from the 65.24 ms pre-index baseline to 47.93 ms (1.36x) while testing 6,200 of
 3,211,264 possible directed pairs, a 99.8% broad-phase rejection rate. On five
-256-chunk Release runs, the median is 73.34 ms for 14,336 boundary voxels and
-24,480 connections after testing 51,000 of 205,520,896 possible pairs. The
-builder also reports bucket and candidate counts so regressions remain
-diagnosable independently of machine timing.
+256-chunk WSL Release runs, the single-worker median is 58.28 ms and automatic
+16-worker baking is 21.05 ms, a 2.77x speedup, for 14,336 boundary voxels and
+24,480 connections after testing the same 51,000 of 205,520,896 possible pairs.
+The builder reports its effective worker, bucket and candidate counts so
+regressions remain diagnosable independently of machine timing.
 
 Immutable world states use the graph for loaded volumes, while streaming exposes
 `routeRegisteredChunks()` for the distinct catalog of registered, potentially

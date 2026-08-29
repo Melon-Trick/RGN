@@ -12,9 +12,13 @@
 namespace beyond_the_stars {
 
 struct NavigationChunkBuildSettings {
+    static constexpr std::size_t maximumWorkerCount{256};
+
     float maximumConnectionGap{0.001F};
     std::size_t maximumBoundaryVoxelsPerChunk{1'000'000};
     std::size_t maximumNeighboursPerVoxel{3};
+    // Zero selects workload-aware, bounded hardware concurrency.
+    std::size_t workerCount{};
 
     [[nodiscard]] bool valid() const noexcept;
 };
@@ -26,6 +30,7 @@ struct NavigationChunkBuildStats {
     std::size_t connections{};
     std::size_t spatialBuckets{};
     std::size_t candidatePairsTested{};
+    std::size_t workersUsed{};
 };
 
 struct NavigationChunkBuildResult {
