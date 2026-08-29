@@ -6,6 +6,12 @@ Nature : audit statique d'architecture et de duplication. Ce document n'est pas 
 
 ## Suivi d'implémentation
 
+État final au 29 août 2026 : **refonte architecturale clôturée**. Les constats
+ci-dessous sont conservés comme historique de décision ; toutes les tranches
+correctives et tous les critères de réussite de la section 9 sont satisfaits.
+Le système de plugins stable constitue le prochain chantier et ne fait pas
+partie de cette refonte.
+
 Les tranches correctives suivantes sont désormais intégrées :
 
 - `NavDomain` et `NavAction` ont été descendus dans `Foundation` et sont désormais des identifiants nommés ouverts, ce qui coupe le cycle direct entre `Runtime/AgentProfile` et `Providers` sans imposer une taxonomie de jeu ;
@@ -41,7 +47,7 @@ Les tranches correctives suivantes sont désormais intégrées :
 
 Validation cumulée : 24/24 tests du core minimal, 26/26 tests full-stack, consumer du package installé et benchmarks Release. Sur cinq runs d'un monde explicite à 256 volumes et 255 portails, la publication atomique a une médiane de 0,217 ms, la capture immuable de 0,174 ms et une route traversant les 255 portails de 5,38 ms. Sur cinq runs de la topologie à 256 nœuds, la reconstruction a une médiane de 0,158 ms et 1 000 routes complètes une médiane de 13,93 ms. Sur six runs du `WorldState` à 128 volumes, la publication transactionnelle a une médiane de 49,9 µs contre 3,42 ms pour 128 publications progressives, soit 68,5× moins ; la recherche spatiale médiane mesure 91,2 ns et la capture complète 121 µs. Sur huit runs du cas de référence à 8 192 voxels occupés, la capture directe de 20 000 snapshots a une médiane de 197 ns ; le premier write partagé a une médiane de 0,98 ms en statique et 0,62 ms en dynamique, contre 7,3–8,7 ms avant pagination. Une comparaison contrôlée de l'extraction `VolumeMutation`, sur cinq paires Release alternées avec son commit parent dans la même session WSL, mesure respectivement 290 contre 304 ns pour la capture, 1,419 contre 1,478 ms pour le write statique et 0,703 contre 0,752 ms pour le write dynamique : aucune régression n'est observée malgré la variation de charge absolue. Sur 21 952 échantillons de clearance, le run d'extraction mesure 183,45 ns/requête à froid, 76,31 ns à chaud et 81,08 ns après mise à jour dynamique locale. La capture d'un snapshot runtime mono-volume complet est passée de la baseline historique de 5,00 ms à 0,0035 ms sur le run full-stack de référence. Sur la recherche locale de référence, la vue verrouillée unique mesure 12,30 µs contre 14,40 µs pour la baseline reprenant le verrou par voxel, soit 1,17× plus rapide ; le pruning d'un volume 32³ séparé en deux prend 19,05 ms.
 
-## 1. Verdict exécutif
+## 1. Verdict initial — historique
 
 BeyondTheStars dispose déjà d'une base fonctionnelle large et utile. Il ne faut pas jeter la stack ni lancer un rewrite intégral. En revanche, la structure actuelle n'est pas encore assez modulaire pour devenir sereinement une bibliothèque native stable, puis servir de base à des bindings Java.
 
@@ -677,10 +683,15 @@ La refonte est terminée lorsque :
 - les benchmarks démontrent que la refonte snapshot/mutation n'a pas régressé ;
 - toutes les obligations de provenance restent satisfaites.
 
-## 10. Décision finale
+## 10. Résultat final
 
-BeyondTheStars doit être **refactoré en profondeur**, mais **pas réécrit intégralement**.
+La refonte architecturale de BeyondTheStars est **terminée** sans rewrite
+aveugle des algorithmes éprouvés ni perte de provenance.
 
-La bonne trajectoire est : contrats bas niveau → snapshots immuables/COW → mutations et codecs → moteur de recherche commun → composition multi-domain correcte → cibles CMake internes → façade/ABI stable.
+La trajectoire exécutée a été : contrats bas niveau → snapshots immuables/COW →
+mutations et codecs → moteur de recherche commun → composition multi-domain
+correcte → cibles CMake internes → façade/ABI stable.
 
-Cette séquence transforme la stack actuelle en produit modulaire sans perdre les fonctionnalités déjà construites ni falsifier sa provenance.
+La stack est désormais un produit modulaire, vérifié dans ses configurations
+full-stack et minimale, installable par CMake, consommable de l'extérieur et
+prêt à recevoir une couche de plugins versionnée dans un chantier séparé.
