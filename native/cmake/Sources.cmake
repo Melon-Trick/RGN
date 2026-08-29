@@ -137,6 +137,9 @@ set(BEYONDTHESTARS_NATIVE_REGISTRY_SOURCES
 set(BEYONDTHESTARS_NATIVE_PLANNING_PIPELINE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Planning/CompiledQueryPipeline.cpp")
 
+set(BEYONDTHESTARS_NATIVE_PLUGIN_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Plugins/NavigationPluginHost.cpp")
+
 set(BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/ContextSteering.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Avoidance/LocalAvoidance.cpp"

@@ -15,6 +15,7 @@
 #include <BeyondTheStars/Navigation/Foundation/NavigationTopology.h>
 #include <BeyondTheStars/Navigation/Events/NavigationEventStream.h>
 #include <BeyondTheStars/Navigation/Planning/CompiledQueryPipeline.h>
+#include <BeyondTheStars/Navigation/Plugins/NavigationPluginHost.h>
 #include <BeyondTheStars/Navigation/Registry/NavigationPlannerRegistry.h>
 #include <BeyondTheStars/Navigation/Registry/NavigationPolicyRegistries.h>
 #include <BeyondTheStars/Navigation/Registry/NavigationProviderRegistry.h>

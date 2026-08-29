@@ -87,3 +87,9 @@ bts_assert_no_dependencies(providers
         "${bts_navigation_source_root}/Providers"
         "${bts_navigation_source_root}/Surface"
     FORBIDDEN Avoidance Ground Registry Runtime)
+
+bts_assert_no_dependencies(plugins
+    ROOTS
+        "${bts_navigation_include_root}/Plugins"
+        "${bts_navigation_source_root}/Plugins"
+    FORBIDDEN Avoidance Ground Semantic Surface Tactical)

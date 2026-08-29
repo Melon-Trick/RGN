@@ -9,6 +9,7 @@
 #include <map>
 #include <mutex>
 #include <optional>
+#include <span>
 #include <unordered_map>
 
 namespace beyond_the_stars {
@@ -71,6 +72,7 @@ public:
     bool registerTransitionHandler(
         NavTransitionId transition, NavigationActionRegistration registration);
     bool unregisterHandler(NavAction action);
+    bool unregisterHandlers(std::span<const NavAction> actions);
     bool unregisterTransitionHandler(NavTransitionId transition);
 
     [[nodiscard]] std::optional<NavigationActionExecutionId> begin(

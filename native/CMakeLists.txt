@@ -27,6 +27,14 @@ target_compile_features(bts_contracts INTERFACE cxx_std_20)
 target_include_directories(bts_contracts INTERFACE
     "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
 
+add_library(beyond_the_stars_plugin_sdk INTERFACE)
+add_library(BeyondTheStars::PluginSDK ALIAS beyond_the_stars_plugin_sdk)
+target_include_directories(beyond_the_stars_plugin_sdk INTERFACE
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+    "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
+set_target_properties(beyond_the_stars_plugin_sdk PROPERTIES
+    EXPORT_NAME PluginSDK)
+
 function(bts_configure_object_target target)
     target_link_libraries(${target} PRIVATE bts_contracts)
     target_include_directories(${target} PRIVATE
@@ -66,6 +74,8 @@ add_library(bts_runtime OBJECT
     ${BEYONDTHESTARS_NATIVE_RUNTIME_SOURCES})
 add_library(bts_c_api OBJECT
     ${BEYONDTHESTARS_NATIVE_C_API_SOURCES})
+add_library(bts_plugins OBJECT
+    ${BEYONDTHESTARS_NATIVE_PLUGIN_SOURCES})
 
 set(bts_owned_targets
     bts_foundation
@@ -75,7 +85,8 @@ set(bts_owned_targets
     bts_providers
     bts_observability
     bts_runtime
-    bts_c_api)
+    bts_c_api
+    bts_plugins)
 foreach(target IN LISTS bts_owned_targets)
     bts_configure_object_target(${target})
     bts_enable_owned_warnings(${target})
@@ -89,7 +100,8 @@ set(bts_product_objects
     $<TARGET_OBJECTS:bts_providers>
     $<TARGET_OBJECTS:bts_observability>
     $<TARGET_OBJECTS:bts_runtime>
-    $<TARGET_OBJECTS:bts_c_api>)
+    $<TARGET_OBJECTS:bts_c_api>
+    $<TARGET_OBJECTS:bts_plugins>)
 
 if(BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE)
     add_library(bts_motion OBJECT
@@ -141,7 +153,8 @@ add_library(beyond_the_stars_native
 add_library(BeyondTheStars::Native ALIAS beyond_the_stars_native)
 
 find_package(Threads REQUIRED)
-target_link_libraries(beyond_the_stars_native PUBLIC Threads::Threads)
+target_link_libraries(beyond_the_stars_native
+    PUBLIC Threads::Threads ${CMAKE_DL_LIBS})
 target_compile_features(beyond_the_stars_native PUBLIC cxx_std_20)
 target_include_directories(beyond_the_stars_native
     PUBLIC
@@ -169,7 +182,7 @@ set_target_properties(beyond_the_stars_native PROPERTIES
 if(BEYONDTHESTARS_NATIVE_INSTALL)
     include(CMakePackageConfigHelpers)
 
-    install(TARGETS beyond_the_stars_native
+    install(TARGETS beyond_the_stars_native beyond_the_stars_plugin_sdk
         EXPORT BeyondTheStarsNativeTargets
         ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
         LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"

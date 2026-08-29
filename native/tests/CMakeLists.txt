@@ -41,6 +41,37 @@ beyond_the_stars_native_test(beyond-the-stars.incremental-topology incremental_t
 beyond_the_stars_native_test(beyond-the-stars.archive-fuzz archive_fuzz_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.core-api core_api_tests.cpp)
 
+function(beyond_the_stars_test_plugin target)
+    add_library(${target} MODULE plugin_fixture.c)
+    target_link_libraries(${target} PRIVATE BeyondTheStars::PluginSDK)
+    target_compile_features(${target} PRIVATE c_std_17)
+    set_target_properties(${target} PROPERTIES
+        C_EXTENSIONS OFF
+        PREFIX "")
+endfunction()
+
+beyond_the_stars_test_plugin(beyond-the-stars.reference-plugin)
+beyond_the_stars_test_plugin(beyond-the-stars.incompatible-plugin)
+target_compile_definitions(beyond-the-stars.incompatible-plugin
+    PRIVATE BTS_TEST_PLUGIN_INCOMPATIBLE=1)
+beyond_the_stars_test_plugin(beyond-the-stars.failing-plugin)
+target_compile_definitions(beyond-the-stars.failing-plugin
+    PRIVATE BTS_TEST_PLUGIN_FAILING=1)
+
+add_executable(beyond-the-stars.plugin-host plugin_host_tests.cpp)
+target_link_libraries(beyond-the-stars.plugin-host PRIVATE
+    BeyondTheStars::Native)
+target_compile_features(beyond-the-stars.plugin-host PRIVATE cxx_std_20)
+add_dependencies(beyond-the-stars.plugin-host
+    beyond-the-stars.reference-plugin
+    beyond-the-stars.incompatible-plugin
+    beyond-the-stars.failing-plugin)
+add_test(NAME beyond-the-stars.plugin-host
+    COMMAND beyond-the-stars.plugin-host
+        $<TARGET_FILE:beyond-the-stars.reference-plugin>
+        $<TARGET_FILE:beyond-the-stars.incompatible-plugin>
+        $<TARGET_FILE:beyond-the-stars.failing-plugin>)
+
 add_executable(beyond-the-stars.c-api c_api_tests.c)
 target_link_libraries(beyond-the-stars.c-api PRIVATE BeyondTheStars::Native)
 set_target_properties(beyond-the-stars.c-api PROPERTIES LINKER_LANGUAGE CXX)

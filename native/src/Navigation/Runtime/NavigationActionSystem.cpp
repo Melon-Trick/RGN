@@ -1,5 +1,6 @@
 #include <BeyondTheStars/Navigation/Runtime/NavigationActionSystem.h>
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <utility>
@@ -24,10 +25,23 @@ bool NavigationActionSystem::registerTransitionHandler(
 }
 
 bool NavigationActionSystem::unregisterHandler(NavAction action) {
+    return unregisterHandlers(std::span<const NavAction>{&action, 1});
+}
+
+bool NavigationActionSystem::unregisterHandlers(
+    std::span<const NavAction> actions) {
     std::lock_guard lock(mutex_);
-    const auto found = actionHandlers_.find(action);
-    if (found == actionHandlers_.end() || found->second.active != 0) return false;
-    actionHandlers_.erase(found);
+    for (std::size_t index = 0; index < actions.size(); ++index) {
+        const auto found = actionHandlers_.find(actions[index]);
+        if (found == actionHandlers_.end() || found->second.active != 0)
+            return false;
+        if (std::find(
+                actions.begin(), actions.begin() +
+                    static_cast<std::ptrdiff_t>(index), actions[index]) !=
+            actions.begin() + static_cast<std::ptrdiff_t>(index))
+            return false;
+    }
+    for (const NavAction action : actions) actionHandlers_.erase(action);
     return true;
 }
 

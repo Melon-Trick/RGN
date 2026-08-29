@@ -32,6 +32,7 @@ int main() {
     NavigationCostRegistry costs;
     NavigationConstraintRegistry constraints;
     NavigationHeuristicRegistry heuristics;
+    NavigationProviderRegistry providers;
     const auto planner = planners.registerPlanner(
         makeVolumePlannerDescriptor(SearchAlgorithm::aStar));
     if (!planner) return 7;
@@ -45,6 +46,20 @@ int main() {
             *result.volume, {0.5F, 0.5F, 0.5F},
             {3.5F, 3.5F, 3.5F}).status != PathStatus::success)
         return 8;
+
+    NavigationPluginHost pluginHost{{
+        &planners, &costs, &constraints, &heuristics, &providers, nullptr}};
+    auto plugin = pluginHost.load(BTS_CONSUMER_PLUGIN_PATH);
+    if (!plugin || plugin.plugin->extensions.planners.size() != 1)
+        return 18;
+    NavigationPipelineRequest pluginRequest;
+    pluginRequest.planner = plugin.plugin->extensions.planners.front();
+    const auto pluginPipeline = compiler.compile(pluginRequest);
+    if (!pluginPipeline ||
+        !pluginPipeline.pipeline->execute(
+            *result.volume, {0.5F, 0.5F, 0.5F},
+            {3.5F, 3.5F, 3.5F}))
+        return 19;
     MovementController movement;
     if (!movement.setPath(path.path)) return 3;
     MovementState state;
