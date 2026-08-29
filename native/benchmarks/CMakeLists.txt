@@ -73,3 +73,10 @@ target_link_libraries(beyond-the-stars.trajectory-benchmark PRIVATE
     BeyondTheStars::Native)
 target_compile_features(beyond-the-stars.trajectory-benchmark PRIVATE
     cxx_std_20)
+
+add_executable(beyond-the-stars.advanced-runtime-benchmark
+    advanced_runtime_benchmark.cpp)
+target_link_libraries(beyond-the-stars.advanced-runtime-benchmark PRIVATE
+    BeyondTheStars::Native)
+target_compile_features(beyond-the-stars.advanced-runtime-benchmark PRIVATE
+    cxx_std_20)
