@@ -575,10 +575,14 @@ un composant privé sans dispatch virtuel ; la seule transaction publique est
 `VolumeRegistry::publishWorld()`. Sur cinq runs Release à 256 volumes et 255
 portails, les médianes sont de 0,217 ms pour la publication, 0,174 ms pour la
 capture et 5,38 ms pour une route traversant les 255 portails.
-La génération en amont est maintenant mesurée séparément : le run WSL Debug de
-référence prépare 32 chunks, 1 792 voxels de frontière et 2 976 connexions
-dirigées en 65,24 ms. Une baseline Release multi-échelle reste à figer avant
-toute optimisation de l'index spatial de cuisson.
+La génération en amont est maintenant mesurée séparément. Le hash spatial privé,
+partitionné par orientation de face, réduit la médiane de cinq runs WSL Debug à
+32 chunks de 65,24 à 47,93 ms, soit 1,36×, en ne soumettant que 6 200 des
+3 211 264 paires possibles aux validations exactes (99,8 % rejetées au broad
+phase). À 256 chunks, cinq runs Release donnent une médiane de 73,34 ms pour
+14 336 voxels de frontière et 24 480 connexions ; 51 000 paires seulement sont
+testées sur 205 520 896 possibles. Les tests couvrent aussi des coordonnées
+négatives et des volumes adjacents de résolutions différentes.
 
 ### Étape 5 — Composer les vraies cibles internes
 

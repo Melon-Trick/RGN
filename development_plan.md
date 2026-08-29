@@ -49,6 +49,10 @@ avec extraction des frontières et sélection globale des portails. Le pipeline
 est transactionnel et ne modifie jamais ses chunks sources ; l'ancienne
 construction manuelle paire par paire a été supprimée pour éviter les topologies
 partielles lorsqu'un chunk possède plusieurs voisins.
+La cuisson utilise un hash spatial monde avant ses validations géométriques
+exactes. Les statistiques exposent le nombre de buckets et de paires candidates,
+afin de détecter une dégradation algorithmique sans dépendre uniquement du temps
+mur de la machine de benchmark.
 
 ---
 

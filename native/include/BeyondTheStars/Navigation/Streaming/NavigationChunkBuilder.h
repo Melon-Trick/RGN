@@ -24,6 +24,8 @@ struct NavigationChunkBuildStats {
     std::size_t volumes{};
     std::size_t boundaryVoxels{};
     std::size_t connections{};
+    std::size_t spatialBuckets{};
+    std::size_t candidatePairsTested{};
 };
 
 struct NavigationChunkBuildResult {

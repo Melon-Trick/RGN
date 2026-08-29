@@ -1,16 +1,29 @@
 #include <BeyondTheStars/BeyondTheStars.h>
 
+#include <charconv>
 #include <chrono>
 #include <cstdlib>
 #include <iostream>
 #include <sstream>
+#include <string_view>
 #include <vector>
 
-int main() {
+int main(int argc, char** argv) {
     using namespace beyond_the_stars;
     using Clock = std::chrono::steady_clock;
 
-    constexpr std::size_t chunkCount = 32;
+    std::size_t chunkCount = 256;
+    if (argc > 2) return EXIT_FAILURE;
+    if (argc == 2) {
+        const std::string_view encodedCount{argv[1]};
+        const auto parsed = std::from_chars(
+            encodedCount.data(), encodedCount.data() + encodedCount.size(),
+            chunkCount);
+        if (parsed.ec != std::errc{} ||
+            parsed.ptr != encodedCount.data() + encodedCount.size() ||
+            chunkCount == 0)
+            return EXIT_FAILURE;
+    }
     NavigationWorldArchive archive;
     std::vector<NavigationWorldChunkRecord> generatedChunks;
     generatedChunks.reserve(chunkCount);
@@ -156,6 +169,13 @@ int main() {
               << topologyStats->boundaryVoxels << '\n'
               << "chunk_topology_connections="
               << topologyStats->connections << '\n'
+              << "chunk_topology_spatial_buckets="
+              << topologyStats->spatialBuckets << '\n'
+              << "chunk_topology_candidate_pairs="
+              << topologyStats->candidatePairsTested << '\n'
+              << "chunk_topology_naive_pairs="
+              << topologyStats->boundaryVoxels *
+                     topologyStats->boundaryVoxels << '\n'
               << "chunk_topology_build_ms=" << topologyMs << '\n'
               << "archive_bytes=" << bytes.size() << '\n'
               << "archive_serialize_ms=" << serializeMs << '\n'

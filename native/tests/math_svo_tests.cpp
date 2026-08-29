@@ -369,44 +369,68 @@ int main() {
                   "legacy chunk archives must remain readable");
 
     const auto leftVolume = Volume::empty(
-        {{0.0F,0.0F,0.0F},{2.0F,2.0F,2.0F}}, {1.0F,0.0F,64});
+        {{-2.0F,0.0F,0.0F},{0.0F,2.0F,2.0F}}, {1.0F,0.0F,64});
     const auto middleVolume = Volume::empty(
-        {{2.0F,0.0F,0.0F},{4.0F,2.0F,2.0F}}, {1.0F,0.0F,64});
+        {{0.0F,0.0F,0.0F},{2.0F,2.0F,2.0F}}, {0.5F,0.0F,64});
     const auto farRightVolume = Volume::empty(
-        {{4.0F,0.0F,0.0F},{6.0F,2.0F,2.0F}}, {1.0F,0.0F,64});
-    ok &= require(leftVolume && middleVolume && farRightVolume,
-                  "adjacent chunk-builder test volumes must build");
-    if (leftVolume && middleVolume && farRightVolume) {
+        {{2.0F,0.0F,0.0F},{4.0F,2.0F,2.0F}}, {1.0F,0.0F,64});
+    const auto separatedVolume = Volume::empty(
+        {{4.01F,0.0F,0.0F},{6.01F,2.0F,2.0F}}, {1.0F,0.0F,64});
+    ok &= require(leftVolume && middleVolume && farRightVolume &&
+                      separatedVolume,
+                  "mixed-resolution chunk-builder test volumes must build");
+    if (leftVolume && middleVolume && farRightVolume && separatedVolume) {
         auto left = std::make_shared<NavigationChunk>();
         auto middle = std::make_shared<NavigationChunk>();
         auto right = std::make_shared<NavigationChunk>();
+        auto separated = std::make_shared<NavigationChunk>();
         ok &= require(left->addVolume(leftVolume.volume) &&
                           middle->addVolume(middleVolume.volume) &&
-                          right->addVolume(farRightVolume.volume),
+                          right->addVolume(farRightVolume.volume) &&
+                          separated->addVolume(separatedVolume.volume),
                       "batch topology fixtures must accept their volumes");
         const std::vector<std::shared_ptr<NavigationChunk>> sources{
-            left, middle, right};
+            left, middle, right, separated};
         const NavigationChunkBuildResult prepared =
             NavigationChunkBuilder::prepare(sources);
         ok &= require(static_cast<bool>(prepared) &&
-                          prepared.stats.chunks == 3 &&
-                          prepared.stats.volumes == 3 &&
+                          prepared.stats.chunks == 4 &&
+                          prepared.stats.volumes == 4 &&
                           prepared.stats.connections > 0,
                       "batch preparation must extract and connect chunk boundaries");
+        ok &= require(
+            prepared && prepared.stats.spatialBuckets > 0 &&
+                prepared.stats.candidatePairsTested <
+                    prepared.stats.boundaryVoxels *
+                        prepared.stats.boundaryVoxels,
+            "spatial baking must prune the quadratic boundary-pair search");
         bool middleToLeft{};
         bool middleToRight{};
+        bool crossedRejectedGap{};
         if (prepared) {
-            for (const auto& boundary : prepared.chunks[1]->boundaryVoxels())
-                for (const auto& adjacent : boundary.adjacentChunkVoxels) {
-                    middleToLeft |= adjacent.volume == leftVolume.volume->id();
-                    middleToRight |= adjacent.volume == farRightVolume.volume->id();
-                }
+            for (const auto& chunk : prepared.chunks)
+                for (const auto& boundary : chunk->boundaryVoxels())
+                    for (const auto& adjacent : boundary.adjacentChunkVoxels) {
+                        if (chunk == prepared.chunks[1]) {
+                            middleToLeft |=
+                                adjacent.volume == leftVolume.volume->id();
+                            middleToRight |=
+                                adjacent.volume == farRightVolume.volume->id();
+                        }
+                        crossedRejectedGap |=
+                            adjacent.volume == separatedVolume.volume->id() ||
+                            (chunk == prepared.chunks[3] &&
+                             !boundary.adjacentChunkVoxels.empty());
+                    }
         }
         ok &= require(middleToLeft && middleToRight,
                       "one generated chunk must retain portals to every neighbour");
+        ok &= require(!crossedRejectedGap,
+                      "spatial baking must preserve the configured world gap");
         ok &= require(left->boundaryVoxels().empty() &&
                           middle->boundaryVoxels().empty() &&
-                          right->boundaryVoxels().empty(),
+                          right->boundaryVoxels().empty() &&
+                          separated->boundaryVoxels().empty(),
                       "chunk preparation must never mutate source chunks");
         NavigationChunkBuildSettings rejectedSettings;
         rejectedSettings.maximumBoundaryVoxelsPerChunk = 1;

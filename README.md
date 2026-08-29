@@ -475,10 +475,15 @@ new loaded world becomes visible.
 The batch builder replaces the former pairwise boundary helper. This matters for
 a chunk with two or more neighbours: candidate portals are accumulated and
 ranked once per source voxel, so preparing the right neighbour cannot erase the
-already prepared left neighbour. The 32-chunk Debug reference run prepares
-1,792 boundary voxels and 2,976 directed connections in 65.24 ms; the metric is
-reported by `beyond-the-stars.production-runtime-benchmark` for future Release
-baselines and regression tracking.
+already prepared left neighbour. Boundary faces are indexed by orientation in a
+private world-space hash grid before the exact face, source-volume gap and
+traversability checks. On five 32-chunk Debug runs, this reduced median baking
+from the 65.24 ms pre-index baseline to 47.93 ms (1.36x) while testing 6,200 of
+3,211,264 possible directed pairs, a 99.8% broad-phase rejection rate. On five
+256-chunk Release runs, the median is 73.34 ms for 14,336 boundary voxels and
+24,480 connections after testing 51,000 of 205,520,896 possible pairs. The
+builder also reports bucket and candidate counts so regressions remain
+diagnosable independently of machine timing.
 
 Immutable world states use the graph for loaded volumes, while streaming exposes
 `routeRegisteredChunks()` for the distinct catalog of registered, potentially

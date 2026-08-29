@@ -1,10 +1,16 @@
 #include <BeyondTheStars/Navigation/Streaming/NavigationChunkBuilder.h>
 
 #include <BeyondTheStars/Navigation/NavigationUtils.h>
+#include <BeyondTheStars/Navigation/Foundation/HashMix.h>
 #include <BeyondTheStars/Navigation/Streaming/ChunkBoundaryGeometry.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstdint>
+#include <limits>
+#include <optional>
+#include <unordered_map>
 #include <unordered_set>
 #include <utility>
 
@@ -15,6 +21,79 @@ struct Candidate {
     float distance{};
     ChunkBoundaryVoxel::AdjacentVoxel target{};
 };
+
+struct SpatialCell {
+    std::int64_t x{};
+    std::int64_t y{};
+    std::int64_t z{};
+    constexpr bool operator==(const SpatialCell&) const noexcept = default;
+};
+
+struct SpatialCellHash {
+    [[nodiscard]] std::size_t operator()(const SpatialCell& cell) const noexcept {
+        return foundation_detail::combineHash(
+            foundation_detail::combineHash(
+                std::hash<std::int64_t>{}(cell.x),
+                std::hash<std::int64_t>{}(cell.y)),
+            std::hash<std::int64_t>{}(cell.z));
+    }
+};
+
+struct IndexedBoundary {
+    std::size_t chunkIndex{};
+    std::size_t boundaryIndex{};
+    std::size_t volumeIndex{};
+    Aabb bounds{};
+};
+
+Vec3 faceCenter(const Aabb& bounds, BoundaryFace face) noexcept {
+    Vec3 result = bounds.center();
+    switch (face) {
+    case BoundaryFace::minimumX: result.x = bounds.min.x; break;
+    case BoundaryFace::maximumX: result.x = bounds.max.x; break;
+    case BoundaryFace::minimumY: result.y = bounds.min.y; break;
+    case BoundaryFace::maximumY: result.y = bounds.max.y; break;
+    case BoundaryFace::minimumZ: result.z = bounds.min.z; break;
+    case BoundaryFace::maximumZ: result.z = bounds.max.z; break;
+    }
+    return result;
+}
+
+std::optional<SpatialCell> spatialCell(Vec3 point, float width) noexcept {
+    const auto component = [width](float value) -> std::optional<std::int64_t> {
+        const long double coordinate = std::floor(
+            static_cast<long double>(value) /
+            static_cast<long double>(width));
+        constexpr long double minimumCoordinate = -9223372036854775808.0L;
+        constexpr long double coordinateUpperBound = 9223372036854775808.0L;
+        if (!std::isfinite(coordinate) ||
+            coordinate < minimumCoordinate ||
+            coordinate >= coordinateUpperBound)
+            return std::nullopt;
+        return static_cast<std::int64_t>(coordinate);
+    };
+    const auto x = component(point.x);
+    const auto y = component(point.y);
+    const auto z = component(point.z);
+    if (!x || !y || !z) return std::nullopt;
+    return SpatialCell{*x, *y, *z};
+}
+
+std::optional<SpatialCell> offsetCell(
+    SpatialCell cell, int x, int y, int z) noexcept {
+    const auto offset = [](std::int64_t value,
+                           int delta) -> std::optional<std::int64_t> {
+        if ((delta < 0 && value == std::numeric_limits<std::int64_t>::min()) ||
+            (delta > 0 && value == std::numeric_limits<std::int64_t>::max()))
+            return std::nullopt;
+        return value + delta;
+    };
+    const auto shiftedX = offset(cell.x, x);
+    const auto shiftedY = offset(cell.y, y);
+    const auto shiftedZ = offset(cell.z, z);
+    if (!shiftedX || !shiftedY || !shiftedZ) return std::nullopt;
+    return SpatialCell{*shiftedX, *shiftedY, *shiftedZ};
+}
 
 bool extractBoundaryVoxels(
     NavigationChunk& chunk, std::size_t maximumBoundaryVoxels) {
@@ -31,21 +110,41 @@ bool extractBoundaryVoxels(
         const auto last = volume->worldToVoxel(
             volume->volumeBounds().max - inset);
         if (!first || !last) return false;
-        for (std::int32_t z = first->z; z <= last->z; ++z)
-            for (std::int32_t y = first->y; y <= last->y; ++y)
-                for (std::int32_t x = first->x; x <= last->x; ++x) {
+        Int3 firstTraversable = *first;
+        Int3 lastTraversable = *last;
+        const Aabb& volumeBounds = volume->volumeBounds();
+        const auto firstCenter = volume->voxelCenter(firstTraversable);
+        const auto lastCenter = volume->voxelCenter(lastTraversable);
+        if (firstCenter.x < volumeBounds.min.x) ++firstTraversable.x;
+        if (firstCenter.y < volumeBounds.min.y) ++firstTraversable.y;
+        if (firstCenter.z < volumeBounds.min.z) ++firstTraversable.z;
+        if (lastCenter.x > volumeBounds.max.x) --lastTraversable.x;
+        if (lastCenter.y > volumeBounds.max.y) --lastTraversable.y;
+        if (lastCenter.z > volumeBounds.max.z) --lastTraversable.z;
+        if (firstTraversable.x > lastTraversable.x ||
+            firstTraversable.y > lastTraversable.y ||
+            firstTraversable.z > lastTraversable.z ||
+            !volumeBounds.contains(volume->voxelCenter(firstTraversable)) ||
+            !volumeBounds.contains(volume->voxelCenter(lastTraversable)))
+            return false;
+        for (std::int32_t z = firstTraversable.z;
+             z <= lastTraversable.z; ++z)
+            for (std::int32_t y = firstTraversable.y;
+                 y <= lastTraversable.y; ++y)
+                for (std::int32_t x = firstTraversable.x;
+                     x <= lastTraversable.x; ++x) {
                     std::uint8_t faces{};
-                    if (x == first->x)
+                    if (x == firstTraversable.x)
                         faces |= boundaryFaceBit(BoundaryFace::minimumX);
-                    if (x == last->x)
+                    if (x == lastTraversable.x)
                         faces |= boundaryFaceBit(BoundaryFace::maximumX);
-                    if (y == first->y)
+                    if (y == firstTraversable.y)
                         faces |= boundaryFaceBit(BoundaryFace::minimumY);
-                    if (y == last->y)
+                    if (y == lastTraversable.y)
                         faces |= boundaryFaceBit(BoundaryFace::maximumY);
-                    if (z == first->z)
+                    if (z == firstTraversable.z)
                         faces |= boundaryFaceBit(BoundaryFace::minimumZ);
-                    if (z == last->z)
+                    if (z == lastTraversable.z)
                         faces |= boundaryFaceBit(BoundaryFace::maximumZ);
                     const Int3 coordinate{x, y, z};
                     if (faces == 0 || !volume->traversable(coordinate)) continue;
@@ -95,6 +194,8 @@ NavigationChunkBuildResult NavigationChunkBuilder::prepare(
     }
 
     std::unordered_set<VolumeId> volumeIds;
+    volumeIds.reserve(chunks.size());
+    float maximumVoxelSize{};
     result.chunks.reserve(chunks.size());
     for (const auto& source : chunks) {
         if (!source || source->volumes().empty()) {
@@ -103,10 +204,14 @@ NavigationChunkBuildResult NavigationChunkBuilder::prepare(
         }
         auto prepared = std::make_shared<NavigationChunk>(*source);
         for (const auto& volume : prepared->volumes()) {
-            if (!volume || !volumeIds.insert(volume->id()).second) {
-                result.message = "volume identifiers must be unique across chunks";
+            if (!volume || !std::isfinite(volume->voxelSize()) ||
+                volume->voxelSize() <= 0.0F ||
+                !volumeIds.insert(volume->id()).second) {
+                result.message =
+                    "volumes must be valid and identifiers unique across chunks";
                 return result;
             }
+            maximumVoxelSize = std::max(maximumVoxelSize, volume->voxelSize());
         }
         if (!extractBoundaryVoxels(
                 *prepared, settings.maximumBoundaryVoxelsPerChunk)) {
@@ -116,75 +221,154 @@ NavigationChunkBuildResult NavigationChunkBuilder::prepare(
         result.chunks.push_back(std::move(prepared));
     }
 
-    std::vector<std::optional<Aabb>> chunkBounds;
-    chunkBounds.reserve(result.chunks.size());
-    for (const auto& chunk : result.chunks) chunkBounds.push_back(chunk->bounds());
-
-    for (std::size_t chunkIndex = 0; chunkIndex < result.chunks.size(); ++chunkIndex) {
-        auto boundaries = result.chunks[chunkIndex]->boundaryVoxels();
-        const auto& sourceVolumes = result.chunks[chunkIndex]->volumes();
-        for (auto& source : boundaries) {
-            if (source.volumeIndex >= sourceVolumes.size()) {
-                result.message = "boundary voxel references an invalid source volume";
+    const float bucketWidth = maximumVoxelSize +
+                              settings.maximumConnectionGap;
+    if (!std::isfinite(bucketWidth) || bucketWidth <= 0.0F) {
+        result.message = "spatial bucket width is invalid";
+        return result;
+    }
+    std::vector<std::vector<ChunkBoundaryVoxel>> boundariesByChunk;
+    std::vector<IndexedBoundary> indexedBoundaries;
+    boundariesByChunk.reserve(result.chunks.size());
+    for (const auto& chunk : result.chunks)
+        boundariesByChunk.push_back(chunk->boundaryVoxels());
+    std::size_t totalBoundaryVoxels{};
+    for (const auto& boundaries : boundariesByChunk) {
+        if (boundaries.size() >
+            std::numeric_limits<std::size_t>::max() - totalBoundaryVoxels) {
+            result.message = "boundary voxel count exceeds addressable memory";
+            return result;
+        }
+        totalBoundaryVoxels += boundaries.size();
+    }
+    indexedBoundaries.reserve(totalBoundaryVoxels);
+    using BoundaryBuckets = std::unordered_map<
+        SpatialCell, std::vector<std::size_t>, SpatialCellHash>;
+    std::array<BoundaryBuckets, 6> faceBuckets;
+    for (auto& buckets : faceBuckets)
+        buckets.reserve(totalBoundaryVoxels / 3U + 1U);
+    constexpr std::array boundaryFaces{
+        BoundaryFace::minimumX, BoundaryFace::maximumX,
+        BoundaryFace::minimumY, BoundaryFace::maximumY,
+        BoundaryFace::minimumZ, BoundaryFace::maximumZ};
+    for (std::size_t chunkIndex = 0; chunkIndex < result.chunks.size();
+         ++chunkIndex) {
+        const auto& volumes = result.chunks[chunkIndex]->volumes();
+        const auto& boundaries = boundariesByChunk[chunkIndex];
+        for (std::size_t boundaryIndex = 0;
+             boundaryIndex < boundaries.size(); ++boundaryIndex) {
+            const auto& boundary = boundaries[boundaryIndex];
+            if (boundary.volumeIndex >= volumes.size()) {
+                result.message = "boundary voxel references an invalid volume";
                 return result;
             }
-            const auto& sourceVolume = sourceVolumes[source.volumeIndex];
-            const Aabb sourceBounds = sourceVolume->voxelBounds(
-                spatialDecode(source.spatialCode));
-            std::vector<Candidate> candidates;
-            for (std::size_t targetChunkIndex = 0;
-                 targetChunkIndex < result.chunks.size(); ++targetChunkIndex) {
-                if (targetChunkIndex != chunkIndex &&
-                    (!chunkBounds[chunkIndex] || !chunkBounds[targetChunkIndex] ||
-                     boxDistance(*chunkBounds[chunkIndex],
-                                 *chunkBounds[targetChunkIndex]) >
-                         settings.maximumConnectionGap))
-                    continue;
-                const auto& targetChunk = result.chunks[targetChunkIndex];
-                const auto& targetVolumes = targetChunk->volumes();
-                for (const auto& target : targetChunk->boundaryVoxels()) {
-                    if (target.volumeIndex >= targetVolumes.size()) {
-                        result.message =
-                            "boundary voxel references an invalid target volume";
-                        return result;
+            const Aabb bounds = volumes[boundary.volumeIndex]->voxelBounds(
+                spatialDecode(boundary.spatialCode));
+            const std::size_t index = indexedBoundaries.size();
+            indexedBoundaries.push_back(
+                {chunkIndex, boundaryIndex, boundary.volumeIndex, bounds});
+            for (std::size_t faceIndex = 0;
+                 faceIndex < boundaryFaces.size(); ++faceIndex) {
+                if (!boundary.on(boundaryFaces[faceIndex])) continue;
+                const auto cell = spatialCell(
+                    faceCenter(bounds, boundaryFaces[faceIndex]), bucketWidth);
+                if (!cell) {
+                    result.message =
+                        "boundary face exceeds the spatial-index range";
+                    return result;
+                }
+                faceBuckets[faceIndex][*cell].push_back(index);
+            }
+        }
+    }
+    for (const auto& buckets : faceBuckets)
+        result.stats.spatialBuckets += buckets.size();
+
+    std::vector<std::size_t> visited(
+        indexedBoundaries.size(), std::numeric_limits<std::size_t>::max());
+    for (std::size_t sourceIndex = 0;
+         sourceIndex < indexedBoundaries.size(); ++sourceIndex) {
+        const IndexedBoundary& sourceReference = indexedBoundaries[sourceIndex];
+        auto& source = boundariesByChunk[sourceReference.chunkIndex]
+                                       [sourceReference.boundaryIndex];
+        const auto& sourceVolume = result.chunks[sourceReference.chunkIndex]
+                                      ->volumes()[sourceReference.volumeIndex];
+        std::vector<Candidate> candidates;
+        for (std::size_t faceIndex = 0;
+             faceIndex < boundaryFaces.size(); ++faceIndex) {
+            if (!source.on(boundaryFaces[faceIndex])) continue;
+            const std::size_t oppositeFaceIndex = faceIndex ^ 1U;
+            const auto& oppositeBuckets = faceBuckets[oppositeFaceIndex];
+            const auto sourceCell = spatialCell(
+                faceCenter(sourceReference.bounds, boundaryFaces[faceIndex]),
+                bucketWidth);
+            if (!sourceCell) {
+                result.message = "source face exceeds the spatial-index range";
+                return result;
+            }
+            for (int z = -1; z <= 1; ++z) {
+                for (int y = -1; y <= 1; ++y) {
+                    for (int x = -1; x <= 1; ++x) {
+                        const auto cell = offsetCell(
+                            *sourceCell, x, y, z);
+                        if (!cell) continue;
+                        const auto bucket = oppositeBuckets.find(*cell);
+                        if (bucket == oppositeBuckets.end()) continue;
+                        for (const std::size_t targetIndex : bucket->second) {
+                            if (visited[targetIndex] == sourceIndex) continue;
+                            visited[targetIndex] = sourceIndex;
+                            const IndexedBoundary& targetReference =
+                                indexedBoundaries[targetIndex];
+                            const auto& target =
+                                boundariesByChunk[targetReference.chunkIndex]
+                                                 [targetReference.boundaryIndex];
+                            const auto& targetVolume =
+                                result.chunks[targetReference.chunkIndex]
+                                    ->volumes()[targetReference.volumeIndex];
+                            if (sourceVolume->id() == targetVolume->id() ||
+                                boxDistance(sourceVolume->volumeBounds(),
+                                            targetVolume->volumeBounds()) >
+                                    settings.maximumConnectionGap)
+                                continue;
+                            ++result.stats.candidatePairsTested;
+                            // Independent power-of-two grids can shift their
+                            // edge cells by at most one voxel at a valid seam.
+                            const float faceAlignmentTolerance =
+                                settings.maximumConnectionGap +
+                                std::max(sourceVolume->voxelSize(),
+                                         targetVolume->voxelSize());
+                            if (!detail::oppositeBoundaryFacesOverlap(
+                                    source, sourceReference.bounds, target,
+                                    targetReference.bounds,
+                                    faceAlignmentTolerance))
+                                continue;
+                            candidates.push_back(
+                                {boxDistance(sourceReference.bounds,
+                                             targetReference.bounds),
+                                 {targetVolume->id(), target.spatialCode}});
+                        }
                     }
-                    const auto& targetVolume = targetVolumes[target.volumeIndex];
-                    if (sourceVolume->id() == targetVolume->id()) continue;
-                    const Aabb targetBounds = targetVolume->voxelBounds(
-                        spatialDecode(target.spatialCode));
-                    // Independently built partitions may have differently centred
-                    // power-of-two grids. The source-volume broad phase still
-                    // enforces maximumConnectionGap; this extra tolerance only
-                    // absorbs boundary-cell quantisation at a valid seam.
-                    const float faceAlignmentTolerance =
-                        settings.maximumConnectionGap +
-                        std::max(sourceVolume->voxelSize(),
-                                 targetVolume->voxelSize());
-                    if (!detail::oppositeBoundaryFacesOverlap(
-                            source, sourceBounds, target, targetBounds,
-                            faceAlignmentTolerance))
-                        continue;
-                    candidates.push_back(
-                        {boxDistance(sourceBounds, targetBounds),
-                         {targetVolume->id(), target.spatialCode}});
                 }
             }
-            std::sort(candidates.begin(), candidates.end(), candidateLess);
-            candidates.erase(
-                std::unique(candidates.begin(), candidates.end(),
-                            [](const Candidate& first, const Candidate& second) {
-                                return first.target == second.target;
-                            }),
-                candidates.end());
-            if (candidates.size() > settings.maximumNeighboursPerVoxel)
-                candidates.resize(settings.maximumNeighboursPerVoxel);
-            source.adjacentChunkVoxels.clear();
-            source.adjacentChunkVoxels.reserve(candidates.size());
-            for (const Candidate& candidate : candidates)
-                source.adjacentChunkVoxels.push_back(candidate.target);
         }
+        std::sort(candidates.begin(), candidates.end(), candidateLess);
+        candidates.erase(
+            std::unique(candidates.begin(), candidates.end(),
+                        [](const Candidate& first, const Candidate& second) {
+                            return first.target == second.target;
+                        }),
+            candidates.end());
+        if (candidates.size() > settings.maximumNeighboursPerVoxel)
+            candidates.resize(settings.maximumNeighboursPerVoxel);
+        source.adjacentChunkVoxels.clear();
+        source.adjacentChunkVoxels.reserve(candidates.size());
+        for (const Candidate& candidate : candidates)
+            source.adjacentChunkVoxels.push_back(candidate.target);
+    }
+    for (std::size_t chunkIndex = 0; chunkIndex < result.chunks.size();
+         ++chunkIndex) {
         if (!result.chunks[chunkIndex]->setBoundaryVoxels(
-                std::move(boundaries))) {
+                std::move(boundariesByChunk[chunkIndex]))) {
             result.message = "prepared boundary metadata is invalid";
             return result;
         }
