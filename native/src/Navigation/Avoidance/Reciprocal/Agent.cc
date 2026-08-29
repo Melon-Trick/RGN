@@ -339,9 +339,27 @@ Agent::Agent(ReciprocalSimulator *sim)
       maxSpeed_(0.0F),
       neighborDist_(0.0F),
       radius_(0.0F),
+      shapeType_(0),
+      shapeRadius_(0.0F),
+      shapeHalfHeight_(0.0F),
+      shapeHalfExtents_(),
+      shapeForward_(1.0F, 0.0F, 0.0F),
+      shapeUp_(0.0F, 0.0F, 1.0F),
       timeHorizon_(0.0F) {}
 
 Agent::~Agent() {}
+
+float Agent::supportRadius(const Vector3 &direction) const {
+  if (absSq(direction) <= BTS_AVOIDANCE_EPSILON) return radius_;
+  const Vector3 selected = normalize(direction);
+  if (shapeType_ == 0) return shapeRadius_;
+  if (shapeType_ == 1)
+    return shapeRadius_ + shapeHalfHeight_ * std::fabs(selected * shapeUp_);
+  const Vector3 right = normalize(cross(shapeUp_, shapeForward_));
+  return std::fabs(selected * shapeForward_) * shapeHalfExtents_.x() +
+         std::fabs(selected * right) * shapeHalfExtents_.y() +
+         std::fabs(selected * shapeUp_) * shapeHalfExtents_.z();
+}
 
 void Agent::computeNeighbors() {
   agentNeighbors_.clear();
@@ -361,7 +379,8 @@ void Agent::computeNewVelocity() {
     const Vector3 relativePosition = other->position_ - position_;
     const Vector3 relativeVelocity = velocity_ - other->velocity_;
     const float distSq = absSq(relativePosition);
-    const float combinedRadius = radius_ + other->radius_;
+    const float combinedRadius = supportRadius(relativePosition) +
+                                 other->supportRadius(-relativePosition);
     const float combinedRadiusSq = combinedRadius * combinedRadius;
 
     Plane plane;

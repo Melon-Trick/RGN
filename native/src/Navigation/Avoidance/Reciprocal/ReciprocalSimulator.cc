@@ -40,6 +40,7 @@ ReciprocalSimulator::ReciprocalSimulator(float timeStep, float neighborDist,
   defaultAgent_->maxSpeed_ = maxSpeed;
   defaultAgent_->neighborDist_ = neighborDist;
   defaultAgent_->radius_ = radius;
+  defaultAgent_->shapeRadius_ = radius;
   defaultAgent_->timeHorizon_ = timeHorizon;
   defaultAgent_->velocity_ = velocity;
 }
@@ -89,6 +90,12 @@ std::size_t ReciprocalSimulator::addAgent(const Vector3 &position) {
   agent->maxSpeed_ = defaultAgent_->maxSpeed_;
   agent->neighborDist_ = defaultAgent_->neighborDist_;
   agent->radius_ = defaultAgent_->radius_;
+  agent->shapeType_ = defaultAgent_->shapeType_;
+  agent->shapeRadius_ = defaultAgent_->shapeRadius_;
+  agent->shapeHalfHeight_ = defaultAgent_->shapeHalfHeight_;
+  agent->shapeHalfExtents_ = defaultAgent_->shapeHalfExtents_;
+  agent->shapeForward_ = defaultAgent_->shapeForward_;
+  agent->shapeUp_ = defaultAgent_->shapeUp_;
   agent->timeHorizon_ = defaultAgent_->timeHorizon_;
   agent->velocity_ = defaultAgent_->velocity_;
 
@@ -110,6 +117,7 @@ std::size_t ReciprocalSimulator::addAgent(const Vector3 &position, float neighbo
   agent->maxSpeed_ = maxSpeed;
   agent->neighborDist_ = neighborDist;
   agent->radius_ = radius;
+  agent->shapeRadius_ = radius;
   agent->timeHorizon_ = timeHorizon;
   agent->velocity_ = velocity;
 
@@ -215,6 +223,19 @@ void ReciprocalSimulator::setAgentPrefVelocity(std::size_t agentNo,
 
 void ReciprocalSimulator::setAgentRadius(std::size_t agentNo, float radius) {
   agents_[agentNo]->radius_ = radius;
+  agents_[agentNo]->shapeRadius_ = radius;
+}
+
+void ReciprocalSimulator::setAgentShape(
+    std::size_t agentNo, int shapeType, float shapeRadius, float halfHeight,
+    const Vector3 &halfExtents, const Vector3 &forward, const Vector3 &up) {
+  Agent *const agent = agents_[agentNo];
+  agent->shapeType_ = shapeType;
+  agent->shapeRadius_ = shapeRadius;
+  agent->shapeHalfHeight_ = halfHeight;
+  agent->shapeHalfExtents_ = halfExtents;
+  agent->shapeForward_ = normalize(forward);
+  agent->shapeUp_ = normalize(up);
 }
 
 void ReciprocalSimulator::setAgentTimeHorizon(std::size_t agentNo, float timeHorizon) {

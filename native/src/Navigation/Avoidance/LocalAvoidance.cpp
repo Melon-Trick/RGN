@@ -86,6 +86,10 @@ std::optional<AgentId> LocalAvoidanceSystem::addAgent(
         convert(settings.velocity));
     if (index == avoidance_detail::invalidAgentIndex || index != implementation_->idByIndex.size())
         return std::nullopt;
+    const NavigationShape shape = settings.collisionShape();
+    implementation_->simulator.setAgentShape(
+        index, static_cast<int>(shape.type), shape.radius, shape.halfHeight,
+        convert(shape.halfExtents), convert(shape.forward), convert(shape.up));
     const AgentId id = implementation_->registerIndex(index);
     return id == 0 ? std::nullopt : std::optional<AgentId>{id};
 }
@@ -123,6 +127,17 @@ bool LocalAvoidanceSystem::setPosition(AgentId agent, Vec3 value) {
     const auto index = implementation_->index(agent);
     if (!index) return false;
     implementation_->simulator.setAgentPosition(*index, convert(value));
+    return true;
+}
+
+bool LocalAvoidanceSystem::setShape(AgentId agent, NavigationShape shape) {
+    if (!valid() || !shape.valid()) return false;
+    const auto index = implementation_->index(agent);
+    if (!index) return false;
+    implementation_->simulator.setAgentRadius(*index, shape.boundingRadius());
+    implementation_->simulator.setAgentShape(
+        *index, static_cast<int>(shape.type), shape.radius, shape.halfHeight,
+        convert(shape.halfExtents), convert(shape.forward), convert(shape.up));
     return true;
 }
 

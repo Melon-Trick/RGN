@@ -49,6 +49,7 @@ public:
     [[nodiscard]] virtual std::size_t agentCount() const noexcept = 0;
     virtual bool setPreferredVelocity(AgentId agent, Vec3 velocity) = 0;
     virtual bool setPosition(AgentId agent, Vec3 position) = 0;
+    virtual bool setShape(AgentId agent, NavigationShape shape) = 0;
     [[nodiscard]] virtual std::optional<Vec3> position(AgentId agent) const = 0;
     [[nodiscard]] virtual std::optional<Vec3> velocity(AgentId agent) const = 0;
     virtual bool step() = 0;
@@ -71,6 +72,7 @@ public:
     [[nodiscard]] std::size_t agentCount() const noexcept override;
     bool setPreferredVelocity(AgentId agent, Vec3 velocity) override;
     bool setPosition(AgentId agent, Vec3 position) override;
+    bool setShape(AgentId agent, NavigationShape shape) override;
     [[nodiscard]] std::optional<Vec3> position(AgentId agent) const override;
     [[nodiscard]] std::optional<Vec3> velocity(AgentId agent) const override;
     [[nodiscard]] std::optional<Vec3> preferredVelocity(AgentId agent) const;

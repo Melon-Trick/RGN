@@ -35,6 +35,21 @@ int main() {
                       avoidance.position(*second).has_value() && avoidance.agentCount() == 1,
                   "public agent IDs must remain stable when reciprocal avoidance compacts its indices");
 
+    LocalAvoidanceSystem shapedAvoidance;
+    AvoidanceAgentSettings shapedSettings;
+    shapedSettings.shape = NavigationShape::orientedBox({0.8F, 0.1F, 0.1F});
+    const auto shapedFirst = shapedAvoidance.addAgent({0.0F, -0.3F, 0.0F}, shapedSettings);
+    const auto shapedSecond = shapedAvoidance.addAgent({0.0F, 0.3F, 0.0F}, shapedSettings);
+    ok &= require(
+        shapedFirst && shapedSecond &&
+            shapedAvoidance.setShape(*shapedFirst, *shapedSettings.shape) &&
+            shapedAvoidance.setPreferredVelocity(*shapedFirst, {1.0F, 0.0F, 0.0F}) &&
+            shapedAvoidance.setPreferredVelocity(*shapedSecond, {1.0F, 0.0F, 0.0F}) &&
+            shapedAvoidance.step() &&
+            shapedAvoidance.velocity(*shapedFirst)->x > 0.9F &&
+            std::abs(shapedAvoidance.velocity(*shapedFirst)->y) < 0.05F,
+        "reciprocal avoidance must use directional support for oriented shapes");
+
     AvoidanceAgentSettings invalid;
     invalid.maximumSpeed = std::numeric_limits<float>::infinity();
     ok &= require(!avoidance.addAgent({}, invalid),

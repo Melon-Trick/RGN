@@ -347,6 +347,9 @@ class BTS_AVOIDANCE_EXPORT ReciprocalSimulator {
    * @param[in] radius  The replacement radius. Must be non-negative.
    */
   void setAgentRadius(std::size_t agentNo, float radius);
+  void setAgentShape(std::size_t agentNo, int shapeType, float shapeRadius,
+                     float halfHeight, const Vector3 &halfExtents,
+                     const Vector3 &forward, const Vector3 &up);
 
   /**
    * @brief     Sets the time horizon of a specified agent with respect to other

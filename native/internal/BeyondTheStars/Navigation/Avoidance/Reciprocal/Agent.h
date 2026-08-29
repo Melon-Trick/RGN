@@ -68,6 +68,8 @@ class Agent {
    */
   void update();
 
+  float supportRadius(const Vector3 &direction) const;
+
   /* Not implemented. */
   Agent(const Agent &other);
 
@@ -84,6 +86,12 @@ class Agent {
   float maxSpeed_;
   float neighborDist_;
   float radius_;
+  int shapeType_;
+  float shapeRadius_;
+  float shapeHalfHeight_;
+  Vector3 shapeHalfExtents_;
+  Vector3 shapeForward_;
+  Vector3 shapeUp_;
   float timeHorizon_;
   std::vector<std::pair<float, const Agent *> > agentNeighbors_;
   std::vector<Plane> orcaPlanes_;
