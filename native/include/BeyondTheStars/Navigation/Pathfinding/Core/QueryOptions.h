@@ -19,7 +19,7 @@ class NavigationQueryObserver;
 enum class SearchAlgorithm { aStar, thetaStar, lazyThetaStar, kinematicAStar };
 enum class Heuristic { euclidean, manhattan };
 
-struct PathSearchSettings {
+struct SearchPolicy {
     SearchAlgorithm algorithm{SearchAlgorithm::lazyThetaStar};
     Heuristic heuristic{Heuristic::euclidean};
     float heuristicWeight{1.0F};
@@ -30,7 +30,7 @@ struct PathSearchSettings {
     [[nodiscard]] bool valid() const noexcept;
 };
 
-struct PathTraversalSettings {
+struct TraversalPolicy {
     float agentRadius{};
     float preferredClearance{};
     float clearanceWeight{};
@@ -39,7 +39,7 @@ struct PathTraversalSettings {
     [[nodiscard]] bool valid() const noexcept;
 };
 
-struct PathPostProcessingSettings {
+struct PostProcessPolicy {
     bool shortcutPath{true};
     std::uint32_t smoothingSubdivisions{};
     float postProcessCostTolerance{0.05F};
@@ -48,14 +48,14 @@ struct PathPostProcessingSettings {
     [[nodiscard]] bool valid() const noexcept;
 };
 
-struct PathTrajectorySettings {
+struct TrajectoryPolicy {
     float maximumSpeed{1.0F};
     float maximumLateralAcceleration{1.0F};
 
     [[nodiscard]] bool valid() const noexcept;
 };
 
-struct PathHierarchySettings {
+struct HierarchyPolicy {
     bool enabled{true};
     std::size_t minimumDistanceVoxels{32};
     std::size_t maximumExpandedNodes{50'000};
@@ -63,7 +63,7 @@ struct PathHierarchySettings {
     [[nodiscard]] bool valid() const noexcept;
 };
 
-struct KinematicSearchSettings {
+struct KinematicLimits {
     Vec3 initialDirection{1.0F, 0.0F, 0.0F};
     float minimumTurningRadius{};
     float maximumTurnRadiansPerStep{3.14159265358979323846F};
@@ -78,14 +78,14 @@ struct KinematicSearchSettings {
     [[nodiscard]] bool valid() const noexcept;
 };
 
-struct PathQueryExecutionSettings {
+struct QueryControl {
     std::shared_ptr<const std::atomic_bool> cancellationFlag;
     std::chrono::steady_clock::time_point deadline{
         std::chrono::steady_clock::time_point::max()};
     std::shared_ptr<NavigationQueryObserver> observer;
 };
 
-struct PathQueryPolicies {
+struct QueryPolicySet {
     std::shared_ptr<const NavigationPathHeuristicCalculator> heuristicCalculator;
     std::shared_ptr<const NavigationPathTraversalCostCalculator>
         traversalCostCalculator;
@@ -93,14 +93,14 @@ struct PathQueryPolicies {
 };
 
 struct QueryOptions {
-    PathSearchSettings search;
-    PathTraversalSettings traversal;
-    PathPostProcessingSettings postProcessing;
-    PathTrajectorySettings trajectory;
-    PathHierarchySettings hierarchy;
-    KinematicSearchSettings kinematic;
-    PathQueryExecutionSettings execution;
-    PathQueryPolicies policies;
+    SearchPolicy search;
+    TraversalPolicy traversal;
+    PostProcessPolicy postProcessing;
+    TrajectoryPolicy trajectory;
+    HierarchyPolicy hierarchy;
+    KinematicLimits kinematic;
+    QueryControl execution;
+    QueryPolicySet policies;
 
     [[nodiscard]] bool valid() const noexcept;
 };

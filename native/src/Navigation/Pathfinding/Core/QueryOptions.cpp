@@ -10,7 +10,7 @@ constexpr float halfPi = 1.57079632679489661923F;
 
 } // namespace
 
-bool PathSearchSettings::valid() const noexcept {
+bool SearchPolicy::valid() const noexcept {
     const bool knownAlgorithm =
         algorithm == SearchAlgorithm::aStar ||
         algorithm == SearchAlgorithm::thetaStar ||
@@ -25,31 +25,31 @@ bool PathSearchSettings::valid() const noexcept {
            maximumExpandedNodes > 0;
 }
 
-bool PathTraversalSettings::valid() const noexcept {
+bool TraversalPolicy::valid() const noexcept {
     return std::isfinite(agentRadius) && agentRadius >= 0.0F &&
            std::isfinite(preferredClearance) && preferredClearance >= 0.0F &&
            std::isfinite(clearanceWeight) && clearanceWeight >= 0.0F &&
            std::isfinite(fixedTraversalCost) && fixedTraversalCost >= 0.0F;
 }
 
-bool PathPostProcessingSettings::valid() const noexcept {
+bool PostProcessPolicy::valid() const noexcept {
     return std::isfinite(postProcessCostTolerance) &&
                postProcessCostTolerance >= 0.0F &&
            std::isfinite(corridorSampleSpacing) && corridorSampleSpacing >= 0.0F;
 }
 
-bool PathTrajectorySettings::valid() const noexcept {
+bool TrajectoryPolicy::valid() const noexcept {
     return std::isfinite(maximumSpeed) && maximumSpeed > 0.0F &&
            std::isfinite(maximumLateralAcceleration) &&
                maximumLateralAcceleration > 0.0F;
 }
 
-bool PathHierarchySettings::valid() const noexcept {
+bool HierarchyPolicy::valid() const noexcept {
     return !enabled ||
            (minimumDistanceVoxels > 0 && maximumExpandedNodes > 0);
 }
 
-bool KinematicSearchSettings::valid() const noexcept {
+bool KinematicLimits::valid() const noexcept {
     return initialDirection.finite() &&
            initialDirection.lengthSquared() > 1.0e-8F &&
            std::isfinite(minimumTurningRadius) &&
