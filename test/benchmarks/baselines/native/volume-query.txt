@@ -1,0 +1,6 @@
+closest_free_per_voxel_lock_us=13.75
+closest_free_component_us=12.98
+closest_free_speedup=1.06x
+reachability_ms=17.23
+reachable_voxels=16384
+pruned_voxels=15360

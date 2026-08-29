@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "captured_on": "2026-08-29",
+  "build_type": "Release",
+  "operating_environment": "Ubuntu 24.04 under WSL",
+  "compiler": "GCC 13.3.0",
+  "processor": "AMD Ryzen 7 7735HS with Radeon Graphics",
+  "logical_processors": 16,
+  "physical_cores": 8,
+  "notes": "Wall-clock metrics are reference observations. Deterministic hashes and correctness checks are portable gates; performance comparisons require a pinned runner or an explicit tolerance."
+}

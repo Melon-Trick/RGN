@@ -1,0 +1,6 @@
+occupied_voxels=8192
+snapshot_count=20000
+snapshot_capture_average_ns=193.217
+first_detach_and_write_us=501.493
+first_dynamic_detach_and_write_us=474.16
+revision_checksum=20000

@@ -16,4 +16,5 @@ set(nlohmann_json_FOUND TRUE)
 add_subdirectory(
     ${PROJECT_SOURCE_DIR}/Tools/Rerun
     ${CMAKE_CURRENT_BINARY_DIR}/tools/rerun)
+add_subdirectory(benchmarks)
 add_subdirectory(lab)

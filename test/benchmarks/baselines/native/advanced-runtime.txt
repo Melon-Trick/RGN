@@ -1,0 +1,6 @@
+motion_steps=100000
+motion_ms=51.5175
+spatial_queries=1000
+spatial_ms=2.86733
+projected=16000
+checksum=1.64274e+06

@@ -1,0 +1,8 @@
+providers=256
+transitions=255
+build_ms=7.5768
+queries=50
+queries_succeeded=50
+query_total_ms=10.8683
+query_average_us=217.366
+checksum=76650

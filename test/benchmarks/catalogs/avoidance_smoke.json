@@ -1,0 +1,60 @@
+{
+  "$schema": "../scenario.schema.json",
+  "schema_version": 1,
+  "suite": "avoidance-smoke",
+  "scenarios": [
+    {
+      "name": "horizontal-head-on-lanes",
+      "category": "ground-and-flight",
+      "layout": "head_on_lanes",
+      "agents": 16,
+      "steps": 120,
+      "extent": 6.0,
+      "radius_minimum": 0.2,
+      "radius_maximum": 0.3,
+      "speed_minimum": 1.5,
+      "speed_maximum": 2.0,
+      "expectations": {"minimum_progress_ratio": 0.25, "maximum_penetration": 0.25}
+    },
+    {
+      "name": "vertical-flight-exchange",
+      "category": "flight-3d",
+      "layout": "vertical_exchange",
+      "agents": 18,
+      "steps": 160,
+      "extent": 7.0,
+      "radius_minimum": 0.18,
+      "radius_maximum": 0.28,
+      "speed_minimum": 1.8,
+      "speed_maximum": 2.4,
+      "expectations": {"minimum_progress_ratio": 0.3, "maximum_penetration": 0.3}
+    },
+    {
+      "name": "six-way-3d-crossing",
+      "category": "flight-3d",
+      "layout": "crossing_axes",
+      "agents": 24,
+      "steps": 180,
+      "extent": 8.0,
+      "radius_minimum": 0.16,
+      "radius_maximum": 0.26,
+      "speed_minimum": 1.8,
+      "speed_maximum": 2.5,
+      "expectations": {"minimum_progress_ratio": 0.3, "maximum_penetration": 0.3}
+    },
+    {
+      "name": "bounded-wall-pressure",
+      "category": "wall-avoidance",
+      "layout": "wall_pressure",
+      "agents": 16,
+      "steps": 80,
+      "bounded": true,
+      "bounds_extent": 8.0,
+      "radius_minimum": 0.18,
+      "radius_maximum": 0.25,
+      "speed_minimum": 2.0,
+      "speed_maximum": 3.0,
+      "expectations": {"minimum_progress_ratio": -0.05, "maximum_penetration": 0.3, "maximum_out_of_bounds": 0}
+    }
+  ]
+}

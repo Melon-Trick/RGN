@@ -168,6 +168,19 @@ reused by every rejoin candidate instead of repeatedly scanning the same path.
 D* Lite/LPA* remain deferred until repeated-update benchmarks demonstrate a
 need beyond this bounded strategy.
 
+The reproducible umbrella runner executes every native benchmark plus 20
+seeded reciprocal-avoidance scenarios, including true vertical flight,
+six-direction crossings, 384-drone swarms, mixed shapes, extreme radii,
+prediction horizons and wall pressure:
+
+```sh
+./test/benchmarks/run_saved_benchmarks.sh
+```
+
+Catalogs, correctness thresholds, reference-machine metadata and reviewed
+outputs are versioned under `test/benchmarks`. Generated runs remain separate
+so a local measurement never silently rewrites a baseline.
+
 For CLion, select the `native-dev` CMake preset and reload the CMake project.
 All public, private and optional-module headers are registered on
 `BeyondTheStars::Native`, so navigation and inspections work from every file.
@@ -187,8 +200,9 @@ ctest --preset lab
 Jolt simulates the terrain, dynamic capsule and moving obstacle independently
 from the navigation volume. The runner checks deterministic replay, an A*
 oracle, continuous physical execution, replanning, collision absence, numeric
-stability and query budgets. Foxglove/MCAP output makes every failure
-inspectable. Details and artifact paths are documented in `test/lab/README.md`.
+stability and query budgets. Native Rerun recordings make every failure
+inspectable in 3D. Details and artifact paths are documented in
+`test/lab/README.md`.
 
 ## Source-tree integration
 

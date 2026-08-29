@@ -5,6 +5,7 @@
 /out/
 /test/artifacts/
 /Tools/Rerun/bin/
+/test/benchmarks/results/
 
 # CMake user state
 CMakeUserPresets.json

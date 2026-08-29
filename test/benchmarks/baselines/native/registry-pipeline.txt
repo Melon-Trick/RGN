@@ -1,0 +1,11 @@
+compile_iterations=100000
+compile_total_us=5861.41
+compile_average_ns=58.6141
+query_iterations=100
+direct_total_us=910049
+compiled_total_us=903208
+direct_average_us=9100.49
+compiled_average_us=9032.08
+compile_checksum=100000
+direct_checksum=139900
+compiled_checksum=139900

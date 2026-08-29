@@ -1,0 +1,4 @@
+iterations=100
+build_and_sample_ms=38.4804
+mean_samples=1455
+checksum=200808
