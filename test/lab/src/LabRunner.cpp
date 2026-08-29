@@ -8,6 +8,7 @@
 #include <BeyondTheStars/Navigation/Trajectory/NavigationTrajectory.h>
 #include <BeyondTheStars/Navigation/Volume/VolumeBuilder.h>
 #include <BeyondTheStars/TestLab/PhysicsWorld.h>
+#include <BeyondTheStars/TestLab/ObstacleMotion.h>
 #include <BeyondTheStars/TestLab/Scenario.h>
 #include <BeyondTheStars/TestLab/Telemetry.h>
 #include <BeyondTheStars/TestLab/Terrain.h>
@@ -59,7 +60,7 @@ struct RunMetrics {
 [[nodiscard]] nlohmann::json summaryJson(
     const Scenario& scenario, const RunMetrics& metrics) {
     return {
-        {"schema_version", 1},
+        {"schema_version", 2},
         {"scenario", scenario.name},
         {"passed", metrics.passed},
         {"failure", metrics.failure},
@@ -70,6 +71,18 @@ struct RunMetrics {
             {"physics_finite", metrics.physicsFinite},
             {"goal_reached", metrics.reachedGoal},
             {"collision_free", metrics.obstacleContacts == 0U},
+            {"successful_replans_meet_expectation",
+                metrics.successfulReplans >=
+                    scenario.expectations.minimumSuccessfulReplans},
+            {"dynamic_repairs_meet_expectation",
+                metrics.partialRepairs + metrics.fullReplans >=
+                    scenario.expectations.minimumPathRepairs},
+            {"failed_replans_within_limit",
+                metrics.failedReplans <=
+                    scenario.expectations.maximumFailedReplans},
+            {"clearance_meets_expectation",
+                metrics.minimumObservedClearance >=
+                    scenario.expectations.minimumObservedClearance},
             {"initial_query_within_budget",
                 metrics.initialQueryMilliseconds <=
                     scenario.maximumInitialQueryMilliseconds}}},
@@ -90,7 +103,18 @@ struct RunMetrics {
             {"initial_minimum_clearance", metrics.initialMinimumClearance},
             {"minimum_observed_clearance", metrics.minimumObservedClearance},
             {"maximum_observed_speed", metrics.maximumObservedSpeed},
-            {"final_goal_distance", metrics.finalGoalDistance}}}};
+            {"final_goal_distance", metrics.finalGoalDistance}}},
+        {"expectations", {
+            {"minimum_successful_replans",
+                scenario.expectations.minimumSuccessfulReplans},
+            {"minimum_path_repairs",
+                scenario.expectations.minimumPathRepairs},
+            {"maximum_failed_replans",
+                scenario.expectations.maximumFailedReplans},
+            {"maximum_obstacle_contacts",
+                scenario.expectations.maximumObstacleContacts},
+            {"minimum_observed_clearance",
+                scenario.expectations.minimumObservedClearance}}}};
 }
 
 [[nodiscard]] bool writeJson(
@@ -140,18 +164,6 @@ struct RunMetrics {
     options.hierarchy.enabled = true;
     options.hierarchy.minimumDistanceVoxels = 24;
     return options;
-}
-
-[[nodiscard]] Vec3 obstaclePosition(
-    const Terrain& terrain, const Scenario& scenario, float time) {
-    constexpr float pi = 3.14159265358979323846F;
-    auto position = scenario.obstacle.center +
-        scenario.obstacle.travelAxis.normalized() *
-        (std::sin(2.0F * pi * time / scenario.obstacle.periodSeconds) *
-         scenario.obstacle.travelDistance);
-    position.z = terrain.height(position.x, position.y) +
-        scenario.obstacle.halfExtents.z;
-    return position;
 }
 
 [[nodiscard]] bool installPath(
@@ -244,12 +256,22 @@ int runLab(const LabRunOptions& options) {
 
     NavigationDynamicOcclusion dynamicObstacle(built.volume);
     NavigationDynamicOcclusion motionEnvelope(built.volume);
-    const auto obstacleShape = NavigationShape::orientedBox(
-        scenario.obstacle.halfExtents);
+    auto obstacleSweep = sampleObstacleSweep(
+        terrain, scenario.obstacle, 0.0F,
+        scenario.obstacle.predictionSeconds);
     NavigationTransform obstacleTransform;
-    obstacleTransform.translation = obstaclePosition(terrain, scenario, 0.0F);
-    if (!dynamicObstacle.updateShape(obstacleShape, obstacleTransform)) {
+    obstacleTransform.translation = obstacleSweep.center;
+    if (!dynamicObstacle.updateShape(
+            NavigationShape::orientedBox(obstacleSweep.halfExtents),
+            obstacleTransform)) {
         std::cerr << "volume_error: cannot install moving obstacle\n";
+        return 2;
+    }
+    const auto initialObstacleVoxel = built.volume->worldToVoxel(
+        sampleObstaclePosition(terrain, scenario.obstacle, 0.0F));
+    if (dynamicObstacle.voxels().empty() || !initialObstacleVoxel ||
+        !built.volume->occupied(*initialObstacleVoxel)) {
+        std::cerr << "volume_error: moving obstacle produced no occupancy\n";
         return 2;
     }
     const auto travelAxis = scenario.obstacle.travelAxis.normalized();
@@ -262,7 +284,8 @@ int runLab(const LabRunOptions& options) {
     envelopeTransform.translation.z =
         0.5F * (terrain.minimumHeight() + terrain.maximumHeight()) +
         scenario.obstacle.halfExtents.z;
-    if (!motionEnvelope.updateShape(
+    if (scenario.obstacle.reserveMotionEnvelope &&
+        !motionEnvelope.updateShape(
             NavigationShape::orientedBox(envelopeExtents),
             envelopeTransform)) {
         std::cerr << "volume_error: cannot install obstacle motion envelope\n";
@@ -329,20 +352,17 @@ int runLab(const LabRunOptions& options) {
     }
     if (options.live) {
         std::cout
-            << "\n3D viewer\n"
-            << "  1. Open https://app.foxglove.dev\n"
-            << "  2. Open connection -> Foxglove WebSocket\n"
-            << "  3. Enter ws://127.0.0.1:" << telemetry.livePort() << '\n'
-            << "  4. Add a 3D panel, select frame 'world', and enable "
-               "'/beyond_the_stars/scene'\n\n"
-            << "Press Enter after Foxglove is connected to start the run..."
+            << "\nThe Rerun 3D viewer is open. Terrain, route, agent, "
+               "obstacle and metrics are already configured.\n"
+            << "Press Enter to start the live run..."
             << std::flush;
         std::cin.get();
         std::cout << '\n';
     }
     if (!telemetry.logTerrain(terrain) ||
-        !telemetry.logMotionEnvelope(
-            envelopeTransform.translation, envelopeExtents) ||
+        (scenario.obstacle.reserveMotionEnvelope &&
+         !telemetry.logMotionEnvelope(
+             envelopeTransform.translation, envelopeExtents)) ||
         !telemetry.logPath(controller.path(), 0.0) ||
         !telemetry.logEvent("run_started", scenario.name, 0.0)) {
         std::cerr << "telemetry_error: " << telemetry.error() << '\n';
@@ -387,16 +407,29 @@ int runLab(const LabRunOptions& options) {
         metrics.maximumObservedSpeed = std::max(
             metrics.maximumObservedSpeed, updated.velocity.length());
         metrics.finalGoalDistance = distance(updated.position, goal);
+        obstacleSweep = sampleObstacleSweep(
+            terrain, scenario.obstacle,
+            static_cast<float>(metrics.simulationSeconds),
+            scenario.obstacle.predictionSeconds);
+        obstacleTransform.translation = obstacleSweep.center;
+        if (!dynamicObstacle.updateShape(
+                NavigationShape::orientedBox(obstacleSweep.halfExtents),
+                obstacleTransform)) {
+            recordFailure(metrics, "dynamic navigation update failed");
+            break;
+        }
+        const auto obstacleVoxel = built.volume->worldToVoxel(
+            updated.obstaclePosition);
+        if (dynamicObstacle.voxels().empty() || !obstacleVoxel ||
+            !built.volume->occupied(*obstacleVoxel)) {
+            recordFailure(
+                metrics, "dynamic obstacle occupancy diverged from physics");
+            break;
+        }
         const auto clearance = built.volume->clearanceAt(
             updated.position, buildSettings.maximumPropagatedDistance);
         metrics.minimumObservedClearance = std::min(
             metrics.minimumObservedClearance, clearance);
-
-        obstacleTransform.translation = updated.obstaclePosition;
-        if (!dynamicObstacle.updateShape(obstacleShape, obstacleTransform)) {
-            recordFailure(metrics, "dynamic navigation update failed");
-            break;
-        }
 
         replanClock += scenario.timeStep;
         if (replanClock >= scenario.replanIntervalSeconds) {
@@ -406,8 +439,14 @@ int runLab(const LabRunOptions& options) {
                 *built.volume, controller.path(), updated.position, goal,
                 query);
             if (replanned.level == NavigationReplanLevel::localAvoidance) {
-                ++metrics.validPathCycles;
-                ++metrics.successfulReplans;
+                if (installPath(
+                        controller, std::move(replanned.query.path),
+                        *built.volume, scenario.agent.radius)) {
+                    ++metrics.validPathCycles;
+                    ++metrics.successfulReplans;
+                } else {
+                    ++metrics.failedReplans;
+                }
             } else if (replanned && installPath(
                            controller, std::move(replanned.query.path),
                            *built.volume, scenario.agent.radius)) {
@@ -478,6 +517,25 @@ int runLab(const LabRunOptions& options) {
     }
     if (metrics.obstacleContacts != 0U) {
         recordFailure(metrics, "agent contacted the moving obstacle");
+    }
+    if (metrics.successfulReplans <
+        scenario.expectations.minimumSuccessfulReplans) {
+        recordFailure(metrics, "successful replan expectation was not met");
+    }
+    if (metrics.partialRepairs + metrics.fullReplans <
+        scenario.expectations.minimumPathRepairs) {
+        recordFailure(metrics, "dynamic path repair expectation was not met");
+    }
+    if (metrics.failedReplans > scenario.expectations.maximumFailedReplans) {
+        recordFailure(metrics, "failed replan limit was exceeded");
+    }
+    if (metrics.obstacleContacts >
+        scenario.expectations.maximumObstacleContacts) {
+        recordFailure(metrics, "obstacle contact limit was exceeded");
+    }
+    if (metrics.minimumObservedClearance <
+        scenario.expectations.minimumObservedClearance) {
+        recordFailure(metrics, "minimum clearance expectation was not met");
     }
     if (metrics.initialQueryMilliseconds >
         scenario.maximumInitialQueryMilliseconds) {

@@ -15,7 +15,8 @@
     "maximum_initial_query_milliseconds",
     "terrain",
     "agent",
-    "obstacle"
+    "obstacle",
+    "expectations"
   ],
   "properties": {
     "$schema": {"type": "string"},
@@ -60,13 +61,28 @@
     "obstacle": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["center", "half_extents", "travel_axis", "travel_distance", "period_seconds"],
+      "required": ["center", "half_extents", "travel_axis", "travel_distance", "period_seconds", "phase_fraction", "prediction_seconds", "reserve_motion_envelope"],
       "properties": {
         "center": {"$ref": "#/$defs/vector"},
         "half_extents": {"$ref": "#/$defs/positiveVector"},
         "travel_axis": {"$ref": "#/$defs/vector"},
         "travel_distance": {"type": "number", "minimum": 0},
-        "period_seconds": {"type": "number", "exclusiveMinimum": 0}
+        "period_seconds": {"type": "number", "exclusiveMinimum": 0},
+        "phase_fraction": {"type": "number", "minimum": 0, "exclusiveMaximum": 1},
+        "prediction_seconds": {"type": "number", "minimum": 0},
+        "reserve_motion_envelope": {"type": "boolean"}
+      }
+    },
+    "expectations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["minimum_successful_replans", "minimum_path_repairs", "maximum_failed_replans", "maximum_obstacle_contacts", "minimum_observed_clearance"],
+      "properties": {
+        "minimum_successful_replans": {"type": "integer", "minimum": 0},
+        "minimum_path_repairs": {"type": "integer", "minimum": 0},
+        "maximum_failed_replans": {"type": "integer", "minimum": 0},
+        "maximum_obstacle_contacts": {"type": "integer", "minimum": 0},
+        "minimum_observed_clearance": {"type": "number", "minimum": 0}
       }
     }
   },

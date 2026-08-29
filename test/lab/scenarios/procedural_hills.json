@@ -21,7 +21,7 @@
     "start": [-16.0, -16.0, 0.0],
     "goal": [16.0, 16.0, 0.0],
     "radius": 0.4,
-    "half_height": 0.6,
+    "half_height": 0.0,
     "mass": 80.0,
     "gravity_factor": 0.0,
     "maximum_speed": 5.0,
@@ -33,6 +33,16 @@
     "half_extents": [1.25, 2.5, 1.5],
     "travel_axis": [0.0, 1.0, 0.0],
     "travel_distance": 6.0,
-    "period_seconds": 8.0
+    "period_seconds": 8.0,
+    "phase_fraction": 0.0,
+    "prediction_seconds": 0.0,
+    "reserve_motion_envelope": true
+  },
+  "expectations": {
+    "minimum_successful_replans": 10,
+    "minimum_path_repairs": 0,
+    "maximum_failed_replans": 0,
+    "maximum_obstacle_contacts": 0,
+    "minimum_observed_clearance": 0.75
   }
 }

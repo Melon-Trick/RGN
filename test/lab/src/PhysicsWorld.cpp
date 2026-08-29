@@ -1,5 +1,6 @@
 #include <BeyondTheStars/TestLab/PhysicsWorld.h>
 
+#include <BeyondTheStars/TestLab/ObstacleMotion.h>
 #include <BeyondTheStars/TestLab/Terrain.h>
 
 #include <Jolt/Jolt.h>
@@ -23,8 +24,6 @@
 
 namespace beyond_the_stars::test_lab {
 namespace {
-
-constexpr float pi = 3.14159265358979323846F;
 
 namespace object_layers {
 constexpr JPH::ObjectLayer stationary = 0;
@@ -91,17 +90,6 @@ public:
         static_cast<float>(value.GetX()),
         static_cast<float>(value.GetZ()),
         static_cast<float>(value.GetY())};
-}
-
-[[nodiscard]] Vec3 obstaclePosition(
-    const Terrain& terrain, const Scenario& scenario, float time) noexcept {
-    const auto axis = scenario.obstacle.travelAxis.normalized();
-    const auto phase = 2.0F * pi * time / scenario.obstacle.periodSeconds;
-    auto position = scenario.obstacle.center +
-        axis * (std::sin(phase) * scenario.obstacle.travelDistance);
-    position.z = terrain.height(position.x, position.y) +
-        scenario.obstacle.halfExtents.z;
-    return position;
 }
 
 } // namespace
@@ -250,7 +238,8 @@ bool PhysicsWorld::initialize(
         return false;
     }
 
-    const auto obstacleStart = obstaclePosition(terrain, scenario, 0.0F);
+    const auto obstacleStart = sampleObstaclePosition(
+        terrain, scenario.obstacle, 0.0F);
     const auto halfExtents = scenario.obstacle.halfExtents;
     const JPH::RefConst<JPH::Shape> box = new JPH::BoxShape(
         {halfExtents.x, halfExtents.z, halfExtents.y});
@@ -283,8 +272,8 @@ bool PhysicsWorld::step(
     }
 
     auto& bodies = implementation.physics.GetBodyInterface();
-    const auto movingObstacle = obstaclePosition(
-        *implementation.terrain, *implementation.scenario,
+    const auto movingObstacle = sampleObstaclePosition(
+        *implementation.terrain, implementation.scenario->obstacle,
         simulationTime + deltaTime);
     bodies.MoveKinematic(
         implementation.obstacleBody, toPhysics(movingObstacle),

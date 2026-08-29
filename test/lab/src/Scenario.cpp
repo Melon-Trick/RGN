@@ -44,7 +44,15 @@ bool ObstacleSettings::valid() const noexcept {
     return center.finite() && halfExtents.finite() && halfExtents.x > 0.0F &&
            halfExtents.y > 0.0F && halfExtents.z > 0.0F &&
            travelAxis.finite() && travelAxis.lengthSquared() > 0.5F &&
-           travelDistance >= 0.0F && periodSeconds > 0.0F;
+           travelDistance >= 0.0F && periodSeconds > 0.0F &&
+           std::isfinite(phaseFraction) && phaseFraction >= 0.0F &&
+           phaseFraction < 1.0F && std::isfinite(predictionSeconds) &&
+           predictionSeconds >= 0.0F && predictionSeconds <= periodSeconds;
+}
+
+bool ExpectationSettings::valid() const noexcept {
+    return std::isfinite(minimumObservedClearance) &&
+           minimumObservedClearance >= 0.0F;
 }
 
 bool Scenario::valid() const noexcept {
@@ -52,7 +60,7 @@ bool Scenario::valid() const noexcept {
            timeStep <= 0.1F && maximumSteps > 0 && telemetryStride > 0 &&
            navigationVoxelSize > 0.0F && replanIntervalSeconds > 0.0F &&
            maximumInitialQueryMilliseconds > 0.0F && terrain.valid() &&
-           agent.valid() && obstacle.valid();
+           agent.valid() && obstacle.valid() && expectations.valid();
 }
 
 ScenarioLoadResult loadScenario(const std::filesystem::path& path) {
@@ -100,6 +108,25 @@ ScenarioLoadResult loadScenario(const std::filesystem::path& path) {
             result.obstacle.travelAxis = vector(obstacle.at("travel_axis"));
         read(obstacle, "travel_distance", result.obstacle.travelDistance);
         read(obstacle, "period_seconds", result.obstacle.periodSeconds);
+        read(obstacle, "phase_fraction", result.obstacle.phaseFraction);
+        read(obstacle, "prediction_seconds",
+             result.obstacle.predictionSeconds);
+        read(obstacle, "reserve_motion_envelope",
+             result.obstacle.reserveMotionEnvelope);
+
+        if (document.contains("expectations")) {
+            const auto& expectations = document.at("expectations");
+            read(expectations, "minimum_successful_replans",
+                 result.expectations.minimumSuccessfulReplans);
+            read(expectations, "minimum_path_repairs",
+                 result.expectations.minimumPathRepairs);
+            read(expectations, "maximum_failed_replans",
+                 result.expectations.maximumFailedReplans);
+            read(expectations, "maximum_obstacle_contacts",
+                 result.expectations.maximumObstacleContacts);
+            read(expectations, "minimum_observed_clearance",
+                 result.expectations.minimumObservedClearance);
+        }
 
         if (!result.valid()) return {{}, "scenario values violate the schema"};
         return {std::move(result), {}};

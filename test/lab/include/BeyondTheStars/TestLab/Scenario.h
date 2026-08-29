@@ -41,6 +41,19 @@ struct ObstacleSettings {
     Vec3 travelAxis{0.0F, 1.0F, 0.0F};
     float travelDistance{8.0F};
     float periodSeconds{8.0F};
+    float phaseFraction{};
+    float predictionSeconds{};
+    bool reserveMotionEnvelope{true};
+
+    [[nodiscard]] bool valid() const noexcept;
+};
+
+struct ExpectationSettings {
+    std::size_t minimumSuccessfulReplans{};
+    std::size_t minimumPathRepairs{};
+    std::size_t maximumFailedReplans{};
+    std::size_t maximumObstacleContacts{};
+    float minimumObservedClearance{};
 
     [[nodiscard]] bool valid() const noexcept;
 };
@@ -57,6 +70,7 @@ struct Scenario {
     TerrainSettings terrain;
     AgentSettings agent;
     ObstacleSettings obstacle;
+    ExpectationSettings expectations;
 
     [[nodiscard]] bool valid() const noexcept;
 };

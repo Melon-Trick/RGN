@@ -41,6 +41,8 @@ installed native package and from normal builds.
 | Live 3D telemetry and MCAP writing | [Foxglove SDK](https://github.com/foxglove/foxglove-sdk) | `sdk/v0.26.0` (`86ab07b03a1086055eaba38941f31fa7702af005`) | MIT |
 | Scenario and summary JSON | [JSON for Modern C++](https://github.com/nlohmann/json) | `v3.12.0` (`55f93686c01528224f448c19128836e7df245f72`) | MIT |
 | Local Rust/CMake bridge for Foxglove | [Corrosion](https://github.com/corrosion-rs/corrosion) | `v0.5.1` (`b1fab721655c5c4b1b08a083d3cd29f163af75d0`) | MIT |
+| Native 3D viewer and timeline | [Rerun](https://github.com/rerun-io/rerun) | `0.31.1` | Apache-2.0 OR MIT |
+| Rerun columnar serialization | [Apache Arrow](https://github.com/apache/arrow) | `18.0.0` | Apache-2.0 |
 
 These directories are pinned source snapshots, not submodules or nested Git
 repositories. Their upstream licence and notice files remain beside their
@@ -49,7 +51,10 @@ laboratory-only integration patches: unrelated upstream targets are disabled,
 and the source-integrated Corrosion and JSON targets are reused. Foxglove's
 transitive Rust dependencies are version-locked by its integrated `Cargo.lock`
 and resolved by Cargo on the first laboratory build. The application-facing
-laboratory code is under `test/lab`.
+laboratory code is under `test/lab`. Rerun is isolated under `Tools/Rerun`; its
+pinned C++ SDK builds the upstream-pinned Arrow release on the first laboratory
+build. Native viewer binaries are installed on demand by checksum-verified
+scripts and are ignored by Git.
 
 The clearance implementation is a modernized, product-native derivative of the
 dynamicEDT3D propagation algorithm. It uses contiguous storage, bounded

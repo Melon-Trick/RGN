@@ -43,7 +43,6 @@ public:
     [[nodiscard]] bool logEvent(
         std::string type, std::string message, double simulationTime);
     [[nodiscard]] bool close();
-    [[nodiscard]] std::uint16_t livePort() const noexcept;
     [[nodiscard]] const std::string& error() const noexcept;
 
 private:

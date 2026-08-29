@@ -4,6 +4,7 @@
 /install-*/
 /out/
 /test/artifacts/
+/Tools/Rerun/bin/
 
 # CMake user state
 CMakeUserPresets.json

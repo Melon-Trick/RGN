@@ -21,7 +21,7 @@ ctest --preset lab
 ```
 
 The smoke scenario writes `summary.json`, `events.ndjson`, `frames.ndjson`, the
-exact `scenario.json` and `telemetry.mcap` below
+exact `scenario.json` and `telemetry.rrd` below
 `build/lab/test/lab/artifacts/smoke`.
 `summary.json` is the stable CI contract and the process returns non-zero when
 any mandatory check fails.
@@ -35,16 +35,20 @@ any mandatory check fails.
   --live
 ```
 
-Do not open the `ws://` address in a browser tab. Open
-<https://app.foxglove.dev>, choose **Open connection**, select
-**Foxglove WebSocket**, and enter `ws://127.0.0.1:8765`. Add a 3D panel, use
-`world` as the fixed frame and enable `/beyond_the_stars/scene`.
+Install the checksum-verified native viewer once:
 
-The runner waits for Enter before publishing the initial scene, so the viewer
-cannot miss the terrain or first path. It also waits again after the run so the
-final state remains inspectable. Live mode is paced at the scenario timestep;
-headless mode runs as fast as the host permits while retaining simulation
-timestamps. The resulting MCAP can be opened later for replay.
+```sh
+./Tools/Rerun/install_viewer.sh
+```
+
+The live command opens Rerun directly. Its 3D view and simulation timeline are
+preconfigured by the recording; no URL, frame or panel needs to be selected.
+
+The runner waits for Enter before publishing the initial scene. It also waits
+again after the run so the final state remains inspectable. Live mode is paced
+at the scenario timestep; headless mode runs as fast as the host permits while
+retaining simulation timestamps. The resulting RRD can be opened directly in
+Rerun, while NDJSON remains the neutral and script-friendly telemetry export.
 
 ## Add a scenario
 
@@ -58,3 +62,9 @@ runner.
 a 3D planner may climb over terrain and obstacles. A terrestrial scenario must
 use the ground provider and a non-zero gravity factor instead of silently
 constraining a volumetric route after planning.
+
+The volumetric scenarios use spherical Jolt agents (`half_height: 0`) because
+the production traversal contract currently accepts an agent radius. A capsule
+or box in the physics oracle would claim shape-aware path safety that the query
+does not yet provide. Shape-aware agent traversal requires its own scenario and
+must not be approximated by changing only the physics collider.
