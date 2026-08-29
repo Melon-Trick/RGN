@@ -1,4 +1,3 @@
-#include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationAStar.h>
 #include <BeyondTheStars/Navigation/Volume/Volume.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Core/PathQueryEngine.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/HierarchyCorridor.h>
@@ -42,11 +41,3 @@ PathResult runAStar(const PreparedPathQuery& query) {
 }
 
 } // namespace beyond_the_stars::pathfinding_detail
-
-namespace beyond_the_stars {
-PathResult NavigationAStar::find(
-    const Volume& volume, Vec3 start, Vec3 goal, const QueryOptions& options) const {
-    return pathfinding_detail::executePathQuery(
-        volume, start, goal, options, SearchAlgorithm::aStar);
-}
-} // namespace beyond_the_stars

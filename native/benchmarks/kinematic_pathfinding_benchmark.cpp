@@ -21,15 +21,14 @@ struct BenchmarkResult {
 BenchmarkResult runQueries(
     const Volume& volume, Vec3 start, Vec3 goal,
     const QueryOptions& options, std::size_t iterations) {
-    NavigationKinematicAStar pathfinder;
     for (std::size_t index = 0; index < 5; ++index)
-        if (!pathfinder.find(volume, start, goal, options))
+        if (!NavigationPlanner::findPath(volume, start, goal, options))
             return {};
 
     BenchmarkResult result;
     const auto begin = Clock::now();
     for (std::size_t index = 0; index < iterations; ++index) {
-        const PathResult path = pathfinder.find(
+        const PathResult path = NavigationPlanner::findPath(
             volume, start, goal, options);
         if (!path) continue;
         ++result.successfulQueries;
@@ -56,6 +55,7 @@ int main() {
         {{8.0F, 2.0F, 0.0F}, {9.0F, 7.0F, 3.0F}}, true);
 
     QueryOptions detourOptions;
+    detourOptions.search.algorithm = SearchAlgorithm::kinematicAStar;
     detourOptions.kinematic.initialDirection = {1.0F, 0.0F, 0.0F};
     detourOptions.kinematic.minimumTurningRadius = 1.0F;
     detourOptions.search.maximumExpandedNodes = 100'000;

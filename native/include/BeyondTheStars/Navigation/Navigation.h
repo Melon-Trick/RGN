@@ -44,16 +44,12 @@
 #include <BeyondTheStars/Navigation/Runtime/AgentProfile.h>
 #include <BeyondTheStars/Navigation/Runtime/NavigationActionSystem.h>
 #include <BeyondTheStars/Navigation/Topology/VolumeRegionMatrix.h>
-#include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationPathLibrary.h>
+#include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationPlanner.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Dynamic/NavigationDynamicReplanner.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Following/NavigationPathFollower.h>
-#include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationAStar.h>
-#include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationLazyThetaStar.h>
-#include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationKinematicAStar.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationPathHeuristicCalculator.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationPathTraversalCostCalculator.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationQueryFilter.h>
-#include <BeyondTheStars/Navigation/Pathfinding/Search/NavigationThetaStar.h>
 #include <BeyondTheStars/Navigation/Pathfinding/PostProcessing/NavigationPathPostProcessor.h>
 #include <BeyondTheStars/Navigation/Providers/INavigationProvider.h>
 #include <BeyondTheStars/Navigation/Providers/MultiDomainPlanner.h>

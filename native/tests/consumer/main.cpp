@@ -22,9 +22,8 @@ int main() {
         return 9;
     const BuildResult result = Volume::empty({{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}});
     if (!result) return 1;
-    const PathResult path = Pathfinder{}.find(*result.volume,
-                                               {0.5F, 0.5F, 0.5F},
-                                               {3.5F, 3.5F, 3.5F});
+    const PathResult path = NavigationPlanner::findPath(
+        *result.volume, {0.5F, 0.5F, 0.5F}, {3.5F, 3.5F, 3.5F});
     if (path.status != PathStatus::success) return 2;
     if (!NavigationPathPostProcessor::validate(
             path.path, *result.volume, QueryOptions{}))

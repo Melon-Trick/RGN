@@ -62,12 +62,11 @@ int main() {
     constexpr std::size_t queryIterations = 100;
     const Vec3 start{0.5F, 12.5F, 4.5F};
     const Vec3 goal{23.5F, 12.5F, 4.5F};
-    NavigationVolumePathfinder direct;
     std::size_t directChecksum{};
     const double directTime = measureMicroseconds([&] {
         for (std::size_t iteration = 0; iteration < queryIterations;
              ++iteration) {
-            const PathResult result = direct.find(
+            const PathResult result = NavigationPlanner::findPath(
                 *volume.volume, start, goal, request.options);
             directChecksum += result.path.points.size() +
                               result.path.expandedNodes;

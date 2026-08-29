@@ -164,7 +164,8 @@ options.traversal.agentRadius = 0.5F;
 options.traversal.preferredClearance = 2.0F;
 options.traversal.clearanceWeight = 8.0F;
 
-const PathResult result = Pathfinder{}.find(volume, start, goal, options);
+const PathResult result = NavigationPlanner::findPath(
+    volume, start, goal, options);
 if (result) {
     const float length = result.path.length;
     const float weightedCost = result.path.cost;

@@ -77,7 +77,7 @@ int main() {
     options.search.connectivity = 6;
     options.postProcessing.shortcutPath = false;
     options.hierarchy.enabled = false;
-    const PathResult coordinated = NavigationPathCoordinator{}.findAlongRoute(
+    const PathResult coordinated = NavigationPlanner::findPathAlongRoute(
         volumes, {0.5F, 1.5F, 1.5F}, {7.5F, 1.5F, 1.5F}, route, options);
     ok &= require(coordinated && coordinated.path.portalTraversals.size() == 1,
                   "coordinated paths must retain their typed portal traversal");
@@ -101,7 +101,7 @@ int main() {
     NavigationRoute malformed = route;
     malformed.portals.front().entry = {40.0F, 1.5F, 1.5F};
     ok &= require(
-        NavigationPathCoordinator{}.findAlongRoute(
+        NavigationPlanner::findPathAlongRoute(
             volumes, {0.5F, 1.5F, 1.5F}, {7.5F, 1.5F, 1.5F},
             malformed, options).status == PathStatus::invalidRequest,
         "the coordinator must reject portals outside their declared volumes");

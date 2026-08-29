@@ -112,7 +112,7 @@ NavigationReplanResult NavigationDynamicReplanner::repair(
             if (!suffixValid[candidate]) continue;
             ++attempted;
             ++result.repairCandidatesEvaluated;
-            PathResult repaired = NavigationPathLibrary::findPath(
+            PathResult repaired = NavigationPlanner::findPath(
                 volume, currentPosition, currentPath.points[candidate].position,
                 queryOptions);
             result.searchedNodes += repaired.path.expandedNodes;
@@ -131,7 +131,7 @@ NavigationReplanResult NavigationDynamicReplanner::repair(
         }
     }
 
-    result.query = NavigationPathLibrary::findPath(
+    result.query = NavigationPlanner::findPath(
         volume, currentPosition, goal, queryOptions);
     result.searchedNodes += result.query.path.expandedNodes;
     if (result.query) {

@@ -1,6 +1,6 @@
 #include <BeyondTheStars/Navigation/Registry/NavigationPlannerRegistry.h>
 
-#include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationVolumePathfinder.h>
+#include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationPlanner.h>
 #include <BeyondTheStars/Navigation/Registry/RegistryEventEmitter.h>
 #include <BeyondTheStars/Navigation/Registry/SlotRegistry.h>
 
@@ -12,7 +12,7 @@ namespace {
 PathResult executeVolumePlanner(
     const Volume& volume, Vec3 start, Vec3 goal,
     const QueryOptions& options) {
-    return NavigationVolumePathfinder{}.find(volume, start, goal, options);
+    return NavigationPlanner::findPath(volume, start, goal, options);
 }
 
 std::string defaultPlannerName(SearchAlgorithm algorithm) {

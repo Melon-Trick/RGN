@@ -36,7 +36,6 @@ int main() {
     const auto built = Volume::empty({{-4.0F,-4.0F,-4.0F},{4.0F,4.0F,4.0F}}, {1.0F,0.0F,1024});
     if (!built) return EXIT_FAILURE;
     built.volume->setOccupied({{-0.5F,-1.5F,-1.5F},{0.5F,1.5F,1.5F}}, true);
-    Pathfinder finder;
     for (const auto algorithm : {SearchAlgorithm::aStar, SearchAlgorithm::thetaStar, SearchAlgorithm::lazyThetaStar}) {
         QueryOptions options;
         options.search.algorithm = algorithm;
@@ -45,7 +44,8 @@ int main() {
         options.postProcessing.smoothingSubdivisions = 4;
         options.trajectory.maximumSpeed = 6.0F;
         options.trajectory.maximumLateralAcceleration = 2.0F;
-        const PathResult result = finder.find(*built.volume, {-3.5F,0.5F,0.5F}, {3.5F,0.5F,0.5F}, options);
+        const PathResult result = NavigationPlanner::findPath(
+            *built.volume, {-3.5F,0.5F,0.5F}, {3.5F,0.5F,0.5F}, options);
         ok &= require(result.status == PathStatus::success, "every search algorithm must find the detour");
         ok &= require(result.path.points.size() >= 3, "blocked direct route must contain a detour");
         for (std::size_t index = 1; index < result.path.points.size(); ++index)
@@ -77,35 +77,36 @@ int main() {
     }
     QueryOptions limited;
     limited.search.maximumExpandedNodes = 1;
-    const auto exhausted = finder.find(*built.volume, {-3.5F,0.5F,0.5F}, {3.5F,0.5F,0.5F}, limited);
+    const auto exhausted = NavigationPlanner::findPath(
+        *built.volume, {-3.5F,0.5F,0.5F}, {3.5F,0.5F,0.5F}, limited);
     ok &= require(exhausted.status == PathStatus::budgetExceeded, "explicit search budget must be observable");
     QueryOptions invalidCost;
     invalidCost.traversal.fixedTraversalCost = std::numeric_limits<float>::infinity();
-    ok &= require(finder.find(*built.volume, {-3.5F,0.5F,0.5F}, {3.5F,0.5F,0.5F}, invalidCost).status ==
+    ok &= require(NavigationPlanner::findPath(*built.volume, {-3.5F,0.5F,0.5F}, {3.5F,0.5F,0.5F}, invalidCost).status ==
                       PathStatus::invalidRequest,
                   "non-finite traversal costs must be rejected");
     QueryOptions invalidConnectivity;
     invalidConnectivity.search.connectivity = 7;
-    ok &= require(finder.find(*built.volume, {-3.5F,0.5F,0.5F}, {3.5F,0.5F,0.5F}, invalidConnectivity).status ==
+    ok &= require(NavigationPlanner::findPath(*built.volume, {-3.5F,0.5F,0.5F}, {3.5F,0.5F,0.5F}, invalidConnectivity).status ==
                       PathStatus::invalidRequest,
                   "unsupported connectivity must be rejected");
     QueryOptions invalidPostProcess;
     invalidPostProcess.postProcessing.postProcessCostTolerance =
         std::numeric_limits<float>::infinity();
-    ok &= require(finder.find(*built.volume, {-3.5F,0.5F,0.5F},
+    ok &= require(NavigationPlanner::findPath(*built.volume, {-3.5F,0.5F,0.5F},
                                {3.5F,0.5F,0.5F}, invalidPostProcess).status ==
                        PathStatus::invalidRequest,
                    "non-finite post-process settings must be rejected");
     QueryOptions invalidTrajectory;
     invalidTrajectory.trajectory.maximumSpeed = 0.0F;
-    ok &= require(finder.find(*built.volume, {-3.5F,0.5F,0.5F},
+    ok &= require(NavigationPlanner::findPath(*built.volume, {-3.5F,0.5F,0.5F},
                                {3.5F,0.5F,0.5F}, invalidTrajectory).status ==
                       PathStatus::invalidRequest,
                   "non-positive trajectory limits must be rejected");
     QueryOptions invalidKinematics;
     invalidKinematics.kinematic.maximumPitchRadians =
         std::numeric_limits<float>::infinity();
-    ok &= require(finder.find(*built.volume, {-3.5F,0.5F,0.5F},
+    ok &= require(NavigationPlanner::findPath(*built.volume, {-3.5F,0.5F,0.5F},
                                {3.5F,0.5F,0.5F}, invalidKinematics).status ==
                       PathStatus::invalidRequest,
                   "non-finite kinematic settings must be rejected");
@@ -122,18 +123,19 @@ int main() {
         "post-processing must apply query-filter cost multipliers");
     QueryOptions filtered;
     filtered.policies.queryFilter = std::make_shared<RejectAllFilter>();
-    ok &= require(finder.find(*built.volume, {-3.5F,0.5F,0.5F},
+    ok &= require(NavigationPlanner::findPath(*built.volume, {-3.5F,0.5F,0.5F},
                               {3.5F,0.5F,0.5F}, filtered).status == PathStatus::noPath,
                   "replaceable query filters must control neighbour expansion");
     QueryOptions customized;
     customized.policies.heuristicCalculator = std::make_shared<NavigationEuclideanHeuristic>();
     customized.policies.traversalCostCalculator = std::make_shared<NavigationEuclideanTraversalCost>();
     customized.search.maximumExpandedNodes = 10'000;
-    ok &= require(NavigationAStar{}.find(*built.volume, {-3.5F,0.5F,0.5F},
+    customized.search.algorithm = SearchAlgorithm::aStar;
+    ok &= require(NavigationPlanner::findPath(*built.volume, {-3.5F,0.5F,0.5F},
                                     {3.5F,0.5F,0.5F}, customized).status ==
                       PathStatus::success,
                   "standalone A* must honor replaceable heuristic and traversal calculators");
-    ok &= require(NavigationPathLibrary::findPath(
+    ok &= require(NavigationPlanner::findPath(
                       *built.volume, {-3.5F,0.5F,0.5F}, {3.5F,0.5F,0.5F}, customized).status ==
                       PathStatus::success,
                   "engine-free path library must expose the volume pathfinder");
@@ -145,7 +147,7 @@ int main() {
         hierarchical.search.algorithm = SearchAlgorithm::aStar;
         hierarchical.hierarchy.minimumDistanceVoxels = 16;
         hierarchical.search.maximumExpandedNodes = 20'000;
-        const auto guided = finder.find(*longRange.volume, {0.5F,0.5F,0.5F},
+        const auto guided = NavigationPlanner::findPath(*longRange.volume, {0.5F,0.5F,0.5F},
                                         {63.5F,63.5F,63.5F}, hierarchical);
         ok &= require(guided.status == PathStatus::success,
                       "hierarchically guided long path must reach its goal");
@@ -167,7 +169,7 @@ int main() {
         hierarchical.search.algorithm = SearchAlgorithm::aStar;
         hierarchical.hierarchy.minimumDistanceVoxels = 8;
         hierarchical.search.maximumExpandedNodes = 100'000;
-        const auto recovered = finder.find(
+        const auto recovered = NavigationPlanner::findPath(
             *fallbackVolume.volume, {0.5F,16.5F,16.5F}, {31.5F,16.5F,16.5F}, hierarchical);
         ok &= require(recovered.status == PathStatus::success &&
                           recovered.path.hierarchyExpandedNodes > 0 &&
@@ -176,7 +178,7 @@ int main() {
     }
     QueryOptions invalidHierarchy;
     invalidHierarchy.hierarchy.maximumExpandedNodes = 0;
-    ok &= require(finder.find(*built.volume, {-3.5F,0.5F,0.5F},
+    ok &= require(NavigationPlanner::findPath(*built.volume, {-3.5F,0.5F,0.5F},
                               {3.5F,0.5F,0.5F}, invalidHierarchy).status ==
                       PathStatus::invalidRequest,
                   "hierarchical pathfinding budgets must be explicit and non-zero");
@@ -198,7 +200,7 @@ int main() {
         coordinatedOptions.traversal.fixedTraversalCost = 2.0F;
         coordinatedOptions.postProcessing.shortcutPath = false;
         coordinatedOptions.hierarchy.enabled = false;
-        const PathResult coordinated = NavigationPathCoordinator{}.find(
+        const PathResult coordinated = NavigationPlanner::findPath(
             volumes, {-3.5F,0.5F,0.5F}, {3.5F,0.5F,0.5F},
             coordinatedOptions);
         ok &= require(coordinated.status == PathStatus::success,
@@ -273,7 +275,7 @@ int main() {
         shortestOptions.search.connectivity = 6;
         shortestOptions.postProcessing.shortcutPath = false;
         shortestOptions.hierarchy.enabled = false;
-        const auto shortest = finder.find(
+        const auto shortest = NavigationPlanner::findPath(
             *clearanceVolume.volume, {1.5F,6.5F,2.5F}, {10.5F,6.5F,2.5F},
             shortestOptions);
         ok &= require(shortest.status == PathStatus::success,
@@ -284,7 +286,7 @@ int main() {
         saferOptions.traversal.clearanceWeight = 30.0F;
         saferOptions.postProcessing.shortcutPath = true;
         saferOptions.postProcessing.smoothingSubdivisions = 4;
-        const auto safer = finder.find(
+        const auto safer = NavigationPlanner::findPath(
             *clearanceVolume.volume, {1.5F,6.5F,2.5F}, {10.5F,6.5F,2.5F},
             saferOptions);
         ok &= require(safer.status == PathStatus::success,
@@ -325,7 +327,7 @@ int main() {
         QueryOptions exactEndpoints;
         exactEndpoints.search.algorithm = SearchAlgorithm::lazyThetaStar;
         exactEndpoints.search.maximumExpandedNodes = 50'000;
-        const auto exact = finder.find(
+        const auto exact = NavigationPlanner::findPath(
             *endpointVolume.volume, {-3.5F,-2.0F,0.0F}, {1.0F,-2.0F,0.0F},
             exactEndpoints);
         ok &= require(exact.status == PathStatus::success,

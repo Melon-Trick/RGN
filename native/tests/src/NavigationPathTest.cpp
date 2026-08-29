@@ -8,7 +8,7 @@ NavigationPathTestResult NavigationPathTest::run(
     const Volume& volume, Vec3 start, Vec3 target,
     const QueryOptions& options, float endpointTolerance) {
     NavigationPathTestResult result;
-    result.query = NavigationPathLibrary::findPath(volume, start, target, options);
+    result.query = NavigationPlanner::findPath(volume, start, target, options);
     result.endpointError = result.query.path.points.empty()
                                ? std::numeric_limits<float>::infinity()
                                : distance(result.query.path.points.back().position, target);

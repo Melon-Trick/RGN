@@ -149,7 +149,7 @@ int main() {
     kinematicOptions.kinematic.initialDirection = {1.0F, 0.0F, 0.0F};
     kinematicOptions.kinematic.minimumTurningRadius = 1.0F;
     kinematicOptions.search.maximumExpandedNodes = 100'000;
-    const auto constrained = NavigationKinematicAStar{}.find(
+    const auto constrained = NavigationPlanner::findPath(
         *kinematicVolume.volume, {1.5F, 4.5F, 1.5F},
         {18.5F, 4.5F, 1.5F}, kinematicOptions);
     ok &= require(constrained && constrained.path.points.size() > 2,
@@ -185,7 +185,7 @@ int main() {
                     reverseVolume.volume->setOccupied(Int3{x, y, z}, true);
     QueryOptions reverse = kinematicOptions;
     reverse.kinematic.minimumTurningRadius = 2.0F;
-    const auto forwardOnly = NavigationKinematicAStar{}.find(
+    const auto forwardOnly = NavigationPlanner::findPath(
         *reverseVolume.volume, {8.5F, 2.5F, 2.5F},
         {1.5F, 2.5F, 2.5F}, reverse);
     ok &= require(
@@ -193,7 +193,7 @@ int main() {
         "forward-only kinematic search must reject an unavoidable reverse");
 
     reverse.kinematic.allowReverse = true;
-    const auto reversed = NavigationKinematicAStar{}.find(
+    const auto reversed = NavigationPlanner::findPath(
         *reverseVolume.volume, {8.5F, 2.5F, 2.5F},
         {1.5F, 2.5F, 2.5F}, reverse);
     ok &= require(reversed && reversed.path.points.size() >= 2 &&
@@ -205,7 +205,7 @@ int main() {
     reverse.kinematic.requireGoalDirection = true;
     reverse.kinematic.goalDirection = {1.0F, 0.0F, 0.0F};
     reverse.kinematic.goalDirectionToleranceRadians = 0.01F;
-    const auto matchingGoalHeading = NavigationKinematicAStar{}.find(
+    const auto matchingGoalHeading = NavigationPlanner::findPath(
         *reverseVolume.volume, {8.5F, 2.5F, 2.5F},
         {1.5F, 2.5F, 2.5F}, reverse);
     ok &= require(
@@ -213,7 +213,7 @@ int main() {
         "reverse kinematic search must accept a matching terminal heading");
 
     reverse.kinematic.goalDirection = {-1.0F, 0.0F, 0.0F};
-    const auto incompatibleGoalHeading = NavigationKinematicAStar{}.find(
+    const auto incompatibleGoalHeading = NavigationPlanner::findPath(
         *reverseVolume.volume, {8.5F, 2.5F, 2.5F},
         {1.5F, 2.5F, 2.5F}, reverse);
     ok &= require(
@@ -226,7 +226,7 @@ int main() {
         {1.0F, 0.0F, 8'192});
     if (!reverseTurningVolume) return EXIT_FAILURE;
     reverse.kinematic.minimumTurningRadius = 1.5F;
-    const auto reverseTurn = NavigationKinematicAStar{}.find(
+    const auto reverseTurn = NavigationPlanner::findPath(
         *reverseTurningVolume.volume, {5.5F, 5.5F, 2.5F},
         {3.5F, 7.5F, 2.5F}, reverse);
     if (reverseTurn && reverseTurn.path.points.size() >= 2) {

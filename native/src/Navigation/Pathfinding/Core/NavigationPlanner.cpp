@@ -1,5 +1,6 @@
-#include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationPathCoordinator.h>
+#include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationPlanner.h>
 
+#include <BeyondTheStars/Navigation/Pathfinding/Core/PathQueryEngine.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Core/PathComposer.h>
 #include <BeyondTheStars/Navigation/Topology/NavigationConnectivityGraph.h>
 #include <BeyondTheStars/Navigation/Volume/Volume.h>
@@ -65,10 +66,10 @@ PathResult followRoute(
                     "coordinated route contains an invalid portal"};
     }
 
-    NavigationVolumePathfinder pathfinder;
     if (routeIndices.size() == 1)
-        return pathfinder.find(*volumes[routeIndices.front()],
-                               start, goal, options);
+        return pathfinding_detail::executePathQuery(
+            *volumes[routeIndices.front()], start, goal, options,
+            options.search.algorithm);
 
     Path combined;
     Vec3 segmentStart = start;
@@ -79,8 +80,9 @@ PathResult followRoute(
         const Vec3 segmentGoal = hasPortal
                                      ? route.portals[routeIndex].exit
                                      : goal;
-        PathResult segment = pathfinder.find(
-            *volumes[currentIndex], segmentStart, segmentGoal, options);
+        PathResult segment = pathfinding_detail::executePathQuery(
+            *volumes[currentIndex], segmentStart, segmentGoal, options,
+            options.search.algorithm);
         if (!segment) return segment;
         static_cast<void>(
             detail::PathComposer::appendSegment(combined, segment.path));
@@ -146,31 +148,38 @@ PathResult findVolumes(
 
 } // namespace
 
-PathResult NavigationPathCoordinator::find(
+PathResult NavigationPlanner::findPath(
+    const Volume& volume, Vec3 start, Vec3 goal,
+    const QueryOptions& options) {
+    return pathfinding_detail::executePathQuery(
+        volume, start, goal, options, options.search.algorithm);
+}
+
+PathResult NavigationPlanner::findPath(
     std::span<const std::shared_ptr<Volume>> volumes, Vec3 start, Vec3 goal,
-    const QueryOptions& options, float maximumInterVolumeGap) const {
+    const QueryOptions& options, float maximumInterVolumeGap) {
     return findVolumes(
         volumes, start, goal, options, maximumInterVolumeGap);
 }
 
-PathResult NavigationPathCoordinator::find(
+PathResult NavigationPlanner::findPath(
     std::span<const std::shared_ptr<const Volume>> volumes, Vec3 start,
     Vec3 goal, const QueryOptions& options,
-    float maximumInterVolumeGap) const {
+    float maximumInterVolumeGap) {
     return findVolumes(
         volumes, start, goal, options, maximumInterVolumeGap);
 }
 
-PathResult NavigationPathCoordinator::findAlongRoute(
+PathResult NavigationPlanner::findPathAlongRoute(
     std::span<const std::shared_ptr<Volume>> volumes, Vec3 start, Vec3 goal,
-    const NavigationRoute& route, const QueryOptions& options) const {
+    const NavigationRoute& route, const QueryOptions& options) {
     return followRoute(volumes, start, goal, route, options);
 }
 
-PathResult NavigationPathCoordinator::findAlongRoute(
+PathResult NavigationPlanner::findPathAlongRoute(
     std::span<const std::shared_ptr<const Volume>> volumes, Vec3 start,
     Vec3 goal, const NavigationRoute& route,
-    const QueryOptions& options) const {
+    const QueryOptions& options) {
     return followRoute(volumes, start, goal, route, options);
 }
 

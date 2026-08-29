@@ -50,7 +50,7 @@ int main() {
     weighted.policies.traversalCostCalculator = policy;
     weighted.postProcessing.shortcutPath = true;
     weighted.postProcessing.smoothingSubdivisions = 4;
-    const auto detour = NavigationPathLibrary::findPath(
+    const auto detour = NavigationPlanner::findPath(
         *built.volume, {-3.5F,0.5F,0.5F}, {3.5F,0.5F,0.5F}, weighted);
     ok &= require(detour.status == PathStatus::success && detour.path.points.size() > 2,
                   "high semantic traversal costs must produce a deliberate detour");
@@ -73,7 +73,7 @@ int main() {
     restricted.priority = 30;
     const auto restrictedId = semantics.addArea(
         {{-1.0F,-1.0F,-1.0F},{1.0F,1.0F,1.0F}}, restricted);
-    const auto restrictedPath = NavigationPathLibrary::findPath(
+    const auto restrictedPath = NavigationPlanner::findPath(
         *built.volume, {-3.5F,0.5F,0.5F}, {3.5F,0.5F,0.5F}, weighted);
     ok &= require(restrictedId && restrictedPath.status == PathStatus::success,
                   "restricted regions must be avoidable when free space exists around them");

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationPathCoordinator.h>
+#include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationPlanner.h>
 #include <BeyondTheStars/Navigation/Raycasting/NavigationMultiChunkRaycaster.h>
 
 #include <cstdint>

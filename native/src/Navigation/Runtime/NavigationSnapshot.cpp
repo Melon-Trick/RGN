@@ -61,14 +61,14 @@ PathResult NavigationSnapshot::findPath(
     if (maximumInterVolumeGap == 0.0F) {
         const NavigationRoute route = impl_->world.route(start, goal);
         if (route)
-            return NavigationPathCoordinator{}.findAlongRoute(
+            return NavigationPlanner::findPathAlongRoute(
                 impl_->world.volumes(), start, goal, route, options);
         if (!impl_->world.volumeAt(start) || !impl_->world.volumeAt(goal))
             return {PathStatus::invalidRequest, {},
                     "start and goal must be inside registered volumes"};
         return {PathStatus::noPath, {}, "no connected volume route"};
     }
-    return NavigationPathCoordinator{}.find(
+    return NavigationPlanner::findPath(
         impl_->world.volumes(), start, goal, options, maximumInterVolumeGap);
 }
 

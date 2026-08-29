@@ -257,7 +257,7 @@ int main() {
     modifiedQuery.search.algorithm = SearchAlgorithm::aStar;
     modifiedQuery.postProcessing.shortcutPath = false;
     modifiedQuery.policies.queryFilter = modifierFilter;
-    const auto modifiedPath = NavigationPathLibrary::findPath(
+    const auto modifiedPath = NavigationPlanner::findPath(
         *modifierVolume.volume, {1.5F, 2.5F, 1.5F},
         {10.5F, 2.5F, 1.5F}, modifiedQuery);
     bool detoured{};
@@ -281,7 +281,7 @@ int main() {
     QueryOptions traced;
     traced.search.algorithm = SearchAlgorithm::aStar;
     traced.execution.observer = trace;
-    const auto tracedPath = NavigationPathLibrary::findPath(
+    const auto tracedPath = NavigationPlanner::findPath(
         *modifierVolume.volume, {1.5F, 1.5F, 1.5F},
         {10.5F, 4.5F, 1.5F}, traced);
     const auto expanded = trace->nodes();
@@ -382,7 +382,7 @@ int main() {
     QueryOptions noVertical;
     noVertical.search.algorithm = SearchAlgorithm::kinematicAStar;
     noVertical.kinematic.maximumPitchRadians = 0.0F;
-    const auto verticalPath = NavigationKinematicAStar{}.find(
+    const auto verticalPath = NavigationPlanner::findPath(
         *modifierVolume.volume, {1.5F, 1.5F, 0.5F},
         {1.5F, 1.5F, 2.5F}, noVertical);
     ok &= require(!verticalPath,

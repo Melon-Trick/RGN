@@ -95,7 +95,7 @@ BtsNavigationStatus bts_navigation_find_path(
     try {
         beyond_the_stars::QueryOptions options;
         options.traversal.agentRadius = agentRadius;
-        auto result = beyond_the_stars::NavigationPathLibrary::findPath(
+        auto result = beyond_the_stars::NavigationPlanner::findPath(
             *volume->value, convertedStart, convertedGoal, options);
         if (!result) return BTS_NAVIGATION_NO_PATH;
         auto handle = std::make_unique<BtsNavigationPath>();

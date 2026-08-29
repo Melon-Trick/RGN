@@ -75,34 +75,34 @@ int main() {
 
     const Vec3 zigzagStart{1.5F,3.5F,16.5F};
     const Vec3 zigzagGoal{30.5F,28.5F,16.5F};
-    const PathResult raw = NavigationPathLibrary::findPath(
+    const PathResult raw = NavigationPlanner::findPath(
         *zigzag.volume, zigzagStart, zigzagGoal, rawOptions);
-    const PathResult processed = NavigationPathLibrary::findPath(
+    const PathResult processed = NavigationPlanner::findPath(
         *zigzag.volume, zigzagStart, zigzagGoal, processedOptions);
 
     constexpr std::size_t pathIterations = 12;
     std::size_t checksum{};
     const double rawLatency = meanMicroseconds(pathIterations, [&] {
-        const auto result = NavigationPathLibrary::findPath(
+        const auto result = NavigationPlanner::findPath(
             *zigzag.volume, zigzagStart, zigzagGoal, rawOptions);
         checksum += result.path.points.size();
     });
     const double processedLatency = meanMicroseconds(pathIterations, [&] {
-        const auto result = NavigationPathLibrary::findPath(
+        const auto result = NavigationPlanner::findPath(
             *zigzag.volume, zigzagStart, zigzagGoal, processedOptions);
         checksum += result.path.corridor.size();
     });
 
     QueryOptions shortestOptions = rawOptions;
     shortestOptions.postProcessing.shortcutPath = true;
-    const PathResult shortest = NavigationPathLibrary::findPath(
+    const PathResult shortest = NavigationPlanner::findPath(
         *clearance.volume, {1.5F,8.5F,8.5F}, {14.5F,8.5F,8.5F},
         shortestOptions);
     QueryOptions largeAgentOptions = processedOptions;
     largeAgentOptions.traversal.agentRadius = 0.75F;
     largeAgentOptions.traversal.preferredClearance = 2.0F;
     largeAgentOptions.traversal.clearanceWeight = 20.0F;
-    const PathResult largeAgent = NavigationPathLibrary::findPath(
+    const PathResult largeAgent = NavigationPlanner::findPath(
         *clearance.volume, {1.5F,8.5F,8.5F}, {14.5F,8.5F,8.5F},
         largeAgentOptions);
 
@@ -133,14 +133,14 @@ int main() {
         *shortDynamicWorld.volume, shortRoute,
         shortRoute.points.front().position,
         shortRoute.points.back().position, replanOptions);
-    const auto shortFull = NavigationPathLibrary::findPath(
+    const auto shortFull = NavigationPlanner::findPath(
         *shortDynamicWorld.volume, shortRoute.points.front().position,
         shortRoute.points.back().position, replanOptions);
 
     const auto dynamicWorld = buildZigzagWorld();
     if (!dynamicWorld) return EXIT_FAILURE;
     QueryOptions longReplanOptions = rawOptions;
-    const PathResult originalRoute = NavigationPathLibrary::findPath(
+    const PathResult originalRoute = NavigationPlanner::findPath(
         *dynamicWorld.volume, zigzagStart, zigzagGoal, longReplanOptions);
     if (!originalRoute || originalRoute.path.points.size() < 12)
         return EXIT_FAILURE;
@@ -152,7 +152,7 @@ int main() {
     const NavigationReplanResult repaired = replanner.repair(
         *dynamicWorld.volume, route, route.points.front().position,
         route.points.back().position, longReplanOptions);
-    const PathResult fullyReplanned = NavigationPathLibrary::findPath(
+    const PathResult fullyReplanned = NavigationPlanner::findPath(
         *dynamicWorld.volume, route.points.front().position,
         route.points.back().position, longReplanOptions);
     constexpr std::size_t replanIterations = 12;
@@ -163,7 +163,7 @@ int main() {
         checksum += result.query.path.points.size();
     });
     const double fullReplanLatency = meanMicroseconds(replanIterations, [&] {
-        const auto result = NavigationPathLibrary::findPath(
+        const auto result = NavigationPlanner::findPath(
             *dynamicWorld.volume, route.points.front().position,
             route.points.back().position, longReplanOptions);
         checksum += result.path.points.size();
