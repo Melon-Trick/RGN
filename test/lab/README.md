@@ -35,9 +35,16 @@ any mandatory check fails.
   --live
 ```
 
-Connect Foxglove to `ws://127.0.0.1:8765`, or open the resulting MCAP after the
-run. Live mode is paced at the scenario timestep; headless mode runs as fast as
-the host permits while retaining simulation timestamps.
+Do not open the `ws://` address in a browser tab. Open
+<https://app.foxglove.dev>, choose **Open connection**, select
+**Foxglove WebSocket**, and enter `ws://127.0.0.1:8765`. Add a 3D panel, use
+`world` as the fixed frame and enable `/beyond_the_stars/scene`.
+
+The runner waits for Enter before publishing the initial scene, so the viewer
+cannot miss the terrain or first path. It also waits again after the run so the
+final state remains inspectable. Live mode is paced at the scenario timestep;
+headless mode runs as fast as the host permits while retaining simulation
+timestamps. The resulting MCAP can be opened later for replay.
 
 ## Add a scenario
 

@@ -327,6 +327,19 @@ int runLab(const LabRunOptions& options) {
         std::cerr << "telemetry_error: " << telemetry.error() << '\n';
         return 2;
     }
+    if (options.live) {
+        std::cout
+            << "\n3D viewer\n"
+            << "  1. Open https://app.foxglove.dev\n"
+            << "  2. Open connection -> Foxglove WebSocket\n"
+            << "  3. Enter ws://127.0.0.1:" << telemetry.livePort() << '\n'
+            << "  4. Add a 3D panel, select frame 'world', and enable "
+               "'/beyond_the_stars/scene'\n\n"
+            << "Press Enter after Foxglove is connected to start the run..."
+            << std::flush;
+        std::cin.get();
+        std::cout << '\n';
+    }
     if (!telemetry.logTerrain(terrain) ||
         !telemetry.logMotionEnvelope(
             envelopeTransform.translation, envelopeExtents) ||
@@ -334,10 +347,6 @@ int runLab(const LabRunOptions& options) {
         !telemetry.logEvent("run_started", scenario.name, 0.0)) {
         std::cerr << "telemetry_error: " << telemetry.error() << '\n';
         return 2;
-    }
-    if (options.live) {
-        std::cout << "foxglove_ws: ws://127.0.0.1:"
-                  << telemetry.livePort() << '\n';
     }
 
     auto previousVelocity = Vec3{};
@@ -486,6 +495,15 @@ int runLab(const LabRunOptions& options) {
         metrics.passed ? "run_passed" : "run_failed",
         metrics.passed ? "all checks passed" : metrics.failure,
         metrics.simulationSeconds));
+    if (options.live) {
+        std::cout
+            << (metrics.passed ? "Run passed." : "Run failed.")
+            << " The final 3D scene is still available.\n"
+            << "Press Enter to close the live connection..."
+            << std::flush;
+        std::cin.get();
+        std::cout << '\n';
+    }
     if (!telemetry.close()) {
         recordFailure(metrics, telemetry.error());
         metrics.passed = false;
