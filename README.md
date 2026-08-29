@@ -66,8 +66,14 @@ The public namespace remains `beyond_the_stars`.
   controlled moving obstacles.
 - Versioned moving reference frames for platforms, including velocity-based
   prediction and deterministic stale-path detection.
+- Pluggable ground-vehicle and 6-DoF motion models with traction, braking,
+  gearing, aerodynamic forces, stall and rollover diagnostics.
+- Ballistic and guided traversal links retaining executable speed, gravity,
+  duration and entry/exit constraints.
 - Budgeted spatial projection, deterministic random/reachable-point queries
   and automatic deduplicated transitions between nearby providers.
+- Per-region voxel resolution and a streamed, locally rebuildable surface
+  runtime driven by navigation invokers.
 - Separate geometric length, weighted cost and minimum-clearance diagnostics.
 - Multi-volume and multi-domain routing with locomotion- and action-gated transitions.
 - Navigation on floors, walls and ceilings with arbitrary gravity directions.
@@ -115,6 +121,7 @@ cmake --build --preset native-benchmark
 ./build/native-performance/native/benchmarks/beyond-the-stars.production-runtime-benchmark
 ./build/native-performance/native/benchmarks/beyond-the-stars.multi-domain-benchmark
 ./build/native-performance/native/benchmarks/beyond-the-stars.trajectory-benchmark
+./build/native-performance/native/benchmarks/beyond-the-stars.advanced-runtime-benchmark
 ```
 
 The production-runtime benchmark measures checksummed archive round-trips,

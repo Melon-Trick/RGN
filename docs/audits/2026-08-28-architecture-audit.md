@@ -721,3 +721,19 @@ transitions automatiques et leur déduplication. Le benchmark dédié mesure la
 construction et l'échantillonnage de trajectoires longues avec un checksum
 stable. Après intégration, les 30 tests full-stack et les 28 tests du package
 minimal sans ground ni avoidance passent sous WSL.
+
+## 12. Fermeture des écarts fonctionnels avancés — 29 août 2026
+
+Le mouvement physique est un point d'extension typé avec deux références
+déterministes (véhicule et 6-DoF), et non une branche conditionnelle dans le
+contrôleur. Les trajectoires se maintiennent face aux cibles mobiles ; les
+chemins de plateformes se rebasent depuis leur transform de capture. Les liens
+balistiques conservent leur solution physique et les liens guidés leurs points.
+
+La résolution régionale compose des volumes non chevauchants à tailles de voxel
+différentes. Le runtime surface charge et décharge des tuiles par invokers,
+reconstruit une tuile par publication atomique et régénère ses transitions.
+L'occlusion dynamique rasterise les formes génériques. Le backend ORCA emploie
+désormais les supports directionnels des capsules et boîtes plutôt que leur
+seule sphère englobante. La matrice de couverture détaillée est maintenue dans
+`docs/mercuna_gap_closure.md`.
