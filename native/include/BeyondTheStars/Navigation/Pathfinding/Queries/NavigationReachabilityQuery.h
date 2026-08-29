@@ -23,6 +23,11 @@ public:
     [[nodiscard]] static std::optional<float> pathLength(
         const Volume& volume, Vec3 start, Vec3 goal,
         const QueryOptions& options = {});
+    [[nodiscard]] static std::vector<std::optional<float>> pathLengths(
+        const Volume& volume, Vec3 start, std::span<const Vec3> goals,
+        const QueryOptions& options = {});
+    [[nodiscard]] static std::vector<Vec3> samplePath(
+        const Path& path, float spacing);
 };
 
 } // namespace beyond_the_stars

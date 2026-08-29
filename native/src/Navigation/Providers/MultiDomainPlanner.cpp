@@ -4,15 +4,33 @@
 #include <BeyondTheStars/Navigation/Providers/MultiDomain/MultiDomainRouteSearch.h>
 #include <BeyondTheStars/Navigation/Providers/MultiDomain/MultiDomainStore.h>
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 
 namespace beyond_the_stars {
 
+bool NavigationTransitionConstraint::valid() const noexcept {
+    if (!entryDirection.finite() || !exitDirection.finite() ||
+        !std::isfinite(directionToleranceRadians) || directionToleranceRadians < 0.0F ||
+        directionToleranceRadians > 3.14159265358979323846F ||
+        !std::isfinite(minimumSpeed) || minimumSpeed < 0.0F ||
+        !std::isfinite(maximumSpeed) || maximumSpeed < minimumSpeed ||
+        !std::isfinite(duration) || duration < 0.0F || !gravity.finite())
+        return false;
+    if (motion == NavigationTransitionMotion::ballistic)
+        return duration > 0.0F && maximumSpeed > 0.0F &&
+               entryDirection.lengthSquared() > 0.5F;
+    if (motion == NavigationTransitionMotion::guided)
+        return maximumSpeed > 0.0F && guidePoints.size() >= 2 &&
+               std::ranges::all_of(guidePoints, [](Vec3 point) { return point.finite(); });
+    return true;
+}
+
 bool NavDomainTransition::valid() const noexcept {
     return fromProvider != 0 && toProvider != 0 && entry.finite() &&
            exit.finite() && std::isfinite(traversalCost) &&
-           traversalCost >= 0.0F;
+           traversalCost >= 0.0F && constraint.valid();
 }
 
 struct MultiDomainPlanner::Implementation {

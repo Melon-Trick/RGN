@@ -76,6 +76,15 @@ NavigationSpatialQuery::projectBatch(
     return result;
 }
 
+std::vector<bool> NavigationSpatialQuery::navigableBatch(
+    const Volume& volume, std::span<const Vec3> points, float agentRadius) {
+    std::vector<bool> result;
+    result.reserve(points.size());
+    for (const Vec3 point : points)
+        result.push_back(navigable(volume, point, agentRadius));
+    return result;
+}
+
 std::vector<Vec3> NavigationSpatialQuery::randomNavigable(
     const Volume& volume, Aabb region, std::size_t count,
     const NavigationSpatialQuerySettings& settings) {

@@ -39,6 +39,9 @@ public:
     projectBatch(
         const Volume& volume, std::span<const Vec3> points,
         const NavigationSpatialQuerySettings& settings = {});
+    [[nodiscard]] static std::vector<bool> navigableBatch(
+        const Volume& volume, std::span<const Vec3> points,
+        float agentRadius = 0.0F);
     [[nodiscard]] static std::vector<Vec3> randomNavigable(
         const Volume& volume, Aabb region, std::size_t count,
         const NavigationSpatialQuerySettings& settings = {});

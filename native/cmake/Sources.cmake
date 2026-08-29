@@ -60,6 +60,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Runtime/WorldState.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Providers/INavigationProvider.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Providers/NavigationTransitionGenerator.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Providers/NavigationKinematicLinkGenerator.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Providers/MultiDomainPlanner.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Providers/MultiDomain/MultiDomainGraph.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Navigation/Providers/MultiDomain/MultiDomainPathAssembler.cpp"

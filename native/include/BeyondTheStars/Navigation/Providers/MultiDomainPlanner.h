@@ -13,6 +13,26 @@ namespace beyond_the_stars {
 using NavProviderId = std::uint64_t;
 using NavTransitionId = std::uint64_t;
 
+enum class NavigationTransitionMotion {
+    unconstrained,
+    ballistic,
+    guided,
+};
+
+struct NavigationTransitionConstraint {
+    NavigationTransitionMotion motion{NavigationTransitionMotion::unconstrained};
+    Vec3 entryDirection{};
+    Vec3 exitDirection{};
+    float directionToleranceRadians{3.14159265358979323846F};
+    float minimumSpeed{};
+    float maximumSpeed{};
+    float duration{};
+    Vec3 gravity{};
+    std::vector<Vec3> guidePoints;
+
+    [[nodiscard]] bool valid() const noexcept;
+};
+
 struct NavDomainTransition {
     NavTransitionId id{};
     NavProviderId fromProvider{};
@@ -24,6 +44,7 @@ struct NavDomainTransition {
     bool bidirectional{};
     bool enabled{true};
     std::uint64_t userData{};
+    NavigationTransitionConstraint constraint{};
 
     [[nodiscard]] bool valid() const noexcept;
 };
@@ -43,6 +64,7 @@ struct TransitionTraversal {
     std::size_t pathPointIndex{};
     float traversalCost{};
     std::uint64_t userData{};
+    NavigationTransitionConstraint constraint{};
 };
 
 struct MultiDomainSettings {

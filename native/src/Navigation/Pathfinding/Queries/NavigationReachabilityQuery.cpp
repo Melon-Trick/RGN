@@ -3,6 +3,8 @@
 #include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationPlanner.h>
 #include <BeyondTheStars/Navigation/Volume/Volume.h>
 
+#include <cmath>
+
 namespace beyond_the_stars {
 
 std::vector<ReachableNavigationPoint>
@@ -30,6 +32,39 @@ std::optional<float> NavigationReachabilityQuery::pathLength(
         return std::nullopt;
     const auto path = NavigationPlanner::findPath(volume, start, goal, options);
     return path ? std::optional{path.path.length} : std::nullopt;
+}
+
+std::vector<std::optional<float>> NavigationReachabilityQuery::pathLengths(
+    const Volume& volume, Vec3 start, std::span<const Vec3> goals,
+    const QueryOptions& options) {
+    std::vector<std::optional<float>> result;
+    result.reserve(goals.size());
+    for (const Vec3 goal : goals) result.push_back(pathLength(volume, start, goal, options));
+    return result;
+}
+
+std::vector<Vec3> NavigationReachabilityQuery::samplePath(
+    const Path& path, float spacing) {
+    std::vector<Vec3> result;
+    if (path.points.empty() || !std::isfinite(spacing) || spacing <= 0.0F) return result;
+    result.push_back(path.points.front().position);
+    float carried{};
+    for (std::size_t index = 1; index < path.points.size(); ++index) {
+        Vec3 start = path.points[index - 1].position;
+        const Vec3 end = path.points[index].position;
+        float segment = distance(start, end);
+        while (carried + segment >= spacing && segment > 1.0e-6F) {
+            const float advance = spacing - carried;
+            start += (end - start).normalized() * advance;
+            result.push_back(start);
+            segment = distance(start, end);
+            carried = 0.0F;
+        }
+        carried += segment;
+    }
+    if (result.back() != path.points.back().position)
+        result.push_back(path.points.back().position);
+    return result;
 }
 
 } // namespace beyond_the_stars

@@ -37,7 +37,8 @@ MultiDomainPathResult MultiDomainPathAssembler::assemble(
             {orientation.transition.id, orientation.from, orientation.to,
              orientation.transition.action, transitionPoint,
              orientation.transition.traversalCost,
-             orientation.transition.userData});
+             orientation.transition.userData,
+             orientation.transition.constraint});
     }
 
     const auto goalProvider = graph.provider(search.route.goalProvider);

@@ -1,5 +1,6 @@
 #include <BeyondTheStars/Navigation/Navigation.h>
 
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
@@ -96,12 +97,24 @@ int main() {
     ok &= require(
         randomFirst.size() == 8 && randomFirst == randomSecond,
         "random spatial queries must be deterministic and budgeted");
+    const std::array<Vec3, 2> batchPoints{
+        projection->position, blocked};
+    const auto navigableBatch = NavigationSpatialQuery::navigableBatch(
+        *built.volume, batchPoints);
+    ok &= require(
+        navigableBatch.size() == 2 && navigableBatch[0] && !navigableBatch[1],
+        "batch spatial queries must preserve input order");
     const auto reachable = NavigationReachabilityQuery::randomPoints(
         *built.volume, {0.75F, 0.75F, 0.75F},
         built.volume->volumeBounds(), 3, {}, spatial);
     ok &= require(
         reachable.size() == 3 && reachable.front().pathLength >= 0.0F,
         "reachable sampling must compose spatial and planning modules");
+    Path sampledPath;
+    sampledPath.points = {{{0.0F, 0.0F, 0.0F}}, {{2.0F, 0.0F, 0.0F}}};
+    ok &= require(
+        NavigationReachabilityQuery::samplePath(sampledPath, 0.5F).size() == 5,
+        "path-distance sampling must include stable endpoints");
 
     NavigationReferenceFrameSystem frames;
     NavigationTransform platformTransform;
@@ -171,6 +184,26 @@ int main() {
             planner.findPath({-3.0F, 0.0F, 0.0F},
                              {3.0F, 0.0F, 0.0F}),
         "automatic transitions must connect nearby providers without duplicates");
+
+    const auto jumpSource = Volume::empty(
+        {{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}}, {0.5F, 0.0F, 32'768});
+    const auto jumpTarget = Volume::empty(
+        {{4.5F, 0.0F, 0.0F}, {8.5F, 4.0F, 4.0F}}, {0.5F, 0.0F, 32'768});
+    MultiDomainPlanner jumpPlanner;
+    const auto jumpFrom = jumpPlanner.registerProvider(
+        std::make_shared<VolumeNavigationProvider>(jumpSource.volume));
+    const auto jumpTo = jumpPlanner.registerProvider(
+        std::make_shared<VolumeNavigationProvider>(jumpTarget.volume));
+    NavigationKinematicLinkSettings jumpSettings;
+    jumpSettings.maximumGap = 1.0F;
+    const auto jumpReport = NavigationKinematicLinkGenerator::generateBallistic(
+        jumpPlanner, jumpSettings);
+    ok &= require(
+        jumpFrom && jumpTo && jumpReport.links.size() == 1 &&
+            jumpPlanner.transitions().front().constraint.motion ==
+                NavigationTransitionMotion::ballistic &&
+            jumpPlanner.transitions().front().constraint.duration > 0.0F,
+        "ballistic links must solve and retain executable kinematic constraints");
 
 #if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
     ContextSteeringSystem steering;

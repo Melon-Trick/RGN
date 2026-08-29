@@ -28,6 +28,9 @@ public:
     [[nodiscard]] Aabb bounds() const noexcept override;
     [[nodiscard]] PathResult findPath(
         Vec3 start, Vec3 goal, const QueryOptions& options = {}) const override;
+    [[nodiscard]] const std::shared_ptr<const Volume>& volume() const noexcept {
+        return volume_;
+    }
 
 private:
     std::shared_ptr<const Volume> volume_;

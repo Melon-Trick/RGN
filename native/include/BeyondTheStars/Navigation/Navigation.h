@@ -60,6 +60,7 @@
 #include <BeyondTheStars/Navigation/Pathfinding/PostProcessing/NavigationPathPostProcessor.h>
 #include <BeyondTheStars/Navigation/Providers/INavigationProvider.h>
 #include <BeyondTheStars/Navigation/Providers/NavigationTransitionGenerator.h>
+#include <BeyondTheStars/Navigation/Providers/NavigationKinematicLinkGenerator.h>
 #include <BeyondTheStars/Navigation/Providers/MultiDomainPlanner.h>
 #include <BeyondTheStars/Navigation/Query/NavigationSpatialQuery.h>
 #include <BeyondTheStars/Navigation/Raycasting/NavigationMultiChunkConeCaster.h>
