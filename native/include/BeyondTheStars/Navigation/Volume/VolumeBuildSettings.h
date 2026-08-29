@@ -5,7 +5,7 @@
 
 namespace beyond_the_stars {
 
-struct BuildSettings {
+struct VolumeBuildSettings {
     float voxelSize{1.0F};
     float obstaclePadding{};
     std::uint64_t maximumVoxelCount{16'777'216ULL};
@@ -13,14 +13,14 @@ struct BuildSettings {
     float maximumPropagatedDistance{8.0F};
 };
 
-struct SerializationLimits {
+struct VolumeArchiveLimits {
     std::uint64_t maximumVoxelCount{67'108'864ULL};
     std::uint64_t maximumOccupiedVoxelCount{16'777'216ULL};
 };
 
-struct NavigationSettings {
-    BuildSettings build{};
-    SerializationLimits serialization{};
+struct PartitionedVolumeBuildSettings {
+    VolumeBuildSettings volume{};
+    VolumeArchiveLimits archive{};
     std::size_t maximumRegions{10'000};
     bool enableAdjacencyOptimization{true};
     float chunkAdjacencyThreshold{};

@@ -19,7 +19,7 @@ std::int32_t nextPowerOfTwo(std::int32_t value) {
 }
 
 std::optional<Int3> partitionCounts(
-    const Aabb& bounds, const NavigationSettings& settings) {
+    const Aabb& bounds, const PartitionedVolumeBuildSettings& settings) {
     if (!bounds.valid() || !settings.valid()) return std::nullopt;
     if (!settings.enableAutomaticVolumePartitioning) return Int3{1, 1, 1};
     const Vec3 size = bounds.size();
@@ -43,7 +43,7 @@ std::optional<Int3> partitionCounts(
 
 StagedVolumeBuildResult VolumeBuilder::buildStaged(
     Aabb bounds, const GeometryProvider& geometry,
-    BuildSettings fullResolutionSettings,
+    VolumeBuildSettings fullResolutionSettings,
     float lowResolutionScale) const {
     StagedVolumeBuildResult result;
     if (!std::isfinite(lowResolutionScale) || lowResolutionScale <= 1.0F) {
@@ -52,7 +52,7 @@ StagedVolumeBuildResult VolumeBuilder::buildStaged(
             "low-resolution scale must be finite and greater than one"};
         return result;
     }
-    BuildSettings lowResolutionSettings = fullResolutionSettings;
+    VolumeBuildSettings lowResolutionSettings = fullResolutionSettings;
     lowResolutionSettings.voxelSize *= lowResolutionScale;
     lowResolutionSettings.obstaclePadding = std::max(
         lowResolutionSettings.obstaclePadding,
@@ -67,18 +67,18 @@ StagedVolumeBuildResult VolumeBuilder::buildStaged(
 
 BuildResult VolumeBuilder::build(
     Aabb bounds, const GeometryProvider& geometry,
-    BuildSettings settings) const {
+    VolumeBuildSettings settings) const {
     return Volume::build(bounds, geometry, settings);
 }
 
 BuildResult VolumeBuilder::buildEmpty(
-    Aabb bounds, BuildSettings settings) const {
+    Aabb bounds, VolumeBuildSettings settings) const {
     return Volume::empty(bounds, settings);
 }
 
 PartitionedVolumeBuildResult VolumeBuilder::buildPartitioned(
     Aabb bounds, const GeometryProvider& geometry,
-    const NavigationSettings& settings, std::string labelPrefix) const {
+    const PartitionedVolumeBuildSettings& settings, std::string labelPrefix) const {
     const auto counts = partitionCounts(bounds, settings);
     if (!counts)
         return {{}, BuildError::invalidData,
@@ -111,7 +111,7 @@ PartitionedVolumeBuildResult VolumeBuilder::buildPartitioned(
                     z + 1 == counts->z ? bounds.max.z : minimum.z + step.z};
                 const Aabb partitionBounds{minimum, maximum};
                 BuildResult built = build(
-                    partitionBounds, geometry, settings.build);
+                    partitionBounds, geometry, settings.volume);
                 if (!built)
                     return {{}, built.error, std::move(built.message)};
                 const std::string label = labelPrefix.empty()
@@ -127,7 +127,7 @@ PartitionedVolumeBuildResult VolumeBuilder::buildPartitioned(
     return result;
 }
 
-BuildResult Volume::create(Aabb bounds, BuildSettings settings) {
+BuildResult Volume::create(Aabb bounds, VolumeBuildSettings settings) {
     if (!bounds.valid() || bounds.size().x <= 0.0F || bounds.size().y <= 0.0F ||
         bounds.size().z <= 0.0F)
         return {{}, BuildError::invalidBounds, "volume bounds must be finite and non-empty"};
@@ -167,11 +167,13 @@ BuildResult Volume::create(Aabb bounds, BuildSettings settings) {
     return {std::move(volume), BuildError::none, {}};
 }
 
-BuildResult Volume::empty(Aabb bounds, BuildSettings settings) {
+BuildResult Volume::empty(Aabb bounds, VolumeBuildSettings settings) {
     return create(bounds, settings);
 }
 
-BuildResult Volume::build(Aabb bounds, const GeometryProvider& geometry, BuildSettings settings) {
+BuildResult Volume::build(
+    Aabb bounds, const GeometryProvider& geometry,
+    VolumeBuildSettings settings) {
     BuildResult result = create(bounds, settings);
     if (!result) return result;
     auto& volume = *result.volume;

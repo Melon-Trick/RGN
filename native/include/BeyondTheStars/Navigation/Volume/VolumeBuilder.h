@@ -45,16 +45,16 @@ class VolumeBuilder final {
 public:
     [[nodiscard]] BuildResult build(
         Aabb bounds, const GeometryProvider& geometry,
-        BuildSettings settings = {}) const;
+        VolumeBuildSettings settings = {}) const;
     [[nodiscard]] BuildResult buildEmpty(
-        Aabb bounds, BuildSettings settings = {}) const;
+        Aabb bounds, VolumeBuildSettings settings = {}) const;
     [[nodiscard]] StagedVolumeBuildResult buildStaged(
         Aabb bounds, const GeometryProvider& geometry,
-        BuildSettings fullResolutionSettings = {},
+        VolumeBuildSettings fullResolutionSettings = {},
         float lowResolutionScale = 4.0F) const;
     [[nodiscard]] PartitionedVolumeBuildResult buildPartitioned(
         Aabb bounds, const GeometryProvider& geometry,
-        const NavigationSettings& settings = {},
+        const PartitionedVolumeBuildSettings& settings = {},
         std::string labelPrefix = "partition") const;
 };
 

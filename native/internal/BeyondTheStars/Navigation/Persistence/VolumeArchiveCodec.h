@@ -9,7 +9,7 @@ public:
     [[nodiscard]] static bool write(
         const Volume& volume, std::ostream& output);
     [[nodiscard]] static BuildResult read(
-        std::istream& input, const SerializationLimits& limits);
+        std::istream& input, const VolumeArchiveLimits& limits);
 };
 
 } // namespace beyond_the_stars::detail

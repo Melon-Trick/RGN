@@ -10,11 +10,11 @@ class VolumeBuildRegion final {
 public:
     VolumeBuildRegion() = default;
     VolumeBuildRegion(
-        Aabb bounds, NavigationSettings settings = {},
+        Aabb bounds, PartitionedVolumeBuildSettings settings = {},
         std::string label = {});
 
     [[nodiscard]] const Aabb& bounds() const noexcept { return bounds_; }
-    [[nodiscard]] const NavigationSettings& settings() const noexcept {
+    [[nodiscard]] const PartitionedVolumeBuildSettings& settings() const noexcept {
         return settings_;
     }
     [[nodiscard]] const std::string& label() const noexcept { return label_; }
@@ -26,7 +26,7 @@ public:
 
 private:
     Aabb bounds_{};
-    NavigationSettings settings_{};
+    PartitionedVolumeBuildSettings settings_{};
     std::string label_;
     bool enabled_{true};
 };

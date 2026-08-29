@@ -25,9 +25,9 @@
 #include <BeyondTheStars/Navigation/Streaming/NavigationChunk.h>
 #include <BeyondTheStars/Navigation/Streaming/NavigationChunkBuilder.h>
 #include <BeyondTheStars/Navigation/Runtime/NavigationDynamicOcclusion.h>
-#include <BeyondTheStars/Navigation/NavigationSettings.h>
-#include <BeyondTheStars/Navigation/NavigationTypes.h>
-#include <BeyondTheStars/Navigation/NavigationUtils.h>
+#include <BeyondTheStars/Navigation/Volume/VolumeBuildSettings.h>
+#include <BeyondTheStars/Navigation/Foundation/NavigationTypes.h>
+#include <BeyondTheStars/Navigation/Foundation/SpatialMath.h>
 #include <BeyondTheStars/Navigation/Volume/VolumeBuilder.h>
 #include <BeyondTheStars/Navigation/Volume/VolumeBuildRegion.h>
 #include <BeyondTheStars/Navigation/Runtime/VolumeRegistry.h>

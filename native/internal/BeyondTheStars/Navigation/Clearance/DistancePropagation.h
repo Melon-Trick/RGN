@@ -10,7 +10,7 @@
  * bounded integer arithmetic, product-native types and obstacle-surface metric.
  */
 
-#include <BeyondTheStars/Navigation/NavigationTypes.h>
+#include <BeyondTheStars/Navigation/Foundation/NavigationTypes.h>
 
 #include <cstddef>
 #include <memory>

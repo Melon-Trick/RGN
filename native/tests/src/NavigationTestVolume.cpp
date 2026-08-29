@@ -210,7 +210,7 @@ float NavigationTestVolume::estimatedOcclusionFraction() const noexcept {
     return static_cast<float>(std::min(1.0, occupied / total));
 }
 
-BuildResult NavigationTestVolume::build(BuildSettings settings) const {
+BuildResult NavigationTestVolume::build(VolumeBuildSettings settings) const {
     if (!settings_.valid())
         return {{}, BuildError::invalidData, "invalid procedural test-volume settings"};
     return VolumeBuilder{}.build(settings_.bounds, *this, settings);

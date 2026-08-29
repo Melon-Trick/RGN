@@ -1,8 +1,8 @@
 #pragma once
 
-#include <BeyondTheStars/Navigation/NavigationTypes.h>
-#include <BeyondTheStars/Navigation/NavigationSettings.h>
-#include <BeyondTheStars/Navigation/NavigationUtils.h>
+#include <BeyondTheStars/Navigation/Foundation/NavigationTypes.h>
+#include <BeyondTheStars/Navigation/Volume/VolumeBuildSettings.h>
+#include <BeyondTheStars/Navigation/Foundation/SpatialMath.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -98,8 +98,8 @@ struct BuildResult {
 class Volume final {
 public:
     static BuildResult build(Aabb volumeBounds, const GeometryProvider& geometry,
-                             BuildSettings settings = {});
-    static BuildResult empty(Aabb volumeBounds, BuildSettings settings = {});
+                             VolumeBuildSettings settings = {});
+    static BuildResult empty(Aabb volumeBounds, VolumeBuildSettings settings = {});
 
     Volume(const Volume&) = delete;
     Volume& operator=(const Volume&) = delete;
@@ -113,7 +113,7 @@ public:
     [[nodiscard]] std::uint64_t revision() const;
     [[nodiscard]] SvoStats stats() const;
     [[nodiscard]] bool serialize(std::ostream& output) const;
-    static BuildResult deserialize(std::istream& input, const SerializationLimits& limits = {});
+    static BuildResult deserialize(std::istream& input, const VolumeArchiveLimits& limits = {});
 
     [[nodiscard]] bool contains(Int3 coordinate) const noexcept;
     [[nodiscard]] bool contains(Vec3 point) const noexcept { return volumeBounds_.contains(point); }
@@ -169,7 +169,7 @@ private:
            std::uint64_t maximumPropagatedVoxelCount,
            float maximumPropagatedDistance,
            std::shared_ptr<State> state);
-    static BuildResult create(Aabb volumeBounds, BuildSettings settings);
+    static BuildResult create(Aabb volumeBounds, VolumeBuildSettings settings);
     static void reserveId(VolumeId id) noexcept;
     [[nodiscard]] bool occupiedLocked(Int3 coordinate) const;
     [[nodiscard]] bool replaceDynamicOcclusion(

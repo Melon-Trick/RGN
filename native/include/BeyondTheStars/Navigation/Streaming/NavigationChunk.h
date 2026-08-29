@@ -49,7 +49,7 @@ struct NavigationChunkLimits {
     std::size_t maximumVolumes{1024};
     std::size_t maximumBoundaryVoxels{1'000'000};
     std::size_t maximumAdjacencyEntries{4'000'000};
-    SerializationLimits volumeLimits{};
+    VolumeArchiveLimits volumeLimits{};
 };
 
 struct NavigationChunkUpdateResult {

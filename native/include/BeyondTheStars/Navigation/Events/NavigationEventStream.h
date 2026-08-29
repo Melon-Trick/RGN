@@ -1,6 +1,6 @@
 #pragma once
 
-#include <BeyondTheStars/Navigation/NavigationTypes.h>
+#include <BeyondTheStars/Navigation/Foundation/NavigationTypes.h>
 #include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationPathingTypes.h>
 
 #include <chrono>

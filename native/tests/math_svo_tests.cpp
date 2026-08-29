@@ -257,7 +257,8 @@ int main() {
             }
         }
     }
-    ok &= require(NavigationSettings{}.valid(), "default portable Navigation settings must be valid");
+    ok &= require(PartitionedVolumeBuildSettings{}.valid(),
+                  "default partitioned volume settings must be valid");
     ok &= require(parentSpatialCode(spatialEncode({2, 4, 6})) == spatialEncode({1, 2, 3}),
                   "spatial parent traversal must preserve octree coordinates");
     const auto rayBox = rayBoxIntersection(
@@ -474,8 +475,8 @@ int main() {
                       "topology worker limits must be validated transactionally");
     }
 
-    NavigationSettings partitionSettings;
-    partitionSettings.build = {1.0F, 0.0F, 64};
+    PartitionedVolumeBuildSettings partitionSettings;
+    partitionSettings.volume = {1.0F, 0.0F, 64};
     partitionSettings.maximumVolumePartitionSize = 2.0F;
     partitionSettings.maximumSubVolumesPerAxis = 4;
     TriangleSoup emptyGeometry;

@@ -301,7 +301,7 @@ bool Volume::serialize(std::ostream& output) const {
     return detail::VolumeArchiveCodec::write(*this, output);
 }
 
-BuildResult Volume::deserialize(std::istream& input, const SerializationLimits& limits) {
+BuildResult Volume::deserialize(std::istream& input, const VolumeArchiveLimits& limits) {
     return detail::VolumeArchiveCodec::read(input, limits);
 }
 

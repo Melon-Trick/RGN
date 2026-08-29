@@ -1,4 +1,4 @@
-#include <BeyondTheStars/Navigation/NavigationTypes.h>
+#include <BeyondTheStars/Navigation/Foundation/NavigationTypes.h>
 
 #include <BeyondTheStars/Navigation/Foundation/HashMix.h>
 

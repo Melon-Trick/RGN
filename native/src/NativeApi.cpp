@@ -43,7 +43,7 @@ BtsNavigationStatus bts_navigation_volume_create_empty(
         voxelSize <= 0.0F || maximumVoxels == 0)
         return BTS_NAVIGATION_INVALID_ARGUMENT;
     try {
-        beyond_the_stars::BuildSettings settings;
+        beyond_the_stars::VolumeBuildSettings settings;
         settings.voxelSize = voxelSize;
         settings.maximumVoxelCount = maximumVoxels;
         auto built = beyond_the_stars::Volume::empty(convertedBounds, settings);

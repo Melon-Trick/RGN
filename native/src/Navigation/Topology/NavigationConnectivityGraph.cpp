@@ -1,6 +1,6 @@
 #include <BeyondTheStars/Navigation/Topology/NavigationConnectivityGraph.h>
 
-#include <BeyondTheStars/Navigation/NavigationUtils.h>
+#include <BeyondTheStars/Navigation/Foundation/SpatialMath.h>
 
 #include <algorithm>
 #include <cmath>

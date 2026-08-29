@@ -55,7 +55,7 @@ bool VolumeArchiveCodec::write(const Volume& volume, std::ostream& output) {
 }
 
 BuildResult VolumeArchiveCodec::read(
-    std::istream& input, const SerializationLimits& limits) {
+    std::istream& input, const VolumeArchiveLimits& limits) {
     if (limits.maximumVoxelCount == 0 ||
         limits.maximumOccupiedVoxelCount == 0)
         return {{}, BuildError::invalidData,

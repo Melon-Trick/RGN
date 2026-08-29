@@ -1,6 +1,6 @@
 #include <BeyondTheStars/Navigation/Streaming/NavigationChunkBuilder.h>
 
-#include <BeyondTheStars/Navigation/NavigationUtils.h>
+#include <BeyondTheStars/Navigation/Foundation/SpatialMath.h>
 
 #include <cmath>
 #include <unordered_set>

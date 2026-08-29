@@ -424,7 +424,7 @@ int main() {
                   "seed reachability must remove disconnected free space");
 
     TriangleSoup emptyGeometry;
-    BuildSettings fullResolution;
+    VolumeBuildSettings fullResolution;
     fullResolution.voxelSize = 0.5F;
     fullResolution.maximumVoxelCount = 100'000;
     const auto staged = VolumeBuilder{}.buildStaged(

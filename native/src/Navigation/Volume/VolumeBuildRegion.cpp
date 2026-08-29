@@ -5,7 +5,7 @@
 namespace beyond_the_stars {
 
 VolumeBuildRegion::VolumeBuildRegion(
-    Aabb bounds, NavigationSettings settings, std::string label)
+    Aabb bounds, PartitionedVolumeBuildSettings settings, std::string label)
     : bounds_(bounds), settings_(settings), label_(std::move(label)) {}
 
 bool VolumeBuildRegion::valid() const noexcept {

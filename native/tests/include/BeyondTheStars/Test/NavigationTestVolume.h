@@ -64,7 +64,7 @@ public:
     }
     [[nodiscard]] float estimatedOcclusionFraction() const noexcept;
     [[nodiscard]] const std::string& error() const noexcept { return error_; }
-    [[nodiscard]] BuildResult build(BuildSettings settings = {}) const;
+    [[nodiscard]] BuildResult build(VolumeBuildSettings settings = {}) const;
 
     void forEachTriangle(
         const std::function<void(const Triangle&)>& visitor) const override;
