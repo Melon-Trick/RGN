@@ -80,15 +80,18 @@ int main() {
         built.volume->setOccupied(Int3{2, 2, 2}, true),
         "projection fixture must contain an obstacle");
     const auto dynamicVolume = Volume::empty(
-        {{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}}, {0.5F, 0.0F, 32'768});
+        {{0.0F, 0.0F, 0.0F}, {8.0F, 4.0F, 2.0F}}, {0.5F, 0.0F, 32'768});
     NavigationDynamicOcclusion shapedObstacle(dynamicVolume.volume);
     NavigationTransform obstacleTransform;
-    obstacleTransform.translation = {2.0F, 2.0F, 2.0F};
+    obstacleTransform.translation = {2.0F, 2.0F, 1.0F};
+    const auto obstacleCenter = dynamicVolume.volume->worldToVoxel(
+        obstacleTransform.translation);
     ok &= require(
         shapedObstacle.updateShape(
             NavigationShape::orientedBox({0.75F, 0.25F, 0.5F}),
-            obstacleTransform) && !shapedObstacle.voxels().empty(),
-        "dynamic navigation must rasterize oriented obstacle shapes");
+            obstacleTransform) && !shapedObstacle.voxels().empty() &&
+            obstacleCenter && dynamicVolume.volume->occupied(*obstacleCenter),
+        "dynamic navigation must rasterize shapes in anisotropic volume grids");
     NavigationSpatialQuerySettings spatial;
     spatial.maximumProjectionDistance = 2.0F;
     spatial.randomSeed = 42;

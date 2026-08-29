@@ -254,6 +254,19 @@ int main() {
                     sampleCoordinate, 5.0F);
                 ok &= require(std::abs(propagated - exact) < 1.0e-4F,
                               "incremental propagation must match exact clearance after edits");
+
+                const Vec3 samplePosition{
+                    static_cast<float>(sampleCoordinate.x) + 0.2F,
+                    static_cast<float>(sampleCoordinate.y) + 0.6F,
+                    static_cast<float>(sampleCoordinate.z) + 0.8F};
+                const float propagatedAt =
+                    propagatedDifferential.volume->clearanceAt(
+                        samplePosition, 5.0F);
+                const float exactAt = exactDifferential.volume->clearanceAt(
+                    samplePosition, 5.0F);
+                ok &= require(
+                    std::abs(propagatedAt - exactAt) < 1.0e-4F,
+                    "bounded point clearance must match exhaustive clearance after edits");
             }
         }
     }

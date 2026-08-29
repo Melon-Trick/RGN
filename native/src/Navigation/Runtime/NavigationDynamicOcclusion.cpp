@@ -54,7 +54,11 @@ bool NavigationDynamicOcclusion::updateShape(
                          transform.translation.z - radius},
                         {transform.translation.x + radius, transform.translation.y + radius,
                          transform.translation.z + radius}};
-    const Aabb& bounds = volume_->volumeBounds();
+    // Grid coordinates are anchored to the power-of-two navigation bounds,
+    // which may be substantially larger than the requested volume on its
+    // shorter axes. Using volumeBounds() here selects unrelated cells in
+    // anisotropic volumes and can silently rasterize an empty obstacle.
+    const Aabb& bounds = volume_->navigationBounds();
     const float voxel = volume_->voxelSize();
     const Int3 dimensions = volume_->dimensions();
     auto coordinate = [&](float value, float minimum, std::int32_t count) {

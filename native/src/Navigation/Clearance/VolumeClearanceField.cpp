@@ -124,6 +124,25 @@ float VolumeClearanceField::clearanceAt(
          position.z - volumeBounds_.min.z,
          volumeBounds_.max.z - position.z});
     if (result <= 0.0F) return 0.0F;
+
+    // A propagated obstacle is a conservative upper bound for the exact
+    // point query. Starting from that bound keeps the exhaustive search exact
+    // while avoiding a cube whose radius is the caller's full horizon.
+    {
+        std::lock_guard lock(mutex_);
+        if (propagation_ && propagation_->valid()) {
+            const auto closest = propagation_->closestObstacle(coordinate);
+            if (closest && occupancy.occupied(*closest)) {
+                result = std::min(
+                    result,
+                    distance(
+                        position,
+                        gridVoxelBounds(
+                            navigationOrigin_, voxelSize_, *closest)
+                            .closestPoint(position)));
+            }
+        }
+    }
     const auto radiusInVoxels = static_cast<std::int32_t>(
         std::ceil(result / voxelSize_)) + 1;
     for (std::int32_t z = -radiusInVoxels; z <= radiusInVoxels; ++z)
