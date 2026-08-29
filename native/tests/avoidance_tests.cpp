@@ -1,4 +1,4 @@
-#include <BeyondTheStars/BeyondTheStars.h>
+#include <BeyondTheStars/Navigation/Navigation.h>
 
 #include <cstdlib>
 #include <cmath>

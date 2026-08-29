@@ -44,7 +44,7 @@ backend intégré. Un contrôle CMake inspecte les includes et refuse les
 dépendances ascendantes interdites ; le package installé demeure exclusivement
 `BeyondTheStars::Native`.
 
-Validation courante : 26 tests full-stack, 24 tests du core minimal, fuzzing
+Validation courante : 27 tests full-stack, 25 tests du core minimal, fuzzing
 déterministe des archives, consumer du package installé, ASan/UBSan, job TSan,
 benchmark `native-performance` et soak hebdomadaire à 1000 agents. Les prochains
 jalons ne doivent plus ajouter un deuxième framework de navigation ; ils portent
@@ -100,8 +100,11 @@ rebuild complet, soit 13,7×, avec 800 paires candidates au lieu de 51 000.
 Règle :
 
 `native/include/BeyondTheStars/` contient uniquement l'API stable consommable.
-Le header d'entrée est `<BeyondTheStars/BeyondTheStars.h>` et le point d'entrée
-CMake public est unique : `BeyondTheStars::Native`.
+Le header d'entrée réduit est `<BeyondTheStars/BeyondTheStars.h>` et le point
+d'entrée CMake public est unique : `BeyondTheStars::Native`. L'agrégateur
+`<BeyondTheStars/Navigation/Navigation.h>` est réservé aux applications qui
+veulent explicitement toute la surface runtime. L'ABI C autonome s'inclut via
+`<BeyondTheStars/NativeApi.h>`.
 
 Tout le code produit, les backends intégrés, les tests et la composition CMake
 restent sous le même root `native/`. Les futurs bindings seront des packages

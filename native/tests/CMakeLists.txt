@@ -39,6 +39,7 @@ beyond_the_stars_native_test(beyond-the-stars.volume-query volume_query_tests.cp
 beyond_the_stars_native_test(beyond-the-stars.production-runtime production_runtime_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.incremental-topology incremental_topology_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.archive-fuzz archive_fuzz_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.core-api core_api_tests.cpp)
 
 add_executable(beyond-the-stars.c-api c_api_tests.c)
 target_link_libraries(beyond-the-stars.c-api PRIVATE BeyondTheStars::Native)

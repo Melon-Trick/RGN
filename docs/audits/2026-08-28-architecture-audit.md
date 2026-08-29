@@ -626,7 +626,7 @@ fois dans les cibles objet `bts_foundation`, `bts_world`, `bts_planning`,
 intégré. Les warnings stricts s'appliquent par cible détenue, les backends
 restent privés et `BeyondTheStars::Native` est le seul produit installé. Une
 validation CMake interdit les dépendances ascendantes Foundation/World/Planning/
-Providers. Les 26 tests full-stack, les 24 tests minimaux et un consommateur
+Providers. Les 27 tests full-stack, les 25 tests minimaux et un consommateur
 recompilé depuis le package installé passent après cette séparation.
 
 ### Étape 6 — Stabiliser façade et ABI
@@ -645,8 +645,19 @@ compose les filtres, capture les générations et soumet les requêtes ; la mach
 d'état privée `NavigatorStateMachine` gère le cycle de vie sans dispatch
 dynamique par frame. Un test dédié couvre validation, événements, waypoints,
 look target, annulation idempotente, reset, tracking/replan, stop et move. Les
-26 tests full-stack, les 24 tests minimaux et un consumer du package installé
+27 tests full-stack, les 25 tests minimaux et un consumer du package installé
 passent ; aucun header `Runtime/Navigator` privé n'est installé.
+
+Clôture de l'étape : le contrat de requête est découpé en valeurs de politique
+nommées et validées indépendamment. `<BeyondTheStars/BeyondTheStars.h>` ne
+réexporte plus le runtime complet ni l'ABI C : il contient uniquement le noyau
+de construction et de recherche directe. L'agrégateur complet et
+`NativeApi.h` sont des choix explicites. L'ABI C 1.1 expose sa version et ses
+capacités ; ses nouvelles requêtes utilisent des structures initialisées avec
+`struct_size`/`struct_version`, acceptent une extension en fin de structure et
+conservent les anciens points d'entrée comme adaptateurs de compatibilité. Les
+tests C couvrent les deux générations du contrat, les structures étendues et
+le rejet des tailles invalides.
 
 ## 9. Critères de réussite
 

@@ -1,6 +1,7 @@
 #include <BeyondTheStars/NativeApi.h>
 
-#include <BeyondTheStars/Navigation/Navigation.h>
+#include <BeyondTheStars/Navigation/Pathfinding/Core/NavigationPlanner.h>
+#include <BeyondTheStars/Navigation/Volume/Volume.h>
 
 #include <cmath>
 #include <cstddef>

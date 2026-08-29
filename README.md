@@ -30,6 +30,12 @@ compile as independent object targets. Consumers still see one product target:
 #include <BeyondTheStars/BeyondTheStars.h>
 ```
 
+This primary header contains only the stable construction and direct-query
+core. Applications that intentionally use the complete runtime can include
+`<BeyondTheStars/Navigation/Navigation.h>`. C and foreign-language bindings
+include `<BeyondTheStars/NativeApi.h>` directly; the C ABI is not pulled into
+C++ translation units implicitly.
+
 ```cmake
 target_link_libraries(your_target PRIVATE BeyondTheStars::Native)
 ```
@@ -62,7 +68,8 @@ The public namespace remains `beyond_the_stars`.
 - Acceleration-, deceleration- and jerk-bounded path following, ORCA and context steering with priority,
   repulsion, cohesion, wall constraints and deterministic stuck recovery.
 - Seed-based reachability pruning and coarse-to-full staged navigation builds.
-- A stable C ABI (`NativeApi.h`) for future Java and other language bindings.
+- A versioned C ABI (`NativeApi.h`) with sized structures, capability discovery
+  and compatibility entry points for future Java and other language bindings.
 - Semantic costs, raycasts, cone casts, tactical regions and visibility.
 
 ## Build

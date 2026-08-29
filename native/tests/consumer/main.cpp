@@ -1,6 +1,6 @@
 #include <BeyondTheStars/Navigation/Pathfinding/PostProcessing/NavigationPathPostProcessor.h>
 #include <BeyondTheStars/Navigation/Volume/Volume.h>
-#include <BeyondTheStars/BeyondTheStars.h>
+#include <BeyondTheStars/Navigation/Navigation.h>
 
 #include <array>
 #include <chrono>
