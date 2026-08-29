@@ -64,7 +64,8 @@ jobs:
           beyond-the-stars.incremental-topology
           beyond-the-stars.runtime-scalability
           beyond-the-stars.production-runtime
+          beyond-the-stars.plugin-host
       - name: Test concurrent runtime
         run: >-
           ctest --test-dir build/native-tsan --output-on-failure
-          -R "math-svo|incremental-topology|runtime-scalability|production-runtime"
+          -R "math-svo|incremental-topology|runtime-scalability|production-runtime|plugin-host"
