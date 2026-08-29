@@ -31,6 +31,7 @@
 #include <BeyondTheStars/Navigation/Runtime/NavigationDynamicOcclusion.h>
 #include <BeyondTheStars/Navigation/Runtime/NavigationReferenceFrameSystem.h>
 #include <BeyondTheStars/Navigation/Runtime/NavigationResolutionSystem.h>
+#include <BeyondTheStars/Navigation/Runtime/SurfaceNavigationRuntime.h>
 #include <BeyondTheStars/Navigation/Volume/VolumeBuildSettings.h>
 #include <BeyondTheStars/Navigation/Foundation/NavigationTypes.h>
 #include <BeyondTheStars/Navigation/Spatial/SpatialMath.h>

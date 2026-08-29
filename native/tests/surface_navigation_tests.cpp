@@ -1,5 +1,6 @@
 #include <BeyondTheStars/Navigation/Navigation.h>
 
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstdlib>
@@ -53,7 +54,14 @@ int main() {
     const auto patches = surface->patches();
     ok &= require(patches.size() == 6 && patches[2].normal.y < -0.99F &&
                       patches[4].normal.z < -0.99F,
-                  "surface patches must preserve wall and ceiling gravity normals");
+        "surface patches must preserve wall and ceiling gravity normals");
+    const std::array<Vec3, 2> projectionPoints{
+        Vec3{0.5F, 0.5F, 0.2F}, Vec3{1.5F, 2.2F, 1.0F}};
+    const auto surfaceProjections = surface->projectBatch(projectionPoints);
+    ok &= require(
+        surfaceProjections.size() == 2 && surfaceProjections[0] &&
+            surfaceProjections[1] && surfaceProjections[1]->normal.y < -0.99F,
+        "surface projection batches must retain patch position and normal");
     const std::uint64_t initialRevision = surface->revision();
     ok &= require(surface->setPatchEnabled(3, false) &&
                       surface->setPatchEnabled(4, false) &&
@@ -65,6 +73,23 @@ int main() {
     ok &= require(surface->setPatchEnabled(3, true) &&
                       surface->setPatchEnabled(4, true),
                   "surface patches must be restorable without a full rebuild");
+
+    auto runtimeGeometry = std::make_shared<TriangleSoup>(makeFloorWallCeiling());
+    SurfaceNavigationRuntime runtime;
+    SurfaceTileDescriptor runtimeTile;
+    runtimeTile.id = 1;
+    runtimeTile.bounds = {{0.0F, 0.0F, 0.0F}, {2.0F, 2.0F, 2.0F}};
+    runtimeTile.loader = [runtimeGeometry] { return runtimeGeometry; };
+    runtimeTile.estimatedBytes = 4'096;
+    const auto runtimeInvoker = runtime.addInvoker({1.0F, 1.0F, 1.0F}, 4.0F, 6.0F);
+    ok &= require(
+        runtime.registerTile(std::move(runtimeTile)) && runtimeInvoker &&
+            runtime.update() && runtime.stats().loadedTiles == 1 &&
+            runtime.project({0.5F, 0.5F, 0.2F}) &&
+            runtime.findPath({0.5F, 0.5F, 0.2F}, {1.5F, 0.5F, 1.8F}) &&
+            runtime.rebuildTile(1, *runtimeGeometry) &&
+            runtime.stats().rebuildCount == 1,
+        "surface runtime must stream, query and atomically rebuild tiles");
 
     SurfaceNavigationProvider constrained;
     SurfaceBuildSettings constrainedSettings = settings;

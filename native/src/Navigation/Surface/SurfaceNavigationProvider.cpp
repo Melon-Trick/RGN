@@ -2,6 +2,7 @@
 
 #include <BeyondTheStars/Navigation/Surface/SurfaceGraphBuilder.h>
 #include <BeyondTheStars/Navigation/Surface/SurfacePathfinder.h>
+#include <BeyondTheStars/Navigation/Surface/SurfaceGeometry.h>
 
 #include <algorithm>
 #include <cmath>
@@ -101,6 +102,44 @@ PathResult SurfaceNavigationProvider::findPath(
     return result;
 }
 
+std::optional<SurfaceProjectionResult> SurfaceNavigationProvider::project(
+    Vec3 point, float maximumDistance) const {
+    if (!implementation_ || !point.finite() || !std::isfinite(maximumDistance))
+        return std::nullopt;
+    std::shared_ptr<const surface_detail::SurfaceGraph> graph;
+    {
+        std::shared_lock lock(implementation_->mutex);
+        graph = implementation_->graph;
+    }
+    const float selectedMaximum = maximumDistance < 0.0F
+                                      ? graph->settings.maximumProjectionDistance
+                                      : maximumDistance;
+    float best = selectedMaximum * selectedMaximum;
+    const surface_detail::SurfacePatch* selected{};
+    Vec3 position{};
+    for (const auto& patch : graph->patches) {
+        if (!patch.enabled) continue;
+        const Vec3 candidate = surface_detail::closestPointOnSurfaceTriangle(point, patch.triangle);
+        const float squared = distanceSquared(point, candidate);
+        if (squared <= best) {
+            best = squared;
+            selected = &patch;
+            position = candidate;
+        }
+    }
+    if (!selected) return std::nullopt;
+    return SurfaceProjectionResult{selected->id, position, selected->normal, std::sqrt(best)};
+}
+
+std::vector<std::optional<SurfaceProjectionResult>>
+SurfaceNavigationProvider::projectBatch(
+    std::span<const Vec3> points, float maximumDistance) const {
+    std::vector<std::optional<SurfaceProjectionResult>> result;
+    result.reserve(points.size());
+    for (const Vec3 point : points) result.push_back(project(point, maximumDistance));
+    return result;
+}
+
 bool SurfaceNavigationProvider::setPatchEnabled(
     SurfacePatchId id, bool enabled) {
     if (!implementation_ || id == 0) return false;
@@ -122,6 +161,25 @@ bool SurfaceNavigationProvider::setPatchEnabled(
     ++next->revision;
     implementation_->graph = std::move(next);
     return true;
+}
+
+std::size_t SurfaceNavigationProvider::setPatchesEnabled(
+    const Aabb& area, bool enabled) {
+    if (!implementation_ || !area.valid()) return 0;
+    std::unique_lock lock(implementation_->mutex);
+    auto next = std::make_shared<surface_detail::SurfaceGraph>(*implementation_->graph);
+    std::size_t changed{};
+    for (auto& patch : next->patches) {
+        if (patch.enabled != enabled && patch.triangle.bounds().intersects(area)) {
+            patch.enabled = enabled;
+            ++changed;
+        }
+    }
+    if (changed > 0) {
+        ++next->revision;
+        implementation_->graph = std::move(next);
+    }
+    return changed;
 }
 
 std::optional<SurfacePatchInfo> SurfaceNavigationProvider::patch(

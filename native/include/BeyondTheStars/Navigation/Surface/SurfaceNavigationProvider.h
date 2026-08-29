@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -51,6 +52,13 @@ struct SurfacePatchInfo {
     bool enabled{};
 };
 
+struct SurfaceProjectionResult {
+    SurfacePatchId patch{};
+    Vec3 position{};
+    Vec3 normal{};
+    float distance{};
+};
+
 class SurfaceNavigationProvider final : public INavigationProvider {
 public:
     SurfaceNavigationProvider();
@@ -72,7 +80,13 @@ public:
         Vec3 start, Vec3 goal,
         const QueryOptions& options = {}) const override;
 
+    [[nodiscard]] std::optional<SurfaceProjectionResult> project(
+        Vec3 point, float maximumDistance = -1.0F) const;
+    [[nodiscard]] std::vector<std::optional<SurfaceProjectionResult>> projectBatch(
+        std::span<const Vec3> points, float maximumDistance = -1.0F) const;
+
     bool setPatchEnabled(SurfacePatchId id, bool enabled);
+    [[nodiscard]] std::size_t setPatchesEnabled(const Aabb& area, bool enabled);
     [[nodiscard]] std::optional<SurfacePatchInfo> patch(
         SurfacePatchId id) const;
     [[nodiscard]] std::vector<SurfacePatchInfo> patches() const;
