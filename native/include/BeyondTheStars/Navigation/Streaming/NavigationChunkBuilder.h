@@ -24,13 +24,23 @@ struct NavigationChunkBuildSettings {
 };
 
 struct NavigationChunkBuildStats {
+    // chunks is the resulting world size. Evaluated counters describe work;
+    // rebuilt/reused counters describe the published generation.
     std::size_t chunks{};
+    std::size_t chunksEvaluated{};
+    std::size_t chunksRebuilt{};
+    std::size_t chunksReused{};
     std::size_t volumes{};
     std::size_t boundaryVoxels{};
     std::size_t connections{};
     std::size_t spatialBuckets{};
     std::size_t candidatePairsTested{};
     std::size_t workersUsed{};
+};
+
+struct NavigationChunkReplacement {
+    std::size_t index{};
+    std::shared_ptr<NavigationChunk> chunk;
 };
 
 struct NavigationChunkBuildResult {
@@ -52,6 +62,13 @@ public:
 
     [[nodiscard]] static NavigationChunkBuildResult prepare(
         std::span<const std::shared_ptr<NavigationChunk>> chunks,
+        const NavigationChunkBuildSettings& settings = {});
+
+    // Rebuilds changed chunks and their old/new geometric neighbours. Chunks
+    // outside that local set retain their original shared ownership.
+    [[nodiscard]] static NavigationChunkBuildResult prepareIncremental(
+        std::span<const std::shared_ptr<NavigationChunk>> preparedChunks,
+        std::span<const NavigationChunkReplacement> replacements,
         const NavigationChunkBuildSettings& settings = {});
 };
 

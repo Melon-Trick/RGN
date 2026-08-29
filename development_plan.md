@@ -37,7 +37,7 @@ actions de transition réservables, diagnostics bornés, contraintes cinématiqu
 3D, reachability depuis des seeds, génération coarse-to-full, crowd steering et
 ABI C stable sont également intégrés dans la cible unique.
 
-Validation courante : 25 tests full-stack, 23 tests du core minimal, fuzzing
+Validation courante : 26 tests full-stack, 24 tests du core minimal, fuzzing
 déterministe des archives, consumer du package installé, ASan/UBSan, job TSan,
 benchmark `native-performance` et soak hebdomadaire à 1000 agents. Les prochains
 jalons ne doivent plus ajouter un deuxième framework de navigation ; ils portent
@@ -59,6 +59,17 @@ paires candidates, afin de détecter une dégradation algorithmique sans dépend
 uniquement du temps mur de la machine de benchmark. Sur cinq runs WSL Release à
 256 chunks, la médiane passe de 58,28 ms avec un worker à 21,05 ms avec les 16
 workers automatiques (2,77×), sans changer les 51 000 validations exactes.
+
+Le rebaking incrémental accepte des remplacements identifiés, calcule l'union
+des voisinages des anciennes et nouvelles bornes, puis publie une génération
+transactionnelle. Un anneau de contexte garantit que la sélection top-N voit
+tous les voisins géométriques, tandis que seuls les chunks affectés sont
+publiés ; les chunks éloignés conservent leur ownership partagé. La parité avec
+un rebuild complet est vérifiée octet par octet, y compris lorsqu'un chunk
+change de zone.
+Sur cinq runs WSL Release à 256 chunks, un remplacement central évalue 5 chunks,
+en rebâtit 3 et en réutilise 253 : médiane 1,703 ms contre 23,068 ms pour le
+rebuild complet, soit 13,7×, avec 800 paires candidates au lieu de 51 000.
 
 ---
 

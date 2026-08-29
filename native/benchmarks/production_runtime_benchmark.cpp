@@ -55,6 +55,41 @@ int main(int argc, char** argv) {
         Clock::now() - topologyStarted).count();
     if (!topologyStats || topologyStats->chunks != chunkCount)
         return EXIT_FAILURE;
+    const std::size_t changedChunkIndex = chunkCount / 2;
+    const auto changedBounds =
+        archive.chunks()[changedChunkIndex].data->bounds();
+    if (!changedBounds) return EXIT_FAILURE;
+    const auto changedVolume = Volume::empty(
+        *changedBounds, {1.0F, 0.0F, 10'000});
+    if (!changedVolume) return EXIT_FAILURE;
+    auto changedChunk = std::make_shared<NavigationChunk>();
+    if (!changedChunk->addVolume(changedVolume.volume)) return EXIT_FAILURE;
+    const auto incrementalStarted = Clock::now();
+    const auto incrementalStats = archive.rebuildGeneratedChunks(
+        {{archive.chunks()[changedChunkIndex].id, 4'096, changedChunk}},
+        topologySettings);
+    const double incrementalMs = std::chrono::duration<double, std::milli>(
+        Clock::now() - incrementalStarted).count();
+    if (!incrementalStats) return EXIT_FAILURE;
+
+    std::vector<std::shared_ptr<NavigationChunk>> completeSources;
+    completeSources.reserve(archive.chunks().size());
+    for (const auto& record : archive.chunks())
+        completeSources.push_back(record.data);
+    const auto completeStarted = Clock::now();
+    const NavigationChunkBuildResult completeRebuild =
+        NavigationChunkBuilder::prepare(completeSources, topologySettings);
+    const double completeMs = std::chrono::duration<double, std::milli>(
+        Clock::now() - completeStarted).count();
+    if (!completeRebuild) return EXIT_FAILURE;
+    for (std::size_t index = 0; index < completeRebuild.chunks.size(); ++index) {
+        std::ostringstream incrementalBytes(std::ios::binary | std::ios::out);
+        std::ostringstream completeBytes(std::ios::binary | std::ios::out);
+        if (!archive.chunks()[index].data->serialize(incrementalBytes) ||
+            !completeRebuild.chunks[index]->serialize(completeBytes) ||
+            incrementalBytes.str() != completeBytes.str())
+            return EXIT_FAILURE;
+    }
     const auto serializeStarted = Clock::now();
     std::ostringstream encoded(std::ios::binary | std::ios::out);
     if (!archive.serialize(encoded)) return EXIT_FAILURE;
@@ -189,6 +224,18 @@ int main(int argc, char** argv) {
               << topologyStats->boundaryVoxels *
                      topologyStats->boundaryVoxels << '\n'
               << "chunk_topology_build_ms=" << topologyMs << '\n'
+              << "chunk_incremental_rebuilt="
+              << incrementalStats->chunksRebuilt << '\n'
+              << "chunk_incremental_evaluated="
+              << incrementalStats->chunksEvaluated << '\n'
+              << "chunk_incremental_reused="
+              << incrementalStats->chunksReused << '\n'
+              << "chunk_incremental_candidate_pairs="
+              << incrementalStats->candidatePairsTested << '\n'
+              << "chunk_incremental_build_ms=" << incrementalMs << '\n'
+              << "chunk_complete_rebuild_ms=" << completeMs << '\n'
+              << "chunk_incremental_speedup="
+              << completeMs / incrementalMs << '\n'
               << "archive_bytes=" << bytes.size() << '\n'
               << "archive_serialize_ms=" << serializeMs << '\n'
               << "archive_deserialize_ms=" << deserializeMs << '\n'

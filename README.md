@@ -459,7 +459,20 @@ const auto topology = archive.addGeneratedChunks(
 if (!topology) {
     // Invalid settings, duplicate IDs or a boundary budget violation.
 }
+
+// Later, replace one generated chunk without rebaking the complete world.
+const auto update = archive.rebuildGeneratedChunks(
+    {{changedId, changedBytes, changedChunk}}, buildSettings);
 ```
+
+Incremental preparation computes the union of every replacement's old and new
+geometric neighbourhood. It evaluates one additional context ring so every
+rebuilt voxel sees all candidates before top-N selection, then publishes only
+the affected records after the complete operation succeeds. Unaffected records
+retain the same `shared_ptr`, while `chunksEvaluated`, `chunksRebuilt` and
+`chunksReused` make both computation and publication scope observable. Moving a
+chunk is therefore handled by the same API as changing its contents; both the
+abandoned and newly occupied neighbourhoods are updated.
 
 `NavigationConnectivityGraph` is the common coarse-routing primitive in the
 `Topology` module. It publishes generic nodes and directed `NavigationPortal`
@@ -495,6 +508,14 @@ from the 65.24 ms pre-index baseline to 47.93 ms (1.36x) while testing 6,200 of
 24,480 connections after testing the same 51,000 of 205,520,896 possible pairs.
 The builder reports its effective worker, bucket and candidate counts so
 regressions remain diagnosable independently of machine timing.
+
+Incremental baking is benchmarked against a byte-checked complete rebuild of
+the same resulting world. On five 256-chunk WSL Release runs, replacing the
+middle chunk evaluated 5 chunks, rebuilt 3, reused 253 and tested 800
+candidates. Its median was 1.703 ms versus 23.068 ms for the complete rebuild,
+a 13.7x speedup. Tests also move a chunk to a different neighbourhood, exercise
+candidates previously hidden by top-N truncation and require the incremental
+and complete archives to remain byte-for-byte identical.
 
 Immutable world states use the graph for loaded volumes, while streaming exposes
 `routeRegisteredChunks()` for the distinct catalog of registered, potentially

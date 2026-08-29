@@ -10,6 +10,7 @@
 #include <ostream>
 #include <sstream>
 #include <string>
+#include <unordered_map>
 #include <unordered_set>
 
 namespace beyond_the_stars {
@@ -84,6 +85,50 @@ NavigationWorldArchive::addGeneratedChunks(
     chunks_.insert(chunks_.end(),
                    std::make_move_iterator(chunks.begin()),
                    std::make_move_iterator(chunks.end()));
+    return prepared.stats;
+}
+
+std::optional<NavigationChunkBuildStats>
+NavigationWorldArchive::rebuildGeneratedChunks(
+    std::vector<NavigationWorldChunkRecord> replacements,
+    const NavigationChunkBuildSettings& settings) {
+    if (chunks_.empty() || replacements.empty()) return std::nullopt;
+    std::unordered_map<NavigationChunkId, std::size_t> indicesById;
+    indicesById.reserve(chunks_.size());
+    std::vector<std::shared_ptr<NavigationChunk>> preparedChunks;
+    preparedChunks.reserve(chunks_.size());
+    for (std::size_t index = 0; index < chunks_.size(); ++index) {
+        if (!chunks_[index].valid() ||
+            !indicesById.emplace(chunks_[index].id, index).second)
+            return std::nullopt;
+        preparedChunks.push_back(chunks_[index].data);
+    }
+
+    std::unordered_set<NavigationChunkId> replacementIds;
+    std::vector<NavigationChunkReplacement> changedChunks;
+    changedChunks.reserve(replacements.size());
+    for (const auto& replacement : replacements) {
+        const auto existing = indicesById.find(replacement.id);
+        if (!replacement.valid() || existing == indicesById.end() ||
+            !replacementIds.insert(replacement.id).second)
+            return std::nullopt;
+        changedChunks.push_back({existing->second, replacement.data});
+    }
+
+    NavigationChunkBuildResult prepared =
+        NavigationChunkBuilder::prepareIncremental(
+            preparedChunks, changedChunks, settings);
+    if (!prepared || prepared.chunks.size() != chunks_.size())
+        return std::nullopt;
+
+    std::vector<NavigationWorldChunkRecord> next = chunks_;
+    for (std::size_t index = 0; index < next.size(); ++index)
+        next[index].data = std::move(prepared.chunks[index]);
+    for (auto& replacement : replacements) {
+        const std::size_t index = indicesById.at(replacement.id);
+        next[index].estimatedBytes = replacement.estimatedBytes;
+    }
+    chunks_ = std::move(next);
     return prepared.stats;
 }
 

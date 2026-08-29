@@ -37,7 +37,7 @@ Les tranches correctives suivantes sont désormais intégrées :
 - les anciens bits hétérogènes de capacité sont remplacés par deux espaces d'identifiants fortement typés et extensibles : domaines de navigation et actions de transition ; les presets `ground`, `volume` et `surface` ne ferment pas le modèle ;
 - les domaines et actions applicatifs sont filtrés par des sets génériques, les actions sont routées comme links puis exécutées par le registre de handlers avec capacité, timeout et annulation ; les tests couvrent un domaine zéro-gravité, une téléportation et une action custom jusqu'à son exécution.
 
-Validation cumulée : 23/23 tests du core minimal, 25/25 tests full-stack, consumer du package installé et benchmarks Release. Sur cinq runs d'un monde explicite à 256 volumes et 255 portails, la publication atomique a une médiane de 0,217 ms, la capture immuable de 0,174 ms et une route traversant les 255 portails de 5,38 ms. Sur cinq runs de la topologie à 256 nœuds, la reconstruction a une médiane de 0,158 ms et 1 000 routes complètes une médiane de 13,93 ms. Sur six runs du `WorldState` à 128 volumes, la publication transactionnelle a une médiane de 49,9 µs contre 3,42 ms pour 128 publications progressives, soit 68,5× moins ; la recherche spatiale médiane mesure 91,2 ns et la capture complète 121 µs. Sur huit runs du cas de référence à 8 192 voxels occupés, la capture directe de 20 000 snapshots a une médiane de 197 ns ; le premier write partagé a une médiane de 0,98 ms en statique et 0,62 ms en dynamique, contre 7,3–8,7 ms avant pagination. Une comparaison contrôlée de l'extraction `VolumeMutation`, sur cinq paires Release alternées avec son commit parent dans la même session WSL, mesure respectivement 290 contre 304 ns pour la capture, 1,419 contre 1,478 ms pour le write statique et 0,703 contre 0,752 ms pour le write dynamique : aucune régression n'est observée malgré la variation de charge absolue. Sur 21 952 échantillons de clearance, le run d'extraction mesure 183,45 ns/requête à froid, 76,31 ns à chaud et 81,08 ns après mise à jour dynamique locale. La capture d'un snapshot runtime mono-volume complet est passée de la baseline historique de 5,00 ms à 0,0035 ms sur le run full-stack de référence. Sur la recherche locale de référence, la vue verrouillée unique mesure 12,30 µs contre 14,40 µs pour la baseline reprenant le verrou par voxel, soit 1,17× plus rapide ; le pruning d'un volume 32³ séparé en deux prend 19,05 ms.
+Validation cumulée : 24/24 tests du core minimal, 26/26 tests full-stack, consumer du package installé et benchmarks Release. Sur cinq runs d'un monde explicite à 256 volumes et 255 portails, la publication atomique a une médiane de 0,217 ms, la capture immuable de 0,174 ms et une route traversant les 255 portails de 5,38 ms. Sur cinq runs de la topologie à 256 nœuds, la reconstruction a une médiane de 0,158 ms et 1 000 routes complètes une médiane de 13,93 ms. Sur six runs du `WorldState` à 128 volumes, la publication transactionnelle a une médiane de 49,9 µs contre 3,42 ms pour 128 publications progressives, soit 68,5× moins ; la recherche spatiale médiane mesure 91,2 ns et la capture complète 121 µs. Sur huit runs du cas de référence à 8 192 voxels occupés, la capture directe de 20 000 snapshots a une médiane de 197 ns ; le premier write partagé a une médiane de 0,98 ms en statique et 0,62 ms en dynamique, contre 7,3–8,7 ms avant pagination. Une comparaison contrôlée de l'extraction `VolumeMutation`, sur cinq paires Release alternées avec son commit parent dans la même session WSL, mesure respectivement 290 contre 304 ns pour la capture, 1,419 contre 1,478 ms pour le write statique et 0,703 contre 0,752 ms pour le write dynamique : aucune régression n'est observée malgré la variation de charge absolue. Sur 21 952 échantillons de clearance, le run d'extraction mesure 183,45 ns/requête à froid, 76,31 ns à chaud et 81,08 ns après mise à jour dynamique locale. La capture d'un snapshot runtime mono-volume complet est passée de la baseline historique de 5,00 ms à 0,0035 ms sur le run full-stack de référence. Sur la recherche locale de référence, la vue verrouillée unique mesure 12,30 µs contre 14,40 µs pour la baseline reprenant le verrou par voxel, soit 1,17× plus rapide ; le pruning d'un volume 32³ séparé en deux prend 19,05 ms.
 
 ## 1. Verdict exécutif
 
@@ -595,6 +595,20 @@ mono-worker est de 58,28 ms et celle du mode automatique à 16 workers de 21,05
 ms, soit 2,77× plus rapide. Les deux modes testent exactement 51 000 candidats
 et produisent 14 336 voxels de frontière et 24 480 connexions.
 
+Le rebaking local est désormais une opération distincte dans le module
+`Streaming`, et non une responsabilité ajoutée à l'archive. Une liste typée de
+remplacements est validée globalement, puis l'algorithme reconstruit l'union des
+voisinages géométriques anciens et nouveaux. Il réutilise directement les
+chunks éloignés et évalue un anneau de contexte afin que chaque voxel rebâti
+classe tous ses candidats avant la troncature top-N. Les chunks de contexte ne
+sont pas publiés. L'archive ne publie les nouveaux records et estimations de
+mémoire qu'après réussite complète. Les tests vérifient les identités de
+`shared_ptr`, la disparition des anciens IDs, un déplacement entre deux zones,
+l'absence de mutation sur erreur et la parité binaire avec un rebuild complet.
+Sur cinq runs WSL Release à 256 chunks, le remplacement central évalue 5 chunks,
+en rebâtit 3, en réutilise 253 et teste 800 candidats. La médiane est de 1,703 ms
+contre 23,068 ms pour le rebuild complet, soit un gain de 13,7×.
+
 ### Étape 5 — Composer les vraies cibles internes
 
 - créer les targets par module ;
@@ -619,7 +633,7 @@ compose les filtres, capture les générations et soumet les requêtes ; la mach
 d'état privée `NavigatorStateMachine` gère le cycle de vie sans dispatch
 dynamique par frame. Un test dédié couvre validation, événements, waypoints,
 look target, annulation idempotente, reset, tracking/replan, stop et move. Les
-25 tests full-stack, les 23 tests minimaux et un consumer du package installé
+26 tests full-stack, les 24 tests minimaux et un consumer du package installé
 passent ; aucun header `Runtime/Navigator` privé n'est installé.
 
 ## 9. Critères de réussite

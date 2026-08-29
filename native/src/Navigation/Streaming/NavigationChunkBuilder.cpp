@@ -465,6 +465,8 @@ NavigationChunkBuildResult NavigationChunkBuilder::prepare(
     }
 
     result.stats.chunks = result.chunks.size();
+    result.stats.chunksEvaluated = result.chunks.size();
+    result.stats.chunksRebuilt = result.chunks.size();
     for (const auto& chunk : result.chunks) {
         result.stats.volumes += chunk->volumes().size();
         result.stats.boundaryVoxels += chunk->boundaryVoxels().size();

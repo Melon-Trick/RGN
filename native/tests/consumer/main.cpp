@@ -97,5 +97,15 @@ int main() {
          {2, 256, std::move(secondChunk)}});
     if (!generated || generated->chunks != 2 || generated->connections == 0)
         return 15;
+    const BuildResult replacement = Volume::empty(
+        {{4.0F, 0.0F, 0.0F}, {8.0F, 4.0F, 4.0F}});
+    auto replacementChunk = std::make_shared<NavigationChunk>();
+    if (!replacement || !replacementChunk->addVolume(replacement.volume))
+        return 16;
+    const auto updated = generatedArchive.rebuildGeneratedChunks(
+        {{2, 320, replacementChunk}});
+    if (!updated || updated->chunksEvaluated != 2 ||
+        updated->chunksRebuilt != 2 || updated->chunksReused != 0)
+        return 17;
     return 0;
 }

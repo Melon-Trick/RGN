@@ -53,6 +53,11 @@ public:
     [[nodiscard]] std::optional<NavigationChunkBuildStats> addGeneratedChunks(
         std::vector<NavigationWorldChunkRecord> chunks,
         const NavigationChunkBuildSettings& settings = {});
+    // Replaces existing generated chunks and rebakes only their local topology.
+    [[nodiscard]] std::optional<NavigationChunkBuildStats>
+    rebuildGeneratedChunks(
+        std::vector<NavigationWorldChunkRecord> replacements,
+        const NavigationChunkBuildSettings& settings = {});
     [[nodiscard]] bool addDelta(NavigationWorldDelta delta);
     void clear();
 
