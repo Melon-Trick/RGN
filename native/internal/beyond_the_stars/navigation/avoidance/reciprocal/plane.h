@@ -17,14 +17,13 @@
  * @brief Contains the Plane class.
  */
 
-#include "Export.h"
 #include "vector3.h"
 
 namespace beyond_the_stars::avoidance_detail {
 /**
  * @brief Defines a plane.
  */
-class BTS_AVOIDANCE_EXPORT Plane {
+class Plane {
  public:
   /**
    * @brief Constructs a plane.

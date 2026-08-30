@@ -21,7 +21,6 @@
 #include <limits>
 #include <vector>
 
-#include "Export.h"
 #include "vector3.h"
 
 namespace beyond_the_stars::avoidance_detail {
@@ -39,7 +38,7 @@ const std::size_t invalidAgentIndex = std::numeric_limits<std::size_t>::max();
  * @brief Defines the simulation. The main class of the library that contains
  *        all simulation functionality.
  */
-class BTS_AVOIDANCE_EXPORT ReciprocalSimulator {
+class ReciprocalSimulator {
  public:
   /**
    * @brief Constructs a simulator instance.

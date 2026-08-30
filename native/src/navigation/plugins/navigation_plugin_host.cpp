@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <bit>
 #include <chrono>
 #include <cmath>
 #include <limits>
@@ -22,7 +23,6 @@
 
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
-#define NOMINMAX
 #include <windows.h>
 #else
 #include <dlfcn.h>
@@ -146,7 +146,9 @@ public:
     [[nodiscard]] Function symbol(const char* name) const noexcept {
         if (!handle_) return nullptr;
 #if defined(_WIN32)
-        return reinterpret_cast<Function>(GetProcAddress(handle_, name));
+        const FARPROC address = GetProcAddress(handle_, name);
+        static_assert(sizeof(Function) == sizeof(address));
+        return std::bit_cast<Function>(address);
 #else
         return reinterpret_cast<Function>(dlsym(handle_, name));
 #endif

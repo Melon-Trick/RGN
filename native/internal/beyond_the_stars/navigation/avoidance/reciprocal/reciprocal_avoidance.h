@@ -12,7 +12,6 @@
 #define BTS_AVOIDANCE_RECIPROCAL_AVOIDANCE_H_
 
 /* IWYU pragma: begin_exports */
-#include "Export.h"
 #include "plane.h"
 #include "reciprocal_simulator.h"
 #include "vector3.h"

@@ -20,13 +20,11 @@
 #include <cstddef>
 #include <iosfwd>
 
-#include "Export.h"
-
 namespace beyond_the_stars::avoidance_detail {
 /**
  * @brief Defines a three-dimensional vector.
  */
-class BTS_AVOIDANCE_EXPORT Vector3 {
+class Vector3 {
  public:
   /**
    * @brief Constructs and initializes a three-dimensional vector instance to
@@ -234,7 +232,7 @@ class BTS_AVOIDANCE_EXPORT Vector3 {
  * @return    The scalar multiplication of the three-dimensional vector with the
  *            scalar value.
  */
-BTS_AVOIDANCE_EXPORT Vector3 operator*(float scalar, const Vector3 &vector);
+Vector3 operator*(float scalar, const Vector3 &vector);
 
 /**
  * @relates       Vector3
@@ -246,8 +244,7 @@ BTS_AVOIDANCE_EXPORT Vector3 operator*(float scalar, const Vector3 &vector);
  *                       output stream.
  * @return        A reference to the output stream.
  */
-BTS_AVOIDANCE_EXPORT std::ostream &operator<<(std::ostream &stream,
-                                      const Vector3 &vector);
+std::ostream &operator<<(std::ostream &stream, const Vector3 &vector);
 
 /**
  * @relates   Vector3
@@ -256,7 +253,7 @@ BTS_AVOIDANCE_EXPORT std::ostream &operator<<(std::ostream &stream,
  *            computed.
  * @return    The length of the three-dimensional vector.
  */
-BTS_AVOIDANCE_EXPORT float abs(const Vector3 &vector);
+float abs(const Vector3 &vector);
 
 /**
  * @relates   Vector3
@@ -266,7 +263,7 @@ BTS_AVOIDANCE_EXPORT float abs(const Vector3 &vector);
  *                   computed.
  * @return    The squared length of the three-dimensional vector.
  */
-BTS_AVOIDANCE_EXPORT float absSq(const Vector3 &vector);
+float absSq(const Vector3 &vector);
 
 /**
  * @relates   Vector3
@@ -278,7 +275,7 @@ BTS_AVOIDANCE_EXPORT float absSq(const Vector3 &vector);
  *                    computed.
  * @return    The cross product of the two specified vectors.
  */
-BTS_AVOIDANCE_EXPORT Vector3 cross(const Vector3 &vector1, const Vector3 &vector2);
+Vector3 cross(const Vector3 &vector1, const Vector3 &vector2);
 
 /**
  * @relates   Vector3
@@ -288,7 +285,7 @@ BTS_AVOIDANCE_EXPORT Vector3 cross(const Vector3 &vector1, const Vector3 &vector
  *                   computed.
  * @return    The normalization of the three-dimensional vector.
  */
-BTS_AVOIDANCE_EXPORT Vector3 normalize(const Vector3 &vector);
+Vector3 normalize(const Vector3 &vector);
 } /* namespace beyond_the_stars::avoidance_detail */
 
 #endif /* BTS_AVOIDANCE_VECTOR3_H_ */

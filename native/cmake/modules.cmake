@@ -54,24 +54,14 @@ bts_add_native_module(bts_c_api
 bts_add_native_module(bts_plugins
     SOURCES ${BEYONDTHESTARS_NATIVE_PLUGIN_SOURCES})
 
-set(avoidance_generated
-    "${CMAKE_CURRENT_BINARY_DIR}/generated/avoidance")
-file(MAKE_DIRECTORY "${avoidance_generated}")
-
 bts_add_native_module(bts_avoidance
     SOURCES ${BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES}
     SYSTEM_INCLUDES
-        "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/navigation/avoidance/reciprocal"
-        "${avoidance_generated}")
+        "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/navigation/avoidance/reciprocal")
 bts_add_native_module(bts_avoidance_reciprocal THIRD_PARTY
     SOURCES ${BEYONDTHESTARS_NATIVE_RECIPROCAL_AVOIDANCE_SOURCES}
     SYSTEM_INCLUDES
-        "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/navigation/avoidance/reciprocal"
-        "${avoidance_generated}")
-
-include(GenerateExportHeader)
-generate_export_header(bts_avoidance_reciprocal BASE_NAME BTS_AVOIDANCE
-    EXPORT_FILE_NAME "${avoidance_generated}/Export.h")
+        "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/navigation/avoidance/reciprocal")
 
 bts_add_native_module(bts_ground
     SOURCES ${BEYONDTHESTARS_NATIVE_GROUND_SOURCES}
