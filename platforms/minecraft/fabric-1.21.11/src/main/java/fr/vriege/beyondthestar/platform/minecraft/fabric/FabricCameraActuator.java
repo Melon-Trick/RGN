@@ -6,7 +6,6 @@ import fr.vriege.beyondthestar.platform.minecraft.runtime.EventRouter;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformModule;
 import net.minecraft.client.player.LocalPlayer;
 
-/** Applies a completed camera command after vanilla has consumed movement for the current tick. */
 final class FabricCameraActuator implements PlatformModule {
     private CameraActuation latest;
 

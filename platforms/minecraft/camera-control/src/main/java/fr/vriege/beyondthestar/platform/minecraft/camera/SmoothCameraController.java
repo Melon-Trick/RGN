@@ -5,7 +5,6 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.CameraIntent;
 import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 
-/** Stateful critically damped camera controller with independent yaw and pitch rate limits. */
 public final class SmoothCameraController {
     private double yawVelocity;
     private double pitchVelocity;

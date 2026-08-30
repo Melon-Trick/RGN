@@ -3,7 +3,6 @@ package fr.vriege.beyondthestar.platform.minecraft.event;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import java.util.Objects;
 
-/** Requests navigation to a world-space target without exposing Minecraft classes. */
 public record NavigationTargetEvent(
     long sequence,
     WorldVector target,

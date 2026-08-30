@@ -1,6 +1,5 @@
 package fr.vriege.beyondthestar.platform.minecraft.contract;
 
-/** Smoothed absolute Minecraft view angles ready to apply after the movement tick. */
 public record CameraActuation(float yawDegrees, float pitchDegrees, boolean active) {
     public CameraActuation {
         if (!Float.isFinite(yawDegrees) || !Float.isFinite(pitchDegrees)) {

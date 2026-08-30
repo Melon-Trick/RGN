@@ -1,6 +1,5 @@
 package fr.vriege.beyondthestar.platform.minecraft.nativebridge;
 
-/** Host policy applied after the native follower has produced a kinematic command. */
 public record NativeMovementConfig(float sprintThreshold) {
     public NativeMovementConfig {
         if (!Float.isFinite(sprintThreshold)

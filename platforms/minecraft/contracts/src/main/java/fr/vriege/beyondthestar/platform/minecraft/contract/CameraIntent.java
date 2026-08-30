@@ -2,7 +2,6 @@ package fr.vriege.beyondthestar.platform.minecraft.contract;
 
 import java.util.Objects;
 
-/** Optional view request kept separate from locomotion and expressed as a world-space direction. */
 public record CameraIntent(
     WorldVector lookDirection,
     float responseTimeSeconds,

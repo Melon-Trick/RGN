@@ -11,11 +11,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-/**
- * Thread-confined, typed event router with deterministic priority and FIFO reentrant publication.
- * Registration is closed before the first game tick, so dispatch performs no reflective lookup or
- * concurrent synchronization.
- */
 public final class EventRouter implements EventPublisher {
     private static final Comparator<Subscriber<?>> SUBSCRIBER_ORDER =
         Comparator.<Subscriber<?>, Integer>comparing(Subscriber::priority)

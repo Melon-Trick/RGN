@@ -8,7 +8,6 @@ import fr.vriege.beyondthestar.platform.minecraft.runtime.EventRouter;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformModule;
 import java.util.Objects;
 
-/** Installs optional movement-follow policy and the bounded smooth camera actuator. */
 public final class CameraControlModule implements PlatformModule {
     private final MovementCameraPolicy followPolicy;
     private final SmoothCameraController controller = new SmoothCameraController();

@@ -2,7 +2,6 @@ package fr.vriege.beyondthestar.platform.minecraft.world;
 
 import java.util.Objects;
 
-/** One semantic block-state replacement in a captured chunk delta. */
 public record BlockChange(
     BlockCoordinate coordinate,
     BlockClassification before,

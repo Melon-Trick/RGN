@@ -5,7 +5,6 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec3;
 
-/** Captures one coherent player observation at the start of a client simulation tick. */
 final class FabricPlayerFrameReader {
     private static final float TICK_SECONDS = 1.0F / 20.0F;
 

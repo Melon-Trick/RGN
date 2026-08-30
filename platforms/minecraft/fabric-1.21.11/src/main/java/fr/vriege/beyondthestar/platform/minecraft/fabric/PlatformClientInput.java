@@ -5,7 +5,6 @@ import net.minecraft.client.player.ClientInput;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.phys.Vec2;
 
-/** Decorates vanilla input and substitutes logical movement only while navigation is active. */
 final class PlatformClientInput extends ClientInput {
     private static final float DIGITAL_THRESHOLD = 1.0E-4F;
 

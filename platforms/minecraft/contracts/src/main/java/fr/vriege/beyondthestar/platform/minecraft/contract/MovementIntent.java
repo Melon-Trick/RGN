@@ -2,7 +2,6 @@ package fr.vriege.beyondthestar.platform.minecraft.contract;
 
 import java.util.Objects;
 
-/** World-relative movement request independent of the player's camera orientation. */
 public record MovementIntent(
     WorldVector worldDirection,
     float normalizedSpeed,

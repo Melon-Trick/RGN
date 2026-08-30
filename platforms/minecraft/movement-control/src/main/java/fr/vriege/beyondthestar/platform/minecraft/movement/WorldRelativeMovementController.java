@@ -5,7 +5,6 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.MovementIntent;
 import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 
-/** Converts a stable world direction into local forward/right axes for the observed player yaw. */
 public final class WorldRelativeMovementController {
     public MovementActuation project(MovementIntent intent, PlayerFrame frame) {
         if (!intent.active()) {

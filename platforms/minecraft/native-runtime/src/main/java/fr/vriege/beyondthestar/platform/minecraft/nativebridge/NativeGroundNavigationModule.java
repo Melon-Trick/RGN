@@ -1,0 +1,210 @@
+package fr.vriege.beyondthestar.platform.minecraft.nativebridge;
+
+import fr.vriege.beyondthestar.BeyondTheStars;
+import fr.vriege.beyondthestar.Bounds3;
+import fr.vriege.beyondthestar.GroundNavigation;
+import fr.vriege.beyondthestar.GroundNavigationConfig;
+import fr.vriege.beyondthestar.NavigationPath;
+import fr.vriege.beyondthestar.PathQuery;
+import fr.vriege.beyondthestar.TriangleMesh;
+import fr.vriege.beyondthestar.Vec3;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationPhase;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationStatus;
+import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
+import fr.vriege.beyondthestar.platform.minecraft.contract.WorldGeometry;
+import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationCompletedEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationGeometryEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationFailureEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationStatusEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationStopEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationTargetEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.PlayerFrameEvent;
+import fr.vriege.beyondthestar.platform.minecraft.runtime.EventRouter;
+import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformModule;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicReference;
+
+public final class NativeGroundNavigationModule implements PlatformModule, AutoCloseable {
+    private static final int PRIORITY = 300;
+
+    private final BeyondTheStars sdk;
+    private final NativeMovementModule movement;
+    private final ExecutorService worker = Executors.newSingleThreadExecutor(
+        Thread.ofPlatform().daemon().name("bts-minecraft-navigation").factory());
+    private final AtomicReference<Result> completed = new AtomicReference<>();
+    private volatile NavigationStatus status = NavigationStatus.idle();
+    private Future<?> pending;
+    private PlayerFrame latestFrame;
+    private long activeRequest;
+    private WorldVector target;
+
+    public NativeGroundNavigationModule(BeyondTheStars sdk, NativeMovementModule movement) {
+        this.sdk = sdk;
+        this.movement = movement;
+    }
+
+    public NavigationStatus status() { return status; }
+
+    @Override
+    public void install(EventRouter router) {
+        router.subscribe(NavigationTargetEvent.class, PRIORITY, this::onTarget);
+        router.subscribe(NavigationGeometryEvent.class, PRIORITY, this::onGeometry);
+        router.subscribe(NavigationStopEvent.class, PRIORITY, this::onStop);
+        router.subscribe(PlayerFrameEvent.class, PRIORITY, this::onFrame);
+        router.subscribe(NavigationCompletedEvent.class, PRIORITY, this::onCompleted);
+        router.subscribe(NavigationFailureEvent.class, PRIORITY, this::onFailure);
+    }
+
+    private void onTarget(NavigationTargetEvent event,
+                          fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher publisher) {
+        cancelPending();
+        movement.clear();
+        activeRequest = event.sequence();
+        target = event.target();
+        update(publisher, event.sequence(), NavigationPhase.CAPTURING_WORLD, "capturing loaded world");
+    }
+
+    private void onGeometry(NavigationGeometryEvent event,
+                            fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher publisher) {
+        if (event.requestId() != activeRequest || latestFrame == null || target == null) {
+            return;
+        }
+        cancelPending();
+        PlayerFrame start = latestFrame;
+        WorldVector selectedTarget = target;
+        long request = activeRequest;
+        update(publisher, event.sequence(), NavigationPhase.BUILDING_NAVIGATION,
+            event.geometry().triangleCount() + " triangles");
+        pending = worker.submit(() -> buildAndQuery(request, start, selectedTarget, event.geometry()));
+    }
+
+    private void buildAndQuery(
+        long request, PlayerFrame start, WorldVector selectedTarget, WorldGeometry geometry
+    ) {
+        try {
+            float[] nativeTriangles = toNavigationTriangles(geometry.triangles());
+            Bounds3 bounds = new Bounds3(toVec3(geometry.minimum()), toVec3(geometry.maximum()));
+            GroundNavigationConfig config = minecraftGroundConfig();
+            try (GroundNavigation navigation = sdk.createGroundNavigation(
+                     new TriangleMesh(nativeTriangles), bounds, config)) {
+                PathQuery query = PathQuery.between(
+                    toVec3(start.position()), toVec3(selectedTarget)).withSmoothing(4);
+                NavigationPath path = navigation.findPath(query);
+                publishResult(new Result(request, path, null));
+            }
+        } catch (RuntimeException | LinkageError failure) {
+            publishResult(new Result(request, null,
+                failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage()));
+        }
+    }
+
+    private void onFrame(PlayerFrameEvent event,
+                         fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher publisher) {
+        latestFrame = event.frame();
+        Result result = completed.getAndSet(null);
+        if (result == null) {
+            return;
+        }
+        if (result.requestId != activeRequest) {
+            result.closePath();
+            return;
+        }
+        if (result.failure != null) {
+            update(publisher, event.sequence(), NavigationPhase.FAILED, result.failure);
+            return;
+        }
+        long pointCount = result.path.pointCount();
+        try (NavigationPath path = result.path) {
+            movement.setPath(path);
+        }
+        update(publisher, event.sequence(), NavigationPhase.FOLLOWING_PATH,
+            pointCount + " path points");
+    }
+
+    private void onStop(NavigationStopEvent event,
+                        fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher publisher) {
+        cancelPending();
+        movement.clear();
+        activeRequest = 0L;
+        target = null;
+        update(publisher, event.sequence(), NavigationPhase.CANCELLED, "stopped");
+    }
+
+    private void onCompleted(NavigationCompletedEvent event,
+                             fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher publisher) {
+        update(publisher, event.sequence(), NavigationPhase.COMPLETED, "goal reached");
+    }
+
+    private void onFailure(
+        NavigationFailureEvent event,
+        fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher publisher
+    ) {
+        update(publisher, event.sequence(), NavigationPhase.FAILED,
+            event.operation() + ": " + event.message());
+    }
+
+    private void update(
+        fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher publisher,
+        long sequence,
+        NavigationPhase phase,
+        String detail
+    ) {
+        status = new NavigationStatus(activeRequest, phase, target, detail);
+        publisher.publish(new NavigationStatusEvent(sequence, status));
+    }
+
+    private void cancelPending() {
+        if (pending != null) {
+            pending.cancel(true);
+            pending = null;
+        }
+        Result abandoned = completed.getAndSet(null);
+        if (abandoned != null) {
+            abandoned.closePath();
+        }
+    }
+
+    private void publishResult(Result result) {
+        Result replaced = completed.getAndSet(result);
+        if (replaced != null) {
+            replaced.closePath();
+        }
+    }
+
+    private static GroundNavigationConfig minecraftGroundConfig() {
+        return new GroundNavigationConfig(
+            0.25F, 0.1F, 50.0F, 1.8F, 0.35F, 1.25F, 12.0F, 1.3F,
+            4, 12, 6, 6.0F, 1.0F, 1, 4_000_000L, 12_000_000L, 8_192L, 2_048L);
+    }
+
+    private static Vec3 toVec3(WorldVector value) {
+        return new Vec3((float) value.x(), (float) value.z(), (float) value.y());
+    }
+
+    private static float[] toNavigationTriangles(float[] minecraft) {
+        float[] result = new float[minecraft.length];
+        for (int index = 0; index < minecraft.length; index += 3) {
+            result[index] = minecraft[index];
+            result[index + 1] = minecraft[index + 2];
+            result[index + 2] = minecraft[index + 1];
+        }
+        return result;
+    }
+
+    @Override
+    public void close() {
+        cancelPending();
+        worker.close();
+    }
+
+    private record Result(long requestId, NavigationPath path, String failure) {
+        private void closePath() {
+            if (path != null) {
+                path.close();
+            }
+        }
+    }
+}

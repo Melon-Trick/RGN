@@ -1,6 +1,5 @@
 package fr.vriege.beyondthestar.platform.minecraft.contract;
 
-/** Local movement axes ready for the platform input layer. Positive strafe means right. */
 public record MovementActuation(
     float forward,
     float strafe,

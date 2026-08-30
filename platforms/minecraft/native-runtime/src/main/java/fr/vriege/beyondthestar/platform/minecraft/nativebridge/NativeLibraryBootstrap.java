@@ -3,7 +3,6 @@ package fr.vriege.beyondthestar.platform.minecraft.nativebridge;
 import fr.vriege.beyondthestar.BeyondTheStars;
 import java.nio.file.Path;
 
-/** Resolves the native SDK using the same explicit-first policy in development and production. */
 public final class NativeLibraryBootstrap {
     public static final String LIBRARY_PROPERTY = "beyondthestars.minecraft.native.library";
     public static final String LIBRARY_ENVIRONMENT = "BEYOND_THE_STARS_MINECRAFT_NATIVE_LIBRARY";

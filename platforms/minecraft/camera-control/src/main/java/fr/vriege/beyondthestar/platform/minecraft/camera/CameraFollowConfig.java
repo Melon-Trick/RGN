@@ -1,6 +1,5 @@
 package fr.vriege.beyondthestar.platform.minecraft.camera;
 
-/** Tuning for the optional camera policy that follows active movement. */
 public record CameraFollowConfig(
     float responseTimeSeconds,
     float maximumYawSpeedDegrees,

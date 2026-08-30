@@ -8,7 +8,6 @@ import fr.vriege.beyondthestar.platform.minecraft.event.PlayerFrameEvent;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.EventRouter;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformModule;
 
-/** Event module responsible only for world-to-local input projection. */
 public final class MovementControlModule implements PlatformModule {
     private final WorldRelativeMovementController controller =
         new WorldRelativeMovementController();

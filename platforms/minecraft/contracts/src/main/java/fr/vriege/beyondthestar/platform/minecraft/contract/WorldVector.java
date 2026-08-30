@@ -1,6 +1,5 @@
 package fr.vriege.beyondthestar.platform.minecraft.contract;
 
-/** Immutable vector expressed in Minecraft world coordinates: X east, Y up and Z south. */
 public record WorldVector(double x, double y, double z) {
     public static final WorldVector ZERO = new WorldVector(0.0, 0.0, 0.0);
 

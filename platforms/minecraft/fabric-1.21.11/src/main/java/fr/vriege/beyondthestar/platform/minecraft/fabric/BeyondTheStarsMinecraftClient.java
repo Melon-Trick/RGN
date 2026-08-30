@@ -7,9 +7,11 @@ import fr.vriege.beyondthestar.platform.minecraft.camera.CameraControlModule;
 import fr.vriege.beyondthestar.platform.minecraft.camera.CameraFollowConfig;
 import fr.vriege.beyondthestar.platform.minecraft.movement.MovementControlModule;
 import fr.vriege.beyondthestar.platform.minecraft.nativebridge.NativeLibraryBootstrap;
+import fr.vriege.beyondthestar.platform.minecraft.nativebridge.NativeGroundNavigationModule;
 import fr.vriege.beyondthestar.platform.minecraft.nativebridge.NativeMovementConfig;
 import fr.vriege.beyondthestar.platform.minecraft.nativebridge.NativeMovementModule;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformRuntime;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationStatus;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -19,7 +21,6 @@ import net.minecraft.client.player.LocalPlayer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Fabric composition root; all navigation policy remains in engine-neutral modules. */
 public final class BeyondTheStarsMinecraftClient implements ClientModInitializer {
     private static final Logger LOGGER =
         LoggerFactory.getLogger(BeyondTheStarsMinecraftClient.class);
@@ -30,6 +31,7 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
     private final FabricPlayerFrameReader frameReader = new FabricPlayerFrameReader();
     private PlatformRuntime runtime;
     private NativeMovementModule nativeMovement;
+    private NativeGroundNavigationModule groundNavigation;
     private long tick;
 
     @Override
@@ -38,23 +40,27 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
             throw new IllegalStateException("Minecraft platform was initialized twice");
         }
         instance = this;
-        nativeMovement = createNativeMovement();
+        NativeComponents nativeComponents = createNativeComponents();
+        nativeMovement = nativeComponents == null ? null : nativeComponents.movement;
+        groundNavigation = nativeComponents == null ? null : nativeComponents.ground;
         PlatformRuntime.Builder builder = PlatformRuntime.builder()
+            .install(new FabricWorldCaptureModule())
             .install(new MovementControlModule())
             .install(new CameraControlModule(CameraFollowConfig.defaults()))
             .install(movementActuator)
             .install(cameraActuator);
         if (nativeMovement != null) {
             builder.install(nativeMovement);
+            builder.install(groundNavigation);
         }
         runtime = builder.build();
 
         ClientTickEvents.START_CLIENT_TICK.register(this::onStartTick);
         ClientTickEvents.END_CLIENT_TICK.register(this::onEndTick);
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> close());
+        FabricNavigationCommands.register();
     }
 
-    /** Returns the initialized Fabric platform composition root. */
     public static BeyondTheStarsMinecraftClient instance() {
         if (instance == null) {
             throw new IllegalStateException("Minecraft platform is not initialized");
@@ -62,7 +68,6 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
         return instance;
     }
 
-    /** Returns the native route follower used by integrations that submit paths. */
     public NativeMovementModule nativeMovement() {
         if (nativeMovement == null) {
             throw new IllegalStateException("the BeyondTheStars native library is unavailable");
@@ -70,9 +75,12 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
         return nativeMovement;
     }
 
-    /** Returns the event-first runtime for application-defined observers and intents. */
     public PlatformRuntime runtime() {
         return runtime;
+    }
+
+    public NavigationStatus navigationStatus() {
+        return groundNavigation == null ? NavigationStatus.idle() : groundNavigation.status();
     }
 
     private void onStartTick(Minecraft client) {
@@ -97,16 +105,18 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
         player.input = new PlatformClientInput(player.input, movementActuator);
     }
 
-    private static NativeMovementModule createNativeMovement() {
+    private static NativeComponents createNativeComponents() {
         try {
             BeyondTheStars sdk = NativeLibraryBootstrap.load();
             LOGGER.info("Loaded BeyondTheStars native navigation {} from {}",
                 sdk.version(), sdk.nativeLibrary());
-            return new NativeMovementModule(
+            NativeMovementModule movement = new NativeMovementModule(
                 sdk,
                 AgentProfile.defaults(),
                 MovementControllerConfig.defaults(),
                 NativeMovementConfig.defaults());
+            return new NativeComponents(sdk, movement,
+                new NativeGroundNavigationModule(sdk, movement));
         } catch (RuntimeException | LinkageError failure) {
             LOGGER.warn(
                 "BeyondTheStars native navigation is unavailable; the Fabric hook remains idle",
@@ -116,6 +126,10 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
     }
 
     private void close() {
+        if (groundNavigation != null) {
+            groundNavigation.close();
+            groundNavigation = null;
+        }
         if (nativeMovement != null) {
             nativeMovement.close();
             nativeMovement = null;
@@ -123,6 +137,12 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
         restoreVanillaInput(Minecraft.getInstance().player);
         instance = null;
     }
+
+    private record NativeComponents(
+        BeyondTheStars sdk,
+        NativeMovementModule movement,
+        NativeGroundNavigationModule ground
+    ) {}
 
     private static void restoreVanillaInput(LocalPlayer player) {
         if (player != null && player.input instanceof PlatformClientInput decorated) {

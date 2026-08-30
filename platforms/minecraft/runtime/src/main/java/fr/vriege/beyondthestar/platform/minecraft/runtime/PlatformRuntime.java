@@ -4,9 +4,12 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.CameraIntent;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementIntent;
 import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
+import fr.vriege.beyondthestar.platform.minecraft.contract.WorldGeometry;
 import fr.vriege.beyondthestar.platform.minecraft.event.CameraIntentEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.MovementIntentEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationTargetEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationGeometryEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationStopEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.PlatformEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.PlatformEventListener;
 import fr.vriege.beyondthestar.platform.minecraft.event.PlayerFrameEvent;
@@ -14,7 +17,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/** Public orchestration boundary used by a platform hook for ticks and external requests. */
 public final class PlatformRuntime {
     private final EventRouter events;
     private long nextSequence;
@@ -36,6 +38,18 @@ public final class PlatformRuntime {
     public long navigateTo(WorldVector target, double arrivalTolerance) {
         long sequence = nextSequence();
         events.publish(new NavigationTargetEvent(sequence, target, arrivalTolerance));
+        return sequence;
+    }
+
+    public long publishGeometry(long requestId, WorldGeometry geometry) {
+        long sequence = nextSequence();
+        events.publish(new NavigationGeometryEvent(sequence, requestId, geometry));
+        return sequence;
+    }
+
+    public long stopNavigation() {
+        long sequence = nextSequence();
+        events.publish(new NavigationStopEvent(sequence));
         return sequence;
     }
 
@@ -62,7 +76,6 @@ public final class PlatformRuntime {
         return nextSequence++;
     }
 
-    /** Collects modules and observers before producing an immutable registration graph. */
     public static final class Builder {
         private final EventRouter router = new EventRouter();
         private final List<PlatformModule> modules = new ArrayList<>();

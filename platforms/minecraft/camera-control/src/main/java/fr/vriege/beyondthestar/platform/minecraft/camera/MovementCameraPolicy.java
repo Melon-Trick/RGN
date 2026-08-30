@@ -6,7 +6,6 @@ import fr.vriege.beyondthestar.platform.minecraft.event.MovementIntentEvent;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.EventRouter;
 import java.util.Objects;
 
-/** Converts current movement into a view preference without feeding camera state back into motion. */
 final class MovementCameraPolicy {
     private final CameraFollowConfig config;
 

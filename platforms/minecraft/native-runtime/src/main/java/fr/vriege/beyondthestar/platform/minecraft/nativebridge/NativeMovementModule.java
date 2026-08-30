@@ -16,6 +16,7 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import fr.vriege.beyondthestar.platform.minecraft.event.MovementIntentEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationFailureEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationCompletedEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.PlayerFrameEvent;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.EventRouter;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformModule;
@@ -23,7 +24,6 @@ import fr.vriege.beyondthestar.platform.minecraft.world.MinecraftNavigationCoord
 import fr.vriege.beyondthestar.platform.minecraft.world.NavigationVector;
 import java.util.Objects;
 
-/** Adapts observed Minecraft frames to one native path-following controller. */
 public final class NativeMovementModule implements PlatformModule, AutoCloseable {
     private static final int PRIORITY = 200;
 
@@ -89,12 +89,13 @@ public final class NativeMovementModule implements PlatformModule, AutoCloseable
         try {
             MovementCommand command = controller.update(toMovementState(frame), frame.deltaSeconds());
             MovementIntent intent = command.valid() && !command.reachedPathEnd()
-                ? toIntent(command)
+                ? toIntent(command, frame)
                 : MovementIntent.idle();
             publisher.publish(new MovementIntentEvent(event.sequence(), intent));
             if (command.reachedPathEnd()) {
                 controller.clear();
                 routeAssigned = false;
+                publisher.publish(new NavigationCompletedEvent(event.sequence()));
             }
         } catch (NativeException failure) {
             routeAssigned = false;
@@ -124,7 +125,7 @@ public final class NativeMovementModule implements PlatformModule, AutoCloseable
             new Vec3(0.0F, 0.0F, 1.0F));
     }
 
-    private MovementIntent toIntent(MovementCommand command) {
+    private MovementIntent toIntent(MovementCommand command, PlayerFrame frame) {
         NavigationVector navigationDirection = new NavigationVector(
             command.desiredDirection().x(),
             command.desiredDirection().y(),
@@ -136,8 +137,12 @@ public final class NativeMovementModule implements PlatformModule, AutoCloseable
         float speed = maximumSpeed > 0.0F
             ? Math.clamp(command.desiredSpeed() / maximumSpeed, 0.0F, 1.0F)
             : 0.0F;
+        boolean ascending = command.desiredDirection().z() > 0.15F
+            || command.target().z() > toVec3(frame.position()).z() + 0.45F;
+        boolean jump = frame.onGround() && speed > 0.0F
+            && (ascending || frame.horizontalCollision());
         return new MovementIntent(
-            direction, speed, false, speed >= config.sprintThreshold(), false, speed > 0.0F);
+            direction, speed, jump, speed >= config.sprintThreshold(), false, speed > 0.0F);
     }
 
     private static Vec3 toVec3(WorldVector minecraft) {

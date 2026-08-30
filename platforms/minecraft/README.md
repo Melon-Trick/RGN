@@ -13,7 +13,7 @@ game.
 - `movement-control`: world-relative direction to local movement axes.
 - `camera-control`: optional movement-follow policy and bounded smooth view.
 - `native-runtime`: the only bridge to the Java navigation SDK.
-- `fabric-1.21.11`: Fabric entrypoint, observations and actuation hooks only.
+- `fabric-1.21.11`: Fabric entrypoint, commands, incremental collision capture and actuation hooks.
 - `testkit`: reusable recorders plus platform-level deterministic tests.
 
 The game must be launched with Java 22 or newer and
@@ -55,13 +55,28 @@ against the observed yaw every tick, so movement remains stable while the
 camera follows independently. The camera command is applied at the end of the
 client tick, after movement has consumed the matching projection.
 
-Another client-side module can submit a native `NavigationPath` through:
+## Client commands
+
+The development client exposes client-side commands without server plugins:
+
+```text
+/bts goal <x> <y> <z>
+/bts goal look
+/bts stop
+/bts status
+```
+
+Goal requests capture a five-chunk-wide corridor from the player to the target.
+Only client-loaded chunks are read. Capture work is budgeted across ticks; ground
+navmesh construction and pathfinding run on a dedicated worker. Routes therefore
+remain limited by the chunks the client currently has available.
+
+Another client-side module can still submit a native `NavigationPath` through:
 
 ```java
 BeyondTheStarsMinecraftClient.instance().nativeMovement().setPath(path);
 ```
 
-The caller retains ownership of the open path for the assignment lifetime.
-World extraction and route requests will be added as separate platform
-modules; no Minecraft class is allowed into the contracts, runtime, movement,
-camera, mapping or native bridge modules.
+`setPath` copies the route into the movement controller. No Minecraft class is
+allowed into the contracts, runtime, movement, camera, mapping or native bridge
+modules.

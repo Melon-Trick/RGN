@@ -5,7 +5,6 @@ import fr.vriege.beyondthestar.platform.minecraft.event.MovementActuationEvent;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.EventRouter;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformModule;
 
-/** Stores the latest engine-neutral movement command for the Minecraft input adapter. */
 final class FabricMovementActuator implements PlatformModule {
     private MovementActuation latest = MovementActuation.idle();
 

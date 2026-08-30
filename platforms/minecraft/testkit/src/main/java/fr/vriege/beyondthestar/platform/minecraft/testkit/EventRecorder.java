@@ -6,7 +6,6 @@ import fr.vriege.beyondthestar.platform.minecraft.event.PlatformEventListener;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Reusable event observer that exposes immutable snapshots to deterministic tests. */
 public final class EventRecorder<E extends PlatformEvent> implements PlatformEventListener<E> {
     private final List<E> events = new ArrayList<>();
 

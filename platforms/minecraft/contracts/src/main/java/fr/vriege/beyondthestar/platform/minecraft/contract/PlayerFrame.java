@@ -2,7 +2,6 @@ package fr.vriege.beyondthestar.platform.minecraft.contract;
 
 import java.util.Objects;
 
-/** Complete player observation captured atomically at the beginning of one client tick. */
 public record PlayerFrame(
     long tick,
     float deltaSeconds,
