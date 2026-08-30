@@ -93,6 +93,21 @@
       }
     },
     {
+      "name": "native-profile",
+      "displayName": "Native sampling-profiler build (Linux/WSL)",
+      "inherits": "native-performance",
+      "binaryDir": "${sourceDir}/build/native-profile",
+      "condition": {
+        "type": "notEquals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "BEYONDTHESTARS_ENABLE_PROFILING": true
+      }
+    },
+    {
       "name": "lab",
       "displayName": "Closed-loop validation laboratory",
       "binaryDir": "${sourceDir}/build/lab",
@@ -137,6 +152,10 @@
     {
       "name": "native-performance",
       "configurePreset": "native-performance"
+    },
+    {
+      "name": "native-profile",
+      "configurePreset": "native-profile"
     },
     {
       "name": "lab",

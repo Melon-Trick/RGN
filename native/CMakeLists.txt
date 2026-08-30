@@ -15,6 +15,20 @@ option(BEYONDTHESTARS_NATIVE_INSTALL
 option(BEYONDTHESTARS_WARNINGS_AS_ERRORS
     "Treat warnings in first-party targets as build errors"
     ${BEYONDTHESTARS_NATIVE_STANDALONE})
+option(BEYONDTHESTARS_ENABLE_PROFILING
+    "Preserve native call stacks for sampling profilers" OFF)
+
+if(BEYONDTHESTARS_ENABLE_PROFILING)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        add_compile_options(-fno-omit-frame-pointer -fno-optimize-sibling-calls)
+        if(UNIX AND NOT APPLE)
+            add_link_options(-Wl,--build-id)
+        endif()
+    else()
+        message(FATAL_ERROR
+            "BEYONDTHESTARS_ENABLE_PROFILING requires GCC or Clang")
+    endif()
+endif()
 
 set(BEYONDTHESTARS_NATIVE_INSTALL_CMAKEDIR
     "${CMAKE_INSTALL_LIBDIR}/cmake/BeyondTheStars"

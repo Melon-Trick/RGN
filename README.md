@@ -223,6 +223,16 @@ dialogs:
 .\tools\test\run_native_tests.ps1
 ```
 
+Reproducible CPU flamegraphs for all native benchmarks are generated through
+WSL. Raw samples, textual hotspots, metadata and interactive SVGs remain in the
+ignored `build/profiling/runs` tree:
+
+```powershell
+.\tools\profiling\run_flamegraphs.ps1
+```
+
+See `tools/profiling/README.md` for single-benchmark runs and artifact details.
+
 ## Closed-loop validation laboratory
 
 The optional `test` package connects the production native target to a seeded
