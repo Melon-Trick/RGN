@@ -87,7 +87,11 @@ if (-not (Test-Path -LiteralPath $viewerExecutable -PathType Leaf)) {
     & $viewerInstaller
 }
 
-$wslRepositoryRoot = (& wsl.exe wslpath -a $repositoryRoot | Out-String).Trim()
+$quotedWindowsRoot = ConvertTo-BashLiteral $repositoryRoot
+$wslRepositoryRoot = (
+    & wsl.exe bash -lc "wslpath -a -u -- $quotedWindowsRoot" |
+        Out-String
+).Trim()
 if ($LASTEXITCODE -ne 0 -or -not $wslRepositoryRoot) {
     throw "Cannot resolve the repository path inside WSL."
 }
