@@ -37,12 +37,30 @@ viewer when needed and opens each run in sequence:
 .\test\lab\run_visual_tests.ps1
 ```
 
-List the discovered scenarios or run only selected scenario identifiers:
+List the complete test inventory or run only selected visual scenario
+identifiers:
 
 ```powershell
 .\test\lab\run_visual_tests.ps1 -ListOnly
 .\test\lab\run_visual_tests.ps1 -Scenario procedural_hills,large_agent -SkipBuild
 ```
+
+`-ListOnly` enumerates all three families discovered from the repository: the
+visual laboratory scenarios, every avoidance case from every saved catalog,
+and every native performance benchmark source. No inventory is hard-coded in
+the launcher.
+
+Run the visual scenarios followed by every saved headless benchmark, or run
+only the benchmarks:
+
+```powershell
+.\test\lab\run_visual_tests.ps1 -RunBenchmarks
+.\test\lab\run_visual_tests.ps1 -BenchmarksOnly
+```
+
+Use `-SkipBuild` only when the current sources have already been built. Visual
+artifacts are written below `test/artifacts/visual`; benchmark reports are
+written below `test/benchmarks/results`.
 
 Files ending in `.schema.json` are ignored. Therefore adding a valid scenario
 JSON to the scenarios directory automatically includes it in the next visual
@@ -66,9 +84,10 @@ Install the checksum-verified native viewer once:
 The live command opens Rerun directly. Its 3D view and simulation timeline are
 preconfigured by the recording; no URL, frame or panel needs to be selected.
 
-The runner waits for Enter before publishing the initial scene. It also waits
-again after the run so the final state remains inspectable. Live mode is paced
-at the scenario timestep; headless mode runs as fast as the host permits while
+The runner publishes and flushes the complete initial scene, then waits for
+Enter in the PowerShell window before moving the agent. It waits again after
+the run so the final state remains inspectable. Live mode is paced at the
+scenario timestep; headless mode runs as fast as the host permits while
 retaining simulation timestamps. The resulting RRD can be opened directly in
 Rerun, while NDJSON remains the neutral and script-friendly telemetry export.
 
@@ -84,6 +103,13 @@ runner.
 a 3D planner may climb over terrain and obstacles. A terrestrial scenario must
 use the ground provider and a non-zero gravity factor instead of silently
 constraining a volumetric route after planning.
+
+`terrain.static_boxes` adds oriented solid structures to the shared triangle
+mesh consumed by navigation, Jolt physics and Rerun. It is used for ramps,
+platforms, bridges, tunnels and buildings. Set `agent.snap_to_terrain` to
+`false` for explicit flight starts and goals, and use
+`preferred_clearance_margin` to request additional route clearance without
+changing the physical agent radius.
 
 The volumetric scenarios use spherical Jolt agents (`half_height: 0`) because
 the production traversal contract currently accepts an agent radius. A capsule

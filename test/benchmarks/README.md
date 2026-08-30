@@ -18,12 +18,27 @@ Run the complete saved suite from WSL after building the laboratory:
 ./test/benchmarks/run_saved_benchmarks.sh
 ```
 
-The command executes the two avoidance catalogs and the 13 native performance
-programs. Those add clearance propagation, registry dispatch, the complete
-navigation pipeline, kinematic search, runtime scalability, world state,
-copy-on-write snapshots, production runtime, volume queries, surface and
-multi-domain planning, continuous trajectories and 6-DoF motion. The default
-output is `test/benchmarks/results`.
+The command discovers and executes every avoidance catalog and every native
+`*_benchmark.cpp` program. The current inventory contains 20 avoidance cases
+across two catalogs and 13 native performance programs. Those add clearance
+propagation, registry dispatch, the complete navigation pipeline, kinematic
+search, runtime scalability, world state, copy-on-write snapshots, production
+runtime, volume queries, surface and multi-domain planning, continuous
+trajectories and 6-DoF motion. The default output is
+`test/benchmarks/results`.
+
+From PowerShell, list every benchmark definition by name without building or
+running anything:
+
+```powershell
+.\test\lab\run_visual_tests.ps1 -ListOnly
+```
+
+Run only the complete saved benchmark inventory from PowerShell:
+
+```powershell
+.\test\lab\run_visual_tests.ps1 -BenchmarksOnly
+```
 
 The smoke avoidance suite is also part of CTest. Stress and native suites are
 intentionally explicit so normal builds stay fast. Reviewed results live in

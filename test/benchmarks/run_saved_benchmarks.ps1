@@ -12,12 +12,13 @@ if (-not $NativeBuildDirectory) { $NativeBuildDirectory = Join-Path $RepositoryR
 $Executable = Join-Path $BuildDirectory 'test\benchmarks\beyond-the-stars.avoidance-benchmarks.exe'
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 
-& $Executable --catalog (Join-Path $PSScriptRoot 'catalogs\avoidance_smoke.json') `
-    --output (Join-Path $OutputDirectory 'avoidance_smoke.json')
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-& $Executable --catalog (Join-Path $PSScriptRoot 'catalogs\avoidance_stress.json') `
-    --output (Join-Path $OutputDirectory 'avoidance_stress.json')
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+Get-ChildItem (Join-Path $PSScriptRoot 'catalogs') -File -Filter '*.json' |
+    Sort-Object Name |
+    ForEach-Object {
+        & $Executable --catalog $_.FullName `
+            --output (Join-Path $OutputDirectory "$($_.BaseName).json")
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    }
 
 & cmake -S $RepositoryRoot -B $NativeBuildDirectory `
     -DCMAKE_BUILD_TYPE=Release `
@@ -32,10 +33,12 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $NativeOutput = Join-Path $OutputDirectory 'native'
 New-Item -ItemType Directory -Force -Path $NativeOutput | Out-Null
 $Benchmarks = @(
-    'clearance', 'registry-pipeline', 'navigation-pipeline',
-    'kinematic-pathfinding', 'runtime-scalability', 'world-state',
-    'snapshot-cow', 'production-runtime', 'volume-query',
-    'surface-navigation', 'multi-domain', 'trajectory', 'advanced-runtime'
+    Get-ChildItem (Join-Path $RepositoryRoot 'native\benchmarks') `
+        -File -Filter '*_benchmark.cpp' |
+        Sort-Object Name |
+        ForEach-Object {
+            $_.BaseName -replace '_benchmark$', '' -replace '_', '-'
+        }
 )
 foreach ($Benchmark in $Benchmarks) {
     $Name = "beyond-the-stars.$Benchmark-benchmark"

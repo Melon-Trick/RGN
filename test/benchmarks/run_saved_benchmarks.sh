@@ -8,12 +8,12 @@ native_build_directory="${3:-${repository_root}/build/benchmarks}"
 executable="${build_directory}/test/benchmarks/beyond-the-stars.avoidance-benchmarks"
 
 mkdir -p "${output_directory}"
-"${executable}" \
-  --catalog "${repository_root}/test/benchmarks/catalogs/avoidance_smoke.json" \
-  --output "${output_directory}/avoidance_smoke.json"
-"${executable}" \
-  --catalog "${repository_root}/test/benchmarks/catalogs/avoidance_stress.json" \
-  --output "${output_directory}/avoidance_stress.json"
+for catalog in "${repository_root}/test/benchmarks/catalogs/"*.json; do
+  suite="$(basename "${catalog}" .json)"
+  "${executable}" \
+    --catalog "${catalog}" \
+    --output "${output_directory}/${suite}.json"
+done
 
 cmake -S "${repository_root}" -B "${native_build_directory}" \
   -DCMAKE_BUILD_TYPE=Release \
@@ -25,22 +25,12 @@ cmake --build "${native_build_directory}" --parallel
 
 native_output="${output_directory}/native"
 mkdir -p "${native_output}"
-benchmarks=(
-  clearance
-  registry-pipeline
-  navigation-pipeline
-  kinematic-pathfinding
-  runtime-scalability
-  world-state
-  snapshot-cow
-  production-runtime
-  volume-query
-  surface-navigation
-  multi-domain
-  trajectory
-  advanced-runtime
-)
-for benchmark in "${benchmarks[@]}"; do
+while IFS= read -r source; do
+  benchmark="${source%_benchmark.cpp}"
+  benchmark="${benchmark//_/-}"
   "${native_build_directory}/native/benchmarks/beyond-the-stars.${benchmark}-benchmark" \
     > "${native_output}/${benchmark}.txt"
-done
+done < <(
+  find "${repository_root}/native/benchmarks" -maxdepth 1 -type f \
+    -name '*_benchmark.cpp' -printf '%f\n' | sort
+)

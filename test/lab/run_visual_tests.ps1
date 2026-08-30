@@ -1,7 +1,9 @@
 param(
     [string[]]$Scenario,
     [switch]$SkipBuild,
-    [switch]$ListOnly
+    [switch]$ListOnly,
+    [switch]$RunBenchmarks,
+    [switch]$BenchmarksOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -11,6 +13,7 @@ $repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $scenarioDirectory = Join-Path $PSScriptRoot 'scenarios'
 $viewerExecutable = Join-Path $repositoryRoot 'tools\rerun\bin\rerun.exe'
 $viewerInstaller = Join-Path $repositoryRoot 'tools\rerun\install_viewer.ps1'
+$benchmarkDirectory = Join-Path $repositoryRoot 'test\benchmarks'
 
 function ConvertTo-BashLiteral {
     param([Parameter(Mandatory)][string]$Value)
@@ -52,6 +55,35 @@ if ($scenarios.Count -eq 0) {
     throw "No scenario was found in '$scenarioDirectory'."
 }
 
+$avoidanceBenchmarks = @(
+    Get-ChildItem (Join-Path $benchmarkDirectory 'catalogs') `
+        -File -Filter '*.json' |
+        Sort-Object Name |
+        ForEach-Object {
+            $catalog = Get-Content -LiteralPath $_.FullName -Raw |
+                ConvertFrom-Json
+            foreach ($benchmark in $catalog.scenarios) {
+                [pscustomobject]@{
+                    Suite = [string]$catalog.suite
+                    Id = [string]$benchmark.name
+                    Category = [string]$benchmark.category
+                }
+            }
+        }
+)
+
+$nativeBenchmarks = @(
+    Get-ChildItem (Join-Path $repositoryRoot 'native\benchmarks') `
+        -File -Filter '*_benchmark.cpp' |
+        Sort-Object Name |
+        ForEach-Object {
+            [pscustomobject]@{
+                Id = $_.BaseName -replace '_benchmark$', '' -replace '_', '-'
+                Source = $_.Name
+            }
+        }
+)
+
 if ($Scenario) {
     $requested = @($Scenario | ForEach-Object { $_.Trim() })
     $selected = @(
@@ -74,7 +106,15 @@ if ($Scenario) {
 }
 
 if ($ListOnly) {
+    Write-Host "VISUAL LABORATORY ($($scenarios.Count))" -ForegroundColor Cyan
     $scenarios | Select-Object Id, Name | Format-Table -AutoSize
+    Write-Host "AVOIDANCE BENCHMARKS ($($avoidanceBenchmarks.Count), headless)" `
+        -ForegroundColor Cyan
+    $avoidanceBenchmarks |
+        Select-Object Suite, Id, Category | Format-Table -AutoSize
+    Write-Host "NATIVE PERFORMANCE BENCHMARKS ($($nativeBenchmarks.Count), headless)" `
+        -ForegroundColor Cyan
+    $nativeBenchmarks | Select-Object Id, Source | Format-Table -AutoSize
     exit 0
 }
 
@@ -82,7 +122,8 @@ if (-not (Get-Command wsl.exe -ErrorAction SilentlyContinue)) {
     throw 'WSL is required by the visual laboratory launcher.'
 }
 
-if (-not (Test-Path -LiteralPath $viewerExecutable -PathType Leaf)) {
+if (-not $BenchmarksOnly -and
+    -not (Test-Path -LiteralPath $viewerExecutable -PathType Leaf)) {
     Write-Host 'Installing the pinned Rerun viewer...' -ForegroundColor Cyan
     & $viewerInstaller
 }
@@ -103,22 +144,25 @@ if (-not $SkipBuild) {
 }
 
 $failures = [System.Collections.Generic.List[string]]::new()
-foreach ($entry in $scenarios) {
-    $scenarioPath = "test/lab/scenarios/$($entry.File.Name)"
-    $outputPath = "test/artifacts/visual/$($entry.Id)"
-    Write-Host "`n=== $($entry.Name) [$($entry.Id)] ===" -ForegroundColor Cyan
-    Write-Host 'Use the PowerShell window to start and finish the interactive run.'
+if (-not $BenchmarksOnly) {
+    foreach ($entry in $scenarios) {
+        $scenarioPath = "test/lab/scenarios/$($entry.File.Name)"
+        $outputPath = "test/artifacts/visual/$($entry.Id)"
+        Write-Host "`n=== $($entry.Name) [$($entry.Id)] ===" -ForegroundColor Cyan
+        Write-Host 'The initial scene is loaded. Press Enter here to move the agent.' `
+            -ForegroundColor Yellow
 
-    try {
-        Invoke-WslCommand (
-            "cd $quotedRoot && ./build/lab/test/lab/beyond-the-stars.lab " +
-            "--scenario $(ConvertTo-BashLiteral $scenarioPath) " +
-            "--output $(ConvertTo-BashLiteral $outputPath) --live"
-        )
-    } catch {
-        $failures.Add($entry.Id)
-        Write-Host "Scenario '$($entry.Id)' failed: $($_.Exception.Message)" `
-            -ForegroundColor Red
+        try {
+            Invoke-WslCommand (
+                "cd $quotedRoot && ./build/lab/test/lab/beyond-the-stars.lab " +
+                "--scenario $(ConvertTo-BashLiteral $scenarioPath) " +
+                "--output $(ConvertTo-BashLiteral $outputPath) --live"
+            )
+        } catch {
+            $failures.Add($entry.Id)
+            Write-Host "Scenario '$($entry.Id)' failed: $($_.Exception.Message)" `
+                -ForegroundColor Red
+        }
     }
 }
 
@@ -126,6 +170,16 @@ if ($failures.Count -gt 0) {
     throw "Visual scenario failure(s): $($failures -join ', ')."
 }
 
-Write-Host "`nAll $($scenarios.Count) visual scenario(s) passed." `
-    -ForegroundColor Green
-Write-Host "Artifacts: $(Join-Path $repositoryRoot 'test\artifacts\visual')"
+if (-not $BenchmarksOnly) {
+    Write-Host "`nAll $($scenarios.Count) visual scenario(s) passed." `
+        -ForegroundColor Green
+    Write-Host "Artifacts: $(Join-Path $repositoryRoot 'test\artifacts\visual')"
+}
+
+if ($RunBenchmarks -or $BenchmarksOnly) {
+    Write-Host "`nRunning all saved headless benchmarks..." -ForegroundColor Cyan
+    Invoke-WslCommand "cd $quotedRoot && ./test/benchmarks/run_saved_benchmarks.sh"
+    Write-Host "All $($avoidanceBenchmarks.Count + $nativeBenchmarks.Count) benchmark definitions passed." `
+        -ForegroundColor Green
+    Write-Host "Results: $(Join-Path $benchmarkDirectory 'results')"
+}
