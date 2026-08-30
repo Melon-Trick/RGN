@@ -32,7 +32,7 @@ class Plane;
  * @brief Error value. A value equal to the largest unsigned integer, which is
  *        returned in case of an error by functions in avoidance_detail::ReciprocalSimulator.
  */
-const std::size_t invalidAgentIndex = std::numeric_limits<std::size_t>::max();
+constexpr std::size_t invalidAgentIndex = std::numeric_limits<std::size_t>::max();
 
 /**
  * @brief Defines the simulation. The main class of the library that contains
