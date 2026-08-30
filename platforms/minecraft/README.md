@@ -68,8 +68,9 @@ The development client exposes client-side commands without server plugins:
 
 Goal requests capture a five-chunk-wide corridor from the player to the target.
 Only client-loaded chunks are read. Capture work is budgeted across ticks; ground
-navmesh construction and pathfinding run on a dedicated worker. Routes therefore
-remain limited by the chunks the client currently has available.
+navmesh construction and pathfinding run on a dedicated worker. A destination
+beyond the current render distance is split at the loaded frontier and replanned
+as movement causes Minecraft to stream the next corridor segment.
 
 Another client-side module can still submit a native `NavigationPath` through:
 

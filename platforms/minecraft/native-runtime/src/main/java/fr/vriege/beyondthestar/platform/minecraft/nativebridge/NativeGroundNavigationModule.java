@@ -40,6 +40,7 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
     private PlayerFrame latestFrame;
     private long activeRequest;
     private WorldVector target;
+    private boolean activeSegmentFinal = true;
 
     public NativeGroundNavigationModule(BeyondTheStars sdk, NativeMovementModule movement) {
         this.sdk = sdk;
@@ -74,15 +75,14 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         }
         cancelPending();
         PlayerFrame start = latestFrame;
-        WorldVector selectedTarget = target;
         long request = activeRequest;
         update(publisher, event.sequence(), NavigationPhase.BUILDING_NAVIGATION,
             event.geometry().triangleCount() + " triangles");
-        pending = worker.submit(() -> buildAndQuery(request, start, selectedTarget, event.geometry()));
+        pending = worker.submit(() -> buildAndQuery(request, start, event.geometry()));
     }
 
     private void buildAndQuery(
-        long request, PlayerFrame start, WorldVector selectedTarget, WorldGeometry geometry
+        long request, PlayerFrame start, WorldGeometry geometry
     ) {
         try {
             float[] nativeTriangles = toNavigationTriangles(geometry.triangles());
@@ -91,12 +91,12 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
             try (GroundNavigation navigation = sdk.createGroundNavigation(
                      new TriangleMesh(nativeTriangles), bounds, config)) {
                 PathQuery query = PathQuery.between(
-                    toVec3(start.position()), toVec3(selectedTarget)).withSmoothing(4);
+                    toVec3(start.position()), toVec3(geometry.planningTarget())).withSmoothing(4);
                 NavigationPath path = navigation.findPath(query);
-                publishResult(new Result(request, path, null));
+                publishResult(new Result(request, path, geometry.finalTarget(), null));
             }
         } catch (RuntimeException | LinkageError failure) {
-            publishResult(new Result(request, null,
+            publishResult(new Result(request, null, true,
                 failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage()));
         }
     }
@@ -117,6 +117,7 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
             return;
         }
         long pointCount = result.path.pointCount();
+        activeSegmentFinal = result.finalTarget;
         try (NavigationPath path = result.path) {
             movement.setPath(path);
         }
@@ -135,6 +136,12 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
 
     private void onCompleted(NavigationCompletedEvent event,
                              fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher publisher) {
+        if (!activeSegmentFinal && target != null) {
+            update(publisher, event.sequence(), NavigationPhase.CAPTURING_WORLD,
+                "streaming next corridor segment");
+            publisher.publish(new NavigationTargetEvent(activeRequest, target, 0.35));
+            return;
+        }
         update(publisher, event.sequence(), NavigationPhase.COMPLETED, "goal reached");
     }
 
@@ -200,7 +207,9 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         worker.close();
     }
 
-    private record Result(long requestId, NavigationPath path, String failure) {
+    private record Result(
+        long requestId, NavigationPath path, boolean finalTarget, String failure
+    ) {
         private void closePath() {
             if (path != null) {
                 path.close();

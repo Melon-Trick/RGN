@@ -16,6 +16,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -75,6 +76,9 @@ public final class FabricWorldCaptureModule implements PlatformModule {
         private final long requestId;
         private final ClientLevel level;
         private final List<ChunkPos> chunks;
+        private final List<ChunkPos> routeChunks;
+        private final WorldVector requestedTarget;
+        private final int startY;
         private final FloatBuffer triangles = new FloatBuffer();
         private final int minimumY;
         private final int maximumY;
@@ -89,10 +93,13 @@ public final class FabricWorldCaptureModule implements PlatformModule {
             this.level = level;
             minimumY = level.getMinY();
             maximumY = level.getMaxY();
+            startY = start.getY();
+            requestedTarget = target;
             y = minimumY;
-            chunks = corridor(
+            routeChunks = route(
                 new ChunkPos(start),
                 new ChunkPos(BlockPos.containing(target.x(), target.y(), target.z())));
+            chunks = expand(routeChunks);
         }
 
         private WorldGeometry step(int budget) {
@@ -126,9 +133,15 @@ public final class FabricWorldCaptureModule implements PlatformModule {
             int minimumZ = chunks.stream().mapToInt(ChunkPos::getMinBlockZ).min().orElseThrow();
             int maximumX = chunks.stream().mapToInt(chunk -> chunk.getMaxBlockX() + 1).max().orElseThrow();
             int maximumZ = chunks.stream().mapToInt(chunk -> chunk.getMaxBlockZ() + 1).max().orElseThrow();
+            boolean finalTarget = level.hasChunk(
+                routeChunks.get(routeChunks.size() - 1).x,
+                routeChunks.get(routeChunks.size() - 1).z);
+            WorldVector planningTarget = finalTarget ? requestedTarget : frontierTarget();
             return new WorldGeometry(
                 new WorldVector(minimumX, minimumY, minimumZ),
                 new WorldVector(maximumX, maximumY, maximumZ),
+                planningTarget,
+                finalTarget,
                 triangles.toArray());
         }
 
@@ -154,8 +167,27 @@ public final class FabricWorldCaptureModule implements PlatformModule {
             y = minimumY;
         }
 
-        private static List<ChunkPos> corridor(ChunkPos start, ChunkPos goal) {
-            LinkedHashSet<ChunkPos> result = new LinkedHashSet<>();
+        private WorldVector frontierTarget() {
+            ChunkPos frontier = routeChunks.get(0);
+            for (ChunkPos chunk : routeChunks) {
+                if (!level.hasChunk(chunk.x, chunk.z)) {
+                    break;
+                }
+                frontier = chunk;
+            }
+            int x = frontier.getMiddleBlockX();
+            int z = frontier.getMiddleBlockZ();
+            int surfaceY;
+            try {
+                surfaceY = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+            } catch (RuntimeException ignored) {
+                surfaceY = startY;
+            }
+            return new WorldVector(x + 0.5, surfaceY, z + 0.5);
+        }
+
+        private static List<ChunkPos> route(ChunkPos start, ChunkPos goal) {
+            List<ChunkPos> result = new ArrayList<>();
             int x = start.x;
             int z = start.z;
             int dx = Math.abs(goal.x - x);
@@ -164,11 +196,7 @@ public final class FabricWorldCaptureModule implements PlatformModule {
             int stepZ = Integer.compare(goal.z, z);
             int error = dx - dz;
             while (true) {
-                for (int offsetX = -2; offsetX <= 2; ++offsetX) {
-                    for (int offsetZ = -2; offsetZ <= 2; ++offsetZ) {
-                        result.add(new ChunkPos(x + offsetX, z + offsetZ));
-                    }
-                }
+                result.add(new ChunkPos(x, z));
                 if (x == goal.x && z == goal.z) {
                     return List.copyOf(result);
                 }
@@ -182,6 +210,18 @@ public final class FabricWorldCaptureModule implements PlatformModule {
                     z += stepZ;
                 }
             }
+        }
+
+        private static List<ChunkPos> expand(List<ChunkPos> route) {
+            LinkedHashSet<ChunkPos> result = new LinkedHashSet<>();
+            for (ChunkPos chunk : route) {
+                for (int offsetX = -2; offsetX <= 2; ++offsetX) {
+                    for (int offsetZ = -2; offsetZ <= 2; ++offsetZ) {
+                        result.add(new ChunkPos(chunk.x + offsetX, chunk.z + offsetZ));
+                    }
+                }
+            }
+            return List.copyOf(result);
         }
     }
 
