@@ -3,6 +3,7 @@ package fr.vriege.beyondthestar.internal;
 import fr.vriege.beyondthestar.AgentProfile;
 import fr.vriege.beyondthestar.AsyncPathQuery;
 import fr.vriege.beyondthestar.Bounds3;
+import fr.vriege.beyondthestar.GroundNavigationConfig;
 import fr.vriege.beyondthestar.MovementControllerConfig;
 import fr.vriege.beyondthestar.MovementState;
 import fr.vriege.beyondthestar.PathQuery;
@@ -19,7 +20,7 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
-/** Exact ABI 1.3 structure layouts. This package is not part of the public Java API. */
+/** Exact ABI 1.4 structure layouts. This package is not part of the public Java API. */
 public final class NativeMemory {
     public static final int NATIVE_API_SIZE = NativeAbi.Size.NATIVE_API;
     public static final int VERSION_INFO_SIZE = NativeAbi.Size.VERSION_INFO;
@@ -40,6 +41,8 @@ public final class NativeMemory {
     public static final int CONTROLLER_CONFIG_SIZE = NativeAbi.Size.CONTROLLER_CONFIG;
     public static final int MOVEMENT_STATE_SIZE = NativeAbi.Size.MOVEMENT_STATE;
     public static final int MOVEMENT_COMMAND_SIZE = NativeAbi.Size.MOVEMENT_COMMAND;
+    public static final int GROUND_SETTINGS_SIZE = NativeAbi.Size.GROUND_SETTINGS;
+    public static final int GROUND_INFO_SIZE = NativeAbi.Size.GROUND_INFO;
 
     private static final int STRUCT_VERSION = 1;
 
@@ -168,9 +171,51 @@ public final class NativeMemory {
         writeVec3(target, NativeAbi.MovementState.UP, state.up());
     }
 
+    public static void writeGroundConfig(
+        MemorySegment target, GroundNavigationConfig config
+    ) {
+        target.set(JAVA_FLOAT, NativeAbi.GroundSettings.CELL_SIZE, config.cellSize());
+        target.set(JAVA_FLOAT, NativeAbi.GroundSettings.CELL_HEIGHT, config.cellHeight());
+        target.set(JAVA_FLOAT, NativeAbi.GroundSettings.MAXIMUM_WALKABLE_SLOPE,
+            config.maximumWalkableSlopeDegrees());
+        target.set(JAVA_FLOAT, NativeAbi.GroundSettings.AGENT_HEIGHT, config.agentHeight());
+        target.set(JAVA_FLOAT, NativeAbi.GroundSettings.AGENT_RADIUS, config.agentRadius());
+        target.set(JAVA_FLOAT, NativeAbi.GroundSettings.MAXIMUM_CLIMB, config.maximumClimb());
+        target.set(JAVA_FLOAT, NativeAbi.GroundSettings.MAXIMUM_EDGE_LENGTH,
+            config.maximumEdgeLength());
+        target.set(JAVA_FLOAT, NativeAbi.GroundSettings.MAXIMUM_EDGE_ERROR,
+            config.maximumEdgeError());
+        target.set(JAVA_INT, NativeAbi.GroundSettings.MINIMUM_REGION_SIZE,
+            config.minimumRegionSize());
+        target.set(JAVA_INT, NativeAbi.GroundSettings.MERGED_REGION_SIZE,
+            config.mergedRegionSize());
+        target.set(JAVA_INT, NativeAbi.GroundSettings.MAXIMUM_VERTICES_PER_POLYGON,
+            config.maximumVerticesPerPolygon());
+        target.set(JAVA_FLOAT, NativeAbi.GroundSettings.DETAIL_SAMPLE_DISTANCE,
+            config.detailSampleDistance());
+        target.set(JAVA_FLOAT, NativeAbi.GroundSettings.DETAIL_SAMPLE_MAXIMUM_ERROR,
+            config.detailSampleMaximumError());
+        target.set(JAVA_INT, NativeAbi.GroundSettings.SPAN_MERGE_THRESHOLD,
+            config.spanMergeThreshold());
+        target.set(JAVA_LONG, NativeAbi.GroundSettings.MAXIMUM_TRIANGLES,
+            config.maximumTriangles());
+        target.set(JAVA_LONG, NativeAbi.GroundSettings.MAXIMUM_CELL_COUNT,
+            config.maximumCellCount());
+        target.set(JAVA_LONG, NativeAbi.GroundSettings.MAXIMUM_PATH_POLYGONS,
+            config.maximumPathPolygons());
+        target.set(JAVA_LONG, NativeAbi.GroundSettings.MAXIMUM_STRAIGHT_PATH_POINTS,
+            config.maximumStraightPathPoints());
+    }
+
     public static void writeBounds(MemorySegment target, long offset, Bounds3 bounds) {
         writeVec3(target, offset + NativeAbi.Aabb.MIN, bounds.min());
         writeVec3(target, offset + NativeAbi.Aabb.MAX, bounds.max());
+    }
+
+    public static Bounds3 readBounds(MemorySegment source, long offset) {
+        return new Bounds3(
+            readVec3(source, offset + NativeAbi.Aabb.MIN),
+            readVec3(source, offset + NativeAbi.Aabb.MAX));
     }
 
     public static void writeVec3(MemorySegment target, long offset, Vec3 value) {

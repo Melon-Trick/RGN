@@ -94,6 +94,7 @@ if(BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE)
 endif()
 
 if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
+    target_compile_definitions(bts_c_api PRIVATE BEYONDTHESTARS_HAS_GROUND=1)
     list(APPEND bts_product_modules
         bts_ground
         bts_ground_detail)

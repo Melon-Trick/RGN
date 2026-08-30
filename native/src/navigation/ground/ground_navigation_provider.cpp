@@ -50,12 +50,12 @@ std::optional<GeometryData> collectGeometry(const GeometryProvider& geometry,
         const int base = static_cast<int>(data.vertices.size() / 3U);
         for (const Vec3 point : {triangle.a, triangle.b, triangle.c}) {
             data.vertices.push_back(point.x);
-            data.vertices.push_back(point.y);
             data.vertices.push_back(point.z);
+            data.vertices.push_back(point.y);
         }
         data.indices.push_back(base);
-        data.indices.push_back(base + 1);
         data.indices.push_back(base + 2);
+        data.indices.push_back(base + 1);
     });
     if (exceeded) {
         failure =
@@ -72,15 +72,15 @@ std::optional<GeometryData> collectGeometry(const GeometryProvider& geometry,
 bool gridWithinBudget(Aabb bounds, const GroundBuildSettings& settings, int& width, int& depth) {
     const double preciseCellSize = static_cast<double>(settings.cellSize);
     const double requestedWidth = std::ceil(static_cast<double>(bounds.size().x) / preciseCellSize);
-    const double requestedDepth = std::ceil(static_cast<double>(bounds.size().z) / preciseCellSize);
+    const double requestedDepth = std::ceil(static_cast<double>(bounds.size().y) / preciseCellSize);
     if (!std::isfinite(requestedWidth) || !std::isfinite(requestedDepth) || requestedWidth <= 0.0
         || requestedDepth <= 0.0
         || requestedWidth > static_cast<double>(std::numeric_limits<int>::max())
         || requestedDepth > static_cast<double>(std::numeric_limits<int>::max())
         || requestedWidth * requestedDepth > static_cast<double>(settings.maximumCellCount))
         return false;
-    const float minimum[3]{bounds.min.x, bounds.min.y, bounds.min.z};
-    const float maximum[3]{bounds.max.x, bounds.max.y, bounds.max.z};
+    const float minimum[3]{bounds.min.x, bounds.min.z, bounds.min.y};
+    const float maximum[3]{bounds.max.x, bounds.max.z, bounds.max.y};
     rcCalcGridSize(minimum, maximum, settings.cellSize, &width, &depth);
     return width > 0 && depth > 0;
 }
@@ -191,11 +191,11 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
     config.width = width;
     config.height = depth;
     config.bmin[0] = bounds.min.x;
-    config.bmin[1] = bounds.min.y;
-    config.bmin[2] = bounds.min.z;
+    config.bmin[1] = bounds.min.z;
+    config.bmin[2] = bounds.min.y;
     config.bmax[0] = bounds.max.x;
-    config.bmax[1] = bounds.max.y;
-    config.bmax[2] = bounds.max.z;
+    config.bmax[1] = bounds.max.z;
+    config.bmax[2] = bounds.max.y;
 
     rcContext context(false);
     std::unique_ptr<rcHeightfield, HeightfieldDeleter> heightfield(rcAllocHeightfield());
@@ -359,8 +359,8 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
                 {},
                 "query agent radius exceeds the baked ground-navigation radius"};
 
-    const float startPosition[3]{start.x, start.y, start.z};
-    const float goalPosition[3]{goal.x, goal.y, goal.z};
+    const float startPosition[3]{start.x, start.z, start.y};
+    const float goalPosition[3]{goal.x, goal.z, goal.y};
     const float extent[3]{std::max(implementation_->settings.agentRadius * 2.0F,
                                    implementation_->settings.cellSize * 2.0F),
                           std::max(implementation_->settings.agentHeight,
@@ -425,7 +425,7 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
     for (int index = 0; index < straightCount; ++index) {
         const std::size_t offset = static_cast<std::size_t>(index) * 3U;
         path.points.push_back(
-            {{straight[offset], straight[offset + 1], straight[offset + 2]}, 0, {}});
+            {{straight[offset], straight[offset + 2], straight[offset + 1]}, 0, {}});
     }
     path.cost = pathLength(path);
     return {PathStatus::success, std::move(path), {}};

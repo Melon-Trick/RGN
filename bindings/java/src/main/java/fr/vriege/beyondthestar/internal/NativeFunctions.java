@@ -22,10 +22,10 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
-/** Strongly typed downcalls for ABI 1.3. */
+/** Strongly typed downcalls for ABI 1.4. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 3;
+    private static final int REQUIRED_ABI_MINOR = 4;
 
     private final Path library;
     private final MethodHandle apiVersion;
@@ -69,6 +69,10 @@ public final class NativeFunctions {
     private final MethodHandle movementUpdate;
     private final MethodHandle movementClear;
     private final MethodHandle volumeReplaceOccupied;
+    private final MethodHandle groundCreate;
+    private final MethodHandle groundDestroy;
+    private final MethodHandle groundGetInfo;
+    private final MethodHandle groundFindPath;
 
     public NativeFunctions(Path library) {
         this.library = library;
@@ -161,6 +165,13 @@ public final class NativeFunctions {
             dispatch,
             NativeAbi.Api.VOLUME_REPLACE_OCCUPIED,
             ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
+        groundCreate = bind(linker, dispatch, NativeAbi.Api.GROUND_CREATE,
+            ofInt(ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS));
+        groundDestroy = bind(linker, dispatch, NativeAbi.Api.GROUND_DESTROY, ofVoid(ADDRESS));
+        groundGetInfo = bind(linker, dispatch, NativeAbi.Api.GROUND_GET_INFO,
+            ofInt(ADDRESS, ADDRESS));
+        groundFindPath = bind(linker, dispatch, NativeAbi.Api.GROUND_FIND_PATH,
+            ofInt(ADDRESS, ADDRESS, ADDRESS));
 
         NativeVersion loadedVersion = version();
         if (loadedVersion.abiMajor() != REQUIRED_ABI_MAJOR
@@ -351,6 +362,26 @@ public final class NativeFunctions {
     }
     public void movementClear(MemorySegment controller) { voidCall(movementClear, controller); }
 
+    public MemorySegment groundCreate(
+        MemorySegment triangles,
+        long triangleCount,
+        MemorySegment bounds,
+        MemorySegment config,
+        Arena arena
+    ) {
+        return outputHandle(
+            groundCreate, "ground navigation", arena, triangles, triangleCount, bounds, config);
+    }
+    public void groundDestroy(MemorySegment handle) { voidCall(groundDestroy, handle); }
+    public void groundInfo(MemorySegment ground, MemorySegment output) {
+        check(intCall(groundGetInfo, ground, output));
+    }
+    public MemorySegment groundFindPath(
+        MemorySegment ground, MemorySegment query, Arena arena
+    ) {
+        return outputHandle(groundFindPath, "path", arena, ground, query);
+    }
+
     public void check(int statusValue) {
         if (statusValue == NativeStatus.SUCCESS.nativeValue()) {
             return;
@@ -456,6 +487,7 @@ public final class NativeFunctions {
             case MOVEMENT -> 1L << 6;
             case DIAGNOSTICS -> 1L << 7;
             case VERSIONED_DISPATCH -> 1L << 8;
+            case GROUND_NAVIGATION -> 1L << 9;
         };
     }
 }

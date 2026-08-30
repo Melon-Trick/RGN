@@ -4,6 +4,9 @@
 
 #include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_planner.h>
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#endif
 #include <beyond_the_stars/navigation/runtime/movement_controller.h>
 #include <beyond_the_stars/navigation/runtime/navigation_query_scheduler.h>
 #include <beyond_the_stars/navigation/runtime/volume_registry.h>
@@ -56,6 +59,12 @@ struct BtsMovementController {
     std::unique_ptr<beyond_the_stars::MovementController> value;
 };
 
+struct BtsGroundNavigation {
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    std::unique_ptr<beyond_the_stars::GroundNavigationProvider> value;
+#endif
+};
+
 namespace beyond_the_stars::ffi_detail {
 
 inline constexpr std::size_t legacyVersionInfoSize = offsetof(BtsNativeVersionInfo, product_major);
@@ -93,6 +102,10 @@ inline constexpr std::size_t movementSettingsSize =
     BTS_FFI_SIZE_THROUGH(BtsMovementControllerSettings, slowdown_distance);
 inline constexpr std::size_t movementStateSize = BTS_FFI_SIZE_THROUGH(BtsMovementState, up);
 inline constexpr std::size_t movementCommandSize = BTS_FFI_SIZE_THROUGH(BtsMovementCommand, valid);
+inline constexpr std::size_t groundSettingsSize =
+    BTS_FFI_SIZE_THROUGH(BtsGroundNavigationSettings, maximum_straight_path_points);
+inline constexpr std::size_t groundInfoSize =
+    BTS_FFI_SIZE_THROUGH(BtsGroundNavigationInfo, polygon_count);
 
 #undef BTS_FFI_SIZE_THROUGH
 

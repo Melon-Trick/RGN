@@ -53,6 +53,7 @@ typedef struct BtsNavigationScheduler BtsNavigationScheduler;
 typedef struct BtsNavigationQuery BtsNavigationQuery;
 typedef struct BtsNavigationTrajectory BtsNavigationTrajectory;
 typedef struct BtsMovementController BtsMovementController;
+typedef struct BtsGroundNavigation BtsGroundNavigation;
 
 typedef int32_t BtsNavigationStatus;
 enum {
@@ -66,7 +67,8 @@ enum {
     BTS_NAVIGATION_CANCELLED = 7,
     BTS_NAVIGATION_TIMED_OUT = 8,
     BTS_NAVIGATION_BUDGET_EXCEEDED = 9,
-    BTS_NAVIGATION_INCOMPATIBLE_ABI = 10
+    BTS_NAVIGATION_INCOMPATIBLE_ABI = 10,
+    BTS_NAVIGATION_NOT_SUPPORTED = 11
 };
 
 enum {
@@ -74,7 +76,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 3,
+    BTS_NATIVE_ABI_VERSION_MINOR = 4,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -92,7 +94,8 @@ enum {
     BTS_NATIVE_CAPABILITY_TRAJECTORIES = UINT64_C(1) << 5,
     BTS_NATIVE_CAPABILITY_MOVEMENT = UINT64_C(1) << 6,
     BTS_NATIVE_CAPABILITY_DIAGNOSTICS = UINT64_C(1) << 7,
-    BTS_NATIVE_CAPABILITY_VERSIONED_DISPATCH = UINT64_C(1) << 8
+    BTS_NATIVE_CAPABILITY_VERSIONED_DISPATCH = UINT64_C(1) << 8,
+    BTS_NATIVE_CAPABILITY_GROUND_NAVIGATION = UINT64_C(1) << 9
 };
 
 typedef struct BtsStructureHeader {
@@ -116,6 +119,12 @@ typedef struct BtsAabb {
     BtsVec3 min;
     BtsVec3 max;
 } BtsAabb;
+
+typedef struct BtsTriangle {
+    BtsVec3 a;
+    BtsVec3 b;
+    BtsVec3 c;
+} BtsTriangle;
 
 typedef struct BtsPathPoint {
     BtsVec3 position;
@@ -337,6 +346,41 @@ typedef struct BtsMovementCommand {
     uint32_t valid;
 } BtsMovementCommand;
 
+typedef struct BtsGroundNavigationSettings {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    float cell_size;
+    float cell_height;
+    float maximum_walkable_slope_degrees;
+    float agent_height;
+    float agent_radius;
+    float maximum_climb;
+    float maximum_edge_length;
+    float maximum_edge_error;
+    int32_t minimum_region_size;
+    int32_t merged_region_size;
+    int32_t maximum_vertices_per_polygon;
+    float detail_sample_distance;
+    float detail_sample_maximum_error;
+    int32_t span_merge_threshold;
+    uint64_t maximum_triangles;
+    uint64_t maximum_cell_count;
+    uint64_t maximum_path_polygons;
+    uint64_t maximum_straight_path_points;
+} BtsGroundNavigationSettings;
+
+typedef struct BtsGroundNavigationInfo {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    BtsAabb bounds;
+    int32_t width;
+    int32_t depth;
+    uint64_t triangle_count;
+    uint64_t walkable_triangle_count;
+    uint64_t span_count;
+    uint64_t polygon_count;
+} BtsGroundNavigationInfo;
+
 #define BTS_NATIVE_VERSION_INFO_INIT                                                               \
     {sizeof(BtsNativeVersionInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0}
 #define BTS_ERROR_INFO_INIT                                                                        \
@@ -444,6 +488,37 @@ typedef struct BtsMovementCommand {
      {0, 0, 0},                                                                                    \
      {0, 0, 0},                                                                                    \
      {0, 0, 0},                                                                                    \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0}
+#define BTS_GROUND_NAVIGATION_SETTINGS_INIT                                                        \
+    {sizeof(BtsGroundNavigationSettings),                                                          \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     0.3F,                                                                                         \
+     0.2F,                                                                                         \
+     45.0F,                                                                                        \
+     2.0F,                                                                                         \
+     0.5F,                                                                                         \
+     0.5F,                                                                                         \
+     12.0F,                                                                                        \
+     1.3F,                                                                                         \
+     8,                                                                                            \
+     20,                                                                                           \
+     6,                                                                                            \
+     6.0F,                                                                                         \
+     1.0F,                                                                                         \
+     1,                                                                                            \
+     UINT64_C(5000000),                                                                            \
+     UINT64_C(16777216),                                                                           \
+     UINT64_C(2048),                                                                               \
+     UINT64_C(512)}
+#define BTS_GROUND_NAVIGATION_INFO_INIT                                                           \
+    {sizeof(BtsGroundNavigationInfo),                                                              \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     {{0, 0, 0}, {0, 0, 0}},                                                                       \
+     0,                                                                                            \
      0,                                                                                            \
      0,                                                                                            \
      0,                                                                                            \
@@ -590,6 +665,23 @@ BTS_NATIVE_API void BTS_NATIVE_CALL
 bts_movement_controller_clear(BtsMovementController* controller);
 /** @} */
 
+/** @name Ground navigation mesh
+ * @{ */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_ground_navigation_create(
+    const BtsTriangle* triangles,
+    uint64_t triangle_count,
+    const BtsAabb* bounds,
+    const BtsGroundNavigationSettings* settings,
+    BtsGroundNavigation** output_navigation);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_ground_navigation_destroy(BtsGroundNavigation* navigation);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_ground_navigation_get_info(
+    const BtsGroundNavigation* navigation, BtsGroundNavigationInfo* output_info);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_ground_navigation_find_path(
+    const BtsGroundNavigation* navigation,
+    const BtsNavigationPathQuery* query,
+    BtsNavigationPath** output_path);
+/** @} */
+
 /** Versioned function table returned by bts_native_get_api(). */
 typedef struct BtsNativeApi {
     uint32_t struct_size;
@@ -675,6 +767,17 @@ typedef struct BtsNativeApi {
     void(BTS_NATIVE_CALL* movement_clear)(BtsMovementController*);
     BtsNavigationStatus(BTS_NATIVE_CALL* volume_replace_occupied)(
         BtsNavigationVolume*, const BtsAabb*, const BtsInt3*, uint64_t, uint64_t*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* ground_create)(const BtsTriangle*,
+                                                        uint64_t,
+                                                        const BtsAabb*,
+                                                        const BtsGroundNavigationSettings*,
+                                                        BtsGroundNavigation**);
+    void(BTS_NATIVE_CALL* ground_destroy)(BtsGroundNavigation*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* ground_get_info)(const BtsGroundNavigation*,
+                                                          BtsGroundNavigationInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* ground_find_path)(const BtsGroundNavigation*,
+                                                           const BtsNavigationPathQuery*,
+                                                           BtsNavigationPath**);
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */

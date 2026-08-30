@@ -61,6 +61,10 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requestedAbiMajo
     api.movement_update = &bts_movement_controller_update;
     api.movement_clear = &bts_movement_controller_clear;
     api.volume_replace_occupied = &bts_navigation_volume_replace_occupied;
+    api.ground_create = &bts_ground_navigation_create;
+    api.ground_destroy = &bts_ground_navigation_destroy;
+    api.ground_get_info = &bts_ground_navigation_get_info;
+    api.ground_find_path = &bts_ground_navigation_find_path;
 
     const std::size_t outputSize = outputApi->struct_size;
     std::memcpy(outputApi, &api, std::min(outputSize, sizeof(api)));

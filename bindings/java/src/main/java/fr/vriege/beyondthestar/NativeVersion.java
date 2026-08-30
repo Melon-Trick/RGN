@@ -50,6 +50,8 @@ public record NativeVersion(
         /** Extended native diagnostics and error retrieval. */
         DIAGNOSTICS,
         /** Version-negotiated native function dispatch. */
-        VERSIONED_DISPATCH
+        VERSIONED_DISPATCH,
+        /** Recast-backed walkable ground navigation meshes. */
+        GROUND_NAVIGATION
     }
 }

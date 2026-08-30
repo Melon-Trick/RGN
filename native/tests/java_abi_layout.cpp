@@ -32,6 +32,10 @@ int main() {
     BTS_EMIT_SIZE(BtsAabb);
     BTS_EMIT_OFFSET(BtsAabb, min);
     BTS_EMIT_OFFSET(BtsAabb, max);
+    BTS_EMIT_SIZE(BtsTriangle);
+    BTS_EMIT_OFFSET(BtsTriangle, a);
+    BTS_EMIT_OFFSET(BtsTriangle, b);
+    BTS_EMIT_OFFSET(BtsTriangle, c);
     BTS_EMIT_SIZE(BtsPathPoint);
     BTS_EMIT_OFFSET(BtsPathPoint, position);
     BTS_EMIT_OFFSET(BtsPathPoint, direction);
@@ -160,6 +164,13 @@ int main() {
     BTS_EMIT_OFFSET(BtsMovementCommand, path_point_index);
     BTS_EMIT_OFFSET(BtsMovementCommand, reached_path_end);
     BTS_EMIT_OFFSET(BtsMovementCommand, valid);
+    BTS_EMIT_SIZE(BtsGroundNavigationSettings);
+    BTS_EMIT_OFFSET(BtsGroundNavigationSettings, cell_size);
+    BTS_EMIT_OFFSET(BtsGroundNavigationSettings, maximum_straight_path_points);
+    BTS_EMIT_SIZE(BtsGroundNavigationInfo);
+    BTS_EMIT_OFFSET(BtsGroundNavigationInfo, bounds);
+    BTS_EMIT_OFFSET(BtsGroundNavigationInfo, width);
+    BTS_EMIT_OFFSET(BtsGroundNavigationInfo, polygon_count);
 
     BTS_EMIT_SIZE(BtsNativeApi);
     BTS_EMIT_OFFSET(BtsNativeApi, abi_major);
@@ -205,4 +216,8 @@ int main() {
     BTS_EMIT_OFFSET(BtsNativeApi, movement_update);
     BTS_EMIT_OFFSET(BtsNativeApi, movement_clear);
     BTS_EMIT_OFFSET(BtsNativeApi, volume_replace_occupied);
+    BTS_EMIT_OFFSET(BtsNativeApi, ground_create);
+    BTS_EMIT_OFFSET(BtsNativeApi, ground_destroy);
+    BTS_EMIT_OFFSET(BtsNativeApi, ground_get_info);
+    BTS_EMIT_OFFSET(BtsNativeApi, ground_find_path);
 }

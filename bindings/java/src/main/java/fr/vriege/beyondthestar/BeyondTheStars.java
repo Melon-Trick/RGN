@@ -12,7 +12,7 @@ import java.util.Objects;
 /**
  * Root of the Java SDK and capability boundary for one native library instance.
  *
- * <p>Loading resolves every ABI 1.3 function, reads the native version structure and rejects an
+ * <p>Loading resolves every ABI 1.4 function, reads the native version structure and rejects an
  * incompatible binary immediately. The object itself owns no closeable native handle and is
  * intended to live for the duration of the process. Native libraries loaded by the JVM cannot be
  * reliably unloaded while SDK objects may still exist.</p>
@@ -173,6 +173,50 @@ public final class BeyondTheStars {
             return new MovementController(
                 nativeFunctions,
                 nativeFunctions.movementCreate(nativeAgent, nativeConfig, arena));
+        }
+    }
+
+    /**
+     * Rasterizes immutable triangle geometry into a walkable ground navigation mesh.
+     *
+     * <p>This operation can be expensive and should not run on a render, simulation or network
+     * event thread. Agent radius, height, climb and slope are baked into the result. Building a new
+     * instance does not mutate existing meshes, enabling hosts to publish replacements atomically
+     * while concurrent readers finish against the previous generation.</p>
+     *
+     * @param geometry packed finite triangle geometry
+     * @param bounds world-space rasterization bounds enclosing the geometry of interest
+     * @param config resolution, agent envelope, polygonization policy and defensive budgets
+     * @return an owned immutable ground navigation mesh
+     * @throws NullPointerException if an argument is null
+     * @throws NativeException if ground navigation is unavailable, the geometry is invalid, a
+     *     budget is exceeded or rasterization fails
+     */
+    public GroundNavigation createGroundNavigation(
+        TriangleMesh geometry,
+        Bounds3 bounds,
+        GroundNavigationConfig config
+    ) {
+        Objects.requireNonNull(geometry, "geometry");
+        Objects.requireNonNull(bounds, "bounds");
+        Objects.requireNonNull(config, "config");
+        float[] coordinates = geometry.coordinates();
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment triangles = coordinates.length == 0
+                ? MemorySegment.NULL
+                : arena.allocate((long) coordinates.length * Float.BYTES, Float.BYTES);
+            if (coordinates.length != 0) {
+                triangles.copyFrom(MemorySegment.ofArray(coordinates));
+            }
+            MemorySegment nativeBounds = arena.allocate(NativeAbi.Size.AABB, Float.BYTES);
+            NativeMemory.writeBounds(nativeBounds, 0, bounds);
+            MemorySegment nativeConfig = NativeMemory.structure(
+                arena, NativeMemory.GROUND_SETTINGS_SIZE);
+            NativeMemory.writeGroundConfig(nativeConfig, config);
+            return new GroundNavigation(
+                nativeFunctions,
+                nativeFunctions.groundCreate(
+                    triangles, geometry.triangleCount(), nativeBounds, nativeConfig, arena));
         }
     }
 }

@@ -421,5 +421,37 @@ int main() {
     bts_navigation_path_destroy(cPath);
     bts_navigation_volume_destroy(cVolume);
 
+    const std::array<BtsTriangle, 2> cGroundTriangles{{
+        {{-4.0F, -4.0F, 0.0F}, {4.0F, 4.0F, 0.0F}, {-4.0F, 4.0F, 0.0F}},
+        {{-4.0F, -4.0F, 0.0F}, {4.0F, -4.0F, 0.0F}, {4.0F, 4.0F, 0.0F}},
+    }};
+    const BtsAabb cGroundBounds{{-4.0F, -4.0F, -1.0F}, {4.0F, 4.0F, 2.0F}};
+    BtsGroundNavigationSettings cGroundSettings = BTS_GROUND_NAVIGATION_SETTINGS_INIT;
+    BtsGroundNavigation* cGround{};
+    ok &= require(bts_ground_navigation_create(cGroundTriangles.data(),
+                                                cGroundTriangles.size(),
+                                                &cGroundBounds,
+                                                &cGroundSettings,
+                                                &cGround)
+                          == BTS_NAVIGATION_SUCCESS
+                      && cGround,
+                  "stable C ABI must build ground navigation");
+    BtsGroundNavigationInfo cGroundInfo = BTS_GROUND_NAVIGATION_INFO_INIT;
+    BtsNavigationPathQuery cGroundQuery = BTS_NAVIGATION_PATH_QUERY_INIT;
+    cGroundQuery.start = {-3.0F, -3.0F, 0.0F};
+    cGroundQuery.goal = {3.0F, 3.0F, 0.0F};
+    cGroundQuery.agent_radius = 0.4F;
+    cPath = nullptr;
+    ok &= require(cGround
+                      && bts_ground_navigation_get_info(cGround, &cGroundInfo)
+                             == BTS_NAVIGATION_SUCCESS
+                      && cGroundInfo.polygon_count > 0
+                      && bts_ground_navigation_find_path(cGround, &cGroundQuery, &cPath)
+                             == BTS_NAVIGATION_SUCCESS
+                      && bts_navigation_path_point_count(cPath) >= 2,
+                  "stable C ABI must query Z-up ground navigation");
+    bts_navigation_path_destroy(cPath);
+    bts_ground_navigation_destroy(cGround);
+
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

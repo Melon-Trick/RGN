@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.3. */
+/** Canonical 64-bit memory contract for native ABI 1.4. */
 public final class NativeAbi {
     public static final int POINTER_SIZE = 8;
 
@@ -13,8 +13,9 @@ public final class NativeAbi {
         public static final int VEC3 = 12;
         public static final int INT3 = 12;
         public static final int AABB = 24;
+        public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 360;
+        public static final int NATIVE_API = 392;
         public static final int VERSION_INFO = 48;
         public static final int ERROR_INFO = 268;
         public static final int VOLUME_CONFIG = 64;
@@ -33,6 +34,8 @@ public final class NativeAbi {
         public static final int CONTROLLER_CONFIG = 20;
         public static final int MOVEMENT_STATE = 68;
         public static final int MOVEMENT_COMMAND = 120;
+        public static final int GROUND_SETTINGS = 96;
+        public static final int GROUND_INFO = 72;
 
         private Size() {}
     }
@@ -65,6 +68,14 @@ public final class NativeAbi {
         public static final long MAX = 12;
 
         private Aabb() {}
+    }
+
+    public static final class Triangle {
+        public static final long A = 0;
+        public static final long B = 12;
+        public static final long C = 24;
+
+        private Triangle() {}
     }
 
     public static final class Api {
@@ -111,6 +122,10 @@ public final class NativeAbi {
         public static final long MOVEMENT_UPDATE = 336;
         public static final long MOVEMENT_CLEAR = 344;
         public static final long VOLUME_REPLACE_OCCUPIED = 352;
+        public static final long GROUND_CREATE = 360;
+        public static final long GROUND_DESTROY = 368;
+        public static final long GROUND_GET_INFO = 376;
+        public static final long GROUND_FIND_PATH = 384;
 
         private Api() {}
     }
@@ -314,6 +329,41 @@ public final class NativeAbi {
         private MovementCommand() {}
     }
 
+    public static final class GroundSettings {
+        public static final long CELL_SIZE = 8;
+        public static final long CELL_HEIGHT = 12;
+        public static final long MAXIMUM_WALKABLE_SLOPE = 16;
+        public static final long AGENT_HEIGHT = 20;
+        public static final long AGENT_RADIUS = 24;
+        public static final long MAXIMUM_CLIMB = 28;
+        public static final long MAXIMUM_EDGE_LENGTH = 32;
+        public static final long MAXIMUM_EDGE_ERROR = 36;
+        public static final long MINIMUM_REGION_SIZE = 40;
+        public static final long MERGED_REGION_SIZE = 44;
+        public static final long MAXIMUM_VERTICES_PER_POLYGON = 48;
+        public static final long DETAIL_SAMPLE_DISTANCE = 52;
+        public static final long DETAIL_SAMPLE_MAXIMUM_ERROR = 56;
+        public static final long SPAN_MERGE_THRESHOLD = 60;
+        public static final long MAXIMUM_TRIANGLES = 64;
+        public static final long MAXIMUM_CELL_COUNT = 72;
+        public static final long MAXIMUM_PATH_POLYGONS = 80;
+        public static final long MAXIMUM_STRAIGHT_PATH_POINTS = 88;
+
+        private GroundSettings() {}
+    }
+
+    public static final class GroundInfo {
+        public static final long BOUNDS = 8;
+        public static final long WIDTH = 32;
+        public static final long DEPTH = 36;
+        public static final long TRIANGLE_COUNT = 40;
+        public static final long WALKABLE_TRIANGLE_COUNT = 48;
+        public static final long SPAN_COUNT = 56;
+        public static final long POLYGON_COUNT = 64;
+
+        private GroundInfo() {}
+    }
+
     /** Returns every native layout value directly consumed by the Java binding. */
     public static Map<String, Long> contract() {
         return Map.ofEntries(
@@ -332,6 +382,10 @@ public final class NativeAbi {
             entry("BtsAabb.size", Size.AABB),
             entry("BtsAabb.min", Aabb.MIN),
             entry("BtsAabb.max", Aabb.MAX),
+            entry("BtsTriangle.size", Size.TRIANGLE),
+            entry("BtsTriangle.a", Triangle.A),
+            entry("BtsTriangle.b", Triangle.B),
+            entry("BtsTriangle.c", Triangle.C),
             entry("BtsPathPoint.size", Size.PATH_POINT),
             entry("BtsNativeVersionInfo.size", Size.VERSION_INFO),
             entry("BtsErrorInfo.size", Size.ERROR_INFO),
@@ -351,6 +405,8 @@ public final class NativeAbi {
             entry("BtsMovementControllerSettings.size", Size.CONTROLLER_CONFIG),
             entry("BtsMovementState.size", Size.MOVEMENT_STATE),
             entry("BtsMovementCommand.size", Size.MOVEMENT_COMMAND),
+            entry("BtsGroundNavigationSettings.size", Size.GROUND_SETTINGS),
+            entry("BtsGroundNavigationInfo.size", Size.GROUND_INFO),
             entry("BtsNativeApi.size", Size.NATIVE_API),
             entry("BtsNativeApi.abi_major", Api.ABI_MAJOR),
             entry("BtsNativeApi.abi_minor", Api.ABI_MINOR),
@@ -395,6 +451,10 @@ public final class NativeAbi {
             entry("BtsNativeApi.movement_update", Api.MOVEMENT_UPDATE),
             entry("BtsNativeApi.movement_clear", Api.MOVEMENT_CLEAR),
             entry("BtsNativeApi.volume_replace_occupied", Api.VOLUME_REPLACE_OCCUPIED),
+            entry("BtsNativeApi.ground_create", Api.GROUND_CREATE),
+            entry("BtsNativeApi.ground_destroy", Api.GROUND_DESTROY),
+            entry("BtsNativeApi.ground_get_info", Api.GROUND_GET_INFO),
+            entry("BtsNativeApi.ground_find_path", Api.GROUND_FIND_PATH),
             entry("BtsNativeVersionInfo.api_major", VersionInfo.API_MAJOR),
             entry("BtsNativeVersionInfo.api_minor", VersionInfo.API_MINOR),
             entry("BtsNativeVersionInfo.api_patch", VersionInfo.API_PATCH),
@@ -509,7 +569,13 @@ public final class NativeAbi {
             entry("BtsMovementCommand.remaining_distance", MovementCommand.REMAINING_DISTANCE),
             entry("BtsMovementCommand.path_point_index", MovementCommand.PATH_POINT_INDEX),
             entry("BtsMovementCommand.reached_path_end", MovementCommand.REACHED_PATH_END),
-            entry("BtsMovementCommand.valid", MovementCommand.VALID));
+            entry("BtsMovementCommand.valid", MovementCommand.VALID),
+            entry("BtsGroundNavigationSettings.cell_size", GroundSettings.CELL_SIZE),
+            entry("BtsGroundNavigationSettings.maximum_straight_path_points",
+                GroundSettings.MAXIMUM_STRAIGHT_PATH_POINTS),
+            entry("BtsGroundNavigationInfo.bounds", GroundInfo.BOUNDS),
+            entry("BtsGroundNavigationInfo.width", GroundInfo.WIDTH),
+            entry("BtsGroundNavigationInfo.polygon_count", GroundInfo.POLYGON_COUNT));
     }
 
     private static Map.Entry<String, Long> entry(String name, long value) {

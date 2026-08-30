@@ -151,7 +151,7 @@ set_target_properties(beyond_the_stars_c PROPERTIES
     EXPORT_NAME CAPI
     OUTPUT_NAME beyond_the_stars_c
     POSITION_INDEPENDENT_CODE ON
-    VERSION "1.2.0"
+    VERSION "1.4.0"
     SOVERSION "1")
 
 if(BEYONDTHESTARS_NATIVE_INSTALL)

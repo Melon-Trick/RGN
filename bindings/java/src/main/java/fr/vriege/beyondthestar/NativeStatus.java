@@ -33,6 +33,8 @@ public enum NativeStatus {
     BUDGET_EXCEEDED(9),
     /** The caller and library do not share a compatible ABI major/minor contract. */
     INCOMPATIBLE_ABI(10),
+    /** The loaded native build does not include the requested optional subsystem. */
+    NOT_SUPPORTED(11),
     /** Forward-compatible representation of an unrecognized native integer. */
     UNKNOWN(-1);
 

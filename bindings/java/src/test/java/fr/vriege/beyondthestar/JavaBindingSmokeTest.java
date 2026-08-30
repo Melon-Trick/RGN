@@ -15,10 +15,13 @@ public final class JavaBindingSmokeTest {
     public static void run() {
         BeyondTheStars sdk = BeyondTheStars.loadDefault();
         require(sdk.version().abiMajor() == 1, "unexpected ABI major");
-        require(sdk.version().abiMinor() >= 3, "ABI 1.3 or newer is required");
+        require(sdk.version().abiMinor() >= 4, "ABI 1.4 or newer is required");
         require(
             sdk.version().capabilities().contains(NativeVersion.Capability.ASYNC_QUERIES),
             "asynchronous queries must be available");
+        require(
+            sdk.version().capabilities().contains(NativeVersion.Capability.GROUND_NAVIGATION),
+            "ground navigation must be available");
 
         Bounds3 bounds = new Bounds3(Vec3.ZERO, new Vec3(4.0F, 4.0F, 4.0F));
         PathQuery request = PathQuery
@@ -123,6 +126,23 @@ public final class JavaBindingSmokeTest {
                     }
                 }
             }
+        }
+
+        TriangleMesh groundGeometry = new TriangleMesh(new float[] {
+            -4.0F, -4.0F, 0.0F, 4.0F, 4.0F, 0.0F, -4.0F, 4.0F, 0.0F,
+            -4.0F, -4.0F, 0.0F, 4.0F, -4.0F, 0.0F, 4.0F, 4.0F, 0.0F
+        });
+        Bounds3 groundBounds = new Bounds3(
+            new Vec3(-4.0F, -4.0F, -1.0F), new Vec3(4.0F, 4.0F, 2.0F));
+        try (GroundNavigation ground = sdk.createGroundNavigation(
+                 groundGeometry, groundBounds, GroundNavigationConfig.defaults());
+             NavigationPath groundPath = ground.findPath(PathQuery.between(
+                 new Vec3(-3.0F, -3.0F, 0.0F), new Vec3(3.0F, 3.0F, 0.0F)))) {
+            GroundNavigationInfo info = ground.info();
+            require(info.triangleCount() == 2L, "ground mesh must retain triangle count");
+            require(info.walkableTriangleCount() == 2L, "ground mesh must classify its floor");
+            require(info.polygonCount() > 0L, "ground mesh must contain polygons");
+            require(groundPath.pointCount() >= 2L, "ground query must produce a path");
         }
 
         NavigationVolume closed = sdk.createVolume(VolumeConfig.defaults(bounds, 1.0F));

@@ -273,6 +273,9 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_version(BtsNativeVersionInfo*
         | BTS_NATIVE_CAPABILITY_ASYNC_QUERIES | BTS_NATIVE_CAPABILITY_TRAJECTORIES
         | BTS_NATIVE_CAPABILITY_MOVEMENT | BTS_NATIVE_CAPABILITY_DIAGNOSTICS
         | BTS_NATIVE_CAPABILITY_VERSIONED_DISPATCH;
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    versionInfo->capabilities |= BTS_NATIVE_CAPABILITY_GROUND_NAVIGATION;
+#endif
     if (hasField(versionInfo,
                  offsetof(BtsNativeVersionInfo, product_major),
                  sizeof(versionInfo->product_major)))
