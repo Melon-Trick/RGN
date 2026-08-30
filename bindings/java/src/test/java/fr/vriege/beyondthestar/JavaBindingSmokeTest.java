@@ -7,6 +7,11 @@ public final class JavaBindingSmokeTest {
     private JavaBindingSmokeTest() {}
 
     public static void main(String[] arguments) {
+        run();
+        System.out.println("BeyondTheStars Java binding smoke test passed");
+    }
+
+    public static void run() {
         BeyondTheStars sdk = BeyondTheStars.loadDefault();
         require(sdk.version().abiMajor() == 1, "unexpected ABI major");
         require(sdk.version().abiMinor() >= 2, "ABI 1.2 or newer is required");
@@ -33,6 +38,22 @@ public final class JavaBindingSmokeTest {
             require(path.pointCount() >= 2L, "path must contain at least two points");
             require(path.points().size() == path.pointCount(), "point list must be complete");
             require(path.info().length() > 0.0F, "path length must be positive");
+            verifySearchAlgorithms(volume);
+
+            NativeException invalidVoxel = expectNativeFailure(
+                () -> volume.setOccupied(-1, 0, 0, true));
+            require(invalidVoxel.status() == NativeStatus.INVALID_ARGUMENT,
+                "out-of-volume mutation must report INVALID_ARGUMENT");
+            require(invalidVoxel.getMessage().contains("outside"),
+                "native diagnostic message must cross the ABI");
+            NativeException invalidPoint = expectNativeFailure(() -> path.point(path.pointCount()));
+            require(invalidPoint.status() == NativeStatus.INVALID_ARGUMENT,
+                "out-of-range path access must report INVALID_ARGUMENT");
+
+            BeyondTheStars secondSdk = BeyondTheStars.load(sdk.nativeLibrary());
+            try (NavigationWorld foreignWorld = secondSdk.createWorld()) {
+                expectFailure(IllegalArgumentException.class, () -> foreignWorld.addVolume(volume));
+            }
 
             TrajectoryInfo trajectoryInfo = trajectory.info();
             require(trajectoryInfo.length() > 0.0F, "trajectory length must be positive");
@@ -70,6 +91,21 @@ public final class JavaBindingSmokeTest {
                 SchedulerStats stats = scheduler.stats();
                 require(stats.submitted() == 1L, "scheduler submission counter must advance");
                 require(stats.completed() == 1L, "scheduler completion counter must advance");
+
+                try (NavigationQuery cancellable = scheduler.submit(
+                    snapshot, AsyncPathQuery.of(request))) {
+                    boolean accepted = cancellable.cancel();
+                    require(cancellable.await(Duration.ofSeconds(2)),
+                        "cancelled/racing query did not reach a terminal state");
+                    if (accepted) {
+                        require(cancellable.state() == QueryState.CANCELLED
+                                || cancellable.state() == QueryState.SUCCEEDED,
+                            "accepted cancellation must cancel or lose a completion race");
+                    } else {
+                        require(cancellable.state() == QueryState.SUCCEEDED,
+                            "non-cancellable query must already have succeeded");
+                    }
+                }
             }
         }
 
@@ -83,12 +119,57 @@ public final class JavaBindingSmokeTest {
             // Expected: close is idempotent, while subsequent native access is rejected.
         }
 
-        System.out.println("BeyondTheStars Java binding smoke test passed: " + sdk.version());
+    }
+
+    private static void verifySearchAlgorithms(NavigationVolume volume) {
+        PathQuery base = PathQuery.between(
+            new Vec3(0.5F, 0.5F, 0.5F), new Vec3(3.5F, 0.5F, 0.5F));
+        for (SearchAlgorithm algorithm : SearchAlgorithm.values()) {
+            PathQuery query = new PathQuery(
+                base.start(), base.goal(), base.agentRadius(), algorithm,
+                base.maximumExpandedNodes(), base.preferredClearance(), base.clearanceWeight(),
+                base.maximumInterVolumeGap(), base.allowPartial(), base.smoothingSubdivisions(),
+                base.initialDirection(), base.minimumTurningRadius(),
+                base.maximumTurnRadiansPerStep(), base.maximumPitchRadians(), base.allowReverse());
+            try (NavigationPath candidate = volume.findPath(query)) {
+                require(candidate.pointCount() >= 2L,
+                    algorithm + " must produce a path in an empty volume");
+            }
+        }
+    }
+
+    private static NativeException expectNativeFailure(ThrowingRunnable operation) {
+        try {
+            operation.run();
+        } catch (NativeException exception) {
+            return exception;
+        }
+        throw new AssertionError("expected NativeException");
+    }
+
+    private static void expectFailure(
+        Class<? extends Throwable> type,
+        ThrowingRunnable operation
+    ) {
+        try {
+            operation.run();
+        } catch (Throwable throwable) {
+            if (type.isInstance(throwable)) {
+                return;
+            }
+            throw new AssertionError("unexpected exception type", throwable);
+        }
+        throw new AssertionError("expected " + type.getSimpleName());
     }
 
     private static void require(boolean condition, String message) {
         if (!condition) {
             throw new AssertionError(message);
         }
+    }
+
+    @FunctionalInterface
+    private interface ThrowingRunnable {
+        void run();
     }
 }

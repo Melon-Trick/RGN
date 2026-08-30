@@ -104,6 +104,12 @@ set_tests_properties(beyond-the-stars.c-api-v1-consumer PROPERTIES
     ENVIRONMENT_MODIFICATION
         "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
 
+add_executable(beyond-the-stars.java-abi-layout java_abi_layout.cpp)
+target_link_libraries(beyond-the-stars.java-abi-layout PRIVATE BeyondTheStars::PluginSDK)
+target_compile_features(beyond-the-stars.java-abi-layout PRIVATE cxx_std_20)
+add_test(NAME beyond-the-stars.java-abi-layout
+    COMMAND beyond-the-stars.java-abi-layout)
+
 if(WIN32 AND CMAKE_OBJDUMP)
     add_test(NAME beyond-the-stars.c-api-exports
         COMMAND "${CMAKE_COMMAND}"

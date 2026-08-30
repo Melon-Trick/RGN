@@ -1,0 +1,503 @@
+package fr.vriege.beyondthestar.internal;
+
+import java.util.Map;
+
+/** Canonical 64-bit memory contract for native ABI 1.2. */
+public final class NativeAbi {
+    public static final int POINTER_SIZE = 8;
+
+    private NativeAbi() {}
+
+    public static final class Size {
+        public static final int STRUCTURE_HEADER = 8;
+        public static final int VEC3 = 12;
+        public static final int AABB = 24;
+        public static final int PATH_POINT = 44;
+        public static final int NATIVE_API = 352;
+        public static final int VERSION_INFO = 48;
+        public static final int ERROR_INFO = 268;
+        public static final int VOLUME_CONFIG = 64;
+        public static final int AGENT_PROFILE = 72;
+        public static final int PATH_QUERY = 96;
+        public static final int PATH_POINT_INFO = 52;
+        public static final int PATH_INFO = 48;
+        public static final int WORLD_CONFIG = 8;
+        public static final int SNAPSHOT_INFO = 24;
+        public static final int SCHEDULER_CONFIG = 24;
+        public static final int SCHEDULER_STATS = 88;
+        public static final int ASYNC_QUERY = 128;
+        public static final int TRAJECTORY_CONFIG = 40;
+        public static final int TRAJECTORY_INFO = 40;
+        public static final int TRAJECTORY_SAMPLE = 64;
+        public static final int CONTROLLER_CONFIG = 20;
+        public static final int MOVEMENT_STATE = 68;
+        public static final int MOVEMENT_COMMAND = 120;
+
+        private Size() {}
+    }
+
+    public static final class StructureHeader {
+        public static final long SIZE = 0;
+        public static final long VERSION = 4;
+
+        private StructureHeader() {}
+    }
+
+    public static final class Vec3 {
+        public static final long X = 0;
+        public static final long Y = 4;
+        public static final long Z = 8;
+
+        private Vec3() {}
+    }
+
+    public static final class Aabb {
+        public static final long MIN = 0;
+        public static final long MAX = 12;
+
+        private Aabb() {}
+    }
+
+    public static final class Api {
+        public static final long ABI_MAJOR = 8;
+        public static final long ABI_MINOR = 12;
+        public static final long API_VERSION = 32;
+        public static final long GET_VERSION = 40;
+        public static final long GET_LAST_ERROR = 48;
+        public static final long VOLUME_CREATE = 56;
+        public static final long VOLUME_DESTROY = 64;
+        public static final long VOLUME_ID = 72;
+        public static final long VOLUME_SET_OCCUPIED = 80;
+        public static final long PATH_FIND = 88;
+        public static final long PATH_DESTROY = 96;
+        public static final long PATH_GET_COUNT = 104;
+        public static final long PATH_GET_POINT = 112;
+        public static final long PATH_GET_INFO = 120;
+        public static final long WORLD_CREATE = 128;
+        public static final long WORLD_DESTROY = 136;
+        public static final long WORLD_ADD_VOLUME = 144;
+        public static final long WORLD_REMOVE_VOLUME = 152;
+        public static final long WORLD_CAPTURE_SNAPSHOT = 160;
+        public static final long SNAPSHOT_DESTROY = 168;
+        public static final long SNAPSHOT_GET_INFO = 176;
+        public static final long SNAPSHOT_FIND_PATH = 184;
+        public static final long SCHEDULER_CREATE = 192;
+        public static final long SCHEDULER_DESTROY = 200;
+        public static final long SCHEDULER_SUBMIT = 208;
+        public static final long SCHEDULER_GET_STATS = 216;
+        public static final long QUERY_DESTROY = 224;
+        public static final long QUERY_ID = 232;
+        public static final long QUERY_STATE = 240;
+        public static final long QUERY_CANCEL = 248;
+        public static final long QUERY_WAIT = 256;
+        public static final long QUERY_GET_RESULT = 264;
+        public static final long TRAJECTORY_CREATE = 272;
+        public static final long TRAJECTORY_DESTROY = 280;
+        public static final long TRAJECTORY_GET_INFO = 288;
+        public static final long TRAJECTORY_SAMPLE = 296;
+        public static final long MOVEMENT_CREATE = 304;
+        public static final long MOVEMENT_DESTROY = 312;
+        public static final long MOVEMENT_SET_PATH = 320;
+        public static final long MOVEMENT_SET_TRAJECTORY = 328;
+        public static final long MOVEMENT_UPDATE = 336;
+        public static final long MOVEMENT_CLEAR = 344;
+
+        private Api() {}
+    }
+
+    public static final class VersionInfo {
+        public static final long API_MAJOR = 8;
+        public static final long API_MINOR = 12;
+        public static final long API_PATCH = 16;
+        public static final long CAPABILITIES = 24;
+        public static final long PRODUCT_MAJOR = 32;
+        public static final long PRODUCT_MINOR = 36;
+        public static final long PRODUCT_PATCH = 40;
+
+        private VersionInfo() {}
+    }
+
+    public static final class ErrorInfo {
+        public static final long STATUS = 8;
+        public static final long MESSAGE = 12;
+        public static final long MESSAGE_SIZE = 256;
+
+        private ErrorInfo() {}
+    }
+
+    public static final class VolumeConfig {
+        public static final long BOUNDS = 8;
+        public static final long VOXEL_SIZE = 32;
+        public static final long MAXIMUM_VOXELS = 40;
+        public static final long MAXIMUM_DISTANCE_FIELD_VOXELS = 48;
+        public static final long MAXIMUM_PROPAGATED_DISTANCE = 56;
+
+        private VolumeConfig() {}
+    }
+
+    public static final class AgentProfile {
+        public static final long DOMAINS = 8;
+        public static final long DOMAIN_COUNT = 16;
+        public static final long ACTIONS = 24;
+        public static final long ACTION_COUNT = 32;
+        public static final long RADIUS = 40;
+        public static final long HEIGHT = 44;
+        public static final long MAXIMUM_SPEED = 48;
+        public static final long MAXIMUM_ACCELERATION = 52;
+        public static final long MAXIMUM_DECELERATION = 56;
+        public static final long MAXIMUM_JERK = 60;
+        public static final long MAXIMUM_TURN_RATE = 64;
+        public static final long MOVE_ONLY_FORWARD = 68;
+
+        private AgentProfile() {}
+    }
+
+    public static final class PathQuery {
+        public static final long START = 8;
+        public static final long GOAL = 20;
+        public static final long AGENT_RADIUS = 32;
+        public static final long ALGORITHM = 36;
+        public static final long MAXIMUM_EXPANDED_NODES = 40;
+        public static final long PREFERRED_CLEARANCE = 48;
+        public static final long CLEARANCE_WEIGHT = 52;
+        public static final long MAXIMUM_INTER_VOLUME_GAP = 56;
+        public static final long ALLOW_PARTIAL = 60;
+        public static final long SMOOTHING_SUBDIVISIONS = 64;
+        public static final long INITIAL_DIRECTION = 68;
+        public static final long MINIMUM_TURNING_RADIUS = 80;
+        public static final long MAXIMUM_TURN_PER_STEP = 84;
+        public static final long MAXIMUM_PITCH = 88;
+        public static final long ALLOW_REVERSE = 92;
+
+        private PathQuery() {}
+    }
+
+    public static final class PathPointInfo {
+        public static final long POINT = 8;
+
+        private PathPointInfo() {}
+    }
+
+    public static final class PathPoint {
+        public static final long POSITION = 0;
+        public static final long DIRECTION = 12;
+        public static final long FACING_DIRECTION = 24;
+        public static final long CLEARANCE = 36;
+        public static final long RECOMMENDED_SPEED = 40;
+
+        private PathPoint() {}
+    }
+
+    public static final class PathInfo {
+        public static final long POINT_COUNT = 8;
+        public static final long COST = 16;
+        public static final long LENGTH = 20;
+        public static final long MINIMUM_CLEARANCE = 24;
+        public static final long EXPANDED_NODES = 32;
+        public static final long LINE_OF_SIGHT_CHECKS = 40;
+
+        private PathInfo() {}
+    }
+
+    public static final class SnapshotInfo {
+        public static final long GENERATION = 8;
+        public static final long VOLUME_COUNT = 16;
+
+        private SnapshotInfo() {}
+    }
+
+    public static final class SchedulerConfig {
+        public static final long WORKER_COUNT = 8;
+        public static final long MAXIMUM_QUEUED_QUERIES = 16;
+
+        private SchedulerConfig() {}
+    }
+
+    public static final class SchedulerStats {
+        public static final long QUEUED = 8;
+        public static final long RUNNING = 16;
+        public static final long SUBMITTED = 24;
+        public static final long COMPLETED = 32;
+        public static final long CANCELLED = 40;
+        public static final long TIMED_OUT = 48;
+        public static final long REJECTED = 56;
+        public static final long QUEUE_HIGH_WATERMARK = 64;
+        public static final long TOTAL_QUEUE_WAIT_NANOSECONDS = 72;
+        public static final long TOTAL_EXECUTION_NANOSECONDS = 80;
+
+        private SchedulerStats() {}
+    }
+
+    public static final class AsyncQuery {
+        public static final long PATH = 8;
+        public static final long PRIORITY = 104;
+        public static final long MAXIMUM_QUEUE_WAIT = 112;
+        public static final long MAXIMUM_RUNTIME = 120;
+
+        private AsyncQuery() {}
+    }
+
+    public static final class TrajectoryConfig {
+        public static final long AGENT_RADIUS = 8;
+        public static final long TANGENT_SCALE = 12;
+        public static final long MAXIMUM_CHORD_LENGTH = 16;
+        public static final long MAXIMUM_CURVE_DEVIATION = 20;
+        public static final long MAXIMUM_SAMPLES = 24;
+        public static final long MAXIMUM_REPAIR_ITERATIONS = 32;
+
+        private TrajectoryConfig() {}
+    }
+
+    public static final class TrajectoryInfo {
+        public static final long LENGTH = 8;
+        public static final long SEGMENT_COUNT = 16;
+        public static final long SAMPLE_COUNT = 24;
+        public static final long VOLUME_REVISION = 32;
+
+        private TrajectoryInfo() {}
+    }
+
+    public static final class TrajectorySample {
+        public static final long POSITION = 8;
+        public static final long TANGENT = 20;
+        public static final long FACING = 32;
+        public static final long DISTANCE = 44;
+        public static final long NORMALIZED_DISTANCE = 48;
+        public static final long CURVATURE = 52;
+        public static final long SEGMENT = 56;
+
+        private TrajectorySample() {}
+    }
+
+    public static final class ControllerConfig {
+        public static final long WAYPOINT_TOLERANCE = 8;
+        public static final long LOOK_AHEAD_DISTANCE = 12;
+        public static final long SLOWDOWN_DISTANCE = 16;
+
+        private ControllerConfig() {}
+    }
+
+    public static final class MovementState {
+        public static final long POSITION = 8;
+        public static final long VELOCITY = 20;
+        public static final long ACCELERATION = 32;
+        public static final long FORWARD = 44;
+        public static final long UP = 56;
+
+        private MovementState() {}
+    }
+
+    public static final class MovementCommand {
+        public static final long DESIRED_DIRECTION = 8;
+        public static final long DESIRED_VELOCITY = 20;
+        public static final long DESIRED_ACCELERATION = 32;
+        public static final long DESIRED_JERK = 44;
+        public static final long DESIRED_FORWARD = 56;
+        public static final long DESIRED_UP = 68;
+        public static final long TARGET = 80;
+        public static final long DESIRED_SPEED = 92;
+        public static final long REMAINING_DISTANCE = 96;
+        public static final long PATH_POINT_INDEX = 104;
+        public static final long REACHED_PATH_END = 112;
+        public static final long VALID = 116;
+
+        private MovementCommand() {}
+    }
+
+    /** Returns every native layout value directly consumed by the Java binding. */
+    public static Map<String, Long> contract() {
+        return Map.ofEntries(
+            entry("pointer.size", POINTER_SIZE),
+            entry("BtsStructureHeader.size", Size.STRUCTURE_HEADER),
+            entry("BtsStructureHeader.struct_size", StructureHeader.SIZE),
+            entry("BtsStructureHeader.struct_version", StructureHeader.VERSION),
+            entry("BtsVec3.size", Size.VEC3),
+            entry("BtsVec3.x", Vec3.X),
+            entry("BtsVec3.y", Vec3.Y),
+            entry("BtsVec3.z", Vec3.Z),
+            entry("BtsAabb.size", Size.AABB),
+            entry("BtsAabb.min", Aabb.MIN),
+            entry("BtsAabb.max", Aabb.MAX),
+            entry("BtsPathPoint.size", Size.PATH_POINT),
+            entry("BtsNativeVersionInfo.size", Size.VERSION_INFO),
+            entry("BtsErrorInfo.size", Size.ERROR_INFO),
+            entry("BtsNavigationVolumeCreateInfo.size", Size.VOLUME_CONFIG),
+            entry("BtsNavigationAgentProfile.size", Size.AGENT_PROFILE),
+            entry("BtsNavigationPathQuery.size", Size.PATH_QUERY),
+            entry("BtsNavigationPathPointInfo.size", Size.PATH_POINT_INFO),
+            entry("BtsNavigationPathInfo.size", Size.PATH_INFO),
+            entry("BtsNavigationWorldCreateInfo.size", Size.WORLD_CONFIG),
+            entry("BtsNavigationSnapshotInfo.size", Size.SNAPSHOT_INFO),
+            entry("BtsNavigationSchedulerCreateInfo.size", Size.SCHEDULER_CONFIG),
+            entry("BtsNavigationSchedulerStats.size", Size.SCHEDULER_STATS),
+            entry("BtsNavigationAsyncQuery.size", Size.ASYNC_QUERY),
+            entry("BtsNavigationTrajectorySettings.size", Size.TRAJECTORY_CONFIG),
+            entry("BtsNavigationTrajectoryInfo.size", Size.TRAJECTORY_INFO),
+            entry("BtsNavigationTrajectorySample.size", Size.TRAJECTORY_SAMPLE),
+            entry("BtsMovementControllerSettings.size", Size.CONTROLLER_CONFIG),
+            entry("BtsMovementState.size", Size.MOVEMENT_STATE),
+            entry("BtsMovementCommand.size", Size.MOVEMENT_COMMAND),
+            entry("BtsNativeApi.size", Size.NATIVE_API),
+            entry("BtsNativeApi.abi_major", Api.ABI_MAJOR),
+            entry("BtsNativeApi.abi_minor", Api.ABI_MINOR),
+            entry("BtsNativeApi.api_version", Api.API_VERSION),
+            entry("BtsNativeApi.get_version", Api.GET_VERSION),
+            entry("BtsNativeApi.get_last_error", Api.GET_LAST_ERROR),
+            entry("BtsNativeApi.volume_create", Api.VOLUME_CREATE),
+            entry("BtsNativeApi.volume_destroy", Api.VOLUME_DESTROY),
+            entry("BtsNativeApi.volume_id", Api.VOLUME_ID),
+            entry("BtsNativeApi.volume_set_occupied", Api.VOLUME_SET_OCCUPIED),
+            entry("BtsNativeApi.path_find", Api.PATH_FIND),
+            entry("BtsNativeApi.path_destroy", Api.PATH_DESTROY),
+            entry("BtsNativeApi.path_get_count", Api.PATH_GET_COUNT),
+            entry("BtsNativeApi.path_get_point", Api.PATH_GET_POINT),
+            entry("BtsNativeApi.path_get_info", Api.PATH_GET_INFO),
+            entry("BtsNativeApi.world_create", Api.WORLD_CREATE),
+            entry("BtsNativeApi.world_destroy", Api.WORLD_DESTROY),
+            entry("BtsNativeApi.world_add_volume", Api.WORLD_ADD_VOLUME),
+            entry("BtsNativeApi.world_remove_volume", Api.WORLD_REMOVE_VOLUME),
+            entry("BtsNativeApi.world_capture_snapshot", Api.WORLD_CAPTURE_SNAPSHOT),
+            entry("BtsNativeApi.snapshot_destroy", Api.SNAPSHOT_DESTROY),
+            entry("BtsNativeApi.snapshot_get_info", Api.SNAPSHOT_GET_INFO),
+            entry("BtsNativeApi.snapshot_find_path", Api.SNAPSHOT_FIND_PATH),
+            entry("BtsNativeApi.scheduler_create", Api.SCHEDULER_CREATE),
+            entry("BtsNativeApi.scheduler_destroy", Api.SCHEDULER_DESTROY),
+            entry("BtsNativeApi.scheduler_submit", Api.SCHEDULER_SUBMIT),
+            entry("BtsNativeApi.scheduler_get_stats", Api.SCHEDULER_GET_STATS),
+            entry("BtsNativeApi.query_destroy", Api.QUERY_DESTROY),
+            entry("BtsNativeApi.query_id", Api.QUERY_ID),
+            entry("BtsNativeApi.query_state", Api.QUERY_STATE),
+            entry("BtsNativeApi.query_cancel", Api.QUERY_CANCEL),
+            entry("BtsNativeApi.query_wait", Api.QUERY_WAIT),
+            entry("BtsNativeApi.query_get_result", Api.QUERY_GET_RESULT),
+            entry("BtsNativeApi.trajectory_create", Api.TRAJECTORY_CREATE),
+            entry("BtsNativeApi.trajectory_destroy", Api.TRAJECTORY_DESTROY),
+            entry("BtsNativeApi.trajectory_get_info", Api.TRAJECTORY_GET_INFO),
+            entry("BtsNativeApi.trajectory_sample", Api.TRAJECTORY_SAMPLE),
+            entry("BtsNativeApi.movement_create", Api.MOVEMENT_CREATE),
+            entry("BtsNativeApi.movement_destroy", Api.MOVEMENT_DESTROY),
+            entry("BtsNativeApi.movement_set_path", Api.MOVEMENT_SET_PATH),
+            entry("BtsNativeApi.movement_set_trajectory", Api.MOVEMENT_SET_TRAJECTORY),
+            entry("BtsNativeApi.movement_update", Api.MOVEMENT_UPDATE),
+            entry("BtsNativeApi.movement_clear", Api.MOVEMENT_CLEAR),
+            entry("BtsNativeVersionInfo.api_major", VersionInfo.API_MAJOR),
+            entry("BtsNativeVersionInfo.api_minor", VersionInfo.API_MINOR),
+            entry("BtsNativeVersionInfo.api_patch", VersionInfo.API_PATCH),
+            entry("BtsNativeVersionInfo.capabilities", VersionInfo.CAPABILITIES),
+            entry("BtsNativeVersionInfo.product_major", VersionInfo.PRODUCT_MAJOR),
+            entry("BtsNativeVersionInfo.product_minor", VersionInfo.PRODUCT_MINOR),
+            entry("BtsNativeVersionInfo.product_patch", VersionInfo.PRODUCT_PATCH),
+            entry("BtsErrorInfo.status", ErrorInfo.STATUS),
+            entry("BtsErrorInfo.message", ErrorInfo.MESSAGE),
+            entry("BtsNavigationVolumeCreateInfo.bounds", VolumeConfig.BOUNDS),
+            entry("BtsNavigationVolumeCreateInfo.voxel_size", VolumeConfig.VOXEL_SIZE),
+            entry("BtsNavigationVolumeCreateInfo.maximum_voxels", VolumeConfig.MAXIMUM_VOXELS),
+            entry("BtsNavigationVolumeCreateInfo.maximum_distance_field_voxels",
+                VolumeConfig.MAXIMUM_DISTANCE_FIELD_VOXELS),
+            entry("BtsNavigationVolumeCreateInfo.maximum_propagated_distance",
+                VolumeConfig.MAXIMUM_PROPAGATED_DISTANCE),
+            entry("BtsNavigationAgentProfile.domains", AgentProfile.DOMAINS),
+            entry("BtsNavigationAgentProfile.domain_count", AgentProfile.DOMAIN_COUNT),
+            entry("BtsNavigationAgentProfile.actions", AgentProfile.ACTIONS),
+            entry("BtsNavigationAgentProfile.action_count", AgentProfile.ACTION_COUNT),
+            entry("BtsNavigationAgentProfile.radius", AgentProfile.RADIUS),
+            entry("BtsNavigationAgentProfile.height", AgentProfile.HEIGHT),
+            entry("BtsNavigationAgentProfile.maximum_speed", AgentProfile.MAXIMUM_SPEED),
+            entry("BtsNavigationAgentProfile.maximum_acceleration", AgentProfile.MAXIMUM_ACCELERATION),
+            entry("BtsNavigationAgentProfile.maximum_deceleration", AgentProfile.MAXIMUM_DECELERATION),
+            entry("BtsNavigationAgentProfile.maximum_jerk", AgentProfile.MAXIMUM_JERK),
+            entry("BtsNavigationAgentProfile.maximum_turn_rate_radians", AgentProfile.MAXIMUM_TURN_RATE),
+            entry("BtsNavigationAgentProfile.move_only_in_facing_direction", AgentProfile.MOVE_ONLY_FORWARD),
+            entry("BtsNavigationPathQuery.start", PathQuery.START),
+            entry("BtsNavigationPathQuery.goal", PathQuery.GOAL),
+            entry("BtsNavigationPathQuery.agent_radius", PathQuery.AGENT_RADIUS),
+            entry("BtsNavigationPathQuery.algorithm", PathQuery.ALGORITHM),
+            entry("BtsNavigationPathQuery.maximum_expanded_nodes", PathQuery.MAXIMUM_EXPANDED_NODES),
+            entry("BtsNavigationPathQuery.preferred_clearance", PathQuery.PREFERRED_CLEARANCE),
+            entry("BtsNavigationPathQuery.clearance_weight", PathQuery.CLEARANCE_WEIGHT),
+            entry("BtsNavigationPathQuery.maximum_inter_volume_gap", PathQuery.MAXIMUM_INTER_VOLUME_GAP),
+            entry("BtsNavigationPathQuery.allow_partial", PathQuery.ALLOW_PARTIAL),
+            entry("BtsNavigationPathQuery.smoothing_subdivisions", PathQuery.SMOOTHING_SUBDIVISIONS),
+            entry("BtsNavigationPathQuery.initial_direction", PathQuery.INITIAL_DIRECTION),
+            entry("BtsNavigationPathQuery.minimum_turning_radius", PathQuery.MINIMUM_TURNING_RADIUS),
+            entry("BtsNavigationPathQuery.maximum_turn_radians_per_step", PathQuery.MAXIMUM_TURN_PER_STEP),
+            entry("BtsNavigationPathQuery.maximum_pitch_radians", PathQuery.MAXIMUM_PITCH),
+            entry("BtsNavigationPathQuery.allow_reverse", PathQuery.ALLOW_REVERSE),
+            entry("BtsNavigationPathPointInfo.point", PathPointInfo.POINT),
+            entry("BtsPathPoint.position", PathPoint.POSITION),
+            entry("BtsPathPoint.direction", PathPoint.DIRECTION),
+            entry("BtsPathPoint.facing_direction", PathPoint.FACING_DIRECTION),
+            entry("BtsPathPoint.clearance", PathPoint.CLEARANCE),
+            entry("BtsPathPoint.recommended_speed", PathPoint.RECOMMENDED_SPEED),
+            entry("BtsNavigationPathInfo.point_count", PathInfo.POINT_COUNT),
+            entry("BtsNavigationPathInfo.cost", PathInfo.COST),
+            entry("BtsNavigationPathInfo.length", PathInfo.LENGTH),
+            entry("BtsNavigationPathInfo.minimum_clearance", PathInfo.MINIMUM_CLEARANCE),
+            entry("BtsNavigationPathInfo.expanded_nodes", PathInfo.EXPANDED_NODES),
+            entry("BtsNavigationPathInfo.line_of_sight_checks", PathInfo.LINE_OF_SIGHT_CHECKS),
+            entry("BtsNavigationSnapshotInfo.generation", SnapshotInfo.GENERATION),
+            entry("BtsNavigationSnapshotInfo.volume_count", SnapshotInfo.VOLUME_COUNT),
+            entry("BtsNavigationSchedulerCreateInfo.worker_count", SchedulerConfig.WORKER_COUNT),
+            entry("BtsNavigationSchedulerCreateInfo.maximum_queued_queries",
+                SchedulerConfig.MAXIMUM_QUEUED_QUERIES),
+            entry("BtsNavigationSchedulerStats.queued", SchedulerStats.QUEUED),
+            entry("BtsNavigationSchedulerStats.running", SchedulerStats.RUNNING),
+            entry("BtsNavigationSchedulerStats.submitted", SchedulerStats.SUBMITTED),
+            entry("BtsNavigationSchedulerStats.completed", SchedulerStats.COMPLETED),
+            entry("BtsNavigationSchedulerStats.cancelled", SchedulerStats.CANCELLED),
+            entry("BtsNavigationSchedulerStats.timed_out", SchedulerStats.TIMED_OUT),
+            entry("BtsNavigationSchedulerStats.rejected", SchedulerStats.REJECTED),
+            entry("BtsNavigationSchedulerStats.queue_high_watermark", SchedulerStats.QUEUE_HIGH_WATERMARK),
+            entry("BtsNavigationSchedulerStats.total_queue_wait_nanoseconds",
+                SchedulerStats.TOTAL_QUEUE_WAIT_NANOSECONDS),
+            entry("BtsNavigationSchedulerStats.total_execution_nanoseconds",
+                SchedulerStats.TOTAL_EXECUTION_NANOSECONDS),
+            entry("BtsNavigationAsyncQuery.path", AsyncQuery.PATH),
+            entry("BtsNavigationAsyncQuery.priority", AsyncQuery.PRIORITY),
+            entry("BtsNavigationAsyncQuery.maximum_queue_wait_milliseconds", AsyncQuery.MAXIMUM_QUEUE_WAIT),
+            entry("BtsNavigationAsyncQuery.maximum_runtime_milliseconds", AsyncQuery.MAXIMUM_RUNTIME),
+            entry("BtsNavigationTrajectorySettings.agent_radius", TrajectoryConfig.AGENT_RADIUS),
+            entry("BtsNavigationTrajectorySettings.tangent_scale", TrajectoryConfig.TANGENT_SCALE),
+            entry("BtsNavigationTrajectorySettings.maximum_chord_length", TrajectoryConfig.MAXIMUM_CHORD_LENGTH),
+            entry("BtsNavigationTrajectorySettings.maximum_curve_deviation",
+                TrajectoryConfig.MAXIMUM_CURVE_DEVIATION),
+            entry("BtsNavigationTrajectorySettings.maximum_samples", TrajectoryConfig.MAXIMUM_SAMPLES),
+            entry("BtsNavigationTrajectorySettings.maximum_repair_iterations",
+                TrajectoryConfig.MAXIMUM_REPAIR_ITERATIONS),
+            entry("BtsNavigationTrajectoryInfo.length", TrajectoryInfo.LENGTH),
+            entry("BtsNavigationTrajectoryInfo.segment_count", TrajectoryInfo.SEGMENT_COUNT),
+            entry("BtsNavigationTrajectoryInfo.sample_count", TrajectoryInfo.SAMPLE_COUNT),
+            entry("BtsNavigationTrajectoryInfo.volume_revision", TrajectoryInfo.VOLUME_REVISION),
+            entry("BtsNavigationTrajectorySample.position", TrajectorySample.POSITION),
+            entry("BtsNavigationTrajectorySample.tangent", TrajectorySample.TANGENT),
+            entry("BtsNavigationTrajectorySample.facing", TrajectorySample.FACING),
+            entry("BtsNavigationTrajectorySample.distance", TrajectorySample.DISTANCE),
+            entry("BtsNavigationTrajectorySample.normalized_distance", TrajectorySample.NORMALIZED_DISTANCE),
+            entry("BtsNavigationTrajectorySample.curvature", TrajectorySample.CURVATURE),
+            entry("BtsNavigationTrajectorySample.segment", TrajectorySample.SEGMENT),
+            entry("BtsMovementControllerSettings.waypoint_tolerance", ControllerConfig.WAYPOINT_TOLERANCE),
+            entry("BtsMovementControllerSettings.look_ahead_distance", ControllerConfig.LOOK_AHEAD_DISTANCE),
+            entry("BtsMovementControllerSettings.slowdown_distance", ControllerConfig.SLOWDOWN_DISTANCE),
+            entry("BtsMovementState.position", MovementState.POSITION),
+            entry("BtsMovementState.velocity", MovementState.VELOCITY),
+            entry("BtsMovementState.acceleration", MovementState.ACCELERATION),
+            entry("BtsMovementState.forward", MovementState.FORWARD),
+            entry("BtsMovementState.up", MovementState.UP),
+            entry("BtsMovementCommand.desired_direction", MovementCommand.DESIRED_DIRECTION),
+            entry("BtsMovementCommand.desired_velocity", MovementCommand.DESIRED_VELOCITY),
+            entry("BtsMovementCommand.desired_acceleration", MovementCommand.DESIRED_ACCELERATION),
+            entry("BtsMovementCommand.desired_jerk", MovementCommand.DESIRED_JERK),
+            entry("BtsMovementCommand.desired_forward", MovementCommand.DESIRED_FORWARD),
+            entry("BtsMovementCommand.desired_up", MovementCommand.DESIRED_UP),
+            entry("BtsMovementCommand.target", MovementCommand.TARGET),
+            entry("BtsMovementCommand.desired_speed", MovementCommand.DESIRED_SPEED),
+            entry("BtsMovementCommand.remaining_distance", MovementCommand.REMAINING_DISTANCE),
+            entry("BtsMovementCommand.path_point_index", MovementCommand.PATH_POINT_INDEX),
+            entry("BtsMovementCommand.reached_path_end", MovementCommand.REACHED_PATH_END),
+            entry("BtsMovementCommand.valid", MovementCommand.VALID));
+    }
+
+    private static Map.Entry<String, Long> entry(String name, long value) {
+        return Map.entry(name, value);
+    }
+}

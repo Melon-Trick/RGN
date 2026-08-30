@@ -1,6 +1,7 @@
 package fr.vriege.beyondthestar;
 
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -65,16 +66,18 @@ public final class NavigationScheduler extends NativeResource {
             MemorySegment stats = NativeMemory.structure(arena, NativeMemory.SCHEDULER_STATS_SIZE);
             nativeFunctions().schedulerStats(handle(), stats);
             return new SchedulerStats(
-                stats.get(JAVA_LONG, 8),
-                stats.get(JAVA_LONG, 16),
-                stats.get(JAVA_LONG, 24),
-                stats.get(JAVA_LONG, 32),
-                stats.get(JAVA_LONG, 40),
-                stats.get(JAVA_LONG, 48),
-                stats.get(JAVA_LONG, 56),
-                stats.get(JAVA_LONG, 64),
-                Duration.ofNanos(stats.get(JAVA_LONG, 72)),
-                Duration.ofNanos(stats.get(JAVA_LONG, 80)));
+                stats.get(JAVA_LONG, NativeAbi.SchedulerStats.QUEUED),
+                stats.get(JAVA_LONG, NativeAbi.SchedulerStats.RUNNING),
+                stats.get(JAVA_LONG, NativeAbi.SchedulerStats.SUBMITTED),
+                stats.get(JAVA_LONG, NativeAbi.SchedulerStats.COMPLETED),
+                stats.get(JAVA_LONG, NativeAbi.SchedulerStats.CANCELLED),
+                stats.get(JAVA_LONG, NativeAbi.SchedulerStats.TIMED_OUT),
+                stats.get(JAVA_LONG, NativeAbi.SchedulerStats.REJECTED),
+                stats.get(JAVA_LONG, NativeAbi.SchedulerStats.QUEUE_HIGH_WATERMARK),
+                Duration.ofNanos(stats.get(
+                    JAVA_LONG, NativeAbi.SchedulerStats.TOTAL_QUEUE_WAIT_NANOSECONDS)),
+                Duration.ofNanos(stats.get(
+                    JAVA_LONG, NativeAbi.SchedulerStats.TOTAL_EXECUTION_NANOSECONDS)));
         }
     }
 

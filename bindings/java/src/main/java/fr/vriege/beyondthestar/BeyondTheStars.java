@@ -1,6 +1,7 @@
 package fr.vriege.beyondthestar;
 
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeLibraryLoader;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import java.lang.foreign.Arena;
@@ -134,8 +135,11 @@ public final class BeyondTheStars {
         Objects.requireNonNull(config, "config");
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment nativeConfig = NativeMemory.structure(arena, NativeMemory.SCHEDULER_CONFIG_SIZE);
-            nativeConfig.set(java.lang.foreign.ValueLayout.JAVA_INT, 8, config.workerCount());
-            nativeConfig.set(java.lang.foreign.ValueLayout.JAVA_LONG, 16, config.maximumQueuedQueries());
+            nativeConfig.set(java.lang.foreign.ValueLayout.JAVA_INT,
+                NativeAbi.SchedulerConfig.WORKER_COUNT, config.workerCount());
+            nativeConfig.set(java.lang.foreign.ValueLayout.JAVA_LONG,
+                NativeAbi.SchedulerConfig.MAXIMUM_QUEUED_QUERIES,
+                config.maximumQueuedQueries());
             return new NavigationScheduler(
                 nativeFunctions, nativeFunctions.schedulerCreate(nativeConfig, arena));
         }

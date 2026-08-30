@@ -1,6 +1,7 @@
 package fr.vriege.beyondthestar;
 
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -48,10 +49,10 @@ public final class NavigationTrajectory extends NativeResource {
             MemorySegment info = NativeMemory.structure(arena, NativeMemory.TRAJECTORY_INFO_SIZE);
             nativeFunctions().trajectoryInfo(handle(), info);
             return new TrajectoryInfo(
-                info.get(JAVA_FLOAT, 8),
-                info.get(JAVA_LONG, 16),
-                info.get(JAVA_LONG, 24),
-                info.get(JAVA_LONG, 32));
+                info.get(JAVA_FLOAT, NativeAbi.TrajectoryInfo.LENGTH),
+                info.get(JAVA_LONG, NativeAbi.TrajectoryInfo.SEGMENT_COUNT),
+                info.get(JAVA_LONG, NativeAbi.TrajectoryInfo.SAMPLE_COUNT),
+                info.get(JAVA_LONG, NativeAbi.TrajectoryInfo.VOLUME_REVISION));
         }
     }
 
@@ -76,13 +77,13 @@ public final class NavigationTrajectory extends NativeResource {
             MemorySegment sample = NativeMemory.structure(arena, NativeMemory.TRAJECTORY_SAMPLE_SIZE);
             nativeFunctions().trajectorySample(handle(), distance, sample);
             return new TrajectorySample(
-                NativeMemory.readVec3(sample, 8),
-                NativeMemory.readVec3(sample, 20),
-                NativeMemory.readVec3(sample, 32),
-                sample.get(JAVA_FLOAT, 44),
-                sample.get(JAVA_FLOAT, 48),
-                sample.get(JAVA_FLOAT, 52),
-                sample.get(JAVA_LONG, 56));
+                NativeMemory.readVec3(sample, NativeAbi.TrajectorySample.POSITION),
+                NativeMemory.readVec3(sample, NativeAbi.TrajectorySample.TANGENT),
+                NativeMemory.readVec3(sample, NativeAbi.TrajectorySample.FACING),
+                sample.get(JAVA_FLOAT, NativeAbi.TrajectorySample.DISTANCE),
+                sample.get(JAVA_FLOAT, NativeAbi.TrajectorySample.NORMALIZED_DISTANCE),
+                sample.get(JAVA_FLOAT, NativeAbi.TrajectorySample.CURVATURE),
+                sample.get(JAVA_LONG, NativeAbi.TrajectorySample.SEGMENT));
         }
     }
 

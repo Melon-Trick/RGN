@@ -1,6 +1,7 @@
 package fr.vriege.beyondthestar;
 
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -44,7 +45,9 @@ public final class NavigationSnapshot extends NativeResource {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment info = NativeMemory.structure(arena, NativeMemory.SNAPSHOT_INFO_SIZE);
             nativeFunctions().snapshotInfo(handle(), info);
-            return new SnapshotInfo(info.get(JAVA_LONG, 8), info.get(JAVA_LONG, 16));
+            return new SnapshotInfo(
+                info.get(JAVA_LONG, NativeAbi.SnapshotInfo.GENERATION),
+                info.get(JAVA_LONG, NativeAbi.SnapshotInfo.VOLUME_COUNT));
         }
     }
 

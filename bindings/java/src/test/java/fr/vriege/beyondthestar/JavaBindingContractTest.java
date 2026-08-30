@@ -1,0 +1,85 @@
+package fr.vriege.beyondthestar;
+
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Dependency-free unit contract checks for immutable Java-side API values. */
+public final class JavaBindingContractTest {
+    private JavaBindingContractTest() {}
+
+    /** Runs all Java-only API contract checks. */
+    public static void main(String[] arguments) {
+        run();
+        System.out.println("BeyondTheStars Java API contract tests passed");
+    }
+
+    public static void run() {
+        expectThrows(IllegalArgumentException.class,
+            () -> new Vec3(Float.NaN, 0.0F, 0.0F));
+        expectThrows(IllegalArgumentException.class,
+            () -> new Bounds3(Vec3.ZERO, Vec3.ZERO));
+        expectThrows(IllegalArgumentException.class,
+            () -> VolumeConfig.defaults(
+                new Bounds3(Vec3.ZERO, new Vec3(1.0F, 1.0F, 1.0F)), 0.0F));
+        expectThrows(IllegalArgumentException.class,
+            () -> new SchedulerConfig(0, 1));
+        expectThrows(IllegalArgumentException.class,
+            () -> new AsyncPathQuery(
+                PathQuery.between(Vec3.ZERO, Vec3.FORWARD), 0, Duration.ZERO,
+                Duration.ofSeconds(-1)));
+        expectThrows(IllegalArgumentException.class,
+            () -> PathQuery.between(Vec3.ZERO, Vec3.FORWARD).withSmoothing(-1));
+        expectThrows(IllegalArgumentException.class,
+            () -> new TrajectoryConfig(0.0F, 1.0F, 0.0F, 0.0F, 1, 0));
+        expectThrows(IllegalArgumentException.class,
+            () -> new MovementControllerConfig(-1.0F, 0.0F, 0.0F));
+        expectThrows(IllegalArgumentException.class,
+            () -> BeyondTheStars.load(Path.of("definitely-missing-native-library")));
+
+        List<Long> mutableDomains = new ArrayList<>(List.of(7L));
+        AgentProfile profile = new AgentProfile(
+            mutableDomains, List.of(11L), 0.5F, 1.8F, 4.0F, 8.0F, 12.0F, 64.0F,
+            (float) Math.PI, false);
+        mutableDomains.add(9L);
+        require(profile.domains().equals(List.of(7L)), "agent domains must be defensively copied");
+        expectThrows(UnsupportedOperationException.class, () -> profile.domains().add(13L));
+
+        PathQuery defaults = PathQuery.between(Vec3.ZERO, Vec3.FORWARD);
+        require(defaults.algorithm() == SearchAlgorithm.LAZY_THETA_STAR,
+            "default search algorithm changed unexpectedly");
+        require(defaults.maximumExpandedNodes() > 0L, "default node budget must be positive");
+        require(NativeStatus.fromNative(Integer.MAX_VALUE) == NativeStatus.UNKNOWN,
+            "unknown native status must remain forward compatible");
+        require(QueryState.fromNative(Integer.MAX_VALUE) == QueryState.UNKNOWN,
+            "unknown query state must remain forward compatible");
+    }
+
+    private static void expectThrows(
+        Class<? extends Throwable> type,
+        ThrowingRunnable operation
+    ) {
+        try {
+            operation.run();
+        } catch (Throwable throwable) {
+            if (type.isInstance(throwable)) {
+                return;
+            }
+            throw new AssertionError(
+                "expected " + type.getSimpleName() + " but received " + throwable, throwable);
+        }
+        throw new AssertionError("expected " + type.getSimpleName());
+    }
+
+    private static void require(boolean condition, String message) {
+        if (!condition) {
+            throw new AssertionError(message);
+        }
+    }
+
+    @FunctionalInterface
+    private interface ThrowingRunnable {
+        void run();
+    }
+}

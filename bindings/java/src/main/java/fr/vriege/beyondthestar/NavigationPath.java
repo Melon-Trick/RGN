@@ -1,6 +1,7 @@
 package fr.vriege.beyondthestar;
 
 import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -56,11 +57,16 @@ public final class NavigationPath extends NativeResource {
             MemorySegment point = NativeMemory.structure(arena, NativeMemory.PATH_POINT_INFO_SIZE);
             nativeFunctions().pathPoint(handle(), index, point);
             return new PathPoint(
-                NativeMemory.readVec3(point, 8),
-                NativeMemory.readVec3(point, 20),
-                NativeMemory.readVec3(point, 32),
-                point.get(JAVA_FLOAT, 44),
-                point.get(JAVA_FLOAT, 48));
+                NativeMemory.readVec3(point,
+                    NativeAbi.PathPointInfo.POINT + NativeAbi.PathPoint.POSITION),
+                NativeMemory.readVec3(point,
+                    NativeAbi.PathPointInfo.POINT + NativeAbi.PathPoint.DIRECTION),
+                NativeMemory.readVec3(point,
+                    NativeAbi.PathPointInfo.POINT + NativeAbi.PathPoint.FACING_DIRECTION),
+                point.get(JAVA_FLOAT,
+                    NativeAbi.PathPointInfo.POINT + NativeAbi.PathPoint.CLEARANCE),
+                point.get(JAVA_FLOAT,
+                    NativeAbi.PathPointInfo.POINT + NativeAbi.PathPoint.RECOMMENDED_SPEED));
         }
     }
 
@@ -98,12 +104,12 @@ public final class NavigationPath extends NativeResource {
             MemorySegment info = NativeMemory.structure(arena, NativeMemory.PATH_INFO_SIZE);
             nativeFunctions().pathInfo(handle(), info);
             return new PathInfo(
-                info.get(JAVA_LONG, 8),
-                info.get(JAVA_FLOAT, 16),
-                info.get(JAVA_FLOAT, 20),
-                info.get(JAVA_FLOAT, 24),
-                info.get(JAVA_LONG, 32),
-                info.get(JAVA_LONG, 40));
+                info.get(JAVA_LONG, NativeAbi.PathInfo.POINT_COUNT),
+                info.get(JAVA_FLOAT, NativeAbi.PathInfo.COST),
+                info.get(JAVA_FLOAT, NativeAbi.PathInfo.LENGTH),
+                info.get(JAVA_FLOAT, NativeAbi.PathInfo.MINIMUM_CLEARANCE),
+                info.get(JAVA_LONG, NativeAbi.PathInfo.EXPANDED_NODES),
+                info.get(JAVA_LONG, NativeAbi.PathInfo.LINE_OF_SIGHT_CHECKS));
         }
     }
 

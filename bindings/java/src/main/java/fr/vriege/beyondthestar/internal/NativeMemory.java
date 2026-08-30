@@ -21,134 +21,169 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 /** Exact ABI 1.2 structure layouts. This package is not part of the public Java API. */
 public final class NativeMemory {
-    public static final int NATIVE_API_SIZE = 352;
-    public static final int VERSION_INFO_SIZE = 48;
-    public static final int ERROR_INFO_SIZE = 268;
-    public static final int VOLUME_CONFIG_SIZE = 64;
-    public static final int AGENT_PROFILE_SIZE = 72;
-    public static final int PATH_QUERY_SIZE = 96;
-    public static final int PATH_POINT_INFO_SIZE = 52;
-    public static final int PATH_INFO_SIZE = 48;
-    public static final int WORLD_CONFIG_SIZE = 8;
-    public static final int SNAPSHOT_INFO_SIZE = 24;
-    public static final int SCHEDULER_CONFIG_SIZE = 24;
-    public static final int SCHEDULER_STATS_SIZE = 88;
-    public static final int ASYNC_QUERY_SIZE = 128;
-    public static final int TRAJECTORY_CONFIG_SIZE = 40;
-    public static final int TRAJECTORY_INFO_SIZE = 40;
-    public static final int TRAJECTORY_SAMPLE_SIZE = 64;
-    public static final int CONTROLLER_CONFIG_SIZE = 20;
-    public static final int MOVEMENT_STATE_SIZE = 68;
-    public static final int MOVEMENT_COMMAND_SIZE = 120;
+    public static final int NATIVE_API_SIZE = NativeAbi.Size.NATIVE_API;
+    public static final int VERSION_INFO_SIZE = NativeAbi.Size.VERSION_INFO;
+    public static final int ERROR_INFO_SIZE = NativeAbi.Size.ERROR_INFO;
+    public static final int VOLUME_CONFIG_SIZE = NativeAbi.Size.VOLUME_CONFIG;
+    public static final int AGENT_PROFILE_SIZE = NativeAbi.Size.AGENT_PROFILE;
+    public static final int PATH_QUERY_SIZE = NativeAbi.Size.PATH_QUERY;
+    public static final int PATH_POINT_INFO_SIZE = NativeAbi.Size.PATH_POINT_INFO;
+    public static final int PATH_INFO_SIZE = NativeAbi.Size.PATH_INFO;
+    public static final int WORLD_CONFIG_SIZE = NativeAbi.Size.WORLD_CONFIG;
+    public static final int SNAPSHOT_INFO_SIZE = NativeAbi.Size.SNAPSHOT_INFO;
+    public static final int SCHEDULER_CONFIG_SIZE = NativeAbi.Size.SCHEDULER_CONFIG;
+    public static final int SCHEDULER_STATS_SIZE = NativeAbi.Size.SCHEDULER_STATS;
+    public static final int ASYNC_QUERY_SIZE = NativeAbi.Size.ASYNC_QUERY;
+    public static final int TRAJECTORY_CONFIG_SIZE = NativeAbi.Size.TRAJECTORY_CONFIG;
+    public static final int TRAJECTORY_INFO_SIZE = NativeAbi.Size.TRAJECTORY_INFO;
+    public static final int TRAJECTORY_SAMPLE_SIZE = NativeAbi.Size.TRAJECTORY_SAMPLE;
+    public static final int CONTROLLER_CONFIG_SIZE = NativeAbi.Size.CONTROLLER_CONFIG;
+    public static final int MOVEMENT_STATE_SIZE = NativeAbi.Size.MOVEMENT_STATE;
+    public static final int MOVEMENT_COMMAND_SIZE = NativeAbi.Size.MOVEMENT_COMMAND;
 
     private static final int STRUCT_VERSION = 1;
 
     private NativeMemory() {}
 
+    static {
+        if (ADDRESS.byteSize() != NativeAbi.POINTER_SIZE) {
+            throw new UnsupportedOperationException(
+                "BeyondTheStars Java binding requires a 64-bit runtime");
+        }
+    }
+
     public static MemorySegment structure(Arena arena, int size) {
         MemorySegment result = arena.allocate(size, 8);
-        result.set(JAVA_INT, 0, size);
-        result.set(JAVA_INT, 4, STRUCT_VERSION);
+        result.set(JAVA_INT, NativeAbi.StructureHeader.SIZE, size);
+        result.set(JAVA_INT, NativeAbi.StructureHeader.VERSION, STRUCT_VERSION);
         return result;
     }
 
     public static void writeVolumeConfig(MemorySegment target, VolumeConfig config) {
-        writeBounds(target, 8, config.bounds());
-        target.set(JAVA_FLOAT, 32, config.voxelSize());
-        target.set(JAVA_LONG, 40, config.maximumVoxels());
-        target.set(JAVA_LONG, 48, config.maximumDistanceFieldVoxels());
-        target.set(JAVA_FLOAT, 56, config.maximumPropagatedDistance());
+        writeBounds(target, NativeAbi.VolumeConfig.BOUNDS, config.bounds());
+        target.set(JAVA_FLOAT, NativeAbi.VolumeConfig.VOXEL_SIZE, config.voxelSize());
+        target.set(JAVA_LONG, NativeAbi.VolumeConfig.MAXIMUM_VOXELS, config.maximumVoxels());
+        target.set(JAVA_LONG, NativeAbi.VolumeConfig.MAXIMUM_DISTANCE_FIELD_VOXELS,
+            config.maximumDistanceFieldVoxels());
+        target.set(JAVA_FLOAT, NativeAbi.VolumeConfig.MAXIMUM_PROPAGATED_DISTANCE,
+            config.maximumPropagatedDistance());
     }
 
     public static void writePathQuery(MemorySegment target, long offset, PathQuery query) {
         target.set(JAVA_INT, offset, PATH_QUERY_SIZE);
         target.set(JAVA_INT, offset + 4, STRUCT_VERSION);
-        writeVec3(target, offset + 8, query.start());
-        writeVec3(target, offset + 20, query.goal());
-        target.set(JAVA_FLOAT, offset + 32, query.agentRadius());
+        writeVec3(target, offset + NativeAbi.PathQuery.START, query.start());
+        writeVec3(target, offset + NativeAbi.PathQuery.GOAL, query.goal());
+        target.set(JAVA_FLOAT, offset + NativeAbi.PathQuery.AGENT_RADIUS, query.agentRadius());
         int algorithm = switch (query.algorithm()) {
             case A_STAR -> 1;
             case THETA_STAR -> 2;
             case LAZY_THETA_STAR -> 3;
             case KINEMATIC_A_STAR -> 4;
         };
-        target.set(JAVA_INT, offset + 36, algorithm);
-        target.set(JAVA_LONG, offset + 40, query.maximumExpandedNodes());
-        target.set(JAVA_FLOAT, offset + 48, query.preferredClearance());
-        target.set(JAVA_FLOAT, offset + 52, query.clearanceWeight());
-        target.set(JAVA_FLOAT, offset + 56, query.maximumInterVolumeGap());
-        target.set(JAVA_INT, offset + 60, query.allowPartial() ? 1 : 0);
-        target.set(JAVA_INT, offset + 64, query.smoothingSubdivisions());
-        writeVec3(target, offset + 68, query.initialDirection());
-        target.set(JAVA_FLOAT, offset + 80, query.minimumTurningRadius());
-        target.set(JAVA_FLOAT, offset + 84, query.maximumTurnRadiansPerStep());
-        target.set(JAVA_FLOAT, offset + 88, query.maximumPitchRadians());
-        target.set(JAVA_INT, offset + 92, query.allowReverse() ? 1 : 0);
+        target.set(JAVA_INT, offset + NativeAbi.PathQuery.ALGORITHM, algorithm);
+        target.set(JAVA_LONG, offset + NativeAbi.PathQuery.MAXIMUM_EXPANDED_NODES,
+            query.maximumExpandedNodes());
+        target.set(JAVA_FLOAT, offset + NativeAbi.PathQuery.PREFERRED_CLEARANCE,
+            query.preferredClearance());
+        target.set(JAVA_FLOAT, offset + NativeAbi.PathQuery.CLEARANCE_WEIGHT,
+            query.clearanceWeight());
+        target.set(JAVA_FLOAT, offset + NativeAbi.PathQuery.MAXIMUM_INTER_VOLUME_GAP,
+            query.maximumInterVolumeGap());
+        target.set(JAVA_INT, offset + NativeAbi.PathQuery.ALLOW_PARTIAL,
+            query.allowPartial() ? 1 : 0);
+        target.set(JAVA_INT, offset + NativeAbi.PathQuery.SMOOTHING_SUBDIVISIONS,
+            query.smoothingSubdivisions());
+        writeVec3(target, offset + NativeAbi.PathQuery.INITIAL_DIRECTION,
+            query.initialDirection());
+        target.set(JAVA_FLOAT, offset + NativeAbi.PathQuery.MINIMUM_TURNING_RADIUS,
+            query.minimumTurningRadius());
+        target.set(JAVA_FLOAT, offset + NativeAbi.PathQuery.MAXIMUM_TURN_PER_STEP,
+            query.maximumTurnRadiansPerStep());
+        target.set(JAVA_FLOAT, offset + NativeAbi.PathQuery.MAXIMUM_PITCH,
+            query.maximumPitchRadians());
+        target.set(JAVA_INT, offset + NativeAbi.PathQuery.ALLOW_REVERSE,
+            query.allowReverse() ? 1 : 0);
     }
 
     public static void writeAgentProfile(
         Arena arena, MemorySegment target, AgentProfile profile
     ) {
-        writeLongArray(arena, target, 8, 16, profile.domains());
-        writeLongArray(arena, target, 24, 32, profile.actions());
-        target.set(JAVA_FLOAT, 40, profile.radius());
-        target.set(JAVA_FLOAT, 44, profile.height());
-        target.set(JAVA_FLOAT, 48, profile.maximumSpeed());
-        target.set(JAVA_FLOAT, 52, profile.maximumAcceleration());
-        target.set(JAVA_FLOAT, 56, profile.maximumDeceleration());
-        target.set(JAVA_FLOAT, 60, profile.maximumJerk());
-        target.set(JAVA_FLOAT, 64, profile.maximumTurnRateRadians());
-        target.set(JAVA_INT, 68, profile.moveOnlyInFacingDirection() ? 1 : 0);
+        writeLongArray(arena, target, NativeAbi.AgentProfile.DOMAINS,
+            NativeAbi.AgentProfile.DOMAIN_COUNT, profile.domains());
+        writeLongArray(arena, target, NativeAbi.AgentProfile.ACTIONS,
+            NativeAbi.AgentProfile.ACTION_COUNT, profile.actions());
+        target.set(JAVA_FLOAT, NativeAbi.AgentProfile.RADIUS, profile.radius());
+        target.set(JAVA_FLOAT, NativeAbi.AgentProfile.HEIGHT, profile.height());
+        target.set(JAVA_FLOAT, NativeAbi.AgentProfile.MAXIMUM_SPEED, profile.maximumSpeed());
+        target.set(JAVA_FLOAT, NativeAbi.AgentProfile.MAXIMUM_ACCELERATION,
+            profile.maximumAcceleration());
+        target.set(JAVA_FLOAT, NativeAbi.AgentProfile.MAXIMUM_DECELERATION,
+            profile.maximumDeceleration());
+        target.set(JAVA_FLOAT, NativeAbi.AgentProfile.MAXIMUM_JERK, profile.maximumJerk());
+        target.set(JAVA_FLOAT, NativeAbi.AgentProfile.MAXIMUM_TURN_RATE,
+            profile.maximumTurnRateRadians());
+        target.set(JAVA_INT, NativeAbi.AgentProfile.MOVE_ONLY_FORWARD,
+            profile.moveOnlyInFacingDirection() ? 1 : 0);
     }
 
     public static void writeAsyncQuery(MemorySegment target, AsyncPathQuery query) {
-        writePathQuery(target, 8, query.path());
-        target.set(JAVA_INT, 104, query.priority());
-        target.set(JAVA_LONG, 112, milliseconds(query.maximumQueueWait()));
-        target.set(JAVA_LONG, 120, milliseconds(query.maximumRuntime()));
+        writePathQuery(target, NativeAbi.AsyncQuery.PATH, query.path());
+        target.set(JAVA_INT, NativeAbi.AsyncQuery.PRIORITY, query.priority());
+        target.set(JAVA_LONG, NativeAbi.AsyncQuery.MAXIMUM_QUEUE_WAIT,
+            milliseconds(query.maximumQueueWait()));
+        target.set(JAVA_LONG, NativeAbi.AsyncQuery.MAXIMUM_RUNTIME,
+            milliseconds(query.maximumRuntime()));
     }
 
     public static void writeTrajectoryConfig(MemorySegment target, TrajectoryConfig config) {
-        target.set(JAVA_FLOAT, 8, config.agentRadius());
-        target.set(JAVA_FLOAT, 12, config.tangentScale());
-        target.set(JAVA_FLOAT, 16, config.maximumChordLength());
-        target.set(JAVA_FLOAT, 20, config.maximumCurveDeviation());
-        target.set(JAVA_LONG, 24, config.maximumSamples());
-        target.set(JAVA_LONG, 32, config.maximumRepairIterations());
+        target.set(JAVA_FLOAT, NativeAbi.TrajectoryConfig.AGENT_RADIUS, config.agentRadius());
+        target.set(JAVA_FLOAT, NativeAbi.TrajectoryConfig.TANGENT_SCALE, config.tangentScale());
+        target.set(JAVA_FLOAT, NativeAbi.TrajectoryConfig.MAXIMUM_CHORD_LENGTH,
+            config.maximumChordLength());
+        target.set(JAVA_FLOAT, NativeAbi.TrajectoryConfig.MAXIMUM_CURVE_DEVIATION,
+            config.maximumCurveDeviation());
+        target.set(JAVA_LONG, NativeAbi.TrajectoryConfig.MAXIMUM_SAMPLES,
+            config.maximumSamples());
+        target.set(JAVA_LONG, NativeAbi.TrajectoryConfig.MAXIMUM_REPAIR_ITERATIONS,
+            config.maximumRepairIterations());
     }
 
     public static void writeControllerConfig(
         MemorySegment target, MovementControllerConfig config
     ) {
-        target.set(JAVA_FLOAT, 8, config.waypointTolerance());
-        target.set(JAVA_FLOAT, 12, config.lookAheadDistance());
-        target.set(JAVA_FLOAT, 16, config.slowdownDistance());
+        target.set(JAVA_FLOAT, NativeAbi.ControllerConfig.WAYPOINT_TOLERANCE,
+            config.waypointTolerance());
+        target.set(JAVA_FLOAT, NativeAbi.ControllerConfig.LOOK_AHEAD_DISTANCE,
+            config.lookAheadDistance());
+        target.set(JAVA_FLOAT, NativeAbi.ControllerConfig.SLOWDOWN_DISTANCE,
+            config.slowdownDistance());
     }
 
     public static void writeMovementState(MemorySegment target, MovementState state) {
-        writeVec3(target, 8, state.position());
-        writeVec3(target, 20, state.velocity());
-        writeVec3(target, 32, state.acceleration());
-        writeVec3(target, 44, state.forward());
-        writeVec3(target, 56, state.up());
+        writeVec3(target, NativeAbi.MovementState.POSITION, state.position());
+        writeVec3(target, NativeAbi.MovementState.VELOCITY, state.velocity());
+        writeVec3(target, NativeAbi.MovementState.ACCELERATION, state.acceleration());
+        writeVec3(target, NativeAbi.MovementState.FORWARD, state.forward());
+        writeVec3(target, NativeAbi.MovementState.UP, state.up());
     }
 
     public static void writeBounds(MemorySegment target, long offset, Bounds3 bounds) {
-        writeVec3(target, offset, bounds.min());
-        writeVec3(target, offset + 12, bounds.max());
+        writeVec3(target, offset + NativeAbi.Aabb.MIN, bounds.min());
+        writeVec3(target, offset + NativeAbi.Aabb.MAX, bounds.max());
     }
 
     public static void writeVec3(MemorySegment target, long offset, Vec3 value) {
-        target.set(JAVA_FLOAT, offset, value.x());
-        target.set(JAVA_FLOAT, offset + 4, value.y());
-        target.set(JAVA_FLOAT, offset + 8, value.z());
+        target.set(JAVA_FLOAT, offset + NativeAbi.Vec3.X, value.x());
+        target.set(JAVA_FLOAT, offset + NativeAbi.Vec3.Y, value.y());
+        target.set(JAVA_FLOAT, offset + NativeAbi.Vec3.Z, value.z());
     }
 
     public static Vec3 readVec3(MemorySegment source, long offset) {
         return new Vec3(
-            source.get(JAVA_FLOAT, offset),
-            source.get(JAVA_FLOAT, offset + 4),
-            source.get(JAVA_FLOAT, offset + 8));
+            source.get(JAVA_FLOAT, offset + NativeAbi.Vec3.X),
+            source.get(JAVA_FLOAT, offset + NativeAbi.Vec3.Y),
+            source.get(JAVA_FLOAT, offset + NativeAbi.Vec3.Z));
     }
 
     private static void writeLongArray(
