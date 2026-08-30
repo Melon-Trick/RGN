@@ -63,11 +63,10 @@ class Agent {
 
   float supportRadius(const Vector3 &direction) const;
 
-  /* Not implemented. */
-  Agent(const Agent &other);
-
-  /* Not implemented. */
-  Agent &operator=(const Agent &other);
+  Agent(const Agent &other) = delete;
+  Agent(Agent &&other) = delete;
+  Agent &operator=(const Agent &other) = delete;
+  Agent &operator=(Agent &&other) = delete;
 
   Vector3 newVelocity_;
   Vector3 position_;

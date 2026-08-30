@@ -70,11 +70,10 @@ class KdTree {
                                float &rangeSq, /* NOLINT(runtime/references) */
                                std::size_t node) const;
 
-  /* Not implemented. */
-  KdTree(const KdTree &other);
-
-  /* Not implemented. */
-  KdTree &operator=(const KdTree &other);
+  KdTree(const KdTree &other) = delete;
+  KdTree(KdTree &&other) = delete;
+  KdTree &operator=(const KdTree &other) = delete;
+  KdTree &operator=(KdTree &&other) = delete;
 
   std::vector<Agent *> agents_;
   std::vector<AgentTreeNode> agentTree_;

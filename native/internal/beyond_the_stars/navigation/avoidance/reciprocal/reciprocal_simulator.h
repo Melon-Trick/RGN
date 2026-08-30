@@ -368,11 +368,10 @@ class ReciprocalSimulator {
   void setTimeStep(float timeStep) { timeStep_ = timeStep; }
 
  private:
-  /* Not implemented. */
-  ReciprocalSimulator(const ReciprocalSimulator &other);
-
-  /* Not implemented. */
-  ReciprocalSimulator &operator=(const ReciprocalSimulator &other);
+  ReciprocalSimulator(const ReciprocalSimulator &other) = delete;
+  ReciprocalSimulator(ReciprocalSimulator &&other) = delete;
+  ReciprocalSimulator &operator=(const ReciprocalSimulator &other) = delete;
+  ReciprocalSimulator &operator=(ReciprocalSimulator &&other) = delete;
 
   Agent *defaultAgent_;
   KdTree *kdTree_;
