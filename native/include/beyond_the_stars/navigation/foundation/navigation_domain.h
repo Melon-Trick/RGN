@@ -10,12 +10,9 @@ using NavigationDomainSet = NavigationIdentifierSet<NavDomain>;
 
 namespace navigation_domains {
 
-inline constexpr NavDomain ground =
-    NavDomain::fromName("beyond-the-stars.ground");
-inline constexpr NavDomain volume =
-    NavDomain::fromName("beyond-the-stars.volume");
-inline constexpr NavDomain surface =
-    NavDomain::fromName("beyond-the-stars.surface");
+inline constexpr NavDomain ground = NavDomain::fromName("beyond-the-stars.ground");
+inline constexpr NavDomain volume = NavDomain::fromName("beyond-the-stars.volume");
+inline constexpr NavDomain surface = NavDomain::fromName("beyond-the-stars.surface");
 
 } // namespace navigation_domains
 

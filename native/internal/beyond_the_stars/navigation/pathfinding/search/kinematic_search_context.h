@@ -23,16 +23,15 @@ struct PendingKinematicState {
 };
 
 struct PendingKinematicStateOrder {
-    [[nodiscard]] bool operator()(
-        const PendingKinematicState& lhs,
-        const PendingKinematicState& rhs) const noexcept;
+    [[nodiscard]] bool operator()(const PendingKinematicState& lhs,
+                                  const PendingKinematicState& rhs) const noexcept;
 };
 
-using KinematicSearchNodeRecords = std::unordered_map<
-    KinematicState, KinematicSearchNodeRecord, KinematicStateHash>;
-using KinematicSearchFrontier = std::priority_queue<
-    PendingKinematicState, std::vector<PendingKinematicState>,
-    PendingKinematicStateOrder>;
+using KinematicSearchNodeRecords =
+    std::unordered_map<KinematicState, KinematicSearchNodeRecord, KinematicStateHash>;
+using KinematicSearchFrontier = std::priority_queue<PendingKinematicState,
+                                                    std::vector<PendingKinematicState>,
+                                                    PendingKinematicStateOrder>;
 
 struct KinematicSearchContext {
     KinematicSearchNodeRecords records;
@@ -44,18 +43,18 @@ struct KinematicSearchContext {
     bool reachedGoal{};
 };
 
-[[nodiscard]] KinematicSearchContext makeKinematicSearchContext(
-    const PreparedPathQuery& query);
-[[nodiscard]] bool takeNextKinematicState(
-    KinematicSearchContext& context, PendingKinematicState& pending,
-    KinematicSearchNodeRecord*& record);
-void closeKinematicState(
-    const PreparedPathQuery& query, KinematicSearchContext& context,
-    const PendingKinematicState& pending,
-    KinematicSearchNodeRecord& record);
-void relaxKinematicState(
-    const PreparedPathQuery& query, KinematicSearchContext& context,
-    const KinematicState& state, float pathCost,
-    const KinematicState& parent);
+[[nodiscard]] KinematicSearchContext makeKinematicSearchContext(const PreparedPathQuery& query);
+[[nodiscard]] bool takeNextKinematicState(KinematicSearchContext& context,
+                                          PendingKinematicState& pending,
+                                          KinematicSearchNodeRecord*& record);
+void closeKinematicState(const PreparedPathQuery& query,
+                         KinematicSearchContext& context,
+                         const PendingKinematicState& pending,
+                         KinematicSearchNodeRecord& record);
+void relaxKinematicState(const PreparedPathQuery& query,
+                         KinematicSearchContext& context,
+                         const KinematicState& state,
+                         float pathCost,
+                         const KinematicState& parent);
 
 } // namespace beyond_the_stars::pathfinding_detail

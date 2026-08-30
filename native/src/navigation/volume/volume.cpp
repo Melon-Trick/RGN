@@ -1,10 +1,10 @@
-#include <beyond_the_stars/navigation/volume/volume.h>
 #include <beyond_the_stars/navigation/clearance/volume_clearance_field.h>
 #include <beyond_the_stars/navigation/geometry/voxel_grid_geometry.h>
-#include <beyond_the_stars/navigation/volume/volume_mutation.h>
 #include <beyond_the_stars/navigation/persistence/volume_archive_codec.h>
 #include <beyond_the_stars/navigation/query/volume_reachability.h>
 #include <beyond_the_stars/navigation/query/volume_traversal_query.h>
+#include <beyond_the_stars/navigation/volume/volume.h>
+#include <beyond_the_stars/navigation/volume/volume_mutation.h>
 #include <beyond_the_stars/navigation/volume/volume_state.h>
 
 #include <atomic>
@@ -19,38 +19,54 @@ std::atomic<VolumeId> nextVolumeId{1};
 } // namespace
 
 void Volume::reserveId(VolumeId id) noexcept {
-    if (id == std::numeric_limits<VolumeId>::max()) return;
+    if (id == std::numeric_limits<VolumeId>::max())
+        return;
     VolumeId expected = nextVolumeId.load();
-    while (expected <= id &&
-           !nextVolumeId.compare_exchange_weak(expected, id + 1U)) {}
+    while (expected <= id && !nextVolumeId.compare_exchange_weak(expected, id + 1U)) {}
 }
 
-Volume::Volume(Aabb volumeBounds, Aabb navigationBounds, float voxelSize,
-               Int3 dimensions, std::uint64_t maximumPropagatedVoxelCount,
+Volume::Volume(Aabb volumeBounds,
+               Aabb navigationBounds,
+               float voxelSize,
+               Int3 dimensions,
+               std::uint64_t maximumPropagatedVoxelCount,
                float maximumPropagatedDistance)
-    : Volume(nextVolumeId.fetch_add(1), volumeBounds, navigationBounds, voxelSize,
-             dimensions, maximumPropagatedVoxelCount,
+    : Volume(nextVolumeId.fetch_add(1),
+             volumeBounds,
+             navigationBounds,
+             voxelSize,
+             dimensions,
+             maximumPropagatedVoxelCount,
              maximumPropagatedDistance) {}
 
-Volume::Volume(VolumeId id, Aabb volumeBounds, Aabb navigationBounds,
-               float voxelSize, Int3 dimensions,
+Volume::Volume(VolumeId id,
+               Aabb volumeBounds,
+               Aabb navigationBounds,
+               float voxelSize,
+               Int3 dimensions,
                std::uint64_t maximumPropagatedVoxelCount,
                float maximumPropagatedDistance)
     : id_(id), volumeBounds_(volumeBounds), navigationBounds_(navigationBounds),
       voxelSize_(voxelSize), dimensions_(dimensions),
-      state_(std::make_shared<State>(
-          volumeBounds, navigationBounds, dimensions, voxelSize,
-          maximumPropagatedVoxelCount, maximumPropagatedDistance)),
+      state_(std::make_shared<State>(volumeBounds,
+                                     navigationBounds,
+                                     dimensions,
+                                     voxelSize,
+                                     maximumPropagatedVoxelCount,
+                                     maximumPropagatedDistance)),
       maximumPropagatedVoxelCount_(maximumPropagatedVoxelCount),
       maximumPropagatedDistance_(maximumPropagatedDistance) {}
 
-Volume::Volume(
-    VolumeId id, Aabb volumeBounds, Aabb navigationBounds, float voxelSize,
-    Int3 dimensions, std::uint64_t maximumPropagatedVoxelCount,
-    float maximumPropagatedDistance, std::shared_ptr<State> state)
+Volume::Volume(VolumeId id,
+               Aabb volumeBounds,
+               Aabb navigationBounds,
+               float voxelSize,
+               Int3 dimensions,
+               std::uint64_t maximumPropagatedVoxelCount,
+               float maximumPropagatedDistance,
+               std::shared_ptr<State> state)
     : id_(id), volumeBounds_(volumeBounds), navigationBounds_(navigationBounds),
-      voxelSize_(voxelSize), dimensions_(dimensions),
-      state_(std::move(state)),
+      voxelSize_(voxelSize), dimensions_(dimensions), state_(std::move(state)),
       maximumPropagatedVoxelCount_(maximumPropagatedVoxelCount),
       maximumPropagatedDistance_(maximumPropagatedDistance) {}
 
@@ -61,21 +77,19 @@ bool Volume::contains(Int3 coordinate) const noexcept {
 }
 
 std::optional<Int3> Volume::worldToVoxel(Vec3 point) const noexcept {
-    return detail::gridWorldToVoxel(
-        navigationBounds_, voxelSize_, dimensions_, point);
+    return detail::gridWorldToVoxel(navigationBounds_, voxelSize_, dimensions_, point);
 }
 
 Vec3 Volume::voxelCenter(Int3 coordinate) const noexcept {
-    return detail::gridVoxelCenter(
-        navigationBounds_.min, voxelSize_, coordinate);
+    return detail::gridVoxelCenter(navigationBounds_.min, voxelSize_, coordinate);
 }
 Aabb Volume::voxelBounds(Int3 coordinate) const noexcept {
-    return detail::gridVoxelBounds(
-        navigationBounds_.min, voxelSize_, coordinate);
+    return detail::gridVoxelBounds(navigationBounds_.min, voxelSize_, coordinate);
 }
 
 bool Volume::occupied(Int3 coordinate) const {
-    if (!contains(coordinate)) return true;
+    if (!contains(coordinate))
+        return true;
     std::shared_lock lock(mutex_);
     return occupiedLocked(coordinate);
 }
@@ -86,40 +100,40 @@ bool Volume::occupiedLocked(Int3 coordinate) const {
 
 bool Volume::traversable(Int3 coordinate, float radius) const {
     std::shared_lock lock(mutex_);
-    const detail::VolumeTraversalQuery query{
-        volumeBounds_, navigationBounds_, dimensions_, voxelSize_,
-        state_->occupancyView(), state_->clearanceField};
+    const detail::VolumeTraversalQuery query{volumeBounds_,
+                                             navigationBounds_,
+                                             dimensions_,
+                                             voxelSize_,
+                                             state_->occupancyView(),
+                                             state_->clearanceField};
     return query.traversable(coordinate, radius);
 }
 
 float Volume::clearance(Int3 coordinate, float maximumDistance) const {
-    if (!contains(coordinate) || !std::isfinite(maximumDistance) ||
-        maximumDistance <= 0.0F)
+    if (!contains(coordinate) || !std::isfinite(maximumDistance) || maximumDistance <= 0.0F)
         return 0.0F;
 
     std::shared_lock lock(mutex_);
-    return state_->clearanceField.clearance(
-        coordinate, maximumDistance, state_->occupancyView());
+    return state_->clearanceField.clearance(coordinate, maximumDistance, state_->occupancyView());
 }
 
 float Volume::clearanceAt(Vec3 position, float maximumDistance) const {
-    if (!position.finite() || !std::isfinite(maximumDistance) ||
-        maximumDistance <= 0.0F || !navigationBounds_.contains(position))
+    if (!position.finite() || !std::isfinite(maximumDistance) || maximumDistance <= 0.0F
+        || !navigationBounds_.contains(position))
         return 0.0F;
     const auto coordinate = worldToVoxel(position);
-    if (!coordinate) return 0.0F;
+    if (!coordinate)
+        return 0.0F;
     std::shared_lock lock(mutex_);
     return state_->clearanceField.clearanceAt(
         position, *coordinate, maximumDistance, state_->occupancyView());
 }
 
 Vec3 Volume::clearanceGradient(Int3 coordinate, float maximumDistance) const {
-    if (!contains(coordinate) || !std::isfinite(maximumDistance) ||
-        maximumDistance <= 0.0F)
+    if (!contains(coordinate) || !std::isfinite(maximumDistance) || maximumDistance <= 0.0F)
         return {};
     std::shared_lock lock(mutex_);
-    return state_->clearanceField.gradient(
-        coordinate, maximumDistance, state_->occupancyView());
+    return state_->clearanceField.gradient(coordinate, maximumDistance, state_->occupancyView());
 }
 
 ClearanceFieldStats Volume::clearanceFieldStats() const {
@@ -134,17 +148,24 @@ void Volume::clearClearanceFieldCache() const {
 
 std::vector<Int3> Volume::freeNeighbours(Int3 coordinate, int connectivity, float radius) const {
     std::shared_lock lock(mutex_);
-    const detail::VolumeTraversalQuery query{
-        volumeBounds_, navigationBounds_, dimensions_, voxelSize_,
-        state_->occupancyView(), state_->clearanceField};
+    const detail::VolumeTraversalQuery query{volumeBounds_,
+                                             navigationBounds_,
+                                             dimensions_,
+                                             voxelSize_,
+                                             state_->occupancyView(),
+                                             state_->clearanceField};
     return query.freeNeighbours(coordinate, connectivity, radius);
 }
 
-std::optional<Int3> Volume::closestFree(Vec3 point, float radius, std::size_t maximumVisited) const {
+std::optional<Int3>
+Volume::closestFree(Vec3 point, float radius, std::size_t maximumVisited) const {
     std::shared_lock lock(mutex_);
-    const detail::VolumeTraversalQuery query{
-        volumeBounds_, navigationBounds_, dimensions_, voxelSize_,
-        state_->occupancyView(), state_->clearanceField};
+    const detail::VolumeTraversalQuery query{volumeBounds_,
+                                             navigationBounds_,
+                                             dimensions_,
+                                             voxelSize_,
+                                             state_->occupancyView(),
+                                             state_->clearanceField};
     return query.closestFree(point, radius, maximumVisited);
 }
 
@@ -153,8 +174,7 @@ std::vector<Int3> Volume::occupiedVoxels() const {
     const auto occupancy = state_->occupancyView();
     std::vector<Int3> result;
     result.reserve(occupancy.size());
-    occupancy.forEachOccupied(
-        [&](Int3 coordinate) { result.push_back(coordinate); });
+    occupancy.forEachOccupied([&](Int3 coordinate) { result.push_back(coordinate); });
     return result;
 }
 
@@ -168,14 +188,12 @@ std::size_t Volume::hierarchyLayerCount() const {
     return state_->hierarchy.layerCount();
 }
 
-std::uint8_t Volume::occupiedChildrenMask(
-    LayerIndex layer, SpatialCode parentCode) const {
+std::uint8_t Volume::occupiedChildrenMask(LayerIndex layer, SpatialCode parentCode) const {
     std::shared_lock lock(mutex_);
     return state_->hierarchy.occupiedChildrenMask(layer, parentCode);
 }
 
-std::uint8_t Volume::fullyOccupiedChildrenMask(
-    LayerIndex layer, SpatialCode parentCode) const {
+std::uint8_t Volume::fullyOccupiedChildrenMask(LayerIndex layer, SpatialCode parentCode) const {
     std::shared_lock lock(mutex_);
     return state_->hierarchy.fullyOccupiedChildrenMask(layer, parentCode);
 }
@@ -186,47 +204,52 @@ std::vector<HierarchyLayerStats> Volume::hierarchyStats() const {
 }
 
 bool Volume::setOccupied(Int3 coordinate, bool value) {
-    if (!contains(coordinate)) return false;
+    if (!contains(coordinate))
+        return false;
     std::unique_lock lock(mutex_);
-    if (state_->occupied.contains(coordinate) == value) return false;
+    if (state_->occupied.contains(coordinate) == value)
+        return false;
     detail::OccupancyDelta delta;
     delta.staticChanges.push_back({coordinate, value});
-    return detail::VolumeMutation::apply(
-        state_, dimensions_, delta) != 0;
+    return detail::VolumeMutation::apply(state_, dimensions_, delta) != 0;
 }
 
 std::size_t Volume::setOccupied(const Aabb& area, bool value) {
-    if (!area.valid() || !area.intersects(navigationBounds_)) return 0;
+    if (!area.valid() || !area.intersects(navigationBounds_))
+        return 0;
     const auto first = worldToVoxel(navigationBounds_.closestPoint(area.min));
     const auto last = worldToVoxel(navigationBounds_.closestPoint(area.max));
-    if (!first || !last) return 0;
+    if (!first || !last)
+        return 0;
     std::unique_lock lock(mutex_);
     detail::OccupancyDelta delta;
     for (std::int32_t z = first->z; z <= last->z; ++z)
         for (std::int32_t y = first->y; y <= last->y; ++y)
             for (std::int32_t x = first->x; x <= last->x; ++x) {
-                const Int3 coordinate{x,y,z};
-                if (!voxelBounds(coordinate).intersects(area)) continue;
-                if (state_->occupied.contains(coordinate) == value) continue;
+                const Int3 coordinate{x, y, z};
+                if (!voxelBounds(coordinate).intersects(area))
+                    continue;
+                if (state_->occupied.contains(coordinate) == value)
+                    continue;
                 delta.staticChanges.push_back({coordinate, value});
             }
-    return detail::VolumeMutation::apply(
-        state_, dimensions_, delta);
+    return detail::VolumeMutation::apply(state_, dimensions_, delta);
 }
 
-std::size_t Volume::replaceOccupied(
-    const Aabb& area, std::span<const Int3> occupiedCoordinates) {
-    if (!area.valid() || !area.intersects(navigationBounds_)) return 0;
+std::size_t Volume::replaceOccupied(const Aabb& area, std::span<const Int3> occupiedCoordinates) {
+    if (!area.valid() || !area.intersects(navigationBounds_))
+        return 0;
     std::unordered_set<Int3, Int3Hash> replacement;
     replacement.reserve(occupiedCoordinates.size());
     for (const Int3 coordinate : occupiedCoordinates) {
-        if (!contains(coordinate) || !area.intersects(voxelBounds(coordinate)) ||
-            !replacement.insert(coordinate).second)
+        if (!contains(coordinate) || !area.intersects(voxelBounds(coordinate))
+            || !replacement.insert(coordinate).second)
             return 0;
     }
     const auto first = worldToVoxel(navigationBounds_.closestPoint(area.min));
     const auto last = worldToVoxel(navigationBounds_.closestPoint(area.max));
-    if (!first || !last) return 0;
+    if (!first || !last)
+        return 0;
 
     std::unique_lock lock(mutex_);
     detail::OccupancyDelta delta;
@@ -234,29 +257,31 @@ std::size_t Volume::replaceOccupied(
         for (std::int32_t y = first->y; y <= last->y; ++y)
             for (std::int32_t x = first->x; x <= last->x; ++x) {
                 const Int3 coordinate{x, y, z};
-                if (!voxelBounds(coordinate).intersects(area)) continue;
+                if (!voxelBounds(coordinate).intersects(area))
+                    continue;
                 const bool desired = replacement.contains(coordinate);
-                const bool staticOccupied =
-                    state_->occupied.contains(coordinate);
-                if (desired == staticOccupied) continue;
+                const bool staticOccupied = state_->occupied.contains(coordinate);
+                if (desired == staticOccupied)
+                    continue;
                 delta.staticChanges.push_back({coordinate, desired});
             }
-    return detail::VolumeMutation::apply(
-        state_, dimensions_, delta);
+    return detail::VolumeMutation::apply(state_, dimensions_, delta);
 }
 
-ReachabilityPruneResult Volume::retainReachableFrom(
-    std::span<const Vec3> seeds, float agentRadius,
-    std::size_t maximumVisitedVoxels) {
+ReachabilityPruneResult Volume::retainReachableFrom(std::span<const Vec3> seeds,
+                                                    float agentRadius,
+                                                    std::size_t maximumVisitedVoxels) {
     std::unique_lock lock(mutex_);
-    const detail::VolumeTraversalQuery query{
-        volumeBounds_, navigationBounds_, dimensions_, voxelSize_,
-        state_->occupancyView(), state_->clearanceField};
-    auto analysis = detail::VolumeReachability::analyze(
-        seeds, agentRadius, maximumVisitedVoxels, query);
+    const detail::VolumeTraversalQuery query{volumeBounds_,
+                                             navigationBounds_,
+                                             dimensions_,
+                                             voxelSize_,
+                                             state_->occupancyView(),
+                                             state_->clearanceField};
+    auto analysis =
+        detail::VolumeReachability::analyze(seeds, agentRadius, maximumVisitedVoxels, query);
     ReachabilityPruneResult result{
-        analysis.status, analysis.reachableVoxelCount,
-        analysis.prunedCoordinates.size()};
+        analysis.status, analysis.reachableVoxelCount, analysis.prunedCoordinates.size()};
     if (analysis.status != ReachabilityPruneStatus::success)
         return result;
 
@@ -266,8 +291,7 @@ ReachabilityPruneResult Volume::retainReachableFrom(
         delta.staticChanges.push_back({coordinate, true});
     if (result.prunedVoxelCount > 0) {
         delta.rebuildDerivedState = true;
-        static_cast<void>(detail::VolumeMutation::apply(
-            state_, dimensions_, delta));
+        static_cast<void>(detail::VolumeMutation::apply(state_, dimensions_, delta));
     }
     return result;
 }
@@ -275,10 +299,13 @@ ReachabilityPruneResult Volume::retainReachableFrom(
 SvoStats Volume::stats() const {
     std::shared_lock lock(mutex_);
     const std::size_t occupiedCount = state_->occupancyView().size();
-    return {dimensions_, static_cast<std::uint64_t>(dimensions_.x) * static_cast<std::uint64_t>(dimensions_.y) *
-                         static_cast<std::uint64_t>(dimensions_.z), occupiedCount,
+    return {dimensions_,
+            static_cast<std::uint64_t>(dimensions_.x) * static_cast<std::uint64_t>(dimensions_.y)
+                * static_cast<std::uint64_t>(dimensions_.z),
+            occupiedCount,
             state_->hierarchy.leafCount(),
-            state_->hierarchy.occupiedNodesPerLayer(), state_->revision,
+            state_->hierarchy.occupiedNodesPerLayer(),
+            state_->revision,
             state_->fullHierarchyRebuildCount,
             state_->incrementalHierarchyUpdateCount,
             state_->lastIncrementalHierarchyNodesTouched};
@@ -291,9 +318,14 @@ std::uint64_t Volume::revision() const {
 
 std::shared_ptr<const Volume> Volume::immutableSnapshot() const {
     std::shared_lock lock(mutex_);
-    auto result = std::shared_ptr<Volume>(new Volume(
-        id_, volumeBounds_, navigationBounds_, voxelSize_, dimensions_,
-        maximumPropagatedVoxelCount_, maximumPropagatedDistance_, state_));
+    auto result = std::shared_ptr<Volume>(new Volume(id_,
+                                                     volumeBounds_,
+                                                     navigationBounds_,
+                                                     voxelSize_,
+                                                     dimensions_,
+                                                     maximumPropagatedVoxelCount_,
+                                                     maximumPropagatedDistance_,
+                                                     state_));
     return result;
 }
 

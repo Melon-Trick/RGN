@@ -43,8 +43,8 @@ public:
     virtual ~ILocalAvoidance() = default;
     [[nodiscard]] virtual bool valid() const noexcept = 0;
     [[nodiscard]] virtual std::optional<AgentId> addAgent(Vec3 position) = 0;
-    [[nodiscard]] virtual std::optional<AgentId> addAgent(
-        Vec3 position, const AvoidanceAgentSettings& settings) = 0;
+    [[nodiscard]] virtual std::optional<AgentId>
+    addAgent(Vec3 position, const AvoidanceAgentSettings& settings) = 0;
     virtual bool removeAgent(AgentId agent) = 0;
     [[nodiscard]] virtual std::size_t agentCount() const noexcept = 0;
     virtual bool setPreferredVelocity(AgentId agent, Vec3 velocity) = 0;
@@ -66,8 +66,8 @@ public:
 
     [[nodiscard]] bool valid() const noexcept override;
     [[nodiscard]] std::optional<AgentId> addAgent(Vec3 position) override;
-    [[nodiscard]] std::optional<AgentId> addAgent(
-        Vec3 position, const AvoidanceAgentSettings& settings) override;
+    [[nodiscard]] std::optional<AgentId> addAgent(Vec3 position,
+                                                  const AvoidanceAgentSettings& settings) override;
     bool removeAgent(AgentId agent) override;
     [[nodiscard]] std::size_t agentCount() const noexcept override;
     bool setPreferredVelocity(AgentId agent, Vec3 velocity) override;

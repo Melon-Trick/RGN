@@ -18,9 +18,8 @@ struct ScheduledNavigationQuery {
 };
 
 struct ScheduledNavigationQueryOrder {
-    [[nodiscard]] bool operator()(
-        const ScheduledNavigationQuery& lhs,
-        const ScheduledNavigationQuery& rhs) const noexcept {
+    [[nodiscard]] bool operator()(const ScheduledNavigationQuery& lhs,
+                                  const ScheduledNavigationQuery& rhs) const noexcept {
         if (lhs.priority != rhs.priority)
             return lhs.priority < rhs.priority;
         return lhs.sequence > rhs.sequence;

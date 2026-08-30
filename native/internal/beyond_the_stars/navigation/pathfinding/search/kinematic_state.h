@@ -19,15 +19,12 @@ struct KinematicState {
 };
 
 struct KinematicStateHash {
-    [[nodiscard]] std::size_t operator()(
-        const KinematicState& state) const noexcept;
+    [[nodiscard]] std::size_t operator()(const KinematicState& state) const noexcept;
 };
 
 [[nodiscard]] const std::array<Int3, 26>& kinematicDirections() noexcept;
 [[nodiscard]] Vec3 directionForHeading(KinematicHeading heading) noexcept;
-[[nodiscard]] KinematicHeading closestKinematicHeading(
-    Vec3 direction) noexcept;
-[[nodiscard]] std::optional<KinematicHeading> kinematicHeadingForOffset(
-    Int3 offset) noexcept;
+[[nodiscard]] KinematicHeading closestKinematicHeading(Vec3 direction) noexcept;
+[[nodiscard]] std::optional<KinematicHeading> kinematicHeadingForOffset(Int3 offset) noexcept;
 
 } // namespace beyond_the_stars::pathfinding_detail

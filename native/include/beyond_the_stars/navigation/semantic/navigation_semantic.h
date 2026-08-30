@@ -55,8 +55,7 @@ struct NavigationPathAnnotation {
 
 class NavigationSemanticLayer final {
 public:
-    [[nodiscard]] std::optional<NavAreaId> addArea(
-        Aabb bounds, NavAreaMetadata metadata);
+    [[nodiscard]] std::optional<NavAreaId> addArea(Aabb bounds, NavAreaMetadata metadata);
     bool updateArea(NavAreaId id, Aabb bounds, NavAreaMetadata metadata);
     bool removeArea(NavAreaId id);
     void clear();
@@ -80,17 +79,14 @@ struct NavigationSemanticPolicySettings {
 };
 
 class NavigationSemanticPolicy final : public NavigationQueryFilter,
-                                  public NavigationPathTraversalCostCalculator {
+                                       public NavigationPathTraversalCostCalculator {
 public:
-    explicit NavigationSemanticPolicy(
-        const NavigationSemanticLayer& layer,
-        NavigationSemanticPolicySettings settings = {}) noexcept
+    explicit NavigationSemanticPolicy(const NavigationSemanticLayer& layer,
+                                      NavigationSemanticPolicySettings settings = {}) noexcept
         : layer_(&layer), settings_(settings) {}
 
-    [[nodiscard]] bool allow(
-        const Volume& volume, Int3 from, Int3 to) const noexcept override;
-    [[nodiscard]] float cost(
-        const Volume& volume, Int3 from, Int3 to) const noexcept override;
+    [[nodiscard]] bool allow(const Volume& volume, Int3 from, Int3 to) const noexcept override;
+    [[nodiscard]] float cost(const Volume& volume, Int3 from, Int3 to) const noexcept override;
 
 private:
     const NavigationSemanticLayer* layer_{};

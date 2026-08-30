@@ -33,10 +33,10 @@ struct NavigationTransitionGenerationReport {
 
 class NavigationTransitionGenerator final {
 public:
-    [[nodiscard]] static NavigationTransitionGenerationReport generate(
-        MultiDomainPlanner& planner,
-        const NavigationTransitionGenerationSettings& settings = {},
-        const QueryOptions& validationOptions = {});
+    [[nodiscard]] static NavigationTransitionGenerationReport
+    generate(MultiDomainPlanner& planner,
+             const NavigationTransitionGenerationSettings& settings = {},
+             const QueryOptions& validationOptions = {});
 };
 
 } // namespace beyond_the_stars

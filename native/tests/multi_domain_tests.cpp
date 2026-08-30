@@ -10,7 +10,8 @@
 
 namespace {
 bool require(bool condition, const char* message) {
-    if (!condition) std::cerr << message << '\n';
+    if (!condition)
+        std::cerr << message << '\n';
     return condition;
 }
 
@@ -21,15 +22,21 @@ public:
                 beyond_the_stars::VolumeId volume,
                 std::uint64_t revision,
                 float minimumClearance)
-        : domain_(domain), bounds_(bounds), volume_(volume),
-          revision_(revision), minimumClearance_(minimumClearance) {}
+        : domain_(domain), bounds_(bounds), volume_(volume), revision_(revision),
+          minimumClearance_(minimumClearance) {}
 
-    beyond_the_stars::NavDomain domain() const noexcept override { return domain_; }
-    bool valid() const noexcept override { return bounds_.valid(); }
-    beyond_the_stars::Aabb bounds() const noexcept override { return bounds_; }
-    beyond_the_stars::PathResult findPath(
-        beyond_the_stars::Vec3 start, beyond_the_stars::Vec3 goal,
-        const beyond_the_stars::QueryOptions&) const override {
+    beyond_the_stars::NavDomain domain() const noexcept override {
+        return domain_;
+    }
+    bool valid() const noexcept override {
+        return bounds_.valid();
+    }
+    beyond_the_stars::Aabb bounds() const noexcept override {
+        return bounds_;
+    }
+    beyond_the_stars::PathResult findPath(beyond_the_stars::Vec3 start,
+                                          beyond_the_stars::Vec3 goal,
+                                          const beyond_the_stars::QueryOptions&) const override {
         using namespace beyond_the_stars;
         if (!bounds_.contains(start, 0.001F) || !bounds_.contains(goal, 0.001F))
             return {PathStatus::noPath, {}, "point outside mock provider"};
@@ -56,27 +63,30 @@ private:
     std::uint64_t revision_{};
     float minimumClearance_{};
 };
-}
+} // namespace
 
 int main() {
     using namespace beyond_the_stars;
     bool ok = true;
     MultiDomainPlanner planner;
-    const auto ground = planner.registerProvider(std::make_shared<BoxProvider>(
-        navigation_domains::ground,
-        Aabb{{-4.0F,-2.0F,-2.0F},{0.0F,2.0F,2.0F}}, 101, 11, 2.0F));
+    const auto ground = planner.registerProvider(
+        std::make_shared<BoxProvider>(navigation_domains::ground,
+                                      Aabb{{-4.0F, -2.0F, -2.0F}, {0.0F, 2.0F, 2.0F}},
+                                      101,
+                                      11,
+                                      2.0F));
     const auto volume = planner.registerProvider(std::make_shared<BoxProvider>(
-        navigation_domains::volume,
-        Aabb{{0.0F,-2.0F,-2.0F},{4.0F,2.0F,2.0F}}, 202, 22, 1.5F));
+        navigation_domains::volume, Aabb{{0.0F, -2.0F, -2.0F}, {4.0F, 2.0F, 2.0F}}, 202, 22, 1.5F));
     ok &= require(ground && volume && planner.providerIds().size() == 2,
                   "multi-domain providers must receive stable registry IDs");
-    if (!ground || !volume) return EXIT_FAILURE;
+    if (!ground || !volume)
+        return EXIT_FAILURE;
 
     NavDomainTransition ladder;
     ladder.fromProvider = *ground;
     ladder.toProvider = *volume;
-    ladder.entry = {-0.25F,0.0F,0.0F};
-    ladder.exit = {0.25F,0.0F,0.0F};
+    ladder.entry = {-0.25F, 0.0F, 0.0F};
+    ladder.exit = {0.25F, 0.0F, 0.0F};
     ladder.action = NavAction::fromName("test.climb");
     ladder.traversalCost = 3.0F;
     ladder.bidirectional = true;
@@ -85,40 +95,33 @@ int main() {
     ok &= require(transition.has_value(),
                   "typed domain transitions must be accepted between registered providers");
 
-    const auto forward = planner.findPath({-3.0F,0.0F,0.0F}, {3.0F,0.0F,0.0F});
-    ok &= require(forward && forward.segments.size() == 2 &&
-                      forward.transitions.size() == 1 &&
-                      forward.transitions.front().transition == *transition &&
-                      forward.transitions.front().action ==
-                          NavAction::fromName("test.climb") &&
-                      forward.transitions.front().userData == 9001 &&
-                      forward.segments.front().domain ==
-                          navigation_domains::ground &&
-                      forward.segments.back().domain ==
-                          navigation_domains::volume,
+    const auto forward = planner.findPath({-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 0.0F});
+    ok &= require(forward && forward.segments.size() == 2 && forward.transitions.size() == 1
+                      && forward.transitions.front().transition == *transition
+                      && forward.transitions.front().action == NavAction::fromName("test.climb")
+                      && forward.transitions.front().userData == 9001
+                      && forward.segments.front().domain == navigation_domains::ground
+                      && forward.segments.back().domain == navigation_domains::volume,
                   "the planner must reconstruct one annotated cross-domain path");
-    ok &= require(std::abs(forward.query.path.cost - 9.0F) < 1.0e-5F &&
-                      std::abs(forward.query.path.length - 6.0F) < 1.0e-5F &&
-                      forward.query.path.points.front().position == Vec3{-3.0F,0.0F,0.0F} &&
-                      forward.query.path.points.back().position == Vec3{3.0F,0.0F,0.0F},
+    ok &= require(std::abs(forward.query.path.cost - 9.0F) < 1.0e-5F
+                      && std::abs(forward.query.path.length - 6.0F) < 1.0e-5F
+                      && forward.query.path.points.front().position == Vec3{-3.0F, 0.0F, 0.0F}
+                      && forward.query.path.points.back().position == Vec3{3.0F, 0.0F, 0.0F},
                   "transition distance and action cost must contribute to the route cost");
-    ok &= require(forward.query.path.volumeRevision == 0 &&
-                      forward.query.path.volumeRevisions.size() == 2 &&
-                      forward.query.path.corridor.size() == 2 &&
-                      forward.query.path.minimumClearance == 1.5F &&
-                      forward.query.path.points.size() == 6 &&
-                      forward.query.path.expandedNodes == 8 &&
-                      forward.query.path.lineOfSightChecks == 2 &&
-                      forward.query.path.postProcess.rawPointCount == 4 &&
-                      forward.query.path.postProcess.finalPointCount ==
-                          forward.query.path.points.size() &&
-                      forward.query.path.postProcess.validationSamples == 4,
-                  "cross-domain composition must preserve segment diagnostics");
+    ok &= require(
+        forward.query.path.volumeRevision == 0 && forward.query.path.volumeRevisions.size() == 2
+            && forward.query.path.corridor.size() == 2
+            && forward.query.path.minimumClearance == 1.5F && forward.query.path.points.size() == 6
+            && forward.query.path.expandedNodes == 8 && forward.query.path.lineOfSightChecks == 2
+            && forward.query.path.postProcess.rawPointCount == 4
+            && forward.query.path.postProcess.finalPointCount == forward.query.path.points.size()
+            && forward.query.path.postProcess.validationSamples == 4,
+        "cross-domain composition must preserve segment diagnostics");
 
-    const auto reverse = planner.findPath({3.0F,0.0F,0.0F}, {-3.0F,0.0F,0.0F});
-    ok &= require(reverse && reverse.transitions.size() == 1 &&
-                      reverse.transitions.front().fromProvider == *volume &&
-                      reverse.transitions.front().toProvider == *ground,
+    const auto reverse = planner.findPath({3.0F, 0.0F, 0.0F}, {-3.0F, 0.0F, 0.0F});
+    ok &= require(reverse && reverse.transitions.size() == 1
+                      && reverse.transitions.front().fromProvider == *volume
+                      && reverse.transitions.front().toProvider == *ground,
                   "bidirectional transitions must reverse their provider endpoints");
 
     NavDomainTransition shortcut = ladder;
@@ -127,50 +130,47 @@ int main() {
     shortcut.action = NavAction::fromName("test.phase-shift");
     shortcut.traversalCost = 0.0F;
     const auto shortcutId = planner.addTransition(shortcut);
-    if (!shortcutId) return EXIT_FAILURE;
-    const auto cheapest = planner.findPath(
-        {-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 0.0F});
-    ok &= require(shortcutId && cheapest &&
-                      cheapest.transitions.front().transition == *shortcutId &&
-                      std::abs(cheapest.query.path.cost - 6.0F) < 1.0e-5F,
+    if (!shortcutId)
+        return EXIT_FAILURE;
+    const auto cheapest = planner.findPath({-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 0.0F});
+    ok &= require(shortcutId && cheapest && cheapest.transitions.front().transition == *shortcutId
+                      && std::abs(cheapest.query.path.cost - 6.0F) < 1.0e-5F,
                   "high-level routing must select the cheapest custom transition");
     MultiDomainSettings climbOnly;
     climbOnly.actions = NavigationActionSet{NavAction::fromName("test.climb")};
-    const auto restricted = planner.findPath(
-        {-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 0.0F}, {}, climbOnly);
-    ok &= require(restricted &&
-                      restricted.transitions.front().transition == *transition,
+    const auto restricted =
+        planner.findPath({-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 0.0F}, {}, climbOnly);
+    ok &= require(restricted && restricted.transitions.front().transition == *transition,
                   "action policies must filter custom transitions before search");
     ok &= require(planner.removeTransition(*shortcutId),
                   "temporary route alternatives must be removable by stable ID");
 
     MultiDomainSettings oneExpansion;
     oneExpansion.maximumHighLevelExpansions = 1;
-    ok &= require(planner.findPath(
-                      {-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 0.0F}, {},
-                      oneExpansion).query.status == PathStatus::budgetExceeded,
-                  "high-level expansion budgets must stop domain search exactly");
+    ok &= require(
+        planner.findPath({-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 0.0F}, {}, oneExpansion).query.status
+            == PathStatus::budgetExceeded,
+        "high-level expansion budgets must stop domain search exactly");
 
     QueryOptions cancelledQuery;
-    cancelledQuery.execution.cancellationFlag =
-        std::make_shared<const std::atomic_bool>(true);
-    ok &= require(planner.findPath(
-                      {-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 0.0F},
-                      cancelledQuery).query.status == PathStatus::cancelled,
-                  "multi-domain search must honor cancellation before expansion");
+    cancelledQuery.execution.cancellationFlag = std::make_shared<const std::atomic_bool>(true);
+    ok &= require(
+        planner.findPath({-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 0.0F}, cancelledQuery).query.status
+            == PathStatus::cancelled,
+        "multi-domain search must honor cancellation before expansion");
     QueryOptions expiredQuery;
     expiredQuery.execution.deadline =
         std::chrono::steady_clock::now() - std::chrono::milliseconds(1);
-    ok &= require(planner.findPath(
-                      {-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 0.0F},
-                      expiredQuery).query.status == PathStatus::timedOut,
-                  "multi-domain search must honor query deadlines");
+    ok &=
+        require(planner.findPath({-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 0.0F}, expiredQuery).query.status
+                    == PathStatus::timedOut,
+                "multi-domain search must honor query deadlines");
 
     NavDomainTransition disabled = planner.transitions().front();
     disabled.enabled = false;
-    ok &= require(planner.updateTransition(disabled) &&
-                      planner.findPath({-3.0F,0.0F,0.0F}, {3.0F,0.0F,0.0F})
-                              .query.status == PathStatus::noPath,
+    ok &= require(planner.updateTransition(disabled)
+                      && planner.findPath({-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 0.0F}).query.status
+                             == PathStatus::noPath,
                   "disabled transitions must be excluded from high-level routing");
     disabled.enabled = true;
     ok &= require(planner.updateTransition(disabled),
@@ -185,25 +185,25 @@ int main() {
     const auto localTeleportId = planner.addTransition(localTeleport);
     MultiDomainSettings oneTransition;
     oneTransition.maximumTransitions = 1;
-    ok &= require(localTeleportId &&
-                      planner.findPath(
-                          {-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 0.0F}, {},
-                          oneTransition).query.status ==
-                          PathStatus::budgetExceeded &&
-                      planner.removeTransition(*localTeleportId),
-                  "custom links must connect locations in the same provider");
+    ok &=
+        require(localTeleportId
+                    && planner.findPath({-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 0.0F}, {}, oneTransition)
+                               .query.status
+                           == PathStatus::budgetExceeded
+                    && planner.removeTransition(*localTeleportId),
+                "custom links must connect locations in the same provider");
 
     MultiDomainSettings invalid;
     invalid.maximumHighLevelExpansions = 0;
-    ok &= require(planner.findPath({}, {}, {}, invalid).query.status ==
-                      PathStatus::invalidRequest,
+    ok &= require(planner.findPath({}, {}, {}, invalid).query.status == PathStatus::invalidRequest,
                   "high-level search budgets must be explicit and non-zero");
-    ok &= require(planner.unregisterProvider(*volume) && planner.transitions().empty() &&
-                      !planner.provider(*volume),
+    ok &= require(planner.unregisterProvider(*volume) && planner.transitions().empty()
+                      && !planner.provider(*volume),
                   "unregistering a provider must remove its dangling transitions");
     MultiDomainPlanner moved(std::move(planner));
-    ok &= require(moved.provider(*ground) &&
-                      !planner.provider(*ground), // NOLINT(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
+    // NOLINTBEGIN(bugprone-use-after-move,clang-analyzer-cplusplus.Move): moved-from contract
+    ok &= require(moved.provider(*ground) && !planner.provider(*ground),
                   "planner ownership must transfer without copying graph state");
+    // NOLINTEND(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

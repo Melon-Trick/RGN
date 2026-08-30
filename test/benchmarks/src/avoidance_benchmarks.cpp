@@ -1,7 +1,5 @@
 #include <beyond_the_stars/navigation/avoidance/local_avoidance.h>
 
-#include <nlohmann/json.hpp>
-
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -17,6 +15,8 @@
 #include <random>
 #include <string>
 #include <vector>
+
+#include <nlohmann/json.hpp>
 
 namespace {
 
@@ -86,9 +86,12 @@ struct RunResult {
 };
 
 [[nodiscard]] Vec3 componentSet(Vec3 value, std::size_t axis, float component) {
-    if (axis == 0U) value.x = component;
-    else if (axis == 1U) value.y = component;
-    else value.z = component;
+    if (axis == 0U)
+        value.x = component;
+    else if (axis == 1U)
+        value.y = component;
+    else
+        value.z = component;
     return value;
 }
 
@@ -100,8 +103,7 @@ struct RunResult {
     return {std::cos(angle) * radial, std::sin(angle) * radial, z};
 }
 
-[[nodiscard]] std::vector<std::pair<Vec3, Vec3>> layout(
-    const Scenario& scenario) {
+[[nodiscard]] std::vector<std::pair<Vec3, Vec3>> layout(const Scenario& scenario) {
     std::vector<std::pair<Vec3, Vec3>> result;
     result.reserve(scenario.agents);
     const float extent = scenario.extent;
@@ -116,8 +118,8 @@ struct RunResult {
             const bool upper = index % 2U != 0U;
             const std::size_t ringIndex = index / 2U;
             const std::size_t ringCount = (scenario.agents + 1U) / 2U;
-            const float angle = 2.0F * pi * static_cast<float>(ringIndex) /
-                static_cast<float>(std::max<std::size_t>(ringCount, 1U));
+            const float angle = 2.0F * pi * static_cast<float>(ringIndex)
+                                / static_cast<float>(std::max<std::size_t>(ringCount, 1U));
             Vec3 start{std::cos(angle) * extent * 0.35F,
                        std::sin(angle) * extent * 0.35F,
                        upper ? extent : -extent};
@@ -125,8 +127,8 @@ struct RunResult {
         }
     } else if (scenario.layout == "crossing_axes") {
         const std::size_t groupCount = (scenario.agents + 5U) / 6U;
-        const auto laneSide = static_cast<std::size_t>(
-            std::ceil(std::sqrt(static_cast<double>(groupCount))));
+        const auto laneSide =
+            static_cast<std::size_t>(std::ceil(std::sqrt(static_cast<double>(groupCount))));
         const float laneCenter = 0.5F * static_cast<float>(laneSide - 1U);
         const float laneSpacing = scenario.radiusMaximum * 2.6F;
         for (std::size_t index = 0; index < scenario.agents; ++index) {
@@ -134,11 +136,9 @@ struct RunResult {
             const float sign = (index / 3U) % 2U == 0U ? -1.0F : 1.0F;
             const std::size_t groupIndex = index / 6U;
             const float firstLane =
-                (static_cast<float>(groupIndex % laneSide) - laneCenter) *
-                laneSpacing;
+                (static_cast<float>(groupIndex % laneSide) - laneCenter) * laneSpacing;
             const float secondLane =
-                (static_cast<float>(groupIndex / laneSide) - laneCenter) *
-                laneSpacing;
+                (static_cast<float>(groupIndex / laneSide) - laneCenter) * laneSpacing;
             Vec3 start{};
             start = componentSet(start, axis, sign * extent);
             start = componentSet(start, (axis + 1U) % 3U, firstLane);
@@ -146,26 +146,27 @@ struct RunResult {
             result.emplace_back(start, start * -1.0F);
         }
     } else if (scenario.layout == "layered_rings") {
-        const std::size_t layers = std::max<std::size_t>(2U,
-            static_cast<std::size_t>(std::sqrt(static_cast<double>(scenario.agents))));
+        const std::size_t layers = std::max<std::size_t>(
+            2U, static_cast<std::size_t>(std::sqrt(static_cast<double>(scenario.agents))));
         for (std::size_t index = 0; index < scenario.agents; ++index) {
             const std::size_t layer = index % layers;
-            const float angle = 2.0F * pi * static_cast<float>(index) /
-                static_cast<float>(scenario.agents);
-            const float z = extent * (2.0F * static_cast<float>(layer) /
-                static_cast<float>(layers - 1U) - 1.0F);
+            const float angle =
+                2.0F * pi * static_cast<float>(index) / static_cast<float>(scenario.agents);
+            const float z =
+                extent
+                * (2.0F * static_cast<float>(layer) / static_cast<float>(layers - 1U) - 1.0F);
             Vec3 start{std::cos(angle) * extent, std::sin(angle) * extent, z};
             result.emplace_back(start, Vec3{-start.x, -start.y, -z});
         }
     } else if (scenario.layout == "lattice_swap") {
-        const auto side = static_cast<std::size_t>(
-            std::ceil(std::cbrt(static_cast<double>(scenario.agents))));
+        const auto side =
+            static_cast<std::size_t>(std::ceil(std::cbrt(static_cast<double>(scenario.agents))));
         for (std::size_t index = 0; index < scenario.agents; ++index) {
             const std::size_t x = index % side;
             const std::size_t y = (index / side) % side;
             const std::size_t z = index / (side * side);
-            const float scale = 2.0F * extent /
-                static_cast<float>(std::max<std::size_t>(side - 1U, 1U));
+            const float scale =
+                2.0F * extent / static_cast<float>(std::max<std::size_t>(side - 1U, 1U));
             Vec3 start{-extent + static_cast<float>(x) * scale,
                        -extent + static_cast<float>(y) * scale,
                        -extent + static_cast<float>(z) * scale};
@@ -173,8 +174,8 @@ struct RunResult {
         }
     } else if (scenario.layout == "helix_exchange") {
         for (std::size_t index = 0; index < scenario.agents; ++index) {
-            const float t = static_cast<float>(index) /
-                static_cast<float>(std::max<std::size_t>(scenario.agents - 1U, 1U));
+            const float t = static_cast<float>(index)
+                            / static_cast<float>(std::max<std::size_t>(scenario.agents - 1U, 1U));
             const float angle = t * 6.0F * pi;
             Vec3 start{std::cos(angle) * extent * 0.65F,
                        std::sin(angle) * extent * 0.65F,
@@ -183,10 +184,9 @@ struct RunResult {
         }
     } else if (scenario.layout == "wall_pressure") {
         for (std::size_t index = 0; index < scenario.agents; ++index) {
-            const float y = (static_cast<float>(index % 8U) - 3.5F) *
-                scenario.radiusMaximum * 2.4F;
-            const float z = (static_cast<float>((index / 8U) % 8U) - 3.5F) *
-                scenario.radiusMaximum * 2.4F;
+            const float y = (static_cast<float>(index % 8U) - 3.5F) * scenario.radiusMaximum * 2.4F;
+            const float z =
+                (static_cast<float>((index / 8U) % 8U) - 3.5F) * scenario.radiusMaximum * 2.4F;
             const Vec3 start{scenario.boundsExtent - scenario.radiusMaximum * 2.0F, y, z};
             result.emplace_back(start, Vec3{scenario.boundsExtent * 1.5F, y, z});
         }
@@ -194,10 +194,9 @@ struct RunResult {
         for (std::size_t index = 0; index < scenario.agents; ++index) {
             const std::size_t pair = index / 2U;
             const float sign = index % 2U == 0U ? -1.0F : 1.0F;
-            const float y = (static_cast<float>(pair % 7U) - 3.0F) *
-                scenario.radiusMaximum * 2.5F;
-            const float z = (static_cast<float>((pair / 7U) % 7U) - 3.0F) *
-                scenario.radiusMaximum * 2.5F;
+            const float y = (static_cast<float>(pair % 7U) - 3.0F) * scenario.radiusMaximum * 2.5F;
+            const float z =
+                (static_cast<float>((pair / 7U) % 7U) - 3.0F) * scenario.radiusMaximum * 2.5F;
             Vec3 start{sign * extent, y, z};
             result.emplace_back(start, Vec3{-start.x, y, z});
         }
@@ -208,10 +207,8 @@ struct RunResult {
 [[nodiscard]] std::vector<AgentFixture> makeFixtures(const Scenario& scenario) {
     const auto positions = layout(scenario);
     std::mt19937_64 random(scenario.seed);
-    std::uniform_real_distribution<float> radius(
-        scenario.radiusMinimum, scenario.radiusMaximum);
-    std::uniform_real_distribution<float> speed(
-        scenario.speedMinimum, scenario.speedMaximum);
+    std::uniform_real_distribution<float> radius(scenario.radiusMinimum, scenario.radiusMaximum);
+    std::uniform_real_distribution<float> speed(scenario.speedMinimum, scenario.speedMaximum);
     std::vector<AgentFixture> fixtures;
     fixtures.reserve(positions.size());
     for (std::size_t index = 0; index < positions.size(); ++index) {
@@ -222,14 +219,16 @@ struct RunResult {
                 shape = NavigationShape::capsule(agentRadius, agentRadius * 1.8F);
             } else if (index % 3U == 2U) {
                 shape = NavigationShape::orientedBox(
-                    {agentRadius * 1.4F, agentRadius * 0.65F,
-                     agentRadius * 0.45F},
+                    {agentRadius * 1.4F, agentRadius * 0.65F, agentRadius * 0.45F},
                     positions[index].second - positions[index].first,
                     {0.0F, 0.0F, 1.0F});
             }
         }
-        fixtures.push_back({positions[index].first, positions[index].second,
-                            shape.boundingRadius(), speed(random), shape});
+        fixtures.push_back({positions[index].first,
+                            positions[index].second,
+                            shape.boundingRadius(),
+                            speed(random),
+                            shape});
     }
     return fixtures;
 }
@@ -237,8 +236,7 @@ struct RunResult {
 void hashValue(std::uint64_t& hash, std::int64_t value) {
     constexpr std::uint64_t prime = 1099511628211ULL;
     for (std::size_t byte = 0; byte < sizeof(value); ++byte) {
-        hash ^= static_cast<std::uint8_t>(
-            static_cast<std::uint64_t>(value) >> (byte * 8U));
+        hash ^= static_cast<std::uint8_t>(static_cast<std::uint64_t>(value) >> (byte * 8U));
         hash *= prime;
     }
 }
@@ -287,10 +285,10 @@ void hashValue(std::uint64_t& hash, std::int64_t value) {
         volumeSettings.maximumVoxelCount = 1'000'000U;
         volumeSettings.maximumPropagatedDistanceFieldVoxelCount = 0U;
         volumeSettings.maximumPropagatedDistance = 2.0F;
-        auto created = Volume::empty(
-            {{-scenario.boundsExtent, -scenario.boundsExtent, -scenario.boundsExtent},
-             {scenario.boundsExtent, scenario.boundsExtent, scenario.boundsExtent}},
-            volumeSettings);
+        auto created =
+            Volume::empty({{-scenario.boundsExtent, -scenario.boundsExtent, -scenario.boundsExtent},
+                           {scenario.boundsExtent, scenario.boundsExtent, scenario.boundsExtent}},
+                          volumeSettings);
         if (!created) {
             result.valid = false;
             result.failure = "cannot build benchmark boundary volume";
@@ -301,8 +299,7 @@ void hashValue(std::uint64_t& hash, std::int64_t value) {
 
     double initialDistance{};
     for (std::size_t index = 0; index < fixtures.size(); ++index)
-        initialDistance += beyond_the_stars::distance(
-            fixtures[index].start, fixtures[index].goal);
+        initialDistance += beyond_the_stars::distance(fixtures[index].start, fixtures[index].goal);
 
     for (std::size_t step = 0; step < scenario.steps; ++step) {
         for (std::size_t index = 0; index < ids.size(); ++index) {
@@ -314,8 +311,8 @@ void hashValue(std::uint64_t& hash, std::int64_t value) {
             }
             const Vec3 remaining = fixtures[index].goal - *position;
             const Vec3 preferred = remaining.length() <= fixtures[index].radius
-                ? Vec3{}
-                : remaining.normalized() * fixtures[index].maximumSpeed;
+                                       ? Vec3{}
+                                       : remaining.normalized() * fixtures[index].maximumSpeed;
             if (!avoidance.setPreferredVelocity(ids[index], preferred)) {
                 result.valid = false;
                 result.failure = "cannot update preferred velocity";
@@ -334,31 +331,31 @@ void hashValue(std::uint64_t& hash, std::int64_t value) {
                 const auto firstPosition = avoidance.position(ids[first]);
                 for (std::size_t second = first + 1U; second < ids.size(); ++second) {
                     const auto secondPosition = avoidance.position(ids[second]);
-                    if (!firstPosition || !secondPosition) continue;
+                    if (!firstPosition || !secondPosition)
+                        continue;
                     const Vec3 separation = *secondPosition - *firstPosition;
                     const float distance = separation.length();
-                    const Vec3 direction = distance > 1.0e-6F
-                        ? separation / distance
-                        : Vec3{1.0F, 0.0F, 0.0F};
-                    const float margin = distance -
-                        fixtures[first].shape.supportRadius(direction) -
-                        fixtures[second].shape.supportRadius(-direction);
-                    result.minimumSeparationMargin = std::min(
-                        result.minimumSeparationMargin, margin);
-                    result.maximumPenetration = std::max(
-                        result.maximumPenetration, -margin);
-                    if (margin < 0.0F) ++result.overlapSamples;
+                    const Vec3 direction =
+                        distance > 1.0e-6F ? separation / distance : Vec3{1.0F, 0.0F, 0.0F};
+                    const float margin = distance - fixtures[first].shape.supportRadius(direction)
+                                         - fixtures[second].shape.supportRadius(-direction);
+                    result.minimumSeparationMargin =
+                        std::min(result.minimumSeparationMargin, margin);
+                    result.maximumPenetration = std::max(result.maximumPenetration, -margin);
+                    if (margin < 0.0F)
+                        ++result.overlapSamples;
                     ++result.pairSamples;
                 }
             }
         }
     }
-    result.wallClockMilliseconds = std::chrono::duration<double, std::milli>(
-        std::chrono::steady_clock::now() - begin).count();
+    result.wallClockMilliseconds =
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begin).count();
     const double elapsedSeconds = result.wallClockMilliseconds / 1'000.0;
-    result.agentStepsPerSecond = elapsedSeconds > 0.0
-        ? static_cast<double>(scenario.agents * scenario.steps) / elapsedSeconds
-        : 0.0;
+    result.agentStepsPerSecond =
+        elapsedSeconds > 0.0
+            ? static_cast<double>(scenario.agents * scenario.steps) / elapsedSeconds
+            : 0.0;
 
     double finalDistance{};
     std::size_t completed{};
@@ -371,24 +368,25 @@ void hashValue(std::uint64_t& hash, std::int64_t value) {
             result.failure = "non-finite final agent state";
             return result;
         }
-        const float remaining = beyond_the_stars::distance(
-            *position, fixtures[index].goal);
+        const float remaining = beyond_the_stars::distance(*position, fixtures[index].goal);
         finalDistance += remaining;
-        if (remaining <= fixtures[index].radius * 2.0F) ++completed;
-        result.maximumSpeedExcess = std::max(
-            result.maximumSpeedExcess,
-            velocity->length() - fixtures[index].maximumSpeed);
-        if (bounds && !bounds->contains(*position)) ++result.outOfBounds;
+        if (remaining <= fixtures[index].radius * 2.0F)
+            ++completed;
+        result.maximumSpeedExcess =
+            std::max(result.maximumSpeedExcess, velocity->length() - fixtures[index].maximumSpeed);
+        if (bounds && !bounds->contains(*position))
+            ++result.outOfBounds;
         hashValue(hash, static_cast<std::int64_t>(std::llround(position->x * 10'000.0F)));
         hashValue(hash, static_cast<std::int64_t>(std::llround(position->y * 10'000.0F)));
         hashValue(hash, static_cast<std::int64_t>(std::llround(position->z * 10'000.0F)));
     }
     result.deterministicHash = hash;
-    result.progressRatio = initialDistance > 0.0
-        ? static_cast<float>((initialDistance - finalDistance) / initialDistance)
-        : 1.0F;
-    result.completionFraction = static_cast<float>(completed) /
-        static_cast<float>(std::max<std::size_t>(fixtures.size(), 1U));
+    result.progressRatio =
+        initialDistance > 0.0
+            ? static_cast<float>((initialDistance - finalDistance) / initialDistance)
+            : 1.0F;
+    result.completionFraction = static_cast<float>(completed)
+                                / static_cast<float>(std::max<std::size_t>(fixtures.size(), 1U));
     if (!std::isfinite(result.minimumSeparationMargin))
         result.minimumSeparationMargin = 0.0F;
     return result;
@@ -403,38 +401,35 @@ void hashValue(std::uint64_t& hash, std::int64_t value) {
     result.seed = source.value("seed", result.seed);
     result.agents = source.at("agents").get<std::size_t>();
     result.steps = source.at("steps").get<std::size_t>();
-    result.separationStride = source.value(
-        "separation_stride", result.separationStride);
+    result.separationStride = source.value("separation_stride", result.separationStride);
     result.timeStep = source.value("time_step", result.timeStep);
     result.extent = source.value("extent", result.extent);
     result.radiusMinimum = source.value("radius_minimum", result.radiusMinimum);
     result.radiusMaximum = source.value("radius_maximum", result.radiusMaximum);
     result.speedMinimum = source.value("speed_minimum", result.speedMinimum);
     result.speedMaximum = source.value("speed_maximum", result.speedMaximum);
-    result.neighbourDistance = source.value(
-        "neighbour_distance", result.neighbourDistance);
-    result.maximumNeighbours = source.value(
-        "maximum_neighbours", result.maximumNeighbours);
+    result.neighbourDistance = source.value("neighbour_distance", result.neighbourDistance);
+    result.maximumNeighbours = source.value("maximum_neighbours", result.maximumNeighbours);
     result.timeHorizon = source.value("time_horizon", result.timeHorizon);
     result.bounded = source.value("bounded", result.bounded);
     result.boundsExtent = source.value("bounds_extent", result.boundsExtent);
     const auto& expectations = source.at("expectations");
-    result.expectations.minimumProgressRatio = expectations.value(
-        "minimum_progress_ratio", 0.0F);
-    result.expectations.minimumCompletionFraction = expectations.value(
-        "minimum_completion_fraction", 0.0F);
-    result.expectations.maximumPenetration = expectations.value(
-        "maximum_penetration", 0.25F);
-    result.expectations.maximumOutOfBounds = expectations.value(
-        "maximum_out_of_bounds", std::size_t{});
-    result.expectations.maximumRuntimeMilliseconds = expectations.value(
-        "maximum_runtime_milliseconds", 60'000.0);
+    result.expectations.minimumProgressRatio = expectations.value("minimum_progress_ratio", 0.0F);
+    result.expectations.minimumCompletionFraction =
+        expectations.value("minimum_completion_fraction", 0.0F);
+    result.expectations.maximumPenetration = expectations.value("maximum_penetration", 0.25F);
+    result.expectations.maximumOutOfBounds =
+        expectations.value("maximum_out_of_bounds", std::size_t{});
+    result.expectations.maximumRuntimeMilliseconds =
+        expectations.value("maximum_runtime_milliseconds", 60'000.0);
     return result;
 }
 
-[[nodiscard]] nlohmann::json resultJson(
-    const Scenario& scenario, const RunResult& result,
-    bool deterministic, bool passed, const std::vector<std::string>& failures) {
+[[nodiscard]] nlohmann::json resultJson(const Scenario& scenario,
+                                        const RunResult& result,
+                                        bool deterministic,
+                                        bool passed,
+                                        const std::vector<std::string>& failures) {
     return {
         {"name", scenario.name},
         {"category", scenario.category},
@@ -444,32 +439,28 @@ void hashValue(std::uint64_t& hash, std::int64_t value) {
         {"seed", scenario.seed},
         {"passed", passed},
         {"failures", failures},
-        {"checks", {
-            {"finite", result.valid},
-            {"deterministic", deterministic},
-            {"progress", result.progressRatio >=
-                scenario.expectations.minimumProgressRatio},
-            {"completion", result.completionFraction >=
-                scenario.expectations.minimumCompletionFraction},
-            {"penetration", result.maximumPenetration <=
-                scenario.expectations.maximumPenetration},
-            {"bounds", result.outOfBounds <=
-                scenario.expectations.maximumOutOfBounds},
-            {"runtime", result.wallClockMilliseconds <=
-                scenario.expectations.maximumRuntimeMilliseconds}}},
-        {"metrics", {
-            {"wall_clock_milliseconds", result.wallClockMilliseconds},
-            {"agent_steps_per_second", result.agentStepsPerSecond},
-            {"progress_ratio", result.progressRatio},
-            {"completion_fraction", result.completionFraction},
-            {"minimum_separation_margin", result.minimumSeparationMargin},
-            {"maximum_penetration", result.maximumPenetration},
-            {"maximum_speed_excess", result.maximumSpeedExcess},
-            {"overlap_samples", result.overlapSamples},
-            {"pair_samples", result.pairSamples},
-            {"out_of_bounds", result.outOfBounds},
-            {"deterministic_hash", std::to_string(result.deterministicHash)}}}
-    };
+        {"checks",
+         {{"finite", result.valid},
+          {"deterministic", deterministic},
+          {"progress", result.progressRatio >= scenario.expectations.minimumProgressRatio},
+          {"completion",
+           result.completionFraction >= scenario.expectations.minimumCompletionFraction},
+          {"penetration", result.maximumPenetration <= scenario.expectations.maximumPenetration},
+          {"bounds", result.outOfBounds <= scenario.expectations.maximumOutOfBounds},
+          {"runtime",
+           result.wallClockMilliseconds <= scenario.expectations.maximumRuntimeMilliseconds}}},
+        {"metrics",
+         {{"wall_clock_milliseconds", result.wallClockMilliseconds},
+          {"agent_steps_per_second", result.agentStepsPerSecond},
+          {"progress_ratio", result.progressRatio},
+          {"completion_fraction", result.completionFraction},
+          {"minimum_separation_margin", result.minimumSeparationMargin},
+          {"maximum_penetration", result.maximumPenetration},
+          {"maximum_speed_excess", result.maximumSpeedExcess},
+          {"overlap_samples", result.overlapSamples},
+          {"pair_samples", result.pairSamples},
+          {"out_of_bounds", result.outOfBounds},
+          {"deterministic_hash", std::to_string(result.deterministicHash)}}}};
 }
 
 } // namespace
@@ -496,7 +487,8 @@ int main(int argc, char** argv) {
 
     try {
         std::ifstream input(catalogPath);
-        if (!input) throw std::runtime_error("cannot open benchmark catalog");
+        if (!input)
+            throw std::runtime_error("cannot open benchmark catalog");
         const nlohmann::json catalog = nlohmann::json::parse(input);
         nlohmann::json scenarios = nlohmann::json::array();
         std::size_t passedCount{};
@@ -504,42 +496,42 @@ int main(int argc, char** argv) {
             const Scenario scenario = parseScenario(definition);
             const RunResult first = runOnce(scenario);
             const RunResult replay = runOnce(scenario);
-            const bool deterministic = first.valid && replay.valid &&
-                first.deterministicHash == replay.deterministicHash;
+            const bool deterministic =
+                first.valid && replay.valid && first.deterministicHash == replay.deterministicHash;
             std::vector<std::string> failures;
-            if (!first.valid) failures.push_back(first.failure);
-            if (!deterministic) failures.emplace_back("deterministic replay diverged");
+            if (!first.valid)
+                failures.push_back(first.failure);
+            if (!deterministic)
+                failures.emplace_back("deterministic replay diverged");
             if (first.progressRatio < scenario.expectations.minimumProgressRatio)
                 failures.emplace_back("minimum progress was not reached");
-            if (first.completionFraction <
-                scenario.expectations.minimumCompletionFraction)
+            if (first.completionFraction < scenario.expectations.minimumCompletionFraction)
                 failures.emplace_back("minimum completion was not reached");
-            if (first.maximumPenetration >
-                scenario.expectations.maximumPenetration)
+            if (first.maximumPenetration > scenario.expectations.maximumPenetration)
                 failures.emplace_back("maximum penetration was exceeded");
             if (first.outOfBounds > scenario.expectations.maximumOutOfBounds)
                 failures.emplace_back("an agent left the navigation bounds");
-            if (first.wallClockMilliseconds >
-                scenario.expectations.maximumRuntimeMilliseconds)
+            if (first.wallClockMilliseconds > scenario.expectations.maximumRuntimeMilliseconds)
                 failures.emplace_back("runtime budget was exceeded");
             const bool passed = failures.empty();
-            if (passed) ++passedCount;
-            scenarios.push_back(resultJson(
-                scenario, first, deterministic, passed, failures));
+            if (passed)
+                ++passedCount;
+            scenarios.push_back(resultJson(scenario, first, deterministic, passed, failures));
         }
 
-        nlohmann::json output{
-            {"schema_version", 1},
-            {"suite", catalog.at("suite")},
-            {"scenario_count", scenarios.size()},
-            {"passed_count", passedCount},
-            {"passed", passedCount == scenarios.size()},
-            {"scenarios", std::move(scenarios)}};
+        nlohmann::json output{{"schema_version", 1},
+                              {"suite", catalog.at("suite")},
+                              {"scenario_count", scenarios.size()},
+                              {"passed_count", passedCount},
+                              {"passed", passedCount == scenarios.size()},
+                              {"scenarios", std::move(scenarios)}};
         std::error_code error;
         std::filesystem::create_directories(outputPath.parent_path(), error);
-        if (error) throw std::runtime_error(error.message());
+        if (error)
+            throw std::runtime_error(error.message());
         std::ofstream outputStream(outputPath);
-        if (!outputStream) throw std::runtime_error("cannot create benchmark output");
+        if (!outputStream)
+            throw std::runtime_error("cannot create benchmark output");
         outputStream << output.dump(2) << '\n';
         std::cout << output.dump() << '\n';
         return output.at("passed").get<bool>() ? EXIT_SUCCESS : EXIT_FAILURE;

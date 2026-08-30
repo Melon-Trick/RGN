@@ -20,8 +20,8 @@ public:
     bool registerModel(NavigationMotionModelId id,
                        std::shared_ptr<const INavigationMotionModel> model);
     bool unregisterModel(NavigationMotionModelId id);
-    [[nodiscard]] std::shared_ptr<const INavigationMotionModel> resolve(
-        NavigationMotionModelId id) const;
+    [[nodiscard]] std::shared_ptr<const INavigationMotionModel>
+    resolve(NavigationMotionModelId id) const;
     [[nodiscard]] std::vector<NavigationMotionModelId> ids() const;
     void clear();
 

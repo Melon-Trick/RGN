@@ -10,10 +10,11 @@
 
 namespace {
 bool require(bool condition, const char* message) {
-    if (!condition) std::cerr << message << '\n';
+    if (!condition)
+        std::cerr << message << '\n';
     return condition;
 }
-}
+} // namespace
 
 int main() {
     using namespace beyond_the_stars;
@@ -56,8 +57,8 @@ int main() {
         ok &= require(first.obstacles().size() <= settings.maximumObstacles,
                       "procedural fixtures must enforce their allocation budget");
         for (const Aabb& obstacle : first.obstacles())
-            ok &= require(settings.bounds.contains(obstacle.min) &&
-                              settings.bounds.contains(obstacle.max),
+            ok &= require(settings.bounds.contains(obstacle.min)
+                              && settings.bounds.contains(obstacle.max),
                           "procedural obstacles must stay inside the fixture bounds");
     }
 
@@ -67,14 +68,15 @@ int main() {
     ok &= require(!rejected.generate() && !rejected.error().empty(),
                   "invalid procedural settings must fail explicitly");
 
-    const auto empty = Volume::empty(
-        {{-4.0F, -4.0F, -4.0F}, {4.0F, 4.0F, 4.0F}}, {1.0F, 0.0F, 1'024});
+    const auto empty =
+        Volume::empty({{-4.0F, -4.0F, -4.0F}, {4.0F, 4.0F, 4.0F}}, {1.0F, 0.0F, 1'024});
     ok &= require(static_cast<bool>(empty), "path/raycast fixture volume must build");
-    if (!empty) return EXIT_FAILURE;
+    if (!empty)
+        return EXIT_FAILURE;
     empty.volume->setOccupied({{-.5F, -1.5F, -1.5F}, {.5F, 1.5F, 1.5F}}, true);
 
-    for (const auto algorithm : {SearchAlgorithm::aStar, SearchAlgorithm::thetaStar,
-                                 SearchAlgorithm::lazyThetaStar}) {
+    for (const auto algorithm :
+         {SearchAlgorithm::aStar, SearchAlgorithm::thetaStar, SearchAlgorithm::lazyThetaStar}) {
         QueryOptions options;
         options.search.algorithm = algorithm;
         options.search.maximumExpandedNodes = 10'000;
@@ -86,19 +88,18 @@ int main() {
                       "portable upstream path harness must preserve obstacle detours");
     }
 
-    const auto blocked = NavigationRaycasterTest::run(
-        *empty.volume, {-3.5F, 0.5F, 0.5F}, {3.5F, 0.5F, 0.5F});
-    ok &= require(blocked.hit.blocked && !blocked.reachedEnd &&
-                      !blocked.hit.traversal.empty() && blocked.hit.visitedVoxelCount > 0,
+    const auto blocked =
+        NavigationRaycasterTest::run(*empty.volume, {-3.5F, 0.5F, 0.5F}, {3.5F, 0.5F, 0.5F});
+    ok &= require(blocked.hit.blocked && !blocked.reachedEnd && !blocked.hit.traversal.empty()
+                      && blocked.hit.visitedVoxelCount > 0,
                   "portable upstream ray harness must retain its obstruction traversal");
-    const auto clear = NavigationRaycasterTest::run(
-        *empty.volume, {-3.5F, 3.5F, 3.5F}, {3.5F, 3.5F, 3.5F});
-    ok &= require(!clear.hit.blocked && clear.reachedEnd &&
-                      clear.hit.fraction >= 1.0F && !clear.hit.traversal.empty(),
+    const auto clear =
+        NavigationRaycasterTest::run(*empty.volume, {-3.5F, 3.5F, 3.5F}, {3.5F, 3.5F, 3.5F});
+    ok &= require(!clear.hit.blocked && clear.reachedEnd && clear.hit.fraction >= 1.0F
+                      && !clear.hit.traversal.empty(),
                   "portable upstream ray harness must report complete clear traversal");
     const auto invalidRay = NavigationRaycasterTest::run(
-        *empty.volume, {std::numeric_limits<float>::quiet_NaN(), 0.0F, 0.0F},
-        {3.5F, 0.0F, 0.0F});
+        *empty.volume, {std::numeric_limits<float>::quiet_NaN(), 0.0F, 0.0F}, {3.5F, 0.0F, 0.0F});
     ok &= require(invalidRay.hit.blocked && !invalidRay.reachedEnd,
                   "portable upstream ray harness must fail closed for invalid input");
 

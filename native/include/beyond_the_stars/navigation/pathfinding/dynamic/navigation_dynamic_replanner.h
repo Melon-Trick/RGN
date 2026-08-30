@@ -39,10 +39,13 @@ struct NavigationReplanResult {
 
 class NavigationDynamicReplanner final {
 public:
-    [[nodiscard]] NavigationReplanResult repair(
-        const Volume& volume, const Path& currentPath, Vec3 currentPosition,
-        Vec3 goal, const QueryOptions& queryOptions = {},
-        const NavigationReplanSettings& settings = {}) const;
+    [[nodiscard]] NavigationReplanResult
+    repair(const Volume& volume,
+           const Path& currentPath,
+           Vec3 currentPosition,
+           Vec3 goal,
+           const QueryOptions& queryOptions = {},
+           const NavigationReplanSettings& settings = {}) const;
 };
 
 } // namespace beyond_the_stars

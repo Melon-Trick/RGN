@@ -9,27 +9,30 @@
 namespace {
 
 bool require(bool condition, const char* message) {
-    if (!condition) std::cerr << message << '\n';
+    if (!condition)
+        std::cerr << message << '\n';
     return condition;
 }
 
 class BoxProvider final : public beyond_the_stars::INavigationProvider {
 public:
-    BoxProvider(beyond_the_stars::Aabb bounds,
-                beyond_the_stars::NavDomain domain)
+    BoxProvider(beyond_the_stars::Aabb bounds, beyond_the_stars::NavDomain domain)
         : bounds_(bounds), domain_(domain) {}
 
     beyond_the_stars::NavDomain domain() const noexcept override {
         return domain_;
     }
-    bool valid() const noexcept override { return bounds_.valid(); }
-    beyond_the_stars::Aabb bounds() const noexcept override { return bounds_; }
-    beyond_the_stars::PathResult findPath(
-        beyond_the_stars::Vec3 start, beyond_the_stars::Vec3 goal,
-        const beyond_the_stars::QueryOptions&) const override {
+    bool valid() const noexcept override {
+        return bounds_.valid();
+    }
+    beyond_the_stars::Aabb bounds() const noexcept override {
+        return bounds_;
+    }
+    beyond_the_stars::PathResult findPath(beyond_the_stars::Vec3 start,
+                                          beyond_the_stars::Vec3 goal,
+                                          const beyond_the_stars::QueryOptions&) const override {
         using namespace beyond_the_stars;
-        if (!bounds_.contains(start, 1.0e-4F) ||
-            !bounds_.contains(goal, 1.0e-4F))
+        if (!bounds_.contains(start, 1.0e-4F) || !bounds_.contains(goal, 1.0e-4F))
             return {PathStatus::noPath, {}, "outside provider"};
         Path path;
         path.points = {{start}, {goal}};
@@ -52,85 +55,70 @@ int main() {
     NavigationMotionModelRegistry motionModels;
     const auto vehicleId = NavigationMotionModelId::fromName("test.vehicle");
     const auto flightId = NavigationMotionModelId::fromName("test.flight");
-    ok &= require(
-        motionModels.registerModel(vehicleId, std::make_shared<GroundVehicleMotionModel>()) &&
-            motionModels.registerModel(flightId, std::make_shared<SixDofMotionModel>()) &&
-            motionModels.ids().size() == 2,
-        "motion models must be replaceable through a typed registry");
+    ok &=
+        require(motionModels.registerModel(vehicleId, std::make_shared<GroundVehicleMotionModel>())
+                    && motionModels.registerModel(flightId, std::make_shared<SixDofMotionModel>())
+                    && motionModels.ids().size() == 2,
+                "motion models must be replaceable through a typed registry");
     NavigationMotionState physicalState;
     NavigationMotionControl throttle;
     throttle.throttle = 1.0F;
-    const auto vehicleStep = motionModels.resolve(vehicleId)->step(
-        physicalState, throttle, {}, 0.02F);
-    const auto flightStep = motionModels.resolve(flightId)->step(
-        physicalState, throttle, {}, 0.02F);
-    ok &= require(
-        vehicleStep.valid() && vehicleStep.state.linearVelocity.x > 0.0F &&
-            vehicleStep.state.gear == 1 && vehicleStep.rolloverRisk >= 0.0F &&
-            flightStep.valid() && flightStep.stalled,
-        "built-in vehicle and 6-DoF models must expose physical state and risk");
+    const auto vehicleStep =
+        motionModels.resolve(vehicleId)->step(physicalState, throttle, {}, 0.02F);
+    const auto flightStep =
+        motionModels.resolve(flightId)->step(physicalState, throttle, {}, 0.02F);
+    ok &= require(vehicleStep.valid() && vehicleStep.state.linearVelocity.x > 0.0F
+                      && vehicleStep.state.gear == 1 && vehicleStep.rolloverRisk >= 0.0F
+                      && flightStep.valid() && flightStep.stalled,
+                  "built-in vehicle and 6-DoF models must expose physical state and risk");
 
-    const auto built = Volume::empty(
-        {{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}},
-        {0.5F, 0.0F, 32'768});
+    const auto built =
+        Volume::empty({{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}}, {0.5F, 0.0F, 32'768});
     ok &= require(static_cast<bool>(built), "spatial fixture must build");
-    if (!built) return EXIT_FAILURE;
+    if (!built)
+        return EXIT_FAILURE;
 
-    ok &= require(
-        built.volume->setOccupied(Int3{2, 2, 2}, true),
-        "projection fixture must contain an obstacle");
-    const auto dynamicVolume = Volume::empty(
-        {{0.0F, 0.0F, 0.0F}, {8.0F, 4.0F, 2.0F}}, {0.5F, 0.0F, 32'768});
+    ok &= require(built.volume->setOccupied(Int3{2, 2, 2}, true),
+                  "projection fixture must contain an obstacle");
+    const auto dynamicVolume =
+        Volume::empty({{0.0F, 0.0F, 0.0F}, {8.0F, 4.0F, 2.0F}}, {0.5F, 0.0F, 32'768});
     NavigationDynamicOcclusion shapedObstacle(dynamicVolume.volume);
     NavigationTransform obstacleTransform;
     obstacleTransform.translation = {2.0F, 2.0F, 1.0F};
-    const auto obstacleCenter = dynamicVolume.volume->worldToVoxel(
-        obstacleTransform.translation);
-    ok &= require(
-        shapedObstacle.updateShape(
-            NavigationShape::orientedBox({0.75F, 0.25F, 0.5F}),
-            obstacleTransform) && !shapedObstacle.voxels().empty() &&
-            obstacleCenter && dynamicVolume.volume->occupied(*obstacleCenter),
-        "dynamic navigation must rasterize shapes in anisotropic volume grids");
+    const auto obstacleCenter = dynamicVolume.volume->worldToVoxel(obstacleTransform.translation);
+    ok &= require(shapedObstacle.updateShape(NavigationShape::orientedBox({0.75F, 0.25F, 0.5F}),
+                                             obstacleTransform)
+                      && !shapedObstacle.voxels().empty() && obstacleCenter
+                      && dynamicVolume.volume->occupied(*obstacleCenter),
+                  "dynamic navigation must rasterize shapes in anisotropic volume grids");
     NavigationSpatialQuerySettings spatial;
     spatial.maximumProjectionDistance = 2.0F;
     spatial.randomSeed = 42;
     const Vec3 blocked = built.volume->voxelCenter({2, 2, 2});
-    const auto projection = NavigationSpatialQuery::project(
-        *built.volume, blocked, spatial);
-    ok &= require(
-        projection && projection->distance > 0.0F &&
-            NavigationSpatialQuery::navigable(
-                *built.volume, projection->position),
-        "projection must return the closest navigable voxel");
+    const auto projection = NavigationSpatialQuery::project(*built.volume, blocked, spatial);
+    ok &= require(projection && projection->distance > 0.0F
+                      && NavigationSpatialQuery::navigable(*built.volume, projection->position),
+                  "projection must return the closest navigable voxel");
     const auto randomFirst = NavigationSpatialQuery::randomNavigable(
         *built.volume, built.volume->volumeBounds(), 8, spatial);
     const auto randomSecond = NavigationSpatialQuery::randomNavigable(
         *built.volume, built.volume->volumeBounds(), 8, spatial);
-    ok &= require(
-        randomFirst.size() == 8 && randomFirst == randomSecond,
-        "random spatial queries must be deterministic and budgeted");
-    const std::array<Vec3, 2> batchPoints{
-        projection->position, blocked};
-    const auto navigableBatch = NavigationSpatialQuery::navigableBatch(
-        *built.volume, batchPoints);
-    ok &= require(
-        navigableBatch.size() == 2 && navigableBatch[0] && !navigableBatch[1],
-        "batch spatial queries must preserve input order");
+    ok &= require(randomFirst.size() == 8 && randomFirst == randomSecond,
+                  "random spatial queries must be deterministic and budgeted");
+    const std::array<Vec3, 2> batchPoints{projection->position, blocked};
+    const auto navigableBatch = NavigationSpatialQuery::navigableBatch(*built.volume, batchPoints);
+    ok &= require(navigableBatch.size() == 2 && navigableBatch[0] && !navigableBatch[1],
+                  "batch spatial queries must preserve input order");
     const auto reachable = NavigationReachabilityQuery::randomPoints(
-        *built.volume, {0.75F, 0.75F, 0.75F},
-        built.volume->volumeBounds(), 3, {}, spatial);
-    ok &= require(
-        reachable.size() == 3 && reachable.front().pathLength >= 0.0F,
-        "reachable sampling must compose spatial and planning modules");
-    const std::array<Vec3, 2> lengthGoals{
-        Vec3{2.25F, 0.75F, 0.75F}, Vec3{3.25F, 0.75F, 0.75F}};
-    const auto pathLengths = NavigationReachabilityQuery::pathLengths(
-        *built.volume, {0.75F, 0.75F, 0.75F}, lengthGoals);
-    ok &= require(
-        pathLengths.size() == 2 && pathLengths[0] && pathLengths[1] &&
-            *pathLengths[1] >= *pathLengths[0],
-        "batch path-distance queries must preserve ordered reachable results");
+        *built.volume, {0.75F, 0.75F, 0.75F}, built.volume->volumeBounds(), 3, {}, spatial);
+    ok &= require(reachable.size() == 3 && reachable.front().pathLength >= 0.0F,
+                  "reachable sampling must compose spatial and planning modules");
+    const std::array<Vec3, 2> lengthGoals{Vec3{2.25F, 0.75F, 0.75F}, Vec3{3.25F, 0.75F, 0.75F}};
+    const auto pathLengths =
+        NavigationReachabilityQuery::pathLengths(*built.volume, {0.75F, 0.75F, 0.75F}, lengthGoals);
+    ok &= require(pathLengths.size() == 2 && pathLengths[0] && pathLengths[1]
+                      && *pathLengths[1] >= *pathLengths[0],
+                  "batch path-distance queries must preserve ordered reachable results");
 
     TriangleSoup emptyGeometry;
     std::array<NavigationResolutionRegion, 2> resolutionRegions;
@@ -141,135 +129,116 @@ int main() {
     resolutionRegions[1].settings.voxelSize = 1.0F;
     resolutionRegions[1].name = "coarse";
     NavigationResolutionSystem resolutionWorld;
-    const auto resolutionBuild = resolutionWorld.build(
-        emptyGeometry, resolutionRegions);
-    ok &= require(
-        resolutionBuild && resolutionWorld.volumes().size() == 2 &&
-            resolutionWorld.volumes()[0]->voxelSize() == 0.5F &&
-            resolutionWorld.volumes()[1]->voxelSize() == 1.0F &&
-            resolutionWorld.findPath({0.75F, 0.75F, 0.75F},
-                                     {7.5F, 0.75F, 0.75F}),
-        "regional resolution must route across non-overlapping voxel scales");
+    const auto resolutionBuild = resolutionWorld.build(emptyGeometry, resolutionRegions);
+    ok &= require(resolutionBuild && resolutionWorld.volumes().size() == 2
+                      && resolutionWorld.volumes()[0]->voxelSize() == 0.5F
+                      && resolutionWorld.volumes()[1]->voxelSize() == 1.0F
+                      && resolutionWorld.findPath({0.75F, 0.75F, 0.75F}, {7.5F, 0.75F, 0.75F}),
+                  "regional resolution must route across non-overlapping voxel scales");
     Path sampledPath;
     sampledPath.points = {{{0.0F, 0.0F, 0.0F}}, {{2.0F, 0.0F, 0.0F}}};
-    ok &= require(
-        NavigationReachabilityQuery::samplePath(sampledPath, 0.5F).size() == 5,
-        "path-distance sampling must include stable endpoints");
+    ok &= require(NavigationReachabilityQuery::samplePath(sampledPath, 0.5F).size() == 5,
+                  "path-distance sampling must include stable endpoints");
 
     NavigationReferenceFrameSystem frames;
     NavigationTransform platformTransform;
     platformTransform.translation = {10.0F, 0.0F, 0.0F};
-    const auto frameId = frames.registerFrame(
-        std::make_shared<VolumeNavigationProvider>(built.volume),
-        platformTransform, {2.0F, 0.0F, 0.0F});
+    const auto frameId =
+        frames.registerFrame(std::make_shared<VolumeNavigationProvider>(built.volume),
+                             platformTransform,
+                             {2.0F, 0.0F, 0.0F});
     ok &= require(frameId.has_value(), "moving reference frame must register");
     const auto frameProvider = frameId ? frames.provider(*frameId) : nullptr;
-    const auto framePath = frameProvider
-        ? frameProvider->findPath(
-              {10.75F, 0.75F, 0.75F}, {13.25F, 0.75F, 0.75F})
-        : PathResult{};
+    const auto framePath =
+        frameProvider ? frameProvider->findPath({10.75F, 0.75F, 0.75F}, {13.25F, 0.75F, 0.75F})
+                      : PathResult{};
     ok &= require(
-        framePath && framePath.path.referenceFrameRevisions.size() == 1 &&
-            frameProvider->pathCurrent(framePath.path) &&
-            distance(framePath.path.points.front().position,
-                     Vec3{10.75F, 0.75F, 0.75F}) < 0.51F,
+        framePath && framePath.path.referenceFrameRevisions.size() == 1
+            && frameProvider->pathCurrent(framePath.path)
+            && distance(framePath.path.points.front().position, Vec3{10.75F, 0.75F, 0.75F}) < 0.51F,
         "frame providers must transform queries and stamp path revisions");
-    const auto predicted = frameProvider ? frameProvider->predict(0.5F)
-                                         : NavigationTransform{};
-    ok &= require(
-        std::abs(predicted.translation.x - 11.0F) < 1.0e-5F,
-        "reference frame motion must be predictable");
+    const auto predicted = frameProvider ? frameProvider->predict(0.5F) : NavigationTransform{};
+    ok &= require(std::abs(predicted.translation.x - 11.0F) < 1.0e-5F,
+                  "reference frame motion must be predictable");
     platformTransform.translation = {12.0F, 0.0F, 0.0F};
-    ok &= require(
-        frameId && frames.updateFrame(*frameId, platformTransform) &&
-            !frames.pathCurrent(framePath.path),
-        "moving a platform must invalidate paths stamped with its old revision");
+    ok &= require(frameId && frames.updateFrame(*frameId, platformTransform)
+                      && !frames.pathCurrent(framePath.path),
+                  "moving a platform must invalidate paths stamped with its old revision");
     Path rebased = framePath.path;
-    ok &= require(
-        frames.rebase(rebased) && frames.pathCurrent(rebased) &&
-            rebased.points.front().position.x > framePath.path.points.front().position.x,
-        "frame-relative paths must rebase onto a moving platform without graph search");
+    ok &=
+        require(frames.rebase(rebased) && frames.pathCurrent(rebased)
+                    && rebased.points.front().position.x > framePath.path.points.front().position.x,
+                "frame-relative paths must rebase onto a moving platform without graph search");
 
     Path trackingPath;
     trackingPath.points = {{{0.75F, 0.75F, 0.75F}}, {{3.25F, 0.75F, 0.75F}}};
-    auto trackedTrajectory = NavigationTrajectory::build(
-        trackingPath, *built.volume);
+    auto trackedTrajectory = NavigationTrajectory::build(trackingPath, *built.volume);
     NavigationTrajectoryTracker tracker;
-    const auto trackingStatus = trackedTrajectory
-        ? tracker.update(*trackedTrajectory.trajectory, *built.volume,
-                         {0.75F, 0.75F, 0.75F}, {3.25F, 1.25F, 0.75F})
-        : NavigationTrajectoryTrackingStatus::invalid;
-    ok &= require(
-        trackingStatus == NavigationTrajectoryTrackingStatus::retargeted,
-        "trajectory tracking must automatically retarget a moving destination");
+    const auto trackingStatus = trackedTrajectory ? tracker.update(*trackedTrajectory.trajectory,
+                                                                   *built.volume,
+                                                                   {0.75F, 0.75F, 0.75F},
+                                                                   {3.25F, 1.25F, 0.75F})
+                                                  : NavigationTrajectoryTrackingStatus::invalid;
+    ok &= require(trackingStatus == NavigationTrajectoryTrackingStatus::retargeted,
+                  "trajectory tracking must automatically retarget a moving destination");
 
     MultiDomainPlanner planner;
     const auto ground = planner.registerProvider(std::make_shared<BoxProvider>(
-        Aabb{{-4.0F, -2.0F, -2.0F}, {0.0F, 2.0F, 2.0F}},
-        navigation_domains::ground));
+        Aabb{{-4.0F, -2.0F, -2.0F}, {0.0F, 2.0F, 2.0F}}, navigation_domains::ground));
     const auto volume = planner.registerProvider(std::make_shared<BoxProvider>(
-        Aabb{{0.4F, -2.0F, -2.0F}, {4.0F, 2.0F, 2.0F}},
-        navigation_domains::volume));
+        Aabb{{0.4F, -2.0F, -2.0F}, {4.0F, 2.0F, 2.0F}}, navigation_domains::volume));
     NavigationTransitionGenerationSettings transitionSettings;
     transitionSettings.maximumGap = 0.5F;
     transitionSettings.endpointInset = 0.05F;
-    const auto generated = NavigationTransitionGenerator::generate(
-        planner, transitionSettings);
-    const auto repeated = NavigationTransitionGenerator::generate(
-        planner, transitionSettings);
-    ok &= require(
-        ground && volume && generated.generatedTransitions.size() == 1 &&
-            repeated.generatedTransitions.empty() &&
-            repeated.duplicateTransitions == 1 &&
-            planner.findPath({-3.0F, 0.0F, 0.0F},
-                             {3.0F, 0.0F, 0.0F}),
-        "automatic transitions must connect nearby providers without duplicates");
+    const auto generated = NavigationTransitionGenerator::generate(planner, transitionSettings);
+    const auto repeated = NavigationTransitionGenerator::generate(planner, transitionSettings);
+    ok &= require(ground && volume && generated.generatedTransitions.size() == 1
+                      && repeated.generatedTransitions.empty() && repeated.duplicateTransitions == 1
+                      && planner.findPath({-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 0.0F}),
+                  "automatic transitions must connect nearby providers without duplicates");
 
-    const auto jumpSource = Volume::empty(
-        {{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}}, {0.5F, 0.0F, 32'768});
-    const auto jumpTarget = Volume::empty(
-        {{4.5F, 0.0F, 0.0F}, {8.5F, 4.0F, 4.0F}}, {0.5F, 0.0F, 32'768});
+    const auto jumpSource =
+        Volume::empty({{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}}, {0.5F, 0.0F, 32'768});
+    const auto jumpTarget =
+        Volume::empty({{4.5F, 0.0F, 0.0F}, {8.5F, 4.0F, 4.0F}}, {0.5F, 0.0F, 32'768});
     MultiDomainPlanner jumpPlanner;
-    const auto jumpFrom = jumpPlanner.registerProvider(
-        std::make_shared<VolumeNavigationProvider>(jumpSource.volume));
-    const auto jumpTo = jumpPlanner.registerProvider(
-        std::make_shared<VolumeNavigationProvider>(jumpTarget.volume));
+    const auto jumpFrom =
+        jumpPlanner.registerProvider(std::make_shared<VolumeNavigationProvider>(jumpSource.volume));
+    const auto jumpTo =
+        jumpPlanner.registerProvider(std::make_shared<VolumeNavigationProvider>(jumpTarget.volume));
     NavigationKinematicLinkSettings jumpSettings;
     jumpSettings.maximumGap = 1.0F;
-    const auto jumpReport = NavigationKinematicLinkGenerator::generateBallistic(
-        jumpPlanner, jumpSettings);
-    ok &= require(
-        jumpFrom && jumpTo && jumpReport.links.size() == 1 &&
-            jumpPlanner.transitions().front().constraint.motion ==
-                NavigationTransitionMotion::ballistic &&
-            jumpPlanner.transitions().front().constraint.duration > 0.0F,
-        "ballistic links must solve and retain executable kinematic constraints");
+    const auto jumpReport =
+        NavigationKinematicLinkGenerator::generateBallistic(jumpPlanner, jumpSettings);
+    ok &= require(jumpFrom && jumpTo && jumpReport.links.size() == 1
+                      && jumpPlanner.transitions().front().constraint.motion
+                             == NavigationTransitionMotion::ballistic
+                      && jumpPlanner.transitions().front().constraint.duration > 0.0F,
+                  "ballistic links must solve and retain executable kinematic constraints");
     const auto guided = jumpFrom && jumpTo
-        ? NavigationKinematicLinkGenerator::addGuided(
-              jumpPlanner, *jumpFrom, *jumpTo,
-              {{3.9F, 2.0F, 2.0F}, {4.25F, 2.5F, 2.5F},
-               {4.6F, 2.0F, 2.0F}},
-              5.0F)
-        : std::nullopt;
-    ok &= require(
-        guided && jumpPlanner.transitions().back().constraint.motion ==
-                      NavigationTransitionMotion::guided &&
-            jumpPlanner.transitions().back().constraint.guidePoints.size() == 3,
-        "guided links must retain their rail geometry and speed constraint");
+                            ? NavigationKinematicLinkGenerator::addGuided(
+                                  jumpPlanner,
+                                  *jumpFrom,
+                                  *jumpTo,
+                                  {{3.9F, 2.0F, 2.0F}, {4.25F, 2.5F, 2.5F}, {4.6F, 2.0F, 2.0F}},
+                                  5.0F)
+                            : std::nullopt;
+    ok &= require(guided
+                      && jumpPlanner.transitions().back().constraint.motion
+                             == NavigationTransitionMotion::guided
+                      && jumpPlanner.transitions().back().constraint.guidePoints.size() == 3,
+                  "guided links must retain their rail geometry and speed constraint");
 
 #if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
     ContextSteeringSystem steering;
     const auto obstacle = steering.addObstacle(
-        {2.0F, 2.0F, 2.0F},
-        NavigationShape::orientedBox({1.0F, 0.5F, 0.5F}),
-        {0.25F, 0.0F, 0.0F});
-    const auto before = obstacle ? steering.state(*obstacle)
-                                 : std::optional<ContextSteeringAgentState>{};
-    ok &= require(
-        obstacle && steering.step(*built.volume) &&
-            steering.state(*obstacle)->position == before->position &&
-            steering.state(*obstacle)->velocity == before->velocity,
-        "externally controlled shaped obstacles must not be integrated by avoidance");
+        {2.0F, 2.0F, 2.0F}, NavigationShape::orientedBox({1.0F, 0.5F, 0.5F}), {0.25F, 0.0F, 0.0F});
+    const auto before =
+        obstacle ? steering.state(*obstacle) : std::optional<ContextSteeringAgentState>{};
+    ok &= require(obstacle && steering.step(*built.volume)
+                      && steering.state(*obstacle)->position == before->position
+                      && steering.state(*obstacle)->velocity == before->velocity,
+                  "externally controlled shaped obstacles must not be integrated by avoidance");
 #endif
 
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

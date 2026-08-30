@@ -16,9 +16,8 @@ struct NavigationTransform {
     [[nodiscard]] Vec3 transformPoint(Vec3 local) const noexcept;
     [[nodiscard]] Vec3 inverseTransformPoint(Vec3 world) const noexcept;
     [[nodiscard]] Aabb transformBounds(const Aabb& local) const noexcept;
-    [[nodiscard]] NavigationTransform integrated(
-        Vec3 linearVelocity, Vec3 angularVelocity,
-        float seconds) const noexcept;
+    [[nodiscard]] NavigationTransform
+    integrated(Vec3 linearVelocity, Vec3 angularVelocity, float seconds) const noexcept;
 };
 
 } // namespace beyond_the_stars

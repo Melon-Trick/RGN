@@ -4,7 +4,11 @@
 
 namespace beyond_the_stars {
 
-enum class VisibilityPreference { ignore, preferVisible, preferHidden };
+enum class VisibilityPreference {
+    ignore,
+    preferVisible,
+    preferHidden
+};
 
 struct TacticalQuery {
     Vec3 origin{};
@@ -25,13 +29,12 @@ struct TacticalCandidate {
 
 class NavigationTacticalReasoning final {
 public:
-    [[nodiscard]] TacticalBuildResult build(
-        const Volume& volume, const TacticalBuildSettings& settings = {}) const {
+    [[nodiscard]] TacticalBuildResult build(const Volume& volume,
+                                            const TacticalBuildSettings& settings = {}) const {
         return NavigationTacticalDataConverter{}.build(volume, settings);
     }
-    [[nodiscard]] std::vector<TacticalCandidate> findBest(
-        const Volume& volume, const TacticalData& data,
-        const TacticalQuery& query) const;
+    [[nodiscard]] std::vector<TacticalCandidate>
+    findBest(const Volume& volume, const TacticalData& data, const TacticalQuery& query) const;
 };
 
 using TacticalReasoning = NavigationTacticalReasoning;

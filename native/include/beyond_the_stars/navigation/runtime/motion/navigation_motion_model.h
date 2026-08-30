@@ -61,11 +61,10 @@ public:
     virtual ~INavigationMotionModel() = default;
     [[nodiscard]] virtual std::string_view name() const noexcept = 0;
     [[nodiscard]] virtual bool valid() const noexcept = 0;
-    [[nodiscard]] virtual NavigationMotionStep step(
-        const NavigationMotionState& state,
-        const NavigationMotionControl& control,
-        const NavigationMotionEnvironment& environment,
-        float deltaTime) const = 0;
+    [[nodiscard]] virtual NavigationMotionStep step(const NavigationMotionState& state,
+                                                    const NavigationMotionControl& control,
+                                                    const NavigationMotionEnvironment& environment,
+                                                    float deltaTime) const = 0;
 };
 
 struct GroundVehicleMotionSettings {
@@ -92,9 +91,10 @@ public:
     explicit GroundVehicleMotionModel(GroundVehicleMotionSettings settings = {});
     [[nodiscard]] std::string_view name() const noexcept override;
     [[nodiscard]] bool valid() const noexcept override;
-    [[nodiscard]] NavigationMotionStep step(
-        const NavigationMotionState&, const NavigationMotionControl&,
-        const NavigationMotionEnvironment&, float deltaTime) const override;
+    [[nodiscard]] NavigationMotionStep step(const NavigationMotionState&,
+                                            const NavigationMotionControl&,
+                                            const NavigationMotionEnvironment&,
+                                            float deltaTime) const override;
 
 private:
     GroundVehicleMotionSettings settings_;
@@ -120,9 +120,10 @@ public:
     explicit SixDofMotionModel(SixDofMotionSettings settings = {});
     [[nodiscard]] std::string_view name() const noexcept override;
     [[nodiscard]] bool valid() const noexcept override;
-    [[nodiscard]] NavigationMotionStep step(
-        const NavigationMotionState&, const NavigationMotionControl&,
-        const NavigationMotionEnvironment&, float deltaTime) const override;
+    [[nodiscard]] NavigationMotionStep step(const NavigationMotionState&,
+                                            const NavigationMotionControl&,
+                                            const NavigationMotionEnvironment&,
+                                            float deltaTime) const override;
 
 private:
     SixDofMotionSettings settings_;

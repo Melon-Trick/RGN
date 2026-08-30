@@ -4,9 +4,7 @@
 
 namespace beyond_the_stars::pathfinding_detail {
 
-[[nodiscard]] PathResult buildTrivialPath(
-    const PreparedPathQuery& query);
-[[nodiscard]] PathResult buildSearchResult(
-    const PreparedPathQuery& query, SearchContext&& context);
+[[nodiscard]] PathResult buildTrivialPath(const PreparedPathQuery& query);
+[[nodiscard]] PathResult buildSearchResult(const PreparedPathQuery& query, SearchContext&& context);
 
 } // namespace beyond_the_stars::pathfinding_detail

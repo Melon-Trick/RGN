@@ -10,8 +10,7 @@
 
 namespace beyond_the_stars::runtime_detail {
 
-[[nodiscard]] bool isTerminalQueryState(
-    NavigationQueryState state) noexcept;
+[[nodiscard]] bool isTerminalQueryState(NavigationQueryState state) noexcept;
 
 class NavigationQueryControlBlock final {
 public:
@@ -24,8 +23,7 @@ public:
     [[nodiscard]] bool ready() const noexcept;
     [[nodiscard]] bool requestCancellation() noexcept;
     [[nodiscard]] bool cancellationRequested() const noexcept;
-    [[nodiscard]] std::shared_ptr<const std::atomic_bool>
-    cancellationFlag() const noexcept;
+    [[nodiscard]] std::shared_ptr<const std::atomic_bool> cancellationFlag() const noexcept;
     [[nodiscard]] bool waitFor(std::chrono::milliseconds timeout) const;
     [[nodiscard]] std::optional<PathResult> result() const;
 

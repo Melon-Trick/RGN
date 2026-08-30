@@ -15,16 +15,16 @@ struct NavigationPathSegmentEvaluation {
 
 class NavigationPathPostProcessor final {
 public:
-    [[nodiscard]] static bool process(
-        Path& path, const Volume& volume, const QueryOptions& options);
+    [[nodiscard]] static bool
+    process(Path& path, const Volume& volume, const QueryOptions& options);
 
-    [[nodiscard]] static NavigationPathSegmentEvaluation evaluateSegment(
-        const Volume& volume, Vec3 start, Vec3 end,
-        const QueryOptions& options);
+    [[nodiscard]] static NavigationPathSegmentEvaluation
+    evaluateSegment(const Volume& volume, Vec3 start, Vec3 end, const QueryOptions& options);
 
-    [[nodiscard]] static bool validate(
-        const Path& path, const Volume& volume, const QueryOptions& options,
-        std::size_t* validationSamples = nullptr);
+    [[nodiscard]] static bool validate(const Path& path,
+                                       const Volume& volume,
+                                       const QueryOptions& options,
+                                       std::size_t* validationSamples = nullptr);
 };
 
 } // namespace beyond_the_stars

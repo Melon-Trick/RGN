@@ -72,11 +72,11 @@ struct NavigationNavigatorOutput {
 
 class NavigationNavigator final {
 public:
-    NavigationNavigator(
-        VolumeRegistry& registry, NavigationQueryScheduler& scheduler,
-        NavigationAgentProfile agent = {},
-        MovementControllerSettings controllerSettings = {},
-        NavigationModifierSystem* modifiers = nullptr);
+    NavigationNavigator(VolumeRegistry& registry,
+                        NavigationQueryScheduler& scheduler,
+                        NavigationAgentProfile agent = {},
+                        MovementControllerSettings controllerSettings = {},
+                        NavigationModifierSystem* modifiers = nullptr);
     ~NavigationNavigator();
     NavigationNavigator(const NavigationNavigator&) = delete;
     NavigationNavigator& operator=(const NavigationNavigator&) = delete;
@@ -84,15 +84,14 @@ public:
     NavigationNavigator& operator=(NavigationNavigator&&) noexcept;
 
     [[nodiscard]] bool valid() const noexcept;
-    [[nodiscard]] std::optional<NavigationMoveRequestId> moveTo(
-        Vec3 currentPosition, Vec3 destination,
-        NavigationMoveSettings settings = {});
-    [[nodiscard]] std::optional<NavigationMoveRequestId> moveThrough(
-        Vec3 currentPosition, std::span<const Vec3> destinations,
-        NavigationMoveSettings settings = {});
-    [[nodiscard]] std::optional<NavigationMoveRequestId> track(
-        Vec3 currentPosition, Vec3 target,
-        NavigationMoveSettings settings = {});
+    [[nodiscard]] std::optional<NavigationMoveRequestId>
+    moveTo(Vec3 currentPosition, Vec3 destination, NavigationMoveSettings settings = {});
+    [[nodiscard]] std::optional<NavigationMoveRequestId>
+    moveThrough(Vec3 currentPosition,
+                std::span<const Vec3> destinations,
+                NavigationMoveSettings settings = {});
+    [[nodiscard]] std::optional<NavigationMoveRequestId>
+    track(Vec3 currentPosition, Vec3 target, NavigationMoveSettings settings = {});
     bool updateTrackedTarget(Vec3 target);
     bool appendDestination(Vec3 destination);
     bool setLookTarget(std::optional<Vec3> target);
@@ -100,8 +99,7 @@ public:
     bool cancel();
     void reset();
 
-    [[nodiscard]] NavigationNavigatorOutput update(
-        const MovementState& state, float deltaTime);
+    [[nodiscard]] NavigationNavigatorOutput update(const MovementState& state, float deltaTime);
     [[nodiscard]] NavigationMoveState state() const noexcept;
     [[nodiscard]] NavigationMoveRequestId requestId() const noexcept;
     [[nodiscard]] std::vector<NavigationMoveEvent> drainEvents();

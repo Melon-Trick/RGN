@@ -1,5 +1,4 @@
 #include <beyond_the_stars/navigation/runtime/navigation_query_scheduler.h>
-
 #include <beyond_the_stars/navigation/runtime/query_scheduler/navigation_query_control_block.h>
 
 #include <utility>

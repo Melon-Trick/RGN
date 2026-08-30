@@ -6,31 +6,28 @@
 
 namespace {
 bool require(bool condition, const char* message) {
-    if (!condition) std::cerr << message << '\n';
+    if (!condition)
+        std::cerr << message << '\n';
     return condition;
 }
-}
+} // namespace
 
 int main() {
     using namespace beyond_the_stars;
     bool ok = true;
     Path path;
-    path.points = {{{0.0F, 0.0F, 0.0F}},
-                   {{2.0F, 0.0F, 0.0F}},
-                   {{2.0F, 2.0F, 0.0F}},
-                   {{4.0F, 2.0F, 0.0F}}};
+    path.points = {
+        {{0.0F, 0.0F, 0.0F}}, {{2.0F, 0.0F, 0.0F}}, {{2.0F, 2.0F, 0.0F}}, {{4.0F, 2.0F, 0.0F}}};
 
     NavigationPathFollower follower({0.2F, 1.0F, 3.0F, 4.0F, 2.0F});
     ok &= require(follower.setPath(path), "finite paths must be accepted");
     const auto initial = follower.follow({0.0F, 0.0F, 0.0F}, {}, 0.1F);
-    ok &= require(initial.valid && !initial.reachedPathEnd &&
-                      initial.velocity.x > 0.0F && initial.velocity.length() <= 0.401F &&
-                      initial.direction.x > 0.99F && initial.speed > 0.0F &&
-                      initial.acceleration.length() <= 4.001F &&
-                      initial.remainingDistance > 0.0F,
+    ok &= require(initial.valid && !initial.reachedPathEnd && initial.velocity.x > 0.0F
+                      && initial.velocity.length() <= 0.401F && initial.direction.x > 0.99F
+                      && initial.speed > 0.0F && initial.acceleration.length() <= 4.001F
+                      && initial.remainingDistance > 0.0F,
                   "path following must accelerate toward the next waypoint within budget");
-    ok &= require(follower.cursor() == 1,
-                  "path following must consume a reached first waypoint");
+    ok &= require(follower.cursor() == 1, "path following must consume a reached first waypoint");
 
     const auto corner = follower.follow({1.95F, 0.0F, 0.0F}, {2.0F, 0.0F, 0.0F}, 0.25F);
     ok &= require(corner.valid && corner.pathPointIndex >= 2 && corner.velocity.finite(),
@@ -50,13 +47,11 @@ int main() {
                   "non-positive frame durations must be rejected");
 
     Path speedLimited;
-    speedLimited.points = {{{0.0F,0.0F,0.0F}},
-                           {{2.0F,0.0F,0.0F}}};
+    speedLimited.points = {{{0.0F, 0.0F, 0.0F}}, {{2.0F, 0.0F, 0.0F}}};
     speedLimited.points[1].recommendedSpeed = 0.5F;
-    NavigationPathFollower trajectoryFollower(
-        {0.2F, 1.0F, 3.0F, 4.0F, 2.0F});
-    ok &= require(trajectoryFollower.setPath(speedLimited) &&
-                      trajectoryFollower.follow({}, {}, 1.0F).speed <= 0.501F,
+    NavigationPathFollower trajectoryFollower({0.2F, 1.0F, 3.0F, 4.0F, 2.0F});
+    ok &= require(trajectoryFollower.setPath(speedLimited)
+                      && trajectoryFollower.follow({}, {}, 1.0F).speed <= 0.501F,
                   "the follower must honor curvature/clearance trajectory speed limits");
 
     follower.clear();

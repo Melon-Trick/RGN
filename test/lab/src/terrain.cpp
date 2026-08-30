@@ -20,8 +20,7 @@ float lattice(std::int32_t x, std::int32_t y, std::uint64_t seed) noexcept {
     const auto ux = static_cast<std::uint64_t>(static_cast<std::uint32_t>(x));
     const auto uy = static_cast<std::uint64_t>(static_cast<std::uint32_t>(y));
     const std::uint64_t hash = mix(seed ^ (ux << 32U) ^ uy);
-    const double unit = static_cast<double>(hash >> 11U) *
-                        (1.0 / 9007199254740992.0);
+    const double unit = static_cast<double>(hash >> 11U) * (1.0 / 9007199254740992.0);
     return static_cast<float>(unit * 2.0 - 1.0);
 }
 
@@ -35,8 +34,7 @@ float noise(float x, float y, std::uint64_t seed) noexcept {
     const float tx = smooth(x - static_cast<float>(ix));
     const float ty = smooth(y - static_cast<float>(iy));
     const float a = std::lerp(lattice(ix, iy, seed), lattice(ix + 1, iy, seed), tx);
-    const float b = std::lerp(
-        lattice(ix, iy + 1, seed), lattice(ix + 1, iy + 1, seed), tx);
+    const float b = std::lerp(lattice(ix, iy + 1, seed), lattice(ix + 1, iy + 1, seed), tx);
     return std::lerp(a, b, ty);
 }
 
@@ -48,62 +46,63 @@ Vec3 rotate(Vec3 point, Vec3 degrees) noexcept {
 
     const float rollCosine = std::cos(roll);
     const float rollSine = std::sin(roll);
-    const Vec3 rolled{
-        point.x,
-        point.y * rollCosine - point.z * rollSine,
-        point.y * rollSine + point.z * rollCosine};
+    const Vec3 rolled{point.x,
+                      point.y * rollCosine - point.z * rollSine,
+                      point.y * rollSine + point.z * rollCosine};
 
     const float pitchCosine = std::cos(pitch);
     const float pitchSine = std::sin(pitch);
-    const Vec3 pitched{
-        rolled.x * pitchCosine + rolled.z * pitchSine,
-        rolled.y,
-        -rolled.x * pitchSine + rolled.z * pitchCosine};
+    const Vec3 pitched{rolled.x * pitchCosine + rolled.z * pitchSine,
+                       rolled.y,
+                       -rolled.x * pitchSine + rolled.z * pitchCosine};
 
     const float yawCosine = std::cos(yaw);
     const float yawSine = std::sin(yaw);
-    return {
-        pitched.x * yawCosine - pitched.y * yawSine,
-        pitched.x * yawSine + pitched.y * yawCosine,
-        pitched.z};
+    return {pitched.x * yawCosine - pitched.y * yawSine,
+            pitched.x * yawSine + pitched.y * yawCosine,
+            pitched.z};
 }
 
-void addBox(
-    std::vector<Triangle>& triangles, const StaticBoxSettings& box,
-    float& minimumHeight, float& maximumHeight) {
+void addBox(std::vector<Triangle>& triangles,
+            const StaticBoxSettings& box,
+            float& minimumHeight,
+            float& maximumHeight) {
     const Vec3 extent = box.halfExtents;
-    std::array<Vec3, 8> vertices{
-        Vec3{-extent.x, -extent.y, -extent.z},
-        Vec3{extent.x, -extent.y, -extent.z},
-        Vec3{extent.x, extent.y, -extent.z},
-        Vec3{-extent.x, extent.y, -extent.z},
-        Vec3{-extent.x, -extent.y, extent.z},
-        Vec3{extent.x, -extent.y, extent.z},
-        Vec3{extent.x, extent.y, extent.z},
-        Vec3{-extent.x, extent.y, extent.z}};
+    std::array<Vec3, 8> vertices{Vec3{-extent.x, -extent.y, -extent.z},
+                                 Vec3{extent.x, -extent.y, -extent.z},
+                                 Vec3{extent.x, extent.y, -extent.z},
+                                 Vec3{-extent.x, extent.y, -extent.z},
+                                 Vec3{-extent.x, -extent.y, extent.z},
+                                 Vec3{extent.x, -extent.y, extent.z},
+                                 Vec3{extent.x, extent.y, extent.z},
+                                 Vec3{-extent.x, extent.y, extent.z}};
     for (auto& vertex : vertices) {
         vertex = rotate(vertex, box.rotationDegrees) + box.center;
         minimumHeight = std::min(minimumHeight, vertex.z);
         maximumHeight = std::max(maximumHeight, vertex.z);
     }
-    constexpr std::array<std::array<std::size_t, 3>, 12> faces{{
-        {{0, 2, 1}}, {{0, 3, 2}},
-        {{4, 5, 6}}, {{4, 6, 7}},
-        {{0, 1, 5}}, {{0, 5, 4}},
-        {{3, 7, 6}}, {{3, 6, 2}},
-        {{0, 4, 7}}, {{0, 7, 3}},
-        {{1, 2, 6}}, {{1, 6, 5}}}};
+    constexpr std::array<std::array<std::size_t, 3>, 12> faces{{{{0, 2, 1}},
+                                                                {{0, 3, 2}},
+                                                                {{4, 5, 6}},
+                                                                {{4, 6, 7}},
+                                                                {{0, 1, 5}},
+                                                                {{0, 5, 4}},
+                                                                {{3, 7, 6}},
+                                                                {{3, 6, 2}},
+                                                                {{0, 4, 7}},
+                                                                {{0, 7, 3}},
+                                                                {{1, 2, 6}},
+                                                                {{1, 6, 5}}}};
     for (const auto& face : faces) {
-        triangles.push_back({
-            vertices[face[0]], vertices[face[1]], vertices[face[2]]});
+        triangles.push_back({vertices[face[0]], vertices[face[1]], vertices[face[2]]});
     }
 }
 
 } // namespace
 
-Terrain::Terrain(const Scenario& scenario)
-    : settings_(scenario.terrain), seed_(scenario.seed) {
-    if (!settings_.valid()) return;
+Terrain::Terrain(const Scenario& scenario) : settings_(scenario.terrain), seed_(scenario.seed) {
+    if (!settings_.valid())
+        return;
     samples_.resize(settings_.resolution * settings_.resolution);
     minimumHeight_ = std::numeric_limits<float>::infinity();
     maximumHeight_ = -std::numeric_limits<float>::infinity();
@@ -117,16 +116,17 @@ Terrain::Terrain(const Scenario& scenario)
             float value{};
             float normalization{};
             for (std::size_t octave = 0; octave < settings_.octaves; ++octave) {
-                value += noise(worldX * frequency, worldY * frequency,
-                               seed_ + octave * UINT64_C(0x9e3779b9)) * amplitude;
+                value += noise(worldX * frequency,
+                               worldY * frequency,
+                               seed_ + octave * UINT64_C(0x9e3779b9))
+                         * amplitude;
                 normalization += amplitude;
                 frequency *= 2.0F;
                 amplitude *= settings_.persistence;
             }
-            const float sample = settings_.baseHeight +
-                                 (normalization > 0.0F
-                                      ? value * settings_.amplitude / normalization
-                                      : 0.0F);
+            const float sample =
+                settings_.baseHeight
+                + (normalization > 0.0F ? value * settings_.amplitude / normalization : 0.0F);
             samples_[y * settings_.resolution + x] = sample;
             minimumHeight_ = std::min(minimumHeight_, sample);
             maximumHeight_ = std::max(maximumHeight_, sample);
@@ -134,8 +134,7 @@ Terrain::Terrain(const Scenario& scenario)
     }
 
     std::vector<Triangle> triangles;
-    triangles.reserve((settings_.resolution - 1) *
-                      (settings_.resolution - 1) * 2);
+    triangles.reserve((settings_.resolution - 1) * (settings_.resolution - 1) * 2);
     auto point = [&](std::size_t x, std::size_t y) {
         return Vec3{static_cast<float>(x) * settings_.cellSize - half,
                     static_cast<float>(y) * settings_.cellSize - half,
@@ -159,29 +158,41 @@ Terrain::Terrain(const Scenario& scenario)
 }
 
 bool Terrain::valid() const noexcept {
-    return settings_.valid() &&
-           samples_.size() == settings_.resolution * settings_.resolution &&
-           !geometry_.triangles().empty() && std::isfinite(minimumHeight_) &&
-           std::isfinite(maximumHeight_);
+    return settings_.valid() && samples_.size() == settings_.resolution * settings_.resolution
+           && !geometry_.triangles().empty() && std::isfinite(minimumHeight_)
+           && std::isfinite(maximumHeight_);
 }
 
-std::size_t Terrain::resolution() const noexcept { return settings_.resolution; }
-float Terrain::cellSize() const noexcept { return settings_.cellSize; }
+std::size_t Terrain::resolution() const noexcept {
+    return settings_.resolution;
+}
+float Terrain::cellSize() const noexcept {
+    return settings_.cellSize;
+}
 float Terrain::extent() const noexcept {
     return static_cast<float>(settings_.resolution - 1) * settings_.cellSize;
 }
-float Terrain::minimumHeight() const noexcept { return minimumHeight_; }
-float Terrain::maximumHeight() const noexcept { return maximumHeight_; }
-const std::vector<float>& Terrain::samples() const noexcept { return samples_; }
-const TriangleSoup& Terrain::geometry() const noexcept { return geometry_; }
+float Terrain::minimumHeight() const noexcept {
+    return minimumHeight_;
+}
+float Terrain::maximumHeight() const noexcept {
+    return maximumHeight_;
+}
+const std::vector<float>& Terrain::samples() const noexcept {
+    return samples_;
+}
+const TriangleSoup& Terrain::geometry() const noexcept {
+    return geometry_;
+}
 
 float Terrain::height(float x, float y) const noexcept {
-    if (!valid()) return 0.0F;
+    if (!valid())
+        return 0.0F;
     const float half = extent() * 0.5F;
-    const float sampleX = std::clamp((x + half) / settings_.cellSize, 0.0F,
-                                    static_cast<float>(settings_.resolution - 1));
-    const float sampleY = std::clamp((y + half) / settings_.cellSize, 0.0F,
-                                    static_cast<float>(settings_.resolution - 1));
+    const float sampleX = std::clamp(
+        (x + half) / settings_.cellSize, 0.0F, static_cast<float>(settings_.resolution - 1));
+    const float sampleY = std::clamp(
+        (y + half) / settings_.cellSize, 0.0F, static_cast<float>(settings_.resolution - 1));
     const auto x0 = static_cast<std::size_t>(std::floor(sampleX));
     const auto y0 = static_cast<std::size_t>(std::floor(sampleY));
     const auto x1 = std::min(x0 + 1, settings_.resolution - 1);
@@ -189,11 +200,9 @@ float Terrain::height(float x, float y) const noexcept {
     const float tx = sampleX - static_cast<float>(x0);
     const float ty = sampleY - static_cast<float>(y0);
     const float lower = std::lerp(
-        samples_[y0 * settings_.resolution + x0],
-        samples_[y0 * settings_.resolution + x1], tx);
+        samples_[y0 * settings_.resolution + x0], samples_[y0 * settings_.resolution + x1], tx);
     const float upper = std::lerp(
-        samples_[y1 * settings_.resolution + x0],
-        samples_[y1 * settings_.resolution + x1], tx);
+        samples_[y1 * settings_.resolution + x0], samples_[y1 * settings_.resolution + x1], tx);
     return std::lerp(lower, upper, ty);
 }
 

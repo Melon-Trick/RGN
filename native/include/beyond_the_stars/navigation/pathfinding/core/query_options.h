@@ -16,8 +16,16 @@ class NavigationPathTraversalCostCalculator;
 class NavigationQueryFilter;
 class NavigationQueryObserver;
 
-enum class SearchAlgorithm { aStar, thetaStar, lazyThetaStar, kinematicAStar };
-enum class Heuristic { euclidean, manhattan };
+enum class SearchAlgorithm {
+    aStar,
+    thetaStar,
+    lazyThetaStar,
+    kinematicAStar
+};
+enum class Heuristic {
+    euclidean,
+    manhattan
+};
 
 struct SearchPolicy {
     SearchAlgorithm algorithm{SearchAlgorithm::lazyThetaStar};
@@ -80,15 +88,13 @@ struct KinematicLimits {
 
 struct QueryControl {
     std::shared_ptr<const std::atomic_bool> cancellationFlag;
-    std::chrono::steady_clock::time_point deadline{
-        std::chrono::steady_clock::time_point::max()};
+    std::chrono::steady_clock::time_point deadline{std::chrono::steady_clock::time_point::max()};
     std::shared_ptr<NavigationQueryObserver> observer;
 };
 
 struct QueryPolicySet {
     std::shared_ptr<const NavigationPathHeuristicCalculator> heuristicCalculator;
-    std::shared_ptr<const NavigationPathTraversalCostCalculator>
-        traversalCostCalculator;
+    std::shared_ptr<const NavigationPathTraversalCostCalculator> traversalCostCalculator;
     std::shared_ptr<const NavigationQueryFilter> queryFilter;
 };
 

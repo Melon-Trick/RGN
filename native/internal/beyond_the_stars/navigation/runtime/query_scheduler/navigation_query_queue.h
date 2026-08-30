@@ -17,18 +17,16 @@ public:
 
     void push(ScheduledNavigationQuery query);
     [[nodiscard]] ScheduledNavigationQuery pop();
-    [[nodiscard]] std::vector<std::shared_ptr<NavigationQueryControlBlock>>
-    drainPending();
+    [[nodiscard]] std::vector<std::shared_ptr<NavigationQueryControlBlock>> drainPending();
     void requestCancellationForAll() noexcept;
     void erase(NavigationQueryId id) noexcept;
 
 private:
-    std::priority_queue<
-        ScheduledNavigationQuery,
-        std::vector<ScheduledNavigationQuery>,
-        ScheduledNavigationQueryOrder> pending_;
-    std::unordered_map<
-        NavigationQueryId, std::shared_ptr<NavigationQueryControlBlock>> active_;
+    std::priority_queue<ScheduledNavigationQuery,
+                        std::vector<ScheduledNavigationQuery>,
+                        ScheduledNavigationQueryOrder>
+        pending_;
+    std::unordered_map<NavigationQueryId, std::shared_ptr<NavigationQueryControlBlock>> active_;
 };
 
 } // namespace beyond_the_stars::runtime_detail

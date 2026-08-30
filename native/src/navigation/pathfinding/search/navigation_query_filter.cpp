@@ -12,22 +12,25 @@ NavigationCompositeQueryFilter::NavigationCompositeQueryFilter(
     : filters_(std::move(filters)) {}
 
 bool NavigationCompositeQueryFilter::valid() const noexcept {
-    return !filters_.empty() &&
-           std::all_of(filters_.begin(), filters_.end(),
-                       [](const auto& filter) { return filter != nullptr; });
+    return !filters_.empty()
+           && std::all_of(filters_.begin(), filters_.end(), [](const auto& filter) {
+                  return filter != nullptr;
+              });
 }
 
-bool NavigationCompositeQueryFilter::allow(
-    const Volume& volume, Int3 from, Int3 to) const noexcept {
-    return valid() && std::all_of(
-        filters_.begin(), filters_.end(), [&](const auto& filter) {
-            return filter->allow(volume, from, to);
-        });
+bool NavigationCompositeQueryFilter::allow(const Volume& volume,
+                                           Int3 from,
+                                           Int3 to) const noexcept {
+    return valid() && std::all_of(filters_.begin(), filters_.end(), [&](const auto& filter) {
+               return filter->allow(volume, from, to);
+           });
 }
 
-float NavigationCompositeQueryFilter::costMultiplier(
-    const Volume& volume, Int3 from, Int3 to) const noexcept {
-    if (!valid()) return std::numeric_limits<float>::infinity();
+float NavigationCompositeQueryFilter::costMultiplier(const Volume& volume,
+                                                     Int3 from,
+                                                     Int3 to) const noexcept {
+    if (!valid())
+        return std::numeric_limits<float>::infinity();
     float result = 1.0F;
     for (const auto& filter : filters_) {
         const float multiplier = filter->costMultiplier(volume, from, to);

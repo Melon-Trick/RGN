@@ -15,8 +15,7 @@ namespace beyond_the_stars {
 
 using NavigationModifierId = std::uint64_t;
 using NavigationUsageFlags = std::uint32_t;
-inline constexpr NavigationUsageFlags allNavigationUsageFlags =
-    ~NavigationUsageFlags{};
+inline constexpr NavigationUsageFlags allNavigationUsageFlags = ~NavigationUsageFlags{};
 
 struct NavigationUsagePolicy {
     NavigationUsageFlags allowed{allNavigationUsageFlags};
@@ -45,7 +44,9 @@ struct NavigationModifierChange {
 
 class NavigationModifierSnapshot final {
 public:
-    [[nodiscard]] std::uint64_t revision() const noexcept { return revision_; }
+    [[nodiscard]] std::uint64_t revision() const noexcept {
+        return revision_;
+    }
     [[nodiscard]] const std::vector<NavigationModifierVolume>& volumes() const noexcept {
         return volumes_;
     }
@@ -54,8 +55,8 @@ public:
 
 private:
     friend class NavigationModifierSystem;
-    NavigationModifierSnapshot(
-        std::uint64_t revision, std::vector<NavigationModifierVolume> volumes);
+    NavigationModifierSnapshot(std::uint64_t revision,
+                               std::vector<NavigationModifierVolume> volumes);
 
     std::uint64_t revision_{};
     std::vector<NavigationModifierVolume> volumes_;
@@ -66,15 +67,13 @@ private:
 
 class NavigationModifierQueryFilter final : public NavigationQueryFilter {
 public:
-    NavigationModifierQueryFilter(
-        std::shared_ptr<const NavigationModifierSnapshot> snapshot,
-        NavigationUsagePolicy policy = {});
+    NavigationModifierQueryFilter(std::shared_ptr<const NavigationModifierSnapshot> snapshot,
+                                  NavigationUsagePolicy policy = {});
 
     [[nodiscard]] bool valid() const noexcept;
-    [[nodiscard]] bool allow(
-        const Volume& volume, Int3 from, Int3 to) const noexcept override;
-    [[nodiscard]] float costMultiplier(
-        const Volume& volume, Int3 from, Int3 to) const noexcept override;
+    [[nodiscard]] bool allow(const Volume& volume, Int3 from, Int3 to) const noexcept override;
+    [[nodiscard]] float
+    costMultiplier(const Volume& volume, Int3 from, Int3 to) const noexcept override;
 
 private:
     std::shared_ptr<const NavigationModifierSnapshot> snapshot_;
@@ -85,19 +84,16 @@ class NavigationModifierSystem final {
 public:
     explicit NavigationModifierSystem(std::size_t maximumChangeHistory = 4'096);
 
-    [[nodiscard]] std::optional<NavigationModifierId> add(
-        NavigationModifierVolume volume);
+    [[nodiscard]] std::optional<NavigationModifierId> add(NavigationModifierVolume volume);
     bool update(NavigationModifierVolume volume);
     bool remove(NavigationModifierId id);
     void clear();
 
-    [[nodiscard]] std::optional<NavigationModifierVolume> modifier(
-        NavigationModifierId id) const;
+    [[nodiscard]] std::optional<NavigationModifierVolume> modifier(NavigationModifierId id) const;
     [[nodiscard]] std::vector<NavigationModifierVolume> modifiers() const;
     [[nodiscard]] std::shared_ptr<const NavigationModifierSnapshot> snapshot() const;
     [[nodiscard]] std::uint64_t revision() const noexcept;
-    [[nodiscard]] bool pathAffected(
-        const Path& path, std::uint64_t sinceRevision) const;
+    [[nodiscard]] bool pathAffected(const Path& path, std::uint64_t sinceRevision) const;
 
 private:
     void recordChange(Aabb bounds);

@@ -28,9 +28,8 @@ class VolumeMutation final {
 public:
     // The caller owns exclusive access to the state, or the state has not yet
     // been published to another thread.
-    [[nodiscard]] static std::size_t apply(
-        std::shared_ptr<Volume::State>& state, Int3 dimensions,
-        const OccupancyDelta& delta);
+    [[nodiscard]] static std::size_t
+    apply(std::shared_ptr<Volume::State>& state, Int3 dimensions, const OccupancyDelta& delta);
 
     static void rebuildHierarchy(Volume::State& state, Int3 dimensions);
     static void rebuildDerived(Volume::State& state, Int3 dimensions);
@@ -38,8 +37,7 @@ public:
 private:
     static void detach(std::shared_ptr<Volume::State>& state);
     static void rebuildClearance(Volume::State& state);
-    static void updateHierarchy(
-        Volume::State& state, std::span<const Int3> changedCoordinates);
+    static void updateHierarchy(Volume::State& state, std::span<const Int3> changedCoordinates);
 };
 
 } // namespace beyond_the_stars::detail

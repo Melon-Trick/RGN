@@ -28,15 +28,15 @@ struct MultiChunkConeCastResult {
     bool truncated{};
 };
 
-[[nodiscard]] ConeCastResult castCone(
-    const Volume& volume, const Cone& cone,
-    std::size_t maximumResults = 100'000);
+[[nodiscard]] ConeCastResult
+castCone(const Volume& volume, const Cone& cone, std::size_t maximumResults = 100'000);
 
 class NavigationMultiChunkConeCaster final {
 public:
-    [[nodiscard]] static MultiChunkConeCastResult cast(
-        std::span<const std::shared_ptr<Volume>> volumes, const Cone& cone,
-        std::size_t maximumResults = 100'000);
+    [[nodiscard]] static MultiChunkConeCastResult
+    cast(std::span<const std::shared_ptr<Volume>> volumes,
+         const Cone& cone,
+         std::size_t maximumResults = 100'000);
 };
 
 } // namespace beyond_the_stars

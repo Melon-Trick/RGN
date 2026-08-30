@@ -68,27 +68,24 @@ public:
     SurfaceNavigationProvider(const SurfaceNavigationProvider&) = delete;
     SurfaceNavigationProvider& operator=(const SurfaceNavigationProvider&) = delete;
 
-    [[nodiscard]] SurfaceBuildResult build(
-        const GeometryProvider& geometry,
-        const SurfaceBuildSettings& settings = {});
+    [[nodiscard]] SurfaceBuildResult build(const GeometryProvider& geometry,
+                                           const SurfaceBuildSettings& settings = {});
     [[nodiscard]] NavDomain domain() const noexcept override {
         return navigation_domains::surface;
     }
     [[nodiscard]] bool valid() const noexcept override;
     [[nodiscard]] Aabb bounds() const noexcept override;
-    [[nodiscard]] PathResult findPath(
-        Vec3 start, Vec3 goal,
-        const QueryOptions& options = {}) const override;
+    [[nodiscard]] PathResult
+    findPath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const override;
 
-    [[nodiscard]] std::optional<SurfaceProjectionResult> project(
-        Vec3 point, float maximumDistance = -1.0F) const;
-    [[nodiscard]] std::vector<std::optional<SurfaceProjectionResult>> projectBatch(
-        std::span<const Vec3> points, float maximumDistance = -1.0F) const;
+    [[nodiscard]] std::optional<SurfaceProjectionResult>
+    project(Vec3 point, float maximumDistance = -1.0F) const;
+    [[nodiscard]] std::vector<std::optional<SurfaceProjectionResult>>
+    projectBatch(std::span<const Vec3> points, float maximumDistance = -1.0F) const;
 
     bool setPatchEnabled(SurfacePatchId id, bool enabled);
     [[nodiscard]] std::size_t setPatchesEnabled(const Aabb& area, bool enabled);
-    [[nodiscard]] std::optional<SurfacePatchInfo> patch(
-        SurfacePatchId id) const;
+    [[nodiscard]] std::optional<SurfacePatchInfo> patch(SurfacePatchId id) const;
     [[nodiscard]] std::vector<SurfacePatchInfo> patches() const;
     [[nodiscard]] std::uint64_t revision() const noexcept;
 

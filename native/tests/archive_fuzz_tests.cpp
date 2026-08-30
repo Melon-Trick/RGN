@@ -8,26 +8,28 @@
 
 int main() {
     using namespace beyond_the_stars;
-    const auto volume = Volume::empty(
-        {{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}},
-        {1.0F, 0.0F, 64});
-    if (!volume) return EXIT_FAILURE;
+    const auto volume = Volume::empty({{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}}, {1.0F, 0.0F, 64});
+    if (!volume)
+        return EXIT_FAILURE;
     auto chunk = std::make_shared<NavigationChunk>();
-    if (!chunk->addVolume(volume.volume)) return EXIT_FAILURE;
+    if (!chunk->addVolume(volume.volume))
+        return EXIT_FAILURE;
     NavigationWorldArchive archive;
-    if (!archive.addChunk({1, 256, std::move(chunk)})) return EXIT_FAILURE;
+    if (!archive.addChunk({1, 256, std::move(chunk)}))
+        return EXIT_FAILURE;
     std::ostringstream output(std::ios::binary | std::ios::out);
-    if (!archive.serialize(output)) return EXIT_FAILURE;
+    if (!archive.serialize(output))
+        return EXIT_FAILURE;
     const std::string valid = output.str();
 
     for (std::size_t index = 0; index < valid.size(); ++index) {
         std::string mutated = valid;
-        mutated[index] = static_cast<char>(
-            static_cast<unsigned char>(mutated[index]) ^
-            static_cast<unsigned char>(1U << (index % 8U)));
+        mutated[index] = static_cast<char>(static_cast<unsigned char>(mutated[index])
+                                           ^ static_cast<unsigned char>(1U << (index % 8U)));
         std::istringstream input(mutated, std::ios::binary | std::ios::in);
         const auto decoded = NavigationWorldArchive::deserialize(input);
-        if (decoded && decoded->chunks().size() > 1) return EXIT_FAILURE;
+        if (decoded && decoded->chunks().size() > 1)
+            return EXIT_FAILURE;
     }
 
     std::uint32_t random = 0xC001D00DU;

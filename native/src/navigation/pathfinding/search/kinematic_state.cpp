@@ -1,6 +1,5 @@
-#include <beyond_the_stars/navigation/pathfinding/search/kinematic_state.h>
-
 #include <beyond_the_stars/navigation/foundation/hash_mix.h>
+#include <beyond_the_stars/navigation/pathfinding/search/kinematic_state.h>
 
 #include <cassert>
 #include <limits>
@@ -9,19 +8,17 @@ namespace beyond_the_stars::pathfinding_detail {
 namespace {
 
 [[nodiscard]] Vec3 normalizedDirection(Int3 direction) noexcept {
-    return Vec3{
-        static_cast<float>(direction.x),
-        static_cast<float>(direction.y),
-        static_cast<float>(direction.z)}.normalized();
+    return Vec3{static_cast<float>(direction.x),
+                static_cast<float>(direction.y),
+                static_cast<float>(direction.z)}
+        .normalized();
 }
 
 } // namespace
 
-std::size_t KinematicStateHash::operator()(
-    const KinematicState& state) const noexcept {
+std::size_t KinematicStateHash::operator()(const KinematicState& state) const noexcept {
     const std::size_t coordinateHash = Int3Hash{}(state.coordinate);
-    return foundation_detail::combineHash(
-        coordinateHash, static_cast<std::size_t>(state.heading));
+    return foundation_detail::combineHash(coordinateHash, static_cast<std::size_t>(state.heading));
 }
 
 const std::array<Int3, 26>& kinematicDirections() noexcept {
@@ -43,8 +40,7 @@ const std::array<Int3, 26>& kinematicDirections() noexcept {
 
 Vec3 directionForHeading(KinematicHeading heading) noexcept {
     assert(static_cast<std::size_t>(heading) < kinematicDirections().size());
-    return normalizedDirection(
-        kinematicDirections()[static_cast<std::size_t>(heading)]);
+    return normalizedDirection(kinematicDirections()[static_cast<std::size_t>(heading)]);
 }
 
 KinematicHeading closestKinematicHeading(Vec3 direction) noexcept {
@@ -52,8 +48,7 @@ KinematicHeading closestKinematicHeading(Vec3 direction) noexcept {
     KinematicHeading bestHeading{};
     float bestAlignment = -std::numeric_limits<float>::infinity();
     for (std::size_t index = 0; index < kinematicDirections().size(); ++index) {
-        const float alignment = dot(
-            direction, normalizedDirection(kinematicDirections()[index]));
+        const float alignment = dot(direction, normalizedDirection(kinematicDirections()[index]));
         if (alignment > bestAlignment) {
             bestAlignment = alignment;
             bestHeading = static_cast<KinematicHeading>(index);
@@ -62,22 +57,16 @@ KinematicHeading closestKinematicHeading(Vec3 direction) noexcept {
     return bestHeading;
 }
 
-std::optional<KinematicHeading> kinematicHeadingForOffset(
-    Int3 offset) noexcept {
-    if (offset.x < -1 || offset.x > 1 ||
-        offset.y < -1 || offset.y > 1 ||
-        offset.z < -1 || offset.z > 1 ||
-        (offset.x == 0 && offset.y == 0 && offset.z == 0))
+std::optional<KinematicHeading> kinematicHeadingForOffset(Int3 offset) noexcept {
+    if (offset.x < -1 || offset.x > 1 || offset.y < -1 || offset.y > 1 || offset.z < -1
+        || offset.z > 1 || (offset.x == 0 && offset.y == 0 && offset.z == 0))
         return std::nullopt;
 
-    const std::size_t flattened =
-        static_cast<std::size_t>(offset.z + 1) * 9U +
-        static_cast<std::size_t>(offset.y + 1) * 3U +
-        static_cast<std::size_t>(offset.x + 1);
+    const std::size_t flattened = static_cast<std::size_t>(offset.z + 1) * 9U
+                                  + static_cast<std::size_t>(offset.y + 1) * 3U
+                                  + static_cast<std::size_t>(offset.x + 1);
     constexpr std::size_t omittedCenterIndex = 13U;
-    const std::size_t heading = flattened < omittedCenterIndex
-        ? flattened
-        : flattened - 1U;
+    const std::size_t heading = flattened < omittedCenterIndex ? flattened : flattened - 1U;
     return static_cast<KinematicHeading>(heading);
 }
 

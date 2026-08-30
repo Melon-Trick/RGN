@@ -53,12 +53,12 @@ public:
     NavigationResolutionSystem(const NavigationResolutionSystem&) = delete;
     NavigationResolutionSystem& operator=(const NavigationResolutionSystem&) = delete;
 
-    [[nodiscard]] NavigationResolutionBuildResult build(
-        const GeometryProvider& geometry,
-        std::span<const NavigationResolutionRegion> regions,
-        NavigationResolutionBuildSettings settings = {});
-    [[nodiscard]] PathResult findPath(
-        Vec3 start, Vec3 goal, const QueryOptions& options = {}) const;
+    [[nodiscard]] NavigationResolutionBuildResult
+    build(const GeometryProvider& geometry,
+          std::span<const NavigationResolutionRegion> regions,
+          NavigationResolutionBuildSettings settings = {});
+    [[nodiscard]] PathResult
+    findPath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const;
     [[nodiscard]] std::shared_ptr<const Volume> volumeAt(Vec3 point) const;
     [[nodiscard]] std::vector<std::shared_ptr<const Volume>> volumes() const;
     [[nodiscard]] std::vector<NavigationResolutionRegion> regions() const;

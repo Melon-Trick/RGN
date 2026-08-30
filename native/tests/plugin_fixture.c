@@ -4,61 +4,46 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define STRING_VIEW(value) { value, sizeof(value) - 1 }
+#define STRING_VIEW(value) {value, sizeof(value) - 1}
 
-static BtsPluginPathStatus direct_path(
-    void* user_data, const BtsPluginPathRequest* request) {
+static BtsPluginPathStatus direct_path(void* user_data, const BtsPluginPathRequest* request) {
     (void)user_data;
     if (request == NULL || request->writer.append == NULL)
         return BTS_PLUGIN_PATH_INVALID_REQUEST;
-    if (request->control.cancelled != NULL &&
-        request->control.cancelled(request->control.context))
+    if (request->control.cancelled != NULL && request->control.cancelled(request->control.context))
         return BTS_PLUGIN_PATH_CANCELLED;
     if (request->control.remaining_time_nanoseconds == 0)
         return BTS_PLUGIN_PATH_TIMED_OUT;
     if (request->volume != NULL) {
         BtsPluginInt3 start_voxel = {0, 0, 0};
-        BtsPluginInt3 goal_voxel = {
-            request->volume->dimensions.x - 1,
-            request->volume->dimensions.y - 1,
-            request->volume->dimensions.z - 1
-        };
-        if (request->volume->occupied(
-                request->volume->context, start_voxel) ||
-            request->volume->occupied(
-                request->volume->context, goal_voxel))
+        BtsPluginInt3 goal_voxel = {request->volume->dimensions.x - 1,
+                                    request->volume->dimensions.y - 1,
+                                    request->volume->dimensions.z - 1};
+        if (request->volume->occupied(request->volume->context, start_voxel)
+            || request->volume->occupied(request->volume->context, goal_voxel))
             return BTS_PLUGIN_PATH_NO_PATH;
     }
-    const BtsVec3 direction = {
-        request->goal.x - request->start.x,
-        request->goal.y - request->start.y,
-        request->goal.z - request->start.z
-    };
-    BtsPathPoint start = {
-        request->start, direction, direction, 1.0F, 2.0F
-    };
-    BtsPathPoint goal = {
-        request->goal, direction, direction, 1.0F, 0.0F
-    };
-    if (request->writer.append(request->writer.context, &start) !=
-            BTS_PLUGIN_SUCCESS ||
-        request->writer.append(request->writer.context, &goal) !=
-            BTS_PLUGIN_SUCCESS)
+    const BtsVec3 direction = {request->goal.x - request->start.x,
+                               request->goal.y - request->start.y,
+                               request->goal.z - request->start.z};
+    BtsPathPoint start = {request->start, direction, direction, 1.0F, 2.0F};
+    BtsPathPoint goal = {request->goal, direction, direction, 1.0F, 0.0F};
+    if (request->writer.append(request->writer.context, &start) != BTS_PLUGIN_SUCCESS
+        || request->writer.append(request->writer.context, &goal) != BTS_PLUGIN_SUCCESS)
         return BTS_PLUGIN_PATH_INVALID_REQUEST;
     const float dx = direction.x;
     const float dy = direction.y;
     const float dz = direction.z;
-    BtsPluginPathSummary summary = {
-        sqrtf(dx * dx + dy * dy + dz * dz), 2, 0, 1.0F
-    };
+    BtsPluginPathSummary summary = {sqrtf(dx * dx + dy * dy + dz * dz), 2, 0, 1.0F};
     request->writer.set_summary(request->writer.context, &summary);
     return BTS_PLUGIN_PATH_SUCCESS;
 }
 
 #if !defined(BTS_TEST_PLUGIN_FAILING)
-static float traversal_cost(
-    void* user_data, const BtsPluginVolumeView* volume,
-    BtsPluginInt3 from, BtsPluginInt3 to) {
+static float traversal_cost(void* user_data,
+                            const BtsPluginVolumeView* volume,
+                            BtsPluginInt3 from,
+                            BtsPluginInt3 to) {
     (void)user_data;
     (void)volume;
     const float dx = (float)(to.x - from.x);
@@ -67,18 +52,19 @@ static float traversal_cost(
     return sqrtf(dx * dx + dy * dy + dz * dz);
 }
 
-static int32_t allow_transition(
-    void* user_data, const BtsPluginVolumeView* volume,
-    BtsPluginInt3 from, BtsPluginInt3 to) {
+static int32_t allow_transition(void* user_data,
+                                const BtsPluginVolumeView* volume,
+                                BtsPluginInt3 from,
+                                BtsPluginInt3 to) {
     (void)user_data;
     (void)from;
-    return volume != NULL &&
-        !volume->occupied(volume->context, to);
+    return volume != NULL && !volume->occupied(volume->context, to);
 }
 
-static float transition_multiplier(
-    void* user_data, const BtsPluginVolumeView* volume,
-    BtsPluginInt3 from, BtsPluginInt3 to) {
+static float transition_multiplier(void* user_data,
+                                   const BtsPluginVolumeView* volume,
+                                   BtsPluginInt3 from,
+                                   BtsPluginInt3 to) {
     (void)user_data;
     (void)volume;
     (void)from;
@@ -86,24 +72,17 @@ static float transition_multiplier(
     return 1.0F;
 }
 
-static float heuristic(
-    void* user_data, BtsPluginInt3 from, BtsPluginInt3 to,
-    float voxel_size) {
+static float heuristic(void* user_data, BtsPluginInt3 from, BtsPluginInt3 to, float voxel_size) {
     (void)user_data;
-    return (float)(abs(to.x - from.x) + abs(to.y - from.y) +
-                   abs(to.z - from.z)) * voxel_size;
+    return (float)(abs(to.x - from.x) + abs(to.y - from.y) + abs(to.z - from.z)) * voxel_size;
 }
 
-static BtsPluginStatus geometry(
-    void* user_data, BtsPluginTriangleVisitor visitor,
-    void* visitor_context) {
+static BtsPluginStatus
+geometry(void* user_data, BtsPluginTriangleVisitor visitor, void* visitor_context) {
     (void)user_data;
-    if (visitor == NULL) return BTS_PLUGIN_INVALID_ARGUMENT;
-    const BtsPluginTriangle triangle = {
-        {1.0F, 1.0F, 1.0F},
-        {2.0F, 1.0F, 1.0F},
-        {1.0F, 2.0F, 1.0F}
-    };
+    if (visitor == NULL)
+        return BTS_PLUGIN_INVALID_ARGUMENT;
+    const BtsPluginTriangle triangle = {{1.0F, 1.0F, 1.0F}, {2.0F, 1.0F, 1.0F}, {1.0F, 2.0F, 1.0F}};
     return visitor(visitor_context, &triangle);
 }
 
@@ -117,52 +96,46 @@ static void action_destroy(void* user_data, void* instance) {
     free(instance);
 }
 
-static int32_t action_begin(
-    void* user_data, void* instance,
-    const BtsPluginActionContext* context) {
+static int32_t
+action_begin(void* user_data, void* instance, const BtsPluginActionContext* context) {
     (void)user_data;
     return instance != NULL && context != NULL;
 }
 
-static BtsPluginActionStatus action_update(
-    void* user_data, void* instance,
-    const BtsPluginActionContext* context, float delta_time) {
+static BtsPluginActionStatus action_update(void* user_data,
+                                           void* instance,
+                                           const BtsPluginActionContext* context,
+                                           float delta_time) {
     (void)user_data;
     (void)delta_time;
-    return instance != NULL && context != NULL &&
-                   context->elapsed_seconds >= 0.01F
+    return instance != NULL && context != NULL && context->elapsed_seconds >= 0.01F
                ? BTS_PLUGIN_ACTION_SUCCEEDED
                : BTS_PLUGIN_ACTION_RUNNING;
 }
 
-static void action_cancel(
-    void* user_data, void* instance,
-    const BtsPluginActionContext* context) {
+static void action_cancel(void* user_data, void* instance, const BtsPluginActionContext* context) {
     (void)user_data;
     (void)instance;
     (void)context;
 }
 
-static BtsPluginStatus motion_step(
-    void* user_data, const BtsPluginMotionState* state,
-    const BtsPluginMotionControl* control,
-    const BtsPluginMotionEnvironment* environment, float delta_time,
-    BtsPluginMotionStep* output) {
+static BtsPluginStatus motion_step(void* user_data,
+                                   const BtsPluginMotionState* state,
+                                   const BtsPluginMotionControl* control,
+                                   const BtsPluginMotionEnvironment* environment,
+                                   float delta_time,
+                                   BtsPluginMotionStep* output) {
     (void)user_data;
     (void)environment;
-    if (state == NULL || control == NULL || output == NULL ||
-        delta_time <= 0.0F)
+    if (state == NULL || control == NULL || output == NULL || delta_time <= 0.0F)
         return BTS_PLUGIN_INVALID_ARGUMENT;
     output->struct_size = sizeof(*output);
     output->struct_version = BTS_PLUGIN_STRUCT_VERSION_1;
     output->state = *state;
-    output->linear_acceleration =
-        (BtsVec3){control->throttle * 2.0F, 0.0F, 0.0F};
+    output->linear_acceleration = (BtsVec3){control->throttle * 2.0F, 0.0F, 0.0F};
     output->angular_acceleration = (BtsVec3){0.0F, 0.0F, control->steering};
-    output->state.linear_velocity.x +=
-        output->linear_acceleration.x * delta_time;
-    output->state.transform.translation.x +=
-        output->state.linear_velocity.x * delta_time;
+    output->state.linear_velocity.x += output->linear_acceleration.x * delta_time;
+    output->state.transform.translation.x += output->state.linear_velocity.x * delta_time;
     output->traction_usage = control->throttle;
     output->rollover_risk = 0.0F;
     output->stalled = 0;
@@ -170,86 +143,89 @@ static BtsPluginStatus motion_step(
 }
 #endif
 
-static BtsPluginStatus plugin_load(
-    const BtsPluginHostApi* host, void* plugin_data) {
+static BtsPluginStatus plugin_load(const BtsPluginHostApi* host, void* plugin_data) {
     (void)plugin_data;
     if (host == NULL || host->api_major != BTS_PLUGIN_API_VERSION_MAJOR)
         return BTS_PLUGIN_INCOMPATIBLE_API;
 
     uint64_t extension = 0;
-    BtsPluginPlannerDescriptor planner = {
-        sizeof(BtsPluginPlannerDescriptor), BTS_PLUGIN_STRUCT_VERSION_1,
-        STRING_VIEW("fixture.direct-planner"), NULL, direct_path
-    };
-    if (host->register_planner(host->context, &planner, &extension) !=
-        BTS_PLUGIN_SUCCESS)
+    BtsPluginPlannerDescriptor planner = {sizeof(BtsPluginPlannerDescriptor),
+                                          BTS_PLUGIN_STRUCT_VERSION_1,
+                                          STRING_VIEW("fixture.direct-planner"),
+                                          NULL,
+                                          direct_path};
+    if (host->register_planner(host->context, &planner, &extension) != BTS_PLUGIN_SUCCESS)
         return BTS_PLUGIN_REGISTRATION_FAILED;
 
 #if defined(BTS_TEST_PLUGIN_FAILING)
     return BTS_PLUGIN_INITIALIZATION_FAILED;
 #else
-    BtsPluginTraversalCostDescriptor cost = {
-        sizeof(BtsPluginTraversalCostDescriptor),
-        BTS_PLUGIN_STRUCT_VERSION_1,
-        STRING_VIEW("fixture.euclidean-cost"), NULL, traversal_cost
-    };
-    BtsPluginConstraintDescriptor constraint = {
-        sizeof(BtsPluginConstraintDescriptor),
-        BTS_PLUGIN_STRUCT_VERSION_1,
-        STRING_VIEW("fixture.free-only"), NULL,
-        allow_transition, transition_multiplier
-    };
-    BtsPluginHeuristicDescriptor heuristic_descriptor = {
-        sizeof(BtsPluginHeuristicDescriptor),
-        BTS_PLUGIN_STRUCT_VERSION_1,
-        STRING_VIEW("fixture.manhattan"), NULL, heuristic
-    };
-    BtsPluginProviderDescriptor provider = {
-        sizeof(BtsPluginProviderDescriptor), BTS_PLUGIN_STRUCT_VERSION_1,
-        STRING_VIEW("fixture.provider"), UINT64_C(0xC001),
-        {{0.0F, 0.0F, 0.0F}, {8.0F, 8.0F, 8.0F}}, NULL, direct_path
-    };
-    BtsPluginGeometryDescriptor geometry_descriptor = {
-        sizeof(BtsPluginGeometryDescriptor), BTS_PLUGIN_STRUCT_VERSION_1,
-        STRING_VIEW("fixture.geometry"), NULL, geometry
-    };
-    BtsPluginActionDescriptor action = {
-        sizeof(BtsPluginActionDescriptor), BTS_PLUGIN_STRUCT_VERSION_1,
-        STRING_VIEW("fixture.action"), UINT64_C(0xA001), 2, NULL,
-        action_create, action_destroy, action_begin, action_update,
-        action_cancel
-    };
-    BtsPluginMotionModelDescriptor motion = {
-        sizeof(BtsPluginMotionModelDescriptor), BTS_PLUGIN_STRUCT_VERSION_1,
-        STRING_VIEW("fixture.motion"), UINT64_C(0xB001), NULL, motion_step
-    };
-    if (host->register_traversal_cost(
-            host->context, &cost, &extension) != BTS_PLUGIN_SUCCESS ||
-        host->register_constraint(
-            host->context, &constraint, &extension) != BTS_PLUGIN_SUCCESS ||
-        host->register_heuristic(
-            host->context, &heuristic_descriptor, &extension) !=
-                BTS_PLUGIN_SUCCESS ||
-        host->register_provider(
-            host->context, &provider, &extension) != BTS_PLUGIN_SUCCESS ||
-        host->register_geometry(
-            host->context, &geometry_descriptor, &extension) !=
-                BTS_PLUGIN_SUCCESS ||
-        host->register_action(
-            host->context, &action, &extension) != BTS_PLUGIN_SUCCESS ||
-        host->register_motion_model(
-            host->context, &motion, &extension) != BTS_PLUGIN_SUCCESS)
+    BtsPluginTraversalCostDescriptor cost = {sizeof(BtsPluginTraversalCostDescriptor),
+                                             BTS_PLUGIN_STRUCT_VERSION_1,
+                                             STRING_VIEW("fixture.euclidean-cost"),
+                                             NULL,
+                                             traversal_cost};
+    BtsPluginConstraintDescriptor constraint = {sizeof(BtsPluginConstraintDescriptor),
+                                                BTS_PLUGIN_STRUCT_VERSION_1,
+                                                STRING_VIEW("fixture.free-only"),
+                                                NULL,
+                                                allow_transition,
+                                                transition_multiplier};
+    BtsPluginHeuristicDescriptor heuristic_descriptor = {sizeof(BtsPluginHeuristicDescriptor),
+                                                         BTS_PLUGIN_STRUCT_VERSION_1,
+                                                         STRING_VIEW("fixture.manhattan"),
+                                                         NULL,
+                                                         heuristic};
+    BtsPluginProviderDescriptor provider = {sizeof(BtsPluginProviderDescriptor),
+                                            BTS_PLUGIN_STRUCT_VERSION_1,
+                                            STRING_VIEW("fixture.provider"),
+                                            UINT64_C(0xC001),
+                                            {{0.0F, 0.0F, 0.0F}, {8.0F, 8.0F, 8.0F}},
+                                            NULL,
+                                            direct_path};
+    BtsPluginGeometryDescriptor geometry_descriptor = {sizeof(BtsPluginGeometryDescriptor),
+                                                       BTS_PLUGIN_STRUCT_VERSION_1,
+                                                       STRING_VIEW("fixture.geometry"),
+                                                       NULL,
+                                                       geometry};
+    BtsPluginActionDescriptor action = {sizeof(BtsPluginActionDescriptor),
+                                        BTS_PLUGIN_STRUCT_VERSION_1,
+                                        STRING_VIEW("fixture.action"),
+                                        UINT64_C(0xA001),
+                                        2,
+                                        NULL,
+                                        action_create,
+                                        action_destroy,
+                                        action_begin,
+                                        action_update,
+                                        action_cancel};
+    BtsPluginMotionModelDescriptor motion = {sizeof(BtsPluginMotionModelDescriptor),
+                                             BTS_PLUGIN_STRUCT_VERSION_1,
+                                             STRING_VIEW("fixture.motion"),
+                                             UINT64_C(0xB001),
+                                             NULL,
+                                             motion_step};
+    if (host->register_traversal_cost(host->context, &cost, &extension) != BTS_PLUGIN_SUCCESS
+        || host->register_constraint(host->context, &constraint, &extension) != BTS_PLUGIN_SUCCESS
+        || host->register_heuristic(host->context, &heuristic_descriptor, &extension)
+               != BTS_PLUGIN_SUCCESS
+        || host->register_provider(host->context, &provider, &extension) != BTS_PLUGIN_SUCCESS
+        || host->register_geometry(host->context, &geometry_descriptor, &extension)
+               != BTS_PLUGIN_SUCCESS
+        || host->register_action(host->context, &action, &extension) != BTS_PLUGIN_SUCCESS
+        || host->register_motion_model(host->context, &motion, &extension) != BTS_PLUGIN_SUCCESS)
         return BTS_PLUGIN_REGISTRATION_FAILED;
     return BTS_PLUGIN_SUCCESS;
 #endif
 }
 
-static void plugin_unload(void* plugin_data) { (void)plugin_data; }
+static void plugin_unload(void* plugin_data) {
+    (void)plugin_data;
+}
 
-BTS_PLUGIN_EXPORT BtsPluginStatus BTS_PLUGIN_CALL bts_plugin_get_descriptor(
-    BtsPluginDescriptor* descriptor) {
-    if (descriptor == NULL ||
-        descriptor->struct_size < sizeof(BtsPluginDescriptor))
+BTS_PLUGIN_EXPORT BtsPluginStatus BTS_PLUGIN_CALL
+bts_plugin_get_descriptor(BtsPluginDescriptor* descriptor) {
+    if (descriptor == NULL || descriptor->struct_size < sizeof(BtsPluginDescriptor))
         return BTS_PLUGIN_INVALID_ARGUMENT;
     *descriptor = (BtsPluginDescriptor){0};
     descriptor->struct_size = sizeof(*descriptor);
@@ -271,15 +247,10 @@ BTS_PLUGIN_EXPORT BtsPluginStatus BTS_PLUGIN_CALL bts_plugin_get_descriptor(
 #else
     descriptor->id = (BtsPluginStringView)STRING_VIEW("test.fixture");
     descriptor->name = (BtsPluginStringView)STRING_VIEW("Reference fixture");
-    descriptor->capabilities =
-        BTS_PLUGIN_CAPABILITY_PLANNER |
-        BTS_PLUGIN_CAPABILITY_TRAVERSAL_COST |
-        BTS_PLUGIN_CAPABILITY_CONSTRAINT |
-        BTS_PLUGIN_CAPABILITY_HEURISTIC |
-        BTS_PLUGIN_CAPABILITY_PROVIDER |
-        BTS_PLUGIN_CAPABILITY_GEOMETRY |
-        BTS_PLUGIN_CAPABILITY_ACTION |
-        BTS_PLUGIN_CAPABILITY_MOTION_MODEL;
+    descriptor->capabilities = BTS_PLUGIN_CAPABILITY_PLANNER | BTS_PLUGIN_CAPABILITY_TRAVERSAL_COST
+                               | BTS_PLUGIN_CAPABILITY_CONSTRAINT | BTS_PLUGIN_CAPABILITY_HEURISTIC
+                               | BTS_PLUGIN_CAPABILITY_PROVIDER | BTS_PLUGIN_CAPABILITY_GEOMETRY
+                               | BTS_PLUGIN_CAPABILITY_ACTION | BTS_PLUGIN_CAPABILITY_MOTION_MODEL;
 #endif
     descriptor->version_major = 1;
     descriptor->version_minor = 2;

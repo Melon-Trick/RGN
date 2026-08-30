@@ -5,17 +5,15 @@
 
 namespace beyond_the_stars::runtime_detail {
 
-AgentRoutePolicyCompilation AgentRoutePolicyCompiler::compile(
-    const AgentRouteQuery& query) {
-    if (!query.agent.valid() || !query.start.finite() ||
-        !query.goal.finite() || !query.pathfinding.valid() ||
-        !query.routing.valid())
+AgentRoutePolicyCompilation AgentRoutePolicyCompiler::compile(const AgentRouteQuery& query) {
+    if (!query.agent.valid() || !query.start.finite() || !query.goal.finite()
+        || !query.pathfinding.valid() || !query.routing.valid())
         return {{}, "invalid agent route query"};
 
     CompiledAgentRoutePolicy compiled;
     compiled.pathfinding = query.pathfinding;
-    compiled.pathfinding.traversal.agentRadius = std::max(
-        compiled.pathfinding.traversal.agentRadius, query.agent.radius);
+    compiled.pathfinding.traversal.agentRadius =
+        std::max(compiled.pathfinding.traversal.agentRadius, query.agent.radius);
     compiled.routing = query.routing;
     compiled.routing.allowedDomains.intersect(query.agent.domains);
     compiled.routing.actions.intersect(query.agent.actions);

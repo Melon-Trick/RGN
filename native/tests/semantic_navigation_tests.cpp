@@ -6,10 +6,11 @@
 
 namespace {
 bool require(bool condition, const char* message) {
-    if (!condition) std::cerr << message << '\n';
+    if (!condition)
+        std::cerr << message << '\n';
     return condition;
 }
-}
+} // namespace
 
 int main() {
     using namespace beyond_the_stars;
@@ -20,7 +21,7 @@ int main() {
     danger.semantic = NavSemantic::danger;
     danger.traversalCostMultiplier = 20.0F;
     danger.priority = 10;
-    const Aabb central{{-1.0F,-1.0F,-1.0F},{1.0F,1.0F,1.0F}};
+    const Aabb central{{-1.0F, -1.0F, -1.0F}, {1.0F, 1.0F, 1.0F}};
     const auto dangerId = semantics.addArea(central, danger);
     ok &= require(dangerId.has_value() && semantics.revision() == 2,
                   "semantic areas must receive stable IDs and advance their revision");
@@ -29,18 +30,18 @@ int main() {
     road.semantic = NavSemantic::road;
     road.priority = 20;
     road.userData = 77;
-    const auto roadId = semantics.addArea(
-        {{-0.5F,-0.5F,-0.5F},{0.5F,0.5F,0.5F}}, road);
-    const auto overlap = semantics.resolve({0.0F,0.0F,0.0F});
-    ok &= require(roadId && overlap && overlap->id == *roadId &&
-                      overlap->metadata.semantic == NavSemantic::road,
+    const auto roadId = semantics.addArea({{-0.5F, -0.5F, -0.5F}, {0.5F, 0.5F, 0.5F}}, road);
+    const auto overlap = semantics.resolve({0.0F, 0.0F, 0.0F});
+    ok &= require(roadId && overlap && overlap->id == *roadId
+                      && overlap->metadata.semantic == NavSemantic::road,
                   "overlapping semantic areas must resolve by deterministic priority");
     ok &= require(roadId && semantics.removeArea(*roadId),
                   "the overlap fixture must be removable before route-cost validation");
 
-    const auto built = Volume::empty(
-        {{-4.0F,-4.0F,-4.0F},{4.0F,4.0F,4.0F}}, {1.0F,0.0F,1'024});
-    if (!built) return EXIT_FAILURE;
+    const auto built =
+        Volume::empty({{-4.0F, -4.0F, -4.0F}, {4.0F, 4.0F, 4.0F}}, {1.0F, 0.0F, 1'024});
+    if (!built)
+        return EXIT_FAILURE;
     auto policy = std::make_shared<NavigationSemanticPolicy>(semantics);
     QueryOptions weighted;
     weighted.search.algorithm = SearchAlgorithm::aStar;
@@ -51,15 +52,14 @@ int main() {
     weighted.postProcessing.shortcutPath = true;
     weighted.postProcessing.smoothingSubdivisions = 4;
     const auto detour = NavigationPlanner::findPath(
-        *built.volume, {-3.5F,0.5F,0.5F}, {3.5F,0.5F,0.5F}, weighted);
+        *built.volume, {-3.5F, 0.5F, 0.5F}, {3.5F, 0.5F, 0.5F}, weighted);
     ok &= require(detour.status == PathStatus::success && detour.path.points.size() > 2,
                   "high semantic traversal costs must produce a deliberate detour");
-    ok &= require(detour.path.postProcess.shortcutAttempts > 0 &&
-                      !detour.path.postProcess.revertedToRawPath &&
-                      !detour.path.corridor.empty() &&
-                      NavigationPathPostProcessor::validate(
-                          detour.path, *built.volume, weighted),
-                  "semantic-aware post-processing must remain active and validated");
+    ok &=
+        require(detour.path.postProcess.shortcutAttempts > 0
+                    && !detour.path.postProcess.revertedToRawPath && !detour.path.corridor.empty()
+                    && NavigationPathPostProcessor::validate(detour.path, *built.volume, weighted),
+                "semantic-aware post-processing must remain active and validated");
     for (const PathPoint& point : detour.path.points)
         ok &= require(!central.contains(point.position),
                       "semantic-aware post-processing must not shortcut through costly areas");
@@ -71,10 +71,10 @@ int main() {
     restricted.semantic = NavSemantic::restricted;
     restricted.blocked = true;
     restricted.priority = 30;
-    const auto restrictedId = semantics.addArea(
-        {{-1.0F,-1.0F,-1.0F},{1.0F,1.0F,1.0F}}, restricted);
+    const auto restrictedId =
+        semantics.addArea({{-1.0F, -1.0F, -1.0F}, {1.0F, 1.0F, 1.0F}}, restricted);
     const auto restrictedPath = NavigationPlanner::findPath(
-        *built.volume, {-3.5F,0.5F,0.5F}, {3.5F,0.5F,0.5F}, weighted);
+        *built.volume, {-3.5F, 0.5F, 0.5F}, {3.5F, 0.5F, 0.5F}, weighted);
     ok &= require(restrictedId && restrictedPath.status == PathStatus::success,
                   "restricted regions must be avoidable when free space exists around them");
     for (const PathPoint& point : restrictedPath.path.points)
@@ -86,22 +86,20 @@ int main() {
     door.action = NavAction::fromName("test.open-door");
     door.priority = 40;
     door.userData = 1234;
-    const auto doorId = semantics.addArea(
-        {{2.5F,1.5F,-0.5F},{3.5F,2.5F,0.5F}}, door);
+    const auto doorId = semantics.addArea({{2.5F, 1.5F, -0.5F}, {3.5F, 2.5F, 0.5F}}, door);
     Path annotated;
-    annotated.points = {{{0.0F,2.0F,0.0F}}, {{3.0F,2.0F,0.0F}}};
+    annotated.points = {{{0.0F, 2.0F, 0.0F}}, {{3.0F, 2.0F, 0.0F}}};
     const auto annotations = semantics.annotate(annotated);
-    ok &= require(doorId && annotations.size() == 1 &&
-                      annotations.front().pathPointIndex == 1 &&
-                      annotations.front().area.metadata.action ==
-                          NavAction::fromName("test.open-door") &&
-                      annotations.front().area.metadata.userData == 1234,
+    ok &= require(doorId && annotations.size() == 1 && annotations.front().pathPointIndex == 1
+                      && annotations.front().area.metadata.action
+                             == NavAction::fromName("test.open-door")
+                      && annotations.front().area.metadata.userData == 1234,
                   "semantic path annotations must preserve actions and caller metadata");
 
     NavAreaMetadata invalid;
     invalid.traversalCostMultiplier = 0.5F;
-    ok &= require(!semantics.addArea(central, invalid) &&
-                      semantics.removeArea(*dangerId) && !semantics.area(*dangerId),
+    ok &= require(!semantics.addArea(central, invalid) && semantics.removeArea(*dangerId)
+                      && !semantics.area(*dangerId),
                   "invalid costs must be rejected and semantic areas removable by stable ID");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

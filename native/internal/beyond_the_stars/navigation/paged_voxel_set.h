@@ -17,20 +17,23 @@ public:
     PagedVoxelSet() : directory_(std::make_shared<Directory>()) {}
 
     [[nodiscard]] bool contains(Int3 coordinate) const noexcept {
-        const auto found = directory_->pages.find(
-            VoxelPageLayout::pageCode(coordinate));
-        if (found == directory_->pages.end()) return false;
+        const auto found = directory_->pages.find(VoxelPageLayout::pageCode(coordinate));
+        if (found == directory_->pages.end())
+            return false;
         const auto [word, bit] = localBit(coordinate);
         return (found->second->words[word] & (std::uint64_t{1} << bit)) != 0;
     }
 
     [[nodiscard]] bool insert(Int3 coordinate) {
-        if (contains(coordinate)) return false;
+        if (contains(coordinate))
+            return false;
         detachDirectory();
         const SpatialCode code = VoxelPageLayout::pageCode(coordinate);
         auto& page = directory_->pages[code];
-        if (!page) page = std::make_shared<Page>();
-        else if (page.use_count() != 1) page = std::make_shared<Page>(*page);
+        if (!page)
+            page = std::make_shared<Page>();
+        else if (page.use_count() != 1)
+            page = std::make_shared<Page>(*page);
         const auto [word, bit] = localBit(coordinate);
         page->words[word] |= std::uint64_t{1} << bit;
         ++page->size;
@@ -39,7 +42,8 @@ public:
     }
 
     [[nodiscard]] std::size_t erase(Int3 coordinate) {
-        if (!contains(coordinate)) return 0;
+        if (!contains(coordinate))
+            return 0;
         detachDirectory();
         const SpatialCode code = VoxelPageLayout::pageCode(coordinate);
         auto found = directory_->pages.find(code);
@@ -49,7 +53,8 @@ public:
         found->second->words[word] &= ~(std::uint64_t{1} << bit);
         --found->second->size;
         --directory_->size;
-        if (found->second->size == 0) directory_->pages.erase(found);
+        if (found->second->size == 0)
+            directory_->pages.erase(found);
         return 1;
     }
 
@@ -58,8 +63,12 @@ public:
         directory_->pages.reserve(voxelCapacity / voxelsPerPage + 1);
     }
 
-    [[nodiscard]] std::size_t size() const noexcept { return directory_->size; }
-    [[nodiscard]] bool empty() const noexcept { return directory_->size == 0; }
+    [[nodiscard]] std::size_t size() const noexcept {
+        return directory_->size;
+    }
+    [[nodiscard]] bool empty() const noexcept {
+        return directory_->size == 0;
+    }
     [[nodiscard]] std::size_t pageCount() const noexcept {
         return directory_->pages.size();
     }
@@ -67,12 +76,10 @@ public:
     template <typename Visitor>
     void forEach(Visitor&& visitor) const {
         for (const auto& [code, page] : directory_->pages) {
-            for (std::size_t wordIndex = 0; wordIndex < wordsPerPage;
-                 ++wordIndex) {
+            for (std::size_t wordIndex = 0; wordIndex < wordsPerPage; ++wordIndex) {
                 std::uint64_t bits = page->words[wordIndex];
                 while (bits != 0) {
-                    const auto bit = static_cast<std::size_t>(
-                        std::countr_zero(bits));
+                    const auto bit = static_cast<std::size_t>(std::countr_zero(bits));
                     const std::size_t local = wordIndex * bitsPerWord + bit;
                     visitor(VoxelPageLayout::coordinate(code, local));
                     bits &= bits - 1;
@@ -93,8 +100,7 @@ public:
 
 private:
     static constexpr std::size_t bitsPerWord = 64;
-    static constexpr std::size_t voxelsPerPage =
-        VoxelPageLayout::voxelCount;
+    static constexpr std::size_t voxelsPerPage = VoxelPageLayout::voxelCount;
     static constexpr std::size_t wordsPerPage = voxelsPerPage / bitsPerWord;
 
     struct Page {
@@ -107,8 +113,7 @@ private:
         std::size_t size{};
     };
 
-    [[nodiscard]] static std::pair<std::size_t, std::size_t> localBit(
-        Int3 coordinate) noexcept {
+    [[nodiscard]] static std::pair<std::size_t, std::size_t> localBit(Int3 coordinate) noexcept {
         const std::size_t index = VoxelPageLayout::localIndex(coordinate);
         return {index / bitsPerWord, index % bitsPerWord};
     }

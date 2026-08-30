@@ -1,7 +1,7 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/topology/navigation_connectivity_graph.h>
 #include <beyond_the_stars/navigation/runtime/navigation_snapshot.h>
+#include <beyond_the_stars/navigation/topology/navigation_connectivity_graph.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -19,9 +19,9 @@ class WorldSpatialIndex final {
 public:
     explicit WorldSpatialIndex(std::span<const NavigationSnapshotVolume> volumes);
 
-    [[nodiscard]] std::optional<std::size_t> finestContaining(
-        Vec3 position,
-        std::span<const NavigationSnapshotVolume> volumes) const noexcept;
+    [[nodiscard]] std::optional<std::size_t>
+    finestContaining(Vec3 position,
+                     std::span<const NavigationSnapshotVolume> volumes) const noexcept;
 
 private:
     struct Node {
@@ -32,9 +32,10 @@ private:
         bool leaf{};
     };
 
-    [[nodiscard]] std::uint32_t build(
-        std::vector<std::size_t>& indices, std::size_t begin, std::size_t end,
-        std::span<const NavigationSnapshotVolume> volumes);
+    [[nodiscard]] std::uint32_t build(std::vector<std::size_t>& indices,
+                                      std::size_t begin,
+                                      std::size_t end,
+                                      std::span<const NavigationSnapshotVolume> volumes);
 
     std::vector<Node> nodes_;
 };
@@ -43,16 +44,16 @@ class WorldConnectivityIndex final {
 public:
     WorldConnectivityIndex(std::uint64_t worldGeneration,
                            std::span<const NavigationSnapshotVolume> volumes);
-    WorldConnectivityIndex(
-        std::uint64_t worldGeneration,
-        std::span<const NavigationSnapshotVolume> volumes,
-        std::span<const NavigationPortal> portals);
+    WorldConnectivityIndex(std::uint64_t worldGeneration,
+                           std::span<const NavigationSnapshotVolume> volumes,
+                           std::span<const NavigationPortal> portals);
 
-    [[nodiscard]] NavigationRoute route(
-        NavigationTopologyNodeId start,
-        NavigationTopologyNodeId goal) const;
+    [[nodiscard]] NavigationRoute route(NavigationTopologyNodeId start,
+                                        NavigationTopologyNodeId goal) const;
     [[nodiscard]] std::vector<NavigationPortal> portals() const;
-    [[nodiscard]] bool valid() const noexcept { return valid_; }
+    [[nodiscard]] bool valid() const noexcept {
+        return valid_;
+    }
 
 private:
     std::uint64_t worldGeneration_{};
@@ -64,17 +65,15 @@ template <class VolumePointer>
 class WorldState final {
 public:
     WorldState(std::uint64_t generation, std::vector<VolumePointer> volumes)
-        : generation_(generation), volumes_(std::move(volumes)),
-          metadata_(makeMetadata(volumes_)), spatial_(metadata_),
-          connectivity_(generation_, metadata_) {
+        : generation_(generation), volumes_(std::move(volumes)), metadata_(makeMetadata(volumes_)),
+          spatial_(metadata_), connectivity_(generation_, metadata_) {
         buildIds();
     }
-    WorldState(
-        std::uint64_t generation, std::vector<VolumePointer> volumes,
-        std::vector<NavigationPortal> portals)
-        : generation_(generation), volumes_(std::move(volumes)),
-          metadata_(makeMetadata(volumes_)), spatial_(metadata_),
-          connectivity_(generation_, metadata_, portals),
+    WorldState(std::uint64_t generation,
+               std::vector<VolumePointer> volumes,
+               std::vector<NavigationPortal> portals)
+        : generation_(generation), volumes_(std::move(volumes)), metadata_(makeMetadata(volumes_)),
+          spatial_(metadata_), connectivity_(generation_, metadata_, portals),
           explicitTopology_(true) {
         buildIds();
     }
@@ -88,7 +87,9 @@ public:
     [[nodiscard]] std::vector<NavigationPortal> portals() const {
         return connectivity_.portals();
     }
-    [[nodiscard]] std::uint64_t generation() const noexcept { return generation_; }
+    [[nodiscard]] std::uint64_t generation() const noexcept {
+        return generation_;
+    }
     [[nodiscard]] const std::vector<VolumePointer>& volumes() const noexcept {
         return volumes_;
     }
@@ -113,9 +114,9 @@ public:
     [[nodiscard]] NavigationRoute route(Vec3 start, Vec3 goal) const {
         const auto startIndex = spatial_.finestContaining(start, metadata_);
         const auto goalIndex = spatial_.finestContaining(goal, metadata_);
-        if (!startIndex || !goalIndex) return {};
-        return connectivity_.route(
-            metadata_[*startIndex].id, metadata_[*goalIndex].id);
+        if (!startIndex || !goalIndex)
+            return {};
+        return connectivity_.route(metadata_[*startIndex].id, metadata_[*goalIndex].id);
     }
 
 private:
@@ -128,14 +129,13 @@ private:
         }
         std::sort(sortedIds_.begin(), sortedIds_.end());
     }
-    [[nodiscard]] static std::vector<NavigationSnapshotVolume> makeMetadata(
-        const std::vector<VolumePointer>& volumes) {
+    [[nodiscard]] static std::vector<NavigationSnapshotVolume>
+    makeMetadata(const std::vector<VolumePointer>& volumes) {
         std::vector<NavigationSnapshotVolume> result;
         result.reserve(volumes.size());
         for (const auto& volume : volumes)
             result.push_back(
-                {volume->id(), volume->revision(), volume->volumeBounds(),
-                 volume->voxelSize()});
+                {volume->id(), volume->revision(), volume->volumeBounds(), volume->voxelSize()});
         return result;
     }
 

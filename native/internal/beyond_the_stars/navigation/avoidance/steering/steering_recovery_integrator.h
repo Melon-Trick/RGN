@@ -9,10 +9,9 @@ namespace beyond_the_stars::steering_detail {
 
 class SteeringRecoveryIntegrator final {
 public:
-    static void integrate(
-        std::span<SteeringAgent> agents,
-        const SteeringSelection& selection,
-        const ContextSteeringSettings& settings);
+    static void integrate(std::span<SteeringAgent> agents,
+                          const SteeringSelection& selection,
+                          const ContextSteeringSettings& settings);
 };
 
 } // namespace beyond_the_stars::steering_detail

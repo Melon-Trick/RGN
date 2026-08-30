@@ -14,15 +14,13 @@ class MultiDomainStore final {
 public:
     MultiDomainStore();
 
-    [[nodiscard]] std::optional<NavProviderId> registerProvider(
-        std::shared_ptr<const INavigationProvider> provider);
+    [[nodiscard]] std::optional<NavProviderId>
+    registerProvider(std::shared_ptr<const INavigationProvider> provider);
     bool unregisterProvider(NavProviderId id);
-    [[nodiscard]] std::shared_ptr<const INavigationProvider> provider(
-        NavProviderId id) const;
+    [[nodiscard]] std::shared_ptr<const INavigationProvider> provider(NavProviderId id) const;
     [[nodiscard]] std::vector<NavProviderId> providerIds() const;
 
-    [[nodiscard]] std::optional<NavTransitionId> addTransition(
-        NavDomainTransition transition);
+    [[nodiscard]] std::optional<NavTransitionId> addTransition(NavDomainTransition transition);
     bool updateTransition(NavDomainTransition transition);
     bool removeTransition(NavTransitionId id);
     [[nodiscard]] std::vector<NavDomainTransition> transitions() const;
@@ -32,10 +30,9 @@ public:
 
 private:
     void publish();
-    [[nodiscard]] std::shared_ptr<const INavigationProvider> providerUnlocked(
-        NavProviderId id) const;
-    [[nodiscard]] bool transitionEndpointsValid(
-        const NavDomainTransition& transition) const;
+    [[nodiscard]] std::shared_ptr<const INavigationProvider>
+    providerUnlocked(NavProviderId id) const;
+    [[nodiscard]] bool transitionEndpointsValid(const NavDomainTransition& transition) const;
 
     mutable std::mutex mutex_;
     std::vector<ProviderEntry> providers_;

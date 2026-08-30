@@ -7,25 +7,24 @@
 namespace beyond_the_stars {
 
 bool NavigationPathFollowerSettings::valid() const noexcept {
-    return std::isfinite(waypointTolerance) && waypointTolerance >= 0.0F &&
-           std::isfinite(lookAheadDistance) && lookAheadDistance >= waypointTolerance &&
-           std::isfinite(maximumSpeed) && maximumSpeed >= 0.0F &&
-           std::isfinite(maximumAcceleration) && maximumAcceleration > 0.0F &&
-           std::isfinite(slowdownDistance) && slowdownDistance > 0.0F;
+    return std::isfinite(waypointTolerance) && waypointTolerance >= 0.0F
+           && std::isfinite(lookAheadDistance) && lookAheadDistance >= waypointTolerance
+           && std::isfinite(maximumSpeed) && maximumSpeed >= 0.0F
+           && std::isfinite(maximumAcceleration) && maximumAcceleration > 0.0F
+           && std::isfinite(slowdownDistance) && slowdownDistance > 0.0F;
 }
 
 NavigationPathFollower::NavigationPathFollower(NavigationPathFollowerSettings settings)
     : settings_(settings) {}
 
 bool NavigationPathFollower::setPath(Path path) {
-    if (!settings_.valid() || path.points.empty()) return false;
+    if (!settings_.valid() || path.points.empty())
+        return false;
     for (const PathPoint& point : path.points)
-        if (!point.position.finite() || !point.direction.finite() ||
-            !point.facingDirection.finite() ||
-            !std::isfinite(point.clearance) || point.clearance < 0.0F ||
-            !std::isfinite(point.curvature) || point.curvature < 0.0F ||
-            !std::isfinite(point.recommendedSpeed) ||
-            point.recommendedSpeed < 0.0F)
+        if (!point.position.finite() || !point.direction.finite() || !point.facingDirection.finite()
+            || !std::isfinite(point.clearance) || point.clearance < 0.0F
+            || !std::isfinite(point.curvature) || point.curvature < 0.0F
+            || !std::isfinite(point.recommendedSpeed) || point.recommendedSpeed < 0.0F)
             return false;
     path_ = std::move(path);
     cursor_ = 0;
@@ -38,19 +37,19 @@ void NavigationPathFollower::clear() noexcept {
 }
 
 float NavigationPathFollower::remainingDistance(Vec3 position) const noexcept {
-    if (!hasPath() || cursor_ >= path_.points.size()) return 0.0F;
+    if (!hasPath() || cursor_ >= path_.points.size())
+        return 0.0F;
     float remaining = distance(position, path_.points[cursor_].position);
     for (std::size_t index = cursor_ + 1; index < path_.points.size(); ++index)
-        remaining += distance(path_.points[index - 1].position,
-                              path_.points[index].position);
+        remaining += distance(path_.points[index - 1].position, path_.points[index].position);
     return remaining;
 }
 
-NavigationDesiredMotion NavigationPathFollower::follow(
-    Vec3 position, Vec3 currentVelocity, float deltaTime) {
+NavigationDesiredMotion
+NavigationPathFollower::follow(Vec3 position, Vec3 currentVelocity, float deltaTime) {
     NavigationDesiredMotion result;
-    if (!settings_.valid() || !hasPath() || !position.finite() ||
-        !currentVelocity.finite() || !std::isfinite(deltaTime) || deltaTime <= 0.0F)
+    if (!settings_.valid() || !hasPath() || !position.finite() || !currentVelocity.finite()
+        || !std::isfinite(deltaTime) || deltaTime <= 0.0F)
         return result;
 
     while (cursor_ + 1 < path_.points.size()) {
@@ -59,17 +58,18 @@ NavigationDesiredMotion NavigationPathFollower::follow(
         bool passed{};
         if (cursor_ > 0) {
             const Vec3 segment = waypoint - path_.points[cursor_ - 1].position;
-            passed = segment.lengthSquared() > 0.0F &&
-                     dot(position - path_.points[cursor_ - 1].position, segment) >=
-                         segment.lengthSquared();
+            passed = segment.lengthSquared() > 0.0F
+                     && dot(position - path_.points[cursor_ - 1].position, segment)
+                            >= segment.lengthSquared();
         }
-        if (!reached && !passed) break;
+        if (!reached && !passed)
+            break;
         ++cursor_;
     }
 
     const Vec3 endpoint = path_.points.back().position;
-    if (cursor_ + 1 == path_.points.size() &&
-        distance(position, endpoint) <= settings_.waypointTolerance) {
+    if (cursor_ + 1 == path_.points.size()
+        && distance(position, endpoint) <= settings_.waypointTolerance) {
         result.target = endpoint;
         result.remainingDistance = distance(position, endpoint);
         result.pathPointIndex = cursor_;
@@ -80,22 +80,20 @@ NavigationDesiredMotion NavigationPathFollower::follow(
 
     std::size_t targetIndex = cursor_;
     float accumulated = distance(position, path_.points[targetIndex].position);
-    while (targetIndex + 1 < path_.points.size() &&
-           accumulated < settings_.lookAheadDistance) {
-        accumulated += distance(path_.points[targetIndex].position,
-                                path_.points[targetIndex + 1].position);
+    while (targetIndex + 1 < path_.points.size() && accumulated < settings_.lookAheadDistance) {
+        accumulated +=
+            distance(path_.points[targetIndex].position, path_.points[targetIndex + 1].position);
         ++targetIndex;
     }
 
     const Vec3 target = path_.points[targetIndex].position;
     const Vec3 direction = (target - position).normalized();
     result.remainingDistance = remainingDistance(position);
-    const float slowdown = std::clamp(
-        result.remainingDistance / settings_.slowdownDistance, 0.0F, 1.0F);
+    const float slowdown =
+        std::clamp(result.remainingDistance / settings_.slowdownDistance, 0.0F, 1.0F);
     const float trajectorySpeed = path_.points[targetIndex].recommendedSpeed;
     const float maximumSpeed = trajectorySpeed > 0.0F
-                                   ? std::min(settings_.maximumSpeed,
-                                              trajectorySpeed)
+                                   ? std::min(settings_.maximumSpeed, trajectorySpeed)
                                    : settings_.maximumSpeed;
     const Vec3 requestedVelocity = direction * (maximumSpeed * slowdown);
     Vec3 velocityDelta = requestedVelocity - currentVelocity;

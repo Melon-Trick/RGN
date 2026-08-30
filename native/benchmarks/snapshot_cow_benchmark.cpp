@@ -11,10 +11,10 @@ int main() {
     using namespace beyond_the_stars;
     using Clock = std::chrono::steady_clock;
 
-    const auto built = Volume::empty(
-        {{0.0F, 0.0F, 0.0F}, {64.0F, 64.0F, 16.0F}},
-        {1.0F, 0.0F, 1'000'000});
-    if (!built) return EXIT_FAILURE;
+    const auto built =
+        Volume::empty({{0.0F, 0.0F, 0.0F}, {64.0F, 64.0F, 16.0F}}, {1.0F, 0.0F, 1'000'000});
+    if (!built)
+        return EXIT_FAILURE;
 
     std::vector<Int3> occupied;
     occupied.reserve(8'192);
@@ -37,8 +37,8 @@ int main() {
     const auto detachStart = Clock::now();
     const bool changed = built.volume->setOccupied(detachedWrite, true);
     const auto detachElapsed = Clock::now() - detachStart;
-    if (!changed || snapshots.front()->occupied(detachedWrite) ||
-        built.volume->revision() <= revisionBeforeMutation)
+    if (!changed || snapshots.front()->occupied(detachedWrite)
+        || built.volume->revision() <= revisionBeforeMutation)
         return EXIT_FAILURE;
 
     const Int3 dynamicWrite{2, 1, 1};
@@ -47,28 +47,25 @@ int main() {
     const auto dynamicDetachStart = Clock::now();
     const bool dynamicChanged = dynamicOcclusion.update({dynamicWrite});
     const auto dynamicDetachElapsed = Clock::now() - dynamicDetachStart;
-    if (!dynamicChanged || beforeDynamic->occupied(dynamicWrite) ||
-        !built.volume->occupied(dynamicWrite))
+    if (!dynamicChanged || beforeDynamic->occupied(dynamicWrite)
+        || !built.volume->occupied(dynamicWrite))
         return EXIT_FAILURE;
 
-    const double captureAverageNs =
-        std::chrono::duration<double, std::nano>(captureElapsed).count() /
-        static_cast<double>(captureCount);
-    const double firstDetachUs =
-        std::chrono::duration<double, std::micro>(detachElapsed).count();
+    const double captureAverageNs = std::chrono::duration<double, std::nano>(captureElapsed).count()
+                                    / static_cast<double>(captureCount);
+    const double firstDetachUs = std::chrono::duration<double, std::micro>(detachElapsed).count();
     const double firstDynamicDetachUs =
-        std::chrono::duration<double, std::micro>(
-            dynamicDetachElapsed).count();
+        std::chrono::duration<double, std::micro>(dynamicDetachElapsed).count();
 
     std::uint64_t checksum{};
-    for (const auto& snapshot : snapshots) checksum += snapshot->revision();
+    for (const auto& snapshot : snapshots)
+        checksum += snapshot->revision();
 
     std::cout << "occupied_voxels=" << occupied.size() << '\n'
               << "snapshot_count=" << captureCount << '\n'
               << "snapshot_capture_average_ns=" << captureAverageNs << '\n'
               << "first_detach_and_write_us=" << firstDetachUs << '\n'
-              << "first_dynamic_detach_and_write_us="
-              << firstDynamicDetachUs << '\n'
+              << "first_dynamic_detach_and_write_us=" << firstDynamicDetachUs << '\n'
               << "revision_checksum=" << checksum << '\n';
     return EXIT_SUCCESS;
 }

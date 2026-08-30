@@ -53,9 +53,8 @@ public:
     NavigationTrajectory(const NavigationTrajectory&) = delete;
     NavigationTrajectory& operator=(const NavigationTrajectory&) = delete;
 
-    [[nodiscard]] static NavigationTrajectoryBuildResult build(
-        const Path& path, const Volume& volume,
-        NavigationTrajectorySettings settings = {});
+    [[nodiscard]] static NavigationTrajectoryBuildResult
+    build(const Path& path, const Volume& volume, NavigationTrajectorySettings settings = {});
 
     [[nodiscard]] bool valid() const noexcept;
     [[nodiscard]] bool validFor(const Volume& volume) const noexcept;
@@ -64,15 +63,13 @@ public:
     [[nodiscard]] std::size_t sampleCount() const noexcept;
     [[nodiscard]] std::uint64_t volumeRevision() const noexcept;
     [[nodiscard]] const Path& sourcePath() const noexcept;
-    [[nodiscard]] std::optional<NavigationTrajectorySample> sample(
-        float distance) const noexcept;
-    [[nodiscard]] std::optional<NavigationTrajectorySample> sampleNormalized(
-        float normalizedDistance) const noexcept;
+    [[nodiscard]] std::optional<NavigationTrajectorySample> sample(float distance) const noexcept;
+    [[nodiscard]] std::optional<NavigationTrajectorySample>
+    sampleNormalized(float normalizedDistance) const noexcept;
 
     // Rebuilds only the continuous curve over the retained path topology.
     // It never performs a new graph search and commits atomically on success.
-    [[nodiscard]] NavigationTrajectoryBuildStatus retarget(
-        const Volume& volume, Vec3 destination);
+    [[nodiscard]] NavigationTrajectoryBuildStatus retarget(const Volume& volume, Vec3 destination);
 
 private:
     struct Implementation;
@@ -82,13 +79,11 @@ private:
 
 struct NavigationTrajectoryBuildResult {
     std::optional<NavigationTrajectory> trajectory;
-    NavigationTrajectoryBuildStatus status{
-        NavigationTrajectoryBuildStatus::invalidPath};
+    NavigationTrajectoryBuildStatus status{NavigationTrajectoryBuildStatus::invalidPath};
     std::string message;
 
     [[nodiscard]] explicit operator bool() const noexcept {
-        return trajectory.has_value() &&
-               status == NavigationTrajectoryBuildStatus::success;
+        return trajectory.has_value() && status == NavigationTrajectoryBuildStatus::success;
     }
 };
 

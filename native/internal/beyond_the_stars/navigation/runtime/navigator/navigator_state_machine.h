@@ -13,22 +13,19 @@ namespace beyond_the_stars::runtime_detail {
 
 class NavigatorStateMachine final {
 public:
-    NavigatorStateMachine(
-        VolumeRegistry& registry, NavigationQueryScheduler& scheduler,
-        NavigationAgentProfile agent,
-        MovementControllerSettings controllerSettings,
-        NavigationModifierSystem* modifiers);
+    NavigatorStateMachine(VolumeRegistry& registry,
+                          NavigationQueryScheduler& scheduler,
+                          NavigationAgentProfile agent,
+                          MovementControllerSettings controllerSettings,
+                          NavigationModifierSystem* modifiers);
 
     [[nodiscard]] bool valid() const noexcept;
-    [[nodiscard]] std::optional<NavigationMoveRequestId> moveTo(
-        Vec3 currentPosition, Vec3 destination,
-        NavigationMoveSettings settings);
+    [[nodiscard]] std::optional<NavigationMoveRequestId>
+    moveTo(Vec3 currentPosition, Vec3 destination, NavigationMoveSettings settings);
     [[nodiscard]] std::optional<NavigationMoveRequestId> moveThrough(
-        Vec3 currentPosition, std::span<const Vec3> destinations,
-        NavigationMoveSettings settings);
-    [[nodiscard]] std::optional<NavigationMoveRequestId> track(
-        Vec3 currentPosition, Vec3 target,
-        NavigationMoveSettings settings);
+        Vec3 currentPosition, std::span<const Vec3> destinations, NavigationMoveSettings settings);
+    [[nodiscard]] std::optional<NavigationMoveRequestId>
+    track(Vec3 currentPosition, Vec3 target, NavigationMoveSettings settings);
     bool updateTrackedTarget(Vec3 target);
     bool appendDestination(Vec3 destination);
     bool setLookTarget(std::optional<Vec3> target);
@@ -36,28 +33,28 @@ public:
     bool cancel();
     void reset();
 
-    [[nodiscard]] NavigationNavigatorOutput update(
-        const MovementState& movementState, float deltaTime);
-    [[nodiscard]] NavigationMoveState state() const noexcept { return state_; }
+    [[nodiscard]] NavigationNavigatorOutput update(const MovementState& movementState,
+                                                   float deltaTime);
+    [[nodiscard]] NavigationMoveState state() const noexcept {
+        return state_;
+    }
     [[nodiscard]] NavigationMoveRequestId requestId() const noexcept {
         return requestId_;
     }
     [[nodiscard]] std::vector<NavigationMoveEvent> drainEvents();
 
 private:
-    bool beginRequest(
-        Vec3 currentPosition, std::span<const Vec3> destinations,
-        NavigationMoveSettings settings, bool tracking);
+    bool beginRequest(Vec3 currentPosition,
+                      std::span<const Vec3> destinations,
+                      NavigationMoveSettings settings,
+                      bool tracking);
     bool submit(Vec3 currentPosition, NavigationMoveEventType eventType);
     void updateAwaitingPath(const MovementState& movementState);
     void updateHolding(const MovementState& movementState);
-    [[nodiscard]] MovementCommand updateMoving(
-        const MovementState& movementState, float deltaTime);
-    [[nodiscard]] NavigationNavigatorOutput output(
-        MovementCommand movement = {}) const;
+    [[nodiscard]] MovementCommand updateMoving(const MovementState& movementState, float deltaTime);
+    [[nodiscard]] NavigationNavigatorOutput output(MovementCommand movement = {}) const;
     void fail(PathStatus status, std::string message);
-    void emit(NavigationMoveEventType type, PathStatus status,
-              std::string message = {});
+    void emit(NavigationMoveEventType type, PathStatus status, std::string message = {});
 
     NavigatorQueryPipeline queryPipeline_;
     MovementController controller_;

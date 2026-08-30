@@ -6,9 +6,11 @@ namespace beyond_the_stars {
 namespace {
 
 template <typename VolumePointer>
-MultiChunkRaycastHit traceVolumes(
-    std::span<const VolumePointer> volumes, Vec3 start, Vec3 end,
-    float radius, bool collectTraversal) {
+MultiChunkRaycastHit traceVolumes(std::span<const VolumePointer> volumes,
+                                  Vec3 start,
+                                  Vec3 end,
+                                  float radius,
+                                  bool collectTraversal) {
     MultiChunkRaycastHit result;
     if (!start.finite() || !end.finite() || !std::isfinite(radius) || radius < 0.0F) {
         result.blocked = true;
@@ -25,8 +27,8 @@ MultiChunkRaycastHit traceVolumes(
             result.position = start;
             return result;
         }
-        RaycastHit local = NavigationRaycaster::trace(
-            *volume, start, end, radius, collectTraversal);
+        RaycastHit local =
+            NavigationRaycaster::trace(*volume, start, end, radius, collectTraversal);
         visited += local.visitedVoxelCount;
         if (collectTraversal)
             for (const Int3 coordinate : local.traversal)
@@ -42,15 +44,21 @@ MultiChunkRaycastHit traceVolumes(
 
 } // namespace
 
-MultiChunkRaycastHit NavigationMultiChunkRaycaster::trace(
-    std::span<const std::shared_ptr<Volume>> volumes, Vec3 start, Vec3 end,
-    float radius, bool collectTraversal) {
+MultiChunkRaycastHit
+NavigationMultiChunkRaycaster::trace(std::span<const std::shared_ptr<Volume>> volumes,
+                                     Vec3 start,
+                                     Vec3 end,
+                                     float radius,
+                                     bool collectTraversal) {
     return traceVolumes(volumes, start, end, radius, collectTraversal);
 }
 
-MultiChunkRaycastHit NavigationMultiChunkRaycaster::trace(
-    std::span<const std::shared_ptr<const Volume>> volumes, Vec3 start,
-    Vec3 end, float radius, bool collectTraversal) {
+MultiChunkRaycastHit
+NavigationMultiChunkRaycaster::trace(std::span<const std::shared_ptr<const Volume>> volumes,
+                                     Vec3 start,
+                                     Vec3 end,
+                                     float radius,
+                                     bool collectTraversal) {
     return traceVolumes(volumes, start, end, radius, collectTraversal);
 }
 

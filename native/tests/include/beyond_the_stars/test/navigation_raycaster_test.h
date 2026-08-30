@@ -14,8 +14,8 @@ struct NavigationRaycasterTestResult {
 
 class NavigationRaycasterTest final {
 public:
-    [[nodiscard]] static NavigationRaycasterTestResult run(
-        const Volume& volume, Vec3 start, Vec3 end, float radius = 0.0F);
+    [[nodiscard]] static NavigationRaycasterTestResult
+    run(const Volume& volume, Vec3 start, Vec3 end, float radius = 0.0F);
 };
 
 } // namespace beyond_the_stars

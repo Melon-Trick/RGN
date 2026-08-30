@@ -12,9 +12,11 @@ struct NavigationPathTestResult {
 
 class NavigationPathTest final {
 public:
-    [[nodiscard]] static NavigationPathTestResult run(
-        const Volume& volume, Vec3 start, Vec3 target,
-        const QueryOptions& options = {}, float endpointTolerance = 1.0e-4F);
+    [[nodiscard]] static NavigationPathTestResult run(const Volume& volume,
+                                                      Vec3 start,
+                                                      Vec3 target,
+                                                      const QueryOptions& options = {},
+                                                      float endpointTolerance = 1.0e-4F);
 };
 
 } // namespace beyond_the_stars

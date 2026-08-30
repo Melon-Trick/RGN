@@ -14,20 +14,22 @@ void NavigationQueryMetrics::recordRejection() noexcept {
     ++stats_.rejected;
 }
 
-void NavigationQueryMetrics::recordDequeue(
-    std::uint64_t queueWaitNanoseconds) noexcept {
-    if (stats_.queued > 0) --stats_.queued;
+void NavigationQueryMetrics::recordDequeue(std::uint64_t queueWaitNanoseconds) noexcept {
+    if (stats_.queued > 0)
+        --stats_.queued;
     ++stats_.running;
     stats_.totalQueueWaitNanoseconds += queueWaitNanoseconds;
 }
 
-void NavigationQueryMetrics::recordCompletion(
-    NavigationQueryState state,
-    std::uint64_t executionNanoseconds) noexcept {
-    if (stats_.running > 0) --stats_.running;
+void NavigationQueryMetrics::recordCompletion(NavigationQueryState state,
+                                              std::uint64_t executionNanoseconds) noexcept {
+    if (stats_.running > 0)
+        --stats_.running;
     ++stats_.completed;
-    if (state == NavigationQueryState::cancelled) ++stats_.cancelled;
-    if (state == NavigationQueryState::timedOut) ++stats_.timedOut;
+    if (state == NavigationQueryState::cancelled)
+        ++stats_.cancelled;
+    if (state == NavigationQueryState::timedOut)
+        ++stats_.timedOut;
     stats_.totalExecutionNanoseconds += executionNanoseconds;
 }
 

@@ -38,8 +38,7 @@ struct NavigationPluginVersion {
     std::uint32_t minor{};
     std::uint32_t patch{};
 
-    constexpr bool operator==(const NavigationPluginVersion&) const noexcept =
-        default;
+    constexpr bool operator==(const NavigationPluginVersion&) const noexcept = default;
 };
 
 struct NavigationPluginExtensions {
@@ -101,11 +100,9 @@ public:
     NavigationPluginHost& operator=(const NavigationPluginHost&) = delete;
 
     [[nodiscard]] bool valid() const noexcept;
-    [[nodiscard]] NavigationPluginLoadResult load(
-        const std::filesystem::path& path);
+    [[nodiscard]] NavigationPluginLoadResult load(const std::filesystem::path& path);
     [[nodiscard]] NavigationPluginUnloadStatus unload(std::string_view id);
-    [[nodiscard]] std::optional<NavigationPluginInfo> plugin(
-        std::string_view id) const;
+    [[nodiscard]] std::optional<NavigationPluginInfo> plugin(std::string_view id) const;
     [[nodiscard]] std::vector<NavigationPluginInfo> plugins() const;
 
 private:

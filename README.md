@@ -202,6 +202,18 @@ portability, Core Guidelines, modernization and readability checks. Every
 diagnostic is an error. Integrated upstream sources are deliberately excluded;
 their first-party adapters remain covered.
 
+First-party C and C++ formatting is enforced with the repository's versioned
+`clang-format` policy. The PowerShell runner automatically uses LLVM bundled
+with CLion when `clang-format` is not in `PATH`:
+
+```powershell
+.\tools\format\run_clang_format.ps1
+.\tools\format\run_clang_format.ps1 -Check
+```
+
+The same operations are available as the CMake targets `format` and
+`format-check` and are checked in CI.
+
 From PowerShell (including a stock CLion installation):
 
 ```powershell

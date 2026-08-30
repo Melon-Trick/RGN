@@ -8,11 +8,11 @@
 
 namespace beyond_the_stars::runtime_detail {
 
-NavigatorStateMachine::NavigatorStateMachine(
-    VolumeRegistry& registry, NavigationQueryScheduler& scheduler,
-    NavigationAgentProfile agent,
-    MovementControllerSettings controllerSettings,
-    NavigationModifierSystem* modifiers)
+NavigatorStateMachine::NavigatorStateMachine(VolumeRegistry& registry,
+                                             NavigationQueryScheduler& scheduler,
+                                             NavigationAgentProfile agent,
+                                             MovementControllerSettings controllerSettings,
+                                             NavigationModifierSystem* modifiers)
     : queryPipeline_(registry, scheduler, modifiers),
       controller_(std::move(agent), std::move(controllerSettings)) {}
 
@@ -29,29 +29,28 @@ std::optional<NavigationMoveRequestId> NavigatorStateMachine::moveTo(
 }
 
 std::optional<NavigationMoveRequestId> NavigatorStateMachine::moveThrough(
-    Vec3 currentPosition, std::span<const Vec3> destinations,
-    NavigationMoveSettings settings) {
+    Vec3 currentPosition, std::span<const Vec3> destinations, NavigationMoveSettings settings) {
     return beginRequest(currentPosition, destinations, std::move(settings), false)
                ? std::optional<NavigationMoveRequestId>{requestId_}
                : std::nullopt;
 }
 
-std::optional<NavigationMoveRequestId> NavigatorStateMachine::track(
-    Vec3 currentPosition, Vec3 target, NavigationMoveSettings settings) {
+std::optional<NavigationMoveRequestId>
+NavigatorStateMachine::track(Vec3 currentPosition, Vec3 target, NavigationMoveSettings settings) {
     const std::array<Vec3, 1> destinations{target};
     return beginRequest(currentPosition, destinations, std::move(settings), true)
                ? std::optional<NavigationMoveRequestId>{requestId_}
                : std::nullopt;
 }
 
-bool NavigatorStateMachine::beginRequest(
-    Vec3 currentPosition, std::span<const Vec3> destinations,
-    NavigationMoveSettings settings, bool tracking) {
-    if (!valid() || !currentPosition.finite() || destinations.empty() ||
-        !settings.valid() ||
-        std::any_of(destinations.begin(), destinations.end(),
-                    [](Vec3 value) { return !value.finite(); }) ||
-        nextRequestId_ == std::numeric_limits<NavigationMoveRequestId>::max())
+bool NavigatorStateMachine::beginRequest(Vec3 currentPosition,
+                                         std::span<const Vec3> destinations,
+                                         NavigationMoveSettings settings,
+                                         bool tracking) {
+    if (!valid() || !currentPosition.finite() || destinations.empty() || !settings.valid()
+        || std::any_of(
+            destinations.begin(), destinations.end(), [](Vec3 value) { return !value.finite(); })
+        || nextRequestId_ == std::numeric_limits<NavigationMoveRequestId>::max())
         return false;
 
     static_cast<void>(cancel());
@@ -66,17 +65,17 @@ bool NavigatorStateMachine::beginRequest(
     requestId_ = nextRequestId_++;
     emit(NavigationMoveEventType::requested, PathStatus::invalidRequest);
     if (!submit(currentPosition, NavigationMoveEventType::requested)) {
-        fail(PathStatus::invalidRequest,
-             "navigation query could not be submitted");
+        fail(PathStatus::invalidRequest, "navigation query could not be submitted");
         return false;
     }
     return true;
 }
 
-bool NavigatorStateMachine::submit(
-    Vec3 currentPosition, NavigationMoveEventType eventType) {
-    if (destinations_.empty()) return false;
-    if (query_.valid() && !query_.ready()) static_cast<void>(query_.cancel());
+bool NavigatorStateMachine::submit(Vec3 currentPosition, NavigationMoveEventType eventType) {
+    if (destinations_.empty())
+        return false;
+    if (query_.valid() && !query_.ready())
+        static_cast<void>(query_.cancel());
     controller_.clear();
 
     NavigatorQueryParameters parameters;
@@ -86,25 +85,25 @@ bool NavigatorStateMachine::submit(
     parameters.agentRadius = controller_.agent().radius;
     parameters.priority = settings_.queryPriority;
     parameters.maximumRuntime = settings_.maximumQueryRuntime;
-    auto submission = queryPipeline_.submit(
-        currentPosition, destinations_.front(), std::move(parameters));
-    if (!submission) return false;
+    auto submission =
+        queryPipeline_.submit(currentPosition, destinations_.front(), std::move(parameters));
+    if (!submission)
+        return false;
 
     query_ = std::move(submission->handle);
     snapshot_ = std::move(submission->snapshot);
     modifierRevision_ = submission->modifierRevision;
     state_ = NavigationMoveState::awaitingPath;
     if (eventType == NavigationMoveEventType::replanning) {
-        emit(eventType, PathStatus::staleVolume,
-             "navigation state changed");
+        emit(eventType, PathStatus::staleVolume, "navigation state changed");
     }
     return true;
 }
 
 bool NavigatorStateMachine::updateTrackedTarget(Vec3 target) {
-    if (!tracking_ || destinations_.empty() || !target.finite()) return false;
-    if (distance(target, destinations_.front()) >=
-        settings_.trackedTargetRepathDistance) {
+    if (!tracking_ || destinations_.empty() || !target.finite())
+        return false;
+    if (distance(target, destinations_.front()) >= settings_.trackedTargetRepathDistance) {
         destinations_.front() = target;
         targetDirty_ = true;
     }
@@ -112,25 +111,23 @@ bool NavigatorStateMachine::updateTrackedTarget(Vec3 target) {
 }
 
 bool NavigatorStateMachine::appendDestination(Vec3 destination) {
-    if (!destination.finite() || requestId_ == 0 || tracking_ ||
-        (state_ != NavigationMoveState::awaitingPath &&
-         state_ != NavigationMoveState::moving))
+    if (!destination.finite() || requestId_ == 0 || tracking_
+        || (state_ != NavigationMoveState::awaitingPath && state_ != NavigationMoveState::moving))
         return false;
     destinations_.push_back(destination);
     return true;
 }
 
 bool NavigatorStateMachine::setLookTarget(std::optional<Vec3> target) {
-    if (target && !target->finite()) return false;
+    if (target && !target->finite())
+        return false;
     lookTarget_ = target;
     return true;
 }
 
 bool NavigatorStateMachine::cancel() {
-    if (state_ == NavigationMoveState::idle ||
-        state_ == NavigationMoveState::succeeded ||
-        state_ == NavigationMoveState::failed ||
-        state_ == NavigationMoveState::cancelled)
+    if (state_ == NavigationMoveState::idle || state_ == NavigationMoveState::succeeded
+        || state_ == NavigationMoveState::failed || state_ == NavigationMoveState::cancelled)
         return false;
     static_cast<void>(query_.cancel());
     controller_.clear();
@@ -140,13 +137,13 @@ bool NavigatorStateMachine::cancel() {
 }
 
 bool NavigatorStateMachine::stop() {
-    if (state_ == NavigationMoveState::idle) return false;
+    if (state_ == NavigationMoveState::idle)
+        return false;
     static_cast<void>(query_.cancel());
     controller_.clear();
     destinations_.clear();
     state_ = NavigationMoveState::succeeded;
-    emit(NavigationMoveEventType::completed, PathStatus::success,
-         "movement stopped");
+    emit(NavigationMoveEventType::completed, PathStatus::success, "movement stopped");
     return true;
 }
 
@@ -168,25 +165,23 @@ void NavigatorStateMachine::reset() {
     partialPath_ = false;
 }
 
-void NavigatorStateMachine::updateAwaitingPath(
-    const MovementState& movementState) {
-    if (state_ != NavigationMoveState::awaitingPath) return;
+void NavigatorStateMachine::updateAwaitingPath(const MovementState& movementState) {
+    if (state_ != NavigationMoveState::awaitingPath)
+        return;
     if (targetDirty_) {
         targetDirty_ = false;
-        if (!submit(movementState.position,
-                    NavigationMoveEventType::replanning)) {
-            fail(PathStatus::invalidRequest,
-                 "tracked target replan submission failed");
+        if (!submit(movementState.position, NavigationMoveEventType::replanning)) {
+            fail(PathStatus::invalidRequest, "tracked target replan submission failed");
         }
         return;
     }
-    if (!query_.ready()) return;
+    if (!query_.ready())
+        return;
 
     const auto result = query_.result();
     if (!result || !*result || !controller_.setPath(result->path)) {
         fail(result ? result->status : PathStatus::invalidRequest,
-             result ? result->message
-                    : "asynchronous query returned no result");
+             result ? result->message : "asynchronous query returned no result");
         return;
     }
     partialPath_ = result->status == PathStatus::partial;
@@ -194,43 +189,38 @@ void NavigatorStateMachine::updateAwaitingPath(
     emit(NavigationMoveEventType::pathReady, result->status);
 }
 
-void NavigatorStateMachine::updateHolding(
-    const MovementState& movementState) {
-    if (state_ != NavigationMoveState::holding || !tracking_) return;
-    if (!targetDirty_ &&
-        (destinations_.empty() ||
-         distance(movementState.position, destinations_.front()) <=
-             settings_.arrivalDistance))
+void NavigatorStateMachine::updateHolding(const MovementState& movementState) {
+    if (state_ != NavigationMoveState::holding || !tracking_)
+        return;
+    if (!targetDirty_
+        && (destinations_.empty()
+            || distance(movementState.position, destinations_.front())
+                   <= settings_.arrivalDistance))
         return;
 
     targetDirty_ = false;
-    if (!submit(movementState.position,
-                NavigationMoveEventType::replanning)) {
-        fail(PathStatus::invalidRequest,
-             "tracked target resume query failed");
+    if (!submit(movementState.position, NavigationMoveEventType::replanning)) {
+        fail(PathStatus::invalidRequest, "tracked target resume query failed");
     }
 }
 
-MovementCommand NavigatorStateMachine::updateMoving(
-    const MovementState& movementState, float deltaTime) {
-    if (state_ != NavigationMoveState::moving) return {};
+MovementCommand NavigatorStateMachine::updateMoving(const MovementState& movementState,
+                                                    float deltaTime) {
+    if (state_ != NavigationMoveState::moving)
+        return {};
 
     replanElapsed_ += deltaTime;
     const bool destinationMoved = targetDirty_;
     const bool checkDue = replanElapsed_ >= settings_.replanCheckInterval;
     const bool modifiersChanged =
-        checkDue &&
-        queryPipeline_.pathAffected(controller_.path(), modifierRevision_);
-    const bool navigationChanged =
-        checkDue && !queryPipeline_.snapshotCurrent(snapshot_);
+        checkDue && queryPipeline_.pathAffected(controller_.path(), modifierRevision_);
+    const bool navigationChanged = checkDue && !queryPipeline_.snapshotCurrent(snapshot_);
     if (destinationMoved || modifiersChanged || navigationChanged) {
         targetDirty_ = false;
         replanElapsed_ = 0.0F;
-        if (++replanCount_ > settings_.maximumReplans ||
-            !submit(movementState.position,
-                    NavigationMoveEventType::replanning)) {
-            fail(PathStatus::budgetExceeded,
-                 "automatic replan budget exhausted");
+        if (++replanCount_ > settings_.maximumReplans
+            || !submit(movementState.position, NavigationMoveEventType::replanning)) {
+            fail(PathStatus::budgetExceeded, "automatic replan budget exhausted");
         }
         return {};
     }
@@ -238,27 +228,27 @@ MovementCommand NavigatorStateMachine::updateMoving(
     auto movement = controller_.update(movementState, deltaTime);
     if (lookTarget_ && movement.valid) {
         const Vec3 look = (*lookTarget_ - movementState.position).normalized();
-        if (look.lengthSquared() > 0.5F) movement.desiredForward = look;
+        if (look.lengthSquared() > 0.5F)
+            movement.desiredForward = look;
     }
 
     const bool arrived =
-        !destinations_.empty() &&
-        distance(movementState.position, destinations_.front()) <=
-            settings_.arrivalDistance;
-    if (!arrived && !movement.reachedPathEnd) return movement;
+        !destinations_.empty()
+        && distance(movementState.position, destinations_.front()) <= settings_.arrivalDistance;
+    if (!arrived && !movement.reachedPathEnd)
+        return movement;
 
     if (partialPath_ && !arrived) {
-        if (++replanCount_ > settings_.maximumReplans ||
-            !submit(movementState.position,
-                    NavigationMoveEventType::replanning)) {
-            fail(PathStatus::noPath,
-                 "partial path ended before destination");
+        if (++replanCount_ > settings_.maximumReplans
+            || !submit(movementState.position, NavigationMoveEventType::replanning)) {
+            fail(PathStatus::noPath, "partial path ended before destination");
         }
         return {};
     }
 
     emit(NavigationMoveEventType::destinationReached, PathStatus::success);
-    if (!tracking_) destinations_.pop_front();
+    if (!tracking_)
+        destinations_.pop_front();
     if (tracking_) {
         controller_.clear();
         state_ = NavigationMoveState::holding;
@@ -266,16 +256,13 @@ MovementCommand NavigatorStateMachine::updateMoving(
         controller_.clear();
         state_ = NavigationMoveState::succeeded;
         emit(NavigationMoveEventType::completed, PathStatus::success);
-    } else if (!submit(movementState.position,
-                       NavigationMoveEventType::requested)) {
-        fail(PathStatus::invalidRequest,
-             "next destination query could not be submitted");
+    } else if (!submit(movementState.position, NavigationMoveEventType::requested)) {
+        fail(PathStatus::invalidRequest, "next destination query could not be submitted");
     }
     return movement;
 }
 
-NavigationNavigatorOutput NavigatorStateMachine::output(
-    MovementCommand movement) const {
+NavigationNavigatorOutput NavigatorStateMachine::output(MovementCommand movement) const {
     NavigationNavigatorOutput result;
     result.state = state_;
     result.request = requestId_;
@@ -286,10 +273,9 @@ NavigationNavigatorOutput NavigatorStateMachine::output(
     return result;
 }
 
-NavigationNavigatorOutput NavigatorStateMachine::update(
-    const MovementState& movementState, float deltaTime) {
-    if (!valid() || !movementState.valid() || !std::isfinite(deltaTime) ||
-        deltaTime <= 0.0F)
+NavigationNavigatorOutput NavigatorStateMachine::update(const MovementState& movementState,
+                                                        float deltaTime) {
+    if (!valid() || !movementState.valid() || !std::isfinite(deltaTime) || deltaTime <= 0.0F)
         return output();
 
     updateAwaitingPath(movementState);
@@ -303,9 +289,12 @@ void NavigatorStateMachine::fail(PathStatus status, std::string message) {
     emit(NavigationMoveEventType::failed, status, std::move(message));
 }
 
-void NavigatorStateMachine::emit(
-    NavigationMoveEventType type, PathStatus status, std::string message) {
-    events_.push_back({type, requestId_, status,
+void NavigatorStateMachine::emit(NavigationMoveEventType type,
+                                 PathStatus status,
+                                 std::string message) {
+    events_.push_back({type,
+                       requestId_,
+                       status,
                        destinations_.empty() ? Vec3{} : destinations_.front(),
                        std::move(message)});
 }

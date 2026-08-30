@@ -5,8 +5,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
-#include <memory>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <span>
@@ -36,16 +36,13 @@ struct NavigationActionContext {
 class INavigationActionHandler {
 public:
     virtual ~INavigationActionHandler() = default;
-    [[nodiscard]] virtual bool begin(
-        const NavigationActionContext& context) noexcept = 0;
-    [[nodiscard]] virtual NavigationActionStatus update(
-        const NavigationActionContext& context,
-        float deltaTime) noexcept = 0;
+    [[nodiscard]] virtual bool begin(const NavigationActionContext& context) noexcept = 0;
+    [[nodiscard]] virtual NavigationActionStatus update(const NavigationActionContext& context,
+                                                        float deltaTime) noexcept = 0;
     virtual void cancel(const NavigationActionContext& context) noexcept = 0;
 };
 
-using NavigationActionHandlerFactory =
-    std::function<std::unique_ptr<INavigationActionHandler>()>;
+using NavigationActionHandlerFactory = std::function<std::unique_ptr<INavigationActionHandler>()>;
 
 struct NavigationActionRegistration {
     NavigationActionHandlerFactory factory;
@@ -67,24 +64,23 @@ struct NavigationActionExecution {
 
 class NavigationActionSystem final {
 public:
-    bool registerHandler(
-        NavAction action, NavigationActionRegistration registration);
-    bool registerTransitionHandler(
-        NavTransitionId transition, NavigationActionRegistration registration);
+    bool registerHandler(NavAction action, NavigationActionRegistration registration);
+    bool registerTransitionHandler(NavTransitionId transition,
+                                   NavigationActionRegistration registration);
     bool unregisterHandler(NavAction action);
     bool unregisterHandlers(std::span<const NavAction> actions);
     bool unregisterTransitionHandler(NavTransitionId transition);
 
-    [[nodiscard]] std::optional<NavigationActionExecutionId> begin(
-        NavigationMoveRequestId request, TransitionTraversal traversal,
-        Vec3 agentPosition, float timeoutSeconds = 10.0F);
-    [[nodiscard]] NavigationActionStatus update(
-        NavigationActionExecutionId execution, Vec3 agentPosition,
-        float deltaTime);
+    [[nodiscard]] std::optional<NavigationActionExecutionId> begin(NavigationMoveRequestId request,
+                                                                   TransitionTraversal traversal,
+                                                                   Vec3 agentPosition,
+                                                                   float timeoutSeconds = 10.0F);
+    [[nodiscard]] NavigationActionStatus
+    update(NavigationActionExecutionId execution, Vec3 agentPosition, float deltaTime);
     bool cancel(NavigationActionExecutionId execution);
     bool release(NavigationActionExecutionId execution);
-    [[nodiscard]] std::optional<NavigationActionExecution> execution(
-        NavigationActionExecutionId id) const;
+    [[nodiscard]] std::optional<NavigationActionExecution>
+    execution(NavigationActionExecutionId id) const;
     [[nodiscard]] std::size_t activeCount() const noexcept;
 
 private:
@@ -100,15 +96,13 @@ private:
         bool callbackInProgress{};
     };
 
-    [[nodiscard]] RegisteredHandler* select(
-        const TransitionTraversal& traversal);
+    [[nodiscard]] RegisteredHandler* select(const TransitionTraversal& traversal);
     void finish(ActiveExecution& execution, NavigationActionStatus status);
 
     mutable std::mutex mutex_;
     std::map<NavAction, RegisteredHandler> actionHandlers_;
     std::map<NavTransitionId, RegisteredHandler> transitionHandlers_;
-    std::unordered_map<NavigationActionExecutionId,
-                       std::shared_ptr<ActiveExecution>> active_;
+    std::unordered_map<NavigationActionExecutionId, std::shared_ptr<ActiveExecution>> active_;
     NavigationActionExecutionId nextExecutionId_{1};
 };
 

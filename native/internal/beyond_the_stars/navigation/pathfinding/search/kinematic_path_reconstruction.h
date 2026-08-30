@@ -4,7 +4,7 @@
 
 namespace beyond_the_stars::pathfinding_detail {
 
-[[nodiscard]] PathResult buildKinematicSearchResult(
-    const PreparedPathQuery& query, KinematicSearchContext&& context);
+[[nodiscard]] PathResult buildKinematicSearchResult(const PreparedPathQuery& query,
+                                                    KinematicSearchContext&& context);
 
 } // namespace beyond_the_stars::pathfinding_detail

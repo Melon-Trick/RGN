@@ -22,14 +22,18 @@ struct NavigationTrajectoryTrackingSettings {
 
 class NavigationTrajectoryTracker final {
 public:
-    explicit NavigationTrajectoryTracker(
-        NavigationTrajectoryTrackingSettings settings = {});
+    explicit NavigationTrajectoryTracker(NavigationTrajectoryTrackingSettings settings = {});
     [[nodiscard]] bool valid() const noexcept;
-    [[nodiscard]] NavigationTrajectoryTrackingStatus update(
-        NavigationTrajectory& trajectory, const Volume& volume,
-        Vec3 agentPosition, Vec3 targetPosition);
-    [[nodiscard]] float projectedDistance() const noexcept { return projectedDistance_; }
-    [[nodiscard]] float deviation() const noexcept { return deviation_; }
+    [[nodiscard]] NavigationTrajectoryTrackingStatus update(NavigationTrajectory& trajectory,
+                                                            const Volume& volume,
+                                                            Vec3 agentPosition,
+                                                            Vec3 targetPosition);
+    [[nodiscard]] float projectedDistance() const noexcept {
+        return projectedDistance_;
+    }
+    [[nodiscard]] float deviation() const noexcept {
+        return deviation_;
+    }
     void reset() noexcept;
 
 private:

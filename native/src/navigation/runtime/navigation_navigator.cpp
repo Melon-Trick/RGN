@@ -1,5 +1,4 @@
 #include <beyond_the_stars/navigation/runtime/navigation_navigator.h>
-
 #include <beyond_the_stars/navigation/runtime/navigator/navigator_state_machine.h>
 
 #include <cmath>
@@ -8,41 +7,36 @@
 namespace beyond_the_stars {
 
 bool NavigationMoveSettings::valid() const noexcept {
-    return usage.valid() && std::isfinite(maximumInterVolumeGap) &&
-           maximumInterVolumeGap >= 0.0F && std::isfinite(arrivalDistance) &&
-           arrivalDistance >= 0.0F &&
-           std::isfinite(trackedTargetRepathDistance) &&
-           trackedTargetRepathDistance >= 0.0F &&
-           std::isfinite(replanCheckInterval) && replanCheckInterval > 0.0F &&
-           maximumReplans > 0 && maximumQueryRuntime.count() >= 0;
+    return usage.valid() && std::isfinite(maximumInterVolumeGap) && maximumInterVolumeGap >= 0.0F
+           && std::isfinite(arrivalDistance) && arrivalDistance >= 0.0F
+           && std::isfinite(trackedTargetRepathDistance) && trackedTargetRepathDistance >= 0.0F
+           && std::isfinite(replanCheckInterval) && replanCheckInterval > 0.0F && maximumReplans > 0
+           && maximumQueryRuntime.count() >= 0;
 }
 
 struct NavigationNavigator::Implementation {
-    Implementation(
-        VolumeRegistry& registry, NavigationQueryScheduler& scheduler,
-        NavigationAgentProfile agent,
-        MovementControllerSettings controllerSettings,
-        NavigationModifierSystem* modifiers)
-        : stateMachine_(registry, scheduler, std::move(agent),
-                        std::move(controllerSettings), modifiers) {}
+    Implementation(VolumeRegistry& registry,
+                   NavigationQueryScheduler& scheduler,
+                   NavigationAgentProfile agent,
+                   MovementControllerSettings controllerSettings,
+                   NavigationModifierSystem* modifiers)
+        : stateMachine_(
+              registry, scheduler, std::move(agent), std::move(controllerSettings), modifiers) {}
 
     runtime_detail::NavigatorStateMachine stateMachine_;
 };
 
-NavigationNavigator::NavigationNavigator(
-    VolumeRegistry& registry, NavigationQueryScheduler& scheduler,
-    NavigationAgentProfile agent,
-    MovementControllerSettings controllerSettings,
-    NavigationModifierSystem* modifiers)
+NavigationNavigator::NavigationNavigator(VolumeRegistry& registry,
+                                         NavigationQueryScheduler& scheduler,
+                                         NavigationAgentProfile agent,
+                                         MovementControllerSettings controllerSettings,
+                                         NavigationModifierSystem* modifiers)
     : implementation_(std::make_unique<Implementation>(
-          registry, scheduler, std::move(agent),
-          std::move(controllerSettings), modifiers)) {}
+          registry, scheduler, std::move(agent), std::move(controllerSettings), modifiers)) {}
 
 NavigationNavigator::~NavigationNavigator() = default;
-NavigationNavigator::NavigationNavigator(NavigationNavigator&&) noexcept =
-    default;
-NavigationNavigator& NavigationNavigator::operator=(
-    NavigationNavigator&&) noexcept = default;
+NavigationNavigator::NavigationNavigator(NavigationNavigator&&) noexcept = default;
+NavigationNavigator& NavigationNavigator::operator=(NavigationNavigator&&) noexcept = default;
 
 bool NavigationNavigator::valid() const noexcept {
     return implementation_ && implementation_->stateMachine_.valid();
@@ -51,40 +45,34 @@ bool NavigationNavigator::valid() const noexcept {
 std::optional<NavigationMoveRequestId> NavigationNavigator::moveTo(
     Vec3 currentPosition, Vec3 destination, NavigationMoveSettings settings) {
     return implementation_ ? implementation_->stateMachine_.moveTo(
-                                 currentPosition, destination,
-                                 std::move(settings))
+                                 currentPosition, destination, std::move(settings))
                            : std::nullopt;
 }
 
 std::optional<NavigationMoveRequestId> NavigationNavigator::moveThrough(
-    Vec3 currentPosition, std::span<const Vec3> destinations,
-    NavigationMoveSettings settings) {
+    Vec3 currentPosition, std::span<const Vec3> destinations, NavigationMoveSettings settings) {
     return implementation_ ? implementation_->stateMachine_.moveThrough(
-                                 currentPosition, destinations,
-                                 std::move(settings))
+                                 currentPosition, destinations, std::move(settings))
                            : std::nullopt;
 }
 
-std::optional<NavigationMoveRequestId> NavigationNavigator::track(
-    Vec3 currentPosition, Vec3 target, NavigationMoveSettings settings) {
-    return implementation_ ? implementation_->stateMachine_.track(
-                                 currentPosition, target, std::move(settings))
-                           : std::nullopt;
+std::optional<NavigationMoveRequestId>
+NavigationNavigator::track(Vec3 currentPosition, Vec3 target, NavigationMoveSettings settings) {
+    return implementation_
+               ? implementation_->stateMachine_.track(currentPosition, target, std::move(settings))
+               : std::nullopt;
 }
 
 bool NavigationNavigator::updateTrackedTarget(Vec3 target) {
-    return implementation_ &&
-           implementation_->stateMachine_.updateTrackedTarget(target);
+    return implementation_ && implementation_->stateMachine_.updateTrackedTarget(target);
 }
 
 bool NavigationNavigator::appendDestination(Vec3 destination) {
-    return implementation_ &&
-           implementation_->stateMachine_.appendDestination(destination);
+    return implementation_ && implementation_->stateMachine_.appendDestination(destination);
 }
 
 bool NavigationNavigator::setLookTarget(std::optional<Vec3> target) {
-    return implementation_ &&
-           implementation_->stateMachine_.setLookTarget(target);
+    return implementation_ && implementation_->stateMachine_.setLookTarget(target);
 }
 
 bool NavigationNavigator::stop() {
@@ -96,19 +84,17 @@ bool NavigationNavigator::cancel() {
 }
 
 void NavigationNavigator::reset() {
-    if (implementation_) implementation_->stateMachine_.reset();
+    if (implementation_)
+        implementation_->stateMachine_.reset();
 }
 
-NavigationNavigatorOutput NavigationNavigator::update(
-    const MovementState& state, float deltaTime) {
-    return implementation_ ? implementation_->stateMachine_.update(
-                                 state, deltaTime)
+NavigationNavigatorOutput NavigationNavigator::update(const MovementState& state, float deltaTime) {
+    return implementation_ ? implementation_->stateMachine_.update(state, deltaTime)
                            : NavigationNavigatorOutput{};
 }
 
 NavigationMoveState NavigationNavigator::state() const noexcept {
-    return implementation_ ? implementation_->stateMachine_.state()
-                           : NavigationMoveState::idle;
+    return implementation_ ? implementation_->stateMachine_.state() : NavigationMoveState::idle;
 }
 
 NavigationMoveRequestId NavigationNavigator::requestId() const noexcept {

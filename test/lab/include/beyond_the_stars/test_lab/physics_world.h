@@ -28,10 +28,8 @@ public:
     PhysicsWorld(const PhysicsWorld&) = delete;
     PhysicsWorld& operator=(const PhysicsWorld&) = delete;
 
-    [[nodiscard]] bool initialize(
-        const Terrain& terrain, const Scenario& scenario, Vec3 start);
-    [[nodiscard]] bool step(
-        Vec3 desiredVelocity, float simulationTime, float deltaTime);
+    [[nodiscard]] bool initialize(const Terrain& terrain, const Scenario& scenario, Vec3 start);
+    [[nodiscard]] bool step(Vec3 desiredVelocity, float simulationTime, float deltaTime);
     [[nodiscard]] PhysicsState state() const noexcept;
     [[nodiscard]] const std::string& error() const noexcept;
 

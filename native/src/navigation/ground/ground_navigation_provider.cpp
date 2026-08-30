@@ -1,15 +1,13 @@
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_path.h>
-
-#include <ground_query_allocation.h>
-#include <ground_query_mesh.h>
-#include <ground_query_mesh_builder.h>
-#include <ground_query.h>
-#include <ground_builder.h>
 
 #include <algorithm>
 #include <cmath>
+#include <ground_builder.h>
+#include <ground_query.h>
+#include <ground_query_allocation.h>
+#include <ground_query_mesh.h>
+#include <ground_query_mesh_builder.h>
 #include <limits>
 #include <memory>
 #include <utility>
@@ -27,19 +25,20 @@ GroundBuildResult fail(GroundBuildStatus status, std::string message) {
     return {status, {}, std::move(message)};
 }
 
-std::optional<GeometryData> collectGeometry(
-    const GeometryProvider& geometry, const GroundBuildSettings& settings,
-    GroundBuildResult& failure) {
+std::optional<GeometryData> collectGeometry(const GeometryProvider& geometry,
+                                            const GroundBuildSettings& settings,
+                                            GroundBuildResult& failure) {
     GeometryData data;
     bool exceeded{};
     geometry.forEachTriangle([&](const Triangle& triangle) {
-        if (data.indices.size() / 3U >= settings.maximumTriangles ||
-            data.indices.size() / 3U >=
-                static_cast<std::size_t>(std::numeric_limits<int>::max() / 3)) {
+        if (data.indices.size() / 3U >= settings.maximumTriangles
+            || data.indices.size() / 3U
+                   >= static_cast<std::size_t>(std::numeric_limits<int>::max() / 3)) {
             exceeded = true;
             return;
         }
-        if (!triangle.a.finite() || !triangle.b.finite() || !triangle.c.finite()) return;
+        if (!triangle.a.finite() || !triangle.b.finite() || !triangle.c.finite())
+            return;
         const int base = static_cast<int>(data.vertices.size() / 3U);
         for (const Vec3 point : {triangle.a, triangle.b, triangle.c}) {
             data.vertices.push_back(point.x);
@@ -51,30 +50,26 @@ std::optional<GeometryData> collectGeometry(
         data.indices.push_back(base + 2);
     });
     if (exceeded) {
-        failure = fail(GroundBuildStatus::budgetExceeded,
-                       "geometry exceeds explicit triangle budget");
+        failure =
+            fail(GroundBuildStatus::budgetExceeded, "geometry exceeds explicit triangle budget");
         return std::nullopt;
     }
     if (data.indices.empty()) {
-        failure = fail(GroundBuildStatus::invalidInput,
-                       "geometry contains no valid triangles");
+        failure = fail(GroundBuildStatus::invalidInput, "geometry contains no valid triangles");
         return std::nullopt;
     }
     return data;
 }
 
-bool gridWithinBudget(Aabb bounds, const GroundBuildSettings& settings,
-                      int& width, int& depth) {
+bool gridWithinBudget(Aabb bounds, const GroundBuildSettings& settings, int& width, int& depth) {
     const double preciseCellSize = static_cast<double>(settings.cellSize);
-    const double requestedWidth = std::ceil(
-        static_cast<double>(bounds.size().x) / preciseCellSize);
-    const double requestedDepth = std::ceil(
-        static_cast<double>(bounds.size().z) / preciseCellSize);
-    if (!std::isfinite(requestedWidth) || !std::isfinite(requestedDepth) ||
-        requestedWidth <= 0.0 || requestedDepth <= 0.0 ||
-        requestedWidth > static_cast<double>(std::numeric_limits<int>::max()) ||
-        requestedDepth > static_cast<double>(std::numeric_limits<int>::max()) ||
-        requestedWidth * requestedDepth > static_cast<double>(settings.maximumCellCount))
+    const double requestedWidth = std::ceil(static_cast<double>(bounds.size().x) / preciseCellSize);
+    const double requestedDepth = std::ceil(static_cast<double>(bounds.size().z) / preciseCellSize);
+    if (!std::isfinite(requestedWidth) || !std::isfinite(requestedDepth) || requestedWidth <= 0.0
+        || requestedDepth <= 0.0
+        || requestedWidth > static_cast<double>(std::numeric_limits<int>::max())
+        || requestedDepth > static_cast<double>(std::numeric_limits<int>::max())
+        || requestedWidth * requestedDepth > static_cast<double>(settings.maximumCellCount))
         return false;
     const float minimum[3]{bounds.min.x, bounds.min.y, bounds.min.z};
     const float maximum[3]{bounds.max.x, bounds.max.y, bounds.max.z};
@@ -83,42 +78,50 @@ bool gridWithinBudget(Aabb bounds, const GroundBuildSettings& settings,
 }
 
 struct HeightfieldDeleter {
-    void operator()(rcHeightfield* value) const { rcFreeHeightField(value); }
+    void operator()(rcHeightfield* value) const {
+        rcFreeHeightField(value);
+    }
 };
 struct CompactHeightfieldDeleter {
-    void operator()(rcCompactHeightfield* value) const { rcFreeCompactHeightfield(value); }
+    void operator()(rcCompactHeightfield* value) const {
+        rcFreeCompactHeightfield(value);
+    }
 };
 struct ContourSetDeleter {
-    void operator()(rcContourSet* value) const { rcFreeContourSet(value); }
+    void operator()(rcContourSet* value) const {
+        rcFreeContourSet(value);
+    }
 };
 struct PolyMeshDeleter {
-    void operator()(rcPolyMesh* value) const { rcFreePolyMesh(value); }
+    void operator()(rcPolyMesh* value) const {
+        rcFreePolyMesh(value);
+    }
 };
 struct PolyMeshDetailDeleter {
-    void operator()(rcPolyMeshDetail* value) const { rcFreePolyMeshDetail(value); }
+    void operator()(rcPolyMeshDetail* value) const {
+        rcFreePolyMeshDetail(value);
+    }
 };
 
 } // namespace
 
 bool GroundBuildSettings::valid() const noexcept {
-    return std::isfinite(cellSize) && cellSize > 0.0F &&
-           std::isfinite(cellHeight) && cellHeight > 0.0F &&
-           std::isfinite(maximumWalkableSlopeDegrees) &&
-           maximumWalkableSlopeDegrees >= 0.0F && maximumWalkableSlopeDegrees < 90.0F &&
-           std::isfinite(agentHeight) && agentHeight > 0.0F &&
-           std::isfinite(agentRadius) && agentRadius >= 0.0F &&
-           std::isfinite(maximumClimb) && maximumClimb >= 0.0F &&
-           std::isfinite(maximumEdgeLength) && maximumEdgeLength >= 0.0F &&
-           std::isfinite(maximumEdgeError) && maximumEdgeError >= 0.0F &&
-           minimumRegionSize >= 0 && mergedRegionSize >= 0 &&
-           maximumVerticesPerPolygon >= 3 && maximumVerticesPerPolygon <= DT_VERTS_PER_POLYGON &&
-           std::isfinite(detailSampleDistance) && detailSampleDistance >= 0.0F &&
-           std::isfinite(detailSampleMaximumError) && detailSampleMaximumError >= 0.0F &&
-           spanMergeThreshold >= 0 && maximumTriangles > 0 && maximumCellCount > 0 &&
-           maximumPathPolygons > 0 && maximumStraightPathPoints > 1 &&
-           maximumPathPolygons <= static_cast<std::size_t>(std::numeric_limits<int>::max()) &&
-           maximumStraightPathPoints <=
-               static_cast<std::size_t>(std::numeric_limits<int>::max());
+    return std::isfinite(cellSize) && cellSize > 0.0F && std::isfinite(cellHeight)
+           && cellHeight > 0.0F && std::isfinite(maximumWalkableSlopeDegrees)
+           && maximumWalkableSlopeDegrees >= 0.0F && maximumWalkableSlopeDegrees < 90.0F
+           && std::isfinite(agentHeight) && agentHeight > 0.0F && std::isfinite(agentRadius)
+           && agentRadius >= 0.0F && std::isfinite(maximumClimb) && maximumClimb >= 0.0F
+           && std::isfinite(maximumEdgeLength) && maximumEdgeLength >= 0.0F
+           && std::isfinite(maximumEdgeError) && maximumEdgeError >= 0.0F && minimumRegionSize >= 0
+           && mergedRegionSize >= 0 && maximumVerticesPerPolygon >= 3
+           && maximumVerticesPerPolygon <= DT_VERTS_PER_POLYGON
+           && std::isfinite(detailSampleDistance) && detailSampleDistance >= 0.0F
+           && std::isfinite(detailSampleMaximumError) && detailSampleMaximumError >= 0.0F
+           && spanMergeThreshold >= 0 && maximumTriangles > 0 && maximumCellCount > 0
+           && maximumPathPolygons > 0 && maximumStraightPathPoints > 1
+           && maximumPathPolygons <= static_cast<std::size_t>(std::numeric_limits<int>::max())
+           && maximumStraightPathPoints
+                  <= static_cast<std::size_t>(std::numeric_limits<int>::max());
 }
 
 struct GroundNavigationProvider::Implementation {
@@ -129,8 +132,10 @@ struct GroundNavigationProvider::Implementation {
     Implementation& operator=(Implementation&&) = delete;
 
     ~Implementation() {
-        if (query) dtFreeNavMeshQuery(query);
-        if (mesh) dtFreeNavMesh(mesh);
+        if (query)
+            dtFreeNavMeshQuery(query);
+        if (mesh)
+            dtFreeNavMesh(mesh);
     }
     dtNavMesh* mesh{};
     dtNavMeshQuery* query{};
@@ -141,24 +146,24 @@ struct GroundNavigationProvider::Implementation {
 GroundNavigationProvider::GroundNavigationProvider() = default;
 GroundNavigationProvider::~GroundNavigationProvider() = default;
 GroundNavigationProvider::GroundNavigationProvider(GroundNavigationProvider&&) noexcept = default;
-GroundNavigationProvider& GroundNavigationProvider::operator=(
-    GroundNavigationProvider&&) noexcept = default;
+GroundNavigationProvider&
+GroundNavigationProvider::operator=(GroundNavigationProvider&&) noexcept = default;
 
-GroundBuildResult GroundNavigationProvider::build(
-    const GeometryProvider& geometry, Aabb bounds,
-    const GroundBuildSettings& settings) {
-    if (!bounds.valid() || bounds.size().x <= 0.0F || bounds.size().y <= 0.0F ||
-        bounds.size().z <= 0.0F || !settings.valid())
+GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geometry,
+                                                  Aabb bounds,
+                                                  const GroundBuildSettings& settings) {
+    if (!bounds.valid() || bounds.size().x <= 0.0F || bounds.size().y <= 0.0F
+        || bounds.size().z <= 0.0F || !settings.valid())
         return fail(GroundBuildStatus::invalidInput, "invalid ground build input");
 
     GroundBuildResult failure;
     auto geometryData = collectGeometry(geometry, settings, failure);
-    if (!geometryData) return failure;
+    if (!geometryData)
+        return failure;
     int width{};
     int depth{};
     if (!gridWithinBudget(bounds, settings, width, depth))
-        return fail(GroundBuildStatus::budgetExceeded,
-                    "ground grid exceeds explicit cell budget");
+        return fail(GroundBuildStatus::budgetExceeded, "ground grid exceeds explicit cell budget");
 
     rcConfig config{};
     config.cs = settings.cellSize;
@@ -172,43 +177,58 @@ GroundBuildResult GroundNavigationProvider::build(
     config.minRegionArea = settings.minimumRegionSize * settings.minimumRegionSize;
     config.mergeRegionArea = settings.mergedRegionSize * settings.mergedRegionSize;
     config.maxVertsPerPoly = settings.maximumVerticesPerPolygon;
-    config.detailSampleDist = settings.detailSampleDistance < 0.9F
-                                  ? 0.0F : config.cs * settings.detailSampleDistance;
+    config.detailSampleDist =
+        settings.detailSampleDistance < 0.9F ? 0.0F : config.cs * settings.detailSampleDistance;
     config.detailSampleMaxError = config.ch * settings.detailSampleMaximumError;
     config.width = width;
     config.height = depth;
-    config.bmin[0] = bounds.min.x; config.bmin[1] = bounds.min.y; config.bmin[2] = bounds.min.z;
-    config.bmax[0] = bounds.max.x; config.bmax[1] = bounds.max.y; config.bmax[2] = bounds.max.z;
+    config.bmin[0] = bounds.min.x;
+    config.bmin[1] = bounds.min.y;
+    config.bmin[2] = bounds.min.z;
+    config.bmax[0] = bounds.max.x;
+    config.bmax[1] = bounds.max.y;
+    config.bmax[2] = bounds.max.z;
 
     rcContext context(false);
     std::unique_ptr<rcHeightfield, HeightfieldDeleter> heightfield(rcAllocHeightfield());
-    if (!heightfield || !rcCreateHeightfield(
-            &context, *heightfield, config.width, config.height, config.bmin, config.bmax,
-            config.cs, config.ch))
-        return fail(GroundBuildStatus::allocationFailure,
-                    "ground heightfield allocation failed");
+    if (!heightfield
+        || !rcCreateHeightfield(&context,
+                                *heightfield,
+                                config.width,
+                                config.height,
+                                config.bmin,
+                                config.bmax,
+                                config.cs,
+                                config.ch))
+        return fail(GroundBuildStatus::allocationFailure, "ground heightfield allocation failed");
 
     const int triangleCount = static_cast<int>(geometryData->indices.size() / 3U);
     std::vector<unsigned char> areas(static_cast<std::size_t>(triangleCount), RC_NULL_AREA);
-    rcMarkWalkableTriangles(
-        &context, config.walkableSlopeAngle, geometryData->vertices.data(),
-        static_cast<int>(geometryData->vertices.size() / 3U), geometryData->indices.data(),
-        triangleCount, areas.data());
-    if (!rcRasterizeTriangles(
-            &context, geometryData->vertices.data(),
-            static_cast<int>(geometryData->vertices.size() / 3U),
-            geometryData->indices.data(), areas.data(), triangleCount, *heightfield,
-            settings.spanMergeThreshold))
+    rcMarkWalkableTriangles(&context,
+                            config.walkableSlopeAngle,
+                            geometryData->vertices.data(),
+                            static_cast<int>(geometryData->vertices.size() / 3U),
+                            geometryData->indices.data(),
+                            triangleCount,
+                            areas.data());
+    if (!rcRasterizeTriangles(&context,
+                              geometryData->vertices.data(),
+                              static_cast<int>(geometryData->vertices.size() / 3U),
+                              geometryData->indices.data(),
+                              areas.data(),
+                              triangleCount,
+                              *heightfield,
+                              settings.spanMergeThreshold))
         return fail(GroundBuildStatus::rasterizationFailure,
                     "ground triangle rasterization failed");
 
     std::size_t spans{};
-    const std::size_t cellCount = static_cast<std::size_t>(width) *
-                                  static_cast<std::size_t>(depth);
+    const std::size_t cellCount = static_cast<std::size_t>(width) * static_cast<std::size_t>(depth);
     for (std::size_t index = 0; index < cellCount; ++index)
-        for (rcSpan* span = heightfield->spans[index]; span; span = span->next) ++spans;
-    const std::size_t walkable = static_cast<std::size_t>(
-        std::count(areas.begin(), areas.end(), RC_WALKABLE_AREA));
+        for (rcSpan* span = heightfield->spans[index]; span; span = span->next)
+            ++spans;
+    const std::size_t walkable =
+        static_cast<std::size_t>(std::count(areas.begin(), areas.end(), RC_WALKABLE_AREA));
 
     rcFilterLowHangingWalkableObstacles(&context, config.walkableClimb, *heightfield);
     rcFilterLedgeSpans(&context, config.walkableHeight, config.walkableClimb, *heightfield);
@@ -216,41 +236,42 @@ GroundBuildResult GroundNavigationProvider::build(
 
     std::unique_ptr<rcCompactHeightfield, CompactHeightfieldDeleter> compact(
         rcAllocCompactHeightfield());
-    if (!compact || !rcBuildCompactHeightfield(
+    if (!compact
+        || !rcBuildCompactHeightfield(
             &context, config.walkableHeight, config.walkableClimb, *heightfield, *compact))
         return fail(GroundBuildStatus::allocationFailure,
                     "ground compact heightfield build failed");
     heightfield.reset();
-    if ((config.walkableRadius > 0 &&
-         !rcErodeWalkableArea(&context, config.walkableRadius, *compact)) ||
-        !rcBuildDistanceField(&context, *compact) ||
-        !rcBuildRegions(&context, *compact, 0, config.minRegionArea,
-                        config.mergeRegionArea))
+    if ((config.walkableRadius > 0
+         && !rcErodeWalkableArea(&context, config.walkableRadius, *compact))
+        || !rcBuildDistanceField(&context, *compact)
+        || !rcBuildRegions(&context, *compact, 0, config.minRegionArea, config.mergeRegionArea))
         return fail(GroundBuildStatus::navigationMeshFailure,
                     "ground walkable-region build failed");
 
     std::unique_ptr<rcContourSet, ContourSetDeleter> contours(rcAllocContourSet());
-    if (!contours || !rcBuildContours(
-            &context, *compact, config.maxSimplificationError,
-            config.maxEdgeLen, *contours))
-        return fail(GroundBuildStatus::navigationMeshFailure,
-                    "ground contour build failed");
+    if (!contours
+        || !rcBuildContours(
+            &context, *compact, config.maxSimplificationError, config.maxEdgeLen, *contours))
+        return fail(GroundBuildStatus::navigationMeshFailure, "ground contour build failed");
     std::unique_ptr<rcPolyMesh, PolyMeshDeleter> polyMesh(rcAllocPolyMesh());
-    if (!polyMesh || !rcBuildPolyMesh(
-            &context, *contours, config.maxVertsPerPoly, *polyMesh))
-        return fail(GroundBuildStatus::navigationMeshFailure,
-                    "ground polygon mesh build failed");
-    std::unique_ptr<rcPolyMeshDetail, PolyMeshDetailDeleter> detail(
-        rcAllocPolyMeshDetail());
-    if (!detail || !rcBuildPolyMeshDetail(
-            &context, *polyMesh, *compact, config.detailSampleDist,
-            config.detailSampleMaxError, *detail))
-        return fail(GroundBuildStatus::navigationMeshFailure,
-                    "ground detail mesh build failed");
+    if (!polyMesh || !rcBuildPolyMesh(&context, *contours, config.maxVertsPerPoly, *polyMesh))
+        return fail(GroundBuildStatus::navigationMeshFailure, "ground polygon mesh build failed");
+    std::unique_ptr<rcPolyMeshDetail, PolyMeshDetailDeleter> detail(rcAllocPolyMeshDetail());
+    if (!detail
+        || !rcBuildPolyMeshDetail(&context,
+                                  *polyMesh,
+                                  *compact,
+                                  config.detailSampleDist,
+                                  config.detailSampleMaxError,
+                                  *detail))
+        return fail(GroundBuildStatus::navigationMeshFailure, "ground detail mesh build failed");
 
     for (int index = 0; index < polyMesh->npolys; ++index) {
-        if (polyMesh->areas[index] == RC_WALKABLE_AREA) polyMesh->areas[index] = 0;
-        if (polyMesh->areas[index] == 0) polyMesh->flags[index] = 1;
+        if (polyMesh->areas[index] == RC_WALKABLE_AREA)
+            polyMesh->areas[index] = 0;
+        if (polyMesh->areas[index] == 0)
+            polyMesh->flags[index] = 1;
     }
     dtNavMeshCreateParams parameters{};
     parameters.verts = polyMesh->verts;
@@ -291,21 +312,24 @@ GroundBuildResult GroundNavigationProvider::build(
         return fail(GroundBuildStatus::allocationFailure,
                     "ground navigation mesh allocation failed");
     }
-    if (dtStatusFailed(candidate->mesh->init(
-            navigationData, navigationDataSize, DT_TILE_FREE_DATA))) {
+    if (dtStatusFailed(
+            candidate->mesh->init(navigationData, navigationDataSize, DT_TILE_FREE_DATA))) {
         dtFree(navigationData);
         return fail(GroundBuildStatus::navigationMeshFailure,
                     "ground navigation mesh initialization failed");
     }
     candidate->query = dtAllocNavMeshQuery();
-    const int queryNodes = static_cast<int>(std::min<std::size_t>(
-        settings.maximumPathPolygons, 65'535));
+    const int queryNodes =
+        static_cast<int>(std::min<std::size_t>(settings.maximumPathPolygons, 65'535));
     if (!candidate->query || dtStatusFailed(candidate->query->init(candidate->mesh, queryNodes)))
-        return fail(GroundBuildStatus::allocationFailure,
-                    "ground query allocation failed");
+        return fail(GroundBuildStatus::allocationFailure, "ground query allocation failed");
 
-    candidate->field = {bounds, width, depth,
-                        static_cast<std::size_t>(triangleCount), walkable, spans,
+    candidate->field = {bounds,
+                        width,
+                        depth,
+                        static_cast<std::size_t>(triangleCount),
+                        walkable,
+                        spans,
                         static_cast<std::size_t>(polyMesh->npolys)};
     candidate->settings = settings;
     const GroundField resultField = candidate->field;
@@ -317,25 +341,24 @@ bool GroundNavigationProvider::valid() const noexcept {
     return implementation_ && implementation_->mesh && implementation_->query;
 }
 
-PathResult GroundNavigationProvider::findPath(
-    Vec3 start, Vec3 goal, const QueryOptions& options) const {
-    if (!valid() || !start.finite() || !goal.finite() ||
-        options.search.maximumExpandedNodes == 0 || options.policies.queryFilter ||
-        options.policies.traversalCostCalculator)
+PathResult
+GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& options) const {
+    if (!valid() || !start.finite() || !goal.finite() || options.search.maximumExpandedNodes == 0
+        || options.policies.queryFilter || options.policies.traversalCostCalculator)
         return {PathStatus::invalidRequest, {}, "invalid ground path request"};
     if (options.traversal.agentRadius > implementation_->settings.agentRadius)
-        return {PathStatus::invalidRequest, {},
+        return {PathStatus::invalidRequest,
+                {},
                 "query agent radius exceeds the baked ground-navigation radius"};
 
     const float startPosition[3]{start.x, start.y, start.z};
     const float goalPosition[3]{goal.x, goal.y, goal.z};
-    const float extent[3]{
-        std::max(implementation_->settings.agentRadius * 2.0F,
-                 implementation_->settings.cellSize * 2.0F),
-        std::max(implementation_->settings.agentHeight,
-                 implementation_->settings.maximumClimb * 2.0F),
-        std::max(implementation_->settings.agentRadius * 2.0F,
-                 implementation_->settings.cellSize * 2.0F)};
+    const float extent[3]{std::max(implementation_->settings.agentRadius * 2.0F,
+                                   implementation_->settings.cellSize * 2.0F),
+                          std::max(implementation_->settings.agentHeight,
+                                   implementation_->settings.maximumClimb * 2.0F),
+                          std::max(implementation_->settings.agentRadius * 2.0F,
+                                   implementation_->settings.cellSize * 2.0F)};
     dtQueryFilter filter;
     filter.setIncludeFlags(1);
     filter.setExcludeFlags(0);
@@ -344,37 +367,48 @@ PathResult GroundNavigationProvider::findPath(
     float nearestStart[3]{};
     float nearestGoal[3]{};
     if (dtStatusFailed(implementation_->query->findNearestPoly(
-            startPosition, extent, &filter, &startReference, nearestStart)) ||
-        dtStatusFailed(implementation_->query->findNearestPoly(
-            goalPosition, extent, &filter, &goalReference, nearestGoal)) ||
-        startReference == 0 || goalReference == 0)
+            startPosition, extent, &filter, &startReference, nearestStart))
+        || dtStatusFailed(implementation_->query->findNearestPoly(
+            goalPosition, extent, &filter, &goalReference, nearestGoal))
+        || startReference == 0 || goalReference == 0)
         return {PathStatus::noPath, {}, "start or goal is outside the ground navmesh"};
 
-    const std::size_t polygonBudget = std::min({
-        implementation_->settings.maximumPathPolygons,
-        options.search.maximumExpandedNodes,
-        static_cast<std::size_t>(std::numeric_limits<int>::max())});
+    const std::size_t polygonBudget =
+        std::min({implementation_->settings.maximumPathPolygons,
+                  options.search.maximumExpandedNodes,
+                  static_cast<std::size_t>(std::numeric_limits<int>::max())});
     std::vector<dtPolyRef> corridor(polygonBudget);
     int corridorCount{};
-    if (dtStatusFailed(implementation_->query->findPath(
-            startReference, goalReference, nearestStart, nearestGoal, &filter,
-            corridor.data(), &corridorCount, static_cast<int>(corridor.size()))) ||
-        corridorCount <= 0)
+    if (dtStatusFailed(implementation_->query->findPath(startReference,
+                                                        goalReference,
+                                                        nearestStart,
+                                                        nearestGoal,
+                                                        &filter,
+                                                        corridor.data(),
+                                                        &corridorCount,
+                                                        static_cast<int>(corridor.size())))
+        || corridorCount <= 0)
         return {PathStatus::noPath, {}, "ground query could not find a polygon corridor"};
     if (corridor[static_cast<std::size_t>(corridorCount - 1)] != goalReference)
         return {PathStatus::budgetExceeded, {}, "ground polygon budget exhausted"};
 
-    const std::size_t straightBudget = std::min(
-        implementation_->settings.maximumStraightPathPoints,
-        static_cast<std::size_t>(std::numeric_limits<int>::max()));
+    const std::size_t straightBudget =
+        std::min(implementation_->settings.maximumStraightPathPoints,
+                 static_cast<std::size_t>(std::numeric_limits<int>::max()));
     std::vector<float> straight(straightBudget * 3U);
     std::vector<unsigned char> flags(straightBudget);
     std::vector<dtPolyRef> references(straightBudget);
     int straightCount{};
-    if (dtStatusFailed(implementation_->query->findStraightPath(
-            nearestStart, nearestGoal, corridor.data(), corridorCount,
-            straight.data(), flags.data(), references.data(), &straightCount,
-            static_cast<int>(straightBudget))) || straightCount <= 0)
+    if (dtStatusFailed(implementation_->query->findStraightPath(nearestStart,
+                                                                nearestGoal,
+                                                                corridor.data(),
+                                                                corridorCount,
+                                                                straight.data(),
+                                                                flags.data(),
+                                                                references.data(),
+                                                                &straightCount,
+                                                                static_cast<int>(straightBudget)))
+        || straightCount <= 0)
         return {PathStatus::noPath, {}, "ground straight-path extraction failed"};
 
     Path path;
@@ -382,8 +416,8 @@ PathResult GroundNavigationProvider::findPath(
     path.points.reserve(static_cast<std::size_t>(straightCount));
     for (int index = 0; index < straightCount; ++index) {
         const std::size_t offset = static_cast<std::size_t>(index) * 3U;
-        path.points.push_back({{straight[offset], straight[offset + 1], straight[offset + 2]},
-                               0, {}});
+        path.points.push_back(
+            {{straight[offset], straight[offset + 1], straight[offset + 2]}, 0, {}});
     }
     path.cost = pathLength(path);
     return {PathStatus::success, std::move(path), {}};
@@ -394,9 +428,9 @@ const GroundField& GroundNavigationProvider::field() const noexcept {
     return implementation_ ? implementation_->field : empty;
 }
 
-GroundBuildResult GroundNavigation::rasterize(
-    const GeometryProvider& geometry, Aabb bounds,
-    const GroundBuildSettings& settings) const {
+GroundBuildResult GroundNavigation::rasterize(const GeometryProvider& geometry,
+                                              Aabb bounds,
+                                              const GroundBuildSettings& settings) const {
     GroundNavigationProvider provider;
     return provider.build(geometry, bounds, settings);
 }

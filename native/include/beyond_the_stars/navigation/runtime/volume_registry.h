@@ -18,11 +18,9 @@ public:
     VolumeRegistry& operator=(const VolumeRegistry&) = delete;
 
     [[nodiscard]] bool registerVolume(std::shared_ptr<Volume> volume);
-    [[nodiscard]] bool registerVolumes(
-        std::span<const std::shared_ptr<Volume>> volumes);
-    [[nodiscard]] bool publishWorld(
-        std::span<const std::shared_ptr<Volume>> volumes,
-        std::span<const NavigationPortal> portals);
+    [[nodiscard]] bool registerVolumes(std::span<const std::shared_ptr<Volume>> volumes);
+    [[nodiscard]] bool publishWorld(std::span<const std::shared_ptr<Volume>> volumes,
+                                    std::span<const NavigationPortal> portals);
     [[nodiscard]] bool unregisterVolume(VolumeId id);
     [[nodiscard]] bool unregisterVolumes(std::span<const VolumeId> ids);
     void clear();
@@ -33,12 +31,12 @@ public:
     [[nodiscard]] std::shared_ptr<const NavigationSnapshot> captureSnapshot() const;
     [[nodiscard]] std::uint64_t generation() const noexcept;
 
-    [[nodiscard]] PathResult findPath(
-        Vec3 start, Vec3 goal, const QueryOptions& options = {},
-        float maximumInterVolumeGap = 0.0F) const;
-    [[nodiscard]] MultiChunkRaycastHit raycast(
-        Vec3 start, Vec3 end, float radius = 0.0F,
-        bool collectTraversal = false) const;
+    [[nodiscard]] PathResult findPath(Vec3 start,
+                                      Vec3 goal,
+                                      const QueryOptions& options = {},
+                                      float maximumInterVolumeGap = 0.0F) const;
+    [[nodiscard]] MultiChunkRaycastHit
+    raycast(Vec3 start, Vec3 end, float radius = 0.0F, bool collectTraversal = false) const;
 
 private:
     struct Impl;

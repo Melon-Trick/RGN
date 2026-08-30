@@ -37,7 +37,8 @@ struct NodeAddress {
     SubNodeIndex subNode{};
 
     constexpr NodeAddress() noexcept = default;
-    constexpr NodeAddress(LayerIndex layerValue, NodeIndex nodeValue,
+    constexpr NodeAddress(LayerIndex layerValue,
+                          NodeIndex nodeValue,
                           SubNodeIndex subNodeValue = 0) noexcept
         : layer(layerValue), node(nodeValue), subNode(subNodeValue) {}
     explicit constexpr NodeAddress(std::uint32_t packed) noexcept
@@ -46,12 +47,10 @@ struct NodeAddress {
           subNode(static_cast<SubNodeIndex>(packed & maximumSubNodeIndex)) {}
 
     [[nodiscard]] constexpr bool valid() const noexcept {
-        return layer < invalidLayer && node <= maximumNodeIndex &&
-               subNode <= maximumSubNodeIndex;
+        return layer < invalidLayer && node <= maximumNodeIndex && subNode <= maximumSubNodeIndex;
     }
     [[nodiscard]] constexpr std::uint32_t packed() const noexcept {
-        return valid() ? (static_cast<std::uint32_t>(layer) << 28U) |
-                             (node << 6U) | subNode
+        return valid() ? (static_cast<std::uint32_t>(layer) << 28U) | (node << 6U) | subNode
                        : std::numeric_limits<std::uint32_t>::max();
     }
     constexpr bool operator==(const NodeAddress&) const noexcept = default;
@@ -61,13 +60,15 @@ struct NavigationLeafNode {
     std::uint64_t occlusionMask{};
 
     [[nodiscard]] constexpr bool subNodeOccluded(SubNodeIndex index) const noexcept {
-        return index <= NodeAddress::maximumSubNodeIndex &&
-               (occlusionMask & (std::uint64_t{1} << index)) != 0;
+        return index <= NodeAddress::maximumSubNodeIndex
+               && (occlusionMask & (std::uint64_t{1} << index)) != 0;
     }
     [[nodiscard]] constexpr bool completelyOccluded() const noexcept {
         return occlusionMask == std::numeric_limits<std::uint64_t>::max();
     }
-    [[nodiscard]] constexpr bool empty() const noexcept { return occlusionMask == 0; }
+    [[nodiscard]] constexpr bool empty() const noexcept {
+        return occlusionMask == 0;
+    }
 };
 
 struct NavigationNode {
@@ -110,22 +111,60 @@ struct Vec3 {
     [[nodiscard]] float length() const noexcept;
     [[nodiscard]] Vec3 normalized(float epsilon = 1.0e-6F) const noexcept;
 
-    constexpr Vec3 operator+() const noexcept { return *this; }
-    constexpr Vec3 operator-() const noexcept { return {-x, -y, -z}; }
-    constexpr Vec3& operator+=(Vec3 rhs) noexcept { x += rhs.x; y += rhs.y; z += rhs.z; return *this; }
-    constexpr Vec3& operator-=(Vec3 rhs) noexcept { x -= rhs.x; y -= rhs.y; z -= rhs.z; return *this; }
-    constexpr Vec3& operator*=(float scalar) noexcept { x *= scalar; y *= scalar; z *= scalar; return *this; }
-    constexpr Vec3& operator/=(float scalar) noexcept { x /= scalar; y /= scalar; z /= scalar; return *this; }
+    constexpr Vec3 operator+() const noexcept {
+        return *this;
+    }
+    constexpr Vec3 operator-() const noexcept {
+        return {-x, -y, -z};
+    }
+    constexpr Vec3& operator+=(Vec3 rhs) noexcept {
+        x += rhs.x;
+        y += rhs.y;
+        z += rhs.z;
+        return *this;
+    }
+    constexpr Vec3& operator-=(Vec3 rhs) noexcept {
+        x -= rhs.x;
+        y -= rhs.y;
+        z -= rhs.z;
+        return *this;
+    }
+    constexpr Vec3& operator*=(float scalar) noexcept {
+        x *= scalar;
+        y *= scalar;
+        z *= scalar;
+        return *this;
+    }
+    constexpr Vec3& operator/=(float scalar) noexcept {
+        x /= scalar;
+        y /= scalar;
+        z /= scalar;
+        return *this;
+    }
     constexpr bool operator==(const Vec3&) const noexcept = default;
 };
 
-constexpr Vec3 operator+(Vec3 lhs, Vec3 rhs) noexcept { return lhs += rhs; }
-constexpr Vec3 operator-(Vec3 lhs, Vec3 rhs) noexcept { return lhs -= rhs; }
-constexpr Vec3 operator*(Vec3 value, float scalar) noexcept { return value *= scalar; }
-constexpr Vec3 operator*(float scalar, Vec3 value) noexcept { return value *= scalar; }
-constexpr Vec3 operator/(Vec3 value, float scalar) noexcept { return value /= scalar; }
-constexpr Vec3 multiply(Vec3 lhs, Vec3 rhs) noexcept { return {lhs.x * rhs.x, lhs.y * rhs.y, lhs.z * rhs.z}; }
-constexpr float dot(Vec3 lhs, Vec3 rhs) noexcept { return lhs.x * rhs.x + lhs.y * rhs.y + lhs.z * rhs.z; }
+constexpr Vec3 operator+(Vec3 lhs, Vec3 rhs) noexcept {
+    return lhs += rhs;
+}
+constexpr Vec3 operator-(Vec3 lhs, Vec3 rhs) noexcept {
+    return lhs -= rhs;
+}
+constexpr Vec3 operator*(Vec3 value, float scalar) noexcept {
+    return value *= scalar;
+}
+constexpr Vec3 operator*(float scalar, Vec3 value) noexcept {
+    return value *= scalar;
+}
+constexpr Vec3 operator/(Vec3 value, float scalar) noexcept {
+    return value /= scalar;
+}
+constexpr Vec3 multiply(Vec3 lhs, Vec3 rhs) noexcept {
+    return {lhs.x * rhs.x, lhs.y * rhs.y, lhs.z * rhs.z};
+}
+constexpr float dot(Vec3 lhs, Vec3 rhs) noexcept {
+    return lhs.x * rhs.x + lhs.y * rhs.y + lhs.z * rhs.z;
+}
 constexpr Vec3 cross(Vec3 lhs, Vec3 rhs) noexcept {
     return {lhs.y * rhs.z - lhs.z * rhs.y,
             lhs.z * rhs.x - lhs.x * rhs.z,
@@ -140,8 +179,12 @@ struct Int3 {
     std::int32_t y{};
     std::int32_t z{};
     constexpr bool operator==(const Int3&) const noexcept = default;
-    constexpr Int3 operator+(Int3 rhs) const noexcept { return {x + rhs.x, y + rhs.y, z + rhs.z}; }
-    constexpr Int3 operator-(Int3 rhs) const noexcept { return {x - rhs.x, y - rhs.y, z - rhs.z}; }
+    constexpr Int3 operator+(Int3 rhs) const noexcept {
+        return {x + rhs.x, y + rhs.y, z + rhs.z};
+    }
+    constexpr Int3 operator-(Int3 rhs) const noexcept {
+        return {x - rhs.x, y - rhs.y, z - rhs.z};
+    }
 };
 
 struct Int3Hash {
@@ -155,9 +198,15 @@ struct Aabb {
     constexpr bool operator==(const Aabb&) const noexcept = default;
 
     [[nodiscard]] bool valid() const noexcept;
-    [[nodiscard]] Vec3 center() const noexcept { return (min + max) * 0.5F; }
-    [[nodiscard]] Vec3 size() const noexcept { return max - min; }
-    [[nodiscard]] Vec3 extent() const noexcept { return size() * 0.5F; }
+    [[nodiscard]] Vec3 center() const noexcept {
+        return (min + max) * 0.5F;
+    }
+    [[nodiscard]] Vec3 size() const noexcept {
+        return max - min;
+    }
+    [[nodiscard]] Vec3 extent() const noexcept {
+        return size() * 0.5F;
+    }
     [[nodiscard]] bool contains(Vec3 point, float epsilon = 0.0F) const noexcept;
     [[nodiscard]] bool intersects(const Aabb& other, float epsilon = 0.0F) const noexcept;
     [[nodiscard]] Aabb expanded(float amount) const noexcept;
@@ -178,5 +227,6 @@ struct SegmentAabbIntersection {
     float exit{};
 };
 
-[[nodiscard]] SegmentAabbIntersection intersectSegmentAabb(Vec3 start, Vec3 end, const Aabb& box) noexcept;
+[[nodiscard]] SegmentAabbIntersection
+intersectSegmentAabb(Vec3 start, Vec3 end, const Aabb& box) noexcept;
 } // namespace beyond_the_stars

@@ -33,27 +33,27 @@ struct QueueEntry {
 
 struct QueueGreater {
     bool operator()(const QueueEntry& lhs, const QueueEntry& rhs) const noexcept {
-        if (lhs.cost != rhs.cost) return lhs.cost > rhs.cost;
+        if (lhs.cost != rhs.cost)
+            return lhs.cost > rhs.cost;
         return lhs.node > rhs.node;
     }
 };
 
 std::optional<PathStatus> interrupted(const QueryOptions& options) {
-    if (options.execution.cancellationFlag &&
-        options.execution.cancellationFlag->load(std::memory_order_relaxed))
+    if (options.execution.cancellationFlag
+        && options.execution.cancellationFlag->load(std::memory_order_relaxed))
         return PathStatus::cancelled;
     if (std::chrono::steady_clock::now() >= options.execution.deadline)
         return PathStatus::timedOut;
     return std::nullopt;
 }
 
-DomainRouteSearchResult interruptionResult(
-    PathStatus status, std::size_t expansions) {
+DomainRouteSearchResult interruptionResult(PathStatus status, std::size_t expansions) {
     return {status,
-            status == PathStatus::cancelled
-                ? "multi-domain query cancelled"
-                : "multi-domain query deadline exceeded",
-            {}, expansions};
+            status == PathStatus::cancelled ? "multi-domain query cancelled"
+                                            : "multi-domain query deadline exceeded",
+            {},
+            expansions};
 }
 
 bool usable(const PathResult& result) {
@@ -62,27 +62,23 @@ bool usable(const PathResult& result) {
 
 } // namespace
 
-DomainRouteSearchResult MultiDomainRouteSearch::find(
-    const MultiDomainGraph& graph, Vec3 start, Vec3 goal,
-    const QueryOptions& queryOptions,
-    const MultiDomainSettings& settings) {
-    if (!start.finite() || !goal.finite() || !queryOptions.valid() ||
-        !settings.valid())
-        return {PathStatus::invalidRequest,
-                "invalid multi-domain query", {}, 0};
+DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& graph,
+                                                     Vec3 start,
+                                                     Vec3 goal,
+                                                     const QueryOptions& queryOptions,
+                                                     const MultiDomainSettings& settings) {
+    if (!start.finite() || !goal.finite() || !queryOptions.valid() || !settings.valid())
+        return {PathStatus::invalidRequest, "invalid multi-domain query", {}, 0};
     if (const auto status = interrupted(queryOptions))
         return interruptionResult(*status, 0);
     if (graph.providers().empty())
-        return {PathStatus::invalidRequest,
-                "multi-domain planner has no providers", {}, 0};
+        return {PathStatus::invalidRequest, "multi-domain planner has no providers", {}, 0};
     if (graph.transitions().size() > settings.maximumTransitions)
-        return {PathStatus::budgetExceeded,
-                "multi-domain transition budget exceeded", {}, 0};
+        return {PathStatus::budgetExceeded, "multi-domain transition budget exceeded", {}, 0};
 
     const auto providerAllowed = [&](NavProviderId id) {
         const auto provider = graph.provider(id);
-        return provider && provider->valid() &&
-               settings.allowedDomains.allows(provider->domain());
+        return provider && provider->valid() && settings.allowedDomains.allows(provider->domain());
     };
 
     std::vector<SearchNode> nodes;
@@ -93,17 +89,14 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(
     }
     const std::size_t seedCount = nodes.size();
     if (seedCount == 0)
-        return {PathStatus::invalidRequest,
-                "start is outside every navigation provider", {}, 0};
+        return {PathStatus::invalidRequest, "start is outside every navigation provider", {}, 0};
 
-    std::vector<std::size_t> orientationNodes(
-        graph.orientations().size(), invalidIndex);
+    std::vector<std::size_t> orientationNodes(graph.orientations().size(), invalidIndex);
     for (std::size_t index = 0; index < graph.orientations().size(); ++index) {
         const OrientedTransition& orientation = graph.orientations()[index];
-        if ((orientation.transition.action.valid() &&
-             !settings.actions.allows(orientation.transition.action)) ||
-            !providerAllowed(orientation.from) ||
-            !providerAllowed(orientation.to))
+        if ((orientation.transition.action.valid()
+             && !settings.actions.allows(orientation.transition.action))
+            || !providerAllowed(orientation.from) || !providerAllowed(orientation.to))
             continue;
         orientationNodes[index] = nodes.size();
         nodes.push_back({orientation.to, orientation.exit, index});
@@ -120,62 +113,58 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(
     float bestGoalCost = std::numeric_limits<float>::infinity();
     std::size_t bestGoalNode = invalidIndex;
     Path bestGoalPath;
-    while (!pending.empty() &&
-           expansions < settings.maximumHighLevelExpansions) {
+    while (!pending.empty() && expansions < settings.maximumHighLevelExpansions) {
         if (const auto status = interrupted(queryOptions))
             return interruptionResult(*status, expansions);
 
         const QueueEntry current = pending.top();
         pending.pop();
         SearchRecord& currentRecord = records[current.node];
-        if (currentRecord.closed ||
-            current.cost > currentRecord.cost + 1.0e-5F)
+        if (currentRecord.closed || current.cost > currentRecord.cost + 1.0e-5F)
             continue;
-        if (current.cost >= bestGoalCost) break;
+        if (current.cost >= bestGoalCost)
+            break;
         currentRecord.closed = true;
         ++expansions;
 
         const SearchNode& currentNode = nodes[current.node];
         const auto currentProvider = graph.provider(currentNode.provider);
-        if (!currentProvider || !currentProvider->valid()) continue;
+        if (!currentProvider || !currentProvider->valid())
+            continue;
 
         if (currentProvider->bounds().contains(goal)) {
-            PathResult finalPath = currentProvider->findPath(
-                currentNode.position, goal, queryOptions);
-            if (finalPath.status == PathStatus::cancelled ||
-                finalPath.status == PathStatus::timedOut)
+            PathResult finalPath =
+                currentProvider->findPath(currentNode.position, goal, queryOptions);
+            if (finalPath.status == PathStatus::cancelled
+                || finalPath.status == PathStatus::timedOut)
                 return interruptionResult(finalPath.status, expansions);
-            if (usable(finalPath) &&
-                current.cost + finalPath.path.cost < bestGoalCost) {
+            if (usable(finalPath) && current.cost + finalPath.path.cost < bestGoalCost) {
                 bestGoalCost = current.cost + finalPath.path.cost;
                 bestGoalNode = current.node;
                 bestGoalPath = std::move(finalPath.path);
             }
         }
 
-        for (const std::size_t orientationIndex :
-             graph.outgoing(currentNode.provider)) {
+        for (const std::size_t orientationIndex : graph.outgoing(currentNode.provider)) {
             const std::size_t nextNode = orientationNodes[orientationIndex];
-            if (nextNode == invalidIndex) continue;
+            if (nextNode == invalidIndex)
+                continue;
             if (const auto status = interrupted(queryOptions))
                 return interruptionResult(*status, expansions);
 
-            const OrientedTransition& orientation =
-                graph.orientations()[orientationIndex];
-            PathResult segment = currentProvider->findPath(
-                currentNode.position, orientation.entry, queryOptions);
-            if (segment.status == PathStatus::cancelled ||
-                segment.status == PathStatus::timedOut)
+            const OrientedTransition& orientation = graph.orientations()[orientationIndex];
+            PathResult segment =
+                currentProvider->findPath(currentNode.position, orientation.entry, queryOptions);
+            if (segment.status == PathStatus::cancelled || segment.status == PathStatus::timedOut)
                 return interruptionResult(segment.status, expansions);
-            if (!usable(segment)) continue;
+            if (!usable(segment))
+                continue;
 
-            const float candidate =
-                current.cost + segment.path.cost +
-                distance(orientation.entry, orientation.exit) +
-                orientation.transition.traversalCost;
+            const float candidate = current.cost + segment.path.cost
+                                    + distance(orientation.entry, orientation.exit)
+                                    + orientation.transition.traversalCost;
             SearchRecord& nextRecord = records[nextNode];
-            if (nextRecord.closed ||
-                candidate + 1.0e-5F >= nextRecord.cost)
+            if (nextRecord.closed || candidate + 1.0e-5F >= nextRecord.cost)
                 continue;
             nextRecord.cost = candidate;
             nextRecord.parent = current.node;
@@ -185,23 +174,20 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(
     }
 
     if (bestGoalNode == invalidIndex) {
-        const bool exhausted = !pending.empty() &&
-            expansions >= settings.maximumHighLevelExpansions;
+        const bool exhausted =
+            !pending.empty() && expansions >= settings.maximumHighLevelExpansions;
         return {exhausted ? PathStatus::budgetExceeded : PathStatus::noPath,
-                exhausted ? "multi-domain expansion budget exhausted"
-                          : "no connected domain route",
-                {}, expansions};
+                exhausted ? "multi-domain expansion budget exhausted" : "no connected domain route",
+                {},
+                expansions};
     }
 
     DomainRoute route;
     route.goalProvider = nodes[bestGoalNode].provider;
     route.goalPath = std::move(bestGoalPath);
-    for (std::size_t node = bestGoalNode;
-         records[node].parent != invalidIndex;
+    for (std::size_t node = bestGoalNode; records[node].parent != invalidIndex;
          node = records[node].parent) {
-        route.steps.push_back(
-            {nodes[node].orientation,
-             std::move(records[node].incomingPath)});
+        route.steps.push_back({nodes[node].orientation, std::move(records[node].incomingPath)});
     }
     std::reverse(route.steps.begin(), route.steps.end());
     return {PathStatus::success, {}, std::move(route), expansions};

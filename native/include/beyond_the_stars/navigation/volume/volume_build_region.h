@@ -9,20 +9,27 @@ namespace beyond_the_stars {
 class VolumeBuildRegion final {
 public:
     VolumeBuildRegion() = default;
-    VolumeBuildRegion(
-        Aabb bounds, PartitionedVolumeBuildSettings settings = {},
-        std::string label = {});
+    VolumeBuildRegion(Aabb bounds,
+                      PartitionedVolumeBuildSettings settings = {},
+                      std::string label = {});
 
-    [[nodiscard]] const Aabb& bounds() const noexcept { return bounds_; }
+    [[nodiscard]] const Aabb& bounds() const noexcept {
+        return bounds_;
+    }
     [[nodiscard]] const PartitionedVolumeBuildSettings& settings() const noexcept {
         return settings_;
     }
-    [[nodiscard]] const std::string& label() const noexcept { return label_; }
-    [[nodiscard]] bool enabled() const noexcept { return enabled_; }
-    void setEnabled(bool enabled) noexcept { enabled_ = enabled; }
+    [[nodiscard]] const std::string& label() const noexcept {
+        return label_;
+    }
+    [[nodiscard]] bool enabled() const noexcept {
+        return enabled_;
+    }
+    void setEnabled(bool enabled) noexcept {
+        enabled_ = enabled;
+    }
     [[nodiscard]] bool valid() const noexcept;
-    [[nodiscard]] PartitionedVolumeBuildResult build(
-        const GeometryProvider& geometry) const;
+    [[nodiscard]] PartitionedVolumeBuildResult build(const GeometryProvider& geometry) const;
 
 private:
     Aabb bounds_{};

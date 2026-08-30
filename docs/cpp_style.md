@@ -29,3 +29,31 @@ integration or SDK directories retain their upstream names and formatting.
 
 The native CMake configuration rejects nonconforming first-party paths and
 checks the declared module dependency boundaries.
+
+## Automated formatting
+
+All first-party C and C++ files are formatted by `clang-format` 22
+using the repository's root `.clang-format`. CLion discovers this file
+automatically; enable **ClangFormat** for the project and use **Reformat Code**.
+External integration, SDK and imported algorithm snapshots are excluded.
+
+Apply formatting from PowerShell (the runner discovers CLion's bundled LLVM):
+
+```powershell
+.\tools\format\run_clang_format.ps1
+```
+
+Verify formatting without modifying files:
+
+```powershell
+.\tools\format\run_clang_format.ps1 -Check
+```
+
+Linux and CI use the equivalent runner:
+
+```sh
+bash tools/format/run_clang_format.sh --check
+```
+
+CMake also exposes the IDE-friendly `format` and `format-check` targets. The
+same check runs for every pull request.

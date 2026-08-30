@@ -50,14 +50,13 @@ class NavigationWorldArchive final {
 public:
     [[nodiscard]] bool addChunk(NavigationWorldChunkRecord chunk);
     // Initializes an empty archive from one complete generated-world batch.
-    [[nodiscard]] std::optional<NavigationChunkBuildStats> addGeneratedChunks(
-        std::vector<NavigationWorldChunkRecord> chunks,
-        const NavigationChunkBuildSettings& settings = {});
+    [[nodiscard]] std::optional<NavigationChunkBuildStats>
+    addGeneratedChunks(std::vector<NavigationWorldChunkRecord> chunks,
+                       const NavigationChunkBuildSettings& settings = {});
     // Replaces existing generated chunks and rebakes only their local topology.
     [[nodiscard]] std::optional<NavigationChunkBuildStats>
-    rebuildGeneratedChunks(
-        const std::vector<NavigationWorldChunkRecord>& replacements,
-        const NavigationChunkBuildSettings& settings = {});
+    rebuildGeneratedChunks(const std::vector<NavigationWorldChunkRecord>& replacements,
+                           const NavigationChunkBuildSettings& settings = {});
     [[nodiscard]] bool addDelta(NavigationWorldDelta delta);
     void clear();
 
@@ -71,9 +70,8 @@ public:
     [[nodiscard]] bool install(NavigationStreamingSystem& streaming) const;
 
     [[nodiscard]] bool serialize(std::ostream& output) const;
-    [[nodiscard]] static std::optional<NavigationWorldArchive> deserialize(
-        std::istream& input,
-        const NavigationWorldArchiveLimits& limits = {});
+    [[nodiscard]] static std::optional<NavigationWorldArchive>
+    deserialize(std::istream& input, const NavigationWorldArchiveLimits& limits = {});
 
 private:
     std::vector<NavigationWorldChunkRecord> chunks_;

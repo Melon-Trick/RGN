@@ -15,8 +15,7 @@ struct StagedVolumeBuildResult {
     BuildResult fullResolution;
 
     [[nodiscard]] explicit operator bool() const noexcept {
-        return static_cast<bool>(lowResolution) &&
-               static_cast<bool>(fullResolution);
+        return static_cast<bool>(lowResolution) && static_cast<bool>(fullResolution);
     }
 };
 
@@ -43,19 +42,19 @@ struct PartitionedVolumeBuildResult {
 
 class VolumeBuilder final {
 public:
-    [[nodiscard]] BuildResult build(
-        Aabb bounds, const GeometryProvider& geometry,
-        VolumeBuildSettings settings = {}) const;
-    [[nodiscard]] BuildResult buildEmpty(
-        Aabb bounds, VolumeBuildSettings settings = {}) const;
-    [[nodiscard]] StagedVolumeBuildResult buildStaged(
-        Aabb bounds, const GeometryProvider& geometry,
-        VolumeBuildSettings fullResolutionSettings = {},
-        float lowResolutionScale = 4.0F) const;
-    [[nodiscard]] PartitionedVolumeBuildResult buildPartitioned(
-        Aabb bounds, const GeometryProvider& geometry,
-        const PartitionedVolumeBuildSettings& settings = {},
-        const std::string& labelPrefix = "partition") const;
+    [[nodiscard]] BuildResult
+    build(Aabb bounds, const GeometryProvider& geometry, VolumeBuildSettings settings = {}) const;
+    [[nodiscard]] BuildResult buildEmpty(Aabb bounds, VolumeBuildSettings settings = {}) const;
+    [[nodiscard]] StagedVolumeBuildResult
+    buildStaged(Aabb bounds,
+                const GeometryProvider& geometry,
+                VolumeBuildSettings fullResolutionSettings = {},
+                float lowResolutionScale = 4.0F) const;
+    [[nodiscard]] PartitionedVolumeBuildResult
+    buildPartitioned(Aabb bounds,
+                     const GeometryProvider& geometry,
+                     const PartitionedVolumeBuildSettings& settings = {},
+                     const std::string& labelPrefix = "partition") const;
 };
 
 } // namespace beyond_the_stars

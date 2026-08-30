@@ -20,8 +20,8 @@ struct RayBoxIntersection {
     return parent << 3U;
 }
 [[nodiscard]] Vec3 subNodeOffset(std::uint8_t subNodeIndex, float nodeExtent) noexcept;
-[[nodiscard]] std::optional<RayBoxIntersection> rayBoxIntersection(
-    const Aabb& box, Vec3 rayOrigin, Vec3 rayDirection, float rayLength) noexcept;
+[[nodiscard]] std::optional<RayBoxIntersection>
+rayBoxIntersection(const Aabb& box, Vec3 rayOrigin, Vec3 rayDirection, float rayLength) noexcept;
 [[nodiscard]] float boxDistance(const Aabb& first, const Aabb& second) noexcept;
 
 } // namespace beyond_the_stars

@@ -12,9 +12,7 @@ public:
     void recordSubmission(std::size_t queued) noexcept;
     void recordRejection() noexcept;
     void recordDequeue(std::uint64_t queueWaitNanoseconds) noexcept;
-    void recordCompletion(
-        NavigationQueryState state,
-        std::uint64_t executionNanoseconds) noexcept;
+    void recordCompletion(NavigationQueryState state, std::uint64_t executionNanoseconds) noexcept;
     void recordAbandoned(std::size_t count) noexcept;
 
     [[nodiscard]] NavigationQuerySchedulerStats snapshot() const noexcept;

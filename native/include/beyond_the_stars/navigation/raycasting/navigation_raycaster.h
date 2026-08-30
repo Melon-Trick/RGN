@@ -19,11 +19,13 @@ struct RaycastHit {
 
 class NavigationRaycaster final {
 public:
-    [[nodiscard]] static RaycastHit trace(
-        const Volume& volume, Vec3 start, Vec3 end,
-        float radius = 0.0F, bool collectTraversal = false);
-    [[nodiscard]] static bool lineOfSight(
-        const Volume& volume, Vec3 start, Vec3 end, float radius = 0.0F) {
+    [[nodiscard]] static RaycastHit trace(const Volume& volume,
+                                          Vec3 start,
+                                          Vec3 end,
+                                          float radius = 0.0F,
+                                          bool collectTraversal = false);
+    [[nodiscard]] static bool
+    lineOfSight(const Volume& volume, Vec3 start, Vec3 end, float radius = 0.0F) {
         return !trace(volume, start, end, radius, false).blocked;
     }
 };

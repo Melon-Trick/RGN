@@ -67,22 +67,22 @@ public:
     }
     [[nodiscard]] std::shared_ptr<const Volume> primaryVolume() const noexcept;
     [[nodiscard]] std::optional<Aabb> bounds() const noexcept;
-    [[nodiscard]] NavigationChunkUpdateResult replaceOccupied(
-        const Aabb& area, std::span<const Int3> occupiedCoordinates);
+    [[nodiscard]] NavigationChunkUpdateResult
+    replaceOccupied(const Aabb& area, std::span<const Int3> occupiedCoordinates);
 
     [[nodiscard]] bool setBoundaryVoxels(std::vector<ChunkBoundaryVoxel> voxels);
     [[nodiscard]] const std::vector<ChunkBoundaryVoxel>& boundaryVoxels() const noexcept {
         return boundaryVoxels_;
     }
-    [[nodiscard]] const ChunkBoundaryVoxel* boundaryVoxel(
-        std::size_t volumeIndex, SpatialCode spatialCode) const noexcept;
+    [[nodiscard]] const ChunkBoundaryVoxel* boundaryVoxel(std::size_t volumeIndex,
+                                                          SpatialCode spatialCode) const noexcept;
     [[nodiscard]] const ChunkBoundaryVoxel* boundaryVoxel(SpatialCode spatialCode) const noexcept {
         return boundaryVoxel(0, spatialCode);
     }
 
     [[nodiscard]] bool serialize(std::ostream& output) const;
-    [[nodiscard]] static std::optional<NavigationChunk> deserialize(
-        std::istream& input, const NavigationChunkLimits& limits = {});
+    [[nodiscard]] static std::optional<NavigationChunk>
+    deserialize(std::istream& input, const NavigationChunkLimits& limits = {});
 
 private:
     struct BoundaryKey {

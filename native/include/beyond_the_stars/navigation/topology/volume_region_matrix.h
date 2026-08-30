@@ -23,26 +23,23 @@ public:
                                         std::uint16_t targetVolumeId,
                                         std::uint64_t regionMask);
     [[nodiscard]] bool clearRegionReferences(std::uint8_t localRegionId);
-    [[nodiscard]] std::vector<std::uint16_t> referencedVolumes(
-        std::uint8_t localRegionId) const;
+    [[nodiscard]] std::vector<std::uint16_t> referencedVolumes(std::uint8_t localRegionId) const;
     [[nodiscard]] std::size_t relationCount() const noexcept {
         return sparseReferences_.size();
     }
 
 private:
-    [[nodiscard]] static constexpr bool valid(
-        std::uint8_t localRegionId, std::uint16_t targetVolumeId) noexcept {
-        return localRegionId <= maximumRegionId &&
-               targetVolumeId <= maximumVolumeId;
+    [[nodiscard]] static constexpr bool valid(std::uint8_t localRegionId,
+                                              std::uint16_t targetVolumeId) noexcept {
+        return localRegionId <= maximumRegionId && targetVolumeId <= maximumVolumeId;
     }
-    [[nodiscard]] static constexpr std::uint16_t encodeKey(
-        std::uint8_t localRegionId, std::uint16_t targetVolumeId) noexcept {
-        return static_cast<std::uint16_t>(
-            (targetVolumeId << 6U) | localRegionId);
+    [[nodiscard]] static constexpr std::uint16_t encodeKey(std::uint8_t localRegionId,
+                                                           std::uint16_t targetVolumeId) noexcept {
+        return static_cast<std::uint16_t>((targetVolumeId << 6U) | localRegionId);
     }
-    static constexpr void decodeKey(
-        std::uint16_t key, std::uint8_t& localRegionId,
-        std::uint16_t& targetVolumeId) noexcept {
+    static constexpr void decodeKey(std::uint16_t key,
+                                    std::uint8_t& localRegionId,
+                                    std::uint16_t& targetVolumeId) noexcept {
         localRegionId = static_cast<std::uint8_t>(key & 0x3FU);
         targetVolumeId = static_cast<std::uint16_t>(key >> 6U);
     }

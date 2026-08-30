@@ -56,13 +56,12 @@ enum class NavigationRegistryEventPhase {
 
 struct NavigationRegistryEvent {
     NavigationRegistryKind registry{NavigationRegistryKind::planner};
-    NavigationRegistryEventPhase phase{
-        NavigationRegistryEventPhase::registered};
+    NavigationRegistryEventPhase phase{NavigationRegistryEventPhase::registered};
     std::uint64_t handle{};
 };
 
-using NavigationEventPayload = std::variant<
-    NavigationQueryEvent, NavigationChunkEvent, NavigationRegistryEvent>;
+using NavigationEventPayload =
+    std::variant<NavigationQueryEvent, NavigationChunkEvent, NavigationRegistryEvent>;
 
 struct NavigationEvent {
     std::uint64_t sequence{};
@@ -84,8 +83,7 @@ struct NavigationEventStreamStats {
 
 class NavigationEventStream final : public NavigationEventSink {
 public:
-    explicit NavigationEventStream(
-        std::size_t maximumBufferedEvents = 4'096);
+    explicit NavigationEventStream(std::size_t maximumBufferedEvents = 4'096);
     ~NavigationEventStream();
     NavigationEventStream(NavigationEventStream&&) noexcept;
     NavigationEventStream& operator=(NavigationEventStream&&) noexcept;
@@ -94,8 +92,8 @@ public:
 
     [[nodiscard]] bool valid() const noexcept;
     void emit(NavigationEventPayload payload) noexcept override;
-    [[nodiscard]] std::vector<NavigationEvent> drain(
-        std::size_t maximumEvents = static_cast<std::size_t>(-1));
+    [[nodiscard]] std::vector<NavigationEvent>
+    drain(std::size_t maximumEvents = static_cast<std::size_t>(-1));
     [[nodiscard]] NavigationEventStreamStats stats() const noexcept;
 
 private:

@@ -6,13 +6,12 @@
 
 namespace beyond_the_stars::multi_domain_detail {
 
-MultiDomainStore::MultiDomainStore()
-    : graph_(std::make_shared<const MultiDomainGraph>()) {}
+MultiDomainStore::MultiDomainStore() : graph_(std::make_shared<const MultiDomainGraph>()) {}
 
-std::optional<NavProviderId> MultiDomainStore::registerProvider(
-    std::shared_ptr<const INavigationProvider> providerValue) {
-    if (!providerValue || !providerValue->valid() ||
-        !providerValue->domain().valid() || !providerValue->bounds().valid())
+std::optional<NavProviderId>
+MultiDomainStore::registerProvider(std::shared_ptr<const INavigationProvider> providerValue) {
+    if (!providerValue || !providerValue->valid() || !providerValue->domain().valid()
+        || !providerValue->bounds().valid())
         return std::nullopt;
     std::lock_guard lock(mutex_);
     if (nextProviderId_ == std::numeric_limits<NavProviderId>::max())
@@ -26,9 +25,9 @@ std::optional<NavProviderId> MultiDomainStore::registerProvider(
 bool MultiDomainStore::unregisterProvider(NavProviderId id) {
     std::lock_guard lock(mutex_);
     const std::size_t previous = providers_.size();
-    std::erase_if(providers_,
-                  [id](const ProviderEntry& entry) { return entry.id == id; });
-    if (providers_.size() == previous) return false;
+    std::erase_if(providers_, [id](const ProviderEntry& entry) { return entry.id == id; });
+    if (providers_.size() == previous)
+        return false;
     std::erase_if(transitions_, [id](const NavDomainTransition& transition) {
         return transition.fromProvider == id || transition.toProvider == id;
     });
@@ -36,8 +35,7 @@ bool MultiDomainStore::unregisterProvider(NavProviderId id) {
     return true;
 }
 
-std::shared_ptr<const INavigationProvider> MultiDomainStore::provider(
-    NavProviderId id) const {
+std::shared_ptr<const INavigationProvider> MultiDomainStore::provider(NavProviderId id) const {
     return snapshot()->provider(id);
 }
 
@@ -45,28 +43,27 @@ std::vector<NavProviderId> MultiDomainStore::providerIds() const {
     return snapshot()->providerIds();
 }
 
-std::shared_ptr<const INavigationProvider> MultiDomainStore::providerUnlocked(
-    NavProviderId id) const {
-    const auto found = std::find_if(
-        providers_.begin(), providers_.end(),
-        [id](const ProviderEntry& entry) { return entry.id == id; });
+std::shared_ptr<const INavigationProvider>
+MultiDomainStore::providerUnlocked(NavProviderId id) const {
+    const auto found = std::find_if(providers_.begin(),
+                                    providers_.end(),
+                                    [id](const ProviderEntry& entry) { return entry.id == id; });
     return found == providers_.end() ? nullptr : found->provider;
 }
 
-bool MultiDomainStore::transitionEndpointsValid(
-    const NavDomainTransition& transition) const {
+bool MultiDomainStore::transitionEndpointsValid(const NavDomainTransition& transition) const {
     const auto from = providerUnlocked(transition.fromProvider);
     const auto to = providerUnlocked(transition.toProvider);
-    return from && to && from->bounds().contains(transition.entry, 1.0e-3F) &&
-           to->bounds().contains(transition.exit, 1.0e-3F);
+    return from && to && from->bounds().contains(transition.entry, 1.0e-3F)
+           && to->bounds().contains(transition.exit, 1.0e-3F);
 }
 
-std::optional<NavTransitionId> MultiDomainStore::addTransition(
-    NavDomainTransition transition) {
-    if (!transition.valid()) return std::nullopt;
+std::optional<NavTransitionId> MultiDomainStore::addTransition(NavDomainTransition transition) {
+    if (!transition.valid())
+        return std::nullopt;
     std::lock_guard lock(mutex_);
-    if (!transitionEndpointsValid(transition) ||
-        nextTransitionId_ == std::numeric_limits<NavTransitionId>::max())
+    if (!transitionEndpointsValid(transition)
+        || nextTransitionId_ == std::numeric_limits<NavTransitionId>::max())
         return std::nullopt;
     transition.id = nextTransitionId_++;
     transitions_.push_back(std::move(transition));
@@ -75,15 +72,14 @@ std::optional<NavTransitionId> MultiDomainStore::addTransition(
 }
 
 bool MultiDomainStore::updateTransition(NavDomainTransition transition) {
-    if (transition.id == 0 || !transition.valid()) return false;
+    if (transition.id == 0 || !transition.valid())
+        return false;
     std::lock_guard lock(mutex_);
-    const auto found = std::find_if(
-        transitions_.begin(), transitions_.end(),
-        [&](const NavDomainTransition& value) {
-            return value.id == transition.id;
-        });
-    if (found == transitions_.end() ||
-        !transitionEndpointsValid(transition))
+    const auto found =
+        std::find_if(transitions_.begin(),
+                     transitions_.end(),
+                     [&](const NavDomainTransition& value) { return value.id == transition.id; });
+    if (found == transitions_.end() || !transitionEndpointsValid(transition))
         return false;
     *found = std::move(transition);
     publish();
@@ -93,11 +89,9 @@ bool MultiDomainStore::updateTransition(NavDomainTransition transition) {
 bool MultiDomainStore::removeTransition(NavTransitionId id) {
     std::lock_guard lock(mutex_);
     const std::size_t previous = transitions_.size();
-    std::erase_if(transitions_,
-                  [id](const NavDomainTransition& value) {
-                      return value.id == id;
-                  });
-    if (transitions_.size() == previous) return false;
+    std::erase_if(transitions_, [id](const NavDomainTransition& value) { return value.id == id; });
+    if (transitions_.size() == previous)
+        return false;
     publish();
     return true;
 }

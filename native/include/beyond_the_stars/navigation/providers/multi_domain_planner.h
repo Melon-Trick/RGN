@@ -74,8 +74,7 @@ struct MultiDomainSettings {
     NavigationActionSet actions{NavigationActionSet::all()};
 
     [[nodiscard]] bool valid() const noexcept {
-        return maximumHighLevelExpansions > 0 && maximumTransitions > 0 &&
-               !allowedDomains.empty();
+        return maximumHighLevelExpansions > 0 && maximumTransitions > 0 && !allowedDomains.empty();
     }
 };
 
@@ -99,23 +98,22 @@ public:
     MultiDomainPlanner(MultiDomainPlanner&&) noexcept;
     MultiDomainPlanner& operator=(MultiDomainPlanner&&) noexcept;
 
-    [[nodiscard]] std::optional<NavProviderId> registerProvider(
-        std::shared_ptr<const INavigationProvider> provider);
+    [[nodiscard]] std::optional<NavProviderId>
+    registerProvider(std::shared_ptr<const INavigationProvider> provider);
     bool unregisterProvider(NavProviderId id);
-    [[nodiscard]] std::shared_ptr<const INavigationProvider> provider(
-        NavProviderId id) const;
+    [[nodiscard]] std::shared_ptr<const INavigationProvider> provider(NavProviderId id) const;
     [[nodiscard]] std::vector<NavProviderId> providerIds() const;
 
-    [[nodiscard]] std::optional<NavTransitionId> addTransition(
-        NavDomainTransition transition);
+    [[nodiscard]] std::optional<NavTransitionId> addTransition(NavDomainTransition transition);
     bool updateTransition(NavDomainTransition transition);
     bool removeTransition(NavTransitionId id);
     [[nodiscard]] std::vector<NavDomainTransition> transitions() const;
     void clear();
 
-    [[nodiscard]] MultiDomainPathResult findPath(
-        Vec3 start, Vec3 goal, const QueryOptions& queryOptions = {},
-        const MultiDomainSettings& settings = {}) const;
+    [[nodiscard]] MultiDomainPathResult findPath(Vec3 start,
+                                                 Vec3 goal,
+                                                 const QueryOptions& queryOptions = {},
+                                                 const MultiDomainSettings& settings = {}) const;
 
 private:
     struct Implementation;

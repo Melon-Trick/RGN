@@ -2,19 +2,15 @@
 
 namespace beyond_the_stars::pathfinding_detail {
 
-bool validPathQuery(
-    Vec3 start, Vec3 goal, const QueryOptions& options) noexcept {
+bool validPathQuery(Vec3 start, Vec3 goal, const QueryOptions& options) noexcept {
     return start.finite() && goal.finite() && options.valid();
 }
 
-std::optional<PathResult> queryInterruption(
-    const QueryOptions& options) {
+std::optional<PathResult> queryInterruption(const QueryOptions& options) {
     if (options.execution.cancellationFlag && options.execution.cancellationFlag->load())
-        return PathResult{
-            PathStatus::cancelled, {}, "path query cancelled"};
+        return PathResult{PathStatus::cancelled, {}, "path query cancelled"};
     if (std::chrono::steady_clock::now() >= options.execution.deadline)
-        return PathResult{
-            PathStatus::timedOut, {}, "path query deadline exceeded"};
+        return PathResult{PathStatus::timedOut, {}, "path query deadline exceeded"};
     return std::nullopt;
 }
 

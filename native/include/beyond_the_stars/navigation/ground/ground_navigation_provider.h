@@ -62,9 +62,9 @@ struct GroundBuildResult {
 
 class GroundNavigation final {
 public:
-    [[nodiscard]] GroundBuildResult rasterize(
-        const GeometryProvider& geometry, Aabb bounds,
-        const GroundBuildSettings& settings = {}) const;
+    [[nodiscard]] GroundBuildResult rasterize(const GeometryProvider& geometry,
+                                              Aabb bounds,
+                                              const GroundBuildSettings& settings = {}) const;
 };
 
 class GroundNavigationProvider final : public INavigationProvider {
@@ -76,16 +76,17 @@ public:
     GroundNavigationProvider(const GroundNavigationProvider&) = delete;
     GroundNavigationProvider& operator=(const GroundNavigationProvider&) = delete;
 
-    [[nodiscard]] GroundBuildResult build(
-        const GeometryProvider& geometry, Aabb bounds,
-        const GroundBuildSettings& settings = {});
+    [[nodiscard]] GroundBuildResult
+    build(const GeometryProvider& geometry, Aabb bounds, const GroundBuildSettings& settings = {});
     [[nodiscard]] NavDomain domain() const noexcept override {
         return navigation_domains::ground;
     }
     [[nodiscard]] bool valid() const noexcept override;
-    [[nodiscard]] Aabb bounds() const noexcept override { return field().bounds; }
-    [[nodiscard]] PathResult findPath(
-        Vec3 start, Vec3 goal, const QueryOptions& options = {}) const override;
+    [[nodiscard]] Aabb bounds() const noexcept override {
+        return field().bounds;
+    }
+    [[nodiscard]] PathResult
+    findPath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const override;
     [[nodiscard]] const GroundField& field() const noexcept;
 
 private:

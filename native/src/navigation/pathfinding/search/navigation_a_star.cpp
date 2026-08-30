@@ -1,9 +1,9 @@
-#include <beyond_the_stars/navigation/volume/volume.h>
 #include <beyond_the_stars/navigation/pathfinding/core/path_query_engine.h>
 #include <beyond_the_stars/navigation/pathfinding/search/hierarchy_corridor.h>
+#include <beyond_the_stars/navigation/pathfinding/search/navigation_query_filter.h>
 #include <beyond_the_stars/navigation/pathfinding/search/path_reconstruction.h>
 #include <beyond_the_stars/navigation/pathfinding/search/search_cost.h>
-#include <beyond_the_stars/navigation/pathfinding/search/navigation_query_filter.h>
+#include <beyond_the_stars/navigation/volume/volume.h>
 
 namespace beyond_the_stars::pathfinding_detail {
 
@@ -11,28 +11,29 @@ PathResult runAStar(const PreparedPathQuery& query) {
     SearchContext context = makeSearchContext(query);
     PendingSearchNode pending;
     SearchNodeRecord* current{};
-    while (context.expandedNodes < query.options.search.maximumExpandedNodes &&
-           takeNextNode(context, pending, current)) {
-        if (const auto stop = queryInterruption(query.options)) return *stop;
+    while (context.expandedNodes < query.options.search.maximumExpandedNodes
+           && takeNextNode(context, pending, current)) {
+        if (const auto stop = queryInterruption(query.options))
+            return *stop;
         closeSearchNode(query, context, pending, *current);
-        if (context.reachedGoal) break;
+        if (context.reachedGoal)
+            break;
         const float currentCost = current->pathCost;
 
-        for (const Int3 neighbour : query.volume.freeNeighbours(
-                 pending.coordinate, query.options.search.connectivity,
-                 query.options.traversal.agentRadius)) {
-            if (!withinHierarchyCorridor(query, neighbour)) continue;
-            if (query.options.policies.queryFilter &&
-                !query.options.policies.queryFilter->allow(
+        for (const Int3 neighbour :
+             query.volume.freeNeighbours(pending.coordinate,
+                                         query.options.search.connectivity,
+                                         query.options.traversal.agentRadius)) {
+            if (!withinHierarchyCorridor(query, neighbour))
+                continue;
+            if (query.options.policies.queryFilter
+                && !query.options.policies.queryFilter->allow(
                     query.volume, pending.coordinate, neighbour))
                 continue;
-            if (!diagonalTransitionAllowed(
-                    query, context, pending.coordinate, neighbour))
+            if (!diagonalTransitionAllowed(query, context, pending.coordinate, neighbour))
                 continue;
-            const float cost = currentCost + transitionCost(
-                query, pending.coordinate, neighbour);
-            relaxSearchNode(
-                query, context, neighbour, cost, pending.coordinate);
+            const float cost = currentCost + transitionCost(query, pending.coordinate, neighbour);
+            relaxSearchNode(query, context, neighbour, cost, pending.coordinate);
         }
         if (query.volume.revision() != query.revision)
             return {PathStatus::staleVolume, {}, "volume changed during A* search"};

@@ -1,19 +1,19 @@
 #pragma once
 
 #include <beyond_the_stars/navigation/events/navigation_event_stream.h>
+#include <beyond_the_stars/navigation/runtime/volume_registry.h>
 #include <beyond_the_stars/navigation/streaming/navigation_chunk.h>
 #include <beyond_the_stars/navigation/topology/navigation_connectivity_graph.h>
-#include <beyond_the_stars/navigation/runtime/volume_registry.h>
 
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <cmath>
 #include <functional>
 #include <memory>
 #include <mutex>
 #include <optional>
-#include <span>
 #include <shared_mutex>
+#include <span>
 #include <unordered_map>
 #include <vector>
 
@@ -47,9 +47,8 @@ struct NavigationStreamingSettings {
     float maximumConnectionGap{};
 
     [[nodiscard]] bool valid() const noexcept {
-        return maximumLoadedChunks > 0 && memoryBudgetBytes > 0 &&
-               std::isfinite(maximumConnectionGap) &&
-               maximumConnectionGap >= 0.0F;
+        return maximumLoadedChunks > 0 && memoryBudgetBytes > 0
+               && std::isfinite(maximumConnectionGap) && maximumConnectionGap >= 0.0F;
     }
 };
 
@@ -65,15 +64,14 @@ struct NavigationStreamingStats {
 
 class NavigationStreamingSystem final {
 public:
-    explicit NavigationStreamingSystem(
-        NavigationStreamingSettings settings = {},
-        std::shared_ptr<NavigationEventSink> events = {});
+    explicit NavigationStreamingSystem(NavigationStreamingSettings settings = {},
+                                       std::shared_ptr<NavigationEventSink> events = {});
 
     [[nodiscard]] bool valid() const noexcept;
     [[nodiscard]] bool registerChunk(NavigationChunkDescriptor descriptor);
     [[nodiscard]] bool unregisterChunk(NavigationChunkId id);
-    [[nodiscard]] std::optional<NavigationInvokerId> addInvoker(
-        Vec3 position, float loadRadius, float unloadRadius);
+    [[nodiscard]] std::optional<NavigationInvokerId>
+    addInvoker(Vec3 position, float loadRadius, float unloadRadius);
     bool updateInvoker(NavigationInvoker invoker);
     bool removeInvoker(NavigationInvokerId id);
     [[nodiscard]] bool update();
@@ -82,9 +80,10 @@ public:
     [[nodiscard]] bool loaded(NavigationChunkId id) const;
     [[nodiscard]] std::vector<NavigationChunkId> loadedChunkIds() const;
     [[nodiscard]] NavigationStreamingStats stats() const;
-    [[nodiscard]] const VolumeRegistry& registry() const noexcept { return registry_; }
-    [[nodiscard]] NavigationRoute routeRegisteredChunks(
-        Vec3 start, Vec3 goal) const;
+    [[nodiscard]] const VolumeRegistry& registry() const noexcept {
+        return registry_;
+    }
+    [[nodiscard]] NavigationRoute routeRegisteredChunks(Vec3 start, Vec3 goal) const;
 
 private:
     struct LoadedChunk {
@@ -92,9 +91,8 @@ private:
         std::size_t estimatedBytes{};
     };
 
-    [[nodiscard]] bool publishLoadedWorldLocked(
-        std::span<const NavigationChunkId> excluded,
-        std::shared_ptr<NavigationChunk> addition = {});
+    [[nodiscard]] bool publishLoadedWorldLocked(std::span<const NavigationChunkId> excluded,
+                                                std::shared_ptr<NavigationChunk> addition = {});
     void rebuildConnectivityLocked();
 
     NavigationStreamingSettings settings_;

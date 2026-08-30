@@ -15,15 +15,13 @@ struct HierarchyCorridor {
     std::size_t expandedNodes{};
 
     [[nodiscard]] bool active() const noexcept {
-        return scale > 1 && layer != NodeAddress::invalidLayer &&
-               !cells.empty();
+        return scale > 1 && layer != NodeAddress::invalidLayer && !cells.empty();
     }
 };
 
-[[nodiscard]] HierarchyCorridor buildHierarchyCorridor(
-    const Volume& volume, Int3 start, Int3 goal,
-    const QueryOptions& options);
-[[nodiscard]] bool withinHierarchyCorridor(
-    const PreparedPathQuery& query, Int3 coordinate) noexcept;
+[[nodiscard]] HierarchyCorridor
+buildHierarchyCorridor(const Volume& volume, Int3 start, Int3 goal, const QueryOptions& options);
+[[nodiscard]] bool withinHierarchyCorridor(const PreparedPathQuery& query,
+                                           Int3 coordinate) noexcept;
 
 } // namespace beyond_the_stars::pathfinding_detail

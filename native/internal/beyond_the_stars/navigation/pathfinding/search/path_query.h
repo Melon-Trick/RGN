@@ -18,9 +18,7 @@ struct PreparedPathQuery {
     const HierarchyCorridor* corridor{};
 };
 
-[[nodiscard]] bool validPathQuery(
-    Vec3 start, Vec3 goal, const QueryOptions& options) noexcept;
-[[nodiscard]] std::optional<PathResult> queryInterruption(
-    const QueryOptions& options);
+[[nodiscard]] bool validPathQuery(Vec3 start, Vec3 goal, const QueryOptions& options) noexcept;
+[[nodiscard]] std::optional<PathResult> queryInterruption(const QueryOptions& options);
 
 } // namespace beyond_the_stars::pathfinding_detail

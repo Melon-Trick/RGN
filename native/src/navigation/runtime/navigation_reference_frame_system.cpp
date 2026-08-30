@@ -11,7 +11,8 @@
 namespace beyond_the_stars {
 namespace {
 
-void transformPath(Path& path, const NavigationTransform& transform,
+void transformPath(Path& path,
+                   const NavigationTransform& transform,
                    NavigationReferenceFrameId frame) {
     for (auto& point : path.points) {
         point.position = transform.transformPoint(point.position);
@@ -32,12 +33,11 @@ void transformPath(Path& path, const NavigationTransform& transform,
 } // namespace
 
 bool NavigationReferenceFrameState::valid() const noexcept {
-    return id != 0 && transform.valid() && linearVelocity.finite() &&
-           angularVelocity.finite() && revision != 0;
+    return id != 0 && transform.valid() && linearVelocity.finite() && angularVelocity.finite()
+           && revision != 0;
 }
 
-NavigationTransform NavigationReferenceFrameState::predict(
-    float seconds) const noexcept {
+NavigationTransform NavigationReferenceFrameState::predict(float seconds) const noexcept {
     return valid() ? transform.integrated(linearVelocity, angularVelocity, seconds)
                    : NavigationTransform{};
 }
@@ -55,7 +55,9 @@ struct NavigationReferenceFrameProvider::Implementation {
 NavigationReferenceFrameProvider::NavigationReferenceFrameProvider(
     NavigationReferenceFrameId id,
     std::shared_ptr<const INavigationProvider> localProvider,
-    NavigationTransform transform, Vec3 linearVelocity, Vec3 angularVelocity)
+    NavigationTransform transform,
+    Vec3 linearVelocity,
+    Vec3 angularVelocity)
     : implementation_(std::make_unique<Implementation>()) {
     implementation_->id = id;
     implementation_->localProvider = std::move(localProvider);
@@ -73,24 +75,24 @@ NavDomain NavigationReferenceFrameProvider::domain() const noexcept {
 }
 
 bool NavigationReferenceFrameProvider::valid() const noexcept {
-    if (!implementation_ || !implementation_->localProvider ||
-        !implementation_->localProvider->valid())
+    if (!implementation_ || !implementation_->localProvider
+        || !implementation_->localProvider->valid())
         return false;
     std::shared_lock lock(implementation_->mutex);
-    return implementation_->id != 0 && implementation_->transform.valid() &&
-           implementation_->linearVelocity.finite() &&
-           implementation_->angularVelocity.finite();
+    return implementation_->id != 0 && implementation_->transform.valid()
+           && implementation_->linearVelocity.finite() && implementation_->angularVelocity.finite();
 }
 
 Aabb NavigationReferenceFrameProvider::bounds() const noexcept {
-    if (!valid()) return {};
+    if (!valid())
+        return {};
     std::shared_lock lock(implementation_->mutex);
-    return implementation_->transform.transformBounds(
-        implementation_->localProvider->bounds());
+    return implementation_->transform.transformBounds(implementation_->localProvider->bounds());
 }
 
-PathResult NavigationReferenceFrameProvider::findPath(
-    Vec3 start, Vec3 goal, const QueryOptions& options) const {
+PathResult NavigationReferenceFrameProvider::findPath(Vec3 start,
+                                                      Vec3 goal,
+                                                      const QueryOptions& options) const {
     if (!valid() || !start.finite() || !goal.finite())
         return {PathStatus::invalidRequest, {}, "invalid reference frame query"};
 
@@ -104,8 +106,7 @@ PathResult NavigationReferenceFrameProvider::findPath(
         revision = implementation_->revision;
     }
     auto result = implementation_->localProvider->findPath(
-        transform.inverseTransformPoint(start),
-        transform.inverseTransformPoint(goal), options);
+        transform.inverseTransformPoint(start), transform.inverseTransformPoint(goal), options);
     if (result) {
         transformPath(result.path, transform, id);
         result.path.referenceFrameRevisions.push_back({id, revision, transform});
@@ -114,34 +115,40 @@ PathResult NavigationReferenceFrameProvider::findPath(
 }
 
 NavigationReferenceFrameState NavigationReferenceFrameProvider::state() const noexcept {
-    if (!implementation_) return {};
+    if (!implementation_)
+        return {};
     std::shared_lock lock(implementation_->mutex);
-    return {implementation_->id, implementation_->transform,
-            implementation_->linearVelocity, implementation_->angularVelocity,
+    return {implementation_->id,
+            implementation_->transform,
+            implementation_->linearVelocity,
+            implementation_->angularVelocity,
             implementation_->revision};
 }
 
-NavigationTransform NavigationReferenceFrameProvider::predict(
-    float seconds) const noexcept {
+NavigationTransform NavigationReferenceFrameProvider::predict(float seconds) const noexcept {
     return state().predict(seconds);
 }
 
 bool NavigationReferenceFrameProvider::pathCurrent(const Path& path) const noexcept {
     const auto current = state();
-    if (!current.valid()) return false;
+    if (!current.valid())
+        return false;
     bool referenced = false;
     for (const auto& item : path.referenceFrameRevisions) {
-        if (item.frame != current.id) continue;
+        if (item.frame != current.id)
+            continue;
         referenced = true;
-        if (item.revision != current.revision) return false;
+        if (item.revision != current.revision)
+            return false;
     }
     return referenced;
 }
 
-bool NavigationReferenceFrameProvider::update(
-    NavigationTransform transform, Vec3 linearVelocity, Vec3 angularVelocity) {
-    if (!implementation_ || !transform.valid() || !linearVelocity.finite() ||
-        !angularVelocity.finite())
+bool NavigationReferenceFrameProvider::update(NavigationTransform transform,
+                                              Vec3 linearVelocity,
+                                              Vec3 angularVelocity) {
+    if (!implementation_ || !transform.valid() || !linearVelocity.finite()
+        || !angularVelocity.finite())
         return false;
     std::unique_lock lock(implementation_->mutex);
     if (implementation_->revision == std::numeric_limits<std::uint64_t>::max())
@@ -157,7 +164,8 @@ struct NavigationReferenceFrameSystem::Implementation {
     mutable std::shared_mutex mutex;
     NavigationReferenceFrameId nextId{1};
     std::unordered_map<NavigationReferenceFrameId,
-                       std::shared_ptr<NavigationReferenceFrameProvider>> frames;
+                       std::shared_ptr<NavigationReferenceFrameProvider>>
+        frames;
 };
 
 NavigationReferenceFrameSystem::NavigationReferenceFrameSystem()
@@ -165,20 +173,19 @@ NavigationReferenceFrameSystem::NavigationReferenceFrameSystem()
 NavigationReferenceFrameSystem::~NavigationReferenceFrameSystem() = default;
 NavigationReferenceFrameSystem::NavigationReferenceFrameSystem(
     NavigationReferenceFrameSystem&&) noexcept = default;
-NavigationReferenceFrameSystem& NavigationReferenceFrameSystem::operator=(
-    NavigationReferenceFrameSystem&&) noexcept = default;
+NavigationReferenceFrameSystem&
+NavigationReferenceFrameSystem::operator=(NavigationReferenceFrameSystem&&) noexcept = default;
 
-std::optional<NavigationReferenceFrameId>
-NavigationReferenceFrameSystem::registerFrame(
+std::optional<NavigationReferenceFrameId> NavigationReferenceFrameSystem::registerFrame(
     std::shared_ptr<const INavigationProvider> localProvider,
-    NavigationTransform transform, Vec3 linearVelocity, Vec3 angularVelocity) {
-    if (!implementation_ || !localProvider || !localProvider->valid() ||
-        !transform.valid() || !linearVelocity.finite() ||
-        !angularVelocity.finite())
+    NavigationTransform transform,
+    Vec3 linearVelocity,
+    Vec3 angularVelocity) {
+    if (!implementation_ || !localProvider || !localProvider->valid() || !transform.valid()
+        || !linearVelocity.finite() || !angularVelocity.finite())
         return std::nullopt;
     std::unique_lock lock(implementation_->mutex);
-    if (implementation_->nextId ==
-        std::numeric_limits<NavigationReferenceFrameId>::max())
+    if (implementation_->nextId == std::numeric_limits<NavigationReferenceFrameId>::max())
         return std::nullopt;
     const auto id = implementation_->nextId++;
     auto provider = std::make_shared<NavigationReferenceFrameProvider>(
@@ -187,30 +194,32 @@ NavigationReferenceFrameSystem::registerFrame(
     return id;
 }
 
-bool NavigationReferenceFrameSystem::updateFrame(
-    NavigationReferenceFrameId id, NavigationTransform transform,
-    Vec3 linearVelocity, Vec3 angularVelocity) const {
+bool NavigationReferenceFrameSystem::updateFrame(NavigationReferenceFrameId id,
+                                                 NavigationTransform transform,
+                                                 Vec3 linearVelocity,
+                                                 Vec3 angularVelocity) const {
     const auto selected = provider(id);
-    return selected && selected->update(
-        transform, linearVelocity, angularVelocity);
+    return selected && selected->update(transform, linearVelocity, angularVelocity);
 }
 
-bool NavigationReferenceFrameSystem::removeFrame(
-    NavigationReferenceFrameId id) {
-    if (!implementation_) return false;
+bool NavigationReferenceFrameSystem::removeFrame(NavigationReferenceFrameId id) {
+    if (!implementation_)
+        return false;
     std::unique_lock lock(implementation_->mutex);
     return implementation_->frames.erase(id) != 0;
 }
 
 void NavigationReferenceFrameSystem::clear() {
-    if (!implementation_) return;
+    if (!implementation_)
+        return;
     std::unique_lock lock(implementation_->mutex);
     implementation_->frames.clear();
 }
 
 std::shared_ptr<NavigationReferenceFrameProvider>
 NavigationReferenceFrameSystem::provider(NavigationReferenceFrameId id) const {
-    if (!implementation_) return {};
+    if (!implementation_)
+        return {};
     std::shared_lock lock(implementation_->mutex);
     const auto found = implementation_->frames.find(id);
     return found == implementation_->frames.end() ? nullptr : found->second;
@@ -222,10 +231,10 @@ NavigationReferenceFrameSystem::frame(NavigationReferenceFrameId id) const {
     return selected ? std::optional{selected->state()} : std::nullopt;
 }
 
-std::vector<NavigationReferenceFrameState>
-NavigationReferenceFrameSystem::frames() const {
+std::vector<NavigationReferenceFrameState> NavigationReferenceFrameSystem::frames() const {
     std::vector<NavigationReferenceFrameState> result;
-    if (!implementation_) return result;
+    if (!implementation_)
+        return result;
     std::shared_lock lock(implementation_->mutex);
     result.reserve(implementation_->frames.size());
     for (const auto& [id, provider] : implementation_->frames) {
@@ -237,10 +246,12 @@ NavigationReferenceFrameSystem::frames() const {
 }
 
 bool NavigationReferenceFrameSystem::pathCurrent(const Path& path) const {
-    if (path.referenceFrameRevisions.empty()) return true;
+    if (path.referenceFrameRevisions.empty())
+        return true;
     for (const auto& reference : path.referenceFrameRevisions) {
         const auto selected = provider(reference.frame);
-        if (!selected || !selected->pathCurrent(path)) return false;
+        if (!selected || !selected->pathCurrent(path))
+            return false;
     }
     return true;
 }
@@ -248,9 +259,11 @@ bool NavigationReferenceFrameSystem::pathCurrent(const Path& path) const {
 bool NavigationReferenceFrameSystem::rebase(Path& path) const {
     for (auto& reference : path.referenceFrameRevisions) {
         const auto current = frame(reference.frame);
-        if (!current || !current->valid() || !reference.transform.valid()) return false;
+        if (!current || !current->valid() || !reference.transform.valid())
+            return false;
         for (auto& point : path.points) {
-            if (point.referenceFrame != reference.frame) continue;
+            if (point.referenceFrame != reference.frame)
+                continue;
             const Vec3 local = reference.transform.inverseTransformPoint(point.position);
             point.position = current->transform.transformPoint(local);
             point.direction = current->transform.transformVector(
@@ -259,7 +272,8 @@ bool NavigationReferenceFrameSystem::rebase(Path& path) const {
                 reference.transform.inverseTransformVector(point.facingDirection));
         }
         for (auto& sample : path.corridor) {
-            if (sample.referenceFrame != reference.frame) continue;
+            if (sample.referenceFrame != reference.frame)
+                continue;
             sample.center = current->transform.transformPoint(
                 reference.transform.inverseTransformPoint(sample.center));
         }

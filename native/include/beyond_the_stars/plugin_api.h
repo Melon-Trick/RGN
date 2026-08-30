@@ -6,11 +6,11 @@
 #include <stdint.h>
 
 #if defined(_WIN32)
-#define BTS_PLUGIN_EXPORT __declspec(dllexport)
-#define BTS_PLUGIN_CALL __cdecl
+    #define BTS_PLUGIN_EXPORT __declspec(dllexport)
+    #define BTS_PLUGIN_CALL __cdecl
 #else
-#define BTS_PLUGIN_EXPORT __attribute__((visibility("default")))
-#define BTS_PLUGIN_CALL
+    #define BTS_PLUGIN_EXPORT __attribute__((visibility("default")))
+    #define BTS_PLUGIN_CALL
 #endif
 
 #ifdef __cplusplus
@@ -93,14 +93,12 @@ typedef struct BtsPluginVolumeView {
     BtsPluginInt3 dimensions;
     float voxel_size;
     uint64_t revision;
-    int32_t (BTS_PLUGIN_CALL *contains)(
-        void* context, BtsPluginInt3 coordinate);
-    int32_t (BTS_PLUGIN_CALL *occupied)(
-        void* context, BtsPluginInt3 coordinate);
-    float (BTS_PLUGIN_CALL *clearance)(
-        void* context, BtsPluginInt3 coordinate, float maximum_distance);
-    BtsVec3 (BTS_PLUGIN_CALL *voxel_center)(
-        void* context, BtsPluginInt3 coordinate);
+    int32_t(BTS_PLUGIN_CALL* contains)(void* context, BtsPluginInt3 coordinate);
+    int32_t(BTS_PLUGIN_CALL* occupied)(void* context, BtsPluginInt3 coordinate);
+    float(BTS_PLUGIN_CALL* clearance)(void* context,
+                                      BtsPluginInt3 coordinate,
+                                      float maximum_distance);
+    BtsVec3(BTS_PLUGIN_CALL* voxel_center)(void* context, BtsPluginInt3 coordinate);
 } BtsPluginVolumeView;
 
 typedef struct BtsPluginPathSummary {
@@ -114,17 +112,15 @@ typedef struct BtsPluginPathWriter {
     uint32_t struct_size;
     uint32_t struct_version;
     void* context;
-    BtsPluginStatus (BTS_PLUGIN_CALL *append)(
-        void* context, const BtsPathPoint* point);
-    void (BTS_PLUGIN_CALL *set_summary)(
-        void* context, const BtsPluginPathSummary* summary);
+    BtsPluginStatus(BTS_PLUGIN_CALL* append)(void* context, const BtsPathPoint* point);
+    void(BTS_PLUGIN_CALL* set_summary)(void* context, const BtsPluginPathSummary* summary);
 } BtsPluginPathWriter;
 
 typedef struct BtsPluginQueryControl {
     uint32_t struct_size;
     uint32_t struct_version;
     void* context;
-    int32_t (BTS_PLUGIN_CALL *cancelled)(void* context);
+    int32_t(BTS_PLUGIN_CALL* cancelled)(void* context);
     uint64_t remaining_time_nanoseconds;
 } BtsPluginQueryControl;
 
@@ -139,7 +135,7 @@ typedef struct BtsPluginPathRequest {
     BtsPluginPathWriter writer;
 } BtsPluginPathRequest;
 
-typedef BtsPluginPathStatus (BTS_PLUGIN_CALL *BtsPluginPlanPathFunction)(
+typedef BtsPluginPathStatus(BTS_PLUGIN_CALL* BtsPluginPlanPathFunction)(
     void* user_data, const BtsPluginPathRequest* request);
 
 typedef struct BtsPluginPlannerDescriptor {
@@ -150,9 +146,10 @@ typedef struct BtsPluginPlannerDescriptor {
     BtsPluginPlanPathFunction plan;
 } BtsPluginPlannerDescriptor;
 
-typedef float (BTS_PLUGIN_CALL *BtsPluginTraversalCostFunction)(
-    void* user_data, const BtsPluginVolumeView* volume,
-    BtsPluginInt3 from, BtsPluginInt3 to);
+typedef float(BTS_PLUGIN_CALL* BtsPluginTraversalCostFunction)(void* user_data,
+                                                               const BtsPluginVolumeView* volume,
+                                                               BtsPluginInt3 from,
+                                                               BtsPluginInt3 to);
 
 typedef struct BtsPluginTraversalCostDescriptor {
     uint32_t struct_size;
@@ -162,12 +159,10 @@ typedef struct BtsPluginTraversalCostDescriptor {
     BtsPluginTraversalCostFunction cost;
 } BtsPluginTraversalCostDescriptor;
 
-typedef int32_t (BTS_PLUGIN_CALL *BtsPluginConstraintAllowFunction)(
-    void* user_data, const BtsPluginVolumeView* volume,
-    BtsPluginInt3 from, BtsPluginInt3 to);
-typedef float (BTS_PLUGIN_CALL *BtsPluginConstraintMultiplierFunction)(
-    void* user_data, const BtsPluginVolumeView* volume,
-    BtsPluginInt3 from, BtsPluginInt3 to);
+typedef int32_t(BTS_PLUGIN_CALL* BtsPluginConstraintAllowFunction)(
+    void* user_data, const BtsPluginVolumeView* volume, BtsPluginInt3 from, BtsPluginInt3 to);
+typedef float(BTS_PLUGIN_CALL* BtsPluginConstraintMultiplierFunction)(
+    void* user_data, const BtsPluginVolumeView* volume, BtsPluginInt3 from, BtsPluginInt3 to);
 
 typedef struct BtsPluginConstraintDescriptor {
     uint32_t struct_size;
@@ -178,9 +173,10 @@ typedef struct BtsPluginConstraintDescriptor {
     BtsPluginConstraintMultiplierFunction cost_multiplier;
 } BtsPluginConstraintDescriptor;
 
-typedef float (BTS_PLUGIN_CALL *BtsPluginHeuristicFunction)(
-    void* user_data, BtsPluginInt3 from, BtsPluginInt3 to,
-    float voxel_size);
+typedef float(BTS_PLUGIN_CALL* BtsPluginHeuristicFunction)(void* user_data,
+                                                           BtsPluginInt3 from,
+                                                           BtsPluginInt3 to,
+                                                           float voxel_size);
 
 typedef struct BtsPluginHeuristicDescriptor {
     uint32_t struct_size;
@@ -200,11 +196,10 @@ typedef struct BtsPluginProviderDescriptor {
     BtsPluginPlanPathFunction plan;
 } BtsPluginProviderDescriptor;
 
-typedef BtsPluginStatus (BTS_PLUGIN_CALL *BtsPluginTriangleVisitor)(
+typedef BtsPluginStatus(BTS_PLUGIN_CALL* BtsPluginTriangleVisitor)(
     void* context, const BtsPluginTriangle* triangle);
-typedef BtsPluginStatus (BTS_PLUGIN_CALL *BtsPluginGeometryEnumerateFunction)(
-    void* user_data, BtsPluginTriangleVisitor visitor,
-    void* visitor_context);
+typedef BtsPluginStatus(BTS_PLUGIN_CALL* BtsPluginGeometryEnumerateFunction)(
+    void* user_data, BtsPluginTriangleVisitor visitor, void* visitor_context);
 
 typedef struct BtsPluginGeometryDescriptor {
     uint32_t struct_size;
@@ -237,18 +232,15 @@ typedef struct BtsPluginActionContext {
     float elapsed_seconds;
 } BtsPluginActionContext;
 
-typedef void* (BTS_PLUGIN_CALL *BtsPluginActionCreateFunction)(void* user_data);
-typedef void (BTS_PLUGIN_CALL *BtsPluginActionDestroyFunction)(
-    void* user_data, void* instance);
-typedef int32_t (BTS_PLUGIN_CALL *BtsPluginActionBeginFunction)(
-    void* user_data, void* instance,
-    const BtsPluginActionContext* context);
-typedef BtsPluginActionStatus (BTS_PLUGIN_CALL *BtsPluginActionUpdateFunction)(
-    void* user_data, void* instance,
-    const BtsPluginActionContext* context, float delta_time);
-typedef void (BTS_PLUGIN_CALL *BtsPluginActionCancelFunction)(
-    void* user_data, void* instance,
-    const BtsPluginActionContext* context);
+typedef void*(BTS_PLUGIN_CALL* BtsPluginActionCreateFunction)(void* user_data);
+typedef void(BTS_PLUGIN_CALL* BtsPluginActionDestroyFunction)(void* user_data, void* instance);
+typedef int32_t(BTS_PLUGIN_CALL* BtsPluginActionBeginFunction)(
+    void* user_data, void* instance, const BtsPluginActionContext* context);
+typedef BtsPluginActionStatus(BTS_PLUGIN_CALL* BtsPluginActionUpdateFunction)(
+    void* user_data, void* instance, const BtsPluginActionContext* context, float delta_time);
+typedef void(BTS_PLUGIN_CALL* BtsPluginActionCancelFunction)(void* user_data,
+                                                             void* instance,
+                                                             const BtsPluginActionContext* context);
 
 typedef struct BtsPluginActionDescriptor {
     uint32_t struct_size;
@@ -313,10 +305,12 @@ typedef struct BtsPluginMotionStep {
     uint32_t stalled;
 } BtsPluginMotionStep;
 
-typedef BtsPluginStatus (BTS_PLUGIN_CALL *BtsPluginMotionStepFunction)(
-    void* user_data, const BtsPluginMotionState* state,
+typedef BtsPluginStatus(BTS_PLUGIN_CALL* BtsPluginMotionStepFunction)(
+    void* user_data,
+    const BtsPluginMotionState* state,
     const BtsPluginMotionControl* control,
-    const BtsPluginMotionEnvironment* environment, float delta_time,
+    const BtsPluginMotionEnvironment* environment,
+    float delta_time,
     BtsPluginMotionStep* output);
 
 typedef struct BtsPluginMotionModelDescriptor {
@@ -335,35 +329,29 @@ typedef struct BtsPluginHostApi {
     uint32_t api_minor;
     uint32_t api_patch;
     void* context;
-    BtsPluginStatus (BTS_PLUGIN_CALL *register_planner)(
-        void* context, const BtsPluginPlannerDescriptor* descriptor,
-        uint64_t* extension);
-    BtsPluginStatus (BTS_PLUGIN_CALL *register_traversal_cost)(
-        void* context, const BtsPluginTraversalCostDescriptor* descriptor,
-        uint64_t* extension);
-    BtsPluginStatus (BTS_PLUGIN_CALL *register_constraint)(
-        void* context, const BtsPluginConstraintDescriptor* descriptor,
-        uint64_t* extension);
-    BtsPluginStatus (BTS_PLUGIN_CALL *register_heuristic)(
-        void* context, const BtsPluginHeuristicDescriptor* descriptor,
-        uint64_t* extension);
-    BtsPluginStatus (BTS_PLUGIN_CALL *register_provider)(
-        void* context, const BtsPluginProviderDescriptor* descriptor,
-        uint64_t* extension);
-    BtsPluginStatus (BTS_PLUGIN_CALL *register_geometry)(
-        void* context, const BtsPluginGeometryDescriptor* descriptor,
-        uint64_t* extension);
-    BtsPluginStatus (BTS_PLUGIN_CALL *register_action)(
-        void* context, const BtsPluginActionDescriptor* descriptor,
-        uint64_t* extension);
-    BtsPluginStatus (BTS_PLUGIN_CALL *register_motion_model)(
-        void* context, const BtsPluginMotionModelDescriptor* descriptor,
-        uint64_t* extension);
+    BtsPluginStatus(BTS_PLUGIN_CALL* register_planner)(void* context,
+                                                       const BtsPluginPlannerDescriptor* descriptor,
+                                                       uint64_t* extension);
+    BtsPluginStatus(BTS_PLUGIN_CALL* register_traversal_cost)(
+        void* context, const BtsPluginTraversalCostDescriptor* descriptor, uint64_t* extension);
+    BtsPluginStatus(BTS_PLUGIN_CALL* register_constraint)(
+        void* context, const BtsPluginConstraintDescriptor* descriptor, uint64_t* extension);
+    BtsPluginStatus(BTS_PLUGIN_CALL* register_heuristic)(
+        void* context, const BtsPluginHeuristicDescriptor* descriptor, uint64_t* extension);
+    BtsPluginStatus(BTS_PLUGIN_CALL* register_provider)(
+        void* context, const BtsPluginProviderDescriptor* descriptor, uint64_t* extension);
+    BtsPluginStatus(BTS_PLUGIN_CALL* register_geometry)(
+        void* context, const BtsPluginGeometryDescriptor* descriptor, uint64_t* extension);
+    BtsPluginStatus(BTS_PLUGIN_CALL* register_action)(void* context,
+                                                      const BtsPluginActionDescriptor* descriptor,
+                                                      uint64_t* extension);
+    BtsPluginStatus(BTS_PLUGIN_CALL* register_motion_model)(
+        void* context, const BtsPluginMotionModelDescriptor* descriptor, uint64_t* extension);
 } BtsPluginHostApi;
 
-typedef BtsPluginStatus (BTS_PLUGIN_CALL *BtsPluginLoadFunction)(
-    const BtsPluginHostApi* host, void* plugin_data);
-typedef void (BTS_PLUGIN_CALL *BtsPluginUnloadFunction)(void* plugin_data);
+typedef BtsPluginStatus(BTS_PLUGIN_CALL* BtsPluginLoadFunction)(const BtsPluginHostApi* host,
+                                                                void* plugin_data);
+typedef void(BTS_PLUGIN_CALL* BtsPluginUnloadFunction)(void* plugin_data);
 
 typedef struct BtsPluginDescriptor {
     uint32_t struct_size;
@@ -381,42 +369,70 @@ typedef struct BtsPluginDescriptor {
     BtsPluginUnloadFunction unload;
 } BtsPluginDescriptor;
 
-typedef BtsPluginStatus (BTS_PLUGIN_CALL *BtsPluginGetDescriptorFunction)(
+typedef BtsPluginStatus(BTS_PLUGIN_CALL* BtsPluginGetDescriptorFunction)(
     BtsPluginDescriptor* descriptor);
 
-#define BTS_PLUGIN_QUERY_OPTIONS_INIT \
-    { sizeof(BtsPluginQueryOptions), BTS_PLUGIN_STRUCT_VERSION_1, \
-      0.0F, 0.0F, 0.0F, UINT64_C(250000), 26, 0 }
-#define BTS_PLUGIN_STRING_LITERAL(value) \
-    { (value), sizeof(value) - 1 }
-#define BTS_PLUGIN_PLANNER_DESCRIPTOR_INIT \
-    { sizeof(BtsPluginPlannerDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, \
-      {NULL, 0}, NULL, NULL }
-#define BTS_PLUGIN_TRAVERSAL_COST_DESCRIPTOR_INIT \
-    { sizeof(BtsPluginTraversalCostDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, \
-      {NULL, 0}, NULL, NULL }
-#define BTS_PLUGIN_CONSTRAINT_DESCRIPTOR_INIT \
-    { sizeof(BtsPluginConstraintDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, \
-      {NULL, 0}, NULL, NULL, NULL }
-#define BTS_PLUGIN_HEURISTIC_DESCRIPTOR_INIT \
-    { sizeof(BtsPluginHeuristicDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, \
-      {NULL, 0}, NULL, NULL }
-#define BTS_PLUGIN_PROVIDER_DESCRIPTOR_INIT \
-    { sizeof(BtsPluginProviderDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, \
-      {NULL, 0}, 0, {{0, 0, 0}, {0, 0, 0}}, NULL, NULL }
-#define BTS_PLUGIN_GEOMETRY_DESCRIPTOR_INIT \
-    { sizeof(BtsPluginGeometryDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, \
-      {NULL, 0}, NULL, NULL }
-#define BTS_PLUGIN_ACTION_DESCRIPTOR_INIT \
-    { sizeof(BtsPluginActionDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, \
-      {NULL, 0}, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL }
-#define BTS_PLUGIN_MOTION_MODEL_DESCRIPTOR_INIT \
-    { sizeof(BtsPluginMotionModelDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, \
-      {NULL, 0}, 0, NULL, NULL }
-#define BTS_PLUGIN_DESCRIPTOR_INIT \
-    { sizeof(BtsPluginDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, \
-      BTS_PLUGIN_API_VERSION_MAJOR, BTS_PLUGIN_API_VERSION_MINOR, \
-      {NULL, 0}, {NULL, 0}, 0, 0, 0, 0, NULL, NULL, NULL }
+#define BTS_PLUGIN_QUERY_OPTIONS_INIT                                                              \
+    {sizeof(BtsPluginQueryOptions),                                                                \
+     BTS_PLUGIN_STRUCT_VERSION_1,                                                                  \
+     0.0F,                                                                                         \
+     0.0F,                                                                                         \
+     0.0F,                                                                                         \
+     UINT64_C(250000),                                                                             \
+     26,                                                                                           \
+     0}
+#define BTS_PLUGIN_STRING_LITERAL(value) {(value), sizeof(value) - 1}
+#define BTS_PLUGIN_PLANNER_DESCRIPTOR_INIT                                                         \
+    {sizeof(BtsPluginPlannerDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, {NULL, 0}, NULL, NULL}
+#define BTS_PLUGIN_TRAVERSAL_COST_DESCRIPTOR_INIT                                                  \
+    {sizeof(BtsPluginTraversalCostDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, {NULL, 0}, NULL, NULL}
+#define BTS_PLUGIN_CONSTRAINT_DESCRIPTOR_INIT                                                      \
+    {sizeof(BtsPluginConstraintDescriptor),                                                        \
+     BTS_PLUGIN_STRUCT_VERSION_1,                                                                  \
+     {NULL, 0},                                                                                    \
+     NULL,                                                                                         \
+     NULL,                                                                                         \
+     NULL}
+#define BTS_PLUGIN_HEURISTIC_DESCRIPTOR_INIT                                                       \
+    {sizeof(BtsPluginHeuristicDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, {NULL, 0}, NULL, NULL}
+#define BTS_PLUGIN_PROVIDER_DESCRIPTOR_INIT                                                        \
+    {sizeof(BtsPluginProviderDescriptor),                                                          \
+     BTS_PLUGIN_STRUCT_VERSION_1,                                                                  \
+     {NULL, 0},                                                                                    \
+     0,                                                                                            \
+     {{0, 0, 0}, {0, 0, 0}},                                                                       \
+     NULL,                                                                                         \
+     NULL}
+#define BTS_PLUGIN_GEOMETRY_DESCRIPTOR_INIT                                                        \
+    {sizeof(BtsPluginGeometryDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, {NULL, 0}, NULL, NULL}
+#define BTS_PLUGIN_ACTION_DESCRIPTOR_INIT                                                          \
+    {sizeof(BtsPluginActionDescriptor),                                                            \
+     BTS_PLUGIN_STRUCT_VERSION_1,                                                                  \
+     {NULL, 0},                                                                                    \
+     0,                                                                                            \
+     0,                                                                                            \
+     NULL,                                                                                         \
+     NULL,                                                                                         \
+     NULL,                                                                                         \
+     NULL,                                                                                         \
+     NULL,                                                                                         \
+     NULL}
+#define BTS_PLUGIN_MOTION_MODEL_DESCRIPTOR_INIT                                                    \
+    {sizeof(BtsPluginMotionModelDescriptor), BTS_PLUGIN_STRUCT_VERSION_1, {NULL, 0}, 0, NULL, NULL}
+#define BTS_PLUGIN_DESCRIPTOR_INIT                                                                 \
+    {sizeof(BtsPluginDescriptor),                                                                  \
+     BTS_PLUGIN_STRUCT_VERSION_1,                                                                  \
+     BTS_PLUGIN_API_VERSION_MAJOR,                                                                 \
+     BTS_PLUGIN_API_VERSION_MINOR,                                                                 \
+     {NULL, 0},                                                                                    \
+     {NULL, 0},                                                                                    \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     NULL,                                                                                         \
+     NULL,                                                                                         \
+     NULL}
 
 #ifdef __cplusplus
 }

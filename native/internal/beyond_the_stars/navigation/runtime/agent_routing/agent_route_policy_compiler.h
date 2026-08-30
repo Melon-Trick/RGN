@@ -19,8 +19,7 @@ struct AgentRoutePolicyCompilation {
 
 class AgentRoutePolicyCompiler final {
 public:
-    [[nodiscard]] static AgentRoutePolicyCompilation compile(
-        const AgentRouteQuery& query);
+    [[nodiscard]] static AgentRoutePolicyCompilation compile(const AgentRouteQuery& query);
 };
 
 } // namespace beyond_the_stars::runtime_detail

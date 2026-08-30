@@ -3,8 +3,8 @@
 #include <algorithm>
 #include <compare>
 #include <cstdint>
-#include <iterator>
 #include <initializer_list>
+#include <iterator>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -16,20 +16,18 @@ class NavigationIdentifier final {
 public:
     constexpr NavigationIdentifier() noexcept = default;
 
-    [[nodiscard]] static constexpr NavigationIdentifier fromName(
-        std::string_view name) noexcept {
-        if (name.empty()) return {};
+    [[nodiscard]] static constexpr NavigationIdentifier fromName(std::string_view name) noexcept {
+        if (name.empty())
+            return {};
         std::uint64_t value = 14695981039346656037ULL;
         for (const char character : name) {
-            value ^= static_cast<std::uint8_t>(
-                static_cast<unsigned char>(character));
+            value ^= static_cast<std::uint8_t>(static_cast<unsigned char>(character));
             value *= 1099511628211ULL;
         }
         return NavigationIdentifier(value == 0 ? 1 : value);
     }
 
-    [[nodiscard]] static constexpr NavigationIdentifier fromValue(
-        std::uint64_t value) noexcept {
+    [[nodiscard]] static constexpr NavigationIdentifier fromValue(std::uint64_t value) noexcept {
         return NavigationIdentifier(value);
     }
 
@@ -41,12 +39,10 @@ public:
         return value_ != 0;
     }
 
-    constexpr auto operator<=>(
-        const NavigationIdentifier&) const noexcept = default;
+    constexpr auto operator<=>(const NavigationIdentifier&) const noexcept = default;
 
 private:
-    explicit constexpr NavigationIdentifier(std::uint64_t value) noexcept
-        : value_(value) {}
+    explicit constexpr NavigationIdentifier(std::uint64_t value) noexcept : value_(value) {}
 
     std::uint64_t value_{};
 };
@@ -70,31 +66,34 @@ public:
     }
 
     [[nodiscard]] bool allows(Identifier identifier) const noexcept {
-        return identifier.valid() && (allowsAll_ ||
-               std::binary_search(
-                   values_.begin(), values_.end(), identifier));
+        return identifier.valid()
+               && (allowsAll_ || std::binary_search(values_.begin(), values_.end(), identifier));
     }
 
     [[nodiscard]] bool allow(Identifier identifier) {
-        if (!identifier.valid() || allowsAll_) return false;
-        const auto position =
-            std::lower_bound(values_.begin(), values_.end(), identifier);
-        if (position != values_.end() && *position == identifier) return false;
+        if (!identifier.valid() || allowsAll_)
+            return false;
+        const auto position = std::lower_bound(values_.begin(), values_.end(), identifier);
+        if (position != values_.end() && *position == identifier)
+            return false;
         values_.insert(position, identifier);
         return true;
     }
 
     void intersect(const NavigationIdentifierSet& other) {
-        if (other.allowsAll_) return;
+        if (other.allowsAll_)
+            return;
         if (allowsAll_) {
             *this = other;
             return;
         }
         std::vector<Identifier> intersection;
         intersection.reserve(std::min(values_.size(), other.values_.size()));
-        std::set_intersection(
-            values_.begin(), values_.end(), other.values_.begin(),
-            other.values_.end(), std::back_inserter(intersection));
+        std::set_intersection(values_.begin(),
+                              values_.end(),
+                              other.values_.begin(),
+                              other.values_.end(),
+                              std::back_inserter(intersection));
         values_ = std::move(intersection);
     }
 
@@ -102,7 +101,9 @@ public:
         return !allowsAll_ && values_.empty();
     }
 
-    [[nodiscard]] bool allowsAll() const noexcept { return allowsAll_; }
+    [[nodiscard]] bool allowsAll() const noexcept {
+        return allowsAll_;
+    }
 
     [[nodiscard]] const std::vector<Identifier>& values() const noexcept {
         return values_;

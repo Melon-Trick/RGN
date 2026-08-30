@@ -23,7 +23,9 @@ public:
     [[nodiscard]] constexpr explicit operator bool() const noexcept {
         return valid();
     }
-    [[nodiscard]] constexpr Index index() const noexcept { return index_; }
+    [[nodiscard]] constexpr Index index() const noexcept {
+        return index_;
+    }
     [[nodiscard]] constexpr Generation generation() const noexcept {
         return generation_;
     }

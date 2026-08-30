@@ -27,8 +27,7 @@ enum class NavigationPipelineCompileError {
 
 class CompiledQueryPipeline final {
 public:
-    [[nodiscard]] PathResult execute(
-        const Volume& volume, Vec3 start, Vec3 goal) const;
+    [[nodiscard]] PathResult execute(const Volume& volume, Vec3 start, Vec3 goal) const;
     [[nodiscard]] std::string_view plannerName() const noexcept {
         return plannerName_;
     }
@@ -41,11 +40,12 @@ public:
 
 private:
     friend class NavigationQueryCompiler;
-    CompiledQueryPipeline(
-        std::string plannerName, NavigationPlannerFunction planner,
-        const void* plannerContext,
-        std::optional<SearchAlgorithm> builtInAlgorithm,
-        std::shared_ptr<const void> plannerLifetime, QueryOptions options);
+    CompiledQueryPipeline(std::string plannerName,
+                          NavigationPlannerFunction planner,
+                          const void* plannerContext,
+                          std::optional<SearchAlgorithm> builtInAlgorithm,
+                          std::shared_ptr<const void> plannerLifetime,
+                          QueryOptions options);
 
     std::string plannerName_;
     NavigationPlannerFunction planner_{};
@@ -61,23 +61,21 @@ struct NavigationPipelineCompileResult {
     std::string message;
 
     [[nodiscard]] explicit operator bool() const noexcept {
-        return pipeline.has_value() &&
-               error == NavigationPipelineCompileError::none;
+        return pipeline.has_value() && error == NavigationPipelineCompileError::none;
     }
 };
 
 class NavigationQueryCompiler final {
 public:
-    NavigationQueryCompiler(
-        const NavigationPlannerRegistry& planners,
-        const NavigationCostRegistry& costs,
-        const NavigationConstraintRegistry& constraints,
-        const NavigationHeuristicRegistry& heuristics) noexcept
+    NavigationQueryCompiler(const NavigationPlannerRegistry& planners,
+                            const NavigationCostRegistry& costs,
+                            const NavigationConstraintRegistry& constraints,
+                            const NavigationHeuristicRegistry& heuristics) noexcept
         : planners_(&planners), costs_(&costs), constraints_(&constraints),
           heuristics_(&heuristics) {}
 
-    [[nodiscard]] NavigationPipelineCompileResult compile(
-        const NavigationPipelineRequest& request) const;
+    [[nodiscard]] NavigationPipelineCompileResult
+    compile(const NavigationPipelineRequest& request) const;
 
 private:
     const NavigationPlannerRegistry* planners_{};

@@ -12,18 +12,13 @@ beyond_the_stars::TriangleSoup makeGrid(int side) {
     using beyond_the_stars::Triangle;
     using beyond_the_stars::Vec3;
     std::vector<Triangle> triangles;
-    triangles.reserve(
-        static_cast<std::size_t>(side) * static_cast<std::size_t>(side) * 2U);
+    triangles.reserve(static_cast<std::size_t>(side) * static_cast<std::size_t>(side) * 2U);
     for (int y = 0; y < side; ++y) {
         for (int x = 0; x < side; ++x) {
-            const Vec3 lowerLeft{
-                static_cast<float>(x), static_cast<float>(y), 0.0F};
-            const Vec3 lowerRight{
-                static_cast<float>(x + 1), static_cast<float>(y), 0.0F};
-            const Vec3 upperRight{
-                static_cast<float>(x + 1), static_cast<float>(y + 1), 0.0F};
-            const Vec3 upperLeft{
-                static_cast<float>(x), static_cast<float>(y + 1), 0.0F};
+            const Vec3 lowerLeft{static_cast<float>(x), static_cast<float>(y), 0.0F};
+            const Vec3 lowerRight{static_cast<float>(x + 1), static_cast<float>(y), 0.0F};
+            const Vec3 upperRight{static_cast<float>(x + 1), static_cast<float>(y + 1), 0.0F};
+            const Vec3 upperLeft{static_cast<float>(x), static_cast<float>(y + 1), 0.0F};
             triangles.push_back({lowerLeft, lowerRight, upperRight});
             triangles.push_back({lowerLeft, upperRight, upperLeft});
         }
@@ -47,16 +42,15 @@ int main() {
     const auto buildStarted = Clock::now();
     const SurfaceBuildResult built = provider.build(geometry, settings);
     const double buildMilliseconds =
-        std::chrono::duration<double, std::milli>(
-            Clock::now() - buildStarted).count();
-    if (!built) return EXIT_FAILURE;
+        std::chrono::duration<double, std::milli>(Clock::now() - buildStarted).count();
+    if (!built)
+        return EXIT_FAILURE;
 
     QueryOptions options;
     options.search.maximumExpandedNodes = 100'000;
     const Vec3 start{0.25F, 0.25F, 0.2F};
     const Vec3 goal{
-        static_cast<float>(gridSide) - 0.25F,
-        static_cast<float>(gridSide) - 0.25F, 0.2F};
+        static_cast<float>(gridSide) - 0.25F, static_cast<float>(gridSide) - 0.25F, 0.2F};
     std::size_t succeeded{};
     std::uint64_t checksum{};
     const auto queriesStarted = Clock::now();
@@ -69,19 +63,16 @@ int main() {
         }
     }
     const double queryMilliseconds =
-        std::chrono::duration<double, std::milli>(
-            Clock::now() - queriesStarted).count();
+        std::chrono::duration<double, std::milli>(Clock::now() - queriesStarted).count();
 
-    std::cout
-        << "surface_patches=" << built.patchCount << '\n'
-        << "surface_edges=" << built.edgeCount << '\n'
-        << "build_ms=" << buildMilliseconds << '\n'
-        << "queries=" << queryCount << '\n'
-        << "queries_succeeded=" << succeeded << '\n'
-        << "query_total_ms=" << queryMilliseconds << '\n'
-        << "query_average_us="
-        << queryMilliseconds * 1'000.0 /
-               static_cast<double>(queryCount) << '\n'
-        << "checksum=" << checksum << '\n';
+    std::cout << "surface_patches=" << built.patchCount << '\n'
+              << "surface_edges=" << built.edgeCount << '\n'
+              << "build_ms=" << buildMilliseconds << '\n'
+              << "queries=" << queryCount << '\n'
+              << "queries_succeeded=" << succeeded << '\n'
+              << "query_total_ms=" << queryMilliseconds << '\n'
+              << "query_average_us="
+              << queryMilliseconds * 1'000.0 / static_cast<double>(queryCount) << '\n'
+              << "checksum=" << checksum << '\n';
     return succeeded == queryCount ? EXIT_SUCCESS : EXIT_FAILURE;
 }

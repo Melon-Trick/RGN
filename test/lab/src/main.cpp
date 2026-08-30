@@ -7,9 +7,8 @@
 namespace {
 
 void printUsage() {
-    std::cout
-        << "Usage: beyond-the-stars.lab --scenario FILE --output DIRECTORY "
-           "[--live|--connect|--headless]\n";
+    std::cout << "Usage: beyond-the-stars.lab --scenario FILE --output DIRECTORY "
+                 "[--live|--connect|--headless]\n";
 }
 
 } // namespace

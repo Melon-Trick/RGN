@@ -15,8 +15,8 @@ struct ChunkWorldAssembly {
     std::vector<NavigationPortal> portals;
 };
 
-[[nodiscard]] std::optional<ChunkWorldAssembly> assembleChunkWorld(
-    std::span<const std::shared_ptr<NavigationChunk>> chunks,
-    float maximumPortalGap);
+[[nodiscard]] std::optional<ChunkWorldAssembly>
+assembleChunkWorld(std::span<const std::shared_ptr<NavigationChunk>> chunks,
+                   float maximumPortalGap);
 
 } // namespace beyond_the_stars::detail

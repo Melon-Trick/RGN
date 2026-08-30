@@ -25,8 +25,7 @@ int main() {
         const auto vehicleStep = vehicle.step(vehicleState, vehicleControl, environment, 0.001F);
         const auto flightStep = flight.step(flightState, flightControl, environment, 0.001F);
         if (!vehicleStep.valid() || !flightStep.valid()) {
-            std::cerr << "invalid_motion_step=" << index
-                      << " vehicle=" << vehicleStep.valid()
+            std::cerr << "invalid_motion_step=" << index << " vehicle=" << vehicleStep.valid()
                       << " flight=" << flightStep.valid() << '\n';
             return EXIT_FAILURE;
         }
@@ -34,12 +33,13 @@ int main() {
         flightState = flightStep.state;
         checksum += vehicleStep.rolloverRisk + flightStep.linearAcceleration.z * 1.0e-6F;
     }
-    const auto motionElapsed = std::chrono::duration<double, std::milli>(
-        std::chrono::steady_clock::now() - motionBegin);
+    const auto motionElapsed =
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - motionBegin);
 
-    const auto first = Volume::empty(
-        {{0.0F, 0.0F, 0.0F}, {8.0F, 8.0F, 4.0F}}, {0.5F, 0.0F, 100'000});
-    if (!first) return EXIT_FAILURE;
+    const auto first =
+        Volume::empty({{0.0F, 0.0F, 0.0F}, {8.0F, 8.0F, 4.0F}}, {0.5F, 0.0F, 100'000});
+    if (!first)
+        return EXIT_FAILURE;
     NavigationSpatialQuerySettings spatial;
     spatial.randomSeed = 7;
     constexpr std::size_t queryIterations = 1'000;
@@ -47,9 +47,10 @@ int main() {
     std::size_t projected{};
     for (std::size_t index = 0; index < queryIterations; ++index)
         projected += NavigationSpatialQuery::randomNavigable(
-            *first.volume, first.volume->volumeBounds(), 16, spatial).size();
-    const auto queryElapsed = std::chrono::duration<double, std::milli>(
-        std::chrono::steady_clock::now() - queryBegin);
+                         *first.volume, first.volume->volumeBounds(), 16, spatial)
+                         .size();
+    const auto queryElapsed =
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - queryBegin);
 
     std::cout << "motion_steps=" << motionSteps << '\n'
               << "motion_ms=" << motionElapsed.count() << '\n'

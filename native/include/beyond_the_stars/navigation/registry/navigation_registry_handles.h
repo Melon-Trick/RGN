@@ -10,14 +10,10 @@ struct NavigationCostRegistryTag;
 struct NavigationConstraintRegistryTag;
 struct NavigationHeuristicRegistryTag;
 
-using NavigationPlannerHandle =
-    GenerationalHandle<NavigationPlannerRegistryTag>;
-using NavigationProviderHandle =
-    GenerationalHandle<NavigationProviderRegistryTag>;
+using NavigationPlannerHandle = GenerationalHandle<NavigationPlannerRegistryTag>;
+using NavigationProviderHandle = GenerationalHandle<NavigationProviderRegistryTag>;
 using NavigationCostHandle = GenerationalHandle<NavigationCostRegistryTag>;
-using NavigationConstraintHandle =
-    GenerationalHandle<NavigationConstraintRegistryTag>;
-using NavigationHeuristicHandle =
-    GenerationalHandle<NavigationHeuristicRegistryTag>;
+using NavigationConstraintHandle = GenerationalHandle<NavigationConstraintRegistryTag>;
+using NavigationHeuristicHandle = GenerationalHandle<NavigationHeuristicRegistryTag>;
 
 } // namespace beyond_the_stars

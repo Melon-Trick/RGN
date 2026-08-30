@@ -36,15 +36,21 @@ public:
 
     [[nodiscard]] bool setPath(Path path);
     void clear() noexcept;
-    [[nodiscard]] bool hasPath() const noexcept { return !path_.points.empty(); }
-    [[nodiscard]] const Path& path() const noexcept { return path_; }
-    [[nodiscard]] std::size_t cursor() const noexcept { return cursor_; }
+    [[nodiscard]] bool hasPath() const noexcept {
+        return !path_.points.empty();
+    }
+    [[nodiscard]] const Path& path() const noexcept {
+        return path_;
+    }
+    [[nodiscard]] std::size_t cursor() const noexcept {
+        return cursor_;
+    }
     [[nodiscard]] const NavigationPathFollowerSettings& settings() const noexcept {
         return settings_;
     }
 
-    [[nodiscard]] NavigationDesiredMotion follow(
-        Vec3 position, Vec3 currentVelocity, float deltaTime);
+    [[nodiscard]] NavigationDesiredMotion
+    follow(Vec3 position, Vec3 currentVelocity, float deltaTime);
     [[nodiscard]] float remainingDistance(Vec3 position) const noexcept;
 
 private:

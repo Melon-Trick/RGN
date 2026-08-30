@@ -23,25 +23,23 @@ struct NavigationReferenceFrameState {
 
 class NavigationReferenceFrameProvider final : public INavigationProvider {
 public:
-    NavigationReferenceFrameProvider(
-        NavigationReferenceFrameId id,
-        std::shared_ptr<const INavigationProvider> localProvider,
-        NavigationTransform transform, Vec3 linearVelocity = {},
-        Vec3 angularVelocity = {});
+    NavigationReferenceFrameProvider(NavigationReferenceFrameId id,
+                                     std::shared_ptr<const INavigationProvider> localProvider,
+                                     NavigationTransform transform,
+                                     Vec3 linearVelocity = {},
+                                     Vec3 angularVelocity = {});
     ~NavigationReferenceFrameProvider() override;
 
     [[nodiscard]] NavDomain domain() const noexcept override;
     [[nodiscard]] bool valid() const noexcept override;
     [[nodiscard]] Aabb bounds() const noexcept override;
-    [[nodiscard]] PathResult findPath(
-        Vec3 start, Vec3 goal,
-        const QueryOptions& options = {}) const override;
+    [[nodiscard]] PathResult
+    findPath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const override;
 
     [[nodiscard]] NavigationReferenceFrameState state() const noexcept;
     [[nodiscard]] NavigationTransform predict(float seconds) const noexcept;
     [[nodiscard]] bool pathCurrent(const Path& path) const noexcept;
-    bool update(NavigationTransform transform, Vec3 linearVelocity = {},
-                Vec3 angularVelocity = {});
+    bool update(NavigationTransform transform, Vec3 linearVelocity = {}, Vec3 angularVelocity = {});
 
 private:
     struct Implementation;
@@ -57,20 +55,22 @@ public:
     NavigationReferenceFrameSystem(NavigationReferenceFrameSystem&&) noexcept;
     NavigationReferenceFrameSystem& operator=(NavigationReferenceFrameSystem&&) noexcept;
 
-    [[nodiscard]] std::optional<NavigationReferenceFrameId> registerFrame(
-        std::shared_ptr<const INavigationProvider> localProvider,
-        NavigationTransform transform = {}, Vec3 linearVelocity = {},
-        Vec3 angularVelocity = {});
+    [[nodiscard]] std::optional<NavigationReferenceFrameId>
+    registerFrame(std::shared_ptr<const INavigationProvider> localProvider,
+                  NavigationTransform transform = {},
+                  Vec3 linearVelocity = {},
+                  Vec3 angularVelocity = {});
     bool updateFrame(NavigationReferenceFrameId id,
                      NavigationTransform transform,
-                     Vec3 linearVelocity = {}, Vec3 angularVelocity = {}) const;
+                     Vec3 linearVelocity = {},
+                     Vec3 angularVelocity = {}) const;
     bool removeFrame(NavigationReferenceFrameId id);
     void clear();
 
-    [[nodiscard]] std::shared_ptr<NavigationReferenceFrameProvider> provider(
-        NavigationReferenceFrameId id) const;
-    [[nodiscard]] std::optional<NavigationReferenceFrameState> frame(
-        NavigationReferenceFrameId id) const;
+    [[nodiscard]] std::shared_ptr<NavigationReferenceFrameProvider>
+    provider(NavigationReferenceFrameId id) const;
+    [[nodiscard]] std::optional<NavigationReferenceFrameState>
+    frame(NavigationReferenceFrameId id) const;
     [[nodiscard]] std::vector<NavigationReferenceFrameState> frames() const;
     [[nodiscard]] bool pathCurrent(const Path& path) const;
     bool rebase(Path& path) const;

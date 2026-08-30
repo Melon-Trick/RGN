@@ -18,10 +18,10 @@ struct VolumeReachabilityAnalysis {
 
 class VolumeReachability final {
 public:
-    [[nodiscard]] static VolumeReachabilityAnalysis analyze(
-        std::span<const Vec3> seeds, float agentRadius,
-        std::size_t maximumVisitedVoxels,
-        const VolumeTraversalQuery& query);
+    [[nodiscard]] static VolumeReachabilityAnalysis analyze(std::span<const Vec3> seeds,
+                                                            float agentRadius,
+                                                            std::size_t maximumVisitedVoxels,
+                                                            const VolumeTraversalQuery& query);
 };
 
 } // namespace beyond_the_stars::detail

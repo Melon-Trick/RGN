@@ -5,15 +5,13 @@
 namespace beyond_the_stars::runtime_detail {
 
 bool isTerminalQueryState(NavigationQueryState state) noexcept {
-    return state == NavigationQueryState::rejected ||
-           state == NavigationQueryState::succeeded ||
-           state == NavigationQueryState::failed ||
-           state == NavigationQueryState::cancelled ||
-           state == NavigationQueryState::timedOut;
+    return state == NavigationQueryState::rejected || state == NavigationQueryState::succeeded
+           || state == NavigationQueryState::failed || state == NavigationQueryState::cancelled
+           || state == NavigationQueryState::timedOut;
 }
 
-NavigationQueryControlBlock::NavigationQueryControlBlock(
-    NavigationQueryId id, NavigationQueryState initialState)
+NavigationQueryControlBlock::NavigationQueryControlBlock(NavigationQueryId id,
+                                                         NavigationQueryState initialState)
     : id_(id), state_(initialState),
       cancellationRequested_(std::make_shared<std::atomic_bool>(false)) {}
 
@@ -30,7 +28,8 @@ bool NavigationQueryControlBlock::ready() const noexcept {
 }
 
 bool NavigationQueryControlBlock::requestCancellation() noexcept {
-    if (ready()) return false;
+    if (ready())
+        return false;
     cancellationRequested_->store(true);
     return true;
 }
@@ -44,15 +43,16 @@ NavigationQueryControlBlock::cancellationFlag() const noexcept {
     return cancellationRequested_;
 }
 
-bool NavigationQueryControlBlock::waitFor(
-    std::chrono::milliseconds timeout) const {
-    if (timeout.count() < 0) return false;
+bool NavigationQueryControlBlock::waitFor(std::chrono::milliseconds timeout) const {
+    if (timeout.count() < 0)
+        return false;
     std::unique_lock lock(mutex_);
     return completed_.wait_for(lock, timeout, [this] { return ready(); });
 }
 
 std::optional<PathResult> NavigationQueryControlBlock::result() const {
-    if (!ready()) return std::nullopt;
+    if (!ready())
+        return std::nullopt;
     std::lock_guard lock(mutex_);
     return result_;
 }
@@ -61,8 +61,7 @@ void NavigationQueryControlBlock::markRunning() noexcept {
     state_.store(NavigationQueryState::running);
 }
 
-void NavigationQueryControlBlock::complete(
-    NavigationQueryState finalState, PathResult result) {
+void NavigationQueryControlBlock::complete(NavigationQueryState finalState, PathResult result) {
     {
         std::lock_guard lock(mutex_);
         result_ = std::move(result);

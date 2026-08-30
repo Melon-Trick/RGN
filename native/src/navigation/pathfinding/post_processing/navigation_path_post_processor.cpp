@@ -1,6 +1,5 @@
-#include <beyond_the_stars/navigation/pathfinding/post_processing/navigation_path_post_processor.h>
-
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_path.h>
+#include <beyond_the_stars/navigation/pathfinding/post_processing/navigation_path_post_processor.h>
 #include <beyond_the_stars/navigation/pathfinding/post_processing/path_annotation_stages.h>
 #include <beyond_the_stars/navigation/pathfinding/post_processing/path_optimization_stages.h>
 #include <beyond_the_stars/navigation/pathfinding/post_processing/path_segment_evaluator.h>
@@ -10,46 +9,39 @@
 namespace beyond_the_stars {
 
 NavigationPathSegmentEvaluation NavigationPathPostProcessor::evaluateSegment(
-    const Volume& volume, Vec3 start, Vec3 end,
-    const QueryOptions& options) {
-    return post_processing_detail::PathSegmentEvaluator::evaluate(
-        volume, start, end, options);
+    const Volume& volume, Vec3 start, Vec3 end, const QueryOptions& options) {
+    return post_processing_detail::PathSegmentEvaluator::evaluate(volume, start, end, options);
 }
 
-bool NavigationPathPostProcessor::validate(
-    const Path& path, const Volume& volume, const QueryOptions& options,
-    std::size_t* validationSamples) {
+bool NavigationPathPostProcessor::validate(const Path& path,
+                                           const Volume& volume,
+                                           const QueryOptions& options,
+                                           std::size_t* validationSamples) {
     return post_processing_detail::PathSegmentEvaluator::validate(
         path, volume, options, validationSamples);
 }
 
-bool NavigationPathPostProcessor::process(
-    Path& path, const Volume& volume, const QueryOptions& options) {
-    if (path.points.empty()) return false;
+bool NavigationPathPostProcessor::process(Path& path,
+                                          const Volume& volume,
+                                          const QueryOptions& options) {
+    if (path.points.empty())
+        return false;
     const std::vector<PathPoint> raw = path.points;
     path.postProcess = {};
     path.postProcess.rawPointCount = raw.size();
 
-    post_processing_detail::PathOptimizationStages::shortcut(
-        path, volume, options);
-    post_processing_detail::PathOptimizationStages::smooth(
-        path, volume, options);
-    if (!validate(
-            path, volume, options,
-            &path.postProcess.validationSamples)) {
+    post_processing_detail::PathOptimizationStages::shortcut(path, volume, options);
+    post_processing_detail::PathOptimizationStages::smooth(path, volume, options);
+    if (!validate(path, volume, options, &path.postProcess.validationSamples)) {
         path.points = raw;
         path.postProcess.revertedToRawPath = true;
-        if (!validate(
-                path, volume, options,
-                &path.postProcess.validationSamples))
+        if (!validate(path, volume, options, &path.postProcess.validationSamples))
             return false;
     }
 
     path.postProcess.finalPointCount = path.points.size();
-    post_processing_detail::PathAnnotationStages::buildCorridor(
-        path, volume, options);
-    post_processing_detail::PathAnnotationStages::annotateTrajectory(
-        path, volume, options);
+    post_processing_detail::PathAnnotationStages::buildCorridor(path, volume, options);
+    post_processing_detail::PathAnnotationStages::annotateTrajectory(path, volume, options);
     path.length = pathLength(path);
     return true;
 }

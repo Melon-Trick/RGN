@@ -1,13 +1,13 @@
 #include <beyond_the_stars/navigation/spatial/spatial_math.h>
 
 #if defined(__GNUC__) || defined(__clang__)
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wold-style-cast"
-#pragma GCC diagnostic ignored "-Wundef"
+    #pragma GCC diagnostic push
+    #pragma GCC diagnostic ignored "-Wold-style-cast"
+    #pragma GCC diagnostic ignored "-Wundef"
 #endif
 #include <beyond_the_stars/navigation/spatial/spatial_index.h>
 #if defined(__GNUC__) || defined(__clang__)
-#pragma GCC diagnostic pop
+    #pragma GCC diagnostic pop
 #endif
 
 #include <algorithm>
@@ -18,11 +18,12 @@
 namespace beyond_the_stars {
 
 SpatialCode spatialEncode(Int3 coordinate) noexcept {
-    if (coordinate.x < 0 || coordinate.y < 0 || coordinate.z < 0) return 0;
-    return static_cast<SpatialCode>(morton3D_64_encode(
-        static_cast<std::uint_fast32_t>(coordinate.x),
-        static_cast<std::uint_fast32_t>(coordinate.y),
-        static_cast<std::uint_fast32_t>(coordinate.z)));
+    if (coordinate.x < 0 || coordinate.y < 0 || coordinate.z < 0)
+        return 0;
+    return static_cast<SpatialCode>(
+        morton3D_64_encode(static_cast<std::uint_fast32_t>(coordinate.x),
+                           static_cast<std::uint_fast32_t>(coordinate.y),
+                           static_cast<std::uint_fast32_t>(coordinate.z)));
 }
 
 Int3 spatialDecode(SpatialCode code) noexcept {
@@ -30,8 +31,8 @@ Int3 spatialDecode(SpatialCode code) noexcept {
     std::uint_fast32_t y{};
     std::uint_fast32_t z{};
     morton3D_64_decode(code, x, y, z);
-    return {static_cast<std::int32_t>(x), static_cast<std::int32_t>(y),
-            static_cast<std::int32_t>(z)};
+    return {
+        static_cast<std::int32_t>(x), static_cast<std::int32_t>(y), static_cast<std::int32_t>(z)};
 }
 
 Vec3 subNodeOffset(std::uint8_t subNodeIndex, float nodeExtent) noexcept {
@@ -41,12 +42,14 @@ Vec3 subNodeOffset(std::uint8_t subNodeIndex, float nodeExtent) noexcept {
             (static_cast<float>(coordinate.z) - 0.5F) * nodeExtent};
 }
 
-std::optional<RayBoxIntersection> rayBoxIntersection(
-    const Aabb& box, Vec3 rayOrigin, Vec3 rayDirection, float rayLength) noexcept {
-    if (!box.valid() || !rayOrigin.finite() || !rayDirection.finite() ||
-        !std::isfinite(rayLength) || rayLength < 0.0F) return std::nullopt;
+std::optional<RayBoxIntersection>
+rayBoxIntersection(const Aabb& box, Vec3 rayOrigin, Vec3 rayDirection, float rayLength) noexcept {
+    if (!box.valid() || !rayOrigin.finite() || !rayDirection.finite() || !std::isfinite(rayLength)
+        || rayLength < 0.0F)
+        return std::nullopt;
     const float directionLength = rayDirection.length();
-    if (!std::isfinite(directionLength) || directionLength <= 1.0e-8F) return std::nullopt;
+    if (!std::isfinite(directionLength) || directionLength <= 1.0e-8F)
+        return std::nullopt;
     rayDirection /= directionLength;
     float entry = 0.0F;
     float exit = rayLength;
@@ -63,10 +66,12 @@ std::optional<RayBoxIntersection> rayBoxIntersection(
         const float inverse = 1.0F / direction[axis];
         float first = (minimum[axis] - origin[axis]) * inverse;
         float second = (maximum[axis] - origin[axis]) * inverse;
-        if (first > second) std::swap(first, second);
+        if (first > second)
+            std::swap(first, second);
         entry = std::max(entry, first);
         exit = std::min(exit, second);
-        if (entry > exit) return std::nullopt;
+        if (entry > exit)
+            return std::nullopt;
     }
     return RayBoxIntersection{entry, exit};
 }

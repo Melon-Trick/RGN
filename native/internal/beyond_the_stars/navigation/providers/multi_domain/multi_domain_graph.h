@@ -24,12 +24,10 @@ struct OrientedTransition {
 
 class MultiDomainGraph final {
 public:
-    MultiDomainGraph(
-        std::vector<ProviderEntry> providers = {},
-        std::vector<NavDomainTransition> transitions = {});
+    MultiDomainGraph(std::vector<ProviderEntry> providers = {},
+                     std::vector<NavDomainTransition> transitions = {});
 
-    [[nodiscard]] std::shared_ptr<const INavigationProvider> provider(
-        NavProviderId id) const;
+    [[nodiscard]] std::shared_ptr<const INavigationProvider> provider(NavProviderId id) const;
     [[nodiscard]] const std::vector<ProviderEntry>& providers() const noexcept {
         return providers_;
     }
@@ -40,8 +38,7 @@ public:
     [[nodiscard]] const std::vector<OrientedTransition>& orientations() const noexcept {
         return orientations_;
     }
-    [[nodiscard]] std::span<const std::size_t> outgoing(
-        NavProviderId provider) const noexcept;
+    [[nodiscard]] std::span<const std::size_t> outgoing(NavProviderId provider) const noexcept;
 
 private:
     std::vector<ProviderEntry> providers_;

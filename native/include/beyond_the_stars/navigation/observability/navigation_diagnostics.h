@@ -15,7 +15,13 @@
 
 namespace beyond_the_stars {
 
-enum class NavigationLogLevel { trace, debug, information, warning, error };
+enum class NavigationLogLevel {
+    trace,
+    debug,
+    information,
+    warning,
+    error
+};
 
 struct NavigationLogRecord {
     NavigationLogLevel level{NavigationLogLevel::information};
@@ -45,9 +51,7 @@ class NavigationQueryDebugTrace final : public NavigationQueryObserver {
 public:
     explicit NavigationQueryDebugTrace(std::size_t maximumRecordedNodes = 100'000);
 
-    void expanded(
-        VolumeId volume, Int3 coordinate,
-        float accumulatedCost) noexcept override;
+    void expanded(VolumeId volume, Int3 coordinate, float accumulatedCost) noexcept override;
     [[nodiscard]] std::vector<NavigationExpandedNode> nodes() const;
     [[nodiscard]] std::size_t droppedNodeCount() const noexcept;
     void clear() noexcept;
@@ -81,20 +85,20 @@ struct NavigationDebugFrame {
 
 class NavigationDebugFrameBuilder final {
 public:
-    [[nodiscard]] static NavigationDebugFrame capture(
-        const Volume& volume, const Path* path = nullptr,
-        std::span<const NavigationExpandedNode> expandedNodes = {},
-        std::size_t maximumPrimitives = 250'000);
+    [[nodiscard]] static NavigationDebugFrame
+    capture(const Volume& volume,
+            const Path* path = nullptr,
+            std::span<const NavigationExpandedNode> expandedNodes = {},
+            std::size_t maximumPrimitives = 250'000);
 };
 
 class NavigationDiagnostics final {
 public:
-    explicit NavigationDiagnostics(
-        std::size_t maximumRecords = 4'096,
-        std::shared_ptr<INavigationLogger> logger = {});
+    explicit NavigationDiagnostics(std::size_t maximumRecords = 4'096,
+                                   std::shared_ptr<INavigationLogger> logger = {});
 
-    void log(NavigationLogLevel level, std::string_view category,
-             std::string_view message) noexcept;
+    void
+    log(NavigationLogLevel level, std::string_view category, std::string_view message) noexcept;
     [[nodiscard]] std::vector<NavigationLogRecord> records() const;
     void clear() noexcept;
 

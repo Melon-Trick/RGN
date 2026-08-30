@@ -97,7 +97,6 @@ struct ScenarioLoadResult {
     }
 };
 
-[[nodiscard]] ScenarioLoadResult loadScenario(
-    const std::filesystem::path& path);
+[[nodiscard]] ScenarioLoadResult loadScenario(const std::filesystem::path& path);
 
 } // namespace beyond_the_stars::test_lab

@@ -28,8 +28,7 @@ public:
     void update();
     [[nodiscard]] bool occupied(Int3 coordinate) const noexcept;
     [[nodiscard]] float distanceInVoxels(Int3 coordinate) const noexcept;
-    [[nodiscard]] std::optional<Int3> closestObstacle(
-        Int3 coordinate) const noexcept;
+    [[nodiscard]] std::optional<Int3> closestObstacle(Int3 coordinate) const noexcept;
     [[nodiscard]] std::size_t lastUpdateWorkItemCount() const noexcept;
 
 private:

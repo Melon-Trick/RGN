@@ -1,8 +1,8 @@
 #pragma once
 
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 #include <beyond_the_stars/navigation/spatial/spatial_math.h>
+#include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -22,7 +22,7 @@ namespace beyond_the_stars {
 namespace detail {
 class VolumeArchiveCodec;
 class VolumeMutation;
-}
+} // namespace detail
 
 enum class BuildError {
     none,
@@ -92,89 +92,108 @@ struct BuildResult {
     std::shared_ptr<Volume> volume;
     BuildError error{BuildError::none};
     std::string message;
-    [[nodiscard]] explicit operator bool() const noexcept { return volume != nullptr && error == BuildError::none; }
+    [[nodiscard]] explicit operator bool() const noexcept {
+        return volume != nullptr && error == BuildError::none;
+    }
 };
 
 class Volume final {
 public:
-    static BuildResult build(Aabb volumeBounds, const GeometryProvider& geometry,
-                             VolumeBuildSettings settings = {});
+    static BuildResult
+    build(Aabb volumeBounds, const GeometryProvider& geometry, VolumeBuildSettings settings = {});
     static BuildResult empty(Aabb volumeBounds, VolumeBuildSettings settings = {});
 
     Volume(const Volume&) = delete;
     Volume& operator=(const Volume&) = delete;
     ~Volume();
 
-    [[nodiscard]] VolumeId id() const noexcept { return id_; }
-    [[nodiscard]] const Aabb& volumeBounds() const noexcept { return volumeBounds_; }
-    [[nodiscard]] const Aabb& navigationBounds() const noexcept { return navigationBounds_; }
-    [[nodiscard]] float voxelSize() const noexcept { return voxelSize_; }
-    [[nodiscard]] Int3 dimensions() const noexcept { return dimensions_; }
+    [[nodiscard]] VolumeId id() const noexcept {
+        return id_;
+    }
+    [[nodiscard]] const Aabb& volumeBounds() const noexcept {
+        return volumeBounds_;
+    }
+    [[nodiscard]] const Aabb& navigationBounds() const noexcept {
+        return navigationBounds_;
+    }
+    [[nodiscard]] float voxelSize() const noexcept {
+        return voxelSize_;
+    }
+    [[nodiscard]] Int3 dimensions() const noexcept {
+        return dimensions_;
+    }
     [[nodiscard]] std::uint64_t revision() const;
     [[nodiscard]] SvoStats stats() const;
     [[nodiscard]] bool serialize(std::ostream& output) const;
     static BuildResult deserialize(std::istream& input, const VolumeArchiveLimits& limits = {});
 
     [[nodiscard]] bool contains(Int3 coordinate) const noexcept;
-    [[nodiscard]] bool contains(Vec3 point) const noexcept { return volumeBounds_.contains(point); }
+    [[nodiscard]] bool contains(Vec3 point) const noexcept {
+        return volumeBounds_.contains(point);
+    }
     [[nodiscard]] std::optional<Int3> worldToVoxel(Vec3 point) const noexcept;
     [[nodiscard]] Vec3 voxelCenter(Int3 coordinate) const noexcept;
     [[nodiscard]] Aabb voxelBounds(Int3 coordinate) const noexcept;
     [[nodiscard]] bool occupied(Int3 coordinate) const;
     [[nodiscard]] bool traversable(Int3 coordinate, float radius = 0.0F) const;
-    [[nodiscard]] float clearance(
-        Int3 coordinate, float maximumDistance) const;
-    [[nodiscard]] float clearanceAt(
-        Vec3 position, float maximumDistance) const;
-    [[nodiscard]] Vec3 clearanceGradient(
-        Int3 coordinate, float maximumDistance) const;
+    [[nodiscard]] float clearance(Int3 coordinate, float maximumDistance) const;
+    [[nodiscard]] float clearanceAt(Vec3 position, float maximumDistance) const;
+    [[nodiscard]] Vec3 clearanceGradient(Int3 coordinate, float maximumDistance) const;
     [[nodiscard]] ClearanceFieldStats clearanceFieldStats() const;
     void clearClearanceFieldCache() const;
-    [[nodiscard]] std::vector<Int3> freeNeighbours(Int3 coordinate, int connectivity = 26,
-                                                   float radius = 0.0F) const;
-    [[nodiscard]] std::optional<Int3> closestFree(Vec3 point, float radius = 0.0F,
-                                                  std::size_t maximumVisited = 100'000) const;
+    [[nodiscard]] std::vector<Int3>
+    freeNeighbours(Int3 coordinate, int connectivity = 26, float radius = 0.0F) const;
+    [[nodiscard]] std::optional<Int3>
+    closestFree(Vec3 point, float radius = 0.0F, std::size_t maximumVisited = 100'000) const;
     [[nodiscard]] std::vector<Int3> occupiedVoxels() const;
     [[nodiscard]] std::uint64_t leafMask(Int3 leafCoordinate) const;
     [[nodiscard]] std::size_t hierarchyLayerCount() const;
-    [[nodiscard]] std::uint8_t occupiedChildrenMask(
-        LayerIndex layer, SpatialCode parentCode) const;
-    [[nodiscard]] std::uint8_t fullyOccupiedChildrenMask(
-        LayerIndex layer, SpatialCode parentCode) const;
+    [[nodiscard]] std::uint8_t occupiedChildrenMask(LayerIndex layer, SpatialCode parentCode) const;
+    [[nodiscard]] std::uint8_t fullyOccupiedChildrenMask(LayerIndex layer,
+                                                         SpatialCode parentCode) const;
     [[nodiscard]] std::vector<HierarchyLayerStats> hierarchyStats() const;
     [[nodiscard]] std::shared_ptr<const Volume> immutableSnapshot() const;
 
     bool setOccupied(Int3 coordinate, bool value);
     std::size_t setOccupied(const Aabb& area, bool value);
-    std::size_t replaceOccupied(
-        const Aabb& area, std::span<const Int3> occupiedCoordinates);
-    [[nodiscard]] ReachabilityPruneResult retainReachableFrom(
-        std::span<const Vec3> seeds, float agentRadius = 0.0F,
-        std::size_t maximumVisitedVoxels = 10'000'000);
+    std::size_t replaceOccupied(const Aabb& area, std::span<const Int3> occupiedCoordinates);
+    [[nodiscard]] ReachabilityPruneResult
+    retainReachableFrom(std::span<const Vec3> seeds,
+                        float agentRadius = 0.0F,
+                        std::size_t maximumVisitedVoxels = 10'000'000);
 
 private:
     friend class NavigationDynamicOcclusion;
     friend class detail::VolumeArchiveCodec;
     friend class detail::VolumeMutation;
     struct State;
-    Volume(Aabb volumeBounds, Aabb navigationBounds, float voxelSize,
-           Int3 dimensions, std::uint64_t maximumPropagatedVoxelCount,
-           float maximumPropagatedDistance);
-    Volume(VolumeId id, Aabb volumeBounds, Aabb navigationBounds,
-           float voxelSize, Int3 dimensions,
+    Volume(Aabb volumeBounds,
+           Aabb navigationBounds,
+           float voxelSize,
+           Int3 dimensions,
            std::uint64_t maximumPropagatedVoxelCount,
            float maximumPropagatedDistance);
-    Volume(VolumeId id, Aabb volumeBounds, Aabb navigationBounds,
-           float voxelSize, Int3 dimensions,
+    Volume(VolumeId id,
+           Aabb volumeBounds,
+           Aabb navigationBounds,
+           float voxelSize,
+           Int3 dimensions,
+           std::uint64_t maximumPropagatedVoxelCount,
+           float maximumPropagatedDistance);
+    Volume(VolumeId id,
+           Aabb volumeBounds,
+           Aabb navigationBounds,
+           float voxelSize,
+           Int3 dimensions,
            std::uint64_t maximumPropagatedVoxelCount,
            float maximumPropagatedDistance,
            std::shared_ptr<State> state);
     static BuildResult create(Aabb volumeBounds, VolumeBuildSettings settings);
     static void reserveId(VolumeId id) noexcept;
     [[nodiscard]] bool occupiedLocked(Int3 coordinate) const;
-    [[nodiscard]] bool replaceDynamicOcclusion(
-        const std::unordered_set<Int3, Int3Hash>& previous,
-        const std::unordered_set<Int3, Int3Hash>& replacement);
+    [[nodiscard]] bool
+    replaceDynamicOcclusion(const std::unordered_set<Int3, Int3Hash>& previous,
+                            const std::unordered_set<Int3, Int3Hash>& replacement);
 
     VolumeId id_{};
     Aabb volumeBounds_{};

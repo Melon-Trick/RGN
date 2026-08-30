@@ -32,10 +32,11 @@ struct DomainRouteSearchResult {
 
 class MultiDomainRouteSearch final {
 public:
-    [[nodiscard]] static DomainRouteSearchResult find(
-        const MultiDomainGraph& graph, Vec3 start, Vec3 goal,
-        const QueryOptions& queryOptions,
-        const MultiDomainSettings& settings);
+    [[nodiscard]] static DomainRouteSearchResult find(const MultiDomainGraph& graph,
+                                                      Vec3 start,
+                                                      Vec3 goal,
+                                                      const QueryOptions& queryOptions,
+                                                      const MultiDomainSettings& settings);
 };
 
 } // namespace beyond_the_stars::multi_domain_detail

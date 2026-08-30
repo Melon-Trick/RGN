@@ -1,7 +1,6 @@
+#include <beyond_the_stars/navigation/clearance/distance_propagation.h>
 #include <beyond_the_stars/navigation/clearance/volume_clearance_field.h>
 #include <beyond_the_stars/navigation/geometry/voxel_grid_geometry.h>
-
-#include <beyond_the_stars/navigation/clearance/distance_propagation.h>
 
 #include <algorithm>
 #include <cmath>
@@ -10,29 +9,29 @@
 namespace beyond_the_stars::detail {
 namespace {
 
-bool intervalsOverlap(
-    std::int64_t firstMinimum, std::int64_t firstMaximum,
-    std::int64_t secondMinimum, std::int64_t secondMaximum) noexcept {
+bool intervalsOverlap(std::int64_t firstMinimum,
+                      std::int64_t firstMaximum,
+                      std::int64_t secondMinimum,
+                      std::int64_t secondMaximum) noexcept {
     return firstMaximum >= secondMinimum && secondMaximum >= firstMinimum;
 }
 
 } // namespace
 
-VolumeClearanceField::VolumeClearanceField(
-    Aabb volumeBounds, Aabb navigationBounds, Int3 dimensions,
-    float voxelSize, std::uint64_t maximumPropagatedVoxelCount,
-    float maximumPropagatedDistance)
-    : volumeBounds_(volumeBounds), navigationOrigin_(navigationBounds.min),
-      dimensions_(dimensions), voxelSize_(voxelSize),
-      maximumPropagatedDistance_(maximumPropagatedDistance) {
-    const auto voxelCount = static_cast<std::uint64_t>(dimensions.x) *
-                            static_cast<std::uint64_t>(dimensions.y) *
-                            static_cast<std::uint64_t>(dimensions.z);
-    if (maximumPropagatedVoxelCount != 0 &&
-        voxelCount <= maximumPropagatedVoxelCount)
-        propagation_ =
-            std::make_unique<clearance_detail::DistancePropagation>(
-                dimensions, maximumPropagatedDistance / voxelSize);
+VolumeClearanceField::VolumeClearanceField(Aabb volumeBounds,
+                                           Aabb navigationBounds,
+                                           Int3 dimensions,
+                                           float voxelSize,
+                                           std::uint64_t maximumPropagatedVoxelCount,
+                                           float maximumPropagatedDistance)
+    : volumeBounds_(volumeBounds), navigationOrigin_(navigationBounds.min), dimensions_(dimensions),
+      voxelSize_(voxelSize), maximumPropagatedDistance_(maximumPropagatedDistance) {
+    const auto voxelCount = static_cast<std::uint64_t>(dimensions.x)
+                            * static_cast<std::uint64_t>(dimensions.y)
+                            * static_cast<std::uint64_t>(dimensions.z);
+    if (maximumPropagatedVoxelCount != 0 && voxelCount <= maximumPropagatedVoxelCount)
+        propagation_ = std::make_unique<clearance_detail::DistancePropagation>(
+            dimensions, maximumPropagatedDistance / voxelSize);
 }
 
 VolumeClearanceField::~VolumeClearanceField() = default;
@@ -40,8 +39,7 @@ VolumeClearanceField::~VolumeClearanceField() = default;
 // The source must be locked before copying its members, so assignments in the
 // body are required rather than an unlocked member-initializer list.
 // NOLINTBEGIN(cppcoreguidelines-prefer-member-initializer)
-VolumeClearanceField::VolumeClearanceField(
-    const VolumeClearanceField& other) {
+VolumeClearanceField::VolumeClearanceField(const VolumeClearanceField& other) {
     std::lock_guard lock(other.mutex_);
     volumeBounds_ = other.volumeBounds_;
     navigationOrigin_ = other.navigationOrigin_;
@@ -50,9 +48,7 @@ VolumeClearanceField::VolumeClearanceField(
     maximumPropagatedDistance_ = other.maximumPropagatedDistance_;
     tiles_ = other.tiles_;
     if (other.propagation_)
-        propagation_ =
-            std::make_unique<clearance_detail::DistancePropagation>(
-                *other.propagation_);
+        propagation_ = std::make_unique<clearance_detail::DistancePropagation>(*other.propagation_);
     cachedSampleCount_ = other.cachedSampleCount_;
     queryCount_ = other.queryCount_;
     hitCount_ = other.hitCount_;
@@ -64,16 +60,15 @@ VolumeClearanceField::VolumeClearanceField(
 }
 // NOLINTEND(cppcoreguidelines-prefer-member-initializer)
 
-float VolumeClearanceField::clearance(
-    Int3 coordinate, float maximumDistance,
-    const VolumeOccupancyView& occupancy) {
+float VolumeClearanceField::clearance(Int3 coordinate,
+                                      float maximumDistance,
+                                      const VolumeOccupancyView& occupancy) {
     if (const auto cached = lookup(coordinate, maximumDistance))
         return *cached;
 
     float result{};
     if (!occupancy.occupied(coordinate)) {
-        const Vec3 center =
-            gridVoxelCenter(navigationOrigin_, voxelSize_, coordinate);
+        const Vec3 center = gridVoxelCenter(navigationOrigin_, voxelSize_, coordinate);
         result = std::min({maximumDistance,
                            center.x - volumeBounds_.min.x,
                            volumeBounds_.max.x - center.x,
@@ -82,30 +77,22 @@ float VolumeClearanceField::clearance(
                            center.z - volumeBounds_.min.z,
                            volumeBounds_.max.z - center.z});
         if (result > 0.0F) {
-            if (const auto propagated =
-                    propagatedDistance(coordinate, result)) {
+            if (const auto propagated = propagatedDistance(coordinate, result)) {
                 result = std::min(result, *propagated);
             } else {
-                const auto radiusInVoxels = static_cast<std::int32_t>(
-                    std::ceil(result / voxelSize_)) + 1;
-                for (std::int32_t z = -radiusInVoxels;
-                     z <= radiusInVoxels; ++z)
-                    for (std::int32_t y = -radiusInVoxels;
-                         y <= radiusInVoxels; ++y)
-                        for (std::int32_t x = -radiusInVoxels;
-                             x <= radiusInVoxels; ++x) {
-                            const Int3 sample =
-                                coordinate + Int3{x, y, z};
-                            if (!gridContains(dimensions_, sample) ||
-                                !occupancy.occupied(sample))
+                const auto radiusInVoxels =
+                    static_cast<std::int32_t>(std::ceil(result / voxelSize_)) + 1;
+                for (std::int32_t z = -radiusInVoxels; z <= radiusInVoxels; ++z)
+                    for (std::int32_t y = -radiusInVoxels; y <= radiusInVoxels; ++y)
+                        for (std::int32_t x = -radiusInVoxels; x <= radiusInVoxels; ++x) {
+                            const Int3 sample = coordinate + Int3{x, y, z};
+                            if (!gridContains(dimensions_, sample) || !occupancy.occupied(sample))
                                 continue;
                             result = std::min(
                                 result,
-                                distance(
-                                    center,
-                                    gridVoxelBounds(
-                                        navigationOrigin_, voxelSize_, sample)
-                                        .closestPoint(center)));
+                                distance(center,
+                                         gridVoxelBounds(navigationOrigin_, voxelSize_, sample)
+                                             .closestPoint(center)));
                         }
             }
         }
@@ -115,19 +102,21 @@ float VolumeClearanceField::clearance(
     return result;
 }
 
-float VolumeClearanceField::clearanceAt(
-    Vec3 position, Int3 coordinate, float maximumDistance,
-    const VolumeOccupancyView& occupancy) const {
-    if (occupancy.occupied(coordinate)) return 0.0F;
-    float result = std::min(
-        {maximumDistance,
-         position.x - volumeBounds_.min.x,
-         volumeBounds_.max.x - position.x,
-         position.y - volumeBounds_.min.y,
-         volumeBounds_.max.y - position.y,
-         position.z - volumeBounds_.min.z,
-         volumeBounds_.max.z - position.z});
-    if (result <= 0.0F) return 0.0F;
+float VolumeClearanceField::clearanceAt(Vec3 position,
+                                        Int3 coordinate,
+                                        float maximumDistance,
+                                        const VolumeOccupancyView& occupancy) const {
+    if (occupancy.occupied(coordinate))
+        return 0.0F;
+    float result = std::min({maximumDistance,
+                             position.x - volumeBounds_.min.x,
+                             volumeBounds_.max.x - position.x,
+                             position.y - volumeBounds_.min.y,
+                             volumeBounds_.max.y - position.y,
+                             position.z - volumeBounds_.min.z,
+                             volumeBounds_.max.z - position.z});
+    if (result <= 0.0F)
+        return 0.0F;
 
     // A propagated obstacle is a conservative upper bound for the exact
     // point query. Starting from that bound keeps the exhaustive search exact
@@ -137,39 +126,31 @@ float VolumeClearanceField::clearanceAt(
         if (propagation_ && propagation_->valid()) {
             const auto closest = propagation_->closestObstacle(coordinate);
             if (closest && occupancy.occupied(*closest)) {
-                result = std::min(
-                    result,
-                    distance(
-                        position,
-                        gridVoxelBounds(
-                            navigationOrigin_, voxelSize_, *closest)
-                            .closestPoint(position)));
+                result = std::min(result,
+                                  distance(position,
+                                           gridVoxelBounds(navigationOrigin_, voxelSize_, *closest)
+                                               .closestPoint(position)));
             }
         }
     }
-    const auto radiusInVoxels = static_cast<std::int32_t>(
-        std::ceil(result / voxelSize_)) + 1;
+    const auto radiusInVoxels = static_cast<std::int32_t>(std::ceil(result / voxelSize_)) + 1;
     for (std::int32_t z = -radiusInVoxels; z <= radiusInVoxels; ++z)
         for (std::int32_t y = -radiusInVoxels; y <= radiusInVoxels; ++y)
-            for (std::int32_t x = -radiusInVoxels;
-                 x <= radiusInVoxels; ++x) {
+            for (std::int32_t x = -radiusInVoxels; x <= radiusInVoxels; ++x) {
                 const Int3 sample = coordinate + Int3{x, y, z};
-                if (!gridContains(dimensions_, sample) ||
-                    !occupancy.occupied(sample))
+                if (!gridContains(dimensions_, sample) || !occupancy.occupied(sample))
                     continue;
-                result = std::min(
-                    result,
-                    distance(
-                        position,
-                        gridVoxelBounds(navigationOrigin_, voxelSize_, sample)
-                            .closestPoint(position)));
+                result = std::min(result,
+                                  distance(position,
+                                           gridVoxelBounds(navigationOrigin_, voxelSize_, sample)
+                                               .closestPoint(position)));
             }
     return std::clamp(result, 0.0F, maximumDistance);
 }
 
-Vec3 VolumeClearanceField::gradient(
-    Int3 coordinate, float maximumDistance,
-    const VolumeOccupancyView& occupancy) {
+Vec3 VolumeClearanceField::gradient(Int3 coordinate,
+                                    float maximumDistance,
+                                    const VolumeOccupancyView& occupancy) {
     const auto sample = [&](Int3 offset) {
         const Int3 neighbour = coordinate + offset;
         return gridContains(dimensions_, neighbour)
@@ -183,21 +164,18 @@ Vec3 VolumeClearanceField::gradient(
 }
 
 Int3 VolumeClearanceField::tileCoordinate(Int3 coordinate) noexcept {
-    return {coordinate.x / tileWidth,
-            coordinate.y / tileWidth,
-            coordinate.z / tileWidth};
+    return {coordinate.x / tileWidth, coordinate.y / tileWidth, coordinate.z / tileWidth};
 }
 
 std::size_t VolumeClearanceField::sampleIndex(Int3 coordinate) noexcept {
     const auto x = static_cast<std::size_t>(coordinate.x % tileWidth);
     const auto y = static_cast<std::size_t>(coordinate.y % tileWidth);
     const auto z = static_cast<std::size_t>(coordinate.z % tileWidth);
-    return x + y * static_cast<std::size_t>(tileWidth) +
-           z * static_cast<std::size_t>(tileWidth * tileWidth);
+    return x + y * static_cast<std::size_t>(tileWidth)
+           + z * static_cast<std::size_t>(tileWidth * tileWidth);
 }
 
-std::optional<float> VolumeClearanceField::lookup(
-    Int3 coordinate, float maximumDistance) {
+std::optional<float> VolumeClearanceField::lookup(Int3 coordinate, float maximumDistance) {
     std::lock_guard lock(mutex_);
     ++queryCount_;
     const auto found = tiles_.find(tileCoordinate(coordinate));
@@ -212,23 +190,20 @@ std::optional<float> VolumeClearanceField::lookup(
     return std::nullopt;
 }
 
-std::optional<float> VolumeClearanceField::propagatedDistance(
-    Int3 coordinate, float maximumDistance) const {
+std::optional<float> VolumeClearanceField::propagatedDistance(Int3 coordinate,
+                                                              float maximumDistance) const {
     std::lock_guard lock(mutex_);
-    if (!propagation_ || !propagation_->valid() ||
-        maximumDistance > maximumPropagatedDistance_)
+    if (!propagation_ || !propagation_->valid() || maximumDistance > maximumPropagatedDistance_)
         return std::nullopt;
-    return std::min(
-        maximumDistance,
-        propagation_->distanceInVoxels(coordinate) * voxelSize_);
+    return std::min(maximumDistance, propagation_->distanceInVoxels(coordinate) * voxelSize_);
 }
 
-void VolumeClearanceField::store(
-    Int3 coordinate, float maximumDistance, float distanceValue) {
+void VolumeClearanceField::store(Int3 coordinate, float maximumDistance, float distanceValue) {
     std::lock_guard lock(mutex_);
     Tile& tile = tiles_[tileCoordinate(coordinate)];
     Sample& sample = tile.samples[sampleIndex(coordinate)];
-    if (sample.valid && sample.maximumDistance >= maximumDistance) return;
+    if (sample.valid && sample.maximumDistance >= maximumDistance)
+        return;
     if (!sample.valid) {
         sample.valid = true;
         ++tile.validSampleCount;
@@ -236,46 +211,41 @@ void VolumeClearanceField::store(
     }
     sample.distance = std::clamp(distanceValue, 0.0F, maximumDistance);
     sample.maximumDistance = maximumDistance;
-    tile.maximumInfluenceDistance =
-        std::max(tile.maximumInfluenceDistance, sample.distance);
+    tile.maximumInfluenceDistance = std::max(tile.maximumInfluenceDistance, sample.distance);
 }
 
 bool VolumeClearanceField::intersectsInfluence(
-    Int3 tile, float influenceDistance, Int3 minimum, Int3 maximum,
-    float voxelSize) noexcept {
-    const auto influence = static_cast<std::int64_t>(
-        std::ceil(influenceDistance / voxelSize)) + 1;
-    const std::int64_t tileMinimumX =
-        static_cast<std::int64_t>(tile.x) * tileWidth;
-    const std::int64_t tileMinimumY =
-        static_cast<std::int64_t>(tile.y) * tileWidth;
-    const std::int64_t tileMinimumZ =
-        static_cast<std::int64_t>(tile.z) * tileWidth;
+    Int3 tile, float influenceDistance, Int3 minimum, Int3 maximum, float voxelSize) noexcept {
+    const auto influence = static_cast<std::int64_t>(std::ceil(influenceDistance / voxelSize)) + 1;
+    const std::int64_t tileMinimumX = static_cast<std::int64_t>(tile.x) * tileWidth;
+    const std::int64_t tileMinimumY = static_cast<std::int64_t>(tile.y) * tileWidth;
+    const std::int64_t tileMinimumZ = static_cast<std::int64_t>(tile.z) * tileWidth;
     const std::int64_t tileMaximumX = tileMinimumX + tileWidth - 1;
     const std::int64_t tileMaximumY = tileMinimumY + tileWidth - 1;
     const std::int64_t tileMaximumZ = tileMinimumZ + tileWidth - 1;
-    return intervalsOverlap(
-               tileMinimumX, tileMaximumX,
-               static_cast<std::int64_t>(minimum.x) - influence,
-               static_cast<std::int64_t>(maximum.x) + influence) &&
-           intervalsOverlap(
-               tileMinimumY, tileMaximumY,
-               static_cast<std::int64_t>(minimum.y) - influence,
-               static_cast<std::int64_t>(maximum.y) + influence) &&
-           intervalsOverlap(
-               tileMinimumZ, tileMaximumZ,
-               static_cast<std::int64_t>(minimum.z) - influence,
-               static_cast<std::int64_t>(maximum.z) + influence);
+    return intervalsOverlap(tileMinimumX,
+                            tileMaximumX,
+                            static_cast<std::int64_t>(minimum.x) - influence,
+                            static_cast<std::int64_t>(maximum.x) + influence)
+           && intervalsOverlap(tileMinimumY,
+                               tileMaximumY,
+                               static_cast<std::int64_t>(minimum.y) - influence,
+                               static_cast<std::int64_t>(maximum.y) + influence)
+           && intervalsOverlap(tileMinimumZ,
+                               tileMaximumZ,
+                               static_cast<std::int64_t>(minimum.z) - influence,
+                               static_cast<std::int64_t>(maximum.z) + influence);
 }
 
 void VolumeClearanceField::invalidate(Int3 minimum, Int3 maximum) {
     std::lock_guard lock(mutex_);
     ++invalidationCount_;
     for (auto iterator = tiles_.begin(); iterator != tiles_.end();) {
-        if (!intersectsInfluence(
-                iterator->first,
-                iterator->second.maximumInfluenceDistance,
-                minimum, maximum, voxelSize_)) {
+        if (!intersectsInfluence(iterator->first,
+                                 iterator->second.maximumInfluenceDistance,
+                                 minimum,
+                                 maximum,
+                                 voxelSize_)) {
             ++iterator;
             continue;
         }
@@ -295,14 +265,15 @@ void VolumeClearanceField::clear() {
     cachedSampleCount_ = 0;
 }
 
-void VolumeClearanceField::updateOccupancy(
-    const std::vector<std::pair<Int3, bool>>& changes) {
+void VolumeClearanceField::updateOccupancy(const std::vector<std::pair<Int3, bool>>& changes) {
     std::lock_guard lock(mutex_);
-    if (!propagation_ || changes.empty()) return;
+    if (!propagation_ || changes.empty())
+        return;
     bool changed{};
     for (const auto& [coordinate, occupied] : changes)
         changed |= propagation_->setOccupied(coordinate, occupied);
-    if (!changed) return;
+    if (!changed)
+        return;
     propagation_->update();
     ++propagationUpdateCount_;
     propagationWorkItemCount_ += propagation_->lastUpdateWorkItemCount();
@@ -310,13 +281,12 @@ void VolumeClearanceField::updateOccupancy(
 
 void VolumeClearanceField::rebuild(const VolumeOccupancyView& occupancy) {
     std::lock_guard lock(mutex_);
-    if (!propagation_) return;
-    propagation_ =
-        std::make_unique<clearance_detail::DistancePropagation>(
-            dimensions_, maximumPropagatedDistance_ / voxelSize_);
-    occupancy.forEachOccupied([&](Int3 coordinate) {
-        static_cast<void>(propagation_->setOccupied(coordinate, true));
-    });
+    if (!propagation_)
+        return;
+    propagation_ = std::make_unique<clearance_detail::DistancePropagation>(
+        dimensions_, maximumPropagatedDistance_ / voxelSize_);
+    occupancy.forEachOccupied(
+        [&](Int3 coordinate) { static_cast<void>(propagation_->setOccupied(coordinate, true)); });
     propagation_->update();
     ++propagationUpdateCount_;
     propagationWorkItemCount_ += propagation_->lastUpdateWorkItemCount();
@@ -328,15 +298,21 @@ ClearanceFieldStats VolumeClearanceField::stats() const {
     std::size_t propagatedVoxelCount{};
     if (propagationEnabled) {
         const Int3 dimensions = propagation_->dimensions();
-        propagatedVoxelCount =
-            static_cast<std::size_t>(dimensions.x) *
-            static_cast<std::size_t>(dimensions.y) *
-            static_cast<std::size_t>(dimensions.z);
+        propagatedVoxelCount = static_cast<std::size_t>(dimensions.x)
+                               * static_cast<std::size_t>(dimensions.y)
+                               * static_cast<std::size_t>(dimensions.z);
     }
-    return {tiles_.size(), cachedSampleCount_, queryCount_, hitCount_,
-            missCount_, invalidationCount_, invalidatedTileCount_,
-            propagatedVoxelCount, propagationUpdateCount_,
-            propagationWorkItemCount_, propagationEnabled};
+    return {tiles_.size(),
+            cachedSampleCount_,
+            queryCount_,
+            hitCount_,
+            missCount_,
+            invalidationCount_,
+            invalidatedTileCount_,
+            propagatedVoxelCount,
+            propagationUpdateCount_,
+            propagationWorkItemCount_,
+            propagationEnabled};
 }
 
 } // namespace beyond_the_stars::detail

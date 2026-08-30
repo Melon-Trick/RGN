@@ -18,26 +18,31 @@ public:
 
     [[nodiscard]] std::optional<Value> get(SpatialCode key) const {
         const auto page = directory_->pages.find(pageKey(key));
-        if (page == directory_->pages.end()) return std::nullopt;
+        if (page == directory_->pages.end())
+            return std::nullopt;
         const auto value = page->second->values.find(key);
-        return value == page->second->values.end()
-            ? std::nullopt
-            : std::optional<Value>{value->second};
+        return value == page->second->values.end() ? std::nullopt
+                                                   : std::optional<Value>{value->second};
     }
 
     void set(SpatialCode key, Value value) {
-        if (const auto current = get(key); current && *current == value) return;
+        if (const auto current = get(key); current && *current == value)
+            return;
         detachDirectory();
         auto& page = directory_->pages[pageKey(key)];
-        if (!page) page = std::make_shared<Page>();
-        else if (page.use_count() != 1) page = std::make_shared<Page>(*page);
+        if (!page)
+            page = std::make_shared<Page>();
+        else if (page.use_count() != 1)
+            page = std::make_shared<Page>(*page);
         const auto [iterator, inserted] = page->values.insert_or_assign(key, value);
         static_cast<void>(iterator);
-        if (inserted) ++directory_->size;
+        if (inserted)
+            ++directory_->size;
     }
 
     [[nodiscard]] std::size_t erase(SpatialCode key) {
-        if (!get(key)) return 0;
+        if (!get(key))
+            return 0;
         detachDirectory();
         const SpatialCode pageCode = pageKey(key);
         auto page = directory_->pages.find(pageCode);
@@ -45,17 +50,21 @@ public:
             page->second = std::make_shared<Page>(*page->second);
         page->second->values.erase(key);
         --directory_->size;
-        if (page->second->values.empty()) directory_->pages.erase(page);
+        if (page->second->values.empty())
+            directory_->pages.erase(page);
         return 1;
     }
 
-    [[nodiscard]] std::size_t size() const noexcept { return directory_->size; }
+    [[nodiscard]] std::size_t size() const noexcept {
+        return directory_->size;
+    }
 
     template <typename Visitor>
     void forEach(Visitor&& visitor) const {
         for (const auto& [pageCode, page] : directory_->pages) {
             static_cast<void>(pageCode);
-            for (const auto& [key, value] : page->values) visitor(key, value);
+            for (const auto& [key, value] : page->values)
+                visitor(key, value);
         }
     }
 

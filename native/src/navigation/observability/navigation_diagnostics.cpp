@@ -1,5 +1,4 @@
 #include <beyond_the_stars/navigation/observability/navigation_diagnostics.h>
-
 #include <beyond_the_stars/navigation/volume/volume.h>
 
 #include <algorithm>
@@ -7,14 +6,14 @@
 
 namespace beyond_the_stars {
 
-NavigationQueryDebugTrace::NavigationQueryDebugTrace(
-    std::size_t maximumRecordedNodes)
+NavigationQueryDebugTrace::NavigationQueryDebugTrace(std::size_t maximumRecordedNodes)
     : maximumRecordedNodes_(maximumRecordedNodes) {
     nodes_.reserve(std::min<std::size_t>(maximumRecordedNodes, 65'536));
 }
 
-void NavigationQueryDebugTrace::expanded(
-    VolumeId volume, Int3 coordinate, float accumulatedCost) noexcept {
+void NavigationQueryDebugTrace::expanded(VolumeId volume,
+                                         Int3 coordinate,
+                                         float accumulatedCost) noexcept {
     try {
         std::lock_guard lock(mutex_);
         if (nodes_.size() < maximumRecordedNodes_)
@@ -43,10 +42,11 @@ void NavigationQueryDebugTrace::clear() noexcept {
     droppedNodeCount_ = 0;
 }
 
-NavigationDebugFrame NavigationDebugFrameBuilder::capture(
-    const Volume& volume, const Path* path,
-    std::span<const NavigationExpandedNode> expandedNodes,
-    std::size_t maximumPrimitives) {
+NavigationDebugFrame
+NavigationDebugFrameBuilder::capture(const Volume& volume,
+                                     const Path* path,
+                                     std::span<const NavigationExpandedNode> expandedNodes,
+                                     std::size_t maximumPrimitives) {
     NavigationDebugFrame result;
     result.volumeRevision = volume.revision();
     if (maximumPrimitives == 0) {
@@ -64,8 +64,7 @@ NavigationDebugFrame NavigationDebugFrameBuilder::capture(
     };
     for (const Int3 coordinate : volume.occupiedVoxels()) {
         const Aabb bounds = volume.voxelBounds(coordinate);
-        if (!append({NavigationDebugPrimitiveKind::occupiedVoxel,
-                     bounds.min, bounds.max, 1.0F}))
+        if (!append({NavigationDebugPrimitiveKind::occupiedVoxel, bounds.min, bounds.max, 1.0F}))
             return result;
     }
     if (path) {
@@ -77,37 +76,38 @@ NavigationDebugFrame NavigationDebugFrameBuilder::capture(
                 return result;
         for (const auto& sample : path->corridor)
             if (!append({NavigationDebugPrimitiveKind::corridorSample,
-                         sample.center, sample.center,
+                         sample.center,
+                         sample.center,
                          sample.availableRadius}))
                 return result;
     }
     for (const auto& node : expandedNodes) {
-        if (node.volume != volume.id()) continue;
+        if (node.volume != volume.id())
+            continue;
         const Vec3 center = volume.voxelCenter(node.coordinate);
-        if (!append({NavigationDebugPrimitiveKind::expandedNode,
-                     center, center, node.accumulatedCost}))
+        if (!append(
+                {NavigationDebugPrimitiveKind::expandedNode, center, center, node.accumulatedCost}))
             return result;
     }
     return result;
 }
 
-NavigationDiagnostics::NavigationDiagnostics(
-    std::size_t maximumRecords, std::shared_ptr<INavigationLogger> logger)
+NavigationDiagnostics::NavigationDiagnostics(std::size_t maximumRecords,
+                                             std::shared_ptr<INavigationLogger> logger)
     : maximumRecords_(maximumRecords),
-      logger_(logger ? std::move(logger)
-                     : std::make_shared<NavigationNullLogger>()) {
+      logger_(logger ? std::move(logger) : std::make_shared<NavigationNullLogger>()) {
     records_.reserve(std::min<std::size_t>(maximumRecords, 4'096));
 }
 
-void NavigationDiagnostics::log(
-    NavigationLogLevel level, std::string_view category,
-    std::string_view message) noexcept {
+void NavigationDiagnostics::log(NavigationLogLevel level,
+                                std::string_view category,
+                                std::string_view message) noexcept {
     try {
         NavigationLogRecord record{
-            level, std::chrono::steady_clock::now(),
-            std::string(category), std::string(message)};
+            level, std::chrono::steady_clock::now(), std::string(category), std::string(message)};
         logger_->write(record);
-        if (maximumRecords_ == 0) return;
+        if (maximumRecords_ == 0)
+            return;
         std::lock_guard lock(mutex_);
         if (records_.size() == maximumRecords_)
             records_.erase(records_.begin());

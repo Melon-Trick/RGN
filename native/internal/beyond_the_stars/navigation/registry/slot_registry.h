@@ -24,8 +24,7 @@ public:
             ++size_;
             return Handle{index, slot.generation};
         }
-        if (slots_.size() >=
-            static_cast<std::size_t>(std::numeric_limits<std::uint32_t>::max()))
+        if (slots_.size() >= static_cast<std::size_t>(std::numeric_limits<std::uint32_t>::max()))
             return std::nullopt;
         const auto index = static_cast<std::uint32_t>(slots_.size());
         slots_.push_back({1U, std::move(value)});
@@ -36,7 +35,8 @@ public:
     [[nodiscard]] bool erase(Handle handle) {
         std::unique_lock lock(mutex_);
         Slot* slot = findLocked(handle);
-        if (!slot) return false;
+        if (!slot)
+            return false;
         if (slot->generation != std::numeric_limits<std::uint32_t>::max()) {
             free_.push_back(handle.index());
             ++slot->generation;
@@ -68,8 +68,7 @@ public:
         reusable.reserve(slots_.size());
         for (std::size_t index = 0; index < slots_.size(); ++index) {
             Slot& slot = slots_[index];
-            if (slot.value &&
-                slot.generation != std::numeric_limits<std::uint32_t>::max())
+            if (slot.value && slot.generation != std::numeric_limits<std::uint32_t>::max())
                 ++slot.generation;
             if (slot.generation != std::numeric_limits<std::uint32_t>::max())
                 reusable.push_back(static_cast<std::uint32_t>(index));
@@ -86,19 +85,17 @@ private:
     };
 
     [[nodiscard]] Slot* findLocked(Handle handle) {
-        if (!handle.valid() || handle.index() >= slots_.size()) return nullptr;
+        if (!handle.valid() || handle.index() >= slots_.size())
+            return nullptr;
         Slot& slot = slots_[handle.index()];
-        return slot.generation == handle.generation() && slot.value
-                   ? &slot
-                   : nullptr;
+        return slot.generation == handle.generation() && slot.value ? &slot : nullptr;
     }
 
     [[nodiscard]] const Slot* findLocked(Handle handle) const {
-        if (!handle.valid() || handle.index() >= slots_.size()) return nullptr;
+        if (!handle.valid() || handle.index() >= slots_.size())
+            return nullptr;
         const Slot& slot = slots_[handle.index()];
-        return slot.generation == handle.generation() && slot.value
-                   ? &slot
-                   : nullptr;
+        return slot.generation == handle.generation() && slot.value ? &slot : nullptr;
     }
 
     mutable std::shared_mutex mutex_;

@@ -27,8 +27,7 @@ ScheduledNavigationQuery NavigationQueryQueue::pop() {
     return query;
 }
 
-std::vector<std::shared_ptr<NavigationQueryControlBlock>>
-NavigationQueryQueue::drainPending() {
+std::vector<std::shared_ptr<NavigationQueryControlBlock>> NavigationQueryQueue::drainPending() {
     std::vector<std::shared_ptr<NavigationQueryControlBlock>> drained;
     drained.reserve(pending_.size());
     while (!pending_.empty()) {

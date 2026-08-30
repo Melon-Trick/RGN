@@ -27,18 +27,16 @@ struct NavigatorQuerySubmission {
 
 class NavigatorQueryPipeline final {
 public:
-    NavigatorQueryPipeline(
-        VolumeRegistry& registry, NavigationQueryScheduler& scheduler,
-        NavigationModifierSystem* modifiers) noexcept;
+    NavigatorQueryPipeline(VolumeRegistry& registry,
+                           NavigationQueryScheduler& scheduler,
+                           NavigationModifierSystem* modifiers) noexcept;
 
     [[nodiscard]] bool valid() const noexcept;
-    [[nodiscard]] std::optional<NavigatorQuerySubmission> submit(
-        Vec3 start, Vec3 goal,
-        NavigatorQueryParameters parameters) const;
-    [[nodiscard]] bool snapshotCurrent(
-        const std::shared_ptr<const NavigationSnapshot>& snapshot) const;
-    [[nodiscard]] bool pathAffected(
-        const Path& path, std::uint64_t modifierRevision) const;
+    [[nodiscard]] std::optional<NavigatorQuerySubmission>
+    submit(Vec3 start, Vec3 goal, NavigatorQueryParameters parameters) const;
+    [[nodiscard]] bool
+    snapshotCurrent(const std::shared_ptr<const NavigationSnapshot>& snapshot) const;
+    [[nodiscard]] bool pathAffected(const Path& path, std::uint64_t modifierRevision) const;
 
 private:
     VolumeRegistry* registry_{};

@@ -14,12 +14,11 @@ int main(int argc, char** argv) {
 
     std::size_t chunkCount = 256;
     std::size_t topologyWorkerCount{};
-    if (argc > 3) return EXIT_FAILURE;
-    const auto parseSize = [](const char* encoded,
-                              std::size_t& result) noexcept {
+    if (argc > 3)
+        return EXIT_FAILURE;
+    const auto parseSize = [](const char* encoded, std::size_t& result) noexcept {
         const std::string_view value{encoded};
-        const auto parsed = std::from_chars(
-            value.data(), value.data() + value.size(), result);
+        const auto parsed = std::from_chars(value.data(), value.data() + value.size(), result);
         // std::from_chars specifies a value-initialized errc for success even
         // though errc deliberately has no named zero enumerator.
         return parsed.ec == std::errc{} && // NOLINT(bugprone-invalid-enum-default-initialization)
@@ -27,20 +26,19 @@ int main(int argc, char** argv) {
     };
     if (argc >= 2 && (!parseSize(argv[1], chunkCount) || chunkCount == 0))
         return EXIT_FAILURE;
-    if (argc == 3 &&
-        (!parseSize(argv[2], topologyWorkerCount) ||
-         topologyWorkerCount >
-             NavigationChunkBuildSettings::maximumWorkerCount))
+    if (argc == 3
+        && (!parseSize(argv[2], topologyWorkerCount)
+            || topologyWorkerCount > NavigationChunkBuildSettings::maximumWorkerCount))
         return EXIT_FAILURE;
     NavigationWorldArchive archive;
     std::vector<NavigationWorldChunkRecord> generatedChunks;
     generatedChunks.reserve(chunkCount);
     for (std::size_t index = 0; index < chunkCount; ++index) {
         const float x = static_cast<float>(index * 4);
-        const auto built = Volume::empty(
-            {{x, 0.0F, 0.0F}, {x + 4.0F, 4.0F, 4.0F}},
-            {1.0F, 0.0F, 10'000});
-        if (!built) return EXIT_FAILURE;
+        const auto built =
+            Volume::empty({{x, 0.0F, 0.0F}, {x + 4.0F, 4.0F, 4.0F}}, {1.0F, 0.0F, 10'000});
+        if (!built)
+            return EXIT_FAILURE;
         auto chunk = std::make_shared<NavigationChunk>();
         if (!chunk->addVolume(built.volume))
             return EXIT_FAILURE;
@@ -49,28 +47,29 @@ int main(int argc, char** argv) {
     NavigationChunkBuildSettings topologySettings;
     topologySettings.workerCount = topologyWorkerCount;
     const auto topologyStarted = Clock::now();
-    const auto topologyStats = archive.addGeneratedChunks(
-        std::move(generatedChunks), topologySettings);
-    const double topologyMs = std::chrono::duration<double, std::milli>(
-        Clock::now() - topologyStarted).count();
+    const auto topologyStats =
+        archive.addGeneratedChunks(std::move(generatedChunks), topologySettings);
+    const double topologyMs =
+        std::chrono::duration<double, std::milli>(Clock::now() - topologyStarted).count();
     if (!topologyStats || topologyStats->chunks != chunkCount)
         return EXIT_FAILURE;
     const std::size_t changedChunkIndex = chunkCount / 2;
-    const auto changedBounds =
-        archive.chunks()[changedChunkIndex].data->bounds();
-    if (!changedBounds) return EXIT_FAILURE;
-    const auto changedVolume = Volume::empty(
-        *changedBounds, {1.0F, 0.0F, 10'000});
-    if (!changedVolume) return EXIT_FAILURE;
+    const auto changedBounds = archive.chunks()[changedChunkIndex].data->bounds();
+    if (!changedBounds)
+        return EXIT_FAILURE;
+    const auto changedVolume = Volume::empty(*changedBounds, {1.0F, 0.0F, 10'000});
+    if (!changedVolume)
+        return EXIT_FAILURE;
     auto changedChunk = std::make_shared<NavigationChunk>();
-    if (!changedChunk->addVolume(changedVolume.volume)) return EXIT_FAILURE;
+    if (!changedChunk->addVolume(changedVolume.volume))
+        return EXIT_FAILURE;
     const auto incrementalStarted = Clock::now();
     const auto incrementalStats = archive.rebuildGeneratedChunks(
-        {{archive.chunks()[changedChunkIndex].id, 4'096, changedChunk}},
-        topologySettings);
-    const double incrementalMs = std::chrono::duration<double, std::milli>(
-        Clock::now() - incrementalStarted).count();
-    if (!incrementalStats) return EXIT_FAILURE;
+        {{archive.chunks()[changedChunkIndex].id, 4'096, changedChunk}}, topologySettings);
+    const double incrementalMs =
+        std::chrono::duration<double, std::milli>(Clock::now() - incrementalStarted).count();
+    if (!incrementalStats)
+        return EXIT_FAILURE;
 
     std::vector<std::shared_ptr<NavigationChunk>> completeSources;
     completeSources.reserve(archive.chunks().size());
@@ -79,28 +78,30 @@ int main(int argc, char** argv) {
     const auto completeStarted = Clock::now();
     const NavigationChunkBuildResult completeRebuild =
         NavigationChunkBuilder::prepare(completeSources, topologySettings);
-    const double completeMs = std::chrono::duration<double, std::milli>(
-        Clock::now() - completeStarted).count();
-    if (!completeRebuild) return EXIT_FAILURE;
+    const double completeMs =
+        std::chrono::duration<double, std::milli>(Clock::now() - completeStarted).count();
+    if (!completeRebuild)
+        return EXIT_FAILURE;
     for (std::size_t index = 0; index < completeRebuild.chunks.size(); ++index) {
         std::ostringstream incrementalBytes(std::ios::binary | std::ios::out);
         std::ostringstream completeBytes(std::ios::binary | std::ios::out);
-        if (!archive.chunks()[index].data->serialize(incrementalBytes) ||
-            !completeRebuild.chunks[index]->serialize(completeBytes) ||
-            incrementalBytes.str() != completeBytes.str())
+        if (!archive.chunks()[index].data->serialize(incrementalBytes)
+            || !completeRebuild.chunks[index]->serialize(completeBytes)
+            || incrementalBytes.str() != completeBytes.str())
             return EXIT_FAILURE;
     }
     const auto serializeStarted = Clock::now();
     std::ostringstream encoded(std::ios::binary | std::ios::out);
-    if (!archive.serialize(encoded)) return EXIT_FAILURE;
-    const double serializeMs = std::chrono::duration<double, std::milli>(
-        Clock::now() - serializeStarted).count();
+    if (!archive.serialize(encoded))
+        return EXIT_FAILURE;
+    const double serializeMs =
+        std::chrono::duration<double, std::milli>(Clock::now() - serializeStarted).count();
     const std::string bytes = encoded.str();
     const auto deserializeStarted = Clock::now();
     std::istringstream input(bytes, std::ios::binary | std::ios::in);
     const auto decoded = NavigationWorldArchive::deserialize(input);
-    const double deserializeMs = std::chrono::duration<double, std::milli>(
-        Clock::now() - deserializeStarted).count();
+    const double deserializeMs =
+        std::chrono::duration<double, std::milli>(Clock::now() - deserializeStarted).count();
     if (!decoded || decoded->chunks().size() != chunkCount)
         return EXIT_FAILURE;
 
@@ -109,26 +110,26 @@ int main(int argc, char** argv) {
     nodes.reserve(graphNodeCount);
     for (std::size_t index = 0; index < graphNodeCount; ++index) {
         const float x = static_cast<float>(index);
-        nodes.push_back({index + 1,
-                         {{x, 0.0F, 0.0F}, {x + 1.0F, 1.0F, 1.0F}}});
+        nodes.push_back({index + 1, {{x, 0.0F, 0.0F}, {x + 1.0F, 1.0F, 1.0F}}});
     }
     NavigationConnectivityGraph graph;
     const auto graphStarted = Clock::now();
-    if (!graph.rebuild(nodes)) return EXIT_FAILURE;
-    const double graphBuildMs = std::chrono::duration<double, std::milli>(
-        Clock::now() - graphStarted).count();
+    if (!graph.rebuild(nodes))
+        return EXIT_FAILURE;
+    const double graphBuildMs =
+        std::chrono::duration<double, std::milli>(Clock::now() - graphStarted).count();
     const auto routesStarted = Clock::now();
     std::uint64_t routeChecksum{};
     constexpr std::size_t routeCount = 1'000;
     for (std::size_t index = 0; index < routeCount; ++index) {
-        const auto route = graph.route(
-            {0.5F, 0.5F, 0.5F},
-            {static_cast<float>(graphNodeCount) - 0.5F, 0.5F, 0.5F});
-        if (!route) return EXIT_FAILURE;
+        const auto route = graph.route({0.5F, 0.5F, 0.5F},
+                                       {static_cast<float>(graphNodeCount) - 0.5F, 0.5F, 0.5F});
+        if (!route)
+            return EXIT_FAILURE;
         routeChecksum += route.nodes.size();
     }
-    const double routesMs = std::chrono::duration<double, std::milli>(
-        Clock::now() - routesStarted).count();
+    const double routesMs =
+        std::chrono::duration<double, std::milli>(Clock::now() - routesStarted).count();
 
     std::vector<std::shared_ptr<Volume>> worldVolumes;
     std::vector<NavigationPortal> worldPortals;
@@ -136,15 +137,17 @@ int main(int argc, char** argv) {
     worldPortals.reserve(graphNodeCount - 1);
     for (std::size_t index = 0; index < graphNodeCount; ++index) {
         const float x = static_cast<float>(index * 2);
-        const auto volume = Volume::empty(
-            {{x, 0.0F, 0.0F}, {x + 2.0F, 4.0F, 4.0F}},
-            {1.0F, 0.0F, 256});
-        if (!volume) return EXIT_FAILURE;
+        const auto volume =
+            Volume::empty({{x, 0.0F, 0.0F}, {x + 2.0F, 4.0F, 4.0F}}, {1.0F, 0.0F, 256});
+        if (!volume)
+            return EXIT_FAILURE;
         if (!worldVolumes.empty())
-            worldPortals.push_back(
-                {worldVolumes.back()->id(), volume.volume->id(),
-                 {x - 0.5F, 1.5F, 1.5F}, {x + 0.5F, 1.5F, 1.5F},
-                 0.0F, index});
+            worldPortals.push_back({worldVolumes.back()->id(),
+                                    volume.volume->id(),
+                                    {x - 0.5F, 1.5F, 1.5F},
+                                    {x + 0.5F, 1.5F, 1.5F},
+                                    0.0F,
+                                    index});
         worldVolumes.push_back(volume.volume);
     }
     VolumeRegistry explicitWorld;
@@ -153,28 +156,26 @@ int main(int argc, char** argv) {
         std::cerr << "explicit world publication failed\n";
         return EXIT_FAILURE;
     }
-    const double worldPublishMs = std::chrono::duration<double, std::milli>(
-        Clock::now() - worldPublishStarted).count();
+    const double worldPublishMs =
+        std::chrono::duration<double, std::milli>(Clock::now() - worldPublishStarted).count();
     const auto worldSnapshotStarted = Clock::now();
     const auto worldSnapshot = explicitWorld.captureSnapshot();
-    const double worldSnapshotMs = std::chrono::duration<double, std::milli>(
-        Clock::now() - worldSnapshotStarted).count();
+    const double worldSnapshotMs =
+        std::chrono::duration<double, std::milli>(Clock::now() - worldSnapshotStarted).count();
     QueryOptions worldOptions;
     worldOptions.search.algorithm = SearchAlgorithm::aStar;
     worldOptions.search.connectivity = 6;
     worldOptions.postProcessing.shortcutPath = false;
     worldOptions.hierarchy.enabled = false;
     const auto worldRouteStarted = Clock::now();
-    const PathResult worldRoute = worldSnapshot->findPath(
-        {0.5F, 1.5F, 1.5F},
-        {static_cast<float>(graphNodeCount * 2) - 0.5F, 1.5F, 1.5F},
-        worldOptions);
-    const double worldRouteMs = std::chrono::duration<double, std::milli>(
-        Clock::now() - worldRouteStarted).count();
-    if (!worldRoute ||
-        worldRoute.path.portalTraversals.size() != graphNodeCount - 1) {
-        std::cerr << "explicit world route failed: status="
-                  << static_cast<int>(worldRoute.status)
+    const PathResult worldRoute =
+        worldSnapshot->findPath({0.5F, 1.5F, 1.5F},
+                                {static_cast<float>(graphNodeCount * 2) - 0.5F, 1.5F, 1.5F},
+                                worldOptions);
+    const double worldRouteMs =
+        std::chrono::duration<double, std::milli>(Clock::now() - worldRouteStarted).count();
+    if (!worldRoute || worldRoute.path.portalTraversals.size() != graphNodeCount - 1) {
+        std::cerr << "explicit world route failed: status=" << static_cast<int>(worldRoute.status)
                   << " portals=" << worldRoute.path.portalTraversals.size()
                   << " message=" << worldRoute.message << '\n';
         return EXIT_FAILURE;
@@ -184,58 +185,42 @@ int main(int argc, char** argv) {
     constexpr std::size_t modifierSide = 64;
     for (std::size_t y = 0; y < modifierSide; ++y)
         for (std::size_t x = 0; x < modifierSide; ++x) {
-            const Vec3 minimum{static_cast<float>(x),
-                               static_cast<float>(y), 0.0F};
-            if (!modifiers.add(
-                    {0, {minimum, minimum + Vec3{0.75F, 0.75F, 1.0F}},
-                     2.0F, 1U, true}))
+            const Vec3 minimum{static_cast<float>(x), static_cast<float>(y), 0.0F};
+            if (!modifiers.add({0, {minimum, minimum + Vec3{0.75F, 0.75F, 1.0F}}, 2.0F, 1U, true}))
                 return EXIT_FAILURE;
         }
     const auto snapshotStarted = Clock::now();
     const auto modifierSnapshot = modifiers.snapshot();
     const double modifierSnapshotMs =
-        std::chrono::duration<double, std::milli>(
-            Clock::now() - snapshotStarted).count();
+        std::chrono::duration<double, std::milli>(Clock::now() - snapshotStarted).count();
     const auto lookupsStarted = Clock::now();
     float costChecksum{};
     constexpr std::size_t lookupCount = 100'000;
     for (std::size_t index = 0; index < lookupCount; ++index) {
         const float x = static_cast<float>(index % modifierSide) + 0.25F;
-        const float y = static_cast<float>(
-            (index / modifierSide) % modifierSide) + 0.25F;
+        const float y = static_cast<float>((index / modifierSide) % modifierSide) + 0.25F;
         costChecksum += modifierSnapshot->costMultiplierAt({x, y, 0.5F});
     }
     const double modifierLookupsMs =
-        std::chrono::duration<double, std::milli>(
-            Clock::now() - lookupsStarted).count();
+        std::chrono::duration<double, std::milli>(Clock::now() - lookupsStarted).count();
 
     std::cout << "archive_chunks=" << chunkCount << '\n'
-              << "chunk_topology_boundary_voxels="
-              << topologyStats->boundaryVoxels << '\n'
-              << "chunk_topology_connections="
-              << topologyStats->connections << '\n'
-              << "chunk_topology_spatial_buckets="
-              << topologyStats->spatialBuckets << '\n'
-              << "chunk_topology_candidate_pairs="
-              << topologyStats->candidatePairsTested << '\n'
-              << "chunk_topology_workers="
-              << topologyStats->workersUsed << '\n'
+              << "chunk_topology_boundary_voxels=" << topologyStats->boundaryVoxels << '\n'
+              << "chunk_topology_connections=" << topologyStats->connections << '\n'
+              << "chunk_topology_spatial_buckets=" << topologyStats->spatialBuckets << '\n'
+              << "chunk_topology_candidate_pairs=" << topologyStats->candidatePairsTested << '\n'
+              << "chunk_topology_workers=" << topologyStats->workersUsed << '\n'
               << "chunk_topology_naive_pairs="
-              << topologyStats->boundaryVoxels *
-                     topologyStats->boundaryVoxels << '\n'
+              << topologyStats->boundaryVoxels * topologyStats->boundaryVoxels << '\n'
               << "chunk_topology_build_ms=" << topologyMs << '\n'
-              << "chunk_incremental_rebuilt="
-              << incrementalStats->chunksRebuilt << '\n'
-              << "chunk_incremental_evaluated="
-              << incrementalStats->chunksEvaluated << '\n'
-              << "chunk_incremental_reused="
-              << incrementalStats->chunksReused << '\n'
-              << "chunk_incremental_candidate_pairs="
-              << incrementalStats->candidatePairsTested << '\n'
+              << "chunk_incremental_rebuilt=" << incrementalStats->chunksRebuilt << '\n'
+              << "chunk_incremental_evaluated=" << incrementalStats->chunksEvaluated << '\n'
+              << "chunk_incremental_reused=" << incrementalStats->chunksReused << '\n'
+              << "chunk_incremental_candidate_pairs=" << incrementalStats->candidatePairsTested
+              << '\n'
               << "chunk_incremental_build_ms=" << incrementalMs << '\n'
               << "chunk_complete_rebuild_ms=" << completeMs << '\n'
-              << "chunk_incremental_speedup="
-              << completeMs / incrementalMs << '\n'
+              << "chunk_incremental_speedup=" << completeMs / incrementalMs << '\n'
               << "archive_bytes=" << bytes.size() << '\n'
               << "archive_serialize_ms=" << serializeMs << '\n'
               << "archive_deserialize_ms=" << deserializeMs << '\n'
@@ -254,7 +239,5 @@ int main(int argc, char** argv) {
               << "modifier_lookups=" << lookupCount << '\n'
               << "modifier_lookups_ms=" << modifierLookupsMs << '\n'
               << "modifier_checksum=" << costChecksum << '\n';
-    return costChecksum > 0.0F && routeChecksum > 0
-               ? EXIT_SUCCESS
-               : EXIT_FAILURE;
+    return costChecksum > 0.0F && routeChecksum > 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }

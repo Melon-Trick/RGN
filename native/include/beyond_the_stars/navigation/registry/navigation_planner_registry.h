@@ -13,8 +13,8 @@ namespace beyond_the_stars {
 class Volume;
 class NavigationEventSink;
 
-using NavigationPlannerFunction = PathResult (*)(
-    const void*, const Volume&, Vec3, Vec3, const QueryOptions&);
+using NavigationPlannerFunction =
+    PathResult (*)(const void*, const Volume&, Vec3, Vec3, const QueryOptions&);
 
 struct NavigationPlannerDescriptor {
     std::string name;
@@ -28,24 +28,23 @@ struct NavigationPlannerDescriptor {
     }
 };
 
-[[nodiscard]] NavigationPlannerDescriptor makeVolumePlannerDescriptor(
-    SearchAlgorithm algorithm, std::string name = {});
+[[nodiscard]] NavigationPlannerDescriptor makeVolumePlannerDescriptor(SearchAlgorithm algorithm,
+                                                                      std::string name = {});
 
 class NavigationPlannerRegistry final {
 public:
-    explicit NavigationPlannerRegistry(
-        std::shared_ptr<NavigationEventSink> events = {});
+    explicit NavigationPlannerRegistry(std::shared_ptr<NavigationEventSink> events = {});
     ~NavigationPlannerRegistry();
     NavigationPlannerRegistry(NavigationPlannerRegistry&&) noexcept;
     NavigationPlannerRegistry& operator=(NavigationPlannerRegistry&&) noexcept;
     NavigationPlannerRegistry(const NavigationPlannerRegistry&) = delete;
     NavigationPlannerRegistry& operator=(const NavigationPlannerRegistry&) = delete;
 
-    [[nodiscard]] std::optional<NavigationPlannerHandle> registerPlanner(
-        NavigationPlannerDescriptor descriptor);
+    [[nodiscard]] std::optional<NavigationPlannerHandle>
+    registerPlanner(NavigationPlannerDescriptor descriptor);
     [[nodiscard]] bool unregisterPlanner(NavigationPlannerHandle handle);
-    [[nodiscard]] std::optional<NavigationPlannerDescriptor> resolve(
-        NavigationPlannerHandle handle) const;
+    [[nodiscard]] std::optional<NavigationPlannerDescriptor>
+    resolve(NavigationPlannerHandle handle) const;
     [[nodiscard]] bool contains(NavigationPlannerHandle handle) const;
     [[nodiscard]] std::size_t size() const;
     void clear();

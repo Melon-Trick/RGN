@@ -25,7 +25,12 @@ struct TacticalBuildSettings {
     bool buildVisibility{true};
 };
 
-enum class TacticalBuildStatus { success, invalidSettings, budgetExceeded, staleVolume };
+enum class TacticalBuildStatus {
+    success,
+    invalidSettings,
+    budgetExceeded,
+    staleVolume
+};
 
 struct TacticalData {
     VolumeId volume{};
@@ -44,8 +49,8 @@ struct TacticalBuildResult {
 
 class NavigationTacticalDataConverter final {
 public:
-    [[nodiscard]] TacticalBuildResult build(
-        const Volume& volume, const TacticalBuildSettings& settings = {}) const;
+    [[nodiscard]] TacticalBuildResult build(const Volume& volume,
+                                            const TacticalBuildSettings& settings = {}) const;
 };
 
 } // namespace beyond_the_stars

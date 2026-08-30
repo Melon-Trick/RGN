@@ -1,12 +1,17 @@
-#include <beyond_the_stars/test_lab/physics_world.h>
-
 #include <beyond_the_stars/test_lab/obstacle_motion.h>
+#include <beyond_the_stars/test_lab/physics_world.h>
 #include <beyond_the_stars/test_lab/terrain.h>
 
-#include <Jolt/Jolt.h>
+#include <atomic>
+#include <cmath>
+#include <cstdint>
+#include <memory>
+#include <thread>
+
 #include <Jolt/Core/Factory.h>
 #include <Jolt/Core/JobSystemThreadPool.h>
 #include <Jolt/Core/TempAllocator.h>
+#include <Jolt/Jolt.h>
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayer.h>
 #include <Jolt/Physics/Collision/ContactListener.h>
@@ -15,12 +20,6 @@
 #include <Jolt/Physics/Collision/Shape/MeshShape.h>
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <Jolt/RegisterTypes.h>
-
-#include <atomic>
-#include <cmath>
-#include <cstdint>
-#include <memory>
-#include <thread>
 
 namespace beyond_the_stars::test_lab {
 namespace {
@@ -48,8 +47,7 @@ public:
         return broad_phase_layers::count;
     }
 
-    [[nodiscard]] JPH::BroadPhaseLayer GetBroadPhaseLayer(
-        JPH::ObjectLayer layer) const override {
+    [[nodiscard]] JPH::BroadPhaseLayer GetBroadPhaseLayer(JPH::ObjectLayer layer) const override {
         JPH_ASSERT(layer < object_layers::count);
         return mapping_[layer];
     }
@@ -60,8 +58,8 @@ private:
 
 class ObjectPairFilter final : public JPH::ObjectLayerPairFilter {
 public:
-    [[nodiscard]] bool ShouldCollide(
-        JPH::ObjectLayer first, JPH::ObjectLayer second) const override {
+    [[nodiscard]] bool ShouldCollide(JPH::ObjectLayer first,
+                                     JPH::ObjectLayer second) const override {
         if (first == object_layers::stationary) {
             return second == object_layers::moving;
         }
@@ -71,9 +69,8 @@ public:
 
 class ObjectBroadPhaseFilter final : public JPH::ObjectVsBroadPhaseLayerFilter {
 public:
-    [[nodiscard]] bool ShouldCollide(
-        JPH::ObjectLayer objectLayer,
-        JPH::BroadPhaseLayer broadPhaseLayer) const override {
+    [[nodiscard]] bool ShouldCollide(JPH::ObjectLayer objectLayer,
+                                     JPH::BroadPhaseLayer broadPhaseLayer) const override {
         if (objectLayer == object_layers::stationary) {
             return broadPhaseLayer == broad_phase_layers::moving;
         }
@@ -86,10 +83,9 @@ public:
 }
 
 [[nodiscard]] Vec3 fromPhysics(JPH::RVec3Arg value) noexcept {
-    return {
-        static_cast<float>(value.GetX()),
-        static_cast<float>(value.GetZ()),
-        static_cast<float>(value.GetY())};
+    return {static_cast<float>(value.GetX()),
+            static_cast<float>(value.GetZ()),
+            static_cast<float>(value.GetY())};
 }
 
 } // namespace
@@ -141,13 +137,14 @@ struct PhysicsWorld::Implementation final : JPH::ContactListener {
         }
     }
 
-    void OnContactAdded(
-        const JPH::Body& first, const JPH::Body& second,
-        const JPH::ContactManifold&, JPH::ContactSettings&) override {
+    void OnContactAdded(const JPH::Body& first,
+                        const JPH::Body& second,
+                        const JPH::ContactManifold&,
+                        JPH::ContactSettings&) override {
         const auto firstTag = first.GetUserData();
         const auto secondTag = second.GetUserData();
-        if ((firstTag == agentTag && secondTag == obstacleTag) ||
-            (firstTag == obstacleTag && secondTag == agentTag)) {
+        if ((firstTag == agentTag && secondTag == obstacleTag)
+            || (firstTag == obstacleTag && secondTag == agentTag)) {
             obstacleContacts.fetch_add(1, std::memory_order_relaxed);
         }
     }
@@ -157,15 +154,13 @@ bool PhysicsState::finite() const noexcept {
     return position.finite() && velocity.finite() && obstaclePosition.finite();
 }
 
-PhysicsWorld::PhysicsWorld()
-    : implementation_(std::make_unique<Implementation>()) {}
+PhysicsWorld::PhysicsWorld() : implementation_(std::make_unique<Implementation>()) {}
 
 PhysicsWorld::~PhysicsWorld() = default;
 PhysicsWorld::PhysicsWorld(PhysicsWorld&&) noexcept = default;
 PhysicsWorld& PhysicsWorld::operator=(PhysicsWorld&&) noexcept = default;
 
-bool PhysicsWorld::initialize(
-    const Terrain& terrain, const Scenario& scenario, Vec3 start) {
+bool PhysicsWorld::initialize(const Terrain& terrain, const Scenario& scenario, Vec3 start) {
     auto& implementation = *implementation_;
     if (!terrain.valid() || !scenario.valid() || !start.finite()) {
         implementation.error = "invalid physics-world inputs";
@@ -174,18 +169,18 @@ bool PhysicsWorld::initialize(
 
     implementation.terrain = &terrain;
     implementation.scenario = &scenario;
-    implementation.allocator =
-        std::make_unique<JPH::TempAllocatorImpl>(16U * 1024U * 1024U);
+    implementation.allocator = std::make_unique<JPH::TempAllocatorImpl>(16U * 1024U * 1024U);
     const auto hardwareThreads = std::thread::hardware_concurrency();
-    const auto workerThreads = static_cast<int>(
-        hardwareThreads > 1U ? hardwareThreads - 1U : 1U);
+    const auto workerThreads = static_cast<int>(hardwareThreads > 1U ? hardwareThreads - 1U : 1U);
     implementation.jobs = std::make_unique<JPH::JobSystemThreadPool>(
         JPH::cMaxPhysicsJobs, JPH::cMaxPhysicsBarriers, workerThreads);
-    implementation.physics.Init(
-        1024, 0, 2048, 2048,
-        implementation.broadPhaseLayerMap,
-        implementation.objectBroadPhaseFilter,
-        implementation.objectPairFilter);
+    implementation.physics.Init(1024,
+                                0,
+                                2048,
+                                2048,
+                                implementation.broadPhaseLayerMap,
+                                implementation.objectBroadPhaseFilter,
+                                implementation.objectPairFilter);
     implementation.physics.SetContactListener(&implementation);
     implementation.physics.SetGravity({0.0F, -9.81F, 0.0F});
     implementation.initialized = true;
@@ -194,13 +189,10 @@ bool PhysicsWorld::initialize(
     JPH::TriangleList physicsTriangles;
     physicsTriangles.reserve(terrain.geometry().triangles().size());
     for (const auto& triangle : terrain.geometry().triangles()) {
-        const auto point = [](Vec3 value) {
-            return JPH::Vec3{value.x, value.z, value.y};
-        };
+        const auto point = [](Vec3 value) { return JPH::Vec3{value.x, value.z, value.y}; };
         // Swapping navigation Y/Z changes handedness, so reverse each
         // triangle to preserve its outward-facing normal in Jolt.
-        physicsTriangles.emplace_back(
-            point(triangle.a), point(triangle.c), point(triangle.b));
+        physicsTriangles.emplace_back(point(triangle.a), point(triangle.c), point(triangle.b));
     }
     JPH::MeshShapeSettings terrainMesh(physicsTriangles);
     const auto meshResult = terrainMesh.Create();
@@ -208,26 +200,29 @@ bool PhysicsWorld::initialize(
         implementation.error = meshResult.GetError();
         return false;
     }
-    const JPH::BodyCreationSettings terrainSettings(
-        meshResult.Get(), JPH::RVec3::sZero(), JPH::Quat::sIdentity(),
-        JPH::EMotionType::Static, object_layers::stationary);
-    implementation.terrainBody = bodies.CreateAndAddBody(
-        terrainSettings, JPH::EActivation::DontActivate);
+    const JPH::BodyCreationSettings terrainSettings(meshResult.Get(),
+                                                    JPH::RVec3::sZero(),
+                                                    JPH::Quat::sIdentity(),
+                                                    JPH::EMotionType::Static,
+                                                    object_layers::stationary);
+    implementation.terrainBody =
+        bodies.CreateAndAddBody(terrainSettings, JPH::EActivation::DontActivate);
     if (implementation.terrainBody.IsInvalid()) {
         implementation.error = "Jolt rejected the terrain body";
         return false;
     }
 
-    const JPH::RefConst<JPH::Shape> capsule = new JPH::CapsuleShape(
-        scenario.agent.halfHeight, scenario.agent.radius);
-    JPH::BodyCreationSettings agentSettings(
-        capsule, toPhysics(start), JPH::Quat::sIdentity(),
-        JPH::EMotionType::Dynamic, object_layers::moving);
+    const JPH::RefConst<JPH::Shape> capsule =
+        new JPH::CapsuleShape(scenario.agent.halfHeight, scenario.agent.radius);
+    JPH::BodyCreationSettings agentSettings(capsule,
+                                            toPhysics(start),
+                                            JPH::Quat::sIdentity(),
+                                            JPH::EMotionType::Dynamic,
+                                            object_layers::moving);
     agentSettings.mUserData = Implementation::agentTag;
-    agentSettings.mAllowedDOFs = JPH::EAllowedDOFs::TranslationX |
-        JPH::EAllowedDOFs::TranslationY | JPH::EAllowedDOFs::TranslationZ;
-    agentSettings.mOverrideMassProperties =
-        JPH::EOverrideMassProperties::CalculateInertia;
+    agentSettings.mAllowedDOFs = JPH::EAllowedDOFs::TranslationX | JPH::EAllowedDOFs::TranslationY
+                                 | JPH::EAllowedDOFs::TranslationZ;
+    agentSettings.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
     agentSettings.mMassPropertiesOverride.mMass = scenario.agent.mass;
     // The capsule is driven by a velocity servo. Surface friction would create
     // an unmodelled static-friction dead zone at low controller outputs; ground
@@ -237,25 +232,25 @@ bool PhysicsWorld::initialize(
     agentSettings.mAllowSleeping = false;
     agentSettings.mMotionQuality = JPH::EMotionQuality::LinearCast;
     agentSettings.mGravityFactor = scenario.agent.gravityFactor;
-    implementation.agentBody = bodies.CreateAndAddBody(
-        agentSettings, JPH::EActivation::Activate);
+    implementation.agentBody = bodies.CreateAndAddBody(agentSettings, JPH::EActivation::Activate);
     if (implementation.agentBody.IsInvalid()) {
         implementation.error = "Jolt rejected the agent body";
         return false;
     }
 
-    const auto obstacleStart = sampleObstaclePosition(
-        terrain, scenario.obstacle, 0.0F);
+    const auto obstacleStart = sampleObstaclePosition(terrain, scenario.obstacle, 0.0F);
     const auto halfExtents = scenario.obstacle.halfExtents;
-    const JPH::RefConst<JPH::Shape> box = new JPH::BoxShape(
-        {halfExtents.x, halfExtents.z, halfExtents.y});
-    JPH::BodyCreationSettings obstacleSettings(
-        box, toPhysics(obstacleStart), JPH::Quat::sIdentity(),
-        JPH::EMotionType::Kinematic, object_layers::moving);
+    const JPH::RefConst<JPH::Shape> box =
+        new JPH::BoxShape({halfExtents.x, halfExtents.z, halfExtents.y});
+    JPH::BodyCreationSettings obstacleSettings(box,
+                                               toPhysics(obstacleStart),
+                                               JPH::Quat::sIdentity(),
+                                               JPH::EMotionType::Kinematic,
+                                               object_layers::moving);
     obstacleSettings.mUserData = Implementation::obstacleTag;
     obstacleSettings.mFriction = 0.4F;
-    implementation.obstacleBody = bodies.CreateAndAddBody(
-        obstacleSettings, JPH::EActivation::Activate);
+    implementation.obstacleBody =
+        bodies.CreateAndAddBody(obstacleSettings, JPH::EActivation::Activate);
     if (implementation.obstacleBody.IsInvalid()) {
         implementation.error = "Jolt rejected the moving obstacle body";
         return false;
@@ -267,50 +262,39 @@ bool PhysicsWorld::initialize(
     return true;
 }
 
-bool PhysicsWorld::step(
-    Vec3 desiredVelocity, float simulationTime, float deltaTime) {
+bool PhysicsWorld::step(Vec3 desiredVelocity, float simulationTime, float deltaTime) {
     auto& implementation = *implementation_;
-    if (!implementation.initialized || !desiredVelocity.finite() ||
-        !std::isfinite(simulationTime) || !std::isfinite(deltaTime) ||
-        deltaTime <= 0.0F) {
+    if (!implementation.initialized || !desiredVelocity.finite() || !std::isfinite(simulationTime)
+        || !std::isfinite(deltaTime) || deltaTime <= 0.0F) {
         implementation.error = "invalid physics step";
         return false;
     }
 
     auto& bodies = implementation.physics.GetBodyInterface();
     const auto movingObstacle = sampleObstaclePosition(
-        *implementation.terrain, implementation.scenario->obstacle,
-        simulationTime + deltaTime);
+        *implementation.terrain, implementation.scenario->obstacle, simulationTime + deltaTime);
     bodies.MoveKinematic(
-        implementation.obstacleBody, toPhysics(movingObstacle),
-        JPH::Quat::sIdentity(), deltaTime);
+        implementation.obstacleBody, toPhysics(movingObstacle), JPH::Quat::sIdentity(), deltaTime);
 
-    const auto currentVelocity = fromPhysics(
-        bodies.GetLinearVelocity(implementation.agentBody));
+    const auto currentVelocity = fromPhysics(bodies.GetLinearVelocity(implementation.agentBody));
     auto velocityDelta = desiredVelocity - currentVelocity;
-    const auto maximumDelta =
-        implementation.scenario->agent.maximumAcceleration * deltaTime;
+    const auto maximumDelta = implementation.scenario->agent.maximumAcceleration * deltaTime;
     const auto deltaLength = velocityDelta.length();
     if (deltaLength > maximumDelta && deltaLength > 0.0F) {
         velocityDelta *= maximumDelta / deltaLength;
     }
-    const auto force = velocityDelta *
-        (implementation.scenario->agent.mass / deltaTime);
-    bodies.AddForce(implementation.agentBody, JPH::Vec3{
-        force.x, force.z, force.y});
+    const auto force = velocityDelta * (implementation.scenario->agent.mass / deltaTime);
+    bodies.AddForce(implementation.agentBody, JPH::Vec3{force.x, force.z, force.y});
 
     const auto updateError = implementation.physics.Update(
-        deltaTime, 1, implementation.allocator.get(),
-        implementation.jobs.get());
+        deltaTime, 1, implementation.allocator.get(), implementation.jobs.get());
     if (updateError != JPH::EPhysicsUpdateError::None) {
         implementation.error = "Jolt reported a physics update error";
         return false;
     }
 
-    implementation.state.position = fromPhysics(
-        bodies.GetPosition(implementation.agentBody));
-    implementation.state.velocity = fromPhysics(
-        bodies.GetLinearVelocity(implementation.agentBody));
+    implementation.state.position = fromPhysics(bodies.GetPosition(implementation.agentBody));
+    implementation.state.velocity = fromPhysics(bodies.GetLinearVelocity(implementation.agentBody));
     implementation.state.obstaclePosition = movingObstacle;
     implementation.state.obstacleContacts =
         implementation.obstacleContacts.load(std::memory_order_relaxed);

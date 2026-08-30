@@ -54,8 +54,7 @@ struct PathReferenceFrameRevision {
     std::uint64_t revision{};
     NavigationTransform transform{};
 
-    constexpr bool operator==(
-        const PathReferenceFrameRevision&) const noexcept = default;
+    constexpr bool operator==(const PathReferenceFrameRevision&) const noexcept = default;
 };
 
 struct NavigationPathPostProcessStats {
@@ -90,7 +89,9 @@ struct Path {
     bool hierarchyFallback{};
     float length{};
     float minimumClearance{};
-    [[nodiscard]] bool empty() const noexcept { return points.empty(); }
+    [[nodiscard]] bool empty() const noexcept {
+        return points.empty();
+    }
 };
 
 struct PathResult {

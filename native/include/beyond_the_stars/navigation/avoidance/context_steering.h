@@ -72,20 +72,18 @@ public:
     ContextSteeringSystem& operator=(const ContextSteeringSystem&) = delete;
 
     [[nodiscard]] bool valid() const noexcept;
-    [[nodiscard]] std::optional<AgentId> addAgent(
-        Vec3 position, ContextSteeringAgentSettings settings = {});
-    [[nodiscard]] std::optional<AgentId> addObstacle(
-        Vec3 position, NavigationShape shape, Vec3 velocity = {});
+    [[nodiscard]] std::optional<AgentId> addAgent(Vec3 position,
+                                                  ContextSteeringAgentSettings settings = {});
+    [[nodiscard]] std::optional<AgentId>
+    addObstacle(Vec3 position, NavigationShape shape, Vec3 velocity = {});
     bool removeAgent(AgentId id);
     bool setPosition(AgentId id, Vec3 position);
     bool setPreferredVelocity(AgentId id, Vec3 velocity);
     bool setVelocity(AgentId id, Vec3 velocity);
     bool setShape(AgentId id, NavigationShape shape);
-    bool setPairParameters(
-        AgentId observer, AgentId neighbour, ContextPairParameters parameters);
+    bool setPairParameters(AgentId observer, AgentId neighbour, ContextPairParameters parameters);
     bool clearPairParameters(AgentId observer, AgentId neighbour);
-    [[nodiscard]] std::optional<ContextSteeringAgentState> state(
-        AgentId id) const;
+    [[nodiscard]] std::optional<ContextSteeringAgentState> state(AgentId id) const;
     [[nodiscard]] std::size_t agentCount() const noexcept;
     [[nodiscard]] bool step(const Volume& navigationVolume);
 

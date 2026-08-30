@@ -1,5 +1,4 @@
 #include <beyond_the_stars/navigation/volume/volume_mutation.h>
-
 #include <beyond_the_stars/navigation/volume/volume_state.h>
 
 #include <algorithm>
@@ -13,11 +12,12 @@ void VolumeMutation::detach(std::shared_ptr<Volume::State>& state) {
         state = std::make_shared<Volume::State>(*state);
 }
 
-std::size_t VolumeMutation::apply(
-    std::shared_ptr<Volume::State>& state, Int3 dimensions,
-    const OccupancyDelta& delta) {
+std::size_t VolumeMutation::apply(std::shared_ptr<Volume::State>& state,
+                                  Int3 dimensions,
+                                  const OccupancyDelta& delta) {
     const std::size_t changeCount = delta.size();
-    if (changeCount == 0) return 0;
+    if (changeCount == 0)
+        return 0;
 
     std::vector<Int3> affected;
     affected.reserve(delta.staticChanges.size() + delta.dynamicChanges.size());
@@ -26,12 +26,13 @@ std::size_t VolumeMutation::apply(
     for (const auto& change : delta.dynamicChanges)
         affected.push_back(change.coordinate);
     std::sort(affected.begin(), affected.end(), [](Int3 lhs, Int3 rhs) {
-        if (lhs.z != rhs.z) return lhs.z < rhs.z;
-        if (lhs.y != rhs.y) return lhs.y < rhs.y;
+        if (lhs.z != rhs.z)
+            return lhs.z < rhs.z;
+        if (lhs.y != rhs.y)
+            return lhs.y < rhs.y;
         return lhs.x < rhs.x;
     });
-    affected.erase(
-        std::unique(affected.begin(), affected.end()), affected.end());
+    affected.erase(std::unique(affected.begin(), affected.end()), affected.end());
 
     std::vector<bool> before;
     before.reserve(affected.size());
@@ -50,8 +51,7 @@ std::size_t VolumeMutation::apply(
         if (change.delta > 0)
             state->dynamicOcclusionCounts.increment(change.coordinate);
         else
-            static_cast<void>(
-                state->dynamicOcclusionCounts.decrement(change.coordinate));
+            static_cast<void>(state->dynamicOcclusionCounts.decrement(change.coordinate));
     }
 
     if (delta.rebuildDerivedState) {
@@ -66,25 +66,26 @@ std::size_t VolumeMutation::apply(
     std::optional<Int3> addedMaximum;
     std::optional<Int3> removedMinimum;
     std::optional<Int3> removedMaximum;
-    const auto extend = [](Int3 coordinate, std::optional<Int3>& minimum,
-                           std::optional<Int3>& maximum) {
-        if (!minimum) {
-            minimum = coordinate;
-            maximum = coordinate;
-            return;
-        }
-        minimum->x = std::min(minimum->x, coordinate.x);
-        minimum->y = std::min(minimum->y, coordinate.y);
-        minimum->z = std::min(minimum->z, coordinate.z);
-        maximum->x = std::max(maximum->x, coordinate.x);
-        maximum->y = std::max(maximum->y, coordinate.y);
-        maximum->z = std::max(maximum->z, coordinate.z);
-    };
+    const auto extend =
+        [](Int3 coordinate, std::optional<Int3>& minimum, std::optional<Int3>& maximum) {
+            if (!minimum) {
+                minimum = coordinate;
+                maximum = coordinate;
+                return;
+            }
+            minimum->x = std::min(minimum->x, coordinate.x);
+            minimum->y = std::min(minimum->y, coordinate.y);
+            minimum->z = std::min(minimum->z, coordinate.z);
+            maximum->x = std::max(maximum->x, coordinate.x);
+            maximum->y = std::max(maximum->y, coordinate.y);
+            maximum->z = std::max(maximum->z, coordinate.z);
+        };
 
     const auto occupancyAfter = state->occupancyView();
     for (std::size_t index = 0; index < affected.size(); ++index) {
         const bool after = occupancyAfter.occupied(affected[index]);
-        if (before[index] == after) continue;
+        if (before[index] == after)
+            continue;
         effectiveChanges.emplace_back(affected[index], after);
         if (after)
             extend(affected[index], addedMinimum, addedMaximum);
@@ -109,8 +110,7 @@ std::size_t VolumeMutation::apply(
     return changeCount;
 }
 
-void VolumeMutation::rebuildHierarchy(
-    Volume::State& state, Int3 dimensions) {
+void VolumeMutation::rebuildHierarchy(Volume::State& state, Int3 dimensions) {
     state.hierarchy.rebuild(state.occupancyView(), dimensions);
     ++state.fullHierarchyRebuildCount;
     state.lastIncrementalHierarchyNodesTouched = 0;
@@ -120,17 +120,17 @@ void VolumeMutation::rebuildClearance(Volume::State& state) {
     state.clearanceField.rebuild(state.occupancyView());
 }
 
-void VolumeMutation::rebuildDerived(
-    Volume::State& state, Int3 dimensions) {
+void VolumeMutation::rebuildDerived(Volume::State& state, Int3 dimensions) {
     rebuildHierarchy(state, dimensions);
     rebuildClearance(state);
 }
 
-void VolumeMutation::updateHierarchy(
-    Volume::State& state, std::span<const Int3> changedCoordinates) {
-    if (changedCoordinates.empty()) return;
-    state.lastIncrementalHierarchyNodesTouched = state.hierarchy.update(
-        changedCoordinates, state.occupancyView());
+void VolumeMutation::updateHierarchy(Volume::State& state,
+                                     std::span<const Int3> changedCoordinates) {
+    if (changedCoordinates.empty())
+        return;
+    state.lastIncrementalHierarchyNodesTouched =
+        state.hierarchy.update(changedCoordinates, state.occupancyView());
     ++state.incrementalHierarchyUpdateCount;
 }
 

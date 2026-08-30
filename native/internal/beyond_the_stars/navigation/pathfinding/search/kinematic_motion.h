@@ -13,9 +13,7 @@ struct KinematicTransition {
     float incrementalCost{};
 };
 
-[[nodiscard]] std::optional<KinematicTransition>
-evaluateKinematicTransition(
-    const PreparedPathQuery& query, const KinematicState& current,
-    Int3 neighbour);
+[[nodiscard]] std::optional<KinematicTransition> evaluateKinematicTransition(
+    const PreparedPathQuery& query, const KinematicState& current, Int3 neighbour);
 
 } // namespace beyond_the_stars::pathfinding_detail

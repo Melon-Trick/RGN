@@ -18,7 +18,11 @@ enum class NavigationTestDistribution {
     spline,
 };
 
-enum class NavigationDiscOrientation { xy, xz, yz };
+enum class NavigationDiscOrientation {
+    xy,
+    xz,
+    yz
+};
 
 struct NavigationTestVolumeSettings {
     Aabb bounds{{-16.0F, -16.0F, -16.0F}, {16.0F, 16.0F, 16.0F}};
@@ -63,11 +67,12 @@ public:
         return obstacles_;
     }
     [[nodiscard]] float estimatedOcclusionFraction() const noexcept;
-    [[nodiscard]] const std::string& error() const noexcept { return error_; }
+    [[nodiscard]] const std::string& error() const noexcept {
+        return error_;
+    }
     [[nodiscard]] BuildResult build(VolumeBuildSettings settings = {}) const;
 
-    void forEachTriangle(
-        const std::function<void(const Triangle&)>& visitor) const override;
+    void forEachTriangle(const std::function<void(const Triangle&)>& visitor) const override;
 
 private:
     void addObstacle(Vec3 center, float size);

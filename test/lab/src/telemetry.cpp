@@ -1,10 +1,7 @@
-#include <beyond_the_stars/test_lab/telemetry.h>
-
 #include <beyond_the_stars/navigation/trajectory/navigation_trajectory.h>
+#include <beyond_the_stars/test_lab/telemetry.h>
 #include <beyond_the_stars/test_lab/terrain.h>
 #include <beyond_the_stars/tools/rerun_telemetry.h>
-
-#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -14,6 +11,8 @@
 #include <string>
 #include <utility>
 #include <vector>
+
+#include <nlohmann/json.hpp>
 
 namespace beyond_the_stars::test_lab {
 namespace {
@@ -33,41 +32,41 @@ struct Telemetry::Implementation {
     bool closed{};
 
     [[nodiscard]] bool viewerResult(bool result) {
-        if (result) return true;
+        if (result)
+            return true;
         error = viewer.error();
         return false;
     }
 };
 
-Telemetry::Telemetry()
-    : implementation_(std::make_unique<Implementation>()) {}
+Telemetry::Telemetry() : implementation_(std::make_unique<Implementation>()) {}
 
 Telemetry::~Telemetry() = default;
 Telemetry::Telemetry(Telemetry&&) noexcept = default;
 Telemetry& Telemetry::operator=(Telemetry&&) noexcept = default;
 
-bool Telemetry::start(
-    const std::filesystem::path& outputDirectory, bool live,
-    bool spawnViewer, const std::string& recordingId) {
+bool Telemetry::start(const std::filesystem::path& outputDirectory,
+                      bool live,
+                      bool spawnViewer,
+                      const std::string& recordingId) {
     auto& implementation = *implementation_;
     std::error_code filesystemError;
     std::filesystem::create_directories(outputDirectory, filesystemError);
     if (filesystemError) {
-        implementation.error = "cannot create telemetry output directory: " +
-            filesystemError.message();
+        implementation.error =
+            "cannot create telemetry output directory: " + filesystemError.message();
         return false;
     }
     // Foxglove was replaced by Rerun. Remove only its legacy artifact so a
     // reused laboratory output directory cannot advertise stale telemetry.
     std::filesystem::remove(outputDirectory / "telemetry.mcap", filesystemError);
     if (filesystemError) {
-        implementation.error = "cannot remove legacy telemetry artifact: " +
-            filesystemError.message();
+        implementation.error =
+            "cannot remove legacy telemetry artifact: " + filesystemError.message();
         return false;
     }
     if (!implementation.viewerResult(
-            implementation.viewer.start(
-                outputDirectory, live, spawnViewer, recordingId))) {
+            implementation.viewer.start(outputDirectory, live, spawnViewer, recordingId))) {
         return false;
     }
     // A live sink may spawn a detached viewer process. Open the laboratory
@@ -88,31 +87,23 @@ bool Telemetry::logTerrain(const Terrain& terrain) {
         implementation.error = "cannot log an invalid terrain";
         return false;
     }
-    const auto heightSpan = std::max(
-        terrain.maximumHeight() - terrain.minimumHeight(), 1.0e-4F);
+    const auto heightSpan = std::max(terrain.maximumHeight() - terrain.minimumHeight(), 1.0e-4F);
     std::vector<Vec3> vertices;
     std::vector<tools::RerunColor> colors;
     vertices.reserve(terrain.geometry().triangles().size() * 3U);
     colors.reserve(terrain.geometry().triangles().size() * 3U);
     for (const auto& triangle : terrain.geometry().triangles()) {
         for (const Vec3 vertex : {triangle.a, triangle.b, triangle.c}) {
-            const auto normalizedHeight = std::clamp(
-                (vertex.z - terrain.minimumHeight()) / heightSpan,
-                0.0F, 1.0F);
+            const auto normalizedHeight =
+                std::clamp((vertex.z - terrain.minimumHeight()) / heightSpan, 0.0F, 1.0F);
             vertices.push_back(vertex);
-            colors.push_back({
-                static_cast<std::uint8_t>(
-                    25.0F + 72.0F * normalizedHeight),
-                static_cast<std::uint8_t>(
-                    76.0F + 115.0F * normalizedHeight),
-                static_cast<std::uint8_t>(
-                    41.0F + 31.0F * normalizedHeight),
-                static_cast<std::uint8_t>(
-                    normalizedHeight > 0.82F ? 55U : 255U)});
+            colors.push_back({static_cast<std::uint8_t>(25.0F + 72.0F * normalizedHeight),
+                              static_cast<std::uint8_t>(76.0F + 115.0F * normalizedHeight),
+                              static_cast<std::uint8_t>(41.0F + 31.0F * normalizedHeight),
+                              static_cast<std::uint8_t>(normalizedHeight > 0.82F ? 55U : 255U)});
         }
     }
-    return implementation.viewerResult(
-        implementation.viewer.logTerrain(vertices, colors));
+    return implementation.viewerResult(implementation.viewer.logTerrain(vertices, colors));
 }
 
 bool Telemetry::logPath(const Path& path, double simulationTime) {
@@ -125,12 +116,10 @@ bool Telemetry::logPath(const Path& path, double simulationTime) {
     points.reserve(path.points.size());
     for (const auto& point : path.points)
         points.push_back(point.position);
-    return implementation.viewerResult(
-        implementation.viewer.logPath(points, simulationTime));
+    return implementation.viewerResult(implementation.viewer.logPath(points, simulationTime));
 }
 
-bool Telemetry::logTrajectory(
-    const NavigationTrajectory& trajectory, double simulationTime) {
+bool Telemetry::logTrajectory(const NavigationTrajectory& trajectory, double simulationTime) {
     auto& implementation = *implementation_;
     if (!implementation.started || !trajectory.valid()) {
         implementation.error = "cannot log an invalid trajectory";
@@ -138,11 +127,8 @@ bool Telemetry::logTrajectory(
     }
     constexpr float spacing = 0.25F;
     std::vector<Vec3> points;
-    points.reserve(
-        static_cast<std::size_t>(std::ceil(trajectory.length() / spacing)) +
-        1U);
-    for (float distance = 0.0F; distance < trajectory.length();
-         distance += spacing) {
+    points.reserve(static_cast<std::size_t>(std::ceil(trajectory.length() / spacing)) + 1U);
+    for (float distance = 0.0F; distance < trajectory.length(); distance += spacing) {
         const auto sample = trajectory.sample(distance);
         if (!sample) {
             implementation.error = "cannot sample navigation trajectory";
@@ -156,43 +142,40 @@ bool Telemetry::logTrajectory(
         return false;
     }
     points.push_back(end->position);
-    return implementation.viewerResult(
-        implementation.viewer.logTrajectory(points, simulationTime));
+    return implementation.viewerResult(implementation.viewer.logTrajectory(points, simulationTime));
 }
 
-bool Telemetry::logMotionEnvelope(
-    Vec3 center, Vec3 halfExtents, double simulationTime) {
+bool Telemetry::logMotionEnvelope(Vec3 center, Vec3 halfExtents, double simulationTime) {
     auto& implementation = *implementation_;
-    if (!implementation.started || !center.finite() ||
-        !halfExtents.finite() || halfExtents.x <= 0.0F ||
-        halfExtents.y <= 0.0F || halfExtents.z <= 0.0F) {
+    if (!implementation.started || !center.finite() || !halfExtents.finite()
+        || halfExtents.x <= 0.0F || halfExtents.y <= 0.0F || halfExtents.z <= 0.0F) {
         implementation.error = "cannot log an invalid motion envelope";
         return false;
     }
     return implementation.viewerResult(
-        implementation.viewer.logMotionEnvelope(
-            center, halfExtents, simulationTime));
+        implementation.viewer.logMotionEnvelope(center, halfExtents, simulationTime));
 }
 
 bool Telemetry::logFrame(const TelemetryFrame& frame) {
     auto& implementation = *implementation_;
-    if (!implementation.started || !frame.physics.finite() ||
-        !frame.desiredVelocity.finite()) {
+    if (!implementation.started || !frame.physics.finite() || !frame.desiredVelocity.finite()) {
         implementation.error = "cannot log an invalid telemetry frame";
         return false;
     }
-    implementation.frames << nlohmann::json{
-        {"step", frame.step},
-        {"simulation_time", frame.simulationTime},
-        {"position", vectorJson(frame.physics.position)},
-        {"velocity", vectorJson(frame.physics.velocity)},
-        {"desired_velocity", vectorJson(frame.desiredVelocity)},
-        {"obstacle_position", vectorJson(frame.physics.obstaclePosition)},
-        {"goal_distance", frame.goalDistance},
-        {"clearance", frame.clearance},
-        {"obstacle_separation", frame.obstacleSeparation},
-        {"replans", frame.replans},
-        {"obstacle_contacts", frame.physics.obstacleContacts}}.dump() << '\n';
+    implementation.frames << nlohmann::json{{"step", frame.step},
+                                            {"simulation_time", frame.simulationTime},
+                                            {"position", vectorJson(frame.physics.position)},
+                                            {"velocity", vectorJson(frame.physics.velocity)},
+                                            {"desired_velocity", vectorJson(frame.desiredVelocity)},
+                                            {"obstacle_position",
+                                             vectorJson(frame.physics.obstaclePosition)},
+                                            {"goal_distance", frame.goalDistance},
+                                            {"clearance", frame.clearance},
+                                            {"obstacle_separation", frame.obstacleSeparation},
+                                            {"replans", frame.replans},
+                                            {"obstacle_contacts", frame.physics.obstacleContacts}}
+                                 .dump()
+                          << '\n';
     if (!implementation.frames) {
         implementation.error = "cannot write frames.ndjson";
         return false;
@@ -210,28 +193,26 @@ bool Telemetry::logFrame(const TelemetryFrame& frame) {
     viewerFrame.clearance = frame.clearance;
     viewerFrame.obstacleSeparation = frame.obstacleSeparation;
     viewerFrame.replans = frame.replans;
-    return implementation.viewerResult(
-        implementation.viewer.logFrame(viewerFrame));
+    return implementation.viewerResult(implementation.viewer.logFrame(viewerFrame));
 }
 
-bool Telemetry::logEvent(
-    std::string type, std::string message, double simulationTime) {
+bool Telemetry::logEvent(std::string type, std::string message, double simulationTime) {
     auto& implementation = *implementation_;
     if (!implementation.started || implementation.closed) {
         implementation.error = "telemetry is not open";
         return false;
     }
-    implementation.events << nlohmann::json{
-        {"type", type},
-        {"message", message},
-        {"simulation_time", simulationTime}}.dump() << '\n';
+    implementation.events << nlohmann::json{{"type", type},
+                                            {"message", message},
+                                            {"simulation_time", simulationTime}}
+                                 .dump()
+                          << '\n';
     if (!implementation.events) {
         implementation.error = "cannot write events.ndjson";
         return false;
     }
     return implementation.viewerResult(
-        implementation.viewer.logEvent(
-            std::move(type), std::move(message), simulationTime));
+        implementation.viewer.logEvent(std::move(type), std::move(message), simulationTime));
 }
 
 bool Telemetry::flush() {

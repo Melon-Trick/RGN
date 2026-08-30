@@ -1,7 +1,7 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/volume/volume.h>
 #include <beyond_the_stars/navigation/occupancy/volume_occupancy_view.h>
+#include <beyond_the_stars/navigation/volume/volume.h>
 
 #include <array>
 #include <cstddef>
@@ -21,28 +21,28 @@ namespace beyond_the_stars::detail {
 
 class VolumeClearanceField final {
 public:
-    VolumeClearanceField(
-        Aabb volumeBounds, Aabb navigationBounds, Int3 dimensions,
-        float voxelSize, std::uint64_t maximumPropagatedVoxelCount,
-        float maximumPropagatedDistance);
+    VolumeClearanceField(Aabb volumeBounds,
+                         Aabb navigationBounds,
+                         Int3 dimensions,
+                         float voxelSize,
+                         std::uint64_t maximumPropagatedVoxelCount,
+                         float maximumPropagatedDistance);
     VolumeClearanceField(const VolumeClearanceField& other);
     VolumeClearanceField& operator=(const VolumeClearanceField&) = delete;
     ~VolumeClearanceField();
 
-    [[nodiscard]] float clearance(
-        Int3 coordinate, float maximumDistance,
-        const VolumeOccupancyView& occupancy);
-    [[nodiscard]] float clearanceAt(
-        Vec3 position, Int3 coordinate, float maximumDistance,
-        const VolumeOccupancyView& occupancy) const;
-    [[nodiscard]] Vec3 gradient(
-        Int3 coordinate, float maximumDistance,
-        const VolumeOccupancyView& occupancy);
+    [[nodiscard]] float
+    clearance(Int3 coordinate, float maximumDistance, const VolumeOccupancyView& occupancy);
+    [[nodiscard]] float clearanceAt(Vec3 position,
+                                    Int3 coordinate,
+                                    float maximumDistance,
+                                    const VolumeOccupancyView& occupancy) const;
+    [[nodiscard]] Vec3
+    gradient(Int3 coordinate, float maximumDistance, const VolumeOccupancyView& occupancy);
 
     void invalidate(Int3 minimum, Int3 maximum);
     void clear();
-    void updateOccupancy(
-        const std::vector<std::pair<Int3, bool>>& changes);
+    void updateOccupancy(const std::vector<std::pair<Int3, bool>>& changes);
     void rebuild(const VolumeOccupancyView& occupancy);
     [[nodiscard]] ClearanceFieldStats stats() const;
 
@@ -65,12 +65,10 @@ private:
     [[nodiscard]] static Int3 tileCoordinate(Int3 coordinate) noexcept;
     [[nodiscard]] static std::size_t sampleIndex(Int3 coordinate) noexcept;
     [[nodiscard]] static bool intersectsInfluence(
-        Int3 tile, float influenceDistance, Int3 minimum, Int3 maximum,
-        float voxelSize) noexcept;
-    [[nodiscard]] std::optional<float> lookup(
-        Int3 coordinate, float maximumDistance);
-    [[nodiscard]] std::optional<float> propagatedDistance(
-        Int3 coordinate, float maximumDistance) const;
+        Int3 tile, float influenceDistance, Int3 minimum, Int3 maximum, float voxelSize) noexcept;
+    [[nodiscard]] std::optional<float> lookup(Int3 coordinate, float maximumDistance);
+    [[nodiscard]] std::optional<float> propagatedDistance(Int3 coordinate,
+                                                          float maximumDistance) const;
     void store(Int3 coordinate, float maximumDistance, float distance);
 
     mutable std::mutex mutex_;

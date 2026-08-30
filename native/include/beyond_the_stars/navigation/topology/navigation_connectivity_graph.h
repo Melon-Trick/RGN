@@ -16,28 +16,23 @@ struct NavigationConnectivityNode {
 
 class NavigationConnectivityGraph final {
 public:
-    [[nodiscard]] bool rebuild(
-        std::span<const NavigationConnectivityNode> nodes,
-        float maximumConnectionGap = 0.0F);
-    [[nodiscard]] bool rebuild(
-        std::span<const NavigationConnectivityNode> nodes,
-        std::span<const NavigationPortal> portals);
+    [[nodiscard]] bool rebuild(std::span<const NavigationConnectivityNode> nodes,
+                               float maximumConnectionGap = 0.0F);
+    [[nodiscard]] bool rebuild(std::span<const NavigationConnectivityNode> nodes,
+                               std::span<const NavigationPortal> portals);
     void clear();
 
     [[nodiscard]] NavigationRoute route(Vec3 start, Vec3 goal) const;
-    [[nodiscard]] NavigationRoute route(
-        NavigationTopologyNodeId start,
-        NavigationTopologyNodeId goal) const;
+    [[nodiscard]] NavigationRoute route(NavigationTopologyNodeId start,
+                                        NavigationTopologyNodeId goal) const;
     [[nodiscard]] std::vector<NavigationConnectivityNode> nodes() const;
     [[nodiscard]] std::vector<NavigationPortal> portals() const;
     [[nodiscard]] std::uint64_t generation() const noexcept;
 
 private:
-    [[nodiscard]] bool publish(
-        std::vector<NavigationConnectivityNode> nodes,
-        std::vector<NavigationPortal> portals);
-    [[nodiscard]] NavigationRoute routeByIndex(
-        std::size_t start, std::size_t goal) const;
+    [[nodiscard]] bool publish(std::vector<NavigationConnectivityNode> nodes,
+                               std::vector<NavigationPortal> portals);
+    [[nodiscard]] NavigationRoute routeByIndex(std::size_t start, std::size_t goal) const;
 
     mutable std::shared_mutex mutex_;
     std::vector<NavigationConnectivityNode> nodes_;

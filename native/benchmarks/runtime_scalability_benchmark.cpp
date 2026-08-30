@@ -9,21 +9,21 @@
 int main() {
     using namespace beyond_the_stars;
     using Clock = std::chrono::steady_clock;
-    const auto world = Volume::empty(
-        {{-16.0F, -16.0F, -4.0F}, {16.0F, 16.0F, 4.0F}},
-        {1.0F, 0.0F, 250'000});
-    if (!world) return EXIT_FAILURE;
+    const auto world =
+        Volume::empty({{-16.0F, -16.0F, -4.0F}, {16.0F, 16.0F, 4.0F}}, {1.0F, 0.0F, 250'000});
+    if (!world)
+        return EXIT_FAILURE;
     for (int x = -8; x <= 8; x += 8)
         world.volume->setOccupied(
-            {{static_cast<float>(x), -2.0F, -4.0F},
-             {static_cast<float>(x + 1), 2.0F, 4.0F}}, true);
+            {{static_cast<float>(x), -2.0F, -4.0F}, {static_cast<float>(x + 1), 2.0F, 4.0F}}, true);
 
     VolumeRegistry registry;
-    if (!registry.registerVolume(world.volume)) return EXIT_FAILURE;
+    if (!registry.registerVolume(world.volume))
+        return EXIT_FAILURE;
     const auto snapshotStart = Clock::now();
     const auto snapshot = registry.captureSnapshot();
-    const double snapshotMs = std::chrono::duration<double, std::milli>(
-        Clock::now() - snapshotStart).count();
+    const double snapshotMs =
+        std::chrono::duration<double, std::milli>(Clock::now() - snapshotStart).count();
 
     constexpr std::size_t queryCount = 24;
     NavigationQueryScheduler scheduler({4, queryCount});
@@ -42,10 +42,11 @@ int main() {
     }
     std::size_t completed{};
     for (const auto& handle : handles)
-        if (handle.waitFor(std::chrono::seconds(15)) && handle.result() &&
-            static_cast<bool>(*handle.result())) ++completed;
-    const double queriesMs = std::chrono::duration<double, std::milli>(
-        Clock::now() - queryStart).count();
+        if (handle.waitFor(std::chrono::seconds(15)) && handle.result()
+            && static_cast<bool>(*handle.result()))
+            ++completed;
+    const double queriesMs =
+        std::chrono::duration<double, std::milli>(Clock::now() - queryStart).count();
 
     constexpr int crowdSteps = 10;
 #if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
@@ -56,10 +57,8 @@ int main() {
     crowdAgents.reserve(crowdSize);
     constexpr float tau = 6.28318530717958647692F;
     for (std::size_t index = 0; index < crowdSize; ++index) {
-        const float angle = tau * static_cast<float>(index) /
-                            static_cast<float>(crowdSize);
-        const Vec3 position{std::cos(angle) * 14.0F,
-                            std::sin(angle) * 14.0F, 0.5F};
+        const float angle = tau * static_cast<float>(index) / static_cast<float>(crowdSize);
+        const Vec3 position{std::cos(angle) * 14.0F, std::sin(angle) * 14.0F, 0.5F};
         ContextSteeringAgentSettings agent;
         agent.radius = 0.15F;
         const auto id = crowd.addAgent(position, agent);
@@ -70,19 +69,21 @@ int main() {
     }
     const auto crowdStart = Clock::now();
     for (int step = 0; step < crowdSteps; ++step)
-        if (!crowd.step(*world.volume)) return EXIT_FAILURE;
-    const double crowdMs = std::chrono::duration<double, std::milli>(
-        Clock::now() - crowdStart).count();
+        if (!crowd.step(*world.volume))
+            return EXIT_FAILURE;
+    const double crowdMs =
+        std::chrono::duration<double, std::milli>(Clock::now() - crowdStart).count();
     double crowdChecksum{};
     for (const AgentId id : crowdAgents) {
         const auto state = crowd.state(id);
-        if (!state) return EXIT_FAILURE;
-        crowdChecksum += static_cast<double>(state->position.x) * 3.0 +
-                         static_cast<double>(state->position.y) * 5.0 +
-                         static_cast<double>(state->position.z) * 7.0 +
-                         static_cast<double>(state->velocity.x) * 11.0 +
-                         static_cast<double>(state->velocity.y) * 13.0 +
-                         static_cast<double>(state->velocity.z) * 17.0;
+        if (!state)
+            return EXIT_FAILURE;
+        crowdChecksum += static_cast<double>(state->position.x) * 3.0
+                         + static_cast<double>(state->position.y) * 5.0
+                         + static_cast<double>(state->position.z) * 7.0
+                         + static_cast<double>(state->velocity.x) * 11.0
+                         + static_cast<double>(state->velocity.y) * 13.0
+                         + static_cast<double>(state->velocity.z) * 17.0;
     }
 #else
     constexpr std::size_t crowdSize{};

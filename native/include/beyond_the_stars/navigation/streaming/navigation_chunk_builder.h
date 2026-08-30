@@ -57,19 +57,19 @@ struct NavigationChunkBuildResult {
 // All work happens on copies: failed builds never modify their inputs.
 class NavigationChunkBuilder final {
 public:
-    [[nodiscard]] static std::shared_ptr<NavigationChunk> fromPartitions(
-        const PartitionedVolumeBuildResult& partitions);
+    [[nodiscard]] static std::shared_ptr<NavigationChunk>
+    fromPartitions(const PartitionedVolumeBuildResult& partitions);
 
-    [[nodiscard]] static NavigationChunkBuildResult prepare(
-        std::span<const std::shared_ptr<NavigationChunk>> chunks,
-        const NavigationChunkBuildSettings& settings = {});
+    [[nodiscard]] static NavigationChunkBuildResult
+    prepare(std::span<const std::shared_ptr<NavigationChunk>> chunks,
+            const NavigationChunkBuildSettings& settings = {});
 
     // Rebuilds changed chunks and their old/new geometric neighbours. Chunks
     // outside that local set retain their original shared ownership.
-    [[nodiscard]] static NavigationChunkBuildResult prepareIncremental(
-        std::span<const std::shared_ptr<NavigationChunk>> preparedChunks,
-        std::span<const NavigationChunkReplacement> replacements,
-        const NavigationChunkBuildSettings& settings = {});
+    [[nodiscard]] static NavigationChunkBuildResult
+    prepareIncremental(std::span<const std::shared_ptr<NavigationChunk>> preparedChunks,
+                       std::span<const NavigationChunkReplacement> replacements,
+                       const NavigationChunkBuildSettings& settings = {});
 };
 
 } // namespace beyond_the_stars

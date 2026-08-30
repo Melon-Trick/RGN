@@ -9,8 +9,7 @@
 
 namespace beyond_the_stars::surface_detail {
 
-inline constexpr std::size_t invalidPatchIndex =
-    std::numeric_limits<std::size_t>::max();
+inline constexpr std::size_t invalidPatchIndex = std::numeric_limits<std::size_t>::max();
 
 struct SurfacePatch {
     SurfacePatchId id{};

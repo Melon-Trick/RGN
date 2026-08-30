@@ -18,8 +18,7 @@ public:
     explicit AgentRoutePlanner(const MultiDomainPlanner& planner) noexcept;
     AgentRoutePlanner(MultiDomainPlanner&&) = delete;
 
-    [[nodiscard]] MultiDomainPathResult findPath(
-        const AgentRouteQuery& query) const;
+    [[nodiscard]] MultiDomainPathResult findPath(const AgentRouteQuery& query) const;
 
 private:
     const MultiDomainPlanner& planner_;

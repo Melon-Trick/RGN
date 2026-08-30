@@ -1,7 +1,7 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/runtime/agent_profile.h>
 #include <beyond_the_stars/navigation/pathfinding/following/navigation_path_follower.h>
+#include <beyond_the_stars/navigation/runtime/agent_profile.h>
 #include <beyond_the_stars/navigation/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/navigation/trajectory/navigation_trajectory_tracker.h>
 
@@ -44,31 +44,33 @@ struct MovementCommand {
 
 class MovementController final {
 public:
-    explicit MovementController(
-        NavigationAgentProfile agent = {},
-        MovementControllerSettings settings = {});
+    explicit MovementController(NavigationAgentProfile agent = {},
+                                MovementControllerSettings settings = {});
 
     [[nodiscard]] bool valid() const noexcept;
     [[nodiscard]] bool setPath(Path path);
     [[nodiscard]] bool setTrajectory(NavigationTrajectory trajectory);
-    [[nodiscard]] NavigationTrajectoryBuildStatus retargetTrajectory(
-        const Volume& volume, Vec3 destination);
-    [[nodiscard]] NavigationTrajectoryTrackingStatus maintainTrajectory(
-        const Volume& volume, Vec3 agentPosition, Vec3 targetPosition);
+    [[nodiscard]] NavigationTrajectoryBuildStatus retargetTrajectory(const Volume& volume,
+                                                                     Vec3 destination);
+    [[nodiscard]] NavigationTrajectoryTrackingStatus
+    maintainTrajectory(const Volume& volume, Vec3 agentPosition, Vec3 targetPosition);
     void clear() noexcept;
-    [[nodiscard]] bool hasPath() const noexcept { return follower_.hasPath(); }
+    [[nodiscard]] bool hasPath() const noexcept {
+        return follower_.hasPath();
+    }
     [[nodiscard]] bool hasTrajectory() const noexcept {
         return trajectory_.has_value() && trajectory_->valid();
     }
     [[nodiscard]] const NavigationTrajectory* trajectory() const noexcept {
         return hasTrajectory() ? &*trajectory_ : nullptr;
     }
-    [[nodiscard]] const Path& path() const noexcept { return follower_.path(); }
+    [[nodiscard]] const Path& path() const noexcept {
+        return follower_.path();
+    }
     [[nodiscard]] const NavigationAgentProfile& agent() const noexcept {
         return agent_;
     }
-    [[nodiscard]] MovementCommand update(
-        const MovementState& state, float deltaTime);
+    [[nodiscard]] MovementCommand update(const MovementState& state, float deltaTime);
 
 private:
     NavigationAgentProfile agent_;

@@ -35,14 +35,18 @@ struct NavigationKinematicLinkReport {
 
 class NavigationKinematicLinkGenerator final {
 public:
-    [[nodiscard]] static NavigationKinematicLinkReport generateBallistic(
-        MultiDomainPlanner& planner,
-        const NavigationKinematicLinkSettings& settings = {});
-    [[nodiscard]] static std::optional<NavTransitionId> addGuided(
-        MultiDomainPlanner& planner, NavProviderId from, NavProviderId to,
-        std::vector<Vec3> guidePoints, float maximumSpeed,
-        NavAction action = NavAction::fromName("beyond-the-stars.guided"),
-        bool bidirectional = false, float traversalCost = 0.0F);
+    [[nodiscard]] static NavigationKinematicLinkReport
+    generateBallistic(MultiDomainPlanner& planner,
+                      const NavigationKinematicLinkSettings& settings = {});
+    [[nodiscard]] static std::optional<NavTransitionId>
+    addGuided(MultiDomainPlanner& planner,
+              NavProviderId from,
+              NavProviderId to,
+              std::vector<Vec3> guidePoints,
+              float maximumSpeed,
+              NavAction action = NavAction::fromName("beyond-the-stars.guided"),
+              bool bidirectional = false,
+              float traversalCost = 0.0F);
 };
 
 } // namespace beyond_the_stars

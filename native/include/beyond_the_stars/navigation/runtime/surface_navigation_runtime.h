@@ -52,19 +52,18 @@ public:
 
     bool registerTile(SurfaceTileDescriptor descriptor);
     bool unregisterTile(SurfaceTileId id);
-    [[nodiscard]] std::optional<NavigationInvokerId> addInvoker(
-        Vec3 position, float loadRadius, float unloadRadius);
+    [[nodiscard]] std::optional<NavigationInvokerId>
+    addInvoker(Vec3 position, float loadRadius, float unloadRadius);
     bool updateInvoker(NavigationInvoker invoker);
     bool removeInvoker(NavigationInvokerId id);
     bool update();
     bool rebuildTile(SurfaceTileId id, const GeometryProvider& geometry);
     void clear();
 
-    [[nodiscard]] PathResult findPath(
-        Vec3 start, Vec3 goal, const QueryOptions& options = {}) const;
+    [[nodiscard]] PathResult
+    findPath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const;
     [[nodiscard]] std::optional<SurfaceProjectionResult> project(Vec3 point) const;
-    [[nodiscard]] std::shared_ptr<const SurfaceNavigationProvider> tile(
-        SurfaceTileId id) const;
+    [[nodiscard]] std::shared_ptr<const SurfaceNavigationProvider> tile(SurfaceTileId id) const;
     [[nodiscard]] SurfaceNavigationRuntimeStats stats() const;
 
 private:

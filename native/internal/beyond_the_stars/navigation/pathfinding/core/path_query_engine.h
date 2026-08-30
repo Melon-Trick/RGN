@@ -8,8 +8,10 @@ class Volume;
 
 namespace beyond_the_stars::pathfinding_detail {
 
-[[nodiscard]] PathResult executePathQuery(
-    const Volume& volume, Vec3 start, Vec3 goal,
-    const QueryOptions& options, SearchAlgorithm algorithm);
+[[nodiscard]] PathResult executePathQuery(const Volume& volume,
+                                          Vec3 start,
+                                          Vec3 goal,
+                                          const QueryOptions& options,
+                                          SearchAlgorithm algorithm);
 
 } // namespace beyond_the_stars::pathfinding_detail

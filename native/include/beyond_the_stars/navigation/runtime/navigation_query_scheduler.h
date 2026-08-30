@@ -56,7 +56,9 @@ struct NavigationQuerySchedulerStats {
     std::uint64_t totalExecutionNanoseconds{};
 };
 
-namespace runtime_detail { class NavigationQueryControlBlock; }
+namespace runtime_detail {
+class NavigationQueryControlBlock;
+}
 
 class NavigationQueryHandle final {
 public:
@@ -79,9 +81,8 @@ private:
 
 class NavigationQueryScheduler final {
 public:
-    explicit NavigationQueryScheduler(
-        NavigationQuerySchedulerSettings settings = {},
-        std::shared_ptr<NavigationEventSink> events = {});
+    explicit NavigationQueryScheduler(NavigationQuerySchedulerSettings settings = {},
+                                      std::shared_ptr<NavigationEventSink> events = {});
     ~NavigationQueryScheduler();
     NavigationQueryScheduler(const NavigationQueryScheduler&) = delete;
     NavigationQueryScheduler& operator=(const NavigationQueryScheduler&) = delete;

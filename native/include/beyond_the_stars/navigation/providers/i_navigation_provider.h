@@ -15,8 +15,8 @@ public:
     [[nodiscard]] virtual NavDomain domain() const noexcept = 0;
     [[nodiscard]] virtual bool valid() const noexcept = 0;
     [[nodiscard]] virtual Aabb bounds() const noexcept = 0;
-    [[nodiscard]] virtual PathResult findPath(
-        Vec3 start, Vec3 goal, const QueryOptions& options = {}) const = 0;
+    [[nodiscard]] virtual PathResult
+    findPath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const = 0;
 };
 
 class VolumeNavigationProvider final : public INavigationProvider {
@@ -26,8 +26,8 @@ public:
     [[nodiscard]] NavDomain domain() const noexcept override;
     [[nodiscard]] bool valid() const noexcept override;
     [[nodiscard]] Aabb bounds() const noexcept override;
-    [[nodiscard]] PathResult findPath(
-        Vec3 start, Vec3 goal, const QueryOptions& options = {}) const override;
+    [[nodiscard]] PathResult
+    findPath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const override;
     [[nodiscard]] const std::shared_ptr<const Volume>& volume() const noexcept {
         return volume_;
     }

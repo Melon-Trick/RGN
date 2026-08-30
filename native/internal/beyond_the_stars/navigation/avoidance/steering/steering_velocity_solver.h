@@ -15,12 +15,11 @@ struct SteeringSelection {
 
 class SteeringVelocitySolver final {
 public:
-    [[nodiscard]] static SteeringSelection solve(
-        std::span<const SteeringAgent> agents,
-        const AgentNeighbourhoods& neighbourhoods,
-        const DirectedPairParameters& pairParameters,
-        const ContextSteeringSettings& settings,
-        const Volume& volume);
+    [[nodiscard]] static SteeringSelection solve(std::span<const SteeringAgent> agents,
+                                                 const AgentNeighbourhoods& neighbourhoods,
+                                                 const DirectedPairParameters& pairParameters,
+                                                 const ContextSteeringSettings& settings,
+                                                 const Volume& volume);
 };
 
 } // namespace beyond_the_stars::steering_detail

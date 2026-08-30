@@ -1,6 +1,5 @@
-#include <beyond_the_stars/navigation/topology/navigation_connectivity_graph.h>
-
 #include <beyond_the_stars/navigation/spatial/spatial_math.h>
+#include <beyond_the_stars/navigation/topology/navigation_connectivity_graph.h>
 
 #include <algorithm>
 #include <cmath>
@@ -12,23 +11,20 @@
 namespace beyond_the_stars {
 namespace {
 
-NavigationPortal geometricPortal(
-    const NavigationConnectivityNode& from,
-    const NavigationConnectivityNode& to) {
+NavigationPortal geometricPortal(const NavigationConnectivityNode& from,
+                                 const NavigationConnectivityNode& to) {
     Vec3 exit;
     Vec3 entry;
     if (from.bounds.intersects(to.bounds)) {
-        const Aabb overlap{
-            {std::max(from.bounds.min.x, to.bounds.min.x),
-             std::max(from.bounds.min.y, to.bounds.min.y),
-             std::max(from.bounds.min.z, to.bounds.min.z)},
-            {std::min(from.bounds.max.x, to.bounds.max.x),
-             std::min(from.bounds.max.y, to.bounds.max.y),
-             std::min(from.bounds.max.z, to.bounds.max.z)}};
+        const Aabb overlap{{std::max(from.bounds.min.x, to.bounds.min.x),
+                            std::max(from.bounds.min.y, to.bounds.min.y),
+                            std::max(from.bounds.min.z, to.bounds.min.z)},
+                           {std::min(from.bounds.max.x, to.bounds.max.x),
+                            std::min(from.bounds.max.y, to.bounds.max.y),
+                            std::min(from.bounds.max.z, to.bounds.max.z)}};
         exit = overlap.center();
         entry = exit;
-    }
-    else {
+    } else {
         exit = from.bounds.closestPoint(to.bounds.center());
         entry = to.bounds.closestPoint(from.bounds.center());
     }
@@ -42,60 +38,57 @@ float nodeMeasure(const NavigationConnectivityNode& node) noexcept {
 
 } // namespace
 
-bool NavigationConnectivityGraph::rebuild(
-    std::span<const NavigationConnectivityNode> nodes,
-    float maximumConnectionGap) {
+bool NavigationConnectivityGraph::rebuild(std::span<const NavigationConnectivityNode> nodes,
+                                          float maximumConnectionGap) {
     if (!std::isfinite(maximumConnectionGap) || maximumConnectionGap < 0.0F)
         return false;
     std::vector<NavigationConnectivityNode> rebuilt(nodes.begin(), nodes.end());
     std::unordered_set<NavigationTopologyNodeId> ids;
     ids.reserve(rebuilt.size());
     for (const auto& node : rebuilt)
-        if (node.id == 0 || !node.bounds.valid() ||
-            !ids.insert(node.id).second)
+        if (node.id == 0 || !node.bounds.valid() || !ids.insert(node.id).second)
             return false;
 
     std::vector<NavigationPortal> portals;
     for (std::size_t first = 0; first < rebuilt.size(); ++first)
         for (std::size_t second = first + 1; second < rebuilt.size(); ++second)
-            if (boxDistance(rebuilt[first].bounds, rebuilt[second].bounds) <=
-                maximumConnectionGap) {
-                portals.push_back(geometricPortal(
-                    rebuilt[first], rebuilt[second]));
-                portals.push_back(geometricPortal(
-                    rebuilt[second], rebuilt[first]));
+            if (boxDistance(rebuilt[first].bounds, rebuilt[second].bounds)
+                <= maximumConnectionGap) {
+                portals.push_back(geometricPortal(rebuilt[first], rebuilt[second]));
+                portals.push_back(geometricPortal(rebuilt[second], rebuilt[first]));
             }
     return publish(std::move(rebuilt), std::move(portals));
 }
 
-bool NavigationConnectivityGraph::rebuild(
-    std::span<const NavigationConnectivityNode> nodes,
-    std::span<const NavigationPortal> portals) {
-    return publish(
-        std::vector<NavigationConnectivityNode>(nodes.begin(), nodes.end()),
-        std::vector<NavigationPortal>(portals.begin(), portals.end()));
+bool NavigationConnectivityGraph::rebuild(std::span<const NavigationConnectivityNode> nodes,
+                                          std::span<const NavigationPortal> portals) {
+    return publish(std::vector<NavigationConnectivityNode>(nodes.begin(), nodes.end()),
+                   std::vector<NavigationPortal>(portals.begin(), portals.end()));
 }
 
-bool NavigationConnectivityGraph::publish(
-    std::vector<NavigationConnectivityNode> nodes,
-    std::vector<NavigationPortal> portals) {
+bool NavigationConnectivityGraph::publish(std::vector<NavigationConnectivityNode> nodes,
+                                          std::vector<NavigationPortal> portals) {
     std::sort(nodes.begin(), nodes.end(), [](const auto& lhs, const auto& rhs) {
         return lhs.id < rhs.id;
     });
     std::unordered_map<NavigationTopologyNodeId, std::size_t> indices;
     indices.reserve(nodes.size());
     for (std::size_t index = 0; index < nodes.size(); ++index)
-        if (nodes[index].id == 0 || !nodes[index].bounds.valid() ||
-            !indices.emplace(nodes[index].id, index).second)
+        if (nodes[index].id == 0 || !nodes[index].bounds.valid()
+            || !indices.emplace(nodes[index].id, index).second)
             return false;
 
     std::sort(portals.begin(), portals.end(), [](const auto& lhs, const auto& rhs) {
-        if (lhs.from != rhs.from) return lhs.from < rhs.from;
-        if (lhs.to != rhs.to) return lhs.to < rhs.to;
+        if (lhs.from != rhs.from)
+            return lhs.from < rhs.from;
+        if (lhs.to != rhs.to)
+            return lhs.to < rhs.to;
         if (lhs.traversalCost != rhs.traversalCost)
             return lhs.traversalCost < rhs.traversalCost;
-        if (lhs.exit.x != rhs.exit.x) return lhs.exit.x < rhs.exit.x;
-        if (lhs.exit.y != rhs.exit.y) return lhs.exit.y < rhs.exit.y;
+        if (lhs.exit.x != rhs.exit.x)
+            return lhs.exit.x < rhs.exit.x;
+        if (lhs.exit.y != rhs.exit.y)
+            return lhs.exit.y < rhs.exit.y;
         return lhs.exit.z < rhs.exit.z;
     });
     std::vector<std::vector<std::size_t>> outgoing(nodes.size());
@@ -103,9 +96,9 @@ bool NavigationConnectivityGraph::publish(
         const NavigationPortal& portal = portals[index];
         const auto from = indices.find(portal.from);
         const auto to = indices.find(portal.to);
-        if (!portal.valid() || from == indices.end() || to == indices.end() ||
-            !nodes[from->second].bounds.contains(portal.exit, 1.0e-4F) ||
-            !nodes[to->second].bounds.contains(portal.entry, 1.0e-4F))
+        if (!portal.valid() || from == indices.end() || to == indices.end()
+            || !nodes[from->second].bounds.contains(portal.exit, 1.0e-4F)
+            || !nodes[to->second].bounds.contains(portal.entry, 1.0e-4F))
             return false;
         outgoing[from->second].push_back(index);
     }
@@ -128,41 +121,43 @@ void NavigationConnectivityGraph::clear() {
     ++generation_;
 }
 
-NavigationRoute NavigationConnectivityGraph::route(
-    Vec3 start, Vec3 goal) const {
-    if (!start.finite() || !goal.finite()) return {};
+NavigationRoute NavigationConnectivityGraph::route(Vec3 start, Vec3 goal) const {
+    if (!start.finite() || !goal.finite())
+        return {};
     std::shared_lock lock(mutex_);
     std::size_t startIndex = nodes_.size();
     std::size_t goalIndex = nodes_.size();
     for (std::size_t index = 0; index < nodes_.size(); ++index) {
-        if (nodes_[index].bounds.contains(start) &&
-            (startIndex == nodes_.size() ||
-             nodeMeasure(nodes_[index]) < nodeMeasure(nodes_[startIndex])))
+        if (nodes_[index].bounds.contains(start)
+            && (startIndex == nodes_.size()
+                || nodeMeasure(nodes_[index]) < nodeMeasure(nodes_[startIndex])))
             startIndex = index;
-        if (nodes_[index].bounds.contains(goal) &&
-            (goalIndex == nodes_.size() ||
-             nodeMeasure(nodes_[index]) < nodeMeasure(nodes_[goalIndex])))
+        if (nodes_[index].bounds.contains(goal)
+            && (goalIndex == nodes_.size()
+                || nodeMeasure(nodes_[index]) < nodeMeasure(nodes_[goalIndex])))
             goalIndex = index;
     }
-    if (startIndex == nodes_.size() || goalIndex == nodes_.size()) return {};
+    if (startIndex == nodes_.size() || goalIndex == nodes_.size())
+        return {};
     return routeByIndex(startIndex, goalIndex);
 }
 
-NavigationRoute NavigationConnectivityGraph::route(
-    NavigationTopologyNodeId start,
-    NavigationTopologyNodeId goal) const {
+NavigationRoute NavigationConnectivityGraph::route(NavigationTopologyNodeId start,
+                                                   NavigationTopologyNodeId goal) const {
     std::shared_lock lock(mutex_);
     const auto startIndex = indices_.find(start);
     const auto goalIndex = indices_.find(goal);
-    if (startIndex == indices_.end() || goalIndex == indices_.end()) return {};
+    if (startIndex == indices_.end() || goalIndex == indices_.end())
+        return {};
     return routeByIndex(startIndex->second, goalIndex->second);
 }
 
-NavigationRoute NavigationConnectivityGraph::routeByIndex(
-    std::size_t start, std::size_t goal) const {
+NavigationRoute NavigationConnectivityGraph::routeByIndex(std::size_t start,
+                                                          std::size_t goal) const {
     NavigationRoute result;
     result.topologyGeneration = generation_;
-    if (start >= nodes_.size() || goal >= nodes_.size()) return result;
+    if (start >= nodes_.size() || goal >= nodes_.size())
+        return result;
     if (start == goal) {
         result.nodes.push_back(nodes_[start].id);
         return result;
@@ -178,41 +173,42 @@ NavigationRoute NavigationConnectivityGraph::routeByIndex(
         }
     };
     std::priority_queue<Entry, std::vector<Entry>, Greater> pending;
-    std::vector<float> costs(
-        nodes_.size(), std::numeric_limits<float>::infinity());
+    std::vector<float> costs(nodes_.size(), std::numeric_limits<float>::infinity());
     std::vector<std::size_t> parents(nodes_.size(), nodes_.size());
-    std::vector<std::size_t> parentPortals(
-        nodes_.size(), portals_.size());
+    std::vector<std::size_t> parentPortals(nodes_.size(), portals_.size());
     costs[start] = 0.0F;
     pending.push({0.0F, start});
     while (!pending.empty()) {
         const Entry current = pending.top();
         pending.pop();
-        if (current.cost > costs[current.node] + 1.0e-5F) continue;
-        if (current.node == goal) break;
+        if (current.cost > costs[current.node] + 1.0e-5F)
+            continue;
+        if (current.node == goal)
+            break;
         for (const std::size_t portalIndex : outgoing_[current.node]) {
             const NavigationPortal& portal = portals_[portalIndex];
             const std::size_t next = indices_.at(portal.to);
-            const float edgeCost =
-                distance(nodes_[current.node].bounds.center(), portal.exit) +
-                distance(portal.exit, portal.entry) +
-                distance(portal.entry, nodes_[next].bounds.center()) +
-                portal.traversalCost;
+            const float edgeCost = distance(nodes_[current.node].bounds.center(), portal.exit)
+                                   + distance(portal.exit, portal.entry)
+                                   + distance(portal.entry, nodes_[next].bounds.center())
+                                   + portal.traversalCost;
             const float candidate = current.cost + edgeCost;
-            if (candidate + 1.0e-5F >= costs[next]) continue;
+            if (candidate + 1.0e-5F >= costs[next])
+                continue;
             costs[next] = candidate;
             parents[next] = current.node;
             parentPortals[next] = portalIndex;
             pending.push({candidate, next});
         }
     }
-    if (!std::isfinite(costs[goal])) return result;
+    if (!std::isfinite(costs[goal]))
+        return result;
 
     for (std::size_t cursor = goal;; cursor = parents[cursor]) {
         result.nodes.push_back(nodes_[cursor].id);
-        if (cursor == start) break;
-        if (parents[cursor] == nodes_.size() ||
-            parentPortals[cursor] == portals_.size()) {
+        if (cursor == start)
+            break;
+        if (parents[cursor] == nodes_.size() || parentPortals[cursor] == portals_.size()) {
             result.nodes.clear();
             return result;
         }
@@ -224,8 +220,7 @@ NavigationRoute NavigationConnectivityGraph::routeByIndex(
     return result;
 }
 
-std::vector<NavigationConnectivityNode>
-NavigationConnectivityGraph::nodes() const {
+std::vector<NavigationConnectivityNode> NavigationConnectivityGraph::nodes() const {
     std::shared_lock lock(mutex_);
     return nodes_;
 }

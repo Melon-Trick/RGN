@@ -2,8 +2,8 @@
 
 namespace beyond_the_stars {
 
-NavigationRaycasterTestResult NavigationRaycasterTest::run(
-    const Volume& volume, Vec3 start, Vec3 end, float radius) {
+NavigationRaycasterTestResult
+NavigationRaycasterTest::run(const Volume& volume, Vec3 start, Vec3 end, float radius) {
     NavigationRaycasterTestResult result;
     result.start = start;
     result.end = end;
