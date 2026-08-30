@@ -14,7 +14,7 @@ inline constexpr float halfPi = pi / 2.0F;
 inline constexpr float tau = 2.0F * pi;
 
 /// Converts an angle expressed in degrees to radians without runtime overhead.
-[[nodiscard]] constexpr float radians(float degrees) noexcept {
+[[nodiscard]] constexpr float radians(const float degrees) noexcept {
     return degrees * (pi / 180.0F);
 }
 
