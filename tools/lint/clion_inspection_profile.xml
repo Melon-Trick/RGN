@@ -5,5 +5,9 @@
                      enabled="true"
                      level="WARNING"
                      enabled_by_default="true" />
+    <inspection_tool class="CppUnusedIncludeDirective"
+                     enabled="true"
+                     level="WARNING"
+                     enabled_by_default="true" />
   </profile>
 </component>
