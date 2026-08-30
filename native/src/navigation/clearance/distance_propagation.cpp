@@ -1,12 +1,7 @@
-/*
- * Derived from dynamicEDT3D.
- * SPDX-FileCopyrightText: 2011-2012 C. Sprunk, B. Lau, W. Burgard,
- * University of Freiburg
- * SPDX-License-Identifier: BSD-3-Clause
- *
- * Modified by BeyondTheStars contributors in 2026: modern contiguous storage,
- * bounded integer arithmetic, product-native types and obstacle-surface metric.
- */
+// SPDX-FileCopyrightText: 2011-2012 C. Sprunk, B. Lau, W. Burgard,
+// University of Freiburg
+// SPDX-License-Identifier: BSD-3-Clause
+// Substantially modified by BeyondTheStars contributors in 2026.
 
 #include <beyond_the_stars/navigation/clearance/distance_propagation.h>
 

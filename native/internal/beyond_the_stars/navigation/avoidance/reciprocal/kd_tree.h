@@ -1,13 +1,6 @@
-/*
- * kd_tree.h
- * Derived from RVO2-3D.
- *
- * SPDX-FileCopyrightText: 2008 University of North Carolina at Chapel Hill
- * SPDX-License-Identifier: Apache-2.0
- *
- * Modified by BeyondTheStars contributors in 2026:
- * renamed and integrated into the private reciprocal-avoidance module.
- */
+// SPDX-FileCopyrightText: 2008 University of North Carolina at Chapel Hill
+// SPDX-License-Identifier: Apache-2.0
+// Substantially modified by BeyondTheStars contributors in 2026.
 
 #ifndef BTS_AVOIDANCE_KD_TREE_H_
 #define BTS_AVOIDANCE_KD_TREE_H_
