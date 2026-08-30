@@ -4,7 +4,6 @@
 #include <beyond_the_stars/navigation/foundation/hash_mix.h>
 
 #include <cstddef>
-#include <cstdint>
 #include <functional>
 #include <unordered_map>
 #include <vector>

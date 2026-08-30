@@ -1,7 +1,6 @@
 #pragma once
 
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/spatial/spatial_math.h>
 #include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 
 #include <cstddef>
@@ -12,9 +11,7 @@
 #include <shared_mutex>
 #include <span>
 #include <string>
-#include <unordered_map>
 #include <unordered_set>
-#include <utility>
 #include <vector>
 
 namespace beyond_the_stars {

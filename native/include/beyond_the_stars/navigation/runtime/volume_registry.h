@@ -1,14 +1,17 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_planner.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/raycasting/navigation_multi_chunk_raycaster.h>
-#include <beyond_the_stars/navigation/runtime/navigation_snapshot.h>
 
+#include <cstdint>
 #include <memory>
 #include <span>
 #include <vector>
 
 namespace beyond_the_stars {
+
+class NavigationSnapshot;
+class Volume;
 
 /// Atomic publication point for the mutable application navigation world.
 ///

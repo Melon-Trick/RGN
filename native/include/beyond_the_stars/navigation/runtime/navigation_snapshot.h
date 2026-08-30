@@ -1,6 +1,6 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_planner.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/raycasting/navigation_multi_chunk_raycaster.h>
 
 #include <cstdint>
@@ -10,6 +10,7 @@
 
 namespace beyond_the_stars {
 
+class Volume;
 class VolumeRegistry;
 
 /// Lightweight immutable manifest entry for one captured volume.

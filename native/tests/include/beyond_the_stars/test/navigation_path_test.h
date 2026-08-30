@@ -1,6 +1,6 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_planner.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 
 namespace beyond_the_stars {
 

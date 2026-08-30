@@ -19,7 +19,6 @@
 #ifndef DETOURNAVMESH_H
 #define DETOURNAVMESH_H
 
-#include "ground_query_allocation.h"
 #include "ground_query_status.h"
 
 // Undefine (or define in a build config) the following line to use 64bit polyref.

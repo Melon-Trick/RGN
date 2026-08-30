@@ -1,6 +1,5 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
-#include <beyond_the_stars/navigation/pathfinding/core/path_query_engine.h>
 #include <beyond_the_stars/navigation/pathfinding/search/kinematic_motion.h>
 #include <beyond_the_stars/navigation/pathfinding/search/kinematic_path_reconstruction.h>
 #include <beyond_the_stars/navigation/pathfinding/search/kinematic_search_context.h>

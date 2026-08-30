@@ -3,11 +3,9 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 
 #include <cstddef>
-#include <cstdint>
 #include <memory>
 #include <optional>
 #include <unordered_map>
-#include <utility>
 
 namespace beyond_the_stars {
 

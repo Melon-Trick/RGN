@@ -1,5 +1,4 @@
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
-#include <beyond_the_stars/navigation/pathfinding/core/path_query_engine.h>
 #include <beyond_the_stars/navigation/pathfinding/post_processing/navigation_path_post_processor.h>
 #include <beyond_the_stars/navigation/pathfinding/search/hierarchy_corridor.h>
 #include <beyond_the_stars/navigation/pathfinding/search/navigation_query_filter.h>
