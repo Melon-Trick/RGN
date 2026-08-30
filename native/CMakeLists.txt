@@ -119,6 +119,16 @@ target_include_directories(beyond_the_stars_c
 target_compile_definitions(beyond_the_stars_c
     PUBLIC BTS_NATIVE_SHARED=1)
 
+# The C ABI is the deployment boundary used by Java and future language
+# bindings. MinGW must not leak its compiler runtime DLLs into that contract:
+# consumers should only need the BeyondTheStars library itself.
+if(MINGW)
+    target_link_options(beyond_the_stars_c PRIVATE
+        -static
+        -static-libgcc
+        -static-libstdc++)
+endif()
+
 if(BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE)
     target_compile_definitions(beyond_the_stars_native
         PUBLIC BEYONDTHESTARS_HAS_AVOIDANCE=1)
