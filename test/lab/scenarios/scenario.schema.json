@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://beyond-the-stars.dev/schemas/test-lab-scenario-v1.json",
+  "$id": "https://beyond-the-stars.dev/schemas/test-lab-scenario-v2.json",
   "title": "BeyondTheStars closed-loop laboratory scenario",
   "type": "object",
   "additionalProperties": false,
@@ -39,7 +39,12 @@
         "amplitude": {"type": "number", "minimum": 0},
         "frequency": {"type": "number", "exclusiveMinimum": 0},
         "octaves": {"type": "integer", "minimum": 1, "maximum": 12},
-        "persistence": {"type": "number", "exclusiveMinimum": 0, "maximum": 1}
+        "persistence": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+        "static_boxes": {
+          "type": "array",
+          "maxItems": 512,
+          "items": {"$ref": "#/$defs/staticBox"}
+        }
       }
     },
     "agent": {
@@ -55,7 +60,9 @@
         "gravity_factor": {"type": "number", "minimum": 0, "maximum": 4},
         "maximum_speed": {"type": "number", "exclusiveMinimum": 0},
         "maximum_acceleration": {"type": "number", "exclusiveMinimum": 0},
-        "goal_tolerance": {"type": "number", "exclusiveMinimum": 0}
+        "goal_tolerance": {"type": "number", "exclusiveMinimum": 0},
+        "preferred_clearance_margin": {"type": "number", "minimum": 0},
+        "snap_to_terrain": {"type": "boolean"}
       }
     },
     "obstacle": {
@@ -102,6 +109,16 @@
       ],
       "minItems": 3,
       "maxItems": 3
+    },
+    "staticBox": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["center", "half_extents"],
+      "properties": {
+        "center": {"$ref": "#/$defs/vector"},
+        "half_extents": {"$ref": "#/$defs/positiveVector"},
+        "rotation_degrees": {"$ref": "#/$defs/vector"}
+      }
     }
   }
 }

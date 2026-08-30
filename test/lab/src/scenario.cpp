@@ -2,6 +2,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <limits>
@@ -24,12 +25,22 @@ void read(const nlohmann::json& source, const char* key, Value& destination) {
 
 } // namespace
 
+bool StaticBoxSettings::valid() const noexcept {
+    return center.finite() && halfExtents.finite() &&
+           rotationDegrees.finite() && halfExtents.x > 0.0F &&
+           halfExtents.y > 0.0F && halfExtents.z > 0.0F;
+}
+
 bool TerrainSettings::valid() const noexcept {
     return resolution >= 9 && resolution <= 513 && cellSize > 0.0F &&
            std::isfinite(cellSize) && std::isfinite(baseHeight) &&
            amplitude >= 0.0F && std::isfinite(amplitude) && frequency > 0.0F &&
            std::isfinite(frequency) && octaves > 0 && octaves <= 12 &&
-           persistence > 0.0F && persistence <= 1.0F;
+           persistence > 0.0F && persistence <= 1.0F &&
+           staticBoxes.size() <= 512U &&
+           std::all_of(
+               staticBoxes.begin(), staticBoxes.end(),
+               [](const StaticBoxSettings& box) { return box.valid(); });
 }
 
 bool AgentSettings::valid() const noexcept {
@@ -37,7 +48,9 @@ bool AgentSettings::valid() const noexcept {
            halfHeight >= 0.0F && mass > 0.0F && gravityFactor >= 0.0F &&
            gravityFactor <= 4.0F && std::isfinite(gravityFactor) &&
            maximumSpeed > 0.0F &&
-           maximumAcceleration > 0.0F && goalTolerance > 0.0F;
+           maximumAcceleration > 0.0F && goalTolerance > 0.0F &&
+           std::isfinite(preferredClearanceMargin) &&
+           preferredClearanceMargin >= 0.0F;
 }
 
 bool ObstacleSettings::valid() const noexcept {
@@ -87,6 +100,20 @@ ScenarioLoadResult loadScenario(const std::filesystem::path& path) {
         read(terrain, "frequency", result.terrain.frequency);
         read(terrain, "octaves", result.terrain.octaves);
         read(terrain, "persistence", result.terrain.persistence);
+        if (terrain.contains("static_boxes")) {
+            for (const auto& source : terrain.at("static_boxes")) {
+                StaticBoxSettings box;
+                if (source.contains("center"))
+                    box.center = vector(source.at("center"));
+                if (source.contains("half_extents"))
+                    box.halfExtents = vector(source.at("half_extents"));
+                if (source.contains("rotation_degrees")) {
+                    box.rotationDegrees = vector(
+                        source.at("rotation_degrees"));
+                }
+                result.terrain.staticBoxes.push_back(box);
+            }
+        }
 
         const auto& agent = document.at("agent");
         if (agent.contains("start")) result.agent.start = vector(agent.at("start"));
@@ -98,6 +125,9 @@ ScenarioLoadResult loadScenario(const std::filesystem::path& path) {
         read(agent, "maximum_speed", result.agent.maximumSpeed);
         read(agent, "maximum_acceleration", result.agent.maximumAcceleration);
         read(agent, "goal_tolerance", result.agent.goalTolerance);
+        read(agent, "preferred_clearance_margin",
+             result.agent.preferredClearanceMargin);
+        read(agent, "snap_to_terrain", result.agent.snapToTerrain);
 
         const auto& obstacle = document.at("obstacle");
         if (obstacle.contains("center"))

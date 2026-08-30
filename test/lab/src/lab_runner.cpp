@@ -37,6 +37,7 @@ struct RunMetrics {
     bool oracleAgreement{};
     bool initialPathFound{};
     bool physicsFinite{true};
+    bool navigationVolumeContainment{true};
     std::string failure;
     std::size_t steps{};
     std::size_t replans{};
@@ -69,6 +70,8 @@ struct RunMetrics {
             {"deterministic_replay", metrics.deterministic},
             {"astar_oracle_agreement", metrics.oracleAgreement},
             {"physics_finite", metrics.physicsFinite},
+            {"navigation_volume_containment",
+                metrics.navigationVolumeContainment},
             {"goal_reached", metrics.reachedGoal},
             {"collision_free", metrics.obstacleContacts == 0U},
             {"successful_replans_meet_expectation",
@@ -153,7 +156,8 @@ struct RunMetrics {
     options.search.maximumExpandedNodes = 500'000;
     options.search.connectivity = 26;
     options.traversal.agentRadius = scenario.agent.radius;
-    options.traversal.preferredClearance = scenario.agent.radius + 0.25F;
+    options.traversal.preferredClearance =
+        scenario.agent.radius + scenario.agent.preferredClearanceMargin;
     options.traversal.clearanceWeight = 0.35F;
     options.postProcessing.shortcutPath = true;
     options.postProcessing.smoothingSubdivisions = 1;
@@ -238,11 +242,13 @@ int runLab(const LabRunOptions& options) {
     }
 
     auto start = scenario.agent.start;
-    start.z = terrain.height(start.x, start.y) +
-        scenario.agent.halfHeight + scenario.agent.radius + 0.15F;
     auto goal = scenario.agent.goal;
-    goal.z = terrain.height(goal.x, goal.y) +
-        scenario.agent.halfHeight + scenario.agent.radius + 0.15F;
+    if (scenario.agent.snapToTerrain) {
+        start.z = terrain.height(start.x, start.y) +
+            scenario.agent.halfHeight + scenario.agent.radius + 0.15F;
+        goal.z = terrain.height(goal.x, goal.y) +
+            scenario.agent.halfHeight + scenario.agent.radius + 0.15F;
+    }
     const auto startVoxel = built.volume->closestFree(
         start, scenario.agent.radius);
     const auto goalVoxel = built.volume->closestFree(
@@ -314,11 +320,16 @@ int runLab(const LabRunOptions& options) {
         pathsEquivalent(initial.path, deterministicReplay.path);
     auto oracleOptions = query;
     oracleOptions.search.algorithm = SearchAlgorithm::aStar;
+    oracleOptions.search.connectivity = 6;
+    oracleOptions.hierarchy.enabled = false;
     oracleOptions.postProcessing.shortcutPath = false;
     oracleOptions.postProcessing.smoothingSubdivisions = 0;
     auto oracle = NavigationPlanner::findPath(
         *built.volume, start, goal, oracleOptions);
     metrics.oracleAgreement = static_cast<bool>(oracle);
+    if (!oracle) {
+        std::cerr << "oracle_error: " << oracle.message << '\n';
+    }
 
     NavigationAgentProfile profile;
     profile.radius = scenario.agent.radius;
@@ -411,6 +422,11 @@ int runLab(const LabRunOptions& options) {
         }
 
         const auto updated = physics.state();
+        if (!built.volume->contains(updated.position)) {
+            metrics.navigationVolumeContainment = false;
+            recordFailure(metrics, "agent left the navigation volume");
+            break;
+        }
         previousVelocity = updated.velocity;
         metrics.steps = step + 1U;
         metrics.simulationSeconds =

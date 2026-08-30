@@ -1,0 +1,57 @@
+{
+  "$schema": "./scenario.schema.json",
+  "name": "bridge-and-underpass-routing",
+  "seed": 42006,
+  "time_step": 0.016666667,
+  "maximum_steps": 3000,
+  "telemetry_stride": 2,
+  "navigation_voxel_size": 0.9,
+  "replan_interval_seconds": 1.2,
+  "maximum_initial_query_milliseconds": 15000.0,
+  "terrain": {
+    "resolution": 49,
+    "cell_size": 1.0,
+    "base_height": 0.0,
+    "amplitude": 0.2,
+    "frequency": 0.045,
+    "octaves": 3,
+    "persistence": 0.5,
+    "static_boxes": [
+      {"center": [-14.0, 0.0, 4.0], "half_extents": [8.0, 10.0, 4.0]},
+      {"center": [14.0, 0.0, 4.0], "half_extents": [8.0, 10.0, 4.0]},
+      {"center": [0.0, 0.0, 7.0], "half_extents": [7.0, 2.2, 0.5]},
+      {"center": [0.0, -8.0, 3.5], "half_extents": [2.2, 6.0, 0.45], "rotation_degrees": [0.0, -22.0, 90.0]},
+      {"center": [0.0, 8.0, 3.5], "half_extents": [2.2, 6.0, 0.45], "rotation_degrees": [0.0, 22.0, 90.0]},
+      {"center": [0.0, 0.0, 12.0], "half_extents": [1.0, 10.0, 2.0]}
+    ]
+  },
+  "agent": {
+    "start": [-22.0, -17.0, 2.0],
+    "goal": [22.0, 17.0, 9.0],
+    "radius": 0.45,
+    "half_height": 0.0,
+    "mass": 85.0,
+    "gravity_factor": 0.0,
+    "maximum_speed": 5.5,
+    "maximum_acceleration": 15.0,
+    "goal_tolerance": 1.3,
+    "snap_to_terrain": false
+  },
+  "obstacle": {
+    "center": [0.0, -17.0, 0.0],
+    "half_extents": [1.0, 1.0, 1.2],
+    "travel_axis": [1.0, 0.0, 0.0],
+    "travel_distance": 4.0,
+    "period_seconds": 10.0,
+    "phase_fraction": 0.1,
+    "prediction_seconds": 1.0,
+    "reserve_motion_envelope": false
+  },
+  "expectations": {
+    "minimum_successful_replans": 0,
+    "minimum_path_repairs": 0,
+    "maximum_failed_replans": 10,
+    "maximum_obstacle_contacts": 0,
+    "minimum_observed_clearance": 0.45
+  }
+}

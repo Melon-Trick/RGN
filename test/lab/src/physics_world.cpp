@@ -12,7 +12,7 @@
 #include <Jolt/Physics/Collision/ContactListener.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
-#include <Jolt/Physics/Collision/Shape/HeightFieldShape.h>
+#include <Jolt/Physics/Collision/Shape/MeshShape.h>
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <Jolt/RegisterTypes.h>
 
@@ -191,19 +191,25 @@ bool PhysicsWorld::initialize(
     implementation.initialized = true;
 
     auto& bodies = implementation.physics.GetBodyInterface();
-    const auto extent = terrain.extent();
-    JPH::HeightFieldShapeSettings heightField(
-        terrain.samples().data(),
-        {-0.5F * extent, 0.0F, -0.5F * extent},
-        {terrain.cellSize(), 1.0F, terrain.cellSize()},
-        static_cast<JPH::uint>(terrain.resolution()));
-    const auto heightResult = heightField.Create();
-    if (heightResult.HasError()) {
-        implementation.error = heightResult.GetError();
+    JPH::TriangleList physicsTriangles;
+    physicsTriangles.reserve(terrain.geometry().triangles().size());
+    for (const auto& triangle : terrain.geometry().triangles()) {
+        const auto point = [](Vec3 value) {
+            return JPH::Vec3{value.x, value.z, value.y};
+        };
+        // Swapping navigation Y/Z changes handedness, so reverse each
+        // triangle to preserve its outward-facing normal in Jolt.
+        physicsTriangles.emplace_back(
+            point(triangle.a), point(triangle.c), point(triangle.b));
+    }
+    JPH::MeshShapeSettings terrainMesh(physicsTriangles);
+    const auto meshResult = terrainMesh.Create();
+    if (meshResult.HasError()) {
+        implementation.error = meshResult.GetError();
         return false;
     }
     const JPH::BodyCreationSettings terrainSettings(
-        heightResult.Get(), JPH::RVec3::sZero(), JPH::Quat::sIdentity(),
+        meshResult.Get(), JPH::RVec3::sZero(), JPH::Quat::sIdentity(),
         JPH::EMotionType::Static, object_layers::stationary);
     implementation.terrainBody = bodies.CreateAndAddBody(
         terrainSettings, JPH::EActivation::DontActivate);

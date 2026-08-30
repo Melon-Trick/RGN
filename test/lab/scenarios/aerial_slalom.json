@@ -1,0 +1,55 @@
+{
+  "$schema": "./scenario.schema.json",
+  "name": "aerial-slalom-complex-geometry",
+  "seed": 42001,
+  "time_step": 0.016666667,
+  "maximum_steps": 3600,
+  "telemetry_stride": 2,
+  "navigation_voxel_size": 1.2,
+  "replan_interval_seconds": 5.0,
+  "maximum_initial_query_milliseconds": 15000.0,
+  "terrain": {
+    "resolution": 49,
+    "cell_size": 1.0,
+    "base_height": 0.0,
+    "amplitude": 0.35,
+    "frequency": 0.04,
+    "octaves": 3,
+    "persistence": 0.5,
+    "static_boxes": [
+      {"center": [-14.0, -7.0, 4.0], "half_extents": [2.0, 5.0, 4.0], "rotation_degrees": [0.0, 0.0, -12.0]},
+      {"center": [-6.0, 8.0, 5.0], "half_extents": [2.2, 5.5, 5.0], "rotation_degrees": [0.0, 0.0, 18.0]},
+      {"center": [3.0, -8.0, 5.5], "half_extents": [2.0, 5.0, 5.5], "rotation_degrees": [0.0, 0.0, -15.0]},
+      {"center": [12.0, 7.0, 4.5], "half_extents": [2.3, 5.5, 4.5], "rotation_degrees": [0.0, 0.0, 14.0]}
+    ]
+  },
+  "agent": {
+    "start": [-20.0, -18.0, 5.0],
+    "goal": [20.0, 18.0, 7.0],
+    "radius": 0.4,
+    "half_height": 0.0,
+    "mass": 70.0,
+    "gravity_factor": 0.0,
+    "maximum_speed": 6.0,
+    "maximum_acceleration": 16.0,
+    "goal_tolerance": 1.2,
+    "snap_to_terrain": false
+  },
+  "obstacle": {
+    "center": [0.0, 20.0, 0.0],
+    "half_extents": [0.8, 0.8, 1.0],
+    "travel_axis": [1.0, 0.0, 0.0],
+    "travel_distance": 2.0,
+    "period_seconds": 10.0,
+    "phase_fraction": 0.0,
+    "prediction_seconds": 0.0,
+    "reserve_motion_envelope": false
+  },
+  "expectations": {
+    "minimum_successful_replans": 0,
+    "minimum_path_repairs": 0,
+    "maximum_failed_replans": 8,
+    "maximum_obstacle_contacts": 0,
+    "minimum_observed_clearance": 0.4
+  }
+}

@@ -6,8 +6,17 @@
 #include <cstdint>
 #include <filesystem>
 #include <string>
+#include <vector>
 
 namespace beyond_the_stars::test_lab {
+
+struct StaticBoxSettings {
+    Vec3 center{};
+    Vec3 halfExtents{1.0F, 1.0F, 1.0F};
+    Vec3 rotationDegrees{};
+
+    [[nodiscard]] bool valid() const noexcept;
+};
 
 struct TerrainSettings {
     std::size_t resolution{65};
@@ -17,6 +26,7 @@ struct TerrainSettings {
     float frequency{0.055F};
     std::size_t octaves{4};
     float persistence{0.5F};
+    std::vector<StaticBoxSettings> staticBoxes;
 
     [[nodiscard]] bool valid() const noexcept;
 };
@@ -31,6 +41,8 @@ struct AgentSettings {
     float maximumSpeed{4.0F};
     float maximumAcceleration{14.0F};
     float goalTolerance{1.0F};
+    float preferredClearanceMargin{0.25F};
+    bool snapToTerrain{true};
 
     [[nodiscard]] bool valid() const noexcept;
 };
