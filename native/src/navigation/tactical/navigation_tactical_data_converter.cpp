@@ -1,9 +1,16 @@
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/raycasting/navigation_raycaster.h>
 #include <beyond_the_stars/navigation/tactical/navigation_tactical_data_converter.h>
+#include <beyond_the_stars/navigation/volume/volume.h>
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <unordered_set>
+#include <utility>
+#include <vector>
 
 namespace beyond_the_stars {
 namespace {

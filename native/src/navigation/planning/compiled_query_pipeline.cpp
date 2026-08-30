@@ -1,5 +1,12 @@
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
+#include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/planning/compiled_query_pipeline.h>
+#include <beyond_the_stars/navigation/registry/navigation_planner_registry.h>
 
+#include <memory>
+#include <optional>
+#include <string>
 #include <utility>
 
 namespace beyond_the_stars {

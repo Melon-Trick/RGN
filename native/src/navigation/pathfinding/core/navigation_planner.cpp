@@ -1,10 +1,17 @@
+#include <beyond_the_stars/navigation/foundation/navigation_topology.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_planner.h>
 #include <beyond_the_stars/navigation/pathfinding/core/path_composer.h>
 #include <beyond_the_stars/navigation/pathfinding/core/path_query_engine.h>
+#include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/topology/navigation_connectivity_graph.h>
 #include <beyond_the_stars/navigation/volume/volume.h>
 
 #include <cmath>
+#include <cstddef>
+#include <memory>
+#include <span>
 #include <unordered_map>
 #include <utility>
 #include <vector>

@@ -1,10 +1,16 @@
+#include <beyond_the_stars/navigation/foundation/math_constants.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/test_lab/scenario.h>
 #include <beyond_the_stars/test_lab/terrain.h>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <utility>
+#include <vector>
 
 namespace beyond_the_stars::test_lab {
 namespace {
@@ -39,10 +45,9 @@ float noise(float x, float y, std::uint64_t seed) noexcept {
 }
 
 Vec3 rotate(Vec3 point, Vec3 degrees) noexcept {
-    constexpr float radians = 0.017453292519943295769F;
-    const float roll = degrees.x * radians;
-    const float pitch = degrees.y * radians;
-    const float yaw = degrees.z * radians;
+    const float roll = math::radians(degrees.x);
+    const float pitch = math::radians(degrees.y);
+    const float yaw = math::radians(degrees.z);
 
     const float rollCosine = std::cos(roll);
     const float rollSine = std::sin(roll);

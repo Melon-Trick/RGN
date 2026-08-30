@@ -1,8 +1,13 @@
+#include <beyond_the_stars/navigation/avoidance/context_steering.h>
+#include <beyond_the_stars/navigation/avoidance/steering/context_steering_model.h>
 #include <beyond_the_stars/navigation/avoidance/steering/steering_neighbourhood_builder.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
+#include <span>
 #include <unordered_map>
 #include <vector>
 

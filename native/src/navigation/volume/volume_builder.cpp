@@ -1,13 +1,23 @@
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/geometry/geometry_provider.h>
 #include <beyond_the_stars/navigation/geometry/triangle_box_intersection.h>
 #include <beyond_the_stars/navigation/geometry/voxel_grid_geometry.h>
+#include <beyond_the_stars/navigation/volume/volume.h>
+#include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 #include <beyond_the_stars/navigation/volume/volume_builder.h>
 #include <beyond_the_stars/navigation/volume/volume_mutation.h>
 #include <beyond_the_stars/navigation/volume/volume_state.h>
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
+#include <memory>
 #include <mutex>
+#include <optional>
+#include <string>
+#include <utility>
 
 namespace beyond_the_stars {
 namespace {

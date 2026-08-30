@@ -1,9 +1,16 @@
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/runtime/streaming/chunk_world_assembler.h>
 #include <beyond_the_stars/navigation/spatial/spatial_math.h>
+#include <beyond_the_stars/navigation/streaming/navigation_chunk.h>
+#include <beyond_the_stars/navigation/volume/volume.h>
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <memory>
+#include <optional>
 #include <set>
+#include <span>
 #include <tuple>
 #include <unordered_map>
 

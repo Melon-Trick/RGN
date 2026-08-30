@@ -1,12 +1,20 @@
+#include <beyond_the_stars/navigation/events/navigation_event_stream.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/runtime/navigation_query_scheduler.h>
 #include <beyond_the_stars/navigation/runtime/query_scheduler/navigation_query_control_block.h>
 #include <beyond_the_stars/navigation/runtime/query_scheduler/navigation_query_executor.h>
 #include <beyond_the_stars/navigation/runtime/query_scheduler/navigation_query_metrics.h>
 #include <beyond_the_stars/navigation/runtime/query_scheduler/navigation_query_queue.h>
+#include <beyond_the_stars/navigation/runtime/query_scheduler/scheduled_navigation_query.h>
 
 #include <chrono>
 #include <condition_variable>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
 #include <mutex>
+#include <optional>
+#include <stop_token>
 #include <thread>
 #include <utility>
 #include <vector>

@@ -1,11 +1,20 @@
+#include <beyond_the_stars/navigation/foundation/navigation_shape.h>
+#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/runtime/navigation_dynamic_occlusion.h>
+#include <beyond_the_stars/navigation/volume/volume.h>
 #include <beyond_the_stars/navigation/volume/volume_mutation.h>
 #include <beyond_the_stars/navigation/volume/volume_state.h>
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
 #include <mutex>
+#include <unordered_set>
 #include <utility>
+#include <vector>
 
 namespace beyond_the_stars {
 

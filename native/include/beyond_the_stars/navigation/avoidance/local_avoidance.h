@@ -4,7 +4,6 @@
 #include <beyond_the_stars/navigation/volume/volume.h>
 
 #include <cstddef>
-#include <cstdint>
 #include <memory>
 #include <optional>
 

@@ -4,6 +4,8 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <ratio>
+#include <utility>
 #include <vector>
 
 int main() {
@@ -55,9 +57,8 @@ int main() {
     constexpr std::size_t crowdSize = 200;
     std::vector<AgentId> crowdAgents;
     crowdAgents.reserve(crowdSize);
-    constexpr float tau = 6.28318530717958647692F;
     for (std::size_t index = 0; index < crowdSize; ++index) {
-        const float angle = tau * static_cast<float>(index) / static_cast<float>(crowdSize);
+        const float angle = math::tau * static_cast<float>(index) / static_cast<float>(crowdSize);
         const Vec3 position{std::cos(angle) * 14.0F, std::sin(angle) * 14.0F, 0.5F};
         ContextSteeringAgentSettings agent;
         agent.radius = 0.15F;

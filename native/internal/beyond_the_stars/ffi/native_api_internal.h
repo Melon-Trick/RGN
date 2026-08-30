@@ -1,5 +1,7 @@
 #pragma once
 
+// IWYU pragma: begin_exports
+
 #include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_planner.h>
 #include <beyond_the_stars/navigation/runtime/movement_controller.h>
@@ -19,6 +21,8 @@
 #include <optional>
 #include <string_view>
 #include <utility>
+
+// IWYU pragma: end_exports
 
 struct BtsNavigationVolume {
     std::shared_ptr<beyond_the_stars::Volume> value;

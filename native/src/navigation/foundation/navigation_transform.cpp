@@ -1,4 +1,5 @@
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 
 #include <algorithm>
 #include <array>

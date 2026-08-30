@@ -1,10 +1,19 @@
 #include <beyond_the_stars/navigation/clearance/distance_propagation.h>
 #include <beyond_the_stars/navigation/clearance/volume_clearance_field.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/geometry/voxel_grid_geometry.h>
+#include <beyond_the_stars/navigation/occupancy/volume_occupancy_view.h>
+#include <beyond_the_stars/navigation/volume/volume.h>
 
 #include <algorithm>
 #include <cmath>
-#include <limits>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <utility>
+#include <vector>
 
 namespace beyond_the_stars::detail {
 namespace {

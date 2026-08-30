@@ -1,14 +1,20 @@
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/pathfinding/search/hierarchy_corridor.h>
 #include <beyond_the_stars/navigation/pathfinding/search/path_query.h>
 #include <beyond_the_stars/navigation/pathfinding/search/search_cost.h>
+#include <beyond_the_stars/navigation/spatial/spatial_math.h>
 #include <beyond_the_stars/navigation/volume/volume.h>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <queue>
 #include <unordered_map>
+#include <vector>
 
 namespace beyond_the_stars::pathfinding_detail {
 namespace {

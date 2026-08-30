@@ -1,6 +1,14 @@
 #include <beyond_the_stars/navigation/foundation/hash_mix.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <utility>
+
 namespace beyond_the_stars {
 
 bool Vec3::finite() const noexcept {

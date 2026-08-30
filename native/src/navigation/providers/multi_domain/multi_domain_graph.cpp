@@ -1,6 +1,12 @@
+#include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
 #include <beyond_the_stars/navigation/providers/multi_domain/multi_domain_graph.h>
+#include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
 
+#include <cstddef>
+#include <memory>
+#include <span>
 #include <utility>
+#include <vector>
 
 namespace beyond_the_stars::multi_domain_detail {
 

@@ -1,5 +1,7 @@
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/observability/navigation_query_observer.h>
 #include <beyond_the_stars/navigation/pathfinding/search/kinematic_search_context.h>
+#include <beyond_the_stars/navigation/pathfinding/search/kinematic_state.h>
 #include <beyond_the_stars/navigation/pathfinding/search/search_cost.h>
 #include <beyond_the_stars/navigation/volume/volume.h>
 

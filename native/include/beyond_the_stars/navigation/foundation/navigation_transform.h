@@ -33,6 +33,9 @@ struct NavigationTransform {
     /// Integrates constant linear/angular velocity over @p seconds and re-orthonormalizes axes.
     [[nodiscard]] NavigationTransform
     integrated(Vec3 linearVelocity, Vec3 angularVelocity, float seconds) const noexcept;
+
+    /// Compares the complete rigid-frame representation exactly.
+    constexpr bool operator==(const NavigationTransform&) const noexcept = default;
 };
 
 } // namespace beyond_the_stars

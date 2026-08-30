@@ -1,6 +1,13 @@
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/raycasting/navigation_multi_chunk_raycaster.h>
+#include <beyond_the_stars/navigation/raycasting/navigation_raycaster.h>
+#include <beyond_the_stars/navigation/volume/volume.h>
 
 #include <cmath>
+#include <cstddef>
+#include <memory>
+#include <span>
+#include <utility>
 
 namespace beyond_the_stars {
 namespace {

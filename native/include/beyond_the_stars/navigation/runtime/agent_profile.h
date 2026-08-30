@@ -1,9 +1,8 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/foundation/math_constants.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-
-#include <cstdint>
 
 namespace beyond_the_stars {
 
@@ -25,7 +24,7 @@ struct NavigationAgentProfile {
     float maximumDeceleration{12.0F};
     float maximumJerk{64.0F};
     /// Maximum facing-direction change per second in radians.
-    float maximumTurnRateRadians{3.14159265358979323846F};
+    float maximumTurnRateRadians{math::pi};
     /// Forbids lateral/reverse desired velocity when true.
     bool moveOnlyInFacingDirection{};
 

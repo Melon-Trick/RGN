@@ -1,10 +1,16 @@
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/raycasting/navigation_raycaster.h>
 #include <beyond_the_stars/navigation/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/navigation/volume/volume.h>
 
 #include <algorithm>
 #include <cmath>
-#include <limits>
+#include <cstddef>
+#include <cstdint>
+#include <iterator>
+#include <memory>
+#include <optional>
 #include <utility>
 #include <vector>
 

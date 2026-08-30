@@ -1,9 +1,18 @@
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/spatial/spatial_math.h>
+
+#include <cstddef>
+#include <cstdint>
+#include <optional>
 
 #if defined(__GNUC__) || defined(__clang__)
     #pragma GCC diagnostic push
     #pragma GCC diagnostic ignored "-Wold-style-cast"
+    #pragma GCC diagnostic ignored "-Wsign-conversion"
     #pragma GCC diagnostic ignored "-Wundef"
+    #if defined(__clang__)
+        #pragma GCC diagnostic ignored "-Wimplicit-int-float-conversion"
+    #endif
 #endif
 #include <beyond_the_stars/navigation/spatial/spatial_index.h>
 #if defined(__GNUC__) || defined(__clang__)

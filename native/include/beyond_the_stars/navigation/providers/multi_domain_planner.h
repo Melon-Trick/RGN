@@ -1,5 +1,6 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/foundation/math_constants.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
 
@@ -30,7 +31,7 @@ struct NavigationTransitionConstraint {
     NavigationTransitionMotion motion{NavigationTransitionMotion::unconstrained};
     Vec3 entryDirection{};
     Vec3 exitDirection{};
-    float directionToleranceRadians{3.14159265358979323846F};
+    float directionToleranceRadians{math::pi};
     float minimumSpeed{};
     float maximumSpeed{};
     float duration{};

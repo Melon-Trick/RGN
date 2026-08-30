@@ -1,14 +1,9 @@
+#include <beyond_the_stars/navigation/foundation/math_constants.h>
 #include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 
 #include <cmath>
 
 namespace beyond_the_stars {
-namespace {
-
-constexpr float pi = 3.14159265358979323846F;
-constexpr float halfPi = 1.57079632679489661923F;
-
-} // namespace
 
 bool SearchPolicy::valid() const noexcept {
     const bool knownAlgorithm = algorithm == SearchAlgorithm::aStar
@@ -48,14 +43,14 @@ bool KinematicLimits::valid() const noexcept {
     return initialDirection.finite() && initialDirection.lengthSquared() > 1.0e-8F
            && std::isfinite(minimumTurningRadius) && minimumTurningRadius >= 0.0F
            && std::isfinite(maximumTurnRadiansPerStep) && maximumTurnRadiansPerStep >= 0.0F
-           && maximumTurnRadiansPerStep <= pi && std::isfinite(maximumPitchRadians)
-           && maximumPitchRadians >= 0.0F && maximumPitchRadians <= halfPi
+           && maximumTurnRadiansPerStep <= math::pi && std::isfinite(maximumPitchRadians)
+           && maximumPitchRadians >= 0.0F && maximumPitchRadians <= math::halfPi
            && std::isfinite(verticalMovementCostMultiplier)
            && verticalMovementCostMultiplier >= 1.0F && std::isfinite(reverseCostMultiplier)
            && reverseCostMultiplier >= 1.0F && goalDirection.finite()
            && goalDirection.lengthSquared() > 1.0e-8F
            && std::isfinite(goalDirectionToleranceRadians) && goalDirectionToleranceRadians >= 0.0F
-           && goalDirectionToleranceRadians <= pi;
+           && goalDirectionToleranceRadians <= math::pi;
 }
 
 bool QueryOptions::valid() const noexcept {

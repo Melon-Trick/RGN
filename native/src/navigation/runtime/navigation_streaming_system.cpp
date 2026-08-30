@@ -1,11 +1,23 @@
+#include <beyond_the_stars/navigation/events/navigation_event_stream.h>
+#include <beyond_the_stars/navigation/foundation/navigation_topology.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/runtime/navigation_streaming_system.h>
 #include <beyond_the_stars/navigation/runtime/streaming/chunk_world_assembler.h>
+#include <beyond_the_stars/navigation/streaming/navigation_chunk.h>
+#include <beyond_the_stars/navigation/topology/navigation_connectivity_graph.h>
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <limits>
+#include <memory>
 #include <mutex>
+#include <optional>
+#include <shared_mutex>
+#include <span>
+#include <unordered_map>
 #include <utility>
+#include <vector>
 
 namespace beyond_the_stars {
 namespace {

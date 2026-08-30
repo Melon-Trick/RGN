@@ -1,6 +1,9 @@
+#include <beyond_the_stars/navigation/foundation/math_constants.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/pathfinding/post_processing/navigation_path_post_processor.h>
 #include <beyond_the_stars/navigation/pathfinding/search/hierarchy_corridor.h>
 #include <beyond_the_stars/navigation/pathfinding/search/kinematic_motion.h>
+#include <beyond_the_stars/navigation/pathfinding/search/kinematic_state.h>
 #include <beyond_the_stars/navigation/pathfinding/search/navigation_query_filter.h>
 #include <beyond_the_stars/navigation/pathfinding/search/path_query.h>
 #include <beyond_the_stars/navigation/pathfinding/search/search_cost.h>
@@ -8,12 +11,12 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace beyond_the_stars::pathfinding_detail {
 namespace {
 
 constexpr float comparisonTolerance = 1.0e-5F;
-constexpr float pi = 3.14159265358979323846F;
 
 [[nodiscard]] Vec3 movementDirection(Int3 offset) noexcept {
     return Vec3{
@@ -47,7 +50,7 @@ std::optional<KinematicTransition> evaluateKinematicTransition(const PreparedPat
     const float radiusLimitedTurn =
         query.options.kinematic.minimumTurningRadius > 0.0F
             ? stepDistance / query.options.kinematic.minimumTurningRadius
-            : pi;
+            : math::pi;
     const float maximumTurn =
         std::min(radiusLimitedTurn, query.options.kinematic.maximumTurnRadiansPerStep);
     const bool movingForward = forwardAngle <= maximumTurn + comparisonTolerance;

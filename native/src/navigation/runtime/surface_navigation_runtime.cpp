@@ -1,10 +1,24 @@
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/geometry/geometry_provider.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
+#include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
+#include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
+#include <beyond_the_stars/navigation/providers/navigation_transition_generator.h>
+#include <beyond_the_stars/navigation/runtime/navigation_streaming_system.h>
 #include <beyond_the_stars/navigation/runtime/surface_navigation_runtime.h>
+#include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
+#include <memory>
 #include <mutex>
+#include <optional>
 #include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace beyond_the_stars {
 namespace {

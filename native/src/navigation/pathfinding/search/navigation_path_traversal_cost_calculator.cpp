@@ -1,3 +1,4 @@
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/pathfinding/search/navigation_path_traversal_cost_calculator.h>
 #include <beyond_the_stars/navigation/volume/volume.h>
 

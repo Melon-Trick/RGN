@@ -1,15 +1,21 @@
+#include <beyond_the_stars/navigation/foundation/math_constants.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/volume/volume.h>
+#include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 #include <beyond_the_stars/test/navigation_test_volume.h>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <limits>
+#include <cstddef>
+#include <cstdint>
+#include <functional>
 #include <random>
+#include <utility>
+#include <vector>
 
 namespace beyond_the_stars {
 namespace {
-
-constexpr float pi = 3.14159265358979323846F;
 
 Vec3 orientedDiscPoint(NavigationDiscOrientation orientation, Vec3 center, float x, float y) {
     switch (orientation) {
@@ -162,7 +168,7 @@ bool NavigationTestVolume::generate() {
                 std::min(settings_.maximumObstacles, settings_.ringObstacleCount);
             for (std::size_t index = 0; index < count; ++index) {
                 const float angle =
-                    2.0F * pi * static_cast<float>(index) / static_cast<float>(count);
+                    math::tau * static_cast<float>(index) / static_cast<float>(count);
                 const float radius =
                     settings_.ringRadius + (unit(random) - 0.5F) * settings_.ringThickness;
                 const float z = center.z
@@ -200,7 +206,7 @@ bool NavigationTestVolume::generate() {
                 const float t =
                     count == 1 ? 0.5F : static_cast<float>(index) / static_cast<float>(count - 1);
                 const float x = (t - 0.5F) * settings_.splineLength;
-                const float phase = 2.0F * pi * t;
+                const float phase = math::tau * t;
                 Vec3 point{center.x + x,
                            center.y + std::sin(phase) * settings_.splineRadius,
                            center.z + std::cos(phase) * settings_.splineRadius};

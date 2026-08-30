@@ -3,7 +3,6 @@
 #include <beyond_the_stars/navigation/runtime/motion/navigation_motion_model.h>
 
 #include <memory>
-#include <optional>
 #include <vector>
 
 namespace beyond_the_stars {

@@ -1,7 +1,15 @@
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
+#include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
+#include <beyond_the_stars/navigation/pathfinding/following/navigation_path_follower.h>
+#include <beyond_the_stars/navigation/runtime/agent_profile.h>
 #include <beyond_the_stars/navigation/runtime/movement_controller.h>
+#include <beyond_the_stars/navigation/trajectory/navigation_trajectory.h>
+#include <beyond_the_stars/navigation/trajectory/navigation_trajectory_tracker.h>
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <limits>
 #include <utility>
 

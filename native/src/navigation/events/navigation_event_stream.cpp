@@ -1,9 +1,14 @@
 #include <beyond_the_stars/navigation/events/navigation_event_stream.h>
 
 #include <algorithm>
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <deque>
+#include <memory>
 #include <mutex>
 #include <utility>
+#include <vector>
 
 namespace beyond_the_stars {
 

@@ -1,6 +1,11 @@
+#include <beyond_the_stars/navigation/avoidance/context_steering.h>
+#include <beyond_the_stars/navigation/avoidance/steering/context_steering_model.h>
 #include <beyond_the_stars/navigation/avoidance/steering/steering_recovery_integrator.h>
+#include <beyond_the_stars/navigation/avoidance/steering/steering_velocity_solver.h>
 
 #include <algorithm>
+#include <cstddef>
+#include <span>
 
 namespace beyond_the_stars::steering_detail {
 

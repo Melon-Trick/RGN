@@ -4,9 +4,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
-#include <functional>
 #include <limits>
-#include <optional>
 #include <vector>
 
 namespace beyond_the_stars {
@@ -133,25 +131,25 @@ struct Vec3 {
     constexpr Vec3 operator-() const noexcept {
         return {-x, -y, -z};
     }
-    constexpr Vec3& operator+=(Vec3 rhs) noexcept {
+    constexpr Vec3& operator+=(const Vec3 rhs) noexcept {
         x += rhs.x;
         y += rhs.y;
         z += rhs.z;
         return *this;
     }
-    constexpr Vec3& operator-=(Vec3 rhs) noexcept {
+    constexpr Vec3& operator-=(const Vec3 rhs) noexcept {
         x -= rhs.x;
         y -= rhs.y;
         z -= rhs.z;
         return *this;
     }
-    constexpr Vec3& operator*=(float scalar) noexcept {
+    constexpr Vec3& operator*=(const float scalar) noexcept {
         x *= scalar;
         y *= scalar;
         z *= scalar;
         return *this;
     }
-    constexpr Vec3& operator/=(float scalar) noexcept {
+    constexpr Vec3& operator/=(const float scalar) noexcept {
         x /= scalar;
         y /= scalar;
         z /= scalar;
@@ -160,53 +158,62 @@ struct Vec3 {
     constexpr bool operator==(const Vec3&) const noexcept = default;
 };
 
-constexpr Vec3 operator+(Vec3 lhs, Vec3 rhs) noexcept {
+constexpr Vec3 operator+(Vec3 lhs, const Vec3 rhs) noexcept {
     return lhs += rhs;
 }
-constexpr Vec3 operator-(Vec3 lhs, Vec3 rhs) noexcept {
+constexpr Vec3 operator-(Vec3 lhs, const Vec3 rhs) noexcept {
     return lhs -= rhs;
 }
-constexpr Vec3 operator*(Vec3 value, float scalar) noexcept {
+constexpr Vec3 operator*(Vec3 value, const float scalar) noexcept {
     return value *= scalar;
 }
-constexpr Vec3 operator*(float scalar, Vec3 value) noexcept {
+constexpr Vec3 operator*(const float scalar, Vec3 value) noexcept {
     return value *= scalar;
 }
-constexpr Vec3 operator/(Vec3 value, float scalar) noexcept {
+constexpr Vec3 operator/(Vec3 value, const float scalar) noexcept {
     return value /= scalar;
 }
-constexpr Vec3 multiply(Vec3 lhs, Vec3 rhs) noexcept {
+/// Returns the component-wise product of two vectors.
+constexpr Vec3 multiply(const Vec3 lhs, const Vec3 rhs) noexcept {
     return {lhs.x * rhs.x, lhs.y * rhs.y, lhs.z * rhs.z};
 }
-constexpr float dot(Vec3 lhs, Vec3 rhs) noexcept {
+/// Returns the scalar dot product.
+constexpr float dot(const Vec3 lhs, const Vec3 rhs) noexcept {
     return lhs.x * rhs.x + lhs.y * rhs.y + lhs.z * rhs.z;
 }
-constexpr Vec3 cross(Vec3 lhs, Vec3 rhs) noexcept {
+/// Returns the right-handed cross product.
+constexpr Vec3 cross(const Vec3 lhs, const Vec3 rhs) noexcept {
     return {lhs.y * rhs.z - lhs.z * rhs.y,
             lhs.z * rhs.x - lhs.x * rhs.z,
             lhs.x * rhs.y - lhs.y * rhs.x};
 }
+/// Returns Euclidean distance between two points.
 [[nodiscard]] float distance(Vec3 lhs, Vec3 rhs) noexcept;
+/// Returns squared Euclidean distance between two points.
 [[nodiscard]] float distanceSquared(Vec3 lhs, Vec3 rhs) noexcept;
+/// Linearly interpolates without clamping @p t.
 [[nodiscard]] Vec3 lerp(Vec3 lhs, Vec3 rhs, float t) noexcept;
 
+/// Integer voxel coordinate.
 struct Int3 {
     std::int32_t x{};
     std::int32_t y{};
     std::int32_t z{};
     constexpr bool operator==(const Int3&) const noexcept = default;
-    constexpr Int3 operator+(Int3 rhs) const noexcept {
+    constexpr Int3 operator+(const Int3 rhs) const noexcept {
         return {x + rhs.x, y + rhs.y, z + rhs.z};
     }
-    constexpr Int3 operator-(Int3 rhs) const noexcept {
+    constexpr Int3 operator-(const Int3 rhs) const noexcept {
         return {x - rhs.x, y - rhs.y, z - rhs.z};
     }
 };
 
+/// Stable hash adapter for Int3 unordered containers.
 struct Int3Hash {
     [[nodiscard]] std::size_t operator()(Int3 value) const noexcept;
 };
 
+/// Axis-aligned world-space bounding box.
 struct Aabb {
     Vec3 min{};
     Vec3 max{};
@@ -229,6 +236,7 @@ struct Aabb {
     [[nodiscard]] Vec3 closestPoint(Vec3 point) const noexcept;
 };
 
+/// Engine-neutral three-dimensional triangle.
 struct Triangle {
     Vec3 a{};
     Vec3 b{};
@@ -237,12 +245,14 @@ struct Triangle {
     [[nodiscard]] Vec3 normal() const noexcept;
 };
 
+/// Parametric [0,1] interval where a finite segment intersects a box.
 struct SegmentAabbIntersection {
     bool hit{};
     float entry{};
     float exit{};
 };
 
+/// Intersects the segment from @p start to @p end with @p box.
 [[nodiscard]] SegmentAabbIntersection
 intersectSegmentAabb(Vec3 start, Vec3 end, const Aabb& box) noexcept;
 } // namespace beyond_the_stars

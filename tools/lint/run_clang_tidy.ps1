@@ -111,6 +111,11 @@ try {
         -Path $tidyCompileDatabase -Encoding utf8
 
     Write-Host "Analyzing $($sources.Count) first-party C++ translation units..."
+    $windowsArchitectureArgument = if ($env:OS -eq "Windows_NT") {
+        "--extra-arg-before=-D_AMD64_=1"
+    } else {
+        $null
+    }
     if ($PSVersionTable.PSVersion.Major -ge 7) {
         $results = $sources | ForEach-Object -Parallel {
             $driverMode = if ([IO.Path]::GetExtension($_) -eq ".c") {
@@ -118,11 +123,17 @@ try {
             } else {
                 "--extra-arg-before=--driver-mode=g++"
             }
-            $diagnostics = & $using:clangTidyPath $_ `
-                -p $using:tidyDatabaseDirectory `
-                "--config-file=$using:repositoryRoot\.clang-tidy" `
-                $driverMode `
-                --quiet 2>&1 | Out-String
+            $tidyArguments = @(
+                $_,
+                "-p", $using:tidyDatabaseDirectory,
+                "--config-file=$using:repositoryRoot\.clang-tidy",
+                $driverMode,
+                "--quiet"
+            )
+            if ($using:windowsArchitectureArgument) {
+                $tidyArguments += $using:windowsArchitectureArgument
+            }
+            $diagnostics = & $using:clangTidyPath @tidyArguments 2>&1 | Out-String
             [pscustomobject]@{
                 Source = $_
                 ExitCode = $LASTEXITCODE
@@ -138,11 +149,17 @@ try {
             } else {
                 "--extra-arg-before=--driver-mode=g++"
             }
-            $diagnostics = & $clangTidyPath $source `
-                -p $tidyDatabaseDirectory `
-                "--config-file=$repositoryRoot\.clang-tidy" `
-                $driverMode `
-                --quiet 2>&1 | Out-String
+            $tidyArguments = @(
+                $source,
+                "-p", $tidyDatabaseDirectory,
+                "--config-file=$repositoryRoot\.clang-tidy",
+                $driverMode,
+                "--quiet"
+            )
+            if ($windowsArchitectureArgument) {
+                $tidyArguments += $windowsArchitectureArgument
+            }
+            $diagnostics = & $clangTidyPath @tidyArguments 2>&1 | Out-String
             [pscustomobject]@{
                 Source = $source
                 ExitCode = $LASTEXITCODE

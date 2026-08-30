@@ -1,8 +1,13 @@
 #include <beyond_the_stars/navigation/foundation/hash_mix.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/pathfinding/search/kinematic_state.h>
 
+#include <array>
 #include <cassert>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
+#include <optional>
 
 namespace beyond_the_stars::pathfinding_detail {
 namespace {

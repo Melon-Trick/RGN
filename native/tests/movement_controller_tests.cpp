@@ -23,7 +23,7 @@ int main() {
     directionalAgent.domains = NavigationDomainSet{zeroGravity};
     directionalAgent.maximumSpeed = 4.0F;
     directionalAgent.maximumAcceleration = 10.0F;
-    directionalAgent.maximumTurnRateRadians = 1.57079632679489661923F;
+    directionalAgent.maximumTurnRateRadians = math::halfPi;
     directionalAgent.moveOnlyInFacingDirection = true;
     MovementController controller(directionalAgent);
     Path movementPath;

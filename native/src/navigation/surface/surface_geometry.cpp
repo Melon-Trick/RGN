@@ -1,8 +1,11 @@
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_path.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/surface/surface_geometry.h>
+#include <beyond_the_stars/navigation/surface/surface_graph.h>
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 
 namespace beyond_the_stars::surface_detail {
 

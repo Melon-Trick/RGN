@@ -1,5 +1,12 @@
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
+#include <beyond_the_stars/navigation/runtime/navigation_query_scheduler.h>
 #include <beyond_the_stars/navigation/runtime/query_scheduler/navigation_query_control_block.h>
 
+#include <atomic>
+#include <chrono>
+#include <memory>
+#include <mutex>
+#include <optional>
 #include <utility>
 
 namespace beyond_the_stars::runtime_detail {

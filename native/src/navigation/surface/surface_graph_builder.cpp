@@ -1,13 +1,20 @@
 #include <beyond_the_stars/navigation/foundation/hash_mix.h>
+#include <beyond_the_stars/navigation/foundation/math_constants.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/geometry/geometry_provider.h>
 #include <beyond_the_stars/navigation/surface/surface_geometry.h>
+#include <beyond_the_stars/navigation/surface/surface_graph.h>
 #include <beyond_the_stars/navigation/surface/surface_graph_builder.h>
+#include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <optional>
+#include <string>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -182,8 +189,7 @@ SurfaceGraphBuildOutput SurfaceGraphBuilder::build(const GeometryProvider& geome
         }
     }
 
-    const float maximumAngleRadians =
-        settings.maximumNormalAngleDegrees * (3.14159265358979323846F / 180.0F);
+    const float maximumAngleRadians = math::radians(settings.maximumNormalAngleDegrees);
     for (const auto& [key, owners] : edges) {
         static_cast<void>(key);
         for (std::size_t first = 0; first < owners.size(); ++first) {

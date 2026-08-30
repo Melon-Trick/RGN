@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <memory>
+#include <ratio>
 #include <vector>
 
 int main() {

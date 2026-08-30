@@ -1,8 +1,15 @@
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_planner.h>
+#include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/pathfinding/queries/navigation_reachability_query.h>
+#include <beyond_the_stars/navigation/query/navigation_spatial_query.h>
 #include <beyond_the_stars/navigation/volume/volume.h>
 
 #include <cmath>
+#include <cstddef>
+#include <optional>
+#include <span>
+#include <vector>
 
 namespace beyond_the_stars {
 

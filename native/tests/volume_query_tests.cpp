@@ -1,5 +1,6 @@
 #include <beyond_the_stars/navigation/navigation.h>
 
+#include <cstdint>
 #include <cstdlib>
 #include <iostream>
 #include <span>

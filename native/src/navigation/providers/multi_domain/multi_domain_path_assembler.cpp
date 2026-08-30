@@ -1,6 +1,11 @@
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/path_composer.h>
+#include <beyond_the_stars/navigation/providers/multi_domain/multi_domain_graph.h>
 #include <beyond_the_stars/navigation/providers/multi_domain/multi_domain_path_assembler.h>
+#include <beyond_the_stars/navigation/providers/multi_domain/multi_domain_route_search.h>
+#include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
 
+#include <cstddef>
 #include <utility>
 
 namespace beyond_the_stars::multi_domain_detail {

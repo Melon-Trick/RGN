@@ -5,7 +5,6 @@
 
 #include <chrono>
 #include <cstddef>
-#include <cstdint>
 #include <memory>
 #include <optional>
 #include <variant>
@@ -98,7 +97,7 @@ class NavigationEventStream final : public NavigationEventSink {
 public:
     /// Creates a stream retaining at most @p maximumBufferedEvents.
     explicit NavigationEventStream(std::size_t maximumBufferedEvents = 4'096);
-    ~NavigationEventStream();
+    ~NavigationEventStream() override;
     NavigationEventStream(NavigationEventStream&&) noexcept;
     NavigationEventStream& operator=(NavigationEventStream&&) noexcept;
     NavigationEventStream(const NavigationEventStream&) = delete;

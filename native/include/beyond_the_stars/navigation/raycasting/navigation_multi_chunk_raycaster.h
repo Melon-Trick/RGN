@@ -36,16 +36,16 @@ public:
           Vec3 end,
           float radius = 0.0F,
           bool collectTraversal = false);
-    [[nodiscard]] static bool lineOfSight(std::span<const std::shared_ptr<Volume>> volumes,
-                                          Vec3 start,
-                                          Vec3 end,
-                                          float radius = 0.0F) {
+    [[nodiscard]] static bool lineOfSight(const std::span<const std::shared_ptr<Volume>> volumes,
+                                          const Vec3 start,
+                                          const Vec3 end,
+                                          const float radius = 0.0F) {
         return !trace(volumes, start, end, radius, false).blocked;
     }
     [[nodiscard]] static bool lineOfSight(std::span<const std::shared_ptr<const Volume>> volumes,
-                                          Vec3 start,
-                                          Vec3 end,
-                                          float radius = 0.0F) {
+                                          const Vec3 start,
+                                          const Vec3 end,
+                                          const float radius = 0.0F) {
         return !trace(volumes, start, end, radius, false).blocked;
     }
 };

@@ -1,4 +1,10 @@
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
+#include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/pathfinding/search/path_query.h>
+
+#include <chrono>
+#include <optional>
 
 namespace beyond_the_stars::pathfinding_detail {
 

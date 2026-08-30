@@ -1,4 +1,9 @@
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/geometry/triangle_box_intersection.h>
+
+#include <algorithm>
+#include <array>
+#include <cstdlib>
 
 namespace beyond_the_stars::geometry_detail {
 

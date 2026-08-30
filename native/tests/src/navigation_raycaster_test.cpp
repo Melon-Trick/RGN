@@ -1,3 +1,6 @@
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/raycasting/navigation_raycaster.h>
+#include <beyond_the_stars/navigation/volume/volume.h>
 #include <beyond_the_stars/test/navigation_raycaster_test.h>
 
 namespace beyond_the_stars {

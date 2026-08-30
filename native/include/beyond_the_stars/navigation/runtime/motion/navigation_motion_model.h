@@ -3,8 +3,6 @@
 #include <beyond_the_stars/navigation/foundation/navigation_identifier.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
 
-#include <memory>
-#include <optional>
 #include <string_view>
 #include <vector>
 

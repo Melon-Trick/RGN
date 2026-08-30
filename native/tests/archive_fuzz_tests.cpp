@@ -2,9 +2,11 @@
 
 #include <cstdint>
 #include <cstdlib>
+#include <ios>
 #include <memory>
 #include <sstream>
 #include <string>
+#include <utility>
 
 int main() {
     using namespace beyond_the_stars;

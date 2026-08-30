@@ -1,14 +1,17 @@
+#include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/plugin_api.h>
 
 #include <math.h>
-#include <stdlib.h>
-#include <string.h>
+#include <stddef.h> // IWYU pragma: keep
+#include <stdint.h>
+#include <stdlib.h> // IWYU pragma: keep
 
 #define STRING_VIEW(value) {value, sizeof(value) - 1}
 
 static BtsPluginPathStatus direct_path(void* user_data, const BtsPluginPathRequest* request) {
     (void)user_data;
-    if (request == NULL || request->writer.append == NULL)
+    if (request == NULL // NOLINT(misc-include-cleaner): C NULL macro.
+        || request->writer.append == NULL)
         return BTS_PLUGIN_PATH_INVALID_REQUEST;
     if (request->control.cancelled != NULL && request->control.cancelled(request->control.context))
         return BTS_PLUGIN_PATH_CANCELLED;

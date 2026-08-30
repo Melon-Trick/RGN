@@ -7,6 +7,8 @@
 /// observability and optional compiled backends. Prefer narrower headers in libraries to keep build
 /// dependencies explicit; applications may use this umbrella at their integration boundary.
 
+// IWYU pragma: begin_exports
+
 #if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
     #include <beyond_the_stars/navigation/avoidance/context_steering.h>
     #include <beyond_the_stars/navigation/avoidance/local_avoidance.h>
@@ -18,8 +20,10 @@
 
 #include <beyond_the_stars/navigation/events/navigation_event_stream.h>
 #include <beyond_the_stars/navigation/foundation/generational_handle.h>
+#include <beyond_the_stars/navigation/foundation/math_constants.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/foundation/navigation_identifier.h>
 #include <beyond_the_stars/navigation/foundation/navigation_shape.h>
 #include <beyond_the_stars/navigation/foundation/navigation_topology.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
@@ -27,7 +31,11 @@
 #include <beyond_the_stars/navigation/geometry/geometry_provider.h>
 #include <beyond_the_stars/navigation/geometry/triangle_soup.h>
 #include <beyond_the_stars/navigation/observability/navigation_diagnostics.h>
+#include <beyond_the_stars/navigation/observability/navigation_query_observer.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_path.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_planner.h>
+#include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/pathfinding/dynamic/navigation_dynamic_replanner.h>
 #include <beyond_the_stars/navigation/pathfinding/following/navigation_path_follower.h>
 #include <beyond_the_stars/navigation/pathfinding/post_processing/navigation_path_post_processor.h>
@@ -81,3 +89,5 @@
 #include <beyond_the_stars/navigation/volume/volume_build_region.h>
 #include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 #include <beyond_the_stars/navigation/volume/volume_builder.h>
+
+// IWYU pragma: end_exports

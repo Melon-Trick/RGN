@@ -1,6 +1,7 @@
 #include <beyond_the_stars/navigation/navigation.h>
 
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <iostream>
 #include <memory>

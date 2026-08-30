@@ -1,11 +1,11 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/foundation/math_constants.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 
 #include <atomic>
 #include <chrono>
 #include <cstddef>
-#include <cstdint>
 #include <memory>
 
 namespace beyond_the_stars {
@@ -115,9 +115,9 @@ struct KinematicLimits {
     /// Minimum geometric turn radius; zero disables this bound.
     float minimumTurningRadius{};
     /// Maximum heading change allowed for one expanded step.
-    float maximumTurnRadiansPerStep{3.14159265358979323846F};
+    float maximumTurnRadiansPerStep{math::pi};
     /// Maximum absolute pitch from the host horizontal convention.
-    float maximumPitchRadians{1.57079632679489661923F};
+    float maximumPitchRadians{math::halfPi};
     /// Cost multiplier for vertical displacement relative to horizontal displacement.
     float verticalMovementCostMultiplier{1.0F};
     /// Enables reverse-motion states.
@@ -129,7 +129,7 @@ struct KinematicLimits {
     /// Desired final unit direction when requireGoalDirection is enabled.
     Vec3 goalDirection{1.0F, 0.0F, 0.0F};
     /// Maximum angular difference from goalDirection in radians.
-    float goalDirectionToleranceRadians{0.17453292519943295F};
+    float goalDirectionToleranceRadians{math::radians(10.0F)};
 
     /// Validates finite directions, angular ranges and cost multipliers.
     [[nodiscard]] bool valid() const noexcept;

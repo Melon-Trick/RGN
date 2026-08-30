@@ -1,9 +1,14 @@
 #include <beyond_the_stars/navigation/registry/navigation_motion_model_registry.h>
+#include <beyond_the_stars/navigation/runtime/motion/navigation_motion_model.h>
 
 #include <algorithm>
+#include <cstdint>
+#include <memory>
 #include <mutex>
 #include <shared_mutex>
 #include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace beyond_the_stars {
 struct NavigationMotionModelRegistry::Implementation {

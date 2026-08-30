@@ -1,8 +1,10 @@
 #include <beyond_the_stars/navigation/navigation.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <utility>
 
 namespace {
 

@@ -7,6 +7,8 @@
 #include <iostream>
 #include <limits>
 #include <thread>
+#include <utility>
+#include <vector>
 
 namespace {
 

@@ -1,13 +1,22 @@
 #include <beyond_the_stars/navigation/foundation/hash_mix.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/persistence/little_endian_io.h>
 #include <beyond_the_stars/navigation/streaming/navigation_chunk.h>
+#include <beyond_the_stars/navigation/volume/volume.h>
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
+#include <cstdint>
+#include <functional>
 #include <istream>
 #include <limits>
+#include <memory>
+#include <optional>
 #include <ostream>
-#include <unordered_set>
+#include <span>
+#include <utility>
+#include <vector>
 
 namespace beyond_the_stars {
 namespace {

@@ -1,7 +1,8 @@
+#include <beyond_the_stars/navigation/foundation/navigation_action.h>
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/runtime/agent_profile.h>
 
 #include <cmath>
-#include <initializer_list>
 
 namespace beyond_the_stars {
 

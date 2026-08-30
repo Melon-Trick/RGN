@@ -1,8 +1,16 @@
+#include <beyond_the_stars/navigation/foundation/navigation_action.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
 #include <beyond_the_stars/navigation/runtime/navigation_action_system.h>
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <limits>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <span>
 #include <utility>
 
 namespace beyond_the_stars {

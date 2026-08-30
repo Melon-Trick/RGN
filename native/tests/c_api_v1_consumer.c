@@ -1,5 +1,7 @@
 #include <beyond_the_stars/native_api.h>
 
+#include <stddef.h> // IWYU pragma: keep
+
 int main(void) {
     BtsNativeVersionInfo version = BTS_NATIVE_VERSION_INFO_INIT;
     if (bts_native_get_version(&version) != BTS_NAVIGATION_SUCCESS
@@ -11,7 +13,7 @@ int main(void) {
     create_info.bounds = (BtsAabb){{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}};
     create_info.voxel_size = 1.0F;
     create_info.maximum_voxels = 64;
-    BtsNavigationVolume* volume = NULL;
+    BtsNavigationVolume* volume = NULL; // NOLINT(misc-include-cleaner): C NULL macro.
     if (bts_navigation_volume_create(&create_info, &volume) != BTS_NAVIGATION_SUCCESS)
         return 2;
 

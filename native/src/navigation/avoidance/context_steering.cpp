@@ -1,12 +1,17 @@
 #include <beyond_the_stars/navigation/avoidance/context_steering.h>
+#include <beyond_the_stars/navigation/avoidance/local_avoidance.h>
 #include <beyond_the_stars/navigation/avoidance/steering/context_steering_model.h>
 #include <beyond_the_stars/navigation/avoidance/steering/steering_neighbourhood_builder.h>
 #include <beyond_the_stars/navigation/avoidance/steering/steering_recovery_integrator.h>
 #include <beyond_the_stars/navigation/avoidance/steering/steering_velocity_solver.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/volume/volume.h>
 
-#include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <limits>
+#include <memory>
+#include <optional>
 #include <unordered_map>
 #include <utility>
 #include <vector>

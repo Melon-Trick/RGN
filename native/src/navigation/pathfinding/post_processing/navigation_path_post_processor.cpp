@@ -1,9 +1,13 @@
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_path.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
+#include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/pathfinding/post_processing/navigation_path_post_processor.h>
 #include <beyond_the_stars/navigation/pathfinding/post_processing/path_annotation_stages.h>
 #include <beyond_the_stars/navigation/pathfinding/post_processing/path_optimization_stages.h>
 #include <beyond_the_stars/navigation/pathfinding/post_processing/path_segment_evaluator.h>
 
+#include <cstddef>
 #include <vector>
 
 namespace beyond_the_stars {

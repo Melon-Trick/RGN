@@ -1,3 +1,7 @@
+#include <beyond_the_stars/navigation/foundation/math_constants.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
+#include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
+#include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
 #include <beyond_the_stars/navigation/providers/multi_domain/multi_domain_path_assembler.h>
 #include <beyond_the_stars/navigation/providers/multi_domain/multi_domain_route_search.h>
 #include <beyond_the_stars/navigation/providers/multi_domain/multi_domain_store.h>
@@ -5,14 +9,17 @@
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
+#include <optional>
 #include <utility>
+#include <vector>
 
 namespace beyond_the_stars {
 
 bool NavigationTransitionConstraint::valid() const noexcept {
     if (!entryDirection.finite() || !exitDirection.finite()
         || !std::isfinite(directionToleranceRadians) || directionToleranceRadians < 0.0F
-        || directionToleranceRadians > 3.14159265358979323846F || !std::isfinite(minimumSpeed)
+        || directionToleranceRadians > math::pi || !std::isfinite(minimumSpeed)
         || minimumSpeed < 0.0F || !std::isfinite(maximumSpeed) || maximumSpeed < minimumSpeed
         || !std::isfinite(duration) || duration < 0.0F || !gravity.finite())
         return false;

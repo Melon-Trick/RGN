@@ -1,3 +1,5 @@
+#include <beyond_the_stars/navigation/foundation/math_constants.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/test_lab/obstacle_motion.h>
 #include <beyond_the_stars/test_lab/scenario.h>
 #include <beyond_the_stars/test_lab/terrain.h>
@@ -7,8 +9,7 @@
 namespace beyond_the_stars::test_lab {
 
 Vec3 sampleObstaclePosition(const Terrain& terrain, const ObstacleSettings& settings, float time) {
-    constexpr float twoPi = 6.28318530717958647692F;
-    const auto phase = twoPi * (time / settings.periodSeconds + settings.phaseFraction);
+    const auto phase = math::tau * (time / settings.periodSeconds + settings.phaseFraction);
     auto position =
         settings.center
         + settings.travelAxis.normalized() * (std::sin(phase) * settings.travelDistance);

@@ -28,7 +28,7 @@ public:
                                           float radius = 0.0F,
                                           bool collectTraversal = false);
     [[nodiscard]] static bool
-    lineOfSight(const Volume& volume, Vec3 start, Vec3 end, float radius = 0.0F) {
+    lineOfSight(const Volume& volume, const Vec3 start, const Vec3 end, const float radius = 0.0F) {
         return !trace(volume, start, end, radius, false).blocked;
     }
 };

@@ -11,9 +11,21 @@
 
 namespace beyond_the_stars {
 
+/// Strongly typed, deterministic 64-bit identifier for an application-defined concept.
+///
+/// Different Tag types cannot be mixed accidentally. Value zero is reserved as invalid. Named
+/// identifiers use FNV-1a so the same UTF-8 byte sequence produces the same value in every process;
+/// this is a stable identifier mechanism, not a cryptographic hash and collisions must be treated
+/// as configuration errors by registries.
 template <typename Tag>
 class NavigationIdentifier final {
 public:
+    /// Phantom type that separates otherwise identical identifier families at compile time.
+    ///
+    /// Tag is intentionally not stored: each template instantiation remains a zero-overhead,
+    /// distinct C++ type while retaining the same 64-bit runtime representation.
+    using TagType = Tag;
+
     /// Constructs the invalid identifier.
     constexpr NavigationIdentifier() noexcept = default;
 
@@ -25,7 +37,7 @@ public:
             return {};
         std::uint64_t value = 14695981039346656037ULL;
         for (const char character : name) {
-            value ^= static_cast<std::uint8_t>(static_cast<unsigned char>(character));
+            value ^= static_cast<unsigned char>(character);
             value *= 1099511628211ULL;
         }
         return NavigationIdentifier(value == 0 ? 1 : value);

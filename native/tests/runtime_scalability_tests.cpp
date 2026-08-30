@@ -1,5 +1,6 @@
 #include <beyond_the_stars/navigation/navigation.h>
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <chrono>

@@ -1,9 +1,15 @@
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/volume/volume.h>
 #include <beyond_the_stars/navigation/volume/volume_mutation.h>
 #include <beyond_the_stars/navigation/volume/volume_state.h>
 
 #include <algorithm>
+#include <cstddef>
+#include <memory>
 #include <optional>
+#include <span>
 #include <utility>
+#include <vector>
 
 namespace beyond_the_stars::detail {
 

@@ -3,7 +3,6 @@
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 
 #include <cstddef>
-#include <cstdint>
 #include <optional>
 #include <span>
 #include <vector>

@@ -48,7 +48,8 @@ public:
     [[nodiscard]] bool logPath(const Path& path, double simulationTime);
     [[nodiscard]] bool logTrajectory(const NavigationTrajectory& trajectory, double simulationTime);
     [[nodiscard]] bool logFrame(const TelemetryFrame& frame);
-    [[nodiscard]] bool logEvent(std::string type, std::string message, double simulationTime);
+    [[nodiscard]] bool
+    logEvent(const std::string& type, const std::string& message, double simulationTime);
     [[nodiscard]] bool flush();
     [[nodiscard]] bool close();
     [[nodiscard]] const std::string& error() const noexcept;

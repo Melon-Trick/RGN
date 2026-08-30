@@ -1,3 +1,5 @@
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
+#include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/pathfinding/search/path_query.h>
 #include <beyond_the_stars/navigation/pathfinding/search/search_strategy.h>
 

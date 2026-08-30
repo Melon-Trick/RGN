@@ -1,11 +1,14 @@
 #include <beyond_the_stars/navigation/navigation.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
 #include <random>
+#include <ratio>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -44,10 +47,9 @@ int main(int argc, char** argv) {
     NavigationQueryScheduler scheduler({4, std::max<std::size_t>(agentCount, 32)});
     std::vector<NavigationQueryHandle> queries;
     queries.reserve(agentCount);
-    constexpr float tau = 6.28318530717958647692F;
     const auto started = std::chrono::steady_clock::now();
     for (std::size_t index = 0; index < agentCount; ++index) {
-        const float angle = tau * static_cast<float>(index) / static_cast<float>(agentCount);
+        const float angle = math::tau * static_cast<float>(index) / static_cast<float>(agentCount);
         AsyncNavigationQuery query;
         query.snapshot = snapshot;
         query.start = {std::cos(angle) * 14.0F, std::sin(angle) * 14.0F, 0.5F};
@@ -72,7 +74,7 @@ int main(int argc, char** argv) {
     std::vector<AgentId> agents;
     agents.reserve(agentCount);
     for (std::size_t index = 0; index < agentCount; ++index) {
-        const float angle = tau * static_cast<float>(index) / static_cast<float>(agentCount);
+        const float angle = math::tau * static_cast<float>(index) / static_cast<float>(agentCount);
         const Vec3 position{std::cos(angle) * 14.0F, std::sin(angle) * 14.0F, 0.5F};
         ContextSteeringAgentSettings settings;
         settings.radius = 0.2F;

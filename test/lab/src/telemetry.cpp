@@ -1,3 +1,5 @@
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/test_lab/telemetry.h>
 #include <beyond_the_stars/test_lab/terrain.h>
@@ -5,14 +7,17 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <fstream>
 #include <memory>
 #include <string>
-#include <utility>
+#include <system_error>
 #include <vector>
 
-#include <nlohmann/json.hpp>
+#include <nlohmann/json.hpp> // IWYU pragma: keep
+#include <nlohmann/json_fwd.hpp>
 
 namespace beyond_the_stars::test_lab {
 namespace {
@@ -126,17 +131,20 @@ bool Telemetry::logTrajectory(const NavigationTrajectory& trajectory, double sim
         return false;
     }
     constexpr float spacing = 0.25F;
+    const float trajectoryLength = trajectory.length();
+    const std::size_t intermediateSampleCount =
+        static_cast<std::size_t>(std::ceil(trajectoryLength / spacing));
     std::vector<Vec3> points;
-    points.reserve(static_cast<std::size_t>(std::ceil(trajectory.length() / spacing)) + 1U);
-    for (float distance = 0.0F; distance < trajectory.length(); distance += spacing) {
-        const auto sample = trajectory.sample(distance);
+    points.reserve(intermediateSampleCount + 1U);
+    for (std::size_t index = 0; index < intermediateSampleCount; ++index) {
+        const auto sample = trajectory.sample(static_cast<float>(index) * spacing);
         if (!sample) {
             implementation.error = "cannot sample navigation trajectory";
             return false;
         }
         points.push_back(sample->position);
     }
-    const auto end = trajectory.sample(trajectory.length());
+    const auto end = trajectory.sample(trajectoryLength);
     if (!end) {
         implementation.error = "cannot sample navigation trajectory end";
         return false;
@@ -196,7 +204,9 @@ bool Telemetry::logFrame(const TelemetryFrame& frame) {
     return implementation.viewerResult(implementation.viewer.logFrame(viewerFrame));
 }
 
-bool Telemetry::logEvent(std::string type, std::string message, double simulationTime) {
+bool Telemetry::logEvent(const std::string& type,
+                         const std::string& message,
+                         double simulationTime) {
     auto& implementation = *implementation_;
     if (!implementation.started || implementation.closed) {
         implementation.error = "telemetry is not open";
@@ -212,7 +222,7 @@ bool Telemetry::logEvent(std::string type, std::string message, double simulatio
         return false;
     }
     return implementation.viewerResult(
-        implementation.viewer.logEvent(std::move(type), std::move(message), simulationTime));
+        implementation.viewer.logEvent(type, message, simulationTime));
 }
 
 bool Telemetry::flush() {

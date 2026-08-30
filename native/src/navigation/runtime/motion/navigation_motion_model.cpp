@@ -1,7 +1,11 @@
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/runtime/motion/navigation_motion_model.h>
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <string_view>
+#include <utility>
 
 namespace beyond_the_stars {
 namespace {

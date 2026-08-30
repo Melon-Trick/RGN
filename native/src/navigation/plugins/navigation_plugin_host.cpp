@@ -1,10 +1,18 @@
+#include <beyond_the_stars/native_api.h>
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/geometry/geometry_provider.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_path.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
+#include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/pathfinding/search/navigation_path_heuristic_calculator.h>
 #include <beyond_the_stars/navigation/pathfinding/search/navigation_path_traversal_cost_calculator.h>
 #include <beyond_the_stars/navigation/pathfinding/search/navigation_query_filter.h>
 #include <beyond_the_stars/navigation/plugins/navigation_plugin_host.h>
 #include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
+#include <beyond_the_stars/navigation/registry/navigation_planner_registry.h>
+#include <beyond_the_stars/navigation/runtime/motion/navigation_motion_model.h>
 #include <beyond_the_stars/navigation/runtime/navigation_action_system.h>
 #include <beyond_the_stars/navigation/volume/volume.h>
 #include <beyond_the_stars/plugin_api.h>
@@ -14,15 +22,28 @@
 #include <bit>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <functional>
 #include <limits>
 #include <map>
+#include <memory>
 #include <mutex>
+#include <optional>
 #include <set>
+#include <string>
+#include <string_view>
 #include <utility>
+#include <vector>
 
 #if defined(_WIN32)
-    #define WIN32_LEAN_AND_MEAN
-    #include <windows.h>
+    #ifndef WIN32_LEAN_AND_MEAN
+        #define WIN32_LEAN_AND_MEAN
+    #endif
+    #include <libloaderapi.h>
+    #include <minwindef.h>
+    #include <windows.h> // IWYU pragma: keep
 #else
     #include <dlfcn.h>
 #endif

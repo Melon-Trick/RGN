@@ -1,6 +1,9 @@
+#include <beyond_the_stars/navigation/runtime/navigation_query_scheduler.h>
 #include <beyond_the_stars/navigation/runtime/query_scheduler/navigation_query_metrics.h>
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 
 namespace beyond_the_stars::runtime_detail {
 

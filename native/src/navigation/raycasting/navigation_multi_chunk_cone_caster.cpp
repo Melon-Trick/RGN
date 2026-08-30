@@ -1,6 +1,12 @@
+#include <beyond_the_stars/navigation/foundation/math_constants.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/raycasting/navigation_multi_chunk_cone_caster.h>
+#include <beyond_the_stars/navigation/volume/volume.h>
 
 #include <cmath>
+#include <cstddef>
+#include <memory>
+#include <span>
 
 namespace beyond_the_stars {
 
@@ -9,7 +15,7 @@ ConeCastResult castCone(const Volume& volume, const Cone& cone, std::size_t maxi
     if (!cone.origin.finite() || !cone.direction.finite() || !std::isfinite(cone.length)
         || !std::isfinite(cone.halfAngleRadians) || cone.length <= 0.0F
         || cone.direction.lengthSquared() <= 1.0e-12F || cone.halfAngleRadians <= 0.0F
-        || cone.halfAngleRadians >= 1.57079632679F)
+        || cone.halfAngleRadians >= math::halfPi)
         return result;
     const Vec3 direction = cone.direction.normalized();
     const float cosine = std::cos(cone.halfAngleRadians);

@@ -1,8 +1,13 @@
+#include <beyond_the_stars/navigation/events/navigation_event_stream.h>
 #include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
 #include <beyond_the_stars/navigation/registry/navigation_provider_registry.h>
+#include <beyond_the_stars/navigation/registry/navigation_registry_handles.h>
 #include <beyond_the_stars/navigation/registry/registry_event_emitter.h>
 #include <beyond_the_stars/navigation/registry/slot_registry.h>
 
+#include <cstddef>
+#include <memory>
+#include <optional>
 #include <utility>
 
 namespace beyond_the_stars {

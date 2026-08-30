@@ -5,6 +5,8 @@
 #include <beyond_the_stars/navigation/volume/volume.h>
 
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 
 namespace beyond_the_stars::pathfinding_detail {
 

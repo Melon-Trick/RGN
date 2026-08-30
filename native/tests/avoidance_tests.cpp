@@ -5,6 +5,7 @@
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace {
@@ -69,7 +70,7 @@ int main() {
     LocalAvoidanceSystem crowd(crowdSettings);
     std::vector<AgentId> crowdIds;
     for (std::size_t index = 0; index < 100; ++index) {
-        const float angle = 6.28318530718F * static_cast<float>(index) / 100.0F;
+        const float angle = math::tau * static_cast<float>(index) / 100.0F;
         const Vec3 position{
             std::cos(angle) * 8.0F, std::sin(angle) * 8.0F, static_cast<float>(index % 5) * 0.5F};
         const auto id = crowd.addAgent(position);

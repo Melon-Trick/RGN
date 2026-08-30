@@ -1,6 +1,6 @@
 #include <beyond_the_stars/native_api.h>
 
-#include <stddef.h>
+#include <stddef.h> // IWYU pragma: keep
 #include <stdint.h>
 
 typedef struct ExtendedVersionInfo {
@@ -36,7 +36,8 @@ static int test_version_and_dispatch(void) {
 
     BtsNativeApi api = BTS_NATIVE_API_INIT;
     if (bts_native_get_api(BTS_NATIVE_ABI_VERSION_MAJOR, &api) != BTS_NAVIGATION_SUCCESS
-        || api.abi_major != BTS_NATIVE_ABI_VERSION_MAJOR || api.volume_create == NULL
+        || api.abi_major != BTS_NATIVE_ABI_VERSION_MAJOR
+        || api.volume_create == NULL // NOLINT(misc-include-cleaner): C NULL macro.
         || api.path_get_count == NULL || api.scheduler_submit == NULL
         || api.movement_update == NULL)
         return 5;

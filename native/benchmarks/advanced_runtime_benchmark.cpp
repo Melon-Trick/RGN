@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cstdlib>
 #include <iostream>
+#include <ratio>
 
 int main() {
     using namespace beyond_the_stars;

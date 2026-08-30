@@ -1,6 +1,6 @@
 #include <beyond_the_stars/navigation/foundation/navigation_shape.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 
-#include <algorithm>
 #include <cmath>
 
 namespace beyond_the_stars {

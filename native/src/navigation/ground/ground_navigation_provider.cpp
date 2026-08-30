@@ -1,15 +1,23 @@
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/geometry/geometry_provider.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_path.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
+#include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <ground_builder.h>
 #include <ground_query.h>
 #include <ground_query_allocation.h>
 #include <ground_query_mesh.h>
 #include <ground_query_mesh_builder.h>
+#include <ground_query_status.h>
 #include <limits>
 #include <memory>
+#include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 

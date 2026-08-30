@@ -1,8 +1,17 @@
+#include <beyond_the_stars/navigation/foundation/navigation_topology.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/runtime/navigation_snapshot.h>
 #include <beyond_the_stars/navigation/runtime/world_state.h>
+#include <beyond_the_stars/navigation/topology/navigation_connectivity_graph.h>
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
+#include <optional>
+#include <span>
+#include <vector>
 
 namespace beyond_the_stars::detail {
 namespace {

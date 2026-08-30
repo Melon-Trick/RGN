@@ -1,4 +1,11 @@
 #include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/navigation/foundation/navigation_action.h>
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
+#include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
+#include <beyond_the_stars/navigation/runtime/agent_profile.h>
+#include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 
 #include <array>
 #include <cstring>

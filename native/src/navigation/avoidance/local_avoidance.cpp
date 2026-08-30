@@ -1,11 +1,16 @@
 #include <beyond_the_stars/navigation/avoidance/local_avoidance.h>
 #include <beyond_the_stars/navigation/avoidance/reciprocal/reciprocal_avoidance.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/raycasting/navigation_raycaster.h>
+#include <beyond_the_stars/navigation/volume/volume.h>
 
+#include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <limits>
+#include <memory>
+#include <optional>
 #include <unordered_map>
-#include <utility>
 #include <vector>
 
 namespace beyond_the_stars {

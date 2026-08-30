@@ -1,6 +1,11 @@
+#include <beyond_the_stars/navigation/runtime/navigation_query_scheduler.h>
 #include <beyond_the_stars/navigation/runtime/query_scheduler/navigation_query_queue.h>
+#include <beyond_the_stars/navigation/runtime/query_scheduler/scheduled_navigation_query.h>
 
+#include <cstddef>
+#include <memory>
 #include <utility>
+#include <vector>
 
 namespace beyond_the_stars::runtime_detail {
 

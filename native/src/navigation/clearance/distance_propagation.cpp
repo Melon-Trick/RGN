@@ -4,12 +4,16 @@
 // Substantially modified by BeyondTheStars contributors in 2026.
 
 #include <beyond_the_stars/navigation/clearance/distance_propagation.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <limits>
+#include <memory>
+#include <optional>
 #include <queue>
 #include <utility>
 #include <vector>

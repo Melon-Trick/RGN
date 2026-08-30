@@ -1,14 +1,21 @@
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/persistence/little_endian_io.h>
 #include <beyond_the_stars/navigation/persistence/volume_archive_codec.h>
+#include <beyond_the_stars/navigation/volume/volume.h>
+#include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 #include <beyond_the_stars/navigation/volume/volume_mutation.h>
 #include <beyond_the_stars/navigation/volume/volume_state.h>
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <istream>
 #include <limits>
 #include <mutex>
 #include <ostream>
+#include <shared_mutex>
+#include <vector>
 
 namespace beyond_the_stars::detail {
 namespace {

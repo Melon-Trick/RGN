@@ -1,23 +1,46 @@
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/test_lab/obstacle_motion.h>
 #include <beyond_the_stars/test_lab/physics_world.h>
+#include <beyond_the_stars/test_lab/scenario.h>
 #include <beyond_the_stars/test_lab/terrain.h>
 
 #include <atomic>
 #include <cmath>
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <thread>
 
+// Jolt requires its prelude before every narrower Jolt header.
+// clang-format off
+#include <Jolt/Jolt.h> // IWYU pragma: keep
+// clang-format on
+
+#include <Jolt/Core/Core.h>
 #include <Jolt/Core/Factory.h>
+#include <Jolt/Core/IssueReporting.h>
 #include <Jolt/Core/JobSystemThreadPool.h>
+#include <Jolt/Core/Memory.h>
+#include <Jolt/Core/Reference.h>
 #include <Jolt/Core/TempAllocator.h>
-#include <Jolt/Jolt.h>
+#include <Jolt/Geometry/Triangle.h>
+#include <Jolt/Math/Quat.h>
+#include <Jolt/Math/Real.h>
+#include <Jolt/Physics/Body/AllowedDOFs.h>
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
+#include <Jolt/Physics/Body/BodyID.h>
+#include <Jolt/Physics/Body/MotionQuality.h>
+#include <Jolt/Physics/Body/MotionType.h>
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayer.h>
 #include <Jolt/Physics/Collision/ContactListener.h>
+#include <Jolt/Physics/Collision/ObjectLayer.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <Jolt/Physics/Collision/Shape/MeshShape.h>
+#include <Jolt/Physics/Collision/Shape/Shape.h>
+#include <Jolt/Physics/EActivation.h>
+#include <Jolt/Physics/EPhysicsUpdateError.h>
+#include <Jolt/Physics/PhysicsSettings.h>
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <Jolt/RegisterTypes.h>
 
@@ -49,6 +72,8 @@ public:
 
     [[nodiscard]] JPH::BroadPhaseLayer GetBroadPhaseLayer(JPH::ObjectLayer layer) const override {
         JPH_ASSERT(layer < object_layers::count);
+        if (layer >= object_layers::count)
+            return broad_phase_layers::stationary;
         return mapping_[layer];
     }
 
@@ -106,7 +131,7 @@ struct PhysicsWorld::Implementation final : JPH::ContactListener {
     const Terrain* terrain{};
     const Scenario* scenario{};
     PhysicsState state;
-    std::atomic_size_t obstacleContacts{};
+    std::atomic_size_t obstacleContacts;
     std::string error;
     bool registered{};
     bool initialized{};
@@ -119,6 +144,11 @@ struct PhysicsWorld::Implementation final : JPH::ContactListener {
             registered = true;
         }
     }
+
+    Implementation(const Implementation&) = delete;
+    Implementation& operator=(const Implementation&) = delete;
+    Implementation(Implementation&&) = delete;
+    Implementation& operator=(Implementation&&) = delete;
 
     ~Implementation() override {
         if (initialized) {
@@ -220,8 +250,13 @@ bool PhysicsWorld::initialize(const Terrain& terrain, const Scenario& scenario, 
                                             JPH::EMotionType::Dynamic,
                                             object_layers::moving);
     agentSettings.mUserData = Implementation::agentTag;
-    agentSettings.mAllowedDOFs = JPH::EAllowedDOFs::TranslationX | JPH::EAllowedDOFs::TranslationY
-                                 | JPH::EAllowedDOFs::TranslationZ;
+    constexpr auto translationBits = static_cast<JPH::uint8>(JPH::EAllowedDOFs::TranslationX)
+                                     | static_cast<JPH::uint8>(JPH::EAllowedDOFs::TranslationY)
+                                     | static_cast<JPH::uint8>(JPH::EAllowedDOFs::TranslationZ);
+    // Jolt intentionally models this enum as a bit mask although not every combination is an
+    // enumerator. The conversion is its documented representation-level API.
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
+    agentSettings.mAllowedDOFs = static_cast<JPH::EAllowedDOFs>(translationBits);
     agentSettings.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
     agentSettings.mMassPropertiesOverride.mMass = scenario.agent.mass;
     // The capsule is driven by a velocity servo. Surface friction would create

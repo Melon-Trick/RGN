@@ -8,6 +8,7 @@
 #include <iostream>
 #include <optional>
 #include <queue>
+#include <ratio>
 #include <span>
 #include <unordered_set>
 

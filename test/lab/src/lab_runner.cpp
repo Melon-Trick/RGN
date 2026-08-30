@@ -1,9 +1,15 @@
+#include <beyond_the_stars/navigation/foundation/navigation_shape.h>
+#include <beyond_the_stars/navigation/foundation/navigation_transform.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_planner.h>
+#include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/pathfinding/dynamic/navigation_dynamic_replanner.h>
 #include <beyond_the_stars/navigation/runtime/agent_profile.h>
 #include <beyond_the_stars/navigation/runtime/movement_controller.h>
 #include <beyond_the_stars/navigation/runtime/navigation_dynamic_occlusion.h>
 #include <beyond_the_stars/navigation/trajectory/navigation_trajectory.h>
+#include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 #include <beyond_the_stars/navigation/volume/volume_builder.h>
 #include <beyond_the_stars/test_lab/lab_runner.h>
 #include <beyond_the_stars/test_lab/obstacle_motion.h>
@@ -17,17 +23,21 @@
 #include <cctype>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <limits>
 #include <memory>
 #include <queue>
+#include <ratio>
 #include <string>
+#include <system_error>
 #include <unordered_set>
 #include <utility>
 
 #include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 
 namespace beyond_the_stars::test_lab {
 namespace {
@@ -87,7 +97,8 @@ struct RunMetrics {
           {"clearance_meets_expectation",
            metrics.minimumObservedClearance >= scenario.expectations.minimumObservedClearance},
           {"initial_query_within_budget",
-           metrics.initialQueryMilliseconds <= scenario.maximumInitialQueryMilliseconds}}},
+           metrics.initialQueryMilliseconds
+               <= static_cast<double>(scenario.maximumInitialQueryMilliseconds)}}},
         {"metrics",
          {{"steps", metrics.steps},
           {"simulation_seconds", metrics.simulationSeconds},
@@ -451,7 +462,8 @@ int runLab(const LabRunOptions& options) {
         }
         previousVelocity = updated.velocity;
         metrics.steps = step + 1U;
-        metrics.simulationSeconds = static_cast<double>(step + 1U) * scenario.timeStep;
+        metrics.simulationSeconds =
+            static_cast<double>(step + 1U) * static_cast<double>(scenario.timeStep);
         metrics.obstacleContacts = updated.obstacleContacts;
         metrics.maximumObservedSpeed =
             std::max(metrics.maximumObservedSpeed, updated.velocity.length());
@@ -586,7 +598,8 @@ int runLab(const LabRunOptions& options) {
     if (metrics.minimumObservedClearance < scenario.expectations.minimumObservedClearance) {
         recordFailure(metrics, "minimum clearance expectation was not met");
     }
-    if (metrics.initialQueryMilliseconds > scenario.maximumInitialQueryMilliseconds) {
+    if (metrics.initialQueryMilliseconds
+        > static_cast<double>(scenario.maximumInitialQueryMilliseconds)) {
         recordFailure(metrics, "initial query exceeded its budget");
     }
     metrics.passed = metrics.failure.empty();

@@ -1,10 +1,10 @@
 #include <beyond_the_stars/navigation/navigation.h>
 
 #include <chrono>
-#include <cmath>
 #include <cstddef>
 #include <cstdlib>
 #include <iostream>
+#include <ratio>
 
 namespace {
 

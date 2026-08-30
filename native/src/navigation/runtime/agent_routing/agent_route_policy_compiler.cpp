@@ -1,3 +1,4 @@
+#include <beyond_the_stars/navigation/runtime/agent_route_planner.h>
 #include <beyond_the_stars/navigation/runtime/agent_routing/agent_route_policy_compiler.h>
 
 #include <algorithm>

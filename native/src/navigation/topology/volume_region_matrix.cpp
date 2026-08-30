@@ -1,6 +1,8 @@
 #include <beyond_the_stars/navigation/topology/volume_region_matrix.h>
 
 #include <algorithm>
+#include <cstdint>
+#include <vector>
 
 namespace beyond_the_stars {
 

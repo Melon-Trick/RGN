@@ -1,14 +1,47 @@
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/tools/rerun_telemetry.h>
 
-#include <cstdlib>
+#include <cstdint>
+#include <cstdlib> // IWYU pragma: keep
 #include <filesystem>
+#include <memory>
+#include <processenv.h>
+#include <span>
+
+#include "rerun/archetypes/scalars.hpp"
+#include "rerun/archetypes/text_log.hpp"
+#include "rerun/archetypes/view_coordinates.hpp"
+#include "rerun/error.hpp"
+#include "rerun/log_sink.hpp"
+#include "rerun/recording_stream.hpp"
+#include "rerun/spawn_options.hpp"
+#if defined(_WIN32)
+    #ifndef WIN32_LEAN_AND_MEAN
+        #define WIN32_LEAN_AND_MEAN
+    #endif
+#endif
+#if defined(__GNUC__) || defined(__clang__)
+    #pragma GCC diagnostic push
+    #pragma GCC diagnostic ignored "-Wdouble-promotion"
+#endif
 #include <rerun.hpp>
+#if defined(__GNUC__) || defined(__clang__)
+    #pragma GCC diagnostic pop
+#endif
 #include <string>
 #include <utility>
 #include <vector>
 
 namespace beyond_the_stars::tools {
 namespace {
+
+[[nodiscard]] bool hasEnvironmentVariable(const char* name) noexcept {
+#if defined(_WIN32)
+    return GetEnvironmentVariableA(name, nullptr, 0) != 0;
+#else
+    return std::getenv(name) != nullptr;
+#endif
+}
 
 [[nodiscard]] rerun::Position3D position(Vec3 value) noexcept {
     return {value.x, value.y, value.z};
@@ -30,7 +63,7 @@ struct RerunTelemetry::Implementation {
     bool started{};
     bool closed{};
 
-    [[nodiscard]] bool accept(rerun::Error result, std::string action) {
+    [[nodiscard]] bool accept(const rerun::Error& result, std::string action) {
         if (result.is_ok())
             return true;
         error = std::move(action) + ": " + result.description;
@@ -63,12 +96,16 @@ bool RerunTelemetry::start(const std::filesystem::path& outputDirectory,
         const std::filesystem::path nativeViewer{BTS_RERUN_NATIVE_EXECUTABLE};
         const std::filesystem::path windowsViewer{BTS_RERUN_WINDOWS_EXECUTABLE};
         const bool runningUnderWsl =
-            std::getenv("WSL_INTEROP") != nullptr || std::getenv("WSL_DISTRO_NAME") != nullptr;
-        if (runningUnderWsl && std::filesystem::is_regular_file(windowsViewer)) {
-            options.executable_path = BTS_RERUN_WINDOWS_EXECUTABLE;
-        } else if (std::filesystem::is_regular_file(nativeViewer)) {
-            options.executable_path = BTS_RERUN_NATIVE_EXECUTABLE;
-        }
+            hasEnvironmentVariable("WSL_INTEROP") || hasEnvironmentVariable("WSL_DISTRO_NAME");
+        const bool useWindowsViewer =
+            runningUnderWsl && std::filesystem::is_regular_file(windowsViewer);
+        const bool useNativeViewer =
+            !useWindowsViewer && std::filesystem::is_regular_file(nativeViewer);
+        const char* viewerExecutable = useWindowsViewer  ? BTS_RERUN_WINDOWS_EXECUTABLE
+                                       : useNativeViewer ? BTS_RERUN_NATIVE_EXECUTABLE
+                                                         : nullptr;
+        if (viewerExecutable)
+            options.executable_path = viewerExecutable;
         options.hide_welcome_screen = true;
         options.detach_process = true;
         if (spawnViewer) {
@@ -219,7 +256,9 @@ bool RerunTelemetry::logFrame(const RerunFrame& frame) {
     return true;
 }
 
-bool RerunTelemetry::logEvent(std::string type, std::string message, double simulationTime) {
+bool RerunTelemetry::logEvent(const std::string& type,
+                              const std::string& message,
+                              double simulationTime) {
     auto& implementation = *implementation_;
     if (!implementation.started) {
         implementation.error = "Rerun telemetry is not open";

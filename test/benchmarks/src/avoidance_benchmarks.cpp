@@ -1,11 +1,16 @@
 #include <beyond_the_stars/navigation/avoidance/local_avoidance.h>
+#include <beyond_the_stars/navigation/foundation/math_constants.h>
+#include <beyond_the_stars/navigation/foundation/navigation_shape.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/volume/volume.h>
+#include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 
 #include <algorithm>
-#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <exception>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -13,10 +18,15 @@
 #include <memory>
 #include <optional>
 #include <random>
+#include <ratio>
+#include <stdexcept>
 #include <string>
+#include <system_error>
+#include <utility>
 #include <vector>
 
 #include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 
 namespace {
 
@@ -27,8 +37,6 @@ using beyond_the_stars::LocalAvoidanceSystem;
 using beyond_the_stars::NavigationShape;
 using beyond_the_stars::Vec3;
 using beyond_the_stars::Volume;
-
-constexpr float pi = 3.14159265358979323846F;
 
 struct Expectations {
     float minimumProgressRatio{};
@@ -118,7 +126,7 @@ struct RunResult {
             const bool upper = index % 2U != 0U;
             const std::size_t ringIndex = index / 2U;
             const std::size_t ringCount = (scenario.agents + 1U) / 2U;
-            const float angle = 2.0F * pi * static_cast<float>(ringIndex)
+            const float angle = beyond_the_stars::math::tau * static_cast<float>(ringIndex)
                                 / static_cast<float>(std::max<std::size_t>(ringCount, 1U));
             Vec3 start{std::cos(angle) * extent * 0.35F,
                        std::sin(angle) * extent * 0.35F,
@@ -133,12 +141,14 @@ struct RunResult {
         const float laneSpacing = scenario.radiusMaximum * 2.6F;
         for (std::size_t index = 0; index < scenario.agents; ++index) {
             const std::size_t axis = index % 3U;
-            const float sign = (index / 3U) % 2U == 0U ? -1.0F : 1.0F;
+            const bool usesNegativeAxis = ((index / 3U) % 2U) == 0U;
+            const float sign = usesNegativeAxis ? -1.0F : 1.0F;
             const std::size_t groupIndex = index / 6U;
+            const std::size_t secondLaneIndex = groupIndex / laneSide;
             const float firstLane =
                 (static_cast<float>(groupIndex % laneSide) - laneCenter) * laneSpacing;
             const float secondLane =
-                (static_cast<float>(groupIndex / laneSide) - laneCenter) * laneSpacing;
+                (static_cast<float>(secondLaneIndex) - laneCenter) * laneSpacing;
             Vec3 start{};
             start = componentSet(start, axis, sign * extent);
             start = componentSet(start, (axis + 1U) % 3U, firstLane);
@@ -150,8 +160,8 @@ struct RunResult {
             2U, static_cast<std::size_t>(std::sqrt(static_cast<double>(scenario.agents))));
         for (std::size_t index = 0; index < scenario.agents; ++index) {
             const std::size_t layer = index % layers;
-            const float angle =
-                2.0F * pi * static_cast<float>(index) / static_cast<float>(scenario.agents);
+            const float angle = beyond_the_stars::math::tau * static_cast<float>(index)
+                                / static_cast<float>(scenario.agents);
             const float z =
                 extent
                 * (2.0F * static_cast<float>(layer) / static_cast<float>(layers - 1U) - 1.0F);
@@ -176,7 +186,7 @@ struct RunResult {
         for (std::size_t index = 0; index < scenario.agents; ++index) {
             const float t = static_cast<float>(index)
                             / static_cast<float>(std::max<std::size_t>(scenario.agents - 1U, 1U));
-            const float angle = t * 6.0F * pi;
+            const float angle = t * 3.0F * beyond_the_stars::math::tau;
             Vec3 start{std::cos(angle) * extent * 0.65F,
                        std::sin(angle) * extent * 0.65F,
                        (2.0F * t - 1.0F) * extent};
@@ -298,8 +308,9 @@ void hashValue(std::uint64_t& hash, std::int64_t value) {
     }
 
     double initialDistance{};
-    for (std::size_t index = 0; index < fixtures.size(); ++index)
-        initialDistance += beyond_the_stars::distance(fixtures[index].start, fixtures[index].goal);
+    for (const AgentFixture& fixture : fixtures)
+        initialDistance +=
+            static_cast<double>(beyond_the_stars::distance(fixture.start, fixture.goal));
 
     for (std::size_t step = 0; step < scenario.steps; ++step) {
         for (std::size_t index = 0; index < ids.size(); ++index) {
@@ -369,7 +380,7 @@ void hashValue(std::uint64_t& hash, std::int64_t value) {
             return result;
         }
         const float remaining = beyond_the_stars::distance(*position, fixtures[index].goal);
-        finalDistance += remaining;
+        finalDistance += static_cast<double>(remaining);
         if (remaining <= fixtures[index].radius * 2.0F)
             ++completed;
         result.maximumSpeedExcess =

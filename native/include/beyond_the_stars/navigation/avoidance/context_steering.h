@@ -2,7 +2,6 @@
 
 #include <beyond_the_stars/navigation/avoidance/local_avoidance.h>
 
-#include <cstdint>
 #include <memory>
 #include <optional>
 

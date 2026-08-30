@@ -1,12 +1,21 @@
+#include <beyond_the_stars/navigation/foundation/navigation_topology.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/spatial/spatial_math.h>
 #include <beyond_the_stars/navigation/topology/navigation_connectivity_graph.h>
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <mutex>
 #include <queue>
+#include <shared_mutex>
+#include <span>
+#include <unordered_map>
 #include <unordered_set>
+#include <utility>
+#include <vector>
 
 namespace beyond_the_stars {
 namespace {
