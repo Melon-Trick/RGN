@@ -189,7 +189,7 @@ NavigationReferenceFrameSystem::registerFrame(
 
 bool NavigationReferenceFrameSystem::updateFrame(
     NavigationReferenceFrameId id, NavigationTransform transform,
-    Vec3 linearVelocity, Vec3 angularVelocity) {
+    Vec3 linearVelocity, Vec3 angularVelocity) const {
     const auto selected = provider(id);
     return selected && selected->update(
         transform, linearVelocity, angularVelocity);

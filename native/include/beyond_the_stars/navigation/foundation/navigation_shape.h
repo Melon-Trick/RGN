@@ -18,13 +18,13 @@ struct NavigationShape {
     Vec3 forward{1.0F, 0.0F, 0.0F};
     Vec3 up{0.0F, 0.0F, 1.0F};
 
-    [[nodiscard]] static NavigationShape sphere(float radius) noexcept;
+    [[nodiscard]] static NavigationShape sphere(float radiusValue) noexcept;
     [[nodiscard]] static NavigationShape capsule(
-        float radius, float halfHeight,
+        float radiusValue, float halfHeightValue,
         Vec3 axis = {0.0F, 0.0F, 1.0F}) noexcept;
     [[nodiscard]] static NavigationShape orientedBox(
-        Vec3 halfExtents, Vec3 forward = {1.0F, 0.0F, 0.0F},
-        Vec3 up = {0.0F, 0.0F, 1.0F}) noexcept;
+        Vec3 halfExtentsValue, Vec3 forwardValue = {1.0F, 0.0F, 0.0F},
+        Vec3 upValue = {0.0F, 0.0F, 1.0F}) noexcept;
 
     [[nodiscard]] bool valid() const noexcept;
     [[nodiscard]] float boundingRadius() const noexcept;

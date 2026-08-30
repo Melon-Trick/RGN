@@ -50,8 +50,8 @@ struct EdgeKeyHash {
 };
 
 std::optional<CellKey> cellFor(Vec3 point, float tolerance) noexcept {
-    constexpr double limit = static_cast<double>(
-        std::numeric_limits<std::int64_t>::max() / 2);
+    constexpr double limit =
+        static_cast<double>(std::numeric_limits<std::int64_t>::max()) / 2.0;
     const std::array<double, 3> scaled{
         static_cast<double>(point.x) / tolerance,
         static_cast<double>(point.y) / tolerance,
@@ -69,7 +69,7 @@ std::optional<CellKey> cellFor(Vec3 point, float tolerance) noexcept {
 
 class VertexWelder final {
 public:
-    explicit VertexWelder(float tolerance) noexcept
+    explicit VertexWelder(float tolerance)
         : tolerance_(tolerance),
           toleranceSquared_(tolerance * tolerance) {}
 

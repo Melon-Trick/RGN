@@ -55,7 +55,7 @@ public:
     [[nodiscard]] PartitionedVolumeBuildResult buildPartitioned(
         Aabb bounds, const GeometryProvider& geometry,
         const PartitionedVolumeBuildSettings& settings = {},
-        std::string labelPrefix = "partition") const;
+        const std::string& labelPrefix = "partition") const;
 };
 
 } // namespace beyond_the_stars

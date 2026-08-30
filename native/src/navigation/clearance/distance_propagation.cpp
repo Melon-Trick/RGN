@@ -39,7 +39,7 @@ public:
 
     [[nodiscard]] T& write(std::size_t index) {
         auto& page = pages_[index / PageSize];
-        if (!page.unique()) page = std::make_shared<Page>(*page);
+        if (page.use_count() != 1) page = std::make_shared<Page>(*page);
         return page->values[index % PageSize];
     }
 
@@ -205,7 +205,7 @@ struct DistancePropagation::Implementation {
     CopyOnWritePagedArray<Cell, 1'024> cells;
     CopyOnWritePagedArray<std::uint8_t, 4'096> occupiedCells;
     std::priority_queue<QueueEntry, std::vector<QueueEntry>,
-                        std::greater<QueueEntry>> open;
+                        std::greater<>> open;
     std::size_t lastWorkItemCount{};
     bool initialized{};
 };
@@ -241,15 +241,15 @@ Int3 DistancePropagation::dimensions() const noexcept {
     return valid() ? implementation_->dimensions : Int3{};
 }
 
-bool DistancePropagation::setOccupied(Int3 coordinate, bool value) {
+bool DistancePropagation::setOccupied(Int3 coordinate, bool occupied) {
     if (!valid() || !implementation_->contains(coordinate)) return false;
     const std::size_t index = implementation_->index(coordinate);
-    if ((implementation_->occupiedCells.read(index) != 0) == value)
+    if ((implementation_->occupiedCells.read(index) != 0) == occupied)
         return false;
     implementation_->occupiedCells.write(index) =
-        static_cast<std::uint8_t>(value);
+        static_cast<std::uint8_t>(occupied);
     Implementation::Cell& cell = implementation_->cells.write(index);
-    if (value) {
+    if (occupied) {
         cell.closest = coordinate;
         cell.distanceSquared4 = 0;
         cell.needsRaise = false;

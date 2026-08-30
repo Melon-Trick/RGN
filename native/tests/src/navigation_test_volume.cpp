@@ -162,8 +162,14 @@ bool NavigationTestVolume::generate() {
     case NavigationTestDistribution::disc: {
         const float step = std::max(settings_.minimumObstacleSize,
                                     settings_.maximumObstacleSize);
-        for (float y = -settings_.discRadius; y <= settings_.discRadius; y += step)
-            for (float x = -settings_.discRadius; x <= settings_.discRadius; x += step) {
+        const auto stepCount = static_cast<std::size_t>(
+            std::floor((2.0F * settings_.discRadius) / step));
+        for (std::size_t yIndex = 0; yIndex <= stepCount; ++yIndex)
+            for (std::size_t xIndex = 0; xIndex <= stepCount; ++xIndex) {
+                const float y = -settings_.discRadius +
+                    static_cast<float>(yIndex) * step;
+                const float x = -settings_.discRadius +
+                    static_cast<float>(xIndex) * step;
                 if (x * x + y * y > settings_.discRadius * settings_.discRadius ||
                     unit(random) > settings_.discDensity)
                     continue;

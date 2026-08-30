@@ -202,7 +202,8 @@ int main() {
                       !planner.provider(*volume),
                   "unregistering a provider must remove its dangling transitions");
     MultiDomainPlanner moved(std::move(planner));
-    ok &= require(moved.provider(*ground) && !planner.provider(*ground),
+    ok &= require(moved.provider(*ground) &&
+                      !planner.provider(*ground), // NOLINT(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
                   "planner ownership must transfer without copying graph state");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -21,6 +21,17 @@
       }
     },
     {
+      "name": "lint",
+      "displayName": "Strict first-party C++ static analysis",
+      "inherits": "native-dev",
+      "binaryDir": "${sourceDir}/build/${hostSystemName}/lint",
+      "cacheVariables": {
+        "BEYONDTHESTARS_ENABLE_CLANG_TIDY": true,
+        "BEYONDTHESTARS_NATIVE_BUILD_TOOLS": true,
+        "BEYONDTHESTARS_NATIVE_INSTALL": false
+      }
+    },
+    {
       "name": "ide-dev",
       "displayName": "IDE development (complete workspace)",
       "binaryDir": "${sourceDir}/build/${hostSystemName}/ide-dev",
@@ -93,6 +104,10 @@
     }
   ],
   "buildPresets": [
+    {
+      "name": "lint",
+      "configurePreset": "lint"
+    },
     {
       "name": "ide-dev",
       "configurePreset": "ide-dev"

@@ -121,6 +121,12 @@ bool GroundBuildSettings::valid() const noexcept {
 }
 
 struct GroundNavigationProvider::Implementation {
+    Implementation() = default;
+    Implementation(const Implementation&) = delete;
+    Implementation& operator=(const Implementation&) = delete;
+    Implementation(Implementation&&) = delete;
+    Implementation& operator=(Implementation&&) = delete;
+
     ~Implementation() {
         if (query) dtFreeNavMeshQuery(query);
         if (mesh) dtFreeNavMesh(mesh);

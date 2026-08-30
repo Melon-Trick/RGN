@@ -56,7 +56,9 @@ RaycastHit Raycaster::trace(const Volume& volume, Vec3 start, Vec3 end, float ra
 
     Vec3 lastNormal{};
     const Int3 dimensions = volume.dimensions();
-    const std::size_t safety = static_cast<std::size_t>(dimensions.x + dimensions.y + dimensions.z + 3);
+    const std::size_t safety = static_cast<std::size_t>(dimensions.x) +
+                               static_cast<std::size_t>(dimensions.y) +
+                               static_cast<std::size_t>(dimensions.z) + 3U;
     for (std::size_t iteration = 0; iteration < safety && t <= tEnd + epsilonT; ++iteration) {
         const Int3 current{cell[0], cell[1], cell[2]};
         if (!volume.contains(current)) break;

@@ -20,7 +20,7 @@ class ReentrantEventSink final
     : public beyond_the_stars::NavigationEventSink {
 public:
     beyond_the_stars::NavigationPluginHost* host{};
-    std::atomic_size_t emitted{};
+    std::atomic_size_t emitted;
 
     void emit(
         beyond_the_stars::NavigationEventPayload) noexcept override {

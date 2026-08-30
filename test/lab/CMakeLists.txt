@@ -16,6 +16,7 @@ target_link_libraries(beyond-the-stars.lab PRIVATE
     BeyondTheStars::RerunTelemetry
     Jolt
     nlohmann_json::nlohmann_json)
+bts_enable_clang_tidy(beyond-the-stars.lab)
 
 if(MSVC)
     target_compile_options(beyond-the-stars.lab PRIVATE /W4 /permissive-)

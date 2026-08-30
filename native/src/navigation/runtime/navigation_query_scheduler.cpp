@@ -28,6 +28,11 @@ struct NavigationQueryScheduler::Implementation {
 
     ~Implementation() { stop(); }
 
+    Implementation(const Implementation&) = delete;
+    Implementation& operator=(const Implementation&) = delete;
+    Implementation(Implementation&&) = delete;
+    Implementation& operator=(Implementation&&) = delete;
+
     [[nodiscard]] std::shared_ptr<runtime_detail::NavigationQueryControlBlock>
     submit(AsyncNavigationQuery query) {
         if (!query.snapshot || !query.start.finite() || !query.goal.finite() ||
@@ -72,7 +77,8 @@ struct NavigationQueryScheduler::Implementation {
         return control;
     }
 
-    void run(std::stop_token token) {
+    void run(
+        std::stop_token token) { // NOLINT(performance-unnecessary-value-param)
         while (!token.stop_requested()) {
             runtime_detail::ScheduledNavigationQuery scheduled;
             std::uint64_t queueWaitNanoseconds{};
@@ -173,7 +179,7 @@ struct NavigationQueryScheduler::Implementation {
 
     void emitQuery(
         NavigationQueryId id, NavigationQueryEventPhase phase,
-        std::optional<PathStatus> status = std::nullopt) noexcept {
+        std::optional<PathStatus> status = std::nullopt) const noexcept {
         if (events) events->emit(NavigationQueryEvent{id, phase, status});
     }
 

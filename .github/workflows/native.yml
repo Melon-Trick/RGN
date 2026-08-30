@@ -5,6 +5,17 @@ on:
   pull_request:
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install clang-tidy
+        run: sudo apt-get update && sudo apt-get install --yes clang-tidy
+      - name: Configure strict static analysis
+        run: cmake --preset lint
+      - name: Analyze first-party C++
+        run: cmake --build --preset lint --parallel 2
+
   core:
     strategy:
       fail-fast: false

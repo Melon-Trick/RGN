@@ -111,12 +111,13 @@ BtsPluginTransform convert(const NavigationTransform& value) noexcept {
 
 class DynamicLibrary final {
 public:
-    explicit DynamicLibrary(const std::filesystem::path& path) {
 #if defined(_WIN32)
-        handle_ = LoadLibraryW(path.c_str());
+    explicit DynamicLibrary(const std::filesystem::path& path)
+        : handle_(LoadLibraryW(path.c_str())) {
         if (!handle_) error_ = "LoadLibraryW failed";
 #else
-        handle_ = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
+    explicit DynamicLibrary(const std::filesystem::path& path)
+        : handle_(dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL)) {
         if (!handle_) {
             const char* error = dlerror();
             error_ = error ? error : "dlopen failed";
@@ -135,6 +136,8 @@ public:
 
     DynamicLibrary(const DynamicLibrary&) = delete;
     DynamicLibrary& operator=(const DynamicLibrary&) = delete;
+    DynamicLibrary(DynamicLibrary&&) = delete;
+    DynamicLibrary& operator=(DynamicLibrary&&) = delete;
 
     [[nodiscard]] bool valid() const noexcept { return handle_ != nullptr; }
     [[nodiscard]] const std::string& error() const noexcept { return error_; }
@@ -163,12 +166,19 @@ struct PluginLifetime final {
     BtsPluginDescriptor descriptor{};
     bool initializationStarted{};
 
+    PluginLifetime() = default;
+    PluginLifetime(const PluginLifetime&) = delete;
+    PluginLifetime& operator=(const PluginLifetime&) = delete;
+    PluginLifetime(PluginLifetime&&) = delete;
+    PluginLifetime& operator=(PluginLifetime&&) = delete;
+
     ~PluginLifetime() {
         if (initializationStarted && descriptor.unload) {
             try {
                 descriptor.unload(descriptor.plugin_data);
             } catch (...) {
                 // Exceptions must never escape a lifetime boundary.
+                static_cast<void>(0);
             }
         }
     }
@@ -502,7 +512,7 @@ public:
 private:
     BtsPluginProviderDescriptor descriptor_{};
     Aabb bounds_{};
-    NavDomain domain_{};
+    NavDomain domain_;
     std::shared_ptr<PluginLifetime> lifetime_;
 };
 
@@ -545,6 +555,7 @@ public:
         } catch (...) {
             // GeometryProvider has no error channel; an exception yields no
             // additional triangles and never crosses the host boundary.
+            static_cast<void>(0);
         }
     }
 
@@ -592,8 +603,14 @@ public:
         try {
             descriptor_.destroy(descriptor_.user_data, instance_);
         } catch (...) {
+            static_cast<void>(0);
         }
     }
+
+    PluginActionHandler(const PluginActionHandler&) = delete;
+    PluginActionHandler& operator=(const PluginActionHandler&) = delete;
+    PluginActionHandler(PluginActionHandler&&) = delete;
+    PluginActionHandler& operator=(PluginActionHandler&&) = delete;
 
     bool begin(const NavigationActionContext& context) noexcept override {
         if (!instance_) return false;
@@ -625,6 +642,7 @@ public:
         try {
             descriptor_.cancel(descriptor_.user_data, instance_, &converted);
         } catch (...) {
+            static_cast<void>(0);
         }
     }
 
@@ -1079,6 +1097,13 @@ NavigationPluginLoadResult NavigationPluginHost::load(
         Impl* impl{};
         std::string id;
         bool active{true};
+
+        LoadingReservation(Impl* implementation, std::string identifier)
+            : impl(implementation), id(std::move(identifier)) {}
+        LoadingReservation(const LoadingReservation&) = delete;
+        LoadingReservation& operator=(const LoadingReservation&) = delete;
+        LoadingReservation(LoadingReservation&&) = delete;
+        LoadingReservation& operator=(LoadingReservation&&) = delete;
 
         void release() {
             if (!active) return;

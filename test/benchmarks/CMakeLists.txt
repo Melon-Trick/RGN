@@ -5,6 +5,7 @@ target_compile_features(beyond-the-stars.avoidance-benchmarks PRIVATE cxx_std_20
 target_link_libraries(beyond-the-stars.avoidance-benchmarks PRIVATE
     BeyondTheStars::Native
     nlohmann_json::nlohmann_json)
+bts_enable_clang_tidy(beyond-the-stars.avoidance-benchmarks)
 
 if(MSVC)
     target_compile_options(beyond-the-stars.avoidance-benchmarks PRIVATE

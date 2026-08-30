@@ -13,7 +13,7 @@ beyond_the_stars::TriangleSoup makeGrid(int side) {
     using beyond_the_stars::Vec3;
     std::vector<Triangle> triangles;
     triangles.reserve(
-        static_cast<std::size_t>(side * side * 2));
+        static_cast<std::size_t>(side) * static_cast<std::size_t>(side) * 2U);
     for (int y = 0; y < side; ++y) {
         for (int x = 0; x < side; ++x) {
             const Vec3 lowerLeft{

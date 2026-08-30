@@ -48,7 +48,11 @@ void NavigationEventStream::emit(NavigationEventPayload payload) noexcept {
             {implementation_->nextSequence++,
              std::chrono::steady_clock::now(), std::move(payload)});
         ++implementation_->published;
-    } catch (...) {}
+    } catch (...) {
+        // Emission is best-effort and this noexcept observability boundary
+        // must never affect navigation execution.
+        static_cast<void>(0);
+    }
 }
 
 std::vector<NavigationEvent> NavigationEventStream::drain(

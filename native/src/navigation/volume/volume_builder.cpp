@@ -78,7 +78,8 @@ BuildResult VolumeBuilder::buildEmpty(
 
 PartitionedVolumeBuildResult VolumeBuilder::buildPartitioned(
     Aabb bounds, const GeometryProvider& geometry,
-    const PartitionedVolumeBuildSettings& settings, std::string labelPrefix) const {
+    const PartitionedVolumeBuildSettings& settings,
+    const std::string& labelPrefix) const {
     const auto counts = partitionCounts(bounds, settings);
     if (!counts)
         return {{}, BuildError::invalidData,
@@ -114,7 +115,7 @@ PartitionedVolumeBuildResult VolumeBuilder::buildPartitioned(
                     partitionBounds, geometry, settings.volume);
                 if (!built)
                     return {{}, built.error, std::move(built.message)};
-                const std::string label = labelPrefix.empty()
+                std::string label = labelPrefix.empty()
                     ? std::to_string(index)
                     : labelPrefix + '-' + std::to_string(index);
                 result.partitions.push_back(

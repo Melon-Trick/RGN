@@ -60,9 +60,11 @@ double meanMicroseconds(std::size_t iterations, Operation&& operation) {
 
 int main() {
     using namespace beyond_the_stars;
+    constexpr std::size_t volumeVoxelCount =
+        std::size_t{32} * 32U * 32U;
     const auto local = Volume::empty(
         {{0.0F, 0.0F, 0.0F}, {32.0F, 32.0F, 32.0F}},
-        {1.0F, 0.0F, 32U * 32U * 32U});
+        {1.0F, 0.0F, volumeVoxelCount});
     if (!local || local.volume->setOccupied(
                       {{12.001F, 12.001F, 12.001F},
                        {19.999F, 19.999F, 19.999F}},
@@ -74,22 +76,22 @@ int main() {
     std::size_t checksum{};
     const double baselineMicroseconds = meanMicroseconds(iterations, [&] {
         const auto result = perVoxelLockBaseline(
-            *local.volume, blockedPoint, 32U * 32U * 32U);
+            *local.volume, blockedPoint, volumeVoxelCount);
         if (result) checksum += static_cast<std::size_t>(result->x + 1);
     });
     const double componentMicroseconds = meanMicroseconds(iterations, [&] {
         const auto result = local.volume->closestFree(
-            blockedPoint, 0.0F, 32U * 32U * 32U);
+            blockedPoint, 0.0F, volumeVoxelCount);
         if (result) checksum += static_cast<std::size_t>(result->x + 1);
     });
     const auto baselineResult = perVoxelLockBaseline(
-        *local.volume, blockedPoint, 32U * 32U * 32U);
+        *local.volume, blockedPoint, volumeVoxelCount);
     const auto componentResult = local.volume->closestFree(
-        blockedPoint, 0.0F, 32U * 32U * 32U);
+        blockedPoint, 0.0F, volumeVoxelCount);
 
     const auto reachability = Volume::empty(
         {{0.0F, 0.0F, 0.0F}, {32.0F, 32.0F, 32.0F}},
-        {1.0F, 0.0F, 32U * 32U * 32U});
+        {1.0F, 0.0F, volumeVoxelCount});
     if (!reachability || reachability.volume->setOccupied(
                              {{16.001F, 0.001F, 0.001F},
                               {16.999F, 31.999F, 31.999F}},
@@ -98,15 +100,16 @@ int main() {
     const Vec3 seed{0.5F, 0.5F, 0.5F};
     const auto reachabilityStart = Clock::now();
     const auto pruned = reachability.volume->retainReachableFrom(
-        std::span<const Vec3>{&seed, 1}, 0.0F, 32U * 32U * 32U);
+        std::span<const Vec3>{&seed, 1}, 0.0F, volumeVoxelCount);
     const double reachabilityMilliseconds =
         std::chrono::duration<double, std::milli>(
             Clock::now() - reachabilityStart).count();
 
     const bool valid = baselineResult && componentResult &&
         *baselineResult == *componentResult && pruned &&
-        pruned.reachableVoxelCount == 16U * 32U * 32U &&
-        pruned.prunedVoxelCount == 15U * 32U * 32U && checksum != 0;
+        pruned.reachableVoxelCount == std::size_t{16} * 32U * 32U &&
+        pruned.prunedVoxelCount == std::size_t{15} * 32U * 32U &&
+        checksum != 0;
     std::cout << std::fixed << std::setprecision(2)
               << "closest_free_per_voxel_lock_us="
               << baselineMicroseconds << '\n'

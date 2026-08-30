@@ -30,7 +30,7 @@ public:
         detachDirectory();
         auto& page = directory_->pages[pageKey(key)];
         if (!page) page = std::make_shared<Page>();
-        else if (!page.unique()) page = std::make_shared<Page>(*page);
+        else if (page.use_count() != 1) page = std::make_shared<Page>(*page);
         const auto [iterator, inserted] = page->values.insert_or_assign(key, value);
         static_cast<void>(iterator);
         if (inserted) ++directory_->size;
@@ -41,7 +41,7 @@ public:
         detachDirectory();
         const SpatialCode pageCode = pageKey(key);
         auto page = directory_->pages.find(pageCode);
-        if (!page->second.unique())
+        if (page->second.use_count() != 1)
             page->second = std::make_shared<Page>(*page->second);
         page->second->values.erase(key);
         --directory_->size;
@@ -80,7 +80,7 @@ private:
     }
 
     void detachDirectory() {
-        if (!directory_.unique())
+        if (directory_.use_count() != 1)
             directory_ = std::make_shared<Directory>(*directory_);
     }
 

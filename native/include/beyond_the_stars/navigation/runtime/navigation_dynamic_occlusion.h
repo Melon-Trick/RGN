@@ -24,7 +24,7 @@ public:
     [[nodiscard]] const std::unordered_set<Int3, Int3Hash>& voxels() const noexcept {
         return voxels_;
     }
-    [[nodiscard]] bool update(std::vector<Int3> occupiedVoxels);
+    [[nodiscard]] bool update(const std::vector<Int3>& occupiedVoxels);
     [[nodiscard]] bool updateShape(
         NavigationShape shape, NavigationTransform transform = {},
         std::size_t maximumVoxelTests = 1'000'000);

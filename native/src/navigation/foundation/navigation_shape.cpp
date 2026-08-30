@@ -15,41 +15,40 @@ Vec3 normalizedOr(Vec3 value, Vec3 fallback) noexcept {
 
 } // namespace
 
-NavigationShape NavigationShape::sphere(float selectedRadius) noexcept {
+NavigationShape NavigationShape::sphere(float radiusValue) noexcept {
     NavigationShape result;
     result.type = NavigationShapeType::sphere;
-    result.radius = selectedRadius;
+    result.radius = radiusValue;
     result.halfHeight = 0.0F;
-    result.halfExtents = {selectedRadius, selectedRadius, selectedRadius};
+    result.halfExtents = {radiusValue, radiusValue, radiusValue};
     return result;
 }
 
 NavigationShape NavigationShape::capsule(
-    float selectedRadius, float selectedHalfHeight, Vec3 axis) noexcept {
+    float radiusValue, float halfHeightValue, Vec3 axis) noexcept {
     NavigationShape result;
     result.type = NavigationShapeType::capsule;
-    result.radius = selectedRadius;
-    result.halfHeight = selectedHalfHeight;
+    result.radius = radiusValue;
+    result.halfHeight = halfHeightValue;
     result.up = normalizedOr(axis, {0.0F, 0.0F, 1.0F});
     result.forward = normalizedOr(
         cross(result.up, {0.0F, 1.0F, 0.0F}),
         {1.0F, 0.0F, 0.0F});
     result.halfExtents = {
-        selectedRadius, selectedRadius,
-        selectedRadius + selectedHalfHeight};
+        radiusValue, radiusValue, radiusValue + halfHeightValue};
     return result;
 }
 
 NavigationShape NavigationShape::orientedBox(
-    Vec3 selectedHalfExtents, Vec3 selectedForward, Vec3 selectedUp) noexcept {
+    Vec3 halfExtentsValue, Vec3 forwardValue, Vec3 upValue) noexcept {
     NavigationShape result;
     result.type = NavigationShapeType::orientedBox;
     result.radius = 0.0F;
     result.halfHeight = 0.0F;
-    result.halfExtents = selectedHalfExtents;
-    result.forward = normalizedOr(selectedForward, {1.0F, 0.0F, 0.0F});
-    const Vec3 orthogonalUp = selectedUp -
-        result.forward * dot(selectedUp, result.forward);
+    result.halfExtents = halfExtentsValue;
+    result.forward = normalizedOr(forwardValue, {1.0F, 0.0F, 0.0F});
+    const Vec3 orthogonalUp = upValue -
+        result.forward * dot(upValue, result.forward);
     result.up = normalizedOr(orthogonalUp, {0.0F, 0.0F, 1.0F});
     if (std::abs(dot(result.forward, result.up)) > orientationEpsilon)
         result.up = normalizedOr(
@@ -69,7 +68,6 @@ bool NavigationShape::valid() const noexcept {
         return false;
     switch (type) {
     case NavigationShapeType::sphere:
-        return radius > 0.0F;
     case NavigationShapeType::capsule:
         return radius > 0.0F;
     case NavigationShapeType::orientedBox:

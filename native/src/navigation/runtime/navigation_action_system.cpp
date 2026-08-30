@@ -120,7 +120,7 @@ NavigationActionStatus NavigationActionSystem::update(
                    active->state.traversal, agentPosition,
                    active->state.elapsedSeconds};
     }
-    NavigationActionStatus status;
+    NavigationActionStatus status{NavigationActionStatus::failed};
     if (timedOut) {
         active->handler->cancel(context);
         status = NavigationActionStatus::timedOut;

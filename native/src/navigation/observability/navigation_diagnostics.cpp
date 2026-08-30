@@ -113,6 +113,7 @@ void NavigationDiagnostics::log(
             records_.erase(records_.begin());
         records_.push_back(std::move(record));
     } catch (...) {
+        static_cast<void>(0);
     }
 }
 

@@ -20,10 +20,10 @@ int main(int argc, char** argv) {
         const std::string_view value{encoded};
         const auto parsed = std::from_chars(
             value.data(), value.data() + value.size(), result);
-        if (parsed.ec != std::errc{} ||
-            parsed.ptr != value.data() + value.size())
-            return false;
-        return true;
+        // std::from_chars specifies a value-initialized errc for success even
+        // though errc deliberately has no named zero enumerator.
+        return parsed.ec == std::errc{} && // NOLINT(bugprone-invalid-enum-default-initialization)
+               parsed.ptr == value.data() + value.size();
     };
     if (argc >= 2 && (!parseSize(argv[1], chunkCount) || chunkCount == 0))
         return EXIT_FAILURE;

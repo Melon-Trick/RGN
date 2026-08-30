@@ -114,19 +114,20 @@ std::size_t LocalAvoidanceSystem::agentCount() const noexcept {
     return valid() ? implementation_->idByIndex.size() : 0;
 }
 
-bool LocalAvoidanceSystem::setPreferredVelocity(AgentId agent, Vec3 value) {
-    if (!valid() || !value.finite()) return false;
+bool LocalAvoidanceSystem::setPreferredVelocity(
+    AgentId agent, Vec3 velocity) {
+    if (!valid() || !velocity.finite()) return false;
     const auto index = implementation_->index(agent);
     if (!index) return false;
-    implementation_->simulator.setAgentPrefVelocity(*index, convert(value));
+    implementation_->simulator.setAgentPrefVelocity(*index, convert(velocity));
     return true;
 }
 
-bool LocalAvoidanceSystem::setPosition(AgentId agent, Vec3 value) {
-    if (!valid() || !value.finite()) return false;
+bool LocalAvoidanceSystem::setPosition(AgentId agent, Vec3 position) {
+    if (!valid() || !position.finite()) return false;
     const auto index = implementation_->index(agent);
     if (!index) return false;
-    implementation_->simulator.setAgentPosition(*index, convert(value));
+    implementation_->simulator.setAgentPosition(*index, convert(position));
     return true;
 }
 

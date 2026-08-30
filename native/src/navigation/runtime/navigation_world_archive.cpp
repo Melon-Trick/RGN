@@ -90,7 +90,7 @@ NavigationWorldArchive::addGeneratedChunks(
 
 std::optional<NavigationChunkBuildStats>
 NavigationWorldArchive::rebuildGeneratedChunks(
-    std::vector<NavigationWorldChunkRecord> replacements,
+    const std::vector<NavigationWorldChunkRecord>& replacements,
     const NavigationChunkBuildSettings& settings) {
     if (chunks_.empty() || replacements.empty()) return std::nullopt;
     std::unordered_map<NavigationChunkId, std::size_t> indicesById;

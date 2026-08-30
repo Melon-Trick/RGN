@@ -34,7 +34,7 @@ int main() {
     constexpr float horizon = 4.0F;
     const auto built = Volume::empty(
         {{0.0F,0.0F,0.0F},{64.0F,64.0F,64.0F}},
-        {1.0F, 0.0F, 64U * 64U * 64U});
+        {1.0F, 0.0F, std::uint64_t{64} * 64U * 64U});
     if (!built) {
         std::cerr << "failed to construct benchmark volume\n";
         return EXIT_FAILURE;
@@ -59,7 +59,7 @@ int main() {
                 dynamicVoxels.push_back({x,y,z});
     NavigationDynamicOcclusion dynamicObstacle(built.volume);
     const auto updateStart = Clock::now();
-    const bool updated = dynamicObstacle.update(std::move(dynamicVoxels));
+    const bool updated = dynamicObstacle.update(dynamicVoxels);
     const double updateMicroseconds = std::chrono::duration<double, std::micro>(
         Clock::now() - updateStart).count();
     const ClearanceFieldStats afterEdit = built.volume->clearanceFieldStats();

@@ -57,8 +57,11 @@ NavigationDesiredMotion followTrajectory(
         0.025F, settings.lookAheadDistance / 24.0F);
     float closestDistance = cursor;
     float closestSquared = std::numeric_limits<float>::infinity();
-    for (float selected = searchStart; selected <= searchEnd;
-         selected += searchStep) {
+    const auto searchStepCount = static_cast<std::size_t>(
+        std::ceil((searchEnd - searchStart) / searchStep));
+    for (std::size_t index = 0; index <= searchStepCount; ++index) {
+        const float selected = std::min(
+            searchEnd, searchStart + static_cast<float>(index) * searchStep);
         const auto sample = trajectory.sample(selected);
         if (!sample) continue;
         const float squared = distanceSquared(position, sample->position);
@@ -132,9 +135,9 @@ bool MovementState::valid() const noexcept {
 
 MovementController::MovementController(
     NavigationAgentProfile agent, MovementControllerSettings settings)
-    : agent_(agent), settings_(settings),
+    : agent_(std::move(agent)), settings_(settings),
       follower_({settings.waypointTolerance, settings.lookAheadDistance,
-                 agent.maximumSpeed, agent.maximumAcceleration,
+                 agent_.maximumSpeed, agent_.maximumAcceleration,
                  settings.slowdownDistance}) {}
 
 bool MovementController::valid() const noexcept {

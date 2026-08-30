@@ -37,6 +37,9 @@ VolumeClearanceField::VolumeClearanceField(
 
 VolumeClearanceField::~VolumeClearanceField() = default;
 
+// The source must be locked before copying its members, so assignments in the
+// body are required rather than an unlocked member-initializer list.
+// NOLINTBEGIN(cppcoreguidelines-prefer-member-initializer)
 VolumeClearanceField::VolumeClearanceField(
     const VolumeClearanceField& other) {
     std::lock_guard lock(other.mutex_);
@@ -59,6 +62,7 @@ VolumeClearanceField::VolumeClearanceField(
     propagationUpdateCount_ = other.propagationUpdateCount_;
     propagationWorkItemCount_ = other.propagationWorkItemCount_;
 }
+// NOLINTEND(cppcoreguidelines-prefer-member-initializer)
 
 float VolumeClearanceField::clearance(
     Int3 coordinate, float maximumDistance,

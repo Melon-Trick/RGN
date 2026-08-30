@@ -9,12 +9,13 @@
 namespace beyond_the_stars::detail {
 
 void VolumeMutation::detach(std::shared_ptr<Volume::State>& state) {
-    if (!state.unique()) state = std::make_shared<Volume::State>(*state);
+    if (state.use_count() != 1)
+        state = std::make_shared<Volume::State>(*state);
 }
 
 std::size_t VolumeMutation::apply(
     std::shared_ptr<Volume::State>& state, Int3 dimensions,
-    OccupancyDelta delta) {
+    const OccupancyDelta& delta) {
     const std::size_t changeCount = delta.size();
     if (changeCount == 0) return 0;
 

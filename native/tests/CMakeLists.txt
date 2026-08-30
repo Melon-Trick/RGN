@@ -88,3 +88,5 @@ endif()
 if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
     beyond_the_stars_native_test(beyond-the-stars.ground ground_tests.cpp)
 endif()
+
+bts_enable_directory_clang_tidy()

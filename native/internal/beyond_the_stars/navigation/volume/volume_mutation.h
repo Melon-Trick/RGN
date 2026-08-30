@@ -30,7 +30,7 @@ public:
     // been published to another thread.
     [[nodiscard]] static std::size_t apply(
         std::shared_ptr<Volume::State>& state, Int3 dimensions,
-        OccupancyDelta delta);
+        const OccupancyDelta& delta);
 
     static void rebuildHierarchy(Volume::State& state, Int3 dimensions);
     static void rebuildDerived(Volume::State& state, Int3 dimensions);

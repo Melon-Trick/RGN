@@ -192,7 +192,7 @@ bool Volume::setOccupied(Int3 coordinate, bool value) {
     detail::OccupancyDelta delta;
     delta.staticChanges.push_back({coordinate, value});
     return detail::VolumeMutation::apply(
-        state_, dimensions_, std::move(delta)) != 0;
+        state_, dimensions_, delta) != 0;
 }
 
 std::size_t Volume::setOccupied(const Aabb& area, bool value) {
@@ -211,7 +211,7 @@ std::size_t Volume::setOccupied(const Aabb& area, bool value) {
                 delta.staticChanges.push_back({coordinate, value});
             }
     return detail::VolumeMutation::apply(
-        state_, dimensions_, std::move(delta));
+        state_, dimensions_, delta);
 }
 
 std::size_t Volume::replaceOccupied(
@@ -242,7 +242,7 @@ std::size_t Volume::replaceOccupied(
                 delta.staticChanges.push_back({coordinate, desired});
             }
     return detail::VolumeMutation::apply(
-        state_, dimensions_, std::move(delta));
+        state_, dimensions_, delta);
 }
 
 ReachabilityPruneResult Volume::retainReachableFrom(
@@ -267,7 +267,7 @@ ReachabilityPruneResult Volume::retainReachableFrom(
     if (result.prunedVoxelCount > 0) {
         delta.rebuildDerivedState = true;
         static_cast<void>(detail::VolumeMutation::apply(
-            state_, dimensions_, std::move(delta)));
+            state_, dimensions_, delta));
     }
     return result;
 }

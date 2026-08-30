@@ -18,6 +18,7 @@ function(bts_add_native_module target)
     bts_configure_object_target(${target})
     if(NOT module_THIRD_PARTY)
         bts_enable_owned_warnings(${target})
+        bts_enable_clang_tidy(${target})
     endif()
     if(module_SYSTEM_INCLUDES)
         target_include_directories(${target} SYSTEM PRIVATE

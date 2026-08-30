@@ -58,8 +58,13 @@ int main() {
     if (!trajectory) return EXIT_FAILURE;
 
     Vec3 previous = path.points.front().position;
-    for (float selected = 0.0F;
-         selected <= trajectory.trajectory->length(); selected += 0.05F) {
+    constexpr float samplingStep = 0.05F;
+    const auto samplingStepCount = static_cast<std::size_t>(
+        std::ceil(trajectory.trajectory->length() / samplingStep));
+    for (std::size_t index = 0; index <= samplingStepCount; ++index) {
+        const float selected = std::min(
+            trajectory.trajectory->length(),
+            static_cast<float>(index) * samplingStep);
         const auto sample = trajectory.trajectory->sample(selected);
         ok &= require(
             sample && NavigationRaycaster::lineOfSight(

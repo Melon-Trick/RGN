@@ -63,7 +63,7 @@ public:
         Vec3 angularVelocity = {});
     bool updateFrame(NavigationReferenceFrameId id,
                      NavigationTransform transform,
-                     Vec3 linearVelocity = {}, Vec3 angularVelocity = {});
+                     Vec3 linearVelocity = {}, Vec3 angularVelocity = {}) const;
     bool removeFrame(NavigationReferenceFrameId id);
     void clear();
 

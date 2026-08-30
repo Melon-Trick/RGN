@@ -130,7 +130,8 @@ int main() {
                   "stop must terminate an active request cleanly");
 
     NavigationNavigator moved(std::move(navigator));
-    ok &= require(moved.valid() && !navigator.valid(),
+    ok &= require(moved.valid() &&
+                      !navigator.valid(), // NOLINT(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
                   "navigator ownership must transfer safely");
     scheduler.shutdown();
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

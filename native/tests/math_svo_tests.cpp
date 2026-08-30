@@ -505,6 +505,7 @@ int main() {
                               {4.5F,0.5F,0.5F}).has_value(),
                       "partitioned volume data must preserve endpoint coverage");
         std::vector<std::shared_ptr<Volume>> partitionVolumes;
+        partitionVolumes.reserve(partitions.partitions.size());
         for (const auto& partition : partitions.partitions)
             partitionVolumes.push_back(partition.volume);
         VolumeRegistry partitionRegistry;

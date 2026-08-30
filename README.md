@@ -196,6 +196,24 @@ when that capability is excluded from the selected product. CMake also rejects
 any `.cpp` that has not been assigned to exactly one native module, so new files
 cannot silently become orphaned in CLion.
 
+Strict first-party static analysis is part of the build. It combines Clang's
+semantic analyzer with curated bug-prone, concurrency, performance,
+portability, Core Guidelines, modernization and readability checks. Every
+diagnostic is an error. Integrated upstream sources are deliberately excluded;
+their first-party adapters remain covered.
+
+From PowerShell (including a stock CLion installation):
+
+```powershell
+.\tools\lint\run_clang_tidy.ps1
+```
+
+From Linux or WSL with `clang-tidy` installed:
+
+```sh
+./tools/lint/run_clang_tidy.sh
+```
+
 ## Closed-loop validation laboratory
 
 The optional `test` package connects the production native target to a seeded

@@ -31,7 +31,8 @@ NavigationDynamicOcclusion& NavigationDynamicOcclusion::operator=(
     return *this;
 }
 
-bool NavigationDynamicOcclusion::update(std::vector<Int3> occupiedVoxels) {
+bool NavigationDynamicOcclusion::update(
+    const std::vector<Int3>& occupiedVoxels) {
     if (!volume_) return false;
     std::unordered_set<Int3, Int3Hash> replacement;
     replacement.reserve(occupiedVoxels.size());
@@ -100,7 +101,7 @@ bool NavigationDynamicOcclusion::updateShape(
                 }
                 if (inside) occupied.push_back(cell);
             }
-    return update(std::move(occupied));
+    return update(occupied);
 }
 
 bool NavigationDynamicOcclusion::clear() noexcept {
@@ -137,7 +138,7 @@ bool Volume::replaceDynamicOcclusion(
     }
     if (delta.dynamicChanges.empty()) return true;
     static_cast<void>(detail::VolumeMutation::apply(
-        state_, dimensions_, std::move(delta)));
+        state_, dimensions_, delta));
     return true;
 }
 

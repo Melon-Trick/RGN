@@ -166,11 +166,16 @@ int main() {
     NavigationStreamingSystem portalStreaming({2, 4'096, 0.0F});
     ok &= require(
         portalStreaming.registerChunk(
-            {101, *portalLeft->bounds(), [portalLeft] { return portalLeft; },
+            {101, *portalLeft->bounds(), [portalLeft] {
+                 // The loader is repeatable, so returning a shared copy is intentional.
+                 return portalLeft; // NOLINT(performance-no-automatic-move)
+             },
              256}) &&
             portalStreaming.registerChunk(
                 {102, *portalRight->bounds(),
-                 [portalRight] { return portalRight; }, 256}),
+                 [portalRight] {
+                     return portalRight; // NOLINT(performance-no-automatic-move): repeatable loader
+                 }, 256}),
         "explicit-portal chunks must register");
     const auto portalInvoker = portalStreaming.addInvoker(
         {4.0F, 0.5F, 0.5F}, 0.0F, 0.0F);
@@ -231,10 +236,14 @@ int main() {
     ok &= require(
         guardedStreaming.registerChunk(
             {201, *distantLeft->bounds(),
-             [distantLeft] { return distantLeft; }, 256}) &&
+             [distantLeft] {
+                 return distantLeft; // NOLINT(performance-no-automatic-move): repeatable loader
+             }, 256}) &&
             guardedStreaming.registerChunk(
                 {202, *distantRight->bounds(),
-                 [distantRight] { return distantRight; }, 256}) &&
+                 [distantRight] {
+                     return distantRight; // NOLINT(performance-no-automatic-move): repeatable loader
+                 }, 256}) &&
             guardedStreaming.addInvoker(
                 {6.0F, 1.0F, 1.0F}, 10.0F, 10.0F) &&
             guardedStreaming.update() &&

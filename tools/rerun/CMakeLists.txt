@@ -11,6 +11,7 @@ target_include_directories(bts_tool_rerun PUBLIC include)
 target_link_libraries(bts_tool_rerun
     PUBLIC BeyondTheStars::Native
     PRIVATE rerun_sdk)
+bts_enable_clang_tidy(bts_tool_rerun)
 
 if(WIN32)
     set(BTS_RERUN_NATIVE_EXECUTABLE

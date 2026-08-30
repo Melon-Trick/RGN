@@ -17,10 +17,10 @@ class NavigationQueryExecutor final {
 public:
     [[nodiscard]] static std::optional<NavigationQueryExecutionResult>
     preflight(
-        const ScheduledNavigationQuery& query,
+        const ScheduledNavigationQuery& scheduled,
         std::uint64_t queueWaitNanoseconds);
     [[nodiscard]] static NavigationQueryExecutionResult execute(
-        const ScheduledNavigationQuery& query);
+        const ScheduledNavigationQuery& scheduled);
 };
 
 } // namespace beyond_the_stars::runtime_detail

@@ -30,7 +30,7 @@ public:
         const SpatialCode code = VoxelPageLayout::pageCode(coordinate);
         auto& page = directory_->pages[code];
         if (!page) page = std::make_shared<Page>();
-        else if (!page.unique()) page = std::make_shared<Page>(*page);
+        else if (page.use_count() != 1) page = std::make_shared<Page>(*page);
         const auto [word, bit] = localBit(coordinate);
         page->words[word] |= std::uint64_t{1} << bit;
         ++page->size;
@@ -43,7 +43,7 @@ public:
         detachDirectory();
         const SpatialCode code = VoxelPageLayout::pageCode(coordinate);
         auto found = directory_->pages.find(code);
-        if (!found->second.unique())
+        if (found->second.use_count() != 1)
             found->second = std::make_shared<Page>(*found->second);
         const auto [word, bit] = localBit(coordinate);
         found->second->words[word] &= ~(std::uint64_t{1} << bit);
@@ -114,7 +114,7 @@ private:
     }
 
     void detachDirectory() {
-        if (!directory_.unique())
+        if (directory_.use_count() != 1)
             directory_ = std::make_shared<Directory>(*directory_);
     }
 

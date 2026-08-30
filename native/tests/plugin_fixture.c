@@ -249,7 +249,7 @@ BTS_PLUGIN_EXPORT BtsPluginStatus BTS_PLUGIN_CALL bts_plugin_get_descriptor(
     if (descriptor == NULL ||
         descriptor->struct_size < sizeof(BtsPluginDescriptor))
         return BTS_PLUGIN_INVALID_ARGUMENT;
-    memset(descriptor, 0, sizeof(*descriptor));
+    *descriptor = (BtsPluginDescriptor){0};
     descriptor->struct_size = sizeof(*descriptor);
     descriptor->struct_version = BTS_PLUGIN_STRUCT_VERSION_1;
 #if defined(BTS_TEST_PLUGIN_INCOMPATIBLE)

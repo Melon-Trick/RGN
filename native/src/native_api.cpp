@@ -68,13 +68,13 @@ std::uint32_t bts_native_api_version() {
 }
 
 BtsNavigationStatus bts_native_get_version(
-    BtsNativeVersionInfo* versionInfo) {
-    if (!validStructure(versionInfo))
+    BtsNativeVersionInfo* version_info) {
+    if (!validStructure(version_info))
         return BTS_NAVIGATION_INVALID_ARGUMENT;
-    versionInfo->api_major = BTS_NATIVE_API_VERSION_MAJOR;
-    versionInfo->api_minor = BTS_NATIVE_API_VERSION_MINOR;
-    versionInfo->api_patch = BTS_NATIVE_API_VERSION_PATCH;
-    versionInfo->capabilities =
+    version_info->api_major = BTS_NATIVE_API_VERSION_MAJOR;
+    version_info->api_minor = BTS_NATIVE_API_VERSION_MINOR;
+    version_info->api_patch = BTS_NATIVE_API_VERSION_PATCH;
+    version_info->capabilities =
         BTS_NATIVE_CAPABILITY_VOLUME_QUERY |
         BTS_NATIVE_CAPABILITY_CLEARANCE |
         BTS_NATIVE_CAPABILITY_KINEMATIC_QUERY;
@@ -82,36 +82,36 @@ BtsNavigationStatus bts_native_get_version(
 }
 
 BtsNavigationStatus bts_navigation_volume_create(
-    const BtsNavigationVolumeCreateInfo* createInfo,
-    BtsNavigationVolume** outputVolume) {
-    if (!outputVolume) return BTS_NAVIGATION_INVALID_ARGUMENT;
-    *outputVolume = nullptr;
-    if (!validStructure(createInfo))
+    const BtsNavigationVolumeCreateInfo* create_info,
+    BtsNavigationVolume** output_volume) {
+    if (!output_volume) return BTS_NAVIGATION_INVALID_ARGUMENT;
+    *output_volume = nullptr;
+    if (!validStructure(create_info))
         return BTS_NAVIGATION_INVALID_ARGUMENT;
     const beyond_the_stars::Aabb convertedBounds{
-        convert(createInfo->bounds.min), convert(createInfo->bounds.max)};
+        convert(create_info->bounds.min), convert(create_info->bounds.max)};
     if (!convertedBounds.valid() ||
-        !std::isfinite(createInfo->voxel_size) ||
-        createInfo->voxel_size <= 0.0F ||
-        createInfo->maximum_voxels == 0 ||
-        (createInfo->maximum_distance_field_voxels != 0 &&
-         (!std::isfinite(createInfo->maximum_propagated_distance) ||
-          createInfo->maximum_propagated_distance <= 0.0F)))
+        !std::isfinite(create_info->voxel_size) ||
+        create_info->voxel_size <= 0.0F ||
+        create_info->maximum_voxels == 0 ||
+        (create_info->maximum_distance_field_voxels != 0 &&
+         (!std::isfinite(create_info->maximum_propagated_distance) ||
+          create_info->maximum_propagated_distance <= 0.0F)))
         return BTS_NAVIGATION_INVALID_ARGUMENT;
     try {
         beyond_the_stars::VolumeBuildSettings settings;
-        settings.voxelSize = createInfo->voxel_size;
-        settings.maximumVoxelCount = createInfo->maximum_voxels;
+        settings.voxelSize = create_info->voxel_size;
+        settings.maximumVoxelCount = create_info->maximum_voxels;
         settings.maximumPropagatedDistanceFieldVoxelCount =
-            createInfo->maximum_distance_field_voxels;
+            create_info->maximum_distance_field_voxels;
         settings.maximumPropagatedDistance =
-            createInfo->maximum_propagated_distance;
+            create_info->maximum_propagated_distance;
         auto built = beyond_the_stars::Volume::empty(
             convertedBounds, settings);
         if (!built) return BTS_NAVIGATION_BUILD_FAILED;
         auto handle = std::make_unique<BtsNavigationVolume>();
         handle->value = std::move(built.volume);
-        *outputVolume = handle.release();
+        *output_volume = handle.release();
         return BTS_NAVIGATION_SUCCESS;
     } catch (const std::bad_alloc&) {
         return BTS_NAVIGATION_OUT_OF_MEMORY;
@@ -121,14 +121,14 @@ BtsNavigationStatus bts_navigation_volume_create(
 }
 
 BtsNavigationStatus bts_navigation_volume_create_empty(
-    BtsAabb bounds, float voxelSize, std::uint64_t maximumVoxels,
-    BtsNavigationVolume** outputVolume) {
-    BtsNavigationVolumeCreateInfo createInfo =
+    BtsAabb bounds, float voxel_size, std::uint64_t maximum_voxels,
+    BtsNavigationVolume** output_volume) {
+    BtsNavigationVolumeCreateInfo create_info =
         BTS_NAVIGATION_VOLUME_CREATE_INFO_INIT;
-    createInfo.bounds = bounds;
-    createInfo.voxel_size = voxelSize;
-    createInfo.maximum_voxels = maximumVoxels;
-    return bts_navigation_volume_create(&createInfo, outputVolume);
+    create_info.bounds = bounds;
+    create_info.voxel_size = voxel_size;
+    create_info.maximum_voxels = maximum_voxels;
+    return bts_navigation_volume_create(&create_info, output_volume);
 }
 
 void bts_navigation_volume_destroy(BtsNavigationVolume* volume) {
@@ -156,20 +156,20 @@ BtsNavigationStatus bts_navigation_volume_set_occupied(
 
 BtsNavigationStatus bts_navigation_find_path(
     const BtsNavigationVolume* volume, BtsVec3 start, BtsVec3 goal,
-    float agentRadius, BtsNavigationPath** outputPath) {
+    float agent_radius, BtsNavigationPath** output_path) {
     BtsNavigationPathQuery query = BTS_NAVIGATION_PATH_QUERY_INIT;
     query.start = start;
     query.goal = goal;
-    query.agent_radius = agentRadius;
-    return bts_navigation_path_find(volume, &query, outputPath);
+    query.agent_radius = agent_radius;
+    return bts_navigation_path_find(volume, &query, output_path);
 }
 
 BtsNavigationStatus bts_navigation_path_find(
     const BtsNavigationVolume* volume,
     const BtsNavigationPathQuery* query,
-    BtsNavigationPath** outputPath) {
-    if (outputPath) *outputPath = nullptr;
-    if (!volume || !volume->value || !outputPath ||
+    BtsNavigationPath** output_path) {
+    if (output_path) *output_path = nullptr;
+    if (!volume || !volume->value || !output_path ||
         !validStructure(query) ||
         query->maximum_expanded_nodes == 0 ||
         query->maximum_expanded_nodes >
@@ -194,7 +194,7 @@ BtsNavigationStatus bts_navigation_path_find(
         if (!result) return BTS_NAVIGATION_NO_PATH;
         auto handle = std::make_unique<BtsNavigationPath>();
         handle->value = std::move(result.path);
-        *outputPath = handle.release();
+        *output_path = handle.release();
         return BTS_NAVIGATION_SUCCESS;
     } catch (const std::bad_alloc&) {
         return BTS_NAVIGATION_OUT_OF_MEMORY;
@@ -211,24 +211,24 @@ std::size_t bts_navigation_path_point_count(const BtsNavigationPath* path) {
 
 BtsNavigationStatus bts_navigation_path_point(
     const BtsNavigationPath* path, std::size_t index,
-    BtsPathPoint* outputPoint) {
-    if (!outputPoint) return BTS_NAVIGATION_INVALID_ARGUMENT;
+    BtsPathPoint* output_point) {
+    if (!output_point) return BTS_NAVIGATION_INVALID_ARGUMENT;
     BtsNavigationPathPointInfo pointInfo =
         BTS_NAVIGATION_PATH_POINT_INFO_INIT;
     const BtsNavigationStatus status = bts_navigation_path_get_point(
         path, index, &pointInfo);
     if (status == BTS_NAVIGATION_SUCCESS)
-        *outputPoint = pointInfo.point;
+        *output_point = pointInfo.point;
     return status;
 }
 
 BtsNavigationStatus bts_navigation_path_get_point(
     const BtsNavigationPath* path, std::size_t index,
-    BtsNavigationPathPointInfo* outputPoint) {
-    if (!path || !validStructure(outputPoint) ||
+    BtsNavigationPathPointInfo* output_point) {
+    if (!path || !validStructure(output_point) ||
         index >= path->value.points.size())
         return BTS_NAVIGATION_INVALID_ARGUMENT;
-    outputPoint->point = convert(path->value.points[index]);
+    output_point->point = convert(path->value.points[index]);
     return BTS_NAVIGATION_SUCCESS;
 }
 
