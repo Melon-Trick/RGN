@@ -8,15 +8,16 @@ typedef struct ExtendedVersionInfo {
     uint64_t future_field;
 } ExtendedVersionInfo;
 
-int main(void) {
-    const BtsAabb bounds = {{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}};
+static int test_version_and_dispatch(void) {
     BtsNativeVersionInfo version = BTS_NATIVE_VERSION_INFO_INIT;
-    if (bts_native_api_version() != BTS_NATIVE_API_VERSION_MAJOR
+    if (bts_native_api_version() != BTS_NATIVE_ABI_VERSION_MAJOR
         || bts_native_get_version(&version) != BTS_NAVIGATION_SUCCESS
-        || version.api_major != BTS_NATIVE_API_VERSION_MAJOR
-        || version.api_minor != BTS_NATIVE_API_VERSION_MINOR
-        || version.api_patch != BTS_NATIVE_API_VERSION_PATCH
-        || (version.capabilities & BTS_NATIVE_CAPABILITY_VOLUME_QUERY) == 0)
+        || version.api_major != BTS_NATIVE_ABI_VERSION_MAJOR
+        || version.api_minor != BTS_NATIVE_ABI_VERSION_MINOR
+        || version.product_major != BTS_PRODUCT_VERSION_MAJOR
+        || version.product_minor != BTS_PRODUCT_VERSION_MINOR
+        || (version.capabilities & BTS_NATIVE_CAPABILITY_ASYNC_QUERIES) == 0
+        || (version.capabilities & BTS_NATIVE_CAPABILITY_MOVEMENT) == 0)
         return 1;
 
     ExtendedVersionInfo extended = {BTS_NATIVE_VERSION_INFO_INIT, UINT64_C(0)};
@@ -24,54 +25,171 @@ int main(void) {
     if (bts_native_get_version(&extended.base) != BTS_NAVIGATION_SUCCESS)
         return 2;
 
-    BtsNativeVersionInfo invalid_version = BTS_NATIVE_VERSION_INFO_INIT;
-    invalid_version.struct_size = sizeof(uint32_t);
-    if (bts_native_get_version(&invalid_version) != BTS_NAVIGATION_INVALID_ARGUMENT)
+    BtsNativeVersionInfo invalid = BTS_NATIVE_VERSION_INFO_INIT;
+    invalid.struct_size = sizeof(uint32_t);
+    if (bts_native_get_version(&invalid) != BTS_NAVIGATION_INVALID_ARGUMENT)
         return 3;
+    BtsErrorInfo error = BTS_ERROR_INFO_INIT;
+    if (bts_native_get_last_error(&error) != BTS_NAVIGATION_SUCCESS
+        || error.status != BTS_NAVIGATION_INVALID_ARGUMENT || error.message[0] == '\0')
+        return 4;
 
+    BtsNativeApi api = BTS_NATIVE_API_INIT;
+    if (bts_native_get_api(BTS_NATIVE_ABI_VERSION_MAJOR, &api) != BTS_NAVIGATION_SUCCESS
+        || api.abi_major != BTS_NATIVE_ABI_VERSION_MAJOR || api.volume_create == NULL
+        || api.path_get_count == NULL || api.scheduler_submit == NULL
+        || api.movement_update == NULL)
+        return 5;
+    if (bts_native_get_api(BTS_NATIVE_ABI_VERSION_MAJOR + 1U, &api)
+        != BTS_NAVIGATION_INCOMPATIBLE_ABI)
+        return 6;
+    return 0;
+}
+
+static int test_runtime(void) {
+    const BtsAabb bounds = {{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}};
     BtsNavigationVolumeCreateInfo create_info = BTS_NAVIGATION_VOLUME_CREATE_INFO_INIT;
     create_info.bounds = bounds;
     create_info.voxel_size = 1.0F;
     create_info.maximum_voxels = 64;
     BtsNavigationVolume* volume = NULL;
     if (bts_navigation_volume_create(&create_info, &volume) != BTS_NAVIGATION_SUCCESS
-        || volume == NULL)
-        return 4;
+        || volume == NULL || bts_navigation_volume_id(volume) == 0)
+        return 10;
 
-    BtsNavigationPath* path = NULL;
     BtsNavigationPathQuery query = BTS_NAVIGATION_PATH_QUERY_INIT;
     query.start = (BtsVec3){0.5F, 0.5F, 0.5F};
     query.goal = (BtsVec3){3.5F, 3.5F, 3.5F};
-    if (bts_navigation_path_find(volume, &query, &path) != BTS_NAVIGATION_SUCCESS || path == NULL) {
-        bts_navigation_volume_destroy(volume);
-        return 5;
-    }
+    query.preferred_clearance = 0.25F;
+    query.clearance_weight = 0.1F;
+    query.smoothing_subdivisions = 2;
+    BtsNavigationPath* path = NULL;
+    if (bts_navigation_path_find(volume, &query, &path) != BTS_NAVIGATION_SUCCESS || path == NULL)
+        return 11;
+    BtsNavigationPathInfo path_info = BTS_NAVIGATION_PATH_INFO_INIT;
+    uint64_t path_point_count = 0;
+    if (bts_navigation_path_get_info(path, &path_info) != BTS_NAVIGATION_SUCCESS
+        || bts_navigation_path_get_count(path, &path_point_count) != BTS_NAVIGATION_SUCCESS
+        || path_point_count != path_info.point_count || path_info.point_count < 2
+        || path_info.length <= 0.0F)
+        return 12;
 
-    BtsNavigationPathPointInfo point = BTS_NAVIGATION_PATH_POINT_INFO_INIT;
-    const int valid = bts_navigation_path_point_count(path) >= 2
-                      && bts_navigation_path_get_point(path, 0, &point) == BTS_NAVIGATION_SUCCESS;
+    BtsNavigationTrajectorySettings trajectory_settings = BTS_NAVIGATION_TRAJECTORY_SETTINGS_INIT;
+    BtsNavigationTrajectory* trajectory = NULL;
+    if (bts_navigation_trajectory_create(path, volume, &trajectory_settings, &trajectory)
+            != BTS_NAVIGATION_SUCCESS
+        || trajectory == NULL)
+        return 13;
+    BtsNavigationTrajectoryInfo trajectory_info = BTS_NAVIGATION_TRAJECTORY_INFO_INIT;
+    BtsNavigationTrajectorySample trajectory_sample = BTS_NAVIGATION_TRAJECTORY_SAMPLE_INIT;
+    if (bts_navigation_trajectory_get_info(trajectory, &trajectory_info) != BTS_NAVIGATION_SUCCESS
+        || trajectory_info.length <= 0.0F
+        || bts_navigation_trajectory_sample(
+               trajectory, trajectory_info.length * 0.5F, &trajectory_sample)
+               != BTS_NAVIGATION_SUCCESS)
+        return 14;
+
+    BtsNavigationAgentProfile agent = BTS_NAVIGATION_AGENT_PROFILE_INIT;
+    BtsMovementControllerSettings controller_settings = BTS_MOVEMENT_CONTROLLER_SETTINGS_INIT;
+    BtsMovementController* controller = NULL;
+    if (bts_movement_controller_create(&agent, &controller_settings, &controller)
+            != BTS_NAVIGATION_SUCCESS
+        || controller == NULL
+        || bts_movement_controller_set_trajectory(controller, path, volume, &trajectory_settings)
+               != BTS_NAVIGATION_SUCCESS)
+        return 15;
+    BtsMovementState movement = BTS_MOVEMENT_STATE_INIT;
+    movement.position = query.start;
+    BtsMovementCommand command = BTS_MOVEMENT_COMMAND_INIT;
+    if (bts_movement_controller_update(controller, &movement, 0.1F, &command)
+            != BTS_NAVIGATION_SUCCESS
+        || command.valid == 0 || command.desired_speed < 0.0F)
+        return 16;
+
+    BtsNavigationWorldCreateInfo world_info = BTS_NAVIGATION_WORLD_CREATE_INFO_INIT;
+    BtsNavigationWorld* world = NULL;
+    if (bts_navigation_world_create(&world_info, &world) != BTS_NAVIGATION_SUCCESS || world == NULL
+        || bts_navigation_world_add_volume(world, volume) != BTS_NAVIGATION_SUCCESS)
+        return 17;
+    BtsNavigationSnapshot* snapshot = NULL;
+    if (bts_navigation_world_capture_snapshot(world, &snapshot) != BTS_NAVIGATION_SUCCESS
+        || snapshot == NULL)
+        return 18;
+    BtsNavigationSnapshotInfo snapshot_info = BTS_NAVIGATION_SNAPSHOT_INFO_INIT;
+    if (bts_navigation_snapshot_get_info(snapshot, &snapshot_info) != BTS_NAVIGATION_SUCCESS
+        || snapshot_info.volume_count != 1 || snapshot_info.generation < 2)
+        return 19;
+
+    BtsNavigationPath* snapshot_path = NULL;
+    if (bts_navigation_snapshot_find_path(snapshot, &query, &snapshot_path)
+            != BTS_NAVIGATION_SUCCESS
+        || snapshot_path == NULL)
+        return 20;
+
+    BtsNavigationSchedulerCreateInfo scheduler_info = BTS_NAVIGATION_SCHEDULER_CREATE_INFO_INIT;
+    scheduler_info.worker_count = 1;
+    BtsNavigationScheduler* scheduler = NULL;
+    if (bts_navigation_scheduler_create(&scheduler_info, &scheduler) != BTS_NAVIGATION_SUCCESS
+        || scheduler == NULL)
+        return 21;
+    BtsNavigationAsyncQuery async_query = BTS_NAVIGATION_ASYNC_QUERY_INIT;
+    async_query.path = query;
+    async_query.maximum_queue_wait_milliseconds = 1000;
+    async_query.maximum_runtime_milliseconds = 1000;
+    BtsNavigationQuery* async_handle = NULL;
+    if (bts_navigation_scheduler_submit(scheduler, snapshot, &async_query, &async_handle)
+            != BTS_NAVIGATION_SUCCESS
+        || async_handle == NULL || bts_navigation_query_id(async_handle) == 0
+        || bts_navigation_query_wait(async_handle, 2000) != BTS_NAVIGATION_SUCCESS)
+        return 22;
+    BtsNavigationPath* async_path = NULL;
+    if (bts_navigation_query_get_result(async_handle, &async_path) != BTS_NAVIGATION_SUCCESS
+        || async_path == NULL
+        || bts_navigation_query_state(async_handle) != BTS_NAVIGATION_QUERY_SUCCEEDED)
+        return 23;
+    BtsNavigationSchedulerStats scheduler_stats = BTS_NAVIGATION_SCHEDULER_STATS_INIT;
+    if (bts_navigation_scheduler_get_stats(scheduler, &scheduler_stats) != BTS_NAVIGATION_SUCCESS
+        || scheduler_stats.submitted != 1 || scheduler_stats.completed != 1)
+        return 24;
+
+    bts_navigation_path_destroy(async_path);
+    bts_navigation_query_destroy(async_handle);
+    bts_navigation_scheduler_destroy(scheduler);
+    bts_navigation_path_destroy(snapshot_path);
+    bts_navigation_snapshot_destroy(snapshot);
+    bts_navigation_world_destroy(world);
+    bts_movement_controller_destroy(controller);
+    bts_navigation_trajectory_destroy(trajectory);
     bts_navigation_path_destroy(path);
     bts_navigation_volume_destroy(volume);
-    if (!valid)
-        return 6;
+    return 0;
+}
 
-    /* The original entry points remain usable for existing integrations. */
-    volume = NULL;
+static int test_legacy_entry_points(void) {
+    const BtsAabb bounds = {{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}};
+    BtsNavigationVolume* volume = NULL;
     if (bts_navigation_volume_create_empty(bounds, 1.0F, 64, &volume) != BTS_NAVIGATION_SUCCESS
         || volume == NULL)
-        return 7;
-    path = NULL;
+        return 30;
+    BtsNavigationPath* path = NULL;
     if (bts_navigation_find_path(
             volume, (BtsVec3){0.5F, 0.5F, 0.5F}, (BtsVec3){3.5F, 3.5F, 3.5F}, 0.0F, &path)
             != BTS_NAVIGATION_SUCCESS
-        || path == NULL) {
-        bts_navigation_volume_destroy(volume);
-        return 8;
-    }
-    BtsPathPoint legacy_point;
-    const int legacy_valid =
-        bts_navigation_path_point(path, 0, &legacy_point) == BTS_NAVIGATION_SUCCESS;
+        || path == NULL)
+        return 31;
+    BtsPathPoint point;
+    const int valid = bts_navigation_path_point(path, 0, &point) == BTS_NAVIGATION_SUCCESS;
     bts_navigation_path_destroy(path);
     bts_navigation_volume_destroy(volume);
-    return legacy_valid ? 0 : 9;
+    return valid ? 0 : 32;
+}
+
+int main(void) {
+    int result = test_version_and_dispatch();
+    if (result != 0)
+        return result;
+    result = test_runtime();
+    if (result != 0)
+        return result;
+    return test_legacy_entry_points();
 }

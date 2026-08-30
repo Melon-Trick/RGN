@@ -8,7 +8,10 @@ file(GLOB_RECURSE BEYONDTHESTARS_NATIVE_PUBLIC_HEADERS CONFIGURE_DEPENDS
 file(GLOB_RECURSE BEYONDTHESTARS_NATIVE_INTERNAL_HEADERS CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/internal/*.h")
 set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/native_api.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_core.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_dispatch.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_motion.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_runtime.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/events/navigation_event_stream.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/geometry/triangle_soup.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/clearance/distance_propagation.cpp"
@@ -122,7 +125,7 @@ set(BEYONDTHESTARS_NATIVE_OBSERVABILITY_SOURCES)
 set(BEYONDTHESTARS_NATIVE_C_API_SOURCES)
 
 foreach(source IN LISTS BEYONDTHESTARS_NATIVE_CORE_SOURCES)
-    if(source MATCHES "/src/native_api\\.cpp$")
+    if(source MATCHES "/src/ffi/")
         list(APPEND BEYONDTHESTARS_NATIVE_C_API_SOURCES "${source}")
     elseif(source MATCHES "/src/navigation/foundation/")
         list(APPEND BEYONDTHESTARS_NATIVE_FOUNDATION_SOURCES "${source}")

@@ -1,7 +1,39 @@
 #pragma once
 
+/*
+ * Stable C ABI for foreign-function interfaces.
+ *
+ * Callers initialize every extensible structure with its BTS_*_INIT macro.
+ * Handles are opaque and must be released with the matching destroy function
+ * from the same library instance. No C++ exception crosses this boundary.
+ * See docs/api_stability.md for compatibility, ownership and threading rules.
+ */
+
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
+
+#if defined(_WIN32)
+    #define BTS_NATIVE_CALL __cdecl
+    #if defined(BTS_NATIVE_SHARED)
+        #if defined(BTS_NATIVE_BUILDING_LIBRARY)
+            #define BTS_NATIVE_API __declspec(dllexport)
+        #else
+            #define BTS_NATIVE_API __declspec(dllimport)
+        #endif
+    #else
+        #define BTS_NATIVE_API
+    #endif
+    #define BTS_NATIVE_DEPRECATED(message) __declspec(deprecated(message))
+#else
+    #define BTS_NATIVE_CALL
+    #if defined(BTS_NATIVE_SHARED)
+        #define BTS_NATIVE_API __attribute__((visibility("default")))
+    #else
+        #define BTS_NATIVE_API
+    #endif
+    #define BTS_NATIVE_DEPRECATED(message) __attribute__((deprecated(message)))
+#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -9,6 +41,12 @@ extern "C" {
 
 typedef struct BtsNavigationVolume BtsNavigationVolume;
 typedef struct BtsNavigationPath BtsNavigationPath;
+typedef struct BtsNavigationWorld BtsNavigationWorld;
+typedef struct BtsNavigationSnapshot BtsNavigationSnapshot;
+typedef struct BtsNavigationScheduler BtsNavigationScheduler;
+typedef struct BtsNavigationQuery BtsNavigationQuery;
+typedef struct BtsNavigationTrajectory BtsNavigationTrajectory;
+typedef struct BtsMovementController BtsMovementController;
 
 typedef int32_t BtsNavigationStatus;
 enum {
@@ -17,13 +55,24 @@ enum {
     BTS_NAVIGATION_BUILD_FAILED = 2,
     BTS_NAVIGATION_NO_PATH = 3,
     BTS_NAVIGATION_OUT_OF_MEMORY = 4,
-    BTS_NAVIGATION_INTERNAL_ERROR = 5
+    BTS_NAVIGATION_INTERNAL_ERROR = 5,
+    BTS_NAVIGATION_NOT_READY = 6,
+    BTS_NAVIGATION_CANCELLED = 7,
+    BTS_NAVIGATION_TIMED_OUT = 8,
+    BTS_NAVIGATION_BUDGET_EXCEEDED = 9,
+    BTS_NAVIGATION_INCOMPATIBLE_ABI = 10
 };
 
 enum {
-    BTS_NATIVE_API_VERSION_MAJOR = 1,
-    BTS_NATIVE_API_VERSION_MINOR = 1,
-    BTS_NATIVE_API_VERSION_PATCH = 0,
+    BTS_PRODUCT_VERSION_MAJOR = 0,
+    BTS_PRODUCT_VERSION_MINOR = 2,
+    BTS_PRODUCT_VERSION_PATCH = 0,
+    BTS_NATIVE_ABI_VERSION_MAJOR = 1,
+    BTS_NATIVE_ABI_VERSION_MINOR = 2,
+    BTS_NATIVE_ABI_VERSION_PATCH = 0,
+    BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
+    BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
+    BTS_NATIVE_API_VERSION_PATCH = BTS_NATIVE_ABI_VERSION_PATCH,
     BTS_NATIVE_STRUCT_VERSION_1 = 1
 };
 
@@ -31,8 +80,19 @@ typedef uint64_t BtsNativeCapabilityFlags;
 enum {
     BTS_NATIVE_CAPABILITY_VOLUME_QUERY = UINT64_C(1) << 0,
     BTS_NATIVE_CAPABILITY_CLEARANCE = UINT64_C(1) << 1,
-    BTS_NATIVE_CAPABILITY_KINEMATIC_QUERY = UINT64_C(1) << 2
+    BTS_NATIVE_CAPABILITY_KINEMATIC_QUERY = UINT64_C(1) << 2,
+    BTS_NATIVE_CAPABILITY_SNAPSHOTS = UINT64_C(1) << 3,
+    BTS_NATIVE_CAPABILITY_ASYNC_QUERIES = UINT64_C(1) << 4,
+    BTS_NATIVE_CAPABILITY_TRAJECTORIES = UINT64_C(1) << 5,
+    BTS_NATIVE_CAPABILITY_MOVEMENT = UINT64_C(1) << 6,
+    BTS_NATIVE_CAPABILITY_DIAGNOSTICS = UINT64_C(1) << 7,
+    BTS_NATIVE_CAPABILITY_VERSIONED_DISPATCH = UINT64_C(1) << 8
 };
+
+typedef struct BtsStructureHeader {
+    uint32_t struct_size;
+    uint32_t struct_version;
+} BtsStructureHeader;
 
 typedef struct BtsVec3 {
     float x;
@@ -60,7 +120,17 @@ typedef struct BtsNativeVersionInfo {
     uint32_t api_minor;
     uint32_t api_patch;
     BtsNativeCapabilityFlags capabilities;
+    uint32_t product_major;
+    uint32_t product_minor;
+    uint32_t product_patch;
 } BtsNativeVersionInfo;
+
+typedef struct BtsErrorInfo {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    BtsNavigationStatus status;
+    char message[256];
+} BtsErrorInfo;
 
 typedef struct BtsNavigationVolumeCreateInfo {
     uint32_t struct_size;
@@ -80,6 +150,23 @@ enum {
     BTS_NAVIGATION_SEARCH_KINEMATIC_A_STAR = 4
 };
 
+typedef struct BtsNavigationAgentProfile {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    const uint64_t* domains;
+    uint64_t domain_count;
+    const uint64_t* actions;
+    uint64_t action_count;
+    float radius;
+    float height;
+    float maximum_speed;
+    float maximum_acceleration;
+    float maximum_deceleration;
+    float maximum_jerk;
+    float maximum_turn_rate_radians;
+    uint32_t move_only_in_facing_direction;
+} BtsNavigationAgentProfile;
+
 typedef struct BtsNavigationPathQuery {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -88,6 +175,16 @@ typedef struct BtsNavigationPathQuery {
     float agent_radius;
     BtsNavigationSearchAlgorithm algorithm;
     uint64_t maximum_expanded_nodes;
+    float preferred_clearance;
+    float clearance_weight;
+    float maximum_inter_volume_gap;
+    uint32_t allow_partial;
+    uint32_t smoothing_subdivisions;
+    BtsVec3 initial_direction;
+    float minimum_turning_radius;
+    float maximum_turn_radians_per_step;
+    float maximum_pitch_radians;
+    uint32_t allow_reverse;
 } BtsNavigationPathQuery;
 
 typedef struct BtsNavigationPathPointInfo {
@@ -96,8 +193,142 @@ typedef struct BtsNavigationPathPointInfo {
     BtsPathPoint point;
 } BtsNavigationPathPointInfo;
 
+typedef struct BtsNavigationPathInfo {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint64_t point_count;
+    float cost;
+    float length;
+    float minimum_clearance;
+    uint64_t expanded_nodes;
+    uint64_t line_of_sight_checks;
+} BtsNavigationPathInfo;
+
+typedef struct BtsNavigationWorldCreateInfo {
+    uint32_t struct_size;
+    uint32_t struct_version;
+} BtsNavigationWorldCreateInfo;
+
+typedef struct BtsNavigationSnapshotInfo {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint64_t generation;
+    uint64_t volume_count;
+} BtsNavigationSnapshotInfo;
+
+typedef struct BtsNavigationSchedulerCreateInfo {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint32_t worker_count;
+    uint64_t maximum_queued_queries;
+} BtsNavigationSchedulerCreateInfo;
+
+typedef struct BtsNavigationSchedulerStats {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint64_t queued;
+    uint64_t running;
+    uint64_t submitted;
+    uint64_t completed;
+    uint64_t cancelled;
+    uint64_t timed_out;
+    uint64_t rejected;
+    uint64_t queue_high_watermark;
+    uint64_t total_queue_wait_nanoseconds;
+    uint64_t total_execution_nanoseconds;
+} BtsNavigationSchedulerStats;
+
+typedef struct BtsNavigationAsyncQuery {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    BtsNavigationPathQuery path;
+    int32_t priority;
+    uint64_t maximum_queue_wait_milliseconds;
+    uint64_t maximum_runtime_milliseconds;
+} BtsNavigationAsyncQuery;
+
+typedef uint32_t BtsNavigationQueryState;
+enum {
+    BTS_NAVIGATION_QUERY_REJECTED = 0,
+    BTS_NAVIGATION_QUERY_QUEUED = 1,
+    BTS_NAVIGATION_QUERY_RUNNING = 2,
+    BTS_NAVIGATION_QUERY_SUCCEEDED = 3,
+    BTS_NAVIGATION_QUERY_FAILED = 4,
+    BTS_NAVIGATION_QUERY_CANCELLED = 5,
+    BTS_NAVIGATION_QUERY_TIMED_OUT = 6
+};
+
+typedef struct BtsNavigationTrajectorySettings {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    float agent_radius;
+    float tangent_scale;
+    float maximum_chord_length;
+    float maximum_curve_deviation;
+    uint64_t maximum_samples;
+    uint64_t maximum_repair_iterations;
+} BtsNavigationTrajectorySettings;
+
+typedef struct BtsNavigationTrajectoryInfo {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    float length;
+    uint64_t segment_count;
+    uint64_t sample_count;
+    uint64_t volume_revision;
+} BtsNavigationTrajectoryInfo;
+
+typedef struct BtsNavigationTrajectorySample {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    BtsVec3 position;
+    BtsVec3 tangent;
+    BtsVec3 facing;
+    float distance;
+    float normalized_distance;
+    float curvature;
+    uint64_t segment;
+} BtsNavigationTrajectorySample;
+
+typedef struct BtsMovementControllerSettings {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    float waypoint_tolerance;
+    float look_ahead_distance;
+    float slowdown_distance;
+} BtsMovementControllerSettings;
+
+typedef struct BtsMovementState {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    BtsVec3 position;
+    BtsVec3 velocity;
+    BtsVec3 acceleration;
+    BtsVec3 forward;
+    BtsVec3 up;
+} BtsMovementState;
+
+typedef struct BtsMovementCommand {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    BtsVec3 desired_direction;
+    BtsVec3 desired_velocity;
+    BtsVec3 desired_acceleration;
+    BtsVec3 desired_jerk;
+    BtsVec3 desired_forward;
+    BtsVec3 desired_up;
+    BtsVec3 target;
+    float desired_speed;
+    float remaining_distance;
+    uint64_t path_point_index;
+    uint32_t reached_path_end;
+    uint32_t valid;
+} BtsMovementCommand;
+
 #define BTS_NATIVE_VERSION_INFO_INIT                                                               \
-    {sizeof(BtsNativeVersionInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0}
+    {sizeof(BtsNativeVersionInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0}
+#define BTS_ERROR_INFO_INIT                                                                        \
+    {sizeof(BtsErrorInfo), BTS_NATIVE_STRUCT_VERSION_1, BTS_NAVIGATION_SUCCESS, {0}}
 #define BTS_NAVIGATION_VOLUME_CREATE_INFO_INIT                                                     \
     {sizeof(BtsNavigationVolumeCreateInfo),                                                        \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
@@ -106,6 +337,21 @@ typedef struct BtsNavigationPathPointInfo {
      UINT64_C(16777216),                                                                           \
      UINT64_C(1048576),                                                                            \
      8.0F}
+#define BTS_NAVIGATION_AGENT_PROFILE_INIT                                                          \
+    {sizeof(BtsNavigationAgentProfile),                                                            \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     NULL,                                                                                         \
+     0,                                                                                            \
+     NULL,                                                                                         \
+     0,                                                                                            \
+     0.0F,                                                                                         \
+     1.8F,                                                                                         \
+     2.0F,                                                                                         \
+     8.0F,                                                                                         \
+     12.0F,                                                                                        \
+     64.0F,                                                                                        \
+     3.14159265358979323846F,                                                                      \
+     0}
 #define BTS_NAVIGATION_PATH_QUERY_INIT                                                             \
     {sizeof(BtsNavigationPathQuery),                                                               \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
@@ -113,38 +359,299 @@ typedef struct BtsNavigationPathPointInfo {
      {0, 0, 0},                                                                                    \
      0.0F,                                                                                         \
      BTS_NAVIGATION_SEARCH_LAZY_THETA_STAR,                                                        \
-     UINT64_C(250000)}
+     UINT64_C(250000),                                                                             \
+     0.0F,                                                                                         \
+     0.0F,                                                                                         \
+     0.0F,                                                                                         \
+     0,                                                                                            \
+     0,                                                                                            \
+     {1.0F, 0.0F, 0.0F},                                                                           \
+     0.0F,                                                                                         \
+     3.14159265358979323846F,                                                                      \
+     1.57079632679489661923F,                                                                      \
+     0}
 #define BTS_NAVIGATION_PATH_POINT_INFO_INIT                                                        \
     {sizeof(BtsNavigationPathPointInfo),                                                           \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
      {{0, 0, 0}, {0, 0, 0}, {0, 0, 0}, 0, 0}}
+#define BTS_NAVIGATION_PATH_INFO_INIT                                                              \
+    {sizeof(BtsNavigationPathInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0}
+#define BTS_NAVIGATION_WORLD_CREATE_INFO_INIT                                                      \
+    {sizeof(BtsNavigationWorldCreateInfo), BTS_NATIVE_STRUCT_VERSION_1}
+#define BTS_NAVIGATION_SNAPSHOT_INFO_INIT                                                          \
+    {sizeof(BtsNavigationSnapshotInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0}
+#define BTS_NAVIGATION_SCHEDULER_CREATE_INFO_INIT                                                  \
+    {sizeof(BtsNavigationSchedulerCreateInfo), BTS_NATIVE_STRUCT_VERSION_1, 2, 1024}
+#define BTS_NAVIGATION_SCHEDULER_STATS_INIT                                                        \
+    {sizeof(BtsNavigationSchedulerStats), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
+#define BTS_NAVIGATION_ASYNC_QUERY_INIT                                                            \
+    {sizeof(BtsNavigationAsyncQuery),                                                              \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_NAVIGATION_PATH_QUERY_INIT,                                                               \
+     0,                                                                                            \
+     0,                                                                                            \
+     0}
+#define BTS_NAVIGATION_TRAJECTORY_SETTINGS_INIT                                                    \
+    {sizeof(BtsNavigationTrajectorySettings),                                                      \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     0.0F,                                                                                         \
+     1.0F,                                                                                         \
+     0.5F,                                                                                         \
+     0.025F,                                                                                       \
+     65536,                                                                                        \
+     12}
+#define BTS_NAVIGATION_TRAJECTORY_INFO_INIT                                                        \
+    {sizeof(BtsNavigationTrajectoryInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0}
+#define BTS_NAVIGATION_TRAJECTORY_SAMPLE_INIT                                                      \
+    {sizeof(BtsNavigationTrajectorySample),                                                        \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     {0, 0, 0},                                                                                    \
+     {0, 0, 0},                                                                                    \
+     {0, 0, 0},                                                                                    \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0}
+#define BTS_MOVEMENT_CONTROLLER_SETTINGS_INIT                                                      \
+    {sizeof(BtsMovementControllerSettings), BTS_NATIVE_STRUCT_VERSION_1, 0.25F, 2.0F, 2.0F}
+#define BTS_MOVEMENT_STATE_INIT                                                                    \
+    {sizeof(BtsMovementState),                                                                     \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     {0, 0, 0},                                                                                    \
+     {0, 0, 0},                                                                                    \
+     {0, 0, 0},                                                                                    \
+     {1, 0, 0},                                                                                    \
+     {0, 0, 1}}
+#define BTS_MOVEMENT_COMMAND_INIT                                                                  \
+    {sizeof(BtsMovementCommand),                                                                   \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     {0, 0, 0},                                                                                    \
+     {0, 0, 0},                                                                                    \
+     {0, 0, 0},                                                                                    \
+     {0, 0, 0},                                                                                    \
+     {0, 0, 0},                                                                                    \
+     {0, 0, 0},                                                                                    \
+     {0, 0, 0},                                                                                    \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0}
 
-uint32_t bts_native_api_version(void);
-BtsNavigationStatus bts_native_get_version(BtsNativeVersionInfo* version_info);
-BtsNavigationStatus bts_navigation_volume_create(const BtsNavigationVolumeCreateInfo* create_info,
-                                                 BtsNavigationVolume** output_volume);
-BtsNavigationStatus bts_navigation_volume_create_empty(BtsAabb bounds,
-                                                       float voxel_size,
-                                                       uint64_t maximum_voxels,
-                                                       BtsNavigationVolume** output_volume);
-void bts_navigation_volume_destroy(BtsNavigationVolume* volume);
-BtsNavigationStatus bts_navigation_volume_set_occupied(
+BTS_NATIVE_API uint32_t BTS_NATIVE_CALL bts_native_api_version(void);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_native_get_version(BtsNativeVersionInfo* version_info);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_last_error(BtsErrorInfo* error);
+
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_volume_create(
+    const BtsNavigationVolumeCreateInfo* create_info, BtsNavigationVolume** output_volume);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_volume_create_empty(
+    BtsAabb bounds, float voxel_size, uint64_t maximum_voxels, BtsNavigationVolume** output_volume);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_volume_destroy(BtsNavigationVolume* volume);
+BTS_NATIVE_API uint64_t BTS_NATIVE_CALL bts_navigation_volume_id(const BtsNavigationVolume* volume);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_volume_set_occupied(
     BtsNavigationVolume* volume, int32_t x, int32_t y, int32_t z, int occupied);
-BtsNavigationStatus bts_navigation_find_path(const BtsNavigationVolume* volume,
-                                             BtsVec3 start,
-                                             BtsVec3 goal,
-                                             float agent_radius,
-                                             BtsNavigationPath** output_path);
-BtsNavigationStatus bts_navigation_path_find(const BtsNavigationVolume* volume,
-                                             const BtsNavigationPathQuery* query,
-                                             BtsNavigationPath** output_path);
-void bts_navigation_path_destroy(BtsNavigationPath* path);
-size_t bts_navigation_path_point_count(const BtsNavigationPath* path);
-BtsNavigationStatus
+
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_find_path(const BtsNavigationVolume* volume,
+                         BtsVec3 start,
+                         BtsVec3 goal,
+                         float agent_radius,
+                         BtsNavigationPath** output_path);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_path_find(const BtsNavigationVolume* volume,
+                         const BtsNavigationPathQuery* query,
+                         BtsNavigationPath** output_path);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_path_destroy(BtsNavigationPath* path);
+BTS_NATIVE_API size_t BTS_NATIVE_CALL
+bts_navigation_path_point_count(const BtsNavigationPath* path);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_path_get_count(const BtsNavigationPath* path, uint64_t* output_count);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_path_point(const BtsNavigationPath* path, size_t index, BtsPathPoint* output_point);
-BtsNavigationStatus bts_navigation_path_get_point(const BtsNavigationPath* path,
-                                                  size_t index,
-                                                  BtsNavigationPathPointInfo* output_point);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_path_get_point(
+    const BtsNavigationPath* path, uint64_t index, BtsNavigationPathPointInfo* output_point);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_path_get_info(const BtsNavigationPath* path, BtsNavigationPathInfo* output_info);
+
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_world_create(
+    const BtsNavigationWorldCreateInfo* create_info, BtsNavigationWorld** output_world);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_world_destroy(BtsNavigationWorld* world);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_world_add_volume(BtsNavigationWorld* world, const BtsNavigationVolume* volume);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_world_remove_volume(BtsNavigationWorld* world, uint64_t volume_id);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_world_capture_snapshot(
+    const BtsNavigationWorld* world, BtsNavigationSnapshot** output_snapshot);
+
+BTS_NATIVE_API void BTS_NATIVE_CALL
+bts_navigation_snapshot_destroy(BtsNavigationSnapshot* snapshot);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_snapshot_get_info(
+    const BtsNavigationSnapshot* snapshot, BtsNavigationSnapshotInfo* output_info);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_snapshot_find_path(const BtsNavigationSnapshot* snapshot,
+                                  const BtsNavigationPathQuery* query,
+                                  BtsNavigationPath** output_path);
+
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_scheduler_create(
+    const BtsNavigationSchedulerCreateInfo* create_info, BtsNavigationScheduler** output_scheduler);
+BTS_NATIVE_API void BTS_NATIVE_CALL
+bts_navigation_scheduler_destroy(BtsNavigationScheduler* scheduler);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_scheduler_get_stats(
+    const BtsNavigationScheduler* scheduler, BtsNavigationSchedulerStats* output_stats);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_scheduler_submit(BtsNavigationScheduler* scheduler,
+                                const BtsNavigationSnapshot* snapshot,
+                                const BtsNavigationAsyncQuery* query,
+                                BtsNavigationQuery** output_query);
+
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_query_destroy(BtsNavigationQuery* query);
+BTS_NATIVE_API uint64_t BTS_NATIVE_CALL bts_navigation_query_id(const BtsNavigationQuery* query);
+BTS_NATIVE_API BtsNavigationQueryState BTS_NATIVE_CALL
+bts_navigation_query_state(const BtsNavigationQuery* query);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_query_cancel(BtsNavigationQuery* query);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_query_wait(BtsNavigationQuery* query, uint64_t timeout_milliseconds);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_query_get_result(const BtsNavigationQuery* query, BtsNavigationPath** output_path);
+
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_trajectory_create(const BtsNavigationPath* path,
+                                 const BtsNavigationVolume* volume,
+                                 const BtsNavigationTrajectorySettings* settings,
+                                 BtsNavigationTrajectory** output_trajectory);
+BTS_NATIVE_API void BTS_NATIVE_CALL
+bts_navigation_trajectory_destroy(BtsNavigationTrajectory* trajectory);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_trajectory_get_info(
+    const BtsNavigationTrajectory* trajectory, BtsNavigationTrajectoryInfo* output_info);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_trajectory_sample(const BtsNavigationTrajectory* trajectory,
+                                 float distance,
+                                 BtsNavigationTrajectorySample* output_sample);
+
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_movement_controller_create(const BtsNavigationAgentProfile* agent,
+                               const BtsMovementControllerSettings* settings,
+                               BtsMovementController** output_controller);
+BTS_NATIVE_API void BTS_NATIVE_CALL
+bts_movement_controller_destroy(BtsMovementController* controller);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_movement_controller_set_path(BtsMovementController* controller, const BtsNavigationPath* path);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_movement_controller_set_trajectory(BtsMovementController* controller,
+                                       const BtsNavigationPath* path,
+                                       const BtsNavigationVolume* volume,
+                                       const BtsNavigationTrajectorySettings* settings);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_movement_controller_update(BtsMovementController* controller,
+                               const BtsMovementState* state,
+                               float delta_time,
+                               BtsMovementCommand* output_command);
+BTS_NATIVE_API void BTS_NATIVE_CALL
+bts_movement_controller_clear(BtsMovementController* controller);
+
+typedef struct BtsNativeApi {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint32_t abi_major;
+    uint32_t abi_minor;
+    uint32_t abi_patch;
+    BtsNativeCapabilityFlags capabilities;
+    uint32_t(BTS_NATIVE_CALL* api_version)(void);
+    BtsNavigationStatus(BTS_NATIVE_CALL* get_version)(BtsNativeVersionInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* get_last_error)(BtsErrorInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* volume_create)(const BtsNavigationVolumeCreateInfo*,
+                                                        BtsNavigationVolume**);
+    void(BTS_NATIVE_CALL* volume_destroy)(BtsNavigationVolume*);
+    uint64_t(BTS_NATIVE_CALL* volume_id)(const BtsNavigationVolume*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* volume_set_occupied)(
+        BtsNavigationVolume*, int32_t, int32_t, int32_t, int);
+    BtsNavigationStatus(BTS_NATIVE_CALL* path_find)(const BtsNavigationVolume*,
+                                                    const BtsNavigationPathQuery*,
+                                                    BtsNavigationPath**);
+    void(BTS_NATIVE_CALL* path_destroy)(BtsNavigationPath*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* path_get_count)(const BtsNavigationPath*, uint64_t*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* path_get_point)(const BtsNavigationPath*,
+                                                         uint64_t,
+                                                         BtsNavigationPathPointInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* path_get_info)(const BtsNavigationPath*,
+                                                        BtsNavigationPathInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* world_create)(const BtsNavigationWorldCreateInfo*,
+                                                       BtsNavigationWorld**);
+    void(BTS_NATIVE_CALL* world_destroy)(BtsNavigationWorld*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* world_add_volume)(BtsNavigationWorld*,
+                                                           const BtsNavigationVolume*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* world_remove_volume)(BtsNavigationWorld*, uint64_t);
+    BtsNavigationStatus(BTS_NATIVE_CALL* world_capture_snapshot)(const BtsNavigationWorld*,
+                                                                 BtsNavigationSnapshot**);
+    void(BTS_NATIVE_CALL* snapshot_destroy)(BtsNavigationSnapshot*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* snapshot_get_info)(const BtsNavigationSnapshot*,
+                                                            BtsNavigationSnapshotInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* snapshot_find_path)(const BtsNavigationSnapshot*,
+                                                             const BtsNavigationPathQuery*,
+                                                             BtsNavigationPath**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* scheduler_create)(const BtsNavigationSchedulerCreateInfo*,
+                                                           BtsNavigationScheduler**);
+    void(BTS_NATIVE_CALL* scheduler_destroy)(BtsNavigationScheduler*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* scheduler_submit)(BtsNavigationScheduler*,
+                                                           const BtsNavigationSnapshot*,
+                                                           const BtsNavigationAsyncQuery*,
+                                                           BtsNavigationQuery**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* scheduler_get_stats)(const BtsNavigationScheduler*,
+                                                              BtsNavigationSchedulerStats*);
+    void(BTS_NATIVE_CALL* query_destroy)(BtsNavigationQuery*);
+    uint64_t(BTS_NATIVE_CALL* query_id)(const BtsNavigationQuery*);
+    BtsNavigationQueryState(BTS_NATIVE_CALL* query_state)(const BtsNavigationQuery*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* query_cancel)(BtsNavigationQuery*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* query_wait)(BtsNavigationQuery*, uint64_t);
+    BtsNavigationStatus(BTS_NATIVE_CALL* query_get_result)(const BtsNavigationQuery*,
+                                                           BtsNavigationPath**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* trajectory_create)(const BtsNavigationPath*,
+                                                            const BtsNavigationVolume*,
+                                                            const BtsNavigationTrajectorySettings*,
+                                                            BtsNavigationTrajectory**);
+    void(BTS_NATIVE_CALL* trajectory_destroy)(BtsNavigationTrajectory*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* trajectory_get_info)(const BtsNavigationTrajectory*,
+                                                              BtsNavigationTrajectoryInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* trajectory_sample)(const BtsNavigationTrajectory*,
+                                                            float,
+                                                            BtsNavigationTrajectorySample*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* movement_create)(const BtsNavigationAgentProfile*,
+                                                          const BtsMovementControllerSettings*,
+                                                          BtsMovementController**);
+    void(BTS_NATIVE_CALL* movement_destroy)(BtsMovementController*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* movement_set_path)(BtsMovementController*,
+                                                            const BtsNavigationPath*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* movement_set_trajectory)(
+        BtsMovementController*,
+        const BtsNavigationPath*,
+        const BtsNavigationVolume*,
+        const BtsNavigationTrajectorySettings*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* movement_update)(BtsMovementController*,
+                                                          const BtsMovementState*,
+                                                          float,
+                                                          BtsMovementCommand*);
+    void(BTS_NATIVE_CALL* movement_clear)(BtsMovementController*);
+} BtsNativeApi;
+
+static inline BtsNativeApi bts_native_api_init(void) {
+#ifdef __cplusplus
+    BtsNativeApi api{};
+    api.struct_size = static_cast<uint32_t>(sizeof(BtsNativeApi));
+#else
+    BtsNativeApi api;
+    memset(&api, 0, sizeof(api));
+    api.struct_size = (uint32_t)sizeof(BtsNativeApi);
+#endif
+    api.struct_version = BTS_NATIVE_STRUCT_VERSION_1;
+    return api;
+}
+
+#define BTS_NATIVE_API_INIT bts_native_api_init()
+
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_major,
+                                                                      BtsNativeApi* output_api);
 
 #ifdef __cplusplus
 }

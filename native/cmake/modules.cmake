@@ -51,6 +51,9 @@ bts_add_native_module(bts_runtime
     SOURCES ${BEYONDTHESTARS_NATIVE_RUNTIME_SOURCES})
 bts_add_native_module(bts_c_api
     SOURCES ${BEYONDTHESTARS_NATIVE_C_API_SOURCES})
+target_compile_definitions(bts_c_api PRIVATE
+    BTS_NATIVE_BUILDING_LIBRARY=1
+    BTS_NATIVE_SHARED=1)
 bts_add_native_module(bts_plugins
     SOURCES ${BEYONDTHESTARS_NATIVE_PLUGIN_SOURCES})
 
@@ -82,7 +85,6 @@ set(bts_product_modules
     bts_providers
     bts_observability
     bts_runtime
-    bts_c_api
     bts_plugins)
 
 if(BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE)

@@ -77,8 +77,8 @@ try {
         "(avoidance[\\/]reciprocal|ground[\\/](build|query))[\\/]",
         [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
 
-    $sources = Get-Content $compileDatabase -Raw |
-        ConvertFrom-Json |
+    $compileCommands = @(Get-Content $compileDatabase -Raw | ConvertFrom-Json)
+    $sources = $compileCommands |
         ForEach-Object { $_.file } |
         Where-Object {
             $ownedSourcePattern.IsMatch($_) -and
@@ -90,6 +90,26 @@ try {
         throw "No first-party C++ source was found in the compilation database."
     }
 
+    # CMake adds this GCC-only flag when MinGW targets use hidden visibility.
+    # clang-tidy uses Clang's driver, so analyze through a normalized copy while
+    # preserving each entry's original working directory and include paths.
+    $tidyDatabaseDirectory = Join-Path $buildDirectory "clang-tidy-database"
+    New-Item -ItemType Directory -Path $tidyDatabaseDirectory -Force | Out-Null
+    foreach ($entry in $compileCommands) {
+        if ($entry.command) {
+            $entry.command = $entry.command -replace `
+                '(?<!\S)-fno-keep-inline-dllexport(?!\S)', ''
+        }
+        if ($entry.arguments) {
+            $entry.arguments = @($entry.arguments | Where-Object {
+                $_ -ne '-fno-keep-inline-dllexport'
+            })
+        }
+    }
+    $tidyCompileDatabase = Join-Path $tidyDatabaseDirectory "compile_commands.json"
+    $compileCommands | ConvertTo-Json -Depth 8 | Set-Content `
+        -Path $tidyCompileDatabase -Encoding utf8
+
     Write-Host "Analyzing $($sources.Count) first-party C++ translation units..."
     if ($PSVersionTable.PSVersion.Major -ge 7) {
         $results = $sources | ForEach-Object -Parallel {
@@ -99,7 +119,7 @@ try {
                 "--extra-arg-before=--driver-mode=g++"
             }
             $diagnostics = & $using:clangTidyPath $_ `
-                -p $using:buildDirectory `
+                -p $using:tidyDatabaseDirectory `
                 "--config-file=$using:repositoryRoot\.clang-tidy" `
                 $driverMode `
                 --quiet 2>&1 | Out-String
@@ -119,7 +139,7 @@ try {
                 "--extra-arg-before=--driver-mode=g++"
             }
             $diagnostics = & $clangTidyPath $source `
-                -p $buildDirectory `
+                -p $tidyDatabaseDirectory `
                 "--config-file=$repositoryRoot\.clang-tidy" `
                 $driverMode `
                 --quiet 2>&1 | Out-String

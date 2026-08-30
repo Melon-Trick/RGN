@@ -59,6 +59,8 @@ function(bts_configure_object_target target)
     target_compile_features(${target} PRIVATE cxx_std_20)
     set_target_properties(${target} PROPERTIES
         CXX_EXTENSIONS OFF
+        CXX_VISIBILITY_PRESET hidden
+        VISIBILITY_INLINES_HIDDEN YES
         POSITION_INDEPENDENT_CODE ON)
     if(WIN32)
         target_compile_definitions(${target} PRIVATE NOMINMAX)
@@ -89,11 +91,15 @@ endfunction()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/modules.cmake")
 
-add_library(beyond_the_stars_native
+add_library(beyond_the_stars_native STATIC
     ${bts_product_objects}
     ${BEYONDTHESTARS_NATIVE_PUBLIC_HEADERS}
     ${BEYONDTHESTARS_NATIVE_INTERNAL_HEADERS})
 add_library(BeyondTheStars::Native ALIAS beyond_the_stars_native)
+
+add_library(beyond_the_stars_c SHARED
+    $<TARGET_OBJECTS:bts_c_api>)
+add_library(BeyondTheStars::CAPI ALIAS beyond_the_stars_c)
 
 find_package(Threads REQUIRED)
 target_link_libraries(beyond_the_stars_native
@@ -103,6 +109,15 @@ target_include_directories(beyond_the_stars_native
     PUBLIC
         "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
         "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
+
+target_link_libraries(beyond_the_stars_c PRIVATE beyond_the_stars_native)
+target_compile_features(beyond_the_stars_c PRIVATE cxx_std_20)
+target_include_directories(beyond_the_stars_c
+    PUBLIC
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+        "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
+target_compile_definitions(beyond_the_stars_c
+    PUBLIC BTS_NATIVE_SHARED=1)
 
 if(BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE)
     target_compile_definitions(beyond_the_stars_native
@@ -117,15 +132,25 @@ set_target_properties(beyond_the_stars_native PROPERTIES
     CXX_EXTENSIONS OFF
     EXPORT_NAME Native
     OUTPUT_NAME beyond_the_stars_native
+    POSITION_INDEPENDENT_CODE ON)
+
+set_target_properties(beyond_the_stars_c PROPERTIES
+    CXX_EXTENSIONS OFF
+    CXX_VISIBILITY_PRESET hidden
+    VISIBILITY_INLINES_HIDDEN YES
+    EXPORT_NAME CAPI
+    OUTPUT_NAME beyond_the_stars_c
     POSITION_INDEPENDENT_CODE ON
-    VERSION "${PROJECT_VERSION}"
-    SOVERSION "${PROJECT_VERSION_MAJOR}"
-    WINDOWS_EXPORT_ALL_SYMBOLS ON)
+    VERSION "1.2.0"
+    SOVERSION "1")
 
 if(BEYONDTHESTARS_NATIVE_INSTALL)
     include(CMakePackageConfigHelpers)
 
-    install(TARGETS beyond_the_stars_native beyond_the_stars_plugin_sdk
+    install(TARGETS
+        beyond_the_stars_native
+        beyond_the_stars_c
+        beyond_the_stars_plugin_sdk
         EXPORT BeyondTheStarsNativeTargets
         ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
         LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
@@ -152,6 +177,8 @@ if(BEYONDTHESTARS_NATIVE_INSTALL)
         DESTINATION "${BEYONDTHESTARS_NATIVE_INSTALL_CMAKEDIR}")
     install(FILES
         "${PROJECT_SOURCE_DIR}/LICENSE"
+        "${PROJECT_SOURCE_DIR}/CHANGELOG.md"
+        "${PROJECT_SOURCE_DIR}/docs/api_stability.md"
         "${PROJECT_SOURCE_DIR}/third_party.md"
         DESTINATION "${CMAKE_INSTALL_DATADIR}/BeyondTheStars")
     install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/licenses/AVOIDANCE_LICENSE"

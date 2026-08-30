@@ -22,3 +22,8 @@ set_target_properties(beyond-the-stars-consumer-plugin PROPERTIES
 add_dependencies(beyond-the-stars-consumer beyond-the-stars-consumer-plugin)
 target_compile_definitions(beyond-the-stars-consumer PRIVATE
     BTS_CONSUMER_PLUGIN_PATH="$<TARGET_FILE:beyond-the-stars-consumer-plugin>")
+
+add_executable(beyond-the-stars-c-consumer c_api.c)
+target_link_libraries(beyond-the-stars-c-consumer PRIVATE BeyondTheStars::CAPI)
+target_compile_features(beyond-the-stars-c-consumer PRIVATE c_std_17)
+set_target_properties(beyond-the-stars-c-consumer PROPERTIES C_EXTENSIONS OFF)

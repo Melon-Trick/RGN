@@ -1,0 +1,87 @@
+# API stability and foreign-language bindings
+
+BeyondTheStars separates product releases from binary-interface releases.
+Product `0.2.x` may continue to improve its C++ source API, while the exported
+C ABI has its own append-only `1.x` contract. Java, JavaScript, Rust, C#, Python
+and other bindings should target the C ABI, not the compiler-specific C++ ABI.
+
+## Stability tiers
+
+| Tier | Surface | Promise |
+| --- | --- | --- |
+| Stable ABI | `native_api.h`, `BeyondTheStars::CAPI` | Binary-compatible throughout ABI major 1 |
+| Stable plugin ABI | `plugin_api.h`, `BeyondTheStars::PluginSDK` | Older ABI-1 minor plugins remain loadable |
+| Supported C++ API | `beyond_the_stars.h`, `navigation/navigation.h`, `BeyondTheStars::Native` | Source compatibility is preferred, but changes may occur before product 1.0 |
+| Experimental C++ modules | Headers outside the two umbrella APIs | May evolve with release notes and migration guidance |
+| Private implementation | `native/internal`, `native/src` | No compatibility promise and never installed |
+
+Stable ABI means existing functions, enum values, structure prefixes and
+handle semantics are not removed or reinterpreted during ABI major 1. New
+functions, status values, capability bits and structure tail fields may be
+added in a minor ABI release. Every extensible structure carries
+`struct_size` and `struct_version`; the library reads only fields present in the
+caller's size and writes only fields that fit.
+
+ABI 1.2 structures use fixed-width integer fields so their data layout is
+predictable for Java FFM, JNI generators and Node-API adapters. The three legacy
+ABI 1.1 path iteration functions retain `size_t` for binary compatibility;
+new bindings use `bts_navigation_path_get_count` and
+`bts_navigation_path_get_point`, which use `uint64_t` indices.
+
+The function table returned by `bts_native_get_api` is the preferred binding
+entry point. It makes capability negotiation explicit and lets a binding bind
+one bootstrap symbol before validating the full table. Direct `bts_*`
+functions remain supported for ordinary C consumers and existing ABI-1 code.
+
+## Ownership and lifetime
+
+- Every non-null opaque handle returned by a create, capture, submit or build
+  operation is owned by the caller and must be released by its matching
+  `*_destroy` function from the same loaded library.
+- Adding a volume to a world retains the underlying shared volume data.
+  Destroying the original volume handle does not remove it from the world.
+- A snapshot is immutable and independent of later world revisions. An async
+  query retains the snapshot data it needs until completion.
+- Paths and trajectories own their returned data. Values copied through getter
+  functions remain valid independently of the handle.
+- Arrays in `BtsNavigationAgentProfile` are borrowed only for the duration of
+  `bts_movement_controller_create`; the library copies their identifiers.
+- Destroying a scheduler cancels or joins its outstanding work. Query handles
+  may outlive the scheduler, but no handle may be destroyed concurrently with
+  another call using that same handle.
+
+## Threading, errors and exceptions
+
+World mutation and movement-controller calls require external serialization.
+Immutable snapshots can be queried concurrently. Scheduler submission, query
+polling, waiting and cancellation are thread-safe unless a function's future
+documentation explicitly narrows that guarantee.
+
+No exception crosses the C boundary. Failures return `BtsNavigationStatus`.
+`bts_native_get_last_error` copies a short diagnostic associated with the
+calling thread; bindings must copy it immediately and must not treat it as a
+machine-readable error category. Destruction functions accept null handles.
+
+## Versioning and deprecation
+
+`BTS_PRODUCT_VERSION_*` identifies the product. `BTS_NATIVE_ABI_VERSION_*`
+identifies the C binary contract. A binding must reject an unsupported ABI
+major, negotiate optional behavior through capability flags, and ignore
+unknown tail fields and enum values.
+
+ABI-1 exports are checked against `native/abi/native_api_1.exports` in every
+native test run. A program compiled from the archived ABI 1.1 header and a
+legacy ABI-1 plugin are also executed against the current library. A breaking
+binary change requires ABI major 2 and a parallel migration period. Source
+deprecations receive release-note guidance and at least two product minor
+releases before removal; an ABI-1 symbol is never removed from ABI 1.
+
+## Binding architecture
+
+Java bindings should build a thin FFM or JNI layer over
+`BeyondTheStars::CAPI`, represent handles with deterministic `AutoCloseable`
+owners and preserve numeric status and capability values. JavaScript bindings
+should use the same C contract through Node-API for native Node.js packages or
+through a WebAssembly adapter for browsers. Neither binding should expose raw
+native pointers, C++ standard-library types or ownership implicit in garbage
+collection.

@@ -1,0 +1,69 @@
+#include <beyond_the_stars/ffi/native_api_internal.h>
+
+#include <algorithm>
+#include <cstring>
+
+extern "C" {
+
+BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requestedAbiMajor,
+                                                       BtsNativeApi* outputApi) {
+    using namespace beyond_the_stars::ffi_detail;
+    if (!validStructure(outputApi, sizeof(BtsStructureHeader)))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid API dispatch structure");
+    if (requestedAbiMajor != BTS_NATIVE_ABI_VERSION_MAJOR)
+        return fail(BTS_NAVIGATION_INCOMPATIBLE_ABI, "requested ABI major is incompatible");
+
+    BtsNativeApi api = BTS_NATIVE_API_INIT;
+    api.abi_major = BTS_NATIVE_ABI_VERSION_MAJOR;
+    api.abi_minor = BTS_NATIVE_ABI_VERSION_MINOR;
+    api.abi_patch = BTS_NATIVE_ABI_VERSION_PATCH;
+    BtsNativeVersionInfo version = BTS_NATIVE_VERSION_INFO_INIT;
+    static_cast<void>(bts_native_get_version(&version));
+    api.capabilities = version.capabilities;
+    api.api_version = &bts_native_api_version;
+    api.get_version = &bts_native_get_version;
+    api.get_last_error = &bts_native_get_last_error;
+    api.volume_create = &bts_navigation_volume_create;
+    api.volume_destroy = &bts_navigation_volume_destroy;
+    api.volume_id = &bts_navigation_volume_id;
+    api.volume_set_occupied = &bts_navigation_volume_set_occupied;
+    api.path_find = &bts_navigation_path_find;
+    api.path_destroy = &bts_navigation_path_destroy;
+    api.path_get_count = &bts_navigation_path_get_count;
+    api.path_get_point = &bts_navigation_path_get_point;
+    api.path_get_info = &bts_navigation_path_get_info;
+    api.world_create = &bts_navigation_world_create;
+    api.world_destroy = &bts_navigation_world_destroy;
+    api.world_add_volume = &bts_navigation_world_add_volume;
+    api.world_remove_volume = &bts_navigation_world_remove_volume;
+    api.world_capture_snapshot = &bts_navigation_world_capture_snapshot;
+    api.snapshot_destroy = &bts_navigation_snapshot_destroy;
+    api.snapshot_get_info = &bts_navigation_snapshot_get_info;
+    api.snapshot_find_path = &bts_navigation_snapshot_find_path;
+    api.scheduler_create = &bts_navigation_scheduler_create;
+    api.scheduler_destroy = &bts_navigation_scheduler_destroy;
+    api.scheduler_submit = &bts_navigation_scheduler_submit;
+    api.scheduler_get_stats = &bts_navigation_scheduler_get_stats;
+    api.query_destroy = &bts_navigation_query_destroy;
+    api.query_id = &bts_navigation_query_id;
+    api.query_state = &bts_navigation_query_state;
+    api.query_cancel = &bts_navigation_query_cancel;
+    api.query_wait = &bts_navigation_query_wait;
+    api.query_get_result = &bts_navigation_query_get_result;
+    api.trajectory_create = &bts_navigation_trajectory_create;
+    api.trajectory_destroy = &bts_navigation_trajectory_destroy;
+    api.trajectory_get_info = &bts_navigation_trajectory_get_info;
+    api.trajectory_sample = &bts_navigation_trajectory_sample;
+    api.movement_create = &bts_movement_controller_create;
+    api.movement_destroy = &bts_movement_controller_destroy;
+    api.movement_set_path = &bts_movement_controller_set_path;
+    api.movement_set_trajectory = &bts_movement_controller_set_trajectory;
+    api.movement_update = &bts_movement_controller_update;
+    api.movement_clear = &bts_movement_controller_clear;
+
+    const std::size_t outputSize = outputApi->struct_size;
+    std::memcpy(outputApi, &api, std::min(outputSize, sizeof(api)));
+    return BTS_NAVIGATION_SUCCESS;
+}
+
+} // extern "C"

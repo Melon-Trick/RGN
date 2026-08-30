@@ -46,6 +46,8 @@ public:
         detachDirectory();
         const SpatialCode pageCode = pageKey(key);
         auto page = directory_->pages.find(pageCode);
+        if (page == directory_->pages.end() || !page->second)
+            return 0;
         if (page->second.use_count() != 1)
             page->second = std::make_shared<Page>(*page->second);
         page->second->values.erase(key);

@@ -37,6 +37,10 @@ beyond_the_stars_native_test(beyond-the-stars.snapshot-cow snapshot_cow_tests.cp
 beyond_the_stars_native_test(beyond-the-stars.occupancy-delta occupancy_delta_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.volume-query volume_query_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.production-runtime production_runtime_tests.cpp)
+target_link_libraries(beyond-the-stars.production-runtime PRIVATE BeyondTheStars::CAPI)
+set_tests_properties(beyond-the-stars.production-runtime PROPERTIES
+    ENVIRONMENT_MODIFICATION
+        "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
 beyond_the_stars_native_test(beyond-the-stars.incremental-topology incremental_topology_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.archive-fuzz archive_fuzz_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.core-api core_api_tests.cpp)
@@ -61,6 +65,9 @@ target_compile_definitions(beyond-the-stars.incompatible-plugin
 beyond_the_stars_test_plugin(beyond-the-stars.failing-plugin)
 target_compile_definitions(beyond-the-stars.failing-plugin
     PRIVATE BTS_TEST_PLUGIN_FAILING=1)
+beyond_the_stars_test_plugin(beyond-the-stars.legacy-plugin)
+target_compile_definitions(beyond-the-stars.legacy-plugin
+    PRIVATE BTS_TEST_PLUGIN_LEGACY=1)
 
 add_executable(beyond-the-stars.plugin-host plugin_host_tests.cpp)
 target_link_libraries(beyond-the-stars.plugin-host PRIVATE
@@ -69,17 +76,51 @@ target_compile_features(beyond-the-stars.plugin-host PRIVATE cxx_std_20)
 add_dependencies(beyond-the-stars.plugin-host
     beyond-the-stars.reference-plugin
     beyond-the-stars.incompatible-plugin
-    beyond-the-stars.failing-plugin)
+    beyond-the-stars.failing-plugin
+    beyond-the-stars.legacy-plugin)
 add_test(NAME beyond-the-stars.plugin-host
     COMMAND beyond-the-stars.plugin-host
         $<TARGET_FILE:beyond-the-stars.reference-plugin>
         $<TARGET_FILE:beyond-the-stars.incompatible-plugin>
-        $<TARGET_FILE:beyond-the-stars.failing-plugin>)
+        $<TARGET_FILE:beyond-the-stars.failing-plugin>
+        $<TARGET_FILE:beyond-the-stars.legacy-plugin>)
 
 add_executable(beyond-the-stars.c-api c_api_tests.c)
-target_link_libraries(beyond-the-stars.c-api PRIVATE BeyondTheStars::Native)
+target_link_libraries(beyond-the-stars.c-api PRIVATE BeyondTheStars::CAPI)
 set_target_properties(beyond-the-stars.c-api PROPERTIES LINKER_LANGUAGE CXX)
 add_test(NAME beyond-the-stars.c-api COMMAND beyond-the-stars.c-api)
+set_tests_properties(beyond-the-stars.c-api PROPERTIES
+    ENVIRONMENT_MODIFICATION
+        "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
+
+add_executable(beyond-the-stars.c-api-v1-consumer c_api_v1_consumer.c)
+target_include_directories(beyond-the-stars.c-api-v1-consumer BEFORE PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/compat/v1")
+target_link_libraries(beyond-the-stars.c-api-v1-consumer PRIVATE BeyondTheStars::CAPI)
+set_target_properties(beyond-the-stars.c-api-v1-consumer PROPERTIES LINKER_LANGUAGE CXX)
+add_test(NAME beyond-the-stars.c-api-v1-consumer
+    COMMAND beyond-the-stars.c-api-v1-consumer)
+set_tests_properties(beyond-the-stars.c-api-v1-consumer PROPERTIES
+    ENVIRONMENT_MODIFICATION
+        "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
+
+if(WIN32 AND CMAKE_OBJDUMP)
+    add_test(NAME beyond-the-stars.c-api-exports
+        COMMAND "${CMAKE_COMMAND}"
+            "-DLIBRARY=$<TARGET_FILE:beyond_the_stars_c>"
+            "-DSYMBOL_TOOL=${CMAKE_OBJDUMP}"
+            -DSYMBOL_TOOL_MODE=pe-objdump
+            "-DBASELINE=${CMAKE_CURRENT_SOURCE_DIR}/../abi/native_api_1.exports"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/../cmake/check_abi_exports.cmake")
+elseif(CMAKE_NM)
+    add_test(NAME beyond-the-stars.c-api-exports
+        COMMAND "${CMAKE_COMMAND}"
+            "-DLIBRARY=$<TARGET_FILE:beyond_the_stars_c>"
+            "-DSYMBOL_TOOL=${CMAKE_NM}"
+            -DSYMBOL_TOOL_MODE=nm
+            "-DBASELINE=${CMAKE_CURRENT_SOURCE_DIR}/../abi/native_api_1.exports"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/../cmake/check_abi_exports.cmake")
+endif()
 
 if(BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE)
     beyond_the_stars_native_test(beyond-the-stars.avoidance avoidance_tests.cpp)

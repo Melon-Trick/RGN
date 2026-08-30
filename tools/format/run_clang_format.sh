@@ -45,12 +45,16 @@ fi
 
 mapfile -t sources < <(
     git -c 'safe.directory=*' -C "${repository_root}" \
-        ls-files -- '*.c' '*.cc' '*.cpp' '*.h' '*.hpp' |
+        ls-files --cached --others --exclude-standard -- \
+            '*.c' '*.cc' '*.cpp' '*.h' '*.hpp' |
         awk '
             /^(native\/|test\/lab\/|test\/benchmarks\/|tools\/rerun\/src\/)/ &&
             !/^native\/.*\/navigation\/(avoidance\/reciprocal|ground\/(build|query))\//
         ' |
-        sed "s#^#${repository_root}/#"
+        sed "s#^#${repository_root}/#" |
+        while IFS= read -r source; do
+            [[ -f "${source}" ]] && printf '%s\n' "${source}"
+        done
 )
 
 if ((${#sources[@]} == 0)); then

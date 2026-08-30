@@ -59,6 +59,20 @@ jobs:
         run: cmake --build --preset native-dev --parallel
       - name: Test full native stack
         run: ctest --preset native-dev --output-on-failure
+      - name: Install native package
+        run: cmake --install build/native-dev --prefix build/stage
+      - name: Configure installed-package consumer
+        run: >-
+          cmake -S native/tests/consumer -B build/consumer
+          -DCMAKE_PREFIX_PATH=${{ github.workspace }}/build/stage
+      - name: Build installed-package consumer
+        run: cmake --build build/consumer --parallel
+      - name: Run installed C++ consumer
+        run: ./build/consumer/beyond-the-stars-consumer
+      - name: Run installed C ABI consumer
+        run: >-
+          env LD_LIBRARY_PATH=${{ github.workspace }}/build/stage/lib
+          ./build/consumer/beyond-the-stars-c-consumer
       - name: Configure sanitizers
         run: >-
           cmake -S . -B build/native-sanitize -DCMAKE_BUILD_TYPE=Debug

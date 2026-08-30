@@ -45,10 +45,10 @@ function Find-ClangFormat {
 
 function Get-OwnedSources {
     $trackedFiles = & git -c "safe.directory=*" `
-        -C $repositoryRoot ls-files -- `
+        -C $repositoryRoot ls-files --cached --others --exclude-standard -- `
         "*.c" "*.cc" "*.cpp" "*.h" "*.hpp"
     if ($LASTEXITCODE -ne 0) {
-        throw "git could not enumerate the tracked source files."
+        throw "git could not enumerate the repository source files."
     }
 
     $ownedRoots = '^(native/|test/lab/|test/benchmarks/|tools/rerun/src/)'
@@ -57,6 +57,7 @@ function Get-OwnedSources {
         ForEach-Object { $_ -replace '\\', '/' } |
         Where-Object { $_ -match $ownedRoots -and $_ -notmatch $externalSources } |
         ForEach-Object { Join-Path $repositoryRoot $_ } |
+        Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
         Sort-Object -Unique)
 }
 

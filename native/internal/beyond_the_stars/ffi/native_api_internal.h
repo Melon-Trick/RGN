@@ -1,0 +1,143 @@
+#pragma once
+
+#include <beyond_the_stars/native_api.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_planner.h>
+#include <beyond_the_stars/navigation/runtime/movement_controller.h>
+#include <beyond_the_stars/navigation/runtime/navigation_query_scheduler.h>
+#include <beyond_the_stars/navigation/runtime/volume_registry.h>
+#include <beyond_the_stars/navigation/trajectory/navigation_trajectory.h>
+#include <beyond_the_stars/navigation/volume/volume.h>
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <new>
+#include <optional>
+#include <string_view>
+#include <utility>
+
+struct BtsNavigationVolume {
+    std::shared_ptr<beyond_the_stars::Volume> value;
+};
+
+struct BtsNavigationPath {
+    beyond_the_stars::Path value;
+};
+
+struct BtsNavigationWorld {
+    beyond_the_stars::VolumeRegistry value;
+};
+
+struct BtsNavigationSnapshot {
+    std::shared_ptr<const beyond_the_stars::NavigationSnapshot> value;
+};
+
+struct BtsNavigationScheduler {
+    std::unique_ptr<beyond_the_stars::NavigationQueryScheduler> value;
+};
+
+struct BtsNavigationQuery {
+    beyond_the_stars::NavigationQueryHandle value;
+};
+
+struct BtsNavigationTrajectory {
+    beyond_the_stars::NavigationTrajectory value;
+};
+
+struct BtsMovementController {
+    std::unique_ptr<beyond_the_stars::MovementController> value;
+};
+
+namespace beyond_the_stars::ffi_detail {
+
+inline constexpr std::size_t legacyVersionInfoSize = offsetof(BtsNativeVersionInfo, product_major);
+inline constexpr std::size_t legacyPathQuerySize =
+    offsetof(BtsNavigationPathQuery, preferred_clearance);
+
+#define BTS_FFI_SIZE_THROUGH(type, member) (offsetof(type, member) + sizeof(decltype(type::member)))
+
+inline constexpr std::size_t errorInfoSize = BTS_FFI_SIZE_THROUGH(BtsErrorInfo, message);
+inline constexpr std::size_t volumeCreateInfoSize =
+    BTS_FFI_SIZE_THROUGH(BtsNavigationVolumeCreateInfo, maximum_propagated_distance);
+inline constexpr std::size_t agentProfileSize =
+    BTS_FFI_SIZE_THROUGH(BtsNavigationAgentProfile, move_only_in_facing_direction);
+inline constexpr std::size_t pathPointInfoSize =
+    BTS_FFI_SIZE_THROUGH(BtsNavigationPathPointInfo, point);
+inline constexpr std::size_t pathInfoSize =
+    BTS_FFI_SIZE_THROUGH(BtsNavigationPathInfo, line_of_sight_checks);
+inline constexpr std::size_t worldCreateInfoSize =
+    BTS_FFI_SIZE_THROUGH(BtsNavigationWorldCreateInfo, struct_version);
+inline constexpr std::size_t snapshotInfoSize =
+    BTS_FFI_SIZE_THROUGH(BtsNavigationSnapshotInfo, volume_count);
+inline constexpr std::size_t schedulerCreateInfoSize =
+    BTS_FFI_SIZE_THROUGH(BtsNavigationSchedulerCreateInfo, maximum_queued_queries);
+inline constexpr std::size_t schedulerStatsSize =
+    BTS_FFI_SIZE_THROUGH(BtsNavigationSchedulerStats, total_execution_nanoseconds);
+inline constexpr std::size_t asyncQuerySize =
+    BTS_FFI_SIZE_THROUGH(BtsNavigationAsyncQuery, maximum_runtime_milliseconds);
+inline constexpr std::size_t trajectorySettingsSize =
+    BTS_FFI_SIZE_THROUGH(BtsNavigationTrajectorySettings, maximum_repair_iterations);
+inline constexpr std::size_t trajectoryInfoSize =
+    BTS_FFI_SIZE_THROUGH(BtsNavigationTrajectoryInfo, volume_revision);
+inline constexpr std::size_t trajectorySampleSize =
+    BTS_FFI_SIZE_THROUGH(BtsNavigationTrajectorySample, segment);
+inline constexpr std::size_t movementSettingsSize =
+    BTS_FFI_SIZE_THROUGH(BtsMovementControllerSettings, slowdown_distance);
+inline constexpr std::size_t movementStateSize = BTS_FFI_SIZE_THROUGH(BtsMovementState, up);
+inline constexpr std::size_t movementCommandSize = BTS_FFI_SIZE_THROUGH(BtsMovementCommand, valid);
+
+#undef BTS_FFI_SIZE_THROUGH
+
+template <typename Structure>
+[[nodiscard]] bool validStructure(const Structure* value, std::size_t minimumSize) noexcept {
+    return value && value->struct_size >= minimumSize
+           && value->struct_version == BTS_NATIVE_STRUCT_VERSION_1;
+}
+
+template <typename Structure>
+[[nodiscard]] bool
+hasField(const Structure* value, std::size_t offset, std::size_t fieldSize) noexcept {
+    return value && offset <= value->struct_size && fieldSize <= value->struct_size - offset;
+}
+
+[[nodiscard]] BtsNavigationStatus fail(BtsNavigationStatus status,
+                                       std::string_view message) noexcept;
+[[nodiscard]] BtsNavigationStatus protectFailure(BtsNavigationStatus status,
+                                                 std::string_view message) noexcept;
+[[nodiscard]] BtsNavigationStatus copyLastError(BtsErrorInfo* error) noexcept;
+
+template <typename Callable>
+BtsNavigationStatus protect(Callable&& callable) noexcept {
+    try {
+        return std::forward<Callable>(callable)();
+    } catch (const std::bad_alloc&) {
+        return protectFailure(BTS_NAVIGATION_OUT_OF_MEMORY, "allocation failed");
+    } catch (...) {
+        return protectFailure(BTS_NAVIGATION_INTERNAL_ERROR, "unexpected native exception");
+    }
+}
+
+[[nodiscard]] Vec3 convert(BtsVec3 value) noexcept;
+[[nodiscard]] BtsVec3 convert(Vec3 value) noexcept;
+[[nodiscard]] BtsPathPoint convert(const PathPoint& point) noexcept;
+[[nodiscard]] std::optional<SearchAlgorithm>
+convertAlgorithm(BtsNavigationSearchAlgorithm algorithm) noexcept;
+[[nodiscard]] std::optional<QueryOptions>
+convertQuery(const BtsNavigationPathQuery* query) noexcept;
+[[nodiscard]] float maximumInterVolumeGap(const BtsNavigationPathQuery* query) noexcept;
+[[nodiscard]] BtsNavigationStatus pathStatus(const PathResult& result) noexcept;
+[[nodiscard]] BtsNavigationStatus createPath(PathResult result,
+                                             BtsNavigationPath** outputPath) noexcept;
+[[nodiscard]] std::optional<NavigationTrajectorySettings>
+convertTrajectorySettings(const BtsNavigationTrajectorySettings* settings) noexcept;
+[[nodiscard]] std::optional<NavigationAgentProfile>
+convertAgentProfile(const BtsNavigationAgentProfile* profile);
+[[nodiscard]] std::optional<MovementControllerSettings>
+convertMovementSettings(const BtsMovementControllerSettings* settings) noexcept;
+[[nodiscard]] BtsNavigationQueryState convertQueryState(NavigationQueryState state) noexcept;
+
+} // namespace beyond_the_stars::ffi_detail

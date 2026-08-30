@@ -33,7 +33,7 @@ public:
 
 int main(int argc, char** argv) {
     using namespace beyond_the_stars;
-    if (argc != 4)
+    if (argc != 5)
         return EXIT_FAILURE;
 
     bool ok = true;
@@ -68,6 +68,12 @@ int main(int argc, char** argv) {
     ok &= require(!failed && failed.error == NavigationPluginLoadError::initializationFailed
                       && planners.size() == 0,
                   "failed initialization must roll back prior registrations");
+
+    const auto legacy = host.load(argv[4]);
+    ok &= require(legacy && legacy.plugin->id == "test.fixture-legacy",
+                  "plugins targeting an older compatible minor must load");
+    ok &= require(host.unload("test.fixture-legacy") == NavigationPluginUnloadStatus::unloaded,
+                  "legacy-compatible plugins must unload normally");
 
     auto loaded = host.load(argv[1]);
     ok &= require(static_cast<bool>(loaded), "the reference plugin must load successfully");

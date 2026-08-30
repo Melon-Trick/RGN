@@ -39,7 +39,7 @@ static BtsPluginPathStatus direct_path(void* user_data, const BtsPluginPathReque
     return BTS_PLUGIN_PATH_SUCCESS;
 }
 
-#if !defined(BTS_TEST_PLUGIN_FAILING)
+#if !defined(BTS_TEST_PLUGIN_FAILING) && !defined(BTS_TEST_PLUGIN_LEGACY)
 static float traversal_cost(void* user_data,
                             const BtsPluginVolumeView* volume,
                             BtsPluginInt3 from,
@@ -157,7 +157,9 @@ static BtsPluginStatus plugin_load(const BtsPluginHostApi* host, void* plugin_da
     if (host->register_planner(host->context, &planner, &extension) != BTS_PLUGIN_SUCCESS)
         return BTS_PLUGIN_REGISTRATION_FAILED;
 
-#if defined(BTS_TEST_PLUGIN_FAILING)
+#if defined(BTS_TEST_PLUGIN_LEGACY)
+    return BTS_PLUGIN_SUCCESS;
+#elif defined(BTS_TEST_PLUGIN_FAILING)
     return BTS_PLUGIN_INITIALIZATION_FAILED;
 #else
     BtsPluginTraversalCostDescriptor cost = {sizeof(BtsPluginTraversalCostDescriptor),
@@ -235,7 +237,12 @@ bts_plugin_get_descriptor(BtsPluginDescriptor* descriptor) {
 #else
     descriptor->required_api_major = BTS_PLUGIN_API_VERSION_MAJOR;
 #endif
-    descriptor->required_api_minor = BTS_PLUGIN_API_VERSION_MINOR;
+    descriptor->required_api_minor =
+#if defined(BTS_TEST_PLUGIN_LEGACY)
+        0;
+#else
+        BTS_PLUGIN_API_VERSION_MINOR;
+#endif
 #if defined(BTS_TEST_PLUGIN_FAILING)
     descriptor->id = (BtsPluginStringView)STRING_VIEW("test.fixture-failing");
     descriptor->name = (BtsPluginStringView)STRING_VIEW("Failing fixture");
@@ -244,8 +251,12 @@ bts_plugin_get_descriptor(BtsPluginDescriptor* descriptor) {
     descriptor->id = (BtsPluginStringView)STRING_VIEW("test.fixture-incompatible");
     descriptor->name = (BtsPluginStringView)STRING_VIEW("Incompatible fixture");
     descriptor->capabilities = 0;
+#elif defined(BTS_TEST_PLUGIN_LEGACY)
+        descriptor->id = (BtsPluginStringView)STRING_VIEW("test.fixture-legacy");
+    descriptor->name = (BtsPluginStringView)STRING_VIEW("Legacy-compatible fixture");
+    descriptor->capabilities = BTS_PLUGIN_CAPABILITY_PLANNER;
 #else
-    descriptor->id = (BtsPluginStringView)STRING_VIEW("test.fixture");
+        descriptor->id = (BtsPluginStringView)STRING_VIEW("test.fixture");
     descriptor->name = (BtsPluginStringView)STRING_VIEW("Reference fixture");
     descriptor->capabilities = BTS_PLUGIN_CAPABILITY_PLANNER | BTS_PLUGIN_CAPABILITY_TRAVERSAL_COST
                                | BTS_PLUGIN_CAPABILITY_CONSTRAINT | BTS_PLUGIN_CAPABILITY_HEURISTIC

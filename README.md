@@ -1,8 +1,9 @@
 # BeyondTheStars
 
 BeyondTheStars is an engine-agnostic navigation stack. The current repository
-contains its C++20 implementation as the `native` package; language bindings may
-be added later as sibling packages without changing the native API or layout.
+contains its C++20 implementation as the `native` package. Future Java and
+JavaScript bindings can be added as sibling packages over the stable C ABI,
+without binding to compiler-specific C++ symbols.
 
 Volumetric navigation, ground navigation, arbitrary surfaces, multi-domain
 routing, tactical queries, local avoidance and directional movement compile
@@ -25,7 +26,7 @@ native/
 Headers and implementations are separated. Test fixtures and private module
 headers are never installed. Internally, Foundation, World, Planning,
 Registries, Providers, Observability, Runtime, the C API and optional backends
-compile as independent object targets. Consumers still see one product target:
+compile as independent object targets. Native C++ consumers use:
 
 ```cpp
 #include <beyond_the_stars/beyond_the_stars.h>
@@ -40,6 +41,16 @@ C++ translation units implicitly.
 ```cmake
 target_link_libraries(your_target PRIVATE BeyondTheStars::Native)
 ```
+
+C and foreign-language adapters use the deliberately small shared boundary:
+
+```cmake
+target_link_libraries(your_target PRIVATE BeyondTheStars::CAPI)
+```
+
+Its ABI, ownership and threading contracts are documented in
+[`docs/api_stability.md`](docs/api_stability.md). `BeyondTheStars::PluginSDK`
+is a separate stable C contract for runtime plugins.
 
 The public namespace remains `beyond_the_stars`.
 
@@ -89,7 +100,7 @@ rule set. Vendored code keeps its upstream convention.
   repulsion, cohesion, wall constraints and deterministic stuck recovery.
 - Seed-based reachability pruning and coarse-to-full staged navigation builds.
 - A versioned C ABI (`native_api.h`) with sized structures, capability discovery
-  and compatibility entry points for future Java and other language bindings.
+  and compatibility entry points for future Java, JavaScript and other bindings.
 - A versioned native plugin ABI with transactional loading, safe deferred
   unloading and extension points for geometry, planning policies, providers
   transition actions and hot-path physical motion models.
