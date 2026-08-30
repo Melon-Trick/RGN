@@ -5,6 +5,9 @@
 /out/
 /bindings/java/.gradle/
 /bindings/java/build/
+/platforms/minecraft/.gradle/
+/platforms/minecraft/**/build/
+/platforms/minecraft/run/
 /test/artifacts/
 /tools/rerun/bin/
 /test/benchmarks/results/

@@ -1,0 +1,67 @@
+# BeyondTheStars Minecraft platform
+
+This directory is an isolated, event-first host for exercising BeyondTheStars
+inside Minecraft Java Edition 1.21.11. Minecraft and Fabric types are confined
+to `fabric-1.21.11`; every other module compiles and tests without launching the
+game.
+
+## Modules
+
+- `contracts`: immutable frames, intents, actuations, events and host ports.
+- `runtime`: deterministic typed event routing and tick orchestration.
+- `world-mapping`: coordinate transforms and block-delta contracts.
+- `movement-control`: world-relative direction to local movement axes.
+- `camera-control`: optional movement-follow policy and bounded smooth view.
+- `native-runtime`: the only bridge to the Java navigation SDK.
+- `fabric-1.21.11`: Fabric entrypoint, observations and actuation hooks only.
+- `testkit`: reusable recorders plus platform-level deterministic tests.
+
+The game must be launched with Java 22 or newer and
+`--enable-native-access=ALL-UNNAMED` because the native SDK uses the stable Java
+Foreign Function and Memory API.
+
+## Build and test
+
+From the repository root on Windows:
+
+```powershell
+.\platforms\minecraft\gradlew.bat -p platforms\minecraft clean test build
+```
+
+The remapped mod is written to
+`fabric-1.21.11/build/libs/beyond-the-stars-minecraft-fabric-1.21.11-0.1.0-SNAPSHOT.jar`.
+Unit and contract tests do not start Minecraft.
+
+## Run the development client
+
+The PowerShell launcher locates the native DLL, builds it when necessary and
+starts the Fabric development client with native access enabled:
+
+```powershell
+.\platforms\minecraft\run_client.ps1
+```
+
+An explicit native binary can be selected without rebuilding it:
+
+```powershell
+.\platforms\minecraft\run_client.ps1 `
+  -NativeLibrary C:\absolute\path\to\beyond_the_stars_c.dll `
+  -SkipNativeBuild
+```
+
+The hook decorates Minecraft's logical `ClientInput`; it does not synthesize
+keyboard keys or mutate the player's position. A world direction is projected
+against the observed yaw every tick, so movement remains stable while the
+camera follows independently. The camera command is applied at the end of the
+client tick, after movement has consumed the matching projection.
+
+Another client-side module can submit a native `NavigationPath` through:
+
+```java
+BeyondTheStarsMinecraftClient.instance().nativeMovement().setPath(path);
+```
+
+The caller retains ownership of the open path for the assignment lifetime.
+World extraction and route requests will be added as separate platform
+modules; no Minecraft class is allowed into the contracts, runtime, movement,
+camera, mapping or native bridge modules.

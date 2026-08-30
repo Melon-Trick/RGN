@@ -1,10 +1,10 @@
 # BeyondTheStars
 
 BeyondTheStars is an engine-agnostic navigation stack. The repository contains
-its C++20 implementation as the `native` package and a Java 22+ SDK under
-`bindings/java`. The Java package targets the stable C ABI without binding to
-compiler-specific C++ symbols. A future JavaScript binding can use the same
-contract independently.
+its C++20 implementation as the `native` package, a Java 22+ SDK under
+`bindings/java`, and engine/game adapters under `platforms`. The Java package
+targets the stable C ABI without binding to compiler-specific C++ symbols. A
+future JavaScript binding can use the same contract independently.
 
 Volumetric navigation, ground navigation, arbitrary surfaces, multi-domain
 routing, tactical queries, local avoidance and directional movement compile
@@ -69,6 +69,22 @@ integration suite from PowerShell:
 
 See [`bindings/java/README.md`](bindings/java/README.md) for loading,
 deployment, Javadoc and lifecycle guidance.
+
+## Platforms
+
+`platforms/minecraft` is a Java 22 multi-module, event-first Fabric 1.21.11
+adapter. Its Fabric module is only a game hook: navigation, world-relative
+movement and smooth camera policy remain independently testable modules with
+no Minecraft types. Build every module and the remapped mod with:
+
+```powershell
+.\platforms\minecraft\gradlew.bat -p platforms\minecraft test build
+```
+
+Start the development client and automatically locate/build the native DLL
+with `.\platforms\minecraft\run_client.ps1`. See
+[`platforms/minecraft/README.md`](platforms/minecraft/README.md) for the module
+boundaries and path-submission API.
 
 Owned C++ folders, filenames and include paths use `lower_snake_case`; public
 types use `PascalCase`, while functions and variables use `camelCase`. CMake
