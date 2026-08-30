@@ -61,6 +61,9 @@ if (Test-Path -LiteralPath $mingwRuntime -PathType Container) {
     $env:Path = "$mingwRuntime$([IO.Path]::PathSeparator)$env:Path"
 }
 
+if (Test-Path -LiteralPath $outputRoot) {
+    Remove-Item -LiteralPath $outputRoot -Recurse -Force
+}
 New-Item -ItemType Directory -Force -Path $mainOutput, $testOutput | Out-Null
 $mainSources = @(Get-ChildItem -LiteralPath (Join-Path $bindingRoot 'src\main\java') -Filter '*.java' -File -Recurse | ForEach-Object FullName)
 $testSources = @(Get-ChildItem -LiteralPath (Join-Path $bindingRoot 'src\test\java') -Filter '*.java' -File -Recurse | ForEach-Object FullName)

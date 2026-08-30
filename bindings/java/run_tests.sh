@@ -34,6 +34,7 @@ if (( java_major < 22 )); then
     exit 1
 fi
 
+rm -rf -- "${output_root}"
 mkdir -p "${output_root}/main" "${output_root}/test"
 mapfile -t main_sources < <(find "${binding_root}/src/main/java" -name '*.java' -type f | sort)
 mapfile -t test_sources < <(find "${binding_root}/src/test/java" -name '*.java' -type f | sort)
