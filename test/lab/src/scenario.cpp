@@ -65,7 +65,9 @@ bool ObstacleSettings::valid() const noexcept {
 
 bool ExpectationSettings::valid() const noexcept {
     return std::isfinite(minimumObservedClearance) &&
-           minimumObservedClearance >= 0.0F;
+           minimumObservedClearance >= 0.0F &&
+           std::isfinite(minimumObstacleSeparation) &&
+           minimumObstacleSeparation >= 0.0F;
 }
 
 bool Scenario::valid() const noexcept {
@@ -156,6 +158,8 @@ ScenarioLoadResult loadScenario(const std::filesystem::path& path) {
                  result.expectations.maximumObstacleContacts);
             read(expectations, "minimum_observed_clearance",
                  result.expectations.minimumObservedClearance);
+            read(expectations, "minimum_obstacle_separation",
+                 result.expectations.minimumObstacleSeparation);
         }
 
         if (!result.valid()) return {{}, "scenario values violate the schema"};

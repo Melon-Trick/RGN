@@ -16,6 +16,8 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <array>
+#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <filesystem>
@@ -23,8 +25,9 @@
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <queue>
 #include <string>
-#include <thread>
+#include <unordered_set>
 #include <utility>
 
 namespace beyond_the_stars::test_lab {
@@ -51,6 +54,7 @@ struct RunMetrics {
     float initialPathLength{};
     float initialMinimumClearance{};
     float minimumObservedClearance{std::numeric_limits<float>::infinity()};
+    float minimumObstacleSeparation{std::numeric_limits<float>::infinity()};
     float maximumObservedSpeed{};
     float finalGoalDistance{std::numeric_limits<float>::infinity()};
     double initialQueryMilliseconds{};
@@ -68,12 +72,15 @@ struct RunMetrics {
         {"checks", {
             {"initial_path_found", metrics.initialPathFound},
             {"deterministic_replay", metrics.deterministic},
-            {"astar_oracle_agreement", metrics.oracleAgreement},
+            {"cardinal_reachability_oracle", metrics.oracleAgreement},
             {"physics_finite", metrics.physicsFinite},
             {"navigation_volume_containment",
                 metrics.navigationVolumeContainment},
             {"goal_reached", metrics.reachedGoal},
             {"collision_free", metrics.obstacleContacts == 0U},
+            {"obstacle_separation_meets_expectation",
+                metrics.minimumObstacleSeparation >=
+                    scenario.expectations.minimumObstacleSeparation},
             {"successful_replans_meet_expectation",
                 metrics.successfulReplans >=
                     scenario.expectations.minimumSuccessfulReplans},
@@ -105,6 +112,8 @@ struct RunMetrics {
             {"initial_path_length", metrics.initialPathLength},
             {"initial_minimum_clearance", metrics.initialMinimumClearance},
             {"minimum_observed_clearance", metrics.minimumObservedClearance},
+            {"minimum_obstacle_separation",
+                metrics.minimumObstacleSeparation},
             {"maximum_observed_speed", metrics.maximumObservedSpeed},
             {"final_goal_distance", metrics.finalGoalDistance}}},
         {"expectations", {
@@ -117,7 +126,9 @@ struct RunMetrics {
             {"maximum_obstacle_contacts",
                 scenario.expectations.maximumObstacleContacts},
             {"minimum_observed_clearance",
-                scenario.expectations.minimumObservedClearance}}}};
+                scenario.expectations.minimumObservedClearance},
+            {"minimum_obstacle_separation",
+                scenario.expectations.minimumObstacleSeparation}}}};
 }
 
 [[nodiscard]] bool writeJson(
@@ -188,6 +199,69 @@ void recordFailure(RunMetrics& metrics, std::string failure) {
     if (metrics.failure.empty()) {
         metrics.failure = std::move(failure);
     }
+}
+
+[[nodiscard]] std::string recordingTitle(std::string value) {
+    bool capitalize = true;
+    for (char& character : value) {
+        if (character == '-' || character == '_') {
+            character = ' ';
+            capitalize = true;
+        } else if (capitalize) {
+            character = static_cast<char>(std::toupper(
+                static_cast<unsigned char>(character)));
+            capitalize = false;
+        }
+    }
+    return value;
+}
+
+[[nodiscard]] float obstacleSeparation(
+    Vec3 agentPosition, float agentRadius, Vec3 obstaclePosition,
+    Vec3 obstacleHalfExtents) noexcept {
+    const Vec3 delta{
+        std::max(
+            std::abs(agentPosition.x - obstaclePosition.x) -
+                obstacleHalfExtents.x,
+            0.0F),
+        std::max(
+            std::abs(agentPosition.y - obstaclePosition.y) -
+                obstacleHalfExtents.y,
+            0.0F),
+        std::max(
+            std::abs(agentPosition.z - obstaclePosition.z) -
+                obstacleHalfExtents.z,
+            0.0F)};
+    return delta.length() - agentRadius;
+}
+
+[[nodiscard]] bool cardinallyReachable(
+    const Volume& volume, Int3 start, Int3 goal, float agentRadius,
+    std::size_t maximumVisitedVoxels) {
+    if (start == goal) return true;
+    constexpr std::array<Int3, 6> directions{{
+        {1, 0, 0}, {-1, 0, 0}, {0, 1, 0},
+        {0, -1, 0}, {0, 0, 1}, {0, 0, -1}}};
+    std::queue<Int3> pending;
+    std::unordered_set<Int3, Int3Hash> visited;
+    visited.reserve(std::min<std::size_t>(maximumVisitedVoxels, 262'144U));
+    visited.insert(start);
+    pending.push(start);
+    while (!pending.empty() && visited.size() < maximumVisitedVoxels) {
+        const Int3 current = pending.front();
+        pending.pop();
+        for (const Int3 direction : directions) {
+            const Int3 next = current + direction;
+            if (visited.contains(next) ||
+                !volume.traversable(next, agentRadius)) {
+                continue;
+            }
+            if (next == goal) return true;
+            visited.insert(next);
+            pending.push(next);
+        }
+    }
+    return false;
 }
 
 } // namespace
@@ -318,18 +392,9 @@ int runLab(const LabRunOptions& options) {
         *built.volume, start, goal, query);
     metrics.deterministic = deterministicReplay &&
         pathsEquivalent(initial.path, deterministicReplay.path);
-    auto oracleOptions = query;
-    oracleOptions.search.algorithm = SearchAlgorithm::aStar;
-    oracleOptions.search.connectivity = 6;
-    oracleOptions.hierarchy.enabled = false;
-    oracleOptions.postProcessing.shortcutPath = false;
-    oracleOptions.postProcessing.smoothingSubdivisions = 0;
-    auto oracle = NavigationPlanner::findPath(
-        *built.volume, start, goal, oracleOptions);
-    metrics.oracleAgreement = static_cast<bool>(oracle);
-    if (!oracle) {
-        std::cerr << "oracle_error: " << oracle.message << '\n';
-    }
+    metrics.oracleAgreement = cardinallyReachable(
+        *built.volume, *startVoxel, *goalVoxel, scenario.agent.radius,
+        1'000'000U);
 
     NavigationAgentProfile profile;
     profile.radius = scenario.agent.radius;
@@ -357,7 +422,9 @@ int runLab(const LabRunOptions& options) {
         return 2;
     }
     Telemetry telemetry;
-    if (!telemetry.start(options.outputDirectory, options.live)) {
+    if (!telemetry.start(
+            options.outputDirectory, options.live, options.spawnViewer,
+            recordingTitle(scenario.name))) {
         std::cerr << "telemetry_error: " << telemetry.error() << '\n';
         return 2;
     }
@@ -371,31 +438,33 @@ int runLab(const LabRunOptions& options) {
     initialFrame.goalDistance = distance(initialPhysics.position, goal);
     initialFrame.clearance = built.volume->clearanceAt(
         initialPhysics.position, buildSettings.maximumPropagatedDistance);
+    initialFrame.obstacleSeparation = obstacleSeparation(
+        initialPhysics.position, scenario.agent.radius,
+        initialPhysics.obstaclePosition, scenario.obstacle.halfExtents);
+    metrics.minimumObstacleSeparation = initialFrame.obstacleSeparation;
+    const auto logNavigation = [&](double simulationTime) {
+        if (controller.path().points.size() < 2U)
+            return true;
+        if (!telemetry.logPath(controller.path(), simulationTime))
+            return false;
+        const auto* trajectory = controller.trajectory();
+        return !trajectory ||
+            telemetry.logTrajectory(*trajectory, simulationTime);
+    };
     if (!telemetry.logTerrain(terrain) ||
         (scenario.obstacle.reserveMotionEnvelope &&
          !telemetry.logMotionEnvelope(
               envelopeTransform.translation, envelopeExtents)) ||
-        !telemetry.logPath(controller.path(), 0.0) ||
+        !logNavigation(0.0) ||
         !telemetry.logFrame(initialFrame) ||
         !telemetry.logEvent("run_started", scenario.name, 0.0) ||
         !telemetry.flush()) {
         std::cerr << "telemetry_error: " << telemetry.error() << '\n';
         return 2;
     }
-    if (options.live) {
-        std::cout
-            << "\nThe Rerun 3D viewer is open. Terrain, route, agent, "
-               "obstacle and metrics are already configured.\n"
-            << "Press Enter to start the live run..."
-            << std::flush;
-        std::cin.get();
-        std::cout << '\n';
-    }
-
     auto previousVelocity = Vec3{};
     float replanClock{};
     NavigationDynamicReplanner replanner;
-    auto nextWallTick = std::chrono::steady_clock::now();
     for (std::size_t step = 0; step < scenario.maximumSteps; ++step) {
         const auto simulationTime =
             static_cast<float>(step) * scenario.timeStep;
@@ -458,6 +527,11 @@ int runLab(const LabRunOptions& options) {
             updated.position, buildSettings.maximumPropagatedDistance);
         metrics.minimumObservedClearance = std::min(
             metrics.minimumObservedClearance, clearance);
+        const float currentObstacleSeparation = obstacleSeparation(
+            updated.position, scenario.agent.radius,
+            updated.obstaclePosition, scenario.obstacle.halfExtents);
+        metrics.minimumObstacleSeparation = std::min(
+            metrics.minimumObstacleSeparation, currentObstacleSeparation);
 
         replanClock += scenario.timeStep;
         if (replanClock >= scenario.replanIntervalSeconds) {
@@ -472,6 +546,10 @@ int runLab(const LabRunOptions& options) {
                         *built.volume, scenario.agent.radius)) {
                     ++metrics.validPathCycles;
                     ++metrics.successfulReplans;
+                    if (!logNavigation(metrics.simulationSeconds)) {
+                        recordFailure(metrics, telemetry.error());
+                        break;
+                    }
                 } else {
                     ++metrics.failedReplans;
                 }
@@ -483,8 +561,7 @@ int runLab(const LabRunOptions& options) {
                 else if (replanned.level == NavigationReplanLevel::fullReplan)
                     ++metrics.fullReplans;
                 ++metrics.successfulReplans;
-                if (!telemetry.logPath(
-                        controller.path(), metrics.simulationSeconds)) {
+                if (!logNavigation(metrics.simulationSeconds)) {
                     recordFailure(metrics, telemetry.error());
                     break;
                 }
@@ -509,6 +586,7 @@ int runLab(const LabRunOptions& options) {
             frame.obstacleHalfExtents = scenario.obstacle.halfExtents;
             frame.goalDistance = metrics.finalGoalDistance;
             frame.clearance = clearance;
+            frame.obstacleSeparation = currentObstacleSeparation;
             frame.replans = metrics.replans;
             if (!telemetry.logFrame(frame)) {
                 recordFailure(metrics, telemetry.error());
@@ -526,12 +604,6 @@ int runLab(const LabRunOptions& options) {
             metrics.reachedGoal = true;
             break;
         }
-        if (options.live) {
-            nextWallTick += std::chrono::duration_cast<
-                std::chrono::steady_clock::duration>(
-                    std::chrono::duration<float>(scenario.timeStep));
-            std::this_thread::sleep_until(nextWallTick);
-        }
     }
 
     if (!metrics.reachedGoal) {
@@ -541,7 +613,8 @@ int runLab(const LabRunOptions& options) {
         recordFailure(metrics, "deterministic replay diverged");
     }
     if (!metrics.oracleAgreement) {
-        recordFailure(metrics, "A* oracle found no corresponding route");
+        recordFailure(
+            metrics, "cardinal reachability oracle found no route");
     }
     if (metrics.obstacleContacts != 0U) {
         recordFailure(metrics, "agent contacted the moving obstacle");
@@ -561,6 +634,10 @@ int runLab(const LabRunOptions& options) {
         scenario.expectations.maximumObstacleContacts) {
         recordFailure(metrics, "obstacle contact limit was exceeded");
     }
+    if (metrics.minimumObstacleSeparation <
+        scenario.expectations.minimumObstacleSeparation) {
+        recordFailure(metrics, "minimum obstacle separation was violated");
+    }
     if (metrics.minimumObservedClearance <
         scenario.expectations.minimumObservedClearance) {
         recordFailure(metrics, "minimum clearance expectation was not met");
@@ -576,20 +653,14 @@ int runLab(const LabRunOptions& options) {
     if (!std::isfinite(metrics.minimumObservedClearance)) {
         metrics.minimumObservedClearance = 0.0F;
     }
+    if (!std::isfinite(metrics.minimumObstacleSeparation)) {
+        metrics.minimumObstacleSeparation = 0.0F;
+    }
 
     static_cast<void>(telemetry.logEvent(
         metrics.passed ? "run_passed" : "run_failed",
         metrics.passed ? "all checks passed" : metrics.failure,
         metrics.simulationSeconds));
-    if (options.live) {
-        std::cout
-            << (metrics.passed ? "Run passed." : "Run failed.")
-            << " The final 3D scene is still available.\n"
-            << "Press Enter to close the live connection..."
-            << std::flush;
-        std::cin.get();
-        std::cout << '\n';
-    }
     if (!telemetry.close()) {
         recordFailure(metrics, telemetry.error());
         metrics.passed = false;

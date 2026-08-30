@@ -1,6 +1,6 @@
 {
   "$schema": "./scenario.schema.json",
-  "name": "bridge-and-underpass-routing",
+  "name": "Bridge and Underpass Routing",
   "seed": 42006,
   "time_step": 0.016666667,
   "maximum_steps": 3000,

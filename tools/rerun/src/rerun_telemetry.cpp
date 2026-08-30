@@ -52,10 +52,11 @@ RerunTelemetry::RerunTelemetry(RerunTelemetry&&) noexcept = default;
 RerunTelemetry& RerunTelemetry::operator=(RerunTelemetry&&) noexcept = default;
 
 bool RerunTelemetry::start(
-    const std::filesystem::path& outputDirectory, bool live) {
+    const std::filesystem::path& outputDirectory, bool live,
+    bool spawnViewer, const std::string& recordingId) {
     auto& implementation = *implementation_;
     implementation.recording = std::make_unique<rerun::RecordingStream>(
-        "beyond-the-stars-navigation-laboratory");
+        "beyond-the-stars-navigation-laboratory", recordingId);
     const std::string recordingPath =
         (outputDirectory / "telemetry.rrd").string();
 
@@ -75,10 +76,12 @@ bool RerunTelemetry::start(
         }
         options.hide_welcome_screen = true;
         options.detach_process = true;
-        if (!implementation.accept(
-                implementation.recording->spawn(options),
-                "cannot start the Rerun viewer")) {
-            return false;
+        if (spawnViewer) {
+            if (!implementation.accept(
+                    implementation.recording->spawn(options),
+                    "cannot start the Rerun viewer")) {
+                return false;
+            }
         }
         if (!implementation.accept(
                 implementation.recording->set_sinks(
@@ -144,8 +147,8 @@ bool RerunTelemetry::logPath(
             implementation.recording->try_log(
                 "world/navigation/path",
                 rerun::LineStrips3D(strips)
-                    .with_colors(rerun::Color{25, 205, 255})
-                    .with_radii(rerun::Radius::ui_points(4.0F))),
+                    .with_colors(rerun::Color{85, 135, 170})
+                    .with_radii(rerun::Radius::ui_points(2.0F))),
             "cannot log path to Rerun")) {
         return false;
     }
@@ -158,6 +161,27 @@ bool RerunTelemetry::logPath(
                     rerun::Color{235, 235, 235},
                     rerun::Color{35, 255, 70}})),
         "cannot log path endpoints to Rerun");
+}
+
+bool RerunTelemetry::logTrajectory(
+    std::span<const Vec3> points, double simulationTime) {
+    auto& implementation = *implementation_;
+    if (!implementation.started || points.size() < 2U) {
+        implementation.error = "cannot log an invalid Rerun trajectory";
+        return false;
+    }
+    implementation.setTime(simulationTime);
+    std::vector<rerun::Position3D> positions;
+    positions.reserve(points.size());
+    for (const Vec3 pointValue : points)
+        positions.push_back(position(pointValue));
+    return implementation.accept(
+        implementation.recording->try_log(
+            "world/navigation/smoothed_trajectory",
+            rerun::LineStrips3D({rerun::LineStrip3D{positions}})
+                .with_colors(rerun::Color{255, 205, 45})
+                .with_radii(rerun::Radius::ui_points(5.0F))),
+        "cannot log trajectory to Rerun");
 }
 
 bool RerunTelemetry::logMotionEnvelope(
@@ -217,6 +241,9 @@ bool RerunTelemetry::logFrame(const RerunFrame& frame) {
     recording.log(
         "metrics/goal_distance", rerun::Scalars(frame.goalDistance));
     recording.log("metrics/clearance", rerun::Scalars(frame.clearance));
+    recording.log(
+        "metrics/obstacle_separation",
+        rerun::Scalars(frame.obstacleSeparation));
     recording.log(
         "metrics/replans",
         rerun::Scalars(static_cast<double>(frame.replans)));

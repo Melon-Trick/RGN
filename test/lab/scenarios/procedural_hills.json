@@ -1,6 +1,6 @@
 {
   "$schema": "./scenario.schema.json",
-  "name": "procedural-hills-moving-obstacle",
+  "name": "Procedural Hills: Moving Obstacle",
   "seed": 20260829,
   "time_step": 0.016666667,
   "maximum_steps": 2400,

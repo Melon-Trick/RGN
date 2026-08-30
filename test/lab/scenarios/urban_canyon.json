@@ -1,6 +1,6 @@
 {
   "$schema": "./scenario.schema.json",
-  "name": "dense-urban-canyon",
+  "name": "Dense Urban Canyon",
   "seed": 42003,
   "time_step": 0.016666667,
   "maximum_steps": 3200,

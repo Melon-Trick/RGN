@@ -30,6 +30,7 @@ struct RerunFrame {
     Vec3 desiredVelocity{};
     float goalDistance{};
     float clearance{};
+    float obstacleSeparation{};
     std::size_t replans{};
 };
 
@@ -43,11 +44,14 @@ public:
     RerunTelemetry& operator=(const RerunTelemetry&) = delete;
 
     [[nodiscard]] bool start(
-        const std::filesystem::path& outputDirectory, bool live);
+        const std::filesystem::path& outputDirectory, bool live,
+        bool spawnViewer, const std::string& recordingId);
     [[nodiscard]] bool logTerrain(
         std::span<const Vec3> vertices,
         std::span<const RerunColor> colors);
     [[nodiscard]] bool logPath(
+        std::span<const Vec3> points, double simulationTime);
+    [[nodiscard]] bool logTrajectory(
         std::span<const Vec3> points, double simulationTime);
     [[nodiscard]] bool logMotionEnvelope(
         Vec3 center, Vec3 halfExtents, double simulationTime);

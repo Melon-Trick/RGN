@@ -145,18 +145,20 @@ if (-not $SkipBuild) {
 
 $failures = [System.Collections.Generic.List[string]]::new()
 if (-not $BenchmarksOnly) {
-    foreach ($entry in $scenarios) {
+    for ($scenarioIndex = 0; $scenarioIndex -lt $scenarios.Count; $scenarioIndex++) {
+        $entry = $scenarios[$scenarioIndex]
         $scenarioPath = "test/lab/scenarios/$($entry.File.Name)"
         $outputPath = "test/artifacts/visual/$($entry.Id)"
+        $viewerMode = if ($scenarioIndex -eq 0) { '--live' } else { '--connect' }
         Write-Host "`n=== $($entry.Name) [$($entry.Id)] ===" -ForegroundColor Cyan
-        Write-Host 'The initial scene is loaded. Press Enter here to move the agent.' `
+        Write-Host 'Recording the complete simulation for UI playback...' `
             -ForegroundColor Yellow
 
         try {
             Invoke-WslCommand (
                 "cd $quotedRoot && ./build/lab/test/lab/beyond-the-stars.lab " +
                 "--scenario $(ConvertTo-BashLiteral $scenarioPath) " +
-                "--output $(ConvertTo-BashLiteral $outputPath) --live"
+                "--output $(ConvertTo-BashLiteral $outputPath) $viewerMode"
             )
         } catch {
             $failures.Add($entry.Id)

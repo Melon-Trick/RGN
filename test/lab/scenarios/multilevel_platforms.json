@@ -1,6 +1,6 @@
 {
   "$schema": "./scenario.schema.json",
-  "name": "multilevel-platform-network",
+  "name": "Multilevel Platform Network",
   "seed": 42002,
   "time_step": 0.016666667,
   "maximum_steps": 3200,

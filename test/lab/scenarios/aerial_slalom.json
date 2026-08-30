@@ -1,6 +1,6 @@
 {
   "$schema": "./scenario.schema.json",
-  "name": "aerial-slalom-complex-geometry",
+  "name": "Aerial Slalom: Complex Geometry",
   "seed": 42001,
   "time_step": 0.016666667,
   "maximum_steps": 3600,

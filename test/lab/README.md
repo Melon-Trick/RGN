@@ -6,7 +6,8 @@ path:
 1. generate a seeded heightfield and feed the same samples to navigation and physics;
 2. build a BeyondTheStars volume and install both a moving oriented-box
    occluder and its conservative motion envelope;
-3. compare the primary query with deterministic replay and an A* oracle;
+3. compare the primary query with deterministic replay and an independent
+   cardinal-connectivity oracle;
 4. convert the route to a continuous trajectory when validation permits it;
 5. apply BeyondTheStars movement commands as forces to a dynamic Jolt capsule;
 6. update and replan around the independently simulated kinematic obstacle;
@@ -84,12 +85,24 @@ Install the checksum-verified native viewer once:
 The live command opens Rerun directly. Its 3D view and simulation timeline are
 preconfigured by the recording; no URL, frame or panel needs to be selected.
 
-The runner publishes and flushes the complete initial scene, then waits for
-Enter in the PowerShell window before moving the agent. It waits again after
-the run so the final state remains inspectable. Live mode is paced at the
-scenario timestep; headless mode runs as fast as the host permits while
-retaining simulation timestamps. The resulting RRD can be opened directly in
-Rerun, while NDJSON remains the neutral and script-friendly telemetry export.
+The launcher opens one viewer, records every selected scenario into that same
+viewer with a stable human-readable scenario name, and never waits for
+terminal input. Simulation frames are generated as fast as the host permits
+while retaining exact simulation timestamps. Select a recording in Rerun and
+use its timeline play button to replay the agent at the desired speed. The
+resulting RRD files can also be opened directly, while NDJSON remains the
+neutral and script-friendly telemetry export.
+
+Roof vertices are rendered translucent in the laboratory so enclosed mazes,
+tunnels and vertical shafts remain inspectable without weakening their
+navigation or physics collision geometry.
+
+The thin blue line is the discrete search path. The thicker yellow line is the
+collision-validated continuous trajectory actually consumed by the movement
+controller. Both are versioned on every successful replan. The laboratory also
+records the geometric agent-to-obstacle separation on every physics step and
+fails a scenario below its explicit `minimum_obstacle_separation`; a zero Jolt
+contact count alone is not accepted as visual safety proof.
 
 ## Add a scenario
 

@@ -9,7 +9,7 @@ namespace {
 void printUsage() {
     std::cout
         << "Usage: beyond-the-stars.lab --scenario FILE --output DIRECTORY "
-           "[--live|--headless]\n";
+           "[--live|--connect|--headless]\n";
 }
 
 } // namespace
@@ -24,6 +24,10 @@ int main(int argc, char** argv) {
             options.outputDirectory = argv[++index];
         } else if (argument == "--live") {
             options.live = true;
+            options.spawnViewer = true;
+        } else if (argument == "--connect") {
+            options.live = true;
+            options.spawnViewer = false;
         } else if (argument == "--headless") {
             options.live = false;
         } else if (argument == "--help" || argument == "-h") {

@@ -1,6 +1,6 @@
 {
   "$schema": "./scenario.schema.json",
-  "name": "dynamic-interception-repair",
+  "name": "Dynamic Interception and Repair",
   "seed": 73021,
   "time_step": 0.016666667,
   "maximum_steps": 2400,

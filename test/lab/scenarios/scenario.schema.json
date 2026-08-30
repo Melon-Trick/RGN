@@ -89,7 +89,8 @@
         "minimum_path_repairs": {"type": "integer", "minimum": 0},
         "maximum_failed_replans": {"type": "integer", "minimum": 0},
         "maximum_obstacle_contacts": {"type": "integer", "minimum": 0},
-        "minimum_observed_clearance": {"type": "number", "minimum": 0}
+        "minimum_observed_clearance": {"type": "number", "minimum": 0},
+        "minimum_obstacle_separation": {"type": "number", "minimum": 0}
       }
     }
   },

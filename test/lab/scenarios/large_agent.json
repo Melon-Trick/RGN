@@ -1,6 +1,6 @@
 {
   "$schema": "./scenario.schema.json",
-  "name": "large-agent-clearance",
+  "name": "Large-Agent Clearance",
   "seed": 918273,
   "time_step": 0.016666667,
   "maximum_steps": 3000,

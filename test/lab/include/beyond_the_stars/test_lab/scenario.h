@@ -66,6 +66,7 @@ struct ExpectationSettings {
     std::size_t maximumFailedReplans{};
     std::size_t maximumObstacleContacts{};
     float minimumObservedClearance{};
+    float minimumObstacleSeparation{0.1F};
 
     [[nodiscard]] bool valid() const noexcept;
 };

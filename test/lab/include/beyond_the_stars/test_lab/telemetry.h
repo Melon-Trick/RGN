@@ -8,6 +8,10 @@
 #include <memory>
 #include <string>
 
+namespace beyond_the_stars {
+class NavigationTrajectory;
+}
+
 namespace beyond_the_stars::test_lab {
 
 class Terrain;
@@ -21,6 +25,7 @@ struct TelemetryFrame {
     Vec3 obstacleHalfExtents{};
     float goalDistance{};
     float clearance{};
+    float obstacleSeparation{};
     std::size_t replans{};
 };
 
@@ -34,11 +39,14 @@ public:
     Telemetry& operator=(const Telemetry&) = delete;
 
     [[nodiscard]] bool start(
-        const std::filesystem::path& outputDirectory, bool live);
+        const std::filesystem::path& outputDirectory, bool live,
+        bool spawnViewer, const std::string& recordingId);
     [[nodiscard]] bool logTerrain(const Terrain& terrain);
     [[nodiscard]] bool logMotionEnvelope(
         Vec3 center, Vec3 halfExtents, double simulationTime = 0.0);
     [[nodiscard]] bool logPath(const Path& path, double simulationTime);
+    [[nodiscard]] bool logTrajectory(
+        const NavigationTrajectory& trajectory, double simulationTime);
     [[nodiscard]] bool logFrame(const TelemetryFrame& frame);
     [[nodiscard]] bool logEvent(
         std::string type, std::string message, double simulationTime);

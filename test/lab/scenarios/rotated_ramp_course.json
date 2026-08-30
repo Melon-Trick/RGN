@@ -1,6 +1,6 @@
 {
   "$schema": "./scenario.schema.json",
-  "name": "rotated-ramp-volume-course",
+  "name": "Rotated Ramp Volume Course",
   "seed": 42005,
   "time_step": 0.016666667,
   "maximum_steps": 3000,
