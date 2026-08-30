@@ -214,6 +214,16 @@ From Linux or WSL with `clang-tidy` installed:
 ./tools/lint/run_clang_tidy.sh
 ```
 
+JetBrains-specific inspections can also be exported headlessly after closing
+CLion (the IDE does not permit a second inspection instance):
+
+```powershell
+.\tools\lint\run_clion_inspections.ps1
+```
+
+Reports are written below `build/Windows/clion-inspections` and can be imported
+through CLion's **Code | Analyze Code | View Offline Inspection Results**.
+
 The complete native Windows suite can be built and tested directly from
 PowerShell. The runner discovers CLion, exposes its MinGW runtime DLLs and
 isolates each CTest child when required, preventing blocked Windows loader
