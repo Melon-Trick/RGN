@@ -21,6 +21,12 @@
       }
     },
     {
+      "name": "native-windows-dev",
+      "displayName": "Native development (Windows isolated build tree)",
+      "inherits": "native-dev",
+      "binaryDir": "${sourceDir}/build/${hostSystemName}/native-dev"
+    },
+    {
       "name": "lint",
       "displayName": "Strict first-party C++ static analysis",
       "inherits": "native-dev",
@@ -117,6 +123,10 @@
       "configurePreset": "native-dev"
     },
     {
+      "name": "native-windows-dev",
+      "configurePreset": "native-windows-dev"
+    },
+    {
       "name": "native-minimal",
       "configurePreset": "native-minimal"
     },
@@ -145,6 +155,13 @@
     {
       "name": "native-dev",
       "configurePreset": "native-dev",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "native-windows-dev",
+      "configurePreset": "native-windows-dev",
       "output": {
         "outputOnFailure": true
       }

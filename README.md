@@ -214,6 +214,15 @@ From Linux or WSL with `clang-tidy` installed:
 ./tools/lint/run_clang_tidy.sh
 ```
 
+The complete native Windows suite can be built and tested directly from
+PowerShell. The runner discovers CLion, exposes its MinGW runtime DLLs and
+isolates each CTest child when required, preventing blocked Windows loader
+dialogs:
+
+```powershell
+.\tools\test\run_native_tests.ps1
+```
+
 ## Closed-loop validation laboratory
 
 The optional `test` package connects the production native target to a seeded

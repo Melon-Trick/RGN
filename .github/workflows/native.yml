@@ -80,3 +80,14 @@ jobs:
         run: >-
           ctest --test-dir build/native-tsan --output-on-failure
           -R "math-svo|incremental-topology|runtime-scalability|production-runtime|plugin-host"
+
+  full-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure complete native stack
+        run: cmake --preset native-windows-dev
+      - name: Build complete native stack
+        run: cmake --build --preset native-windows-dev --parallel
+      - name: Test complete native stack
+        run: ctest --preset native-windows-dev --output-on-failure
