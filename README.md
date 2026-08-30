@@ -193,8 +193,8 @@ cache corruption.
 
 Every native implementation module remains a real, indexable CMake target even
 when that capability is excluded from the selected product. CMake also rejects
-any `.cpp` or `.cc` that has not been assigned to exactly one native module, so
-new files cannot silently become orphaned in CLion.
+any `.cpp` that has not been assigned to exactly one native module, so new files
+cannot silently become orphaned in CLion.
 
 ## Closed-loop validation laboratory
 

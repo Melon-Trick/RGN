@@ -161,11 +161,11 @@ set(BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/steering/steering_velocity_solver.cpp")
 
 set(BEYONDTHESTARS_NATIVE_RECIPROCAL_AVOIDANCE_SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/reciprocal/agent.cc"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/reciprocal/kd_tree.cc"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/reciprocal/plane.cc"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/reciprocal/reciprocal_simulator.cc"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/reciprocal/vector3.cc")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/reciprocal/agent.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/reciprocal/kd_tree.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/reciprocal/plane.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/reciprocal/reciprocal_simulator.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/reciprocal/vector3.cpp")
 
 set(BEYONDTHESTARS_NATIVE_GROUND_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_provider.cpp")
@@ -193,6 +193,15 @@ set(BEYONDTHESTARS_NATIVE_GROUND_INTERNAL_SOURCES
 # Keep the explicit module manifests authoritative. A newly added translation
 # unit must be assigned to exactly one module before the project can configure,
 # which prevents IDE-orphaned files and accidental omissions from production.
+file(GLOB_RECURSE bts_nonstandard_native_sources CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cxx")
+if(bts_nonstandard_native_sources)
+    list(JOIN bts_nonstandard_native_sources "\n  " bts_nonstandard_list)
+    message(FATAL_ERROR
+        "Native C++ sources must use the .cpp extension:\n  ${bts_nonstandard_list}")
+endif()
+
 set(bts_registered_native_sources
     ${BEYONDTHESTARS_NATIVE_CORE_SOURCES}
     ${BEYONDTHESTARS_NATIVE_REGISTRY_SOURCES}
@@ -212,7 +221,6 @@ if(NOT bts_registered_source_count EQUAL bts_unique_source_count)
 endif()
 
 file(GLOB_RECURSE bts_discovered_native_sources CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cc"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
 
 set(bts_unregistered_native_sources ${bts_discovered_native_sources})

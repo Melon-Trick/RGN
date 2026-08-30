@@ -1,5 +1,5 @@
 /*
- * vector3.cc
+ * vector3.cpp
  * Derived from RVO2-3D.
  *
  * SPDX-FileCopyrightText: 2008 University of North Carolina at Chapel Hill

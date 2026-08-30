@@ -6,7 +6,6 @@ function(bts_assert_no_dependencies layer)
     foreach(root IN LISTS ARG_ROOTS)
         file(GLOB_RECURSE root_files CONFIGURE_DEPENDS
             "${root}/*.h"
-            "${root}/*.cc"
             "${root}/*.cpp")
         list(APPEND files ${root_files})
     endforeach()
