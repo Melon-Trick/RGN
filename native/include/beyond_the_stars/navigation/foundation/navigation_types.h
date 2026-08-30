@@ -11,22 +11,33 @@
 
 namespace beyond_the_stars {
 
+/// Hierarchical spatial key used for deterministic voxel ordering.
 using SpatialCode = std::uint64_t;
+/// Stable identity of one independently built navigation volume.
 using VolumeId = std::uint64_t;
+/// Stable identity of one streamable navigation chunk.
 using NavigationChunkId = std::uint64_t;
+/// Stable identity of a moving navigation reference frame.
 using NavigationReferenceFrameId = std::uint64_t;
+/// Hierarchy layer index, where zero is the finest stored layer.
 using LayerIndex = std::uint8_t;
+/// Index of a node inside one hierarchy layer.
 using NodeIndex = std::uint32_t;
+/// Signed leaf-node index; negative values represent absence.
 using LeafIndex = std::int32_t;
+/// Index of one sub-cell within a compact hierarchy node.
 using SubNodeIndex = std::uint8_t;
+/// Encoded cardinal neighbour direction.
 using NeighbourDirection = std::uint8_t;
 
+/// On-disk navigation-volume format version.
 enum class NavigationVersion : std::uint8_t {
     initial = 1,
     stableVolumeIdentity = 2,
     latest = stableVolumeIdentity,
 };
 
+/// Compact, validated address of a node/sub-node in a volume hierarchy.
 struct NodeAddress {
     static constexpr LayerIndex invalidLayer = 15;
     static constexpr NodeIndex maximumNodeIndex = (1U << 22U) - 1U;
@@ -56,6 +67,7 @@ struct NodeAddress {
     constexpr bool operator==(const NodeAddress&) const noexcept = default;
 };
 
+/// Compact occupancy of the 64 sub-cells represented by one leaf.
 struct NavigationLeafNode {
     std::uint64_t occlusionMask{};
 
@@ -71,6 +83,7 @@ struct NavigationLeafNode {
     }
 };
 
+/// Sparse hierarchy node with child and cardinal-neighbour links.
 struct NavigationNode {
     SpatialCode spatialCode{};
     NodeAddress firstChild{};
@@ -85,6 +98,7 @@ struct NavigationNode {
     }
 };
 
+/// Directed connection between voxels in the same or different volumes.
 struct NavigationVoxelConnection {
     VolumeId localVolume{};
     SpatialCode local{};
@@ -95,12 +109,14 @@ struct NavigationVoxelConnection {
     constexpr bool operator==(const NavigationVoxelConnection&) const noexcept = default;
 };
 
+/// All cross-volume portal cells between a pair of volumes.
 struct NavigationChunkAdjacency {
     VolumeId firstVolume{};
     VolumeId secondVolume{};
     std::vector<NavigationVoxelConnection> portals;
 };
 
+/// Lightweight engine-neutral three-dimensional float vector.
 struct Vec3 {
     float x{};
     float y{};

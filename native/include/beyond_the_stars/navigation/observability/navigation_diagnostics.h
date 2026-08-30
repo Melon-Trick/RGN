@@ -15,6 +15,7 @@
 
 namespace beyond_the_stars {
 
+/// Severity assigned to a structured navigation log record.
 enum class NavigationLogLevel {
     trace,
     debug,
@@ -23,6 +24,7 @@ enum class NavigationLogLevel {
     error
 };
 
+/// Timestamped structured diagnostic message.
 struct NavigationLogRecord {
     NavigationLogLevel level{NavigationLogLevel::information};
     std::chrono::steady_clock::time_point timestamp{};
@@ -30,25 +32,30 @@ struct NavigationLogRecord {
     std::string message;
 };
 
+/// Non-throwing host logging extension point.
 class INavigationLogger {
 public:
     virtual ~INavigationLogger() = default;
     virtual void write(const NavigationLogRecord& record) noexcept = 0;
 };
 
+/// Logger that intentionally discards every record.
 class NavigationNullLogger final : public INavigationLogger {
 public:
     void write(const NavigationLogRecord&) noexcept override {}
 };
 
+/// Search-expansion sample captured for visual debugging.
 struct NavigationExpandedNode {
     VolumeId volume{};
     Int3 coordinate{};
     float accumulatedCost{};
 };
 
+/// Thread-safe bounded recorder for expanded search nodes.
 class NavigationQueryDebugTrace final : public NavigationQueryObserver {
 public:
+    /// Retains at most @p maximumRecordedNodes before counting drops.
     explicit NavigationQueryDebugTrace(std::size_t maximumRecordedNodes = 100'000);
 
     void expanded(VolumeId volume, Int3 coordinate, float accumulatedCost) noexcept override;
@@ -63,6 +70,7 @@ private:
     std::size_t droppedNodeCount_{};
 };
 
+/// Kind of engine-neutral primitive emitted in a debug frame.
 enum class NavigationDebugPrimitiveKind {
     occupiedVoxel,
     pathSegment,
@@ -70,6 +78,7 @@ enum class NavigationDebugPrimitiveKind {
     expandedNode,
 };
 
+/// Minimal line/point/scalar primitive consumable by any renderer.
 struct NavigationDebugPrimitive {
     NavigationDebugPrimitiveKind kind{NavigationDebugPrimitiveKind::occupiedVoxel};
     Vec3 first{};
@@ -77,14 +86,17 @@ struct NavigationDebugPrimitive {
     float scalar{};
 };
 
+/// Bounded visualization snapshot tied to a volume revision.
 struct NavigationDebugFrame {
     std::uint64_t volumeRevision{};
     std::vector<NavigationDebugPrimitive> primitives;
     bool truncated{};
 };
 
+/// Converts navigation state into engine-neutral debug primitives.
 class NavigationDebugFrameBuilder final {
 public:
+    /// Captures occupied cells, optional path and optional expansion trace.
     [[nodiscard]] static NavigationDebugFrame
     capture(const Volume& volume,
             const Path* path = nullptr,
@@ -92,8 +104,10 @@ public:
             std::size_t maximumPrimitives = 250'000);
 };
 
+/// Bounded diagnostic record store with optional immediate host forwarding.
 class NavigationDiagnostics final {
 public:
+    /// Retains at most @p maximumRecords and defaults to a null logger.
     explicit NavigationDiagnostics(std::size_t maximumRecords = 4'096,
                                    std::shared_ptr<INavigationLogger> logger = {});
 

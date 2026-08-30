@@ -11,21 +11,23 @@
 
 namespace beyond_the_stars {
 
+/// Parallelism, adjacency and allocation budgets for offline chunk preparation.
 struct NavigationChunkBuildSettings {
+    /// Hard upper bound preventing accidental unbounded worker creation.
     static constexpr std::size_t maximumWorkerCount{256};
 
     float maximumConnectionGap{0.001F};
     std::size_t maximumBoundaryVoxelsPerChunk{1'000'000};
     std::size_t maximumNeighboursPerVoxel{3};
-    // Zero selects workload-aware, bounded hardware concurrency.
+    /// Zero selects workload-aware, bounded hardware concurrency.
     std::size_t workerCount{};
 
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Deterministic work and publication counters from chunk preparation.
 struct NavigationChunkBuildStats {
-    // chunks is the resulting world size. Evaluated counters describe work;
-    // rebuilt/reused counters describe the published generation.
+    /// Resulting world size; evaluated/rebuilt/reused fields describe incremental work.
     std::size_t chunks{};
     std::size_t chunksEvaluated{};
     std::size_t chunksRebuilt{};
@@ -38,11 +40,13 @@ struct NavigationChunkBuildStats {
     std::size_t workersUsed{};
 };
 
+/// Replacement chunk targeting an index in a previously prepared generation.
 struct NavigationChunkReplacement {
     std::size_t index{};
     std::shared_ptr<NavigationChunk> chunk;
 };
 
+/// Prepared chunk generation, work counters and failure message.
 struct NavigationChunkBuildResult {
     std::vector<std::shared_ptr<NavigationChunk>> chunks;
     NavigationChunkBuildStats stats{};
@@ -53,10 +57,11 @@ struct NavigationChunkBuildResult {
     }
 };
 
-// Offline composition boundary between volume generation and runtime streaming.
-// All work happens on copies: failed builds never modify their inputs.
+/// Offline composition boundary between volume generation and runtime streaming.
+/// All work happens on copies: failed builds never modify their inputs.
 class NavigationChunkBuilder final {
 public:
+    /// Converts partitioned volume build output into one multi-volume chunk.
     [[nodiscard]] static std::shared_ptr<NavigationChunk>
     fromPartitions(const PartitionedVolumeBuildResult& partitions);
 
@@ -64,8 +69,8 @@ public:
     prepare(std::span<const std::shared_ptr<NavigationChunk>> chunks,
             const NavigationChunkBuildSettings& settings = {});
 
-    // Rebuilds changed chunks and their old/new geometric neighbours. Chunks
-    // outside that local set retain their original shared ownership.
+    /// Rebuilds changed chunks and their old/new geometric neighbours.
+    /// Chunks outside that local set retain their original shared ownership.
     [[nodiscard]] static NavigationChunkBuildResult
     prepareIncremental(std::span<const std::shared_ptr<NavigationChunk>> preparedChunks,
                        std::span<const NavigationChunkReplacement> replacements,

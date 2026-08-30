@@ -6,6 +6,7 @@
 
 namespace beyond_the_stars {
 
+/// Collision, cost and clearance measurements for one candidate segment.
 struct NavigationPathSegmentEvaluation {
     bool valid{};
     float cost{};
@@ -13,8 +14,10 @@ struct NavigationPathSegmentEvaluation {
     std::size_t validationSamples{};
 };
 
+/// Deterministic path simplification, smoothing and final validation utilities.
 class NavigationPathPostProcessor final {
 public:
+    /// Applies the post-processing stages enabled by @p options in place.
     [[nodiscard]] static bool
     process(Path& path, const Volume& volume, const QueryOptions& options);
 

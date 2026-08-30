@@ -14,9 +14,12 @@
 
 namespace beyond_the_stars {
 
+/// Unique identity of one active special-action execution.
 using NavigationActionExecutionId = std::uint64_t;
+/// Movement request that owns an action execution.
 using NavigationMoveRequestId = std::uint64_t;
 
+/// Lifecycle result returned by an action handler.
 enum class NavigationActionStatus {
     running,
     succeeded,
@@ -25,6 +28,7 @@ enum class NavigationActionStatus {
     timedOut,
 };
 
+/// Immutable per-callback context supplied to an action handler.
 struct NavigationActionContext {
     NavigationActionExecutionId execution{};
     NavigationMoveRequestId request{};
@@ -33,17 +37,21 @@ struct NavigationActionContext {
     float elapsedSeconds{};
 };
 
+/// Per-execution host extension for doors, jumps, teleports and arbitrary transitions.
 class INavigationActionHandler {
 public:
     virtual ~INavigationActionHandler() = default;
+    /// Starts execution; false rejects it without entering update().
     [[nodiscard]] virtual bool begin(const NavigationActionContext& context) noexcept = 0;
     [[nodiscard]] virtual NavigationActionStatus update(const NavigationActionContext& context,
                                                         float deltaTime) noexcept = 0;
     virtual void cancel(const NavigationActionContext& context) noexcept = 0;
 };
 
+/// Factory producing isolated handler state for each action execution.
 using NavigationActionHandlerFactory = std::function<std::unique_ptr<INavigationActionHandler>()>;
 
+/// Handler factory and concurrency capacity for one registration.
 struct NavigationActionRegistration {
     NavigationActionHandlerFactory factory;
     std::size_t capacity{1};
@@ -53,6 +61,7 @@ struct NavigationActionRegistration {
     }
 };
 
+/// Public snapshot of an active or terminal action execution.
 struct NavigationActionExecution {
     NavigationActionExecutionId id{};
     NavigationMoveRequestId request{};
@@ -62,8 +71,13 @@ struct NavigationActionExecution {
     float timeoutSeconds{10.0F};
 };
 
+/// Capacity-aware registry and executor for application-defined transition actions.
+///
+/// Transition-specific handlers take precedence over action-wide handlers. User callbacks are
+/// serialized per execution and never invoked while the system's registry lock is held.
 class NavigationActionSystem final {
 public:
+    /// Registers/replaces the fallback handler for @p action.
     bool registerHandler(NavAction action, NavigationActionRegistration registration);
     bool registerTransitionHandler(NavTransitionId transition,
                                    NavigationActionRegistration registration);

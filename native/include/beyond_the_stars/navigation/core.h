@@ -1,5 +1,8 @@
 #pragma once
 
+/// @file
+/// Dependency-light core of the supported C++ API: values, geometry, sparse volumes and planners.
+
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_shape.h>

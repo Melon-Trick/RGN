@@ -10,8 +10,13 @@
 
 namespace beyond_the_stars {
 
+/// Atomic publication point for the mutable application navigation world.
+///
+/// Mutations construct a new immutable snapshot generation. Readers never observe a partially
+/// updated set of volumes or portals and can retain older generations safely.
 class VolumeRegistry final {
 public:
+    /// Constructs an empty registry at its initial generation.
     VolumeRegistry();
     ~VolumeRegistry();
     VolumeRegistry(const VolumeRegistry&) = delete;

@@ -1,12 +1,18 @@
 #pragma once
 
-/*
- * Stable C ABI for foreign-function interfaces.
+/**
+ * @file
+ * @brief Stable C ABI for native consumers and foreign-function interfaces.
  *
- * Callers initialize every extensible structure with its BTS_*_INIT macro.
- * Handles are opaque and must be released with the matching destroy function
- * from the same library instance. No C++ exception crosses this boundary.
- * See docs/api_stability.md for compatibility, ownership and threading rules.
+ * Callers initialize every extensible structure with its `BTS_*_INIT` macro before each call.
+ * Opaque handles are owned by the caller and must be released with the matching destroy function
+ * from the same loaded library instance. Output handles remain null on failure. No C++ exception
+ * crosses this boundary and detailed thread-local failures are available through
+ * bts_native_get_last_error(). See `docs/api_stability.md` for versioning and threading rules.
+ *
+ * @defgroup native_c_api Native C API
+ * @brief Versioned ABI used by Java FFM, JavaScript FFI and other language bindings.
+ * @{
  */
 
 #include <stddef.h>
@@ -438,11 +444,16 @@ typedef struct BtsMovementCommand {
      0,                                                                                            \
      0}
 
+/** @name Version discovery and diagnostics
+ * @{ */
 BTS_NATIVE_API uint32_t BTS_NATIVE_CALL bts_native_api_version(void);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_native_get_version(BtsNativeVersionInfo* version_info);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_last_error(BtsErrorInfo* error);
+/** @} */
 
+/** @name Volume construction and incremental occupancy
+ * @{ */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_volume_create(
     const BtsNavigationVolumeCreateInfo* create_info, BtsNavigationVolume** output_volume);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_volume_create_empty(
@@ -451,7 +462,10 @@ BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_volume_destroy(BtsNavigationV
 BTS_NATIVE_API uint64_t BTS_NATIVE_CALL bts_navigation_volume_id(const BtsNavigationVolume* volume);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_volume_set_occupied(
     BtsNavigationVolume* volume, int32_t x, int32_t y, int32_t z, int occupied);
+/** @} */
 
+/** @name Synchronous path queries and owned path results
+ * @{ */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_find_path(const BtsNavigationVolume* volume,
                          BtsVec3 start,
@@ -473,7 +487,10 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_path_get_point
     const BtsNavigationPath* path, uint64_t index, BtsNavigationPathPointInfo* output_point);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_path_get_info(const BtsNavigationPath* path, BtsNavigationPathInfo* output_info);
+/** @} */
 
+/** @name Atomic worlds and immutable snapshots
+ * @{ */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_world_create(
     const BtsNavigationWorldCreateInfo* create_info, BtsNavigationWorld** output_world);
 BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_world_destroy(BtsNavigationWorld* world);
@@ -492,7 +509,10 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_snapshot_find_path(const BtsNavigationSnapshot* snapshot,
                                   const BtsNavigationPathQuery* query,
                                   BtsNavigationPath** output_path);
+/** @} */
 
+/** @name Asynchronous scheduler and cancellable query handles
+ * @{ */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_scheduler_create(
     const BtsNavigationSchedulerCreateInfo* create_info, BtsNavigationScheduler** output_scheduler);
 BTS_NATIVE_API void BTS_NATIVE_CALL
@@ -515,7 +535,10 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_query_wait(BtsNavigationQuery* query, uint64_t timeout_milliseconds);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_query_get_result(const BtsNavigationQuery* query, BtsNavigationPath** output_path);
+/** @} */
 
+/** @name Continuous collision-checked trajectories
+ * @{ */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_trajectory_create(const BtsNavigationPath* path,
                                  const BtsNavigationVolume* volume,
@@ -529,7 +552,10 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_trajectory_sample(const BtsNavigationTrajectory* trajectory,
                                  float distance,
                                  BtsNavigationTrajectorySample* output_sample);
+/** @} */
 
+/** @name Engine-neutral movement controller
+ * @{ */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_movement_controller_create(const BtsNavigationAgentProfile* agent,
                                const BtsMovementControllerSettings* settings,
@@ -550,7 +576,9 @@ bts_movement_controller_update(BtsMovementController* controller,
                                BtsMovementCommand* output_command);
 BTS_NATIVE_API void BTS_NATIVE_CALL
 bts_movement_controller_clear(BtsMovementController* controller);
+/** @} */
 
+/** Versioned function table returned by bts_native_get_api(). */
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -635,6 +663,7 @@ typedef struct BtsNativeApi {
     void(BTS_NATIVE_CALL* movement_clear)(BtsMovementController*);
 } BtsNativeApi;
 
+/** Returns a zeroed, correctly sized function table request. */
 static inline BtsNativeApi bts_native_api_init(void) {
 #ifdef __cplusplus
     BtsNativeApi api{};
@@ -650,8 +679,11 @@ static inline BtsNativeApi bts_native_api_init(void) {
 
 #define BTS_NATIVE_API_INIT bts_native_api_init()
 
+/** Resolves the function table for @p requested_abi_major into initialized @p output_api. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_major,
                                                                       BtsNativeApi* output_api);
+
+/** @} */
 
 #ifdef __cplusplus
 }

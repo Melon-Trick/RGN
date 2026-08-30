@@ -19,8 +19,10 @@
 
 namespace beyond_the_stars {
 
+/// Stable identity assigned to a streaming interest source.
 using NavigationInvokerId = std::uint64_t;
 
+/// Lazy-load registration for one world chunk.
 struct NavigationChunkDescriptor {
     NavigationChunkId id{};
     Aabb bounds{};
@@ -32,6 +34,7 @@ struct NavigationChunkDescriptor {
     }
 };
 
+/// Moving point of interest controlling chunk residency.
 struct NavigationInvoker {
     NavigationInvokerId id{};
     Vec3 position{};
@@ -41,6 +44,7 @@ struct NavigationInvoker {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Hard residency and memory budgets for streaming.
 struct NavigationStreamingSettings {
     std::size_t maximumLoadedChunks{256};
     std::size_t memoryBudgetBytes{512U * 1024U * 1024U};
@@ -52,6 +56,7 @@ struct NavigationStreamingSettings {
     }
 };
 
+/// Residency counters and cumulative load diagnostics.
 struct NavigationStreamingStats {
     std::size_t registeredChunks{};
     std::size_t loadedChunks{};
@@ -62,8 +67,13 @@ struct NavigationStreamingStats {
     std::uint64_t failedLoadCount{};
 };
 
+/// Budgeted invoker-driven chunk loader with atomic world publication.
+///
+/// Loader callbacks may perform I/O. update() serializes load/unload transactions and publishes
+/// either a complete new VolumeRegistry generation or leaves the previous world untouched.
 class NavigationStreamingSystem final {
 public:
+    /// Constructs a streaming world with optional lifecycle event publication.
     explicit NavigationStreamingSystem(NavigationStreamingSettings settings = {},
                                        std::shared_ptr<NavigationEventSink> events = {});
 

@@ -9,6 +9,7 @@
 
 namespace beyond_the_stars {
 
+/// Registry handles and base options needed to compile a query pipeline.
 struct NavigationPipelineRequest {
     NavigationPlannerHandle planner;
     NavigationCostHandle cost;
@@ -17,6 +18,7 @@ struct NavigationPipelineRequest {
     QueryOptions options;
 };
 
+/// Failure reason produced before a compiled query can exist.
 enum class NavigationPipelineCompileError {
     none,
     plannerNotFound,
@@ -25,8 +27,13 @@ enum class NavigationPipelineCompileError {
     heuristicNotFound,
 };
 
+/// Immutable, allocation-free query hot path resolved from plugin registries.
+///
+/// Compilation retains plugin lifetimes and replaces handles with direct calls, so registry
+/// mutations cannot invalidate an already compiled pipeline.
 class CompiledQueryPipeline final {
 public:
+    /// Executes the bound planner and policies against @p volume.
     [[nodiscard]] PathResult execute(const Volume& volume, Vec3 start, Vec3 goal) const;
     [[nodiscard]] std::string_view plannerName() const noexcept {
         return plannerName_;
@@ -55,6 +62,7 @@ private:
     QueryOptions options_;
 };
 
+/// Compiled pipeline or an actionable handle-resolution error.
 struct NavigationPipelineCompileResult {
     std::optional<CompiledQueryPipeline> pipeline;
     NavigationPipelineCompileError error{NavigationPipelineCompileError::none};
@@ -65,8 +73,10 @@ struct NavigationPipelineCompileResult {
     }
 };
 
+/// Resolves registry handles once to create a stable CompiledQueryPipeline.
 class NavigationQueryCompiler final {
 public:
+    /// Binds non-owning registries, which must outlive calls to compile().
     NavigationQueryCompiler(const NavigationPlannerRegistry& planners,
                             const NavigationCostRegistry& costs,
                             const NavigationConstraintRegistry& constraints,

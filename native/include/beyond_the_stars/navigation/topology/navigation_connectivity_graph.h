@@ -9,13 +9,16 @@
 
 namespace beyond_the_stars {
 
+/// Coarse routing node identified by world bounds.
 struct NavigationConnectivityNode {
     NavigationTopologyNodeId id{};
     Aabb bounds{};
 };
 
+/// Thread-safe immutable-on-publish graph for coarse chunk/provider routing.
 class NavigationConnectivityGraph final {
 public:
+    /// Rebuilds implicit bidirectional portals between geometrically adjacent nodes.
     [[nodiscard]] bool rebuild(std::span<const NavigationConnectivityNode> nodes,
                                float maximumConnectionGap = 0.0F);
     [[nodiscard]] bool rebuild(std::span<const NavigationConnectivityNode> nodes,

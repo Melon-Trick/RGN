@@ -8,8 +8,10 @@
 
 namespace beyond_the_stars {
 
+/// Application-defined group used to select pairwise steering policy.
 using SteeringGroupId = std::uint64_t;
 
+/// Pair-specific social/avoidance weights between two agents.
 struct ContextPairParameters {
     float avoidanceWeight{8.0F};
     float repulsionWeight{1.0F};
@@ -21,6 +23,7 @@ struct ContextPairParameters {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Global prediction, wall and stuck-recovery policy.
 struct ContextSteeringSettings {
     float timeStep{0.05F};
     float predictionTime{1.5F};
@@ -36,6 +39,7 @@ struct ContextSteeringSettings {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Per-agent shape, dynamics, priority and ownership policy.
 struct ContextSteeringAgentSettings {
     float radius{0.5F};
     std::optional<NavigationShape> shape;
@@ -54,6 +58,7 @@ struct ContextSteeringAgentSettings {
     }
 };
 
+/// Observable simulation state for one steering agent.
 struct ContextSteeringAgentState {
     Vec3 position{};
     Vec3 velocity{};
@@ -62,8 +67,10 @@ struct ContextSteeringAgentState {
     bool recovering{};
 };
 
+/// Context-map steering with walls, social groups and deterministic stuck recovery.
 class ContextSteeringSystem final {
 public:
+    /// Constructs an empty system with owned settings.
     explicit ContextSteeringSystem(ContextSteeringSettings settings = {});
     ~ContextSteeringSystem();
     ContextSteeringSystem(ContextSteeringSystem&&) noexcept;

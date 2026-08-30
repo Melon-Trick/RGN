@@ -7,6 +7,7 @@
 
 namespace beyond_the_stars {
 
+/// Geometric and budget policy for automatic adjacent-provider transitions.
 struct NavigationTransitionGenerationSettings {
     float maximumGap{1.0F};
     float endpointInset{0.05F};
@@ -21,6 +22,7 @@ struct NavigationTransitionGenerationSettings {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Generated transition identifiers plus deterministic rejection counters.
 struct NavigationTransitionGenerationReport {
     std::size_t consideredProviderPairs{};
     std::size_t rejectedByDistance{};
@@ -31,8 +33,10 @@ struct NavigationTransitionGenerationReport {
     bool transitionBudgetExhausted{};
 };
 
+/// Discovers short, topology-preserving links between provider boundaries.
 class NavigationTransitionGenerator final {
 public:
+    /// Generates transitions and appends them to @p planner.
     [[nodiscard]] static NavigationTransitionGenerationReport
     generate(MultiDomainPlanner& planner,
              const NavigationTransitionGenerationSettings& settings = {},

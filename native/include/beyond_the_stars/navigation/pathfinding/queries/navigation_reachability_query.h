@@ -9,13 +9,16 @@ namespace beyond_the_stars {
 
 class Volume;
 
+/// Navigable sample paired with path rather than Euclidean distance.
 struct ReachableNavigationPoint {
     Vec3 position{};
     float pathLength{};
 };
 
+/// Higher-level spatial queries whose acceptance requires actual connectivity.
 class NavigationReachabilityQuery final {
 public:
+    /// Samples up to @p count random points reachable from @p origin.
     [[nodiscard]] static std::vector<ReachableNavigationPoint>
     randomPoints(const Volume& volume,
                  Vec3 origin,

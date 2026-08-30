@@ -12,6 +12,7 @@
 
 namespace beyond_the_stars {
 
+/// Serializable chunk payload and residency estimate.
 struct NavigationWorldChunkRecord {
     NavigationChunkId id{};
     std::size_t estimatedBytes{};
@@ -20,6 +21,7 @@ struct NavigationWorldChunkRecord {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Ordered occupied-voxel update targeting one archived chunk.
 struct NavigationWorldDelta {
     std::uint64_t sequence{};
     NavigationChunkId chunk{};
@@ -29,6 +31,7 @@ struct NavigationWorldDelta {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Defensive deserialization limits for untrusted archive input.
 struct NavigationWorldArchiveLimits {
     std::size_t maximumArchiveBytes{2U * 1024U * 1024U * 1024U};
     std::size_t maximumChunks{65'536};
@@ -39,6 +42,7 @@ struct NavigationWorldArchiveLimits {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Work counters produced while applying queued deltas.
 struct NavigationWorldDeltaResult {
     std::size_t deltasApplied{};
     std::size_t volumesTouched{};
@@ -46,14 +50,16 @@ struct NavigationWorldDeltaResult {
     std::size_t hierarchyNodesTouched{};
 };
 
+/// Portable collection of streamable chunks plus ordered incremental edits.
 class NavigationWorldArchive final {
 public:
+    /// Adds one unique valid chunk record.
     [[nodiscard]] bool addChunk(NavigationWorldChunkRecord chunk);
-    // Initializes an empty archive from one complete generated-world batch.
+    /// Initializes an empty archive from one complete generated-world batch.
     [[nodiscard]] std::optional<NavigationChunkBuildStats>
     addGeneratedChunks(std::vector<NavigationWorldChunkRecord> chunks,
                        const NavigationChunkBuildSettings& settings = {});
-    // Replaces existing generated chunks and rebakes only their local topology.
+    /// Replaces existing generated chunks and rebakes only their local topology.
     [[nodiscard]] std::optional<NavigationChunkBuildStats>
     rebuildGeneratedChunks(const std::vector<NavigationWorldChunkRecord>& replacements,
                            const NavigationChunkBuildSettings& settings = {});

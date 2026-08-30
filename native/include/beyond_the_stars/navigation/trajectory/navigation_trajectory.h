@@ -13,6 +13,7 @@ namespace beyond_the_stars {
 class Volume;
 struct NavigationTrajectoryBuildResult;
 
+/// Curve fitting, clearance and adaptive-sampling policy.
 struct NavigationTrajectorySettings {
     float agentRadius{};
     float tangentScale{1.0F};
@@ -24,6 +25,7 @@ struct NavigationTrajectorySettings {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Position and differential properties at one arc-length location.
 struct NavigationTrajectorySample {
     Vec3 position{};
     Vec3 tangent{};
@@ -36,6 +38,7 @@ struct NavigationTrajectorySample {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Outcome of continuous-trajectory construction or retargeting.
 enum class NavigationTrajectoryBuildStatus {
     success,
     invalidSettings,
@@ -44,6 +47,10 @@ enum class NavigationTrajectoryBuildStatus {
     sampleBudgetExceeded,
 };
 
+/// Immutable-topology, continuous collision-checked route representation.
+///
+/// The curve is parameterized by arc length. A trajectory retains its source Path and the volume
+/// revision used for validation, allowing callers to reject stale motion before execution.
 class NavigationTrajectory final {
 public:
     NavigationTrajectory();
@@ -67,8 +74,8 @@ public:
     [[nodiscard]] std::optional<NavigationTrajectorySample>
     sampleNormalized(float normalizedDistance) const noexcept;
 
-    // Rebuilds only the continuous curve over the retained path topology.
-    // It never performs a new graph search and commits atomically on success.
+    /// Rebuilds only the continuous curve over retained topology toward @p destination.
+    /// It never performs a new graph search and commits atomically on success.
     [[nodiscard]] NavigationTrajectoryBuildStatus retarget(const Volume& volume, Vec3 destination);
 
 private:
@@ -77,6 +84,7 @@ private:
     std::unique_ptr<Implementation> implementation_;
 };
 
+/// Optional trajectory and actionable build failure information.
 struct NavigationTrajectoryBuildResult {
     std::optional<NavigationTrajectory> trajectory;
     NavigationTrajectoryBuildStatus status{NavigationTrajectoryBuildStatus::invalidPath};

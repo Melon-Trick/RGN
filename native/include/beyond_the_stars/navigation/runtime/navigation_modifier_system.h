@@ -13,10 +13,14 @@
 
 namespace beyond_the_stars {
 
+/// Stable identifier assigned to a modifier volume.
 using NavigationModifierId = std::uint64_t;
+/// Application-defined bit field describing allowed uses of navigation space.
 using NavigationUsageFlags = std::uint32_t;
+/// Mask containing every usage bit.
 inline constexpr NavigationUsageFlags allNavigationUsageFlags = ~NavigationUsageFlags{};
 
+/// Capability rule evaluated against modifier usage flags.
 struct NavigationUsagePolicy {
     NavigationUsageFlags allowed{allNavigationUsageFlags};
     NavigationUsageFlags required{};
@@ -27,6 +31,7 @@ struct NavigationUsagePolicy {
     }
 };
 
+/// Axis-aligned region that changes traversal cost and/or usage semantics.
 struct NavigationModifierVolume {
     NavigationModifierId id{};
     Aabb bounds{};
@@ -37,13 +42,16 @@ struct NavigationModifierVolume {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Bounded history entry used to invalidate paths after world edits.
 struct NavigationModifierChange {
     std::uint64_t revision{};
     Aabb bounds{};
 };
 
+/// Immutable, spatially indexed modifier generation for concurrent queries.
 class NavigationModifierSnapshot final {
 public:
+    /// Returns the generation represented by this snapshot.
     [[nodiscard]] std::uint64_t revision() const noexcept {
         return revision_;
     }
@@ -65,8 +73,10 @@ private:
     std::vector<std::size_t> globalVolumes_;
 };
 
+/// Query policy adapting a modifier snapshot to edge acceptance and cost.
 class NavigationModifierQueryFilter final : public NavigationQueryFilter {
 public:
+    /// Retains a snapshot and copies the usage policy.
     NavigationModifierQueryFilter(std::shared_ptr<const NavigationModifierSnapshot> snapshot,
                                   NavigationUsagePolicy policy = {});
 
@@ -80,8 +90,10 @@ private:
     NavigationUsagePolicy policy_;
 };
 
+/// Thread-safe copy-on-capture store for dynamic semantic navigation regions.
 class NavigationModifierSystem final {
 public:
+    /// Retains at most @p maximumChangeHistory invalidation records.
     explicit NavigationModifierSystem(std::size_t maximumChangeHistory = 4'096);
 
     [[nodiscard]] std::optional<NavigationModifierId> add(NavigationModifierVolume volume);

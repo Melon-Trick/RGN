@@ -6,8 +6,10 @@
 
 namespace beyond_the_stars {
 
+/// Sparse bit-matrix of cross-volume region reachability.
 class VolumeRegionMatrix final {
 public:
+    /// Largest region identifier representable by one 64-bit mask.
     static constexpr std::uint8_t maximumRegionId = 63;
     static constexpr std::uint16_t maximumVolumeId = 1023;
 

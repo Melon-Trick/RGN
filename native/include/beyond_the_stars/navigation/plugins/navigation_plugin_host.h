@@ -19,6 +19,7 @@ namespace beyond_the_stars {
 class GeometryProvider;
 class NavigationActionSystem;
 
+/// Non-owning host service table exposed during plugin registration.
 struct NavigationPluginServices {
     NavigationPlannerRegistry* planners{};
     NavigationCostRegistry* costs{};
@@ -33,6 +34,7 @@ struct NavigationPluginServices {
     }
 };
 
+/// Semantic version reported by a loaded plugin.
 struct NavigationPluginVersion {
     std::uint32_t major{};
     std::uint32_t minor{};
@@ -41,6 +43,7 @@ struct NavigationPluginVersion {
     constexpr bool operator==(const NavigationPluginVersion&) const noexcept = default;
 };
 
+/// Exact host registrations owned by one plugin and removed on unload.
 struct NavigationPluginExtensions {
     std::vector<NavigationPlannerHandle> planners;
     std::vector<NavigationCostHandle> costs;
@@ -52,6 +55,7 @@ struct NavigationPluginExtensions {
     std::vector<NavigationMotionModelId> motionModels;
 };
 
+/// Immutable public metadata for one loaded plugin.
 struct NavigationPluginInfo {
     std::string id;
     std::string name;
@@ -61,6 +65,7 @@ struct NavigationPluginInfo {
     NavigationPluginExtensions extensions;
 };
 
+/// Actionable dynamic-library load failure.
 enum class NavigationPluginLoadError {
     none,
     invalidHost,
@@ -73,6 +78,7 @@ enum class NavigationPluginLoadError {
     initializationFailed,
 };
 
+/// Loaded plugin metadata or a diagnostic failure.
 struct NavigationPluginLoadResult {
     std::optional<NavigationPluginInfo> plugin;
     NavigationPluginLoadError error{NavigationPluginLoadError::none};
@@ -83,6 +89,7 @@ struct NavigationPluginLoadResult {
     }
 };
 
+/// Outcome of a plugin unload request.
 enum class NavigationPluginUnloadStatus {
     unloaded,
     deferredUntilUnused,
@@ -90,8 +97,13 @@ enum class NavigationPluginUnloadStatus {
     busy,
 };
 
+/// RAII dynamic-plugin loader with registry rollback and safe deferred unload.
+///
+/// Loading is transactional: failed registration removes all extensions already added. A library
+/// remains mapped while compiled pipelines or other shared plugin lifetimes still reference it.
 class NavigationPluginHost final {
 public:
+    /// Binds non-owning services, which must outlive this host.
     explicit NavigationPluginHost(NavigationPluginServices services);
     ~NavigationPluginHost();
     NavigationPluginHost(NavigationPluginHost&&) noexcept;

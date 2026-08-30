@@ -1,5 +1,12 @@
 #pragma once
 
+/// @file
+/// Complete supported C++ runtime API.
+///
+/// This umbrella includes orchestration, registries, providers, streaming, snapshots, plugins,
+/// observability and optional compiled backends. Prefer narrower headers in libraries to keep build
+/// dependencies explicit; applications may use this umbrella at their integration boundary.
+
 #if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
     #include <beyond_the_stars/navigation/avoidance/context_steering.h>
     #include <beyond_the_stars/navigation/avoidance/local_avoidance.h>

@@ -11,6 +11,7 @@
 
 namespace beyond_the_stars {
 
+/// Terminal outcome of a path query.
 enum class PathStatus {
     success,
     partial,
@@ -22,6 +23,7 @@ enum class PathStatus {
     timedOut,
 };
 
+/// One engine-neutral waypoint with motion, clearance and frame metadata.
 struct PathPoint {
     Vec3 position{};
     VolumeId volume{};
@@ -34,6 +36,7 @@ struct PathPoint {
     NavigationReferenceFrameId referenceFrame{};
 };
 
+/// Clearance sample describing the traversable corridor around a path.
 struct NavigationPathCorridorSample {
     Vec3 center{};
     Int3 voxel{};
@@ -42,6 +45,7 @@ struct NavigationPathCorridorSample {
     NavigationReferenceFrameId referenceFrame{};
 };
 
+/// Volume generation captured by a path for staleness checks.
 struct PathVolumeRevision {
     VolumeId volume{};
     std::uint64_t revision{};
@@ -49,6 +53,7 @@ struct PathVolumeRevision {
     constexpr bool operator==(const PathVolumeRevision&) const noexcept = default;
 };
 
+/// Moving-frame generation and transform captured by a path.
 struct PathReferenceFrameRevision {
     NavigationReferenceFrameId frame{};
     std::uint64_t revision{};
@@ -57,6 +62,7 @@ struct PathReferenceFrameRevision {
     constexpr bool operator==(const PathReferenceFrameRevision&) const noexcept = default;
 };
 
+/// Detailed simplification, smoothing and validation work counters.
 struct NavigationPathPostProcessStats {
     std::size_t rawPointCount{};
     std::size_t finalPointCount{};
@@ -68,11 +74,13 @@ struct NavigationPathPostProcessStats {
     bool revertedToRawPath{};
 };
 
+/// Portal crossed at a particular path point.
 struct PathPortalTraversal {
     NavigationPortal portal{};
     std::size_t pathPointIndex{};
 };
 
+/// Complete discrete route and all metadata needed to validate or execute it.
 struct Path {
     std::vector<PathPoint> points;
     std::vector<NavigationPathCorridorSample> corridor;
@@ -94,6 +102,7 @@ struct Path {
     }
 };
 
+/// Path query outcome, route and actionable diagnostic message.
 struct PathResult {
     PathStatus status{PathStatus::invalidRequest};
     Path path;

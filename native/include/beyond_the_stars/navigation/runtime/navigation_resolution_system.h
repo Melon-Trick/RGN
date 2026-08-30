@@ -11,6 +11,7 @@
 
 namespace beyond_the_stars {
 
+/// Named world region and the voxel-build resolution assigned to it.
 struct NavigationResolutionRegion {
     Aabb bounds{};
     VolumeBuildSettings settings{};
@@ -19,6 +20,7 @@ struct NavigationResolutionRegion {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Outcome of a variable-resolution world build.
 enum class NavigationResolutionBuildStatus {
     success,
     invalidRegion,
@@ -27,6 +29,7 @@ enum class NavigationResolutionBuildStatus {
     buildFailed,
 };
 
+/// Global admission and stitching rules for variable-resolution regions.
 struct NavigationResolutionBuildSettings {
     std::size_t maximumRegions{1'024};
     float maximumConnectionGap{0.001F};
@@ -35,6 +38,7 @@ struct NavigationResolutionBuildSettings {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Variable-resolution build outcome and diagnostic summary.
 struct NavigationResolutionBuildResult {
     NavigationResolutionBuildStatus status{NavigationResolutionBuildStatus::invalidRegion};
     std::size_t builtRegions{};
@@ -44,6 +48,7 @@ struct NavigationResolutionBuildResult {
     }
 };
 
+/// Builds and queries a stitched set of volumes with per-region resolution.
 class NavigationResolutionSystem final {
 public:
     NavigationResolutionSystem();

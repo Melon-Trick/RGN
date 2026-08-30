@@ -6,6 +6,7 @@
 
 namespace beyond_the_stars {
 
+/// Kinematic limits and waypoint tolerances for discrete path following.
 struct NavigationPathFollowerSettings {
     float waypointTolerance{0.25F};
     float lookAheadDistance{2.0F};
@@ -16,6 +17,7 @@ struct NavigationPathFollowerSettings {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Engine-neutral velocity and facing target for one follow step.
 struct NavigationDesiredMotion {
     Vec3 velocity{};
     Vec3 direction{};
@@ -30,8 +32,10 @@ struct NavigationDesiredMotion {
     bool valid{};
 };
 
+/// Stateful look-ahead follower for a discrete Path.
 class NavigationPathFollower final {
 public:
+    /// Constructs an empty follower with owned settings.
     explicit NavigationPathFollower(NavigationPathFollowerSettings settings = {});
 
     [[nodiscard]] bool setPath(Path path);

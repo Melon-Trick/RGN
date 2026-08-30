@@ -1,5 +1,20 @@
 #pragma once
 
+/**
+ * @file
+ * @brief Stable C ABI implemented by native BeyondTheStars navigation plugins.
+ *
+ * Plugins export a `bts_navigation_plugin_descriptor` entry point compatible with
+ * BtsPluginGetDescriptorFunction. Every extensible structure must be initialized with its matching
+ * `BTS_PLUGIN_*_INIT` macro. String views and callback inputs are borrowed for the duration of the
+ * call unless a descriptor explicitly states otherwise; plugin-owned callback state must remain
+ * valid until unload. Callbacks must not throw across this ABI.
+ *
+ * @defgroup plugin_c_api Native plugin C API
+ * @brief Planner, policy, provider, geometry, action and motion-model extension contract.
+ * @{
+ */
+
 #include <beyond_the_stars/native_api.h>
 
 #include <stddef.h>
@@ -46,6 +61,7 @@ enum {
     BTS_PLUGIN_CAPABILITY_MOTION_MODEL = UINT64_C(1) << 7
 };
 
+/** Borrowed byte string; data need not be null terminated. */
 typedef struct BtsPluginStringView {
     const char* data;
     size_t size;
@@ -85,6 +101,7 @@ typedef struct BtsPluginQueryOptions {
     uint32_t allow_partial;
 } BtsPluginQueryOptions;
 
+/** Borrowed, read-only volume callback table valid only during the enclosing plugin call. */
 typedef struct BtsPluginVolumeView {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -108,6 +125,7 @@ typedef struct BtsPluginPathSummary {
     float minimum_clearance;
 } BtsPluginPathSummary;
 
+/** Host-owned append-only result writer supplied to planner/provider callbacks. */
 typedef struct BtsPluginPathWriter {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -116,6 +134,7 @@ typedef struct BtsPluginPathWriter {
     void(BTS_PLUGIN_CALL* set_summary)(void* context, const BtsPluginPathSummary* summary);
 } BtsPluginPathWriter;
 
+/** Cooperative cancellation and remaining-runtime budget for a planner callback. */
 typedef struct BtsPluginQueryControl {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -124,6 +143,7 @@ typedef struct BtsPluginQueryControl {
     uint64_t remaining_time_nanoseconds;
 } BtsPluginQueryControl;
 
+/** Complete borrowed context for one plugin path-planning invocation. */
 typedef struct BtsPluginPathRequest {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -322,6 +342,7 @@ typedef struct BtsPluginMotionModelDescriptor {
     BtsPluginMotionStepFunction step;
 } BtsPluginMotionModelDescriptor;
 
+/** Host registration table valid only while the plugin load callback is executing. */
 typedef struct BtsPluginHostApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -353,6 +374,7 @@ typedef BtsPluginStatus(BTS_PLUGIN_CALL* BtsPluginLoadFunction)(const BtsPluginH
                                                                 void* plugin_data);
 typedef void(BTS_PLUGIN_CALL* BtsPluginUnloadFunction)(void* plugin_data);
 
+/** Static plugin metadata and lifecycle callbacks returned by the exported entry point. */
 typedef struct BtsPluginDescriptor {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -437,3 +459,5 @@ typedef BtsPluginStatus(BTS_PLUGIN_CALL* BtsPluginGetDescriptorFunction)(
 #ifdef __cplusplus
 }
 #endif
+
+/** @} */

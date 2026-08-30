@@ -17,3 +17,9 @@ option(BEYONDTHESTARS_BUILD_LAB
 if(BEYONDTHESTARS_BUILD_LAB)
     add_subdirectory(test)
 endif()
+
+option(BEYONDTHESTARS_BUILD_DOCUMENTATION
+    "Build the public native SDK reference with Doxygen" OFF)
+if(BEYONDTHESTARS_BUILD_DOCUMENTATION)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/documentation.cmake")
+endif()

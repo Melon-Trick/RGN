@@ -9,6 +9,7 @@
 
 namespace beyond_the_stars {
 
+/// Rasterization, agent and polygonization policy for ground navigation.
 struct GroundBuildSettings {
     float cellSize{0.3F};
     float cellHeight{0.2F};
@@ -32,6 +33,7 @@ struct GroundBuildSettings {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Outcome of ground-field and navigation-mesh construction.
 enum class GroundBuildStatus {
     success,
     invalidInput,
@@ -41,6 +43,7 @@ enum class GroundBuildStatus {
     navigationMeshFailure,
 };
 
+/// Observable rasterization and polygonization summary.
 struct GroundField {
     Aabb bounds{};
     int width{};
@@ -51,6 +54,7 @@ struct GroundField {
     std::size_t polygonCount{};
 };
 
+/// Ground build outcome, field statistics and diagnostic message.
 struct GroundBuildResult {
     GroundBuildStatus status{GroundBuildStatus::invalidInput};
     GroundField field{};
@@ -60,13 +64,16 @@ struct GroundBuildResult {
     }
 };
 
+/// Stateless ground rasterization utility for build tooling.
 class GroundNavigation final {
 public:
+    /// Rasterizes @p geometry inside @p bounds using defensive budgets.
     [[nodiscard]] GroundBuildResult rasterize(const GeometryProvider& geometry,
                                               Aabb bounds,
                                               const GroundBuildSettings& settings = {}) const;
 };
 
+/// Queryable ground navigation provider backed by a polygon mesh.
 class GroundNavigationProvider final : public INavigationProvider {
 public:
     GroundNavigationProvider();

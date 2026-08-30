@@ -9,9 +9,14 @@ namespace beyond_the_stars {
 
 class Volume;
 
+/// Uniform path-query interface implemented by every navigation domain.
+///
+/// Implementations are expected to be safe for concurrent const queries. Registry clients retain
+/// providers through shared ownership, so their snapshots may outlive the originating world state.
 class INavigationProvider {
 public:
     virtual ~INavigationProvider() = default;
+    /// Returns the movement/navigation domain served by this provider.
     [[nodiscard]] virtual NavDomain domain() const noexcept = 0;
     [[nodiscard]] virtual bool valid() const noexcept = 0;
     [[nodiscard]] virtual Aabb bounds() const noexcept = 0;
@@ -19,8 +24,10 @@ public:
     findPath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const = 0;
 };
 
+/// Adapts an immutable volumetric navigation snapshot to INavigationProvider.
 class VolumeNavigationProvider final : public INavigationProvider {
 public:
+    /// Retains @p volume. A null volume creates an invalid provider.
     explicit VolumeNavigationProvider(std::shared_ptr<const Volume> volume);
 
     [[nodiscard]] NavDomain domain() const noexcept override;

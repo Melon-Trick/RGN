@@ -12,8 +12,10 @@
 
 namespace beyond_the_stars {
 
+/// Stable identity assigned to a semantic navigation area.
 using NavAreaId = std::uint64_t;
 
+/// Built-in descriptive categories; applications may combine semantics with custom usage flags.
 enum class NavSemantic : std::uint8_t {
     none,
     door,
@@ -27,10 +29,12 @@ enum class NavSemantic : std::uint8_t {
     restricted,
 };
 
+/// Returns the mask bit corresponding to @p semantic.
 [[nodiscard]] constexpr std::uint32_t semanticBit(NavSemantic semantic) noexcept {
     return std::uint32_t{1} << static_cast<std::uint8_t>(semantic);
 }
 
+/// Traversal semantics, action and cost attached to an area.
 struct NavAreaMetadata {
     NavSemantic semantic{NavSemantic::none};
     NavAction action{};
@@ -42,19 +46,23 @@ struct NavAreaMetadata {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Resolved area identity, bounds and metadata.
 struct NavAreaMatch {
     NavAreaId id{};
     Aabb bounds{};
     NavAreaMetadata metadata{};
 };
 
+/// Semantic area associated with one discrete path point.
 struct NavigationPathAnnotation {
     std::size_t pathPointIndex{};
     NavAreaMatch area{};
 };
 
+/// Thread-safe, revisioned store of overlapping semantic areas.
 class NavigationSemanticLayer final {
 public:
+    /// Adds an area and returns its generated identifier.
     [[nodiscard]] std::optional<NavAreaId> addArea(Aabb bounds, NavAreaMetadata metadata);
     bool updateArea(NavAreaId id, Aabb bounds, NavAreaMetadata metadata);
     bool removeArea(NavAreaId id);
@@ -73,11 +81,13 @@ private:
     std::uint64_t revision_{1};
 };
 
+/// Semantic admission mask and blocked-area override.
 struct NavigationSemanticPolicySettings {
     std::uint32_t allowedSemanticsMask{0xFFFFFFFFU};
     bool allowBlockedAreas{};
 };
 
+/// Query filter/cost policy backed by a non-owning semantic layer.
 class NavigationSemanticPolicy final : public NavigationQueryFilter,
                                        public NavigationPathTraversalCostCalculator {
 public:

@@ -7,6 +7,7 @@
 
 namespace beyond_the_stars {
 
+/// First-hit and optional traversal data from a swept segment query.
 struct RaycastHit {
     bool blocked{};
     float fraction{1.0F};
@@ -17,8 +18,10 @@ struct RaycastHit {
     std::vector<Int3> traversal;
 };
 
+/// Exact voxel traversal and swept-sphere visibility queries in one volume.
 class NavigationRaycaster final {
 public:
+    /// Traces @p start to @p end and returns the first occupied/clearance collision.
     [[nodiscard]] static RaycastHit trace(const Volume& volume,
                                           Vec3 start,
                                           Vec3 end,
@@ -30,6 +33,7 @@ public:
     }
 };
 
+/// Concise compatibility alias for NavigationRaycaster.
 using Raycaster = NavigationRaycaster;
 
 } // namespace beyond_the_stars

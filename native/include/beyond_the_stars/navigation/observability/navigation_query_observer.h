@@ -4,9 +4,11 @@
 
 namespace beyond_the_stars {
 
+/// Low-overhead optional callback receiving search-expansion telemetry.
 class NavigationQueryObserver {
 public:
     virtual ~NavigationQueryObserver() = default;
+    /// Records one expanded voxel; implementations must not throw.
     virtual void expanded(VolumeId volume, Int3 coordinate, float accumulatedCost) noexcept = 0;
 };
 

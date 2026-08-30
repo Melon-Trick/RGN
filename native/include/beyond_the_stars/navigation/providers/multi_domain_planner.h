@@ -10,15 +10,22 @@
 
 namespace beyond_the_stars {
 
+/// Stable identifier of a provider registered with MultiDomainPlanner.
 using NavProviderId = std::uint64_t;
+/// Stable identifier of an explicit transition between providers.
 using NavTransitionId = std::uint64_t;
 
+/// Kinematic model used while traversing a cross-provider transition.
 enum class NavigationTransitionMotion {
+    /// The host fully owns traversal motion.
     unconstrained,
+    /// Motion must satisfy the supplied ballistic constraint.
     ballistic,
+    /// Motion follows explicit guide points.
     guided,
 };
 
+/// Optional motion envelope attached to a domain transition.
 struct NavigationTransitionConstraint {
     NavigationTransitionMotion motion{NavigationTransitionMotion::unconstrained};
     Vec3 entryDirection{};
@@ -33,6 +40,7 @@ struct NavigationTransitionConstraint {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Directed connection between two independently queryable providers.
 struct NavDomainTransition {
     NavTransitionId id{};
     NavProviderId fromProvider{};
@@ -49,6 +57,7 @@ struct NavDomainTransition {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Inclusive path-point range owned by one provider and domain.
 struct DomainSegment {
     NavProviderId provider{};
     NavDomain domain{};
@@ -56,6 +65,7 @@ struct DomainSegment {
     std::size_t lastPathPoint{};
 };
 
+/// Resolved transition occurrence in a multi-domain result.
 struct TransitionTraversal {
     NavTransitionId transition{};
     NavProviderId fromProvider{};
@@ -67,6 +77,7 @@ struct TransitionTraversal {
     NavigationTransitionConstraint constraint{};
 };
 
+/// Budgets and capability constraints for high-level provider search.
 struct MultiDomainSettings {
     std::size_t maximumHighLevelExpansions{1'024};
     std::size_t maximumTransitions{4'096};
@@ -78,6 +89,7 @@ struct MultiDomainSettings {
     }
 };
 
+/// Unified route plus its provider segments and transition metadata.
 struct MultiDomainPathResult {
     PathResult query{};
     std::vector<DomainSegment> segments;
@@ -89,8 +101,13 @@ struct MultiDomainPathResult {
     }
 };
 
+/// Plans through a graph of heterogeneous navigation providers.
+///
+/// The planner owns registrations and transition metadata, while providers retain their own
+/// immutable/query-safe data. Mutations are serialized internally; const queries may run together.
 class MultiDomainPlanner final {
 public:
+    /// Constructs an empty provider graph.
     MultiDomainPlanner();
     ~MultiDomainPlanner();
     MultiDomainPlanner(const MultiDomainPlanner&) = delete;

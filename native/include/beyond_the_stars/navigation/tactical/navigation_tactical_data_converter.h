@@ -9,6 +9,7 @@
 
 namespace beyond_the_stars {
 
+/// Connected navigable region and its adjacency/visibility sets.
 struct TacticalRegion {
     std::uint32_t id{};
     Aabb bounds{};
@@ -18,6 +19,7 @@ struct TacticalRegion {
     std::vector<std::uint32_t> visible;
 };
 
+/// Hard work and output budgets for tactical data conversion.
 struct TacticalBuildSettings {
     std::size_t maximumEnumeratedVoxels{2'000'000};
     std::size_t maximumRegions{10'000};
@@ -25,6 +27,7 @@ struct TacticalBuildSettings {
     bool buildVisibility{true};
 };
 
+/// Outcome of converting a volume generation into tactical regions.
 enum class TacticalBuildStatus {
     success,
     invalidSettings,
@@ -32,12 +35,14 @@ enum class TacticalBuildStatus {
     staleVolume
 };
 
+/// Tactical graph tied to one exact volume revision.
 struct TacticalData {
     VolumeId volume{};
     std::uint64_t volumeRevision{};
     std::vector<TacticalRegion> regions;
 };
 
+/// Tactical data or a diagnostic build failure.
 struct TacticalBuildResult {
     TacticalBuildStatus status{TacticalBuildStatus::invalidSettings};
     TacticalData data;
@@ -47,8 +52,10 @@ struct TacticalBuildResult {
     }
 };
 
+/// Deterministic bounded converter from voxels to tactical regions and visibility.
 class NavigationTacticalDataConverter final {
 public:
+    /// Builds tactical data without modifying @p volume.
     [[nodiscard]] TacticalBuildResult build(const Volume& volume,
                                             const TacticalBuildSettings& settings = {}) const;
 };

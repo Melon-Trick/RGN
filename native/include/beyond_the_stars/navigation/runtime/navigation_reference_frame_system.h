@@ -10,6 +10,7 @@
 
 namespace beyond_the_stars {
 
+/// Observable pose, velocity and generation of a moving navigation frame.
 struct NavigationReferenceFrameState {
     NavigationReferenceFrameId id{};
     NavigationTransform transform{};
@@ -21,8 +22,10 @@ struct NavigationReferenceFrameState {
     [[nodiscard]] NavigationTransform predict(float seconds) const noexcept;
 };
 
+/// World-space provider façade over navigation data local to a moving platform.
 class NavigationReferenceFrameProvider final : public INavigationProvider {
 public:
+    /// Retains @p localProvider and initializes the world transform and velocities.
     NavigationReferenceFrameProvider(NavigationReferenceFrameId id,
                                      std::shared_ptr<const INavigationProvider> localProvider,
                                      NavigationTransform transform,
@@ -46,6 +49,7 @@ private:
     std::unique_ptr<Implementation> implementation_;
 };
 
+/// Registry and path-rebasing service for moving navigation reference frames.
 class NavigationReferenceFrameSystem final {
 public:
     NavigationReferenceFrameSystem();

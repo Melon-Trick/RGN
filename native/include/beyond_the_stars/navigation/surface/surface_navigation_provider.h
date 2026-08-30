@@ -13,14 +13,17 @@
 
 namespace beyond_the_stars {
 
+/// Stable identifier of a triangle patch in a built surface generation.
 using SurfacePatchId = std::uint64_t;
 
+/// Outcome of surface graph construction.
 enum class SurfaceBuildStatus {
     success,
     invalidInput,
     budgetExceeded,
 };
 
+/// Geometry welding, slope and work budgets for surface construction.
 struct SurfaceBuildSettings {
     float maximumProjectionDistance{1.0F};
     float edgeWeldTolerance{1.0e-4F};
@@ -32,6 +35,7 @@ struct SurfaceBuildSettings {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Surface build outcome and published graph counts.
 struct SurfaceBuildResult {
     SurfaceBuildStatus status{SurfaceBuildStatus::invalidInput};
     std::size_t patchCount{};
@@ -43,6 +47,7 @@ struct SurfaceBuildResult {
     }
 };
 
+/// Read-only triangle patch metadata exposed to tools and applications.
 struct SurfacePatchInfo {
     SurfacePatchId id{};
     Triangle triangle{};
@@ -52,6 +57,7 @@ struct SurfacePatchInfo {
     bool enabled{};
 };
 
+/// Closest point and normal on a surface patch.
 struct SurfaceProjectionResult {
     SurfacePatchId patch{};
     Vec3 position{};
@@ -59,6 +65,9 @@ struct SurfaceProjectionResult {
     float distance{};
 };
 
+/// Runtime-buildable triangle-surface navigation graph.
+///
+/// Builds are transactional: invalid input or exhausted budgets preserve the previous generation.
 class SurfaceNavigationProvider final : public INavigationProvider {
 public:
     SurfaceNavigationProvider();

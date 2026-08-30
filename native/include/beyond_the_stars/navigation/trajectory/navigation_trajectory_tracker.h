@@ -4,6 +4,7 @@
 
 namespace beyond_the_stars {
 
+/// Maintenance decision after comparing a trajectory with live agent/target state.
 enum class NavigationTrajectoryTrackingStatus {
     current,
     retargeted,
@@ -11,6 +12,7 @@ enum class NavigationTrajectoryTrackingStatus {
     invalid,
 };
 
+/// Deviation, target movement and bounded projection policy.
 struct NavigationTrajectoryTrackingSettings {
     float maximumDeviation{1.0F};
     float targetMovementThreshold{0.25F};
@@ -20,8 +22,10 @@ struct NavigationTrajectoryTrackingSettings {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Stateful closest-point tracker and cheap retarget/replan decision service.
 class NavigationTrajectoryTracker final {
 public:
+    /// Constructs a tracker with owned settings.
     explicit NavigationTrajectoryTracker(NavigationTrajectoryTrackingSettings settings = {});
     [[nodiscard]] bool valid() const noexcept;
     [[nodiscard]] NavigationTrajectoryTrackingStatus update(NavigationTrajectory& trajectory,

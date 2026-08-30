@@ -11,8 +11,10 @@
 
 namespace beyond_the_stars {
 
+/// Monotonic identity assigned to a submitted asynchronous query.
 using NavigationQueryId = std::uint64_t;
 
+/// Terminal and non-terminal states of asynchronous navigation work.
 enum class NavigationQueryState {
     rejected,
     queued,
@@ -23,6 +25,7 @@ enum class NavigationQueryState {
     timedOut,
 };
 
+/// Worker-pool and admission limits for NavigationQueryScheduler.
 struct NavigationQuerySchedulerSettings {
     std::size_t workerCount{2};
     std::size_t maximumQueuedQueries{1'024};
@@ -32,6 +35,7 @@ struct NavigationQuerySchedulerSettings {
     }
 };
 
+/// Fully self-contained work item executed against an immutable world snapshot.
 struct AsyncNavigationQuery {
     std::shared_ptr<const NavigationSnapshot> snapshot;
     Vec3 start{};
@@ -43,6 +47,7 @@ struct AsyncNavigationQuery {
     std::chrono::milliseconds maximumRuntime{};
 };
 
+/// Lock-free observable counters and current queue occupancy.
 struct NavigationQuerySchedulerStats {
     std::size_t queued{};
     std::size_t running{};
@@ -60,8 +65,10 @@ namespace runtime_detail {
 class NavigationQueryControlBlock;
 }
 
+/// Copyable observer/cancellation token for one submitted query.
 class NavigationQueryHandle final {
 public:
+    /// Constructs an invalid handle.
     NavigationQueryHandle() = default;
 
     [[nodiscard]] NavigationQueryId id() const noexcept;
@@ -79,8 +86,13 @@ private:
     std::shared_ptr<runtime_detail::NavigationQueryControlBlock> state_;
 };
 
+/// Bounded priority scheduler for snapshot-isolated path queries.
+///
+/// Destruction performs shutdown. Cancellation is cooperative: already-running planners observe
+/// query budgets/cancellation at their normal checkpoints rather than being forcefully interrupted.
 class NavigationQueryScheduler final {
 public:
+    /// Starts worker threads using @p settings and an optional event sink.
     explicit NavigationQueryScheduler(NavigationQuerySchedulerSettings settings = {},
                                       std::shared_ptr<NavigationEventSink> events = {});
     ~NavigationQueryScheduler();

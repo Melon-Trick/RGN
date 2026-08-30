@@ -9,6 +9,7 @@
 
 namespace beyond_the_stars {
 
+/// Tracking tolerances used to convert a route into movement commands.
 struct MovementControllerSettings {
     float waypointTolerance{0.25F};
     float lookAheadDistance{2.0F};
@@ -17,6 +18,7 @@ struct MovementControllerSettings {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Host-observed agent state for one controller update.
 struct MovementState {
     Vec3 position{};
     Vec3 velocity{};
@@ -27,6 +29,7 @@ struct MovementState {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Engine-neutral desired motion produced for the host integration layer.
 struct MovementCommand {
     Vec3 desiredDirection{};
     Vec3 desiredVelocity{};
@@ -42,8 +45,10 @@ struct MovementCommand {
     bool valid{};
 };
 
+/// Stateful route/trajectory tracker that emits bounded kinematic commands.
 class MovementController final {
 public:
+    /// Constructs a controller for @p agent with validated tracking settings.
     explicit MovementController(NavigationAgentProfile agent = {},
                                 MovementControllerSettings settings = {});
 

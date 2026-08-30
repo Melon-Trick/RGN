@@ -5,6 +5,22 @@ on:
   pull_request:
 
 jobs:
+  documentation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install documentation toolchain
+        run: sudo apt-get update && sudo apt-get install --yes doxygen
+      - name: Configure native SDK reference
+        run: >-
+          cmake -S . -B build/documentation
+          -DBEYONDTHESTARS_BUILD_DOCUMENTATION=ON
+          -DBEYONDTHESTARS_NATIVE_BUILD_TESTS=OFF
+          -DBEYONDTHESTARS_NATIVE_BUILD_TOOLS=OFF
+          -DBEYONDTHESTARS_NATIVE_INSTALL=OFF
+      - name: Validate and generate native SDK reference
+        run: cmake --build build/documentation --target beyond-the-stars-docs
+
   format:
     runs-on: ubuntu-latest
     steps:

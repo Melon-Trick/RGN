@@ -12,6 +12,7 @@ namespace beyond_the_stars {
 
 class VolumeRegistry;
 
+/// Lightweight immutable manifest entry for one captured volume.
 struct NavigationSnapshotVolume {
     VolumeId id{};
     std::uint64_t revision{};
@@ -19,6 +20,10 @@ struct NavigationSnapshotVolume {
     float voxelSize{};
 };
 
+/// Immutable, thread-safe view of a published navigation world generation.
+///
+/// Snapshots retain the exact volume objects and portals captured by VolumeRegistry, allowing
+/// asynchronous queries to complete consistently while a newer world is being published.
 class NavigationSnapshot final {
 public:
     ~NavigationSnapshot();

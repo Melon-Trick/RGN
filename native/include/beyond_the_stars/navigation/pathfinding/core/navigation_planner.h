@@ -10,28 +10,40 @@ namespace beyond_the_stars {
 
 class Volume;
 
-// Single direct-query facade. Algorithm selection belongs to QueryOptions;
-// reusable application policies are compiled through the registries.
+/// Stateless direct-query facade over one or more immutable/mutable volumes.
+///
+/// Algorithm selection belongs to QueryOptions; reusable application policies are compiled through
+/// registries and supplied through QueryOptions::policies. Calls are synchronous and do not retain
+/// spans, volumes, routes or options after returning. Use NavigationQueryScheduler for bounded
+/// background execution against immutable snapshots.
 class NavigationPlanner final {
 public:
+    /// Finds a path entirely inside @p volume.
+    /// @param start World-space starting point, projected/validated by the selected query pipeline.
+    /// @param goal World-space requested destination.
     [[nodiscard]] static PathResult
     findPath(const Volume& volume, Vec3 start, Vec3 goal, const QueryOptions& options = {});
+    /// Finds a cross-volume path using mutable shared volume handles.
+    /// @param maximumInterVolumeGap Maximum endpoint separation bridged between volumes.
     [[nodiscard]] static PathResult findPath(std::span<const std::shared_ptr<Volume>> volumes,
                                              Vec3 start,
                                              Vec3 goal,
                                              const QueryOptions& options = {},
                                              float maximumInterVolumeGap = 0.0F);
+    /// Finds a cross-volume path using immutable volume snapshots.
     [[nodiscard]] static PathResult findPath(std::span<const std::shared_ptr<const Volume>> volumes,
                                              Vec3 start,
                                              Vec3 goal,
                                              const QueryOptions& options = {},
                                              float maximumInterVolumeGap = 0.0F);
+    /// Solves fine path segments constrained to a precomputed topology @p route.
     [[nodiscard]] static PathResult
     findPathAlongRoute(std::span<const std::shared_ptr<Volume>> volumes,
                        Vec3 start,
                        Vec3 goal,
                        const NavigationRoute& route,
                        const QueryOptions& options = {});
+    /// Immutable-volume overload of findPathAlongRoute().
     [[nodiscard]] static PathResult
     findPathAlongRoute(std::span<const std::shared_ptr<const Volume>> volumes,
                        Vec3 start,

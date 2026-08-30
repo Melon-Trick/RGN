@@ -13,8 +13,10 @@ class NavigationPathTraversalCostCalculator;
 class NavigationQueryFilter;
 class NavigationEventSink;
 
+/// Thread-safe registry of immutable edge/traversal cost policies.
 class NavigationCostRegistry final {
 public:
+    /// Constructs an empty registry and optionally publishes lifecycle events.
     explicit NavigationCostRegistry(std::shared_ptr<NavigationEventSink> events = {});
     ~NavigationCostRegistry();
     NavigationCostRegistry(NavigationCostRegistry&&) noexcept;
@@ -35,8 +37,10 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
+/// Thread-safe registry of immutable query-constraint policies.
 class NavigationConstraintRegistry final {
 public:
+    /// Constructs an empty registry and optionally publishes lifecycle events.
     explicit NavigationConstraintRegistry(std::shared_ptr<NavigationEventSink> events = {});
     ~NavigationConstraintRegistry();
     NavigationConstraintRegistry(NavigationConstraintRegistry&&) noexcept;
@@ -57,8 +61,10 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
+/// Thread-safe registry of immutable search heuristic policies.
 class NavigationHeuristicRegistry final {
 public:
+    /// Constructs an empty registry and optionally publishes lifecycle events.
     explicit NavigationHeuristicRegistry(std::shared_ptr<NavigationEventSink> events = {});
     ~NavigationHeuristicRegistry();
     NavigationHeuristicRegistry(NavigationHeuristicRegistry&&) noexcept;

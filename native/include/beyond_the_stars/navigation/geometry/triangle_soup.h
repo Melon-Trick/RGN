@@ -7,17 +7,22 @@
 
 namespace beyond_the_stars {
 
+/// Owning in-memory GeometryProvider for importers, tests and procedural worlds.
 class TriangleSoup final : public GeometryProvider {
 public:
+    /// Constructs an empty soup.
     TriangleSoup() = default;
+    /// Takes ownership of an existing triangle array without copying it.
     explicit TriangleSoup(std::vector<Triangle> triangles) : triangles_(std::move(triangles)) {}
 
     void add(Triangle triangle) {
         triangles_.push_back(triangle);
     }
+    /// Returns owned storage, valid until the next mutation or this object's destruction.
     [[nodiscard]] const std::vector<Triangle>& triangles() const noexcept {
         return triangles_;
     }
+    /// Visits triangles in insertion order.
     void forEachTriangle(const std::function<void(const Triangle&)>& visitor) const override;
 
 private:

@@ -11,18 +11,27 @@
 namespace beyond_the_stars {
 
 struct NavigationMotionModelTag;
+/// Extensible, string-derived identity of a registered motion model.
 using NavigationMotionModelId = NavigationIdentifier<NavigationMotionModelTag>;
 
+/// Complete kinematic state consumed and produced by a motion model.
 struct NavigationMotionState {
+    /// World transform at the beginning of the step.
     NavigationTransform transform{};
+    /// World-space linear velocity in distance units per second.
     Vec3 linearVelocity{};
+    /// Local angular velocity in radians per second.
     Vec3 angularVelocity{};
+    /// Engine/crank angular speed in radians per second, when meaningful.
     float engineSpeedRadians{};
+    /// Selected forward gear; zero represents neutral.
     int gear{};
 
+    /// Validates finite state values and a valid transform.
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Normalized actuator request passed to a motion model.
 struct NavigationMotionControl {
     float throttle{};
     float brake{};
@@ -35,6 +44,7 @@ struct NavigationMotionControl {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// External forces and medium properties used during one simulation step.
 struct NavigationMotionEnvironment {
     Vec3 gravity{0.0F, 0.0F, -9.80665F};
     Vec3 surfaceNormal{0.0F, 0.0F, 1.0F};
@@ -45,6 +55,7 @@ struct NavigationMotionEnvironment {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Result of integrating one motion-model step.
 struct NavigationMotionStep {
     NavigationMotionState state{};
     Vec3 linearAcceleration{};
@@ -56,9 +67,14 @@ struct NavigationMotionStep {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Stateless, thread-safe dynamics extension point for vehicles, aircraft and custom movers.
+///
+/// Applications can implement this interface and register the instance under any
+/// NavigationMotionModelId; the navigation core does not encode gameplay movement kinds.
 class INavigationMotionModel {
 public:
     virtual ~INavigationMotionModel() = default;
+    /// Returns a diagnostic model name whose storage outlives this object.
     [[nodiscard]] virtual std::string_view name() const noexcept = 0;
     [[nodiscard]] virtual bool valid() const noexcept = 0;
     [[nodiscard]] virtual NavigationMotionStep step(const NavigationMotionState& state,
@@ -67,6 +83,7 @@ public:
                                                     float deltaTime) const = 0;
 };
 
+/// Physical parameters for the built-in wheeled ground-vehicle model.
 struct GroundVehicleMotionSettings {
     float mass{1'400.0F};
     float wheelBase{2.7F};
@@ -86,8 +103,10 @@ struct GroundVehicleMotionSettings {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Deterministic bicycle/traction model suitable for wheeled path validation.
 class GroundVehicleMotionModel final : public INavigationMotionModel {
 public:
+    /// Constructs a model from an owned settings copy.
     explicit GroundVehicleMotionModel(GroundVehicleMotionSettings settings = {});
     [[nodiscard]] std::string_view name() const noexcept override;
     [[nodiscard]] bool valid() const noexcept override;
@@ -100,6 +119,7 @@ private:
     GroundVehicleMotionSettings settings_;
 };
 
+/// Physical parameters for the built-in six-degree-of-freedom model.
 struct SixDofMotionSettings {
     float mass{1'000.0F};
     Vec3 inertia{2'000.0F, 3'000.0F, 4'000.0F};
@@ -115,8 +135,10 @@ struct SixDofMotionSettings {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Deterministic 6-DoF model for flying, swimming and space-like movers.
 class SixDofMotionModel final : public INavigationMotionModel {
 public:
+    /// Constructs a model from an owned settings copy.
     explicit SixDofMotionModel(SixDofMotionSettings settings = {});
     [[nodiscard]] std::string_view name() const noexcept override;
     [[nodiscard]] bool valid() const noexcept override;

@@ -17,8 +17,10 @@ namespace beyond_the_stars {
 class NavigationQueryScheduler;
 class VolumeRegistry;
 
+/// Monotonic identifier assigned to a high-level movement request.
 using NavigationMoveRequestId = std::uint64_t;
 
+/// Observable lifecycle of the navigator's current request.
 enum class NavigationMoveState {
     idle,
     awaitingPath,
@@ -39,6 +41,7 @@ enum class NavigationMoveEventType {
     cancelled,
 };
 
+/// Ordered lifecycle notification retained until drainEvents() is called.
 struct NavigationMoveEvent {
     NavigationMoveEventType type{NavigationMoveEventType::requested};
     NavigationMoveRequestId request{};
@@ -47,6 +50,7 @@ struct NavigationMoveEvent {
     std::string message;
 };
 
+/// Query, usage and replanning policy for one movement request.
 struct NavigationMoveSettings {
     QueryOptions query{};
     NavigationUsagePolicy usage{};
@@ -61,6 +65,7 @@ struct NavigationMoveSettings {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Current high-level state and low-level command returned by update().
 struct NavigationNavigatorOutput {
     NavigationMoveState state{NavigationMoveState::idle};
     NavigationMoveRequestId request{};
@@ -70,8 +75,13 @@ struct NavigationNavigatorOutput {
     std::size_t replanCount{};
 };
 
+/// Asynchronous request-oriented façade joining planning, replanning and path following.
+///
+/// A navigator is single-owner and should be updated from one gameplay thread. Expensive searches
+/// are submitted to NavigationQueryScheduler and operate on immutable snapshots.
 class NavigationNavigator final {
 public:
+    /// Binds the navigator to world and scheduler services, which must outlive it.
     NavigationNavigator(VolumeRegistry& registry,
                         NavigationQueryScheduler& scheduler,
                         NavigationAgentProfile agent = {},

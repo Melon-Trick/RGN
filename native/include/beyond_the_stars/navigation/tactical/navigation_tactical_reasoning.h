@@ -4,12 +4,14 @@
 
 namespace beyond_the_stars {
 
+/// Desired line-of-sight relationship between candidates and observers.
 enum class VisibilityPreference {
     ignore,
     preferVisible,
     preferHidden
 };
 
+/// Weighted candidate-ranking request.
 struct TacticalQuery {
     Vec3 origin{};
     std::vector<Vec3> observers;
@@ -20,6 +22,7 @@ struct TacticalQuery {
     std::size_t maximumResults{8};
 };
 
+/// Ranked tactical position and scoring diagnostics.
 struct TacticalCandidate {
     std::uint32_t region{};
     Vec3 position{};
@@ -27,8 +30,10 @@ struct TacticalCandidate {
     std::size_t visibleObserverCount{};
 };
 
+/// Engine-neutral tactical build and position-ranking façade.
 class NavigationTacticalReasoning final {
 public:
+    /// Builds revision-bound tactical data from @p volume.
     [[nodiscard]] TacticalBuildResult build(const Volume& volume,
                                             const TacticalBuildSettings& settings = {}) const {
         return NavigationTacticalDataConverter{}.build(volume, settings);
@@ -37,6 +42,7 @@ public:
     findBest(const Volume& volume, const TacticalData& data, const TacticalQuery& query) const;
 };
 
+/// Concise compatibility alias for NavigationTacticalReasoning.
 using TacticalReasoning = NavigationTacticalReasoning;
 
 } // namespace beyond_the_stars

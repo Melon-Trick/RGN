@@ -11,8 +11,10 @@
 
 namespace beyond_the_stars {
 
+/// Stable identity assigned to a streamed surface tile.
 using SurfaceTileId = std::uint64_t;
 
+/// Lazy surface geometry and build policy for one tile.
 struct SurfaceTileDescriptor {
     SurfaceTileId id{};
     Aabb bounds{};
@@ -23,6 +25,7 @@ struct SurfaceTileDescriptor {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Residency budgets and inter-tile transition policy.
 struct SurfaceNavigationRuntimeSettings {
     std::size_t maximumLoadedTiles{256};
     std::size_t memoryBudgetBytes{256U * 1024U * 1024U};
@@ -31,6 +34,7 @@ struct SurfaceNavigationRuntimeSettings {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Current residency and cumulative surface-build counters.
 struct SurfaceNavigationRuntimeStats {
     std::size_t registeredTiles{};
     std::size_t loadedTiles{};
@@ -41,8 +45,10 @@ struct SurfaceNavigationRuntimeStats {
     std::uint64_t failedBuildCount{};
 };
 
+/// Streamed runtime for tiled ground/surface navigation providers.
 class SurfaceNavigationRuntime final {
 public:
+    /// Constructs an empty runtime with bounded residency.
     explicit SurfaceNavigationRuntime(SurfaceNavigationRuntimeSettings settings = {});
     ~SurfaceNavigationRuntime();
     SurfaceNavigationRuntime(SurfaceNavigationRuntime&&) noexcept;

@@ -4,6 +4,7 @@
 
 namespace beyond_the_stars {
 
+/// Search limits and physical envelope for generated special-movement links.
 struct NavigationKinematicLinkSettings {
     float maximumGap{4.0F};
     float maximumHeightDifference{2.0F};
@@ -24,6 +25,7 @@ struct NavigationKinematicLinkSettings {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Detailed output and rejection counters from ballistic link generation.
 struct NavigationKinematicLinkReport {
     std::size_t consideredPairs{};
     std::size_t rejectedGeometry{};
@@ -33,8 +35,10 @@ struct NavigationKinematicLinkReport {
     bool budgetExhausted{};
 };
 
+/// Builds constrained transitions such as jumps and guided traversal rails.
 class NavigationKinematicLinkGenerator final {
 public:
+    /// Discovers collision-free ballistic links between nearby providers.
     [[nodiscard]] static NavigationKinematicLinkReport
     generateBallistic(MultiDomainPlanner& planner,
                       const NavigationKinematicLinkSettings& settings = {});

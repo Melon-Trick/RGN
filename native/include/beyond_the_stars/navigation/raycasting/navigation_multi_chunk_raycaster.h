@@ -8,18 +8,22 @@
 
 namespace beyond_the_stars {
 
+/// Traversed voxel qualified by its owning volume.
 struct MultiChunkTraversalVoxel {
     VolumeId volume{};
     Int3 voxel{};
 };
 
+/// Raycast result extended with hit volume and cross-volume traversal.
 struct MultiChunkRaycastHit : RaycastHit {
     VolumeId volume{};
     std::vector<MultiChunkTraversalVoxel> multiChunkTraversal;
 };
 
+/// Portal-aware segment traversal across an immutable set of volumes.
 class NavigationMultiChunkRaycaster final {
 public:
+    /// Traces through mutable volume owners without mutating them.
     [[nodiscard]] static MultiChunkRaycastHit
     trace(std::span<const std::shared_ptr<Volume>> volumes,
           Vec3 start,

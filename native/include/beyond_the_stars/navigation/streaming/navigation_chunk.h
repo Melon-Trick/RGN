@@ -13,6 +13,7 @@
 
 namespace beyond_the_stars {
 
+/// Face bit used to classify chunk-boundary voxels.
 enum class BoundaryFace : std::uint8_t {
     minimumX = 1U << 0U,
     maximumX = 1U << 1U,
@@ -22,11 +23,14 @@ enum class BoundaryFace : std::uint8_t {
     maximumZ = 1U << 5U,
 };
 
+/// Converts a BoundaryFace enumerator to its storage bit.
 [[nodiscard]] constexpr std::uint8_t boundaryFaceBit(BoundaryFace face) noexcept {
     return static_cast<std::uint8_t>(face);
 }
 
+/// Navigable boundary cell and its resolved cross-chunk adjacency.
 struct ChunkBoundaryVoxel {
+    /// Target cell in a neighbouring volume.
     struct AdjacentVoxel {
         VolumeId volume{};
         SpatialCode spatialCode{};
@@ -45,6 +49,7 @@ struct ChunkBoundaryVoxel {
     }
 };
 
+/// Defensive allocation limits for chunk deserialization.
 struct NavigationChunkLimits {
     std::size_t maximumVolumes{1024};
     std::size_t maximumBoundaryVoxels{1'000'000};
@@ -52,14 +57,17 @@ struct NavigationChunkLimits {
     VolumeArchiveLimits volumeLimits{};
 };
 
+/// Work counters from an incremental occupied-voxel replacement.
 struct NavigationChunkUpdateResult {
     std::size_t volumesTouched{};
     std::size_t voxelsChanged{};
     std::size_t hierarchyNodesTouched{};
 };
 
+/// Streamable group of volumes and precomputed cross-chunk boundary data.
 class NavigationChunk final {
 public:
+    /// Adds a unique valid volume owner.
     [[nodiscard]] bool addVolume(std::shared_ptr<Volume> volume);
     void clearVolumes() noexcept;
     [[nodiscard]] const std::vector<std::shared_ptr<Volume>>& volumes() const noexcept {

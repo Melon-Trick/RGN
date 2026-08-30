@@ -10,8 +10,12 @@
 
 namespace beyond_the_stars {
 
+/// RAII owner for temporary occupied voxels applied to a mutable volume.
+///
+/// Moving or destroying the object clears its owned occlusion, preventing stale dynamic obstacles.
 class NavigationDynamicOcclusion final {
 public:
+    /// Binds to @p volume; null creates an invalid object.
     explicit NavigationDynamicOcclusion(std::shared_ptr<Volume> volume);
     ~NavigationDynamicOcclusion();
     NavigationDynamicOcclusion(const NavigationDynamicOcclusion&) = delete;

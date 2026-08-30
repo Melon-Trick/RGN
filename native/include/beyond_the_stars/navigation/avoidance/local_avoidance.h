@@ -10,8 +10,10 @@
 
 namespace beyond_the_stars {
 
+/// Stable identity assigned to an avoidance participant.
 using AgentId = std::uint64_t;
 
+/// Global simulation cadence and default neighbour policy.
 struct AvoidanceSettings {
     float timeStep{0.1F};
     float neighbourDistance{15.0F};
@@ -23,6 +25,7 @@ struct AvoidanceSettings {
     [[nodiscard]] bool valid() const noexcept;
 };
 
+/// Per-agent ORCA geometry, perception and speed settings.
 struct AvoidanceAgentSettings {
     float neighbourDistance{15.0F};
     std::size_t maximumNeighbours{16};
@@ -38,6 +41,7 @@ struct AvoidanceAgentSettings {
     }
 };
 
+/// Mutable local collision-avoidance simulation extension point.
 class ILocalAvoidance {
 public:
     virtual ~ILocalAvoidance() = default;
@@ -55,8 +59,10 @@ public:
     virtual bool step() = 0;
 };
 
+/// Deterministic reciprocal velocity-obstacle simulation in three dimensions.
 class LocalAvoidanceSystem final : public ILocalAvoidance {
 public:
+    /// Constructs an empty simulation with @p settings.
     explicit LocalAvoidanceSystem(const AvoidanceSettings& settings = {});
     ~LocalAvoidanceSystem() override;
     LocalAvoidanceSystem(LocalAvoidanceSystem&&) noexcept;
@@ -78,7 +84,7 @@ public:
     [[nodiscard]] std::optional<Vec3> preferredVelocity(AgentId agent) const;
     bool step() override;
 
-    // Applies ORCA, then constrains each displacement to navigable SVO space.
+    /// Applies reciprocal avoidance, then constrains displacement to navigable volume space.
     bool step(const Volume& navigationVolume, float boundaryPadding = 0.0F);
 
 private:
@@ -86,6 +92,7 @@ private:
     std::unique_ptr<Implementation> implementation_;
 };
 
+/// Backward-compatible concise name for LocalAvoidanceSystem.
 using AvoidanceSystem = LocalAvoidanceSystem;
 
 } // namespace beyond_the_stars
