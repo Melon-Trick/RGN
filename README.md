@@ -181,9 +181,20 @@ Catalogs, correctness thresholds, reference-machine metadata and reviewed
 outputs are versioned under `test/benchmarks`. Generated runs remain separate
 so a local measurement never silently rewrites a baseline.
 
-For CLion, select the `native-dev` CMake preset and reload the CMake project.
-All public, private and optional-module headers are registered on
-`BeyondTheStars::Native`, so navigation and inspections work from every file.
+For CLion, select the `ide-dev` CMake preset and reload the CMake project. It
+loads the complete workspace (native modules, tests, benchmarks, tools and the
+3D laboratory) with compile commands and debug symbols enabled. It uses
+`RelWithDebInfo` so the large volumetric and physics scenarios remain practical
+inside the IDE; a target-specific unoptimized Debug profile can still be used
+when stepping through third-party physics internals. `native-dev` remains the
+lighter profile for work restricted to the native package. The complete preset
+also keeps Windows and WSL build trees separate to prevent cross-toolchain CMake
+cache corruption.
+
+Every native implementation module remains a real, indexable CMake target even
+when that capability is excluded from the selected product. CMake also rejects
+any `.cpp` or `.cc` that has not been assigned to exactly one native module, so
+new files cannot silently become orphaned in CLion.
 
 ## Closed-loop validation laboratory
 

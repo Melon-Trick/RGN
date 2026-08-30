@@ -8,7 +8,7 @@
   "configurePresets": [
     {
       "name": "native-dev",
-      "displayName": "Native development",
+      "displayName": "Native development (all native modules)",
       "binaryDir": "${sourceDir}/build/native-dev",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
@@ -18,6 +18,22 @@
         "BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE": true,
         "BEYONDTHESTARS_NATIVE_ENABLE_GROUND": true,
         "BEYONDTHESTARS_NATIVE_INSTALL": true
+      }
+    },
+    {
+      "name": "ide-dev",
+      "displayName": "IDE development (complete workspace)",
+      "binaryDir": "${sourceDir}/build/${hostSystemName}/ide-dev",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": true,
+        "BEYONDTHESTARS_BUILD_LAB": true,
+        "BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS": true,
+        "BEYONDTHESTARS_NATIVE_BUILD_TESTS": true,
+        "BEYONDTHESTARS_NATIVE_BUILD_TOOLS": true,
+        "BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE": true,
+        "BEYONDTHESTARS_NATIVE_ENABLE_GROUND": true,
+        "BEYONDTHESTARS_NATIVE_INSTALL": false
       }
     },
     {
@@ -78,6 +94,10 @@
   ],
   "buildPresets": [
     {
+      "name": "ide-dev",
+      "configurePreset": "ide-dev"
+    },
+    {
       "name": "native-dev",
       "configurePreset": "native-dev"
     },
@@ -100,6 +120,13 @@
     }
   ],
   "testPresets": [
+    {
+      "name": "ide-dev",
+      "configurePreset": "ide-dev",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
     {
       "name": "native-dev",
       "configurePreset": "native-dev",

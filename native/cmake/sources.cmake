@@ -189,3 +189,45 @@ set(BEYONDTHESTARS_NATIVE_GROUND_INTERNAL_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_mesh_detail.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_rasterization.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_regions.cpp")
+
+# Keep the explicit module manifests authoritative. A newly added translation
+# unit must be assigned to exactly one module before the project can configure,
+# which prevents IDE-orphaned files and accidental omissions from production.
+set(bts_registered_native_sources
+    ${BEYONDTHESTARS_NATIVE_CORE_SOURCES}
+    ${BEYONDTHESTARS_NATIVE_REGISTRY_SOURCES}
+    ${BEYONDTHESTARS_NATIVE_PLANNING_PIPELINE_SOURCES}
+    ${BEYONDTHESTARS_NATIVE_PLUGIN_SOURCES}
+    ${BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES}
+    ${BEYONDTHESTARS_NATIVE_RECIPROCAL_AVOIDANCE_SOURCES}
+    ${BEYONDTHESTARS_NATIVE_GROUND_SOURCES}
+    ${BEYONDTHESTARS_NATIVE_GROUND_INTERNAL_SOURCES})
+
+list(LENGTH bts_registered_native_sources bts_registered_source_count)
+list(REMOVE_DUPLICATES bts_registered_native_sources)
+list(LENGTH bts_registered_native_sources bts_unique_source_count)
+if(NOT bts_registered_source_count EQUAL bts_unique_source_count)
+    message(FATAL_ERROR
+        "A native translation unit is registered in more than one module")
+endif()
+
+file(GLOB_RECURSE bts_discovered_native_sources CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
+
+set(bts_unregistered_native_sources ${bts_discovered_native_sources})
+list(REMOVE_ITEM bts_unregistered_native_sources
+    ${bts_registered_native_sources})
+if(bts_unregistered_native_sources)
+    list(JOIN bts_unregistered_native_sources "\n  " bts_unregistered_list)
+    message(FATAL_ERROR
+        "Native translation units missing from a module:\n  ${bts_unregistered_list}")
+endif()
+
+set(bts_missing_native_sources ${bts_registered_native_sources})
+list(REMOVE_ITEM bts_missing_native_sources ${bts_discovered_native_sources})
+if(bts_missing_native_sources)
+    list(JOIN bts_missing_native_sources "\n  " bts_missing_list)
+    message(FATAL_ERROR
+        "Native module manifest references missing files:\n  ${bts_missing_list}")
+endif()
