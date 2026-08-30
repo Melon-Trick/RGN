@@ -24,14 +24,16 @@ On Windows, from the repository root:
 .\bindings\java\run_tests.ps1
 ```
 
-The runner locates or builds `BeyondTheStars::CAPI`, compiles every Java source
-with Java 22 compatibility and `-Xlint:all -Werror`, then executes a
-dependency-free smoke test against the real DLL. An explicit binary can be
-selected with:
+The runner locates or builds `BeyondTheStars::CAPI` and the native ABI-layout
+verifier, compiles every Java source with Java 22 compatibility and
+`-Xlint:all -Werror`, then executes the complete dependency-free contract and
+integration suite against the real DLL. An explicit binary can be selected
+with:
 
 ```powershell
 .\bindings\java\run_tests.ps1 `
   -NativeLibrary C:\absolute\path\to\beyond_the_stars_c.dll `
+  -AbiLayoutTool C:\absolute\path\to\beyond-the-stars.java-abi-layout.exe `
   -SkipNativeBuild
 ```
 
@@ -41,10 +43,12 @@ Linux/WSL uses:
 bash bindings/java/run_tests.sh
 ```
 
-The test constructs and queries a volume, fits/samples a trajectory, produces
-a movement command, captures a world snapshot, executes a budgeted async query,
-checks scheduler counters and validates idempotent close/use-after-close
-behavior.
+The suite verifies every Java-consumed native size and field offset against the
+compiled C header. It also checks public value contracts, invalid native calls,
+all search algorithms, cross-SDK ownership rejection, volume/path lifecycle,
+trajectory fitting and sampling, movement commands, snapshots, bounded async
+queries, cancellation races, scheduler counters and idempotent close/use-after-
+close behavior.
 
 ## Use the SDK
 
@@ -91,13 +95,20 @@ and performance guidance.
 
 ## Build and Javadoc
 
-The Gradle Kotlin build is dependency-free and publishes sources/Javadoc jars.
-With Gradle installed:
+The checked-in, checksum-pinned Gradle Wrapper builds the binary, source and
+Javadoc jars without requiring a system Gradle installation:
+
+```powershell
+.\bindings\java\gradlew.bat -p bindings/java clean build verifyPublication
+```
+
+On Linux, macOS or WSL:
 
 ```sh
-gradle -p bindings/java clean build javadoc
+bash bindings/java/gradlew -p bindings/java clean build verifyPublication
 ```
 
 Generated reference documentation is written below
-`bindings/java/build/docs/javadoc`. The repository runner does not require
-Gradle and is the canonical native integration check.
+`bindings/java/build/docs/javadoc`. The verified Maven repository is written
+below `bindings/java/build/repository`. Gradle validates packaging and Javadoc;
+the repository runner remains the canonical real-native integration check.

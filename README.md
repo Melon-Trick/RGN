@@ -60,7 +60,8 @@ The public namespace remains `beyond_the_stars`.
 The JPMS module and public package are both `fr.vriege.beyondthestar`. The SDK
 uses Java FFM, negotiates ABI 1.2 through the versioned native function table,
 and covers volumes, paths, snapshots, asynchronous scheduling, trajectories
-and movement controllers. Run its real native integration test from PowerShell:
+and movement controllers. Run its complete contract, ABI-layout and real native
+integration suite from PowerShell:
 
 ```powershell
 .\bindings\java\run_tests.ps1

@@ -61,6 +61,16 @@ dynamicEDT3D propagation algorithm. It uses contiguous storage, bounded
 integer arithmetic and exact center-to-voxel-surface distance. OctoMap itself,
 its probabilistic map, ROS integration and viewer are not included.
 
+## Build tooling
+
+The Java SDK checks in the official Gradle Wrapper 9.7.1 scripts and bootstrap
+JAR so a clean checkout does not depend on a system Gradle installation. The
+wrapper is distributed by the Gradle project under Apache-2.0; its licence is
+stored beside the wrapper. The downloaded binary distribution is pinned to its
+official SHA-256 checksum, and CI validates the checked-in wrapper JAR against
+Gradle's official checksum registry. Gradle is build tooling and is not
+packaged into the Java SDK artifacts or the native runtime.
+
 ### Avoidance attribution
 
 The reciprocal-avoidance implementation retains the original 2008 copyright of the University
