@@ -25,6 +25,10 @@ int main() {
     BTS_EMIT_OFFSET(BtsVec3, x);
     BTS_EMIT_OFFSET(BtsVec3, y);
     BTS_EMIT_OFFSET(BtsVec3, z);
+    BTS_EMIT_SIZE(BtsInt3);
+    BTS_EMIT_OFFSET(BtsInt3, x);
+    BTS_EMIT_OFFSET(BtsInt3, y);
+    BTS_EMIT_OFFSET(BtsInt3, z);
     BTS_EMIT_SIZE(BtsAabb);
     BTS_EMIT_OFFSET(BtsAabb, min);
     BTS_EMIT_OFFSET(BtsAabb, max);
@@ -200,4 +204,5 @@ int main() {
     BTS_EMIT_OFFSET(BtsNativeApi, movement_set_trajectory);
     BTS_EMIT_OFFSET(BtsNativeApi, movement_update);
     BTS_EMIT_OFFSET(BtsNativeApi, movement_clear);
+    BTS_EMIT_OFFSET(BtsNativeApi, volume_replace_occupied);
 }

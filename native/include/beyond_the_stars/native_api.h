@@ -74,7 +74,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 2,
+    BTS_NATIVE_ABI_VERSION_MINOR = 3,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -105,6 +105,12 @@ typedef struct BtsVec3 {
     float y;
     float z;
 } BtsVec3;
+
+typedef struct BtsInt3 {
+    int32_t x;
+    int32_t y;
+    int32_t z;
+} BtsInt3;
 
 typedef struct BtsAabb {
     BtsVec3 min;
@@ -462,6 +468,12 @@ BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_volume_destroy(BtsNavigationV
 BTS_NATIVE_API uint64_t BTS_NATIVE_CALL bts_navigation_volume_id(const BtsNavigationVolume* volume);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_volume_set_occupied(
     BtsNavigationVolume* volume, int32_t x, int32_t y, int32_t z, int occupied);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_volume_replace_occupied(
+    BtsNavigationVolume* volume,
+    const BtsAabb* area,
+    const BtsInt3* occupied_coordinates,
+    uint64_t occupied_count,
+    uint64_t* output_changed_count);
 /** @} */
 
 /** @name Synchronous path queries and owned path results
@@ -661,6 +673,8 @@ typedef struct BtsNativeApi {
                                                           float,
                                                           BtsMovementCommand*);
     void(BTS_NATIVE_CALL* movement_clear)(BtsMovementController*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* volume_replace_occupied)(
+        BtsNavigationVolume*, const BtsAabb*, const BtsInt3*, uint64_t, uint64_t*);
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */

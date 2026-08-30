@@ -3,6 +3,8 @@ package fr.vriege.beyondthestar.internal;
 import fr.vriege.beyondthestar.NativeException;
 import fr.vriege.beyondthestar.NativeStatus;
 import fr.vriege.beyondthestar.NativeVersion;
+import fr.vriege.beyondthestar.Bounds3;
+import fr.vriege.beyondthestar.VoxelCoordinate;
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.Linker;
@@ -12,16 +14,18 @@ import java.lang.foreign.SymbolLookup;
 import java.lang.invoke.MethodHandle;
 import java.nio.file.Path;
 import java.util.EnumSet;
+import java.util.List;
+import java.util.Objects;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
-/** Strongly typed downcalls for ABI 1.2. */
+/** Strongly typed downcalls for ABI 1.3. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 2;
+    private static final int REQUIRED_ABI_MINOR = 3;
 
     private final Path library;
     private final MethodHandle apiVersion;
@@ -64,6 +68,7 @@ public final class NativeFunctions {
     private final MethodHandle movementSetTrajectory;
     private final MethodHandle movementUpdate;
     private final MethodHandle movementClear;
+    private final MethodHandle volumeReplaceOccupied;
 
     public NativeFunctions(Path library) {
         this.library = library;
@@ -151,6 +156,11 @@ public final class NativeFunctions {
         movementUpdate = bind(linker, dispatch, NativeAbi.Api.MOVEMENT_UPDATE,
             ofInt(ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS));
         movementClear = bind(linker, dispatch, NativeAbi.Api.MOVEMENT_CLEAR, ofVoid(ADDRESS));
+        volumeReplaceOccupied = bind(
+            linker,
+            dispatch,
+            NativeAbi.Api.VOLUME_REPLACE_OCCUPIED,
+            ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
 
         NativeVersion loadedVersion = version();
         if (loadedVersion.abiMajor() != REQUIRED_ABI_MAJOR
@@ -203,6 +213,37 @@ public final class NativeFunctions {
 
     public void volumeSetOccupied(MemorySegment handle, int x, int y, int z, boolean occupied) {
         check(intCall(volumeSetOccupied, handle, x, y, z, occupied ? 1 : 0));
+    }
+
+    public long volumeReplaceOccupied(
+        MemorySegment handle,
+        Bounds3 area,
+        List<VoxelCoordinate> occupiedCoordinates
+    ) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment nativeArea = arena.allocate(NativeAbi.Size.AABB, 4);
+            NativeMemory.writeBounds(nativeArea, 0, area);
+            MemorySegment coordinates = occupiedCoordinates.isEmpty()
+                ? MemorySegment.NULL
+                : arena.allocate((long) occupiedCoordinates.size() * NativeAbi.Size.INT3, 4);
+            for (int index = 0; index < occupiedCoordinates.size(); ++index) {
+                VoxelCoordinate coordinate = Objects.requireNonNull(
+                    occupiedCoordinates.get(index), "occupiedCoordinates contains null");
+                long offset = (long) index * NativeAbi.Size.INT3;
+                coordinates.set(JAVA_INT, offset + NativeAbi.Int3.X, coordinate.x());
+                coordinates.set(JAVA_INT, offset + NativeAbi.Int3.Y, coordinate.y());
+                coordinates.set(JAVA_INT, offset + NativeAbi.Int3.Z, coordinate.z());
+            }
+            MemorySegment changed = arena.allocate(JAVA_LONG);
+            check(intCall(
+                volumeReplaceOccupied,
+                handle,
+                nativeArea,
+                coordinates,
+                (long) occupiedCoordinates.size(),
+                changed));
+            return changed.get(JAVA_LONG, 0);
+        }
     }
 
     public MemorySegment pathFind(MemorySegment volume, MemorySegment query, Arena arena) {

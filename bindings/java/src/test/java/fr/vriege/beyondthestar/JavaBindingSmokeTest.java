@@ -1,6 +1,7 @@
 package fr.vriege.beyondthestar;
 
 import java.time.Duration;
+import java.util.List;
 
 /** Dependency-free end-to-end contract test executed against the real shared library. */
 public final class JavaBindingSmokeTest {
@@ -14,7 +15,7 @@ public final class JavaBindingSmokeTest {
     public static void run() {
         BeyondTheStars sdk = BeyondTheStars.loadDefault();
         require(sdk.version().abiMajor() == 1, "unexpected ABI major");
-        require(sdk.version().abiMinor() >= 2, "ABI 1.2 or newer is required");
+        require(sdk.version().abiMinor() >= 3, "ABI 1.3 or newer is required");
         require(
             sdk.version().capabilities().contains(NativeVersion.Capability.ASYNC_QUERIES),
             "asynchronous queries must be available");
@@ -33,6 +34,21 @@ public final class JavaBindingSmokeTest {
                  AgentProfile.defaults(), MovementControllerConfig.defaults());
              NavigationWorld world = sdk.createWorld()) {
             require(volume.id() != 0L, "volume id must be allocated");
+            List<VoxelCoordinate> replacement = List.of(
+                new VoxelCoordinate(1, 1, 1),
+                new VoxelCoordinate(2, 2, 2));
+            require(volume.replaceOccupied(bounds, replacement) == 2L,
+                "batch replacement must report changed cells");
+            require(volume.replaceOccupied(bounds, replacement) == 0L,
+                "identical batch replacement must be idempotent");
+            require(volume.replaceOccupied(bounds, List.of()) == 2L,
+                "empty replacement must clear its complete area");
+            NativeException duplicateReplacement = expectNativeFailure(() ->
+                volume.replaceOccupied(bounds, List.of(
+                    new VoxelCoordinate(1, 1, 1),
+                    new VoxelCoordinate(1, 1, 1))));
+            require(duplicateReplacement.status() == NativeStatus.INVALID_ARGUMENT,
+                "duplicate batch coordinates must be rejected");
             volume.setOccupied(0, 3, 0, true);
             volume.setOccupied(0, 3, 0, false);
             require(path.pointCount() >= 2L, "path must contain at least two points");

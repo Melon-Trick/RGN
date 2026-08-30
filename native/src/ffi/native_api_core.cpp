@@ -8,7 +8,10 @@
 #include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 
 #include <array>
+#include <algorithm>
 #include <cstring>
+#include <limits>
+#include <vector>
 
 namespace beyond_the_stars::ffi_detail {
 namespace {
@@ -350,6 +353,52 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_volume_set_occupied(
         if (!volume->value->contains(coordinate))
             return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "voxel is outside the volume");
         static_cast<void>(volume->value->setOccupied(coordinate, occupied != 0));
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_volume_replace_occupied(
+    BtsNavigationVolume* volume,
+    const BtsAabb* area,
+    const BtsInt3* occupiedCoordinates,
+    uint64_t occupiedCount,
+    uint64_t* outputChangedCount) {
+    using namespace beyond_the_stars;
+    using namespace beyond_the_stars::ffi_detail;
+    if (outputChangedCount)
+        *outputChangedCount = 0;
+    if (!volume || !volume->value || !area || !outputChangedCount
+        || (occupiedCount != 0 && !occupiedCoordinates)
+        || occupiedCount > std::numeric_limits<std::size_t>::max())
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid occupancy replacement");
+
+    const Aabb replacementArea{convert(area->min), convert(area->max)};
+    if (!replacementArea.valid())
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid occupancy replacement area");
+
+    return protect([&]() -> BtsNavigationStatus {
+        std::vector<Int3> coordinates;
+        coordinates.reserve(static_cast<std::size_t>(occupiedCount));
+        for (uint64_t index = 0; index < occupiedCount; ++index) {
+            const BtsInt3 source = occupiedCoordinates[index];
+            const Int3 coordinate{source.x, source.y, source.z};
+            if (!volume->value->contains(coordinate)
+                || !replacementArea.intersects(volume->value->voxelBounds(coordinate)))
+                return fail(BTS_NAVIGATION_INVALID_ARGUMENT,
+                            "replacement coordinate is outside its volume area");
+            coordinates.push_back(coordinate);
+        }
+        std::sort(coordinates.begin(), coordinates.end(), [](Int3 lhs, Int3 rhs) {
+            if (lhs.z != rhs.z)
+                return lhs.z < rhs.z;
+            if (lhs.y != rhs.y)
+                return lhs.y < rhs.y;
+            return lhs.x < rhs.x;
+        });
+        if (std::adjacent_find(coordinates.begin(), coordinates.end()) != coordinates.end())
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT,
+                        "replacement coordinates must be unique");
+        *outputChangedCount = volume->value->replaceOccupied(replacementArea, coordinates);
         return BTS_NAVIGATION_SUCCESS;
     });
 }

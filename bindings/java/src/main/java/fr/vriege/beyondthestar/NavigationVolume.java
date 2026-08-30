@@ -5,6 +5,7 @@ import fr.vriege.beyondthestar.internal.NativeMemory;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Objects;
+import java.util.List;
 
 /**
  * Mutable spatial volume used by direct path queries and trajectory validation.
@@ -49,6 +50,24 @@ public final class NavigationVolume extends NativeResource {
      */
     public void setOccupied(int x, int y, int z, boolean occupied) {
         nativeFunctions().volumeSetOccupied(handle(), x, y, z, occupied);
+    }
+
+    /**
+     * Atomically replaces static occupancy inside a world-space region.
+     *
+     * <p>Coordinates are local voxel indices. Cells intersecting {@code area} but absent from
+     * {@code occupiedCoordinates} become traversable. The batch crosses the native boundary once
+     * and repairs hierarchy and clearance once, making it suitable for chunk streaming.</p>
+     *
+     * @param area world-space subregion to replace
+     * @param occupiedCoordinates unique occupied voxel coordinates within the area
+     * @return number of cells whose occupancy changed
+     */
+    public long replaceOccupied(Bounds3 area, List<VoxelCoordinate> occupiedCoordinates) {
+        Objects.requireNonNull(area, "area");
+        Objects.requireNonNull(occupiedCoordinates, "occupiedCoordinates");
+        return nativeFunctions().volumeReplaceOccupied(
+            handle(), area, List.copyOf(occupiedCoordinates));
     }
 
     /**

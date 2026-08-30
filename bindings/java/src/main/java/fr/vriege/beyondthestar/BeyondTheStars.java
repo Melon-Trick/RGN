@@ -12,7 +12,7 @@ import java.util.Objects;
 /**
  * Root of the Java SDK and capability boundary for one native library instance.
  *
- * <p>Loading resolves every ABI 1.2 function, reads the native version structure and rejects an
+ * <p>Loading resolves every ABI 1.3 function, reads the native version structure and rejects an
  * incompatible binary immediately. The object itself owns no closeable native handle and is
  * intended to live for the duration of the process. Native libraries loaded by the JVM cannot be
  * reliably unloaded while SDK objects may still exist.</p>
@@ -89,9 +89,10 @@ public final class BeyondTheStars {
     /**
      * Creates an initially empty navigation volume.
      *
-     * <p>Geometry importers normally call {@link NavigationVolume#setOccupied(int, int, int,
-     * boolean)} or a future batch-ingestion API after construction. Allocation and distance-field
-     * limits are enforced natively; exceeding them is reported with {@link NativeException}.</p>
+     * <p>Geometry importers normally use {@link NavigationVolume#replaceOccupied(Bounds3,
+     * java.util.List)} for regional ingestion and reserve single-cell mutations for small dynamic
+     * changes. Allocation and distance-field limits are enforced natively; exceeding them is
+     * reported with {@link NativeException}.</p>
      *
      * @param config bounds, resolution and memory limits
      * @return an owned mutable volume

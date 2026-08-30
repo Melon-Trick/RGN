@@ -397,6 +397,20 @@ int main() {
                              == BTS_NAVIGATION_SUCCESS
                       && cVolume,
                   "stable C ABI must create navigation volumes");
+    const std::array<BtsInt3, 2> occupied{{{1, 1, 1}, {2, 2, 2}}};
+    uint64_t changed{};
+    ok &= require(cVolume
+                      && bts_navigation_volume_replace_occupied(
+                             cVolume, &cBounds, occupied.data(), occupied.size(), &changed)
+                             == BTS_NAVIGATION_SUCCESS
+                      && changed == occupied.size(),
+                  "stable C ABI must batch occupancy replacement");
+    changed = 0;
+    ok &= require(bts_navigation_volume_replace_occupied(
+                      cVolume, &cBounds, nullptr, 0, &changed)
+                          == BTS_NAVIGATION_SUCCESS
+                      && changed == occupied.size(),
+                  "empty C ABI replacement must clear its complete area");
     BtsNavigationPath* cPath{};
     ok &= require(cVolume
                       && bts_navigation_find_path(

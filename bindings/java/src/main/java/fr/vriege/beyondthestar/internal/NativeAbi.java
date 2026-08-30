@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.2. */
+/** Canonical 64-bit memory contract for native ABI 1.3. */
 public final class NativeAbi {
     public static final int POINTER_SIZE = 8;
 
@@ -11,9 +11,10 @@ public final class NativeAbi {
     public static final class Size {
         public static final int STRUCTURE_HEADER = 8;
         public static final int VEC3 = 12;
+        public static final int INT3 = 12;
         public static final int AABB = 24;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 352;
+        public static final int NATIVE_API = 360;
         public static final int VERSION_INFO = 48;
         public static final int ERROR_INFO = 268;
         public static final int VOLUME_CONFIG = 64;
@@ -49,6 +50,14 @@ public final class NativeAbi {
         public static final long Z = 8;
 
         private Vec3() {}
+    }
+
+    public static final class Int3 {
+        public static final long X = 0;
+        public static final long Y = 4;
+        public static final long Z = 8;
+
+        private Int3() {}
     }
 
     public static final class Aabb {
@@ -101,6 +110,7 @@ public final class NativeAbi {
         public static final long MOVEMENT_SET_TRAJECTORY = 328;
         public static final long MOVEMENT_UPDATE = 336;
         public static final long MOVEMENT_CLEAR = 344;
+        public static final long VOLUME_REPLACE_OCCUPIED = 352;
 
         private Api() {}
     }
@@ -315,6 +325,10 @@ public final class NativeAbi {
             entry("BtsVec3.x", Vec3.X),
             entry("BtsVec3.y", Vec3.Y),
             entry("BtsVec3.z", Vec3.Z),
+            entry("BtsInt3.size", Size.INT3),
+            entry("BtsInt3.x", Int3.X),
+            entry("BtsInt3.y", Int3.Y),
+            entry("BtsInt3.z", Int3.Z),
             entry("BtsAabb.size", Size.AABB),
             entry("BtsAabb.min", Aabb.MIN),
             entry("BtsAabb.max", Aabb.MAX),
@@ -380,6 +394,7 @@ public final class NativeAbi {
             entry("BtsNativeApi.movement_set_trajectory", Api.MOVEMENT_SET_TRAJECTORY),
             entry("BtsNativeApi.movement_update", Api.MOVEMENT_UPDATE),
             entry("BtsNativeApi.movement_clear", Api.MOVEMENT_CLEAR),
+            entry("BtsNativeApi.volume_replace_occupied", Api.VOLUME_REPLACE_OCCUPIED),
             entry("BtsNativeVersionInfo.api_major", VersionInfo.API_MAJOR),
             entry("BtsNativeVersionInfo.api_minor", VersionInfo.API_MINOR),
             entry("BtsNativeVersionInfo.api_patch", VersionInfo.API_PATCH),
