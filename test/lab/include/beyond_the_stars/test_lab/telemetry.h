@@ -42,6 +42,7 @@ public:
     [[nodiscard]] bool logFrame(const TelemetryFrame& frame);
     [[nodiscard]] bool logEvent(
         std::string type, std::string message, double simulationTime);
+    [[nodiscard]] bool flush();
     [[nodiscard]] bool close();
     [[nodiscard]] const std::string& error() const noexcept;
 

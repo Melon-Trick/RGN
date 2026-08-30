@@ -196,6 +196,21 @@ bool Telemetry::logEvent(
             std::move(type), std::move(message), simulationTime));
 }
 
+bool Telemetry::flush() {
+    auto& implementation = *implementation_;
+    if (!implementation.started || implementation.closed) {
+        implementation.error = "telemetry is not open";
+        return false;
+    }
+    implementation.events.flush();
+    implementation.frames.flush();
+    if (!implementation.events || !implementation.frames) {
+        implementation.error = "cannot flush telemetry text streams";
+        return false;
+    }
+    return implementation.viewerResult(implementation.viewer.flush());
+}
+
 bool Telemetry::close() {
     auto& implementation = *implementation_;
     if (!implementation.started || implementation.closed)

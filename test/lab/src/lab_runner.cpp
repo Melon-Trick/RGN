@@ -350,6 +350,27 @@ int runLab(const LabRunOptions& options) {
         std::cerr << "telemetry_error: " << telemetry.error() << '\n';
         return 2;
     }
+    const auto initialPhysics = physics.state();
+    TelemetryFrame initialFrame;
+    initialFrame.physics = initialPhysics;
+    initialFrame.agentHalfExtents = {
+        scenario.agent.radius, scenario.agent.radius,
+        scenario.agent.halfHeight + scenario.agent.radius};
+    initialFrame.obstacleHalfExtents = scenario.obstacle.halfExtents;
+    initialFrame.goalDistance = distance(initialPhysics.position, goal);
+    initialFrame.clearance = built.volume->clearanceAt(
+        initialPhysics.position, buildSettings.maximumPropagatedDistance);
+    if (!telemetry.logTerrain(terrain) ||
+        (scenario.obstacle.reserveMotionEnvelope &&
+         !telemetry.logMotionEnvelope(
+              envelopeTransform.translation, envelopeExtents)) ||
+        !telemetry.logPath(controller.path(), 0.0) ||
+        !telemetry.logFrame(initialFrame) ||
+        !telemetry.logEvent("run_started", scenario.name, 0.0) ||
+        !telemetry.flush()) {
+        std::cerr << "telemetry_error: " << telemetry.error() << '\n';
+        return 2;
+    }
     if (options.live) {
         std::cout
             << "\nThe Rerun 3D viewer is open. Terrain, route, agent, "
@@ -358,15 +379,6 @@ int runLab(const LabRunOptions& options) {
             << std::flush;
         std::cin.get();
         std::cout << '\n';
-    }
-    if (!telemetry.logTerrain(terrain) ||
-        (scenario.obstacle.reserveMotionEnvelope &&
-         !telemetry.logMotionEnvelope(
-             envelopeTransform.translation, envelopeExtents)) ||
-        !telemetry.logPath(controller.path(), 0.0) ||
-        !telemetry.logEvent("run_started", scenario.name, 0.0)) {
-        std::cerr << "telemetry_error: " << telemetry.error() << '\n';
-        return 2;
     }
 
     auto previousVelocity = Vec3{};

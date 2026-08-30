@@ -239,6 +239,17 @@ bool RerunTelemetry::logEvent(
         "cannot log event to Rerun");
 }
 
+bool RerunTelemetry::flush() {
+    auto& implementation = *implementation_;
+    if (!implementation.started || implementation.closed) {
+        implementation.error = "Rerun telemetry is not open";
+        return false;
+    }
+    return implementation.accept(
+        implementation.recording->flush_blocking(10.0F),
+        "cannot flush Rerun telemetry");
+}
+
 bool RerunTelemetry::close() {
     auto& implementation = *implementation_;
     if (!implementation.started || implementation.closed)
