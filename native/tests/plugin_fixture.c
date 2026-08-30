@@ -55,6 +55,7 @@ static BtsPluginPathStatus direct_path(
     return BTS_PLUGIN_PATH_SUCCESS;
 }
 
+#if !defined(BTS_TEST_PLUGIN_FAILING)
 static float traversal_cost(
     void* user_data, const BtsPluginVolumeView* volume,
     BtsPluginInt3 from, BtsPluginInt3 to) {
@@ -167,6 +168,7 @@ static BtsPluginStatus motion_step(
     output->stalled = 0;
     return BTS_PLUGIN_SUCCESS;
 }
+#endif
 
 static BtsPluginStatus plugin_load(
     const BtsPluginHostApi* host, void* plugin_data) {

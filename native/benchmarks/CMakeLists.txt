@@ -81,4 +81,5 @@ target_link_libraries(beyond-the-stars.advanced-runtime-benchmark PRIVATE
 target_compile_features(beyond-the-stars.advanced-runtime-benchmark PRIVATE
     cxx_std_20)
 
+bts_enable_directory_owned_warnings()
 bts_enable_directory_clang_tidy()

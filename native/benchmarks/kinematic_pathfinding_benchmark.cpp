@@ -34,7 +34,7 @@ BenchmarkResult runQueries(
         ++result.successfulQueries;
         result.pointChecksum += path.path.points.size();
         result.expandedNodeChecksum += path.path.expandedNodes;
-        result.costChecksum += path.path.cost;
+        result.costChecksum += static_cast<double>(path.path.cost);
     }
     result.totalMicroseconds =
         std::chrono::duration<double, std::micro>(Clock::now() - begin)

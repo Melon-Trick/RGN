@@ -17,13 +17,7 @@ target_link_libraries(beyond-the-stars.lab PRIVATE
     Jolt
     nlohmann_json::nlohmann_json)
 bts_enable_clang_tidy(beyond-the-stars.lab)
-
-if(MSVC)
-    target_compile_options(beyond-the-stars.lab PRIVATE /W4 /permissive-)
-else()
-    target_compile_options(beyond-the-stars.lab PRIVATE
-        -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-endif()
+bts_enable_owned_warnings(beyond-the-stars.lab)
 
 function(bts_add_lab_scenario scenario)
     get_filename_component(scenario_id "${scenario}" NAME_WE)

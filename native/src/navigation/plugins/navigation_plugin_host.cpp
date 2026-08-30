@@ -11,8 +11,8 @@
 #include <beyond_the_stars/navigation/volume/volume.h>
 
 #include <algorithm>
-#include <atomic>
 #include <bit>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <limits>
@@ -146,8 +146,11 @@ public:
     [[nodiscard]] Function symbol(const char* name) const noexcept {
         if (!handle_) return nullptr;
 #if defined(_WIN32)
-        const FARPROC address = GetProcAddress(handle_, name);
+        const auto address = GetProcAddress(handle_, name);
         static_assert(sizeof(Function) == sizeof(address));
+        // Win32 exposes an untyped function pointer. bit_cast preserves the
+        // representation without routing it through an object pointer.
+        // NOLINTNEXTLINE(bugprone-bitwise-pointer-cast)
         return std::bit_cast<Function>(address);
 #else
         return reinterpret_cast<Function>(dlsym(handle_, name));

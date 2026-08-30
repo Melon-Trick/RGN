@@ -6,14 +6,7 @@ target_link_libraries(beyond-the-stars.avoidance-benchmarks PRIVATE
     BeyondTheStars::Native
     nlohmann_json::nlohmann_json)
 bts_enable_clang_tidy(beyond-the-stars.avoidance-benchmarks)
-
-if(MSVC)
-    target_compile_options(beyond-the-stars.avoidance-benchmarks PRIVATE
-        /W4 /permissive-)
-else()
-    target_compile_options(beyond-the-stars.avoidance-benchmarks PRIVATE
-        -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-endif()
+bts_enable_owned_warnings(beyond-the-stars.avoidance-benchmarks)
 
 add_test(NAME beyond-the-stars.benchmark-avoidance-smoke
     COMMAND beyond-the-stars.avoidance-benchmarks

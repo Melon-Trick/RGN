@@ -12,6 +12,9 @@ option(BEYONDTHESTARS_NATIVE_BUILD_TOOLS
     "Build native simulator and diagnostic tools" ${BEYONDTHESTARS_NATIVE_STANDALONE})
 option(BEYONDTHESTARS_NATIVE_INSTALL
     "Generate native package install rules" ${BEYONDTHESTARS_NATIVE_STANDALONE})
+option(BEYONDTHESTARS_WARNINGS_AS_ERRORS
+    "Treat warnings in first-party targets as build errors"
+    ${BEYONDTHESTARS_NATIVE_STANDALONE})
 
 set(BEYONDTHESTARS_NATIVE_INSTALL_CMAKEDIR
     "${CMAKE_INSTALL_LIBDIR}/cmake/BeyondTheStars"
@@ -50,11 +53,24 @@ endfunction()
 
 function(bts_enable_owned_warnings target)
     if(MSVC)
-        target_compile_options(${target} PRIVATE /W4 /permissive-)
+        target_compile_options(${target} PRIVATE
+            "$<$<COMPILE_LANGUAGE:C,CXX>:/W4>"
+            "$<$<COMPILE_LANGUAGE:CXX>:/permissive-;/Zc:__cplusplus>")
     else()
         target_compile_options(${target} PRIVATE
-            -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+            "$<$<COMPILE_LANGUAGE:C,CXX>:-Wall;-Wextra;-Wpedantic;-Wconversion;-Wshadow;-Wformat=2;-Wundef>"
+            "$<$<COMPILE_LANGUAGE:CXX>:-Wsign-conversion;-Wnon-virtual-dtor;-Woverloaded-virtual;-Wold-style-cast;-Wnull-dereference;-Wdouble-promotion>")
     endif()
+    if(BEYONDTHESTARS_WARNINGS_AS_ERRORS)
+        set_property(TARGET ${target} PROPERTY COMPILE_WARNING_AS_ERROR ON)
+    endif()
+endfunction()
+
+function(bts_enable_directory_owned_warnings)
+    get_property(_bts_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
+    foreach(_bts_target IN LISTS _bts_targets)
+        bts_enable_owned_warnings(${_bts_target})
+    endforeach()
 endfunction()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/modules.cmake")

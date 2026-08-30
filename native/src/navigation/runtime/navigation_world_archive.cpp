@@ -24,8 +24,8 @@ constexpr std::uint32_t byteOrderMarker = 0x01020304U;
 
 std::uint32_t checksum(std::string_view bytes) noexcept {
     std::uint32_t result = 0xFFFFFFFFU;
-    for (const unsigned char byte : bytes) {
-        result ^= byte;
+    for (const char byte : bytes) {
+        result ^= static_cast<unsigned char>(byte);
         for (int bit = 0; bit < 8; ++bit)
             result = (result >> 1U) ^
                      (0xEDB88320U & (0U - (result & 1U)));

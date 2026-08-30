@@ -292,8 +292,10 @@ int main() {
         const auto revision = built.volume->revision();
         ok &= require(built.volume->setOccupied(*coordinate, true), "dynamic occupation must report a change");
         ok &= require(built.volume->revision() == revision + 1, "dynamic update must advance revision");
-        const Int3 leaf{coordinate->x / 4, coordinate->y / 4, coordinate->z / 4};
-        ok &= require(built.volume->leafMask(leaf) != 0, "leaf mask must reflect dynamic occupation");
+        const Int3 leafCoordinate{
+            coordinate->x / 4, coordinate->y / 4, coordinate->z / 4};
+        ok &= require(built.volume->leafMask(leafCoordinate) != 0,
+                      "leaf mask must reflect dynamic occupation");
     }
     const ConeCastResult cone = castCone(*built.volume, {{-3.5F,0.0F,0.0F},{1.0F,0.0F,0.0F},7.0F,0.5F});
     ok &= require(!cone.occupiedVoxels.empty(), "cone cast must report occupied voxels");
@@ -449,10 +451,10 @@ int main() {
         bool middleToRight{};
         bool crossedRejectedGap{};
         if (prepared) {
-            for (const auto& chunk : prepared.chunks)
-                for (const auto& boundary : chunk->boundaryVoxels())
-                    for (const auto& adjacent : boundary.adjacentChunkVoxels) {
-                        if (chunk == prepared.chunks[1]) {
+            for (const auto& preparedChunk : prepared.chunks)
+                for (const auto& boundaryVoxel : preparedChunk->boundaryVoxels())
+                    for (const auto& adjacent : boundaryVoxel.adjacentChunkVoxels) {
+                        if (preparedChunk == prepared.chunks[1]) {
                             middleToLeft |=
                                 adjacent.volume == leftVolume.volume->id();
                             middleToRight |=
@@ -460,8 +462,8 @@ int main() {
                         }
                         crossedRejectedGap |=
                             adjacent.volume == separatedVolume.volume->id() ||
-                            (chunk == prepared.chunks[3] &&
-                             !boundary.adjacentChunkVoxels.empty());
+                            (preparedChunk == prepared.chunks[3] &&
+                             !boundaryVoxel.adjacentChunkVoxels.empty());
                     }
         }
         ok &= require(middleToLeft && middleToRight,
@@ -475,9 +477,9 @@ int main() {
                       "chunk preparation must never mutate source chunks");
         NavigationChunkBuildSettings rejectedSettings;
         rejectedSettings.maximumBoundaryVoxelsPerChunk = 1;
-        const NavigationChunkBuildResult rejected =
+        const NavigationChunkBuildResult rejectedChunkBuild =
             NavigationChunkBuilder::prepare(sources, rejectedSettings);
-        ok &= require(!rejected && left->boundaryVoxels().empty(),
+        ok &= require(!rejectedChunkBuild && left->boundaryVoxels().empty(),
                       "failed topology preparation must be transactional");
         NavigationChunkBuildSettings excessiveWorkerSettings;
         excessiveWorkerSettings.workerCount =

@@ -65,10 +65,11 @@ std::optional<GeometryData> collectGeometry(
 
 bool gridWithinBudget(Aabb bounds, const GroundBuildSettings& settings,
                       int& width, int& depth) {
+    const double preciseCellSize = static_cast<double>(settings.cellSize);
     const double requestedWidth = std::ceil(
-        static_cast<double>(bounds.size().x) / settings.cellSize);
+        static_cast<double>(bounds.size().x) / preciseCellSize);
     const double requestedDepth = std::ceil(
-        static_cast<double>(bounds.size().z) / settings.cellSize);
+        static_cast<double>(bounds.size().z) / preciseCellSize);
     if (!std::isfinite(requestedWidth) || !std::isfinite(requestedDepth) ||
         requestedWidth <= 0.0 || requestedDepth <= 0.0 ||
         requestedWidth > static_cast<double>(std::numeric_limits<int>::max()) ||
@@ -202,7 +203,8 @@ GroundBuildResult GroundNavigationProvider::build(
                     "ground triangle rasterization failed");
 
     std::size_t spans{};
-    const std::size_t cellCount = static_cast<std::size_t>(width) * depth;
+    const std::size_t cellCount = static_cast<std::size_t>(width) *
+                                  static_cast<std::size_t>(depth);
     for (std::size_t index = 0; index < cellCount; ++index)
         for (rcSpan* span = heightfield->spans[index]; span; span = span->next) ++spans;
     const std::size_t walkable = static_cast<std::size_t>(

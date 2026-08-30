@@ -1,6 +1,14 @@
 #include <beyond_the_stars/navigation/spatial/spatial_math.h>
 
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wold-style-cast"
+#pragma GCC diagnostic ignored "-Wundef"
+#endif
 #include <beyond_the_stars/navigation/spatial/spatial_index.h>
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
 
 #include <algorithm>
 #include <array>

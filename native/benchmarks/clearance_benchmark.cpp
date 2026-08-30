@@ -22,7 +22,8 @@ PassResult runPass(
     const auto start = Clock::now();
     double checksum{};
     for (const beyond_the_stars::Int3 sample : samples)
-        checksum += volume.clearance(sample, maximumDistance);
+        checksum += static_cast<double>(
+            volume.clearance(sample, maximumDistance));
     const auto elapsed = std::chrono::duration<double, std::nano>(
         Clock::now() - start).count();
     return {elapsed / static_cast<double>(samples.size()), checksum};

@@ -52,10 +52,11 @@ struct EdgeKeyHash {
 std::optional<CellKey> cellFor(Vec3 point, float tolerance) noexcept {
     constexpr double limit =
         static_cast<double>(std::numeric_limits<std::int64_t>::max()) / 2.0;
+    const double preciseTolerance = static_cast<double>(tolerance);
     const std::array<double, 3> scaled{
-        static_cast<double>(point.x) / tolerance,
-        static_cast<double>(point.y) / tolerance,
-        static_cast<double>(point.z) / tolerance};
+        static_cast<double>(point.x) / preciseTolerance,
+        static_cast<double>(point.y) / preciseTolerance,
+        static_cast<double>(point.z) / preciseTolerance};
     if (!std::isfinite(scaled[0]) || !std::isfinite(scaled[1]) ||
         !std::isfinite(scaled[2]) || std::abs(scaled[0]) > limit ||
         std::abs(scaled[1]) > limit || std::abs(scaled[2]) > limit) {

@@ -53,11 +53,14 @@ TacticalBuildResult NavigationTacticalDataConverter::build(
 
     TacticalData data{volume.id(), revision, {}};
     while (!free.empty()) {
-        const Int3 first = *std::min_element(free.begin(), free.end(), [](Int3 lhs, Int3 rhs) {
+        const auto firstIterator = std::min_element(
+            free.begin(), free.end(), [](Int3 lhs, Int3 rhs) {
             if (lhs.z != rhs.z) return lhs.z < rhs.z;
             if (lhs.y != rhs.y) return lhs.y < rhs.y;
             return lhs.x < rhs.x;
         });
+        if (firstIterator == free.end()) break;
+        const Int3 first = *firstIterator;
         Int3 last = first;
         while (boxAvailable(free, first, {last.x + 1, last.y, last.z})) ++last.x;
         while (boxAvailable(free, first, {last.x, last.y + 1, last.z})) ++last.y;

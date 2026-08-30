@@ -103,12 +103,16 @@ bool NavigationTestVolume::generate() {
                     settings_.bounds.min.y + unit(random) * settings_.bounds.size().y,
                     settings_.bounds.min.z + unit(random) * settings_.bounds.size().z};
     };
-    const double volume = static_cast<double>(settings_.bounds.size().x) *
-                          settings_.bounds.size().y * settings_.bounds.size().z;
-    const double meanSize = 0.5 * (settings_.minimumObstacleSize +
-                                   settings_.maximumObstacleSize);
+    const Vec3 boundsSize = settings_.bounds.size();
+    const double volume = static_cast<double>(boundsSize.x) *
+                          static_cast<double>(boundsSize.y) *
+                          static_cast<double>(boundsSize.z);
+    const double meanSize =
+        0.5 * (static_cast<double>(settings_.minimumObstacleSize) +
+               static_cast<double>(settings_.maximumObstacleSize));
     const auto requested = static_cast<std::size_t>(std::ceil(
-        volume * settings_.occlusionFraction / (meanSize * meanSize * meanSize)));
+        volume * static_cast<double>(settings_.occlusionFraction) /
+        (meanSize * meanSize * meanSize)));
     const std::size_t target = std::min(settings_.maximumObstacles, requested);
 
     switch (settings_.distribution) {
@@ -206,12 +210,16 @@ bool NavigationTestVolume::generate() {
 
 float NavigationTestVolume::estimatedOcclusionFraction() const noexcept {
     const Vec3 size = settings_.bounds.size();
-    const double total = static_cast<double>(size.x) * size.y * size.z;
+    const double total = static_cast<double>(size.x) *
+                         static_cast<double>(size.y) *
+                         static_cast<double>(size.z);
     if (!(total > 0.0)) return 0.0F;
     double occupied = 0.0;
     for (const Aabb& obstacle : obstacles_) {
         const Vec3 obstacleSize = obstacle.size();
-        occupied += static_cast<double>(obstacleSize.x) * obstacleSize.y * obstacleSize.z;
+        occupied += static_cast<double>(obstacleSize.x) *
+                    static_cast<double>(obstacleSize.y) *
+                    static_cast<double>(obstacleSize.z);
     }
     return static_cast<float>(std::min(1.0, occupied / total));
 }

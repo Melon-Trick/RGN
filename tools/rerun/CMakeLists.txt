@@ -26,9 +26,4 @@ target_compile_definitions(bts_tool_rerun PRIVATE
     BTS_RERUN_NATIVE_EXECUTABLE="${BTS_RERUN_NATIVE_EXECUTABLE}"
     BTS_RERUN_WINDOWS_EXECUTABLE="${BTS_RERUN_WINDOWS_EXECUTABLE}")
 
-if(MSVC)
-    target_compile_options(bts_tool_rerun PRIVATE /W4 /permissive-)
-else()
-    target_compile_options(bts_tool_rerun PRIVATE
-        -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-endif()
+bts_enable_owned_warnings(bts_tool_rerun)
