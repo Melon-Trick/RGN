@@ -78,10 +78,10 @@ releases before removal; an ABI-1 symbol is never removed from ABI 1.
 
 ## Binding architecture
 
-Java bindings should build a thin FFM or JNI layer over
-`BeyondTheStars::CAPI`, represent handles with deterministic `AutoCloseable`
-owners and preserve numeric status and capability values. JavaScript bindings
-should use the same C contract through Node-API for native Node.js packages or
-through a WebAssembly adapter for browsers. Neither binding should expose raw
-native pointers, C++ standard-library types or ownership implicit in garbage
-collection.
+The Java 22+ SDK under `bindings/java` uses FFM over `BeyondTheStars::CAPI`,
+negotiates the versioned function table through `bts_native_get_api`, represents
+handles with deterministic `AutoCloseable` owners and preserves numeric status
+and capability values. JavaScript bindings should use the same C contract
+through Node-API for native Node.js packages or through a WebAssembly adapter
+for browsers. Neither binding exposes raw native pointers, C++ standard-library
+types or ownership implicit in garbage collection.

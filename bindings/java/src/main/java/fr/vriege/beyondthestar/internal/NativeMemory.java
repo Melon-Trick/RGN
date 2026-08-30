@@ -1,0 +1,181 @@
+package fr.vriege.beyondthestar.internal;
+
+import fr.vriege.beyondthestar.AgentProfile;
+import fr.vriege.beyondthestar.AsyncPathQuery;
+import fr.vriege.beyondthestar.Bounds3;
+import fr.vriege.beyondthestar.MovementControllerConfig;
+import fr.vriege.beyondthestar.MovementState;
+import fr.vriege.beyondthestar.PathQuery;
+import fr.vriege.beyondthestar.TrajectoryConfig;
+import fr.vriege.beyondthestar.Vec3;
+import fr.vriege.beyondthestar.VolumeConfig;
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+import java.time.Duration;
+import java.util.List;
+
+import static java.lang.foreign.ValueLayout.ADDRESS;
+import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
+import static java.lang.foreign.ValueLayout.JAVA_INT;
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
+
+/** Exact ABI 1.2 structure layouts. This package is not part of the public Java API. */
+public final class NativeMemory {
+    public static final int NATIVE_API_SIZE = 352;
+    public static final int VERSION_INFO_SIZE = 48;
+    public static final int ERROR_INFO_SIZE = 268;
+    public static final int VOLUME_CONFIG_SIZE = 64;
+    public static final int AGENT_PROFILE_SIZE = 72;
+    public static final int PATH_QUERY_SIZE = 96;
+    public static final int PATH_POINT_INFO_SIZE = 52;
+    public static final int PATH_INFO_SIZE = 48;
+    public static final int WORLD_CONFIG_SIZE = 8;
+    public static final int SNAPSHOT_INFO_SIZE = 24;
+    public static final int SCHEDULER_CONFIG_SIZE = 24;
+    public static final int SCHEDULER_STATS_SIZE = 88;
+    public static final int ASYNC_QUERY_SIZE = 128;
+    public static final int TRAJECTORY_CONFIG_SIZE = 40;
+    public static final int TRAJECTORY_INFO_SIZE = 40;
+    public static final int TRAJECTORY_SAMPLE_SIZE = 64;
+    public static final int CONTROLLER_CONFIG_SIZE = 20;
+    public static final int MOVEMENT_STATE_SIZE = 68;
+    public static final int MOVEMENT_COMMAND_SIZE = 120;
+
+    private static final int STRUCT_VERSION = 1;
+
+    private NativeMemory() {}
+
+    public static MemorySegment structure(Arena arena, int size) {
+        MemorySegment result = arena.allocate(size, 8);
+        result.set(JAVA_INT, 0, size);
+        result.set(JAVA_INT, 4, STRUCT_VERSION);
+        return result;
+    }
+
+    public static void writeVolumeConfig(MemorySegment target, VolumeConfig config) {
+        writeBounds(target, 8, config.bounds());
+        target.set(JAVA_FLOAT, 32, config.voxelSize());
+        target.set(JAVA_LONG, 40, config.maximumVoxels());
+        target.set(JAVA_LONG, 48, config.maximumDistanceFieldVoxels());
+        target.set(JAVA_FLOAT, 56, config.maximumPropagatedDistance());
+    }
+
+    public static void writePathQuery(MemorySegment target, long offset, PathQuery query) {
+        target.set(JAVA_INT, offset, PATH_QUERY_SIZE);
+        target.set(JAVA_INT, offset + 4, STRUCT_VERSION);
+        writeVec3(target, offset + 8, query.start());
+        writeVec3(target, offset + 20, query.goal());
+        target.set(JAVA_FLOAT, offset + 32, query.agentRadius());
+        int algorithm = switch (query.algorithm()) {
+            case A_STAR -> 1;
+            case THETA_STAR -> 2;
+            case LAZY_THETA_STAR -> 3;
+            case KINEMATIC_A_STAR -> 4;
+        };
+        target.set(JAVA_INT, offset + 36, algorithm);
+        target.set(JAVA_LONG, offset + 40, query.maximumExpandedNodes());
+        target.set(JAVA_FLOAT, offset + 48, query.preferredClearance());
+        target.set(JAVA_FLOAT, offset + 52, query.clearanceWeight());
+        target.set(JAVA_FLOAT, offset + 56, query.maximumInterVolumeGap());
+        target.set(JAVA_INT, offset + 60, query.allowPartial() ? 1 : 0);
+        target.set(JAVA_INT, offset + 64, query.smoothingSubdivisions());
+        writeVec3(target, offset + 68, query.initialDirection());
+        target.set(JAVA_FLOAT, offset + 80, query.minimumTurningRadius());
+        target.set(JAVA_FLOAT, offset + 84, query.maximumTurnRadiansPerStep());
+        target.set(JAVA_FLOAT, offset + 88, query.maximumPitchRadians());
+        target.set(JAVA_INT, offset + 92, query.allowReverse() ? 1 : 0);
+    }
+
+    public static void writeAgentProfile(
+        Arena arena, MemorySegment target, AgentProfile profile
+    ) {
+        writeLongArray(arena, target, 8, 16, profile.domains());
+        writeLongArray(arena, target, 24, 32, profile.actions());
+        target.set(JAVA_FLOAT, 40, profile.radius());
+        target.set(JAVA_FLOAT, 44, profile.height());
+        target.set(JAVA_FLOAT, 48, profile.maximumSpeed());
+        target.set(JAVA_FLOAT, 52, profile.maximumAcceleration());
+        target.set(JAVA_FLOAT, 56, profile.maximumDeceleration());
+        target.set(JAVA_FLOAT, 60, profile.maximumJerk());
+        target.set(JAVA_FLOAT, 64, profile.maximumTurnRateRadians());
+        target.set(JAVA_INT, 68, profile.moveOnlyInFacingDirection() ? 1 : 0);
+    }
+
+    public static void writeAsyncQuery(MemorySegment target, AsyncPathQuery query) {
+        writePathQuery(target, 8, query.path());
+        target.set(JAVA_INT, 104, query.priority());
+        target.set(JAVA_LONG, 112, milliseconds(query.maximumQueueWait()));
+        target.set(JAVA_LONG, 120, milliseconds(query.maximumRuntime()));
+    }
+
+    public static void writeTrajectoryConfig(MemorySegment target, TrajectoryConfig config) {
+        target.set(JAVA_FLOAT, 8, config.agentRadius());
+        target.set(JAVA_FLOAT, 12, config.tangentScale());
+        target.set(JAVA_FLOAT, 16, config.maximumChordLength());
+        target.set(JAVA_FLOAT, 20, config.maximumCurveDeviation());
+        target.set(JAVA_LONG, 24, config.maximumSamples());
+        target.set(JAVA_LONG, 32, config.maximumRepairIterations());
+    }
+
+    public static void writeControllerConfig(
+        MemorySegment target, MovementControllerConfig config
+    ) {
+        target.set(JAVA_FLOAT, 8, config.waypointTolerance());
+        target.set(JAVA_FLOAT, 12, config.lookAheadDistance());
+        target.set(JAVA_FLOAT, 16, config.slowdownDistance());
+    }
+
+    public static void writeMovementState(MemorySegment target, MovementState state) {
+        writeVec3(target, 8, state.position());
+        writeVec3(target, 20, state.velocity());
+        writeVec3(target, 32, state.acceleration());
+        writeVec3(target, 44, state.forward());
+        writeVec3(target, 56, state.up());
+    }
+
+    public static void writeBounds(MemorySegment target, long offset, Bounds3 bounds) {
+        writeVec3(target, offset, bounds.min());
+        writeVec3(target, offset + 12, bounds.max());
+    }
+
+    public static void writeVec3(MemorySegment target, long offset, Vec3 value) {
+        target.set(JAVA_FLOAT, offset, value.x());
+        target.set(JAVA_FLOAT, offset + 4, value.y());
+        target.set(JAVA_FLOAT, offset + 8, value.z());
+    }
+
+    public static Vec3 readVec3(MemorySegment source, long offset) {
+        return new Vec3(
+            source.get(JAVA_FLOAT, offset),
+            source.get(JAVA_FLOAT, offset + 4),
+            source.get(JAVA_FLOAT, offset + 8));
+    }
+
+    private static void writeLongArray(
+        Arena arena,
+        MemorySegment target,
+        long addressOffset,
+        long countOffset,
+        List<Long> values
+    ) {
+        if (values.isEmpty()) {
+            target.set(ADDRESS, addressOffset, MemorySegment.NULL);
+            target.set(JAVA_LONG, countOffset, 0L);
+            return;
+        }
+        MemorySegment array = arena.allocate(JAVA_LONG, values.size());
+        for (int index = 0; index < values.size(); index++) {
+            array.setAtIndex(JAVA_LONG, index, values.get(index));
+        }
+        target.set(ADDRESS, addressOffset, array);
+        target.set(JAVA_LONG, countOffset, values.size());
+    }
+
+    private static long milliseconds(Duration duration) {
+        try {
+            return duration.toMillis();
+        } catch (ArithmeticException exception) {
+            throw new IllegalArgumentException("duration does not fit the native ABI", exception);
+        }
+    }
+}

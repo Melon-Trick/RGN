@@ -1,9 +1,10 @@
 # BeyondTheStars
 
-BeyondTheStars is an engine-agnostic navigation stack. The current repository
-contains its C++20 implementation as the `native` package. Future Java and
-JavaScript bindings can be added as sibling packages over the stable C ABI,
-without binding to compiler-specific C++ symbols.
+BeyondTheStars is an engine-agnostic navigation stack. The repository contains
+its C++20 implementation as the `native` package and a Java 22+ SDK under
+`bindings/java`. The Java package targets the stable C ABI without binding to
+compiler-specific C++ symbols. A future JavaScript binding can use the same
+contract independently.
 
 Volumetric navigation, ground navigation, arbitrary surfaces, multi-domain
 routing, tactical queries, local avoidance and directional movement compile
@@ -53,6 +54,20 @@ Its ABI, ownership and threading contracts are documented in
 is a separate stable C contract for runtime plugins.
 
 The public namespace remains `beyond_the_stars`.
+
+## Java SDK
+
+The JPMS module and public package are both `fr.vriege.beyondthestar`. The SDK
+uses Java FFM, negotiates ABI 1.2 through the versioned native function table,
+and covers volumes, paths, snapshots, asynchronous scheduling, trajectories
+and movement controllers. Run its real native integration test from PowerShell:
+
+```powershell
+.\bindings\java\run_tests.ps1
+```
+
+See [`bindings/java/README.md`](bindings/java/README.md) for loading,
+deployment, Javadoc and lifecycle guidance.
 
 Owned C++ folders, filenames and include paths use `lower_snake_case`; public
 types use `PascalCase`, while functions and variables use `camelCase`. CMake

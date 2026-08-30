@@ -1,0 +1,113 @@
+package fr.vriege.beyondthestar;
+
+import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeMemory;
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+import java.util.Objects;
+
+/**
+ * Mutable spatial volume used by direct path queries and trajectory validation.
+ *
+ * <p>Cell coordinates are integer indices local to this volume, not world-space positions. The
+ * world-space mapping is defined by the {@link VolumeConfig#bounds()} minimum and voxel size used at
+ * creation. Occupancy edits may invalidate paths or trajectories derived from an older volume
+ * revision; applications that need a coherent read view should assemble the volume into a
+ * {@link NavigationWorld} and query a captured {@link NavigationSnapshot}.</p>
+ *
+ * <p>This object owns native memory and must be closed. Serialize mutation against direct queries,
+ * trajectory creation and close unless a later native ABI explicitly documents stronger
+ * concurrency guarantees.</p>
+ */
+public final class NavigationVolume extends NativeResource {
+    NavigationVolume(NativeFunctions nativeFunctions, MemorySegment handle) {
+        super(nativeFunctions, handle);
+    }
+
+    /**
+     * Returns the process-local stable identifier assigned to this native volume.
+     *
+     * <p>The identifier is suitable for {@link NavigationWorld#removeVolume(long)} while the native
+     * runtime instance remains loaded. It is not a persistent asset identifier.</p>
+     *
+     * @return a nonzero native volume identifier
+     * @throws IllegalStateException if this volume is closed
+     */
+    public long id() {
+        return nativeFunctions().volumeId(handle());
+    }
+
+    /**
+     * Marks or clears one voxel cell and updates the volume's navigation state.
+     *
+     * @param x local cell index on the first axis
+     * @param y local cell index on the second axis
+     * @param z local cell index on the third axis
+     * @param occupied {@code true} for blocked geometry; {@code false} for traversable space
+     * @throws IllegalStateException if this volume is closed
+     * @throws NativeException if an index is outside the volume or the incremental update fails
+     */
+    public void setOccupied(int x, int y, int z, boolean occupied) {
+        nativeFunctions().volumeSetOccupied(handle(), x, y, z, occupied);
+    }
+
+    /**
+     * Performs a synchronous path search against the current mutable volume revision.
+     *
+     * <p>Use this method for editor tools, deterministic single-threaded simulations and requests
+     * that are already outside a latency-sensitive thread. For bounded background work across one
+     * or more volumes, capture a snapshot and use {@link NavigationScheduler}.</p>
+     *
+     * @param query start, goal, search algorithm and constraints
+     * @return an independently owned path
+     * @throws NullPointerException if {@code query} is null
+     * @throws NativeException with {@link NativeStatus#NO_PATH} when no allowed path exists, or
+     *     another status when validation/allocation fails
+     */
+    public NavigationPath findPath(PathQuery query) {
+        Objects.requireNonNull(query, "query");
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment nativeQuery = NativeMemory.structure(arena, NativeMemory.PATH_QUERY_SIZE);
+            NativeMemory.writePathQuery(nativeQuery, 0, query);
+            return new NavigationPath(
+                nativeFunctions(), nativeFunctions().pathFind(handle(), nativeQuery, arena));
+        }
+    }
+
+    /**
+     * Fits and validates a continuous trajectory through an existing path.
+     *
+     * <p>The returned object retains both Java resources to prevent accidental garbage-collection,
+     * but callers must still close the trajectory before manually closing its path or volume.</p>
+     *
+     * @param path discrete path created by this SDK instance
+     * @param config curve-fitting, subdivision and repair limits
+     * @return an owned continuous trajectory
+     * @throws NullPointerException if an argument is null
+     * @throws NativeException if fitting or collision validation fails
+     */
+    public NavigationTrajectory createTrajectory(
+        NavigationPath path,
+        TrajectoryConfig config
+    ) {
+        Objects.requireNonNull(path, "path");
+        Objects.requireNonNull(config, "config");
+        if (nativeFunctions() != path.nativeFunctions()) {
+            throw new IllegalArgumentException("path belongs to another native library instance");
+        }
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment nativeConfig = NativeMemory.structure(arena, NativeMemory.TRAJECTORY_CONFIG_SIZE);
+            NativeMemory.writeTrajectoryConfig(nativeConfig, config);
+            return new NavigationTrajectory(
+                nativeFunctions(),
+                nativeFunctions().trajectoryCreate(path.handle(), handle(), nativeConfig, arena),
+                path,
+                this);
+        }
+    }
+
+    @Override
+    protected void destroy(MemorySegment current) {
+        nativeFunctions().volumeDestroy(current);
+    }
+}

@@ -15,6 +15,9 @@ independently as documented in `docs/api_stability.md`.
 - Versioned function-table discovery through `bts_native_get_api`.
 - ABI export baselines plus compatibility tests for an ABI 1.1 C consumer and
   an older ABI-1 plugin.
+- A Java 22+ FFM SDK in package/module `fr.vriege.beyondthestar`, covering the
+  complete C ABI 1.2 surface with deterministic handle ownership, Gradle
+  packaging, native integration runners and validated reference Javadoc.
 
 ### Changed
 

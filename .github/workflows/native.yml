@@ -49,6 +49,21 @@ jobs:
       - name: Test minimal native package
         run: ctest --preset native-minimal --output-on-failure
 
+  java-binding:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 22
+      - name: Configure native C ABI
+        run: cmake --preset native-minimal
+      - name: Build native C ABI
+        run: cmake --build --preset native-minimal --parallel --target beyond_the_stars_c
+      - name: Compile and test Java SDK against native ABI
+        run: bash bindings/java/run_tests.sh
+
   full-and-sanitized:
     runs-on: ubuntu-latest
     steps:

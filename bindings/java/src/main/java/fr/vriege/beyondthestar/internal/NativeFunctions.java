@@ -1,0 +1,393 @@
+package fr.vriege.beyondthestar.internal;
+
+import fr.vriege.beyondthestar.NativeException;
+import fr.vriege.beyondthestar.NativeStatus;
+import fr.vriege.beyondthestar.NativeVersion;
+import java.lang.foreign.Arena;
+import java.lang.foreign.FunctionDescriptor;
+import java.lang.foreign.Linker;
+import java.lang.foreign.MemoryLayout;
+import java.lang.foreign.MemorySegment;
+import java.lang.foreign.SymbolLookup;
+import java.lang.invoke.MethodHandle;
+import java.nio.file.Path;
+import java.util.EnumSet;
+
+import static java.lang.foreign.ValueLayout.ADDRESS;
+import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
+import static java.lang.foreign.ValueLayout.JAVA_INT;
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
+
+/** Strongly typed downcalls for ABI 1.2. */
+public final class NativeFunctions {
+    private static final int REQUIRED_ABI_MAJOR = 1;
+    private static final int REQUIRED_ABI_MINOR = 2;
+
+    private final Path library;
+    private final MethodHandle apiVersion;
+    private final MethodHandle getVersion;
+    private final MethodHandle getLastError;
+    private final MethodHandle volumeCreate;
+    private final MethodHandle volumeDestroy;
+    private final MethodHandle volumeId;
+    private final MethodHandle volumeSetOccupied;
+    private final MethodHandle pathFind;
+    private final MethodHandle pathDestroy;
+    private final MethodHandle pathGetCount;
+    private final MethodHandle pathGetPoint;
+    private final MethodHandle pathGetInfo;
+    private final MethodHandle worldCreate;
+    private final MethodHandle worldDestroy;
+    private final MethodHandle worldAddVolume;
+    private final MethodHandle worldRemoveVolume;
+    private final MethodHandle worldCaptureSnapshot;
+    private final MethodHandle snapshotDestroy;
+    private final MethodHandle snapshotGetInfo;
+    private final MethodHandle snapshotFindPath;
+    private final MethodHandle schedulerCreate;
+    private final MethodHandle schedulerDestroy;
+    private final MethodHandle schedulerGetStats;
+    private final MethodHandle schedulerSubmit;
+    private final MethodHandle queryDestroy;
+    private final MethodHandle queryId;
+    private final MethodHandle queryState;
+    private final MethodHandle queryCancel;
+    private final MethodHandle queryWait;
+    private final MethodHandle queryGetResult;
+    private final MethodHandle trajectoryCreate;
+    private final MethodHandle trajectoryDestroy;
+    private final MethodHandle trajectoryGetInfo;
+    private final MethodHandle trajectorySample;
+    private final MethodHandle movementCreate;
+    private final MethodHandle movementDestroy;
+    private final MethodHandle movementSetPath;
+    private final MethodHandle movementSetTrajectory;
+    private final MethodHandle movementUpdate;
+    private final MethodHandle movementClear;
+
+    public NativeFunctions(Path library) {
+        this.library = library;
+        Linker linker = Linker.nativeLinker();
+        SymbolLookup symbols = SymbolLookup.loaderLookup();
+
+        MethodHandle getApi = bind(
+            linker, symbols, "bts_native_get_api", ofInt(JAVA_INT, ADDRESS));
+        MemorySegment dispatch = NativeMemory.structure(Arena.global(), NativeMemory.NATIVE_API_SIZE);
+        int dispatchStatus = intCall(getApi, REQUIRED_ABI_MAJOR, dispatch);
+        if (dispatchStatus != NativeStatus.SUCCESS.nativeValue()) {
+            throw new IllegalStateException(
+                "native library rejected ABI major " + REQUIRED_ABI_MAJOR
+                    + " with status " + NativeStatus.fromNative(dispatchStatus));
+        }
+        if (dispatch.get(JAVA_INT, 8) != REQUIRED_ABI_MAJOR
+            || dispatch.get(JAVA_INT, 12) < REQUIRED_ABI_MINOR) {
+            throw new IllegalStateException(
+                "native dispatch table is older than required ABI " + REQUIRED_ABI_MAJOR + "."
+                    + REQUIRED_ABI_MINOR);
+        }
+
+        apiVersion = bind(linker, dispatch, 32, ofInt());
+        getVersion = bind(linker, dispatch, 40, ofInt(ADDRESS));
+        getLastError = bind(linker, dispatch, 48, ofInt(ADDRESS));
+        volumeCreate = bind(linker, dispatch, 56, ofInt(ADDRESS, ADDRESS));
+        volumeDestroy = bind(linker, dispatch, 64, ofVoid(ADDRESS));
+        volumeId = bind(linker, dispatch, 72, ofLong(ADDRESS));
+        volumeSetOccupied = bind(linker, dispatch, 80,
+            ofInt(ADDRESS, JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT));
+        pathFind = bind(linker, dispatch, 88, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        pathDestroy = bind(linker, dispatch, 96, ofVoid(ADDRESS));
+        pathGetCount = bind(linker, dispatch, 104, ofInt(ADDRESS, ADDRESS));
+        pathGetPoint = bind(linker, dispatch, 112, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        pathGetInfo = bind(linker, dispatch, 120, ofInt(ADDRESS, ADDRESS));
+        worldCreate = bind(linker, dispatch, 128, ofInt(ADDRESS, ADDRESS));
+        worldDestroy = bind(linker, dispatch, 136, ofVoid(ADDRESS));
+        worldAddVolume = bind(linker, dispatch, 144, ofInt(ADDRESS, ADDRESS));
+        worldRemoveVolume = bind(linker, dispatch, 152, ofInt(ADDRESS, JAVA_LONG));
+        worldCaptureSnapshot = bind(linker, dispatch, 160, ofInt(ADDRESS, ADDRESS));
+        snapshotDestroy = bind(linker, dispatch, 168, ofVoid(ADDRESS));
+        snapshotGetInfo = bind(linker, dispatch, 176, ofInt(ADDRESS, ADDRESS));
+        snapshotFindPath = bind(linker, dispatch, 184, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        schedulerCreate = bind(linker, dispatch, 192, ofInt(ADDRESS, ADDRESS));
+        schedulerDestroy = bind(linker, dispatch, 200, ofVoid(ADDRESS));
+        schedulerSubmit = bind(linker, dispatch, 208, ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        schedulerGetStats = bind(linker, dispatch, 216, ofInt(ADDRESS, ADDRESS));
+        queryDestroy = bind(linker, dispatch, 224, ofVoid(ADDRESS));
+        queryId = bind(linker, dispatch, 232, ofLong(ADDRESS));
+        queryState = bind(linker, dispatch, 240, ofInt(ADDRESS));
+        queryCancel = bind(linker, dispatch, 248, ofInt(ADDRESS));
+        queryWait = bind(linker, dispatch, 256, ofInt(ADDRESS, JAVA_LONG));
+        queryGetResult = bind(linker, dispatch, 264, ofInt(ADDRESS, ADDRESS));
+        trajectoryCreate = bind(linker, dispatch, 272, ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        trajectoryDestroy = bind(linker, dispatch, 280, ofVoid(ADDRESS));
+        trajectoryGetInfo = bind(linker, dispatch, 288, ofInt(ADDRESS, ADDRESS));
+        trajectorySample = bind(linker, dispatch, 296, ofInt(ADDRESS, JAVA_FLOAT, ADDRESS));
+        movementCreate = bind(linker, dispatch, 304, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        movementDestroy = bind(linker, dispatch, 312, ofVoid(ADDRESS));
+        movementSetPath = bind(linker, dispatch, 320, ofInt(ADDRESS, ADDRESS));
+        movementSetTrajectory = bind(linker, dispatch, 328,
+            ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        movementUpdate = bind(linker, dispatch, 336,
+            ofInt(ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS));
+        movementClear = bind(linker, dispatch, 344, ofVoid(ADDRESS));
+
+        NativeVersion loadedVersion = version();
+        if (loadedVersion.abiMajor() != REQUIRED_ABI_MAJOR
+            || loadedVersion.abiMinor() < REQUIRED_ABI_MINOR) {
+            throw new IllegalStateException(
+                "native ABI " + loadedVersion.abiMajor() + "." + loadedVersion.abiMinor()
+                    + " is incompatible with Java binding " + REQUIRED_ABI_MAJOR + "."
+                    + REQUIRED_ABI_MINOR);
+        }
+    }
+
+    public Path library() {
+        return library;
+    }
+
+    public NativeVersion version() {
+        int major = intCall(apiVersion);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment info = NativeMemory.structure(arena, NativeMemory.VERSION_INFO_SIZE);
+            check(intCall(getVersion, info));
+            if (major != info.get(JAVA_INT, 8)) {
+                throw new IllegalStateException("native ABI bootstrap and version structure disagree");
+            }
+            long capabilityBits = info.get(JAVA_LONG, 24);
+            EnumSet<NativeVersion.Capability> capabilities = EnumSet.noneOf(NativeVersion.Capability.class);
+            for (NativeVersion.Capability capability : NativeVersion.Capability.values()) {
+                if ((capabilityBits & capabilityMask(capability)) != 0L) {
+                    capabilities.add(capability);
+                }
+            }
+            return new NativeVersion(
+                info.get(JAVA_INT, 8), info.get(JAVA_INT, 12), info.get(JAVA_INT, 16),
+                info.get(JAVA_INT, 32), info.get(JAVA_INT, 36), info.get(JAVA_INT, 40),
+                capabilities);
+        }
+    }
+
+    public MemorySegment volumeCreate(MemorySegment config, Arena arena) {
+        MemorySegment output = arena.allocate(ADDRESS);
+        check(intCall(volumeCreate, config, output));
+        return requireHandle(output.get(ADDRESS, 0), "volume");
+    }
+
+    public void volumeDestroy(MemorySegment handle) { voidCall(volumeDestroy, handle); }
+    public long volumeId(MemorySegment handle) { return longCall(volumeId, handle); }
+
+    public void volumeSetOccupied(MemorySegment handle, int x, int y, int z, boolean occupied) {
+        check(intCall(volumeSetOccupied, handle, x, y, z, occupied ? 1 : 0));
+    }
+
+    public MemorySegment pathFind(MemorySegment volume, MemorySegment query, Arena arena) {
+        return outputHandle(pathFind, "path", arena, volume, query);
+    }
+
+    public void pathDestroy(MemorySegment handle) { voidCall(pathDestroy, handle); }
+
+    public long pathCount(MemorySegment path, Arena arena) {
+        MemorySegment output = arena.allocate(JAVA_LONG);
+        check(intCall(pathGetCount, path, output));
+        return output.get(JAVA_LONG, 0);
+    }
+
+    public void pathPoint(MemorySegment path, long index, MemorySegment output) {
+        check(intCall(pathGetPoint, path, index, output));
+    }
+
+    public void pathInfo(MemorySegment path, MemorySegment output) {
+        check(intCall(pathGetInfo, path, output));
+    }
+
+    public MemorySegment worldCreate(MemorySegment config, Arena arena) {
+        return outputHandle(worldCreate, "world", arena, config);
+    }
+
+    public void worldDestroy(MemorySegment handle) { voidCall(worldDestroy, handle); }
+    public void worldAddVolume(MemorySegment world, MemorySegment volume) {
+        check(intCall(worldAddVolume, world, volume));
+    }
+    public void worldRemoveVolume(MemorySegment world, long volume) {
+        check(intCall(worldRemoveVolume, world, volume));
+    }
+
+    public MemorySegment worldCaptureSnapshot(MemorySegment world, Arena arena) {
+        return outputHandle(worldCaptureSnapshot, "snapshot", arena, world);
+    }
+
+    public void snapshotDestroy(MemorySegment handle) { voidCall(snapshotDestroy, handle); }
+    public void snapshotInfo(MemorySegment snapshot, MemorySegment output) {
+        check(intCall(snapshotGetInfo, snapshot, output));
+    }
+    public MemorySegment snapshotFindPath(MemorySegment snapshot, MemorySegment query, Arena arena) {
+        return outputHandle(snapshotFindPath, "path", arena, snapshot, query);
+    }
+
+    public MemorySegment schedulerCreate(MemorySegment config, Arena arena) {
+        return outputHandle(schedulerCreate, "scheduler", arena, config);
+    }
+    public void schedulerDestroy(MemorySegment handle) { voidCall(schedulerDestroy, handle); }
+    public void schedulerStats(MemorySegment scheduler, MemorySegment output) {
+        check(intCall(schedulerGetStats, scheduler, output));
+    }
+    public MemorySegment schedulerSubmit(
+        MemorySegment scheduler, MemorySegment snapshot, MemorySegment query, Arena arena
+    ) {
+        return outputHandle(schedulerSubmit, "query", arena, scheduler, snapshot, query);
+    }
+
+    public void queryDestroy(MemorySegment handle) { voidCall(queryDestroy, handle); }
+    public long queryId(MemorySegment query) { return longCall(queryId, query); }
+    public int queryState(MemorySegment query) { return intCall(queryState, query); }
+    public int queryCancel(MemorySegment query) { return intCall(queryCancel, query); }
+    public int queryWait(MemorySegment query, long timeoutMilliseconds) {
+        return intCall(queryWait, query, timeoutMilliseconds);
+    }
+    public MemorySegment queryResult(MemorySegment query, Arena arena) {
+        return outputHandle(queryGetResult, "path", arena, query);
+    }
+
+    public MemorySegment trajectoryCreate(
+        MemorySegment path, MemorySegment volume, MemorySegment config, Arena arena
+    ) {
+        return outputHandle(trajectoryCreate, "trajectory", arena, path, volume, config);
+    }
+    public void trajectoryDestroy(MemorySegment handle) { voidCall(trajectoryDestroy, handle); }
+    public void trajectoryInfo(MemorySegment trajectory, MemorySegment output) {
+        check(intCall(trajectoryGetInfo, trajectory, output));
+    }
+    public void trajectorySample(MemorySegment trajectory, float distance, MemorySegment output) {
+        check(intCall(trajectorySample, trajectory, distance, output));
+    }
+
+    public MemorySegment movementCreate(
+        MemorySegment agent, MemorySegment config, Arena arena
+    ) {
+        return outputHandle(movementCreate, "movement controller", arena, agent, config);
+    }
+    public void movementDestroy(MemorySegment handle) { voidCall(movementDestroy, handle); }
+    public void movementSetPath(MemorySegment controller, MemorySegment path) {
+        check(intCall(movementSetPath, controller, path));
+    }
+    public void movementSetTrajectory(
+        MemorySegment controller,
+        MemorySegment path,
+        MemorySegment volume,
+        MemorySegment config
+    ) {
+        check(intCall(movementSetTrajectory, controller, path, volume, config));
+    }
+    public void movementUpdate(
+        MemorySegment controller, MemorySegment state, float deltaTime, MemorySegment output
+    ) {
+        check(intCall(movementUpdate, controller, state, deltaTime, output));
+    }
+    public void movementClear(MemorySegment controller) { voidCall(movementClear, controller); }
+
+    public void check(int statusValue) {
+        if (statusValue == NativeStatus.SUCCESS.nativeValue()) {
+            return;
+        }
+        NativeStatus status = NativeStatus.fromNative(statusValue);
+        String message = "native call failed with " + status;
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment error = NativeMemory.structure(arena, NativeMemory.ERROR_INFO_SIZE);
+            if (intCall(getLastError, error) == NativeStatus.SUCCESS.nativeValue()) {
+                String nativeMessage = error.asSlice(12, 256).getString(0);
+                if (!nativeMessage.isBlank()) {
+                    message = nativeMessage;
+                }
+            }
+        }
+        throw new NativeException(status, message);
+    }
+
+    private MemorySegment outputHandle(
+        MethodHandle method, String kind, Arena arena, Object... arguments
+    ) {
+        MemorySegment output = arena.allocate(ADDRESS);
+        Object[] callArguments = new Object[arguments.length + 1];
+        System.arraycopy(arguments, 0, callArguments, 0, arguments.length);
+        callArguments[arguments.length] = output;
+        check(intCall(method, callArguments));
+        return requireHandle(output.get(ADDRESS, 0), kind);
+    }
+
+    private static MemorySegment requireHandle(MemorySegment handle, String kind) {
+        if (handle.address() == 0L) {
+            throw new IllegalStateException("native call returned a null " + kind + " handle");
+        }
+        return handle;
+    }
+
+    @SuppressWarnings("restricted")
+    private static MethodHandle bind(
+        Linker linker, SymbolLookup symbols, String name, FunctionDescriptor descriptor
+    ) {
+        MemorySegment symbol = symbols.find(name)
+            .orElseThrow(() -> new UnsatisfiedLinkError("missing native symbol: " + name));
+        return linker.downcallHandle(symbol, descriptor);
+    }
+
+    @SuppressWarnings("restricted")
+    private static MethodHandle bind(
+        Linker linker,
+        MemorySegment dispatch,
+        long offset,
+        FunctionDescriptor descriptor
+    ) {
+        MemorySegment function = dispatch.get(ADDRESS, offset);
+        if (function.address() == 0L) {
+            throw new UnsatisfiedLinkError(
+                "native ABI dispatch function is missing at offset " + offset);
+        }
+        return linker.downcallHandle(function, descriptor);
+    }
+
+    private static FunctionDescriptor ofInt(MemoryLayout... arguments) {
+        return FunctionDescriptor.of(JAVA_INT, arguments);
+    }
+    private static FunctionDescriptor ofLong(MemoryLayout... arguments) {
+        return FunctionDescriptor.of(JAVA_LONG, arguments);
+    }
+    private static FunctionDescriptor ofVoid(MemoryLayout... arguments) {
+        return FunctionDescriptor.ofVoid(arguments);
+    }
+
+    private static int intCall(MethodHandle method, Object... arguments) {
+        return (int) invoke(method, arguments);
+    }
+    private static long longCall(MethodHandle method, Object... arguments) {
+        return (long) invoke(method, arguments);
+    }
+    private static void voidCall(MethodHandle method, Object... arguments) {
+        invoke(method, arguments);
+    }
+    private static Object invoke(MethodHandle method, Object... arguments) {
+        try {
+            return method.invokeWithArguments(arguments);
+        } catch (Throwable throwable) {
+            if (throwable instanceof Error error) {
+                throw error;
+            }
+            if (throwable instanceof RuntimeException exception) {
+                throw exception;
+            }
+            throw new IllegalStateException("native invocation failed", throwable);
+        }
+    }
+
+    private static long capabilityMask(NativeVersion.Capability capability) {
+        return switch (capability) {
+            case VOLUME_QUERY -> 1L << 0;
+            case CLEARANCE -> 1L << 1;
+            case KINEMATIC_QUERY -> 1L << 2;
+            case SNAPSHOTS -> 1L << 3;
+            case ASYNC_QUERIES -> 1L << 4;
+            case TRAJECTORIES -> 1L << 5;
+            case MOVEMENT -> 1L << 6;
+            case DIAGNOSTICS -> 1L << 7;
+            case VERSIONED_DISPATCH -> 1L << 8;
+        };
+    }
+}

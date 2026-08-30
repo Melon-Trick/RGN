@@ -3,6 +3,8 @@
 /build-*/
 /install-*/
 /out/
+/bindings/java/.gradle/
+/bindings/java/build/
 /test/artifacts/
 /tools/rerun/bin/
 /test/benchmarks/results/

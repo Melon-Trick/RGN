@@ -1,0 +1,114 @@
+package fr.vriege.beyondthestar;
+
+import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeMemory;
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+import java.util.ArrayList;
+import java.util.List;
+
+import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
+
+/**
+ * Owned discrete result of a synchronous or asynchronous path query.
+ *
+ * <p>A path contains positions plus direction, facing, clearance and recommended-speed metadata.
+ * It is independent of the query handle that produced it, but it represents the navigation state
+ * at query time. The SDK does not silently revalidate old paths after geometry changes.</p>
+ *
+ * <p>Reading individual points is safe for ordinary consumption. The convenience list conversion
+ * performs one native boundary crossing per point; latency-sensitive integrations should cache the
+ * result or use a future bulk-copy API instead of rebuilding it every frame.</p>
+ */
+public final class NavigationPath extends NativeResource {
+    NavigationPath(NativeFunctions nativeFunctions, MemorySegment handle) {
+        super(nativeFunctions, handle);
+    }
+
+    /**
+     * Returns the number of spatial samples in this path without materializing them.
+     *
+     * @return nonnegative point count represented as a Java {@code long} to preserve ABI width
+     * @throws IllegalStateException if this path is closed
+     * @throws NativeException if native metadata cannot be read
+     */
+    public long pointCount() {
+        try (Arena arena = Arena.ofConfined()) {
+            return nativeFunctions().pathCount(handle(), arena);
+        }
+    }
+
+    /**
+     * Copies one path sample into an immutable Java value.
+     *
+     * @param index zero-based point index
+     * @return position, directions and local motion metadata for that sample
+     * @throws IndexOutOfBoundsException if {@code index} is negative
+     * @throws NativeException if {@code index} is beyond the native point count
+     * @throws IllegalStateException if this path is closed
+     */
+    public PathPoint point(long index) {
+        if (index < 0) {
+            throw new IndexOutOfBoundsException("index cannot be negative");
+        }
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment point = NativeMemory.structure(arena, NativeMemory.PATH_POINT_INFO_SIZE);
+            nativeFunctions().pathPoint(handle(), index, point);
+            return new PathPoint(
+                NativeMemory.readVec3(point, 8),
+                NativeMemory.readVec3(point, 20),
+                NativeMemory.readVec3(point, 32),
+                point.get(JAVA_FLOAT, 44),
+                point.get(JAVA_FLOAT, 48));
+        }
+    }
+
+    /**
+     * Materializes every native point as an immutable Java list.
+     *
+     * <p>The returned list and records remain valid after this path is closed. Very large native
+     * paths that cannot be indexed by a Java {@link List} are rejected.</p>
+     *
+     * @return immutable ordered path samples
+     * @throws IllegalStateException if this path is closed or exceeds Java list capacity
+     * @throws NativeException if a point cannot be copied
+     */
+    public List<PathPoint> points() {
+        long count = pointCount();
+        if (count > Integer.MAX_VALUE) {
+            throw new IllegalStateException("path is too large for a Java List");
+        }
+        List<PathPoint> result = new ArrayList<>((int) count);
+        for (long index = 0; index < count; index++) {
+            result.add(point(index));
+        }
+        return List.copyOf(result);
+    }
+
+    /**
+     * Reads aggregate cost, length, clearance and search-work diagnostics.
+     *
+     * @return immutable path information
+     * @throws IllegalStateException if this path is closed
+     * @throws NativeException if native metadata cannot be read
+     */
+    public PathInfo info() {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment info = NativeMemory.structure(arena, NativeMemory.PATH_INFO_SIZE);
+            nativeFunctions().pathInfo(handle(), info);
+            return new PathInfo(
+                info.get(JAVA_LONG, 8),
+                info.get(JAVA_FLOAT, 16),
+                info.get(JAVA_FLOAT, 20),
+                info.get(JAVA_FLOAT, 24),
+                info.get(JAVA_LONG, 32),
+                info.get(JAVA_LONG, 40));
+        }
+    }
+
+    @Override
+    protected void destroy(MemorySegment current) {
+        nativeFunctions().pathDestroy(current);
+    }
+}

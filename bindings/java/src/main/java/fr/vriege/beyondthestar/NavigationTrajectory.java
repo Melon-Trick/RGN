@@ -1,0 +1,99 @@
+package fr.vriege.beyondthestar;
+
+import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeMemory;
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+
+import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
+
+/**
+ * Continuous, distance-parametrized trajectory fitted through a discrete path.
+ *
+ * <p>The native runtime constructs curve segments, subdivides them according to chord/deviation
+ * limits and repairs samples that violate volume clearance. Sampling by distance is suitable for
+ * deterministic followers because it is independent of rendering frame rate. The returned tangent
+ * and facing are navigation recommendations; a host physics or animation system decides how to
+ * realize them.</p>
+ *
+ * <p>This object retains its source path and volume. Close the trajectory before either source.</p>
+ */
+public final class NavigationTrajectory extends NativeResource {
+    @SuppressWarnings("unused")
+    private NavigationPath retainedPath;
+    @SuppressWarnings("unused")
+    private NavigationVolume retainedVolume;
+
+    NavigationTrajectory(
+        NativeFunctions nativeFunctions,
+        MemorySegment handle,
+        NavigationPath retainedPath,
+        NavigationVolume retainedVolume
+    ) {
+        super(nativeFunctions, handle);
+        this.retainedPath = retainedPath;
+        this.retainedVolume = retainedVolume;
+    }
+
+    /**
+     * Reads fitted length, segment/sample counts and source volume revision.
+     *
+     * @return immutable trajectory metadata
+     * @throws IllegalStateException if this trajectory is closed
+     * @throws NativeException if metadata cannot be read
+     */
+    public TrajectoryInfo info() {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment info = NativeMemory.structure(arena, NativeMemory.TRAJECTORY_INFO_SIZE);
+            nativeFunctions().trajectoryInfo(handle(), info);
+            return new TrajectoryInfo(
+                info.get(JAVA_FLOAT, 8),
+                info.get(JAVA_LONG, 16),
+                info.get(JAVA_LONG, 24),
+                info.get(JAVA_LONG, 32));
+        }
+    }
+
+    /**
+     * Samples the curve at a distance from its beginning.
+     *
+     * <p>Use {@code 0} for the first sample and {@link TrajectoryInfo#length()} for the end. Values
+     * beyond the fitted length follow native ABI validation/clamping semantics and should not be
+     * relied upon by callers.</p>
+     *
+     * @param distance nonnegative distance in world units from trajectory start
+     * @return position, tangent, facing, normalized progress, curvature and segment index
+     * @throws IllegalArgumentException if {@code distance} is negative
+     * @throws IllegalStateException if this trajectory is closed
+     * @throws NativeException if the distance cannot be sampled
+     */
+    public TrajectorySample sample(float distance) {
+        if (distance < 0.0F) {
+            throw new IllegalArgumentException("distance cannot be negative");
+        }
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment sample = NativeMemory.structure(arena, NativeMemory.TRAJECTORY_SAMPLE_SIZE);
+            nativeFunctions().trajectorySample(handle(), distance, sample);
+            return new TrajectorySample(
+                NativeMemory.readVec3(sample, 8),
+                NativeMemory.readVec3(sample, 20),
+                NativeMemory.readVec3(sample, 32),
+                sample.get(JAVA_FLOAT, 44),
+                sample.get(JAVA_FLOAT, 48),
+                sample.get(JAVA_FLOAT, 52),
+                sample.get(JAVA_LONG, 56));
+        }
+    }
+
+    @Override
+    protected void destroy(MemorySegment current) {
+        nativeFunctions().trajectoryDestroy(current);
+    }
+
+    @Override
+    protected void afterClose() {
+        retainedPath = null;
+        retainedVolume = null;
+    }
+}

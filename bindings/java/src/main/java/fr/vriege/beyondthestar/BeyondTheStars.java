@@ -1,0 +1,173 @@
+package fr.vriege.beyondthestar;
+
+import fr.vriege.beyondthestar.internal.NativeFunctions;
+import fr.vriege.beyondthestar.internal.NativeLibraryLoader;
+import fr.vriege.beyondthestar.internal.NativeMemory;
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+import java.nio.file.Path;
+import java.util.Objects;
+
+/**
+ * Root of the Java SDK and capability boundary for one native library instance.
+ *
+ * <p>Loading resolves every ABI 1.2 function, reads the native version structure and rejects an
+ * incompatible binary immediately. The object itself owns no closeable native handle and is
+ * intended to live for the duration of the process. Native libraries loaded by the JVM cannot be
+ * reliably unloaded while SDK objects may still exist.</p>
+ *
+ * <p>Resources created by different {@code BeyondTheStars} instances must not be mixed, even when
+ * both instances resolve to the same file. The SDK checks this for relationships such as adding a
+ * volume to a world or assigning a path to a controller.</p>
+ *
+ * @see #load(Path)
+ * @see #loadDefault()
+ */
+public final class BeyondTheStars {
+    private final NativeFunctions nativeFunctions;
+    private final NativeVersion version;
+
+    private BeyondTheStars(Path loadedLibrary) {
+        nativeFunctions = new NativeFunctions(loadedLibrary);
+        version = nativeFunctions.version();
+    }
+
+    /**
+     * Loads and validates an explicitly selected native library.
+     *
+     * <p>This is the preferred production entry point because deployment code controls the exact
+     * binary. The path is canonicalized before it is passed to the JVM loader. The native-access
+     * launch option described in the package documentation is still required.</p>
+     *
+     * @param library path to the platform shared library, never a directory
+     * @return a ready SDK instance bound to that library
+     * @throws NullPointerException if {@code library} is null
+     * @throws IllegalArgumentException if the path does not identify a regular file
+     * @throws UnsatisfiedLinkError if the operating system cannot load the binary or a required ABI
+     *     symbol is missing
+     * @throws IllegalStateException if the library implements an incompatible ABI
+     */
+    public static BeyondTheStars load(Path library) {
+        Objects.requireNonNull(library, "library");
+        return new BeyondTheStars(NativeLibraryLoader.load(library));
+    }
+
+    /**
+     * Locates, loads and validates a native library using the development search policy.
+     *
+     * <p>The system property {@code beyondthestars.native.library} has precedence over the
+     * {@code BEYOND_THE_STARS_NATIVE_LIBRARY} environment variable. Conventional build directories
+     * are considered only when neither configured path resolves to a file.</p>
+     *
+     * @return a ready SDK instance
+     * @throws IllegalStateException if no library can be found or its ABI is incompatible
+     * @throws UnsatisfiedLinkError if the selected binary cannot be loaded
+     */
+    public static BeyondTheStars loadDefault() {
+        return new BeyondTheStars(NativeLibraryLoader.loadDefault());
+    }
+
+    /**
+     * Returns the immutable version and capability snapshot captured during loading.
+     *
+     * @return native ABI, product version and capabilities; never null
+     */
+    public NativeVersion version() {
+        return version;
+    }
+
+    /**
+     * Returns the canonical file loaded by this SDK instance.
+     *
+     * @return absolute native-library path
+     */
+    public Path nativeLibrary() {
+        return nativeFunctions.library();
+    }
+
+    /**
+     * Creates an initially empty navigation volume.
+     *
+     * <p>Geometry importers normally call {@link NavigationVolume#setOccupied(int, int, int,
+     * boolean)} or a future batch-ingestion API after construction. Allocation and distance-field
+     * limits are enforced natively; exceeding them is reported with {@link NativeException}.</p>
+     *
+     * @param config bounds, resolution and memory limits
+     * @return an owned mutable volume
+     * @throws NullPointerException if {@code config} is null
+     * @throws NativeException if native construction fails
+     */
+    public NavigationVolume createVolume(VolumeConfig config) {
+        Objects.requireNonNull(config, "config");
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment nativeConfig = NativeMemory.structure(arena, NativeMemory.VOLUME_CONFIG_SIZE);
+            NativeMemory.writeVolumeConfig(nativeConfig, config);
+            return new NavigationVolume(nativeFunctions, nativeFunctions.volumeCreate(nativeConfig, arena));
+        }
+    }
+
+    /**
+     * Creates an empty mutable world used to assemble volumes and capture snapshots.
+     *
+     * @return an owned world
+     * @throws NativeException if native construction fails
+     */
+    public NavigationWorld createWorld() {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment config = NativeMemory.structure(arena, NativeMemory.WORLD_CONFIG_SIZE);
+            return new NavigationWorld(nativeFunctions, nativeFunctions.worldCreate(config, arena));
+        }
+    }
+
+    /**
+     * Creates a bounded asynchronous query scheduler.
+     *
+     * <p>Schedulers own native worker threads and should normally be scoped to an application,
+     * server world or simulation partition rather than to an individual request.</p>
+     *
+     * @param config worker and queue limits
+     * @return an owned scheduler
+     * @throws NullPointerException if {@code config} is null
+     * @throws NativeException if worker creation fails
+     */
+    public NavigationScheduler createScheduler(SchedulerConfig config) {
+        Objects.requireNonNull(config, "config");
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment nativeConfig = NativeMemory.structure(arena, NativeMemory.SCHEDULER_CONFIG_SIZE);
+            nativeConfig.set(java.lang.foreign.ValueLayout.JAVA_INT, 8, config.workerCount());
+            nativeConfig.set(java.lang.foreign.ValueLayout.JAVA_LONG, 16, config.maximumQueuedQueries());
+            return new NavigationScheduler(
+                nativeFunctions, nativeFunctions.schedulerCreate(nativeConfig, arena));
+        }
+    }
+
+    /**
+     * Creates a stateful path-following controller for one logical agent.
+     *
+     * <p>The profile describes traversal and kinematic constraints. It is copied during native
+     * construction, so caller-owned domain/action lists may be discarded after this method returns.
+     * The returned controller is not a rigid-body simulator; see {@link MovementController}.</p>
+     *
+     * @param agent dimensions, kinematic limits and application-defined traversal identifiers
+     * @param config path-following tolerances
+     * @return an owned movement controller
+     * @throws NullPointerException if either argument is null
+     * @throws NativeException if native construction fails
+     */
+    public MovementController createMovementController(
+        AgentProfile agent,
+        MovementControllerConfig config
+    ) {
+        Objects.requireNonNull(agent, "agent");
+        Objects.requireNonNull(config, "config");
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment nativeAgent = NativeMemory.structure(arena, NativeMemory.AGENT_PROFILE_SIZE);
+            MemorySegment nativeConfig = NativeMemory.structure(arena, NativeMemory.CONTROLLER_CONFIG_SIZE);
+            NativeMemory.writeAgentProfile(arena, nativeAgent, agent);
+            NativeMemory.writeControllerConfig(nativeConfig, config);
+            return new MovementController(
+                nativeFunctions,
+                nativeFunctions.movementCreate(nativeAgent, nativeConfig, arena));
+        }
+    }
+}
