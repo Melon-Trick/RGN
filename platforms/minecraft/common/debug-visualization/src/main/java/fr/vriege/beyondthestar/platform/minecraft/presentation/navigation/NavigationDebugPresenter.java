@@ -19,8 +19,10 @@ import fr.vriege.beyondthestar.platform.minecraft.presentation.hud.HudPanel;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.hud.HudTheme;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldRenderDepth;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldScene;
+import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldTriangle;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.EventRouter;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformModule;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -46,6 +48,8 @@ public final class NavigationDebugPresenter implements PlatformModule {
 
     private NavigationStatus status = NavigationStatus.idle();
     private List<WorldVector> route = List.of();
+    private List<WorldTriangle> diagnosticTriangles = List.of();
+    private WorldVector previousPlayerPosition;
     private WorldVector playerPosition;
     private WorldVector geometryMinimum;
     private WorldVector geometryMaximum;
@@ -53,6 +57,8 @@ public final class NavigationDebugPresenter implements PlatformModule {
     private NavigationQueryDiagnostics diagnostics;
     private double captureProgress;
     private boolean enabled = true;
+    private boolean sceneDirty = true;
+    private WorldScene cachedScene;
 
     @Override
     public void install(EventRouter router) {
@@ -60,7 +66,7 @@ public final class NavigationDebugPresenter implements PlatformModule {
         router.subscribe(NavigationCaptureProgressEvent.class, PRIORITY, this::onProgress);
         router.subscribe(NavigationGeometryEvent.class, PRIORITY, this::onGeometry);
         router.subscribe(NavigationQueryDiagnosticsEvent.class, PRIORITY, this::onDiagnostics);
-        router.subscribe(NavigationStatusEvent.class, PRIORITY, (event, publisher) -> status = event.status());
+        router.subscribe(NavigationStatusEvent.class, PRIORITY, this::onStatus);
         router.subscribe(NavigationRouteEvent.class, PRIORITY, this::onRoute);
         router.subscribe(NavigationStopEvent.class, PRIORITY, (event, publisher) -> clear());
         router.subscribe(PlayerFrameEvent.class, PRIORITY, this::onFrame);
@@ -68,11 +74,15 @@ public final class NavigationDebugPresenter implements PlatformModule {
 
     public boolean toggle() {
         enabled = !enabled;
+        sceneDirty = true;
         return enabled;
     }
 
     public boolean setEnabled(boolean value) {
-        enabled = value;
+        if (enabled != value) {
+            enabled = value;
+            sceneDirty = true;
+        }
         return enabled;
     }
 
@@ -107,15 +117,24 @@ public final class NavigationDebugPresenter implements PlatformModule {
 
     /** Returns the current immutable world-space scene. */
     public WorldScene scene() {
+        if (!sceneDirty && cachedScene != null) {
+            return cachedScene;
+        }
         WorldScene.Builder scene = WorldScene.builder();
         if (!enabled) {
-            return scene.build();
+            return cache(scene.build());
         }
         if (geometryMinimum != null && geometryMaximum != null) {
             scene.box(geometryMinimum, geometryMaximum, CAPTURE_COLOR, 1.0F, WorldRenderDepth.DEPTH_TESTED);
         }
         if (playerPosition != null) {
-            scene.marker(playerPosition, PLAYER_COLOR, 0.2F, 2.0F, WorldRenderDepth.DEPTH_TESTED);
+            scene.movingMarker(
+                    previousPlayerPosition == null ? playerPosition : previousPlayerPosition,
+                    playerPosition,
+                    PLAYER_COLOR,
+                    0.2F,
+                    2.0F,
+                    WorldRenderDepth.DEPTH_TESTED);
         }
         if (planningTarget != null && !planningTarget.equals(status.target())) {
             scene.marker(planningTarget, SEGMENT_GOAL_COLOR, 0.45F, 2.0F, WorldRenderDepth.ALWAYS_ON_TOP);
@@ -125,7 +144,13 @@ public final class NavigationDebugPresenter implements PlatformModule {
         }
         scene.polyline(route, PATH_COLOR, 3.0F, WorldRenderDepth.ALWAYS_ON_TOP);
         appendQueryDiagnostics(scene);
-        return scene.build();
+        return cache(scene.build());
+    }
+
+    private WorldScene cache(WorldScene scene) {
+        cachedScene = scene;
+        sceneDirty = false;
+        return scene;
     }
 
     private void onTarget(NavigationTargetEvent event, EventPublisher publisher) {
@@ -134,7 +159,9 @@ public final class NavigationDebugPresenter implements PlatformModule {
         geometryMaximum = null;
         planningTarget = null;
         diagnostics = null;
+        diagnosticTriangles = List.of();
         captureProgress = 0.0;
+        sceneDirty = true;
     }
 
     private void onProgress(NavigationCaptureProgressEvent event, EventPublisher publisher) {
@@ -146,6 +173,7 @@ public final class NavigationDebugPresenter implements PlatformModule {
     private void onRoute(NavigationRouteEvent event, EventPublisher publisher) {
         if (event.requestId() == status.requestId()) {
             route = event.points();
+            sceneDirty = true;
         }
     }
 
@@ -157,16 +185,26 @@ public final class NavigationDebugPresenter implements PlatformModule {
         geometryMinimum = geometry.minimum();
         geometryMaximum = geometry.maximum();
         planningTarget = geometry.planningTarget();
+        sceneDirty = true;
     }
 
     private void onDiagnostics(NavigationQueryDiagnosticsEvent event, EventPublisher publisher) {
         if (event.diagnostics().requestId() == status.requestId()) {
             diagnostics = event.diagnostics();
+            diagnosticTriangles = buildDiagnosticTriangles(diagnostics.sampledWalkableTriangles());
+            sceneDirty = true;
         }
     }
 
     private void onFrame(PlayerFrameEvent event, EventPublisher publisher) {
+        previousPlayerPosition = playerPosition;
         playerPosition = event.frame().position();
+        sceneDirty = true;
+    }
+
+    private void onStatus(NavigationStatusEvent event, EventPublisher publisher) {
+        status = event.status();
+        sceneDirty = true;
     }
 
     private String phaseLabel() {
@@ -243,16 +281,23 @@ public final class NavigationDebugPresenter implements PlatformModule {
         if (playerPosition != null && !playerPosition.equals(start)) {
             scene.arrow(start, playerPosition, SEGMENT_GOAL_COLOR, 1.5F, WorldRenderDepth.ALWAYS_ON_TOP);
         }
-        float[] triangles = diagnostics.sampledWalkableTriangles();
+        for (WorldTriangle triangle : diagnosticTriangles) {
+            scene.primitive(triangle);
+        }
+    }
+
+    private static List<WorldTriangle> buildDiagnosticTriangles(float[] triangles) {
+        List<WorldTriangle> result = new ArrayList<>(triangles.length / 9);
         for (int index = 0; index < triangles.length; index += 9) {
-            scene.triangle(
+            result.add(new WorldTriangle(
                     vector(triangles, index),
                     vector(triangles, index + 3),
                     vector(triangles, index + 6),
                     CANDIDATE_SURFACE_COLOR,
                     1.0F,
-                    WorldRenderDepth.ALWAYS_ON_TOP);
+                    WorldRenderDepth.ALWAYS_ON_TOP));
         }
+        return List.copyOf(result);
     }
 
     private static WorldVector vector(float[] values, int offset) {
@@ -273,10 +318,14 @@ public final class NavigationDebugPresenter implements PlatformModule {
     private void clear() {
         status = NavigationStatus.idle();
         route = List.of();
+        diagnosticTriangles = List.of();
+        previousPlayerPosition = null;
+        playerPosition = null;
         geometryMinimum = null;
         geometryMaximum = null;
         planningTarget = null;
         diagnostics = null;
         captureProgress = 0.0;
+        sceneDirty = true;
     }
 }

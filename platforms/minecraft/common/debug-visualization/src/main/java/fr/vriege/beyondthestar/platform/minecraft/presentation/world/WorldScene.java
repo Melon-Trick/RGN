@@ -38,6 +38,23 @@ public record WorldScene(List<WorldPrimitive> primitives) {
             return this;
         }
 
+        public Builder movingMarker(
+                WorldVector previousPosition,
+                WorldVector position,
+                int color,
+                float radius,
+                float width,
+                WorldRenderDepth depth) {
+            primitives.add(new WorldMovingMarker(previousPosition, position, color, radius, width, depth));
+            return this;
+        }
+
+        /** Adds an already validated primitive, allowing presenters to cache expensive geometry. */
+        public Builder primitive(WorldPrimitive primitive) {
+            primitives.add(primitive);
+            return this;
+        }
+
         public Builder polyline(List<WorldVector> points, int color, float width, WorldRenderDepth depth) {
             if (points.size() >= 2) {
                 primitives.add(new WorldPolyline(points, color, width, depth));

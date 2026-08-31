@@ -2,18 +2,22 @@ package fr.vriege.beyondthestar.platform.minecraft.presentation.navigation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationPhase;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationProjectionOutcome;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationQueryDiagnostics;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationStatus;
+import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationQueryDiagnosticsEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationRouteEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationStatusEvent;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.hud.HudText;
+import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldMovingMarker;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldPolyline;
+import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldScene;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldTriangle;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformRuntime;
 import java.util.List;
@@ -33,6 +37,8 @@ final class NavigationDebugPresenterTest {
         HudText phase = (HudText) presenter.panel().elements().getFirst();
         assertEquals("FOLLOWING PATH  #7", phase.value());
         assertTrue(presenter.scene().primitives().stream().anyMatch(WorldPolyline.class::isInstance));
+        WorldScene cachedScene = presenter.scene();
+        assertSame(cachedScene, presenter.scene());
 
         runtime.publish(new NavigationQueryDiagnosticsEvent(
                 3L,
@@ -57,5 +63,28 @@ final class NavigationDebugPresenterTest {
 
         assertFalse(presenter.toggle());
         assertTrue(presenter.scene().primitives().isEmpty());
+    }
+
+    @Test
+    void retainsTickEndpointsForRenderInterpolation() {
+        NavigationDebugPresenter presenter = new NavigationDebugPresenter();
+        PlatformRuntime runtime = PlatformRuntime.builder().install(presenter).build();
+        WorldVector first = new WorldVector(1.0, 64.0, 2.0);
+        WorldVector second = new WorldVector(2.0, 64.5, 4.0);
+
+        runtime.tick(frame(0L, first));
+        runtime.tick(frame(1L, second));
+
+        WorldMovingMarker marker = presenter.scene().primitives().stream()
+                .filter(WorldMovingMarker.class::isInstance)
+                .map(WorldMovingMarker.class::cast)
+                .findFirst()
+                .orElseThrow();
+        assertEquals(first, marker.previousPosition());
+        assertEquals(second, marker.position());
+    }
+
+    private static PlayerFrame frame(long tick, WorldVector position) {
+        return new PlayerFrame(tick, 0.05F, position, WorldVector.ZERO, 0.0F, 0.0F, true, false, false);
     }
 }
