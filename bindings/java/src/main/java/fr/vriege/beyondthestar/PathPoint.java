@@ -9,10 +9,4 @@ package fr.vriege.beyondthestar;
  * @param clearance nearest-obstacle distance in world units at this sample
  * @param recommendedSpeed local speed recommendation produced by path/kinematic constraints
  */
-public record PathPoint(
-    Vec3 position,
-    Vec3 direction,
-    Vec3 facingDirection,
-    float clearance,
-    float recommendedSpeed
-) {}
+public record PathPoint(Vec3 position, Vec3 direction, Vec3 facingDirection, float clearance, float recommendedSpeed) {}

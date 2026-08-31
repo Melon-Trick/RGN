@@ -17,14 +17,13 @@ import java.time.Duration;
  * @param totalExecution accumulated worker execution time
  */
 public record SchedulerStats(
-    long queued,
-    long running,
-    long submitted,
-    long completed,
-    long cancelled,
-    long timedOut,
-    long rejected,
-    long queueHighWatermark,
-    Duration totalQueueWait,
-    Duration totalExecution
-) {}
+        long queued,
+        long running,
+        long submitted,
+        long completed,
+        long cancelled,
+        long timedOut,
+        long rejected,
+        long queueHighWatermark,
+        Duration totalQueueWait,
+        Duration totalExecution) {}

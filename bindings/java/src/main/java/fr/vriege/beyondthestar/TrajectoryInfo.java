@@ -8,9 +8,4 @@ package fr.vriege.beyondthestar;
  * @param sampleCount number of validation/lookup samples retained by the native trajectory
  * @param volumeRevision volume revision against which the curve was validated
  */
-public record TrajectoryInfo(
-    float length,
-    long segmentCount,
-    long sampleCount,
-    long volumeRevision
-) {}
+public record TrajectoryInfo(float length, long segmentCount, long sampleCount, long volumeRevision) {}

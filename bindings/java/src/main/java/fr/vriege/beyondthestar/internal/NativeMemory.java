@@ -1,5 +1,10 @@
 package fr.vriege.beyondthestar.internal;
 
+import static java.lang.foreign.ValueLayout.ADDRESS;
+import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
+import static java.lang.foreign.ValueLayout.JAVA_INT;
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
+
 import fr.vriege.beyondthestar.AgentProfile;
 import fr.vriege.beyondthestar.AsyncPathQuery;
 import fr.vriege.beyondthestar.Bounds3;
@@ -14,11 +19,6 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.time.Duration;
 import java.util.List;
-
-import static java.lang.foreign.ValueLayout.ADDRESS;
-import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
-import static java.lang.foreign.ValueLayout.JAVA_INT;
-import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 /** Exact ABI 1.4 structure layouts. This package is not part of the public Java API. */
 public final class NativeMemory {
@@ -50,8 +50,7 @@ public final class NativeMemory {
 
     static {
         if (ADDRESS.byteSize() != NativeAbi.POINTER_SIZE) {
-            throw new UnsupportedOperationException(
-                "BeyondTheStars Java binding requires a 64-bit runtime");
+            throw new UnsupportedOperationException("BeyondTheStars Java binding requires a 64-bit runtime");
         }
     }
 
@@ -66,10 +65,9 @@ public final class NativeMemory {
         writeBounds(target, NativeAbi.VolumeConfig.BOUNDS, config.bounds());
         target.set(JAVA_FLOAT, NativeAbi.VolumeConfig.VOXEL_SIZE, config.voxelSize());
         target.set(JAVA_LONG, NativeAbi.VolumeConfig.MAXIMUM_VOXELS, config.maximumVoxels());
-        target.set(JAVA_LONG, NativeAbi.VolumeConfig.MAXIMUM_DISTANCE_FIELD_VOXELS,
-            config.maximumDistanceFieldVoxels());
-        target.set(JAVA_FLOAT, NativeAbi.VolumeConfig.MAXIMUM_PROPAGATED_DISTANCE,
-            config.maximumPropagatedDistance());
+        target.set(
+                JAVA_LONG, NativeAbi.VolumeConfig.MAXIMUM_DISTANCE_FIELD_VOXELS, config.maximumDistanceFieldVoxels());
+        target.set(JAVA_FLOAT, NativeAbi.VolumeConfig.MAXIMUM_PROPAGATED_DISTANCE, config.maximumPropagatedDistance());
     }
 
     public static void writePathQuery(MemorySegment target, long offset, PathQuery query) {
@@ -78,89 +76,62 @@ public final class NativeMemory {
         writeVec3(target, offset + NativeAbi.PathQuery.START, query.start());
         writeVec3(target, offset + NativeAbi.PathQuery.GOAL, query.goal());
         target.set(JAVA_FLOAT, offset + NativeAbi.PathQuery.AGENT_RADIUS, query.agentRadius());
-        int algorithm = switch (query.algorithm()) {
-            case A_STAR -> 1;
-            case THETA_STAR -> 2;
-            case LAZY_THETA_STAR -> 3;
-            case KINEMATIC_A_STAR -> 4;
-        };
+        int algorithm =
+                switch (query.algorithm()) {
+                    case A_STAR -> 1;
+                    case THETA_STAR -> 2;
+                    case LAZY_THETA_STAR -> 3;
+                    case KINEMATIC_A_STAR -> 4;
+                };
         target.set(JAVA_INT, offset + NativeAbi.PathQuery.ALGORITHM, algorithm);
-        target.set(JAVA_LONG, offset + NativeAbi.PathQuery.MAXIMUM_EXPANDED_NODES,
-            query.maximumExpandedNodes());
-        target.set(JAVA_FLOAT, offset + NativeAbi.PathQuery.PREFERRED_CLEARANCE,
-            query.preferredClearance());
-        target.set(JAVA_FLOAT, offset + NativeAbi.PathQuery.CLEARANCE_WEIGHT,
-            query.clearanceWeight());
-        target.set(JAVA_FLOAT, offset + NativeAbi.PathQuery.MAXIMUM_INTER_VOLUME_GAP,
-            query.maximumInterVolumeGap());
-        target.set(JAVA_INT, offset + NativeAbi.PathQuery.ALLOW_PARTIAL,
-            query.allowPartial() ? 1 : 0);
-        target.set(JAVA_INT, offset + NativeAbi.PathQuery.SMOOTHING_SUBDIVISIONS,
-            query.smoothingSubdivisions());
-        writeVec3(target, offset + NativeAbi.PathQuery.INITIAL_DIRECTION,
-            query.initialDirection());
-        target.set(JAVA_FLOAT, offset + NativeAbi.PathQuery.MINIMUM_TURNING_RADIUS,
-            query.minimumTurningRadius());
-        target.set(JAVA_FLOAT, offset + NativeAbi.PathQuery.MAXIMUM_TURN_PER_STEP,
-            query.maximumTurnRadiansPerStep());
-        target.set(JAVA_FLOAT, offset + NativeAbi.PathQuery.MAXIMUM_PITCH,
-            query.maximumPitchRadians());
-        target.set(JAVA_INT, offset + NativeAbi.PathQuery.ALLOW_REVERSE,
-            query.allowReverse() ? 1 : 0);
+        target.set(JAVA_LONG, offset + NativeAbi.PathQuery.MAXIMUM_EXPANDED_NODES, query.maximumExpandedNodes());
+        target.set(JAVA_FLOAT, offset + NativeAbi.PathQuery.PREFERRED_CLEARANCE, query.preferredClearance());
+        target.set(JAVA_FLOAT, offset + NativeAbi.PathQuery.CLEARANCE_WEIGHT, query.clearanceWeight());
+        target.set(JAVA_FLOAT, offset + NativeAbi.PathQuery.MAXIMUM_INTER_VOLUME_GAP, query.maximumInterVolumeGap());
+        target.set(JAVA_INT, offset + NativeAbi.PathQuery.ALLOW_PARTIAL, query.allowPartial() ? 1 : 0);
+        target.set(JAVA_INT, offset + NativeAbi.PathQuery.SMOOTHING_SUBDIVISIONS, query.smoothingSubdivisions());
+        writeVec3(target, offset + NativeAbi.PathQuery.INITIAL_DIRECTION, query.initialDirection());
+        target.set(JAVA_FLOAT, offset + NativeAbi.PathQuery.MINIMUM_TURNING_RADIUS, query.minimumTurningRadius());
+        target.set(JAVA_FLOAT, offset + NativeAbi.PathQuery.MAXIMUM_TURN_PER_STEP, query.maximumTurnRadiansPerStep());
+        target.set(JAVA_FLOAT, offset + NativeAbi.PathQuery.MAXIMUM_PITCH, query.maximumPitchRadians());
+        target.set(JAVA_INT, offset + NativeAbi.PathQuery.ALLOW_REVERSE, query.allowReverse() ? 1 : 0);
     }
 
-    public static void writeAgentProfile(
-        Arena arena, MemorySegment target, AgentProfile profile
-    ) {
-        writeLongArray(arena, target, NativeAbi.AgentProfile.DOMAINS,
-            NativeAbi.AgentProfile.DOMAIN_COUNT, profile.domains());
-        writeLongArray(arena, target, NativeAbi.AgentProfile.ACTIONS,
-            NativeAbi.AgentProfile.ACTION_COUNT, profile.actions());
+    public static void writeAgentProfile(Arena arena, MemorySegment target, AgentProfile profile) {
+        writeLongArray(
+                arena, target, NativeAbi.AgentProfile.DOMAINS, NativeAbi.AgentProfile.DOMAIN_COUNT, profile.domains());
+        writeLongArray(
+                arena, target, NativeAbi.AgentProfile.ACTIONS, NativeAbi.AgentProfile.ACTION_COUNT, profile.actions());
         target.set(JAVA_FLOAT, NativeAbi.AgentProfile.RADIUS, profile.radius());
         target.set(JAVA_FLOAT, NativeAbi.AgentProfile.HEIGHT, profile.height());
         target.set(JAVA_FLOAT, NativeAbi.AgentProfile.MAXIMUM_SPEED, profile.maximumSpeed());
-        target.set(JAVA_FLOAT, NativeAbi.AgentProfile.MAXIMUM_ACCELERATION,
-            profile.maximumAcceleration());
-        target.set(JAVA_FLOAT, NativeAbi.AgentProfile.MAXIMUM_DECELERATION,
-            profile.maximumDeceleration());
+        target.set(JAVA_FLOAT, NativeAbi.AgentProfile.MAXIMUM_ACCELERATION, profile.maximumAcceleration());
+        target.set(JAVA_FLOAT, NativeAbi.AgentProfile.MAXIMUM_DECELERATION, profile.maximumDeceleration());
         target.set(JAVA_FLOAT, NativeAbi.AgentProfile.MAXIMUM_JERK, profile.maximumJerk());
-        target.set(JAVA_FLOAT, NativeAbi.AgentProfile.MAXIMUM_TURN_RATE,
-            profile.maximumTurnRateRadians());
-        target.set(JAVA_INT, NativeAbi.AgentProfile.MOVE_ONLY_FORWARD,
-            profile.moveOnlyInFacingDirection() ? 1 : 0);
+        target.set(JAVA_FLOAT, NativeAbi.AgentProfile.MAXIMUM_TURN_RATE, profile.maximumTurnRateRadians());
+        target.set(JAVA_INT, NativeAbi.AgentProfile.MOVE_ONLY_FORWARD, profile.moveOnlyInFacingDirection() ? 1 : 0);
     }
 
     public static void writeAsyncQuery(MemorySegment target, AsyncPathQuery query) {
         writePathQuery(target, NativeAbi.AsyncQuery.PATH, query.path());
         target.set(JAVA_INT, NativeAbi.AsyncQuery.PRIORITY, query.priority());
-        target.set(JAVA_LONG, NativeAbi.AsyncQuery.MAXIMUM_QUEUE_WAIT,
-            milliseconds(query.maximumQueueWait()));
-        target.set(JAVA_LONG, NativeAbi.AsyncQuery.MAXIMUM_RUNTIME,
-            milliseconds(query.maximumRuntime()));
+        target.set(JAVA_LONG, NativeAbi.AsyncQuery.MAXIMUM_QUEUE_WAIT, milliseconds(query.maximumQueueWait()));
+        target.set(JAVA_LONG, NativeAbi.AsyncQuery.MAXIMUM_RUNTIME, milliseconds(query.maximumRuntime()));
     }
 
     public static void writeTrajectoryConfig(MemorySegment target, TrajectoryConfig config) {
         target.set(JAVA_FLOAT, NativeAbi.TrajectoryConfig.AGENT_RADIUS, config.agentRadius());
         target.set(JAVA_FLOAT, NativeAbi.TrajectoryConfig.TANGENT_SCALE, config.tangentScale());
-        target.set(JAVA_FLOAT, NativeAbi.TrajectoryConfig.MAXIMUM_CHORD_LENGTH,
-            config.maximumChordLength());
-        target.set(JAVA_FLOAT, NativeAbi.TrajectoryConfig.MAXIMUM_CURVE_DEVIATION,
-            config.maximumCurveDeviation());
-        target.set(JAVA_LONG, NativeAbi.TrajectoryConfig.MAXIMUM_SAMPLES,
-            config.maximumSamples());
-        target.set(JAVA_LONG, NativeAbi.TrajectoryConfig.MAXIMUM_REPAIR_ITERATIONS,
-            config.maximumRepairIterations());
+        target.set(JAVA_FLOAT, NativeAbi.TrajectoryConfig.MAXIMUM_CHORD_LENGTH, config.maximumChordLength());
+        target.set(JAVA_FLOAT, NativeAbi.TrajectoryConfig.MAXIMUM_CURVE_DEVIATION, config.maximumCurveDeviation());
+        target.set(JAVA_LONG, NativeAbi.TrajectoryConfig.MAXIMUM_SAMPLES, config.maximumSamples());
+        target.set(JAVA_LONG, NativeAbi.TrajectoryConfig.MAXIMUM_REPAIR_ITERATIONS, config.maximumRepairIterations());
     }
 
-    public static void writeControllerConfig(
-        MemorySegment target, MovementControllerConfig config
-    ) {
-        target.set(JAVA_FLOAT, NativeAbi.ControllerConfig.WAYPOINT_TOLERANCE,
-            config.waypointTolerance());
-        target.set(JAVA_FLOAT, NativeAbi.ControllerConfig.LOOK_AHEAD_DISTANCE,
-            config.lookAheadDistance());
-        target.set(JAVA_FLOAT, NativeAbi.ControllerConfig.SLOWDOWN_DISTANCE,
-            config.slowdownDistance());
+    public static void writeControllerConfig(MemorySegment target, MovementControllerConfig config) {
+        target.set(JAVA_FLOAT, NativeAbi.ControllerConfig.WAYPOINT_TOLERANCE, config.waypointTolerance());
+        target.set(JAVA_FLOAT, NativeAbi.ControllerConfig.LOOK_AHEAD_DISTANCE, config.lookAheadDistance());
+        target.set(JAVA_FLOAT, NativeAbi.ControllerConfig.SLOWDOWN_DISTANCE, config.slowdownDistance());
     }
 
     public static void writeMovementState(MemorySegment target, MovementState state) {
@@ -171,40 +142,26 @@ public final class NativeMemory {
         writeVec3(target, NativeAbi.MovementState.UP, state.up());
     }
 
-    public static void writeGroundConfig(
-        MemorySegment target, GroundNavigationConfig config
-    ) {
+    public static void writeGroundConfig(MemorySegment target, GroundNavigationConfig config) {
         target.set(JAVA_FLOAT, NativeAbi.GroundSettings.CELL_SIZE, config.cellSize());
         target.set(JAVA_FLOAT, NativeAbi.GroundSettings.CELL_HEIGHT, config.cellHeight());
-        target.set(JAVA_FLOAT, NativeAbi.GroundSettings.MAXIMUM_WALKABLE_SLOPE,
-            config.maximumWalkableSlopeDegrees());
+        target.set(JAVA_FLOAT, NativeAbi.GroundSettings.MAXIMUM_WALKABLE_SLOPE, config.maximumWalkableSlopeDegrees());
         target.set(JAVA_FLOAT, NativeAbi.GroundSettings.AGENT_HEIGHT, config.agentHeight());
         target.set(JAVA_FLOAT, NativeAbi.GroundSettings.AGENT_RADIUS, config.agentRadius());
         target.set(JAVA_FLOAT, NativeAbi.GroundSettings.MAXIMUM_CLIMB, config.maximumClimb());
-        target.set(JAVA_FLOAT, NativeAbi.GroundSettings.MAXIMUM_EDGE_LENGTH,
-            config.maximumEdgeLength());
-        target.set(JAVA_FLOAT, NativeAbi.GroundSettings.MAXIMUM_EDGE_ERROR,
-            config.maximumEdgeError());
-        target.set(JAVA_INT, NativeAbi.GroundSettings.MINIMUM_REGION_SIZE,
-            config.minimumRegionSize());
-        target.set(JAVA_INT, NativeAbi.GroundSettings.MERGED_REGION_SIZE,
-            config.mergedRegionSize());
-        target.set(JAVA_INT, NativeAbi.GroundSettings.MAXIMUM_VERTICES_PER_POLYGON,
-            config.maximumVerticesPerPolygon());
-        target.set(JAVA_FLOAT, NativeAbi.GroundSettings.DETAIL_SAMPLE_DISTANCE,
-            config.detailSampleDistance());
-        target.set(JAVA_FLOAT, NativeAbi.GroundSettings.DETAIL_SAMPLE_MAXIMUM_ERROR,
-            config.detailSampleMaximumError());
-        target.set(JAVA_INT, NativeAbi.GroundSettings.SPAN_MERGE_THRESHOLD,
-            config.spanMergeThreshold());
-        target.set(JAVA_LONG, NativeAbi.GroundSettings.MAXIMUM_TRIANGLES,
-            config.maximumTriangles());
-        target.set(JAVA_LONG, NativeAbi.GroundSettings.MAXIMUM_CELL_COUNT,
-            config.maximumCellCount());
-        target.set(JAVA_LONG, NativeAbi.GroundSettings.MAXIMUM_PATH_POLYGONS,
-            config.maximumPathPolygons());
-        target.set(JAVA_LONG, NativeAbi.GroundSettings.MAXIMUM_STRAIGHT_PATH_POINTS,
-            config.maximumStraightPathPoints());
+        target.set(JAVA_FLOAT, NativeAbi.GroundSettings.MAXIMUM_EDGE_LENGTH, config.maximumEdgeLength());
+        target.set(JAVA_FLOAT, NativeAbi.GroundSettings.MAXIMUM_EDGE_ERROR, config.maximumEdgeError());
+        target.set(JAVA_INT, NativeAbi.GroundSettings.MINIMUM_REGION_SIZE, config.minimumRegionSize());
+        target.set(JAVA_INT, NativeAbi.GroundSettings.MERGED_REGION_SIZE, config.mergedRegionSize());
+        target.set(JAVA_INT, NativeAbi.GroundSettings.MAXIMUM_VERTICES_PER_POLYGON, config.maximumVerticesPerPolygon());
+        target.set(JAVA_FLOAT, NativeAbi.GroundSettings.DETAIL_SAMPLE_DISTANCE, config.detailSampleDistance());
+        target.set(JAVA_FLOAT, NativeAbi.GroundSettings.DETAIL_SAMPLE_MAXIMUM_ERROR, config.detailSampleMaximumError());
+        target.set(JAVA_INT, NativeAbi.GroundSettings.SPAN_MERGE_THRESHOLD, config.spanMergeThreshold());
+        target.set(JAVA_LONG, NativeAbi.GroundSettings.MAXIMUM_TRIANGLES, config.maximumTriangles());
+        target.set(JAVA_LONG, NativeAbi.GroundSettings.MAXIMUM_CELL_COUNT, config.maximumCellCount());
+        target.set(JAVA_LONG, NativeAbi.GroundSettings.MAXIMUM_PATH_POLYGONS, config.maximumPathPolygons());
+        target.set(
+                JAVA_LONG, NativeAbi.GroundSettings.MAXIMUM_STRAIGHT_PATH_POINTS, config.maximumStraightPathPoints());
     }
 
     public static void writeBounds(MemorySegment target, long offset, Bounds3 bounds) {
@@ -214,8 +171,7 @@ public final class NativeMemory {
 
     public static Bounds3 readBounds(MemorySegment source, long offset) {
         return new Bounds3(
-            readVec3(source, offset + NativeAbi.Aabb.MIN),
-            readVec3(source, offset + NativeAbi.Aabb.MAX));
+                readVec3(source, offset + NativeAbi.Aabb.MIN), readVec3(source, offset + NativeAbi.Aabb.MAX));
     }
 
     public static void writeVec3(MemorySegment target, long offset, Vec3 value) {
@@ -226,18 +182,13 @@ public final class NativeMemory {
 
     public static Vec3 readVec3(MemorySegment source, long offset) {
         return new Vec3(
-            source.get(JAVA_FLOAT, offset + NativeAbi.Vec3.X),
-            source.get(JAVA_FLOAT, offset + NativeAbi.Vec3.Y),
-            source.get(JAVA_FLOAT, offset + NativeAbi.Vec3.Z));
+                source.get(JAVA_FLOAT, offset + NativeAbi.Vec3.X),
+                source.get(JAVA_FLOAT, offset + NativeAbi.Vec3.Y),
+                source.get(JAVA_FLOAT, offset + NativeAbi.Vec3.Z));
     }
 
     private static void writeLongArray(
-        Arena arena,
-        MemorySegment target,
-        long addressOffset,
-        long countOffset,
-        List<Long> values
-    ) {
+            Arena arena, MemorySegment target, long addressOffset, long countOffset, List<Long> values) {
         if (values.isEmpty()) {
             target.set(ADDRESS, addressOffset, MemorySegment.NULL);
             target.set(JAVA_LONG, countOffset, 0L);

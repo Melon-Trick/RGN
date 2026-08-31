@@ -15,15 +15,12 @@ final class PlatformRuntimeTest {
     void routesIntentThroughMovementModuleWithoutGameTypes() {
         EventRecorder<MovementActuationEvent> output = new EventRecorder<>();
         PlatformRuntime runtime = PlatformRuntime.builder()
-            .install(new MovementControlModule())
-            .observe(MovementActuationEvent.class, 0, output)
-            .build();
-        runtime.tick(new PlayerFrame(
-            0L, 0.05F, WorldVector.ZERO, WorldVector.ZERO, 0.0F, 0.0F,
-            true, false, false));
+                .install(new MovementControlModule())
+                .observe(MovementActuationEvent.class, 0, output)
+                .build();
+        runtime.tick(new PlayerFrame(0L, 0.05F, WorldVector.ZERO, WorldVector.ZERO, 0.0F, 0.0F, true, false, false));
 
-        runtime.submitMovement(new MovementIntent(
-            new WorldVector(0.0, 0.0, 1.0), 0.75F, false, false, false, true));
+        runtime.submitMovement(new MovementIntent(new WorldVector(0.0, 0.0, 1.0), 0.75F, false, false, false, true));
 
         assertEquals(0.75F, output.last().actuation().forward(), 1.0E-6F);
         assertEquals(0.0F, output.last().actuation().strafe(), 1.0E-6F);

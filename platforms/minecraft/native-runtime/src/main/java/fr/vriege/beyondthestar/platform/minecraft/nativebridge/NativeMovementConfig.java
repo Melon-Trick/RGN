@@ -2,9 +2,7 @@ package fr.vriege.beyondthestar.platform.minecraft.nativebridge;
 
 public record NativeMovementConfig(float sprintThreshold) {
     public NativeMovementConfig {
-        if (!Float.isFinite(sprintThreshold)
-            || sprintThreshold < 0.0F
-            || sprintThreshold > 1.0F) {
+        if (!Float.isFinite(sprintThreshold) || sprintThreshold < 0.0F || sprintThreshold > 1.0F) {
             throw new IllegalArgumentException("sprintThreshold must be between zero and one");
         }
     }

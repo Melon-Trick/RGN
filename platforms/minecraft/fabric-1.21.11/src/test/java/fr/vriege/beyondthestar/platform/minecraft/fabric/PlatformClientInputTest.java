@@ -15,8 +15,7 @@ import org.junit.jupiter.api.Test;
 final class PlatformClientInputTest {
     @Test
     void translatesRightStrafeToMinecraftLeftPositiveAxis() {
-        FabricMovementActuator actuator = actuatorWith(
-            new MovementActuation(0.75F, 0.5F, true, true, false, true));
+        FabricMovementActuator actuator = actuatorWith(new MovementActuation(0.75F, 0.5F, true, true, false, true));
         PlatformClientInput input = new PlatformClientInput(new StubInput(), actuator);
 
         input.tick();
@@ -31,8 +30,7 @@ final class PlatformClientInputTest {
 
     @Test
     void delegatesUnmodifiedInputWhileNavigationIsIdle() {
-        PlatformClientInput input = new PlatformClientInput(
-            new StubInput(), actuatorWith(MovementActuation.idle()));
+        PlatformClientInput input = new PlatformClientInput(new StubInput(), actuatorWith(MovementActuation.idle()));
 
         input.tick();
 

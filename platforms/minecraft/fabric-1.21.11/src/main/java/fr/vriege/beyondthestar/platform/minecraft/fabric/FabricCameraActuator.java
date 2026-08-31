@@ -11,8 +11,7 @@ final class FabricCameraActuator implements PlatformModule {
 
     @Override
     public void install(EventRouter router) {
-        router.subscribe(CameraActuationEvent.class, 0,
-            (event, publisher) -> latest = event.actuation());
+        router.subscribe(CameraActuationEvent.class, 0, (event, publisher) -> latest = event.actuation());
     }
 
     void apply(LocalPlayer player) {

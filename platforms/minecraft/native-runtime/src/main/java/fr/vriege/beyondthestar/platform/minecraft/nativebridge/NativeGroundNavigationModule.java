@@ -16,8 +16,8 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationCaptureProgressEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationCompletedEvent;
-import fr.vriege.beyondthestar.platform.minecraft.event.NavigationGeometryEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationFailureEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationGeometryEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationRouteEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationStatusEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationStopEvent;
@@ -33,8 +33,7 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
 
     private final BeyondTheStars sdk;
     private final NativeMovementModule movement;
-    private final LatestTaskExecutor worker =
-        new LatestTaskExecutor("bts-minecraft-navigation");
+    private final LatestTaskExecutor worker = new LatestTaskExecutor("bts-minecraft-navigation");
     private final AtomicReference<Result> completed = new AtomicReference<>();
     private volatile NavigationStatus status = NavigationStatus.idle();
     private PlayerFrame latestFrame;
@@ -47,7 +46,9 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         this.movement = movement;
     }
 
-    public NavigationStatus status() { return status; }
+    public NavigationStatus status() {
+        return status;
+    }
 
     @Override
     public void install(EventRouter router) {
@@ -60,20 +61,19 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         router.subscribe(NavigationFailureEvent.class, PRIORITY, this::onFailure);
     }
 
-    private void onCaptureProgress(
-        NavigationCaptureProgressEvent event,
-        EventPublisher publisher
-    ) {
+    private void onCaptureProgress(NavigationCaptureProgressEvent event, EventPublisher publisher) {
         if (event.requestId() != activeRequest) {
             return;
         }
         int percentage = (int) Math.round(event.progress() * 100.0);
-        update(publisher, event.sequence(), NavigationPhase.CAPTURING_WORLD,
-            percentage + "% · " + event.triangleCount() + " triangles");
+        update(
+                publisher,
+                event.sequence(),
+                NavigationPhase.CAPTURING_WORLD,
+                percentage + "% · " + event.triangleCount() + " triangles");
     }
 
-    private void onTarget(NavigationTargetEvent event,
-                          EventPublisher publisher) {
+    private void onTarget(NavigationTargetEvent event, EventPublisher publisher) {
         cancelPending();
         movement.clear();
         activeRequest = event.sequence();
@@ -81,22 +81,22 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         update(publisher, event.sequence(), NavigationPhase.CAPTURING_WORLD, "capturing loaded world");
     }
 
-    private void onGeometry(NavigationGeometryEvent event,
-                            EventPublisher publisher) {
+    private void onGeometry(NavigationGeometryEvent event, EventPublisher publisher) {
         if (event.requestId() != activeRequest || latestFrame == null || target == null) {
             return;
         }
         cancelPending();
         PlayerFrame start = latestFrame;
         long request = activeRequest;
-        update(publisher, event.sequence(), NavigationPhase.BUILDING_NAVIGATION,
-            event.geometry().triangleCount() + " triangles");
+        update(
+                publisher,
+                event.sequence(),
+                NavigationPhase.BUILDING_NAVIGATION,
+                event.geometry().triangleCount() + " triangles");
         worker.replace(() -> buildAndQuery(request, start, event.geometry()));
     }
 
-    private void buildAndQuery(
-        long request, PlayerFrame start, WorldGeometry geometry
-    ) {
+    private void buildAndQuery(long request, PlayerFrame start, WorldGeometry geometry) {
         if (Thread.currentThread().isInterrupted() || request != activeRequest) {
             return;
         }
@@ -104,10 +104,10 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
             float[] nativeTriangles = toNavigationTriangles(geometry.triangles());
             Bounds3 bounds = new Bounds3(toVec3(geometry.minimum()), toVec3(geometry.maximum()));
             GroundNavigationConfig config = minecraftGroundConfig();
-            try (GroundNavigation navigation = sdk.createGroundNavigation(
-                     new TriangleMesh(nativeTriangles), bounds, config)) {
-                PathQuery query = PathQuery.between(
-                    toVec3(start.position()), toVec3(geometry.planningTarget())).withSmoothing(4);
+            try (GroundNavigation navigation =
+                    sdk.createGroundNavigation(new TriangleMesh(nativeTriangles), bounds, config)) {
+                PathQuery query = PathQuery.between(toVec3(start.position()), toVec3(geometry.planningTarget()))
+                        .withSmoothing(4);
                 NavigationPath path = navigation.findPath(query);
                 if (Thread.currentThread().isInterrupted() || request != activeRequest) {
                     path.close();
@@ -117,15 +117,16 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
             }
         } catch (RuntimeException | LinkageError failure) {
             if (!Thread.currentThread().isInterrupted() && request == activeRequest) {
-                publishResult(new Result(request, null, true,
-                    failure.getMessage() == null ? failure.getClass().getSimpleName()
-                        : failure.getMessage()));
+                publishResult(new Result(
+                        request,
+                        null,
+                        true,
+                        failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage()));
             }
         }
     }
 
-    private void onFrame(PlayerFrameEvent event,
-                         EventPublisher publisher) {
+    private void onFrame(PlayerFrameEvent event, EventPublisher publisher) {
         latestFrame = event.frame();
         Result result = completed.getAndSet(null);
         if (result == null) {
@@ -142,16 +143,14 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         long pointCount = result.path.pointCount();
         activeSegmentFinal = result.finalTarget;
         try (NavigationPath path = result.path) {
-            publisher.publish(new NavigationRouteEvent(
-                event.sequence(), activeRequest, toWorldRoute(path), activeSegmentFinal));
+            publisher.publish(
+                    new NavigationRouteEvent(event.sequence(), activeRequest, toWorldRoute(path), activeSegmentFinal));
             movement.setPath(path);
         }
-        update(publisher, event.sequence(), NavigationPhase.FOLLOWING_PATH,
-            pointCount + " path points");
+        update(publisher, event.sequence(), NavigationPhase.FOLLOWING_PATH, pointCount + " path points");
     }
 
-    private void onStop(NavigationStopEvent event,
-                        EventPublisher publisher) {
+    private void onStop(NavigationStopEvent event, EventPublisher publisher) {
         cancelPending();
         movement.clear();
         activeRequest = 0L;
@@ -159,31 +158,20 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         update(publisher, event.sequence(), NavigationPhase.CANCELLED, "stopped");
     }
 
-    private void onCompleted(NavigationCompletedEvent event,
-                             EventPublisher publisher) {
+    private void onCompleted(NavigationCompletedEvent event, EventPublisher publisher) {
         if (!activeSegmentFinal && target != null) {
-            update(publisher, event.sequence(), NavigationPhase.CAPTURING_WORLD,
-                "streaming next corridor segment");
+            update(publisher, event.sequence(), NavigationPhase.CAPTURING_WORLD, "streaming next corridor segment");
             publisher.publish(new NavigationTargetEvent(activeRequest, target, 0.35));
             return;
         }
         update(publisher, event.sequence(), NavigationPhase.COMPLETED, "goal reached");
     }
 
-    private void onFailure(
-        NavigationFailureEvent event,
-        EventPublisher publisher
-    ) {
-        update(publisher, event.sequence(), NavigationPhase.FAILED,
-            event.operation() + ": " + event.message());
+    private void onFailure(NavigationFailureEvent event, EventPublisher publisher) {
+        update(publisher, event.sequence(), NavigationPhase.FAILED, event.operation() + ": " + event.message());
     }
 
-    private void update(
-        EventPublisher publisher,
-        long sequence,
-        NavigationPhase phase,
-        String detail
-    ) {
+    private void update(EventPublisher publisher, long sequence, NavigationPhase phase, String detail) {
         status = new NavigationStatus(activeRequest, phase, target, detail);
         publisher.publish(new NavigationStatusEvent(sequence, status));
     }
@@ -198,9 +186,11 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
 
     private static List<WorldVector> toWorldRoute(NavigationPath path) {
         return path.points().stream()
-            .map(point -> new WorldVector(
-                point.position().x(), point.position().z(), point.position().y()))
-            .toList();
+                .map(point -> new WorldVector(
+                        point.position().x(),
+                        point.position().z(),
+                        point.position().y()))
+                .toList();
     }
 
     private void publishResult(Result result) {
@@ -212,8 +202,24 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
 
     private static GroundNavigationConfig minecraftGroundConfig() {
         return new GroundNavigationConfig(
-            0.25F, 0.1F, 50.0F, 1.8F, 0.35F, 1.25F, 12.0F, 1.3F,
-            4, 12, 6, 6.0F, 1.0F, 1, 4_000_000L, 12_000_000L, 8_192L, 2_048L);
+                0.25F,
+                0.1F,
+                50.0F,
+                1.8F,
+                0.35F,
+                1.25F,
+                12.0F,
+                1.3F,
+                4,
+                12,
+                6,
+                6.0F,
+                1.0F,
+                1,
+                4_000_000L,
+                12_000_000L,
+                8_192L,
+                2_048L);
     }
 
     private static Vec3 toVec3(WorldVector value) {
@@ -235,9 +241,7 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         worker.close();
     }
 
-    private record Result(
-        long requestId, NavigationPath path, boolean finalTarget, String failure
-    ) {
+    private record Result(long requestId, NavigationPath path, boolean finalTarget, String failure) {
         private void closePath() {
             if (path != null) {
                 path.close();

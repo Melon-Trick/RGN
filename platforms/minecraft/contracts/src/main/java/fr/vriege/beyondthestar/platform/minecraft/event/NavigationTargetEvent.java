@@ -3,11 +3,8 @@ package fr.vriege.beyondthestar.platform.minecraft.event;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import java.util.Objects;
 
-public record NavigationTargetEvent(
-    long sequence,
-    WorldVector target,
-    double arrivalTolerance
-) implements PlatformEvent {
+public record NavigationTargetEvent(long sequence, WorldVector target, double arrivalTolerance)
+        implements PlatformEvent {
     public NavigationTargetEvent {
         if (sequence < 0L) {
             throw new IllegalArgumentException("sequence must not be negative");

@@ -20,14 +20,13 @@ public final class CameraControlModule implements PlatformModule {
     @Override
     public void install(EventRouter router) {
         followPolicy.install(router);
-        router.subscribe(PlayerFrameEvent.class, 100,
-            (event, publisher) -> latestFrame = event.frame());
+        router.subscribe(PlayerFrameEvent.class, 100, (event, publisher) -> latestFrame = event.frame());
         router.subscribe(CameraIntentEvent.class, 0, (event, publisher) -> {
             if (latestFrame == null) {
                 return;
             }
-            publisher.publish(new CameraActuationEvent(
-                event.sequence(), controller.update(event.intent(), latestFrame)));
+            publisher.publish(
+                    new CameraActuationEvent(event.sequence(), controller.update(event.intent(), latestFrame)));
         });
     }
 }

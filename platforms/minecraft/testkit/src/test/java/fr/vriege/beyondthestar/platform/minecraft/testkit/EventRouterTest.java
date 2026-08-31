@@ -13,8 +13,7 @@ final class EventRouterTest {
     void preservesPriorityAndQueuesReentrantEvents() {
         EventRouter router = new EventRouter();
         List<String> calls = new ArrayList<>();
-        router.subscribe(TestEvent.class, 0,
-            (event, publisher) -> calls.add("low-" + event.name()));
+        router.subscribe(TestEvent.class, 0, (event, publisher) -> calls.add("low-" + event.name()));
         router.subscribe(TestEvent.class, 100, (event, publisher) -> {
             calls.add("high-" + event.name());
             if (event.name().equals("first")) {
@@ -25,8 +24,7 @@ final class EventRouterTest {
 
         router.publish(new TestEvent(0L, "first"));
 
-        assertEquals(
-            List.of("high-first", "low-first", "high-second", "low-second"), calls);
+        assertEquals(List.of("high-first", "low-first", "high-second", "low-second"), calls);
     }
 
     private record TestEvent(long sequence, String name) implements PlatformEvent {}

@@ -27,48 +27,43 @@ public final class SmoothCameraController {
         targetPitch = Math.max(-90.0, Math.min(90.0, targetPitch));
 
         SmoothResult yaw = smoothAngle(
-            frame.yawDegrees(),
-            targetYaw,
-            yawVelocity,
-            intent.responseTimeSeconds(),
-            intent.maximumYawSpeedDegrees(),
-            frame.deltaSeconds());
+                frame.yawDegrees(),
+                targetYaw,
+                yawVelocity,
+                intent.responseTimeSeconds(),
+                intent.maximumYawSpeedDegrees(),
+                frame.deltaSeconds());
         SmoothResult pitch = smoothLinear(
-            frame.pitchDegrees(),
-            targetPitch,
-            pitchVelocity,
-            intent.responseTimeSeconds(),
-            intent.maximumPitchSpeedDegrees(),
-            frame.deltaSeconds());
+                frame.pitchDegrees(),
+                targetPitch,
+                pitchVelocity,
+                intent.responseTimeSeconds(),
+                intent.maximumPitchSpeedDegrees(),
+                frame.deltaSeconds());
         yawVelocity = yaw.velocity();
         pitchVelocity = pitch.velocity();
         return new CameraActuation(
-            (float) wrapDegrees(yaw.value()),
-            (float) Math.max(-90.0, Math.min(90.0, pitch.value())),
-            true);
+                (float) wrapDegrees(yaw.value()), (float) Math.max(-90.0, Math.min(90.0, pitch.value())), true);
     }
 
     private static SmoothResult smoothAngle(
-        double current,
-        double target,
-        double velocity,
-        double responseTime,
-        double maximumSpeed,
-        double deltaTime
-    ) {
+            double current,
+            double target,
+            double velocity,
+            double responseTime,
+            double maximumSpeed,
+            double deltaTime) {
         double unwrappedTarget = current + wrapDegrees(target - current);
-        return smoothLinear(
-            current, unwrappedTarget, velocity, responseTime, maximumSpeed, deltaTime);
+        return smoothLinear(current, unwrappedTarget, velocity, responseTime, maximumSpeed, deltaTime);
     }
 
     private static SmoothResult smoothLinear(
-        double current,
-        double target,
-        double velocity,
-        double responseTime,
-        double maximumSpeed,
-        double deltaTime
-    ) {
+            double current,
+            double target,
+            double velocity,
+            double responseTime,
+            double maximumSpeed,
+            double deltaTime) {
         double smoothTime = Math.max(1.0E-4, responseTime);
         double omega = 2.0 / smoothTime;
         double x = omega * deltaTime;

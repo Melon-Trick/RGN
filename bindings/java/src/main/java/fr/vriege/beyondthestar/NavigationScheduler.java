@@ -1,14 +1,14 @@
 package fr.vriege.beyondthestar;
 
-import fr.vriege.beyondthestar.internal.NativeFunctions;
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
+
 import fr.vriege.beyondthestar.internal.NativeAbi;
+import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.time.Duration;
 import java.util.Objects;
-
-import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 /**
  * Bounded native worker pool for prioritized, cancellable path requests.
@@ -45,8 +45,7 @@ public final class NavigationScheduler extends NativeResource {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment nativeQuery = NativeMemory.structure(arena, NativeMemory.ASYNC_QUERY_SIZE);
             NativeMemory.writeAsyncQuery(nativeQuery, query);
-            MemorySegment result = nativeFunctions().schedulerSubmit(
-                handle(), snapshot.handle(), nativeQuery, arena);
+            MemorySegment result = nativeFunctions().schedulerSubmit(handle(), snapshot.handle(), nativeQuery, arena);
             return new NavigationQuery(nativeFunctions(), result, snapshot);
         }
     }
@@ -66,18 +65,16 @@ public final class NavigationScheduler extends NativeResource {
             MemorySegment stats = NativeMemory.structure(arena, NativeMemory.SCHEDULER_STATS_SIZE);
             nativeFunctions().schedulerStats(handle(), stats);
             return new SchedulerStats(
-                stats.get(JAVA_LONG, NativeAbi.SchedulerStats.QUEUED),
-                stats.get(JAVA_LONG, NativeAbi.SchedulerStats.RUNNING),
-                stats.get(JAVA_LONG, NativeAbi.SchedulerStats.SUBMITTED),
-                stats.get(JAVA_LONG, NativeAbi.SchedulerStats.COMPLETED),
-                stats.get(JAVA_LONG, NativeAbi.SchedulerStats.CANCELLED),
-                stats.get(JAVA_LONG, NativeAbi.SchedulerStats.TIMED_OUT),
-                stats.get(JAVA_LONG, NativeAbi.SchedulerStats.REJECTED),
-                stats.get(JAVA_LONG, NativeAbi.SchedulerStats.QUEUE_HIGH_WATERMARK),
-                Duration.ofNanos(stats.get(
-                    JAVA_LONG, NativeAbi.SchedulerStats.TOTAL_QUEUE_WAIT_NANOSECONDS)),
-                Duration.ofNanos(stats.get(
-                    JAVA_LONG, NativeAbi.SchedulerStats.TOTAL_EXECUTION_NANOSECONDS)));
+                    stats.get(JAVA_LONG, NativeAbi.SchedulerStats.QUEUED),
+                    stats.get(JAVA_LONG, NativeAbi.SchedulerStats.RUNNING),
+                    stats.get(JAVA_LONG, NativeAbi.SchedulerStats.SUBMITTED),
+                    stats.get(JAVA_LONG, NativeAbi.SchedulerStats.COMPLETED),
+                    stats.get(JAVA_LONG, NativeAbi.SchedulerStats.CANCELLED),
+                    stats.get(JAVA_LONG, NativeAbi.SchedulerStats.TIMED_OUT),
+                    stats.get(JAVA_LONG, NativeAbi.SchedulerStats.REJECTED),
+                    stats.get(JAVA_LONG, NativeAbi.SchedulerStats.QUEUE_HIGH_WATERMARK),
+                    Duration.ofNanos(stats.get(JAVA_LONG, NativeAbi.SchedulerStats.TOTAL_QUEUE_WAIT_NANOSECONDS)),
+                    Duration.ofNanos(stats.get(JAVA_LONG, NativeAbi.SchedulerStats.TOTAL_EXECUTION_NANOSECONDS)));
         }
     }
 

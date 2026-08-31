@@ -11,10 +11,9 @@ package fr.vriege.beyondthestar;
  * @param lineOfSightChecks number of visibility checks used by any-angle search/smoothing
  */
 public record PathInfo(
-    long pointCount,
-    float cost,
-    float length,
-    float minimumClearance,
-    long expandedNodes,
-    long lineOfSightChecks
-) {}
+        long pointCount,
+        float cost,
+        float length,
+        float minimumClearance,
+        long expandedNodes,
+        long lineOfSightChecks) {}

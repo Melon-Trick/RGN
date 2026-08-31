@@ -21,11 +21,7 @@ public final class NavigationQuery extends NativeResource {
     @SuppressWarnings("unused")
     private NavigationSnapshot retainedSnapshot;
 
-    NavigationQuery(
-        NativeFunctions nativeFunctions,
-        MemorySegment handle,
-        NavigationSnapshot retainedSnapshot
-    ) {
+    NavigationQuery(NativeFunctions nativeFunctions, MemorySegment handle, NavigationSnapshot retainedSnapshot) {
         super(nativeFunctions, handle);
         this.retainedSnapshot = retainedSnapshot;
     }

@@ -20,15 +20,12 @@ final class NavigationDiagnosticsContractTest {
         source.add(new WorldVector(1.0, 2.0, 3.0));
 
         assertEquals(List.of(WorldVector.ZERO), event.points());
-        assertThrows(UnsupportedOperationException.class,
-            () -> event.points().add(new WorldVector(4.0, 5.0, 6.0)));
+        assertThrows(UnsupportedOperationException.class, () -> event.points().add(new WorldVector(4.0, 5.0, 6.0)));
     }
 
     @Test
     void captureProgressRejectsInvalidDiagnostics() {
-        assertThrows(IllegalArgumentException.class,
-            () -> new NavigationCaptureProgressEvent(1L, 2L, -0.01, 0L));
-        assertThrows(IllegalArgumentException.class,
-            () -> new NavigationCaptureProgressEvent(1L, 2L, 0.5, -1L));
+        assertThrows(IllegalArgumentException.class, () -> new NavigationCaptureProgressEvent(1L, 2L, -0.01, 0L));
+        assertThrows(IllegalArgumentException.class, () -> new NavigationCaptureProgressEvent(1L, 2L, 0.5, -1L));
     }
 }

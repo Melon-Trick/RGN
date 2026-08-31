@@ -3,16 +3,15 @@ package fr.vriege.beyondthestar.platform.minecraft.contract;
 import java.util.Objects;
 
 public record PlayerFrame(
-    long tick,
-    float deltaSeconds,
-    WorldVector position,
-    WorldVector velocity,
-    float yawDegrees,
-    float pitchDegrees,
-    boolean onGround,
-    boolean horizontalCollision,
-    boolean verticalCollision
-) {
+        long tick,
+        float deltaSeconds,
+        WorldVector position,
+        WorldVector velocity,
+        float yawDegrees,
+        float pitchDegrees,
+        boolean onGround,
+        boolean horizontalCollision,
+        boolean verticalCollision) {
     public PlayerFrame {
         if (tick < 0L) {
             throw new IllegalArgumentException("tick must not be negative");

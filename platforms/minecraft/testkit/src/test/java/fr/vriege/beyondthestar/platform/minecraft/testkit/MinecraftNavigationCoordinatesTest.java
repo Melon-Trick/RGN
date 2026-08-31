@@ -11,8 +11,8 @@ final class MinecraftNavigationCoordinatesTest {
     void roundTripsMinecraftCoordinatesExactly() {
         WorldVector original = new WorldVector(17.25, -42.0, 999.5);
 
-        WorldVector restored = MinecraftNavigationCoordinates.toMinecraft(
-            MinecraftNavigationCoordinates.toNavigation(original));
+        WorldVector restored =
+                MinecraftNavigationCoordinates.toMinecraft(MinecraftNavigationCoordinates.toNavigation(original));
 
         assertEquals(original, restored);
     }

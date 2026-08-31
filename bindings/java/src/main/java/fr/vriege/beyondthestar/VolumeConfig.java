@@ -17,12 +17,11 @@ import java.util.Objects;
  * @param maximumPropagatedDistance distance-field propagation clamp in world units
  */
 public record VolumeConfig(
-    Bounds3 bounds,
-    float voxelSize,
-    long maximumVoxels,
-    long maximumDistanceFieldVoxels,
-    float maximumPropagatedDistance
-) {
+        Bounds3 bounds,
+        float voxelSize,
+        long maximumVoxels,
+        long maximumDistanceFieldVoxels,
+        float maximumPropagatedDistance) {
     /**
      * Validates positive resolution, budgets and distance propagation.
      *
@@ -37,8 +36,7 @@ public record VolumeConfig(
         if (maximumVoxels <= 0 || maximumDistanceFieldVoxels <= 0) {
             throw new IllegalArgumentException("voxel limits must be positive");
         }
-        if (!Float.isFinite(maximumPropagatedDistance)
-            || !(maximumPropagatedDistance > 0.0F)) {
+        if (!Float.isFinite(maximumPropagatedDistance) || !(maximumPropagatedDistance > 0.0F)) {
             throw new IllegalArgumentException("maximumPropagatedDistance must be positive");
         }
     }

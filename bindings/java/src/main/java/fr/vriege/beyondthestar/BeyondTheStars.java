@@ -1,7 +1,7 @@
 package fr.vriege.beyondthestar;
 
-import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeAbi;
+import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeLibraryLoader;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import java.lang.foreign.Arena;
@@ -136,13 +136,15 @@ public final class BeyondTheStars {
         Objects.requireNonNull(config, "config");
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment nativeConfig = NativeMemory.structure(arena, NativeMemory.SCHEDULER_CONFIG_SIZE);
-            nativeConfig.set(java.lang.foreign.ValueLayout.JAVA_INT,
-                NativeAbi.SchedulerConfig.WORKER_COUNT, config.workerCount());
-            nativeConfig.set(java.lang.foreign.ValueLayout.JAVA_LONG,
-                NativeAbi.SchedulerConfig.MAXIMUM_QUEUED_QUERIES,
-                config.maximumQueuedQueries());
-            return new NavigationScheduler(
-                nativeFunctions, nativeFunctions.schedulerCreate(nativeConfig, arena));
+            nativeConfig.set(
+                    java.lang.foreign.ValueLayout.JAVA_INT,
+                    NativeAbi.SchedulerConfig.WORKER_COUNT,
+                    config.workerCount());
+            nativeConfig.set(
+                    java.lang.foreign.ValueLayout.JAVA_LONG,
+                    NativeAbi.SchedulerConfig.MAXIMUM_QUEUED_QUERIES,
+                    config.maximumQueuedQueries());
+            return new NavigationScheduler(nativeFunctions, nativeFunctions.schedulerCreate(nativeConfig, arena));
         }
     }
 
@@ -159,10 +161,7 @@ public final class BeyondTheStars {
      * @throws NullPointerException if either argument is null
      * @throws NativeException if native construction fails
      */
-    public MovementController createMovementController(
-        AgentProfile agent,
-        MovementControllerConfig config
-    ) {
+    public MovementController createMovementController(AgentProfile agent, MovementControllerConfig config) {
         Objects.requireNonNull(agent, "agent");
         Objects.requireNonNull(config, "config");
         try (Arena arena = Arena.ofConfined()) {
@@ -171,8 +170,7 @@ public final class BeyondTheStars {
             NativeMemory.writeAgentProfile(arena, nativeAgent, agent);
             NativeMemory.writeControllerConfig(nativeConfig, config);
             return new MovementController(
-                nativeFunctions,
-                nativeFunctions.movementCreate(nativeAgent, nativeConfig, arena));
+                    nativeFunctions, nativeFunctions.movementCreate(nativeAgent, nativeConfig, arena));
         }
     }
 
@@ -193,30 +191,26 @@ public final class BeyondTheStars {
      *     budget is exceeded or rasterization fails
      */
     public GroundNavigation createGroundNavigation(
-        TriangleMesh geometry,
-        Bounds3 bounds,
-        GroundNavigationConfig config
-    ) {
+            TriangleMesh geometry, Bounds3 bounds, GroundNavigationConfig config) {
         Objects.requireNonNull(geometry, "geometry");
         Objects.requireNonNull(bounds, "bounds");
         Objects.requireNonNull(config, "config");
         float[] coordinates = geometry.trustedCoordinates();
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment triangles = coordinates.length == 0
-                ? MemorySegment.NULL
-                : arena.allocate((long) coordinates.length * Float.BYTES, Float.BYTES);
+                    ? MemorySegment.NULL
+                    : arena.allocate((long) coordinates.length * Float.BYTES, Float.BYTES);
             if (coordinates.length != 0) {
                 triangles.copyFrom(MemorySegment.ofArray(coordinates));
             }
             MemorySegment nativeBounds = arena.allocate(NativeAbi.Size.AABB, Float.BYTES);
             NativeMemory.writeBounds(nativeBounds, 0, bounds);
-            MemorySegment nativeConfig = NativeMemory.structure(
-                arena, NativeMemory.GROUND_SETTINGS_SIZE);
+            MemorySegment nativeConfig = NativeMemory.structure(arena, NativeMemory.GROUND_SETTINGS_SIZE);
             NativeMemory.writeGroundConfig(nativeConfig, config);
             return new GroundNavigation(
-                nativeFunctions,
-                nativeFunctions.groundCreate(
-                    triangles, geometry.triangleCount(), nativeBounds, nativeConfig, arena));
+                    nativeFunctions,
+                    nativeFunctions.groundCreate(
+                            triangles, geometry.triangleCount(), nativeBounds, nativeConfig, arena));
         }
     }
 }

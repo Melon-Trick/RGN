@@ -1,14 +1,14 @@
 package fr.vriege.beyondthestar;
 
+import static java.lang.foreign.ValueLayout.JAVA_INT;
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
+
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Objects;
-
-import static java.lang.foreign.ValueLayout.JAVA_INT;
-import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 /**
  * Immutable, Recast-backed ground navigation mesh built for one agent envelope.
@@ -23,30 +23,39 @@ public final class GroundNavigation extends NativeResource {
         super(nativeFunctions, handle);
     }
 
-    /** Returns immutable build statistics and represented bounds. */
+    /**
+     * Returns immutable build statistics and represented bounds.
+     *
+     * @return the current immutable mesh summary
+     */
     public GroundNavigationInfo info() {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment info = NativeMemory.structure(arena, NativeMemory.GROUND_INFO_SIZE);
             nativeFunctions().groundInfo(handle(), info);
             return new GroundNavigationInfo(
-                NativeMemory.readBounds(info, NativeAbi.GroundInfo.BOUNDS),
-                info.get(JAVA_INT, NativeAbi.GroundInfo.WIDTH),
-                info.get(JAVA_INT, NativeAbi.GroundInfo.DEPTH),
-                info.get(JAVA_LONG, NativeAbi.GroundInfo.TRIANGLE_COUNT),
-                info.get(JAVA_LONG, NativeAbi.GroundInfo.WALKABLE_TRIANGLE_COUNT),
-                info.get(JAVA_LONG, NativeAbi.GroundInfo.SPAN_COUNT),
-                info.get(JAVA_LONG, NativeAbi.GroundInfo.POLYGON_COUNT));
+                    NativeMemory.readBounds(info, NativeAbi.GroundInfo.BOUNDS),
+                    info.get(JAVA_INT, NativeAbi.GroundInfo.WIDTH),
+                    info.get(JAVA_INT, NativeAbi.GroundInfo.DEPTH),
+                    info.get(JAVA_LONG, NativeAbi.GroundInfo.TRIANGLE_COUNT),
+                    info.get(JAVA_LONG, NativeAbi.GroundInfo.WALKABLE_TRIANGLE_COUNT),
+                    info.get(JAVA_LONG, NativeAbi.GroundInfo.SPAN_COUNT),
+                    info.get(JAVA_LONG, NativeAbi.GroundInfo.POLYGON_COUNT));
         }
     }
 
-    /** Finds a walkable route between projected ground positions. */
+    /**
+     * Finds a walkable route between projected ground positions.
+     *
+     * @param query endpoints, clearance and path-smoothing policy
+     * @return an owned native path that the caller must close
+     */
     public NavigationPath findPath(PathQuery query) {
         Objects.requireNonNull(query, "query");
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment nativeQuery = NativeMemory.structure(arena, NativeMemory.PATH_QUERY_SIZE);
             NativeMemory.writePathQuery(nativeQuery, 0, query);
             return new NavigationPath(
-                nativeFunctions(), nativeFunctions().groundFindPath(handle(), nativeQuery, arena));
+                    nativeFunctions(), nativeFunctions().groundFindPath(handle(), nativeQuery, arena));
         }
     }
 

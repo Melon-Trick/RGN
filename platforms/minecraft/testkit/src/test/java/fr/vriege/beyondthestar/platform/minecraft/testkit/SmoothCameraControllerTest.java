@@ -13,11 +13,9 @@ final class SmoothCameraControllerTest {
     @Test
     void approachesTargetWithoutSnappingPastRateLimit() {
         SmoothCameraController controller = new SmoothCameraController();
-        PlayerFrame frame = new PlayerFrame(
-            0L, 0.05F, WorldVector.ZERO, WorldVector.ZERO, 0.0F, 0.0F,
-            true, false, false);
-        CameraIntent intent = new CameraIntent(
-            new WorldVector(-1.0, 0.0, 0.0), 0.28F, 120.0F, 90.0F, true);
+        PlayerFrame frame =
+                new PlayerFrame(0L, 0.05F, WorldVector.ZERO, WorldVector.ZERO, 0.0F, 0.0F, true, false, false);
+        CameraIntent intent = new CameraIntent(new WorldVector(-1.0, 0.0, 0.0), 0.28F, 120.0F, 90.0F, true);
 
         CameraActuation output = controller.update(intent, frame);
 

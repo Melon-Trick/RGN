@@ -27,8 +27,7 @@ public final class NativeAbiLayoutTest {
             }
             if (!actual.equals(expected.getValue())) {
                 throw new AssertionError(
-                    expected.getKey() + " is " + actual + " natively but "
-                        + expected.getValue() + " in Java");
+                        expected.getKey() + " is " + actual + " natively but " + expected.getValue() + " in Java");
             }
         }
     }
@@ -36,13 +35,12 @@ public final class NativeAbiLayoutTest {
     private static Map<String, Long> execute(Path tool) {
         try {
             Process process = new ProcessBuilder(tool.toAbsolutePath().toString())
-                .redirectErrorStream(true)
-                .start();
+                    .redirectErrorStream(true)
+                    .start();
             String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             int exitCode = process.waitFor();
             if (exitCode != 0) {
-                throw new AssertionError(
-                    "native ABI layout tool exited with " + exitCode + ":\n" + output);
+                throw new AssertionError("native ABI layout tool exited with " + exitCode + ":\n" + output);
             }
             Map<String, Long> result = new LinkedHashMap<>();
             for (String line : output.lines().toList()) {

@@ -15,13 +15,7 @@ import java.util.Objects;
  * @param forward observed normalized facing direction
  * @param up observed normalized local up direction
  */
-public record MovementState(
-    Vec3 position,
-    Vec3 velocity,
-    Vec3 acceleration,
-    Vec3 forward,
-    Vec3 up
-) {
+public record MovementState(Vec3 position, Vec3 velocity, Vec3 acceleration, Vec3 forward, Vec3 up) {
     /**
      * Validates that every vector reference is present.
      *

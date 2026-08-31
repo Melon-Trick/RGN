@@ -11,24 +11,28 @@ package fr.vriege.beyondthestar;
  * @param maximumRepairIterations maximum attempts to repair a clearance-violating curve
  */
 public record TrajectoryConfig(
-    float agentRadius,
-    float tangentScale,
-    float maximumChordLength,
-    float maximumCurveDeviation,
-    long maximumSamples,
-    long maximumRepairIterations
-) {
+        float agentRadius,
+        float tangentScale,
+        float maximumChordLength,
+        float maximumCurveDeviation,
+        long maximumSamples,
+        long maximumRepairIterations) {
     /**
      * Validates curve resolution, sample and repair budgets.
      *
      * @throws IllegalArgumentException if a required limit is nonpositive or another is negative
      */
     public TrajectoryConfig {
-        if (!Float.isFinite(agentRadius) || !Float.isFinite(tangentScale)
-            || !Float.isFinite(maximumChordLength) || !Float.isFinite(maximumCurveDeviation)
-            || agentRadius < 0.0F || tangentScale < 0.0F || maximumChordLength <= 0.0F
-            || maximumCurveDeviation < 0.0F || maximumSamples <= 0
-            || maximumRepairIterations < 0) {
+        if (!Float.isFinite(agentRadius)
+                || !Float.isFinite(tangentScale)
+                || !Float.isFinite(maximumChordLength)
+                || !Float.isFinite(maximumCurveDeviation)
+                || agentRadius < 0.0F
+                || tangentScale < 0.0F
+                || maximumChordLength <= 0.0F
+                || maximumCurveDeviation < 0.0F
+                || maximumSamples <= 0
+                || maximumRepairIterations < 0) {
             throw new IllegalArgumentException("invalid trajectory limits");
         }
     }

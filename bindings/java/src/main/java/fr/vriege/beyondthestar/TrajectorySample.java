@@ -12,11 +12,10 @@ package fr.vriege.beyondthestar;
  * @param segment zero-based native curve-segment index
  */
 public record TrajectorySample(
-    Vec3 position,
-    Vec3 tangent,
-    Vec3 facing,
-    float distance,
-    float normalizedDistance,
-    float curvature,
-    long segment
-) {}
+        Vec3 position,
+        Vec3 tangent,
+        Vec3 facing,
+        float distance,
+        float normalizedDistance,
+        float curvature,
+        long segment) {}

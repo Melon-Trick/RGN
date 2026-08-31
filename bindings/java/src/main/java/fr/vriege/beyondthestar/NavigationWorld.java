@@ -72,8 +72,7 @@ public final class NavigationWorld extends NativeResource {
     public NavigationSnapshot captureSnapshot() {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment snapshot = nativeFunctions().worldCaptureSnapshot(handle(), arena);
-            return new NavigationSnapshot(
-                nativeFunctions(), snapshot, List.copyOf(volumes.values()));
+            return new NavigationSnapshot(nativeFunctions(), snapshot, List.copyOf(volumes.values()));
         }
     }
 

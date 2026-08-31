@@ -10,8 +10,7 @@ import fr.vriege.beyondthestar.platform.minecraft.runtime.EventRouter;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformModule;
 
 public final class MovementControlModule implements PlatformModule {
-    private final WorldRelativeMovementController controller =
-        new WorldRelativeMovementController();
+    private final WorldRelativeMovementController controller = new WorldRelativeMovementController();
     private PlayerFrame latestFrame;
     private MovementIntent pendingIntent;
 
@@ -27,14 +26,10 @@ public final class MovementControlModule implements PlatformModule {
         });
     }
 
-    private void emitIfReady(
-        long sequence,
-        EventPublisher publisher
-    ) {
+    private void emitIfReady(long sequence, EventPublisher publisher) {
         if (latestFrame == null || pendingIntent == null) {
             return;
         }
-        publisher.publish(new MovementActuationEvent(
-            sequence, controller.project(pendingIntent, latestFrame)));
+        publisher.publish(new MovementActuationEvent(sequence, controller.project(pendingIntent, latestFrame)));
     }
 }

@@ -1,13 +1,13 @@
 package fr.vriege.beyondthestar;
 
-import fr.vriege.beyondthestar.internal.NativeFunctions;
+import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
+
 import fr.vriege.beyondthestar.internal.NativeAbi;
+import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
-
-import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
-import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 /**
  * Continuous, distance-parametrized trajectory fitted through a discrete path.
@@ -23,15 +23,15 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 public final class NavigationTrajectory extends NativeResource {
     @SuppressWarnings("unused")
     private NavigationPath retainedPath;
+
     @SuppressWarnings("unused")
     private NavigationVolume retainedVolume;
 
     NavigationTrajectory(
-        NativeFunctions nativeFunctions,
-        MemorySegment handle,
-        NavigationPath retainedPath,
-        NavigationVolume retainedVolume
-    ) {
+            NativeFunctions nativeFunctions,
+            MemorySegment handle,
+            NavigationPath retainedPath,
+            NavigationVolume retainedVolume) {
         super(nativeFunctions, handle);
         this.retainedPath = retainedPath;
         this.retainedVolume = retainedVolume;
@@ -49,10 +49,10 @@ public final class NavigationTrajectory extends NativeResource {
             MemorySegment info = NativeMemory.structure(arena, NativeMemory.TRAJECTORY_INFO_SIZE);
             nativeFunctions().trajectoryInfo(handle(), info);
             return new TrajectoryInfo(
-                info.get(JAVA_FLOAT, NativeAbi.TrajectoryInfo.LENGTH),
-                info.get(JAVA_LONG, NativeAbi.TrajectoryInfo.SEGMENT_COUNT),
-                info.get(JAVA_LONG, NativeAbi.TrajectoryInfo.SAMPLE_COUNT),
-                info.get(JAVA_LONG, NativeAbi.TrajectoryInfo.VOLUME_REVISION));
+                    info.get(JAVA_FLOAT, NativeAbi.TrajectoryInfo.LENGTH),
+                    info.get(JAVA_LONG, NativeAbi.TrajectoryInfo.SEGMENT_COUNT),
+                    info.get(JAVA_LONG, NativeAbi.TrajectoryInfo.SAMPLE_COUNT),
+                    info.get(JAVA_LONG, NativeAbi.TrajectoryInfo.VOLUME_REVISION));
         }
     }
 
@@ -77,13 +77,13 @@ public final class NavigationTrajectory extends NativeResource {
             MemorySegment sample = NativeMemory.structure(arena, NativeMemory.TRAJECTORY_SAMPLE_SIZE);
             nativeFunctions().trajectorySample(handle(), distance, sample);
             return new TrajectorySample(
-                NativeMemory.readVec3(sample, NativeAbi.TrajectorySample.POSITION),
-                NativeMemory.readVec3(sample, NativeAbi.TrajectorySample.TANGENT),
-                NativeMemory.readVec3(sample, NativeAbi.TrajectorySample.FACING),
-                sample.get(JAVA_FLOAT, NativeAbi.TrajectorySample.DISTANCE),
-                sample.get(JAVA_FLOAT, NativeAbi.TrajectorySample.NORMALIZED_DISTANCE),
-                sample.get(JAVA_FLOAT, NativeAbi.TrajectorySample.CURVATURE),
-                sample.get(JAVA_LONG, NativeAbi.TrajectorySample.SEGMENT));
+                    NativeMemory.readVec3(sample, NativeAbi.TrajectorySample.POSITION),
+                    NativeMemory.readVec3(sample, NativeAbi.TrajectorySample.TANGENT),
+                    NativeMemory.readVec3(sample, NativeAbi.TrajectorySample.FACING),
+                    sample.get(JAVA_FLOAT, NativeAbi.TrajectorySample.DISTANCE),
+                    sample.get(JAVA_FLOAT, NativeAbi.TrajectorySample.NORMALIZED_DISTANCE),
+                    sample.get(JAVA_FLOAT, NativeAbi.TrajectorySample.CURVATURE),
+                    sample.get(JAVA_LONG, NativeAbi.TrajectorySample.SEGMENT));
         }
     }
 

@@ -16,12 +16,7 @@ import java.util.Objects;
  * @param maximumQueueWait maximum time accepted in queue; zero disables this budget
  * @param maximumRuntime maximum native execution time; zero disables this budget
  */
-public record AsyncPathQuery(
-    PathQuery path,
-    int priority,
-    Duration maximumQueueWait,
-    Duration maximumRuntime
-) {
+public record AsyncPathQuery(PathQuery path, int priority, Duration maximumQueueWait, Duration maximumRuntime) {
     /**
      * Validates required values and nonnegative budgets.
      *

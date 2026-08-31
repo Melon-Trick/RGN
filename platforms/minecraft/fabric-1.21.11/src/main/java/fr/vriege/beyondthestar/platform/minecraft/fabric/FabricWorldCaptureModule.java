@@ -4,8 +4,8 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.WorldGeometry;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationCaptureProgressEvent;
-import fr.vriege.beyondthestar.platform.minecraft.event.NavigationGeometryEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationFailureEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationGeometryEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationStopEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationTargetEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.PlayerFrameEvent;
@@ -19,8 +19,8 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
@@ -38,23 +38,16 @@ public final class FabricWorldCaptureModule implements PlatformModule {
         router.subscribe(PlayerFrameEvent.class, PRIORITY, this::onFrame);
     }
 
-    private void onTarget(
-        NavigationTargetEvent event,
-        EventPublisher publisher
-    ) {
+    private void onTarget(NavigationTargetEvent event, EventPublisher publisher) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null || minecraft.level == null) {
             capture = null;
             return;
         }
-        capture = new Capture(
-            event.sequence(), minecraft.level, minecraft.player.blockPosition(), event.target());
+        capture = new Capture(event.sequence(), minecraft.level, minecraft.player.blockPosition(), event.target());
     }
 
-    private void onFrame(
-        PlayerFrameEvent event,
-        EventPublisher publisher
-    ) {
+    private void onFrame(PlayerFrameEvent event, EventPublisher publisher) {
         if (capture == null) {
             return;
         }
@@ -65,9 +58,9 @@ public final class FabricWorldCaptureModule implements PlatformModule {
             long requestId = capture.requestId;
             capture = null;
             publisher.publish(new NavigationFailureEvent(
-                event.sequence(), "world-capture-" + requestId,
-                failure.getMessage() == null ? failure.getClass().getSimpleName()
-                    : failure.getMessage()));
+                    event.sequence(),
+                    "world-capture-" + requestId,
+                    failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage()));
             return;
         }
         if (geometry != null) {
@@ -76,8 +69,7 @@ public final class FabricWorldCaptureModule implements PlatformModule {
             publisher.publish(new NavigationGeometryEvent(event.sequence(), requestId, geometry));
         } else {
             publisher.publish(new NavigationCaptureProgressEvent(
-                event.sequence(), capture.requestId, capture.progress(),
-                capture.triangles.triangleCount()));
+                    event.sequence(), capture.requestId, capture.progress(), capture.triangles.triangleCount()));
         }
     }
 
@@ -109,9 +101,9 @@ public final class FabricWorldCaptureModule implements PlatformModule {
             requestedTarget = target;
             y = minimumY;
             routeChunks = route(
-                new ChunkPos(start),
-                new ChunkPos(BlockPos.containing(target.x(), target.y(), target.z())),
-                MAX_ROUTE_CHUNKS);
+                    new ChunkPos(start),
+                    new ChunkPos(BlockPos.containing(target.x(), target.y(), target.z())),
+                    MAX_ROUTE_CHUNKS);
             chunks = expand(routeChunks);
             blocksPerChunk = 16L * 16L * (maximumY - minimumY);
             totalWork = Math.multiplyExact(blocksPerChunk, chunks.size());
@@ -131,18 +123,18 @@ public final class FabricWorldCaptureModule implements PlatformModule {
                 BlockState state = level.getBlockState(position);
                 if (!state.isAir()) {
                     boolean fullBlock = state.isCollisionShapeFullBlock(level, position);
-                    for (AABB box : state.getCollisionShape(
-                             level, position, CollisionContext.empty()).toAabbs()) {
+                    for (AABB box : state.getCollisionShape(level, position, CollisionContext.empty())
+                            .toAabbs()) {
                         AABB worldBox = box.move(worldX, y, worldZ);
                         if (fullBlock) {
                             triangles.addBox(
-                                worldBox,
-                                !hasFullCollision(Direction.DOWN),
-                                !hasFullCollision(Direction.UP),
-                                !hasFullCollision(Direction.NORTH),
-                                !hasFullCollision(Direction.SOUTH),
-                                !hasFullCollision(Direction.WEST),
-                                !hasFullCollision(Direction.EAST));
+                                    worldBox,
+                                    !hasFullCollision(Direction.DOWN),
+                                    !hasFullCollision(Direction.UP),
+                                    !hasFullCollision(Direction.NORTH),
+                                    !hasFullCollision(Direction.SOUTH),
+                                    !hasFullCollision(Direction.WEST),
+                                    !hasFullCollision(Direction.EAST));
                         } else {
                             triangles.addBox(worldBox, true, true, true, true, true, true);
                         }
@@ -157,28 +149,35 @@ public final class FabricWorldCaptureModule implements PlatformModule {
             if (triangles.size == 0) {
                 throw new IllegalStateException("loaded corridor contains no collision geometry");
             }
-            int minimumX = chunks.stream().mapToInt(ChunkPos::getMinBlockX).min().orElseThrow();
-            int minimumZ = chunks.stream().mapToInt(ChunkPos::getMinBlockZ).min().orElseThrow();
-            int maximumX = chunks.stream().mapToInt(chunk -> chunk.getMaxBlockX() + 1).max().orElseThrow();
-            int maximumZ = chunks.stream().mapToInt(chunk -> chunk.getMaxBlockZ() + 1).max().orElseThrow();
-            ChunkPos requestedChunk = new ChunkPos(BlockPos.containing(
-                requestedTarget.x(), requestedTarget.y(), requestedTarget.z()));
+            int minimumX =
+                    chunks.stream().mapToInt(ChunkPos::getMinBlockX).min().orElseThrow();
+            int minimumZ =
+                    chunks.stream().mapToInt(ChunkPos::getMinBlockZ).min().orElseThrow();
+            int maximumX = chunks.stream()
+                    .mapToInt(chunk -> chunk.getMaxBlockX() + 1)
+                    .max()
+                    .orElseThrow();
+            int maximumZ = chunks.stream()
+                    .mapToInt(chunk -> chunk.getMaxBlockZ() + 1)
+                    .max()
+                    .orElseThrow();
+            ChunkPos requestedChunk =
+                    new ChunkPos(BlockPos.containing(requestedTarget.x(), requestedTarget.y(), requestedTarget.z()));
             ChunkPos routeEnd = routeChunks.get(routeChunks.size() - 1);
-            boolean finalTarget = routeEnd.equals(requestedChunk)
-                && level.hasChunk(routeEnd.x, routeEnd.z);
+            boolean finalTarget = routeEnd.equals(requestedChunk) && level.hasChunk(routeEnd.x, routeEnd.z);
             WorldVector planningTarget = finalTarget ? requestedTarget : frontierTarget();
             return new WorldGeometry(
-                new WorldVector(minimumX, minimumY, minimumZ),
-                new WorldVector(maximumX, maximumY, maximumZ),
-                planningTarget,
-                finalTarget,
-                triangles.toArray());
+                    new WorldVector(minimumX, minimumY, minimumZ),
+                    new WorldVector(maximumX, maximumY, maximumZ),
+                    planningTarget,
+                    finalTarget,
+                    triangles.toArray());
         }
 
         private boolean hasFullCollision(Direction direction) {
             neighbor.setWithOffset(position, direction);
             return level.hasChunk(neighbor.getX() >> 4, neighbor.getZ() >> 4)
-                && level.getBlockState(neighbor).isCollisionShapeFullBlock(level, neighbor);
+                    && level.getBlockState(neighbor).isCollisionShapeFullBlock(level, neighbor);
         }
 
         private double progress() {
@@ -273,14 +272,7 @@ public final class FabricWorldCaptureModule implements PlatformModule {
         private int size;
 
         private void addBox(
-            AABB box,
-            boolean down,
-            boolean up,
-            boolean north,
-            boolean south,
-            boolean west,
-            boolean east
-        ) {
+                AABB box, boolean down, boolean up, boolean north, boolean south, boolean west, boolean east) {
             float x0 = (float) box.minX;
             float y0 = (float) box.minY;
             float z0 = (float) box.minZ;
@@ -288,31 +280,44 @@ public final class FabricWorldCaptureModule implements PlatformModule {
             float y1 = (float) box.maxY;
             float z1 = (float) box.maxZ;
             if (up) {
-                addQuad(x0,y1,z0, x0,y1,z1, x1,y1,z1, x1,y1,z0);
+                addQuad(x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0);
             }
             if (down) {
-                addQuad(x0,y0,z0, x1,y0,z0, x1,y0,z1, x0,y0,z1);
+                addQuad(x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1);
             }
             if (north) {
-                addQuad(x0,y0,z0, x0,y1,z0, x1,y1,z0, x1,y0,z0);
+                addQuad(x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0);
             }
             if (south) {
-                addQuad(x1,y0,z1, x1,y1,z1, x0,y1,z1, x0,y0,z1);
+                addQuad(x1, y0, z1, x1, y1, z1, x0, y1, z1, x0, y0, z1);
             }
             if (west) {
-                addQuad(x0,y0,z1, x0,y1,z1, x0,y1,z0, x0,y0,z0);
+                addQuad(x0, y0, z1, x0, y1, z1, x0, y1, z0, x0, y0, z0);
             }
             if (east) {
-                addQuad(x1,y0,z0, x1,y1,z0, x1,y1,z1, x1,y0,z1);
+                addQuad(x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1);
             }
         }
 
         private void addQuad(
-            float ax, float ay, float az, float bx, float by, float bz,
-            float cx, float cy, float cz, float dx, float dy, float dz
-        ) {
-            add(ax,ay,az); add(bx,by,bz); add(cx,cy,cz);
-            add(ax,ay,az); add(cx,cy,cz); add(dx,dy,dz);
+                float ax,
+                float ay,
+                float az,
+                float bx,
+                float by,
+                float bz,
+                float cx,
+                float cy,
+                float cz,
+                float dx,
+                float dy,
+                float dz) {
+            add(ax, ay, az);
+            add(bx, by, bz);
+            add(cx, cy, cz);
+            add(ax, ay, az);
+            add(cx, cy, cz);
+            add(dx, dy, dz);
         }
 
         private void add(float x, float y, float z) {
@@ -325,7 +330,7 @@ public final class FabricWorldCaptureModule implements PlatformModule {
         private void ensure(int required) {
             if (required > MAX_TRIANGLES * 9) {
                 throw new IllegalStateException(
-                    "world capture exceeded the " + MAX_TRIANGLES + " triangle memory budget");
+                        "world capture exceeded the " + MAX_TRIANGLES + " triangle memory budget");
             }
             if (required > values.length) {
                 values = java.util.Arrays.copyOf(values, Math.max(required, values.length * 2));

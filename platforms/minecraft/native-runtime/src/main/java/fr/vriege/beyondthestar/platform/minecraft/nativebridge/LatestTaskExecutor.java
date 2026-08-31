@@ -12,8 +12,12 @@ final class LatestTaskExecutor implements AutoCloseable {
 
     LatestTaskExecutor(String threadName) {
         executor = new ThreadPoolExecutor(
-            1, 1, 0L, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(1),
-            Thread.ofPlatform().daemon().name(threadName).factory());
+                1,
+                1,
+                0L,
+                TimeUnit.MILLISECONDS,
+                new ArrayBlockingQueue<>(1),
+                Thread.ofPlatform().daemon().name(threadName).factory());
     }
 
     synchronized void replace(Runnable task) {

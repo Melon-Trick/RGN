@@ -301,6 +301,16 @@ overridden with Gradle's `sonarProjectKey` property. CI enables Sonar
 automatically when the `SONAR_HOST_URL` repository variable and `SONAR_TOKEN`
 secret are configured.
 
+Java formatting is enforced with Palantir Java Format through Spotless. The
+same pinned formatter covers the SDK and every Minecraft module, normalizes
+source layout and imports, and rejects wildcard imports. Javadoc reflow is
+deliberately disabled to preserve the SDK's structured `{@snippet}` examples:
+
+```powershell
+.\tools\format\run_java_format.ps1
+.\tools\format\run_java_format.ps1 -Check
+```
+
 The complete native Windows suite can be built and tested directly from
 PowerShell. The runner discovers CLion, exposes its MinGW runtime DLLs and
 isolates each CTest child when required, preventing blocked Windows loader

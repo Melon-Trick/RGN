@@ -1,15 +1,15 @@
 package fr.vriege.beyondthestar;
 
-import fr.vriege.beyondthestar.internal.NativeFunctions;
+import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
+import static java.lang.foreign.ValueLayout.JAVA_INT;
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
+
 import fr.vriege.beyondthestar.internal.NativeAbi;
+import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Objects;
-
-import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
-import static java.lang.foreign.ValueLayout.JAVA_INT;
-import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 /**
  * Stateful follower that converts navigation intent into host-engine kinematic commands.
@@ -27,6 +27,7 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 public final class MovementController extends NativeResource {
     @SuppressWarnings("unused")
     private NavigationPath retainedPath;
+
     @SuppressWarnings("unused")
     private NavigationVolume retainedVolume;
 
@@ -70,11 +71,7 @@ public final class MovementController extends NativeResource {
      * @throws IllegalStateException if any resource is closed
      * @throws NativeException if fitting or assignment fails
      */
-    public void setTrajectory(
-        NavigationPath path,
-        NavigationVolume volume,
-        TrajectoryConfig config
-    ) {
+    public void setTrajectory(NavigationPath path, NavigationVolume volume, TrajectoryConfig config) {
         Objects.requireNonNull(path, "path");
         Objects.requireNonNull(volume, "volume");
         Objects.requireNonNull(config, "config");
@@ -83,8 +80,7 @@ public final class MovementController extends NativeResource {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment nativeConfig = NativeMemory.structure(arena, NativeMemory.TRAJECTORY_CONFIG_SIZE);
             NativeMemory.writeTrajectoryConfig(nativeConfig, config);
-            nativeFunctions().movementSetTrajectory(
-                handle(), path.handle(), volume.handle(), nativeConfig);
+            nativeFunctions().movementSetTrajectory(handle(), path.handle(), volume.handle(), nativeConfig);
             retainedPath = path;
             retainedVolume = volume;
         }
@@ -118,18 +114,18 @@ public final class MovementController extends NativeResource {
             NativeMemory.writeMovementState(nativeState, state);
             nativeFunctions().movementUpdate(handle(), nativeState, deltaTime, command);
             return new MovementCommand(
-                NativeMemory.readVec3(command, NativeAbi.MovementCommand.DESIRED_DIRECTION),
-                NativeMemory.readVec3(command, NativeAbi.MovementCommand.DESIRED_VELOCITY),
-                NativeMemory.readVec3(command, NativeAbi.MovementCommand.DESIRED_ACCELERATION),
-                NativeMemory.readVec3(command, NativeAbi.MovementCommand.DESIRED_JERK),
-                NativeMemory.readVec3(command, NativeAbi.MovementCommand.DESIRED_FORWARD),
-                NativeMemory.readVec3(command, NativeAbi.MovementCommand.DESIRED_UP),
-                NativeMemory.readVec3(command, NativeAbi.MovementCommand.TARGET),
-                command.get(JAVA_FLOAT, NativeAbi.MovementCommand.DESIRED_SPEED),
-                command.get(JAVA_FLOAT, NativeAbi.MovementCommand.REMAINING_DISTANCE),
-                command.get(JAVA_LONG, NativeAbi.MovementCommand.PATH_POINT_INDEX),
-                command.get(JAVA_INT, NativeAbi.MovementCommand.REACHED_PATH_END) != 0,
-                command.get(JAVA_INT, NativeAbi.MovementCommand.VALID) != 0);
+                    NativeMemory.readVec3(command, NativeAbi.MovementCommand.DESIRED_DIRECTION),
+                    NativeMemory.readVec3(command, NativeAbi.MovementCommand.DESIRED_VELOCITY),
+                    NativeMemory.readVec3(command, NativeAbi.MovementCommand.DESIRED_ACCELERATION),
+                    NativeMemory.readVec3(command, NativeAbi.MovementCommand.DESIRED_JERK),
+                    NativeMemory.readVec3(command, NativeAbi.MovementCommand.DESIRED_FORWARD),
+                    NativeMemory.readVec3(command, NativeAbi.MovementCommand.DESIRED_UP),
+                    NativeMemory.readVec3(command, NativeAbi.MovementCommand.TARGET),
+                    command.get(JAVA_FLOAT, NativeAbi.MovementCommand.DESIRED_SPEED),
+                    command.get(JAVA_FLOAT, NativeAbi.MovementCommand.REMAINING_DISTANCE),
+                    command.get(JAVA_LONG, NativeAbi.MovementCommand.PATH_POINT_INDEX),
+                    command.get(JAVA_INT, NativeAbi.MovementCommand.REACHED_PATH_END) != 0,
+                    command.get(JAVA_INT, NativeAbi.MovementCommand.VALID) != 0);
         }
     }
 

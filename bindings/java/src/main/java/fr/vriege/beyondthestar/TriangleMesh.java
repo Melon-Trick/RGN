@@ -29,13 +29,21 @@ public record TriangleMesh(float[] coordinates) {
         }
     }
 
-    /** Returns a defensive copy of the packed coordinate array. */
+    /**
+     * Returns a defensive copy of the packed coordinate array.
+     *
+     * @return packed triangle coordinates owned by the caller
+     */
     @Override
     public float[] coordinates() {
         return coordinates.clone();
     }
 
-    /** Returns the number of complete triangles. */
+    /**
+     * Returns the number of complete triangles.
+     *
+     * @return {@code coordinates().length / 9}
+     */
     public int triangleCount() {
         return coordinates.length / 9;
     }

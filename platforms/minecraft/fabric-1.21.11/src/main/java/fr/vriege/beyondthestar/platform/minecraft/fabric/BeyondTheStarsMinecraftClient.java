@@ -5,13 +5,13 @@ import fr.vriege.beyondthestar.BeyondTheStars;
 import fr.vriege.beyondthestar.MovementControllerConfig;
 import fr.vriege.beyondthestar.platform.minecraft.camera.CameraControlModule;
 import fr.vriege.beyondthestar.platform.minecraft.camera.CameraFollowConfig;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationStatus;
 import fr.vriege.beyondthestar.platform.minecraft.movement.MovementControlModule;
-import fr.vriege.beyondthestar.platform.minecraft.nativebridge.NativeLibraryBootstrap;
 import fr.vriege.beyondthestar.platform.minecraft.nativebridge.NativeGroundNavigationModule;
+import fr.vriege.beyondthestar.platform.minecraft.nativebridge.NativeLibraryBootstrap;
 import fr.vriege.beyondthestar.platform.minecraft.nativebridge.NativeMovementConfig;
 import fr.vriege.beyondthestar.platform.minecraft.nativebridge.NativeMovementModule;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformRuntime;
-import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationStatus;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -22,8 +22,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public final class BeyondTheStarsMinecraftClient implements ClientModInitializer {
-    private static final Logger LOGGER =
-        LoggerFactory.getLogger(BeyondTheStarsMinecraftClient.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BeyondTheStarsMinecraftClient.class);
     private static BeyondTheStarsMinecraftClient instance;
 
     private final FabricMovementActuator movementActuator = new FabricMovementActuator();
@@ -46,12 +45,12 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
         groundNavigation = nativeComponents == null ? null : nativeComponents.ground;
         navigationDebug = new FabricNavigationDebugModule();
         PlatformRuntime.Builder builder = PlatformRuntime.builder()
-            .install(new FabricWorldCaptureModule())
-            .install(navigationDebug)
-            .install(new MovementControlModule())
-            .install(new CameraControlModule(CameraFollowConfig.defaults()))
-            .install(movementActuator)
-            .install(cameraActuator);
+                .install(new FabricWorldCaptureModule())
+                .install(navigationDebug)
+                .install(new MovementControlModule())
+                .install(new CameraControlModule(CameraFollowConfig.defaults()))
+                .install(movementActuator)
+                .install(cameraActuator);
         if (nativeMovement != null) {
             builder.install(nativeMovement);
             builder.install(groundNavigation);
@@ -115,19 +114,12 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
     private static NativeComponents createNativeComponents() {
         try {
             BeyondTheStars sdk = NativeLibraryBootstrap.load();
-            LOGGER.info("Loaded BeyondTheStars native navigation {} from {}",
-                sdk.version(), sdk.nativeLibrary());
+            LOGGER.info("Loaded BeyondTheStars native navigation {} from {}", sdk.version(), sdk.nativeLibrary());
             NativeMovementModule movement = new NativeMovementModule(
-                sdk,
-                AgentProfile.defaults(),
-                MovementControllerConfig.defaults(),
-                NativeMovementConfig.defaults());
-            return new NativeComponents(sdk, movement,
-                new NativeGroundNavigationModule(sdk, movement));
+                    sdk, AgentProfile.defaults(), MovementControllerConfig.defaults(), NativeMovementConfig.defaults());
+            return new NativeComponents(sdk, movement, new NativeGroundNavigationModule(sdk, movement));
         } catch (RuntimeException | LinkageError failure) {
-            LOGGER.warn(
-                "BeyondTheStars native navigation is unavailable; the Fabric hook remains idle",
-                failure);
+            LOGGER.warn("BeyondTheStars native navigation is unavailable; the Fabric hook remains idle", failure);
             return null;
         }
     }
@@ -146,10 +138,7 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
     }
 
     private record NativeComponents(
-        BeyondTheStars sdk,
-        NativeMovementModule movement,
-        NativeGroundNavigationModule ground
-    ) {}
+            BeyondTheStars sdk, NativeMovementModule movement, NativeGroundNavigationModule ground) {}
 
     private static void restoreVanillaInput(LocalPlayer player) {
         if (player != null && player.input instanceof PlatformClientInput decorated) {

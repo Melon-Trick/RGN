@@ -7,20 +7,19 @@ package fr.vriege.beyondthestar;
  * @param lookAheadDistance distance ahead of current progress used to select a steering target
  * @param slowdownDistance remaining distance over which arrival braking begins
  */
-public record MovementControllerConfig(
-    float waypointTolerance,
-    float lookAheadDistance,
-    float slowdownDistance
-) {
+public record MovementControllerConfig(float waypointTolerance, float lookAheadDistance, float slowdownDistance) {
     /**
      * Validates nonnegative follower distances.
      *
      * @throws IllegalArgumentException if a distance is negative
      */
     public MovementControllerConfig {
-        if (!Float.isFinite(waypointTolerance) || !Float.isFinite(lookAheadDistance)
-            || !Float.isFinite(slowdownDistance) || waypointTolerance < 0.0F
-            || lookAheadDistance < 0.0F || slowdownDistance < 0.0F) {
+        if (!Float.isFinite(waypointTolerance)
+                || !Float.isFinite(lookAheadDistance)
+                || !Float.isFinite(slowdownDistance)
+                || waypointTolerance < 0.0F
+                || lookAheadDistance < 0.0F
+                || slowdownDistance < 0.0F) {
             throw new IllegalArgumentException("controller distances cannot be negative");
         }
     }

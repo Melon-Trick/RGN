@@ -14,9 +14,7 @@ public final class MinecraftNavigation {
     }
 
     public static long navigateTo(WorldVector target, double arrivalTolerance) {
-        return BeyondTheStarsMinecraftClient.instance()
-            .runtime()
-            .navigateTo(target, arrivalTolerance);
+        return BeyondTheStarsMinecraftClient.instance().runtime().navigateTo(target, arrivalTolerance);
     }
 
     public static long stop() {

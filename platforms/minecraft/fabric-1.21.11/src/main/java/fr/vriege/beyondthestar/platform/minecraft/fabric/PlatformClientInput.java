@@ -29,13 +29,13 @@ final class PlatformClientInput extends ClientInput {
         float left = -command.strafe();
         moveVector = new Vec2(left, command.forward());
         keyPresses = new Input(
-            command.forward() > DIGITAL_THRESHOLD,
-            command.forward() < -DIGITAL_THRESHOLD,
-            left > DIGITAL_THRESHOLD,
-            left < -DIGITAL_THRESHOLD,
-            command.jump(),
-            command.crouch(),
-            command.sprint());
+                command.forward() > DIGITAL_THRESHOLD,
+                command.forward() < -DIGITAL_THRESHOLD,
+                left > DIGITAL_THRESHOLD,
+                left < -DIGITAL_THRESHOLD,
+                command.jump(),
+                command.crouch(),
+                command.sprint());
     }
 
     ClientInput delegate() {

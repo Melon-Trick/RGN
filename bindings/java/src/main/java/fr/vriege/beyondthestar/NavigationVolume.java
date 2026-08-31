@@ -4,8 +4,8 @@ import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
-import java.util.Objects;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Mutable spatial volume used by direct path queries and trajectory validation.
@@ -66,8 +66,7 @@ public final class NavigationVolume extends NativeResource {
     public long replaceOccupied(Bounds3 area, List<VoxelCoordinate> occupiedCoordinates) {
         Objects.requireNonNull(area, "area");
         Objects.requireNonNull(occupiedCoordinates, "occupiedCoordinates");
-        return nativeFunctions().volumeReplaceOccupied(
-            handle(), area, List.copyOf(occupiedCoordinates));
+        return nativeFunctions().volumeReplaceOccupied(handle(), area, List.copyOf(occupiedCoordinates));
     }
 
     /**
@@ -88,8 +87,7 @@ public final class NavigationVolume extends NativeResource {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment nativeQuery = NativeMemory.structure(arena, NativeMemory.PATH_QUERY_SIZE);
             NativeMemory.writePathQuery(nativeQuery, 0, query);
-            return new NavigationPath(
-                nativeFunctions(), nativeFunctions().pathFind(handle(), nativeQuery, arena));
+            return new NavigationPath(nativeFunctions(), nativeFunctions().pathFind(handle(), nativeQuery, arena));
         }
     }
 
@@ -105,10 +103,7 @@ public final class NavigationVolume extends NativeResource {
      * @throws NullPointerException if an argument is null
      * @throws NativeException if fitting or collision validation fails
      */
-    public NavigationTrajectory createTrajectory(
-        NavigationPath path,
-        TrajectoryConfig config
-    ) {
+    public NavigationTrajectory createTrajectory(NavigationPath path, TrajectoryConfig config) {
         Objects.requireNonNull(path, "path");
         Objects.requireNonNull(config, "config");
         if (nativeFunctions() != path.nativeFunctions()) {
@@ -118,10 +113,10 @@ public final class NavigationVolume extends NativeResource {
             MemorySegment nativeConfig = NativeMemory.structure(arena, NativeMemory.TRAJECTORY_CONFIG_SIZE);
             NativeMemory.writeTrajectoryConfig(nativeConfig, config);
             return new NavigationTrajectory(
-                nativeFunctions(),
-                nativeFunctions().trajectoryCreate(path.handle(), handle(), nativeConfig, arena),
-                path,
-                this);
+                    nativeFunctions(),
+                    nativeFunctions().trajectoryCreate(path.handle(), handle(), nativeConfig, arena),
+                    path,
+                    this);
         }
     }
 

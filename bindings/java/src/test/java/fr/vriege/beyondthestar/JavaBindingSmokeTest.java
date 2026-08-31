@@ -17,41 +17,35 @@ public final class JavaBindingSmokeTest {
         require(sdk.version().abiMajor() == 1, "unexpected ABI major");
         require(sdk.version().abiMinor() >= 4, "ABI 1.4 or newer is required");
         require(
-            sdk.version().capabilities().contains(NativeVersion.Capability.ASYNC_QUERIES),
-            "asynchronous queries must be available");
+                sdk.version().capabilities().contains(NativeVersion.Capability.ASYNC_QUERIES),
+                "asynchronous queries must be available");
         require(
-            sdk.version().capabilities().contains(NativeVersion.Capability.GROUND_NAVIGATION),
-            "ground navigation must be available");
+                sdk.version().capabilities().contains(NativeVersion.Capability.GROUND_NAVIGATION),
+                "ground navigation must be available");
 
         Bounds3 bounds = new Bounds3(Vec3.ZERO, new Vec3(4.0F, 4.0F, 4.0F));
-        PathQuery request = PathQuery
-            .between(new Vec3(0.5F, 0.5F, 0.5F), new Vec3(3.5F, 3.5F, 3.5F))
-            .withClearance(0.25F, 0.1F)
-            .withSmoothing(2);
+        PathQuery request = PathQuery.between(new Vec3(0.5F, 0.5F, 0.5F), new Vec3(3.5F, 3.5F, 3.5F))
+                .withClearance(0.25F, 0.1F)
+                .withSmoothing(2);
 
         try (NavigationVolume volume = sdk.createVolume(VolumeConfig.defaults(bounds, 1.0F));
-             NavigationPath path = volume.findPath(request);
-             NavigationTrajectory trajectory = volume.createTrajectory(
-                 path, TrajectoryConfig.defaults());
-             MovementController controller = sdk.createMovementController(
-                 AgentProfile.defaults(), MovementControllerConfig.defaults());
-             NavigationWorld world = sdk.createWorld()) {
+                NavigationPath path = volume.findPath(request);
+                NavigationTrajectory trajectory = volume.createTrajectory(path, TrajectoryConfig.defaults());
+                MovementController controller =
+                        sdk.createMovementController(AgentProfile.defaults(), MovementControllerConfig.defaults());
+                NavigationWorld world = sdk.createWorld()) {
             require(volume.id() != 0L, "volume id must be allocated");
-            List<VoxelCoordinate> replacement = List.of(
-                new VoxelCoordinate(1, 1, 1),
-                new VoxelCoordinate(2, 2, 2));
-            require(volume.replaceOccupied(bounds, replacement) == 2L,
-                "batch replacement must report changed cells");
-            require(volume.replaceOccupied(bounds, replacement) == 0L,
-                "identical batch replacement must be idempotent");
-            require(volume.replaceOccupied(bounds, List.of()) == 2L,
-                "empty replacement must clear its complete area");
-            NativeException duplicateReplacement = expectNativeFailure(() ->
-                volume.replaceOccupied(bounds, List.of(
-                    new VoxelCoordinate(1, 1, 1),
-                    new VoxelCoordinate(1, 1, 1))));
-            require(duplicateReplacement.status() == NativeStatus.INVALID_ARGUMENT,
-                "duplicate batch coordinates must be rejected");
+            List<VoxelCoordinate> replacement = List.of(new VoxelCoordinate(1, 1, 1), new VoxelCoordinate(2, 2, 2));
+            require(volume.replaceOccupied(bounds, replacement) == 2L, "batch replacement must report changed cells");
+            require(
+                    volume.replaceOccupied(bounds, replacement) == 0L,
+                    "identical batch replacement must be idempotent");
+            require(volume.replaceOccupied(bounds, List.of()) == 2L, "empty replacement must clear its complete area");
+            NativeException duplicateReplacement = expectNativeFailure(() -> volume.replaceOccupied(
+                    bounds, List.of(new VoxelCoordinate(1, 1, 1), new VoxelCoordinate(1, 1, 1))));
+            require(
+                    duplicateReplacement.status() == NativeStatus.INVALID_ARGUMENT,
+                    "duplicate batch coordinates must be rejected");
             volume.setOccupied(0, 3, 0, true);
             volume.setOccupied(0, 3, 0, false);
             require(path.pointCount() >= 2L, "path must contain at least two points");
@@ -59,15 +53,15 @@ public final class JavaBindingSmokeTest {
             require(path.info().length() > 0.0F, "path length must be positive");
             verifySearchAlgorithms(volume);
 
-            NativeException invalidVoxel = expectNativeFailure(
-                () -> volume.setOccupied(-1, 0, 0, true));
-            require(invalidVoxel.status() == NativeStatus.INVALID_ARGUMENT,
-                "out-of-volume mutation must report INVALID_ARGUMENT");
-            require(invalidVoxel.getMessage().contains("outside"),
-                "native diagnostic message must cross the ABI");
+            NativeException invalidVoxel = expectNativeFailure(() -> volume.setOccupied(-1, 0, 0, true));
+            require(
+                    invalidVoxel.status() == NativeStatus.INVALID_ARGUMENT,
+                    "out-of-volume mutation must report INVALID_ARGUMENT");
+            require(invalidVoxel.getMessage().contains("outside"), "native diagnostic message must cross the ABI");
             NativeException invalidPoint = expectNativeFailure(() -> path.point(path.pointCount()));
-            require(invalidPoint.status() == NativeStatus.INVALID_ARGUMENT,
-                "out-of-range path access must report INVALID_ARGUMENT");
+            require(
+                    invalidPoint.status() == NativeStatus.INVALID_ARGUMENT,
+                    "out-of-range path access must report INVALID_ARGUMENT");
 
             BeyondTheStars secondSdk = BeyondTheStars.load(sdk.nativeLibrary());
             try (NavigationWorld foreignWorld = secondSdk.createWorld()) {
@@ -80,24 +74,23 @@ public final class JavaBindingSmokeTest {
             require(midpoint.normalizedDistance() > 0.0F, "trajectory midpoint must advance");
 
             controller.setPath(path);
-            MovementCommand command = controller.update(
-                MovementState.stationaryAt(request.start()), 0.1F);
+            MovementCommand command = controller.update(MovementState.stationaryAt(request.start()), 0.1F);
             require(command.valid(), "movement command must be valid");
             require(command.desiredSpeed() >= 0.0F, "desired speed cannot be negative");
             controller.clear();
             controller.setTrajectory(path, volume, TrajectoryConfig.defaults());
             require(
-                controller.update(MovementState.stationaryAt(request.start()), 0.1F).valid(),
-                "trajectory movement command must be valid");
+                    controller
+                            .update(MovementState.stationaryAt(request.start()), 0.1F)
+                            .valid(),
+                    "trajectory movement command must be valid");
 
             world.addVolume(volume);
             try (NavigationSnapshot snapshot = world.captureSnapshot();
-                 NavigationPath snapshotPath = snapshot.findPath(request);
-                 NavigationScheduler scheduler = sdk.createScheduler(new SchedulerConfig(1, 16));
-                 NavigationQuery query = scheduler.submit(
-                     snapshot,
-                     new AsyncPathQuery(
-                         request, 10, Duration.ofSeconds(1), Duration.ofSeconds(1)))) {
+                    NavigationPath snapshotPath = snapshot.findPath(request);
+                    NavigationScheduler scheduler = sdk.createScheduler(new SchedulerConfig(1, 16));
+                    NavigationQuery query = scheduler.submit(
+                            snapshot, new AsyncPathQuery(request, 10, Duration.ofSeconds(1), Duration.ofSeconds(1)))) {
                 world.removeVolume(volume.id());
                 require(snapshot.info().volumeCount() == 1L, "snapshot must contain one volume");
                 require(snapshotPath.pointCount() >= 2L, "snapshot path must be usable");
@@ -111,33 +104,34 @@ public final class JavaBindingSmokeTest {
                 require(stats.submitted() == 1L, "scheduler submission counter must advance");
                 require(stats.completed() == 1L, "scheduler completion counter must advance");
 
-                try (NavigationQuery cancellable = scheduler.submit(
-                    snapshot, AsyncPathQuery.of(request))) {
+                try (NavigationQuery cancellable = scheduler.submit(snapshot, AsyncPathQuery.of(request))) {
                     boolean accepted = cancellable.cancel();
-                    require(cancellable.await(Duration.ofSeconds(2)),
-                        "cancelled/racing query did not reach a terminal state");
+                    require(
+                            cancellable.await(Duration.ofSeconds(2)),
+                            "cancelled/racing query did not reach a terminal state");
                     if (accepted) {
-                        require(cancellable.state() == QueryState.CANCELLED
-                                || cancellable.state() == QueryState.SUCCEEDED,
-                            "accepted cancellation must cancel or lose a completion race");
+                        require(
+                                cancellable.state() == QueryState.CANCELLED
+                                        || cancellable.state() == QueryState.SUCCEEDED,
+                                "accepted cancellation must cancel or lose a completion race");
                     } else {
-                        require(cancellable.state() == QueryState.SUCCEEDED,
-                            "non-cancellable query must already have succeeded");
+                        require(
+                                cancellable.state() == QueryState.SUCCEEDED,
+                                "non-cancellable query must already have succeeded");
                     }
                 }
             }
         }
 
         TriangleMesh groundGeometry = new TriangleMesh(new float[] {
-            -4.0F, -4.0F, 0.0F, 4.0F, 4.0F, 0.0F, -4.0F, 4.0F, 0.0F,
-            -4.0F, -4.0F, 0.0F, 4.0F, -4.0F, 0.0F, 4.0F, 4.0F, 0.0F
+            -4.0F, -4.0F, 0.0F, 4.0F, 4.0F, 0.0F, -4.0F, 4.0F, 0.0F, -4.0F, -4.0F, 0.0F, 4.0F, -4.0F, 0.0F, 4.0F, 4.0F,
+            0.0F
         });
-        Bounds3 groundBounds = new Bounds3(
-            new Vec3(-4.0F, -4.0F, -1.0F), new Vec3(4.0F, 4.0F, 2.0F));
-        try (GroundNavigation ground = sdk.createGroundNavigation(
-                 groundGeometry, groundBounds, GroundNavigationConfig.defaults());
-             NavigationPath groundPath = ground.findPath(PathQuery.between(
-                 new Vec3(-3.0F, -3.0F, 0.0F), new Vec3(3.0F, 3.0F, 0.0F)))) {
+        Bounds3 groundBounds = new Bounds3(new Vec3(-4.0F, -4.0F, -1.0F), new Vec3(4.0F, 4.0F, 2.0F));
+        try (GroundNavigation ground =
+                        sdk.createGroundNavigation(groundGeometry, groundBounds, GroundNavigationConfig.defaults());
+                NavigationPath groundPath =
+                        ground.findPath(PathQuery.between(new Vec3(-3.0F, -3.0F, 0.0F), new Vec3(3.0F, 3.0F, 0.0F)))) {
             GroundNavigationInfo info = ground.info();
             require(info.triangleCount() == 2L, "ground mesh must retain triangle count");
             require(info.walkableTriangleCount() == 2L, "ground mesh must classify its floor");
@@ -154,22 +148,29 @@ public final class JavaBindingSmokeTest {
         } catch (IllegalStateException expected) {
             // Expected: close is idempotent, while subsequent native access is rejected.
         }
-
     }
 
     private static void verifySearchAlgorithms(NavigationVolume volume) {
-        PathQuery base = PathQuery.between(
-            new Vec3(0.5F, 0.5F, 0.5F), new Vec3(3.5F, 0.5F, 0.5F));
+        PathQuery base = PathQuery.between(new Vec3(0.5F, 0.5F, 0.5F), new Vec3(3.5F, 0.5F, 0.5F));
         for (SearchAlgorithm algorithm : SearchAlgorithm.values()) {
             PathQuery query = new PathQuery(
-                base.start(), base.goal(), base.agentRadius(), algorithm,
-                base.maximumExpandedNodes(), base.preferredClearance(), base.clearanceWeight(),
-                base.maximumInterVolumeGap(), base.allowPartial(), base.smoothingSubdivisions(),
-                base.initialDirection(), base.minimumTurningRadius(),
-                base.maximumTurnRadiansPerStep(), base.maximumPitchRadians(), base.allowReverse());
+                    base.start(),
+                    base.goal(),
+                    base.agentRadius(),
+                    algorithm,
+                    base.maximumExpandedNodes(),
+                    base.preferredClearance(),
+                    base.clearanceWeight(),
+                    base.maximumInterVolumeGap(),
+                    base.allowPartial(),
+                    base.smoothingSubdivisions(),
+                    base.initialDirection(),
+                    base.minimumTurningRadius(),
+                    base.maximumTurnRadiansPerStep(),
+                    base.maximumPitchRadians(),
+                    base.allowReverse());
             try (NavigationPath candidate = volume.findPath(query)) {
-                require(candidate.pointCount() >= 2L,
-                    algorithm + " must produce a path in an empty volume");
+                require(candidate.pointCount() >= 2L, algorithm + " must produce a path in an empty volume");
             }
         }
     }
@@ -183,10 +184,7 @@ public final class JavaBindingSmokeTest {
         throw new AssertionError("expected NativeException");
     }
 
-    private static void expectFailure(
-        Class<? extends Throwable> type,
-        ThrowingRunnable operation
-    ) {
+    private static void expectFailure(Class<? extends Throwable> type, ThrowingRunnable operation) {
         try {
             operation.run();
         } catch (Throwable throwable) {

@@ -27,22 +27,21 @@ import java.util.Objects;
  * @param allowReverse whether kinematic search may generate reverse motion
  */
 public record PathQuery(
-    Vec3 start,
-    Vec3 goal,
-    float agentRadius,
-    SearchAlgorithm algorithm,
-    long maximumExpandedNodes,
-    float preferredClearance,
-    float clearanceWeight,
-    float maximumInterVolumeGap,
-    boolean allowPartial,
-    int smoothingSubdivisions,
-    Vec3 initialDirection,
-    float minimumTurningRadius,
-    float maximumTurnRadiansPerStep,
-    float maximumPitchRadians,
-    boolean allowReverse
-) {
+        Vec3 start,
+        Vec3 goal,
+        float agentRadius,
+        SearchAlgorithm algorithm,
+        long maximumExpandedNodes,
+        float preferredClearance,
+        float clearanceWeight,
+        float maximumInterVolumeGap,
+        boolean allowPartial,
+        int smoothingSubdivisions,
+        Vec3 initialDirection,
+        float minimumTurningRadius,
+        float maximumTurnRadiansPerStep,
+        float maximumPitchRadians,
+        boolean allowReverse) {
     /**
      * Validates mandatory values and nonnegative search/kinematic constraints.
      *
@@ -54,15 +53,22 @@ public record PathQuery(
         Objects.requireNonNull(goal, "goal");
         Objects.requireNonNull(algorithm, "algorithm");
         Objects.requireNonNull(initialDirection, "initialDirection");
-        if (!Float.isFinite(agentRadius) || !Float.isFinite(preferredClearance)
-            || !Float.isFinite(clearanceWeight) || !Float.isFinite(maximumInterVolumeGap)
-            || !Float.isFinite(minimumTurningRadius)
-            || !Float.isFinite(maximumTurnRadiansPerStep)
-            || !Float.isFinite(maximumPitchRadians) || agentRadius < 0.0F
-            || maximumExpandedNodes <= 0 || preferredClearance < 0.0F
-            || clearanceWeight < 0.0F || maximumInterVolumeGap < 0.0F
-            || smoothingSubdivisions < 0 || minimumTurningRadius < 0.0F
-            || maximumTurnRadiansPerStep < 0.0F || maximumPitchRadians < 0.0F) {
+        if (!Float.isFinite(agentRadius)
+                || !Float.isFinite(preferredClearance)
+                || !Float.isFinite(clearanceWeight)
+                || !Float.isFinite(maximumInterVolumeGap)
+                || !Float.isFinite(minimumTurningRadius)
+                || !Float.isFinite(maximumTurnRadiansPerStep)
+                || !Float.isFinite(maximumPitchRadians)
+                || agentRadius < 0.0F
+                || maximumExpandedNodes <= 0
+                || preferredClearance < 0.0F
+                || clearanceWeight < 0.0F
+                || maximumInterVolumeGap < 0.0F
+                || smoothingSubdivisions < 0
+                || minimumTurningRadius < 0.0F
+                || maximumTurnRadiansPerStep < 0.0F
+                || maximumPitchRadians < 0.0F) {
             throw new IllegalArgumentException("path-query limits cannot be negative");
         }
     }
@@ -76,22 +82,21 @@ public record PathQuery(
      */
     public static PathQuery between(Vec3 start, Vec3 goal) {
         return new PathQuery(
-            start,
-            goal,
-            0.0F,
-            SearchAlgorithm.LAZY_THETA_STAR,
-            250_000L,
-            0.0F,
-            0.0F,
-            0.0F,
-            false,
-            0,
-            Vec3.FORWARD,
-            0.0F,
-            (float) Math.PI,
-            (float) (Math.PI / 2.0),
-            false
-        );
+                start,
+                goal,
+                0.0F,
+                SearchAlgorithm.LAZY_THETA_STAR,
+                250_000L,
+                0.0F,
+                0.0F,
+                0.0F,
+                false,
+                0,
+                Vec3.FORWARD,
+                0.0F,
+                (float) Math.PI,
+                (float) (Math.PI / 2.0),
+                false);
     }
 
     /**
@@ -102,10 +107,22 @@ public record PathQuery(
      * @return modified immutable query
      */
     public PathQuery withClearance(float preferred, float weight) {
-        return new PathQuery(start, goal, agentRadius, algorithm, maximumExpandedNodes,
-            preferred, weight, maximumInterVolumeGap, allowPartial, smoothingSubdivisions,
-            initialDirection, minimumTurningRadius, maximumTurnRadiansPerStep,
-            maximumPitchRadians, allowReverse);
+        return new PathQuery(
+                start,
+                goal,
+                agentRadius,
+                algorithm,
+                maximumExpandedNodes,
+                preferred,
+                weight,
+                maximumInterVolumeGap,
+                allowPartial,
+                smoothingSubdivisions,
+                initialDirection,
+                minimumTurningRadius,
+                maximumTurnRadiansPerStep,
+                maximumPitchRadians,
+                allowReverse);
     }
 
     /**
@@ -115,9 +132,21 @@ public record PathQuery(
      * @return modified immutable query
      */
     public PathQuery withSmoothing(int subdivisions) {
-        return new PathQuery(start, goal, agentRadius, algorithm, maximumExpandedNodes,
-            preferredClearance, clearanceWeight, maximumInterVolumeGap, allowPartial,
-            subdivisions, initialDirection, minimumTurningRadius,
-            maximumTurnRadiansPerStep, maximumPitchRadians, allowReverse);
+        return new PathQuery(
+                start,
+                goal,
+                agentRadius,
+                algorithm,
+                maximumExpandedNodes,
+                preferredClearance,
+                clearanceWeight,
+                maximumInterVolumeGap,
+                allowPartial,
+                subdivisions,
+                initialDirection,
+                minimumTurningRadius,
+                maximumTurnRadiansPerStep,
+                maximumPitchRadians,
+                allowReverse);
     }
 }

@@ -1,10 +1,7 @@
 package fr.vriege.beyondthestar.platform.minecraft.camera;
 
 public record CameraFollowConfig(
-    float responseTimeSeconds,
-    float maximumYawSpeedDegrees,
-    float maximumPitchSpeedDegrees
-) {
+        float responseTimeSeconds, float maximumYawSpeedDegrees, float maximumPitchSpeedDegrees) {
     public CameraFollowConfig {
         requirePositive(responseTimeSeconds, "responseTimeSeconds");
         requirePositive(maximumYawSpeedDegrees, "maximumYawSpeedDegrees");

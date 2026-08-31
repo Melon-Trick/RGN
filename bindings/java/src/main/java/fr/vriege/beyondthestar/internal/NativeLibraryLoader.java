@@ -40,8 +40,7 @@ public final class NativeLibraryLoader {
                 return load(candidate);
             }
         }
-        throw new IllegalStateException(
-            "BeyondTheStars native library was not found. Set -D" + PROPERTY
+        throw new IllegalStateException("BeyondTheStars native library was not found. Set -D" + PROPERTY
                 + "=<absolute path> or " + ENVIRONMENT + ". Searched: " + candidates);
     }
 

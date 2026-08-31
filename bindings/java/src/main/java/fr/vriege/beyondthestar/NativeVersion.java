@@ -14,14 +14,13 @@ import java.util.Set;
  * @param capabilities immutable set of supported optional subsystems
  */
 public record NativeVersion(
-    int abiMajor,
-    int abiMinor,
-    int abiPatch,
-    int productMajor,
-    int productMinor,
-    int productPatch,
-    Set<Capability> capabilities
-) {
+        int abiMajor,
+        int abiMinor,
+        int abiPatch,
+        int productMajor,
+        int productMinor,
+        int productPatch,
+        Set<Capability> capabilities) {
     /**
      * Defensively copies the capability set.
      *

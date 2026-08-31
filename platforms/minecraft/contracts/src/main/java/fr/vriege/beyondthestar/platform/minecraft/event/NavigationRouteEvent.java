@@ -4,12 +4,8 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import java.util.List;
 import java.util.Objects;
 
-public record NavigationRouteEvent(
-    long sequence,
-    long requestId,
-    List<WorldVector> points,
-    boolean finalTarget
-) implements PlatformEvent {
+public record NavigationRouteEvent(long sequence, long requestId, List<WorldVector> points, boolean finalTarget)
+        implements PlatformEvent {
     public NavigationRouteEvent {
         points = List.copyOf(Objects.requireNonNull(points, "points"));
         if (points.isEmpty()) {

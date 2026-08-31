@@ -1,6 +1,7 @@
 plugins {
     `java-library`
     `maven-publish`
+    id("com.diffplug.spotless") version "8.10.0"
     id("org.sonarqube") version "7.2.3.7755"
 }
 
@@ -16,6 +17,17 @@ java {
     withSourcesJar()
 }
 
+spotless {
+    lineEndings = com.diffplug.spotless.LineEnding.UNIX
+
+    java {
+        palantirJavaFormat("2.97.0").formatJavadoc(false)
+        removeUnusedImports()
+        forbidWildcardImports()
+        formatAnnotations()
+    }
+}
+
 tasks.withType<JavaCompile>().configureEach {
     options.release = 22
     options.encoding = "UTF-8"
@@ -28,6 +40,7 @@ tasks.withType<Javadoc>().configureEach {
     (options as StandardJavadocDocletOptions).apply {
         addBooleanOption("public", true)
         addBooleanOption("Xdoclint:all", true)
+        addBooleanOption("Werror", true)
         addStringOption(
             "-patch-module",
             "fr.vriege.beyondthestar=${sourceSets.main.get().output.classesDirs.asPath}"

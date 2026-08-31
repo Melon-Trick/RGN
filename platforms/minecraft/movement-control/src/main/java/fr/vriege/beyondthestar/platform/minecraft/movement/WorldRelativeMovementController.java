@@ -13,25 +13,17 @@ public final class WorldRelativeMovementController {
 
         WorldVector direction = intent.worldDirection().normalizedHorizontal();
         if (direction.equals(WorldVector.ZERO)) {
-            return new MovementActuation(
-                0.0F, 0.0F, intent.jump(), intent.sprint(), intent.crouch(), true);
+            return new MovementActuation(0.0F, 0.0F, intent.jump(), intent.sprint(), intent.crouch(), true);
         }
 
         double yawRadians = Math.toRadians(frame.yawDegrees());
-        WorldVector forwardBasis = new WorldVector(
-            -Math.sin(yawRadians), 0.0, Math.cos(yawRadians));
-        WorldVector rightBasis = new WorldVector(
-            -Math.cos(yawRadians), 0.0, -Math.sin(yawRadians));
+        WorldVector forwardBasis = new WorldVector(-Math.sin(yawRadians), 0.0, Math.cos(yawRadians));
+        WorldVector rightBasis = new WorldVector(-Math.cos(yawRadians), 0.0, -Math.sin(yawRadians));
         float speed = intent.normalizedSpeed();
         float forward = (float) (direction.dot(forwardBasis) * speed);
         float strafe = (float) (direction.dot(rightBasis) * speed);
         return new MovementActuation(
-            clampAxis(forward),
-            clampAxis(strafe),
-            intent.jump(),
-            intent.sprint(),
-            intent.crouch(),
-            true);
+                clampAxis(forward), clampAxis(strafe), intent.jump(), intent.sprint(), intent.crouch(), true);
     }
 
     private static float clampAxis(float axis) {

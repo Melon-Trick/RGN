@@ -3,13 +3,13 @@ package fr.vriege.beyondthestar.platform.minecraft.runtime;
 import fr.vriege.beyondthestar.platform.minecraft.contract.CameraIntent;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementIntent;
 import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
-import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldGeometry;
+import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import fr.vriege.beyondthestar.platform.minecraft.event.CameraIntentEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.MovementIntentEvent;
-import fr.vriege.beyondthestar.platform.minecraft.event.NavigationTargetEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationGeometryEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationStopEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationTargetEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.PlatformEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.PlatformEventListener;
 import fr.vriege.beyondthestar.platform.minecraft.event.PlayerFrameEvent;
@@ -88,10 +88,7 @@ public final class PlatformRuntime {
         }
 
         public <E extends PlatformEvent> Builder observe(
-            Class<E> eventType,
-            int priority,
-            PlatformEventListener<? super E> listener
-        ) {
+                Class<E> eventType, int priority, PlatformEventListener<? super E> listener) {
             requireNotBuilt();
             router.subscribe(eventType, priority, listener);
             return this;

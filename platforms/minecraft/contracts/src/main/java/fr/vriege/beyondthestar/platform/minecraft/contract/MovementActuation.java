@@ -1,13 +1,7 @@
 package fr.vriege.beyondthestar.platform.minecraft.contract;
 
 public record MovementActuation(
-    float forward,
-    float strafe,
-    boolean jump,
-    boolean sprint,
-    boolean crouch,
-    boolean active
-) {
+        float forward, float strafe, boolean jump, boolean sprint, boolean crouch, boolean active) {
     public MovementActuation {
         requireAxis(forward, "forward");
         requireAxis(strafe, "strafe");

@@ -61,8 +61,8 @@ public enum NativeStatus {
      */
     public static NativeStatus fromNative(int value) {
         return Arrays.stream(values())
-            .filter(status -> status.nativeValue == value)
-            .findFirst()
-            .orElse(UNKNOWN);
+                .filter(status -> status.nativeValue == value)
+                .findFirst()
+                .orElse(UNKNOWN);
     }
 }

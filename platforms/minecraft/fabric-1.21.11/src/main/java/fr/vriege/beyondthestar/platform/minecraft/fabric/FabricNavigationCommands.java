@@ -1,7 +1,7 @@
 package fr.vriege.beyondthestar.platform.minecraft.fabric;
 
-import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.BoolArgumentType;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
 import fr.vriege.beyondthestar.platform.minecraft.api.MinecraftNavigation;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationStatus;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
@@ -15,23 +15,22 @@ public final class FabricNavigationCommands {
 
     public static void register() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
-            dispatcher.register(ClientCommandManager.literal("bts")
-                .then(ClientCommandManager.literal("goal")
-                    .then(ClientCommandManager.argument("x", DoubleArgumentType.doubleArg())
-                        .then(ClientCommandManager.argument("y", DoubleArgumentType.doubleArg())
-                            .then(ClientCommandManager.argument("z", DoubleArgumentType.doubleArg())
-                                .executes(context -> navigate(
-                                    DoubleArgumentType.getDouble(context, "x"),
-                                    DoubleArgumentType.getDouble(context, "y"),
-                                    DoubleArgumentType.getDouble(context, "z"))))))
-                    .then(ClientCommandManager.literal("look").executes(context -> navigateLook())))
-                .then(ClientCommandManager.literal("stop").executes(context -> stop()))
-                .then(ClientCommandManager.literal("debug")
-                    .executes(context -> toggleDebug())
-                    .then(ClientCommandManager.argument("enabled", BoolArgumentType.bool())
-                        .executes(context -> setDebug(
-                            BoolArgumentType.getBool(context, "enabled")))))
-                .then(ClientCommandManager.literal("status").executes(context -> status()))));
+                dispatcher.register(ClientCommandManager.literal("bts")
+                        .then(ClientCommandManager.literal("goal")
+                                .then(ClientCommandManager.argument("x", DoubleArgumentType.doubleArg())
+                                        .then(ClientCommandManager.argument("y", DoubleArgumentType.doubleArg())
+                                                .then(ClientCommandManager.argument("z", DoubleArgumentType.doubleArg())
+                                                        .executes(context -> navigate(
+                                                                DoubleArgumentType.getDouble(context, "x"),
+                                                                DoubleArgumentType.getDouble(context, "y"),
+                                                                DoubleArgumentType.getDouble(context, "z"))))))
+                                .then(ClientCommandManager.literal("look").executes(context -> navigateLook())))
+                        .then(ClientCommandManager.literal("stop").executes(context -> stop()))
+                        .then(ClientCommandManager.literal("debug")
+                                .executes(context -> toggleDebug())
+                                .then(ClientCommandManager.argument("enabled", BoolArgumentType.bool())
+                                        .executes(context -> setDebug(BoolArgumentType.getBool(context, "enabled")))))
+                        .then(ClientCommandManager.literal("status").executes(context -> status()))));
     }
 
     private static int navigate(double x, double y, double z) {
@@ -59,7 +58,7 @@ public final class FabricNavigationCommands {
     private static int status() {
         NavigationStatus status = MinecraftNavigation.status();
         feedback("BeyondTheStars " + status.phase().name().toLowerCase()
-            + (status.detail().isBlank() ? "" : " - " + status.detail()));
+                + (status.detail().isBlank() ? "" : " - " + status.detail()));
         return 1;
     }
 

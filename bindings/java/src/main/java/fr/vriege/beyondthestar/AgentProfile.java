@@ -22,17 +22,16 @@ import java.util.List;
  * @param moveOnlyInFacingDirection whether lateral/reverse velocity is forbidden
  */
 public record AgentProfile(
-    List<Long> domains,
-    List<Long> actions,
-    float radius,
-    float height,
-    float maximumSpeed,
-    float maximumAcceleration,
-    float maximumDeceleration,
-    float maximumJerk,
-    float maximumTurnRateRadians,
-    boolean moveOnlyInFacingDirection
-) {
+        List<Long> domains,
+        List<Long> actions,
+        float radius,
+        float height,
+        float maximumSpeed,
+        float maximumAcceleration,
+        float maximumDeceleration,
+        float maximumJerk,
+        float maximumTurnRateRadians,
+        boolean moveOnlyInFacingDirection) {
     /**
      * Defensively copies traversal identifiers and validates nonnegative physical limits.
      *
@@ -42,13 +41,20 @@ public record AgentProfile(
     public AgentProfile {
         domains = List.copyOf(domains);
         actions = List.copyOf(actions);
-        if (!Float.isFinite(radius) || !Float.isFinite(height)
-            || !Float.isFinite(maximumSpeed) || !Float.isFinite(maximumAcceleration)
-            || !Float.isFinite(maximumDeceleration) || !Float.isFinite(maximumJerk)
-            || !Float.isFinite(maximumTurnRateRadians) || radius < 0.0F || height < 0.0F
-            || maximumSpeed < 0.0F || maximumAcceleration < 0.0F
-            || maximumDeceleration < 0.0F || maximumJerk < 0.0F
-            || maximumTurnRateRadians < 0.0F) {
+        if (!Float.isFinite(radius)
+                || !Float.isFinite(height)
+                || !Float.isFinite(maximumSpeed)
+                || !Float.isFinite(maximumAcceleration)
+                || !Float.isFinite(maximumDeceleration)
+                || !Float.isFinite(maximumJerk)
+                || !Float.isFinite(maximumTurnRateRadians)
+                || radius < 0.0F
+                || height < 0.0F
+                || maximumSpeed < 0.0F
+                || maximumAcceleration < 0.0F
+                || maximumDeceleration < 0.0F
+                || maximumJerk < 0.0F
+                || maximumTurnRateRadians < 0.0F) {
             throw new IllegalArgumentException("agent limits cannot be negative");
         }
     }
@@ -59,8 +65,6 @@ public record AgentProfile(
      * @return height 1.8, speed 2, acceleration 8, deceleration 12 and default turn/jerk limits
      */
     public static AgentProfile defaults() {
-        return new AgentProfile(
-            List.of(), List.of(), 0.0F, 1.8F, 2.0F, 8.0F, 12.0F, 64.0F,
-            (float) Math.PI, false);
+        return new AgentProfile(List.of(), List.of(), 0.0F, 1.8F, 2.0F, 8.0F, 12.0F, 64.0F, (float) Math.PI, false);
     }
 }

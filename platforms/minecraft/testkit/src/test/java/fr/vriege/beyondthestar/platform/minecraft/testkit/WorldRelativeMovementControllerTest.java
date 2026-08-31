@@ -10,13 +10,11 @@ import fr.vriege.beyondthestar.platform.minecraft.movement.WorldRelativeMovement
 import org.junit.jupiter.api.Test;
 
 final class WorldRelativeMovementControllerTest {
-    private final WorldRelativeMovementController controller =
-        new WorldRelativeMovementController();
+    private final WorldRelativeMovementController controller = new WorldRelativeMovementController();
 
     @Test
     void preservesWorldDirectionAcrossCameraYaw() {
-        MovementIntent intent = new MovementIntent(
-            new WorldVector(0.0, 0.0, 1.0), 1.0F, false, false, false, true);
+        MovementIntent intent = new MovementIntent(new WorldVector(0.0, 0.0, 1.0), 1.0F, false, false, false, true);
 
         MovementActuation facingSouth = controller.project(intent, frame(0.0F));
         MovementActuation facingWest = controller.project(intent, frame(90.0F));
@@ -28,8 +26,6 @@ final class WorldRelativeMovementControllerTest {
     }
 
     private static PlayerFrame frame(float yaw) {
-        return new PlayerFrame(
-            0L, 0.05F, WorldVector.ZERO, WorldVector.ZERO, yaw, 0.0F,
-            true, false, false);
+        return new PlayerFrame(0L, 0.05F, WorldVector.ZERO, WorldVector.ZERO, yaw, 0.0F, true, false, false);
     }
 }

@@ -11,14 +11,14 @@ final class FabricPlayerFrameReader {
     PlayerFrame read(long tick, LocalPlayer player) {
         Vec3 velocity = player.getDeltaMovement();
         return new PlayerFrame(
-            tick,
-            TICK_SECONDS,
-            new WorldVector(player.getX(), player.getY(), player.getZ()),
-            new WorldVector(velocity.x, velocity.y, velocity.z),
-            player.getYRot(),
-            player.getXRot(),
-            player.onGround(),
-            player.horizontalCollision,
-            player.verticalCollision);
+                tick,
+                TICK_SECONDS,
+                new WorldVector(player.getX(), player.getY(), player.getZ()),
+                new WorldVector(velocity.x, velocity.y, velocity.z),
+                player.getYRot(),
+                player.getXRot(),
+                player.onGround(),
+                player.horizontalCollision,
+                player.verticalCollision);
     }
 }

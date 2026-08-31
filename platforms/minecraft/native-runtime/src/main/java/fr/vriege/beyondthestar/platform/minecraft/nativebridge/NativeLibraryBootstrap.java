@@ -15,7 +15,7 @@ public final class NativeLibraryBootstrap {
             configured = System.getenv(LIBRARY_ENVIRONMENT);
         }
         return configured == null || configured.isBlank()
-            ? BeyondTheStars.loadDefault()
-            : BeyondTheStars.load(Path.of(configured));
+                ? BeyondTheStars.loadDefault()
+                : BeyondTheStars.load(Path.of(configured));
     }
 }

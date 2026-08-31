@@ -3,12 +3,11 @@ package fr.vriege.beyondthestar.platform.minecraft.contract;
 import java.util.Objects;
 
 public record CameraIntent(
-    WorldVector lookDirection,
-    float responseTimeSeconds,
-    float maximumYawSpeedDegrees,
-    float maximumPitchSpeedDegrees,
-    boolean active
-) {
+        WorldVector lookDirection,
+        float responseTimeSeconds,
+        float maximumYawSpeedDegrees,
+        float maximumPitchSpeedDegrees,
+        boolean active) {
     public CameraIntent {
         Objects.requireNonNull(lookDirection, "lookDirection");
         requirePositive(responseTimeSeconds, "responseTimeSeconds");

@@ -10,8 +10,7 @@ final class FabricMovementActuator implements PlatformModule {
 
     @Override
     public void install(EventRouter router) {
-        router.subscribe(MovementActuationEvent.class, 0,
-            (event, publisher) -> latest = event.actuation());
+        router.subscribe(MovementActuationEvent.class, 0, (event, publisher) -> latest = event.actuation());
     }
 
     MovementActuation latest() {

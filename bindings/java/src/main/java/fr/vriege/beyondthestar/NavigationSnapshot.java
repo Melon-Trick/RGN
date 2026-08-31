@@ -1,14 +1,14 @@
 package fr.vriege.beyondthestar;
 
-import fr.vriege.beyondthestar.internal.NativeFunctions;
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
+
 import fr.vriege.beyondthestar.internal.NativeAbi;
+import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
 import java.util.Objects;
-
-import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 /**
  * Immutable query view captured from a {@link NavigationWorld}.
@@ -22,11 +22,7 @@ public final class NavigationSnapshot extends NativeResource {
     @SuppressWarnings("unused")
     private List<NavigationVolume> retainedVolumes;
 
-    NavigationSnapshot(
-        NativeFunctions nativeFunctions,
-        MemorySegment handle,
-        List<NavigationVolume> retainedVolumes
-    ) {
+    NavigationSnapshot(NativeFunctions nativeFunctions, MemorySegment handle, List<NavigationVolume> retainedVolumes) {
         super(nativeFunctions, handle);
         this.retainedVolumes = retainedVolumes;
     }
@@ -46,8 +42,8 @@ public final class NavigationSnapshot extends NativeResource {
             MemorySegment info = NativeMemory.structure(arena, NativeMemory.SNAPSHOT_INFO_SIZE);
             nativeFunctions().snapshotInfo(handle(), info);
             return new SnapshotInfo(
-                info.get(JAVA_LONG, NativeAbi.SnapshotInfo.GENERATION),
-                info.get(JAVA_LONG, NativeAbi.SnapshotInfo.VOLUME_COUNT));
+                    info.get(JAVA_LONG, NativeAbi.SnapshotInfo.GENERATION),
+                    info.get(JAVA_LONG, NativeAbi.SnapshotInfo.VOLUME_COUNT));
         }
     }
 
@@ -66,7 +62,7 @@ public final class NavigationSnapshot extends NativeResource {
             MemorySegment nativeQuery = NativeMemory.structure(arena, NativeMemory.PATH_QUERY_SIZE);
             NativeMemory.writePathQuery(nativeQuery, 0, query);
             return new NavigationPath(
-                nativeFunctions(), nativeFunctions().snapshotFindPath(handle(), nativeQuery, arena));
+                    nativeFunctions(), nativeFunctions().snapshotFindPath(handle(), nativeQuery, arena));
         }
     }
 

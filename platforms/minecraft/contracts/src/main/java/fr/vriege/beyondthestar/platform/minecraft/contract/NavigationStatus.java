@@ -2,12 +2,7 @@ package fr.vriege.beyondthestar.platform.minecraft.contract;
 
 import java.util.Objects;
 
-public record NavigationStatus(
-    long requestId,
-    NavigationPhase phase,
-    WorldVector target,
-    String detail
-) {
+public record NavigationStatus(long requestId, NavigationPhase phase, WorldVector target, String detail) {
     public NavigationStatus {
         Objects.requireNonNull(phase, "phase");
         detail = Objects.requireNonNullElse(detail, "");

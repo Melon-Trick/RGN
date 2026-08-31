@@ -16,16 +16,17 @@ final class MovementCameraPolicy {
     void install(EventRouter router) {
         router.subscribe(MovementIntentEvent.class, -10, (event, publisher) -> {
             var movement = event.intent();
-            if (!movement.active()
-                || movement.worldDirection().horizontalLengthSquared() <= 1.0E-9) {
+            if (!movement.active() || movement.worldDirection().horizontalLengthSquared() <= 1.0E-9) {
                 return;
             }
-            publisher.publish(new CameraIntentEvent(event.sequence(), new CameraIntent(
-                movement.worldDirection(),
-                config.responseTimeSeconds(),
-                config.maximumYawSpeedDegrees(),
-                config.maximumPitchSpeedDegrees(),
-                true)));
+            publisher.publish(new CameraIntentEvent(
+                    event.sequence(),
+                    new CameraIntent(
+                            movement.worldDirection(),
+                            config.responseTimeSeconds(),
+                            config.maximumYawSpeedDegrees(),
+                            config.maximumPitchSpeedDegrees(),
+                            true)));
         });
     }
 }

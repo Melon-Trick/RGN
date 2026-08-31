@@ -12,32 +12,29 @@ import java.util.Map;
 import java.util.Objects;
 
 public final class EventRouter implements EventPublisher {
-    private static final Comparator<Subscriber<?>> SUBSCRIBER_ORDER =
-        Comparator.<Subscriber<?>, Integer>comparing(Subscriber::priority)
+    private static final Comparator<Subscriber<?>> SUBSCRIBER_ORDER = Comparator.<Subscriber<?>, Integer>comparing(
+                    Subscriber::priority)
             .reversed()
             .thenComparingLong(Subscriber::registrationOrder);
 
     private final Thread ownerThread = Thread.currentThread();
-    private final Map<Class<? extends PlatformEvent>, List<Subscriber<?>>> subscribers =
-        new HashMap<>();
+    private final Map<Class<? extends PlatformEvent>, List<Subscriber<?>>> subscribers = new HashMap<>();
     private final ArrayDeque<PlatformEvent> pending = new ArrayDeque<>();
     private long registrationOrder;
     private boolean dispatching;
     private boolean sealed;
 
     public <E extends PlatformEvent> void subscribe(
-        Class<E> eventType,
-        int priority,
-        PlatformEventListener<? super E> listener
-    ) {
+            Class<E> eventType, int priority, PlatformEventListener<? super E> listener) {
         requireOwnerThread();
         if (sealed) {
             throw new IllegalStateException("event router registrations are sealed");
         }
         Objects.requireNonNull(eventType, "eventType");
         Objects.requireNonNull(listener, "listener");
-        subscribers.computeIfAbsent(eventType, ignored -> new ArrayList<>())
-            .add(new Subscriber<>(priority, registrationOrder++, listener));
+        subscribers
+                .computeIfAbsent(eventType, ignored -> new ArrayList<>())
+                .add(new Subscriber<>(priority, registrationOrder++, listener));
     }
 
     public void seal() {
@@ -87,10 +84,7 @@ public final class EventRouter implements EventPublisher {
     }
 
     private record Subscriber<E extends PlatformEvent>(
-        int priority,
-        long registrationOrder,
-        PlatformEventListener<? super E> listener
-    ) {
+            int priority, long registrationOrder, PlatformEventListener<? super E> listener) {
         @SuppressWarnings("unchecked")
         void dispatch(PlatformEvent event, EventPublisher publisher) {
             listener.onEvent((E) event, publisher);
