@@ -19,7 +19,7 @@
  *
  * <ul>
  *   <li>JDK 22 or newer;</li>
- *   <li>a BeyondTheStars C API library implementing ABI 1.4 or newer within ABI major 1;</li>
+ *   <li>a BeyondTheStars C API library implementing ABI 1.5 or newer within ABI major 1;</li>
  *   <li>native access enabled for this module, or for {@code ALL-UNNAMED} when using the classpath;
  *   </li>
  *   <li>the native library's platform runtime dependencies available to the operating-system

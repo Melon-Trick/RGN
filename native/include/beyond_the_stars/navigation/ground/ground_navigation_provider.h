@@ -16,7 +16,12 @@ struct GroundBuildSettings {
     float maximumWalkableSlopeDegrees{45.0F};
     float agentHeight{2.0F};
     float agentRadius{0.5F};
+    /// Greatest vertical discontinuity traversable while remaining on the ground mesh.
     float maximumClimb{0.5F};
+    /// Greatest upward discontinuity eligible for an automatically generated jump link.
+    float maximumJumpRise{0.5F};
+    /// Maximum horizontal endpoint separation for generated jump links.
+    float maximumJumpDistance{1.5F};
     float maximumEdgeLength{12.0F};
     float maximumEdgeError{1.3F};
     int minimumRegionSize{8};
@@ -29,6 +34,8 @@ struct GroundBuildSettings {
     std::size_t maximumCellCount{16'777'216};
     std::size_t maximumPathPolygons{2'048};
     std::size_t maximumStraightPathPoints{512};
+    /// Hard cap for generated point-to-point traversal links. Zero disables generation.
+    std::size_t maximumGeneratedLinks{0};
 
     [[nodiscard]] bool valid() const noexcept;
 };
@@ -52,6 +59,7 @@ struct GroundField {
     std::size_t walkableTriangleCount{};
     std::size_t spanCount{};
     std::size_t polygonCount{};
+    std::size_t generatedLinkCount{};
 };
 
 /// Ground build outcome, field statistics and diagnostic message.
@@ -93,7 +101,7 @@ public:
         return field().bounds;
     }
     /// Finds a corridor and returns cell-scale samples projected onto its detailed ground surface.
-    /// The resulting path preserves discrete height changes needed by physics-driven host adapters.
+    /// Explicit off-mesh traversals remain discrete so host adapters can execute them as actions.
     [[nodiscard]] PathResult
     findPath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const override;
     [[nodiscard]] const GroundField& field() const noexcept;

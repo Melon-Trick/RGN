@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <ground_builder.h>
 #include <ground_query.h>
 #include <ground_query_allocation.h>
@@ -29,6 +30,136 @@ struct GeometryData {
     std::vector<float> vertices;
     std::vector<int> indices;
 };
+
+struct GeneratedGroundLinks {
+    std::vector<float> vertices;
+    std::vector<float> radii;
+    std::vector<unsigned short> flags;
+    std::vector<unsigned char> areas;
+    std::vector<unsigned char> directions;
+    std::vector<unsigned int> identifiers;
+
+    [[nodiscard]] std::size_t size() const noexcept {
+        return radii.size();
+    }
+};
+
+[[nodiscard]] bool hasHeadroom(const rcSpan& span, int requiredHeight) {
+    return !span.next
+           || static_cast<int>(span.next->smin) - static_cast<int>(span.smax) >= requiredHeight;
+}
+
+GeneratedGroundLinks generateJumpLinks(const rcHeightfield& heightfield,
+                                       const rcConfig& config,
+                                       const GroundBuildSettings& settings) {
+    GeneratedGroundLinks links;
+    if (settings.maximumGeneratedLinks == 0 || settings.maximumJumpRise <= settings.maximumClimb
+        || settings.maximumJumpDistance < config.cs)
+        return links;
+
+    const int samplingStride = std::max(
+        1,
+        static_cast<int>(std::ceil(std::max(config.cs, settings.agentRadius * 2.0F) / config.cs)));
+    const float attachmentRadius =
+        std::min(settings.maximumJumpDistance,
+                 std::max(settings.agentRadius + config.cs * 2.0F, config.cs * 2.0F));
+    const float minimumRise = settings.maximumClimb + config.ch * 0.5F;
+    const float maximumRise = settings.maximumJumpRise + config.ch * 0.5F;
+
+    links.vertices.reserve(settings.maximumGeneratedLinks * 6U);
+    links.radii.reserve(settings.maximumGeneratedLinks);
+    links.flags.reserve(settings.maximumGeneratedLinks);
+    links.areas.reserve(settings.maximumGeneratedLinks);
+    links.directions.reserve(settings.maximumGeneratedLinks);
+    links.identifiers.reserve(settings.maximumGeneratedLinks);
+    std::uint64_t observedCandidates{};
+
+    const auto append = [&](int x,
+                            int z,
+                            int neighbourX,
+                            int neighbourZ,
+                            const rcSpan& first,
+                            const rcSpan& second) {
+        const float firstHeight = heightfield.bmin[1] + static_cast<float>(first.smax) * config.ch;
+        const float secondHeight =
+            heightfield.bmin[1] + static_cast<float>(second.smax) * config.ch;
+        const float rise = std::abs(secondHeight - firstHeight);
+        if (rise <= minimumRise || rise > maximumRise)
+            return;
+
+        const float firstX = heightfield.bmin[0] + (static_cast<float>(x) + 0.5F) * config.cs;
+        const float firstZ = heightfield.bmin[2] + (static_cast<float>(z) + 0.5F) * config.cs;
+        const float secondX =
+            heightfield.bmin[0] + (static_cast<float>(neighbourX) + 0.5F) * config.cs;
+        const float secondZ =
+            heightfield.bmin[2] + (static_cast<float>(neighbourZ) + 0.5F) * config.cs;
+        const bool firstIsLower = firstHeight < secondHeight;
+        const float lower[3]{firstIsLower ? firstX : secondX,
+                             firstIsLower ? firstHeight : secondHeight,
+                             firstIsLower ? firstZ : secondZ};
+        const float upper[3]{firstIsLower ? secondX : firstX,
+                             firstIsLower ? secondHeight : firstHeight,
+                             firstIsLower ? secondZ : firstZ};
+
+        ++observedCandidates;
+        std::uint64_t sample = static_cast<std::uint64_t>(static_cast<unsigned int>(x));
+        sample = (sample << 32U) ^ static_cast<unsigned int>(z);
+        sample ^= static_cast<std::uint64_t>(first.smax) << 16U;
+        sample ^= static_cast<std::uint64_t>(second.smax);
+        sample ^= sample >> 30U;
+        sample *= UINT64_C(0xbf58476d1ce4e5b9);
+        sample ^= sample >> 27U;
+        sample *= UINT64_C(0x94d049bb133111eb);
+        sample ^= sample >> 31U;
+        const std::size_t slot = links.size() < settings.maximumGeneratedLinks
+                                     ? links.size()
+                                     : static_cast<std::size_t>(sample % observedCandidates);
+        if (slot >= settings.maximumGeneratedLinks)
+            return;
+        if (slot == links.size()) {
+            links.vertices.resize(links.vertices.size() + 6U);
+            links.radii.push_back(attachmentRadius);
+            links.flags.push_back(1);
+            links.areas.push_back(0);
+            links.directions.push_back(1);
+            links.identifiers.push_back(static_cast<unsigned int>(slot + 1U));
+        }
+        const std::size_t vertexOffset = slot * 6U;
+        std::copy(
+            lower, lower + 3, links.vertices.begin() + static_cast<std::ptrdiff_t>(vertexOffset));
+        std::copy(upper,
+                  upper + 3,
+                  links.vertices.begin() + static_cast<std::ptrdiff_t>(vertexOffset + 3U));
+    };
+
+    for (int z = 0; z < heightfield.height; ++z) {
+        for (int x = 0; x < heightfield.width; ++x) {
+            for (int direction = 0; direction < 2; ++direction) {
+                const int neighbourX = x + (direction == 0 ? 1 : 0);
+                const int neighbourZ = z + (direction == 1 ? 1 : 0);
+                if (neighbourX >= heightfield.width || neighbourZ >= heightfield.height)
+                    continue;
+                const int samplingCoordinate = direction == 0 ? z : x;
+                if (samplingCoordinate % samplingStride != 0)
+                    continue;
+                const rcSpan* first = heightfield.spans[x + z * heightfield.width];
+                const rcSpan* second =
+                    heightfield.spans[neighbourX + neighbourZ * heightfield.width];
+                for (const rcSpan* left = first; left; left = left->next) {
+                    if (left->area == RC_NULL_AREA || !hasHeadroom(*left, config.walkableHeight))
+                        continue;
+                    for (const rcSpan* right = second; right; right = right->next) {
+                        if (right->area == RC_NULL_AREA
+                            || !hasHeadroom(*right, config.walkableHeight))
+                            continue;
+                        append(x, z, neighbourX, neighbourZ, *left, *right);
+                    }
+                }
+            }
+        }
+    }
+    return links;
+}
 
 GroundBuildResult fail(GroundBuildStatus status, std::string_view message) {
     return {status, {}, std::string(message)};
@@ -120,6 +251,8 @@ bool GroundBuildSettings::valid() const noexcept {
            && maximumWalkableSlopeDegrees >= 0.0F && maximumWalkableSlopeDegrees < 90.0F
            && std::isfinite(agentHeight) && agentHeight > 0.0F && std::isfinite(agentRadius)
            && agentRadius >= 0.0F && std::isfinite(maximumClimb) && maximumClimb >= 0.0F
+           && std::isfinite(maximumJumpRise) && maximumJumpRise >= maximumClimb
+           && std::isfinite(maximumJumpDistance) && maximumJumpDistance >= 0.0F
            && std::isfinite(maximumEdgeLength) && maximumEdgeLength >= 0.0F
            && std::isfinite(maximumEdgeError) && maximumEdgeError >= 0.0F && minimumRegionSize >= 0
            && mergedRegionSize >= 0 && maximumVerticesPerPolygon >= 3
@@ -129,8 +262,8 @@ bool GroundBuildSettings::valid() const noexcept {
            && spanMergeThreshold >= 0 && maximumTriangles > 0 && maximumCellCount > 0
            && maximumPathPolygons > 0 && maximumStraightPathPoints > 1
            && maximumPathPolygons <= static_cast<std::size_t>(std::numeric_limits<int>::max())
-           && maximumStraightPathPoints
-                  <= static_cast<std::size_t>(std::numeric_limits<int>::max());
+           && maximumStraightPathPoints <= static_cast<std::size_t>(std::numeric_limits<int>::max())
+           && maximumGeneratedLinks <= static_cast<std::size_t>(std::numeric_limits<int>::max());
 }
 
 struct GroundNavigationProvider::Implementation {
@@ -239,6 +372,8 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
     const std::size_t walkable =
         static_cast<std::size_t>(std::count(areas.begin(), areas.end(), RC_WALKABLE_AREA));
 
+    GeneratedGroundLinks generatedLinks = generateJumpLinks(*heightfield, config, settings);
+
     rcFilterLowHangingWalkableObstacles(&context, config.walkableClimb, *heightfield);
     rcFilterLedgeSpans(&context, config.walkableHeight, config.walkableClimb, *heightfield);
     rcFilterWalkableLowHeightSpans(&context, config.walkableHeight, *heightfield);
@@ -295,6 +430,13 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
     parameters.detailVertsCount = detail->nverts;
     parameters.detailTris = detail->tris;
     parameters.detailTriCount = detail->ntris;
+    parameters.offMeshConVerts = generatedLinks.vertices.data();
+    parameters.offMeshConRad = generatedLinks.radii.data();
+    parameters.offMeshConFlags = generatedLinks.flags.data();
+    parameters.offMeshConAreas = generatedLinks.areas.data();
+    parameters.offMeshConDir = generatedLinks.directions.data();
+    parameters.offMeshConUserID = generatedLinks.identifiers.data();
+    parameters.offMeshConCount = static_cast<int>(generatedLinks.size());
     parameters.walkableHeight = settings.agentHeight;
     parameters.walkableRadius = settings.agentRadius;
     parameters.walkableClimb = settings.maximumClimb;
@@ -339,7 +481,8 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
                         static_cast<std::size_t>(triangleCount),
                         walkable,
                         spans,
-                        static_cast<std::size_t>(polyMesh->npolys)};
+                        static_cast<std::size_t>(polyMesh->npolys),
+                        generatedLinks.size()};
     candidate->settings = settings;
     const GroundField resultField = candidate->field;
     implementation_ = std::move(candidate);
@@ -392,18 +535,23 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
                   static_cast<std::size_t>(std::numeric_limits<int>::max())});
     std::vector<dtPolyRef> corridor(polygonBudget);
     int corridorCount{};
-    if (dtStatusFailed(implementation_->query->findPath(startReference,
-                                                        goalReference,
-                                                        nearestStart,
-                                                        nearestGoal,
-                                                        &filter,
-                                                        corridor.data(),
-                                                        &corridorCount,
-                                                        static_cast<int>(corridor.size())))
-        || corridorCount <= 0)
+    const dtStatus corridorStatus =
+        implementation_->query->findPath(startReference,
+                                         goalReference,
+                                         nearestStart,
+                                         nearestGoal,
+                                         &filter,
+                                         corridor.data(),
+                                         &corridorCount,
+                                         static_cast<int>(corridor.size()));
+    if (dtStatusFailed(corridorStatus) || corridorCount <= 0)
         return {PathStatus::noPath, {}, "ground query could not find a polygon corridor"};
-    if (corridor[static_cast<std::size_t>(corridorCount - 1)] != goalReference)
-        return {PathStatus::budgetExceeded, {}, "ground polygon budget exhausted"};
+    if (corridor[static_cast<std::size_t>(corridorCount - 1)] != goalReference) {
+        if (dtStatusDetail(corridorStatus, DT_BUFFER_TOO_SMALL)
+            || static_cast<std::size_t>(corridorCount) >= corridor.size())
+            return {PathStatus::budgetExceeded, {}, "ground polygon budget exhausted"};
+        return {PathStatus::noPath, {}, "ground polygon corridor does not reach the goal"};
+    }
 
     const std::size_t straightBudget =
         std::min(implementation_->settings.maximumStraightPathPoints,
@@ -447,6 +595,20 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
     for (int segment = 1; segment < straightCount; ++segment) {
         const std::size_t fromOffset = static_cast<std::size_t>(segment - 1) * 3U;
         const std::size_t toOffset = static_cast<std::size_t>(segment) * 3U;
+        if ((flags[static_cast<std::size_t>(segment - 1)] & DT_STRAIGHTPATH_OFFMESH_CONNECTION)
+            != 0) {
+            const Vec3 landing{straight[toOffset], straight[toOffset + 2], straight[toOffset + 1]};
+            if (path.points.size() >= straightBudget)
+                return {
+                    PathStatus::budgetExceeded, {}, "ground surface-path point budget exhausted"};
+            path.points.push_back({landing, 0, {}});
+            const dtPolyRef landingReference = references[static_cast<std::size_t>(segment)] != 0
+                                                   ? references[static_cast<std::size_t>(segment)]
+                                                   : goalReference;
+            pointReferences.push_back(landingReference);
+            surfaceHeight = straight[toOffset + 1];
+            continue;
+        }
         const float differenceX = straight[toOffset] - straight[fromOffset];
         const float differenceZ = straight[toOffset + 2] - straight[fromOffset + 2];
         const float horizontalLength =

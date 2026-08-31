@@ -60,39 +60,62 @@ int main() {
         {{-4.0F, -4.0F, 0.0F}, {0.0F, -4.0F, 0.0F}, {0.0F, 4.0F, 0.0F}},
         {{0.0F, -4.0F, 1.0F}, {4.0F, 4.0F, 1.0F}, {0.0F, 4.0F, 1.0F}},
         {{0.0F, -4.0F, 1.0F}, {4.0F, -4.0F, 1.0F}, {4.0F, 4.0F, 1.0F}},
+        {{0.0F, -4.0F, 0.0F}, {0.0F, 4.0F, 1.0F}, {0.0F, 4.0F, 0.0F}},
+        {{0.0F, -4.0F, 0.0F}, {0.0F, -4.0F, 1.0F}, {0.0F, 4.0F, 1.0F}},
     });
     GroundBuildSettings steppedSettings;
     steppedSettings.cellSize = 0.25F;
     steppedSettings.cellHeight = 0.1F;
     steppedSettings.agentRadius = 0.2F;
-    steppedSettings.maximumClimb = 1.25F;
+    steppedSettings.maximumClimb = 0.6F;
+    steppedSettings.maximumJumpRise = 1.25F;
+    steppedSettings.maximumJumpDistance = 1.5F;
     steppedSettings.minimumRegionSize = 1;
     steppedSettings.mergedRegionSize = 2;
+    GroundNavigationProvider disconnectedStepProvider;
+    const auto disconnectedStepBuild = disconnectedStepProvider.build(
+        steppedFloor, {{-4.0F, -4.0F, -1.0F}, {4.0F, 4.0F, 3.0F}}, steppedSettings);
+    const auto disconnectedStepPath =
+        disconnectedStepProvider.findPath({-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 1.0F});
+    if (disconnectedStepPath.status != PathStatus::noPath) {
+        std::cerr << "unlinked step status=" << static_cast<int>(disconnectedStepPath.status)
+                  << " points=" << disconnectedStepPath.path.points.size() << '\n';
+        for (const PathPoint& point : disconnectedStepPath.path.points)
+            std::cerr << "  " << point.position.x << ',' << point.position.y << ','
+                      << point.position.z << '\n';
+    }
+    ok &= require(disconnectedStepBuild && disconnectedStepPath.status == PathStatus::noPath,
+                  "a jump-height ledge must not be misrepresented as walkable ground");
+
+    steppedSettings.maximumGeneratedLinks = 64;
     GroundNavigationProvider steppedProvider;
     const auto steppedBuild = steppedProvider.build(
         steppedFloor, {{-4.0F, -4.0F, -1.0F}, {4.0F, 4.0F, 3.0F}}, steppedSettings);
     const auto steppedPath = steppedProvider.findPath({-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 1.0F});
-    bool preservesSurfaceCrossing =
-        steppedBuild && steppedPath && steppedPath.path.points.size() > 2;
-    if (preservesSurfaceCrossing) {
-        preservesSurfaceCrossing = false;
-        for (std::size_t index = 1; index + 1 < steppedPath.path.points.size(); ++index) {
-            const Vec3 point = steppedPath.path.points[index].position;
-            if (std::abs(point.x) < 0.5F && point.z >= 0.0F && point.z <= 1.0F) {
-                preservesSurfaceCrossing = true;
+    bool preservesDiscreteJump = steppedBuild && steppedPath
+                                 && steppedBuild.field.generatedLinkCount > 0
+                                 && steppedPath.path.points.size() > 2;
+    if (preservesDiscreteJump) {
+        preservesDiscreteJump = false;
+        for (std::size_t index = 1; index < steppedPath.path.points.size(); ++index) {
+            const float rise = steppedPath.path.points[index].position.z
+                               - steppedPath.path.points[index - 1].position.z;
+            if (rise > steppedSettings.maximumClimb
+                && rise <= steppedSettings.maximumJumpRise + steppedSettings.cellHeight) {
+                preservesDiscreteJump = true;
                 break;
             }
         }
     }
-    if (!preservesSurfaceCrossing) {
+    if (!preservesDiscreteJump) {
         std::cerr << "stepped ground status=" << static_cast<int>(steppedPath.status)
                   << " points=" << steppedPath.path.points.size() << '\n';
         for (const PathPoint& point : steppedPath.path.points)
             std::cerr << "  " << point.position.x << ',' << point.position.y << ','
                       << point.position.z << '\n';
     }
-    ok &= require(preservesSurfaceCrossing,
-                  "ground paths must retain polygon crossings on stepped surfaces");
+    ok &= require(preservesDiscreteJump,
+                  "generated jump links must preserve one executable vertical discontinuity");
 
     const auto svo =
         Volume::empty({{4.0F, -4.0F, -4.0F}, {12.0F, 4.0F, 4.0F}}, {1.0F, 0.0F, 1'024});

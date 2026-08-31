@@ -20,7 +20,7 @@ import java.lang.foreign.MemorySegment;
 import java.time.Duration;
 import java.util.List;
 
-/** Exact ABI 1.4 structure layouts. This package is not part of the public Java API. */
+/** Exact ABI 1.5 structure layouts. This package is not part of the public Java API. */
 public final class NativeMemory {
     public static final int NATIVE_API_SIZE = NativeAbi.Size.NATIVE_API;
     public static final int VERSION_INFO_SIZE = NativeAbi.Size.VERSION_INFO;
@@ -162,6 +162,9 @@ public final class NativeMemory {
         target.set(JAVA_LONG, NativeAbi.GroundSettings.MAXIMUM_PATH_POLYGONS, config.maximumPathPolygons());
         target.set(
                 JAVA_LONG, NativeAbi.GroundSettings.MAXIMUM_STRAIGHT_PATH_POINTS, config.maximumStraightPathPoints());
+        target.set(JAVA_FLOAT, NativeAbi.GroundSettings.MAXIMUM_JUMP_RISE, config.maximumJumpRise());
+        target.set(JAVA_FLOAT, NativeAbi.GroundSettings.MAXIMUM_JUMP_DISTANCE, config.maximumJumpDistance());
+        target.set(JAVA_LONG, NativeAbi.GroundSettings.MAXIMUM_GENERATED_LINKS, config.maximumGeneratedLinks());
     }
 
     public static void writeBounds(MemorySegment target, long offset, Bounds3 bounds) {

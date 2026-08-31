@@ -167,10 +167,13 @@ int main() {
     BTS_EMIT_SIZE(BtsGroundNavigationSettings);
     BTS_EMIT_OFFSET(BtsGroundNavigationSettings, cell_size);
     BTS_EMIT_OFFSET(BtsGroundNavigationSettings, maximum_straight_path_points);
+    BTS_EMIT_OFFSET(BtsGroundNavigationSettings, maximum_jump_rise);
+    BTS_EMIT_OFFSET(BtsGroundNavigationSettings, maximum_generated_links);
     BTS_EMIT_SIZE(BtsGroundNavigationInfo);
     BTS_EMIT_OFFSET(BtsGroundNavigationInfo, bounds);
     BTS_EMIT_OFFSET(BtsGroundNavigationInfo, width);
     BTS_EMIT_OFFSET(BtsGroundNavigationInfo, polygon_count);
+    BTS_EMIT_OFFSET(BtsGroundNavigationInfo, generated_link_count);
 
     BTS_EMIT_SIZE(BtsNativeApi);
     BTS_EMIT_OFFSET(BtsNativeApi, abi_major);

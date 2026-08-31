@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.4. */
+/** Canonical 64-bit memory contract for native ABI 1.5. */
 public final class NativeAbi {
     public static final int POINTER_SIZE = 8;
 
@@ -34,8 +34,8 @@ public final class NativeAbi {
         public static final int CONTROLLER_CONFIG = 20;
         public static final int MOVEMENT_STATE = 68;
         public static final int MOVEMENT_COMMAND = 120;
-        public static final int GROUND_SETTINGS = 96;
-        public static final int GROUND_INFO = 72;
+        public static final int GROUND_SETTINGS = 112;
+        public static final int GROUND_INFO = 80;
 
         private Size() {}
     }
@@ -348,6 +348,9 @@ public final class NativeAbi {
         public static final long MAXIMUM_CELL_COUNT = 72;
         public static final long MAXIMUM_PATH_POLYGONS = 80;
         public static final long MAXIMUM_STRAIGHT_PATH_POINTS = 88;
+        public static final long MAXIMUM_JUMP_RISE = 96;
+        public static final long MAXIMUM_JUMP_DISTANCE = 100;
+        public static final long MAXIMUM_GENERATED_LINKS = 104;
 
         private GroundSettings() {}
     }
@@ -360,6 +363,7 @@ public final class NativeAbi {
         public static final long WALKABLE_TRIANGLE_COUNT = 48;
         public static final long SPAN_COUNT = 56;
         public static final long POLYGON_COUNT = 64;
+        public static final long GENERATED_LINK_COUNT = 72;
 
         private GroundInfo() {}
     }
@@ -581,9 +585,12 @@ public final class NativeAbi {
                 entry(
                         "BtsGroundNavigationSettings.maximum_straight_path_points",
                         GroundSettings.MAXIMUM_STRAIGHT_PATH_POINTS),
+                entry("BtsGroundNavigationSettings.maximum_jump_rise", GroundSettings.MAXIMUM_JUMP_RISE),
+                entry("BtsGroundNavigationSettings.maximum_generated_links", GroundSettings.MAXIMUM_GENERATED_LINKS),
                 entry("BtsGroundNavigationInfo.bounds", GroundInfo.BOUNDS),
                 entry("BtsGroundNavigationInfo.width", GroundInfo.WIDTH),
-                entry("BtsGroundNavigationInfo.polygon_count", GroundInfo.POLYGON_COUNT));
+                entry("BtsGroundNavigationInfo.polygon_count", GroundInfo.POLYGON_COUNT),
+                entry("BtsGroundNavigationInfo.generated_link_count", GroundInfo.GENERATED_LINK_COUNT));
     }
 
     private static Map.Entry<String, Long> entry(String name, long value) {

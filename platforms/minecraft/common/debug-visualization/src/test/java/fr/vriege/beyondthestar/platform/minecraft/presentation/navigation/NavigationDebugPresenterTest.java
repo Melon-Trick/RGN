@@ -21,7 +21,6 @@ import fr.vriege.beyondthestar.platform.minecraft.event.NavigationRouteEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationStatusEvent;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.hud.HudText;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldArrow;
-import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldLine;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldMovingMarker;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldPolyline;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldRenderDepth;
@@ -57,12 +56,14 @@ final class NavigationDebugPresenterTest {
                 .findFirst()
                 .orElseThrow();
         assertEquals(WorldRenderDepth.DEPTH_TESTED, route.depth());
-        WorldLine executionSegment = presenter.scene().primitives().stream()
-                .filter(WorldLine.class::isInstance)
-                .map(WorldLine.class::cast)
+        WorldPolyline executionSegment = presenter.scene().primitives().stream()
+                .filter(WorldPolyline.class::isInstance)
+                .map(WorldPolyline.class::cast)
+                .filter(polyline -> polyline.color() == 0xFFFFC857)
                 .findFirst()
                 .orElseThrow();
         assertEquals(WorldRenderDepth.DEPTH_TESTED, executionSegment.depth());
+        assertEquals(13, executionSegment.points().size());
         assertTrue(presenter.scene().primitives().stream().anyMatch(WorldArrow.class::isInstance));
         assertTrue(presenter.panel().elements().stream()
                 .filter(HudText.class::isInstance)

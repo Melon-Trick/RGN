@@ -76,7 +76,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 4,
+    BTS_NATIVE_ABI_VERSION_MINOR = 5,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -367,6 +367,9 @@ typedef struct BtsGroundNavigationSettings {
     uint64_t maximum_cell_count;
     uint64_t maximum_path_polygons;
     uint64_t maximum_straight_path_points;
+    float maximum_jump_rise;
+    float maximum_jump_distance;
+    uint64_t maximum_generated_links;
 } BtsGroundNavigationSettings;
 
 typedef struct BtsGroundNavigationInfo {
@@ -379,6 +382,7 @@ typedef struct BtsGroundNavigationInfo {
     uint64_t walkable_triangle_count;
     uint64_t span_count;
     uint64_t polygon_count;
+    uint64_t generated_link_count;
 } BtsGroundNavigationInfo;
 
 #define BTS_NATIVE_VERSION_INFO_INIT                                                               \
@@ -513,11 +517,15 @@ typedef struct BtsGroundNavigationInfo {
      UINT64_C(5000000),                                                                            \
      UINT64_C(16777216),                                                                           \
      UINT64_C(2048),                                                                               \
-     UINT64_C(512)}
+     UINT64_C(512),                                                                                \
+     0.5F,                                                                                         \
+     1.5F,                                                                                         \
+     UINT64_C(0)}
 #define BTS_GROUND_NAVIGATION_INFO_INIT                                                            \
     {sizeof(BtsGroundNavigationInfo),                                                              \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
      {{0, 0, 0}, {0, 0, 0}},                                                                       \
+     0,                                                                                            \
      0,                                                                                            \
      0,                                                                                            \
      0,                                                                                            \

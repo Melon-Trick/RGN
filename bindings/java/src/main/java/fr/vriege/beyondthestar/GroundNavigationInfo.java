@@ -10,6 +10,7 @@ package fr.vriege.beyondthestar;
  * @param walkableTriangleCount number of input triangles classified as walkable
  * @param spanCount number of compact heightfield spans produced by rasterization
  * @param polygonCount number of navigation polygons available for queries
+ * @param generatedLinkCount number of automatic point-to-point traversal links in the mesh
  */
 public record GroundNavigationInfo(
         Bounds3 bounds,
@@ -18,4 +19,5 @@ public record GroundNavigationInfo(
         long triangleCount,
         long walkableTriangleCount,
         long spanCount,
-        long polygonCount) {}
+        long polygonCount,
+        long generatedLinkCount) {}

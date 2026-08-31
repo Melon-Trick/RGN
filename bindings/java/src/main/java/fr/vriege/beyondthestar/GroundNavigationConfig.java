@@ -14,6 +14,8 @@ package fr.vriege.beyondthestar;
  * @param agentHeight minimum free vertical space required by the represented agent
  * @param agentRadius horizontal clearance baked around obstacles
  * @param maximumClimb greatest traversable vertical step in world units
+ * @param maximumJumpRise greatest upward discontinuity eligible for generated jump links
+ * @param maximumJumpDistance maximum horizontal endpoint separation for generated jump links
  * @param maximumEdgeLength longest permitted polygon edge in world units
  * @param maximumEdgeError maximum contour simplification error
  * @param minimumRegionSize minimum retained connected-region area
@@ -26,6 +28,7 @@ package fr.vriege.beyondthestar;
  * @param maximumCellCount hard limit on raster cells allocated by one build
  * @param maximumPathPolygons hard limit on polygons visited by one path query
  * @param maximumStraightPathPoints hard limit on points returned by one path query
+ * @param maximumGeneratedLinks hard budget for generated jump links; zero disables generation
  */
 public record GroundNavigationConfig(
         float cellSize,
@@ -34,6 +37,8 @@ public record GroundNavigationConfig(
         float agentHeight,
         float agentRadius,
         float maximumClimb,
+        float maximumJumpRise,
+        float maximumJumpDistance,
         float maximumEdgeLength,
         float maximumEdgeError,
         int minimumRegionSize,
@@ -45,7 +50,8 @@ public record GroundNavigationConfig(
         long maximumTriangles,
         long maximumCellCount,
         long maximumPathPolygons,
-        long maximumStraightPathPoints) {
+        long maximumStraightPathPoints,
+        long maximumGeneratedLinks) {
     /** Validates the complete native ground-build policy before crossing the FFM boundary. */
     public GroundNavigationConfig {
         if (!finitePositive(cellSize)
@@ -58,6 +64,10 @@ public record GroundNavigationConfig(
                 || agentRadius < 0.0F
                 || !Float.isFinite(maximumClimb)
                 || maximumClimb < 0.0F
+                || !Float.isFinite(maximumJumpRise)
+                || maximumJumpRise < maximumClimb
+                || !Float.isFinite(maximumJumpDistance)
+                || maximumJumpDistance < 0.0F
                 || !finitePositive(maximumEdgeLength)
                 || !finitePositive(maximumEdgeError)
                 || minimumRegionSize < 0
@@ -71,7 +81,8 @@ public record GroundNavigationConfig(
                 || maximumTriangles <= 0
                 || maximumCellCount <= 0
                 || maximumPathPolygons <= 0
-                || maximumStraightPathPoints <= 0) {
+                || maximumStraightPathPoints <= 0
+                || maximumGeneratedLinks < 0) {
             throw new IllegalArgumentException("invalid ground navigation configuration");
         }
     }
@@ -89,6 +100,8 @@ public record GroundNavigationConfig(
                 2.0F,
                 0.5F,
                 0.5F,
+                0.5F,
+                1.5F,
                 12.0F,
                 1.3F,
                 8,
@@ -100,7 +113,8 @@ public record GroundNavigationConfig(
                 5_000_000L,
                 16_777_216L,
                 2_048L,
-                512L);
+                512L,
+                0L);
     }
 
     private static boolean finitePositive(float value) {

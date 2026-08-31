@@ -177,8 +177,10 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
                                 true,
                                 diagnostics,
                                 diagnosticMessage(failure, info, start.position(), geometry.planningTarget()),
-                                performance(
-                                        captureNanos, queryStarted - buildStarted, System.nanoTime() - queryStarted)));
+                                performance(captureNanos, queryStarted - buildStarted, System.nanoTime() - queryStarted)
+                                        + " · "
+                                        + info.generatedLinkCount()
+                                        + " links"));
                     }
                     return;
                 }
@@ -193,7 +195,10 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
                             geometry.finalTarget(),
                             diagnostics,
                             null,
-                            performance(captureNanos, queryStarted - buildStarted, System.nanoTime() - queryStarted)));
+                            performance(captureNanos, queryStarted - buildStarted, System.nanoTime() - queryStarted)
+                                    + " · "
+                                    + info.generatedLinkCount()
+                                    + " links"));
                 }
             }
         } catch (RuntimeException | LinkageError failure) {
@@ -313,8 +318,10 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
     }
 
     private static GroundNavigationConfig minecraftGroundConfig(PlayerFrame frame) {
-        float maximumClimb =
-                (float) MovementPhysics.from(frame.movementCapabilities()).maximumJumpRise();
+        MovementPhysics physics = MovementPhysics.from(frame.movementCapabilities());
+        float maximumClimb = (float) physics.maximumStepHeight();
+        float maximumJumpRise = (float) physics.maximumJumpRise();
+        float maximumJumpDistance = (float) physics.maximumJumpDistance();
         float agentRadius = (float) frame.collisionEnvelope().radius() + COLLISION_SKIN;
         float agentHeight = (float) frame.collisionEnvelope().height();
         return new GroundNavigationConfig(
@@ -324,6 +331,8 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
                 agentHeight,
                 agentRadius,
                 maximumClimb,
+                maximumJumpRise,
+                maximumJumpDistance,
                 12.0F,
                 1.3F,
                 4,
@@ -335,7 +344,8 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
                 4_000_000L,
                 12_000_000L,
                 8_192L,
-                2_048L);
+                2_048L,
+                8_192L);
     }
 
     private static String diagnosticMessage(
@@ -346,7 +356,9 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
                 + info.polygonCount()
                 + " polys, "
                 + info.walkableTriangleCount()
-                + " walkable tris · query "
+                + " walkable tris, "
+                + info.generatedLinkCount()
+                + " links · query "
                 + compact(start)
                 + " -> "
                 + compact(planningTarget);

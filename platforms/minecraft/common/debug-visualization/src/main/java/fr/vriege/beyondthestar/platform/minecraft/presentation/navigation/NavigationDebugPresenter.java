@@ -164,11 +164,31 @@ public final class NavigationDebugPresenter implements PlatformModule {
         }
         scene.polyline(route, PATH_COLOR, 3.0F, WorldRenderDepth.DEPTH_TESTED);
         for (MovementPlanSegment segment : executionSegments) {
-            scene.line(segment.from(), segment.to(), modeColor(segment.mode()), 4.0F, WorldRenderDepth.DEPTH_TESTED);
+            appendExecutionSegment(scene, segment);
         }
         appendMovementGuidance(scene);
         appendQueryDiagnostics(scene);
         return cache(scene.build());
+    }
+
+    private static void appendExecutionSegment(WorldScene.Builder scene, MovementPlanSegment segment) {
+        if (segment.mode() != MovementMode.JUMP) {
+            scene.line(segment.from(), segment.to(), modeColor(segment.mode()), 4.0F, WorldRenderDepth.DEPTH_TESTED);
+            return;
+        }
+        final int subdivisions = 12;
+        double verticalDifference = Math.abs(segment.to().y() - segment.from().y());
+        double arcHeight = Math.max(0.6, 0.45 + verticalDifference * 0.25);
+        List<WorldVector> arc = new ArrayList<>(subdivisions + 1);
+        for (int index = 0; index <= subdivisions; ++index) {
+            double alpha = (double) index / subdivisions;
+            double inverse = 1.0 - alpha;
+            arc.add(new WorldVector(
+                    segment.from().x() * inverse + segment.to().x() * alpha,
+                    segment.from().y() * inverse + segment.to().y() * alpha + 4.0 * alpha * inverse * arcHeight,
+                    segment.from().z() * inverse + segment.to().z() * alpha));
+        }
+        scene.polyline(arc, modeColor(segment.mode()), 4.0F, WorldRenderDepth.DEPTH_TESTED);
     }
 
     private WorldScene cache(WorldScene scene) {

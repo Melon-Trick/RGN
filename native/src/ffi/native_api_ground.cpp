@@ -43,6 +43,22 @@ convertGroundSettings(const BtsGroundNavigationSettings* settings) noexcept {
     converted.maximumPathPolygons = static_cast<std::size_t>(settings->maximum_path_polygons);
     converted.maximumStraightPathPoints =
         static_cast<std::size_t>(settings->maximum_straight_path_points);
+    if (hasField(settings,
+                 offsetof(BtsGroundNavigationSettings, maximum_jump_rise),
+                 sizeof(settings->maximum_jump_rise)))
+        converted.maximumJumpRise = settings->maximum_jump_rise;
+    if (hasField(settings,
+                 offsetof(BtsGroundNavigationSettings, maximum_jump_distance),
+                 sizeof(settings->maximum_jump_distance)))
+        converted.maximumJumpDistance = settings->maximum_jump_distance;
+    if (hasField(settings,
+                 offsetof(BtsGroundNavigationSettings, maximum_generated_links),
+                 sizeof(settings->maximum_generated_links))) {
+        if (settings->maximum_generated_links > std::numeric_limits<std::size_t>::max())
+            return std::nullopt;
+        converted.maximumGeneratedLinks =
+            static_cast<std::size_t>(settings->maximum_generated_links);
+    }
     return converted.valid() ? std::optional{converted} : std::nullopt;
 }
 
@@ -141,6 +157,10 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_ground_navigation_get_info(
     outputInfo->walkable_triangle_count = field.walkableTriangleCount;
     outputInfo->span_count = field.spanCount;
     outputInfo->polygon_count = field.polygonCount;
+    if (hasField(outputInfo,
+                 offsetof(BtsGroundNavigationInfo, generated_link_count),
+                 sizeof(outputInfo->generated_link_count)))
+        outputInfo->generated_link_count = field.generatedLinkCount;
     return BTS_NAVIGATION_SUCCESS;
 #else
     (void)navigation;
