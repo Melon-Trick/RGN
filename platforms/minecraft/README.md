@@ -78,7 +78,12 @@ The development client exposes client-side commands without server plugins:
 
 The visual debugger is enabled by default. Its HUD reports the current phase,
 capture progress, target, route size, native diagnostics and Java heap usage.
-The active route and nearby goal are drawn in the world with colored particles.
+The reusable `fabric.render.hud` framework measures, clips and ellipsizes every
+panel row so text cannot escape the viewport. The `fabric.render.world`
+framework describes immutable any-angle scenes containing lines, arrows,
+polylines, markers and wire boxes. Navigation uses it to render the active
+route, requested goal, streamed segment target, player origin and captured
+corridor through Minecraft's native 3D Gizmo pipeline.
 
 Other client mods use the stable facade without publishing platform events or
 accessing native resources directly:

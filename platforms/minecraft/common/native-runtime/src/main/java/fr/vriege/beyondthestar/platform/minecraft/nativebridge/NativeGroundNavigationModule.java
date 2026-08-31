@@ -4,6 +4,7 @@ import fr.vriege.beyondthestar.BeyondTheStars;
 import fr.vriege.beyondthestar.Bounds3;
 import fr.vriege.beyondthestar.GroundNavigation;
 import fr.vriege.beyondthestar.GroundNavigationConfig;
+import fr.vriege.beyondthestar.GroundNavigationInfo;
 import fr.vriege.beyondthestar.NavigationPath;
 import fr.vriege.beyondthestar.PathQuery;
 import fr.vriege.beyondthestar.TriangleMesh;
@@ -26,6 +27,7 @@ import fr.vriege.beyondthestar.platform.minecraft.event.PlayerFrameEvent;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.EventRouter;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformModule;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicReference;
 
 public final class NativeGroundNavigationModule implements PlatformModule, AutoCloseable {
@@ -106,9 +108,16 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
             GroundNavigationConfig config = minecraftGroundConfig();
             try (GroundNavigation navigation =
                     sdk.createGroundNavigation(new TriangleMesh(nativeTriangles), bounds, config)) {
+                GroundNavigationInfo info = navigation.info();
                 PathQuery query = PathQuery.between(toVec3(start.position()), toVec3(geometry.planningTarget()))
                         .withSmoothing(4);
-                NavigationPath path = navigation.findPath(query);
+                NavigationPath path;
+                try {
+                    path = navigation.findPath(query);
+                } catch (RuntimeException failure) {
+                    throw new IllegalStateException(
+                            diagnosticMessage(failure, info, start.position(), geometry.planningTarget()), failure);
+                }
                 if (Thread.currentThread().isInterrupted() || request != activeRequest) {
                     path.close();
                 } else {
@@ -220,6 +229,24 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
                 12_000_000L,
                 8_192L,
                 2_048L);
+    }
+
+    private static String diagnosticMessage(
+            RuntimeException failure, GroundNavigationInfo info, WorldVector start, WorldVector planningTarget) {
+        String message = failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage();
+        return message
+                + " · "
+                + info.polygonCount()
+                + " polys, "
+                + info.walkableTriangleCount()
+                + " walkable tris · query "
+                + compact(start)
+                + " -> "
+                + compact(planningTarget);
+    }
+
+    private static String compact(WorldVector value) {
+        return String.format(Locale.ROOT, "(%.1f, %.1f, %.1f)", value.x(), value.y(), value.z());
     }
 
     private static Vec3 toVec3(WorldVector value) {
