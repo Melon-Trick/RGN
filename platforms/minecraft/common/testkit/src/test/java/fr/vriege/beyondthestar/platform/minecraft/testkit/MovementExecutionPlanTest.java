@@ -77,6 +77,22 @@ final class MovementExecutionPlanTest {
     }
 
     @Test
+    void refusesToCutAcrossANarrowRightAngleCorridor() {
+        MovementExecutionPlan plan = MovementExecutionPlan.compileRoute(
+                List.of(
+                        corridorPoint(0.0, 0.0, 0.2),
+                        corridorPoint(0.5, 0.0, 0.2),
+                        corridorPoint(1.0, 0.0, 0.2),
+                        corridorPoint(1.0, 0.5, 0.2)),
+                REGISTRY,
+                CONTEXT);
+
+        MovementExecutionPlan.Guidance guidance = plan.guide(new WorldVector(0.2, 0.0, 0.0), 1L);
+
+        assertEquals(new WorldVector(0.5, 0.0, 0.0), guidance.target());
+    }
+
+    @Test
     void aimsPastAVerticalJumpToPreserveTakeoffMomentum() {
         MovementExecutionPlan plan = MovementExecutionPlan.compileRoute(
                 List.of(
@@ -103,5 +119,9 @@ final class MovementExecutionPlanTest {
 
     private static MovementRoutePoint richPoint(double x, double y, double radius) {
         return new MovementRoutePoint(point(x, y), radius, 1.0);
+    }
+
+    private static MovementRoutePoint corridorPoint(double x, double z, double radius) {
+        return new MovementRoutePoint(new WorldVector(x, 0.0, z), radius, 1.0);
     }
 }

@@ -12,7 +12,8 @@ public record PlayerFrame(
         boolean onGround,
         boolean horizontalCollision,
         boolean verticalCollision,
-        PlayerMovementCapabilities movementCapabilities) {
+        PlayerMovementCapabilities movementCapabilities,
+        PlayerCollisionEnvelope collisionEnvelope) {
     public PlayerFrame {
         if (tick < 0L) {
             throw new IllegalArgumentException("tick must not be negative");
@@ -23,9 +24,35 @@ public record PlayerFrame(
         Objects.requireNonNull(position, "position");
         Objects.requireNonNull(velocity, "velocity");
         Objects.requireNonNull(movementCapabilities, "movementCapabilities");
+        Objects.requireNonNull(collisionEnvelope, "collisionEnvelope");
         if (!Float.isFinite(yawDegrees) || !Float.isFinite(pitchDegrees)) {
             throw new IllegalArgumentException("view angles must be finite");
         }
+    }
+
+    public PlayerFrame(
+            long tick,
+            float deltaSeconds,
+            WorldVector position,
+            WorldVector velocity,
+            float yawDegrees,
+            float pitchDegrees,
+            boolean onGround,
+            boolean horizontalCollision,
+            boolean verticalCollision,
+            PlayerMovementCapabilities movementCapabilities) {
+        this(
+                tick,
+                deltaSeconds,
+                position,
+                velocity,
+                yawDegrees,
+                pitchDegrees,
+                onGround,
+                horizontalCollision,
+                verticalCollision,
+                movementCapabilities,
+                PlayerCollisionEnvelope.vanilla());
     }
 
     public PlayerFrame(
@@ -48,6 +75,7 @@ public record PlayerFrame(
                 onGround,
                 horizontalCollision,
                 verticalCollision,
-                PlayerMovementCapabilities.vanilla());
+                PlayerMovementCapabilities.vanilla(),
+                PlayerCollisionEnvelope.vanilla());
     }
 }

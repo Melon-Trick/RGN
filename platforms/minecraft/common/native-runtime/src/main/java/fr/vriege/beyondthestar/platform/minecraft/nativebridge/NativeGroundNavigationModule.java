@@ -17,7 +17,6 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationProjectionO
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationQueryDiagnostics;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationStatus;
 import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
-import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerMovementCapabilities;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldGeometry;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher;
@@ -44,6 +43,9 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class NativeGroundNavigationModule implements PlatformModule, AutoCloseable {
     private static final int PRIORITY = 300;
     private static final int MAXIMUM_RECOVERY_ATTEMPTS = 3;
+    private static final float COLLISION_SKIN = 0.1F;
+    private static final float PREFERRED_WALL_MARGIN = 0.45F;
+    private static final float CLEARANCE_WEIGHT = 2.0F;
 
     private final BeyondTheStars sdk;
     private final NativeMovementModule movement;
@@ -151,7 +153,7 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
             float[] worldTriangles = geometry.triangles();
             float[] nativeTriangles = MinecraftNavigationCoordinates.toNavigationTriangleSoup(worldTriangles);
             Bounds3 bounds = new Bounds3(toVec3(geometry.minimum()), toVec3(geometry.maximum()));
-            GroundNavigationConfig config = minecraftGroundConfig(start.movementCapabilities());
+            GroundNavigationConfig config = minecraftGroundConfig(start);
             try (GroundNavigation navigation =
                     sdk.createGroundNavigation(new TriangleMesh(nativeTriangles), bounds, config)) {
                 GroundNavigationInfo info = navigation.info();
@@ -159,6 +161,8 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
                         GroundQueryEvidence.collect(worldTriangles, start.position(), config, info);
                 long queryStarted = System.nanoTime();
                 PathQuery query = PathQuery.between(toVec3(start.position()), toVec3(geometry.planningTarget()))
+                        .withAgentRadius(config.agentRadius())
+                        .withClearance(config.agentRadius() + PREFERRED_WALL_MARGIN, CLEARANCE_WEIGHT)
                         .withSmoothing(4);
                 NavigationPath path;
                 try {
@@ -225,9 +229,8 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         long pointCount = result.path.pointCount();
         activeSegmentFinal = result.finalTarget;
         try (NavigationPath path = result.path) {
-            List<MovementRoutePoint> movementRoute = toMovementRoute(
-                    path,
-                    minecraftGroundConfig(latestFrame.movementCapabilities()).agentRadius());
+            List<MovementRoutePoint> movementRoute =
+                    toMovementRoute(path, minecraftGroundConfig(latestFrame).agentRadius());
             List<WorldVector> route =
                     movementRoute.stream().map(MovementRoutePoint::position).toList();
             List<MovementPlanSegment> executionSegments =
@@ -309,14 +312,17 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         }
     }
 
-    private static GroundNavigationConfig minecraftGroundConfig(PlayerMovementCapabilities capabilities) {
-        float maximumClimb = (float) MovementPhysics.from(capabilities).maximumJumpRise();
+    private static GroundNavigationConfig minecraftGroundConfig(PlayerFrame frame) {
+        float maximumClimb =
+                (float) MovementPhysics.from(frame.movementCapabilities()).maximumJumpRise();
+        float agentRadius = (float) frame.collisionEnvelope().radius() + COLLISION_SKIN;
+        float agentHeight = (float) frame.collisionEnvelope().height();
         return new GroundNavigationConfig(
                 0.25F,
                 0.1F,
                 50.0F,
-                1.8F,
-                0.35F,
+                agentHeight,
+                agentRadius,
                 maximumClimb,
                 12.0F,
                 1.3F,

@@ -162,9 +162,9 @@ public final class NavigationDebugPresenter implements PlatformModule {
         if (status.target() != null) {
             scene.marker(status.target(), GOAL_COLOR, 0.55F, 2.5F, WorldRenderDepth.ALWAYS_ON_TOP);
         }
-        scene.polyline(route, PATH_COLOR, 3.0F, WorldRenderDepth.ALWAYS_ON_TOP);
+        scene.polyline(route, PATH_COLOR, 3.0F, WorldRenderDepth.DEPTH_TESTED);
         for (MovementPlanSegment segment : executionSegments) {
-            scene.line(segment.from(), segment.to(), modeColor(segment.mode()), 4.0F, WorldRenderDepth.ALWAYS_ON_TOP);
+            scene.line(segment.from(), segment.to(), modeColor(segment.mode()), 4.0F, WorldRenderDepth.DEPTH_TESTED);
         }
         appendMovementGuidance(scene);
         appendQueryDiagnostics(scene);

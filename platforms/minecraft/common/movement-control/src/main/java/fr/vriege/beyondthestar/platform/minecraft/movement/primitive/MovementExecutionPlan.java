@@ -15,6 +15,7 @@ public final class MovementExecutionPlan {
     private static final double DUPLICATE_EPSILON_SQUARED = 1.0E-10;
     private static final double CONTINUOUS_LOOKAHEAD = 1.25;
     private static final double CORRIDOR_VALIDATION_SPACING = 0.1;
+    private static final double CORRIDOR_SAFETY_MARGIN = 0.1;
 
     private final List<WorldVector> points;
     private final List<MovementRoutePoint> routePoints;
@@ -164,11 +165,14 @@ public final class MovementExecutionPlan {
             WorldVector point = start.add(end.subtract(start).multiply(fraction));
             boolean covered = false;
             int first = Math.max(0, cursor - 1);
-            int last = Math.min(routePoints.size() - 1, cursor + MAXIMUM_PROJECTION_LOOKAHEAD + 1);
+            int last = Math.min(routePoints.size() - 2, cursor + MAXIMUM_PROJECTION_LOOKAHEAD);
             for (int index = first; index <= last; ++index) {
-                MovementRoutePoint corridor = routePoints.get(index);
-                double radius = corridor.availableRadius();
-                if (radius > 0.0 && horizontalDistanceSquared(point, corridor.position()) <= radius * radius) {
+                MovementRoutePoint from = routePoints.get(index);
+                MovementRoutePoint to = routePoints.get(index + 1);
+                double radius = Math.min(from.availableRadius(), to.availableRadius()) - CORRIDOR_SAFETY_MARGIN;
+                if (radius > 0.0
+                        && horizontalDistanceSquaredToSegment(point, from.position(), to.position())
+                                <= radius * radius) {
                     covered = true;
                     break;
                 }
@@ -191,6 +195,22 @@ public final class MovementExecutionPlan {
         double x = left.x() - right.x();
         double z = left.z() - right.z();
         return x * x + z * z;
+    }
+
+    private static double horizontalDistanceSquaredToSegment(WorldVector point, WorldVector from, WorldVector to) {
+        double segmentX = to.x() - from.x();
+        double segmentZ = to.z() - from.z();
+        double lengthSquared = segmentX * segmentX + segmentZ * segmentZ;
+        if (lengthSquared <= DUPLICATE_EPSILON_SQUARED) {
+            return horizontalDistanceSquared(point, from);
+        }
+        double projection = Math.clamp(
+                ((point.x() - from.x()) * segmentX + (point.z() - from.z()) * segmentZ) / lengthSquared, 0.0, 1.0);
+        double closestX = from.x() + segmentX * projection;
+        double closestZ = from.z() + segmentZ * projection;
+        double distanceX = point.x() - closestX;
+        double distanceZ = point.z() - closestZ;
+        return distanceX * distanceX + distanceZ * distanceZ;
     }
 
     private SegmentProjection project(WorldVector position, int segmentIndex) {

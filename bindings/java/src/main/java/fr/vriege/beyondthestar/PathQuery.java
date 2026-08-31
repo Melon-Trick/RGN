@@ -100,6 +100,35 @@ public record PathQuery(
     }
 
     /**
+     * Returns a copy with the hard collision radius required by the querying agent.
+     *
+     * <p>Ground navigation rejects a radius larger than the one baked into its mesh. Callers
+     * should therefore build the mesh for the largest supported agent and use this method to
+     * declare the actual querying agent.</p>
+     *
+     * @param radius nonnegative collision radius in world units
+     * @return modified immutable query
+     */
+    public PathQuery withAgentRadius(float radius) {
+        return new PathQuery(
+                start,
+                goal,
+                radius,
+                algorithm,
+                maximumExpandedNodes,
+                preferredClearance,
+                clearanceWeight,
+                maximumInterVolumeGap,
+                allowPartial,
+                smoothingSubdivisions,
+                initialDirection,
+                minimumTurningRadius,
+                maximumTurnRadiansPerStep,
+                maximumPitchRadians,
+                allowReverse);
+    }
+
+    /**
      * Returns a copy with a soft clearance objective.
      *
      * @param preferred desired obstacle distance in world units

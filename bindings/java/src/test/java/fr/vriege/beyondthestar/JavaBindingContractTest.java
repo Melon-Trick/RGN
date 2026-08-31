@@ -29,6 +29,9 @@ public final class JavaBindingContractTest {
         expectThrows(
                 IllegalArgumentException.class,
                 () -> PathQuery.between(Vec3.ZERO, Vec3.FORWARD).withSmoothing(-1));
+        expectThrows(
+                IllegalArgumentException.class,
+                () -> PathQuery.between(Vec3.ZERO, Vec3.FORWARD).withAgentRadius(-0.1F));
         expectThrows(IllegalArgumentException.class, () -> new TrajectoryConfig(0.0F, 1.0F, 0.0F, 0.0F, 1, 0));
         expectThrows(IllegalArgumentException.class, () -> new MovementControllerConfig(-1.0F, 0.0F, 0.0F));
         expectThrows(
@@ -48,6 +51,9 @@ public final class JavaBindingContractTest {
                 defaults.algorithm() == SearchAlgorithm.LAZY_THETA_STAR,
                 "default search algorithm changed unexpectedly");
         require(defaults.maximumExpandedNodes() > 0L, "default node budget must be positive");
+        PathQuery sized = defaults.withAgentRadius(0.4F);
+        require(sized.agentRadius() == 0.4F, "agent-radius convenience method must update the radius");
+        require(sized.algorithm() == defaults.algorithm(), "agent-radius convenience method must preserve policy");
         require(
                 NativeStatus.fromNative(Integer.MAX_VALUE) == NativeStatus.UNKNOWN,
                 "unknown native status must remain forward compatible");

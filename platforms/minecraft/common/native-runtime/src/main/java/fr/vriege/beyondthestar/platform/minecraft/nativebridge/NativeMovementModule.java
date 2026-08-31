@@ -278,7 +278,9 @@ public final class NativeMovementModule implements PlatformModule, AutoCloseable
         if (guidance != null) {
             direction = guidance.target().subtract(frame.position()).normalizedHorizontal();
             speed = guidance.evaluation().speedMultiplier();
-            jump = jumpLatch.update(guidance.evaluation().jump(), frame.onGround(), frame.deltaSeconds());
+            boolean jumpRequested = MovementActuationPolicy.requestsJump(
+                    guidance.evaluation(), frame.onGround(), frame.horizontalCollision());
+            jump = jumpLatch.update(jumpRequested, frame.onGround(), frame.deltaSeconds());
             crouch = guidance.evaluation().crouch();
         } else {
             NavigationVector navigationDirection = new NavigationVector(
