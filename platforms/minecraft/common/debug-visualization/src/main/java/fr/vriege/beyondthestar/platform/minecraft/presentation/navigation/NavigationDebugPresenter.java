@@ -1,5 +1,9 @@
 package fr.vriege.beyondthestar.platform.minecraft.presentation.navigation;
 
+import fr.vriege.beyondthestar.platform.minecraft.contract.MovementActuation;
+import fr.vriege.beyondthestar.platform.minecraft.contract.MovementGuidance;
+import fr.vriege.beyondthestar.platform.minecraft.contract.MovementMode;
+import fr.vriege.beyondthestar.platform.minecraft.contract.MovementPlanSegment;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationPhase;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationProjectionOutcome;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationQueryDiagnostics;
@@ -7,7 +11,10 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationStatus;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldGeometry;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher;
+import fr.vriege.beyondthestar.platform.minecraft.event.MovementActuationEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.MovementGuidanceEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationCaptureProgressEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationExecutionPlanEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationGeometryEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationQueryDiagnosticsEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationRouteEvent;
@@ -43,11 +50,16 @@ public final class NavigationDebugPresenter implements PlatformModule {
     private static final int PROJECTION_FAILURE_COLOR = 0xFFFF5D73;
     private static final int PROJECTION_SUCCESS_COLOR = 0xFF66FF66;
     private static final int CANDIDATE_SURFACE_COLOR = 0xFFFFC857;
+    private static final int NATIVE_TARGET_COLOR = 0xFFB388FF;
+    private static final int EXECUTION_TARGET_COLOR = 0xFFFFC857;
+    private static final int ROUTE_PROJECTION_COLOR = 0xFF66FF66;
+    private static final int CROSS_TRACK_FAILURE_COLOR = 0xFFFF5D73;
 
     private final HudTheme theme = HudTheme.navigation();
 
     private NavigationStatus status = NavigationStatus.idle();
     private List<WorldVector> route = List.of();
+    private List<MovementPlanSegment> executionSegments = List.of();
     private List<WorldTriangle> diagnosticTriangles = List.of();
     private WorldVector previousPlayerPosition;
     private WorldVector playerPosition;
@@ -55,6 +67,8 @@ public final class NavigationDebugPresenter implements PlatformModule {
     private WorldVector geometryMaximum;
     private WorldVector planningTarget;
     private NavigationQueryDiagnostics diagnostics;
+    private MovementGuidance guidance;
+    private MovementActuation actuation = MovementActuation.idle();
     private double captureProgress;
     private boolean enabled = true;
     private boolean sceneDirty = true;
@@ -66,8 +80,11 @@ public final class NavigationDebugPresenter implements PlatformModule {
         router.subscribe(NavigationCaptureProgressEvent.class, PRIORITY, this::onProgress);
         router.subscribe(NavigationGeometryEvent.class, PRIORITY, this::onGeometry);
         router.subscribe(NavigationQueryDiagnosticsEvent.class, PRIORITY, this::onDiagnostics);
+        router.subscribe(NavigationExecutionPlanEvent.class, PRIORITY, this::onExecutionPlan);
         router.subscribe(NavigationStatusEvent.class, PRIORITY, this::onStatus);
         router.subscribe(NavigationRouteEvent.class, PRIORITY, this::onRoute);
+        router.subscribe(MovementGuidanceEvent.class, PRIORITY, this::onGuidance);
+        router.subscribe(MovementActuationEvent.class, PRIORITY, this::onActuation);
         router.subscribe(NavigationStopEvent.class, PRIORITY, (event, publisher) -> clear());
         router.subscribe(PlayerFrameEvent.class, PRIORITY, this::onFrame);
     }
@@ -112,6 +129,9 @@ public final class NavigationDebugPresenter implements PlatformModule {
                     .text(nearbyGeometryLabel(), theme.mutedColor())
                     .text(likelySourceLabel(), CANDIDATE_SURFACE_COLOR);
         }
+        if (guidance != null) {
+            panel.text(guidanceLabel(), modeColor(guidance.mode())).text(inputLabel(), theme.mutedColor());
+        }
         return panel.build();
     }
 
@@ -143,6 +163,10 @@ public final class NavigationDebugPresenter implements PlatformModule {
             scene.marker(status.target(), GOAL_COLOR, 0.55F, 2.5F, WorldRenderDepth.ALWAYS_ON_TOP);
         }
         scene.polyline(route, PATH_COLOR, 3.0F, WorldRenderDepth.ALWAYS_ON_TOP);
+        for (MovementPlanSegment segment : executionSegments) {
+            scene.line(segment.from(), segment.to(), modeColor(segment.mode()), 4.0F, WorldRenderDepth.ALWAYS_ON_TOP);
+        }
+        appendMovementGuidance(scene);
         appendQueryDiagnostics(scene);
         return cache(scene.build());
     }
@@ -155,11 +179,14 @@ public final class NavigationDebugPresenter implements PlatformModule {
 
     private void onTarget(NavigationTargetEvent event, EventPublisher publisher) {
         route = List.of();
+        executionSegments = List.of();
         geometryMinimum = null;
         geometryMaximum = null;
         planningTarget = null;
         diagnostics = null;
         diagnosticTriangles = List.of();
+        guidance = null;
+        actuation = MovementActuation.idle();
         captureProgress = 0.0;
         sceneDirty = true;
     }
@@ -175,6 +202,22 @@ public final class NavigationDebugPresenter implements PlatformModule {
             route = event.points();
             sceneDirty = true;
         }
+    }
+
+    private void onExecutionPlan(NavigationExecutionPlanEvent event, EventPublisher publisher) {
+        if (event.requestId() == status.requestId()) {
+            executionSegments = event.segments();
+            sceneDirty = true;
+        }
+    }
+
+    private void onGuidance(MovementGuidanceEvent event, EventPublisher publisher) {
+        guidance = event.guidance();
+        sceneDirty = true;
+    }
+
+    private void onActuation(MovementActuationEvent event, EventPublisher publisher) {
+        actuation = event.actuation();
     }
 
     private void onGeometry(NavigationGeometryEvent event, EventPublisher publisher) {
@@ -204,6 +247,10 @@ public final class NavigationDebugPresenter implements PlatformModule {
 
     private void onStatus(NavigationStatusEvent event, EventPublisher publisher) {
         status = event.status();
+        if (status.phase() != NavigationPhase.FOLLOWING_PATH) {
+            guidance = null;
+            actuation = MovementActuation.idle();
+        }
         sceneDirty = true;
     }
 
@@ -231,6 +278,60 @@ public final class NavigationDebugPresenter implements PlatformModule {
         long usedMebibytes = (runtime.totalMemory() - runtime.freeMemory()) / (1024L * 1024L);
         String detail = status.detail().isBlank() ? "ready" : status.detail();
         return detail + " · heap " + usedMebibytes + " MiB";
+    }
+
+    private String guidanceLabel() {
+        return String.format(
+                Locale.ROOT,
+                "%s · segment %d · native point %d · cross-track %.2f",
+                guidance.mode(),
+                guidance.segmentIndex(),
+                guidance.pathPointIndex(),
+                guidance.crossTrackError());
+    }
+
+    private String inputLabel() {
+        if (!actuation.active()) {
+            return "Input idle";
+        }
+        List<String> inputs = new ArrayList<>(5);
+        if (actuation.forward() > 0.0F) {
+            inputs.add("W");
+        } else if (actuation.forward() < 0.0F) {
+            inputs.add("S");
+        }
+        if (actuation.strafe() < 0.0F) {
+            inputs.add("A");
+        } else if (actuation.strafe() > 0.0F) {
+            inputs.add("D");
+        }
+        if (actuation.jump()) {
+            inputs.add("JUMP");
+        }
+        if (actuation.sprint()) {
+            inputs.add("SPRINT");
+        }
+        if (actuation.crouch()) {
+            inputs.add("CROUCH");
+        }
+        return "Input " + (inputs.isEmpty() ? "none" : String.join("+", inputs));
+    }
+
+    private void appendMovementGuidance(WorldScene.Builder scene) {
+        if (guidance == null || playerPosition == null) {
+            return;
+        }
+        int crossTrackColor = guidance.corridorExceeded() ? CROSS_TRACK_FAILURE_COLOR : ROUTE_PROJECTION_COLOR;
+        scene.marker(guidance.nativeTarget(), NATIVE_TARGET_COLOR, 0.16F, 2.0F, WorldRenderDepth.ALWAYS_ON_TOP)
+                .marker(guidance.executionTarget(), EXECUTION_TARGET_COLOR, 0.22F, 2.5F, WorldRenderDepth.ALWAYS_ON_TOP)
+                .marker(guidance.routeProjection(), ROUTE_PROJECTION_COLOR, 0.14F, 2.0F, WorldRenderDepth.ALWAYS_ON_TOP)
+                .line(playerPosition, guidance.routeProjection(), crossTrackColor, 2.0F, WorldRenderDepth.ALWAYS_ON_TOP)
+                .arrow(
+                        playerPosition,
+                        guidance.executionTarget(),
+                        EXECUTION_TARGET_COLOR,
+                        2.5F,
+                        WorldRenderDepth.ALWAYS_ON_TOP);
     }
 
     private String projectionLabel() {
@@ -315,9 +416,20 @@ public final class NavigationDebugPresenter implements PlatformModule {
         };
     }
 
+    private static int modeColor(MovementMode mode) {
+        return switch (mode) {
+            case WALK -> 0xFF29B6F6;
+            case STEP_UP -> 0xFF66FF66;
+            case STEP_DOWN -> 0xFF4DD0E1;
+            case JUMP -> 0xFFFFC857;
+            case FALL -> 0xFFFF8A65;
+        };
+    }
+
     private void clear() {
         status = NavigationStatus.idle();
         route = List.of();
+        executionSegments = List.of();
         diagnosticTriangles = List.of();
         previousPlayerPosition = null;
         playerPosition = null;
@@ -325,6 +437,8 @@ public final class NavigationDebugPresenter implements PlatformModule {
         geometryMaximum = null;
         planningTarget = null;
         diagnostics = null;
+        guidance = null;
+        actuation = MovementActuation.idle();
         captureProgress = 0.0;
         sceneDirty = true;
     }

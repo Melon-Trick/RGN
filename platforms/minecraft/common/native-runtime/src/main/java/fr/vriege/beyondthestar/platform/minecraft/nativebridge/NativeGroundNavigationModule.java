@@ -9,6 +9,7 @@ import fr.vriege.beyondthestar.NavigationPath;
 import fr.vriege.beyondthestar.PathQuery;
 import fr.vriege.beyondthestar.TriangleMesh;
 import fr.vriege.beyondthestar.Vec3;
+import fr.vriege.beyondthestar.platform.minecraft.contract.MovementPlanSegment;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationPhase;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationProjectionOutcome;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationQueryDiagnostics;
@@ -20,6 +21,7 @@ import fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationBlockedEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationCaptureProgressEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationCompletedEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationExecutionPlanEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationFailureEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationGeometryEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationQueryDiagnosticsEvent;
@@ -219,9 +221,21 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         long pointCount = result.path.pointCount();
         activeSegmentFinal = result.finalTarget;
         try (NavigationPath path = result.path) {
-            publisher.publish(
-                    new NavigationRouteEvent(event.sequence(), activeRequest, toWorldRoute(path), activeSegmentFinal));
-            movement.setPath(path, activeRequest);
+            List<WorldVector> route = toWorldRoute(path);
+            List<MovementPlanSegment> executionSegments = movement.setPath(path, activeRequest, route);
+            publisher.publish(new NavigationRouteEvent(event.sequence(), activeRequest, route, activeSegmentFinal));
+            publisher.publish(new NavigationExecutionPlanEvent(event.sequence(), activeRequest, executionSegments));
+        } catch (RuntimeException failure) {
+            movement.clear();
+            update(
+                    publisher,
+                    event.sequence(),
+                    NavigationPhase.FAILED,
+                    "movement plan: "
+                            + (failure.getMessage() == null
+                                    ? failure.getClass().getSimpleName()
+                                    : failure.getMessage()));
+            return;
         }
         update(
                 publisher,

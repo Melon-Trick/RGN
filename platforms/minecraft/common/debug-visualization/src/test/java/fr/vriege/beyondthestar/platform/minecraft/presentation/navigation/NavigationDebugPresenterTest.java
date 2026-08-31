@@ -5,16 +5,23 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import fr.vriege.beyondthestar.platform.minecraft.contract.MovementGuidance;
+import fr.vriege.beyondthestar.platform.minecraft.contract.MovementMode;
+import fr.vriege.beyondthestar.platform.minecraft.contract.MovementPlanSegment;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationPhase;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationProjectionOutcome;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationQueryDiagnostics;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationStatus;
 import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
+import fr.vriege.beyondthestar.platform.minecraft.event.MovementGuidanceEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationExecutionPlanEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationQueryDiagnosticsEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationRouteEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationStatusEvent;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.hud.HudText;
+import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldArrow;
+import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldLine;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldMovingMarker;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldPolyline;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldScene;
@@ -33,10 +40,23 @@ final class NavigationDebugPresenterTest {
         runtime.publish(new NavigationStatusEvent(
                 1L, new NavigationStatus(7L, NavigationPhase.FOLLOWING_PATH, goal, "tracking")));
         runtime.publish(new NavigationRouteEvent(2L, 7L, List.of(WorldVector.ZERO, goal), true));
+        runtime.tick(frame(0L, WorldVector.ZERO));
+        runtime.publish(new NavigationExecutionPlanEvent(
+                3L, 7L, List.of(new MovementPlanSegment(0, WorldVector.ZERO, goal, MovementMode.JUMP))));
+        runtime.publish(new MovementGuidanceEvent(
+                4L,
+                new MovementGuidance(
+                        goal, goal, new WorldVector(0.0, 0.0, -0.25), 0.25, 1L, 0, MovementMode.JUMP, true, false)));
 
         HudText phase = (HudText) presenter.panel().elements().getFirst();
         assertEquals("FOLLOWING PATH  #7", phase.value());
         assertTrue(presenter.scene().primitives().stream().anyMatch(WorldPolyline.class::isInstance));
+        assertTrue(presenter.scene().primitives().stream().anyMatch(WorldLine.class::isInstance));
+        assertTrue(presenter.scene().primitives().stream().anyMatch(WorldArrow.class::isInstance));
+        assertTrue(presenter.panel().elements().stream()
+                .filter(HudText.class::isInstance)
+                .map(HudText.class::cast)
+                .anyMatch(text -> text.value().contains("cross-track 0.25")));
         WorldScene cachedScene = presenter.scene();
         assertSame(cachedScene, presenter.scene());
 

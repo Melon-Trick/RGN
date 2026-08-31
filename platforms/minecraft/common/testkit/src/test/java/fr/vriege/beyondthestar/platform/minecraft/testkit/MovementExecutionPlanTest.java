@@ -1,0 +1,61 @@
+package fr.vriege.beyondthestar.platform.minecraft.testkit;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import fr.vriege.beyondthestar.platform.minecraft.contract.MovementMode;
+import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
+import fr.vriege.beyondthestar.platform.minecraft.movement.primitive.MovementContext;
+import fr.vriege.beyondthestar.platform.minecraft.movement.primitive.MovementExecutionPlan;
+import fr.vriege.beyondthestar.platform.minecraft.movement.primitive.MovementPhysics;
+import fr.vriege.beyondthestar.platform.minecraft.movement.primitive.MovementPrimitiveRegistry;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+final class MovementExecutionPlanTest {
+    private static final MovementContext CONTEXT = new MovementContext(MovementPhysics.vanillaPlayer());
+    private static final MovementPrimitiveRegistry REGISTRY = MovementPrimitiveRegistry.vanillaGround();
+
+    @Test
+    void classifiesEveryDirectedPhysicalTransition() {
+        MovementExecutionPlan plan = compile(List.of(
+                point(0.0, 0.0), point(1.0, 0.0), point(2.0, 0.5), point(3.0, 1.5), point(4.0, 1.0), point(5.0, -1.0)));
+
+        assertEquals(
+                List.of(
+                        MovementMode.WALK,
+                        MovementMode.STEP_UP,
+                        MovementMode.JUMP,
+                        MovementMode.STEP_DOWN,
+                        MovementMode.FALL),
+                plan.segments().stream().map(segment -> segment.mode()).toList());
+    }
+
+    @Test
+    void rejectsAHostInexecutableSegment() {
+        assertThrows(IllegalArgumentException.class, () -> compile(List.of(point(0.0, 0.0), point(1.0, 4.0))));
+    }
+
+    @Test
+    void projectsBackToTheRouteBeforeSelectingTheNextSegment() {
+        MovementExecutionPlan plan = compile(List.of(point(0.0, 0.0), point(1.0, 0.0), point(2.0, 0.0)));
+
+        MovementExecutionPlan.Guidance first = plan.guide(new WorldVector(0.2, 0.0, 0.4), 1L);
+        assertEquals(0, first.segmentIndex());
+        assertEquals(new WorldVector(1.0, 0.0, 0.0), first.target());
+        assertEquals(new WorldVector(0.2, 0.0, 0.0), first.projection());
+        assertEquals(0.4, first.crossTrackError(), 1.0E-9);
+
+        MovementExecutionPlan.Guidance second = plan.guide(new WorldVector(0.9, 0.0, 0.1), 2L);
+        assertEquals(1, second.segmentIndex());
+        assertEquals(new WorldVector(2.0, 0.0, 0.0), second.target());
+    }
+
+    private static MovementExecutionPlan compile(List<WorldVector> route) {
+        return MovementExecutionPlan.compile(route, REGISTRY, CONTEXT);
+    }
+
+    private static WorldVector point(double x, double y) {
+        return new WorldVector(x, y, 0.0);
+    }
+}
