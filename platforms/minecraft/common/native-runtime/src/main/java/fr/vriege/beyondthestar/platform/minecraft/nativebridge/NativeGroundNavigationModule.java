@@ -17,6 +17,7 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationProjectionO
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationQueryDiagnostics;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationStatus;
 import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
+import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerMovementCapabilities;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldGeometry;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher;
@@ -32,6 +33,7 @@ import fr.vriege.beyondthestar.platform.minecraft.event.NavigationStatusEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationStopEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationTargetEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.PlayerFrameEvent;
+import fr.vriege.beyondthestar.platform.minecraft.movement.primitive.MovementPhysics;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.EventRouter;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformModule;
 import fr.vriege.beyondthestar.platform.minecraft.world.MinecraftNavigationCoordinates;
@@ -149,7 +151,7 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
             float[] worldTriangles = geometry.triangles();
             float[] nativeTriangles = MinecraftNavigationCoordinates.toNavigationTriangleSoup(worldTriangles);
             Bounds3 bounds = new Bounds3(toVec3(geometry.minimum()), toVec3(geometry.maximum()));
-            GroundNavigationConfig config = minecraftGroundConfig();
+            GroundNavigationConfig config = minecraftGroundConfig(start.movementCapabilities());
             try (GroundNavigation navigation =
                     sdk.createGroundNavigation(new TriangleMesh(nativeTriangles), bounds, config)) {
                 GroundNavigationInfo info = navigation.info();
@@ -223,11 +225,13 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         long pointCount = result.path.pointCount();
         activeSegmentFinal = result.finalTarget;
         try (NavigationPath path = result.path) {
-            List<MovementRoutePoint> movementRoute =
-                    toMovementRoute(path, minecraftGroundConfig().agentRadius());
+            List<MovementRoutePoint> movementRoute = toMovementRoute(
+                    path,
+                    minecraftGroundConfig(latestFrame.movementCapabilities()).agentRadius());
             List<WorldVector> route =
                     movementRoute.stream().map(MovementRoutePoint::position).toList();
-            List<MovementPlanSegment> executionSegments = movement.setPath(path, activeRequest, movementRoute);
+            List<MovementPlanSegment> executionSegments =
+                    movement.setPath(path, activeRequest, movementRoute, latestFrame.movementCapabilities());
             publisher.publish(new NavigationRouteEvent(event.sequence(), activeRequest, route, activeSegmentFinal));
             publisher.publish(new NavigationExecutionPlanEvent(event.sequence(), activeRequest, executionSegments));
         } catch (RuntimeException failure) {
@@ -305,14 +309,15 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         }
     }
 
-    private static GroundNavigationConfig minecraftGroundConfig() {
+    private static GroundNavigationConfig minecraftGroundConfig(PlayerMovementCapabilities capabilities) {
+        float maximumClimb = (float) MovementPhysics.from(capabilities).maximumJumpRise();
         return new GroundNavigationConfig(
                 0.25F,
                 0.1F,
                 50.0F,
                 1.8F,
                 0.35F,
-                1.25F,
+                maximumClimb,
                 12.0F,
                 1.3F,
                 4,

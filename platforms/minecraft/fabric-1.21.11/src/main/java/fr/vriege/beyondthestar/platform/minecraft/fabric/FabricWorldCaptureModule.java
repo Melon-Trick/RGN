@@ -16,13 +16,16 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class FabricWorldCaptureModule implements PlatformModule {
     private static final int PRIORITY = 400;
@@ -48,7 +51,7 @@ public final class FabricWorldCaptureModule implements PlatformModule {
             capture = null;
             return;
         }
-        capture = new Capture(event.sequence(), minecraft.level, minecraft.player.blockPosition(), event.target());
+        capture = new Capture(event.sequence(), minecraft.level, minecraft.player, event.target());
     }
 
     private void onFrame(PlayerFrameEvent event, EventPublisher publisher) {
@@ -80,6 +83,7 @@ public final class FabricWorldCaptureModule implements PlatformModule {
     private static final class Capture {
         private final long requestId;
         private final ClientLevel level;
+        private final LocalPlayer player;
         private final List<ChunkPos> chunks;
         private final List<ChunkPos> routeChunks;
         private final WorldVector requestedTarget;
@@ -96,9 +100,11 @@ public final class FabricWorldCaptureModule implements PlatformModule {
         private int localZ;
         private int y;
 
-        private Capture(long requestId, ClientLevel level, BlockPos start, WorldVector target) {
+        private Capture(long requestId, ClientLevel level, LocalPlayer player, WorldVector target) {
             this.requestId = requestId;
             this.level = level;
+            this.player = player;
+            BlockPos start = player.blockPosition();
             startY = start.getY();
             requestedTarget = target;
             routeChunks = route(
@@ -122,6 +128,7 @@ public final class FabricWorldCaptureModule implements PlatformModule {
 
         private WorldGeometry step(int budget) {
             int visited = 0;
+            CollisionContext collisionContext = CollisionContext.of(player);
             while (chunkIndex < chunks.size() && visited < budget) {
                 ChunkPos chunk = chunks.get(chunkIndex);
                 if (!level.hasChunk(chunk.x, chunk.z)) {
@@ -133,19 +140,19 @@ public final class FabricWorldCaptureModule implements PlatformModule {
                 position.set(worldX, y, worldZ);
                 BlockState state = level.getBlockState(position);
                 if (!state.isAir()) {
-                    boolean fullBlock = state.isCollisionShapeFullBlock(level, position);
-                    for (AABB box : state.getCollisionShape(level, position, CollisionContext.empty())
-                            .toAabbs()) {
+                    VoxelShape collisionShape = state.getCollisionShape(level, position, collisionContext);
+                    boolean fullBlock = Block.isShapeFullBlock(collisionShape);
+                    for (AABB box : collisionShape.toAabbs()) {
                         AABB worldBox = box.move(worldX, y, worldZ);
                         if (fullBlock) {
                             triangles.addBox(
                                     worldBox,
-                                    !hasFullCollision(Direction.DOWN),
-                                    !hasFullCollision(Direction.UP),
-                                    !hasFullCollision(Direction.NORTH),
-                                    !hasFullCollision(Direction.SOUTH),
-                                    !hasFullCollision(Direction.WEST),
-                                    !hasFullCollision(Direction.EAST));
+                                    !hasFullCollision(Direction.DOWN, collisionContext),
+                                    !hasFullCollision(Direction.UP, collisionContext),
+                                    !hasFullCollision(Direction.NORTH, collisionContext),
+                                    !hasFullCollision(Direction.SOUTH, collisionContext),
+                                    !hasFullCollision(Direction.WEST, collisionContext),
+                                    !hasFullCollision(Direction.EAST, collisionContext));
                         } else {
                             triangles.addBox(worldBox, true, true, true, true, true, true);
                         }
@@ -185,10 +192,13 @@ public final class FabricWorldCaptureModule implements PlatformModule {
                     triangles.toArray());
         }
 
-        private boolean hasFullCollision(Direction direction) {
+        private boolean hasFullCollision(Direction direction, CollisionContext collisionContext) {
             neighbor.setWithOffset(position, direction);
-            return level.hasChunk(neighbor.getX() >> 4, neighbor.getZ() >> 4)
-                    && level.getBlockState(neighbor).isCollisionShapeFullBlock(level, neighbor);
+            if (!level.hasChunk(neighbor.getX() >> 4, neighbor.getZ() >> 4)) {
+                return false;
+            }
+            BlockState neighborState = level.getBlockState(neighbor);
+            return Block.isShapeFullBlock(neighborState.getCollisionShape(level, neighbor, collisionContext));
         }
 
         private double progress() {

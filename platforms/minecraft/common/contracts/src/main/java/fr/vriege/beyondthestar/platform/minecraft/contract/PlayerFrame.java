@@ -11,7 +11,8 @@ public record PlayerFrame(
         float pitchDegrees,
         boolean onGround,
         boolean horizontalCollision,
-        boolean verticalCollision) {
+        boolean verticalCollision,
+        PlayerMovementCapabilities movementCapabilities) {
     public PlayerFrame {
         if (tick < 0L) {
             throw new IllegalArgumentException("tick must not be negative");
@@ -21,8 +22,32 @@ public record PlayerFrame(
         }
         Objects.requireNonNull(position, "position");
         Objects.requireNonNull(velocity, "velocity");
+        Objects.requireNonNull(movementCapabilities, "movementCapabilities");
         if (!Float.isFinite(yawDegrees) || !Float.isFinite(pitchDegrees)) {
             throw new IllegalArgumentException("view angles must be finite");
         }
+    }
+
+    public PlayerFrame(
+            long tick,
+            float deltaSeconds,
+            WorldVector position,
+            WorldVector velocity,
+            float yawDegrees,
+            float pitchDegrees,
+            boolean onGround,
+            boolean horizontalCollision,
+            boolean verticalCollision) {
+        this(
+                tick,
+                deltaSeconds,
+                position,
+                velocity,
+                yawDegrees,
+                pitchDegrees,
+                onGround,
+                horizontalCollision,
+                verticalCollision,
+                PlayerMovementCapabilities.vanilla());
     }
 }

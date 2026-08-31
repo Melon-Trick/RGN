@@ -76,6 +76,23 @@ final class MovementExecutionPlanTest {
         assertEquals(new WorldVector(1.0, 0.0, 0.0), guidance.target());
     }
 
+    @Test
+    void aimsPastAVerticalJumpToPreserveTakeoffMomentum() {
+        MovementExecutionPlan plan = MovementExecutionPlan.compileRoute(
+                List.of(
+                        richPoint(0.0, 0.0, 2.0),
+                        richPoint(1.0, 0.0, 2.0),
+                        richPoint(1.0, 1.0, 2.0),
+                        richPoint(2.0, 1.0, 2.0)),
+                REGISTRY,
+                CONTEXT);
+
+        MovementExecutionPlan.Guidance guidance = plan.guide(new WorldVector(0.9, 0.0, 0.0), 2L);
+
+        assertEquals(MovementMode.JUMP, guidance.evaluation().mode());
+        assertEquals(new WorldVector(2.0, 1.0, 0.0), guidance.target());
+    }
+
     private static MovementExecutionPlan compile(List<WorldVector> route) {
         return MovementExecutionPlan.compile(route, REGISTRY, CONTEXT);
     }

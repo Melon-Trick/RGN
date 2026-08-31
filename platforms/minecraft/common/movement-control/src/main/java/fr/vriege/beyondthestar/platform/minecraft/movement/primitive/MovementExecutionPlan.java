@@ -113,13 +113,21 @@ public final class MovementExecutionPlan {
         }
 
         MovementEvaluation evaluation = evaluations.get(cursor);
-        WorldVector target = continuousTarget(projection);
+        WorldVector target = executionTarget(projection);
         double horizontalX = position.x() - projection.position().x();
         double horizontalZ = position.z() - projection.position().z();
         double crossTrackError = Math.sqrt(horizontalX * horizontalX + horizontalZ * horizontalZ);
         double localTolerance = localCorridorTolerance(projection);
         return new Guidance(
                 cursor, target, projection.position(), crossTrackError, crossTrackError > localTolerance, evaluation);
+    }
+
+    private WorldVector executionTarget(SegmentProjection projection) {
+        MovementMode mode = evaluations.get(cursor).mode();
+        if ((mode == MovementMode.JUMP || mode == MovementMode.FALL) && cursor + 2 < points.size()) {
+            return points.get(cursor + 2);
+        }
+        return continuousTarget(projection);
     }
 
     private WorldVector continuousTarget(SegmentProjection projection) {

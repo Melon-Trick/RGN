@@ -16,6 +16,7 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.MovementPlanSegment;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementRoutePoint;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationBlockageCause;
 import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
+import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerMovementCapabilities;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher;
 import fr.vriege.beyondthestar.platform.minecraft.event.MovementGuidanceEvent;
@@ -45,6 +46,7 @@ public final class NativeMovementModule implements PlatformModule, AutoCloseable
     private final CorridorDeviationMonitor corridorDeviation;
     private final MovementPrimitiveRegistry primitiveRegistry;
     private final MovementContext movementContext;
+    private final JumpCommandLatch jumpLatch = new JumpCommandLatch();
     private PlayerFrame previousFrame;
     private MovementExecutionPlan executionPlan;
     private boolean routeAssigned;
@@ -97,9 +99,24 @@ public final class NativeMovementModule implements PlatformModule, AutoCloseable
         stopPending = false;
         progress.reset();
         corridorDeviation.reset();
+        jumpLatch.reset();
     }
 
     public List<MovementPlanSegment> setPath(NavigationPath path, long requestId, List<MovementRoutePoint> route) {
+        return setPath(path, requestId, route, movementContext.physics());
+    }
+
+    public List<MovementPlanSegment> setPath(
+            NavigationPath path,
+            long requestId,
+            List<MovementRoutePoint> route,
+            PlayerMovementCapabilities capabilities) {
+        Objects.requireNonNull(capabilities, "capabilities");
+        return setPath(path, requestId, route, MovementPhysics.from(capabilities));
+    }
+
+    private List<MovementPlanSegment> setPath(
+            NavigationPath path, long requestId, List<MovementRoutePoint> route, MovementPhysics physics) {
         if (requestId < 0L) {
             throw new IllegalArgumentException("requestId must not be negative");
         }
@@ -107,7 +124,8 @@ public final class NativeMovementModule implements PlatformModule, AutoCloseable
             setPath(path, requestId);
             return List.of();
         }
-        MovementExecutionPlan compiled = MovementExecutionPlan.compileRoute(route, primitiveRegistry, movementContext);
+        MovementExecutionPlan compiled =
+                MovementExecutionPlan.compileRoute(route, primitiveRegistry, new MovementContext(physics));
         controller.setPath(path);
         executionPlan = compiled;
         routeRequestId = requestId;
@@ -115,6 +133,7 @@ public final class NativeMovementModule implements PlatformModule, AutoCloseable
         stopPending = false;
         progress.reset();
         corridorDeviation.reset();
+        jumpLatch.reset();
         return compiled.segments();
     }
 
@@ -126,6 +145,7 @@ public final class NativeMovementModule implements PlatformModule, AutoCloseable
         stopPending = false;
         progress.reset();
         corridorDeviation.reset();
+        jumpLatch.reset();
     }
 
     public void clear() {
@@ -137,6 +157,7 @@ public final class NativeMovementModule implements PlatformModule, AutoCloseable
         previousFrame = null;
         progress.reset();
         corridorDeviation.reset();
+        jumpLatch.reset();
     }
 
     @Override
@@ -175,6 +196,7 @@ public final class NativeMovementModule implements PlatformModule, AutoCloseable
                 routeRequestId = 0L;
                 progress.reset();
                 corridorDeviation.reset();
+                jumpLatch.reset();
                 publisher.publish(new NavigationCompletedEvent(event.sequence()));
             } else {
                 boolean leftCorridor = guidance != null
@@ -199,6 +221,7 @@ public final class NativeMovementModule implements PlatformModule, AutoCloseable
             routeRequestId = 0L;
             progress.reset();
             corridorDeviation.reset();
+            jumpLatch.reset();
             publisher.publish(new NavigationFailureEvent(event.sequence(), "movement-update", safeMessage(failure)));
             publisher.publish(new MovementIntentEvent(event.sequence(), MovementIntent.idle()));
         } finally {
@@ -227,6 +250,7 @@ public final class NativeMovementModule implements PlatformModule, AutoCloseable
                 cause));
         progress.reset();
         corridorDeviation.reset();
+        jumpLatch.reset();
     }
 
     private MovementState toMovementState(PlayerFrame frame) {
@@ -254,7 +278,7 @@ public final class NativeMovementModule implements PlatformModule, AutoCloseable
         if (guidance != null) {
             direction = guidance.target().subtract(frame.position()).normalizedHorizontal();
             speed = guidance.evaluation().speedMultiplier();
-            jump = frame.onGround() && guidance.evaluation().jump();
+            jump = jumpLatch.update(guidance.evaluation().jump(), frame.onGround(), frame.deltaSeconds());
             crouch = guidance.evaluation().crouch();
         } else {
             NavigationVector navigationDirection = new NavigationVector(
@@ -265,10 +289,10 @@ public final class NativeMovementModule implements PlatformModule, AutoCloseable
                     .normalizedHorizontal();
             float maximumSpeed = agent.maximumSpeed();
             speed = maximumSpeed > 0.0F ? Math.clamp(command.desiredSpeed() / maximumSpeed, 0.0F, 1.0F) : 0.0F;
-            jump = false;
+            jump = jumpLatch.update(false, frame.onGround(), frame.deltaSeconds());
             crouch = false;
         }
-        boolean active = speed > 0.0F && !direction.equals(WorldVector.ZERO);
+        boolean active = speed > 0.0F && (!direction.equals(WorldVector.ZERO) || jump || crouch);
         return new MovementIntent(direction, speed, jump, speed >= config.sprintThreshold(), crouch, active);
     }
 

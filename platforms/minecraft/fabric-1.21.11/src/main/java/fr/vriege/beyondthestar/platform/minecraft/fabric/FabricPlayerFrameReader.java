@@ -1,8 +1,10 @@
 package fr.vriege.beyondthestar.platform.minecraft.fabric;
 
 import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
+import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerMovementCapabilities;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
 
 final class FabricPlayerFrameReader {
@@ -20,6 +22,12 @@ final class FabricPlayerFrameReader {
                 player.getXRot(),
                 player.onGround(),
                 player.horizontalCollision,
-                player.verticalCollision);
+                player.verticalCollision,
+                new PlayerMovementCapabilities(
+                        player.getAttributeValue(Attributes.STEP_HEIGHT),
+                        player.getAttributeValue(Attributes.JUMP_STRENGTH),
+                        player.getAttributeValue(Attributes.GRAVITY),
+                        player.getAttributeValue(Attributes.MOVEMENT_SPEED),
+                        player.getAttributeValue(Attributes.SAFE_FALL_DISTANCE)));
     }
 }
