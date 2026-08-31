@@ -281,25 +281,20 @@ through CLion's **Code | Analyze Code | View Offline Inspection Results**.
 
 Java quality uses two complementary analyzers across both `bindings/java` and
 `platforms/minecraft`. Qodana Community JVM runs the versioned IntelliJ
-recommended inspection profile, each Gradle root carries a shared IntelliJ
-project profile, and SonarQube provides cross-project quality and maintainability
-analysis. No Docker runtime is required. Close IntelliJ before invoking its
-headless inspector; inspections remain live inside the IDE while it is open:
+recommended inspection profile, while SonarQube for IDE performs local,
+standalone maintainability analysis. Each Gradle root carries the shared
+IntelliJ profile and declares the Sonar plugin as an IDE dependency. Sonar is
+not connected to a server and requires no account, URL or token. No Docker
+runtime is required. Close IntelliJ before invoking its headless inspector;
+inspections remain live inside the IDE while it is open:
 
 ```powershell
 .\tools\lint\run_java_inspections.ps1
-
-$env:SONAR_HOST_URL = "https://sonarqube.example.com"
-$env:SONAR_TOKEN = "<token>"
-.\tools\lint\run_sonar.ps1
 ```
 
 Local IntelliJ reports remain under `build/Windows/intellij-inspections`.
-Qodana also runs natively in CI. Sonar uses the project keys
-`beyond-the-stars-java-sdk` and `beyond-the-stars-minecraft`; either can be
-overridden with Gradle's `sonarProjectKey` property. CI enables Sonar
-automatically when the `SONAR_HOST_URL` repository variable and `SONAR_TOKEN`
-secret are configured.
+Qodana also runs natively in CI. SonarQube for IDE remains deliberately local;
+the CI workflow contains no Sonar server, credentials or upload step.
 
 Java formatting is enforced with Palantir Java Format through Spotless. The
 same pinned formatter covers the SDK and every Minecraft module, normalizes

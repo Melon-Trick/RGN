@@ -1,0 +1,3 @@
+<component name="ExternalDependencies">
+  <plugin id="org.sonarlint.idea" />
+</component>
