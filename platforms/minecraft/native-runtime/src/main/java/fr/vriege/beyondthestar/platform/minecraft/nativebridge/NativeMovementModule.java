@@ -14,10 +14,7 @@ import fr.vriege.beyondthestar.Vec3;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementIntent;
 import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
-import fr.vriege.beyondthestar.platform.minecraft.event.MovementIntentEvent;
-import fr.vriege.beyondthestar.platform.minecraft.event.NavigationFailureEvent;
-import fr.vriege.beyondthestar.platform.minecraft.event.NavigationCompletedEvent;
-import fr.vriege.beyondthestar.platform.minecraft.event.PlayerFrameEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.*;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.EventRouter;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformModule;
 import fr.vriege.beyondthestar.platform.minecraft.world.MinecraftNavigationCoordinates;
@@ -75,7 +72,7 @@ public final class NativeMovementModule implements PlatformModule, AutoCloseable
         router.subscribe(PlayerFrameEvent.class, PRIORITY, this::onFrame);
     }
 
-    private void onFrame(PlayerFrameEvent event, fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher publisher) {
+    private void onFrame(PlayerFrameEvent event, EventPublisher publisher) {
         PlayerFrame frame = event.frame();
         if (!routeAssigned) {
             if (stopPending) {
