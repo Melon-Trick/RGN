@@ -29,6 +29,7 @@ import fr.vriege.beyondthestar.platform.minecraft.event.NavigationTargetEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.PlayerFrameEvent;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.EventRouter;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformModule;
+import fr.vriege.beyondthestar.platform.minecraft.world.MinecraftNavigationCoordinates;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicReference;
@@ -107,11 +108,11 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         }
         try {
             float[] worldTriangles = geometry.triangles();
-            float[] nativeTriangles = worldTriangles.clone();
+            float[] nativeTriangles = MinecraftNavigationCoordinates.toNavigationTriangleSoup(worldTriangles);
             Bounds3 bounds = new Bounds3(toVec3(geometry.minimum()), toVec3(geometry.maximum()));
             GroundNavigationConfig config = minecraftGroundConfig();
-            try (GroundNavigation navigation = sdk.createGroundNavigation(
-                    new TriangleMesh(toNavigationTriangles(nativeTriangles)), bounds, config)) {
+            try (GroundNavigation navigation =
+                    sdk.createGroundNavigation(new TriangleMesh(nativeTriangles), bounds, config)) {
                 GroundNavigationInfo info = navigation.info();
                 GroundQueryEvidence evidence =
                         GroundQueryEvidence.collect(worldTriangles, start.position(), config, info);
@@ -283,15 +284,6 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
 
     private static Vec3 toVec3(WorldVector value) {
         return new Vec3((float) value.x(), (float) value.z(), (float) value.y());
-    }
-
-    private static float[] toNavigationTriangles(float[] minecraft) {
-        for (int index = 0; index < minecraft.length; index += 3) {
-            float minecraftY = minecraft[index + 1];
-            minecraft[index + 1] = minecraft[index + 2];
-            minecraft[index + 2] = minecraftY;
-        }
-        return minecraft;
     }
 
     @Override
