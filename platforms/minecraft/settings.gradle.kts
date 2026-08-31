@@ -15,16 +15,21 @@ dependencyResolutionManagement {
 
 rootProject.name = "beyond-the-stars-minecraft"
 
-include(
+val reusableModules = listOf(
     "contracts",
     "runtime",
     "world-mapping",
     "movement-control",
     "camera-control",
     "native-runtime",
-    "fabric-1.21.11",
     "testkit"
 )
+include(reusableModules)
+reusableModules.forEach { module ->
+    project(":$module").projectDir = file("common/$module")
+}
+
+include("fabric-1.21.11")
 
 includeBuild("../../bindings/java") {
     dependencySubstitution {

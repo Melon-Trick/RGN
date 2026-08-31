@@ -5,16 +5,20 @@ inside Minecraft Java Edition 1.21.11. Minecraft and Fabric types are confined
 to `fabric-1.21.11`; every other module compiles and tests without launching the
 game.
 
-## Modules
+## Structure
 
-- `contracts`: immutable frames, intents, actuations, events and host ports.
-- `runtime`: deterministic typed event routing and tick orchestration.
-- `world-mapping`: coordinate transforms and block-delta contracts.
-- `movement-control`: world-relative direction to local movement axes.
-- `camera-control`: optional movement-follow policy and bounded smooth view.
-- `native-runtime`: the only bridge to the Java navigation SDK.
+- `common/contracts`: immutable frames, intents, actuations, events and host ports.
+- `common/runtime`: deterministic typed event routing and tick orchestration.
+- `common/world-mapping`: coordinate transforms and block-delta contracts.
+- `common/movement-control`: world-relative direction to local movement axes.
+- `common/camera-control`: optional movement-follow policy and bounded smooth view.
+- `common/native-runtime`: the only bridge to the Java navigation SDK.
+- `common/testkit`: reusable recorders plus platform-level deterministic tests.
 - `fabric-1.21.11`: Fabric entrypoint, commands, incremental collision capture and actuation hooks.
-- `testkit`: reusable recorders plus platform-level deterministic tests.
+
+Gradle keeps the short project coordinates (`:runtime`, `:native-runtime`, and
+so on), while every reusable library is physically centralized below
+`common/`. The executable Fabric adapter remains visibly separate.
 
 The game must be launched with Java 22 or newer and
 `--enable-native-access=ALL-UNNAMED` because the native SDK uses the stable Java
