@@ -36,6 +36,7 @@ jobs:
       - name: Run Qodana Community JVM
         uses: JetBrains/qodana-action@v2026.2
         with:
+          args: --within-docker false
           upload-result: true
 
   sonar:

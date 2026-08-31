@@ -1,62 +1,99 @@
 [CmdletBinding()]
 param(
-    [string]$Image = "jetbrains/qodana-jvm-community:2026.2",
+    [ValidateSet("json", "xml", "plain")]
+    [string]$Format = "xml",
 
-    [switch]$Pull
+    [switch]$ChangedFilesOnly,
+
+    [string]$IdeaHome
 )
 
 $ErrorActionPreference = "Stop"
 $repositoryRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..\..")).Path
-$auditRoot = Join-Path $repositoryRoot "build\Windows\qodana"
+$auditRoot = Join-Path $repositoryRoot "build\Windows\intellij-inspections"
 $cacheRoot = Join-Path $auditRoot "cache"
+$properties = Join-Path $auditRoot "inspect.properties"
 $timestamp = [DateTime]::UtcNow.ToString("yyyyMMddTHHmmssZ")
-$outputDirectory = Join-Path $auditRoot "reports\$timestamp"
+$reportRoot = Join-Path $auditRoot "reports\$timestamp"
 
-$docker = Get-Command docker -ErrorAction SilentlyContinue
-if (-not $docker) {
-    throw "Docker is required to run the versioned IntelliJ inspections."
-}
-
-& $docker.Source info --format "{{.ServerVersion}}" *> $null
-if ($LASTEXITCODE -ne 0) {
-    throw "Docker Desktop is installed but its engine is not running. Start Docker Desktop and retry."
-}
-
-New-Item -ItemType Directory -Force -Path $outputDirectory, $cacheRoot | Out-Null
-
-if ($Pull) {
-    Write-Host "Updating the Qodana Community JVM image..."
-    & $docker.Source pull $Image
-    if ($LASTEXITCODE -ne 0) {
-        throw "Docker could not pull $Image."
+if (-not $IdeaHome) {
+    $jetBrainsRoot = Join-Path $env:ProgramFiles "JetBrains"
+    $idea = Get-ChildItem $jetBrainsRoot -Directory -Filter "IntelliJ IDEA *" |
+        Sort-Object Name -Descending |
+        Select-Object -First 1
+    if (-not $idea) {
+        throw "No IntelliJ IDEA installation was found under $jetBrainsRoot."
     }
+    $IdeaHome = $idea.FullName
 }
 
-$arguments = @(
-    "run"
-    "--rm"
-    "--volume", "${repositoryRoot}:/data/project"
-    "--volume", "${outputDirectory}:/data/results"
-    "--volume", "${cacheRoot}:/data/cache"
-)
-if ($env:QODANA_TOKEN) {
-    $arguments += @("--env", "QODANA_TOKEN")
-}
-$arguments += $Image
-
-Write-Host "Running IntelliJ inspections for the Java SDK and Minecraft platform..."
-& $docker.Source @arguments
-if ($LASTEXITCODE -ne 0) {
-    throw "Qodana inspections failed with exit code $LASTEXITCODE."
+$inspector = Join-Path $IdeaHome "bin\inspect.bat"
+if (-not (Test-Path -LiteralPath $inspector -PathType Leaf)) {
+    throw "The IntelliJ IDEA command-line inspector was not found: $inspector"
 }
 
-$reports = @(Get-ChildItem $outputDirectory -Recurse -File)
-if ($reports.Count -eq 0) {
-    throw "Qodana finished without producing an inspection report."
+$runningIdea = @(Get-Process idea64 -ErrorAction SilentlyContinue)
+if ($runningIdea.Count -gt 0) {
+    throw "Close IntelliJ IDEA before running the headless inspector. The IDE already performs these inspections while it is open."
 }
 
-Write-Host "IntelliJ/Qodana reports: $outputDirectory"
-$reports |
+$projects = [ordered]@{
+    "java-sdk" = Join-Path $repositoryRoot "bindings\java"
+    "minecraft" = Join-Path $repositoryRoot "platforms\minecraft"
+}
+
+New-Item -ItemType Directory -Force -Path $reportRoot, $cacheRoot | Out-Null
+
+$normalizedCacheRoot = $cacheRoot.Replace('\', '/')
+@(
+    "idea.config.path=$normalizedCacheRoot/config"
+    "idea.system.path=$normalizedCacheRoot/system"
+    "idea.log.path=$normalizedCacheRoot/log"
+    "idea.plugins.path=$normalizedCacheRoot/config/plugins"
+) | Set-Content -LiteralPath $properties -Encoding utf8NoBOM
+
+$previousProperties = $env:IDEA_PROPERTIES
+try {
+    $env:IDEA_PROPERTIES = $properties
+
+    foreach ($entry in $projects.GetEnumerator()) {
+        $projectRoot = $entry.Value
+        $profile = Join-Path $projectRoot ".idea\inspectionProfiles\Project_Default.xml"
+        $outputDirectory = Join-Path $reportRoot $entry.Key
+
+        if (-not (Test-Path -LiteralPath $profile -PathType Leaf)) {
+            throw "The IntelliJ inspection profile is missing: $profile"
+        }
+        New-Item -ItemType Directory -Force -Path $outputDirectory | Out-Null
+
+        $arguments = @(
+            $projectRoot
+            $profile
+            $outputDirectory
+            "-format", $Format
+            "-v2"
+        )
+        if ($ChangedFilesOnly) {
+            $arguments += "-changes"
+        }
+
+        Write-Host "Running IntelliJ inspections for $($entry.Key)..."
+        & $inspector @arguments
+        if ($LASTEXITCODE -ne 0) {
+            throw "IntelliJ inspections for $($entry.Key) failed with exit code $LASTEXITCODE."
+        }
+
+        $reports = @(Get-ChildItem $outputDirectory -Recurse -File)
+        if ($reports.Count -eq 0) {
+            throw "IntelliJ finished without producing a report for $($entry.Key)."
+        }
+    }
+} finally {
+    $env:IDEA_PROPERTIES = $previousProperties
+}
+
+Write-Host "IntelliJ inspection reports: $reportRoot"
+Get-ChildItem $reportRoot -Recurse -File |
     Sort-Object FullName |
     Select-Object FullName, Length |
     Format-Table -AutoSize
