@@ -361,12 +361,14 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
 
     const float startPosition[3]{start.x, start.z, start.y};
     const float goalPosition[3]{goal.x, goal.z, goal.y};
-    const float extent[3]{std::max(implementation_->settings.agentRadius * 2.0F,
-                                   implementation_->settings.cellSize * 2.0F),
-                          std::max(implementation_->settings.agentHeight,
-                                   implementation_->settings.maximumClimb * 2.0F),
-                          std::max(implementation_->settings.agentRadius * 2.0F,
-                                   implementation_->settings.cellSize * 2.0F)};
+    const float horizontalProjectionExtent =
+        std::max({implementation_->settings.agentRadius * 4.0F,
+                  implementation_->settings.cellSize * 8.0F,
+                  implementation_->settings.maximumClimb * 2.0F});
+    const float verticalProjectionExtent = std::max(implementation_->settings.agentHeight * 2.0F,
+                                                    implementation_->settings.maximumClimb * 2.0F);
+    const float extent[3]{
+        horizontalProjectionExtent, verticalProjectionExtent, horizontalProjectionExtent};
     dtQueryFilter filter;
     filter.setIncludeFlags(1);
     filter.setExcludeFlags(0);
@@ -376,10 +378,12 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
     float nearestGoal[3]{};
     if (dtStatusFailed(implementation_->query->findNearestPoly(
             startPosition, extent, &filter, &startReference, nearestStart))
-        || dtStatusFailed(implementation_->query->findNearestPoly(
+        || startReference == 0)
+        return {PathStatus::noPath, {}, "start is outside the ground navmesh projection range"};
+    if (dtStatusFailed(implementation_->query->findNearestPoly(
             goalPosition, extent, &filter, &goalReference, nearestGoal))
-        || startReference == 0 || goalReference == 0)
-        return {PathStatus::noPath, {}, "start or goal is outside the ground navmesh"};
+        || goalReference == 0)
+        return {PathStatus::noPath, {}, "goal is outside the ground navmesh projection range"};
 
     const std::size_t polygonBudget =
         std::min({implementation_->settings.maximumPathPolygons,

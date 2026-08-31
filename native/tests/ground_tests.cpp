@@ -39,6 +39,13 @@ int main() {
             && distance(path.path.points.front().position, {-3.0F, -3.0F, 0.0F}) < 1.0F
             && distance(path.path.points.back().position, {3.0F, 3.0F, 0.0F}) < 1.0F,
         "ground and volumetric providers must return the same portable PathResult contract");
+    const auto projected = provider->findPath({-4.2F, -3.0F, 0.0F}, {4.2F, 3.0F, 0.0F});
+    ok &= require(static_cast<bool>(projected),
+                  "ground queries must project endpoints across raster erosion and block edges");
+    const auto outside = provider->findPath({-100.0F, -100.0F, 0.0F}, {3.0F, 3.0F, 0.0F});
+    ok &= require(outside.status == PathStatus::noPath
+                      && outside.message == "start is outside the ground navmesh projection range",
+                  "ground projection failures must identify the rejected endpoint");
 
     const auto svo =
         Volume::empty({{4.0F, -4.0F, -4.0F}, {12.0F, 4.0F, 4.0F}}, {1.0F, 0.0F, 1'024});
