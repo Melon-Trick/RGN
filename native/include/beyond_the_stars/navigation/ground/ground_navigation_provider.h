@@ -92,6 +92,8 @@ public:
     [[nodiscard]] Aabb bounds() const noexcept override {
         return field().bounds;
     }
+    /// Finds a corridor and returns cell-scale samples projected onto its detailed ground surface.
+    /// The resulting path preserves discrete height changes needed by physics-driven host adapters.
     [[nodiscard]] PathResult
     findPath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const override;
     [[nodiscard]] const GroundField& field() const noexcept;

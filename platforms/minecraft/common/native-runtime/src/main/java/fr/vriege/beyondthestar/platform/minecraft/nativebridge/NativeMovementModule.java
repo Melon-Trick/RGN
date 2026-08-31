@@ -16,6 +16,7 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher;
 import fr.vriege.beyondthestar.platform.minecraft.event.MovementIntentEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationBlockedEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationCompletedEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationFailureEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.PlayerFrameEvent;
@@ -31,9 +32,11 @@ public final class NativeMovementModule implements PlatformModule, AutoCloseable
     private final MovementController controller;
     private final AgentProfile agent;
     private final NativeMovementConfig config;
+    private final MovementProgressMonitor progress;
     private PlayerFrame previousFrame;
     private boolean routeAssigned;
     private boolean stopPending;
+    private long routeRequestId;
 
     public NativeMovementModule(
             BeyondTheStars sdk,
@@ -43,26 +46,40 @@ public final class NativeMovementModule implements PlatformModule, AutoCloseable
         Objects.requireNonNull(sdk, "sdk");
         this.agent = Objects.requireNonNull(agent, "agent");
         this.config = Objects.requireNonNull(config, "config");
+        progress = new MovementProgressMonitor(config.minimumProgressDistance(), config.stuckTimeoutSeconds());
         controller = sdk.createMovementController(agent, Objects.requireNonNull(controllerConfig, "controllerConfig"));
     }
 
     public void setPath(NavigationPath path) {
+        setPath(path, 0L);
+    }
+
+    public void setPath(NavigationPath path, long requestId) {
+        if (requestId < 0L) {
+            throw new IllegalArgumentException("requestId must not be negative");
+        }
         controller.setPath(path);
+        routeRequestId = requestId;
         routeAssigned = true;
         stopPending = false;
+        progress.reset();
     }
 
     public void setTrajectory(NavigationPath path, NavigationVolume volume, TrajectoryConfig trajectoryConfig) {
         controller.setTrajectory(path, volume, trajectoryConfig);
+        routeRequestId = 0L;
         routeAssigned = true;
         stopPending = false;
+        progress.reset();
     }
 
     public void clear() {
         stopPending = routeAssigned;
         controller.clear();
         routeAssigned = false;
+        routeRequestId = 0L;
         previousFrame = null;
+        progress.reset();
     }
 
     @Override
@@ -89,10 +106,30 @@ public final class NativeMovementModule implements PlatformModule, AutoCloseable
             if (command.reachedPathEnd()) {
                 controller.clear();
                 routeAssigned = false;
+                routeRequestId = 0L;
+                progress.reset();
                 publisher.publish(new NavigationCompletedEvent(event.sequence()));
+            } else if (command.valid()
+                    && intent.active()
+                    && progress.observe(command.remainingDistance(), command.pathPointIndex(), frame.deltaSeconds())) {
+                controller.clear();
+                routeAssigned = false;
+                long blockedRequestId = routeRequestId;
+                routeRequestId = 0L;
+                publisher.publish(new MovementIntentEvent(event.sequence(), MovementIntent.idle()));
+                publisher.publish(new NavigationBlockedEvent(
+                        event.sequence(),
+                        blockedRequestId,
+                        frame.position(),
+                        command.remainingDistance(),
+                        command.pathPointIndex()));
+                progress.reset();
             }
         } catch (NativeException failure) {
+            controller.clear();
             routeAssigned = false;
+            routeRequestId = 0L;
+            progress.reset();
             publisher.publish(new NavigationFailureEvent(event.sequence(), "movement-update", safeMessage(failure)));
             publisher.publish(new MovementIntentEvent(event.sequence(), MovementIntent.idle()));
         } finally {

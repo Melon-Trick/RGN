@@ -29,6 +29,10 @@ public final class FabricWorldCaptureModule implements PlatformModule {
     private static final int BLOCK_BUDGET_PER_TICK = 30_000;
     private static final int MAX_ROUTE_CHUNKS = 16;
     private static final int MAX_TRIANGLES = 250_000;
+    private static final int LOCAL_CORRIDOR_PADDING = 1;
+    private static final int LONG_CORRIDOR_PADDING = 2;
+    private static final int LONG_CORRIDOR_THRESHOLD = 6;
+    private static final int VERTICAL_MARGIN_BLOCKS = 32;
     private Capture capture;
 
     @Override
@@ -95,16 +99,23 @@ public final class FabricWorldCaptureModule implements PlatformModule {
         private Capture(long requestId, ClientLevel level, BlockPos start, WorldVector target) {
             this.requestId = requestId;
             this.level = level;
-            minimumY = level.getMinY();
-            maximumY = level.getMaxY();
             startY = start.getY();
             requestedTarget = target;
-            y = minimumY;
             routeChunks = route(
                     new ChunkPos(start),
                     new ChunkPos(BlockPos.containing(target.x(), target.y(), target.z())),
                     MAX_ROUTE_CHUNKS);
-            chunks = expand(routeChunks);
+            int corridorPadding =
+                    routeChunks.size() >= LONG_CORRIDOR_THRESHOLD ? LONG_CORRIDOR_PADDING : LOCAL_CORRIDOR_PADDING;
+            chunks = expand(routeChunks, corridorPadding);
+            int targetY =
+                    BlockPos.containing(target.x(), target.y(), target.z()).getY();
+            minimumY = Math.max(level.getMinY(), Math.min(startY, targetY) - VERTICAL_MARGIN_BLOCKS);
+            maximumY = Math.min(level.getMaxY(), Math.max(startY, targetY) + VERTICAL_MARGIN_BLOCKS + 3);
+            if (maximumY <= minimumY) {
+                throw new IllegalArgumentException("navigation capture has an empty vertical range");
+            }
+            y = minimumY;
             blocksPerChunk = 16L * 16L * (maximumY - minimumY);
             totalWork = Math.multiplyExact(blocksPerChunk, chunks.size());
         }
@@ -254,11 +265,11 @@ public final class FabricWorldCaptureModule implements PlatformModule {
             }
         }
 
-        private static List<ChunkPos> expand(List<ChunkPos> route) {
+        private static List<ChunkPos> expand(List<ChunkPos> route, int padding) {
             LinkedHashSet<ChunkPos> result = new LinkedHashSet<>();
             for (ChunkPos chunk : route) {
-                for (int offsetX = -2; offsetX <= 2; ++offsetX) {
-                    for (int offsetZ = -2; offsetZ <= 2; ++offsetZ) {
+                for (int offsetX = -padding; offsetX <= padding; ++offsetX) {
+                    for (int offsetZ = -padding; offsetZ <= padding; ++offsetZ) {
                         result.add(new ChunkPos(chunk.x + offsetX, chunk.z + offsetZ));
                     }
                 }

@@ -12,6 +12,18 @@ if (Test-Path -LiteralPath $mingwRuntime -PathType Container) {
     $env:Path = "$mingwRuntime$([IO.Path]::PathSeparator)$env:Path"
 }
 
+if (-not $NativeLibrary -and -not $SkipNativeBuild) {
+    Push-Location $repositoryRoot
+    try {
+        & cmake --preset native-windows-dev
+        if ($LASTEXITCODE -ne 0) { throw 'Native CMake configuration failed.' }
+        & cmake --build --preset native-windows-dev --target beyond_the_stars_c --parallel
+        if ($LASTEXITCODE -ne 0) { throw 'Native shared-library build failed.' }
+    } finally {
+        Pop-Location
+    }
+}
+
 if (-not $NativeLibrary) {
     $searchRoots = @(
         'build\Windows\native-dev\native',
@@ -26,21 +38,6 @@ if (-not $NativeLibrary) {
             -File -Recurse | Select-Object -First 1 -ExpandProperty FullName
         if ($NativeLibrary) { break }
     }
-}
-
-if (-not $NativeLibrary -and -not $SkipNativeBuild) {
-    Push-Location $repositoryRoot
-    try {
-        & cmake --preset native-windows-dev
-        if ($LASTEXITCODE -ne 0) { throw 'Native CMake configuration failed.' }
-        & cmake --build --preset native-windows-dev --target beyond_the_stars_c --parallel
-        if ($LASTEXITCODE -ne 0) { throw 'Native shared-library build failed.' }
-    } finally {
-        Pop-Location
-    }
-    $nativeRoot = Join-Path $repositoryRoot 'build\Windows\native-dev\native'
-    $NativeLibrary = Get-ChildItem -LiteralPath $nativeRoot -Filter '*beyond_the_stars_c.dll' `
-        -File -Recurse | Select-Object -First 1 -ExpandProperty FullName
 }
 
 if (-not $NativeLibrary -or -not (Test-Path -LiteralPath $NativeLibrary -PathType Leaf)) {

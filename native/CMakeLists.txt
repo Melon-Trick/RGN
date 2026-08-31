@@ -60,8 +60,13 @@ function(bts_configure_object_target target)
     set_target_properties(${target} PROPERTIES
         CXX_EXTENSIONS OFF
         CXX_VISIBILITY_PRESET hidden
-        VISIBILITY_INLINES_HIDDEN YES
         POSITION_INDEPENDENT_CODE ON)
+    # CMake maps inline visibility to a MinGW-only GCC flag that clang-tidy's
+    # Clang parser does not understand. Production builds retain the flag;
+    # analysis builds omit only this linker-visibility optimization.
+    if(NOT MINGW OR NOT BEYONDTHESTARS_ENABLE_CLANG_TIDY)
+        set_property(TARGET ${target} PROPERTY VISIBILITY_INLINES_HIDDEN YES)
+    endif()
     if(WIN32)
         target_compile_definitions(${target} PRIVATE NOMINMAX)
     endif()

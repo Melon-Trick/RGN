@@ -18,6 +18,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -29,8 +30,8 @@ struct GeometryData {
     std::vector<int> indices;
 };
 
-GroundBuildResult fail(GroundBuildStatus status, std::string message) {
-    return {status, {}, std::move(message)};
+GroundBuildResult fail(GroundBuildStatus status, std::string_view message) {
+    return {status, {}, std::string(message)};
 }
 
 std::optional<GeometryData> collectGeometry(const GeometryProvider& geometry,
@@ -411,25 +412,78 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
     std::vector<unsigned char> flags(straightBudget);
     std::vector<dtPolyRef> references(straightBudget);
     int straightCount{};
-    if (dtStatusFailed(implementation_->query->findStraightPath(nearestStart,
-                                                                nearestGoal,
-                                                                corridor.data(),
-                                                                corridorCount,
-                                                                straight.data(),
-                                                                flags.data(),
-                                                                references.data(),
-                                                                &straightCount,
-                                                                static_cast<int>(straightBudget)))
-        || straightCount <= 0)
-        return {PathStatus::noPath, {}, "ground straight-path extraction failed"};
+    const dtStatus straightStatus =
+        implementation_->query->findStraightPath(nearestStart,
+                                                 nearestGoal,
+                                                 corridor.data(),
+                                                 corridorCount,
+                                                 straight.data(),
+                                                 flags.data(),
+                                                 references.data(),
+                                                 &straightCount,
+                                                 static_cast<int>(straightBudget),
+                                                 DT_STRAIGHTPATH_ALL_CROSSINGS);
+    if (dtStatusFailed(straightStatus))
+        return {PathStatus::noPath, {}, "ground surface-path extraction failed"};
+    if (dtStatusDetail(straightStatus, DT_BUFFER_TOO_SMALL))
+        return {PathStatus::budgetExceeded, {}, "ground surface-path point budget exhausted"};
+    if (straightCount <= 0)
+        return {PathStatus::noPath, {}, "ground surface-path extraction produced no points"};
 
     Path path;
     path.expandedNodes = static_cast<std::size_t>(corridorCount);
-    path.points.reserve(static_cast<std::size_t>(straightCount));
-    for (int index = 0; index < straightCount; ++index) {
-        const std::size_t offset = static_cast<std::size_t>(index) * 3U;
-        path.points.push_back(
-            {{straight[offset], straight[offset + 2], straight[offset + 1]}, 0, {}});
+    path.points.reserve(std::min(straightBudget, static_cast<std::size_t>(straightCount) * 4U));
+    path.points.push_back({{straight[0], straight[2], straight[1]}, 0, {}});
+    float surfaceHeight = straight[1];
+    const float projectionExtent[3]{implementation_->settings.cellSize * 2.0F,
+                                    std::max(implementation_->settings.agentHeight,
+                                             implementation_->settings.maximumClimb * 2.0F),
+                                    implementation_->settings.cellSize * 2.0F};
+    const float maximumHeightChange =
+        implementation_->settings.maximumClimb + implementation_->settings.cellHeight * 2.0F;
+    for (int segment = 1; segment < straightCount; ++segment) {
+        const std::size_t fromOffset = static_cast<std::size_t>(segment - 1) * 3U;
+        const std::size_t toOffset = static_cast<std::size_t>(segment) * 3U;
+        const float differenceX = straight[toOffset] - straight[fromOffset];
+        const float differenceZ = straight[toOffset + 2] - straight[fromOffset + 2];
+        const float horizontalLength =
+            std::sqrt(differenceX * differenceX + differenceZ * differenceZ);
+        const int samples = std::max(
+            1, static_cast<int>(std::ceil(horizontalLength / implementation_->settings.cellSize)));
+        for (int sample = 1; sample <= samples; ++sample) {
+            const float alpha = static_cast<float>(sample) / static_cast<float>(samples);
+            float probe[3]{straight[fromOffset] + differenceX * alpha,
+                           surfaceHeight,
+                           straight[fromOffset + 2] + differenceZ * alpha};
+            dtPolyRef surfaceReference{};
+            float nearest[3]{};
+            if (dtStatusFailed(implementation_->query->findNearestPoly(
+                    probe, projectionExtent, &filter, &surfaceReference, nearest))
+                || surfaceReference == 0)
+                return {PathStatus::noPath,
+                        {},
+                        "ground surface projection failed inside the polygon corridor"};
+            float projectedHeight{};
+            const bool overSurface = dtStatusSucceed(
+                implementation_->query->getPolyHeight(surfaceReference, probe, &projectedHeight));
+            const float nextHeight = overSurface ? projectedHeight : nearest[1];
+            if (std::abs(nextHeight - surfaceHeight) > maximumHeightChange)
+                return {PathStatus::noPath,
+                        {},
+                        "ground surface path contains an unsupported vertical discontinuity"};
+            surfaceHeight = nextHeight;
+            const Vec3 position{overSurface ? probe[0] : nearest[0],
+                                overSurface ? probe[2] : nearest[2],
+                                surfaceHeight};
+            if (distance(path.points.back().position, position)
+                > implementation_->settings.cellSize * 0.1F) {
+                if (path.points.size() >= straightBudget)
+                    return {PathStatus::budgetExceeded,
+                            {},
+                            "ground surface-path point budget exhausted"};
+                path.points.push_back({position, 0, {}});
+            }
+        }
     }
     path.cost = pathLength(path);
     return {PathStatus::success, std::move(path), {}};

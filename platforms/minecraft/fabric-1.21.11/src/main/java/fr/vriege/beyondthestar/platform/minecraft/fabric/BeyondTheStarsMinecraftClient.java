@@ -1,7 +1,6 @@
 package fr.vriege.beyondthestar.platform.minecraft.fabric;
 
 import fr.vriege.beyondthestar.BeyondTheStars;
-import fr.vriege.beyondthestar.MovementControllerConfig;
 import fr.vriege.beyondthestar.platform.minecraft.camera.CameraControlModule;
 import fr.vriege.beyondthestar.platform.minecraft.camera.CameraFollowConfig;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationStatus;
@@ -113,7 +112,7 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
             NativeMovementModule movement = new NativeMovementModule(
                     sdk,
                     MinecraftPlayerProfile.standard(),
-                    MovementControllerConfig.defaults(),
+                    MinecraftPlayerProfile.controller(),
                     NativeMovementConfig.defaults());
             return new NativeComponents(sdk, movement, new NativeGroundNavigationModule(sdk, movement));
         } catch (RuntimeException | LinkageError failure) {

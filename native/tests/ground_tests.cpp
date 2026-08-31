@@ -1,5 +1,6 @@
 #include <beyond_the_stars/navigation/navigation.h>
 
+#include <cmath>
 #include <cstdlib>
 #include <iostream>
 #include <memory>
@@ -46,6 +47,45 @@ int main() {
     ok &= require(outside.status == PathStatus::noPath
                       && outside.message == "start is outside the ground navmesh projection range",
                   "ground projection failures must identify the rejected endpoint");
+
+    TriangleSoup steppedFloor({
+        {{-4.0F, -4.0F, 0.0F}, {0.0F, 4.0F, 0.0F}, {-4.0F, 4.0F, 0.0F}},
+        {{-4.0F, -4.0F, 0.0F}, {0.0F, -4.0F, 0.0F}, {0.0F, 4.0F, 0.0F}},
+        {{0.0F, -4.0F, 1.0F}, {4.0F, 4.0F, 1.0F}, {0.0F, 4.0F, 1.0F}},
+        {{0.0F, -4.0F, 1.0F}, {4.0F, -4.0F, 1.0F}, {4.0F, 4.0F, 1.0F}},
+    });
+    GroundBuildSettings steppedSettings;
+    steppedSettings.cellSize = 0.25F;
+    steppedSettings.cellHeight = 0.1F;
+    steppedSettings.agentRadius = 0.2F;
+    steppedSettings.maximumClimb = 1.25F;
+    steppedSettings.minimumRegionSize = 1;
+    steppedSettings.mergedRegionSize = 2;
+    GroundNavigationProvider steppedProvider;
+    const auto steppedBuild = steppedProvider.build(
+        steppedFloor, {{-4.0F, -4.0F, -1.0F}, {4.0F, 4.0F, 3.0F}}, steppedSettings);
+    const auto steppedPath = steppedProvider.findPath({-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 1.0F});
+    bool preservesSurfaceCrossing =
+        steppedBuild && steppedPath && steppedPath.path.points.size() > 2;
+    if (preservesSurfaceCrossing) {
+        preservesSurfaceCrossing = false;
+        for (std::size_t index = 1; index + 1 < steppedPath.path.points.size(); ++index) {
+            const Vec3 point = steppedPath.path.points[index].position;
+            if (std::abs(point.x) < 0.5F && point.z >= 0.0F && point.z <= 1.0F) {
+                preservesSurfaceCrossing = true;
+                break;
+            }
+        }
+    }
+    if (!preservesSurfaceCrossing) {
+        std::cerr << "stepped ground status=" << static_cast<int>(steppedPath.status)
+                  << " points=" << steppedPath.path.points.size() << '\n';
+        for (const PathPoint& point : steppedPath.path.points)
+            std::cerr << "  " << point.position.x << ',' << point.position.y << ','
+                      << point.position.z << '\n';
+    }
+    ok &= require(preservesSurfaceCrossing,
+                  "ground paths must retain polygon crossings on stepped surfaces");
 
     const auto svo =
         Volume::empty({{4.0F, -4.0F, -4.0F}, {12.0F, 4.0F, 4.0F}}, {1.0F, 0.0F, 1'024});

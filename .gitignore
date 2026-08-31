@@ -9,6 +9,7 @@
 /platforms/minecraft/**/build/
 /platforms/minecraft/run/
 /platforms/minecraft/**/run/
+/platforms/minecraft/**/logs/
 /test/artifacts/
 /tools/rerun/bin/
 /test/benchmarks/results/

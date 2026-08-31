@@ -1,6 +1,7 @@
 package fr.vriege.beyondthestar.platform.minecraft.nativebridge;
 
 import fr.vriege.beyondthestar.AgentProfile;
+import fr.vriege.beyondthestar.MovementControllerConfig;
 import java.util.List;
 
 /** Physical profile calibrated for a standing, sprint-capable vanilla Minecraft player. */
@@ -24,5 +25,10 @@ public final class MinecraftPlayerProfile {
                 320.0F,
                 (float) (Math.PI * 2.0),
                 false);
+    }
+
+    /** Returns follower tolerances suited to discrete block-height transitions. */
+    public static MovementControllerConfig controller() {
+        return new MovementControllerConfig(0.3F, 0.75F, 1.5F);
     }
 }

@@ -17,6 +17,7 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldGeometry;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationBlockedEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationCaptureProgressEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationCompletedEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationFailureEvent;
@@ -36,6 +37,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 public final class NativeGroundNavigationModule implements PlatformModule, AutoCloseable {
     private static final int PRIORITY = 300;
+    private static final int MAXIMUM_RECOVERY_ATTEMPTS = 3;
 
     private final BeyondTheStars sdk;
     private final NativeMovementModule movement;
@@ -46,6 +48,8 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
     private long activeRequest;
     private long requestStartedNanos;
     private WorldVector target;
+    private double arrivalTolerance = 0.35;
+    private int recoveryAttempts;
     private boolean activeSegmentFinal = true;
 
     public NativeGroundNavigationModule(BeyondTheStars sdk, NativeMovementModule movement) {
@@ -60,6 +64,7 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
     @Override
     public void install(EventRouter router) {
         router.subscribe(NavigationTargetEvent.class, PRIORITY, this::onTarget);
+        router.subscribe(NavigationBlockedEvent.class, PRIORITY, this::onBlocked);
         router.subscribe(NavigationCaptureProgressEvent.class, PRIORITY, this::onCaptureProgress);
         router.subscribe(NavigationGeometryEvent.class, PRIORITY, this::onGeometry);
         router.subscribe(NavigationStopEvent.class, PRIORITY, this::onStop);
@@ -81,12 +86,38 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
     }
 
     private void onTarget(NavigationTargetEvent event, EventPublisher publisher) {
+        boolean recovering = event.sequence() == activeRequest && target != null && target.equals(event.target());
         cancelPending();
         movement.clear();
+        if (!recovering) {
+            recoveryAttempts = 0;
+        }
         activeRequest = event.sequence();
         requestStartedNanos = System.nanoTime();
         target = event.target();
-        update(publisher, event.sequence(), NavigationPhase.CAPTURING_WORLD, "capturing loaded world");
+        arrivalTolerance = event.arrivalTolerance();
+        String detail = recovering
+                ? "recovering route " + recoveryAttempts + "/" + MAXIMUM_RECOVERY_ATTEMPTS
+                : "capturing loaded world";
+        update(publisher, event.sequence(), NavigationPhase.CAPTURING_WORLD, detail);
+    }
+
+    private void onBlocked(NavigationBlockedEvent event, EventPublisher publisher) {
+        if (target == null || event.requestId() != activeRequest) {
+            return;
+        }
+        movement.clear();
+        if (recoveryAttempts >= MAXIMUM_RECOVERY_ATTEMPTS) {
+            update(
+                    publisher,
+                    event.sequence(),
+                    NavigationPhase.FAILED,
+                    "stuck after " + recoveryAttempts + " bounded replans · "
+                            + String.format(Locale.ROOT, "%.1f remaining", event.remainingDistance()));
+            return;
+        }
+        ++recoveryAttempts;
+        publisher.publish(new NavigationTargetEvent(activeRequest, target, arrivalTolerance));
     }
 
     private void onGeometry(NavigationGeometryEvent event, EventPublisher publisher) {
@@ -190,7 +221,7 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         try (NavigationPath path = result.path) {
             publisher.publish(
                     new NavigationRouteEvent(event.sequence(), activeRequest, toWorldRoute(path), activeSegmentFinal));
-            movement.setPath(path);
+            movement.setPath(path, activeRequest);
         }
         update(
                 publisher,
@@ -204,15 +235,17 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         movement.clear();
         activeRequest = 0L;
         target = null;
+        recoveryAttempts = 0;
         update(publisher, event.sequence(), NavigationPhase.CANCELLED, "stopped");
     }
 
     private void onCompleted(NavigationCompletedEvent event, EventPublisher publisher) {
         if (!activeSegmentFinal && target != null) {
             update(publisher, event.sequence(), NavigationPhase.CAPTURING_WORLD, "streaming next corridor segment");
-            publisher.publish(new NavigationTargetEvent(activeRequest, target, 0.35));
+            publisher.publish(new NavigationTargetEvent(activeRequest, target, arrivalTolerance));
             return;
         }
+        recoveryAttempts = 0;
         update(publisher, event.sequence(), NavigationPhase.COMPLETED, "goal reached");
     }
 
