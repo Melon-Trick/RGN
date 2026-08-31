@@ -46,6 +46,8 @@ public:
         detachDirectory();
         const SpatialCode code = VoxelPageLayout::pageCode(coordinate);
         auto found = directory_->pages.find(code);
+        if (found == directory_->pages.end() || !found->second)
+            return false;
         if (found->second.use_count() != 1)
             found->second = std::make_shared<Page>(*found->second);
         auto& count = found->second->values[VoxelPageLayout::localIndex(coordinate)];
