@@ -41,6 +41,10 @@ starts the Fabric development client with native access enabled:
 .\platforms\minecraft\run_client.ps1
 ```
 
+CLion's Gradle `fabric-1.21.11:runClient` task also discovers an existing
+repository build automatically. Use the PowerShell launcher once when the
+native library has not been built yet.
+
 An explicit native binary can be selected without rebuilding it:
 
 ```powershell

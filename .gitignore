@@ -8,6 +8,7 @@
 /platforms/minecraft/.gradle/
 /platforms/minecraft/**/build/
 /platforms/minecraft/run/
+/platforms/minecraft/**/run/
 /test/artifacts/
 /tools/rerun/bin/
 /test/benchmarks/results/

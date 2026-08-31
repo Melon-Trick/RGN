@@ -48,6 +48,11 @@ if (-not $NativeLibrary -or -not (Test-Path -LiteralPath $NativeLibrary -PathTyp
 }
 $NativeLibrary = (Resolve-Path -LiteralPath $NativeLibrary).Path
 
+# Keep native discovery independent from Gradle configuration-cache reuse. The
+# Fabric process inherits this value even when runClient was already configured
+# by a previous Gradle invocation.
+$env:BEYOND_THE_STARS_MINECRAFT_NATIVE_LIBRARY = $NativeLibrary
+
 $javaVersion = (& java -version 2>&1 | Select-Object -First 1) -replace '.*"([0-9]+).*', '$1'
 if ([int]$javaVersion -lt 22) {
     throw "JDK 22 or newer is required; detected Java $javaVersion."
