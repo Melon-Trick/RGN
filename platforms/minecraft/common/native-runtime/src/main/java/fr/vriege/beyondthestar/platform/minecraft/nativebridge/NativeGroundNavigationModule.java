@@ -10,6 +10,8 @@ import fr.vriege.beyondthestar.PathQuery;
 import fr.vriege.beyondthestar.TriangleMesh;
 import fr.vriege.beyondthestar.Vec3;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationPhase;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationProjectionOutcome;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationQueryDiagnostics;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationStatus;
 import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldGeometry;
@@ -19,6 +21,7 @@ import fr.vriege.beyondthestar.platform.minecraft.event.NavigationCaptureProgres
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationCompletedEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationFailureEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationGeometryEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationQueryDiagnosticsEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationRouteEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationStatusEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationStopEvent;
@@ -103,25 +106,39 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
             return;
         }
         try {
-            float[] nativeTriangles = toNavigationTriangles(geometry.triangles());
+            float[] worldTriangles = geometry.triangles();
+            float[] nativeTriangles = worldTriangles.clone();
             Bounds3 bounds = new Bounds3(toVec3(geometry.minimum()), toVec3(geometry.maximum()));
             GroundNavigationConfig config = minecraftGroundConfig();
-            try (GroundNavigation navigation =
-                    sdk.createGroundNavigation(new TriangleMesh(nativeTriangles), bounds, config)) {
+            try (GroundNavigation navigation = sdk.createGroundNavigation(
+                    new TriangleMesh(toNavigationTriangles(nativeTriangles)), bounds, config)) {
                 GroundNavigationInfo info = navigation.info();
+                GroundQueryEvidence evidence =
+                        GroundQueryEvidence.collect(worldTriangles, start.position(), config, info);
                 PathQuery query = PathQuery.between(toVec3(start.position()), toVec3(geometry.planningTarget()))
                         .withSmoothing(4);
                 NavigationPath path;
                 try {
                     path = navigation.findPath(query);
                 } catch (RuntimeException failure) {
-                    throw new IllegalStateException(
-                            diagnosticMessage(failure, info, start.position(), geometry.planningTarget()), failure);
+                    if (!Thread.currentThread().isInterrupted() && request == activeRequest) {
+                        NavigationQueryDiagnostics diagnostics = evidence.diagnostics(
+                                request, start.position(), geometry.planningTarget(), projectionOutcome(failure));
+                        publishResult(new Result(
+                                request,
+                                null,
+                                true,
+                                diagnostics,
+                                diagnosticMessage(failure, info, start.position(), geometry.planningTarget())));
+                    }
+                    return;
                 }
+                NavigationQueryDiagnostics diagnostics = evidence.diagnostics(
+                        request, start.position(), geometry.planningTarget(), NavigationProjectionOutcome.SUCCESS);
                 if (Thread.currentThread().isInterrupted() || request != activeRequest) {
                     path.close();
                 } else {
-                    publishResult(new Result(request, path, geometry.finalTarget(), null));
+                    publishResult(new Result(request, path, geometry.finalTarget(), diagnostics, null));
                 }
             }
         } catch (RuntimeException | LinkageError failure) {
@@ -130,6 +147,7 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
                         request,
                         null,
                         true,
+                        null,
                         failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage()));
             }
         }
@@ -144,6 +162,9 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         if (result.requestId != activeRequest) {
             result.closePath();
             return;
+        }
+        if (result.diagnostics != null) {
+            publisher.publish(new NavigationQueryDiagnosticsEvent(event.sequence(), result.diagnostics));
         }
         if (result.failure != null) {
             update(publisher, event.sequence(), NavigationPhase.FAILED, result.failure);
@@ -245,6 +266,17 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
                 + compact(planningTarget);
     }
 
+    private static NavigationProjectionOutcome projectionOutcome(RuntimeException failure) {
+        String message = failure.getMessage();
+        if (message != null && message.startsWith("start is outside the ground navmesh projection range")) {
+            return NavigationProjectionOutcome.START_REJECTED;
+        }
+        if (message != null && message.startsWith("goal is outside the ground navmesh projection range")) {
+            return NavigationProjectionOutcome.GOAL_REJECTED;
+        }
+        return NavigationProjectionOutcome.QUERY_FAILED;
+    }
+
     private static String compact(WorldVector value) {
         return String.format(Locale.ROOT, "(%.1f, %.1f, %.1f)", value.x(), value.y(), value.z());
     }
@@ -268,7 +300,12 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         worker.close();
     }
 
-    private record Result(long requestId, NavigationPath path, boolean finalTarget, String failure) {
+    private record Result(
+            long requestId,
+            NavigationPath path,
+            boolean finalTarget,
+            NavigationQueryDiagnostics diagnostics,
+            String failure) {
         private void closePath() {
             if (path != null) {
                 path.close();

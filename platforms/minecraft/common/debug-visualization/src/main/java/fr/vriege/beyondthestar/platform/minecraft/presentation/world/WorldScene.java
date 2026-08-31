@@ -45,6 +45,12 @@ public record WorldScene(List<WorldPrimitive> primitives) {
             return this;
         }
 
+        public Builder triangle(
+                WorldVector a, WorldVector b, WorldVector c, int color, float width, WorldRenderDepth depth) {
+            primitives.add(new WorldTriangle(a, b, c, color, width, depth));
+            return this;
+        }
+
         public WorldScene build() {
             return new WorldScene(primitives);
         }

@@ -9,6 +9,7 @@ import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldPolyli
 import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldPrimitive;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldRenderDepth;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldScene;
+import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldTriangle;
 import java.util.Objects;
 import java.util.function.Supplier;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
@@ -80,7 +81,16 @@ public final class FabricWorldSceneRenderer {
                             polyline.depth());
                 }
             }
+            case WorldTriangle triangle -> {
+                renderTriangleEdge(triangle.a(), triangle.b(), triangle);
+                renderTriangleEdge(triangle.b(), triangle.c(), triangle);
+                renderTriangleEdge(triangle.c(), triangle.a(), triangle);
+            }
         }
+    }
+
+    private static void renderTriangleEdge(WorldVector start, WorldVector end, WorldTriangle triangle) {
+        applyDepth(Gizmos.line(toVec3(start), toVec3(end), triangle.color(), triangle.width()), triangle.depth());
     }
 
     private static void applyDepth(GizmoProperties properties, WorldRenderDepth depth) {

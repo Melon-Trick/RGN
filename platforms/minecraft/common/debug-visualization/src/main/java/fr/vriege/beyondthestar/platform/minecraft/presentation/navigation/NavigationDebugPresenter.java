@@ -1,12 +1,15 @@
 package fr.vriege.beyondthestar.platform.minecraft.presentation.navigation;
 
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationPhase;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationProjectionOutcome;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationQueryDiagnostics;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationStatus;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldGeometry;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationCaptureProgressEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationGeometryEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationQueryDiagnosticsEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationRouteEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationStatusEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationStopEvent;
@@ -35,6 +38,9 @@ public final class NavigationDebugPresenter implements PlatformModule {
     private static final int PLAYER_COLOR = 0xFFFFFFFF;
     private static final int CAPTURE_COLOR = 0x80B388FF;
     private static final int SEGMENT_GOAL_COLOR = 0xFFFFC857;
+    private static final int PROJECTION_FAILURE_COLOR = 0xFFFF5D73;
+    private static final int PROJECTION_SUCCESS_COLOR = 0xFF66FF66;
+    private static final int CANDIDATE_SURFACE_COLOR = 0xFFFFC857;
 
     private final HudTheme theme = HudTheme.navigation();
 
@@ -44,6 +50,7 @@ public final class NavigationDebugPresenter implements PlatformModule {
     private WorldVector geometryMinimum;
     private WorldVector geometryMaximum;
     private WorldVector planningTarget;
+    private NavigationQueryDiagnostics diagnostics;
     private double captureProgress;
     private boolean enabled = true;
 
@@ -52,6 +59,7 @@ public final class NavigationDebugPresenter implements PlatformModule {
         router.subscribe(NavigationTargetEvent.class, PRIORITY, this::onTarget);
         router.subscribe(NavigationCaptureProgressEvent.class, PRIORITY, this::onProgress);
         router.subscribe(NavigationGeometryEvent.class, PRIORITY, this::onGeometry);
+        router.subscribe(NavigationQueryDiagnosticsEvent.class, PRIORITY, this::onDiagnostics);
         router.subscribe(NavigationStatusEvent.class, PRIORITY, (event, publisher) -> status = event.status());
         router.subscribe(NavigationRouteEvent.class, PRIORITY, this::onRoute);
         router.subscribe(NavigationStopEvent.class, PRIORITY, (event, publisher) -> clear());
@@ -89,6 +97,11 @@ public final class NavigationDebugPresenter implements PlatformModule {
         if (status.phase() == NavigationPhase.CAPTURING_WORLD) {
             panel.progress(captureProgress, phaseColor(status.phase()));
         }
+        if (diagnostics != null && diagnostics.outcome() != NavigationProjectionOutcome.SUCCESS) {
+            panel.text(projectionLabel(), PROJECTION_FAILURE_COLOR)
+                    .text(nearbyGeometryLabel(), theme.mutedColor())
+                    .text(likelySourceLabel(), CANDIDATE_SURFACE_COLOR);
+        }
         return panel.build();
     }
 
@@ -111,6 +124,7 @@ public final class NavigationDebugPresenter implements PlatformModule {
             scene.marker(status.target(), GOAL_COLOR, 0.55F, 2.5F, WorldRenderDepth.ALWAYS_ON_TOP);
         }
         scene.polyline(route, PATH_COLOR, 3.0F, WorldRenderDepth.ALWAYS_ON_TOP);
+        appendQueryDiagnostics(scene);
         return scene.build();
     }
 
@@ -119,6 +133,7 @@ public final class NavigationDebugPresenter implements PlatformModule {
         geometryMinimum = null;
         geometryMaximum = null;
         planningTarget = null;
+        diagnostics = null;
         captureProgress = 0.0;
     }
 
@@ -142,6 +157,12 @@ public final class NavigationDebugPresenter implements PlatformModule {
         geometryMinimum = geometry.minimum();
         geometryMaximum = geometry.maximum();
         planningTarget = geometry.planningTarget();
+    }
+
+    private void onDiagnostics(NavigationQueryDiagnosticsEvent event, EventPublisher publisher) {
+        if (event.diagnostics().requestId() == status.requestId()) {
+            diagnostics = event.diagnostics();
+        }
     }
 
     private void onFrame(PlayerFrameEvent event, EventPublisher publisher) {
@@ -174,6 +195,70 @@ public final class NavigationDebugPresenter implements PlatformModule {
         return detail + " · heap " + usedMebibytes + " MiB";
     }
 
+    private String projectionLabel() {
+        return String.format(
+                Locale.ROOT,
+                "Projection %s · range ±%.1f horizontal / ±%.1f vertical",
+                diagnostics.outcome().name().replace('_', ' '),
+                diagnostics.horizontalProjectionExtent(),
+                diagnostics.verticalProjectionExtent());
+    }
+
+    private String nearbyGeometryLabel() {
+        return String.format(
+                Locale.ROOT,
+                "Nearby %d walkable candidates / %d input tris · %d navmesh polys",
+                diagnostics.nearbyWalkableTriangleCount(),
+                diagnostics.nearbyTriangleCount(),
+                diagnostics.polygonCount());
+    }
+
+    private String likelySourceLabel() {
+        if (diagnostics.nearbyWalkableTriangleCount() == 0) {
+            return "Likely source: Minecraft capture or airborne/non-walkable start";
+        }
+        return "Likely source: navmesh bake clearance, erosion or local rasterization";
+    }
+
+    private void appendQueryDiagnostics(WorldScene.Builder scene) {
+        if (diagnostics == null) {
+            return;
+        }
+        boolean rejected = diagnostics.outcome() != NavigationProjectionOutcome.SUCCESS;
+        int queryColor = rejected ? PROJECTION_FAILURE_COLOR : PROJECTION_SUCCESS_COLOR;
+        scene.marker(diagnostics.start(), queryColor, 0.3F, 2.5F, WorldRenderDepth.ALWAYS_ON_TOP)
+                .marker(diagnostics.goal(), GOAL_COLOR, 0.3F, 2.0F, WorldRenderDepth.ALWAYS_ON_TOP);
+        if (!rejected) {
+            return;
+        }
+        double horizontal = diagnostics.horizontalProjectionExtent();
+        double vertical = diagnostics.verticalProjectionExtent();
+        WorldVector start = diagnostics.start();
+        scene.box(
+                new WorldVector(start.x() - horizontal, start.y() - vertical, start.z() - horizontal),
+                new WorldVector(start.x() + horizontal, start.y() + vertical, start.z() + horizontal),
+                PROJECTION_FAILURE_COLOR,
+                1.5F,
+                WorldRenderDepth.ALWAYS_ON_TOP);
+        if (playerPosition != null && !playerPosition.equals(start)) {
+            scene.arrow(start, playerPosition, SEGMENT_GOAL_COLOR, 1.5F, WorldRenderDepth.ALWAYS_ON_TOP);
+        }
+        float[] triangles = diagnostics.sampledWalkableTriangles();
+        for (int index = 0; index < triangles.length; index += 9) {
+            scene.triangle(
+                    vector(triangles, index),
+                    vector(triangles, index + 3),
+                    vector(triangles, index + 6),
+                    CANDIDATE_SURFACE_COLOR,
+                    1.0F,
+                    WorldRenderDepth.ALWAYS_ON_TOP);
+        }
+    }
+
+    private static WorldVector vector(float[] values, int offset) {
+        return new WorldVector(values[offset], values[offset + 1], values[offset + 2]);
+    }
+
     private static int phaseColor(NavigationPhase phase) {
         return switch (phase) {
             case IDLE, CANCELLED -> 0xFF8295A1;
@@ -191,6 +276,7 @@ public final class NavigationDebugPresenter implements PlatformModule {
         geometryMinimum = null;
         geometryMaximum = null;
         planningTarget = null;
+        diagnostics = null;
         captureProgress = 0.0;
     }
 }

@@ -86,6 +86,14 @@ models into Minecraft drawing and Gizmo calls. The presenter exposes the active
 route, requested goal, streamed segment target, player origin and captured
 corridor without importing a Minecraft or Fabric type.
 
+When a native endpoint projection fails, the debugger draws its exact query
+point and projection range in red, candidate walkable input triangles in
+yellow, and the current player offset as an arrow. The HUD reports local input
+counts alongside native polygon statistics: no yellow candidates points to the
+Minecraft capture or an airborne/non-walkable start, while visible candidates
+that still fail projection narrow the investigation to bake clearance, erosion
+or native rasterization.
+
 Other client mods use the stable facade without publishing platform events or
 accessing native resources directly:
 
