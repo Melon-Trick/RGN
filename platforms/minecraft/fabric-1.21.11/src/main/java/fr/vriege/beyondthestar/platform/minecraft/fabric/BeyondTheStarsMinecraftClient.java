@@ -1,12 +1,12 @@
 package fr.vriege.beyondthestar.platform.minecraft.fabric;
 
-import fr.vriege.beyondthestar.AgentProfile;
 import fr.vriege.beyondthestar.BeyondTheStars;
 import fr.vriege.beyondthestar.MovementControllerConfig;
 import fr.vriege.beyondthestar.platform.minecraft.camera.CameraControlModule;
 import fr.vriege.beyondthestar.platform.minecraft.camera.CameraFollowConfig;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationStatus;
 import fr.vriege.beyondthestar.platform.minecraft.movement.MovementControlModule;
+import fr.vriege.beyondthestar.platform.minecraft.nativebridge.MinecraftPlayerProfile;
 import fr.vriege.beyondthestar.platform.minecraft.nativebridge.NativeGroundNavigationModule;
 import fr.vriege.beyondthestar.platform.minecraft.nativebridge.NativeLibraryBootstrap;
 import fr.vriege.beyondthestar.platform.minecraft.nativebridge.NativeMovementConfig;
@@ -60,7 +60,6 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
         runtime = builder.build();
 
         ClientTickEvents.START_CLIENT_TICK.register(this::onStartTick);
-        ClientTickEvents.END_CLIENT_TICK.register(this::onEndTick);
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> close());
         FabricNavigationCommands.register();
     }
@@ -100,12 +99,6 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
         runtime.tick(frameReader.read(tick++, player));
     }
 
-    private void onEndTick(Minecraft client) {
-        if (client.player != null) {
-            cameraActuator.apply(client.player);
-        }
-    }
-
     private void ensureInputDecorator(LocalPlayer player) {
         if (player.input instanceof PlatformClientInput) {
             return;
@@ -118,7 +111,10 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
             BeyondTheStars sdk = NativeLibraryBootstrap.load();
             LOGGER.info("Loaded BeyondTheStars native navigation {} from {}", sdk.version(), sdk.nativeLibrary());
             NativeMovementModule movement = new NativeMovementModule(
-                    sdk, AgentProfile.defaults(), MovementControllerConfig.defaults(), NativeMovementConfig.defaults());
+                    sdk,
+                    MinecraftPlayerProfile.standard(),
+                    MovementControllerConfig.defaults(),
+                    NativeMovementConfig.defaults());
             return new NativeComponents(sdk, movement, new NativeGroundNavigationModule(sdk, movement));
         } catch (RuntimeException | LinkageError failure) {
             LOGGER.warn("BeyondTheStars native navigation is unavailable; the Fabric hook remains idle", failure);

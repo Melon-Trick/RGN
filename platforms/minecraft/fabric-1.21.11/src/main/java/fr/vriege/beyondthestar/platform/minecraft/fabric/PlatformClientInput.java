@@ -27,7 +27,9 @@ final class PlatformClientInput extends ClientInput {
         }
 
         float left = -command.strafe();
-        moveVector = new Vec2(left, command.forward());
+        Vec2 requestedDirection = new Vec2(left, command.forward());
+        moveVector =
+                requestedDirection.lengthSquared() > DIGITAL_THRESHOLD ? requestedDirection.normalized() : Vec2.ZERO;
         keyPresses = new Input(
                 command.forward() > DIGITAL_THRESHOLD,
                 command.forward() < -DIGITAL_THRESHOLD,

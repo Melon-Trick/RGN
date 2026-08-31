@@ -20,8 +20,8 @@ final class PlatformClientInputTest {
 
         input.tick();
 
-        assertEquals(-0.5F, input.getMoveVector().x, 1.0E-6F);
-        assertEquals(0.75F, input.getMoveVector().y, 1.0E-6F);
+        assertEquals(-0.5547002F, input.getMoveVector().x, 1.0E-6F);
+        assertEquals(0.8320503F, input.getMoveVector().y, 1.0E-6F);
         assertTrue(input.keyPresses.forward());
         assertTrue(input.keyPresses.right());
         assertTrue(input.keyPresses.jump());

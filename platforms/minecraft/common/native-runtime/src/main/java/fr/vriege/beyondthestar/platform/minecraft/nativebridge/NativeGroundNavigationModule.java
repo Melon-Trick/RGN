@@ -44,6 +44,7 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
     private volatile NavigationStatus status = NavigationStatus.idle();
     private PlayerFrame latestFrame;
     private long activeRequest;
+    private long requestStartedNanos;
     private WorldVector target;
     private boolean activeSegmentFinal = true;
 
@@ -83,6 +84,7 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         cancelPending();
         movement.clear();
         activeRequest = event.sequence();
+        requestStartedNanos = System.nanoTime();
         target = event.target();
         update(publisher, event.sequence(), NavigationPhase.CAPTURING_WORLD, "capturing loaded world");
     }
@@ -94,18 +96,20 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         cancelPending();
         PlayerFrame start = latestFrame;
         long request = activeRequest;
+        long captureNanos = System.nanoTime() - requestStartedNanos;
         update(
                 publisher,
                 event.sequence(),
                 NavigationPhase.BUILDING_NAVIGATION,
                 event.geometry().triangleCount() + " triangles");
-        worker.replace(() -> buildAndQuery(request, start, event.geometry()));
+        worker.replace(() -> buildAndQuery(request, start, event.geometry(), captureNanos));
     }
 
-    private void buildAndQuery(long request, PlayerFrame start, WorldGeometry geometry) {
+    private void buildAndQuery(long request, PlayerFrame start, WorldGeometry geometry, long captureNanos) {
         if (Thread.currentThread().isInterrupted() || request != activeRequest) {
             return;
         }
+        long buildStarted = System.nanoTime();
         try {
             float[] worldTriangles = geometry.triangles();
             float[] nativeTriangles = MinecraftNavigationCoordinates.toNavigationTriangleSoup(worldTriangles);
@@ -116,6 +120,7 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
                 GroundNavigationInfo info = navigation.info();
                 GroundQueryEvidence evidence =
                         GroundQueryEvidence.collect(worldTriangles, start.position(), config, info);
+                long queryStarted = System.nanoTime();
                 PathQuery query = PathQuery.between(toVec3(start.position()), toVec3(geometry.planningTarget()))
                         .withSmoothing(4);
                 NavigationPath path;
@@ -130,7 +135,9 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
                                 null,
                                 true,
                                 diagnostics,
-                                diagnosticMessage(failure, info, start.position(), geometry.planningTarget())));
+                                diagnosticMessage(failure, info, start.position(), geometry.planningTarget()),
+                                performance(
+                                        captureNanos, queryStarted - buildStarted, System.nanoTime() - queryStarted)));
                     }
                     return;
                 }
@@ -139,7 +146,13 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
                 if (Thread.currentThread().isInterrupted() || request != activeRequest) {
                     path.close();
                 } else {
-                    publishResult(new Result(request, path, geometry.finalTarget(), diagnostics, null));
+                    publishResult(new Result(
+                            request,
+                            path,
+                            geometry.finalTarget(),
+                            diagnostics,
+                            null,
+                            performance(captureNanos, queryStarted - buildStarted, System.nanoTime() - queryStarted)));
                 }
             }
         } catch (RuntimeException | LinkageError failure) {
@@ -149,7 +162,8 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
                         null,
                         true,
                         null,
-                        failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage()));
+                        failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage(),
+                        performance(captureNanos, System.nanoTime() - buildStarted, 0L)));
             }
         }
     }
@@ -178,7 +192,11 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
                     new NavigationRouteEvent(event.sequence(), activeRequest, toWorldRoute(path), activeSegmentFinal));
             movement.setPath(path);
         }
-        update(publisher, event.sequence(), NavigationPhase.FOLLOWING_PATH, pointCount + " path points");
+        update(
+                publisher,
+                event.sequence(),
+                NavigationPhase.FOLLOWING_PATH,
+                pointCount + " path points · " + result.performance);
     }
 
     private void onStop(NavigationStopEvent event, EventPublisher publisher) {
@@ -282,6 +300,15 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         return String.format(Locale.ROOT, "(%.1f, %.1f, %.1f)", value.x(), value.y(), value.z());
     }
 
+    private static String performance(long captureNanos, long buildNanos, long queryNanos) {
+        return String.format(
+                Locale.ROOT,
+                "capture %.0f ms · build %.0f ms · query %.0f ms",
+                captureNanos / 1_000_000.0,
+                buildNanos / 1_000_000.0,
+                queryNanos / 1_000_000.0);
+    }
+
     private static Vec3 toVec3(WorldVector value) {
         return new Vec3((float) value.x(), (float) value.z(), (float) value.y());
     }
@@ -297,7 +324,8 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
             NavigationPath path,
             boolean finalTarget,
             NavigationQueryDiagnostics diagnostics,
-            String failure) {
+            String failure,
+            String performance) {
         private void closePath() {
             if (path != null) {
                 path.close();

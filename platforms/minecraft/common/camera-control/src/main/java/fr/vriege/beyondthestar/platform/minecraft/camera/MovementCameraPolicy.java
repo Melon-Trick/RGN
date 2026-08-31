@@ -17,6 +17,7 @@ final class MovementCameraPolicy {
         router.subscribe(MovementIntentEvent.class, -10, (event, publisher) -> {
             var movement = event.intent();
             if (!movement.active() || movement.worldDirection().horizontalLengthSquared() <= 1.0E-9) {
+                publisher.publish(new CameraIntentEvent(event.sequence(), CameraIntent.idle()));
                 return;
             }
             publisher.publish(new CameraIntentEvent(
