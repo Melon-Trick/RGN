@@ -1,6 +1,7 @@
 plugins {
     `java-library`
     `maven-publish`
+    id("org.sonarqube") version "7.2.3.7755"
 }
 
 group = "fr.vriege.beyondthestar"
@@ -66,6 +67,19 @@ val nativeTest = tasks.register<JavaExec>("nativeTest") {
 tasks.check {
     dependsOn(tasks.javadoc)
     dependsOn(contractTest)
+}
+
+sonar {
+    properties {
+        property(
+            "sonar.projectKey",
+            providers.gradleProperty("sonarProjectKey")
+                .getOrElse("beyond-the-stars-java-sdk")
+        )
+        property("sonar.projectName", "BeyondTheStars Java SDK")
+        property("sonar.sourceEncoding", "UTF-8")
+        property("sonar.java.source", "22")
+    }
 }
 
 val verificationRepository = layout.buildDirectory.dir("repository")

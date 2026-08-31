@@ -1,0 +1,62 @@
+name: Java quality
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "bindings/java/**"
+      - "platforms/minecraft/**"
+      - "qodana.yaml"
+      - "tools/lint/run_java_inspections.ps1"
+      - "tools/lint/run_sonar.ps1"
+      - ".github/workflows/java-quality.yml"
+  pull_request:
+    paths:
+      - "bindings/java/**"
+      - "platforms/minecraft/**"
+      - "qodana.yaml"
+      - "tools/lint/run_java_inspections.ps1"
+      - "tools/lint/run_sonar.ps1"
+      - ".github/workflows/java-quality.yml"
+
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
+jobs:
+  intellij-inspections:
+    name: IntelliJ inspections
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Run Qodana Community JVM
+        uses: JetBrains/qodana-action@v2026.2
+        with:
+          upload-result: true
+
+  sonar:
+    name: Sonar analysis
+    if: ${{ vars.SONAR_HOST_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "22"
+      - uses: gradle/actions/wrapper-validation@v4
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Analyze Java SDK
+        run: ./bindings/java/gradlew -p bindings/java check sonar
+      - name: Analyze Minecraft platform
+        run: ./platforms/minecraft/gradlew -p platforms/minecraft test build sonar

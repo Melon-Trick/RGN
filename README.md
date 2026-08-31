@@ -279,6 +279,26 @@ CLion (the IDE does not permit a second inspection instance):
 Reports are written below `build/Windows/clion-inspections` and can be imported
 through CLion's **Code | Analyze Code | View Offline Inspection Results**.
 
+Java quality uses two complementary analyzers across both `bindings/java` and
+`platforms/minecraft`. Qodana Community JVM runs the versioned IntelliJ
+recommended inspection profile, each Gradle root carries a shared IntelliJ
+project profile, and SonarQube provides cross-project quality and maintainability
+analysis:
+
+```powershell
+.\tools\lint\run_java_inspections.ps1
+
+$env:SONAR_HOST_URL = "https://sonarqube.example.com"
+$env:SONAR_TOKEN = "<token>"
+.\tools\lint\run_sonar.ps1
+```
+
+Qodana reports remain under `build/Windows/qodana`. Sonar uses the project keys
+`beyond-the-stars-java-sdk` and `beyond-the-stars-minecraft`; either can be
+overridden with Gradle's `sonarProjectKey` property. CI always runs the IntelliJ
+inspections and enables Sonar automatically when the `SONAR_HOST_URL` repository
+variable and `SONAR_TOKEN` secret are configured.
+
 The complete native Windows suite can be built and tested directly from
 PowerShell. The runner discovers CLion, exposes its MinGW runtime DLLs and
 isolates each CTest child when required, preventing blocked Windows loader
