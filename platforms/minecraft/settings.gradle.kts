@@ -22,6 +22,7 @@ val reusableModules = listOf(
     "movement-control",
     "camera-control",
     "native-runtime",
+    "debug-visualization",
     "testkit"
 )
 include(reusableModules)

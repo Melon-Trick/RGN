@@ -1,5 +1,11 @@
 package fr.vriege.beyondthestar.platform.minecraft.fabric.render.hud;
 
+import fr.vriege.beyondthestar.platform.minecraft.presentation.hud.HudElement;
+import fr.vriege.beyondthestar.platform.minecraft.presentation.hud.HudPanel;
+import fr.vriege.beyondthestar.platform.minecraft.presentation.hud.HudProgress;
+import fr.vriege.beyondthestar.platform.minecraft.presentation.hud.HudText;
+import fr.vriege.beyondthestar.platform.minecraft.presentation.hud.HudTextFitter;
+import fr.vriege.beyondthestar.platform.minecraft.presentation.hud.HudTheme;
 import java.util.Objects;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;

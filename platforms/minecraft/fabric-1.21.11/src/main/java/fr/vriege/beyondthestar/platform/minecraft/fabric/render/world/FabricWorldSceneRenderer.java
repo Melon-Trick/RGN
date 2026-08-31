@@ -1,6 +1,14 @@
 package fr.vriege.beyondthestar.platform.minecraft.fabric.render.world;
 
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
+import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldArrow;
+import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldBox;
+import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldLine;
+import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldMarker;
+import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldPolyline;
+import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldPrimitive;
+import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldRenderDepth;
+import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldScene;
 import java.util.Objects;
 import java.util.function.Supplier;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;

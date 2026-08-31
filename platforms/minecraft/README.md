@@ -13,8 +13,9 @@ game.
 - `common/movement-control`: world-relative direction to local movement axes.
 - `common/camera-control`: optional movement-follow policy and bounded smooth view.
 - `common/native-runtime`: the only bridge to the Java navigation SDK.
+- `common/debug-visualization`: host-neutral HUD, 3D scene and navigation presentation models.
 - `common/testkit`: reusable recorders plus platform-level deterministic tests.
-- `fabric-1.21.11`: Fabric entrypoint, commands, incremental collision capture and actuation hooks.
+- `fabric-1.21.11`: thin Fabric entrypoint, rendering, capture and actuation adapters.
 
 Gradle keeps the short project coordinates (`:runtime`, `:native-runtime`, and
 so on), while every reusable library is physically centralized below
@@ -78,12 +79,12 @@ The development client exposes client-side commands without server plugins:
 
 The visual debugger is enabled by default. Its HUD reports the current phase,
 capture progress, target, route size, native diagnostics and Java heap usage.
-The reusable `fabric.render.hud` framework measures, clips and ellipsizes every
-panel row so text cannot escape the viewport. The `fabric.render.world`
-framework describes immutable any-angle scenes containing lines, arrows,
-polylines, markers and wire boxes. Navigation uses it to render the active
+The reusable `common/debug-visualization` framework owns responsive HUD models,
+text overflow policy, the visual theme, immutable any-angle 3D scenes and the
+navigation presenter. Fabric contains only render backends that translate these
+models into Minecraft drawing and Gizmo calls. The presenter exposes the active
 route, requested goal, streamed segment target, player origin and captured
-corridor through Minecraft's native 3D Gizmo pipeline.
+corridor without importing a Minecraft or Fabric type.
 
 Other client mods use the stable facade without publishing platform events or
 accessing native resources directly:

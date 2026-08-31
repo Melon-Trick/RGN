@@ -61,6 +61,7 @@ dependencies {
     implementation(project(":movement-control"))
     implementation(project(":camera-control"))
     implementation(project(":native-runtime"))
+    implementation(project(":debug-visualization"))
     implementation("fr.vriege.beyondthestar:navigation:0.2.0-SNAPSHOT")
 
     include(project(":contracts"))
@@ -69,6 +70,7 @@ dependencies {
     include(project(":movement-control"))
     include(project(":camera-control"))
     include(project(":native-runtime"))
+    include(project(":debug-visualization"))
     include("fr.vriege.beyondthestar:navigation:0.2.0-SNAPSHOT")
 
     testImplementation(platform("org.junit:junit-bom:5.13.4"))
