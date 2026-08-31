@@ -352,7 +352,7 @@ bool GroundNavigationProvider::valid() const noexcept {
 
 PathResult
 GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& options) const {
-    if (!valid() || !start.finite() || !goal.finite() || options.search.maximumExpandedNodes == 0
+    if (!valid() || !start.finite() || !goal.finite() || !options.valid()
         || options.policies.queryFilter || options.policies.traversalCostCalculator)
         return {PathStatus::invalidRequest, {}, "invalid ground path request"};
     if (options.traversal.agentRadius > implementation_->settings.agentRadius)
@@ -433,7 +433,10 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
     Path path;
     path.expandedNodes = static_cast<std::size_t>(corridorCount);
     path.points.reserve(std::min(straightBudget, static_cast<std::size_t>(straightCount) * 4U));
+    std::vector<dtPolyRef> pointReferences;
+    pointReferences.reserve(path.points.capacity());
     path.points.push_back({{straight[0], straight[2], straight[1]}, 0, {}});
+    pointReferences.push_back(startReference);
     float surfaceHeight = straight[1];
     const float projectionExtent[3]{implementation_->settings.cellSize * 2.0F,
                                     std::max(implementation_->settings.agentHeight,
@@ -482,10 +485,70 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
                             {},
                             "ground surface-path point budget exhausted"};
                 path.points.push_back({position, 0, {}});
+                pointReferences.push_back(surfaceReference);
             }
         }
     }
-    path.cost = pathLength(path);
+
+    const float clearanceHorizon = std::max({options.traversal.preferredClearance,
+                                             options.traversal.agentRadius * 4.0F,
+                                             implementation_->settings.agentRadius * 4.0F,
+                                             implementation_->settings.cellSize * 8.0F});
+    path.minimumClearance = clearanceHorizon;
+    path.corridor.reserve(path.points.size());
+    for (std::size_t index = 0; index < path.points.size(); ++index) {
+        PathPoint& point = path.points[index];
+        const Vec3 previous = index == 0 ? point.position : path.points[index - 1].position;
+        const Vec3 next =
+            index + 1 == path.points.size() ? point.position : path.points[index + 1].position;
+        const Vec3 incoming = (point.position - previous).normalized();
+        const Vec3 outgoing = (next - point.position).normalized();
+        point.direction = index + 1 < path.points.size() ? outgoing : incoming;
+        point.facingDirection = point.direction;
+
+        const float queryPosition[3]{point.position.x, point.position.z, point.position.y};
+        float wallDistance = clearanceHorizon;
+        float wallPosition[3]{};
+        float wallNormal[3]{};
+        if (dtStatusFailed(implementation_->query->findDistanceToWall(pointReferences[index],
+                                                                      queryPosition,
+                                                                      clearanceHorizon,
+                                                                      &filter,
+                                                                      &wallDistance,
+                                                                      wallPosition,
+                                                                      wallNormal)))
+            wallDistance = 0.0F;
+        point.clearance = std::max(0.0F, wallDistance);
+        path.minimumClearance = std::min(path.minimumClearance, point.clearance);
+        path.corridor.push_back({point.position,
+                                 {},
+                                 std::max(0.0F, point.clearance - options.traversal.agentRadius),
+                                 {}});
+
+        point.curvature = 0.0F;
+        if (index > 0 && index + 1 < path.points.size()) {
+            const float averageLength =
+                0.5F * (distance(previous, point.position) + distance(point.position, next));
+            if (averageLength > std::numeric_limits<float>::epsilon()) {
+                const float cosine = std::clamp(dot(incoming, outgoing), -1.0F, 1.0F);
+                point.curvature = std::acos(cosine) / averageLength;
+            }
+        }
+        point.recommendedSpeed = options.trajectory.maximumSpeed;
+        if (point.curvature > std::numeric_limits<float>::epsilon())
+            point.recommendedSpeed = std::min(
+                point.recommendedSpeed,
+                std::sqrt(options.trajectory.maximumLateralAcceleration / point.curvature));
+        if (options.traversal.preferredClearance > options.traversal.agentRadius) {
+            const float desiredRoom =
+                options.traversal.preferredClearance - options.traversal.agentRadius;
+            const float availableRoom =
+                std::max(0.0F, point.clearance - options.traversal.agentRadius);
+            point.recommendedSpeed *= std::clamp(availableRoom / desiredRoom, 0.1F, 1.0F);
+        }
+    }
+    path.length = pathLength(path);
+    path.cost = path.length;
     return {PathStatus::success, std::move(path), {}};
 }
 

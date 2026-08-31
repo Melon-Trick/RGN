@@ -6,10 +6,12 @@ import fr.vriege.beyondthestar.GroundNavigation;
 import fr.vriege.beyondthestar.GroundNavigationConfig;
 import fr.vriege.beyondthestar.GroundNavigationInfo;
 import fr.vriege.beyondthestar.NavigationPath;
+import fr.vriege.beyondthestar.PathPoint;
 import fr.vriege.beyondthestar.PathQuery;
 import fr.vriege.beyondthestar.TriangleMesh;
 import fr.vriege.beyondthestar.Vec3;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementPlanSegment;
+import fr.vriege.beyondthestar.platform.minecraft.contract.MovementRoutePoint;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationPhase;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationProjectionOutcome;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationQueryDiagnostics;
@@ -221,8 +223,11 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         long pointCount = result.path.pointCount();
         activeSegmentFinal = result.finalTarget;
         try (NavigationPath path = result.path) {
-            List<WorldVector> route = toWorldRoute(path);
-            List<MovementPlanSegment> executionSegments = movement.setPath(path, activeRequest, route);
+            List<MovementRoutePoint> movementRoute =
+                    toMovementRoute(path, minecraftGroundConfig().agentRadius());
+            List<WorldVector> route =
+                    movementRoute.stream().map(MovementRoutePoint::position).toList();
+            List<MovementPlanSegment> executionSegments = movement.setPath(path, activeRequest, movementRoute);
             publisher.publish(new NavigationRouteEvent(event.sequence(), activeRequest, route, activeSegmentFinal));
             publisher.publish(new NavigationExecutionPlanEvent(event.sequence(), activeRequest, executionSegments));
         } catch (RuntimeException failure) {
@@ -280,13 +285,17 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         }
     }
 
-    private static List<WorldVector> toWorldRoute(NavigationPath path) {
+    private static List<MovementRoutePoint> toMovementRoute(NavigationPath path, float agentRadius) {
         return path.points().stream()
-                .map(point -> new WorldVector(
-                        point.position().x(),
-                        point.position().z(),
-                        point.position().y()))
+                .map(point -> toMovementRoutePoint(point, agentRadius))
                 .toList();
+    }
+
+    private static MovementRoutePoint toMovementRoutePoint(PathPoint point, float agentRadius) {
+        WorldVector position = new WorldVector(
+                point.position().x(), point.position().z(), point.position().y());
+        return new MovementRoutePoint(
+                position, Math.max(0.0, point.clearance() - agentRadius), Math.max(0.0, point.recommendedSpeed()));
     }
 
     private void publishResult(Result result) {

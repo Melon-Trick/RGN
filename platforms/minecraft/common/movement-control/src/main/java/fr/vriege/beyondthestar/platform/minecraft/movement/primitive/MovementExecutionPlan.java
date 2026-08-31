@@ -1,6 +1,8 @@
 package fr.vriege.beyondthestar.platform.minecraft.movement.primitive;
 
+import fr.vriege.beyondthestar.platform.minecraft.contract.MovementMode;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementPlanSegment;
+import fr.vriege.beyondthestar.platform.minecraft.contract.MovementRoutePoint;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import java.util.ArrayList;
 import java.util.List;
@@ -11,8 +13,11 @@ public final class MovementExecutionPlan {
     private static final int MAXIMUM_PROJECTION_LOOKAHEAD = 8;
     private static final double SEGMENT_ADVANCE_FRACTION = 0.8;
     private static final double DUPLICATE_EPSILON_SQUARED = 1.0E-10;
+    private static final double CONTINUOUS_LOOKAHEAD = 1.25;
+    private static final double CORRIDOR_VALIDATION_SPACING = 0.1;
 
     private final List<WorldVector> points;
+    private final List<MovementRoutePoint> routePoints;
     private final List<MovementEvaluation> evaluations;
     private final List<MovementPlanSegment> segments;
     private final double corridorTolerance;
@@ -20,10 +25,12 @@ public final class MovementExecutionPlan {
 
     private MovementExecutionPlan(
             List<WorldVector> points,
+            List<MovementRoutePoint> routePoints,
             List<MovementEvaluation> evaluations,
             List<MovementPlanSegment> segments,
             double corridorTolerance) {
         this.points = points;
+        this.routePoints = routePoints;
         this.evaluations = evaluations;
         this.segments = segments;
         this.corridorTolerance = corridorTolerance;
@@ -33,10 +40,24 @@ public final class MovementExecutionPlan {
     public static MovementExecutionPlan compile(
             List<WorldVector> route, MovementPrimitiveRegistry registry, MovementContext context) {
         Objects.requireNonNull(route, "route");
+        return compileRoute(
+                route.stream()
+                        .map(point -> new MovementRoutePoint(point, 0.0, 0.0))
+                        .toList(),
+                registry,
+                context);
+    }
+
+    /** Compiles native route metadata and every directed edge through the primitive registry. */
+    public static MovementExecutionPlan compileRoute(
+            List<MovementRoutePoint> route, MovementPrimitiveRegistry registry, MovementContext context) {
+        Objects.requireNonNull(route, "route");
         Objects.requireNonNull(registry, "registry");
         Objects.requireNonNull(context, "context");
 
-        List<WorldVector> points = removeConsecutiveDuplicates(route);
+        List<MovementRoutePoint> routePoints = removeConsecutiveDuplicates(route);
+        List<WorldVector> points =
+                routePoints.stream().map(MovementRoutePoint::position).toList();
         if (points.size() < 2) {
             throw new IllegalArgumentException("an execution route requires at least two distinct points");
         }
@@ -52,6 +73,7 @@ public final class MovementExecutionPlan {
         }
         return new MovementExecutionPlan(
                 List.copyOf(points),
+                List.copyOf(routePoints),
                 List.copyOf(evaluations),
                 List.copyOf(segments),
                 context.physics().corridorTolerance());
@@ -91,17 +113,76 @@ public final class MovementExecutionPlan {
         }
 
         MovementEvaluation evaluation = evaluations.get(cursor);
-        WorldVector target = points.get(cursor + 1);
+        WorldVector target = continuousTarget(projection);
         double horizontalX = position.x() - projection.position().x();
         double horizontalZ = position.z() - projection.position().z();
         double crossTrackError = Math.sqrt(horizontalX * horizontalX + horizontalZ * horizontalZ);
+        double localTolerance = localCorridorTolerance(projection);
         return new Guidance(
-                cursor,
-                target,
-                projection.position(),
-                crossTrackError,
-                crossTrackError > corridorTolerance,
-                evaluation);
+                cursor, target, projection.position(), crossTrackError, crossTrackError > localTolerance, evaluation);
+    }
+
+    private WorldVector continuousTarget(SegmentProjection projection) {
+        if (evaluations.get(cursor).mode() != MovementMode.WALK
+                || routePoints.get(cursor).availableRadius() <= 0.0) {
+            return points.get(cursor + 1);
+        }
+        WorldVector candidate = projection.position();
+        double remaining = CONTINUOUS_LOOKAHEAD;
+        int segment = cursor;
+        double fraction = projection.fraction();
+        while (segment < evaluations.size() && evaluations.get(segment).mode() == MovementMode.WALK) {
+            WorldVector from = points.get(segment);
+            WorldVector to = points.get(segment + 1);
+            double segmentLength = Math.sqrt(to.subtract(from).lengthSquared());
+            double available = segmentLength * (1.0 - fraction);
+            if (remaining <= available && segmentLength > 0.0) {
+                candidate = from.add(to.subtract(from).multiply(fraction + remaining / segmentLength));
+                break;
+            }
+            candidate = to;
+            remaining -= available;
+            ++segment;
+            fraction = 0.0;
+        }
+        return chordInsideCorridor(projection.position(), candidate) ? candidate : points.get(cursor + 1);
+    }
+
+    private boolean chordInsideCorridor(WorldVector start, WorldVector end) {
+        double length = Math.sqrt(end.subtract(start).lengthSquared());
+        int sampleCount = Math.max(1, (int) Math.ceil(length / CORRIDOR_VALIDATION_SPACING));
+        for (int sample = 0; sample <= sampleCount; ++sample) {
+            double fraction = (double) sample / (double) sampleCount;
+            WorldVector point = start.add(end.subtract(start).multiply(fraction));
+            boolean covered = false;
+            int first = Math.max(0, cursor - 1);
+            int last = Math.min(routePoints.size() - 1, cursor + MAXIMUM_PROJECTION_LOOKAHEAD + 1);
+            for (int index = first; index <= last; ++index) {
+                MovementRoutePoint corridor = routePoints.get(index);
+                double radius = corridor.availableRadius();
+                if (radius > 0.0 && horizontalDistanceSquared(point, corridor.position()) <= radius * radius) {
+                    covered = true;
+                    break;
+                }
+            }
+            if (!covered) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private double localCorridorTolerance(SegmentProjection projection) {
+        double from = routePoints.get(projection.segmentIndex()).availableRadius();
+        double to = routePoints.get(projection.segmentIndex() + 1).availableRadius();
+        double available = Math.min(from, to);
+        return available > 0.0 ? Math.min(corridorTolerance, available) : corridorTolerance;
+    }
+
+    private static double horizontalDistanceSquared(WorldVector left, WorldVector right) {
+        double x = left.x() - right.x();
+        double z = left.z() - right.z();
+        return x * x + z * z;
     }
 
     private SegmentProjection project(WorldVector position, int segmentIndex) {
@@ -116,11 +197,13 @@ public final class MovementExecutionPlan {
                 segmentIndex, fraction, projected, position.subtract(projected).lengthSquared());
     }
 
-    private static List<WorldVector> removeConsecutiveDuplicates(List<WorldVector> route) {
-        List<WorldVector> result = new ArrayList<>(route.size());
-        for (WorldVector point : route) {
+    private static List<MovementRoutePoint> removeConsecutiveDuplicates(List<MovementRoutePoint> route) {
+        List<MovementRoutePoint> result = new ArrayList<>(route.size());
+        for (MovementRoutePoint point : route) {
             Objects.requireNonNull(point, "route point");
-            if (result.isEmpty() || point.subtract(result.getLast()).lengthSquared() > DUPLICATE_EPSILON_SQUARED) {
+            if (result.isEmpty()
+                    || point.position().subtract(result.getLast().position()).lengthSquared()
+                            > DUPLICATE_EPSILON_SQUARED) {
                 result.add(point);
             }
         }

@@ -20,11 +20,11 @@ Run the complete saved suite from WSL after building the laboratory:
 
 The command discovers and executes every avoidance catalog and every native
 `*_benchmark.cpp` program. The current inventory contains 20 avoidance cases
-across two catalogs and 13 native performance programs. Those add clearance
+across two catalogs and 14 native performance programs. Those add clearance
 propagation, registry dispatch, the complete navigation pipeline, kinematic
 search, runtime scalability, world state, copy-on-write snapshots, production
-runtime, volume queries, surface and multi-domain planning, continuous
-trajectories and 6-DoF motion. The default output is
+runtime, volume queries, surface and ground-corridor planning, multi-domain
+planning, continuous trajectories and 6-DoF motion. The default output is
 `test/benchmarks/results`.
 
 From PowerShell, list every benchmark definition by name without building or

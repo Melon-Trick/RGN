@@ -13,6 +13,7 @@ import fr.vriege.beyondthestar.Vec3;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementGuidance;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementIntent;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementPlanSegment;
+import fr.vriege.beyondthestar.platform.minecraft.contract.MovementRoutePoint;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationBlockageCause;
 import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
@@ -98,7 +99,7 @@ public final class NativeMovementModule implements PlatformModule, AutoCloseable
         corridorDeviation.reset();
     }
 
-    public List<MovementPlanSegment> setPath(NavigationPath path, long requestId, List<WorldVector> route) {
+    public List<MovementPlanSegment> setPath(NavigationPath path, long requestId, List<MovementRoutePoint> route) {
         if (requestId < 0L) {
             throw new IllegalArgumentException("requestId must not be negative");
         }
@@ -106,7 +107,7 @@ public final class NativeMovementModule implements PlatformModule, AutoCloseable
             setPath(path, requestId);
             return List.of();
         }
-        MovementExecutionPlan compiled = MovementExecutionPlan.compile(route, primitiveRegistry, movementContext);
+        MovementExecutionPlan compiled = MovementExecutionPlan.compileRoute(route, primitiveRegistry, movementContext);
         controller.setPath(path);
         executionPlan = compiled;
         routeRequestId = requestId;

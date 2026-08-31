@@ -60,6 +60,15 @@ target_link_libraries(beyond-the-stars.surface-navigation-benchmark PRIVATE
 target_compile_features(beyond-the-stars.surface-navigation-benchmark PRIVATE
     cxx_std_20)
 
+if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
+    add_executable(beyond-the-stars.ground-navigation-benchmark
+        ground_navigation_benchmark.cpp)
+    target_link_libraries(beyond-the-stars.ground-navigation-benchmark PRIVATE
+        BeyondTheStars::Native)
+    target_compile_features(beyond-the-stars.ground-navigation-benchmark PRIVATE
+        cxx_std_20)
+endif()
+
 add_executable(beyond-the-stars.multi-domain-benchmark
     multi_domain_benchmark.cpp)
 target_link_libraries(beyond-the-stars.multi-domain-benchmark PRIVATE

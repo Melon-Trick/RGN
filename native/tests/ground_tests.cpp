@@ -38,8 +38,15 @@ int main() {
     ok &= require(
         path.status == PathStatus::success && path.path.points.size() >= 2
             && distance(path.path.points.front().position, {-3.0F, -3.0F, 0.0F}) < 1.0F
-            && distance(path.path.points.back().position, {3.0F, 3.0F, 0.0F}) < 1.0F,
+            && distance(path.path.points.back().position, {3.0F, 3.0F, 0.0F}) < 1.0F
+            && path.path.corridor.size() == path.path.points.size() && path.path.length > 0.0F
+            && path.path.minimumClearance > 0.0F
+            && path.path.points.front().direction.lengthSquared() > 0.5F
+            && path.path.points.front().recommendedSpeed > 0.0F,
         "ground and volumetric providers must return the same portable PathResult contract");
+    for (const NavigationPathCorridorSample& sample : path.path.corridor)
+        ok &= require(sample.availableRadius >= 0.0F,
+                      "ground corridor samples must expose non-negative usable clearance");
     const auto projected = provider->findPath({-4.2F, -3.0F, 0.0F}, {4.2F, 3.0F, 0.0F});
     ok &= require(static_cast<bool>(projected),
                   "ground queries must project endpoints across raster erosion and block edges");

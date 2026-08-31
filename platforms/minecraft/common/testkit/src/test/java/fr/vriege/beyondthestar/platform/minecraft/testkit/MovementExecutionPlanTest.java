@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementMode;
+import fr.vriege.beyondthestar.platform.minecraft.contract.MovementRoutePoint;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import fr.vriege.beyondthestar.platform.minecraft.movement.primitive.MovementContext;
 import fr.vriege.beyondthestar.platform.minecraft.movement.primitive.MovementExecutionPlan;
@@ -51,11 +52,39 @@ final class MovementExecutionPlanTest {
         assertEquals(new WorldVector(2.0, 0.0, 0.0), second.target());
     }
 
+    @Test
+    void selectsAContinuousLookaheadOnlyInsideTheNativeClearanceEnvelope() {
+        MovementExecutionPlan plan = MovementExecutionPlan.compileRoute(
+                List.of(richPoint(0.0, 0.0, 2.0), richPoint(1.0, 0.0, 2.0), richPoint(2.0, 0.0, 2.0)),
+                REGISTRY,
+                CONTEXT);
+
+        MovementExecutionPlan.Guidance guidance = plan.guide(new WorldVector(0.2, 0.0, 0.0), 1L);
+
+        assertEquals(new WorldVector(1.45, 0.0, 0.0), guidance.target());
+    }
+
+    @Test
+    void preservesAnExecutableTransitionInsteadOfSmoothingAcrossIt() {
+        MovementExecutionPlan plan = MovementExecutionPlan.compileRoute(
+                List.of(richPoint(0.0, 0.0, 2.0), richPoint(1.0, 0.0, 2.0), richPoint(2.0, 1.0, 2.0)),
+                REGISTRY,
+                CONTEXT);
+
+        MovementExecutionPlan.Guidance guidance = plan.guide(new WorldVector(0.2, 0.0, 0.0), 1L);
+
+        assertEquals(new WorldVector(1.0, 0.0, 0.0), guidance.target());
+    }
+
     private static MovementExecutionPlan compile(List<WorldVector> route) {
         return MovementExecutionPlan.compile(route, REGISTRY, CONTEXT);
     }
 
     private static WorldVector point(double x, double y) {
         return new WorldVector(x, y, 0.0);
+    }
+
+    private static MovementRoutePoint richPoint(double x, double y, double radius) {
+        return new MovementRoutePoint(point(x, y), radius, 1.0);
     }
 }
