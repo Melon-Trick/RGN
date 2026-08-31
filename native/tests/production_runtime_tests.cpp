@@ -406,8 +406,7 @@ int main() {
                       && changed == occupied.size(),
                   "stable C ABI must batch occupancy replacement");
     changed = 0;
-    ok &= require(bts_navigation_volume_replace_occupied(
-                      cVolume, &cBounds, nullptr, 0, &changed)
+    ok &= require(bts_navigation_volume_replace_occupied(cVolume, &cBounds, nullptr, 0, &changed)
                           == BTS_NAVIGATION_SUCCESS
                       && changed == occupied.size(),
                   "empty C ABI replacement must clear its complete area");
@@ -429,10 +428,10 @@ int main() {
     BtsGroundNavigationSettings cGroundSettings = BTS_GROUND_NAVIGATION_SETTINGS_INIT;
     BtsGroundNavigation* cGround{};
     ok &= require(bts_ground_navigation_create(cGroundTriangles.data(),
-                                                cGroundTriangles.size(),
-                                                &cGroundBounds,
-                                                &cGroundSettings,
-                                                &cGround)
+                                               cGroundTriangles.size(),
+                                               &cGroundBounds,
+                                               &cGroundSettings,
+                                               &cGround)
                           == BTS_NAVIGATION_SUCCESS
                       && cGround,
                   "stable C ABI must build ground navigation");
@@ -442,14 +441,13 @@ int main() {
     cGroundQuery.goal = {3.0F, 3.0F, 0.0F};
     cGroundQuery.agent_radius = 0.4F;
     cPath = nullptr;
-    ok &= require(cGround
-                      && bts_ground_navigation_get_info(cGround, &cGroundInfo)
-                             == BTS_NAVIGATION_SUCCESS
-                      && cGroundInfo.polygon_count > 0
-                      && bts_ground_navigation_find_path(cGround, &cGroundQuery, &cPath)
-                             == BTS_NAVIGATION_SUCCESS
-                      && bts_navigation_path_point_count(cPath) >= 2,
-                  "stable C ABI must query Z-up ground navigation");
+    ok &= require(
+        cGround && bts_ground_navigation_get_info(cGround, &cGroundInfo) == BTS_NAVIGATION_SUCCESS
+            && cGroundInfo.polygon_count > 0
+            && bts_ground_navigation_find_path(cGround, &cGroundQuery, &cPath)
+                   == BTS_NAVIGATION_SUCCESS
+            && bts_navigation_path_point_count(cPath) >= 2,
+        "stable C ABI must query Z-up ground navigation");
     bts_navigation_path_destroy(cPath);
     bts_ground_navigation_destroy(cGround);
 

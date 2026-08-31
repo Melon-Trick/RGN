@@ -1,6 +1,7 @@
 #include <beyond_the_stars/ffi/native_api_internal.h>
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
+    #include <beyond_the_stars/navigation/foundation/navigation_types.h>
     #include <beyond_the_stars/navigation/geometry/triangle_soup.h>
     #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #endif
@@ -68,12 +69,12 @@ BtsNavigationStatus groundBuildStatus(const GroundBuildResult& result) noexcept 
 
 extern "C" {
 
-BtsNavigationStatus BTS_NATIVE_CALL bts_ground_navigation_create(
-    const BtsTriangle* triangles,
-    uint64_t triangleCount,
-    const BtsAabb* bounds,
-    const BtsGroundNavigationSettings* settings,
-    BtsGroundNavigation** outputNavigation) {
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_ground_navigation_create(const BtsTriangle* triangles,
+                             uint64_t triangleCount,
+                             const BtsAabb* bounds,
+                             const BtsGroundNavigationSettings* settings,
+                             BtsGroundNavigation** outputNavigation) {
     using namespace beyond_the_stars;
     using namespace beyond_the_stars::ffi_detail;
     if (!outputNavigation)
@@ -148,10 +149,10 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_ground_navigation_get_info(
 #endif
 }
 
-BtsNavigationStatus BTS_NATIVE_CALL bts_ground_navigation_find_path(
-    const BtsGroundNavigation* navigation,
-    const BtsNavigationPathQuery* query,
-    BtsNavigationPath** outputPath) {
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_ground_navigation_find_path(const BtsGroundNavigation* navigation,
+                                const BtsNavigationPathQuery* query,
+                                BtsNavigationPath** outputPath) {
     using namespace beyond_the_stars::ffi_detail;
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     if (!navigation || !navigation->value)

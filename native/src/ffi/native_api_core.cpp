@@ -7,8 +7,8 @@
 #include <beyond_the_stars/navigation/runtime/agent_profile.h>
 #include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 
-#include <array>
 #include <algorithm>
+#include <array>
 #include <cstring>
 #include <limits>
 #include <vector>
@@ -360,12 +360,12 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_volume_set_occupied(
     });
 }
 
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_volume_replace_occupied(
-    BtsNavigationVolume* volume,
-    const BtsAabb* area,
-    const BtsInt3* occupiedCoordinates,
-    uint64_t occupiedCount,
-    uint64_t* outputChangedCount) {
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_volume_replace_occupied(BtsNavigationVolume* volume,
+                                       const BtsAabb* area,
+                                       const BtsInt3* occupiedCoordinates,
+                                       uint64_t occupiedCount,
+                                       uint64_t* outputChangedCount) {
     using namespace beyond_the_stars;
     using namespace beyond_the_stars::ffi_detail;
     if (outputChangedCount)
@@ -399,8 +399,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_volume_replace_occupied(
             return lhs.x < rhs.x;
         });
         if (std::adjacent_find(coordinates.begin(), coordinates.end()) != coordinates.end())
-            return fail(BTS_NAVIGATION_INVALID_ARGUMENT,
-                        "replacement coordinates must be unique");
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "replacement coordinates must be unique");
         *outputChangedCount = volume->value->replaceOccupied(replacementArea, coordinates);
         return BTS_NAVIGATION_SUCCESS;
     });

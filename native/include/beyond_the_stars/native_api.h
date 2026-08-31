@@ -514,7 +514,7 @@ typedef struct BtsGroundNavigationInfo {
      UINT64_C(16777216),                                                                           \
      UINT64_C(2048),                                                                               \
      UINT64_C(512)}
-#define BTS_GROUND_NAVIGATION_INFO_INIT                                                           \
+#define BTS_GROUND_NAVIGATION_INFO_INIT                                                            \
     {sizeof(BtsGroundNavigationInfo),                                                              \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
      {{0, 0, 0}, {0, 0, 0}},                                                                       \
@@ -543,12 +543,12 @@ BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_volume_destroy(BtsNavigationV
 BTS_NATIVE_API uint64_t BTS_NATIVE_CALL bts_navigation_volume_id(const BtsNavigationVolume* volume);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_volume_set_occupied(
     BtsNavigationVolume* volume, int32_t x, int32_t y, int32_t z, int occupied);
-BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_volume_replace_occupied(
-    BtsNavigationVolume* volume,
-    const BtsAabb* area,
-    const BtsInt3* occupied_coordinates,
-    uint64_t occupied_count,
-    uint64_t* output_changed_count);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_volume_replace_occupied(BtsNavigationVolume* volume,
+                                       const BtsAabb* area,
+                                       const BtsInt3* occupied_coordinates,
+                                       uint64_t occupied_count,
+                                       uint64_t* output_changed_count);
 /** @} */
 
 /** @name Synchronous path queries and owned path results
@@ -667,19 +667,19 @@ bts_movement_controller_clear(BtsMovementController* controller);
 
 /** @name Ground navigation mesh
  * @{ */
-BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_ground_navigation_create(
-    const BtsTriangle* triangles,
-    uint64_t triangle_count,
-    const BtsAabb* bounds,
-    const BtsGroundNavigationSettings* settings,
-    BtsGroundNavigation** output_navigation);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_ground_navigation_create(const BtsTriangle* triangles,
+                             uint64_t triangle_count,
+                             const BtsAabb* bounds,
+                             const BtsGroundNavigationSettings* settings,
+                             BtsGroundNavigation** output_navigation);
 BTS_NATIVE_API void BTS_NATIVE_CALL bts_ground_navigation_destroy(BtsGroundNavigation* navigation);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_ground_navigation_get_info(
     const BtsGroundNavigation* navigation, BtsGroundNavigationInfo* output_info);
-BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_ground_navigation_find_path(
-    const BtsGroundNavigation* navigation,
-    const BtsNavigationPathQuery* query,
-    BtsNavigationPath** output_path);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_ground_navigation_find_path(const BtsGroundNavigation* navigation,
+                                const BtsNavigationPathQuery* query,
+                                BtsNavigationPath** output_path);
 /** @} */
 
 /** Versioned function table returned by bts_native_get_api(). */

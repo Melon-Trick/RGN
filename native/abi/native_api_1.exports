@@ -1,3 +1,7 @@
+bts_ground_navigation_create
+bts_ground_navigation_destroy
+bts_ground_navigation_find_path
+bts_ground_navigation_get_info
 bts_movement_controller_clear
 bts_movement_controller_create
 bts_movement_controller_destroy
@@ -37,6 +41,7 @@ bts_navigation_volume_create
 bts_navigation_volume_create_empty
 bts_navigation_volume_destroy
 bts_navigation_volume_id
+bts_navigation_volume_replace_occupied
 bts_navigation_volume_set_occupied
 bts_navigation_world_add_volume
 bts_navigation_world_capture_snapshot

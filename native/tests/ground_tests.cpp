@@ -32,8 +32,7 @@ int main() {
     const auto path = generic.findPath({-3.0F, -3.0F, 0.0F}, {3.0F, 3.0F, 0.0F});
     if (!path || path.path.points.size() < 2) {
         std::cerr << "ground path status=" << static_cast<int>(path.status)
-                  << " message=" << path.message << " points=" << path.path.points.size()
-                  << '\n';
+                  << " message=" << path.message << " points=" << path.path.points.size() << '\n';
     }
     ok &= require(
         path.status == PathStatus::success && path.path.points.size() >= 2
