@@ -13,18 +13,19 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationStatus;
 import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldGeometry;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
+import fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationCaptureProgressEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationCompletedEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationGeometryEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationFailureEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationRouteEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationStatusEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationStopEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationTargetEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.PlayerFrameEvent;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.EventRouter;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformModule;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 public final class NativeGroundNavigationModule implements PlatformModule, AutoCloseable {
@@ -32,11 +33,10 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
 
     private final BeyondTheStars sdk;
     private final NativeMovementModule movement;
-    private final ExecutorService worker = Executors.newSingleThreadExecutor(
-        Thread.ofPlatform().daemon().name("bts-minecraft-navigation").factory());
+    private final LatestTaskExecutor worker =
+        new LatestTaskExecutor("bts-minecraft-navigation");
     private final AtomicReference<Result> completed = new AtomicReference<>();
     private volatile NavigationStatus status = NavigationStatus.idle();
-    private Future<?> pending;
     private PlayerFrame latestFrame;
     private long activeRequest;
     private WorldVector target;
@@ -52,6 +52,7 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
     @Override
     public void install(EventRouter router) {
         router.subscribe(NavigationTargetEvent.class, PRIORITY, this::onTarget);
+        router.subscribe(NavigationCaptureProgressEvent.class, PRIORITY, this::onCaptureProgress);
         router.subscribe(NavigationGeometryEvent.class, PRIORITY, this::onGeometry);
         router.subscribe(NavigationStopEvent.class, PRIORITY, this::onStop);
         router.subscribe(PlayerFrameEvent.class, PRIORITY, this::onFrame);
@@ -59,8 +60,20 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         router.subscribe(NavigationFailureEvent.class, PRIORITY, this::onFailure);
     }
 
+    private void onCaptureProgress(
+        NavigationCaptureProgressEvent event,
+        EventPublisher publisher
+    ) {
+        if (event.requestId() != activeRequest) {
+            return;
+        }
+        int percentage = (int) Math.round(event.progress() * 100.0);
+        update(publisher, event.sequence(), NavigationPhase.CAPTURING_WORLD,
+            percentage + "% · " + event.triangleCount() + " triangles");
+    }
+
     private void onTarget(NavigationTargetEvent event,
-                          fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher publisher) {
+                          EventPublisher publisher) {
         cancelPending();
         movement.clear();
         activeRequest = event.sequence();
@@ -69,7 +82,7 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
     }
 
     private void onGeometry(NavigationGeometryEvent event,
-                            fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher publisher) {
+                            EventPublisher publisher) {
         if (event.requestId() != activeRequest || latestFrame == null || target == null) {
             return;
         }
@@ -78,12 +91,15 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         long request = activeRequest;
         update(publisher, event.sequence(), NavigationPhase.BUILDING_NAVIGATION,
             event.geometry().triangleCount() + " triangles");
-        pending = worker.submit(() -> buildAndQuery(request, start, event.geometry()));
+        worker.replace(() -> buildAndQuery(request, start, event.geometry()));
     }
 
     private void buildAndQuery(
         long request, PlayerFrame start, WorldGeometry geometry
     ) {
+        if (Thread.currentThread().isInterrupted() || request != activeRequest) {
+            return;
+        }
         try {
             float[] nativeTriangles = toNavigationTriangles(geometry.triangles());
             Bounds3 bounds = new Bounds3(toVec3(geometry.minimum()), toVec3(geometry.maximum()));
@@ -93,16 +109,23 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
                 PathQuery query = PathQuery.between(
                     toVec3(start.position()), toVec3(geometry.planningTarget())).withSmoothing(4);
                 NavigationPath path = navigation.findPath(query);
-                publishResult(new Result(request, path, geometry.finalTarget(), null));
+                if (Thread.currentThread().isInterrupted() || request != activeRequest) {
+                    path.close();
+                } else {
+                    publishResult(new Result(request, path, geometry.finalTarget(), null));
+                }
             }
         } catch (RuntimeException | LinkageError failure) {
-            publishResult(new Result(request, null, true,
-                failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage()));
+            if (!Thread.currentThread().isInterrupted() && request == activeRequest) {
+                publishResult(new Result(request, null, true,
+                    failure.getMessage() == null ? failure.getClass().getSimpleName()
+                        : failure.getMessage()));
+            }
         }
     }
 
     private void onFrame(PlayerFrameEvent event,
-                         fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher publisher) {
+                         EventPublisher publisher) {
         latestFrame = event.frame();
         Result result = completed.getAndSet(null);
         if (result == null) {
@@ -119,6 +142,8 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         long pointCount = result.path.pointCount();
         activeSegmentFinal = result.finalTarget;
         try (NavigationPath path = result.path) {
+            publisher.publish(new NavigationRouteEvent(
+                event.sequence(), activeRequest, toWorldRoute(path), activeSegmentFinal));
             movement.setPath(path);
         }
         update(publisher, event.sequence(), NavigationPhase.FOLLOWING_PATH,
@@ -126,7 +151,7 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
     }
 
     private void onStop(NavigationStopEvent event,
-                        fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher publisher) {
+                        EventPublisher publisher) {
         cancelPending();
         movement.clear();
         activeRequest = 0L;
@@ -135,7 +160,7 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
     }
 
     private void onCompleted(NavigationCompletedEvent event,
-                             fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher publisher) {
+                             EventPublisher publisher) {
         if (!activeSegmentFinal && target != null) {
             update(publisher, event.sequence(), NavigationPhase.CAPTURING_WORLD,
                 "streaming next corridor segment");
@@ -147,14 +172,14 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
 
     private void onFailure(
         NavigationFailureEvent event,
-        fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher publisher
+        EventPublisher publisher
     ) {
         update(publisher, event.sequence(), NavigationPhase.FAILED,
             event.operation() + ": " + event.message());
     }
 
     private void update(
-        fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher publisher,
+        EventPublisher publisher,
         long sequence,
         NavigationPhase phase,
         String detail
@@ -164,14 +189,18 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
     }
 
     private void cancelPending() {
-        if (pending != null) {
-            pending.cancel(true);
-            pending = null;
-        }
+        worker.cancel();
         Result abandoned = completed.getAndSet(null);
         if (abandoned != null) {
             abandoned.closePath();
         }
+    }
+
+    private static List<WorldVector> toWorldRoute(NavigationPath path) {
+        return path.points().stream()
+            .map(point -> new WorldVector(
+                point.position().x(), point.position().z(), point.position().y()))
+            .toList();
     }
 
     private void publishResult(Result result) {
@@ -192,13 +221,12 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
     }
 
     private static float[] toNavigationTriangles(float[] minecraft) {
-        float[] result = new float[minecraft.length];
         for (int index = 0; index < minecraft.length; index += 3) {
-            result[index] = minecraft[index];
-            result[index + 1] = minecraft[index + 2];
-            result[index + 2] = minecraft[index + 1];
+            float minecraftY = minecraft[index + 1];
+            minecraft[index + 1] = minecraft[index + 2];
+            minecraft[index + 2] = minecraftY;
         }
-        return result;
+        return minecraft;
     }
 
     @Override

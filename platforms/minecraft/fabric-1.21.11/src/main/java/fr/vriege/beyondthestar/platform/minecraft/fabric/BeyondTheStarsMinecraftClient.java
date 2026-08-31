@@ -32,6 +32,7 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
     private PlatformRuntime runtime;
     private NativeMovementModule nativeMovement;
     private NativeGroundNavigationModule groundNavigation;
+    private FabricNavigationDebugModule navigationDebug;
     private long tick;
 
     @Override
@@ -43,8 +44,10 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
         NativeComponents nativeComponents = createNativeComponents();
         nativeMovement = nativeComponents == null ? null : nativeComponents.movement;
         groundNavigation = nativeComponents == null ? null : nativeComponents.ground;
+        navigationDebug = new FabricNavigationDebugModule();
         PlatformRuntime.Builder builder = PlatformRuntime.builder()
             .install(new FabricWorldCaptureModule())
+            .install(navigationDebug)
             .install(new MovementControlModule())
             .install(new CameraControlModule(CameraFollowConfig.defaults()))
             .install(movementActuator)
@@ -81,6 +84,10 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
 
     public NavigationStatus navigationStatus() {
         return groundNavigation == null ? NavigationStatus.idle() : groundNavigation.status();
+    }
+
+    public FabricNavigationDebugModule navigationDebug() {
+        return navigationDebug;
     }
 
     private void onStartTick(Minecraft client) {

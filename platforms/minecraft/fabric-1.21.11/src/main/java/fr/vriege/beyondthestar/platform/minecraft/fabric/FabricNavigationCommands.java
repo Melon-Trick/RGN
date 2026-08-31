@@ -1,8 +1,9 @@
 package fr.vriege.beyondthestar.platform.minecraft.fabric;
 
 import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.arguments.BoolArgumentType;
+import fr.vriege.beyondthestar.platform.minecraft.api.MinecraftNavigation;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationStatus;
-import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.minecraft.client.Minecraft;
@@ -25,12 +26,16 @@ public final class FabricNavigationCommands {
                                     DoubleArgumentType.getDouble(context, "z"))))))
                     .then(ClientCommandManager.literal("look").executes(context -> navigateLook())))
                 .then(ClientCommandManager.literal("stop").executes(context -> stop()))
+                .then(ClientCommandManager.literal("debug")
+                    .executes(context -> toggleDebug())
+                    .then(ClientCommandManager.argument("enabled", BoolArgumentType.bool())
+                        .executes(context -> setDebug(
+                            BoolArgumentType.getBool(context, "enabled")))))
                 .then(ClientCommandManager.literal("status").executes(context -> status()))));
     }
 
     private static int navigate(double x, double y, double z) {
-        BeyondTheStarsMinecraftClient client = BeyondTheStarsMinecraftClient.instance();
-        long request = client.runtime().navigateTo(new WorldVector(x, y, z), 0.35);
+        long request = MinecraftNavigation.navigateTo(x, y, z);
         feedback("BeyondTheStars goal #" + request + " -> " + format(x, y, z));
         return 1;
     }
@@ -46,15 +51,27 @@ public final class FabricNavigationCommands {
     }
 
     private static int stop() {
-        BeyondTheStarsMinecraftClient.instance().runtime().stopNavigation();
+        MinecraftNavigation.stop();
         feedback("BeyondTheStars navigation stopped");
         return 1;
     }
 
     private static int status() {
-        NavigationStatus status = BeyondTheStarsMinecraftClient.instance().navigationStatus();
+        NavigationStatus status = MinecraftNavigation.status();
         feedback("BeyondTheStars " + status.phase().name().toLowerCase()
             + (status.detail().isBlank() ? "" : " - " + status.detail()));
+        return 1;
+    }
+
+    private static int toggleDebug() {
+        boolean enabled = MinecraftNavigation.toggleDebug();
+        feedback("BeyondTheStars visual debugger " + (enabled ? "enabled" : "disabled"));
+        return 1;
+    }
+
+    private static int setDebug(boolean enabled) {
+        MinecraftNavigation.setDebugEnabled(enabled);
+        feedback("BeyondTheStars visual debugger " + (enabled ? "enabled" : "disabled"));
         return 1;
     }
 

@@ -200,7 +200,7 @@ public final class BeyondTheStars {
         Objects.requireNonNull(geometry, "geometry");
         Objects.requireNonNull(bounds, "bounds");
         Objects.requireNonNull(config, "config");
-        float[] coordinates = geometry.coordinates();
+        float[] coordinates = geometry.trustedCoordinates();
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment triangles = coordinates.length == 0
                 ? MemorySegment.NULL

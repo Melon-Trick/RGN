@@ -2,6 +2,7 @@ package fr.vriege.beyondthestar.platform.minecraft.movement;
 
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementIntent;
 import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
+import fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher;
 import fr.vriege.beyondthestar.platform.minecraft.event.MovementActuationEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.MovementIntentEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.PlayerFrameEvent;
@@ -28,7 +29,7 @@ public final class MovementControlModule implements PlatformModule {
 
     private void emitIfReady(
         long sequence,
-        fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher publisher
+        EventPublisher publisher
     ) {
         if (latestFrame == null || pendingIntent == null) {
             return;

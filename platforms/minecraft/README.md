@@ -68,13 +68,29 @@ The development client exposes client-side commands without server plugins:
 /bts goal look
 /bts stop
 /bts status
+/bts debug
+/bts debug <true|false>
 ```
 
-Goal requests capture a five-chunk-wide corridor from the player to the target.
-Only client-loaded chunks are read. Capture work is budgeted across ticks; ground
-navmesh construction and pathfinding run on a dedicated worker. A destination
-beyond the current render distance is split at the loaded frontier and replanned
-as movement causes Minecraft to stream the next corridor segment.
+The visual debugger is enabled by default. Its HUD reports the current phase,
+capture progress, target, route size, native diagnostics and Java heap usage.
+The active route and nearby goal are drawn in the world with colored particles.
+
+Other client mods use the stable facade without publishing platform events or
+accessing native resources directly:
+
+```java
+long request = MinecraftNavigation.navigateTo(400.0, 60.0, 400.0);
+NavigationStatus status = MinecraftNavigation.status();
+MinecraftNavigation.stop();
+```
+
+Goal requests capture a five-chunk-wide corridor in bounded sixteen-chunk
+windows. Only client-loaded chunks are read. Capture work and generated triangle
+memory are budgeted; internal faces between full blocks are omitted. Ground
+navmesh construction and pathfinding use a latest-request-wins worker with at
+most one active and one queued operation. A distant destination is split at the
+loaded frontier and replanned as movement streams the next corridor segment.
 
 Another client-side module can still submit a native `NavigationPath` through:
 
