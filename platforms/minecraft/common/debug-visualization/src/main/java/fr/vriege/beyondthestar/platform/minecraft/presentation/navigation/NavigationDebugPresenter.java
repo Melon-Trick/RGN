@@ -1,6 +1,5 @@
 package fr.vriege.beyondthestar.platform.minecraft.presentation.navigation;
 
-import fr.vriege.beyondthestar.platform.minecraft.contract.CaptureChunkState;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementActuation;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementGuidance;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementKeyChord;
@@ -57,11 +56,6 @@ public final class NavigationDebugPresenter implements PlatformModule {
     private static final int PLAYER_COLOR = 0xFFFFFFFF;
     private static final int CAPTURE_COLOR = 0x80B388FF;
     private static final int CAPTURE_GEOMETRY_COLOR = 0x804DD0E1;
-    private static final int CHUNK_PENDING_COLOR = 0x606F7D86;
-    private static final int CHUNK_ROUTE_COLOR = 0xA029B6F6;
-    private static final int CHUNK_CAPTURING_COLOR = 0xFFFFC857;
-    private static final int CHUNK_CAPTURED_COLOR = 0x8066FF66;
-    private static final int CHUNK_UNAVAILABLE_COLOR = 0xA0FF5D73;
     private static final int SEGMENT_GOAL_COLOR = 0xFFFFC857;
     private static final int PROJECTION_FAILURE_COLOR = 0xFFFF5D73;
     private static final int PROJECTION_SUCCESS_COLOR = 0xFF66FF66;
@@ -198,11 +192,8 @@ public final class NavigationDebugPresenter implements PlatformModule {
         }
         if (level == NavigationDebugLevel.HIGH && navigationMesh != null) {
             panel.text(
-                    "Mesh: cyan cells · violet explored · white corridor · red frontier · orange jump arcs",
+                    "Native mesh: blue tiles · cyan cells · violet explored · white corridor · orange traversals",
                     theme.mutedColor());
-        }
-        if (level == NavigationDebugLevel.HIGH && !captureChunks.isEmpty()) {
-            panel.text("Chunks yellow active · blue route · green captured · red unavailable", theme.mutedColor());
         }
         if (level.includes(NavigationDebugLevel.MEDIUM) && guidance != null) {
             panel.text(guidanceLabel(), modeColor(guidance.mode())).text(inputLabel(), theme.mutedColor());
@@ -226,7 +217,7 @@ public final class NavigationDebugPresenter implements PlatformModule {
             scene.box(geometryMinimum, geometryMaximum, CAPTURE_COLOR, 1.0F, WorldRenderDepth.DEPTH_TESTED);
         }
         if (level.includes(NavigationDebugLevel.MEDIUM)) {
-            appendCapturePipeline(scene);
+            appendCapturedGeometry(scene);
             appendNativeMesh(scene);
         }
         if (playerPosition != null) {
@@ -510,7 +501,7 @@ public final class NavigationDebugPresenter implements PlatformModule {
                 captureChunks.stream().filter(WorldCaptureChunk::routeChunk).count();
         return String.format(
                 Locale.ROOT,
-                "Render %d/%d capture tris · %d chunks (%d route)",
+                "Input %d/%d surface tris · %d source regions (%d route)",
                 displayedTriangles,
                 capturedTriangleCount,
                 captureChunks.size(),
@@ -529,8 +520,9 @@ public final class NavigationDebugPresenter implements PlatformModule {
                 .count();
         return String.format(
                 Locale.ROOT,
-                "Native %s · %d polys (%d explored / %d corridor) · %d links (%d used)",
+                "Native %s · %d tiles · %d polys (%d explored / %d corridor) · %d links (%d used)",
                 navigationMesh.queryState().name().replace('_', ' '),
+                navigationMesh.tiles().size(),
                 navigationMesh.polygons().size(),
                 explored,
                 corridor,
@@ -538,33 +530,12 @@ public final class NavigationDebugPresenter implements PlatformModule {
                 usedLinks);
     }
 
-    private void appendCapturePipeline(WorldScene.Builder scene) {
+    private void appendCapturedGeometry(WorldScene.Builder scene) {
         boolean detailed = level == NavigationDebugLevel.HIGH;
-        for (WorldCaptureChunk chunk : captureChunks) {
-            if (detailed || chunk.routeChunk()) {
-                scene.box(
-                        chunk.minimum(),
-                        chunk.maximum(),
-                        chunkColor(chunk),
-                        chunk.state() == CaptureChunkState.CAPTURING ? 2.5F : 1.0F,
-                        chunk.state() == CaptureChunkState.CAPTURING
-                                ? WorldRenderDepth.ALWAYS_ON_TOP
-                                : WorldRenderDepth.DEPTH_TESTED);
-            }
-        }
         List<WorldTriangle> triangles = detailed ? highGeometryTriangles : mediumGeometryTriangles;
         for (WorldTriangle triangle : triangles) {
             scene.primitive(triangle);
         }
-    }
-
-    private static int chunkColor(WorldCaptureChunk chunk) {
-        return switch (chunk.state()) {
-            case CAPTURING -> CHUNK_CAPTURING_COLOR;
-            case CAPTURED -> chunk.routeChunk() ? CHUNK_ROUTE_COLOR : CHUNK_CAPTURED_COLOR;
-            case UNAVAILABLE -> CHUNK_UNAVAILABLE_COLOR;
-            case PENDING -> chunk.routeChunk() ? CHUNK_ROUTE_COLOR : CHUNK_PENDING_COLOR;
-        };
     }
 
     private void appendNativeMesh(WorldScene.Builder scene) {
@@ -572,12 +543,10 @@ public final class NavigationDebugPresenter implements PlatformModule {
             return;
         }
         boolean detailed = level == NavigationDebugLevel.HIGH;
-        if (detailed) {
-            navigationMesh
-                    .tiles()
-                    .forEach(tile -> scene.box(
-                            tile.minimum(), tile.maximum(), NAVMESH_TILE_COLOR, 0.75F, WorldRenderDepth.DEPTH_TESTED));
-        }
+        navigationMesh
+                .tiles()
+                .forEach(tile -> scene.box(
+                        tile.minimum(), tile.maximum(), NAVMESH_TILE_COLOR, 0.75F, WorldRenderDepth.DEPTH_TESTED));
 
         for (NavigationMeshPolygon polygon : navigationMesh.polygons()) {
             if (!detailed && !polygon.corridor() && !polygon.start() && !polygon.goal() && !polygon.frontier()) {
@@ -781,22 +750,31 @@ public final class NavigationDebugPresenter implements PlatformModule {
 
     private static List<WorldTriangle> buildGeometryTriangles(float[] triangles, int maximumTriangles) {
         int triangleCount = triangles.length / 9;
-        int selectedCount = Math.min(triangleCount, maximumTriangles);
-        List<WorldTriangle> result = new ArrayList<>(selectedCount);
-        for (int selected = 0; selected < selectedCount; ++selected) {
-            int triangleIndex = triangleCount <= maximumTriangles
-                    ? selected
-                    : (int) ((long) selected * triangleCount / selectedCount);
-            int offset = triangleIndex * 9;
-            result.add(new WorldTriangle(
-                    vector(triangles, offset),
-                    vector(triangles, offset + 3),
-                    vector(triangles, offset + 6),
-                    CAPTURE_GEOMETRY_COLOR,
-                    0.65F,
-                    WorldRenderDepth.DEPTH_TESTED));
+        int faceCount = (triangleCount + 1) / 2;
+        int selectedFaceCount = Math.min(faceCount, Math.max(1, maximumTriangles / 2));
+        List<WorldTriangle> result = new ArrayList<>(Math.min(triangleCount, selectedFaceCount * 2));
+        for (int selectedFace = 0; selectedFace < selectedFaceCount; ++selectedFace) {
+            int faceIndex = faceCount <= selectedFaceCount
+                    ? selectedFace
+                    : (int) ((long) selectedFace * faceCount / selectedFaceCount);
+            int firstTriangle = faceIndex * 2;
+            result.add(geometryTriangle(triangles, firstTriangle));
+            if (firstTriangle + 1 < triangleCount && result.size() < maximumTriangles) {
+                result.add(geometryTriangle(triangles, firstTriangle + 1));
+            }
         }
         return List.copyOf(result);
+    }
+
+    private static WorldTriangle geometryTriangle(float[] triangles, int triangleIndex) {
+        int offset = triangleIndex * 9;
+        return new WorldTriangle(
+                vector(triangles, offset),
+                vector(triangles, offset + 3),
+                vector(triangles, offset + 6),
+                CAPTURE_GEOMETRY_COLOR,
+                0.65F,
+                WorldRenderDepth.DEPTH_TESTED);
     }
 
     private static WorldVector vector(float[] values, int offset) {
