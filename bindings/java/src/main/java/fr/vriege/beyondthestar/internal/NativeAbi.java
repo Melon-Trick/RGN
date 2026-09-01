@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.6. */
+/** Canonical 64-bit memory contract for native ABI 1.7. */
 public final class NativeAbi {
     public static final int POINTER_SIZE = 8;
 
@@ -34,7 +34,7 @@ public final class NativeAbi {
         public static final int CONTROLLER_CONFIG = 20;
         public static final int MOVEMENT_STATE = 68;
         public static final int MOVEMENT_COMMAND = 120;
-        public static final int GROUND_SETTINGS = 112;
+        public static final int GROUND_SETTINGS = 120;
         public static final int GROUND_INFO = 80;
         public static final int GROUND_DEBUG_INFO = 104;
         public static final int GROUND_DEBUG_TILE = 64;
@@ -361,6 +361,7 @@ public final class NativeAbi {
         public static final long MAXIMUM_JUMP_RISE = 96;
         public static final long MAXIMUM_JUMP_DISTANCE = 100;
         public static final long MAXIMUM_GENERATED_LINKS = 104;
+        public static final long MAXIMUM_FALL_DISTANCE = 112;
 
         private GroundSettings() {}
     }
@@ -654,6 +655,7 @@ public final class NativeAbi {
                         GroundSettings.MAXIMUM_STRAIGHT_PATH_POINTS),
                 entry("BtsGroundNavigationSettings.maximum_jump_rise", GroundSettings.MAXIMUM_JUMP_RISE),
                 entry("BtsGroundNavigationSettings.maximum_generated_links", GroundSettings.MAXIMUM_GENERATED_LINKS),
+                entry("BtsGroundNavigationSettings.maximum_fall_distance", GroundSettings.MAXIMUM_FALL_DISTANCE),
                 entry("BtsGroundNavigationInfo.bounds", GroundInfo.BOUNDS),
                 entry("BtsGroundNavigationInfo.width", GroundInfo.WIDTH),
                 entry("BtsGroundNavigationInfo.polygon_count", GroundInfo.POLYGON_COUNT),

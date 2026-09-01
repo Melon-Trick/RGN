@@ -331,6 +331,7 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         float maximumClimb = (float) physics.maximumStepHeight();
         float maximumJumpRise = (float) physics.maximumJumpRise();
         float maximumJumpDistance = (float) physics.maximumJumpDistance();
+        float maximumFallDistance = (float) physics.maximumFallDistance();
         float agentRadius = (float) frame.collisionEnvelope().radius() + COLLISION_SKIN;
         float agentHeight = (float) frame.collisionEnvelope().height();
         return new GroundNavigationConfig(
@@ -342,6 +343,7 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
                 maximumClimb,
                 maximumJumpRise,
                 maximumJumpDistance,
+                maximumFallDistance,
                 12.0F,
                 1.3F,
                 4,

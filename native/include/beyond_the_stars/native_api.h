@@ -77,7 +77,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 6,
+    BTS_NATIVE_ABI_VERSION_MINOR = 7,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -372,6 +372,7 @@ typedef struct BtsGroundNavigationSettings {
     float maximum_jump_rise;
     float maximum_jump_distance;
     uint64_t maximum_generated_links;
+    float maximum_fall_distance;
 } BtsGroundNavigationSettings;
 
 typedef struct BtsGroundNavigationInfo {
@@ -604,7 +605,8 @@ typedef struct BtsGroundDebugLink {
      UINT64_C(512),                                                                                \
      0.5F,                                                                                         \
      1.5F,                                                                                         \
-     UINT64_C(0)}
+     UINT64_C(0),                                                                                  \
+     0.5F}
 #define BTS_GROUND_NAVIGATION_INFO_INIT                                                            \
     {sizeof(BtsGroundNavigationInfo),                                                              \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \

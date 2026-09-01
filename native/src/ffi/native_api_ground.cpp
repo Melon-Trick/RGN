@@ -59,6 +59,10 @@ convertGroundSettings(const BtsGroundNavigationSettings* settings) noexcept {
         converted.maximumGeneratedLinks =
             static_cast<std::size_t>(settings->maximum_generated_links);
     }
+    if (hasField(settings,
+                 offsetof(BtsGroundNavigationSettings, maximum_fall_distance),
+                 sizeof(settings->maximum_fall_distance)))
+        converted.maximumFallDistance = settings->maximum_fall_distance;
     return converted.valid() ? std::optional{converted} : std::nullopt;
 }
 

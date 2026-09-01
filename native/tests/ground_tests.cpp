@@ -141,6 +141,38 @@ int main() {
                                    [](const GroundDebugLink& link) { return link.corridor; }),
         "ground debug snapshots must identify off-mesh links used by the corridor");
 
+    GroundBuildSettings fallSettings = steppedSettings;
+    fallSettings.maximumJumpRise = fallSettings.maximumClimb;
+    fallSettings.maximumFallDistance = 1.25F;
+    GroundNavigationProvider fallProvider;
+    const auto fallBuild =
+        fallProvider.build(steppedFloor, {{-4.0F, -4.0F, -1.0F}, {4.0F, 4.0F, 3.0F}}, fallSettings);
+    const auto descendingPath = fallProvider.findPath({3.0F, 0.0F, 1.0F}, {-3.0F, 0.0F, 0.0F});
+    bool preservesDiscreteFall = fallBuild && descendingPath;
+    if (preservesDiscreteFall) {
+        preservesDiscreteFall = false;
+        for (std::size_t index = 1; index < descendingPath.path.points.size(); ++index) {
+            const float drop = descendingPath.path.points[index - 1].position.z
+                               - descendingPath.path.points[index].position.z;
+            if (drop > fallSettings.maximumClimb
+                && drop <= fallSettings.maximumFallDistance + fallSettings.cellHeight) {
+                preservesDiscreteFall = true;
+                break;
+            }
+        }
+    }
+    ok &= require(preservesDiscreteFall,
+                  "generated fall links must preserve a survivable downward discontinuity");
+    const auto impossibleAscent = fallProvider.findPath({-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 1.0F});
+    ok &= require(impossibleAscent.status == PathStatus::noPath,
+                  "fall links must not permit the inverse upward traversal");
+    const GroundDebugSnapshot fallDebug = fallProvider.debugSnapshot();
+    ok &= require(
+        !fallDebug.links.empty()
+            && std::ranges::all_of(fallDebug.links,
+                                   [](const GroundDebugLink& link) { return !link.bidirectional; }),
+        "generated jump and fall links must expose their direction to diagnostics");
+
     TriangleSoup terracedFloor({
         {{-6.0F, -2.0F, 0.0F}, {-2.0F, 2.0F, 0.0F}, {-6.0F, 2.0F, 0.0F}},
         {{-6.0F, -2.0F, 0.0F}, {-2.0F, -2.0F, 0.0F}, {-2.0F, 2.0F, 0.0F}},

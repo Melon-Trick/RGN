@@ -16,6 +16,7 @@ package fr.vriege.beyondthestar.navigation.ground;
  * @param maximumClimb greatest traversable vertical step in world units
  * @param maximumJumpRise greatest upward discontinuity eligible for generated jump links
  * @param maximumJumpDistance maximum horizontal endpoint separation for generated jump links
+ * @param maximumFallDistance greatest downward discontinuity eligible for generated fall links
  * @param maximumEdgeLength longest permitted polygon edge in world units
  * @param maximumEdgeError maximum contour simplification error
  * @param minimumRegionSize minimum retained connected-region area
@@ -28,7 +29,7 @@ package fr.vriege.beyondthestar.navigation.ground;
  * @param maximumCellCount hard limit on raster cells allocated by one build
  * @param maximumPathPolygons hard limit on polygons visited by one path query
  * @param maximumStraightPathPoints hard limit on points returned by one path query
- * @param maximumGeneratedLinks hard budget for generated jump links; zero disables generation
+ * @param maximumGeneratedLinks hard budget for generated jump and fall links; zero disables generation
  */
 public record GroundNavigationConfig(
         float cellSize,
@@ -39,6 +40,7 @@ public record GroundNavigationConfig(
         float maximumClimb,
         float maximumJumpRise,
         float maximumJumpDistance,
+        float maximumFallDistance,
         float maximumEdgeLength,
         float maximumEdgeError,
         int minimumRegionSize,
@@ -68,6 +70,8 @@ public record GroundNavigationConfig(
                 || maximumJumpRise < maximumClimb
                 || !Float.isFinite(maximumJumpDistance)
                 || maximumJumpDistance < 0.0F
+                || !Float.isFinite(maximumFallDistance)
+                || maximumFallDistance < 0.0F
                 || !finitePositive(maximumEdgeLength)
                 || !finitePositive(maximumEdgeError)
                 || minimumRegionSize < 0
@@ -102,6 +106,7 @@ public record GroundNavigationConfig(
                 0.5F,
                 0.5F,
                 1.5F,
+                0.5F,
                 12.0F,
                 1.3F,
                 8,

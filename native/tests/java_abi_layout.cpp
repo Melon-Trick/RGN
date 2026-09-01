@@ -169,6 +169,7 @@ int main() {
     BTS_EMIT_OFFSET(BtsGroundNavigationSettings, maximum_straight_path_points);
     BTS_EMIT_OFFSET(BtsGroundNavigationSettings, maximum_jump_rise);
     BTS_EMIT_OFFSET(BtsGroundNavigationSettings, maximum_generated_links);
+    BTS_EMIT_OFFSET(BtsGroundNavigationSettings, maximum_fall_distance);
     BTS_EMIT_SIZE(BtsGroundNavigationInfo);
     BTS_EMIT_OFFSET(BtsGroundNavigationInfo, bounds);
     BTS_EMIT_OFFSET(BtsGroundNavigationInfo, width);

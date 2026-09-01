@@ -18,6 +18,8 @@ independently as documented in `docs/api_stability.md`.
 - A Java 22+ FFM SDK in package/module `fr.vriege.beyondthestar`, covering the
   complete C ABI 1.2 surface with deterministic handle ownership, Gradle
   packaging, native integration runners and validated reference Javadoc.
+- ABI 1.7 ground settings expose a survivable fall distance and generate
+  direction-preserving downward off-mesh links independently from jump links.
 
 ### Changed
 

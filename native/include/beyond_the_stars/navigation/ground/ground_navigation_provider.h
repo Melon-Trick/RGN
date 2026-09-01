@@ -25,6 +25,8 @@ struct GroundBuildSettings {
     float maximumJumpRise{0.5F};
     /// Maximum horizontal endpoint separation for generated jump links.
     float maximumJumpDistance{1.5F};
+    /// Greatest downward discontinuity eligible for an automatically generated fall link.
+    float maximumFallDistance{0.5F};
     float maximumEdgeLength{12.0F};
     float maximumEdgeError{1.3F};
     int minimumRegionSize{8};
@@ -37,7 +39,7 @@ struct GroundBuildSettings {
     std::size_t maximumCellCount{16'777'216};
     std::size_t maximumPathPolygons{2'048};
     std::size_t maximumStraightPathPoints{512};
-    /// Hard cap for generated point-to-point traversal links. Zero disables generation.
+    /// Hard cap for generated point-to-point jump and fall links. Zero disables generation.
     std::size_t maximumGeneratedLinks{0};
 
     [[nodiscard]] bool valid() const noexcept;

@@ -6,6 +6,7 @@
 #include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -52,22 +53,25 @@ struct GeneratedGroundLinks {
            || static_cast<int>(span.next->smin) - static_cast<int>(span.smax) >= requiredHeight;
 }
 
-GeneratedGroundLinks generateJumpLinks(const rcHeightfield& heightfield,
-                                       const rcConfig& config,
-                                       const GroundBuildSettings& settings) {
+GeneratedGroundLinks generateTraversalLinks(const rcHeightfield& heightfield,
+                                            const rcConfig& config,
+                                            const GroundBuildSettings& settings) {
     GeneratedGroundLinks links;
-    if (settings.maximumGeneratedLinks == 0 || settings.maximumJumpRise <= settings.maximumClimb
-        || settings.maximumJumpDistance < config.cs)
+    if (settings.maximumGeneratedLinks == 0
+        || (settings.maximumJumpRise <= settings.maximumClimb
+            && settings.maximumFallDistance <= settings.maximumClimb))
         return links;
 
     const int samplingStride = std::max(
         1,
         static_cast<int>(std::ceil(std::max(config.cs, settings.agentRadius * 2.0F) / config.cs)));
     const float attachmentRadius =
-        std::min(settings.maximumJumpDistance,
-                 std::max(settings.agentRadius + config.cs * 2.0F, config.cs * 2.0F));
-    const float minimumRise = settings.maximumClimb + config.ch * 0.5F;
-    const float maximumRise = settings.maximumJumpRise + config.ch * 0.5F;
+        std::max(config.cs,
+                 std::min(std::max(settings.maximumJumpDistance, config.cs),
+                          std::max(settings.agentRadius + config.cs * 2.0F, config.cs * 2.0F)));
+    const float minimumDiscontinuity = settings.maximumClimb + config.ch * 0.5F;
+    const float maximumJumpRise = settings.maximumJumpRise + config.ch * 0.5F;
+    const float maximumFallDistance = settings.maximumFallDistance + config.ch * 0.5F;
 
     links.vertices.reserve(settings.maximumGeneratedLinks * 6U);
     links.radii.reserve(settings.maximumGeneratedLinks);
@@ -76,6 +80,41 @@ GeneratedGroundLinks generateJumpLinks(const rcHeightfield& heightfield,
     links.directions.reserve(settings.maximumGeneratedLinks);
     links.identifiers.reserve(settings.maximumGeneratedLinks);
     std::uint64_t observedCandidates{};
+
+    const auto appendDirected =
+        [&](int x, int z, const float* start, const float* end, unsigned int kind) {
+            ++observedCandidates;
+            std::uint64_t sample = static_cast<std::uint64_t>(static_cast<unsigned int>(x));
+            sample = (sample << 32U) ^ static_cast<unsigned int>(z);
+            sample ^= static_cast<std::uint64_t>(std::bit_cast<unsigned int>(start[1])) << 1U;
+            sample ^= static_cast<std::uint64_t>(std::bit_cast<unsigned int>(end[1])) << 17U;
+            sample ^= static_cast<std::uint64_t>(kind) << 63U;
+            sample ^= sample >> 30U;
+            sample *= UINT64_C(0xbf58476d1ce4e5b9);
+            sample ^= sample >> 27U;
+            sample *= UINT64_C(0x94d049bb133111eb);
+            sample ^= sample >> 31U;
+            const std::size_t slot = links.size() < settings.maximumGeneratedLinks
+                                         ? links.size()
+                                         : static_cast<std::size_t>(sample % observedCandidates);
+            if (slot >= settings.maximumGeneratedLinks)
+                return;
+            if (slot == links.size()) {
+                links.vertices.resize(links.vertices.size() + 6U);
+                links.radii.push_back(attachmentRadius);
+                links.flags.push_back(1);
+                links.areas.push_back(0);
+                links.directions.push_back(0);
+                links.identifiers.push_back(static_cast<unsigned int>(slot + 1U));
+            }
+            const std::size_t vertexOffset = slot * 6U;
+            std::copy(start,
+                      start + 3,
+                      links.vertices.begin() + static_cast<std::ptrdiff_t>(vertexOffset));
+            std::copy(end,
+                      end + 3,
+                      links.vertices.begin() + static_cast<std::ptrdiff_t>(vertexOffset + 3U));
+        };
 
     const auto append = [&](int x,
                             int z,
@@ -87,7 +126,7 @@ GeneratedGroundLinks generateJumpLinks(const rcHeightfield& heightfield,
         const float secondHeight =
             heightfield.bmin[1] + static_cast<float>(second.smax) * config.ch;
         const float rise = std::abs(secondHeight - firstHeight);
-        if (rise <= minimumRise || rise > maximumRise)
+        if (rise <= minimumDiscontinuity)
             return;
 
         const float firstX = heightfield.bmin[0] + (static_cast<float>(x) + 0.5F) * config.cs;
@@ -104,35 +143,10 @@ GeneratedGroundLinks generateJumpLinks(const rcHeightfield& heightfield,
                              firstIsLower ? secondHeight : firstHeight,
                              firstIsLower ? secondZ : firstZ};
 
-        ++observedCandidates;
-        std::uint64_t sample = static_cast<std::uint64_t>(static_cast<unsigned int>(x));
-        sample = (sample << 32U) ^ static_cast<unsigned int>(z);
-        sample ^= static_cast<std::uint64_t>(first.smax) << 16U;
-        sample ^= static_cast<std::uint64_t>(second.smax);
-        sample ^= sample >> 30U;
-        sample *= UINT64_C(0xbf58476d1ce4e5b9);
-        sample ^= sample >> 27U;
-        sample *= UINT64_C(0x94d049bb133111eb);
-        sample ^= sample >> 31U;
-        const std::size_t slot = links.size() < settings.maximumGeneratedLinks
-                                     ? links.size()
-                                     : static_cast<std::size_t>(sample % observedCandidates);
-        if (slot >= settings.maximumGeneratedLinks)
-            return;
-        if (slot == links.size()) {
-            links.vertices.resize(links.vertices.size() + 6U);
-            links.radii.push_back(attachmentRadius);
-            links.flags.push_back(1);
-            links.areas.push_back(0);
-            links.directions.push_back(1);
-            links.identifiers.push_back(static_cast<unsigned int>(slot + 1U));
-        }
-        const std::size_t vertexOffset = slot * 6U;
-        std::copy(
-            lower, lower + 3, links.vertices.begin() + static_cast<std::ptrdiff_t>(vertexOffset));
-        std::copy(upper,
-                  upper + 3,
-                  links.vertices.begin() + static_cast<std::ptrdiff_t>(vertexOffset + 3U));
+        if (rise <= maximumJumpRise && settings.maximumJumpDistance >= config.cs)
+            appendDirected(x, z, lower, upper, 0U);
+        if (rise <= maximumFallDistance)
+            appendDirected(x, z, upper, lower, 1U);
     };
 
     for (int z = 0; z < heightfield.height; ++z) {
@@ -256,6 +270,7 @@ bool GroundBuildSettings::valid() const noexcept {
            && agentRadius >= 0.0F && std::isfinite(maximumClimb) && maximumClimb >= 0.0F
            && std::isfinite(maximumJumpRise) && maximumJumpRise >= maximumClimb
            && std::isfinite(maximumJumpDistance) && maximumJumpDistance >= 0.0F
+           && std::isfinite(maximumFallDistance) && maximumFallDistance >= 0.0F
            && std::isfinite(maximumEdgeLength) && maximumEdgeLength >= 0.0F
            && std::isfinite(maximumEdgeError) && maximumEdgeError >= 0.0F && minimumRegionSize >= 0
            && mergedRegionSize >= 0 && maximumVerticesPerPolygon >= 3
@@ -391,7 +406,7 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
     const std::size_t walkable =
         static_cast<std::size_t>(std::count(areas.begin(), areas.end(), RC_WALKABLE_AREA));
 
-    GeneratedGroundLinks generatedLinks = generateJumpLinks(*heightfield, config, settings);
+    GeneratedGroundLinks generatedLinks = generateTraversalLinks(*heightfield, config, settings);
 
     rcFilterLowHangingWalkableObstacles(&context, config.walkableClimb, *heightfield);
     rcFilterLedgeSpans(&context, config.walkableHeight, config.walkableClimb, *heightfield);
@@ -682,14 +697,19 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
             const float horizontalZ = landingPosition[2] - takeoffPosition[2];
             const float horizontalDistance =
                 std::sqrt(horizontalX * horizontalX + horizontalZ * horizontalZ);
-            const float verticalDistance = std::abs(landingPosition[1] - takeoffPosition[1]);
-            if (horizontalDistance > implementation_->settings.maximumJumpDistance
-                                         + implementation_->settings.cellSize
-                || verticalDistance > implementation_->settings.maximumJumpRise
-                                          + implementation_->settings.cellHeight)
+            const float heightChange = landingPosition[1] - takeoffPosition[1];
+            const float verticalDistance = std::abs(heightChange);
+            const float maximumHorizontalDistance = std::max(
+                implementation_->settings.maximumJumpDistance, implementation_->settings.cellSize);
+            const float maximumVerticalDistance =
+                heightChange < 0.0F ? implementation_->settings.maximumFallDistance
+                                    : implementation_->settings.maximumJumpRise;
+            if (horizontalDistance > maximumHorizontalDistance + implementation_->settings.cellSize
+                || verticalDistance
+                       > maximumVerticalDistance + implementation_->settings.cellHeight)
                 return {PathStatus::noPath,
                         {},
-                        "ground off-mesh connection exceeds the configured jump envelope"};
+                        "ground off-mesh connection exceeds the configured traversal envelope"};
 
             const Vec3 takeoff{takeoffPosition[0], takeoffPosition[2], takeoffPosition[1]};
             if (distance(path.points.back().position, takeoff)
