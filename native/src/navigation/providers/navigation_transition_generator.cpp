@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <optional>
 #include <vector>
 
 namespace beyond_the_stars {
@@ -42,27 +43,26 @@ bool duplicate(const std::vector<NavDomainTransition>& transitions,
     });
 }
 
-} // namespace
-
-bool NavigationTransitionGenerationSettings::valid() const noexcept {
-    return std::isfinite(maximumGap) && maximumGap >= 0.0F && std::isfinite(endpointInset)
-           && endpointInset >= 0.0F && std::isfinite(baseTraversalCost) && baseTraversalCost >= 0.0F
-           && std::isfinite(costPerUnit) && costPerUnit >= 0.0F && maximumProviderPairs > 0
-           && maximumGeneratedTransitions > 0 && action.valid();
-}
-
 NavigationTransitionGenerationReport
-NavigationTransitionGenerator::generate(MultiDomainPlanner& planner,
-                                        const NavigationTransitionGenerationSettings& settings,
-                                        const QueryOptions& validationOptions) {
+generateTransitions(MultiDomainPlanner& planner,
+                    const NavigationTransitionGenerationSettings& settings,
+                    const QueryOptions& validationOptions,
+                    std::optional<NavProviderId> requiredProvider) {
     NavigationTransitionGenerationReport report;
     if (!settings.valid() || !validationOptions.valid())
         return report;
 
     const auto ids = planner.providerIds();
+    if (requiredProvider && std::ranges::find(ids, *requiredProvider) == ids.end()) {
+        ++report.rejectedByValidation;
+        return report;
+    }
     auto knownTransitions = planner.transitions();
     for (std::size_t firstIndex = 0; firstIndex < ids.size(); ++firstIndex) {
         for (std::size_t secondIndex = firstIndex + 1; secondIndex < ids.size(); ++secondIndex) {
+            if (requiredProvider && ids[firstIndex] != *requiredProvider
+                && ids[secondIndex] != *requiredProvider)
+                continue;
             if (report.consideredProviderPairs >= settings.maximumProviderPairs) {
                 report.pairBudgetExhausted = true;
                 return report;
@@ -76,6 +76,10 @@ NavigationTransitionGenerator::generate(MultiDomainPlanner& planner,
             const auto second = planner.provider(ids[secondIndex]);
             if (!first || !second || !first->valid() || !second->valid()) {
                 ++report.rejectedByValidation;
+                continue;
+            }
+            if (settings.requireMatchingDomains && first->domain() != second->domain()) {
+                ++report.rejectedByDomain;
                 continue;
             }
             const Aabb firstBounds = first->bounds();
@@ -129,6 +133,30 @@ NavigationTransitionGenerator::generate(MultiDomainPlanner& planner,
         }
     }
     return report;
+}
+
+} // namespace
+
+bool NavigationTransitionGenerationSettings::valid() const noexcept {
+    return std::isfinite(maximumGap) && maximumGap >= 0.0F && std::isfinite(endpointInset)
+           && endpointInset >= 0.0F && std::isfinite(baseTraversalCost) && baseTraversalCost >= 0.0F
+           && std::isfinite(costPerUnit) && costPerUnit >= 0.0F && maximumProviderPairs > 0
+           && maximumGeneratedTransitions > 0;
+}
+
+NavigationTransitionGenerationReport
+NavigationTransitionGenerator::generate(MultiDomainPlanner& planner,
+                                        const NavigationTransitionGenerationSettings& settings,
+                                        const QueryOptions& validationOptions) {
+    return generateTransitions(planner, settings, validationOptions, std::nullopt);
+}
+
+NavigationTransitionGenerationReport NavigationTransitionGenerator::generateForProvider(
+    MultiDomainPlanner& planner,
+    NavProviderId provider,
+    const NavigationTransitionGenerationSettings& settings,
+    const QueryOptions& validationOptions) {
+    return generateTransitions(planner, settings, validationOptions, provider);
 }
 
 } // namespace beyond_the_stars

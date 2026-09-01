@@ -4,6 +4,9 @@ import fr.vriege.beyondthestar.BeyondTheStars;
 import fr.vriege.beyondthestar.platform.minecraft.camera.CameraControlModule;
 import fr.vriege.beyondthestar.platform.minecraft.camera.CameraFollowConfig;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationStatus;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationFailureReportPublishedEvent;
+import fr.vriege.beyondthestar.platform.minecraft.failure.JsonFailureReportSink;
+import fr.vriege.beyondthestar.platform.minecraft.failure.NavigationFailureReporter;
 import fr.vriege.beyondthestar.platform.minecraft.movement.MovementControlModule;
 import fr.vriege.beyondthestar.platform.minecraft.nativebridge.MinecraftPlayerProfile;
 import fr.vriege.beyondthestar.platform.minecraft.nativebridge.NativeGroundNavigationModule;
@@ -12,9 +15,13 @@ import fr.vriege.beyondthestar.platform.minecraft.nativebridge.NativeMovementCon
 import fr.vriege.beyondthestar.platform.minecraft.nativebridge.NativeMovementModule;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.navigation.NavigationDebugPresenter;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformRuntime;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.ClientInput;
 import net.minecraft.client.player.LocalPlayer;
@@ -32,6 +39,7 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
     private NativeMovementModule nativeMovement;
     private NativeGroundNavigationModule groundNavigation;
     private NavigationDebugPresenter navigationDebug;
+    private NavigationFailureReportPublishedEvent latestFailureReport;
     private long tick;
 
     @Override
@@ -44,14 +52,22 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
         nativeMovement = nativeComponents == null ? null : nativeComponents.movement;
         groundNavigation = nativeComponents == null ? null : nativeComponents.ground;
         navigationDebug = new NavigationDebugPresenter();
+        Path failureReportDirectory = FabricLoader.getInstance()
+                .getGameDir()
+                .resolve("beyondthestars")
+                .resolve("failure-reports");
+        NavigationFailureReporter failureReporter = new NavigationFailureReporter(
+                new JsonFailureReportSink(failureReportDirectory), failureEnvironment(nativeComponents));
         new FabricNavigationDebugRenderer(navigationDebug).install();
         PlatformRuntime.Builder builder = PlatformRuntime.builder()
                 .install(new FabricWorldCaptureModule())
+                .install(failureReporter)
                 .install(navigationDebug)
                 .install(new MovementControlModule())
                 .install(new CameraControlModule(CameraFollowConfig.defaults()))
                 .install(movementActuator)
-                .install(cameraActuator);
+                .install(cameraActuator)
+                .observe(NavigationFailureReportPublishedEvent.class, -2_000, this::onFailureReportPublished);
         if (nativeMovement != null) {
             builder.install(nativeMovement);
             builder.install(groundNavigation);
@@ -89,6 +105,10 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
         return navigationDebug;
     }
 
+    public NavigationFailureReportPublishedEvent latestFailureReport() {
+        return latestFailureReport;
+    }
+
     private void onStartTick(Minecraft client) {
         LocalPlayer player = client.player;
         if (player == null) {
@@ -121,6 +141,43 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
         }
     }
 
+    private void onFailureReportPublished(
+            NavigationFailureReportPublishedEvent event,
+            fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher publisher) {
+        latestFailureReport = event;
+        if (event.persisted()) {
+            LOGGER.error("Navigation failure report {} saved to {}", event.reportId(), event.destination());
+        } else {
+            LOGGER.error("Navigation failure report {} could not be saved: {}", event.reportId(), event.detail());
+        }
+    }
+
+    private static Map<String, String> failureEnvironment(NativeComponents nativeComponents) {
+        Map<String, String> environment = new LinkedHashMap<>();
+        environment.put("minecraftVersion", modVersion("minecraft"));
+        environment.put("fabricLoaderVersion", modVersion("fabricloader"));
+        environment.put("modVersion", modVersion("beyond_the_stars_navigation"));
+        environment.put("javaVersion", System.getProperty("java.version", "unknown"));
+        environment.put(
+                "os",
+                System.getProperty("os.name", "unknown") + " "
+                        + System.getProperty("os.version", "unknown") + " "
+                        + System.getProperty("os.arch", "unknown"));
+        if (nativeComponents != null) {
+            environment.put("nativeVersion", nativeComponents.sdk.version().toString());
+            environment.put(
+                    "nativeLibrary", nativeComponents.sdk.nativeLibrary().toString());
+        }
+        return environment;
+    }
+
+    private static String modVersion(String id) {
+        return FabricLoader.getInstance()
+                .getModContainer(id)
+                .map(container -> container.getMetadata().getVersion().getFriendlyString())
+                .orElse("unknown");
+    }
+
     private void close() {
         if (groundNavigation != null) {
             groundNavigation.close();
@@ -131,6 +188,7 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
             nativeMovement = null;
         }
         restoreVanillaInput(Minecraft.getInstance().player);
+        latestFailureReport = null;
         instance = null;
     }
 

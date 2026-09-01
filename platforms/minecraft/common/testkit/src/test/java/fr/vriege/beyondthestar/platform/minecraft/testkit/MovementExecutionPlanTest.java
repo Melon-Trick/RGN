@@ -2,6 +2,7 @@ package fr.vriege.beyondthestar.platform.minecraft.testkit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementMode;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementRoutePoint;
@@ -34,7 +35,25 @@ final class MovementExecutionPlanTest {
 
     @Test
     void rejectsAHostInexecutableSegment() {
-        assertThrows(IllegalArgumentException.class, () -> compile(List.of(point(0.0, 0.0), point(1.0, 4.0))));
+        IllegalArgumentException failure =
+                assertThrows(IllegalArgumentException.class, () -> compile(List.of(point(0.0, 0.0), point(1.0, 4.0))));
+
+        assertTrue(failure.getMessage().contains("segment 0"));
+        assertTrue(failure.getMessage().contains("height=+4.000"));
+        assertTrue(failure.getMessage().contains("horizontal=1.000"));
+    }
+
+    @Test
+    void acceptsNativeHeightQuantizationAtPhysicalBoundaries() {
+        MovementPhysics physics = MovementPhysics.vanillaPlayer();
+        double quantizedStep = physics.maximumStepHeight() + physics.verticalTolerance() * 0.5;
+        double quantizedJump = physics.maximumJumpRise() + physics.verticalTolerance() * 0.5;
+        MovementExecutionPlan plan = compile(
+                List.of(point(0.0, 0.0), point(0.25, quantizedStep), point(0.5, quantizedStep + quantizedJump)));
+
+        assertEquals(
+                List.of(MovementMode.STEP_UP, MovementMode.JUMP),
+                plan.segments().stream().map(segment -> segment.mode()).toList());
     }
 
     @Test

@@ -22,10 +22,10 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 
-/** Strongly typed downcalls for ABI 1.5. */
+/** Strongly typed downcalls for ABI 1.6. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 5;
+    private static final int REQUIRED_ABI_MINOR = 6;
 
     private final Path library;
     private final MethodHandle apiVersion;
@@ -73,6 +73,12 @@ public final class NativeFunctions {
     private final MethodHandle groundDestroy;
     private final MethodHandle groundGetInfo;
     private final MethodHandle groundFindPath;
+    private final MethodHandle groundCaptureDebug;
+    private final MethodHandle groundDebugDestroy;
+    private final MethodHandle groundDebugGetInfo;
+    private final MethodHandle groundDebugGetTile;
+    private final MethodHandle groundDebugGetPolygon;
+    private final MethodHandle groundDebugGetLink;
 
     public NativeFunctions(Path library) {
         this.library = library;
@@ -150,6 +156,15 @@ public final class NativeFunctions {
         groundDestroy = bind(linker, dispatch, NativeAbi.Api.GROUND_DESTROY, ofVoid(ADDRESS));
         groundGetInfo = bind(linker, dispatch, NativeAbi.Api.GROUND_GET_INFO, ofInt(ADDRESS, ADDRESS));
         groundFindPath = bind(linker, dispatch, NativeAbi.Api.GROUND_FIND_PATH, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        groundCaptureDebug = bind(linker, dispatch, NativeAbi.Api.GROUND_CAPTURE_DEBUG, ofInt(ADDRESS, ADDRESS));
+        groundDebugDestroy = bind(linker, dispatch, NativeAbi.Api.GROUND_DEBUG_DESTROY, ofVoid(ADDRESS));
+        groundDebugGetInfo = bind(linker, dispatch, NativeAbi.Api.GROUND_DEBUG_GET_INFO, ofInt(ADDRESS, ADDRESS));
+        groundDebugGetTile =
+                bind(linker, dispatch, NativeAbi.Api.GROUND_DEBUG_GET_TILE, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        groundDebugGetPolygon =
+                bind(linker, dispatch, NativeAbi.Api.GROUND_DEBUG_GET_POLYGON, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        groundDebugGetLink =
+                bind(linker, dispatch, NativeAbi.Api.GROUND_DEBUG_GET_LINK, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
 
         NativeVersion loadedVersion = version();
         if (loadedVersion.abiMajor() != REQUIRED_ABI_MAJOR || loadedVersion.abiMinor() < REQUIRED_ABI_MINOR) {
@@ -387,6 +402,30 @@ public final class NativeFunctions {
         return outputHandle(groundFindPath, "path", arena, ground, query);
     }
 
+    public MemorySegment groundCaptureDebug(MemorySegment ground, Arena arena) {
+        return outputHandle(groundCaptureDebug, "ground debug snapshot", arena, ground);
+    }
+
+    public void groundDebugDestroy(MemorySegment snapshot) {
+        voidCall(groundDebugDestroy, snapshot);
+    }
+
+    public void groundDebugInfo(MemorySegment snapshot, MemorySegment output) {
+        check(intCall(groundDebugGetInfo, snapshot, output));
+    }
+
+    public void groundDebugTile(MemorySegment snapshot, long index, MemorySegment output) {
+        check(intCall(groundDebugGetTile, snapshot, index, output));
+    }
+
+    public void groundDebugPolygon(MemorySegment snapshot, long index, MemorySegment output) {
+        check(intCall(groundDebugGetPolygon, snapshot, index, output));
+    }
+
+    public void groundDebugLink(MemorySegment snapshot, long index, MemorySegment output) {
+        check(intCall(groundDebugGetLink, snapshot, index, output));
+    }
+
     public void check(int statusValue) {
         if (statusValue == NativeStatus.SUCCESS.nativeValue()) {
             return;
@@ -489,6 +528,7 @@ public final class NativeFunctions {
             case DIAGNOSTICS -> 1L << 7;
             case VERSIONED_DISPATCH -> 1L << 8;
             case GROUND_NAVIGATION -> 1L << 9;
+            case GROUND_DEBUG -> 1L << 10;
         };
     }
 }

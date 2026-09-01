@@ -69,6 +69,7 @@
 #include <beyond_the_stars/navigation/runtime/navigation_query_scheduler.h>
 #include <beyond_the_stars/navigation/runtime/navigation_reference_frame_system.h>
 #include <beyond_the_stars/navigation/runtime/navigation_resolution_system.h>
+#include <beyond_the_stars/navigation/runtime/navigation_service.h>
 #include <beyond_the_stars/navigation/runtime/navigation_snapshot.h>
 #include <beyond_the_stars/navigation/runtime/navigation_streaming_system.h>
 #include <beyond_the_stars/navigation/runtime/navigation_world_archive.h>

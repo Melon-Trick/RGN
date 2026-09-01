@@ -15,9 +15,12 @@ struct NavigationTransitionGenerationSettings {
     float costPerUnit{1.0F};
     std::size_t maximumProviderPairs{4'096};
     std::size_t maximumGeneratedTransitions{4'096};
-    NavAction action{NavAction::fromName("beyond-the-stars.transition")};
+    /// Optional executable action. Plain topology connections intentionally carry no action.
+    NavAction action{};
     bool bidirectional{true};
     bool validateEndpoints{true};
+    /// Prevents geometric proximity from silently changing the locomotion domain.
+    bool requireMatchingDomains{true};
 
     [[nodiscard]] bool valid() const noexcept;
 };
@@ -27,6 +30,7 @@ struct NavigationTransitionGenerationReport {
     std::size_t consideredProviderPairs{};
     std::size_t rejectedByDistance{};
     std::size_t rejectedByValidation{};
+    std::size_t rejectedByDomain{};
     std::size_t duplicateTransitions{};
     std::vector<NavTransitionId> generatedTransitions;
     bool pairBudgetExhausted{};
@@ -41,6 +45,13 @@ public:
     generate(MultiDomainPlanner& planner,
              const NavigationTransitionGenerationSettings& settings = {},
              const QueryOptions& validationOptions = {});
+
+    /// Generates only connections incident to @p provider, for incremental registration/rebuild.
+    [[nodiscard]] static NavigationTransitionGenerationReport
+    generateForProvider(MultiDomainPlanner& planner,
+                        NavProviderId provider,
+                        const NavigationTransitionGenerationSettings& settings = {},
+                        const QueryOptions& validationOptions = {});
 };
 
 } // namespace beyond_the_stars

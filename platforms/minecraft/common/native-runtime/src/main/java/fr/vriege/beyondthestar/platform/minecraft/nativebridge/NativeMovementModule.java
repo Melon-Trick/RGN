@@ -222,7 +222,7 @@ public final class NativeMovementModule implements PlatformModule, AutoCloseable
             progress.reset();
             corridorDeviation.reset();
             jumpLatch.reset();
-            publisher.publish(new NavigationFailureEvent(event.sequence(), "movement-update", safeMessage(failure)));
+            publisher.publish(NavigationFailureEvent.fromThrowable(event.sequence(), "movement-update", failure));
             publisher.publish(new MovementIntentEvent(event.sequence(), MovementIntent.idle()));
         } finally {
             previousFrame = frame;
@@ -316,10 +316,6 @@ public final class NativeMovementModule implements PlatformModule, AutoCloseable
     private static Vec3 toVec3(WorldVector minecraft) {
         NavigationVector navigation = MinecraftNavigationCoordinates.toNavigation(minecraft);
         return new Vec3((float) navigation.x(), (float) navigation.y(), (float) navigation.z());
-    }
-
-    private static String safeMessage(RuntimeException failure) {
-        return failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage();
     }
 
     @Override

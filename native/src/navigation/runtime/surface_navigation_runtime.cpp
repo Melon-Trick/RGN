@@ -38,7 +38,8 @@ struct SurfaceNavigationRuntime::Implementation {
         NavProviderId providerId{};
         std::size_t bytes{};
     };
-    explicit Implementation(SurfaceNavigationRuntimeSettings selected) : settings(selected) {}
+    explicit Implementation(SurfaceNavigationRuntimeSettings selected)
+        : settings(selected), planner(selected.transitions) {}
     mutable std::mutex mutex;
     SurfaceNavigationRuntimeSettings settings;
     std::unordered_map<SurfaceTileId, SurfaceTileDescriptor> descriptors;
@@ -170,8 +171,6 @@ bool SurfaceNavigationRuntime::update() {
         bytes += descriptor.estimatedBytes;
         ++implementation_->loads;
     }
-    static_cast<void>(NavigationTransitionGenerator::generate(
-        implementation_->planner, implementation_->settings.transitions));
     return true;
 }
 bool SurfaceNavigationRuntime::rebuildTile(SurfaceTileId id, const GeometryProvider& geometry) {
@@ -196,8 +195,6 @@ bool SurfaceNavigationRuntime::rebuildTile(SurfaceTileId id, const GeometryProvi
     loaded->second.provider = std::move(replacement);
     loaded->second.providerId = *providerId;
     ++implementation_->rebuilds;
-    static_cast<void>(NavigationTransitionGenerator::generate(
-        implementation_->planner, implementation_->settings.transitions));
     return true;
 }
 void SurfaceNavigationRuntime::clear() {

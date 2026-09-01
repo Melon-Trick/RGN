@@ -78,6 +78,28 @@ BtsNavigationStatus groundBuildStatus(const GroundBuildResult& result) noexcept 
     }
     return BTS_NAVIGATION_INTERNAL_ERROR;
 }
+
+BtsGroundDebugQueryState convertGroundDebugState(GroundDebugQueryState state) noexcept {
+    switch (state) {
+        case GroundDebugQueryState::none:
+            return BTS_GROUND_DEBUG_QUERY_NONE;
+        case GroundDebugQueryState::startProjectionFailed:
+            return BTS_GROUND_DEBUG_QUERY_START_PROJECTION_FAILED;
+        case GroundDebugQueryState::goalProjectionFailed:
+            return BTS_GROUND_DEBUG_QUERY_GOAL_PROJECTION_FAILED;
+        case GroundDebugQueryState::corridorFailed:
+            return BTS_GROUND_DEBUG_QUERY_CORRIDOR_FAILED;
+        case GroundDebugQueryState::corridorPartial:
+            return BTS_GROUND_DEBUG_QUERY_CORRIDOR_PARTIAL;
+        case GroundDebugQueryState::budgetExceeded:
+            return BTS_GROUND_DEBUG_QUERY_BUDGET_EXCEEDED;
+        case GroundDebugQueryState::pathExtractionFailed:
+            return BTS_GROUND_DEBUG_QUERY_PATH_EXTRACTION_FAILED;
+        case GroundDebugQueryState::success:
+            return BTS_GROUND_DEBUG_QUERY_SUCCESS;
+    }
+    return BTS_GROUND_DEBUG_QUERY_NONE;
+}
 #endif
 
 } // namespace
@@ -189,6 +211,132 @@ bts_ground_navigation_find_path(const BtsGroundNavigation* navigation,
     (void)navigation;
     (void)query;
     (void)outputPath;
+    return fail(BTS_NAVIGATION_NOT_SUPPORTED, "ground navigation is not enabled in this build");
+#endif
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL bts_ground_navigation_capture_debug(
+    const BtsGroundNavigation* navigation, BtsGroundDebugSnapshot** outputSnapshot) {
+    using namespace beyond_the_stars::ffi_detail;
+    if (!outputSnapshot)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "output ground debug snapshot is null");
+    *outputSnapshot = nullptr;
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    if (!navigation || !navigation->value)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid ground navigation handle");
+    return protect([&]() {
+        auto snapshot = std::make_unique<BtsGroundDebugSnapshot>();
+        snapshot->value = navigation->value->debugSnapshot();
+        *outputSnapshot = snapshot.release();
+        return BTS_NAVIGATION_SUCCESS;
+    });
+#else
+    (void)navigation;
+    return fail(BTS_NAVIGATION_NOT_SUPPORTED, "ground navigation is not enabled in this build");
+#endif
+}
+
+void BTS_NATIVE_CALL bts_ground_debug_snapshot_destroy(BtsGroundDebugSnapshot* snapshot) {
+    delete snapshot;
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL bts_ground_debug_snapshot_get_info(
+    const BtsGroundDebugSnapshot* snapshot, BtsGroundDebugSnapshotInfo* outputInfo) {
+    using namespace beyond_the_stars::ffi_detail;
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    if (!snapshot || !validStructure(outputInfo, groundDebugInfoSize))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid ground debug info request");
+    const auto& value = snapshot->value;
+    outputInfo->query_state = convertGroundDebugState(value.queryState);
+    outputInfo->has_projected_start = value.hasProjectedStart ? 1U : 0U;
+    outputInfo->has_projected_goal = value.hasProjectedGoal ? 1U : 0U;
+    outputInfo->query_start = convert(value.queryStart);
+    outputInfo->query_goal = convert(value.queryGoal);
+    outputInfo->projected_start = convert(value.projectedStart);
+    outputInfo->projected_goal = convert(value.projectedGoal);
+    outputInfo->tile_count = value.tiles.size();
+    outputInfo->polygon_count = value.polygons.size();
+    outputInfo->link_count = value.links.size();
+    outputInfo->corridor_polygon_count = value.corridorPolygonCount;
+    return BTS_NAVIGATION_SUCCESS;
+#else
+    (void)snapshot;
+    (void)outputInfo;
+    return fail(BTS_NAVIGATION_NOT_SUPPORTED, "ground navigation is not enabled in this build");
+#endif
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL bts_ground_debug_snapshot_get_tile(
+    const BtsGroundDebugSnapshot* snapshot, uint64_t index, BtsGroundDebugTile* outputTile) {
+    using namespace beyond_the_stars::ffi_detail;
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    if (!snapshot || !validStructure(outputTile, groundDebugTileSize)
+        || index >= snapshot->value.tiles.size())
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid ground debug tile request");
+    const auto& value = snapshot->value.tiles[static_cast<std::size_t>(index)];
+    outputTile->bounds = {convert(value.bounds.min), convert(value.bounds.max)};
+    outputTile->grid_x = value.gridX;
+    outputTile->grid_y = value.gridY;
+    outputTile->layer = value.layer;
+    outputTile->first_polygon = value.firstPolygon;
+    outputTile->polygon_count = value.polygonCount;
+    return BTS_NAVIGATION_SUCCESS;
+#else
+    (void)snapshot;
+    (void)index;
+    (void)outputTile;
+    return fail(BTS_NAVIGATION_NOT_SUPPORTED, "ground navigation is not enabled in this build");
+#endif
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL bts_ground_debug_snapshot_get_polygon(
+    const BtsGroundDebugSnapshot* snapshot, uint64_t index, BtsGroundDebugPolygon* outputPolygon) {
+    using namespace beyond_the_stars::ffi_detail;
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    if (!snapshot || !validStructure(outputPolygon, groundDebugPolygonSize)
+        || index >= snapshot->value.polygons.size())
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid ground debug polygon request");
+    const auto& value = snapshot->value.polygons[static_cast<std::size_t>(index)];
+    for (std::size_t vertex = 0; vertex < value.vertexCount; ++vertex)
+        outputPolygon->vertices[vertex] = convert(value.vertices[vertex]);
+    outputPolygon->reference = value.reference;
+    outputPolygon->vertex_count = static_cast<uint32_t>(value.vertexCount);
+    outputPolygon->flags =
+        (value.explored ? static_cast<uint32_t>(BTS_GROUND_DEBUG_POLYGON_EXPLORED) : 0U)
+        | (value.corridor ? static_cast<uint32_t>(BTS_GROUND_DEBUG_POLYGON_CORRIDOR) : 0U)
+        | (value.start ? static_cast<uint32_t>(BTS_GROUND_DEBUG_POLYGON_START) : 0U)
+        | (value.goal ? static_cast<uint32_t>(BTS_GROUND_DEBUG_POLYGON_GOAL) : 0U)
+        | (value.frontier ? static_cast<uint32_t>(BTS_GROUND_DEBUG_POLYGON_FRONTIER) : 0U);
+    outputPolygon->area = value.area;
+    return BTS_NAVIGATION_SUCCESS;
+#else
+    (void)snapshot;
+    (void)index;
+    (void)outputPolygon;
+    return fail(BTS_NAVIGATION_NOT_SUPPORTED, "ground navigation is not enabled in this build");
+#endif
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL bts_ground_debug_snapshot_get_link(
+    const BtsGroundDebugSnapshot* snapshot, uint64_t index, BtsGroundDebugLink* outputLink) {
+    using namespace beyond_the_stars::ffi_detail;
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    if (!snapshot || !validStructure(outputLink, groundDebugLinkSize)
+        || index >= snapshot->value.links.size())
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid ground debug link request");
+    const auto& value = snapshot->value.links[static_cast<std::size_t>(index)];
+    outputLink->start = convert(value.start);
+    outputLink->end = convert(value.end);
+    outputLink->radius = value.radius;
+    outputLink->identifier = value.identifier;
+    outputLink->flags =
+        (value.bidirectional ? static_cast<uint32_t>(BTS_GROUND_DEBUG_LINK_BIDIRECTIONAL) : 0U)
+        | (value.corridor ? static_cast<uint32_t>(BTS_GROUND_DEBUG_LINK_CORRIDOR) : 0U);
+    return BTS_NAVIGATION_SUCCESS;
+#else
+    (void)snapshot;
+    (void)index;
+    (void)outputLink;
     return fail(BTS_NAVIGATION_NOT_SUPPORTED, "ground navigation is not enabled in this build");
 #endif
 }

@@ -54,6 +54,7 @@ typedef struct BtsNavigationQuery BtsNavigationQuery;
 typedef struct BtsNavigationTrajectory BtsNavigationTrajectory;
 typedef struct BtsMovementController BtsMovementController;
 typedef struct BtsGroundNavigation BtsGroundNavigation;
+typedef struct BtsGroundDebugSnapshot BtsGroundDebugSnapshot;
 
 typedef int32_t BtsNavigationStatus;
 enum {
@@ -76,7 +77,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 5,
+    BTS_NATIVE_ABI_VERSION_MINOR = 6,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -95,7 +96,8 @@ enum {
     BTS_NATIVE_CAPABILITY_MOVEMENT = UINT64_C(1) << 6,
     BTS_NATIVE_CAPABILITY_DIAGNOSTICS = UINT64_C(1) << 7,
     BTS_NATIVE_CAPABILITY_VERSIONED_DISPATCH = UINT64_C(1) << 8,
-    BTS_NATIVE_CAPABILITY_GROUND_NAVIGATION = UINT64_C(1) << 9
+    BTS_NATIVE_CAPABILITY_GROUND_NAVIGATION = UINT64_C(1) << 9,
+    BTS_NATIVE_CAPABILITY_GROUND_DEBUG = UINT64_C(1) << 10
 };
 
 typedef struct BtsStructureHeader {
@@ -385,6 +387,88 @@ typedef struct BtsGroundNavigationInfo {
     uint64_t generated_link_count;
 } BtsGroundNavigationInfo;
 
+typedef int32_t BtsGroundDebugQueryState;
+enum {
+    BTS_GROUND_DEBUG_QUERY_NONE = 0,
+    BTS_GROUND_DEBUG_QUERY_START_PROJECTION_FAILED = 1,
+    BTS_GROUND_DEBUG_QUERY_GOAL_PROJECTION_FAILED = 2,
+    BTS_GROUND_DEBUG_QUERY_CORRIDOR_FAILED = 3,
+    BTS_GROUND_DEBUG_QUERY_CORRIDOR_PARTIAL = 4,
+    BTS_GROUND_DEBUG_QUERY_BUDGET_EXCEEDED = 5,
+    BTS_GROUND_DEBUG_QUERY_PATH_EXTRACTION_FAILED = 6,
+    BTS_GROUND_DEBUG_QUERY_SUCCESS = 7
+};
+
+typedef uint32_t BtsGroundDebugPolygonFlags;
+enum {
+    BTS_GROUND_DEBUG_POLYGON_EXPLORED = UINT32_C(1) << 0,
+    BTS_GROUND_DEBUG_POLYGON_CORRIDOR = UINT32_C(1) << 1,
+    BTS_GROUND_DEBUG_POLYGON_START = UINT32_C(1) << 2,
+    BTS_GROUND_DEBUG_POLYGON_GOAL = UINT32_C(1) << 3,
+    BTS_GROUND_DEBUG_POLYGON_FRONTIER = UINT32_C(1) << 4
+};
+
+typedef uint32_t BtsGroundDebugLinkFlags;
+enum {
+    BTS_GROUND_DEBUG_LINK_BIDIRECTIONAL = UINT32_C(1) << 0,
+    BTS_GROUND_DEBUG_LINK_CORRIDOR = UINT32_C(1) << 1
+};
+
+enum {
+    BTS_GROUND_DEBUG_MAX_POLYGON_VERTICES = 6
+};
+
+typedef struct BtsGroundDebugSnapshotInfo {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    BtsGroundDebugQueryState query_state;
+    uint32_t has_projected_start;
+    uint32_t has_projected_goal;
+    uint32_t reserved;
+    BtsVec3 query_start;
+    BtsVec3 query_goal;
+    BtsVec3 projected_start;
+    BtsVec3 projected_goal;
+    uint64_t tile_count;
+    uint64_t polygon_count;
+    uint64_t link_count;
+    uint64_t corridor_polygon_count;
+} BtsGroundDebugSnapshotInfo;
+
+typedef struct BtsGroundDebugTile {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    BtsAabb bounds;
+    int32_t grid_x;
+    int32_t grid_y;
+    int32_t layer;
+    uint32_t reserved;
+    uint64_t first_polygon;
+    uint64_t polygon_count;
+} BtsGroundDebugTile;
+
+typedef struct BtsGroundDebugPolygon {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    BtsVec3 vertices[BTS_GROUND_DEBUG_MAX_POLYGON_VERTICES];
+    uint64_t reference;
+    uint32_t vertex_count;
+    BtsGroundDebugPolygonFlags flags;
+    uint32_t area;
+    uint32_t reserved;
+} BtsGroundDebugPolygon;
+
+typedef struct BtsGroundDebugLink {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    BtsVec3 start;
+    BtsVec3 end;
+    float radius;
+    uint32_t identifier;
+    BtsGroundDebugLinkFlags flags;
+    uint32_t reserved;
+} BtsGroundDebugLink;
+
 #define BTS_NATIVE_VERSION_INFO_INIT                                                               \
     {sizeof(BtsNativeVersionInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0}
 #define BTS_ERROR_INFO_INIT                                                                        \
@@ -532,6 +616,42 @@ typedef struct BtsGroundNavigationInfo {
      0,                                                                                            \
      0,                                                                                            \
      0}
+#define BTS_GROUND_DEBUG_SNAPSHOT_INFO_INIT                                                        \
+    {sizeof(BtsGroundDebugSnapshotInfo),                                                           \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_GROUND_DEBUG_QUERY_NONE,                                                                  \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     {0, 0, 0},                                                                                    \
+     {0, 0, 0},                                                                                    \
+     {0, 0, 0},                                                                                    \
+     {0, 0, 0},                                                                                    \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0}
+#define BTS_GROUND_DEBUG_TILE_INIT                                                                 \
+    {sizeof(BtsGroundDebugTile),                                                                   \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     {{0, 0, 0}, {0, 0, 0}},                                                                       \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0}
+#define BTS_GROUND_DEBUG_POLYGON_INIT                                                              \
+    {sizeof(BtsGroundDebugPolygon),                                                                \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     {{0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}},                           \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0}
+#define BTS_GROUND_DEBUG_LINK_INIT                                                                 \
+    {sizeof(BtsGroundDebugLink), BTS_NATIVE_STRUCT_VERSION_1, {0, 0, 0}, {0, 0, 0}, 0, 0, 0, 0}
 
 /** @name Version discovery and diagnostics
  * @{ */
@@ -688,6 +808,18 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_ground_navigation_find_path(const BtsGroundNavigation* navigation,
                                 const BtsNavigationPathQuery* query,
                                 BtsNavigationPath** output_path);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_ground_navigation_capture_debug(
+    const BtsGroundNavigation* navigation, BtsGroundDebugSnapshot** output_snapshot);
+BTS_NATIVE_API void BTS_NATIVE_CALL
+bts_ground_debug_snapshot_destroy(BtsGroundDebugSnapshot* snapshot);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_ground_debug_snapshot_get_info(
+    const BtsGroundDebugSnapshot* snapshot, BtsGroundDebugSnapshotInfo* output_info);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_ground_debug_snapshot_get_tile(
+    const BtsGroundDebugSnapshot* snapshot, uint64_t index, BtsGroundDebugTile* output_tile);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_ground_debug_snapshot_get_polygon(
+    const BtsGroundDebugSnapshot* snapshot, uint64_t index, BtsGroundDebugPolygon* output_polygon);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_ground_debug_snapshot_get_link(
+    const BtsGroundDebugSnapshot* snapshot, uint64_t index, BtsGroundDebugLink* output_link);
 /** @} */
 
 /** Versioned function table returned by bts_native_get_api(). */
@@ -786,6 +918,20 @@ typedef struct BtsNativeApi {
     BtsNavigationStatus(BTS_NATIVE_CALL* ground_find_path)(const BtsGroundNavigation*,
                                                            const BtsNavigationPathQuery*,
                                                            BtsNavigationPath**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* ground_capture_debug)(const BtsGroundNavigation*,
+                                                               BtsGroundDebugSnapshot**);
+    void(BTS_NATIVE_CALL* ground_debug_destroy)(BtsGroundDebugSnapshot*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* ground_debug_get_info)(const BtsGroundDebugSnapshot*,
+                                                                BtsGroundDebugSnapshotInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* ground_debug_get_tile)(const BtsGroundDebugSnapshot*,
+                                                                uint64_t,
+                                                                BtsGroundDebugTile*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* ground_debug_get_polygon)(const BtsGroundDebugSnapshot*,
+                                                                   uint64_t,
+                                                                   BtsGroundDebugPolygon*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* ground_debug_get_link)(const BtsGroundDebugSnapshot*,
+                                                                uint64_t,
+                                                                BtsGroundDebugLink*);
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */

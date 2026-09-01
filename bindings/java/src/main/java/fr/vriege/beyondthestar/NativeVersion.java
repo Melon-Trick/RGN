@@ -51,6 +51,8 @@ public record NativeVersion(
         /** Version-negotiated native function dispatch. */
         VERSIONED_DISPATCH,
         /** Recast-backed walkable ground navigation meshes. */
-        GROUND_NAVIGATION
+        GROUND_NAVIGATION,
+        /** Immutable ground-mesh and last-query rendering snapshots. */
+        GROUND_DEBUG
     }
 }

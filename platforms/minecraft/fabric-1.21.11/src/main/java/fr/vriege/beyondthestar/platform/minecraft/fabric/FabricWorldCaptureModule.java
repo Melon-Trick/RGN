@@ -1,8 +1,11 @@
 package fr.vriege.beyondthestar.platform.minecraft.fabric;
 
+import fr.vriege.beyondthestar.platform.minecraft.contract.CaptureChunkState;
+import fr.vriege.beyondthestar.platform.minecraft.contract.WorldCaptureChunk;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldGeometry;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationCaptureChunksEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationCaptureProgressEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationFailureEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationGeometryEvent;
@@ -52,6 +55,8 @@ public final class FabricWorldCaptureModule implements PlatformModule {
             return;
         }
         capture = new Capture(event.sequence(), minecraft.level, minecraft.player, event.target());
+        publisher.publish(
+                new NavigationCaptureChunksEvent(event.sequence(), capture.requestId, capture.chunkSnapshot()));
     }
 
     private void onFrame(PlayerFrameEvent event, EventPublisher publisher) {
@@ -64,19 +69,20 @@ public final class FabricWorldCaptureModule implements PlatformModule {
         } catch (RuntimeException failure) {
             long requestId = capture.requestId;
             capture = null;
-            publisher.publish(new NavigationFailureEvent(
-                    event.sequence(),
-                    "world-capture-" + requestId,
-                    failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage()));
+            publisher.publish(
+                    NavigationFailureEvent.fromThrowable(event.sequence(), "world-capture-" + requestId, failure));
             return;
         }
         if (geometry != null) {
             long requestId = capture.requestId;
+            publisher.publish(new NavigationCaptureChunksEvent(event.sequence(), requestId, capture.chunkSnapshot()));
             capture = null;
             publisher.publish(new NavigationGeometryEvent(event.sequence(), requestId, geometry));
         } else {
             publisher.publish(new NavigationCaptureProgressEvent(
                     event.sequence(), capture.requestId, capture.progress(), capture.triangles.triangleCount()));
+            publisher.publish(
+                    new NavigationCaptureChunksEvent(event.sequence(), capture.requestId, capture.chunkSnapshot()));
         }
     }
 
@@ -206,6 +212,30 @@ public final class FabricWorldCaptureModule implements PlatformModule {
             long positionInChunk = column * (maximumY - minimumY) + (y - minimumY);
             long completed = Math.min(totalWork, chunkIndex * blocksPerChunk + positionInChunk);
             return totalWork == 0L ? 1.0 : (double) completed / totalWork;
+        }
+
+        private List<WorldCaptureChunk> chunkSnapshot() {
+            List<WorldCaptureChunk> result = new ArrayList<>(chunks.size());
+            for (int index = 0; index < chunks.size(); ++index) {
+                ChunkPos chunk = chunks.get(index);
+                boolean loaded = level.hasChunk(chunk.x, chunk.z);
+                CaptureChunkState state;
+                if (!loaded) {
+                    state = CaptureChunkState.UNAVAILABLE;
+                } else if (index < chunkIndex) {
+                    state = CaptureChunkState.CAPTURED;
+                } else if (index == chunkIndex) {
+                    state = CaptureChunkState.CAPTURING;
+                } else {
+                    state = CaptureChunkState.PENDING;
+                }
+                result.add(new WorldCaptureChunk(
+                        new WorldVector(chunk.getMinBlockX(), minimumY, chunk.getMinBlockZ()),
+                        new WorldVector(chunk.getMaxBlockX() + 1, maximumY, chunk.getMaxBlockZ() + 1),
+                        routeChunks.contains(chunk),
+                        state));
+            }
+            return List.copyOf(result);
         }
 
         private void advanceBlock() {

@@ -3,6 +3,7 @@ package fr.vriege.beyondthestar.platform.minecraft.api;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationStatus;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import fr.vriege.beyondthestar.platform.minecraft.fabric.BeyondTheStarsMinecraftClient;
+import fr.vriege.beyondthestar.platform.minecraft.presentation.navigation.NavigationDebugLevel;
 
 public final class MinecraftNavigation {
     private static final double DEFAULT_ARRIVAL_TOLERANCE = 0.35;
@@ -35,5 +36,13 @@ public final class MinecraftNavigation {
 
     public static boolean setDebugEnabled(boolean enabled) {
         return BeyondTheStarsMinecraftClient.instance().navigationDebug().setEnabled(enabled);
+    }
+
+    public static NavigationDebugLevel debugLevel() {
+        return BeyondTheStarsMinecraftClient.instance().navigationDebug().level();
+    }
+
+    public static NavigationDebugLevel setDebugLevel(NavigationDebugLevel level) {
+        return BeyondTheStarsMinecraftClient.instance().navigationDebug().setLevel(level);
     }
 }

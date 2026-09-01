@@ -13,6 +13,7 @@ game.
 - `common/movement-control`: world-relative direction to local movement axes.
 - `common/camera-control`: optional movement-follow policy and bounded smooth view.
 - `common/native-runtime`: the only bridge to the Java navigation SDK.
+- `common/failure-reporting`: structured, host-neutral failure capture and atomic JSON persistence.
 - `common/debug-visualization`: host-neutral HUD, 3D scene and navigation presentation models.
 - `common/testkit`: reusable recorders plus platform-level deterministic tests.
 - `fabric-1.21.11`: thin Fabric entrypoint, rendering, capture and actuation adapters.
@@ -59,10 +60,15 @@ An explicit native binary can be selected without rebuilding it:
 ```
 
 The hook decorates Minecraft's logical `ClientInput`; it does not synthesize
-keyboard keys or mutate the player's position. A world direction is projected
-against the observed yaw every tick, so movement remains stable while the
-camera follows independently. The camera command is applied at the end of the
-client tick, after movement has consumed the matching projection.
+physical keyboard events or mutate the player's position. Movement is
+keyboard-first: the requested world direction is quantized to the nearest of
+the eight ZQSD chords relative to the observed yaw, and the matching local axes
+produce that world direction immediately. The camera then catches up smoothly
+to the requested direction without selecting or changing the route. Lateral
+and backward travel therefore remain real Q/D/S inputs while the view is still
+turning instead of every direction degenerating into Z. The camera command is
+applied at the end of the client tick, after movement has consumed the matching
+projection.
 
 ## Client commands
 
@@ -73,18 +79,44 @@ The development client exposes client-side commands without server plugins:
 /bts goal look
 /bts stop
 /bts status
+/bts report
 /bts debug
-/bts debug <true|false>
+/bts debug <high|medium|low|none>
 ```
 
-The visual debugger is enabled by default. Its HUD reports the current phase,
-capture progress, target, route size, native diagnostics and Java heap usage.
+The visual debugger defaults to `medium`. `low` keeps the player, goal and route
+visible. `medium` adds the route-chunk grid, a bounded sample of the captured
+triangle soup, native corridor cells and used traversal arcs, capture bounds,
+movement primitives and live guidance. `high` shows route and padding chunks
+with their live pending/capturing/captured/unavailable state, up to 50,000
+evenly sampled capture triangles, Detour tiles and baked polygon cells,
+explored/frontier query state, projection anchors, and a bounded set of
+generated off-mesh links drawn as traversal arcs. These native layers remain
+available for both successful and failed queries.
+`none` disables the HUD and 3D scene. The HUD reports the current phase, capture
+progress, displayed/total triangle counts, selected chunks, target, route size,
+native diagnostics and Java heap usage.
 The reusable `common/debug-visualization` framework owns responsive HUD models,
 text overflow policy, the visual theme, immutable any-angle 3D scenes and the
 navigation presenter. Fabric contains only render backends that translate these
 models into Minecraft drawing and Gizmo calls. The presenter exposes the active
 route, requested goal, streamed segment target, player origin and captured
 corridor without importing a Minecraft or Fabric type.
+
+## Failure reports
+
+Every terminal navigation failure produces one versioned JSON report under
+`beyondthestars/failure-reports` in the active Minecraft game directory. The
+report ID is displayed in the HUD and `/bts report` prints the latest report's
+absolute path. Repeated publications of the same failed state are deduplicated.
+
+Reports contain the native or Java failure type, bounded stack trace, runtime
+versions, player frame and capabilities, raw native route, compiled movement
+plan, latest guidance and input, most recent blockage, and bounded navmesh query
+evidence. The route is published before movement-plan compilation, so a rejected
+segment remains present in the artifact. Files are written through a temporary
+file and atomically moved into place where the filesystem supports it. Reporting
+errors are surfaced in the HUD and log but never abort the client event loop.
 
 When a native endpoint projection fails, the debugger draws its exact query
 point and projection range in red, candidate walkable input triangles in

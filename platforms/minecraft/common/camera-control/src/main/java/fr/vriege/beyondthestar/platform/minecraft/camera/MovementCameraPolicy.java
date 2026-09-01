@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.platform.minecraft.camera;
 
 import fr.vriege.beyondthestar.platform.minecraft.contract.CameraIntent;
 import fr.vriege.beyondthestar.platform.minecraft.event.CameraIntentEvent;
-import fr.vriege.beyondthestar.platform.minecraft.event.MovementIntentEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.MovementCameraSupportEvent;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.EventRouter;
 import java.util.Objects;
 
@@ -14,16 +14,15 @@ final class MovementCameraPolicy {
     }
 
     void install(EventRouter router) {
-        router.subscribe(MovementIntentEvent.class, -10, (event, publisher) -> {
-            var movement = event.intent();
-            if (!movement.active() || movement.worldDirection().horizontalLengthSquared() <= 1.0E-9) {
+        router.subscribe(MovementCameraSupportEvent.class, -10, (event, publisher) -> {
+            if (!event.active()) {
                 publisher.publish(new CameraIntentEvent(event.sequence(), CameraIntent.idle()));
                 return;
             }
             publisher.publish(new CameraIntentEvent(
                     event.sequence(),
                     new CameraIntent(
-                            movement.worldDirection(),
+                            event.lookDirection(),
                             config.responseTimeSeconds(),
                             config.maximumYawSpeedDegrees(),
                             config.maximumPitchSpeedDegrees(),

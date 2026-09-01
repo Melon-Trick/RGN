@@ -65,6 +65,12 @@ struct BtsGroundNavigation {
 #endif
 };
 
+struct BtsGroundDebugSnapshot {
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    beyond_the_stars::GroundDebugSnapshot value;
+#endif
+};
+
 namespace beyond_the_stars::ffi_detail {
 
 inline constexpr std::size_t legacyVersionInfoSize = offsetof(BtsNativeVersionInfo, product_major);
@@ -106,6 +112,13 @@ inline constexpr std::size_t groundSettingsSize =
     BTS_FFI_SIZE_THROUGH(BtsGroundNavigationSettings, maximum_straight_path_points);
 inline constexpr std::size_t groundInfoSize =
     BTS_FFI_SIZE_THROUGH(BtsGroundNavigationInfo, polygon_count);
+inline constexpr std::size_t groundDebugInfoSize =
+    BTS_FFI_SIZE_THROUGH(BtsGroundDebugSnapshotInfo, corridor_polygon_count);
+inline constexpr std::size_t groundDebugTileSize =
+    BTS_FFI_SIZE_THROUGH(BtsGroundDebugTile, polygon_count);
+inline constexpr std::size_t groundDebugPolygonSize =
+    BTS_FFI_SIZE_THROUGH(BtsGroundDebugPolygon, area);
+inline constexpr std::size_t groundDebugLinkSize = BTS_FFI_SIZE_THROUGH(BtsGroundDebugLink, flags);
 
 #undef BTS_FFI_SIZE_THROUGH
 

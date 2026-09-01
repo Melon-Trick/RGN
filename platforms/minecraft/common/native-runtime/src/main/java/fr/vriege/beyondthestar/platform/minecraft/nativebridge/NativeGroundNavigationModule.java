@@ -2,6 +2,7 @@ package fr.vriege.beyondthestar.platform.minecraft.nativebridge;
 
 import fr.vriege.beyondthestar.BeyondTheStars;
 import fr.vriege.beyondthestar.Bounds3;
+import fr.vriege.beyondthestar.GroundDebugSnapshot;
 import fr.vriege.beyondthestar.GroundNavigation;
 import fr.vriege.beyondthestar.GroundNavigationConfig;
 import fr.vriege.beyondthestar.GroundNavigationInfo;
@@ -10,8 +11,14 @@ import fr.vriege.beyondthestar.PathPoint;
 import fr.vriege.beyondthestar.PathQuery;
 import fr.vriege.beyondthestar.TriangleMesh;
 import fr.vriege.beyondthestar.Vec3;
+import fr.vriege.beyondthestar.platform.minecraft.contract.FailureDetails;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementPlanSegment;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementRoutePoint;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationMeshDebugSnapshot;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationMeshLink;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationMeshPolygon;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationMeshQueryState;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationMeshTile;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationPhase;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationProjectionOutcome;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationQueryDiagnostics;
@@ -26,6 +33,7 @@ import fr.vriege.beyondthestar.platform.minecraft.event.NavigationCompletedEvent
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationExecutionPlanEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationFailureEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationGeometryEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationMeshDebugEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationQueryDiagnosticsEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationRouteEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationStatusEvent;
@@ -116,12 +124,11 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         }
         movement.clear();
         if (recoveryAttempts >= MAXIMUM_RECOVERY_ATTEMPTS) {
-            update(
-                    publisher,
+            publisher.publish(new NavigationFailureEvent(
                     event.sequence(),
-                    NavigationPhase.FAILED,
+                    "movement-recovery",
                     "stuck after " + recoveryAttempts + " bounded replans · "
-                            + String.format(Locale.ROOT, "%.1f remaining", event.remainingDistance()));
+                            + String.format(Locale.ROOT, "%.1f remaining", event.remainingDistance())));
             return;
         }
         ++recoveryAttempts;
@@ -171,12 +178,16 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
                     if (!Thread.currentThread().isInterrupted() && request == activeRequest) {
                         NavigationQueryDiagnostics diagnostics = evidence.diagnostics(
                                 request, start.position(), geometry.planningTarget(), projectionOutcome(failure));
+                        FailureDetails details = FailureDetails.from(failure)
+                                .withMessage(
+                                        diagnosticMessage(failure, info, start.position(), geometry.planningTarget()));
                         publishResult(new Result(
                                 request,
                                 null,
                                 true,
                                 diagnostics,
-                                diagnosticMessage(failure, info, start.position(), geometry.planningTarget()),
+                                captureDebugSnapshot(navigation),
+                                details,
                                 performance(captureNanos, queryStarted - buildStarted, System.nanoTime() - queryStarted)
                                         + " · "
                                         + info.generatedLinkCount()
@@ -194,6 +205,7 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
                             path,
                             geometry.finalTarget(),
                             diagnostics,
+                            captureDebugSnapshot(navigation),
                             null,
                             performance(captureNanos, queryStarted - buildStarted, System.nanoTime() - queryStarted)
                                     + " · "
@@ -208,7 +220,8 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
                         null,
                         true,
                         null,
-                        failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage(),
+                        null,
+                        FailureDetails.from(failure),
                         performance(captureNanos, System.nanoTime() - buildStarted, 0L)));
             }
         }
@@ -224,11 +237,14 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
             result.closePath();
             return;
         }
+        if (result.debugSnapshot != null) {
+            publisher.publish(new NavigationMeshDebugEvent(event.sequence(), result.requestId, result.debugSnapshot));
+        }
         if (result.diagnostics != null) {
             publisher.publish(new NavigationQueryDiagnosticsEvent(event.sequence(), result.diagnostics));
         }
         if (result.failure != null) {
-            update(publisher, event.sequence(), NavigationPhase.FAILED, result.failure);
+            publisher.publish(new NavigationFailureEvent(event.sequence(), "path-query", result.failure));
             return;
         }
         long pointCount = result.path.pointCount();
@@ -238,20 +254,13 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
                     toMovementRoute(path, minecraftGroundConfig(latestFrame).agentRadius());
             List<WorldVector> route =
                     movementRoute.stream().map(MovementRoutePoint::position).toList();
+            publisher.publish(new NavigationRouteEvent(event.sequence(), activeRequest, route, activeSegmentFinal));
             List<MovementPlanSegment> executionSegments =
                     movement.setPath(path, activeRequest, movementRoute, latestFrame.movementCapabilities());
-            publisher.publish(new NavigationRouteEvent(event.sequence(), activeRequest, route, activeSegmentFinal));
             publisher.publish(new NavigationExecutionPlanEvent(event.sequence(), activeRequest, executionSegments));
         } catch (RuntimeException failure) {
             movement.clear();
-            update(
-                    publisher,
-                    event.sequence(),
-                    NavigationPhase.FAILED,
-                    "movement plan: "
-                            + (failure.getMessage() == null
-                                    ? failure.getClass().getSimpleName()
-                                    : failure.getMessage()));
+            publisher.publish(NavigationFailureEvent.fromThrowable(event.sequence(), "movement-plan", failure));
             return;
         }
         update(
@@ -392,6 +401,57 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         return new Vec3((float) value.x(), (float) value.z(), (float) value.y());
     }
 
+    private static NavigationMeshDebugSnapshot captureDebugSnapshot(GroundNavigation navigation) {
+        try {
+            GroundDebugSnapshot snapshot = navigation.debugSnapshot();
+            return new NavigationMeshDebugSnapshot(
+                    NavigationMeshQueryState.valueOf(snapshot.queryState().name()),
+                    toWorldVector(snapshot.queryStart()),
+                    toWorldVector(snapshot.queryGoal()),
+                    snapshot.projectedStart().map(NativeGroundNavigationModule::toWorldVector),
+                    snapshot.projectedGoal().map(NativeGroundNavigationModule::toWorldVector),
+                    snapshot.corridorPolygonCount(),
+                    snapshot.tiles().stream()
+                            .map(tile -> new NavigationMeshTile(
+                                    toWorldVector(tile.bounds().min()),
+                                    toWorldVector(tile.bounds().max()),
+                                    tile.gridX(),
+                                    tile.gridY(),
+                                    tile.layer(),
+                                    tile.firstPolygon(),
+                                    tile.polygonCount()))
+                            .toList(),
+                    snapshot.polygons().stream()
+                            .map(polygon -> new NavigationMeshPolygon(
+                                    polygon.vertices().stream()
+                                            .map(NativeGroundNavigationModule::toWorldVector)
+                                            .toList(),
+                                    polygon.reference(),
+                                    polygon.area(),
+                                    polygon.explored(),
+                                    polygon.corridor(),
+                                    polygon.start(),
+                                    polygon.goal(),
+                                    polygon.frontier()))
+                            .toList(),
+                    snapshot.links().stream()
+                            .map(link -> new NavigationMeshLink(
+                                    toWorldVector(link.start()),
+                                    toWorldVector(link.end()),
+                                    link.radius(),
+                                    link.identifier(),
+                                    link.bidirectional(),
+                                    link.corridor()))
+                            .toList());
+        } catch (RuntimeException failure) {
+            return null;
+        }
+    }
+
+    private static WorldVector toWorldVector(Vec3 value) {
+        return new WorldVector(value.x(), value.z(), value.y());
+    }
+
     @Override
     public void close() {
         cancelPending();
@@ -403,7 +463,8 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
             NavigationPath path,
             boolean finalTarget,
             NavigationQueryDiagnostics diagnostics,
-            String failure,
+            NavigationMeshDebugSnapshot debugSnapshot,
+            FailureDetails failure,
             String performance) {
         private void closePath() {
             if (path != null) {

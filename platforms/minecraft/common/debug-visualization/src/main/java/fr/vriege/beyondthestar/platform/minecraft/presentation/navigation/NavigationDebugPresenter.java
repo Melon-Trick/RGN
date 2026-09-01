@@ -1,21 +1,31 @@
 package fr.vriege.beyondthestar.platform.minecraft.presentation.navigation;
 
+import fr.vriege.beyondthestar.platform.minecraft.contract.CaptureChunkState;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementActuation;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementGuidance;
+import fr.vriege.beyondthestar.platform.minecraft.contract.MovementKeyChord;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementMode;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementPlanSegment;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationMeshDebugSnapshot;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationMeshLink;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationMeshPolygon;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationPhase;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationProjectionOutcome;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationQueryDiagnostics;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationStatus;
+import fr.vriege.beyondthestar.platform.minecraft.contract.WorldCaptureChunk;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldGeometry;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher;
 import fr.vriege.beyondthestar.platform.minecraft.event.MovementActuationEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.MovementGuidanceEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.MovementKeyChordEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationCaptureChunksEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationCaptureProgressEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationExecutionPlanEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationFailureReportPublishedEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationGeometryEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationMeshDebugEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationQueryDiagnosticsEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationRouteEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationStatusEvent;
@@ -46,6 +56,12 @@ public final class NavigationDebugPresenter implements PlatformModule {
     private static final int GOAL_COLOR = 0xFF66FF66;
     private static final int PLAYER_COLOR = 0xFFFFFFFF;
     private static final int CAPTURE_COLOR = 0x80B388FF;
+    private static final int CAPTURE_GEOMETRY_COLOR = 0x804DD0E1;
+    private static final int CHUNK_PENDING_COLOR = 0x606F7D86;
+    private static final int CHUNK_ROUTE_COLOR = 0xA029B6F6;
+    private static final int CHUNK_CAPTURING_COLOR = 0xFFFFC857;
+    private static final int CHUNK_CAPTURED_COLOR = 0x8066FF66;
+    private static final int CHUNK_UNAVAILABLE_COLOR = 0xA0FF5D73;
     private static final int SEGMENT_GOAL_COLOR = 0xFFFFC857;
     private static final int PROJECTION_FAILURE_COLOR = 0xFFFF5D73;
     private static final int PROJECTION_SUCCESS_COLOR = 0xFF66FF66;
@@ -54,23 +70,45 @@ public final class NavigationDebugPresenter implements PlatformModule {
     private static final int EXECUTION_TARGET_COLOR = 0xFFFFC857;
     private static final int ROUTE_PROJECTION_COLOR = 0xFF66FF66;
     private static final int CROSS_TRACK_FAILURE_COLOR = 0xFFFF5D73;
+    private static final int FAILURE_REPORT_COLOR = 0xFFFFC857;
+    private static final int NAVMESH_TILE_COLOR = 0x503F51B5;
+    private static final int NAVMESH_POLYGON_COLOR = 0x8068D8FF;
+    private static final int NAVMESH_EXPLORED_COLOR = 0xB0B388FF;
+    private static final int NAVMESH_CORRIDOR_COLOR = 0xFFE8FFFF;
+    private static final int NAVMESH_FRONTIER_COLOR = 0xFFFF5D73;
+    private static final int NAVMESH_START_COLOR = 0xFF66FF66;
+    private static final int NAVMESH_GOAL_COLOR = 0xFFFFD166;
+    private static final int OFF_MESH_LINK_COLOR = 0x909C7BFF;
+    private static final int CORRIDOR_LINK_COLOR = 0xFFFF9F43;
+    private static final int HIGH_OFF_MESH_LINK_BUDGET = 1_536;
+    private static final int MEDIUM_GEOMETRY_TRIANGLE_BUDGET = 1_024;
+    private static final int HIGH_GEOMETRY_TRIANGLE_BUDGET = 50_000;
 
     private final HudTheme theme = HudTheme.navigation();
 
     private NavigationStatus status = NavigationStatus.idle();
+    private long activeRequestId;
     private List<WorldVector> route = List.of();
     private List<MovementPlanSegment> executionSegments = List.of();
+    private List<WorldCaptureChunk> captureChunks = List.of();
+    private List<WorldTriangle> mediumGeometryTriangles = List.of();
+    private List<WorldTriangle> highGeometryTriangles = List.of();
     private List<WorldTriangle> diagnosticTriangles = List.of();
+    private int capturedTriangleCount;
     private WorldVector previousPlayerPosition;
     private WorldVector playerPosition;
     private WorldVector geometryMinimum;
     private WorldVector geometryMaximum;
     private WorldVector planningTarget;
     private NavigationQueryDiagnostics diagnostics;
+    private NavigationMeshDebugSnapshot navigationMesh;
     private MovementGuidance guidance;
     private MovementActuation actuation = MovementActuation.idle();
+    private MovementKeyChord keyChord = MovementKeyChord.idle();
+    private NavigationFailureReportPublishedEvent failureReport;
     private double captureProgress;
-    private boolean enabled = true;
+    private NavigationDebugLevel level = NavigationDebugLevel.MEDIUM;
+    private NavigationDebugLevel lastVisibleLevel = NavigationDebugLevel.MEDIUM;
     private boolean sceneDirty = true;
     private WorldScene cachedScene;
 
@@ -78,33 +116,49 @@ public final class NavigationDebugPresenter implements PlatformModule {
     public void install(EventRouter router) {
         router.subscribe(NavigationTargetEvent.class, PRIORITY, this::onTarget);
         router.subscribe(NavigationCaptureProgressEvent.class, PRIORITY, this::onProgress);
+        router.subscribe(NavigationCaptureChunksEvent.class, PRIORITY, this::onCaptureChunks);
         router.subscribe(NavigationGeometryEvent.class, PRIORITY, this::onGeometry);
+        router.subscribe(NavigationMeshDebugEvent.class, PRIORITY, this::onNavigationMesh);
         router.subscribe(NavigationQueryDiagnosticsEvent.class, PRIORITY, this::onDiagnostics);
         router.subscribe(NavigationExecutionPlanEvent.class, PRIORITY, this::onExecutionPlan);
+        router.subscribe(NavigationFailureReportPublishedEvent.class, PRIORITY, this::onFailureReport);
         router.subscribe(NavigationStatusEvent.class, PRIORITY, this::onStatus);
         router.subscribe(NavigationRouteEvent.class, PRIORITY, this::onRoute);
         router.subscribe(MovementGuidanceEvent.class, PRIORITY, this::onGuidance);
         router.subscribe(MovementActuationEvent.class, PRIORITY, this::onActuation);
+        router.subscribe(MovementKeyChordEvent.class, PRIORITY, this::onKeyChord);
         router.subscribe(NavigationStopEvent.class, PRIORITY, (event, publisher) -> clear());
         router.subscribe(PlayerFrameEvent.class, PRIORITY, this::onFrame);
     }
 
     public boolean toggle() {
-        enabled = !enabled;
-        sceneDirty = true;
-        return enabled;
+        setLevel(enabled() ? NavigationDebugLevel.NONE : lastVisibleLevel);
+        return enabled();
     }
 
     public boolean setEnabled(boolean value) {
-        if (enabled != value) {
-            enabled = value;
-            sceneDirty = true;
-        }
-        return enabled;
+        setLevel(value ? lastVisibleLevel : NavigationDebugLevel.NONE);
+        return enabled();
     }
 
     public boolean enabled() {
-        return enabled;
+        return level != NavigationDebugLevel.NONE;
+    }
+
+    public NavigationDebugLevel level() {
+        return level;
+    }
+
+    public NavigationDebugLevel setLevel(NavigationDebugLevel value) {
+        NavigationDebugLevel requested = java.util.Objects.requireNonNull(value, "value");
+        if (requested != NavigationDebugLevel.NONE) {
+            lastVisibleLevel = requested;
+        }
+        if (level != requested) {
+            level = requested;
+            sceneDirty = true;
+        }
+        return level;
     }
 
     public int preferredPanelWidth() {
@@ -119,18 +173,42 @@ public final class NavigationDebugPresenter implements PlatformModule {
     public HudPanel panel() {
         HudPanel.Builder panel = HudPanel.builder("BeyondTheStars Navigation", phaseColor(status.phase()))
                 .text(phaseLabel(), phaseColor(status.phase()))
-                .text(targetLabel(), 0xFFB8C7D1)
-                .text(diagnosticLabel(), theme.mutedColor());
-        if (status.phase() == NavigationPhase.CAPTURING_WORLD) {
-            panel.progress(captureProgress, phaseColor(status.phase()));
+                .text("Visual " + level.name(), theme.mutedColor())
+                .text(targetLabel(), 0xFFB8C7D1);
+        if (level.includes(NavigationDebugLevel.MEDIUM)) {
+            panel.text(diagnosticLabel(), theme.mutedColor());
+            if (capturedTriangleCount > 0 || !captureChunks.isEmpty()) {
+                panel.text(renderingLabel(), CAPTURE_GEOMETRY_COLOR);
+            }
+            if (status.phase() == NavigationPhase.CAPTURING_WORLD) {
+                panel.progress(captureProgress, phaseColor(status.phase()));
+            }
         }
-        if (diagnostics != null && diagnostics.outcome() != NavigationProjectionOutcome.SUCCESS) {
-            panel.text(projectionLabel(), PROJECTION_FAILURE_COLOR)
-                    .text(nearbyGeometryLabel(), theme.mutedColor())
-                    .text(likelySourceLabel(), CANDIDATE_SURFACE_COLOR);
+        if (level == NavigationDebugLevel.HIGH && diagnostics != null) {
+            int projectionColor = diagnostics.outcome() == NavigationProjectionOutcome.SUCCESS
+                    ? PROJECTION_SUCCESS_COLOR
+                    : PROJECTION_FAILURE_COLOR;
+            panel.text(projectionLabel(), projectionColor).text(nearbyGeometryLabel(), theme.mutedColor());
+            if (diagnostics.outcome() != NavigationProjectionOutcome.SUCCESS) {
+                panel.text(likelySourceLabel(), CANDIDATE_SURFACE_COLOR);
+            }
         }
-        if (guidance != null) {
+        if (level.includes(NavigationDebugLevel.MEDIUM) && navigationMesh != null) {
+            panel.text(nativeMeshLabel(), NAVMESH_CORRIDOR_COLOR);
+        }
+        if (level == NavigationDebugLevel.HIGH && navigationMesh != null) {
+            panel.text(
+                    "Mesh: cyan cells · violet explored · white corridor · red frontier · orange jump arcs",
+                    theme.mutedColor());
+        }
+        if (level == NavigationDebugLevel.HIGH && !captureChunks.isEmpty()) {
+            panel.text("Chunks yellow active · blue route · green captured · red unavailable", theme.mutedColor());
+        }
+        if (level.includes(NavigationDebugLevel.MEDIUM) && guidance != null) {
             panel.text(guidanceLabel(), modeColor(guidance.mode())).text(inputLabel(), theme.mutedColor());
+        }
+        if (failureReport != null) {
+            panel.text(failureReportLabel(), FAILURE_REPORT_COLOR);
         }
         return panel.build();
     }
@@ -141,11 +219,15 @@ public final class NavigationDebugPresenter implements PlatformModule {
             return cachedScene;
         }
         WorldScene.Builder scene = WorldScene.builder();
-        if (!enabled) {
+        if (!enabled()) {
             return cache(scene.build());
         }
-        if (geometryMinimum != null && geometryMaximum != null) {
+        if (level.includes(NavigationDebugLevel.MEDIUM) && geometryMinimum != null && geometryMaximum != null) {
             scene.box(geometryMinimum, geometryMaximum, CAPTURE_COLOR, 1.0F, WorldRenderDepth.DEPTH_TESTED);
+        }
+        if (level.includes(NavigationDebugLevel.MEDIUM)) {
+            appendCapturePipeline(scene);
+            appendNativeMesh(scene);
         }
         if (playerPosition != null) {
             scene.movingMarker(
@@ -156,18 +238,22 @@ public final class NavigationDebugPresenter implements PlatformModule {
                     2.0F,
                     WorldRenderDepth.DEPTH_TESTED);
         }
-        if (planningTarget != null && !planningTarget.equals(status.target())) {
+        if (level.includes(NavigationDebugLevel.MEDIUM)
+                && planningTarget != null
+                && !planningTarget.equals(status.target())) {
             scene.marker(planningTarget, SEGMENT_GOAL_COLOR, 0.45F, 2.0F, WorldRenderDepth.ALWAYS_ON_TOP);
         }
         if (status.target() != null) {
             scene.marker(status.target(), GOAL_COLOR, 0.55F, 2.5F, WorldRenderDepth.ALWAYS_ON_TOP);
         }
         scene.polyline(route, PATH_COLOR, 3.0F, WorldRenderDepth.DEPTH_TESTED);
-        for (MovementPlanSegment segment : executionSegments) {
-            appendExecutionSegment(scene, segment);
+        if (level.includes(NavigationDebugLevel.MEDIUM)) {
+            for (MovementPlanSegment segment : executionSegments) {
+                appendExecutionSegment(scene, segment);
+            }
+            appendMovementGuidance(scene);
+            appendQueryDiagnostics(scene, level == NavigationDebugLevel.HIGH);
         }
-        appendMovementGuidance(scene);
-        appendQueryDiagnostics(scene);
         return cache(scene.build());
     }
 
@@ -198,34 +284,49 @@ public final class NavigationDebugPresenter implements PlatformModule {
     }
 
     private void onTarget(NavigationTargetEvent event, EventPublisher publisher) {
+        activeRequestId = event.sequence();
         route = List.of();
         executionSegments = List.of();
         geometryMinimum = null;
         geometryMaximum = null;
         planningTarget = null;
+        captureChunks = List.of();
+        mediumGeometryTriangles = List.of();
+        highGeometryTriangles = List.of();
+        capturedTriangleCount = 0;
         diagnostics = null;
+        navigationMesh = null;
         diagnosticTriangles = List.of();
         guidance = null;
         actuation = MovementActuation.idle();
+        keyChord = MovementKeyChord.idle();
+        failureReport = null;
         captureProgress = 0.0;
         sceneDirty = true;
     }
 
     private void onProgress(NavigationCaptureProgressEvent event, EventPublisher publisher) {
-        if (event.requestId() == status.requestId()) {
+        if (event.requestId() == activeRequestId) {
             captureProgress = event.progress();
         }
     }
 
+    private void onCaptureChunks(NavigationCaptureChunksEvent event, EventPublisher publisher) {
+        if (event.requestId() == activeRequestId) {
+            captureChunks = event.chunks();
+            sceneDirty = true;
+        }
+    }
+
     private void onRoute(NavigationRouteEvent event, EventPublisher publisher) {
-        if (event.requestId() == status.requestId()) {
+        if (event.requestId() == activeRequestId) {
             route = event.points();
             sceneDirty = true;
         }
     }
 
     private void onExecutionPlan(NavigationExecutionPlanEvent event, EventPublisher publisher) {
-        if (event.requestId() == status.requestId()) {
+        if (event.requestId() == activeRequestId) {
             executionSegments = event.segments();
             sceneDirty = true;
         }
@@ -240,21 +341,42 @@ public final class NavigationDebugPresenter implements PlatformModule {
         actuation = event.actuation();
     }
 
+    private void onKeyChord(MovementKeyChordEvent event, EventPublisher publisher) {
+        keyChord = event.chord();
+    }
+
+    private void onFailureReport(NavigationFailureReportPublishedEvent event, EventPublisher publisher) {
+        failureReport = event;
+    }
+
     private void onGeometry(NavigationGeometryEvent event, EventPublisher publisher) {
-        if (event.requestId() != status.requestId()) {
+        if (event.requestId() != activeRequestId) {
             return;
         }
         WorldGeometry geometry = event.geometry();
         geometryMinimum = geometry.minimum();
         geometryMaximum = geometry.maximum();
         planningTarget = geometry.planningTarget();
+        float[] triangles = geometry.triangles();
+        capturedTriangleCount = geometry.triangleCount();
+        mediumGeometryTriangles = buildGeometryTriangles(triangles, MEDIUM_GEOMETRY_TRIANGLE_BUDGET);
+        highGeometryTriangles = capturedTriangleCount <= MEDIUM_GEOMETRY_TRIANGLE_BUDGET
+                ? mediumGeometryTriangles
+                : buildGeometryTriangles(triangles, HIGH_GEOMETRY_TRIANGLE_BUDGET);
         sceneDirty = true;
     }
 
     private void onDiagnostics(NavigationQueryDiagnosticsEvent event, EventPublisher publisher) {
-        if (event.diagnostics().requestId() == status.requestId()) {
+        if (event.diagnostics().requestId() == activeRequestId) {
             diagnostics = event.diagnostics();
             diagnosticTriangles = buildDiagnosticTriangles(diagnostics.sampledWalkableTriangles());
+            sceneDirty = true;
+        }
+    }
+
+    private void onNavigationMesh(NavigationMeshDebugEvent event, EventPublisher publisher) {
+        if (event.requestId() == activeRequestId) {
+            navigationMesh = event.snapshot();
             sceneDirty = true;
         }
     }
@@ -267,6 +389,9 @@ public final class NavigationDebugPresenter implements PlatformModule {
 
     private void onStatus(NavigationStatusEvent event, EventPublisher publisher) {
         status = event.status();
+        if (status.requestId() != 0L) {
+            activeRequestId = status.requestId();
+        }
         if (status.phase() != NavigationPhase.FOLLOWING_PATH) {
             guidance = null;
             actuation = MovementActuation.idle();
@@ -315,14 +440,14 @@ public final class NavigationDebugPresenter implements PlatformModule {
             return "Input idle";
         }
         List<String> inputs = new ArrayList<>(5);
-        if (actuation.forward() > 0.0F) {
-            inputs.add("W");
-        } else if (actuation.forward() < 0.0F) {
+        if (keyChord.forward() > 0) {
+            inputs.add("Z");
+        } else if (keyChord.forward() < 0) {
             inputs.add("S");
         }
-        if (actuation.strafe() < 0.0F) {
-            inputs.add("A");
-        } else if (actuation.strafe() > 0.0F) {
+        if (keyChord.strafe() < 0) {
+            inputs.add("Q");
+        } else if (keyChord.strafe() > 0) {
             inputs.add("D");
         }
         if (actuation.jump()) {
@@ -335,6 +460,12 @@ public final class NavigationDebugPresenter implements PlatformModule {
             inputs.add("CROUCH");
         }
         return "Input " + (inputs.isEmpty() ? "none" : String.join("+", inputs));
+    }
+
+    private String failureReportLabel() {
+        return failureReport.persisted()
+                ? "Report " + failureReport.reportId() + " · /bts report"
+                : "Report " + failureReport.reportId() + " · write failed: " + failureReport.detail();
     }
 
     private void appendMovementGuidance(WorldScene.Builder scene) {
@@ -372,6 +503,233 @@ public final class NavigationDebugPresenter implements PlatformModule {
                 diagnostics.polygonCount());
     }
 
+    private String renderingLabel() {
+        int displayedTriangles =
+                level == NavigationDebugLevel.HIGH ? highGeometryTriangles.size() : mediumGeometryTriangles.size();
+        long routeChunks =
+                captureChunks.stream().filter(WorldCaptureChunk::routeChunk).count();
+        return String.format(
+                Locale.ROOT,
+                "Render %d/%d capture tris · %d chunks (%d route)",
+                displayedTriangles,
+                capturedTriangleCount,
+                captureChunks.size(),
+                routeChunks);
+    }
+
+    private String nativeMeshLabel() {
+        long explored = navigationMesh.polygons().stream()
+                .filter(NavigationMeshPolygon::explored)
+                .count();
+        long corridor = navigationMesh.polygons().stream()
+                .filter(NavigationMeshPolygon::corridor)
+                .count();
+        long usedLinks = navigationMesh.links().stream()
+                .filter(NavigationMeshLink::corridor)
+                .count();
+        return String.format(
+                Locale.ROOT,
+                "Native %s · %d polys (%d explored / %d corridor) · %d links (%d used)",
+                navigationMesh.queryState().name().replace('_', ' '),
+                navigationMesh.polygons().size(),
+                explored,
+                corridor,
+                navigationMesh.links().size(),
+                usedLinks);
+    }
+
+    private void appendCapturePipeline(WorldScene.Builder scene) {
+        boolean detailed = level == NavigationDebugLevel.HIGH;
+        for (WorldCaptureChunk chunk : captureChunks) {
+            if (detailed || chunk.routeChunk()) {
+                scene.box(
+                        chunk.minimum(),
+                        chunk.maximum(),
+                        chunkColor(chunk),
+                        chunk.state() == CaptureChunkState.CAPTURING ? 2.5F : 1.0F,
+                        chunk.state() == CaptureChunkState.CAPTURING
+                                ? WorldRenderDepth.ALWAYS_ON_TOP
+                                : WorldRenderDepth.DEPTH_TESTED);
+            }
+        }
+        List<WorldTriangle> triangles = detailed ? highGeometryTriangles : mediumGeometryTriangles;
+        for (WorldTriangle triangle : triangles) {
+            scene.primitive(triangle);
+        }
+    }
+
+    private static int chunkColor(WorldCaptureChunk chunk) {
+        return switch (chunk.state()) {
+            case CAPTURING -> CHUNK_CAPTURING_COLOR;
+            case CAPTURED -> chunk.routeChunk() ? CHUNK_ROUTE_COLOR : CHUNK_CAPTURED_COLOR;
+            case UNAVAILABLE -> CHUNK_UNAVAILABLE_COLOR;
+            case PENDING -> chunk.routeChunk() ? CHUNK_ROUTE_COLOR : CHUNK_PENDING_COLOR;
+        };
+    }
+
+    private void appendNativeMesh(WorldScene.Builder scene) {
+        if (navigationMesh == null) {
+            return;
+        }
+        boolean detailed = level == NavigationDebugLevel.HIGH;
+        if (detailed) {
+            navigationMesh
+                    .tiles()
+                    .forEach(tile -> scene.box(
+                            tile.minimum(), tile.maximum(), NAVMESH_TILE_COLOR, 0.75F, WorldRenderDepth.DEPTH_TESTED));
+        }
+
+        for (NavigationMeshPolygon polygon : navigationMesh.polygons()) {
+            if (!detailed && !polygon.corridor() && !polygon.start() && !polygon.goal() && !polygon.frontier()) {
+                continue;
+            }
+            List<WorldVector> boundary = liftedClosedBoundary(polygon);
+            int color = polygonColor(polygon);
+            float width = polygon.corridor() ? 3.25F : polygon.frontier() ? 2.5F : 0.9F;
+            WorldRenderDepth depth = polygon.corridor() || polygon.frontier()
+                    ? WorldRenderDepth.ALWAYS_ON_TOP
+                    : WorldRenderDepth.DEPTH_TESTED;
+            scene.polyline(boundary, color, width, depth);
+
+            if (polygon.corridor()) {
+                WorldVector center = polygonCenter(polygon).add(new WorldVector(0.0, 0.075, 0.0));
+                for (WorldVector vertex : polygon.vertices()) {
+                    scene.line(center, lift(vertex, 0.075), NAVMESH_CORRIDOR_COLOR, 1.0F, depth);
+                }
+            }
+            if (polygon.start() || polygon.goal()) {
+                scene.marker(
+                        polygonCenter(polygon),
+                        polygon.start() ? NAVMESH_START_COLOR : NAVMESH_GOAL_COLOR,
+                        0.28F,
+                        2.5F,
+                        WorldRenderDepth.ALWAYS_ON_TOP);
+            }
+            if (polygon.frontier()) {
+                WorldVector center = polygonCenter(polygon);
+                scene.marker(center, NAVMESH_FRONTIER_COLOR, 0.18F, 2.0F, WorldRenderDepth.ALWAYS_ON_TOP)
+                        .line(
+                                center,
+                                center.add(new WorldVector(0.0, 2.75, 0.0)),
+                                NAVMESH_FRONTIER_COLOR,
+                                1.75F,
+                                WorldRenderDepth.ALWAYS_ON_TOP);
+            }
+        }
+
+        appendOffMeshLinks(scene, detailed);
+        appendProjectionAnchors(scene);
+    }
+
+    private void appendOffMeshLinks(WorldScene.Builder scene, boolean detailed) {
+        List<NavigationMeshLink> links = navigationMesh.links();
+        int regularBudget = detailed ? HIGH_OFF_MESH_LINK_BUDGET : 0;
+        int regularCount = (int) links.stream().filter(link -> !link.corridor()).count();
+        int regularStride = regularBudget == 0
+                ? Integer.MAX_VALUE
+                : Math.max(1, (regularCount + regularBudget - 1) / regularBudget);
+        int regularIndex = 0;
+        for (NavigationMeshLink link : links) {
+            if (!link.corridor()) {
+                boolean selected = detailed && regularIndex % regularStride == 0;
+                regularIndex++;
+                if (!selected) {
+                    continue;
+                }
+                appendOffMeshLink(scene, link, false);
+                continue;
+            }
+            appendOffMeshLink(scene, link, true);
+        }
+    }
+
+    private static void appendOffMeshLink(WorldScene.Builder scene, NavigationMeshLink link, boolean used) {
+        int subdivisions = used ? 18 : 10;
+        double horizontalDistance =
+                Math.sqrt(Math.pow(link.end().x() - link.start().x(), 2.0)
+                        + Math.pow(link.end().z() - link.start().z(), 2.0));
+        double arcHeight = Math.max(0.45, Math.min(2.2, horizontalDistance * 0.22));
+        List<WorldVector> arc = new ArrayList<>(subdivisions + 1);
+        for (int index = 0; index <= subdivisions; index++) {
+            double alpha = (double) index / subdivisions;
+            double inverse = 1.0 - alpha;
+            arc.add(new WorldVector(
+                    link.start().x() * inverse + link.end().x() * alpha,
+                    link.start().y() * inverse + link.end().y() * alpha + 4.0 * alpha * inverse * arcHeight,
+                    link.start().z() * inverse + link.end().z() * alpha));
+        }
+        int color = used ? CORRIDOR_LINK_COLOR : OFF_MESH_LINK_COLOR;
+        float width = used ? 4.0F : 1.0F;
+        WorldRenderDepth depth = used ? WorldRenderDepth.ALWAYS_ON_TOP : WorldRenderDepth.DEPTH_TESTED;
+        scene.polyline(arc, color, width, depth);
+        if (used) {
+            scene.marker(link.start(), CORRIDOR_LINK_COLOR, 0.2F, 2.0F, depth)
+                    .arrow(arc.get(arc.size() - 2), link.end(), CORRIDOR_LINK_COLOR, 3.0F, depth)
+                    .marker(link.end(), NAVMESH_GOAL_COLOR, 0.2F, 2.0F, depth);
+        }
+    }
+
+    private void appendProjectionAnchors(WorldScene.Builder scene) {
+        navigationMesh.projectedStart().ifPresent(projected -> {
+            scene.marker(projected, NAVMESH_START_COLOR, 0.22F, 2.0F, WorldRenderDepth.ALWAYS_ON_TOP);
+            if (!projected.equals(navigationMesh.queryStart())) {
+                scene.arrow(
+                        navigationMesh.queryStart(),
+                        projected,
+                        NAVMESH_START_COLOR,
+                        1.5F,
+                        WorldRenderDepth.ALWAYS_ON_TOP);
+            }
+        });
+        navigationMesh.projectedGoal().ifPresent(projected -> {
+            scene.marker(projected, NAVMESH_GOAL_COLOR, 0.22F, 2.0F, WorldRenderDepth.ALWAYS_ON_TOP);
+            if (!projected.equals(navigationMesh.queryGoal())) {
+                scene.arrow(
+                        navigationMesh.queryGoal(),
+                        projected,
+                        NAVMESH_GOAL_COLOR,
+                        1.5F,
+                        WorldRenderDepth.ALWAYS_ON_TOP);
+            }
+        });
+    }
+
+    private static List<WorldVector> liftedClosedBoundary(NavigationMeshPolygon polygon) {
+        List<WorldVector> result = new ArrayList<>(polygon.vertices().size() + 1);
+        double height = polygon.corridor() ? 0.075 : 0.035;
+        polygon.vertices().forEach(vertex -> result.add(lift(vertex, height)));
+        result.add(result.getFirst());
+        return result;
+    }
+
+    private static WorldVector lift(WorldVector vector, double height) {
+        return new WorldVector(vector.x(), vector.y() + height, vector.z());
+    }
+
+    private static WorldVector polygonCenter(NavigationMeshPolygon polygon) {
+        WorldVector sum = WorldVector.ZERO;
+        for (WorldVector vertex : polygon.vertices()) {
+            sum = sum.add(vertex);
+        }
+        return sum.multiply(1.0 / polygon.vertices().size());
+    }
+
+    private static int polygonColor(NavigationMeshPolygon polygon) {
+        if (polygon.start()) {
+            return NAVMESH_START_COLOR;
+        }
+        if (polygon.goal()) {
+            return NAVMESH_GOAL_COLOR;
+        }
+        if (polygon.frontier()) {
+            return NAVMESH_FRONTIER_COLOR;
+        }
+        if (polygon.corridor()) {
+            return NAVMESH_CORRIDOR_COLOR;
+        }
+        return polygon.explored() ? NAVMESH_EXPLORED_COLOR : NAVMESH_POLYGON_COLOR;
+    }
+
     private String likelySourceLabel() {
         if (diagnostics.nearbyWalkableTriangleCount() == 0) {
             return "Likely source: Minecraft capture or airborne/non-walkable start";
@@ -379,7 +737,7 @@ public final class NavigationDebugPresenter implements PlatformModule {
         return "Likely source: navmesh bake clearance, erosion or local rasterization";
     }
 
-    private void appendQueryDiagnostics(WorldScene.Builder scene) {
+    private void appendQueryDiagnostics(WorldScene.Builder scene, boolean detailed) {
         if (diagnostics == null) {
             return;
         }
@@ -387,7 +745,7 @@ public final class NavigationDebugPresenter implements PlatformModule {
         int queryColor = rejected ? PROJECTION_FAILURE_COLOR : PROJECTION_SUCCESS_COLOR;
         scene.marker(diagnostics.start(), queryColor, 0.3F, 2.5F, WorldRenderDepth.ALWAYS_ON_TOP)
                 .marker(diagnostics.goal(), GOAL_COLOR, 0.3F, 2.0F, WorldRenderDepth.ALWAYS_ON_TOP);
-        if (!rejected) {
+        if (!detailed) {
             return;
         }
         double horizontal = diagnostics.horizontalProjectionExtent();
@@ -396,10 +754,10 @@ public final class NavigationDebugPresenter implements PlatformModule {
         scene.box(
                 new WorldVector(start.x() - horizontal, start.y() - vertical, start.z() - horizontal),
                 new WorldVector(start.x() + horizontal, start.y() + vertical, start.z() + horizontal),
-                PROJECTION_FAILURE_COLOR,
+                queryColor,
                 1.5F,
                 WorldRenderDepth.ALWAYS_ON_TOP);
-        if (playerPosition != null && !playerPosition.equals(start)) {
+        if (rejected && playerPosition != null && !playerPosition.equals(start)) {
             scene.arrow(start, playerPosition, SEGMENT_GOAL_COLOR, 1.5F, WorldRenderDepth.ALWAYS_ON_TOP);
         }
         for (WorldTriangle triangle : diagnosticTriangles) {
@@ -417,6 +775,26 @@ public final class NavigationDebugPresenter implements PlatformModule {
                     CANDIDATE_SURFACE_COLOR,
                     1.0F,
                     WorldRenderDepth.ALWAYS_ON_TOP));
+        }
+        return List.copyOf(result);
+    }
+
+    private static List<WorldTriangle> buildGeometryTriangles(float[] triangles, int maximumTriangles) {
+        int triangleCount = triangles.length / 9;
+        int selectedCount = Math.min(triangleCount, maximumTriangles);
+        List<WorldTriangle> result = new ArrayList<>(selectedCount);
+        for (int selected = 0; selected < selectedCount; ++selected) {
+            int triangleIndex = triangleCount <= maximumTriangles
+                    ? selected
+                    : (int) ((long) selected * triangleCount / selectedCount);
+            int offset = triangleIndex * 9;
+            result.add(new WorldTriangle(
+                    vector(triangles, offset),
+                    vector(triangles, offset + 3),
+                    vector(triangles, offset + 6),
+                    CAPTURE_GEOMETRY_COLOR,
+                    0.65F,
+                    WorldRenderDepth.DEPTH_TESTED));
         }
         return List.copyOf(result);
     }
@@ -448,17 +826,25 @@ public final class NavigationDebugPresenter implements PlatformModule {
 
     private void clear() {
         status = NavigationStatus.idle();
+        activeRequestId = 0L;
         route = List.of();
         executionSegments = List.of();
+        captureChunks = List.of();
+        mediumGeometryTriangles = List.of();
+        highGeometryTriangles = List.of();
         diagnosticTriangles = List.of();
+        capturedTriangleCount = 0;
         previousPlayerPosition = null;
         playerPosition = null;
         geometryMinimum = null;
         geometryMaximum = null;
         planningTarget = null;
         diagnostics = null;
+        navigationMesh = null;
         guidance = null;
         actuation = MovementActuation.idle();
+        keyChord = MovementKeyChord.idle();
+        failureReport = null;
         captureProgress = 0.0;
         sceneDirty = true;
     }

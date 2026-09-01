@@ -427,6 +427,7 @@ int main() {
     const BtsAabb cGroundBounds{{-4.0F, -4.0F, -1.0F}, {4.0F, 4.0F, 2.0F}};
     BtsGroundNavigationSettings cGroundSettings = BTS_GROUND_NAVIGATION_SETTINGS_INIT;
     BtsGroundNavigation* cGround{};
+#if defined(BEYONDTHESTARS_HAS_GROUND)
     ok &= require(bts_ground_navigation_create(cGroundTriangles.data(),
                                                cGroundTriangles.size(),
                                                &cGroundBounds,
@@ -448,8 +449,33 @@ int main() {
                    == BTS_NAVIGATION_SUCCESS
             && bts_navigation_path_point_count(cPath) >= 2,
         "stable C ABI must query Z-up ground navigation");
+    BtsGroundDebugSnapshot* cGroundDebug{};
+    BtsGroundDebugSnapshotInfo cGroundDebugInfo = BTS_GROUND_DEBUG_SNAPSHOT_INFO_INIT;
+    BtsGroundDebugPolygon cGroundDebugPolygon = BTS_GROUND_DEBUG_POLYGON_INIT;
+    ok &= require(
+        bts_ground_navigation_capture_debug(cGround, &cGroundDebug) == BTS_NAVIGATION_SUCCESS
+            && cGroundDebug
+            && bts_ground_debug_snapshot_get_info(cGroundDebug, &cGroundDebugInfo)
+                   == BTS_NAVIGATION_SUCCESS
+            && cGroundDebugInfo.query_state == BTS_GROUND_DEBUG_QUERY_SUCCESS
+            && cGroundDebugInfo.polygon_count > 0 && cGroundDebugInfo.corridor_polygon_count > 0
+            && bts_ground_debug_snapshot_get_polygon(cGroundDebug, 0, &cGroundDebugPolygon)
+                   == BTS_NAVIGATION_SUCCESS
+            && cGroundDebugPolygon.vertex_count >= 3,
+        "stable C ABI must expose immutable ground debug geometry and query evidence");
+    bts_ground_debug_snapshot_destroy(cGroundDebug);
     bts_navigation_path_destroy(cPath);
     bts_ground_navigation_destroy(cGround);
+#else
+    ok &= require(bts_ground_navigation_create(cGroundTriangles.data(),
+                                               cGroundTriangles.size(),
+                                               &cGroundBounds,
+                                               &cGroundSettings,
+                                               &cGround)
+                          == BTS_NAVIGATION_NOT_SUPPORTED
+                      && !cGround,
+                  "minimal C ABI must report the disabled ground backend");
+#endif
 
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

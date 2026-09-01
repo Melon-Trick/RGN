@@ -8,8 +8,10 @@ public final class JumpMovementPrimitive extends AbstractMovementPrimitive {
     @Override
     public Optional<MovementEvaluation> evaluate(MovementContext context, MovementSegment segment) {
         double height = segment.heightChange();
-        if (height <= context.physics().maximumStepHeight()
-                || height > context.physics().maximumJumpRise()
+        if (height <= context.physics().maximumStepHeight() + context.physics().verticalTolerance()
+                || height
+                        > context.physics().maximumJumpRise()
+                                + context.physics().verticalTolerance()
                 || segment.horizontalDistance() > context.physics().maximumJumpDistance()) {
             return Optional.empty();
         }

@@ -15,13 +15,16 @@ public final class JavaBindingSmokeTest {
     public static void run() {
         BeyondTheStars sdk = BeyondTheStars.loadDefault();
         require(sdk.version().abiMajor() == 1, "unexpected ABI major");
-        require(sdk.version().abiMinor() >= 5, "ABI 1.5 or newer is required");
+        require(sdk.version().abiMinor() >= 6, "ABI 1.6 or newer is required");
         require(
                 sdk.version().capabilities().contains(NativeVersion.Capability.ASYNC_QUERIES),
                 "asynchronous queries must be available");
         require(
                 sdk.version().capabilities().contains(NativeVersion.Capability.GROUND_NAVIGATION),
                 "ground navigation must be available");
+        require(
+                sdk.version().capabilities().contains(NativeVersion.Capability.GROUND_DEBUG),
+                "ground debug snapshots must be available");
 
         Bounds3 bounds = new Bounds3(Vec3.ZERO, new Vec3(4.0F, 4.0F, 4.0F));
         PathQuery request = PathQuery.between(new Vec3(0.5F, 0.5F, 0.5F), new Vec3(3.5F, 3.5F, 3.5F))
@@ -137,6 +140,13 @@ public final class JavaBindingSmokeTest {
             require(info.walkableTriangleCount() == 2L, "ground mesh must classify its floor");
             require(info.polygonCount() > 0L, "ground mesh must contain polygons");
             require(groundPath.pointCount() >= 2L, "ground query must produce a path");
+            GroundDebugSnapshot debug = ground.debugSnapshot();
+            require(debug.queryState() == GroundDebugQueryState.SUCCESS, "ground debug must retain query success");
+            require(!debug.tiles().isEmpty(), "ground debug must expose tiles");
+            require(!debug.polygons().isEmpty(), "ground debug must expose polygons");
+            require(
+                    debug.polygons().stream().anyMatch(GroundDebugPolygon::corridor),
+                    "ground debug must annotate the final corridor");
         }
 
         NavigationVolume closed = sdk.createVolume(VolumeConfig.defaults(bounds, 1.0F));

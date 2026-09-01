@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.5. */
+/** Canonical 64-bit memory contract for native ABI 1.6. */
 public final class NativeAbi {
     public static final int POINTER_SIZE = 8;
 
@@ -15,7 +15,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 392;
+        public static final int NATIVE_API = 440;
         public static final int VERSION_INFO = 48;
         public static final int ERROR_INFO = 268;
         public static final int VOLUME_CONFIG = 64;
@@ -36,6 +36,10 @@ public final class NativeAbi {
         public static final int MOVEMENT_COMMAND = 120;
         public static final int GROUND_SETTINGS = 112;
         public static final int GROUND_INFO = 80;
+        public static final int GROUND_DEBUG_INFO = 104;
+        public static final int GROUND_DEBUG_TILE = 64;
+        public static final int GROUND_DEBUG_POLYGON = 104;
+        public static final int GROUND_DEBUG_LINK = 48;
 
         private Size() {}
     }
@@ -126,6 +130,12 @@ public final class NativeAbi {
         public static final long GROUND_DESTROY = 368;
         public static final long GROUND_GET_INFO = 376;
         public static final long GROUND_FIND_PATH = 384;
+        public static final long GROUND_CAPTURE_DEBUG = 392;
+        public static final long GROUND_DEBUG_DESTROY = 400;
+        public static final long GROUND_DEBUG_GET_INFO = 408;
+        public static final long GROUND_DEBUG_GET_TILE = 416;
+        public static final long GROUND_DEBUG_GET_POLYGON = 424;
+        public static final long GROUND_DEBUG_GET_LINK = 432;
 
         private Api() {}
     }
@@ -368,6 +378,53 @@ public final class NativeAbi {
         private GroundInfo() {}
     }
 
+    public static final class GroundDebugInfo {
+        public static final long QUERY_STATE = 8;
+        public static final long HAS_PROJECTED_START = 12;
+        public static final long HAS_PROJECTED_GOAL = 16;
+        public static final long QUERY_START = 24;
+        public static final long QUERY_GOAL = 36;
+        public static final long PROJECTED_START = 48;
+        public static final long PROJECTED_GOAL = 60;
+        public static final long TILE_COUNT = 72;
+        public static final long POLYGON_COUNT = 80;
+        public static final long LINK_COUNT = 88;
+        public static final long CORRIDOR_POLYGON_COUNT = 96;
+
+        private GroundDebugInfo() {}
+    }
+
+    public static final class GroundDebugTile {
+        public static final long BOUNDS = 8;
+        public static final long GRID_X = 32;
+        public static final long GRID_Y = 36;
+        public static final long LAYER = 40;
+        public static final long FIRST_POLYGON = 48;
+        public static final long POLYGON_COUNT = 56;
+
+        private GroundDebugTile() {}
+    }
+
+    public static final class GroundDebugPolygon {
+        public static final long VERTICES = 8;
+        public static final long REFERENCE = 80;
+        public static final long VERTEX_COUNT = 88;
+        public static final long FLAGS = 92;
+        public static final long AREA = 96;
+
+        private GroundDebugPolygon() {}
+    }
+
+    public static final class GroundDebugLink {
+        public static final long START = 8;
+        public static final long END = 20;
+        public static final long RADIUS = 32;
+        public static final long IDENTIFIER = 36;
+        public static final long FLAGS = 40;
+
+        private GroundDebugLink() {}
+    }
+
     /** Returns every native layout value directly consumed by the Java binding. */
     public static Map<String, Long> contract() {
         return Map.ofEntries(
@@ -411,6 +468,10 @@ public final class NativeAbi {
                 entry("BtsMovementCommand.size", Size.MOVEMENT_COMMAND),
                 entry("BtsGroundNavigationSettings.size", Size.GROUND_SETTINGS),
                 entry("BtsGroundNavigationInfo.size", Size.GROUND_INFO),
+                entry("BtsGroundDebugSnapshotInfo.size", Size.GROUND_DEBUG_INFO),
+                entry("BtsGroundDebugTile.size", Size.GROUND_DEBUG_TILE),
+                entry("BtsGroundDebugPolygon.size", Size.GROUND_DEBUG_POLYGON),
+                entry("BtsGroundDebugLink.size", Size.GROUND_DEBUG_LINK),
                 entry("BtsNativeApi.size", Size.NATIVE_API),
                 entry("BtsNativeApi.abi_major", Api.ABI_MAJOR),
                 entry("BtsNativeApi.abi_minor", Api.ABI_MINOR),
@@ -459,6 +520,12 @@ public final class NativeAbi {
                 entry("BtsNativeApi.ground_destroy", Api.GROUND_DESTROY),
                 entry("BtsNativeApi.ground_get_info", Api.GROUND_GET_INFO),
                 entry("BtsNativeApi.ground_find_path", Api.GROUND_FIND_PATH),
+                entry("BtsNativeApi.ground_capture_debug", Api.GROUND_CAPTURE_DEBUG),
+                entry("BtsNativeApi.ground_debug_destroy", Api.GROUND_DEBUG_DESTROY),
+                entry("BtsNativeApi.ground_debug_get_info", Api.GROUND_DEBUG_GET_INFO),
+                entry("BtsNativeApi.ground_debug_get_tile", Api.GROUND_DEBUG_GET_TILE),
+                entry("BtsNativeApi.ground_debug_get_polygon", Api.GROUND_DEBUG_GET_POLYGON),
+                entry("BtsNativeApi.ground_debug_get_link", Api.GROUND_DEBUG_GET_LINK),
                 entry("BtsNativeVersionInfo.api_major", VersionInfo.API_MAJOR),
                 entry("BtsNativeVersionInfo.api_minor", VersionInfo.API_MINOR),
                 entry("BtsNativeVersionInfo.api_patch", VersionInfo.API_PATCH),
@@ -590,7 +657,19 @@ public final class NativeAbi {
                 entry("BtsGroundNavigationInfo.bounds", GroundInfo.BOUNDS),
                 entry("BtsGroundNavigationInfo.width", GroundInfo.WIDTH),
                 entry("BtsGroundNavigationInfo.polygon_count", GroundInfo.POLYGON_COUNT),
-                entry("BtsGroundNavigationInfo.generated_link_count", GroundInfo.GENERATED_LINK_COUNT));
+                entry("BtsGroundNavigationInfo.generated_link_count", GroundInfo.GENERATED_LINK_COUNT),
+                entry("BtsGroundDebugSnapshotInfo.query_state", GroundDebugInfo.QUERY_STATE),
+                entry("BtsGroundDebugSnapshotInfo.query_start", GroundDebugInfo.QUERY_START),
+                entry("BtsGroundDebugSnapshotInfo.tile_count", GroundDebugInfo.TILE_COUNT),
+                entry("BtsGroundDebugSnapshotInfo.corridor_polygon_count", GroundDebugInfo.CORRIDOR_POLYGON_COUNT),
+                entry("BtsGroundDebugTile.bounds", GroundDebugTile.BOUNDS),
+                entry("BtsGroundDebugTile.first_polygon", GroundDebugTile.FIRST_POLYGON),
+                entry("BtsGroundDebugPolygon.vertices", GroundDebugPolygon.VERTICES),
+                entry("BtsGroundDebugPolygon.reference", GroundDebugPolygon.REFERENCE),
+                entry("BtsGroundDebugPolygon.flags", GroundDebugPolygon.FLAGS),
+                entry("BtsGroundDebugLink.start", GroundDebugLink.START),
+                entry("BtsGroundDebugLink.radius", GroundDebugLink.RADIUS),
+                entry("BtsGroundDebugLink.flags", GroundDebugLink.FLAGS));
     }
 
     private static Map.Entry<String, Long> entry(String name, long value) {

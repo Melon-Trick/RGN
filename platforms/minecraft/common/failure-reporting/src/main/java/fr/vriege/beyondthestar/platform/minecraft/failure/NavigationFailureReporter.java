@@ -1,0 +1,162 @@
+package fr.vriege.beyondthestar.platform.minecraft.failure;
+
+import fr.vriege.beyondthestar.platform.minecraft.contract.FailureDetails;
+import fr.vriege.beyondthestar.platform.minecraft.contract.MovementActuation;
+import fr.vriege.beyondthestar.platform.minecraft.contract.MovementGuidance;
+import fr.vriege.beyondthestar.platform.minecraft.contract.MovementKeyChord;
+import fr.vriege.beyondthestar.platform.minecraft.contract.MovementPlanSegment;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationPhase;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationQueryDiagnostics;
+import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
+import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
+import fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher;
+import fr.vriege.beyondthestar.platform.minecraft.event.MovementActuationEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.MovementGuidanceEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.MovementKeyChordEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationBlockedEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationCompletedEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationExecutionPlanEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationFailureEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationFailureReportPublishedEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationQueryDiagnosticsEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationRouteEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationStatusEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationStopEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationTargetEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.PlayerFrameEvent;
+import fr.vriege.beyondthestar.platform.minecraft.runtime.EventRouter;
+import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformModule;
+import java.io.IOException;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+/** Collects cross-layer navigation evidence and persists one report per terminal failure. */
+public final class NavigationFailureReporter implements PlatformModule {
+    private static final int PRIORITY = -500;
+    private static final DateTimeFormatter ID_TIME =
+            DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss.SSS").withZone(ZoneOffset.UTC);
+
+    private final FailureReportSink sink;
+    private final Map<String, String> environment;
+    private final Clock clock;
+
+    private PlayerFrame playerFrame;
+    private NavigationQueryDiagnostics queryDiagnostics;
+    private List<WorldVector> route = List.of();
+    private List<MovementPlanSegment> executionPlan = List.of();
+    private MovementGuidance guidance;
+    private MovementActuation actuation = MovementActuation.idle();
+    private MovementKeyChord keyChord = MovementKeyChord.idle();
+    private NavigationBlockedEvent blockage;
+    private NavigationFailureEvent announcedFailure;
+    private String lastFailureFingerprint = "";
+    private long reportCounter;
+
+    public NavigationFailureReporter(FailureReportSink sink, Map<String, String> environment) {
+        this(sink, environment, Clock.systemUTC());
+    }
+
+    public NavigationFailureReporter(FailureReportSink sink, Map<String, String> environment, Clock clock) {
+        this.sink = Objects.requireNonNull(sink, "sink");
+        this.environment = Map.copyOf(Objects.requireNonNull(environment, "environment"));
+        this.clock = Objects.requireNonNull(clock, "clock");
+    }
+
+    @Override
+    public void install(EventRouter router) {
+        router.subscribe(PlayerFrameEvent.class, PRIORITY, (event, publisher) -> playerFrame = event.frame());
+        router.subscribe(NavigationTargetEvent.class, PRIORITY, (event, publisher) -> resetAttempt());
+        router.subscribe(NavigationQueryDiagnosticsEvent.class, PRIORITY, this::onDiagnostics);
+        router.subscribe(NavigationRouteEvent.class, PRIORITY, (event, publisher) -> route = event.points());
+        router.subscribe(
+                NavigationExecutionPlanEvent.class, PRIORITY, (event, publisher) -> executionPlan = event.segments());
+        router.subscribe(MovementGuidanceEvent.class, PRIORITY, (event, publisher) -> guidance = event.guidance());
+        router.subscribe(MovementActuationEvent.class, PRIORITY, (event, publisher) -> actuation = event.actuation());
+        router.subscribe(MovementKeyChordEvent.class, PRIORITY, (event, publisher) -> keyChord = event.chord());
+        router.subscribe(NavigationBlockedEvent.class, PRIORITY, (event, publisher) -> blockage = event);
+        router.subscribe(NavigationFailureEvent.class, PRIORITY, (event, publisher) -> announcedFailure = event);
+        router.subscribe(NavigationStatusEvent.class, PRIORITY, this::onStatus);
+        router.subscribe(NavigationCompletedEvent.class, PRIORITY, (event, publisher) -> resetAttempt());
+        router.subscribe(NavigationStopEvent.class, PRIORITY, (event, publisher) -> resetAttempt());
+    }
+
+    private void onDiagnostics(NavigationQueryDiagnosticsEvent event, EventPublisher publisher) {
+        queryDiagnostics = event.diagnostics();
+    }
+
+    private void onStatus(NavigationStatusEvent event, EventPublisher publisher) {
+        if (event.status().phase() != NavigationPhase.FAILED) {
+            lastFailureFingerprint = "";
+            return;
+        }
+        String fingerprint =
+                event.status().requestId() + "\u0000" + event.status().detail();
+        if (fingerprint.equals(lastFailureFingerprint)) {
+            return;
+        }
+        lastFailureFingerprint = fingerprint;
+
+        NavigationFailureEvent cause =
+                announcedFailure != null && announcedFailure.sequence() == event.sequence() ? announcedFailure : null;
+        String operation = cause == null ? "navigation-status" : cause.operation();
+        FailureDetails failure =
+                cause == null ? FailureDetails.message(event.status().detail()) : cause.failure();
+        Instant capturedAt = clock.instant();
+        String reportId = nextReportId(capturedAt, event.status().requestId());
+        NavigationFailureReport report = new NavigationFailureReport(
+                NavigationFailureReport.CURRENT_SCHEMA_VERSION,
+                reportId,
+                capturedAt,
+                event.sequence(),
+                operation,
+                failure,
+                event.status(),
+                environment,
+                playerFrame,
+                queryDiagnostics,
+                route,
+                executionPlan,
+                guidance,
+                actuation,
+                keyChord,
+                blockage);
+        try {
+            String destination = sink.persist(report);
+            publisher.publish(
+                    new NavigationFailureReportPublishedEvent(event.sequence(), reportId, destination, true, "saved"));
+        } catch (IOException | RuntimeException persistenceFailure) {
+            publisher.publish(new NavigationFailureReportPublishedEvent(
+                    event.sequence(), reportId, "", false, safeMessage(persistenceFailure)));
+        }
+        announcedFailure = null;
+    }
+
+    private String nextReportId(Instant capturedAt, long requestId) {
+        if (reportCounter == Long.MAX_VALUE) {
+            reportCounter = 0L;
+        }
+        ++reportCounter;
+        return "BTS-" + ID_TIME.format(capturedAt) + "-" + requestId + "-" + Long.toString(reportCounter, 36);
+    }
+
+    private void resetAttempt() {
+        queryDiagnostics = null;
+        route = List.of();
+        executionPlan = List.of();
+        guidance = null;
+        actuation = MovementActuation.idle();
+        keyChord = MovementKeyChord.idle();
+        blockage = null;
+        announcedFailure = null;
+        lastFailureFingerprint = "";
+    }
+
+    private static String safeMessage(Throwable failure) {
+        return failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage();
+    }
+}

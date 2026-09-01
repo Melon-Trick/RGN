@@ -20,7 +20,7 @@ import java.lang.foreign.MemorySegment;
 import java.time.Duration;
 import java.util.List;
 
-/** Exact ABI 1.5 structure layouts. This package is not part of the public Java API. */
+/** Exact ABI 1.6 structure layouts. This package is not part of the public Java API. */
 public final class NativeMemory {
     public static final int NATIVE_API_SIZE = NativeAbi.Size.NATIVE_API;
     public static final int VERSION_INFO_SIZE = NativeAbi.Size.VERSION_INFO;
@@ -43,6 +43,10 @@ public final class NativeMemory {
     public static final int MOVEMENT_COMMAND_SIZE = NativeAbi.Size.MOVEMENT_COMMAND;
     public static final int GROUND_SETTINGS_SIZE = NativeAbi.Size.GROUND_SETTINGS;
     public static final int GROUND_INFO_SIZE = NativeAbi.Size.GROUND_INFO;
+    public static final int GROUND_DEBUG_INFO_SIZE = NativeAbi.Size.GROUND_DEBUG_INFO;
+    public static final int GROUND_DEBUG_TILE_SIZE = NativeAbi.Size.GROUND_DEBUG_TILE;
+    public static final int GROUND_DEBUG_POLYGON_SIZE = NativeAbi.Size.GROUND_DEBUG_POLYGON;
+    public static final int GROUND_DEBUG_LINK_SIZE = NativeAbi.Size.GROUND_DEBUG_LINK;
 
     private static final int STRUCT_VERSION = 1;
 

@@ -1,9 +1,9 @@
 package fr.vriege.beyondthestar.platform.minecraft.fabric;
 
-import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import fr.vriege.beyondthestar.platform.minecraft.api.MinecraftNavigation;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationStatus;
+import fr.vriege.beyondthestar.platform.minecraft.presentation.navigation.NavigationDebugLevel;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.minecraft.client.Minecraft;
@@ -27,10 +27,17 @@ public final class FabricNavigationCommands {
                                 .then(ClientCommandManager.literal("look").executes(context -> navigateLook())))
                         .then(ClientCommandManager.literal("stop").executes(context -> stop()))
                         .then(ClientCommandManager.literal("debug")
-                                .executes(context -> toggleDebug())
-                                .then(ClientCommandManager.argument("enabled", BoolArgumentType.bool())
-                                        .executes(context -> setDebug(BoolArgumentType.getBool(context, "enabled")))))
-                        .then(ClientCommandManager.literal("status").executes(context -> status()))));
+                                .executes(context -> debugStatus())
+                                .then(ClientCommandManager.literal("high")
+                                        .executes(context -> setDebug(NavigationDebugLevel.HIGH)))
+                                .then(ClientCommandManager.literal("medium")
+                                        .executes(context -> setDebug(NavigationDebugLevel.MEDIUM)))
+                                .then(ClientCommandManager.literal("low")
+                                        .executes(context -> setDebug(NavigationDebugLevel.LOW)))
+                                .then(ClientCommandManager.literal("none")
+                                        .executes(context -> setDebug(NavigationDebugLevel.NONE))))
+                        .then(ClientCommandManager.literal("status").executes(context -> status()))
+                        .then(ClientCommandManager.literal("report").executes(context -> report()))));
     }
 
     private static int navigate(double x, double y, double z) {
@@ -62,15 +69,30 @@ public final class FabricNavigationCommands {
         return 1;
     }
 
-    private static int toggleDebug() {
-        boolean enabled = MinecraftNavigation.toggleDebug();
-        feedback("BeyondTheStars visual debugger " + (enabled ? "enabled" : "disabled"));
+    private static int report() {
+        var report = BeyondTheStarsMinecraftClient.instance().latestFailureReport();
+        if (report == null) {
+            feedback("No BeyondTheStars failure report in this session");
+            return 0;
+        }
+        if (!report.persisted()) {
+            feedback("Report " + report.reportId() + " could not be saved: " + report.detail());
+            return 0;
+        }
+        feedback("Report " + report.reportId() + " -> " + report.destination());
         return 1;
     }
 
-    private static int setDebug(boolean enabled) {
-        MinecraftNavigation.setDebugEnabled(enabled);
-        feedback("BeyondTheStars visual debugger " + (enabled ? "enabled" : "disabled"));
+    private static int debugStatus() {
+        feedback("BeyondTheStars visual detail: "
+                + MinecraftNavigation.debugLevel().name().toLowerCase(java.util.Locale.ROOT)
+                + " (high|medium|low|none)");
+        return 1;
+    }
+
+    private static int setDebug(NavigationDebugLevel level) {
+        MinecraftNavigation.setDebugLevel(level);
+        feedback("BeyondTheStars visual detail set to " + level.name().toLowerCase(java.util.Locale.ROOT));
         return 1;
     }
 

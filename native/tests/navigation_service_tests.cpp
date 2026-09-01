@@ -1,0 +1,149 @@
+#include <beyond_the_stars/navigation/navigation.h>
+
+#include <cstdlib>
+#include <iostream>
+#include <memory>
+#include <utility>
+
+namespace {
+
+bool require(bool condition, const char* message) {
+    if (!condition)
+        std::cerr << message << '\n';
+    return condition;
+}
+
+class BoxProvider final : public beyond_the_stars::INavigationProvider {
+public:
+    BoxProvider(beyond_the_stars::Aabb bounds, beyond_the_stars::NavDomain domain)
+        : bounds_(bounds), domain_(domain) {}
+
+    beyond_the_stars::NavDomain domain() const noexcept override {
+        return domain_;
+    }
+    bool valid() const noexcept override {
+        return bounds_.valid();
+    }
+    beyond_the_stars::Aabb bounds() const noexcept override {
+        return bounds_;
+    }
+    beyond_the_stars::PathResult findPath(beyond_the_stars::Vec3 start,
+                                          beyond_the_stars::Vec3 goal,
+                                          const beyond_the_stars::QueryOptions&) const override {
+        using namespace beyond_the_stars;
+        if (!bounds_.contains(start, 1.0e-4F) || !bounds_.contains(goal, 1.0e-4F))
+            return {PathStatus::noPath, {}, "outside provider"};
+        Path path;
+        path.points = {{start}, {goal}};
+        path.length = distance(start, goal);
+        path.cost = path.length;
+        return {PathStatus::success, std::move(path), {}};
+    }
+
+private:
+    beyond_the_stars::Aabb bounds_;
+    beyond_the_stars::NavDomain domain_;
+};
+
+class CompletingAction final : public beyond_the_stars::INavigationActionHandler {
+public:
+    bool begin(const beyond_the_stars::NavigationActionContext&) noexcept override {
+        begun_ = true;
+        return true;
+    }
+    beyond_the_stars::NavigationActionStatus
+    update(const beyond_the_stars::NavigationActionContext&, float) noexcept override {
+        return begun_ ? beyond_the_stars::NavigationActionStatus::succeeded
+                      : beyond_the_stars::NavigationActionStatus::failed;
+    }
+    void cancel(const beyond_the_stars::NavigationActionContext&) noexcept override {}
+
+private:
+    bool begun_{};
+};
+
+bool driveToTerminal(beyond_the_stars::NavigationService& service,
+                     beyond_the_stars::NavigationAgentHandle agent,
+                     beyond_the_stars::MovementState& movement) {
+    using namespace beyond_the_stars;
+    for (std::size_t iteration = 0; iteration < 32; ++iteration) {
+        const NavigationServiceOutput output = service.update(agent, movement, 0.1F);
+        if (output.state == NavigationServiceState::succeeded)
+            return true;
+        if (output.state == NavigationServiceState::failed
+            || output.state == NavigationServiceState::cancelled)
+            return false;
+        if (output.movement.valid) {
+            movement.position = output.movement.target;
+            movement.velocity = {};
+            movement.acceleration = {};
+        }
+    }
+    return false;
+}
+
+} // namespace
+
+int main() {
+    using namespace beyond_the_stars;
+    bool ok = true;
+    NavigationService service;
+    const auto first = service.registerProvider(std::make_shared<BoxProvider>(
+        Aabb{{-4.0F, -2.0F, -2.0F}, {0.0F, 2.0F, 2.0F}}, navigation_domains::ground));
+    const auto second = service.registerProvider(std::make_shared<BoxProvider>(
+        Aabb{{0.0F, -2.0F, -2.0F}, {4.0F, 2.0F, 2.0F}}, navigation_domains::ground));
+    NavigationAgentProfile groundProfile;
+    groundProfile.maximumSpeed = 8.0F;
+    const auto groundAgent = service.registerAgent(groundProfile);
+    MovementState movement;
+    movement.position = {-3.0F, 0.0F, 0.0F};
+    ok &= require(service.valid() && first && second && groundAgent && service.providerCount() == 2
+                      && service.agentCount() == 1
+                      && service.navigate(*groundAgent, movement.position, {3.0F, 0.0F, 0.0F})
+                      && driveToTerminal(service, *groundAgent, movement),
+                  "service must own seamless provider routing and path following");
+
+    constexpr NavAction takeOff = NavAction::fromName("test.take-off");
+    const auto volume = service.registerProvider(std::make_shared<BoxProvider>(
+        Aabb{{4.0F, -2.0F, -2.0F}, {8.0F, 2.0F, 2.0F}}, navigation_domains::volume));
+    NavDomainTransition transition;
+    if (second && volume) {
+        transition.fromProvider = *second;
+        transition.toProvider = *volume;
+    }
+    transition.entry = {3.5F, 0.0F, 0.0F};
+    transition.exit = {4.5F, 0.0F, 0.0F};
+    transition.action = takeOff;
+    const auto transitionId = service.addTransition(transition);
+    NavigationActionRegistration actionRegistration;
+    actionRegistration.factory = [] { return std::make_unique<CompletingAction>(); };
+    NavigationAgentProfile flyingProfile = groundProfile;
+    static_cast<void>(flyingProfile.domains.allow(navigation_domains::volume));
+    static_cast<void>(flyingProfile.actions.allow(takeOff));
+    const auto flyingAgent = service.registerAgent(flyingProfile);
+    movement.position = {-3.0F, 0.0F, 0.0F};
+    ok &= require(volume && transitionId && flyingAgent
+                      && service.registerActionHandler(takeOff, std::move(actionRegistration))
+                      && service.navigate(*flyingAgent, movement.position, {7.0F, 0.0F, 0.0F})
+                      && driveToTerminal(service, *flyingAgent, movement)
+                      && service.status(*flyingAgent).state == NavigationServiceState::succeeded,
+                  "service must pause for semantic actions and resume in the next domain");
+
+    const auto interruptedAgent = service.registerAgent(flyingProfile);
+    movement.position = {-3.0F, 0.0F, 0.0F};
+    ok &= require(interruptedAgent
+                      && service.navigate(*interruptedAgent, movement.position, {7.0F, 0.0F, 0.0F})
+                      && service.unregisterProvider(*volume)
+                      && service.status(*interruptedAgent).state == NavigationServiceState::failed
+                      && service.status(*interruptedAgent).pathStatus == PathStatus::staleVolume
+                      && service.status(*flyingAgent).state == NavigationServiceState::succeeded,
+                  "provider removal must fail active routes without rewriting terminal agents");
+
+    const NavigationAgentHandle stale = *groundAgent;
+    ok &= require(service.unregisterAgent(stale) && !service.unregisterAgent(stale)
+                      && service.status(stale).state == NavigationServiceState::failed,
+                  "service agent handles must reject stale slots");
+    ok &= require(!service.diagnostics().empty(),
+                  "service must centralize route lifecycle diagnostics");
+    return ok ? EXIT_SUCCESS : EXIT_FAILURE;
+}

@@ -5,6 +5,8 @@
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
+#include <ratio>
+#include <utility>
 #include <vector>
 
 namespace {

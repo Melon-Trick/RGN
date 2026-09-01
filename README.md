@@ -125,7 +125,8 @@ rule set. Vendored code keeps its upstream convention.
 - Per-region voxel resolution and a streamed, locally rebuildable surface
   runtime driven by navigation invokers.
 - Separate geometric length, weighted cost and minimum-clearance diagnostics.
-- Multi-volume and multi-domain routing with locomotion- and action-gated transitions.
+- Multi-volume and multi-domain routing with managed same-domain connections plus explicit,
+  locomotion- and action-gated gameplay transitions.
 - Navigation on floors, walls and ceilings with arbitrary gravity directions.
 - Ground-navmesh construction and path queries.
 - Acceleration-, deceleration- and jerk-bounded path following, ORCA and context steering with priority,
@@ -630,32 +631,46 @@ intersected once before planning and do not add string work or virtual dispatch
 to voxel search loops. Use globally qualified, durable names when data is
 persisted or exchanged between processes.
 
-The multi-domain planner publishes immutable graph generations. Queries load
-one generation, use an indexed list of outgoing transitions for each provider,
+The multi-domain planner publishes immutable graph generations. Registering touching providers in
+the same locomotion domain creates a framework-owned, action-free connection automatically. The
+planner never infers a domain change from geometric proximity: ground-to-volume, gravity changes,
+ladders, teleports and other gameplay transitions remain explicit and action-gated. Automatic
+connections are reconciled when providers arrive, disappear or are rebuilt; disabling the policy
+removes only framework-owned links and preserves application-authored transitions. The latest
+`NavigationTransitionGenerationReport` exposes generated, duplicate, domain-rejected, validation-
+rejected and budget-limited candidates.
+
+Queries load one generation, use an indexed list of outgoing transitions for each provider,
 run a budgeted and cancellable high-level search, then pass the selected route
 to a separate path assembler. On the reference WSL Release run from 2026-08-29,
 the benchmark built 256 providers and 255 transitions in 6.89 ms, then resolved
 50 full-chain routes in 6.37 ms total (127 microseconds per route) with checksum
 `76650`.
 
-Agent constraints are applied by composition rather than another owning
-"system" facade. The application owns one `MultiDomainPlanner`, configures its
-providers and transitions, then gives a const reference to `AgentRoutePlanner`.
-`AgentRouteQuery` intersects requested domains and actions with the agent
-profile and raises the effective traversal radius before using the same
-configured topology:
+`NavigationService` is the default product-level integration. It owns provider topology, agents,
+capability filtering, path following, semantic-action sequencing and bounded diagnostics. A host
+registers world providers and action handlers, then consumes one movement/transition output per
+agent update:
 
 ```cpp
-MultiDomainPlanner topology;
-AgentRoutePlanner agentRoutes(topology);
+NavigationService navigation;
+const auto ground = navigation.registerProvider(groundProvider);
+const auto agent = navigation.registerAgent(agentProfile);
 
-// Configure topology.registerProvider(...) and topology.addTransition(...).
-AgentRouteQuery query;
-query.agent = agent;
-query.start = start;
-query.goal = goal;
-MultiDomainPathResult route = agentRoutes.findPath(query);
+navigation.navigate(*agent, movementState.position, destination);
+NavigationServiceOutput output = navigation.update(*agent, movementState, deltaTime);
+if (output.movement.valid)
+    movementAdapter.apply(output.movement);
 ```
+
+Routes are executed one provider segment at a time. At a typed cross-domain transition the service
+stops ordinary path following, runs the registered `INavigationActionHandler`, then installs the
+next provider segment only after the action succeeds. Removing framework-generated connections does
+not remove application-authored links, and stale agent handles are rejected by generation.
+
+`MultiDomainPlanner`, `AgentRoutePlanner`, `MovementController` and `NavigationActionSystem` remain
+available as expert APIs for integrations that deliberately need custom ownership. They are no
+longer the recommended composition root.
 
 `NavigationWorldArchive` persists streamed chunks and ordered local occupancy
 deltas behind a version, byte-order marker, explicit read limits and CRC32.

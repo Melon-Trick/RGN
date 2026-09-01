@@ -67,8 +67,7 @@ public final class MovementExecutionPlan {
         for (int index = 0; index + 1 < points.size(); ++index) {
             MovementSegment segment = new MovementSegment(index, points.get(index), points.get(index + 1));
             MovementEvaluation evaluation = registry.evaluate(context, segment)
-                    .orElseThrow(() -> new IllegalArgumentException(
-                            "no movement primitive accepts route segment " + segment.index()));
+                    .orElseThrow(() -> unsupportedSegment(segment, context.physics()));
             evaluations.add(evaluation);
             segments.add(new MovementPlanSegment(index, segment.from(), segment.to(), evaluation.mode()));
         }
@@ -236,6 +235,28 @@ public final class MovementExecutionPlan {
             }
         }
         return result;
+    }
+
+    private static IllegalArgumentException unsupportedSegment(MovementSegment segment, MovementPhysics physics) {
+        return new IllegalArgumentException(String.format(
+                java.util.Locale.ROOT,
+                "no movement primitive accepts route segment %d: height=%+.3f, horizontal=%.3f, "
+                        + "from=(%.3f, %.3f, %.3f), to=(%.3f, %.3f, %.3f), "
+                        + "limits(step=%.3f, jumpRise=%.3f, jumpDistance=%.3f, fall=%.3f, tolerance=%.3f)",
+                segment.index(),
+                segment.heightChange(),
+                segment.horizontalDistance(),
+                segment.from().x(),
+                segment.from().y(),
+                segment.from().z(),
+                segment.to().x(),
+                segment.to().y(),
+                segment.to().z(),
+                physics.maximumStepHeight(),
+                physics.maximumJumpRise(),
+                physics.maximumJumpDistance(),
+                physics.maximumFallDistance(),
+                physics.verticalTolerance()));
     }
 
     /** Active host target, corridor projection and selected physical primitive. */

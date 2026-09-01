@@ -4,10 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fr.vriege.beyondthestar.platform.minecraft.contract.CameraActuation;
-import fr.vriege.beyondthestar.platform.minecraft.contract.MovementIntent;
 import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import fr.vriege.beyondthestar.platform.minecraft.event.CameraActuationEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.MovementCameraSupportEvent;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformRuntime;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,10 +23,10 @@ final class CameraControlModuleTest {
                 .build();
         runtime.tick(new PlayerFrame(0L, 0.05F, WorldVector.ZERO, WorldVector.ZERO, 0.0F, 0.0F, true, false, false));
 
-        runtime.submitMovement(new MovementIntent(new WorldVector(1.0, 0.0, 0.0), 1.0F, false, true, false, true));
+        runtime.publish(new MovementCameraSupportEvent(1L, new WorldVector(1.0, 0.0, 0.0), true));
         assertTrue(commands.getLast().active());
 
-        runtime.submitMovement(MovementIntent.idle());
+        runtime.publish(MovementCameraSupportEvent.idle(2L));
         assertFalse(commands.getLast().active());
     }
 }

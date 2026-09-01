@@ -3,9 +3,12 @@
 #include <beyond_the_stars/navigation/geometry/geometry_provider.h>
 #include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
 
+#include <array>
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace beyond_the_stars {
 
@@ -72,6 +75,66 @@ struct GroundBuildResult {
     }
 };
 
+/// Last ground-query stage represented by a debug snapshot.
+enum class GroundDebugQueryState : std::uint32_t {
+    none,
+    startProjectionFailed,
+    goalProjectionFailed,
+    corridorFailed,
+    corridorPartial,
+    budgetExceeded,
+    pathExtractionFailed,
+    success,
+};
+
+/// One Detour tile exposed without leaking Detour types through the public API.
+struct GroundDebugTile {
+    Aabb bounds{};
+    int gridX{};
+    int gridY{};
+    int layer{};
+    std::size_t firstPolygon{};
+    std::size_t polygonCount{};
+};
+
+/// One baked navigation polygon and its relationship to the last query.
+struct GroundDebugPolygon {
+    std::array<Vec3, 6> vertices{};
+    std::size_t vertexCount{};
+    std::uint64_t reference{};
+    std::uint32_t area{};
+    bool explored{};
+    bool corridor{};
+    bool start{};
+    bool goal{};
+    bool frontier{};
+};
+
+/// One generated off-mesh traversal link.
+struct GroundDebugLink {
+    Vec3 start{};
+    Vec3 end{};
+    float radius{};
+    std::uint32_t identifier{};
+    bool bidirectional{};
+    bool corridor{};
+};
+
+/// Immutable renderer/tooling view of the baked ground mesh and last query attempt.
+struct GroundDebugSnapshot {
+    GroundDebugQueryState queryState{GroundDebugQueryState::none};
+    Vec3 queryStart{};
+    Vec3 queryGoal{};
+    Vec3 projectedStart{};
+    Vec3 projectedGoal{};
+    bool hasProjectedStart{};
+    bool hasProjectedGoal{};
+    std::size_t corridorPolygonCount{};
+    std::vector<GroundDebugTile> tiles;
+    std::vector<GroundDebugPolygon> polygons;
+    std::vector<GroundDebugLink> links;
+};
+
 /// Stateless ground rasterization utility for build tooling.
 class GroundNavigation final {
 public:
@@ -105,6 +168,8 @@ public:
     [[nodiscard]] PathResult
     findPath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const override;
     [[nodiscard]] const GroundField& field() const noexcept;
+    /// Captures bounded baked-mesh geometry plus the most recent query trace for renderers/tools.
+    [[nodiscard]] GroundDebugSnapshot debugSnapshot() const;
 
 private:
     struct Implementation;

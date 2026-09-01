@@ -1,6 +1,7 @@
 package fr.vriege.beyondthestar.platform.minecraft.fabric;
 
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementActuation;
+import fr.vriege.beyondthestar.platform.minecraft.contract.MovementKeyChord;
 import net.minecraft.client.player.ClientInput;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.phys.Vec2;
@@ -28,13 +29,16 @@ final class PlatformClientInput extends ClientInput {
 
         float left = -command.strafe();
         Vec2 requestedDirection = new Vec2(left, command.forward());
-        moveVector =
-                requestedDirection.lengthSquared() > DIGITAL_THRESHOLD ? requestedDirection.normalized() : Vec2.ZERO;
+        float lengthSquared = requestedDirection.lengthSquared();
+        moveVector = lengthSquared <= DIGITAL_THRESHOLD
+                ? Vec2.ZERO
+                : lengthSquared > 1.0F ? requestedDirection.normalized() : requestedDirection;
+        MovementKeyChord chord = actuator.latestChord();
         keyPresses = new Input(
-                command.forward() > DIGITAL_THRESHOLD,
-                command.forward() < -DIGITAL_THRESHOLD,
-                left > DIGITAL_THRESHOLD,
-                left < -DIGITAL_THRESHOLD,
+                chord.forward() > 0,
+                chord.forward() < 0,
+                chord.strafe() < 0,
+                chord.strafe() > 0,
                 command.jump(),
                 command.crouch(),
                 command.sprint());

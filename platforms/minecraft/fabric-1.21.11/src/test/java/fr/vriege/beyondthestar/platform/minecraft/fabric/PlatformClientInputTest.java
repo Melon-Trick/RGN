@@ -5,7 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementActuation;
+import fr.vriege.beyondthestar.platform.minecraft.contract.MovementKeyChord;
 import fr.vriege.beyondthestar.platform.minecraft.event.MovementActuationEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.MovementKeyChordEvent;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.EventRouter;
 import net.minecraft.client.player.ClientInput;
 import net.minecraft.world.entity.player.Input;
@@ -14,14 +16,15 @@ import org.junit.jupiter.api.Test;
 
 final class PlatformClientInputTest {
     @Test
-    void translatesRightStrafeToMinecraftLeftPositiveAxis() {
-        FabricMovementActuator actuator = actuatorWith(new MovementActuation(0.75F, 0.5F, true, true, false, true));
+    void translatesRightStrafeToMinecraftLeftPositiveAxisAndPreservesSpeed() {
+        FabricMovementActuator actuator =
+                actuatorWith(new MovementActuation(0.75F, 0.5F, true, true, false, true), new MovementKeyChord(1, 1));
         PlatformClientInput input = new PlatformClientInput(new StubInput(), actuator);
 
         input.tick();
 
-        assertEquals(-0.5547002F, input.getMoveVector().x, 1.0E-6F);
-        assertEquals(0.8320503F, input.getMoveVector().y, 1.0E-6F);
+        assertEquals(-0.5F, input.getMoveVector().x, 1.0E-6F);
+        assertEquals(0.75F, input.getMoveVector().y, 1.0E-6F);
         assertTrue(input.keyPresses.forward());
         assertTrue(input.keyPresses.right());
         assertTrue(input.keyPresses.jump());
@@ -30,7 +33,8 @@ final class PlatformClientInputTest {
 
     @Test
     void delegatesUnmodifiedInputWhileNavigationIsIdle() {
-        PlatformClientInput input = new PlatformClientInput(new StubInput(), actuatorWith(MovementActuation.idle()));
+        PlatformClientInput input = new PlatformClientInput(
+                new StubInput(), actuatorWith(MovementActuation.idle(), MovementKeyChord.idle()));
 
         input.tick();
 
@@ -40,12 +44,13 @@ final class PlatformClientInputTest {
         assertFalse(input.keyPresses.right());
     }
 
-    private static FabricMovementActuator actuatorWith(MovementActuation command) {
+    private static FabricMovementActuator actuatorWith(MovementActuation command, MovementKeyChord chord) {
         FabricMovementActuator actuator = new FabricMovementActuator();
         EventRouter router = new EventRouter();
         actuator.install(router);
         router.seal();
         router.publish(new MovementActuationEvent(0L, command));
+        router.publish(new MovementKeyChordEvent(0L, chord));
         return actuator;
     }
 

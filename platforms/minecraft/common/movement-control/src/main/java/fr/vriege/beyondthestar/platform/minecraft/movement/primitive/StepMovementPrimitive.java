@@ -10,7 +10,9 @@ public final class StepMovementPrimitive extends AbstractMovementPrimitive {
         double height = segment.heightChange();
         double magnitude = Math.abs(height);
         if (magnitude <= context.physics().verticalTolerance()
-                || magnitude > context.physics().maximumStepHeight()) {
+                || magnitude
+                        > context.physics().maximumStepHeight()
+                                + context.physics().verticalTolerance()) {
             return Optional.empty();
         }
         MovementMode mode = height > 0.0 ? MovementMode.STEP_UP : MovementMode.STEP_DOWN;

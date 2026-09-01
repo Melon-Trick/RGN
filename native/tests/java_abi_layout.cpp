@@ -174,6 +174,22 @@ int main() {
     BTS_EMIT_OFFSET(BtsGroundNavigationInfo, width);
     BTS_EMIT_OFFSET(BtsGroundNavigationInfo, polygon_count);
     BTS_EMIT_OFFSET(BtsGroundNavigationInfo, generated_link_count);
+    BTS_EMIT_SIZE(BtsGroundDebugSnapshotInfo);
+    BTS_EMIT_OFFSET(BtsGroundDebugSnapshotInfo, query_state);
+    BTS_EMIT_OFFSET(BtsGroundDebugSnapshotInfo, query_start);
+    BTS_EMIT_OFFSET(BtsGroundDebugSnapshotInfo, tile_count);
+    BTS_EMIT_OFFSET(BtsGroundDebugSnapshotInfo, corridor_polygon_count);
+    BTS_EMIT_SIZE(BtsGroundDebugTile);
+    BTS_EMIT_OFFSET(BtsGroundDebugTile, bounds);
+    BTS_EMIT_OFFSET(BtsGroundDebugTile, first_polygon);
+    BTS_EMIT_SIZE(BtsGroundDebugPolygon);
+    BTS_EMIT_OFFSET(BtsGroundDebugPolygon, vertices);
+    BTS_EMIT_OFFSET(BtsGroundDebugPolygon, reference);
+    BTS_EMIT_OFFSET(BtsGroundDebugPolygon, flags);
+    BTS_EMIT_SIZE(BtsGroundDebugLink);
+    BTS_EMIT_OFFSET(BtsGroundDebugLink, start);
+    BTS_EMIT_OFFSET(BtsGroundDebugLink, radius);
+    BTS_EMIT_OFFSET(BtsGroundDebugLink, flags);
 
     BTS_EMIT_SIZE(BtsNativeApi);
     BTS_EMIT_OFFSET(BtsNativeApi, abi_major);
@@ -223,4 +239,10 @@ int main() {
     BTS_EMIT_OFFSET(BtsNativeApi, ground_destroy);
     BTS_EMIT_OFFSET(BtsNativeApi, ground_get_info);
     BTS_EMIT_OFFSET(BtsNativeApi, ground_find_path);
+    BTS_EMIT_OFFSET(BtsNativeApi, ground_capture_debug);
+    BTS_EMIT_OFFSET(BtsNativeApi, ground_debug_destroy);
+    BTS_EMIT_OFFSET(BtsNativeApi, ground_debug_get_info);
+    BTS_EMIT_OFFSET(BtsNativeApi, ground_debug_get_tile);
+    BTS_EMIT_OFFSET(BtsNativeApi, ground_debug_get_polygon);
+    BTS_EMIT_OFFSET(BtsNativeApi, ground_debug_get_link);
 }

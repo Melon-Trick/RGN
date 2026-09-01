@@ -192,12 +192,54 @@ int main() {
     NavigationTransitionGenerationSettings transitionSettings;
     transitionSettings.maximumGap = 0.5F;
     transitionSettings.endpointInset = 0.05F;
+    transitionSettings.requireMatchingDomains = false;
+    transitionSettings.action = NavAction::fromName("test.change-domain");
     const auto generated = NavigationTransitionGenerator::generate(planner, transitionSettings);
     const auto repeated = NavigationTransitionGenerator::generate(planner, transitionSettings);
     ok &= require(ground && volume && generated.generatedTransitions.size() == 1
                       && repeated.generatedTransitions.empty() && repeated.duplicateTransitions == 1
                       && planner.findPath({-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 0.0F}),
                   "automatic transitions must connect nearby providers without duplicates");
+
+    MultiDomainPlanner managedPlanner;
+    const auto firstTile = managedPlanner.registerProvider(std::make_shared<BoxProvider>(
+        Aabb{{-4.0F, -2.0F, -2.0F}, {0.0F, 2.0F, 2.0F}}, navigation_domains::ground));
+    const auto secondTile = managedPlanner.registerProvider(std::make_shared<BoxProvider>(
+        Aabb{{0.0F, -2.0F, -2.0F}, {4.0F, 2.0F, 2.0F}}, navigation_domains::ground));
+    const auto flightTile = managedPlanner.registerProvider(std::make_shared<BoxProvider>(
+        Aabb{{4.0F, -2.0F, -2.0F}, {8.0F, 2.0F, 2.0F}}, navigation_domains::volume));
+    const auto managedReport = managedPlanner.lastAutomaticTransitionReport();
+    ok &= require(
+        firstTile && secondTile && flightTile && managedPlanner.automaticTransitionsEnabled()
+            && managedPlanner.transitions().size() == 1
+            && !managedPlanner.transitions().front().action.valid()
+            && managedReport.rejectedByDomain == 2
+            && managedPlanner.findPath({-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 0.0F})
+            && managedPlanner.findPath({-3.0F, 0.0F, 0.0F}, {7.0F, 0.0F, 0.0F}).query.status
+                   == PathStatus::noPath,
+        "managed topology must join seamless same-domain providers without inventing "
+        "cross-domain gameplay");
+    NavDomainTransition authoredTransition;
+    if (secondTile && flightTile) {
+        authoredTransition.fromProvider = *secondTile;
+        authoredTransition.toProvider = *flightTile;
+    }
+    authoredTransition.entry = {3.5F, 0.0F, 0.0F};
+    authoredTransition.exit = {4.5F, 0.0F, 0.0F};
+    authoredTransition.action = NavAction::fromName("test.take-off");
+    const auto authoredId = managedPlanner.addTransition(authoredTransition);
+    managedPlanner.disableAutomaticTransitions();
+    ok &= require(authoredId && !managedPlanner.automaticTransitionsEnabled()
+                      && managedPlanner.transitions().size() == 1
+                      && managedPlanner.transitions().front().id == *authoredId,
+                  "disabling auto-connections must preserve application-authored transitions");
+    NavigationTransitionGenerationSettings managedSettings;
+    managedSettings.maximumGap = 0.0F;
+    ok &= require(managedPlanner.enableAutomaticTransitions(managedSettings)
+                      && managedPlanner.transitions().size() == 2
+                      && managedPlanner.findPath({-3.0F, 0.0F, 0.0F}, {7.0F, 0.0F, 0.0F}),
+                  "re-enabling managed topology must reconcile framework links around semantic "
+                  "application links");
 
     const auto jumpSource =
         Volume::empty({{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}}, {0.5F, 0.0F, 32'768});

@@ -5,22 +5,35 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import fr.vriege.beyondthestar.platform.minecraft.contract.CaptureChunkState;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementGuidance;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementMode;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementPlanSegment;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationMeshDebugSnapshot;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationMeshLink;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationMeshPolygon;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationMeshQueryState;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationMeshTile;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationPhase;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationProjectionOutcome;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationQueryDiagnostics;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationStatus;
 import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
+import fr.vriege.beyondthestar.platform.minecraft.contract.WorldCaptureChunk;
+import fr.vriege.beyondthestar.platform.minecraft.contract.WorldGeometry;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import fr.vriege.beyondthestar.platform.minecraft.event.MovementGuidanceEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationCaptureChunksEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationExecutionPlanEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationGeometryEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationMeshDebugEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationQueryDiagnosticsEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationRouteEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationStatusEvent;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.hud.HudText;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldArrow;
+import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldBox;
+import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldLine;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldMovingMarker;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldPolyline;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldRenderDepth;
@@ -28,6 +41,7 @@ import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldScene;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldTriangle;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformRuntime;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 final class NavigationDebugPresenterTest {
@@ -87,6 +101,7 @@ final class NavigationDebugPresenterTest {
                         new float[] {0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 1.0F, 1.0F, 0.0F, 1.0F},
                         NavigationProjectionOutcome.START_REJECTED)));
 
+        presenter.setLevel(NavigationDebugLevel.HIGH);
         assertTrue(presenter.scene().primitives().stream().anyMatch(WorldTriangle.class::isInstance));
         assertTrue(presenter.panel().elements().stream()
                 .filter(HudText.class::isInstance)
@@ -94,6 +109,52 @@ final class NavigationDebugPresenterTest {
                 .anyMatch(text -> text.value().contains("START REJECTED")));
 
         assertFalse(presenter.toggle());
+        assertTrue(presenter.scene().primitives().isEmpty());
+    }
+
+    @Test
+    void exposesStableLowMediumHighAndNoneWorldDetailLevels() {
+        NavigationDebugPresenter presenter = new NavigationDebugPresenter();
+        PlatformRuntime runtime = PlatformRuntime.builder().install(presenter).build();
+        WorldVector goal = new WorldVector(8.0, 64.0, 2.0);
+        runtime.publish(new NavigationStatusEvent(
+                1L, new NavigationStatus(9L, NavigationPhase.FOLLOWING_PATH, goal, "tracking")));
+        runtime.publish(new NavigationRouteEvent(2L, 9L, List.of(WorldVector.ZERO, goal), true));
+        runtime.tick(frame(0L, WorldVector.ZERO));
+        runtime.publish(new NavigationExecutionPlanEvent(
+                3L, 9L, List.of(new MovementPlanSegment(0, WorldVector.ZERO, goal, MovementMode.WALK))));
+        runtime.publish(new MovementGuidanceEvent(
+                4L, new MovementGuidance(goal, goal, WorldVector.ZERO, 0.0, 1L, 0, MovementMode.WALK, false, false)));
+        runtime.publish(new NavigationQueryDiagnosticsEvent(
+                5L,
+                new NavigationQueryDiagnostics(
+                        9L,
+                        WorldVector.ZERO,
+                        goal,
+                        2.0,
+                        3.6,
+                        12L,
+                        24L,
+                        4,
+                        3,
+                        new float[] {0.0F, 64.0F, 0.0F, 0.0F, 64.0F, 1.0F, 1.0F, 64.0F, 1.0F},
+                        NavigationProjectionOutcome.SUCCESS)));
+
+        presenter.setLevel(NavigationDebugLevel.LOW);
+        assertFalse(presenter.scene().primitives().stream().anyMatch(WorldArrow.class::isInstance));
+        assertFalse(presenter.scene().primitives().stream().anyMatch(WorldLine.class::isInstance));
+        assertFalse(presenter.scene().primitives().stream().anyMatch(WorldTriangle.class::isInstance));
+
+        presenter.setLevel(NavigationDebugLevel.MEDIUM);
+        assertTrue(presenter.scene().primitives().stream().anyMatch(WorldArrow.class::isInstance));
+        assertTrue(presenter.scene().primitives().stream().anyMatch(WorldLine.class::isInstance));
+        assertFalse(presenter.scene().primitives().stream().anyMatch(WorldTriangle.class::isInstance));
+
+        presenter.setLevel(NavigationDebugLevel.HIGH);
+        assertTrue(presenter.scene().primitives().stream().anyMatch(WorldTriangle.class::isInstance));
+        assertTrue(presenter.scene().primitives().stream().anyMatch(WorldBox.class::isInstance));
+
+        presenter.setLevel(NavigationDebugLevel.NONE);
         assertTrue(presenter.scene().primitives().isEmpty());
     }
 
@@ -114,6 +175,129 @@ final class NavigationDebugPresenterTest {
                 .orElseThrow();
         assertEquals(first, marker.previousPosition());
         assertEquals(second, marker.position());
+    }
+
+    @Test
+    void rendersCaptureChunksAndTriangleSoupBeforeAnyQueryDiagnostic() {
+        NavigationDebugPresenter presenter = new NavigationDebugPresenter();
+        PlatformRuntime runtime = PlatformRuntime.builder().install(presenter).build();
+        WorldVector goal = new WorldVector(24.0, 64.0, 8.0);
+        runtime.publish(new NavigationStatusEvent(
+                1L, new NavigationStatus(15L, NavigationPhase.CAPTURING_WORLD, goal, "capturing")));
+        runtime.publish(new NavigationCaptureChunksEvent(
+                2L,
+                15L,
+                List.of(
+                        new WorldCaptureChunk(
+                                new WorldVector(0.0, 32.0, 0.0),
+                                new WorldVector(16.0, 96.0, 16.0),
+                                true,
+                                CaptureChunkState.CAPTURING),
+                        new WorldCaptureChunk(
+                                new WorldVector(16.0, 32.0, 0.0),
+                                new WorldVector(32.0, 96.0, 16.0),
+                                false,
+                                CaptureChunkState.PENDING))));
+        runtime.publish(new NavigationGeometryEvent(
+                3L,
+                15L,
+                new WorldGeometry(
+                        new WorldVector(0.0, 32.0, 0.0), new WorldVector(32.0, 96.0, 16.0), goal, true, new float[] {
+                            0.0F, 64.0F, 0.0F, 0.0F, 64.0F, 1.0F, 1.0F, 64.0F, 1.0F,
+                            0.0F, 64.0F, 0.0F, 1.0F, 64.0F, 1.0F, 1.0F, 64.0F, 0.0F
+                        })));
+
+        presenter.setLevel(NavigationDebugLevel.LOW);
+        assertFalse(presenter.scene().primitives().stream().anyMatch(WorldTriangle.class::isInstance));
+        assertFalse(presenter.scene().primitives().stream().anyMatch(WorldBox.class::isInstance));
+
+        presenter.setLevel(NavigationDebugLevel.MEDIUM);
+        assertEquals(
+                2,
+                presenter.scene().primitives().stream()
+                        .filter(WorldTriangle.class::isInstance)
+                        .count());
+        assertEquals(
+                2,
+                presenter.scene().primitives().stream()
+                        .filter(WorldBox.class::isInstance)
+                        .count());
+
+        presenter.setLevel(NavigationDebugLevel.HIGH);
+        assertEquals(
+                2,
+                presenter.scene().primitives().stream()
+                        .filter(WorldTriangle.class::isInstance)
+                        .count());
+        assertEquals(
+                3,
+                presenter.scene().primitives().stream()
+                        .filter(WorldBox.class::isInstance)
+                        .count());
+        assertTrue(presenter.panel().elements().stream()
+                .filter(HudText.class::isInstance)
+                .map(HudText.class::cast)
+                .anyMatch(text -> text.value().contains("Render 2/2 capture tris · 2 chunks (1 route)")));
+    }
+
+    @Test
+    void rendersNativeMeshAsCellsCorridorFrontierBeaconsAndTraversalArcs() {
+        NavigationDebugPresenter presenter = new NavigationDebugPresenter();
+        PlatformRuntime runtime = PlatformRuntime.builder().install(presenter).build();
+        WorldVector start = new WorldVector(1.0, 64.0, 1.0);
+        WorldVector goal = new WorldVector(5.0, 65.0, 1.0);
+        List<WorldVector> polygon = List.of(
+                new WorldVector(0.0, 64.0, 0.0),
+                new WorldVector(2.0, 64.0, 0.0),
+                new WorldVector(2.0, 64.0, 2.0),
+                new WorldVector(0.0, 64.0, 2.0));
+        runtime.publish(new NavigationStatusEvent(
+                1L, new NavigationStatus(17L, NavigationPhase.FINDING_PATH, goal, "querying")));
+        runtime.publish(new NavigationMeshDebugEvent(
+                2L,
+                17L,
+                new NavigationMeshDebugSnapshot(
+                        NavigationMeshQueryState.CORRIDOR_PARTIAL,
+                        start,
+                        goal,
+                        Optional.of(start),
+                        Optional.of(new WorldVector(4.8, 65.0, 1.0)),
+                        1L,
+                        List.of(new NavigationMeshTile(
+                                new WorldVector(0.0, 63.0, 0.0), new WorldVector(8.0, 68.0, 8.0), 0, 0, 0, 0L, 2L)),
+                        List.of(
+                                new NavigationMeshPolygon(polygon, 41L, 0, true, true, false, false, false),
+                                new NavigationMeshPolygon(
+                                        polygon.stream()
+                                                .map(point -> point.add(new WorldVector(2.0, 0.0, 0.0)))
+                                                .toList(),
+                                        42L,
+                                        0,
+                                        true,
+                                        false,
+                                        false,
+                                        false,
+                                        true)),
+                        List.of(new NavigationMeshLink(start, goal, 0.5, 73L, true, true)))));
+
+        presenter.setLevel(NavigationDebugLevel.MEDIUM);
+        assertTrue(presenter.scene().primitives().stream()
+                .filter(WorldPolyline.class::isInstance)
+                .map(WorldPolyline.class::cast)
+                .anyMatch(line -> line.color() == 0xFFE8FFFF));
+        assertTrue(presenter.scene().primitives().stream()
+                .filter(WorldPolyline.class::isInstance)
+                .map(WorldPolyline.class::cast)
+                .anyMatch(line -> line.color() == 0xFFFF9F43 && line.points().size() == 19));
+        assertTrue(presenter.scene().primitives().stream().anyMatch(WorldArrow.class::isInstance));
+        assertTrue(presenter.scene().primitives().stream().anyMatch(WorldLine.class::isInstance));
+
+        presenter.setLevel(NavigationDebugLevel.HIGH);
+        assertTrue(presenter.scene().primitives().stream().anyMatch(WorldBox.class::isInstance));
+        assertTrue(presenter.panel().elements().stream()
+                .filter(HudText.class::isInstance)
+                .map(HudText.class::cast)
+                .anyMatch(text -> text.value().contains("CORRIDOR PARTIAL")));
     }
 
     private static PlayerFrame frame(long tick, WorldVector position) {

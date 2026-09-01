@@ -8,6 +8,11 @@ installed surface has three deliberate entry points:
 - `beyond_the_stars/native_api.h` and `plugin_api.h` expose versioned C ABIs for bindings and native
   plugins.
 
+For complete runtime integration, start with `NavigationService` from the modular runtime header.
+It is the owning product facade over providers, multi-domain routing, agent profiles, movement
+controllers, semantic actions and diagnostics. The lower-level planners, registries and controllers
+remain public for expert integrations, but applications do not need to assemble them individually.
+
 ## Contract conventions
 
 Values passed by reference or pointer are borrowed for the duration of a call unless the declaration

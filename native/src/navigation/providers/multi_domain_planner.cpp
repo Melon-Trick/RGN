@@ -6,11 +6,14 @@
 #include <beyond_the_stars/navigation/providers/multi_domain/multi_domain_route_search.h>
 #include <beyond_the_stars/navigation/providers/multi_domain/multi_domain_store.h>
 #include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
+#include <beyond_the_stars/navigation/providers/navigation_transition_generator.h>
 
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <mutex>
 #include <optional>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -38,9 +41,30 @@ bool NavDomainTransition::valid() const noexcept {
 
 struct MultiDomainPlanner::Implementation {
     multi_domain_detail::MultiDomainStore store;
+    mutable std::recursive_mutex mutationMutex;
+    std::optional<NavigationTransitionGenerationSettings> automaticTransitions;
+    std::unordered_set<NavTransitionId> generatedTransitions;
+    NavigationTransitionGenerationReport lastGenerationReport;
 };
 
-MultiDomainPlanner::MultiDomainPlanner() : implementation_(std::make_unique<Implementation>()) {}
+namespace {
+NavigationTransitionGenerationSettings seamlessAutomaticTransitions() {
+    NavigationTransitionGenerationSettings settings;
+    settings.maximumGap = 0.0F;
+    settings.action = {};
+    settings.requireMatchingDomains = true;
+    return settings;
+}
+} // namespace
+
+MultiDomainPlanner::MultiDomainPlanner() : MultiDomainPlanner(seamlessAutomaticTransitions()) {}
+
+MultiDomainPlanner::MultiDomainPlanner(
+    const NavigationTransitionGenerationSettings& automaticTransitions)
+    : implementation_(std::make_unique<Implementation>()) {
+    if (automaticTransitions.valid())
+        implementation_->automaticTransitions = automaticTransitions;
+}
 
 MultiDomainPlanner::~MultiDomainPlanner() = default;
 MultiDomainPlanner::MultiDomainPlanner(MultiDomainPlanner&&) noexcept = default;
@@ -48,12 +72,33 @@ MultiDomainPlanner& MultiDomainPlanner::operator=(MultiDomainPlanner&&) noexcept
 
 std::optional<NavProviderId>
 MultiDomainPlanner::registerProvider(std::shared_ptr<const INavigationProvider> provider) {
-    return implementation_ ? implementation_->store.registerProvider(std::move(provider))
-                           : std::nullopt;
+    if (!implementation_)
+        return std::nullopt;
+    std::lock_guard lock(implementation_->mutationMutex);
+    const auto id = implementation_->store.registerProvider(std::move(provider));
+    if (id && implementation_->automaticTransitions) {
+        implementation_->lastGenerationReport = NavigationTransitionGenerator::generateForProvider(
+            *this, *id, *implementation_->automaticTransitions);
+        for (const NavTransitionId transitionId :
+             implementation_->lastGenerationReport.generatedTransitions)
+            implementation_->generatedTransitions.insert(transitionId);
+    }
+    return id;
 }
 
 bool MultiDomainPlanner::unregisterProvider(NavProviderId id) {
-    return implementation_ && implementation_->store.unregisterProvider(id);
+    if (!implementation_)
+        return false;
+    std::lock_guard lock(implementation_->mutationMutex);
+    if (!implementation_->store.unregisterProvider(id))
+        return false;
+    const auto remaining = implementation_->store.transitions();
+    std::erase_if(implementation_->generatedTransitions, [&](NavTransitionId transitionId) {
+        return std::ranges::none_of(remaining, [=](const NavDomainTransition& transition) {
+            return transition.id == transitionId;
+        });
+    });
+    return true;
 }
 
 std::shared_ptr<const INavigationProvider> MultiDomainPlanner::provider(NavProviderId id) const {
@@ -64,17 +109,86 @@ std::vector<NavProviderId> MultiDomainPlanner::providerIds() const {
     return implementation_ ? implementation_->store.providerIds() : std::vector<NavProviderId>{};
 }
 
+bool MultiDomainPlanner::enableAutomaticTransitions(
+    const NavigationTransitionGenerationSettings& settings) {
+    if (!implementation_ || !settings.valid())
+        return false;
+    std::lock_guard lock(implementation_->mutationMutex);
+    for (const NavTransitionId id : implementation_->generatedTransitions)
+        static_cast<void>(implementation_->store.removeTransition(id));
+    implementation_->generatedTransitions.clear();
+    implementation_->automaticTransitions = settings;
+    static_cast<void>(refreshAutomaticTransitions());
+    return true;
+}
+
+void MultiDomainPlanner::disableAutomaticTransitions() {
+    if (!implementation_)
+        return;
+    std::lock_guard lock(implementation_->mutationMutex);
+    for (const NavTransitionId id : implementation_->generatedTransitions)
+        static_cast<void>(implementation_->store.removeTransition(id));
+    implementation_->generatedTransitions.clear();
+    implementation_->automaticTransitions.reset();
+    implementation_->lastGenerationReport = {};
+}
+
+bool MultiDomainPlanner::automaticTransitionsEnabled() const {
+    if (!implementation_)
+        return false;
+    std::lock_guard lock(implementation_->mutationMutex);
+    return implementation_->automaticTransitions.has_value();
+}
+
+NavigationTransitionGenerationReport
+MultiDomainPlanner::refreshAutomaticTransitions(const QueryOptions& validationOptions) {
+    if (!implementation_)
+        return {};
+    std::lock_guard lock(implementation_->mutationMutex);
+    if (!implementation_->automaticTransitions) {
+        implementation_->lastGenerationReport = {};
+        return {};
+    }
+    implementation_->lastGenerationReport = NavigationTransitionGenerator::generate(
+        *this, *implementation_->automaticTransitions, validationOptions);
+    for (const NavTransitionId id : implementation_->lastGenerationReport.generatedTransitions)
+        implementation_->generatedTransitions.insert(id);
+    return implementation_->lastGenerationReport;
+}
+
+NavigationTransitionGenerationReport MultiDomainPlanner::lastAutomaticTransitionReport() const {
+    if (!implementation_)
+        return {};
+    std::lock_guard lock(implementation_->mutationMutex);
+    return implementation_->lastGenerationReport;
+}
+
 std::optional<NavTransitionId> MultiDomainPlanner::addTransition(NavDomainTransition transition) {
-    return implementation_ ? implementation_->store.addTransition(std::move(transition))
-                           : std::nullopt;
+    if (!implementation_)
+        return std::nullopt;
+    std::lock_guard lock(implementation_->mutationMutex);
+    return implementation_->store.addTransition(std::move(transition));
 }
 
 bool MultiDomainPlanner::updateTransition(NavDomainTransition transition) {
-    return implementation_ && implementation_->store.updateTransition(std::move(transition));
+    if (!implementation_)
+        return false;
+    std::lock_guard lock(implementation_->mutationMutex);
+    const NavTransitionId id = transition.id;
+    if (!implementation_->store.updateTransition(std::move(transition)))
+        return false;
+    implementation_->generatedTransitions.erase(id);
+    return true;
 }
 
 bool MultiDomainPlanner::removeTransition(NavTransitionId id) {
-    return implementation_ && implementation_->store.removeTransition(id);
+    if (!implementation_)
+        return false;
+    std::lock_guard lock(implementation_->mutationMutex);
+    if (!implementation_->store.removeTransition(id))
+        return false;
+    implementation_->generatedTransitions.erase(id);
+    return true;
 }
 
 std::vector<NavDomainTransition> MultiDomainPlanner::transitions() const {
@@ -83,8 +197,12 @@ std::vector<NavDomainTransition> MultiDomainPlanner::transitions() const {
 }
 
 void MultiDomainPlanner::clear() {
-    if (implementation_)
-        implementation_->store.clear();
+    if (!implementation_)
+        return;
+    std::lock_guard lock(implementation_->mutationMutex);
+    implementation_->store.clear();
+    implementation_->generatedTransitions.clear();
+    implementation_->lastGenerationReport = {};
 }
 
 MultiDomainPathResult MultiDomainPlanner::findPath(Vec3 start,

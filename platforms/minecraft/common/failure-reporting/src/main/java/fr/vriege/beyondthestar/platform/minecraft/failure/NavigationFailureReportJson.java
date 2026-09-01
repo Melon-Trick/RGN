@@ -1,0 +1,298 @@
+package fr.vriege.beyondthestar.platform.minecraft.failure;
+
+import fr.vriege.beyondthestar.platform.minecraft.contract.MovementActuation;
+import fr.vriege.beyondthestar.platform.minecraft.contract.MovementGuidance;
+import fr.vriege.beyondthestar.platform.minecraft.contract.MovementKeyChord;
+import fr.vriege.beyondthestar.platform.minecraft.contract.MovementPlanSegment;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationQueryDiagnostics;
+import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerCollisionEnvelope;
+import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
+import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerMovementCapabilities;
+import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationBlockedEvent;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+final class NavigationFailureReportJson {
+    private NavigationFailureReportJson() {}
+
+    static String encode(NavigationFailureReport report) {
+        Map<String, Object> root = object();
+        root.put("schemaVersion", report.schemaVersion());
+        root.put("reportId", report.id());
+        root.put("capturedAt", report.capturedAt().toString());
+        root.put("environment", report.environment());
+
+        Map<String, Object> failure = object();
+        failure.put("sequence", report.sequence());
+        failure.put("requestId", report.status().requestId());
+        failure.put("phase", report.status().phase().name());
+        failure.put("operation", report.operation());
+        failure.put("type", report.failure().type());
+        failure.put("message", report.failure().message());
+        failure.put("statusDetail", report.status().detail());
+        failure.put("stackTrace", report.failure().stackTrace());
+        root.put("failure", failure);
+
+        Map<String, Object> navigation = object();
+        navigation.put("target", vector(report.status().target()));
+        navigation.put("query", diagnostics(report.queryDiagnostics()));
+        navigation.put("route", vectors(report.route()));
+        navigation.put("executionPlan", segments(report.executionPlan()));
+        root.put("navigation", navigation);
+
+        root.put("player", player(report.playerFrame()));
+        root.put("movementGuidance", guidance(report.guidance()));
+        root.put("movementActuation", actuation(report.actuation()));
+        root.put("movementKeyChord", chord(report.keyChord()));
+        root.put("lastBlockage", blockage(report.blockage()));
+
+        StringBuilder output = new StringBuilder(4096);
+        writeValue(output, root, 0);
+        output.append('\n');
+        return output.toString();
+    }
+
+    private static Map<String, Object> player(PlayerFrame frame) {
+        if (frame == null) {
+            return null;
+        }
+        Map<String, Object> result = object();
+        result.put("tick", frame.tick());
+        result.put("deltaSeconds", frame.deltaSeconds());
+        result.put("position", vector(frame.position()));
+        result.put("velocity", vector(frame.velocity()));
+        result.put("yawDegrees", frame.yawDegrees());
+        result.put("pitchDegrees", frame.pitchDegrees());
+        result.put("onGround", frame.onGround());
+        result.put("horizontalCollision", frame.horizontalCollision());
+        result.put("verticalCollision", frame.verticalCollision());
+        result.put("movementCapabilities", capabilities(frame.movementCapabilities()));
+        result.put("collisionEnvelope", envelope(frame.collisionEnvelope()));
+        return result;
+    }
+
+    private static Map<String, Object> capabilities(PlayerMovementCapabilities capabilities) {
+        Map<String, Object> result = object();
+        result.put("stepHeight", capabilities.stepHeight());
+        result.put("jumpVelocity", capabilities.jumpVelocity());
+        result.put("gravity", capabilities.gravity());
+        result.put("movementSpeed", capabilities.movementSpeed());
+        result.put("safeFallDistance", capabilities.safeFallDistance());
+        return result;
+    }
+
+    private static Map<String, Object> envelope(PlayerCollisionEnvelope envelope) {
+        Map<String, Object> result = object();
+        result.put("radius", envelope.radius());
+        result.put("height", envelope.height());
+        return result;
+    }
+
+    private static Map<String, Object> diagnostics(NavigationQueryDiagnostics diagnostics) {
+        if (diagnostics == null) {
+            return null;
+        }
+        Map<String, Object> result = object();
+        result.put("requestId", diagnostics.requestId());
+        result.put("start", vector(diagnostics.start()));
+        result.put("goal", vector(diagnostics.goal()));
+        result.put("horizontalProjectionExtent", diagnostics.horizontalProjectionExtent());
+        result.put("verticalProjectionExtent", diagnostics.verticalProjectionExtent());
+        result.put("polygonCount", diagnostics.polygonCount());
+        result.put("walkableTriangleCount", diagnostics.walkableTriangleCount());
+        result.put("nearbyTriangleCount", diagnostics.nearbyTriangleCount());
+        result.put("nearbyWalkableTriangleCount", diagnostics.nearbyWalkableTriangleCount());
+        result.put("outcome", diagnostics.outcome().name());
+        result.put("sampledWalkableTriangles", diagnostics.sampledWalkableTriangles());
+        return result;
+    }
+
+    private static List<Object> vectors(List<WorldVector> vectors) {
+        List<Object> result = new ArrayList<>(vectors.size());
+        vectors.forEach(value -> result.add(vector(value)));
+        return result;
+    }
+
+    private static Map<String, Object> vector(WorldVector vector) {
+        if (vector == null) {
+            return null;
+        }
+        Map<String, Object> result = object();
+        result.put("x", vector.x());
+        result.put("y", vector.y());
+        result.put("z", vector.z());
+        return result;
+    }
+
+    private static List<Object> segments(List<MovementPlanSegment> segments) {
+        List<Object> result = new ArrayList<>(segments.size());
+        for (MovementPlanSegment segment : segments) {
+            Map<String, Object> value = object();
+            value.put("index", segment.index());
+            value.put("from", vector(segment.from()));
+            value.put("to", vector(segment.to()));
+            value.put("mode", segment.mode().name());
+            result.add(value);
+        }
+        return result;
+    }
+
+    private static Map<String, Object> guidance(MovementGuidance guidance) {
+        if (guidance == null) {
+            return null;
+        }
+        Map<String, Object> result = object();
+        result.put("nativeTarget", vector(guidance.nativeTarget()));
+        result.put("executionTarget", vector(guidance.executionTarget()));
+        result.put("routeProjection", vector(guidance.routeProjection()));
+        result.put("crossTrackError", guidance.crossTrackError());
+        result.put("pathPointIndex", guidance.pathPointIndex());
+        result.put("segmentIndex", guidance.segmentIndex());
+        result.put("mode", guidance.mode().name());
+        result.put("jump", guidance.jump());
+        result.put("corridorExceeded", guidance.corridorExceeded());
+        return result;
+    }
+
+    private static Map<String, Object> actuation(MovementActuation actuation) {
+        Map<String, Object> result = object();
+        result.put("forward", actuation.forward());
+        result.put("strafe", actuation.strafe());
+        result.put("jump", actuation.jump());
+        result.put("sprint", actuation.sprint());
+        result.put("crouch", actuation.crouch());
+        result.put("active", actuation.active());
+        return result;
+    }
+
+    private static Map<String, Object> chord(MovementKeyChord chord) {
+        Map<String, Object> result = object();
+        result.put("forward", chord.forward());
+        result.put("strafe", chord.strafe());
+        return result;
+    }
+
+    private static Map<String, Object> blockage(NavigationBlockedEvent blockage) {
+        if (blockage == null) {
+            return null;
+        }
+        Map<String, Object> result = object();
+        result.put("sequence", blockage.sequence());
+        result.put("requestId", blockage.requestId());
+        result.put("position", vector(blockage.position()));
+        result.put("remainingDistance", blockage.remainingDistance());
+        result.put("pathPointIndex", blockage.pathPointIndex());
+        result.put("cause", blockage.cause().name());
+        return result;
+    }
+
+    private static Map<String, Object> object() {
+        return new LinkedHashMap<>();
+    }
+
+    private static void writeValue(StringBuilder output, Object value, int depth) {
+        if (value == null) {
+            output.append("null");
+        } else if (value instanceof String string) {
+            writeString(output, string);
+        } else if (value instanceof Number || value instanceof Boolean) {
+            output.append(value);
+        } else if (value instanceof Map<?, ?> map) {
+            writeObject(output, map, depth);
+        } else if (value instanceof Iterable<?> values) {
+            writeArray(output, values, depth);
+        } else if (value instanceof float[] values) {
+            writeFloatArray(output, values, depth);
+        } else {
+            throw new IllegalArgumentException(
+                    "unsupported JSON value: " + value.getClass().getName());
+        }
+    }
+
+    private static void writeObject(StringBuilder output, Map<?, ?> values, int depth) {
+        output.append('{');
+        boolean first = true;
+        for (Map.Entry<?, ?> entry : values.entrySet()) {
+            if (!first) {
+                output.append(',');
+            }
+            newlineAndIndent(output, depth + 1);
+            writeString(output, entry.getKey().toString());
+            output.append(": ");
+            writeValue(output, entry.getValue(), depth + 1);
+            first = false;
+        }
+        if (!values.isEmpty()) {
+            newlineAndIndent(output, depth);
+        }
+        output.append('}');
+    }
+
+    private static void writeArray(StringBuilder output, Iterable<?> values, int depth) {
+        output.append('[');
+        boolean first = true;
+        for (Object value : values) {
+            if (!first) {
+                output.append(',');
+            }
+            newlineAndIndent(output, depth + 1);
+            writeValue(output, value, depth + 1);
+            first = false;
+        }
+        if (!first) {
+            newlineAndIndent(output, depth);
+        }
+        output.append(']');
+    }
+
+    private static void writeFloatArray(StringBuilder output, float[] values, int depth) {
+        output.append('[');
+        for (int index = 0; index < values.length; ++index) {
+            if (index != 0) {
+                output.append(',');
+            }
+            if (index % 9 == 0) {
+                newlineAndIndent(output, depth + 1);
+            } else {
+                output.append(' ');
+            }
+            output.append(values[index]);
+        }
+        if (values.length != 0) {
+            newlineAndIndent(output, depth);
+        }
+        output.append(']');
+    }
+
+    private static void newlineAndIndent(StringBuilder output, int depth) {
+        output.append('\n');
+        output.append("  ".repeat(depth));
+    }
+
+    private static void writeString(StringBuilder output, String value) {
+        output.append('"');
+        for (int index = 0; index < value.length(); ++index) {
+            char character = value.charAt(index);
+            switch (character) {
+                case '"' -> output.append("\\\"");
+                case '\\' -> output.append("\\\\");
+                case '\b' -> output.append("\\b");
+                case '\f' -> output.append("\\f");
+                case '\n' -> output.append("\\n");
+                case '\r' -> output.append("\\r");
+                case '\t' -> output.append("\\t");
+                default -> {
+                    if (character < 0x20) {
+                        output.append(String.format(java.util.Locale.ROOT, "\\u%04x", (int) character));
+                    } else {
+                        output.append(character);
+                    }
+                }
+            }
+        }
+        output.append('"');
+    }
+}

@@ -50,6 +50,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/observability/navigation_diagnostics.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigation_modifier_system.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigation_navigator.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigation_service.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigator/navigator_query_pipeline.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigator/navigator_state_machine.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigation_query_scheduler.cpp"

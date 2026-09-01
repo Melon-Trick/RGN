@@ -11,6 +11,9 @@
 
 namespace beyond_the_stars {
 
+struct NavigationTransitionGenerationReport;
+struct NavigationTransitionGenerationSettings;
+
 /// Stable identifier of a provider registered with MultiDomainPlanner.
 using NavProviderId = std::uint64_t;
 /// Stable identifier of an explicit transition between providers.
@@ -108,8 +111,10 @@ struct MultiDomainPathResult {
 /// immutable/query-safe data. Mutations are serialized internally; const queries may run together.
 class MultiDomainPlanner final {
 public:
-    /// Constructs an empty provider graph.
+    /// Constructs an empty provider graph with seamless same-domain auto-connections enabled.
     MultiDomainPlanner();
+    /// Constructs an empty provider graph using the supplied automatic connection policy.
+    explicit MultiDomainPlanner(const NavigationTransitionGenerationSettings& automaticTransitions);
     ~MultiDomainPlanner();
     MultiDomainPlanner(const MultiDomainPlanner&) = delete;
     MultiDomainPlanner& operator=(const MultiDomainPlanner&) = delete;
@@ -121,6 +126,16 @@ public:
     bool unregisterProvider(NavProviderId id);
     [[nodiscard]] std::shared_ptr<const INavigationProvider> provider(NavProviderId id) const;
     [[nodiscard]] std::vector<NavProviderId> providerIds() const;
+
+    /// Replaces the automatic connection policy and reconciles framework-owned transitions.
+    bool enableAutomaticTransitions(const NavigationTransitionGenerationSettings& settings);
+    /// Removes framework-owned transitions. Explicit application transitions are preserved.
+    void disableAutomaticTransitions();
+    [[nodiscard]] bool automaticTransitionsEnabled() const;
+    /// Discovers connections missing from the current provider graph.
+    [[nodiscard]] NavigationTransitionGenerationReport
+    refreshAutomaticTransitions(const QueryOptions& validationOptions = {});
+    [[nodiscard]] NavigationTransitionGenerationReport lastAutomaticTransitionReport() const;
 
     [[nodiscard]] std::optional<NavTransitionId> addTransition(NavDomainTransition transition);
     bool updateTransition(NavDomainTransition transition);

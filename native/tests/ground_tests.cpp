@@ -1,5 +1,6 @@
 #include <beyond_the_stars/navigation/navigation.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
@@ -47,6 +48,19 @@ int main() {
     for (const NavigationPathCorridorSample& sample : path.path.corridor)
         ok &= require(sample.availableRadius >= 0.0F,
                       "ground corridor samples must expose non-negative usable clearance");
+    const GroundDebugSnapshot successfulDebug = provider->debugSnapshot();
+    ok &= require(successfulDebug.queryState == GroundDebugQueryState::success
+                      && !successfulDebug.tiles.empty() && !successfulDebug.polygons.empty()
+                      && successfulDebug.corridorPolygonCount > 0
+                      && std::ranges::any_of(successfulDebug.polygons,
+                                             [](const GroundDebugPolygon& polygon) {
+                                                 return polygon.start && polygon.corridor;
+                                             })
+                      && std::ranges::any_of(successfulDebug.polygons,
+                                             [](const GroundDebugPolygon& polygon) {
+                                                 return polygon.goal && polygon.corridor;
+                                             }),
+                  "ground debug snapshots must expose baked polygons and the successful corridor");
     const auto projected = provider->findPath({-4.2F, -3.0F, 0.0F}, {4.2F, 3.0F, 0.0F});
     ok &= require(static_cast<bool>(projected),
                   "ground queries must project endpoints across raster erosion and block edges");
@@ -54,6 +68,10 @@ int main() {
     ok &= require(outside.status == PathStatus::noPath
                       && outside.message == "start is outside the ground navmesh projection range",
                   "ground projection failures must identify the rejected endpoint");
+    const GroundDebugSnapshot rejectedDebug = provider->debugSnapshot();
+    ok &= require(rejectedDebug.queryState == GroundDebugQueryState::startProjectionFailed
+                      && !rejectedDebug.hasProjectedStart && !rejectedDebug.polygons.empty(),
+                  "ground debug snapshots must survive rejected endpoint projection");
 
     TriangleSoup steppedFloor({
         {{-4.0F, -4.0F, 0.0F}, {0.0F, 4.0F, 0.0F}, {-4.0F, 4.0F, 0.0F}},
@@ -116,6 +134,51 @@ int main() {
     }
     ok &= require(preservesDiscreteJump,
                   "generated jump links must preserve one executable vertical discontinuity");
+    const GroundDebugSnapshot steppedDebug = steppedProvider.debugSnapshot();
+    ok &= require(
+        !steppedDebug.links.empty()
+            && std::ranges::any_of(steppedDebug.links,
+                                   [](const GroundDebugLink& link) { return link.corridor; }),
+        "ground debug snapshots must identify off-mesh links used by the corridor");
+
+    TriangleSoup terracedFloor({
+        {{-6.0F, -2.0F, 0.0F}, {-2.0F, 2.0F, 0.0F}, {-6.0F, 2.0F, 0.0F}},
+        {{-6.0F, -2.0F, 0.0F}, {-2.0F, -2.0F, 0.0F}, {-2.0F, 2.0F, 0.0F}},
+        {{-2.0F, -2.0F, 1.0F}, {2.0F, 2.0F, 1.0F}, {-2.0F, 2.0F, 1.0F}},
+        {{-2.0F, -2.0F, 1.0F}, {2.0F, -2.0F, 1.0F}, {2.0F, 2.0F, 1.0F}},
+        {{2.0F, -2.0F, 2.0F}, {6.0F, 2.0F, 2.0F}, {2.0F, 2.0F, 2.0F}},
+        {{2.0F, -2.0F, 2.0F}, {6.0F, -2.0F, 2.0F}, {6.0F, 2.0F, 2.0F}},
+        {{-2.0F, -2.0F, 0.0F}, {-2.0F, 2.0F, 1.0F}, {-2.0F, 2.0F, 0.0F}},
+        {{-2.0F, -2.0F, 0.0F}, {-2.0F, -2.0F, 1.0F}, {-2.0F, 2.0F, 1.0F}},
+        {{2.0F, -2.0F, 1.0F}, {2.0F, 2.0F, 2.0F}, {2.0F, 2.0F, 1.0F}},
+        {{2.0F, -2.0F, 1.0F}, {2.0F, -2.0F, 2.0F}, {2.0F, 2.0F, 2.0F}},
+    });
+    GroundNavigationProvider terracedProvider;
+    const auto terracedBuild = terracedProvider.build(
+        terracedFloor, {{-6.0F, -2.0F, -1.0F}, {6.0F, 2.0F, 4.0F}}, steppedSettings);
+    const auto terracedPath = terracedProvider.findPath({-5.0F, 0.0F, 0.0F}, {5.0F, 0.0F, 2.0F});
+    std::size_t executableTransitions{};
+    bool boundedTransitions = terracedBuild && terracedPath;
+    if (terracedPath) {
+        for (std::size_t index = 1; index < terracedPath.path.points.size(); ++index) {
+            const float rise = std::abs(terracedPath.path.points[index].position.z
+                                        - terracedPath.path.points[index - 1].position.z);
+            boundedTransitions &=
+                rise <= steppedSettings.maximumJumpRise + steppedSettings.cellHeight;
+            if (rise > steppedSettings.maximumClimb)
+                ++executableTransitions;
+        }
+    }
+    if (!boundedTransitions || executableTransitions < 2) {
+        std::cerr << "terraced ground status=" << static_cast<int>(terracedPath.status)
+                  << " points=" << terracedPath.path.points.size()
+                  << " transitions=" << executableTransitions << '\n';
+        for (const PathPoint& point : terracedPath.path.points)
+            std::cerr << "  " << point.position.x << ',' << point.position.y << ','
+                      << point.position.z << '\n';
+    }
+    ok &= require(boundedTransitions && executableTransitions >= 2,
+                  "successive off-mesh links must expose their actual executable endpoints");
 
     const auto svo =
         Volume::empty({{4.0F, -4.0F, -4.0F}, {12.0F, 4.0F, 4.0F}}, {1.0F, 0.0F, 1'024});
