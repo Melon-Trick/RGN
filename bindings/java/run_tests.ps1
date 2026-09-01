@@ -2,13 +2,16 @@
 param(
     [string]$NativeLibrary,
     [string]$AbiLayoutTool,
+    [string]$OutputRoot,
     [switch]$SkipNativeBuild
 )
 
 $ErrorActionPreference = 'Stop'
 $bindingRoot = $PSScriptRoot
 $repositoryRoot = (Resolve-Path -LiteralPath (Join-Path $bindingRoot '..\..')).Path
-$outputRoot = Join-Path $bindingRoot 'build\manual'
+if (-not $OutputRoot) {
+    $OutputRoot = Join-Path $bindingRoot 'build\manual'
+}
 $mainOutput = Join-Path $outputRoot 'main'
 $testOutput = Join-Path $outputRoot 'test'
 $mingwRuntime = 'C:\Program Files\JetBrains\CLion 2025.3\bin\mingw\bin'

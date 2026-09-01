@@ -70,7 +70,7 @@ jobs:
       - name: Build minimal native package
         run: cmake --build --preset native-minimal --parallel 2
       - name: Test minimal native package
-        run: ctest --preset native-minimal --output-on-failure
+        run: ctest --preset native-minimal --output-on-failure -C Debug
 
   java-binding:
     strategy:
@@ -187,4 +187,4 @@ jobs:
       - name: Build complete native stack
         run: cmake --build --preset native-windows-dev --parallel 2
       - name: Test complete native stack
-        run: ctest --preset native-windows-dev --output-on-failure
+        run: ctest --preset native-windows-dev --output-on-failure -C Debug

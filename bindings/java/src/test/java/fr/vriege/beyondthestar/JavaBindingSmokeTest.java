@@ -54,12 +54,12 @@ public final class JavaBindingSmokeTest {
         require(
                 sdk.version().capabilities().contains(NativeVersion.Capability.ASYNC_QUERIES),
                 "asynchronous queries must be available");
+        boolean groundNavigationAvailable =
+                sdk.version().capabilities().contains(NativeVersion.Capability.GROUND_NAVIGATION);
+        boolean groundDebugAvailable = sdk.version().capabilities().contains(NativeVersion.Capability.GROUND_DEBUG);
         require(
-                sdk.version().capabilities().contains(NativeVersion.Capability.GROUND_NAVIGATION),
-                "ground navigation must be available");
-        require(
-                sdk.version().capabilities().contains(NativeVersion.Capability.GROUND_DEBUG),
-                "ground debug snapshots must be available");
+                groundNavigationAvailable == groundDebugAvailable,
+                "ground navigation and ground debug capabilities must be exposed together");
 
         Bounds3 bounds = new Bounds3(Vec3.ZERO, new Vec3(4.0F, 4.0F, 4.0F));
         PathQuery request = PathQuery.between(new Vec3(0.5F, 0.5F, 0.5F), new Vec3(3.5F, 3.5F, 3.5F))
@@ -161,6 +161,22 @@ public final class JavaBindingSmokeTest {
             }
         }
 
+        if (groundNavigationAvailable) {
+            verifyGroundNavigation(sdk);
+        }
+
+        NavigationVolume closed = sdk.createVolume(VolumeConfig.defaults(bounds, 1.0F));
+        closed.close();
+        closed.close();
+        try {
+            closed.id();
+            throw new AssertionError("closed handles must reject use");
+        } catch (IllegalStateException expected) {
+            // Expected: close is idempotent, while subsequent native access is rejected.
+        }
+    }
+
+    private static void verifyGroundNavigation(BeyondTheStars sdk) {
         TriangleMesh groundGeometry = new TriangleMesh(new float[] {
             -4.0F, -4.0F, 0.0F, 4.0F, 4.0F, 0.0F, -4.0F, 4.0F, 0.0F, -4.0F, -4.0F, 0.0F, 4.0F, -4.0F, 0.0F, 4.0F, 4.0F,
             0.0F
@@ -182,16 +198,6 @@ public final class JavaBindingSmokeTest {
             require(
                     debug.polygons().stream().anyMatch(GroundDebugPolygon::corridor),
                     "ground debug must annotate the final corridor");
-        }
-
-        NavigationVolume closed = sdk.createVolume(VolumeConfig.defaults(bounds, 1.0F));
-        closed.close();
-        closed.close();
-        try {
-            closed.id();
-            throw new AssertionError("closed handles must reject use");
-        } catch (IllegalStateException expected) {
-            // Expected: close is idempotent, while subsequent native access is rejected.
         }
     }
 

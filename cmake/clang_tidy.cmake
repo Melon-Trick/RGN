@@ -12,12 +12,12 @@ if(BEYONDTHESTARS_ENABLE_CLANG_TIDY)
         # defined as an empty cache entry, so discover into a private variable.
         find_program(_bts_clang_tidy_candidate
             NAMES
-                clang-tidy
                 clang-tidy-22
                 clang-tidy-21
                 clang-tidy-20
                 clang-tidy-19
-                clang-tidy-18)
+                clang-tidy-18
+                clang-tidy)
         if(_bts_clang_tidy_candidate)
             set(BEYONDTHESTARS_CLANG_TIDY_EXECUTABLE
                 "${_bts_clang_tidy_candidate}"
