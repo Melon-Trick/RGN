@@ -1,0 +1,104 @@
+package fr.vriege.beyondthestar.navigation.engine;
+
+import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.navigation.movement.MovementState;
+import fr.vriege.beyondthestar.navigation.query.NavigationPath;
+import fr.vriege.beyondthestar.navigation.query.PathQuery;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/** Stale-safe agent owned by one {@link NavigationEngine}. */
+public final class NavigationEngineAgent implements AutoCloseable {
+    private final NavigationEngine engine;
+    private final int index;
+    private final int generation;
+    private final AtomicBoolean closed = new AtomicBoolean();
+
+    NavigationEngineAgent(NavigationEngine engine, int index, int generation) {
+        this.engine = engine;
+        this.index = index;
+        this.generation = generation;
+    }
+
+    /**
+     * Plans and starts following a route.
+     *
+     * @param currentPosition observed host position
+     * @param destination requested world-space destination
+     * @return accepted request metadata
+     */
+    public NavigationEngineStart navigate(Vec3 currentPosition, Vec3 destination) {
+        requireOpen();
+        return engine.navigate(index, generation, currentPosition, destination);
+    }
+
+    /**
+     * Plans and starts following a route with explicit query policy.
+     *
+     * @param query endpoints, clearance, algorithm and post-processing policy
+     * @return accepted request metadata
+     */
+    public NavigationEngineStart navigate(PathQuery query) {
+        requireOpen();
+        return engine.navigate(index, generation, query);
+    }
+
+    /**
+     * Advances following from the latest host-observed state.
+     *
+     * @param state observed position, derivatives and orientation
+     * @param deltaTime positive elapsed seconds
+     * @return motion intent and lifecycle state for this frame
+     */
+    public NavigationEngineFrame update(MovementState state, float deltaTime) {
+        requireOpen();
+        return engine.update(index, generation, state, deltaTime);
+    }
+
+    /**
+     * Reads state without advancing the follower.
+     *
+     * @return current immutable frame snapshot
+     */
+    public NavigationEngineFrame status() {
+        requireOpen();
+        return engine.status(index, generation);
+    }
+
+    /**
+     * Copies the current assembled route.
+     *
+     * @return independently owned path that the caller must close
+     */
+    public NavigationPath route() {
+        requireOpen();
+        return engine.route(index, generation);
+    }
+
+    /** Cancels the active request. */
+    public void cancel() {
+        requireOpen();
+        engine.cancel(index, generation);
+    }
+
+    /**
+     * Reports whether this Java agent owner has been closed.
+     *
+     * @return {@code true} after close
+     */
+    public boolean isClosed() {
+        return closed.get();
+    }
+
+    @Override
+    public void close() {
+        if (closed.compareAndSet(false, true) && !engine.isClosed()) {
+            engine.destroyAgent(index, generation);
+        }
+    }
+
+    private void requireOpen() {
+        if (closed.get()) {
+            throw new IllegalStateException("navigation engine agent is closed");
+        }
+    }
+}

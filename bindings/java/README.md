@@ -1,6 +1,6 @@
 # BeyondTheStars Java SDK
 
-The Java package is a typed Java 22+ facade over native ABI 1.7. It uses the
+The Java package is a typed Java 22+ facade over native ABI 1.8. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `bts_native_get_api`; it has no JNI glue and exposes no
 native pointer.
@@ -15,9 +15,10 @@ native pointer.
 - Artifact name: `navigation`
 - Current development version: `0.2.0-SNAPSHOT`
 
-The SDK covers the complete ABI 1.7 surface: batched volumes, ground navigation meshes, synchronous paths,
-worlds, immutable snapshots, bounded asynchronous scheduling, cancellation,
-trajectory fitting/sampling and movement-command generation.
+The SDK covers the complete ABI 1.8 surface: the high-level `NavigationEngine`, generation-safe
+regions and agents, batched volumes, Ground and Surface builds, synchronous paths, worlds,
+immutable snapshots, bounded asynchronous scheduling, cancellation, trajectory fitting/sampling
+and movement-command generation.
 
 ## Run the real integration test
 

@@ -51,9 +51,9 @@ if (world && agent) {
 ```
 
 The default ground preset derives the navmesh agent dimensions and enables bounded automatic
-step, jump and fall link generation. `buildGroundAdvanced` remains available when an integration
-needs exact Recast/Detour build policy. `addProvider` is the explicit extension point for a custom
-navigation backend.
+step, jump and fall link generation. The exact `GroundBuildSettings` overload remains available
+when an integration needs precise Recast/Detour policy. A custom backend is registered explicitly
+with `registerProvider`.
 
 ## Why this shape
 
@@ -67,14 +67,16 @@ The facade does not absorb algorithms or Minecraft behavior. Camera/key synthesi
 collection and Minecraft actions remain in the adapter. The native layer owns geometry-derived
 navigation, cross-provider topology, path semantics, motion intent and diagnostics.
 
-## Expert APIs
+## Specialized APIs
 
-The lower public packages remain supported for specialized integrations:
+The common operations keep direct, intention-revealing names: `connectRegions`,
+`registerTraversalAction`, `captureGroundDebug` and `diagnosticRecords`. The lower public packages
+remain supported for integrations that need complete algorithm policy:
 
 - `NavigationService` exposes exact provider, request, transition and action policy;
 - `GroundNavigationProvider`, `SurfaceNavigationProvider` and `VolumeNavigationProvider` expose
   backend-specific queries and debug data;
 - planning, registries and query options remain available for offline tools and research.
 
-This is deliberate progressive disclosure: the common workflow uses `NavigationEngine`; experts
-can descend one layer without forking or bypassing the stack.
+This is deliberate progressive disclosure: the common workflow uses `NavigationEngine`; a
+specialized integration can descend one layer without forking or bypassing the stack.

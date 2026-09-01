@@ -1,10 +1,5 @@
 package fr.vriege.beyondthestar.navigation.movement;
 
-import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
-import static java.lang.foreign.ValueLayout.JAVA_INT;
-import static java.lang.foreign.ValueLayout.JAVA_LONG;
-
-import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
@@ -126,19 +121,7 @@ public final class MovementController extends NativeResource {
             MemorySegment command = NativeMemory.structure(arena, NativeMemory.MOVEMENT_COMMAND_SIZE);
             NativeMemory.writeMovementState(nativeState, state);
             nativeFunctions().movementUpdate(handle(), nativeState, deltaTime, command);
-            return new MovementCommand(
-                    NativeMemory.readVec3(command, NativeAbi.MovementCommand.DESIRED_DIRECTION),
-                    NativeMemory.readVec3(command, NativeAbi.MovementCommand.DESIRED_VELOCITY),
-                    NativeMemory.readVec3(command, NativeAbi.MovementCommand.DESIRED_ACCELERATION),
-                    NativeMemory.readVec3(command, NativeAbi.MovementCommand.DESIRED_JERK),
-                    NativeMemory.readVec3(command, NativeAbi.MovementCommand.DESIRED_FORWARD),
-                    NativeMemory.readVec3(command, NativeAbi.MovementCommand.DESIRED_UP),
-                    NativeMemory.readVec3(command, NativeAbi.MovementCommand.TARGET),
-                    command.get(JAVA_FLOAT, NativeAbi.MovementCommand.DESIRED_SPEED),
-                    command.get(JAVA_FLOAT, NativeAbi.MovementCommand.REMAINING_DISTANCE),
-                    command.get(JAVA_LONG, NativeAbi.MovementCommand.PATH_POINT_INDEX),
-                    command.get(JAVA_INT, NativeAbi.MovementCommand.REACHED_PATH_END) != 0,
-                    command.get(JAVA_INT, NativeAbi.MovementCommand.VALID) != 0);
+            return NativeMemory.readMovementCommand(command, 0);
         }
     }
 

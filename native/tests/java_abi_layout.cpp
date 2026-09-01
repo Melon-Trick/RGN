@@ -15,7 +15,8 @@ void emit(std::string_view name, std::size_t value) {
 
 } // namespace
 
-int main() {
+int main(int argumentCount, char** arguments) {
+    const bool abi17 = argumentCount == 2 && std::string_view(arguments[1]) == "--abi-1.7";
     emit("pointer.size", sizeof(void*));
 
     BTS_EMIT_SIZE(BtsStructureHeader);
@@ -192,7 +193,37 @@ int main() {
     BTS_EMIT_OFFSET(BtsGroundDebugLink, radius);
     BTS_EMIT_OFFSET(BtsGroundDebugLink, flags);
 
-    BTS_EMIT_SIZE(BtsNativeApi);
+    if (!abi17) {
+        BTS_EMIT_SIZE(BtsNavigationEngineHandle);
+        BTS_EMIT_OFFSET(BtsNavigationEngineHandle, index);
+        BTS_EMIT_OFFSET(BtsNavigationEngineHandle, generation);
+        BTS_EMIT_SIZE(BtsNavigationEngineCreateInfo);
+        BTS_EMIT_OFFSET(BtsNavigationEngineCreateInfo, maximum_diagnostic_records);
+        BTS_EMIT_SIZE(BtsSurfaceNavigationSettings);
+        BTS_EMIT_OFFSET(BtsSurfaceNavigationSettings, maximum_projection_distance);
+        BTS_EMIT_OFFSET(BtsSurfaceNavigationSettings, maximum_triangles);
+        BTS_EMIT_OFFSET(BtsSurfaceNavigationSettings, maximum_edges);
+        BTS_EMIT_SIZE(BtsNavigationEngineRegionInfo);
+        BTS_EMIT_OFFSET(BtsNavigationEngineRegionInfo, handle);
+        BTS_EMIT_OFFSET(BtsNavigationEngineRegionInfo, domain);
+        BTS_EMIT_OFFSET(BtsNavigationEngineRegionInfo, bounds);
+        BTS_EMIT_SIZE(BtsNavigationEngineStartInfo);
+        BTS_EMIT_OFFSET(BtsNavigationEngineStartInfo, request_id);
+        BTS_EMIT_OFFSET(BtsNavigationEngineStartInfo, path_status);
+        BTS_EMIT_SIZE(BtsNavigationEngineFrame);
+        BTS_EMIT_OFFSET(BtsNavigationEngineFrame, agent);
+        BTS_EMIT_OFFSET(BtsNavigationEngineFrame, request_id);
+        BTS_EMIT_OFFSET(BtsNavigationEngineFrame, state);
+        BTS_EMIT_OFFSET(BtsNavigationEngineFrame, path_status);
+        BTS_EMIT_OFFSET(BtsNavigationEngineFrame, movement);
+        BTS_EMIT_OFFSET(BtsNavigationEngineFrame, destination);
+        BTS_EMIT_OFFSET(BtsNavigationEngineFrame, segment_index);
+        BTS_EMIT_OFFSET(BtsNavigationEngineFrame, segment_count);
+        BTS_EMIT_OFFSET(BtsNavigationEngineFrame, has_transition);
+    }
+
+    emit("BtsNativeApi.size",
+         abi17 ? offsetof(BtsNativeApi, engine_create) : sizeof(BtsNativeApi));
     BTS_EMIT_OFFSET(BtsNativeApi, abi_major);
     BTS_EMIT_OFFSET(BtsNativeApi, abi_minor);
     BTS_EMIT_OFFSET(BtsNativeApi, api_version);
@@ -246,4 +277,22 @@ int main() {
     BTS_EMIT_OFFSET(BtsNativeApi, ground_debug_get_tile);
     BTS_EMIT_OFFSET(BtsNativeApi, ground_debug_get_polygon);
     BTS_EMIT_OFFSET(BtsNativeApi, ground_debug_get_link);
+    if (!abi17) {
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_create);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_destroy);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_add_volume);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_build_surface);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_build_ground);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_remove_region);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_agent_create);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_agent_destroy);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_navigate);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_cancel);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_update);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_get_status);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_get_route);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_capture_ground_debug);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_get_ground_info);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_navigate_query);
+    }
 }

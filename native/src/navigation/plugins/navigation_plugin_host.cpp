@@ -120,6 +120,9 @@ BtsPluginTransform convert(const NavigationTransform& value) noexcept {
     return {convert(value.translation), convert(value.forward), convert(value.up)};
 }
 
+// MinGW exposes the loader API through windows.h. clang-tidy can incorrectly
+// resolve the narrower SDK headers from an installed MSVC toolchain instead.
+// NOLINTBEGIN(misc-include-cleaner)
 class DynamicLibrary final {
 public:
 #if defined(_WIN32)
@@ -183,6 +186,7 @@ private:
 #endif
     std::string error_;
 };
+// NOLINTEND(misc-include-cleaner)
 
 struct PluginLifetime final {
     std::shared_ptr<DynamicLibrary> library;

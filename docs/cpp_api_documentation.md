@@ -11,7 +11,7 @@ installed surface has three deliberate entry points:
 For complete runtime integration, start with `NavigationService` from the modular runtime header.
 It is the owning product facade over providers, multi-domain routing, agent profiles, movement
 controllers, semantic actions and diagnostics. The lower-level planners, registries and controllers
-remain public for expert integrations, but applications do not need to assemble them individually.
+remain public for specialized integrations, but applications do not need to assemble them individually.
 
 ## Contract conventions
 

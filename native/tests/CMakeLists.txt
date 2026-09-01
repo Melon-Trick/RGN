@@ -109,8 +109,24 @@ set_tests_properties(beyond-the-stars.c-api-v1-consumer PROPERTIES
 add_executable(beyond-the-stars.java-abi-layout java_abi_layout.cpp)
 target_link_libraries(beyond-the-stars.java-abi-layout PRIVATE BeyondTheStars::PluginSDK)
 target_compile_features(beyond-the-stars.java-abi-layout PRIVATE cxx_std_20)
+if(MINGW)
+    target_link_options(beyond-the-stars.java-abi-layout PRIVATE
+        -static
+        -static-libgcc
+        -static-libstdc++)
+endif()
 add_test(NAME beyond-the-stars.java-abi-layout
     COMMAND beyond-the-stars.java-abi-layout)
+add_test(NAME beyond-the-stars.c-api-v1-7-layout
+    COMMAND "${CMAKE_COMMAND}"
+        "-DTOOL=$<TARGET_FILE:beyond-the-stars.java-abi-layout>"
+        "-DBASELINE=${CMAKE_CURRENT_SOURCE_DIR}/../abi/native_api_1_7.layout"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/../cmake/check_abi_layout.cmake")
+
+add_executable(beyond-the-stars.c-api-signatures c_api_signature_tests.cpp)
+target_link_libraries(beyond-the-stars.c-api-signatures PRIVATE BeyondTheStars::PluginSDK)
+target_compile_features(beyond-the-stars.c-api-signatures PRIVATE cxx_std_20)
+add_test(NAME beyond-the-stars.c-api-signatures COMMAND beyond-the-stars.c-api-signatures)
 
 if(WIN32 AND CMAKE_OBJDUMP)
     add_test(NAME beyond-the-stars.c-api-exports

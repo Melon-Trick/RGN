@@ -11,7 +11,6 @@
 #include <vector>
 
 namespace beyond_the_stars::ffi_detail {
-namespace {
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
 std::optional<GroundBuildSettings>
@@ -66,6 +65,8 @@ convertGroundSettings(const BtsGroundNavigationSettings* settings) noexcept {
     return converted.valid() ? std::optional{converted} : std::nullopt;
 }
 
+namespace {
+
 BtsNavigationStatus groundBuildStatus(const GroundBuildResult& result) noexcept {
     switch (result.status) {
         case GroundBuildStatus::success:
@@ -104,9 +105,10 @@ BtsGroundDebugQueryState convertGroundDebugState(GroundDebugQueryState state) no
     }
     return BTS_GROUND_DEBUG_QUERY_NONE;
 }
-#endif
 
 } // namespace
+#endif
+
 } // namespace beyond_the_stars::ffi_detail
 
 extern "C" {

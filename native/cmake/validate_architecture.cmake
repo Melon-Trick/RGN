@@ -123,6 +123,38 @@ bts_assert_no_dependencies(runtime
         "${bts_navigation_source_root}/runtime"
     FORBIDDEN engine)
 
+# Extension registries may reference the interfaces they register, but must not depend on concrete
+# optional backends or on the application-facing composition root.
+bts_assert_no_dependencies(registry
+    ROOTS
+        "${bts_navigation_include_root}/registry"
+        "${bts_navigation_source_root}/registry"
+    FORBIDDEN avoidance engine ground surface)
+
+# Diagnostics are observation primitives. They may describe lower-level values but never control
+# providers, runtimes or the engine that consumes them.
+bts_assert_no_dependencies(observability
+    ROOTS
+        "${bts_navigation_include_root}/observability"
+        "${bts_navigation_source_root}/observability"
+    FORBIDDEN avoidance engine ground providers registry runtime surface)
+
+# Optional algorithm backends sit below Runtime and Engine and cannot reach sideways into one
+# another. Cross-domain composition belongs to Providers/Runtime.
+bts_assert_no_dependencies(ground
+    ROOTS
+        "${bts_navigation_include_root}/ground"
+        "${bts_navigation_internal_root}/ground"
+        "${bts_navigation_source_root}/ground"
+    FORBIDDEN avoidance engine registry runtime surface)
+
+bts_assert_no_dependencies(avoidance
+    ROOTS
+        "${bts_navigation_include_root}/avoidance"
+        "${bts_navigation_internal_root}/avoidance"
+        "${bts_navigation_source_root}/avoidance"
+    FORBIDDEN engine ground providers registry runtime surface)
+
 # Public headers must never make consumers aware of private implementation paths.
 file(GLOB_RECURSE bts_public_navigation_headers CONFIGURE_DEPENDS
     "${bts_navigation_include_root}/*.h")

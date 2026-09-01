@@ -187,7 +187,7 @@ bool NavigationEngine::valid() const noexcept {
 }
 
 NavigationRegionResult
-NavigationEngine::addProvider(std::shared_ptr<const INavigationProvider> provider) {
+NavigationEngine::registerProvider(std::shared_ptr<const INavigationProvider> provider) {
     if (!implementation_ || !provider || !provider->valid())
         return failedRegion(NavigationEngineStatus::invalidInput,
                             "navigation provider is null or invalid");
@@ -209,7 +209,7 @@ NavigationEngine::addProvider(std::shared_ptr<const INavigationProvider> provide
 NavigationRegionResult NavigationEngine::addVolume(std::shared_ptr<const Volume> volume) {
     if (!volume)
         return failedRegion(NavigationEngineStatus::invalidInput, "navigation volume is null");
-    return addProvider(std::make_shared<VolumeNavigationProvider>(std::move(volume)));
+    return registerProvider(std::make_shared<VolumeNavigationProvider>(std::move(volume)));
 }
 
 NavigationRegionResult NavigationEngine::buildSurface(const GeometryProvider& geometry,
@@ -221,7 +221,7 @@ NavigationRegionResult NavigationEngine::buildSurface(const GeometryProvider& ge
     const SurfaceBuildResult build = provider->build(geometry, settings);
     if (!build)
         return failedRegion(NavigationEngineStatus::buildFailed, build.message);
-    return addProvider(std::move(provider));
+    return registerProvider(std::move(provider));
 }
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
@@ -230,12 +230,13 @@ NavigationRegionResult NavigationEngine::buildGround(const GeometryProvider& geo
                                                      const NavigationGroundSettings& settings) {
     if (!settings.valid())
         return failedRegion(NavigationEngineStatus::invalidInput, "ground build preset is invalid");
-    return buildGroundAdvanced(geometry, bounds, settings.buildSettings());
+    return buildGround(geometry, bounds, settings.buildSettings());
 }
 
-NavigationRegionResult NavigationEngine::buildGroundAdvanced(const GeometryProvider& geometry,
-                                                             Aabb bounds,
-                                                             const GroundBuildSettings& settings) {
+NavigationRegionResult
+NavigationEngine::buildGround(const GeometryProvider& geometry,
+                              Aabb bounds,
+                              const GroundBuildSettings& settings) {
     if (!bounds.valid() || !settings.valid())
         return failedRegion(NavigationEngineStatus::invalidInput,
                             "ground bounds or build settings are invalid");
@@ -243,11 +244,11 @@ NavigationRegionResult NavigationEngine::buildGroundAdvanced(const GeometryProvi
     const GroundBuildResult build = provider->build(geometry, bounds, settings);
     if (!build)
         return failedRegion(NavigationEngineStatus::buildFailed, build.message);
-    return addProvider(std::move(provider));
+    return registerProvider(std::move(provider));
 }
 
 std::optional<GroundDebugSnapshot>
-NavigationEngine::groundDebugSnapshot(NavigationRegionHandle region) const {
+NavigationEngine::captureGroundDebug(NavigationRegionHandle region) const {
     if (!implementation_)
         return std::nullopt;
     const auto binding = implementation_->regions.resolve(region);
@@ -256,6 +257,17 @@ NavigationEngine::groundDebugSnapshot(NavigationRegionHandle region) const {
     const auto ground =
         std::dynamic_pointer_cast<const GroundNavigationProvider>(binding->implementation);
     return ground ? std::optional<GroundDebugSnapshot>{ground->debugSnapshot()} : std::nullopt;
+}
+
+std::optional<GroundField> NavigationEngine::groundInfo(NavigationRegionHandle region) const {
+    if (!implementation_)
+        return std::nullopt;
+    const auto binding = implementation_->regions.resolve(region);
+    if (!binding)
+        return std::nullopt;
+    const auto ground =
+        std::dynamic_pointer_cast<const GroundNavigationProvider>(binding->implementation);
+    return ground ? std::optional<GroundField>{ground->field()} : std::nullopt;
 }
 #endif
 
@@ -296,15 +308,16 @@ bool NavigationEngine::destroyAgent(NavigationEngineAgentHandle agent) {
 NavigationStartResult NavigationEngine::navigate(NavigationEngineAgentHandle agent,
                                                  Vec3 currentPosition,
                                                  Vec3 destination) {
-    return navigateAdvanced(agent, currentPosition, destination, {});
+    return navigate(agent, currentPosition, destination, {});
 }
 
 NavigationStartResult
-NavigationEngine::navigateAdvanced(NavigationEngineAgentHandle agent,
-                                   Vec3 currentPosition,
-                                   Vec3 destination,
-                                   const NavigationServiceRequestSettings& settings) {
-    if (!implementation_ || !currentPosition.finite() || !destination.finite() || !settings.valid())
+NavigationEngine::navigate(NavigationEngineAgentHandle agent,
+                           Vec3 currentPosition,
+                           Vec3 destination,
+                           const NavigationRequestSettings& settings) {
+    if (!implementation_ || !currentPosition.finite() || !destination.finite()
+        || !settings.valid())
         return {NavigationEngineStatus::invalidInput,
                 {},
                 PathStatus::invalidRequest,
@@ -315,14 +328,18 @@ NavigationEngine::navigateAdvanced(NavigationEngineAgentHandle agent,
                 {},
                 PathStatus::invalidRequest,
                 "unknown or stale navigation agent"};
+    NavigationServiceRequestSettings requestSettings;
+    requestSettings.pathfinding = settings.pathfinding;
+    requestSettings.routing = settings.routing;
     const auto request = implementation_->service.navigate(
-        binding->serviceAgent, currentPosition, destination, settings);
+        binding->serviceAgent, currentPosition, destination, std::move(requestSettings));
     if (!request) {
         const NavigationServiceOutput output =
             implementation_->service.status(binding->serviceAgent);
         return {NavigationEngineStatus::noRoute, {}, output.pathStatus, output.message};
     }
-    const NavigationServiceOutput output = implementation_->service.status(binding->serviceAgent);
+    const NavigationServiceOutput output =
+        implementation_->service.status(binding->serviceAgent);
     return {NavigationEngineStatus::success, *request, output.pathStatus, output.message};
 }
 
@@ -379,7 +396,8 @@ NavigationEngine::route(NavigationEngineAgentHandle agent) const {
     return view;
 }
 
-std::optional<NavTransitionId> NavigationEngine::connect(const NavigationConnection& connection) {
+std::optional<NavTransitionId>
+NavigationEngine::connectRegions(const NavigationConnection& connection) {
     if (!implementation_ || !connection.valid())
         return std::nullopt;
     const auto from = implementation_->regions.resolve(connection.from);
@@ -400,14 +418,14 @@ std::optional<NavTransitionId> NavigationEngine::connect(const NavigationConnect
     return implementation_->service.addTransition(std::move(transition));
 }
 
-bool NavigationEngine::registerActionHandler(
+bool NavigationEngine::registerTraversalAction(
     NavAction action,
     NavigationActionRegistration registration) { // NOLINT(performance-unnecessary-value-param)
     return implementation_
            && implementation_->service.registerActionHandler(action, std::move(registration));
 }
 
-bool NavigationEngine::unregisterActionHandler(NavAction action) {
+bool NavigationEngine::unregisterTraversalAction(NavAction action) {
     return implementation_ && implementation_->service.unregisterActionHandler(action);
 }
 
@@ -424,7 +442,7 @@ NavigationTransitionGenerationReport NavigationEngine::automaticTransitionReport
                            : NavigationTransitionGenerationReport{};
 }
 
-std::vector<NavigationLogRecord> NavigationEngine::diagnostics() const {
+std::vector<NavigationLogRecord> NavigationEngine::diagnosticRecords() const {
     return implementation_ ? implementation_->service.diagnostics()
                            : std::vector<NavigationLogRecord>{};
 }

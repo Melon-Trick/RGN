@@ -58,9 +58,9 @@ The public namespace remains `beyond_the_stars`.
 ## Java SDK
 
 The JPMS module and public package are both `fr.vriege.beyondthestar`. The SDK
-uses Java FFM, negotiates ABI 1.7 through the versioned native function table,
-and covers volumes, paths, snapshots, asynchronous scheduling, trajectories
-and movement controllers. Run its complete contract, ABI-layout and real native
+uses Java FFM, negotiates ABI 1.8 through the versioned native function table,
+and covers the high-level engine, Ground/Surface/Volume regions, paths, snapshots,
+asynchronous scheduling, trajectories and movement controllers. Run its complete contract, ABI-layout and real native
 integration suite from PowerShell:
 
 ```powershell
@@ -672,7 +672,7 @@ not remove application-authored links, and stale agent handles are rejected by g
 The facade layout and its dependency contract are documented in
 [`docs/navigation_engine.md`](docs/navigation_engine.md). `NavigationService`,
 `MultiDomainPlanner`, `AgentRoutePlanner`, `MovementController` and `NavigationActionSystem` remain
-available as expert APIs for integrations that deliberately need custom ownership. They are not the
+available as specialized APIs for integrations that deliberately need custom ownership. They are not the
 recommended application composition root.
 
 `NavigationWorldArchive` persists streamed chunks and ordered local occupancy

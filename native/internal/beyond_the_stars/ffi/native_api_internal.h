@@ -3,6 +3,7 @@
 // IWYU pragma: begin_exports
 
 #include <beyond_the_stars/native_api.h>
+#include <beyond_the_stars/navigation/engine/navigation_engine.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_planner.h>
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
@@ -71,6 +72,10 @@ struct BtsGroundDebugSnapshot {
 #endif
 };
 
+struct BtsNavigationEngine {
+    std::unique_ptr<beyond_the_stars::NavigationEngine> value;
+};
+
 namespace beyond_the_stars::ffi_detail {
 
 inline constexpr std::size_t legacyVersionInfoSize = offsetof(BtsNativeVersionInfo, product_major);
@@ -119,6 +124,16 @@ inline constexpr std::size_t groundDebugTileSize =
 inline constexpr std::size_t groundDebugPolygonSize =
     BTS_FFI_SIZE_THROUGH(BtsGroundDebugPolygon, area);
 inline constexpr std::size_t groundDebugLinkSize = BTS_FFI_SIZE_THROUGH(BtsGroundDebugLink, flags);
+inline constexpr std::size_t engineCreateInfoSize =
+    BTS_FFI_SIZE_THROUGH(BtsNavigationEngineCreateInfo, maximum_diagnostic_records);
+inline constexpr std::size_t surfaceSettingsSize =
+    BTS_FFI_SIZE_THROUGH(BtsSurfaceNavigationSettings, maximum_edges);
+inline constexpr std::size_t engineRegionInfoSize =
+    BTS_FFI_SIZE_THROUGH(BtsNavigationEngineRegionInfo, bounds);
+inline constexpr std::size_t engineStartInfoSize =
+    BTS_FFI_SIZE_THROUGH(BtsNavigationEngineStartInfo, path_status);
+inline constexpr std::size_t engineFrameSize =
+    BTS_FFI_SIZE_THROUGH(BtsNavigationEngineFrame, has_transition);
 
 #undef BTS_FFI_SIZE_THROUGH
 
@@ -169,5 +184,9 @@ convertAgentProfile(const BtsNavigationAgentProfile* profile);
 [[nodiscard]] std::optional<MovementControllerSettings>
 convertMovementSettings(const BtsMovementControllerSettings* settings) noexcept;
 [[nodiscard]] BtsNavigationQueryState convertQueryState(NavigationQueryState state) noexcept;
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+[[nodiscard]] std::optional<GroundBuildSettings>
+convertGroundSettings(const BtsGroundNavigationSettings* settings) noexcept;
+#endif
 
 } // namespace beyond_the_stars::ffi_detail

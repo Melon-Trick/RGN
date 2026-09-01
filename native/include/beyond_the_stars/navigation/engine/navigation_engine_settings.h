@@ -4,6 +4,8 @@
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/providers/navigation_transition_generator.h>
+#include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
+#include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/runtime/agent_profile.h>
 #include <beyond_the_stars/navigation/runtime/movement_controller.h>
 
@@ -46,7 +48,7 @@ struct NavigationTraversalCapabilities {
     [[nodiscard]] bool valid() const noexcept;
 };
 
-/// Complete ergonomic agent preset. Advanced callers may still use NavigationService directly.
+/// Complete ergonomic agent preset. Integrations needing custom policy may use NavigationService.
 struct NavigationAgentSettings {
     NavigationBody body;
     NavigationMotionLimits motion;
@@ -56,6 +58,16 @@ struct NavigationAgentSettings {
 
     [[nodiscard]] bool valid() const noexcept;
     [[nodiscard]] NavigationAgentProfile profile() const;
+};
+
+/// Explicit pathfinding and multi-provider policy for one navigation request.
+struct NavigationRequestSettings {
+    QueryOptions pathfinding;
+    MultiDomainSettings routing;
+
+    [[nodiscard]] bool valid() const noexcept {
+        return pathfinding.valid() && routing.valid();
+    }
 };
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)

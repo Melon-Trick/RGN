@@ -19,7 +19,7 @@
  *
  * <ul>
  *   <li>JDK 22 or newer;</li>
- *   <li>a BeyondTheStars C API library implementing ABI 1.7 or newer within ABI major 1;</li>
+ *   <li>a BeyondTheStars C API library implementing ABI 1.8 or newer within ABI major 1;</li>
  *   <li>native access enabled for this module, or for {@code ALL-UNNAMED} when using the classpath;
  *   </li>
  *   <li>the native library's platform runtime dependencies available to the operating-system
@@ -42,7 +42,7 @@
  * </ol>
  *
  * <p>The loader validates the ABI immediately. A library with a different ABI major, an ABI minor
- * older than 1.2, or missing required symbols is rejected during loading rather than failing during
+ * older than 1.8, or missing required symbols is rejected during loading rather than failing during
  * a later gameplay request. {@link fr.vriege.beyondthestar.BeyondTheStars#version()} reports the
  * exact product version and optional capabilities of the selected binary.</p>
  *
@@ -55,11 +55,10 @@
  * fr.vriege.beyondthestar.navigation.movement.MovementState, float)} are seconds. Scheduler budgets and wait timeouts
  * use {@link java.time.Duration}. Angles are radians.</p>
  *
- * <p>Traversal domains and actions in {@link fr.vriege.beyondthestar.navigation.AgentProfile} are opaque
- * 64-bit identifiers owned by the application or an application plugin. The SDK does not reserve
- * values for walking, flying, swimming, teleportation or any other game-specific behavior. This
- * keeps the core generic: a project registers its own semantics and can represent custom movement
- * without changing the Java binding.</p>
+ * <p>Traversal domains and actions in {@link fr.vriege.beyondthestar.navigation.AgentProfile} are stable
+ * 64-bit identifiers. {@link fr.vriege.beyondthestar.navigation.NavigationDomains} publishes the
+ * three built-in Ground, Volume and Surface domains; applications and plugins may derive additional
+ * identifiers from stable names without changing the Java binding.</p>
  *
  * <h2>Typical synchronous query</h2>
  *

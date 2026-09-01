@@ -53,6 +53,8 @@ public record NativeVersion(
         /** Recast-backed walkable ground navigation meshes. */
         GROUND_NAVIGATION,
         /** Immutable ground-mesh and last-query rendering snapshots. */
-        GROUND_DEBUG
+        GROUND_DEBUG,
+        /** High-level provider, agent, routing and update facade. */
+        ENGINE
     }
 }

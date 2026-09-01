@@ -22,7 +22,7 @@ added in a minor ABI release. Every extensible structure carries
 `struct_size` and `struct_version`; the library reads only fields present in the
 caller's size and writes only fields that fit.
 
-ABI 1.2 structures use fixed-width integer fields so their data layout is
+ABI 1.x structures use fixed-width integer fields so their data layout is
 predictable for Java FFM, JNI generators and Node-API adapters. The three legacy
 ABI 1.1 path iteration functions retain `size_t` for binary compatibility;
 new bindings use `bts_navigation_path_get_count` and
@@ -45,14 +45,16 @@ functions remain supported for ordinary C consumers and existing ABI-1 code.
 - Paths and trajectories own their returned data. Values copied through getter
   functions remain valid independently of the handle.
 - Arrays in `BtsNavigationAgentProfile` are borrowed only for the duration of
-  `bts_movement_controller_create`; the library copies their identifiers.
+  `bts_movement_controller_create` or `bts_navigation_engine_agent_create`; the library copies
+  their identifiers.
 - Destroying a scheduler cancels or joins its outstanding work. Query handles
   may outlive the scheduler, but no handle may be destroyed concurrently with
   another call using that same handle.
 
 ## Threading, errors and exceptions
 
-World mutation and movement-controller calls require external serialization.
+World mutation, navigation-engine mutation/update and movement-controller calls require external
+serialization.
 Immutable snapshots can be queried concurrently. Scheduler submission, query
 polling, waiting and cancellation are thread-safe unless a function's future
 documentation explicitly narrows that guarantee.
@@ -70,7 +72,8 @@ major, negotiate optional behavior through capability flags, and ignore
 unknown tail fields and enum values.
 
 ABI-1 exports are checked against `native/abi/native_api_1.exports` in every
-native test run. A program compiled from the archived ABI 1.1 header and a
+native test run. The complete ABI 1.7 layout/dispatch prefix and every current dispatch signature
+are frozen by compile-time and runtime tests. A program compiled from the archived ABI 1.1 header and a
 legacy ABI-1 plugin are also executed against the current library. A breaking
 binary change requires ABI major 2 and a parallel migration period. Source
 deprecations receive release-note guidance and at least two product minor

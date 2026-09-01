@@ -55,6 +55,7 @@ typedef struct BtsNavigationTrajectory BtsNavigationTrajectory;
 typedef struct BtsMovementController BtsMovementController;
 typedef struct BtsGroundNavigation BtsGroundNavigation;
 typedef struct BtsGroundDebugSnapshot BtsGroundDebugSnapshot;
+typedef struct BtsNavigationEngine BtsNavigationEngine;
 
 typedef int32_t BtsNavigationStatus;
 enum {
@@ -77,7 +78,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 7,
+    BTS_NATIVE_ABI_VERSION_MINOR = 8,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -97,7 +98,8 @@ enum {
     BTS_NATIVE_CAPABILITY_DIAGNOSTICS = UINT64_C(1) << 7,
     BTS_NATIVE_CAPABILITY_VERSIONED_DISPATCH = UINT64_C(1) << 8,
     BTS_NATIVE_CAPABILITY_GROUND_NAVIGATION = UINT64_C(1) << 9,
-    BTS_NATIVE_CAPABILITY_GROUND_DEBUG = UINT64_C(1) << 10
+    BTS_NATIVE_CAPABILITY_GROUND_DEBUG = UINT64_C(1) << 10,
+    BTS_NATIVE_CAPABILITY_ENGINE = UINT64_C(1) << 11
 };
 
 typedef struct BtsStructureHeader {
@@ -473,6 +475,76 @@ typedef struct BtsGroundDebugLink {
     uint32_t reserved;
 } BtsGroundDebugLink;
 
+/** Stale-safe identity of a region or agent owned by one navigation engine. */
+typedef struct BtsNavigationEngineHandle {
+    uint32_t index;
+    uint32_t generation;
+} BtsNavigationEngineHandle;
+
+typedef int32_t BtsNavigationEngineAgentState;
+enum {
+    BTS_NAVIGATION_ENGINE_AGENT_UNKNOWN = 0,
+    BTS_NAVIGATION_ENGINE_AGENT_IDLE = 1,
+    BTS_NAVIGATION_ENGINE_AGENT_MOVING = 2,
+    BTS_NAVIGATION_ENGINE_AGENT_TRAVERSING = 3,
+    BTS_NAVIGATION_ENGINE_AGENT_SUCCEEDED = 4,
+    BTS_NAVIGATION_ENGINE_AGENT_FAILED = 5,
+    BTS_NAVIGATION_ENGINE_AGENT_CANCELLED = 6
+};
+
+/** Product-level engine policy. */
+typedef struct BtsNavigationEngineCreateInfo {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint64_t maximum_diagnostic_records;
+} BtsNavigationEngineCreateInfo;
+
+/** Geometry welding, slope and work budgets for a surface provider. */
+typedef struct BtsSurfaceNavigationSettings {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    float maximum_projection_distance;
+    float edge_weld_tolerance;
+    float maximum_normal_angle_degrees;
+    float normal_change_cost;
+    uint64_t maximum_triangles;
+    uint64_t maximum_edges;
+} BtsSurfaceNavigationSettings;
+
+/** Region identity and immutable build metadata returned by the engine. */
+typedef struct BtsNavigationEngineRegionInfo {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    BtsNavigationEngineHandle handle;
+    uint64_t domain;
+    BtsAabb bounds;
+} BtsNavigationEngineRegionInfo;
+
+/** Accepted movement request metadata. */
+typedef struct BtsNavigationEngineStartInfo {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint64_t request_id;
+    BtsNavigationStatus path_status;
+    uint32_t reserved;
+} BtsNavigationEngineStartInfo;
+
+/** One engine update suitable for direct host movement integration. */
+typedef struct BtsNavigationEngineFrame {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    BtsNavigationEngineHandle agent;
+    uint64_t request_id;
+    BtsNavigationEngineAgentState state;
+    BtsNavigationStatus path_status;
+    BtsMovementCommand movement;
+    BtsVec3 destination;
+    uint64_t segment_index;
+    uint64_t segment_count;
+    uint32_t has_transition;
+    uint32_t reserved;
+} BtsNavigationEngineFrame;
+
 #define BTS_NATIVE_VERSION_INFO_INIT                                                               \
     {sizeof(BtsNativeVersionInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0}
 #define BTS_ERROR_INFO_INIT                                                                        \
@@ -657,6 +729,44 @@ typedef struct BtsGroundDebugLink {
      0}
 #define BTS_GROUND_DEBUG_LINK_INIT                                                                 \
     {sizeof(BtsGroundDebugLink), BTS_NATIVE_STRUCT_VERSION_1, {0, 0, 0}, {0, 0, 0}, 0, 0, 0, 0}
+#define BTS_NAVIGATION_ENGINE_HANDLE_INVALID                                                       \
+    {UINT32_MAX, 0}
+#define BTS_NAVIGATION_ENGINE_CREATE_INFO_INIT                                                     \
+    {sizeof(BtsNavigationEngineCreateInfo), BTS_NATIVE_STRUCT_VERSION_1, UINT64_C(4096)}
+#define BTS_SURFACE_NAVIGATION_SETTINGS_INIT                                                       \
+    {sizeof(BtsSurfaceNavigationSettings),                                                         \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     1.0F,                                                                                         \
+     0.0001F,                                                                                      \
+     100.0F,                                                                                       \
+     0.25F,                                                                                        \
+     UINT64_C(100000),                                                                             \
+     UINT64_C(500000)}
+#define BTS_NAVIGATION_ENGINE_REGION_INFO_INIT                                                     \
+    {sizeof(BtsNavigationEngineRegionInfo),                                                        \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_NAVIGATION_ENGINE_HANDLE_INVALID,                                                         \
+     0,                                                                                            \
+     {{0, 0, 0}, {0, 0, 0}}}
+#define BTS_NAVIGATION_ENGINE_START_INFO_INIT                                                      \
+    {sizeof(BtsNavigationEngineStartInfo),                                                         \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     0,                                                                                            \
+     BTS_NAVIGATION_NOT_READY,                                                                     \
+     0}
+#define BTS_NAVIGATION_ENGINE_FRAME_INIT                                                           \
+    {sizeof(BtsNavigationEngineFrame),                                                             \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_NAVIGATION_ENGINE_HANDLE_INVALID,                                                         \
+     0,                                                                                            \
+     BTS_NAVIGATION_ENGINE_AGENT_UNKNOWN,                                                          \
+     BTS_NAVIGATION_NOT_READY,                                                                     \
+     BTS_MOVEMENT_COMMAND_INIT,                                                                    \
+     {0, 0, 0},                                                                                    \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0}
 
 /** @name Version discovery and diagnostics
  * @{ */
@@ -827,6 +937,77 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_ground_debug_snapshot_get
     const BtsGroundDebugSnapshot* snapshot, uint64_t index, BtsGroundDebugLink* output_link);
 /** @} */
 
+/** @name High-level navigation engine
+ *
+ * Engine mutation, navigation and update calls require external serialization. Region and agent
+ * handles are meaningful only to the engine that issued them and reject stale generations.
+ * @{ */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_create(
+    const BtsNavigationEngineCreateInfo* create_info, BtsNavigationEngine** output_engine);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_engine_destroy(BtsNavigationEngine* engine);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_add_volume(
+    BtsNavigationEngine* engine,
+    const BtsNavigationVolume* volume,
+    BtsNavigationEngineRegionInfo* output_region);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_build_surface(
+    BtsNavigationEngine* engine,
+    const BtsTriangle* triangles,
+    uint64_t triangle_count,
+    const BtsSurfaceNavigationSettings* settings,
+    BtsNavigationEngineRegionInfo* output_region);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_build_ground(
+    BtsNavigationEngine* engine,
+    const BtsTriangle* triangles,
+    uint64_t triangle_count,
+    const BtsAabb* bounds,
+    const BtsGroundNavigationSettings* settings,
+    BtsNavigationEngineRegionInfo* output_region);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_remove_region(
+    BtsNavigationEngine* engine, const BtsNavigationEngineHandle* region);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_agent_create(
+    BtsNavigationEngine* engine,
+    const BtsNavigationAgentProfile* agent,
+    const BtsMovementControllerSettings* movement,
+    BtsNavigationEngineHandle* output_agent);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_agent_destroy(
+    BtsNavigationEngine* engine, const BtsNavigationEngineHandle* agent);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_navigate(
+    BtsNavigationEngine* engine,
+    const BtsNavigationEngineHandle* agent,
+    const BtsVec3* current_position,
+    const BtsVec3* destination,
+    BtsNavigationEngineStartInfo* output_start);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_cancel(
+    BtsNavigationEngine* engine, const BtsNavigationEngineHandle* agent);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_update(
+    BtsNavigationEngine* engine,
+    const BtsNavigationEngineHandle* agent,
+    const BtsMovementState* state,
+    float delta_time,
+    BtsNavigationEngineFrame* output_frame);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_get_status(
+    const BtsNavigationEngine* engine,
+    const BtsNavigationEngineHandle* agent,
+    BtsNavigationEngineFrame* output_frame);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_get_route(
+    const BtsNavigationEngine* engine,
+    const BtsNavigationEngineHandle* agent,
+    BtsNavigationPath** output_path);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_capture_ground_debug(
+    BtsNavigationEngine* engine,
+    const BtsNavigationEngineHandle* region,
+    BtsGroundDebugSnapshot** output_snapshot);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_get_ground_info(
+    const BtsNavigationEngine* engine,
+    const BtsNavigationEngineHandle* region,
+    BtsGroundNavigationInfo* output_info);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_navigate_query(
+    BtsNavigationEngine* engine,
+    const BtsNavigationEngineHandle* agent,
+    const BtsNavigationPathQuery* query,
+    BtsNavigationEngineStartInfo* output_start);
+/** @} */
+
 /** Versioned function table returned by bts_native_get_api(). */
 typedef struct BtsNativeApi {
     uint32_t struct_size;
@@ -935,8 +1116,63 @@ typedef struct BtsNativeApi {
                                                                    uint64_t,
                                                                    BtsGroundDebugPolygon*);
     BtsNavigationStatus(BTS_NATIVE_CALL* ground_debug_get_link)(const BtsGroundDebugSnapshot*,
-                                                                uint64_t,
-                                                                BtsGroundDebugLink*);
+                                                                 uint64_t,
+                                                                 BtsGroundDebugLink*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_create)(const BtsNavigationEngineCreateInfo*,
+                                                        BtsNavigationEngine**);
+    void(BTS_NATIVE_CALL* engine_destroy)(BtsNavigationEngine*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_add_volume)(BtsNavigationEngine*,
+                                                            const BtsNavigationVolume*,
+                                                            BtsNavigationEngineRegionInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_build_surface)(
+        BtsNavigationEngine*,
+        const BtsTriangle*,
+        uint64_t,
+        const BtsSurfaceNavigationSettings*,
+        BtsNavigationEngineRegionInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_build_ground)(
+        BtsNavigationEngine*,
+        const BtsTriangle*,
+        uint64_t,
+        const BtsAabb*,
+        const BtsGroundNavigationSettings*,
+        BtsNavigationEngineRegionInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_remove_region)(BtsNavigationEngine*,
+                                                               const BtsNavigationEngineHandle*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_agent_create)(
+        BtsNavigationEngine*,
+        const BtsNavigationAgentProfile*,
+        const BtsMovementControllerSettings*,
+        BtsNavigationEngineHandle*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_agent_destroy)(BtsNavigationEngine*,
+                                                               const BtsNavigationEngineHandle*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_navigate)(BtsNavigationEngine*,
+                                                          const BtsNavigationEngineHandle*,
+                                                          const BtsVec3*,
+                                                          const BtsVec3*,
+                                                          BtsNavigationEngineStartInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_cancel)(BtsNavigationEngine*,
+                                                        const BtsNavigationEngineHandle*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_update)(BtsNavigationEngine*,
+                                                        const BtsNavigationEngineHandle*,
+                                                        const BtsMovementState*,
+                                                        float,
+                                                        BtsNavigationEngineFrame*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_get_status)(const BtsNavigationEngine*,
+                                                            const BtsNavigationEngineHandle*,
+                                                            BtsNavigationEngineFrame*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_get_route)(const BtsNavigationEngine*,
+                                                           const BtsNavigationEngineHandle*,
+                                                           BtsNavigationPath**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_capture_ground_debug)(
+        BtsNavigationEngine*, const BtsNavigationEngineHandle*, BtsGroundDebugSnapshot**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_get_ground_info)(
+        const BtsNavigationEngine*, const BtsNavigationEngineHandle*, BtsGroundNavigationInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_navigate_query)(
+        BtsNavigationEngine*,
+        const BtsNavigationEngineHandle*,
+        const BtsNavigationPathQuery*,
+        BtsNavigationEngineStartInfo*);
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */

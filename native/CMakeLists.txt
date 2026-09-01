@@ -37,6 +37,25 @@ set(BEYONDTHESTARS_NATIVE_INSTALL_CMAKEDIR
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/sources.cmake")
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/validate_architecture.cmake")
 
+# native_api.h is the single source of truth for the stable C ABI version. Keep
+# the shared-library filename and package metadata mechanically synchronized
+# with the contract foreign-language bindings compile against.
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/include/beyond_the_stars/native_api.h"
+    bts_native_api_header)
+foreach(component MAJOR MINOR PATCH)
+    string(REGEX MATCH
+        "BTS_NATIVE_ABI_VERSION_${component}[ \t]*=[ \t]*([0-9]+)"
+        bts_native_abi_${component}_match
+        "${bts_native_api_header}")
+    if(NOT bts_native_abi_${component}_match)
+        message(FATAL_ERROR
+            "Unable to read ABI ${component} from beyond_the_stars/native_api.h")
+    endif()
+    set(BEYONDTHESTARS_NATIVE_ABI_VERSION_${component} "${CMAKE_MATCH_1}")
+endforeach()
+set(BEYONDTHESTARS_NATIVE_ABI_VERSION
+    "${BEYONDTHESTARS_NATIVE_ABI_VERSION_MAJOR}.${BEYONDTHESTARS_NATIVE_ABI_VERSION_MINOR}.${BEYONDTHESTARS_NATIVE_ABI_VERSION_PATCH}")
+
 # Private targets enforce module boundaries while consumers still install and
 # link one BeyondTheStars::Native product.
 add_library(bts_contracts INTERFACE)
@@ -156,8 +175,8 @@ set_target_properties(beyond_the_stars_c PROPERTIES
     EXPORT_NAME CAPI
     OUTPUT_NAME beyond_the_stars_c
     POSITION_INDEPENDENT_CODE ON
-    VERSION "1.6.0"
-    SOVERSION "1")
+    VERSION "${BEYONDTHESTARS_NATIVE_ABI_VERSION}"
+    SOVERSION "${BEYONDTHESTARS_NATIVE_ABI_VERSION_MAJOR}")
 
 if(BEYONDTHESTARS_NATIVE_INSTALL)
     include(CMakePackageConfigHelpers)
@@ -196,18 +215,27 @@ if(BEYONDTHESTARS_NATIVE_INSTALL)
         "${PROJECT_SOURCE_DIR}/docs/api_stability.md"
         "${PROJECT_SOURCE_DIR}/third_party.md"
         DESTINATION "${CMAKE_INSTALL_DATADIR}/BeyondTheStars")
-    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/licenses/AVOIDANCE_LICENSE"
-        DESTINATION "${CMAKE_INSTALL_DATADIR}/BeyondTheStars/licenses"
-        RENAME AVOIDANCE-LICENSE)
-    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/licenses/DISTANCE_FIELD_LICENSE"
-        DESTINATION "${CMAKE_INSTALL_DATADIR}/BeyondTheStars/licenses"
-        RENAME DISTANCE-FIELD-LICENSE)
-    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/licenses/GROUND_NAVMESH_LICENSE"
-        DESTINATION "${CMAKE_INSTALL_DATADIR}/BeyondTheStars/licenses"
-        RENAME GROUND-NAVMESH-LICENSE)
-    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/licenses/SPATIAL_INDEX_LICENSE"
-        DESTINATION "${CMAKE_INSTALL_DATADIR}/BeyondTheStars/licenses"
-        RENAME SPATIAL-INDEX-LICENSE)
+    # Package only notices for source that is actually linked into this configuration. A notice is
+    # removed together with the last derived source, never merely because that source is scheduled
+    # for a future rewrite.
+    set(bts_required_native_licenses
+        DISTANCE_FIELD_LICENSE
+        SPATIAL_INDEX_LICENSE)
+    if(BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE)
+        list(APPEND bts_required_native_licenses AVOIDANCE_LICENSE)
+    endif()
+    if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
+        list(APPEND bts_required_native_licenses GROUND_NAVMESH_LICENSE)
+    endif()
+    foreach(license_file IN LISTS bts_required_native_licenses)
+        if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/licenses/${license_file}")
+            message(FATAL_ERROR "Required third-party notice is missing: ${license_file}")
+        endif()
+        string(REPLACE "_" "-" installed_license_name "${license_file}")
+        install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/licenses/${license_file}"
+            DESTINATION "${CMAKE_INSTALL_DATADIR}/BeyondTheStars/licenses"
+            RENAME "${installed_license_name}")
+    endforeach()
 endif()
 
 if(BEYONDTHESTARS_NATIVE_BUILD_TESTS)

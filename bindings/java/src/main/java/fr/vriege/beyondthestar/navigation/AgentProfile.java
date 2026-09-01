@@ -65,6 +65,36 @@ public record AgentProfile(
      * @return height 1.8, speed 2, acceleration 8, deceleration 12 and default turn/jerk limits
      */
     public static AgentProfile defaults() {
-        return new AgentProfile(List.of(), List.of(), 0.0F, 1.8F, 2.0F, 8.0F, 12.0F, 64.0F, (float) Math.PI, false);
+        return new AgentProfile(
+                List.of(NavigationDomains.GROUND),
+                List.of(),
+                0.0F,
+                1.8F,
+                2.0F,
+                8.0F,
+                12.0F,
+                64.0F,
+                (float) Math.PI,
+                false);
+    }
+
+    /**
+     * Copies this physical profile with a different domain allow-list.
+     *
+     * @param allowedDomains stable domain identifiers accepted by the agent
+     * @return immutable profile preserving every action and motion limit
+     */
+    public AgentProfile withDomains(List<Long> allowedDomains) {
+        return new AgentProfile(
+                allowedDomains,
+                actions,
+                radius,
+                height,
+                maximumSpeed,
+                maximumAcceleration,
+                maximumDeceleration,
+                maximumJerk,
+                maximumTurnRateRadians,
+                moveOnlyInFacingDirection);
     }
 }

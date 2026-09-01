@@ -5,7 +5,12 @@ import fr.vriege.beyondthestar.geometry.TriangleMesh;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.geometry.VoxelCoordinate;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
+import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.SearchAlgorithm;
+import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
+import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgent;
+import fr.vriege.beyondthestar.navigation.engine.NavigationEngineStart;
+import fr.vriege.beyondthestar.navigation.engine.NavigationRegion;
 import fr.vriege.beyondthestar.navigation.ground.GroundDebugPolygon;
 import fr.vriege.beyondthestar.navigation.ground.GroundDebugQueryState;
 import fr.vriege.beyondthestar.navigation.ground.GroundDebugSnapshot;
@@ -50,10 +55,13 @@ public final class JavaBindingSmokeTest {
     public static void run() {
         BeyondTheStars sdk = BeyondTheStars.loadDefault();
         require(sdk.version().abiMajor() == 1, "unexpected ABI major");
-        require(sdk.version().abiMinor() >= 7, "ABI 1.7 or newer is required");
+        require(sdk.version().abiMinor() >= 8, "ABI 1.8 or newer is required");
         require(
                 sdk.version().capabilities().contains(NativeVersion.Capability.ASYNC_QUERIES),
                 "asynchronous queries must be available");
+        require(
+                sdk.version().capabilities().contains(NativeVersion.Capability.ENGINE),
+                "high-level navigation engine must be available");
         boolean groundNavigationAvailable =
                 sdk.version().capabilities().contains(NativeVersion.Capability.GROUND_NAVIGATION);
         boolean groundDebugAvailable = sdk.version().capabilities().contains(NativeVersion.Capability.GROUND_DEBUG);
@@ -71,7 +79,8 @@ public final class JavaBindingSmokeTest {
                 NavigationTrajectory trajectory = volume.createTrajectory(path, TrajectoryConfig.defaults());
                 MovementController controller =
                         sdk.createMovementController(AgentProfile.defaults(), MovementControllerConfig.defaults());
-                NavigationWorld world = sdk.createWorld()) {
+                NavigationWorld world = sdk.createWorld();
+                NavigationEngine engine = sdk.createNavigationEngine()) {
             require(volume.id() != 0L, "volume id must be allocated");
             List<VoxelCoordinate> replacement = List.of(new VoxelCoordinate(1, 1, 1), new VoxelCoordinate(2, 2, 2));
             require(volume.replaceOccupied(bounds, replacement) == 2L, "batch replacement must report changed cells");
@@ -91,6 +100,24 @@ public final class JavaBindingSmokeTest {
             require(path.info().length() > 0.0F, "path length must be positive");
             verifySearchAlgorithms(volume);
 
+            NavigationRegion engineRegion = engine.addVolume(volume);
+            AgentProfile volumeAgent = AgentProfile.defaults().withDomains(List.of(NavigationDomains.VOLUME));
+            try (NavigationEngineAgent engineAgent =
+                    engine.createAgent(volumeAgent, MovementControllerConfig.defaults())) {
+                NavigationEngineStart engineStart = engineAgent.navigate(request.start(), request.goal());
+                require(engineStart.requestId() != 0L, "engine request id must be allocated");
+                try (NavigationPath engineRoute = engineAgent.route()) {
+                    require(engineRoute.pointCount() >= 2L, "engine must expose its assembled route");
+                }
+                require(
+                        engineAgent
+                                .update(MovementState.stationaryAt(request.start()), 0.1F)
+                                .movement()
+                                .valid(),
+                        "engine must emit a valid movement command");
+            }
+            engine.removeRegion(engineRegion);
+
             NativeException invalidVoxel = expectNativeFailure(() -> volume.setOccupied(-1, 0, 0, true));
             require(
                     invalidVoxel.status() == NativeStatus.INVALID_ARGUMENT,
@@ -102,8 +129,10 @@ public final class JavaBindingSmokeTest {
                     "out-of-range path access must report INVALID_ARGUMENT");
 
             BeyondTheStars secondSdk = BeyondTheStars.load(sdk.nativeLibrary());
-            try (NavigationWorld foreignWorld = secondSdk.createWorld()) {
+            try (NavigationWorld foreignWorld = secondSdk.createWorld();
+                    NavigationEngine foreignEngine = secondSdk.createNavigationEngine()) {
                 expectFailure(IllegalArgumentException.class, () -> foreignWorld.addVolume(volume));
+                expectFailure(IllegalArgumentException.class, () -> foreignEngine.removeRegion(engineRegion));
             }
 
             TrajectoryInfo trajectoryInfo = trajectory.info();
@@ -198,6 +227,17 @@ public final class JavaBindingSmokeTest {
             require(
                     debug.polygons().stream().anyMatch(GroundDebugPolygon::corridor),
                     "ground debug must annotate the final corridor");
+        }
+
+        try (NavigationEngine engine = sdk.createNavigationEngine()) {
+            NavigationRegion region =
+                    engine.buildGround(groundGeometry, groundBounds, GroundNavigationConfig.defaults());
+            GroundNavigationInfo info = engine.groundInfo(region);
+            require(info.polygonCount() > 0L, "engine ground region must expose build statistics");
+            require(
+                    !engine.captureGroundDebug(region).polygons().isEmpty(),
+                    "engine ground region must expose renderable polygons");
+            engine.removeRegion(region);
         }
     }
 

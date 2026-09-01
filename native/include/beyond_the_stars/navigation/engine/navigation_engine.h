@@ -3,6 +3,8 @@
 #include <beyond_the_stars/navigation/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/navigation/engine/navigation_engine_types.h>
 #include <beyond_the_stars/navigation/observability/navigation_diagnostics.h>
+#include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
+#include <beyond_the_stars/navigation/runtime/navigation_action_system.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
 
 #include <memory>
@@ -12,15 +14,13 @@
 namespace beyond_the_stars {
 
 class GeometryProvider;
-class INavigationProvider;
-struct NavigationServiceRequestSettings;
 class Volume;
 
 /// High-level composition root for the common build -> agent -> navigate -> update workflow.
 ///
 /// NavigationEngine owns region and agent lifetimes, hides provider identifiers and supplies safe
 /// product defaults. It is the recommended application boundary. NavigationService and individual
-/// providers remain available as expert APIs for integrations requiring complete policy control.
+/// providers remain available as specialized APIs for integrations requiring complete policy control.
 /// Like NavigationService, mutate and update one engine from a single gameplay thread.
 class NavigationEngine final {
 public:
@@ -33,9 +33,9 @@ public:
 
     [[nodiscard]] bool valid() const noexcept;
 
-    /// Registers a ready provider. This is the escape hatch for custom provider implementations.
+    /// Registers a custom backend. Ordinary integrations should use the build helpers below.
     [[nodiscard]] NavigationRegionResult
-    addProvider(std::shared_ptr<const INavigationProvider> provider);
+    registerProvider(std::shared_ptr<const INavigationProvider> provider);
     [[nodiscard]] NavigationRegionResult addVolume(std::shared_ptr<const Volume> volume);
     [[nodiscard]] NavigationRegionResult buildSurface(const GeometryProvider& geometry,
                                                       const SurfaceBuildSettings& settings = {});
@@ -43,13 +43,20 @@ public:
     [[nodiscard]] NavigationRegionResult buildGround(const GeometryProvider& geometry,
                                                      Aabb bounds,
                                                      const NavigationGroundSettings& settings = {});
-    [[nodiscard]] NavigationRegionResult buildGroundAdvanced(const GeometryProvider& geometry,
-                                                             Aabb bounds,
-                                                             const GroundBuildSettings& settings);
+    [[nodiscard]] NavigationRegionResult buildGround(const GeometryProvider& geometry,
+                                                     Aabb bounds,
+                                                     const GroundBuildSettings& settings);
     [[nodiscard]] std::optional<GroundDebugSnapshot>
-    groundDebugSnapshot(NavigationRegionHandle region) const;
+    captureGroundDebug(NavigationRegionHandle region) const;
+    [[nodiscard]] std::optional<GroundField>
+    groundInfo(NavigationRegionHandle region) const;
 #endif
     bool removeRegion(NavigationRegionHandle region);
+
+    [[nodiscard]] std::optional<NavTransitionId>
+    connectRegions(const NavigationConnection& connection);
+    bool registerTraversalAction(NavAction action, NavigationActionRegistration registration);
+    bool unregisterTraversalAction(NavAction action);
 
     [[nodiscard]] std::optional<NavigationEngineAgentHandle>
     createAgent(const NavigationAgentSettings& settings = {});
@@ -57,11 +64,10 @@ public:
 
     [[nodiscard]] NavigationStartResult
     navigate(NavigationEngineAgentHandle agent, Vec3 currentPosition, Vec3 destination);
-    [[nodiscard]] NavigationStartResult
-    navigateAdvanced(NavigationEngineAgentHandle agent,
-                     Vec3 currentPosition,
-                     Vec3 destination,
-                     const NavigationServiceRequestSettings& settings);
+    [[nodiscard]] NavigationStartResult navigate(NavigationEngineAgentHandle agent,
+                                                 Vec3 currentPosition,
+                                                 Vec3 destination,
+                                                 const NavigationRequestSettings& settings);
     bool cancel(NavigationEngineAgentHandle agent);
     void cancelAll();
 
@@ -70,14 +76,11 @@ public:
     [[nodiscard]] NavigationEngineFrame status(NavigationEngineAgentHandle agent) const;
     [[nodiscard]] std::optional<NavigationRouteView> route(NavigationEngineAgentHandle agent) const;
 
-    [[nodiscard]] std::optional<NavTransitionId> connect(const NavigationConnection& connection);
-    bool registerActionHandler(NavAction action, NavigationActionRegistration registration);
-    bool unregisterActionHandler(NavAction action);
-
     [[nodiscard]] std::size_t regionCount() const noexcept;
     [[nodiscard]] std::size_t agentCount() const noexcept;
+
     [[nodiscard]] NavigationTransitionGenerationReport automaticTransitionReport() const;
-    [[nodiscard]] std::vector<NavigationLogRecord> diagnostics() const;
+    [[nodiscard]] std::vector<NavigationLogRecord> diagnosticRecords() const;
     void clearDiagnostics() noexcept;
 
 private:

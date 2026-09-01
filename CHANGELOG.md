@@ -20,9 +20,21 @@ independently as documented in `docs/api_stability.md`.
   packaging, native integration runners and validated reference Javadoc.
 - ABI 1.7 ground settings expose a survivable fall distance and generate
   direction-preserving downward off-mesh links independently from jump links.
+- ABI 1.8 adds the `NavigationEngine` composition root, generation-safe region and agent handles,
+  Ground/Surface/Volume registration, configured route requests, movement frames and ground
+  diagnostic snapshots/statistics.
+- Exact ABI 1.7 layout-prefix and current dispatch-signature regression tests.
+- A high-level Java `navigation.engine` package and stable built-in navigation-domain identifiers.
 
 ### Changed
 
 - The C foreign-function implementation is split into core, runtime, motion
   and dispatch modules; C++ internals remain hidden from the shared library.
 - Product version and C ABI version are now reported separately.
+- The shared-library version is derived from `native_api.h`, making the ABI header the single
+  version source for CMake and foreign bindings.
+- Minecraft ground planning now uses `NavigationEngine` rather than assembling a provider directly.
+- Native architecture checks cover registries, observability, Ground and avoidance in addition to
+  the core layer chain.
+- Installed third-party notices are selected from the modules actually linked into a package;
+  notices remain mandatory until their last covered source has been replaced.

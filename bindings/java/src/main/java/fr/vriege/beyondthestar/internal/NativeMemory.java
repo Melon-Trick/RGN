@@ -8,7 +8,9 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
+import fr.vriege.beyondthestar.navigation.engine.SurfaceNavigationConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
+import fr.vriege.beyondthestar.navigation.movement.MovementCommand;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.query.AsyncPathQuery;
@@ -20,7 +22,7 @@ import java.lang.foreign.MemorySegment;
 import java.time.Duration;
 import java.util.List;
 
-/** Exact ABI 1.7 structure layouts. This package is not part of the public Java API. */
+/** Exact ABI 1.8 structure layouts. This package is not part of the public Java API. */
 public final class NativeMemory {
     public static final int NATIVE_API_SIZE = NativeAbi.Size.NATIVE_API;
     public static final int VERSION_INFO_SIZE = NativeAbi.Size.VERSION_INFO;
@@ -47,6 +49,12 @@ public final class NativeMemory {
     public static final int GROUND_DEBUG_TILE_SIZE = NativeAbi.Size.GROUND_DEBUG_TILE;
     public static final int GROUND_DEBUG_POLYGON_SIZE = NativeAbi.Size.GROUND_DEBUG_POLYGON;
     public static final int GROUND_DEBUG_LINK_SIZE = NativeAbi.Size.GROUND_DEBUG_LINK;
+    public static final int ENGINE_HANDLE_SIZE = NativeAbi.Size.ENGINE_HANDLE;
+    public static final int ENGINE_CREATE_INFO_SIZE = NativeAbi.Size.ENGINE_CREATE_INFO;
+    public static final int SURFACE_SETTINGS_SIZE = NativeAbi.Size.SURFACE_SETTINGS;
+    public static final int ENGINE_REGION_INFO_SIZE = NativeAbi.Size.ENGINE_REGION_INFO;
+    public static final int ENGINE_START_INFO_SIZE = NativeAbi.Size.ENGINE_START_INFO;
+    public static final int ENGINE_FRAME_SIZE = NativeAbi.Size.ENGINE_FRAME;
 
     private static final int STRUCT_VERSION = 1;
 
@@ -144,6 +152,38 @@ public final class NativeMemory {
         writeVec3(target, NativeAbi.MovementState.ACCELERATION, state.acceleration());
         writeVec3(target, NativeAbi.MovementState.FORWARD, state.forward());
         writeVec3(target, NativeAbi.MovementState.UP, state.up());
+    }
+
+    public static void writeEngineHandle(MemorySegment target, long offset, int index, int generation) {
+        target.set(JAVA_INT, offset + NativeAbi.EngineHandle.INDEX, index);
+        target.set(JAVA_INT, offset + NativeAbi.EngineHandle.GENERATION, generation);
+    }
+
+    public static void writeSurfaceConfig(MemorySegment target, SurfaceNavigationConfig config) {
+        target.set(
+                JAVA_FLOAT, NativeAbi.SurfaceSettings.MAXIMUM_PROJECTION_DISTANCE, config.maximumProjectionDistance());
+        target.set(JAVA_FLOAT, NativeAbi.SurfaceSettings.EDGE_WELD_TOLERANCE, config.edgeWeldTolerance());
+        target.set(
+                JAVA_FLOAT, NativeAbi.SurfaceSettings.MAXIMUM_NORMAL_ANGLE_DEGREES, config.maximumNormalAngleDegrees());
+        target.set(JAVA_FLOAT, NativeAbi.SurfaceSettings.NORMAL_CHANGE_COST, config.normalChangeCost());
+        target.set(JAVA_LONG, NativeAbi.SurfaceSettings.MAXIMUM_TRIANGLES, config.maximumTriangles());
+        target.set(JAVA_LONG, NativeAbi.SurfaceSettings.MAXIMUM_EDGES, config.maximumEdges());
+    }
+
+    public static MovementCommand readMovementCommand(MemorySegment source, long offset) {
+        return new MovementCommand(
+                readVec3(source, offset + NativeAbi.MovementCommand.DESIRED_DIRECTION),
+                readVec3(source, offset + NativeAbi.MovementCommand.DESIRED_VELOCITY),
+                readVec3(source, offset + NativeAbi.MovementCommand.DESIRED_ACCELERATION),
+                readVec3(source, offset + NativeAbi.MovementCommand.DESIRED_JERK),
+                readVec3(source, offset + NativeAbi.MovementCommand.DESIRED_FORWARD),
+                readVec3(source, offset + NativeAbi.MovementCommand.DESIRED_UP),
+                readVec3(source, offset + NativeAbi.MovementCommand.TARGET),
+                source.get(JAVA_FLOAT, offset + NativeAbi.MovementCommand.DESIRED_SPEED),
+                source.get(JAVA_FLOAT, offset + NativeAbi.MovementCommand.REMAINING_DISTANCE),
+                source.get(JAVA_LONG, offset + NativeAbi.MovementCommand.PATH_POINT_INDEX),
+                source.get(JAVA_INT, offset + NativeAbi.MovementCommand.REACHED_PATH_END) != 0,
+                source.get(JAVA_INT, offset + NativeAbi.MovementCommand.VALID) != 0);
     }
 
     public static void writeGroundConfig(MemorySegment target, GroundNavigationConfig config) {

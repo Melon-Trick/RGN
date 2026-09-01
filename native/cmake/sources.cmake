@@ -10,6 +10,7 @@ file(GLOB_RECURSE BEYONDTHESTARS_NATIVE_INTERNAL_HEADERS CONFIGURE_DEPENDS
 set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_core.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_dispatch.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_engine.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_ground.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_motion.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_runtime.cpp"

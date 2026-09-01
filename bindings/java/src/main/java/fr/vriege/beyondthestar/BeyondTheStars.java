@@ -7,6 +7,8 @@ import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeLibraryLoader;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
+import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
+import fr.vriege.beyondthestar.navigation.engine.NavigationEngineConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigation;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementController;
@@ -26,7 +28,7 @@ import java.util.Objects;
 /**
  * Root of the Java SDK and capability boundary for one native library instance.
  *
- * <p>Loading resolves every ABI 1.7 function, reads the native version structure and rejects an
+ * <p>Loading resolves every required ABI 1.8 function, reads the native version structure and rejects an
  * incompatible binary immediately. The object itself owns no closeable native handle and is
  * intended to live for the duration of the process. Native libraries loaded by the JVM cannot be
  * reliably unloaded while SDK objects may still exist.</p>
@@ -98,6 +100,33 @@ public final class BeyondTheStars {
      */
     public Path nativeLibrary() {
         return nativeFunctions.library();
+    }
+
+    /**
+     * Creates the high-level navigation composition root recommended for applications.
+     *
+     * @param config diagnostics and engine-level resource policy
+     * @return owned navigation engine
+     */
+    public NavigationEngine createNavigationEngine(NavigationEngineConfig config) {
+        Objects.requireNonNull(config, "config");
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment nativeConfig = NativeMemory.structure(arena, NativeMemory.ENGINE_CREATE_INFO_SIZE);
+            nativeConfig.set(
+                    java.lang.foreign.ValueLayout.JAVA_LONG,
+                    NativeAbi.EngineCreateInfo.MAXIMUM_DIAGNOSTIC_RECORDS,
+                    config.maximumDiagnosticRecords());
+            return new NavigationEngine(nativeFunctions, nativeFunctions.engineCreate(nativeConfig, arena));
+        }
+    }
+
+    /**
+     * Creates a navigation engine with bounded production defaults.
+     *
+     * @return owned navigation engine
+     */
+    public NavigationEngine createNavigationEngine() {
+        return createNavigationEngine(NavigationEngineConfig.defaults());
     }
 
     /**

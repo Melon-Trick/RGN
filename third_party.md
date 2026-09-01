@@ -1,7 +1,8 @@
 # Third-party notices
 
-BeyondTheStars is distributed as one source tree and one CMake target. The
-components below are integrated source, not public package dependencies,
+BeyondTheStars is distributed as one source tree and two public CMake products: the native C++
+library and its stable C ABI. Private object modules enforce internal boundaries without becoming
+consumer dependencies. The components below are integrated source, not public package dependencies,
 submodules, nested repositories or runtime downloads.
 
 ## Foundation
@@ -25,10 +26,15 @@ legally required notices or stable serialized-format markers only.
 | `navigation/ground` | [Recast Navigation](https://github.com/recastnavigation/recastnavigation) | `9f4ce64458dfae86e1239c525ddc219c4e9e06f1` | zlib |
 | `navigation/spatial` | [libmorton](https://github.com/Forceflow/libmorton), inherited through the foundation snapshot | foundation revision above | MIT |
 
-The corresponding licence texts are centralized in `native/licenses` and are
-installed with the package. Only the library code and required notices are
+The corresponding licence texts are centralized in `native/licenses`. Installation is conditional:
+a package receives only the notices for integrated source actually linked by its selected features.
+Only the library code and currently required notices are
 kept; upstream examples, demos, CI metadata, package files and nested `.git`
 directories are not included.
+
+A notice is deleted only after the last copied or derived source covered by it has been replaced and
+the replacement's provenance has been reviewed. Rewriting file names, APIs or surrounding code does
+not by itself remove an upstream licence obligation.
 
 ## Test-only infrastructure
 

@@ -4,10 +4,15 @@ import fr.vriege.beyondthestar.BeyondTheStars;
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.TriangleMesh;
 import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.navigation.AgentProfile;
+import fr.vriege.beyondthestar.navigation.NavigationDomains;
+import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
+import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgent;
+import fr.vriege.beyondthestar.navigation.engine.NavigationRegion;
 import fr.vriege.beyondthestar.navigation.ground.GroundDebugSnapshot;
-import fr.vriege.beyondthestar.navigation.ground.GroundNavigation;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationInfo;
+import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathPoint;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
@@ -161,9 +166,9 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
             float[] nativeTriangles = MinecraftNavigationCoordinates.toNavigationTriangleSoup(worldTriangles);
             Bounds3 bounds = new Bounds3(toVec3(geometry.minimum()), toVec3(geometry.maximum()));
             GroundNavigationConfig config = minecraftGroundConfig(start);
-            try (GroundNavigation navigation =
-                    sdk.createGroundNavigation(new TriangleMesh(nativeTriangles), bounds, config)) {
-                GroundNavigationInfo info = navigation.info();
+            try (NavigationEngine navigation = sdk.createNavigationEngine()) {
+                NavigationRegion region = navigation.buildGround(new TriangleMesh(nativeTriangles), bounds, config);
+                GroundNavigationInfo info = navigation.groundInfo(region);
                 GroundQueryEvidence evidence =
                         GroundQueryEvidence.collect(worldTriangles, start.position(), config, info);
                 long queryStarted = System.nanoTime();
@@ -172,8 +177,10 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
                         .withClearance(config.agentRadius() + PREFERRED_WALL_MARGIN, CLEARANCE_WEIGHT)
                         .withSmoothing(4);
                 NavigationPath path;
-                try {
-                    path = navigation.findPath(query);
+                try (NavigationEngineAgent agent =
+                        navigation.createAgent(minecraftAgent(config), MovementControllerConfig.defaults())) {
+                    agent.navigate(query);
+                    path = agent.route();
                 } catch (RuntimeException failure) {
                     if (!Thread.currentThread().isInterrupted() && request == activeRequest) {
                         NavigationQueryDiagnostics diagnostics = evidence.diagnostics(
@@ -186,7 +193,7 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
                                 null,
                                 true,
                                 diagnostics,
-                                captureDebugSnapshot(navigation, info, config),
+                                captureDebugSnapshot(navigation, region, info, config),
                                 details,
                                 performance(captureNanos, queryStarted - buildStarted, System.nanoTime() - queryStarted)
                                         + " · "
@@ -205,7 +212,7 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
                             path,
                             geometry.finalTarget(),
                             diagnostics,
-                            captureDebugSnapshot(navigation, info, config),
+                            captureDebugSnapshot(navigation, region, info, config),
                             null,
                             performance(captureNanos, queryStarted - buildStarted, System.nanoTime() - queryStarted)
                                     + " · "
@@ -359,6 +366,20 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
                 8_192L);
     }
 
+    private static AgentProfile minecraftAgent(GroundNavigationConfig config) {
+        return new AgentProfile(
+                List.of(NavigationDomains.GROUND),
+                List.of(),
+                config.agentRadius(),
+                config.agentHeight(),
+                4.0F,
+                12.0F,
+                16.0F,
+                96.0F,
+                (float) (Math.PI * 2.0),
+                false);
+    }
+
     private static String diagnosticMessage(
             RuntimeException failure, GroundNavigationInfo info, WorldVector start, WorldVector planningTarget) {
         String message = failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage();
@@ -404,9 +425,12 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
     }
 
     private static NavigationMeshDebugSnapshot captureDebugSnapshot(
-            GroundNavigation navigation, GroundNavigationInfo info, GroundNavigationConfig config) {
+            NavigationEngine navigation,
+            NavigationRegion region,
+            GroundNavigationInfo info,
+            GroundNavigationConfig config) {
         try {
-            GroundDebugSnapshot snapshot = navigation.debugSnapshot();
+            GroundDebugSnapshot snapshot = navigation.captureGroundDebug(region);
             return new NavigationMeshDebugSnapshot(
                     NavigationMeshQueryState.valueOf(snapshot.queryState().name()),
                     toWorldVector(snapshot.queryStart()),

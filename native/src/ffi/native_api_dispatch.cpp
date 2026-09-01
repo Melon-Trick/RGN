@@ -71,6 +71,22 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requestedAbiMajo
     api.ground_debug_get_tile = &bts_ground_debug_snapshot_get_tile;
     api.ground_debug_get_polygon = &bts_ground_debug_snapshot_get_polygon;
     api.ground_debug_get_link = &bts_ground_debug_snapshot_get_link;
+    api.engine_create = &bts_navigation_engine_create;
+    api.engine_destroy = &bts_navigation_engine_destroy;
+    api.engine_add_volume = &bts_navigation_engine_add_volume;
+    api.engine_build_surface = &bts_navigation_engine_build_surface;
+    api.engine_build_ground = &bts_navigation_engine_build_ground;
+    api.engine_remove_region = &bts_navigation_engine_remove_region;
+    api.engine_agent_create = &bts_navigation_engine_agent_create;
+    api.engine_agent_destroy = &bts_navigation_engine_agent_destroy;
+    api.engine_navigate = &bts_navigation_engine_navigate;
+    api.engine_cancel = &bts_navigation_engine_cancel;
+    api.engine_update = &bts_navigation_engine_update;
+    api.engine_get_status = &bts_navigation_engine_get_status;
+    api.engine_get_route = &bts_navigation_engine_get_route;
+    api.engine_capture_ground_debug = &bts_navigation_engine_capture_ground_debug;
+    api.engine_get_ground_info = &bts_navigation_engine_get_ground_info;
+    api.engine_navigate_query = &bts_navigation_engine_navigate_query;
 
     const std::size_t outputSize = outputApi->struct_size;
     std::memcpy(outputApi, &api, std::min(outputSize, sizeof(api)));

@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.7. */
+/** Canonical 64-bit memory contract for native ABI 1.8. */
 public final class NativeAbi {
     public static final int POINTER_SIZE = 8;
 
@@ -15,7 +15,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 440;
+        public static final int NATIVE_API = 568;
         public static final int VERSION_INFO = 48;
         public static final int ERROR_INFO = 268;
         public static final int VOLUME_CONFIG = 64;
@@ -40,6 +40,12 @@ public final class NativeAbi {
         public static final int GROUND_DEBUG_TILE = 64;
         public static final int GROUND_DEBUG_POLYGON = 104;
         public static final int GROUND_DEBUG_LINK = 48;
+        public static final int ENGINE_HANDLE = 8;
+        public static final int ENGINE_CREATE_INFO = 16;
+        public static final int SURFACE_SETTINGS = 40;
+        public static final int ENGINE_REGION_INFO = 48;
+        public static final int ENGINE_START_INFO = 24;
+        public static final int ENGINE_FRAME = 192;
 
         private Size() {}
     }
@@ -136,6 +142,22 @@ public final class NativeAbi {
         public static final long GROUND_DEBUG_GET_TILE = 416;
         public static final long GROUND_DEBUG_GET_POLYGON = 424;
         public static final long GROUND_DEBUG_GET_LINK = 432;
+        public static final long ENGINE_CREATE = 440;
+        public static final long ENGINE_DESTROY = 448;
+        public static final long ENGINE_ADD_VOLUME = 456;
+        public static final long ENGINE_BUILD_SURFACE = 464;
+        public static final long ENGINE_BUILD_GROUND = 472;
+        public static final long ENGINE_REMOVE_REGION = 480;
+        public static final long ENGINE_AGENT_CREATE = 488;
+        public static final long ENGINE_AGENT_DESTROY = 496;
+        public static final long ENGINE_NAVIGATE = 504;
+        public static final long ENGINE_CANCEL = 512;
+        public static final long ENGINE_UPDATE = 520;
+        public static final long ENGINE_GET_STATUS = 528;
+        public static final long ENGINE_GET_ROUTE = 536;
+        public static final long ENGINE_CAPTURE_GROUND_DEBUG = 544;
+        public static final long ENGINE_GET_GROUND_INFO = 552;
+        public static final long ENGINE_NAVIGATE_QUERY = 560;
 
         private Api() {}
     }
@@ -426,6 +448,59 @@ public final class NativeAbi {
         private GroundDebugLink() {}
     }
 
+    public static final class EngineHandle {
+        public static final long INDEX = 0;
+        public static final long GENERATION = 4;
+
+        private EngineHandle() {}
+    }
+
+    public static final class EngineCreateInfo {
+        public static final long MAXIMUM_DIAGNOSTIC_RECORDS = 8;
+
+        private EngineCreateInfo() {}
+    }
+
+    public static final class SurfaceSettings {
+        public static final long MAXIMUM_PROJECTION_DISTANCE = 8;
+        public static final long EDGE_WELD_TOLERANCE = 12;
+        public static final long MAXIMUM_NORMAL_ANGLE_DEGREES = 16;
+        public static final long NORMAL_CHANGE_COST = 20;
+        public static final long MAXIMUM_TRIANGLES = 24;
+        public static final long MAXIMUM_EDGES = 32;
+
+        private SurfaceSettings() {}
+    }
+
+    public static final class EngineRegionInfo {
+        public static final long HANDLE = 8;
+        public static final long DOMAIN = 16;
+        public static final long BOUNDS = 24;
+
+        private EngineRegionInfo() {}
+    }
+
+    public static final class EngineStartInfo {
+        public static final long REQUEST_ID = 8;
+        public static final long PATH_STATUS = 16;
+
+        private EngineStartInfo() {}
+    }
+
+    public static final class EngineFrame {
+        public static final long AGENT = 8;
+        public static final long REQUEST_ID = 16;
+        public static final long STATE = 24;
+        public static final long PATH_STATUS = 28;
+        public static final long MOVEMENT = 32;
+        public static final long DESTINATION = 152;
+        public static final long SEGMENT_INDEX = 168;
+        public static final long SEGMENT_COUNT = 176;
+        public static final long HAS_TRANSITION = 184;
+
+        private EngineFrame() {}
+    }
+
     /** Returns every native layout value directly consumed by the Java binding. */
     public static Map<String, Long> contract() {
         return Map.ofEntries(
@@ -473,6 +548,12 @@ public final class NativeAbi {
                 entry("BtsGroundDebugTile.size", Size.GROUND_DEBUG_TILE),
                 entry("BtsGroundDebugPolygon.size", Size.GROUND_DEBUG_POLYGON),
                 entry("BtsGroundDebugLink.size", Size.GROUND_DEBUG_LINK),
+                entry("BtsNavigationEngineHandle.size", Size.ENGINE_HANDLE),
+                entry("BtsNavigationEngineCreateInfo.size", Size.ENGINE_CREATE_INFO),
+                entry("BtsSurfaceNavigationSettings.size", Size.SURFACE_SETTINGS),
+                entry("BtsNavigationEngineRegionInfo.size", Size.ENGINE_REGION_INFO),
+                entry("BtsNavigationEngineStartInfo.size", Size.ENGINE_START_INFO),
+                entry("BtsNavigationEngineFrame.size", Size.ENGINE_FRAME),
                 entry("BtsNativeApi.size", Size.NATIVE_API),
                 entry("BtsNativeApi.abi_major", Api.ABI_MAJOR),
                 entry("BtsNativeApi.abi_minor", Api.ABI_MINOR),
@@ -527,6 +608,46 @@ public final class NativeAbi {
                 entry("BtsNativeApi.ground_debug_get_tile", Api.GROUND_DEBUG_GET_TILE),
                 entry("BtsNativeApi.ground_debug_get_polygon", Api.GROUND_DEBUG_GET_POLYGON),
                 entry("BtsNativeApi.ground_debug_get_link", Api.GROUND_DEBUG_GET_LINK),
+                entry("BtsNativeApi.engine_create", Api.ENGINE_CREATE),
+                entry("BtsNativeApi.engine_destroy", Api.ENGINE_DESTROY),
+                entry("BtsNativeApi.engine_add_volume", Api.ENGINE_ADD_VOLUME),
+                entry("BtsNativeApi.engine_build_surface", Api.ENGINE_BUILD_SURFACE),
+                entry("BtsNativeApi.engine_build_ground", Api.ENGINE_BUILD_GROUND),
+                entry("BtsNativeApi.engine_remove_region", Api.ENGINE_REMOVE_REGION),
+                entry("BtsNativeApi.engine_agent_create", Api.ENGINE_AGENT_CREATE),
+                entry("BtsNativeApi.engine_agent_destroy", Api.ENGINE_AGENT_DESTROY),
+                entry("BtsNativeApi.engine_navigate", Api.ENGINE_NAVIGATE),
+                entry("BtsNativeApi.engine_cancel", Api.ENGINE_CANCEL),
+                entry("BtsNativeApi.engine_update", Api.ENGINE_UPDATE),
+                entry("BtsNativeApi.engine_get_status", Api.ENGINE_GET_STATUS),
+                entry("BtsNativeApi.engine_get_route", Api.ENGINE_GET_ROUTE),
+                entry("BtsNativeApi.engine_capture_ground_debug", Api.ENGINE_CAPTURE_GROUND_DEBUG),
+                entry("BtsNativeApi.engine_get_ground_info", Api.ENGINE_GET_GROUND_INFO),
+                entry("BtsNativeApi.engine_navigate_query", Api.ENGINE_NAVIGATE_QUERY),
+                entry("BtsNavigationEngineHandle.index", EngineHandle.INDEX),
+                entry("BtsNavigationEngineHandle.generation", EngineHandle.GENERATION),
+                entry(
+                        "BtsNavigationEngineCreateInfo.maximum_diagnostic_records",
+                        EngineCreateInfo.MAXIMUM_DIAGNOSTIC_RECORDS),
+                entry(
+                        "BtsSurfaceNavigationSettings.maximum_projection_distance",
+                        SurfaceSettings.MAXIMUM_PROJECTION_DISTANCE),
+                entry("BtsSurfaceNavigationSettings.maximum_triangles", SurfaceSettings.MAXIMUM_TRIANGLES),
+                entry("BtsSurfaceNavigationSettings.maximum_edges", SurfaceSettings.MAXIMUM_EDGES),
+                entry("BtsNavigationEngineRegionInfo.handle", EngineRegionInfo.HANDLE),
+                entry("BtsNavigationEngineRegionInfo.domain", EngineRegionInfo.DOMAIN),
+                entry("BtsNavigationEngineRegionInfo.bounds", EngineRegionInfo.BOUNDS),
+                entry("BtsNavigationEngineStartInfo.request_id", EngineStartInfo.REQUEST_ID),
+                entry("BtsNavigationEngineStartInfo.path_status", EngineStartInfo.PATH_STATUS),
+                entry("BtsNavigationEngineFrame.agent", EngineFrame.AGENT),
+                entry("BtsNavigationEngineFrame.request_id", EngineFrame.REQUEST_ID),
+                entry("BtsNavigationEngineFrame.state", EngineFrame.STATE),
+                entry("BtsNavigationEngineFrame.path_status", EngineFrame.PATH_STATUS),
+                entry("BtsNavigationEngineFrame.movement", EngineFrame.MOVEMENT),
+                entry("BtsNavigationEngineFrame.destination", EngineFrame.DESTINATION),
+                entry("BtsNavigationEngineFrame.segment_index", EngineFrame.SEGMENT_INDEX),
+                entry("BtsNavigationEngineFrame.segment_count", EngineFrame.SEGMENT_COUNT),
+                entry("BtsNavigationEngineFrame.has_transition", EngineFrame.HAS_TRANSITION),
                 entry("BtsNativeVersionInfo.api_major", VersionInfo.API_MAJOR),
                 entry("BtsNativeVersionInfo.api_minor", VersionInfo.API_MINOR),
                 entry("BtsNativeVersionInfo.api_patch", VersionInfo.API_PATCH),

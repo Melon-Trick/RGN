@@ -39,11 +39,113 @@ static int test_version_and_dispatch(void) {
         || api.abi_major != BTS_NATIVE_ABI_VERSION_MAJOR
         || api.volume_create == NULL // NOLINT(misc-include-cleaner): C NULL macro.
         || api.path_get_count == NULL || api.scheduler_submit == NULL
-        || api.movement_update == NULL)
+        || api.movement_update == NULL || api.engine_create == NULL
+        || (version.capabilities & BTS_NATIVE_CAPABILITY_ENGINE) == 0)
         return 5;
     if (bts_native_get_api(BTS_NATIVE_ABI_VERSION_MAJOR + 1U, &api)
         != BTS_NAVIGATION_INCOMPATIBLE_ABI)
         return 6;
+    return 0;
+}
+
+static uint64_t stable_identifier(const char* name) {
+    uint64_t value = UINT64_C(14695981039346656037);
+    while (*name != '\0') {
+        value ^= (unsigned char)*name;
+        value *= UINT64_C(1099511628211);
+        ++name;
+    }
+    return value == 0 ? 1 : value;
+}
+
+static int test_navigation_engine(void) {
+    const BtsAabb bounds = {{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}};
+    BtsNavigationVolumeCreateInfo volume_info = BTS_NAVIGATION_VOLUME_CREATE_INFO_INIT;
+    volume_info.bounds = bounds;
+    volume_info.voxel_size = 1.0F;
+    volume_info.maximum_voxels = 64;
+    BtsNavigationVolume* volume = NULL;
+    if (bts_navigation_volume_create(&volume_info, &volume) != BTS_NAVIGATION_SUCCESS)
+        return 40;
+
+    BtsNavigationEngineCreateInfo engine_info = BTS_NAVIGATION_ENGINE_CREATE_INFO_INIT;
+    BtsNavigationEngine* engine = NULL;
+    if (bts_navigation_engine_create(&engine_info, &engine) != BTS_NAVIGATION_SUCCESS
+        || engine == NULL) {
+        bts_navigation_volume_destroy(volume);
+        return 41;
+    }
+
+    BtsNavigationEngineRegionInfo region = BTS_NAVIGATION_ENGINE_REGION_INFO_INIT;
+    if (bts_navigation_engine_add_volume(engine, volume, &region) != BTS_NAVIGATION_SUCCESS
+        || region.handle.generation == 0) {
+        bts_navigation_engine_destroy(engine);
+        bts_navigation_volume_destroy(volume);
+        return 42;
+    }
+
+    const uint64_t volume_domain = stable_identifier("beyond-the-stars.volume");
+    BtsNavigationAgentProfile profile = BTS_NAVIGATION_AGENT_PROFILE_INIT;
+    profile.domains = &volume_domain;
+    profile.domain_count = 1;
+    BtsMovementControllerSettings movement_info = BTS_MOVEMENT_CONTROLLER_SETTINGS_INIT;
+    BtsNavigationEngineHandle agent = BTS_NAVIGATION_ENGINE_HANDLE_INVALID;
+    if (bts_navigation_engine_agent_create(engine, &profile, &movement_info, &agent)
+            != BTS_NAVIGATION_SUCCESS
+        || agent.generation == 0) {
+        bts_navigation_engine_destroy(engine);
+        bts_navigation_volume_destroy(volume);
+        return 43;
+    }
+
+    const BtsVec3 start = {0.5F, 0.5F, 0.5F};
+    const BtsVec3 goal = {3.5F, 3.5F, 3.5F};
+    BtsNavigationPathQuery configured_query = BTS_NAVIGATION_PATH_QUERY_INIT;
+    configured_query.start = start;
+    configured_query.goal = goal;
+    configured_query.preferred_clearance = 0.25F;
+    configured_query.clearance_weight = 1.0F;
+    configured_query.smoothing_subdivisions = 2;
+    BtsNavigationEngineStartInfo started = BTS_NAVIGATION_ENGINE_START_INFO_INIT;
+    if (bts_navigation_engine_navigate_query(engine, &agent, &configured_query, &started)
+            != BTS_NAVIGATION_SUCCESS
+        || started.request_id == 0) {
+        bts_navigation_engine_destroy(engine);
+        bts_navigation_volume_destroy(volume);
+        return 44;
+    }
+
+    BtsNavigationPath* route = NULL;
+    BtsNavigationEngineFrame frame = BTS_NAVIGATION_ENGINE_FRAME_INIT;
+    if (bts_navigation_engine_get_route(engine, &agent, &route) != BTS_NAVIGATION_SUCCESS
+        || route == NULL
+        || bts_navigation_engine_get_status(engine, &agent, &frame) != BTS_NAVIGATION_SUCCESS
+        || frame.request_id != started.request_id) {
+        bts_navigation_engine_destroy(engine);
+        bts_navigation_volume_destroy(volume);
+        return 45;
+    }
+
+    BtsMovementState movement = BTS_MOVEMENT_STATE_INIT;
+    movement.position = start;
+    if (bts_navigation_engine_update(engine, &agent, &movement, 0.1F, &frame)
+            != BTS_NAVIGATION_SUCCESS
+        || frame.movement.valid == 0) {
+        bts_navigation_path_destroy(route);
+        bts_navigation_engine_destroy(engine);
+        bts_navigation_volume_destroy(volume);
+        return 46;
+    }
+
+    bts_navigation_path_destroy(route);
+    if (bts_navigation_engine_agent_destroy(engine, &agent) != BTS_NAVIGATION_SUCCESS
+        || bts_navigation_engine_remove_region(engine, &region.handle) != BTS_NAVIGATION_SUCCESS) {
+        bts_navigation_engine_destroy(engine);
+        bts_navigation_volume_destroy(volume);
+        return 47;
+    }
+    bts_navigation_engine_destroy(engine);
+    bts_navigation_volume_destroy(volume);
     return 0;
 }
 
@@ -190,6 +292,9 @@ int main(void) {
     if (result != 0)
         return result;
     result = test_runtime();
+    if (result != 0)
+        return result;
+    result = test_navigation_engine();
     if (result != 0)
         return result;
     return test_legacy_entry_points();

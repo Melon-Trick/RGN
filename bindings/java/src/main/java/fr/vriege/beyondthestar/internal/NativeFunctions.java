@@ -22,10 +22,10 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 
-/** Strongly typed downcalls for ABI 1.7. */
+/** Strongly typed downcalls for ABI 1.8. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 7;
+    private static final int REQUIRED_ABI_MINOR = 8;
 
     private final Path library;
     private final MethodHandle apiVersion;
@@ -79,6 +79,22 @@ public final class NativeFunctions {
     private final MethodHandle groundDebugGetTile;
     private final MethodHandle groundDebugGetPolygon;
     private final MethodHandle groundDebugGetLink;
+    private final MethodHandle engineCreate;
+    private final MethodHandle engineDestroy;
+    private final MethodHandle engineAddVolume;
+    private final MethodHandle engineBuildSurface;
+    private final MethodHandle engineBuildGround;
+    private final MethodHandle engineRemoveRegion;
+    private final MethodHandle engineAgentCreate;
+    private final MethodHandle engineAgentDestroy;
+    private final MethodHandle engineNavigate;
+    private final MethodHandle engineCancel;
+    private final MethodHandle engineUpdate;
+    private final MethodHandle engineGetStatus;
+    private final MethodHandle engineGetRoute;
+    private final MethodHandle engineCaptureGroundDebug;
+    private final MethodHandle engineGetGroundInfo;
+    private final MethodHandle engineNavigateQuery;
 
     public NativeFunctions(Path library) {
         this.library = library;
@@ -165,6 +181,36 @@ public final class NativeFunctions {
                 bind(linker, dispatch, NativeAbi.Api.GROUND_DEBUG_GET_POLYGON, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
         groundDebugGetLink =
                 bind(linker, dispatch, NativeAbi.Api.GROUND_DEBUG_GET_LINK, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        engineCreate = bind(linker, dispatch, NativeAbi.Api.ENGINE_CREATE, ofInt(ADDRESS, ADDRESS));
+        engineDestroy = bind(linker, dispatch, NativeAbi.Api.ENGINE_DESTROY, ofVoid(ADDRESS));
+        engineAddVolume = bind(linker, dispatch, NativeAbi.Api.ENGINE_ADD_VOLUME, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        engineBuildSurface = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_BUILD_SURFACE,
+                ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS));
+        engineBuildGround = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_BUILD_GROUND,
+                ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS));
+        engineRemoveRegion = bind(linker, dispatch, NativeAbi.Api.ENGINE_REMOVE_REGION, ofInt(ADDRESS, ADDRESS));
+        engineAgentCreate =
+                bind(linker, dispatch, NativeAbi.Api.ENGINE_AGENT_CREATE, ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        engineAgentDestroy = bind(linker, dispatch, NativeAbi.Api.ENGINE_AGENT_DESTROY, ofInt(ADDRESS, ADDRESS));
+        engineNavigate = bind(
+                linker, dispatch, NativeAbi.Api.ENGINE_NAVIGATE, ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        engineCancel = bind(linker, dispatch, NativeAbi.Api.ENGINE_CANCEL, ofInt(ADDRESS, ADDRESS));
+        engineUpdate = bind(
+                linker, dispatch, NativeAbi.Api.ENGINE_UPDATE, ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS));
+        engineGetStatus = bind(linker, dispatch, NativeAbi.Api.ENGINE_GET_STATUS, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        engineGetRoute = bind(linker, dispatch, NativeAbi.Api.ENGINE_GET_ROUTE, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        engineCaptureGroundDebug =
+                bind(linker, dispatch, NativeAbi.Api.ENGINE_CAPTURE_GROUND_DEBUG, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        engineGetGroundInfo =
+                bind(linker, dispatch, NativeAbi.Api.ENGINE_GET_GROUND_INFO, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        engineNavigateQuery =
+                bind(linker, dispatch, NativeAbi.Api.ENGINE_NAVIGATE_QUERY, ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS));
 
         NativeVersion loadedVersion = version();
         if (loadedVersion.abiMajor() != REQUIRED_ABI_MAJOR || loadedVersion.abiMinor() < REQUIRED_ABI_MINOR) {
@@ -426,6 +472,93 @@ public final class NativeFunctions {
         check(intCall(groundDebugGetLink, snapshot, index, output));
     }
 
+    public MemorySegment engineCreate(MemorySegment config, Arena arena) {
+        return outputHandle(engineCreate, "navigation engine", arena, config);
+    }
+
+    public void engineDestroy(MemorySegment engine) {
+        voidCall(engineDestroy, engine);
+    }
+
+    public void engineAddVolume(MemorySegment engine, MemorySegment volume, MemorySegment outputRegion) {
+        check(intCall(engineAddVolume, engine, volume, outputRegion));
+    }
+
+    public void engineBuildSurface(
+            MemorySegment engine,
+            MemorySegment triangles,
+            long triangleCount,
+            MemorySegment settings,
+            MemorySegment outputRegion) {
+        check(intCall(engineBuildSurface, engine, triangles, triangleCount, settings, outputRegion));
+    }
+
+    public void engineBuildGround(
+            MemorySegment engine,
+            MemorySegment triangles,
+            long triangleCount,
+            MemorySegment bounds,
+            MemorySegment settings,
+            MemorySegment outputRegion) {
+        check(intCall(engineBuildGround, engine, triangles, triangleCount, bounds, settings, outputRegion));
+    }
+
+    public void engineRemoveRegion(MemorySegment engine, MemorySegment region) {
+        check(intCall(engineRemoveRegion, engine, region));
+    }
+
+    public void engineAgentCreate(
+            MemorySegment engine, MemorySegment agent, MemorySegment movement, MemorySegment outputAgent) {
+        check(intCall(engineAgentCreate, engine, agent, movement, outputAgent));
+    }
+
+    public void engineAgentDestroy(MemorySegment engine, MemorySegment agent) {
+        check(intCall(engineAgentDestroy, engine, agent));
+    }
+
+    public void engineNavigate(
+            MemorySegment engine,
+            MemorySegment agent,
+            MemorySegment currentPosition,
+            MemorySegment destination,
+            MemorySegment outputStart) {
+        check(intCall(engineNavigate, engine, agent, currentPosition, destination, outputStart));
+    }
+
+    public void engineCancel(MemorySegment engine, MemorySegment agent) {
+        check(intCall(engineCancel, engine, agent));
+    }
+
+    public void engineUpdate(
+            MemorySegment engine,
+            MemorySegment agent,
+            MemorySegment state,
+            float deltaTime,
+            MemorySegment outputFrame) {
+        check(intCall(engineUpdate, engine, agent, state, deltaTime, outputFrame));
+    }
+
+    public void engineStatus(MemorySegment engine, MemorySegment agent, MemorySegment outputFrame) {
+        check(intCall(engineGetStatus, engine, agent, outputFrame));
+    }
+
+    public MemorySegment engineRoute(MemorySegment engine, MemorySegment agent, Arena arena) {
+        return outputHandle(engineGetRoute, "navigation engine route", arena, engine, agent);
+    }
+
+    public MemorySegment engineGroundDebug(MemorySegment engine, MemorySegment region, Arena arena) {
+        return outputHandle(engineCaptureGroundDebug, "navigation engine ground debug snapshot", arena, engine, region);
+    }
+
+    public void engineGroundInfo(MemorySegment engine, MemorySegment region, MemorySegment outputInfo) {
+        check(intCall(engineGetGroundInfo, engine, region, outputInfo));
+    }
+
+    public void engineNavigateQuery(
+            MemorySegment engine, MemorySegment agent, MemorySegment query, MemorySegment outputStart) {
+        check(intCall(engineNavigateQuery, engine, agent, query, outputStart));
+    }
+
     public void check(int statusValue) {
         if (statusValue == NativeStatus.SUCCESS.nativeValue()) {
             return;
@@ -529,6 +662,7 @@ public final class NativeFunctions {
             case VERSIONED_DISPATCH -> 1L << 8;
             case GROUND_NAVIGATION -> 1L << 9;
             case GROUND_DEBUG -> 1L << 10;
+            case ENGINE -> 1L << 11;
         };
     }
 }

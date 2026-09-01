@@ -80,9 +80,9 @@ int main() {
     bool ok = true;
 
     NavigationEngine engine;
-    const NavigationRegionResult left = engine.addProvider(
+    const NavigationRegionResult left = engine.registerProvider(
         std::make_shared<BoxProvider>(Aabb{{-4.0F, -2.0F, -2.0F}, {0.0F, 2.0F, 2.0F}}));
-    const NavigationRegionResult right = engine.addProvider(
+    const NavigationRegionResult right = engine.registerProvider(
         std::make_shared<BoxProvider>(Aabb{{0.0F, -2.0F, -2.0F}, {4.0F, 2.0F, 2.0F}}));
     const auto agent = engine.createAgent();
     MovementState movement;
@@ -117,7 +117,7 @@ int main() {
     NavigationEngine groundEngine;
     const NavigationRegionResult ground =
         groundEngine.buildGround(floor, {{-4.0F, -4.0F, -1.0F}, {4.0F, 4.0F, 2.0F}});
-    const auto debug = groundEngine.groundDebugSnapshot(ground.region);
+    const auto debug = groundEngine.captureGroundDebug(ground.region);
     ok &= require(ground && debug && !debug->polygons.empty()
                       && NavigationGroundSettings{}.buildSettings().maximumGeneratedLinks > 0,
                   "ground preset must build renderable data with traversal links enabled");

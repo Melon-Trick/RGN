@@ -1,0 +1,77 @@
+#include <beyond_the_stars/native_api.h>
+
+#include <type_traits>
+
+#define BTS_ASSERT_API_SIGNATURE(function, field)                                                  \
+    static_assert(std::is_same_v<decltype(&(function)), decltype(BtsNativeApi::field)>,             \
+                  "C ABI signature drift: " #function)
+
+BTS_ASSERT_API_SIGNATURE(bts_native_api_version, api_version);
+BTS_ASSERT_API_SIGNATURE(bts_native_get_version, get_version);
+BTS_ASSERT_API_SIGNATURE(bts_native_get_last_error, get_last_error);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_volume_create, volume_create);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_volume_destroy, volume_destroy);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_volume_id, volume_id);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_volume_set_occupied, volume_set_occupied);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_path_find, path_find);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_path_destroy, path_destroy);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_path_get_count, path_get_count);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_path_get_point, path_get_point);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_path_get_info, path_get_info);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_world_create, world_create);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_world_destroy, world_destroy);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_world_add_volume, world_add_volume);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_world_remove_volume, world_remove_volume);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_world_capture_snapshot, world_capture_snapshot);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_snapshot_destroy, snapshot_destroy);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_snapshot_get_info, snapshot_get_info);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_snapshot_find_path, snapshot_find_path);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_scheduler_create, scheduler_create);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_scheduler_destroy, scheduler_destroy);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_scheduler_submit, scheduler_submit);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_scheduler_get_stats, scheduler_get_stats);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_query_destroy, query_destroy);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_query_id, query_id);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_query_state, query_state);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_query_cancel, query_cancel);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_query_wait, query_wait);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_query_get_result, query_get_result);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_trajectory_create, trajectory_create);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_trajectory_destroy, trajectory_destroy);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_trajectory_get_info, trajectory_get_info);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_trajectory_sample, trajectory_sample);
+BTS_ASSERT_API_SIGNATURE(bts_movement_controller_create, movement_create);
+BTS_ASSERT_API_SIGNATURE(bts_movement_controller_destroy, movement_destroy);
+BTS_ASSERT_API_SIGNATURE(bts_movement_controller_set_path, movement_set_path);
+BTS_ASSERT_API_SIGNATURE(bts_movement_controller_set_trajectory, movement_set_trajectory);
+BTS_ASSERT_API_SIGNATURE(bts_movement_controller_update, movement_update);
+BTS_ASSERT_API_SIGNATURE(bts_movement_controller_clear, movement_clear);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_volume_replace_occupied, volume_replace_occupied);
+BTS_ASSERT_API_SIGNATURE(bts_ground_navigation_create, ground_create);
+BTS_ASSERT_API_SIGNATURE(bts_ground_navigation_destroy, ground_destroy);
+BTS_ASSERT_API_SIGNATURE(bts_ground_navigation_get_info, ground_get_info);
+BTS_ASSERT_API_SIGNATURE(bts_ground_navigation_find_path, ground_find_path);
+BTS_ASSERT_API_SIGNATURE(bts_ground_navigation_capture_debug, ground_capture_debug);
+BTS_ASSERT_API_SIGNATURE(bts_ground_debug_snapshot_destroy, ground_debug_destroy);
+BTS_ASSERT_API_SIGNATURE(bts_ground_debug_snapshot_get_info, ground_debug_get_info);
+BTS_ASSERT_API_SIGNATURE(bts_ground_debug_snapshot_get_tile, ground_debug_get_tile);
+BTS_ASSERT_API_SIGNATURE(bts_ground_debug_snapshot_get_polygon, ground_debug_get_polygon);
+BTS_ASSERT_API_SIGNATURE(bts_ground_debug_snapshot_get_link, ground_debug_get_link);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_create, engine_create);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_destroy, engine_destroy);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_add_volume, engine_add_volume);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_build_surface, engine_build_surface);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_build_ground, engine_build_ground);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_remove_region, engine_remove_region);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_agent_create, engine_agent_create);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_agent_destroy, engine_agent_destroy);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_navigate, engine_navigate);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_cancel, engine_cancel);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_update, engine_update);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_get_status, engine_get_status);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_get_route, engine_get_route);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_capture_ground_debug, engine_capture_ground_debug);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_get_ground_info, engine_get_ground_info);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_navigate_query, engine_navigate_query);
+
+int main() {}
