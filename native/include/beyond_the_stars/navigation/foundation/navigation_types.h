@@ -84,7 +84,7 @@ struct NavigationLeafNode {
 /// Sparse hierarchy node with child and cardinal-neighbour links.
 struct NavigationNode {
     SpatialCode spatialCode{};
-    NodeAddress firstChild{};
+    NodeAddress firstChild;
     std::array<NodeAddress, 6> neighbours{};
     std::uint8_t occupiedChildrenMask{};
 

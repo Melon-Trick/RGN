@@ -59,8 +59,14 @@ fi
 
 rm -rf -- "${output_root}"
 mkdir -p "${output_root}/main" "${output_root}/test"
-mapfile -t main_sources < <(find "${binding_root}/src/main/java" -name '*.java' -type f | sort)
-mapfile -t test_sources < <(find "${binding_root}/src/test/java" -name '*.java' -type f | sort)
+main_sources=()
+while IFS= read -r source; do
+    main_sources+=("${source}")
+done < <(find "${binding_root}/src/main/java" -name '*.java' -type f | sort)
+test_sources=()
+while IFS= read -r source; do
+    test_sources+=("${source}")
+done < <(find "${binding_root}/src/test/java" -name '*.java' -type f | sort)
 javac --release 22 -Xlint:all -Werror -d "${output_root}/main" "${main_sources[@]}"
 javac --release 22 -Xlint:all -Werror -cp "${output_root}/main" \
     -d "${output_root}/test" "${test_sources[@]}"
