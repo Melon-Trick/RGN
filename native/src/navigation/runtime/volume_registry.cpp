@@ -1,3 +1,4 @@
+#include <beyond_the_stars/navigation/foundation/atomic_shared_ptr.h>
 #include <beyond_the_stars/navigation/foundation/navigation_topology.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
@@ -9,7 +10,6 @@
 #include <beyond_the_stars/navigation/runtime/world_state.h>
 #include <beyond_the_stars/navigation/volume/volume.h>
 
-#include <atomic>
 #include <cstdint>
 #include <memory>
 #include <mutex>
@@ -26,8 +26,16 @@ struct VolumeRegistry::Impl {
         : current(std::make_shared<const detail::MutableWorldState>(
               1, std::vector<std::shared_ptr<Volume>>{})) {}
 
+    [[nodiscard]] std::shared_ptr<const detail::MutableWorldState> load() const noexcept {
+        return current.load();
+    }
+
+    void store(std::shared_ptr<const detail::MutableWorldState> replacement) noexcept {
+        current.store(std::move(replacement));
+    }
+
     std::mutex writerMutex;
-    std::atomic<std::shared_ptr<const detail::MutableWorldState>> current;
+    foundation_detail::AtomicSharedPtr<const detail::MutableWorldState> current;
 };
 
 VolumeRegistry::VolumeRegistry() : impl_(std::make_unique<Impl>()) {}
@@ -42,7 +50,7 @@ bool VolumeRegistry::registerVolumes(std::span<const std::shared_ptr<Volume>> vo
     if (volumes.empty())
         return false;
     std::lock_guard lock(impl_->writerMutex);
-    const auto current = impl_->current.load(std::memory_order_acquire);
+    const auto current = impl_->load();
     std::unordered_map<VolumeId, const Volume*> identities;
     identities.reserve(current->volumes().size() + volumes.size());
     for (const auto& existing : current->volumes())
@@ -75,7 +83,7 @@ bool VolumeRegistry::registerVolumes(std::span<const std::shared_ptr<Volume>> vo
             current->generation() + 1, std::move(replacementVolumes));
     if (!replacement->valid())
         return false;
-    impl_->current.store(std::move(replacement), std::memory_order_release);
+    impl_->store(std::move(replacement));
     return true;
 }
 
@@ -91,14 +99,14 @@ bool VolumeRegistry::publishWorld(std::span<const std::shared_ptr<Volume>> volum
             return false;
         published.push_back(volume);
     }
-    const auto current = impl_->current.load(std::memory_order_acquire);
+    const auto current = impl_->load();
     auto replacement = std::make_shared<const detail::MutableWorldState>(
         current->generation() + 1,
         std::move(published),
         std::vector<NavigationPortal>(portals.begin(), portals.end()));
     if (!replacement->valid())
         return false;
-    impl_->current.store(std::move(replacement), std::memory_order_release);
+    impl_->store(std::move(replacement));
     return true;
 }
 
@@ -110,7 +118,7 @@ bool VolumeRegistry::unregisterVolumes(std::span<const VolumeId> ids) {
     if (ids.empty())
         return false;
     std::lock_guard lock(impl_->writerMutex);
-    const auto current = impl_->current.load(std::memory_order_acquire);
+    const auto current = impl_->load();
     std::unordered_set<VolumeId> removals;
     removals.reserve(ids.size());
     for (const VolumeId id : ids)
@@ -135,13 +143,13 @@ bool VolumeRegistry::unregisterVolumes(std::span<const VolumeId> ids) {
                                                                         std::move(volumes));
     if (!replacement->valid())
         return false;
-    impl_->current.store(std::move(replacement), std::memory_order_release);
+    impl_->store(std::move(replacement));
     return true;
 }
 
 void VolumeRegistry::clear() {
     std::lock_guard lock(impl_->writerMutex);
-    const auto current = impl_->current.load(std::memory_order_acquire);
+    const auto current = impl_->load();
     std::shared_ptr<const detail::MutableWorldState> replacement;
     if (current->explicitTopology())
         replacement = std::make_shared<const detail::MutableWorldState>(
@@ -151,27 +159,27 @@ void VolumeRegistry::clear() {
     else
         replacement = std::make_shared<const detail::MutableWorldState>(
             current->generation() + 1, std::vector<std::shared_ptr<Volume>>{});
-    impl_->current.store(std::move(replacement), std::memory_order_release);
+    impl_->store(std::move(replacement));
 }
 
 std::shared_ptr<Volume> VolumeRegistry::volume(VolumeId id) const {
-    return impl_->current.load(std::memory_order_acquire)->volume(id);
+    return impl_->load()->volume(id);
 }
 
 std::shared_ptr<Volume> VolumeRegistry::volumeAt(Vec3 position) const {
-    return impl_->current.load(std::memory_order_acquire)->volumeAt(position);
+    return impl_->load()->volumeAt(position);
 }
 
 std::vector<VolumeId> VolumeRegistry::volumeIds() const {
-    return impl_->current.load(std::memory_order_acquire)->volumeIds();
+    return impl_->load()->volumeIds();
 }
 
 std::uint64_t VolumeRegistry::generation() const noexcept {
-    return impl_->current.load(std::memory_order_acquire)->generation();
+    return impl_->load()->generation();
 }
 
 std::shared_ptr<const NavigationSnapshot> VolumeRegistry::captureSnapshot() const {
-    const auto source = impl_->current.load(std::memory_order_acquire);
+    const auto source = impl_->load();
     std::vector<std::shared_ptr<const Volume>> frozen;
     frozen.reserve(source->volumes().size());
     for (const auto& volume : source->volumes())
@@ -187,7 +195,7 @@ PathResult VolumeRegistry::findPath(Vec3 start,
                                     Vec3 goal,
                                     const QueryOptions& options,
                                     float maximumInterVolumeGap) const {
-    const auto world = impl_->current.load(std::memory_order_acquire);
+    const auto world = impl_->load();
     if (maximumInterVolumeGap == 0.0F) {
         const NavigationRoute route = world->route(start, goal);
         if (route)
@@ -204,7 +212,7 @@ PathResult VolumeRegistry::findPath(Vec3 start,
 
 MultiChunkRaycastHit
 VolumeRegistry::raycast(Vec3 start, Vec3 end, float radius, bool collectTraversal) const {
-    const auto world = impl_->current.load(std::memory_order_acquire);
+    const auto world = impl_->load();
     return NavigationMultiChunkRaycaster::trace(
         world->volumes(), start, end, radius, collectTraversal);
 }

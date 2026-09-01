@@ -204,6 +204,7 @@ public:
     /// Returns whether a contained coordinate is occupied; out-of-range coordinates are blocked.
     [[nodiscard]] bool occupied(Int3 coordinate) const;
     /// Tests hard spherical clearance around a coordinate.
+    /// @param coordinate Local voxel coordinate to test.
     /// @param radius Required non-negative clearance in world units.
     [[nodiscard]] bool traversable(Int3 coordinate, float radius = 0.0F) const;
     /// Returns nearest-obstacle distance, clamped by @p maximumDistance.
@@ -251,6 +252,8 @@ public:
     /// @return number of changed voxels.
     std::size_t replaceOccupied(const Aabb& area, std::span<const Int3> occupiedCoordinates);
     /// Removes traversable components not reachable from any projected seed.
+    /// @param seeds World-space positions projected onto traversable voxels.
+    /// @param agentRadius Required non-negative clearance for the flood fill.
     /// @param maximumVisitedVoxels Hard flood-fill budget; exhaustion leaves a failure status.
     [[nodiscard]] ReachabilityPruneResult
     retainReachableFrom(std::span<const Vec3> seeds,

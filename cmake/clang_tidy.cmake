@@ -7,7 +7,10 @@ set(BEYONDTHESTARS_CLANG_TIDY_EXECUTABLE "" CACHE FILEPATH
 
 if(BEYONDTHESTARS_ENABLE_CLANG_TIDY)
     if(NOT BEYONDTHESTARS_CLANG_TIDY_EXECUTABLE)
-        find_program(BEYONDTHESTARS_CLANG_TIDY_EXECUTABLE
+        # The public cache entry is intentionally created above so callers can
+        # override it. find_program() does not search a variable that is already
+        # defined as an empty cache entry, so discover into a private variable.
+        find_program(_bts_clang_tidy_candidate
             NAMES
                 clang-tidy
                 clang-tidy-22
@@ -15,6 +18,12 @@ if(BEYONDTHESTARS_ENABLE_CLANG_TIDY)
                 clang-tidy-20
                 clang-tidy-19
                 clang-tidy-18)
+        if(_bts_clang_tidy_candidate)
+            set(BEYONDTHESTARS_CLANG_TIDY_EXECUTABLE
+                "${_bts_clang_tidy_candidate}"
+                CACHE FILEPATH "Path to clang-tidy (auto-detected when empty)" FORCE)
+        endif()
+        unset(_bts_clang_tidy_candidate CACHE)
     endif()
 
     if(NOT BEYONDTHESTARS_CLANG_TIDY_EXECUTABLE)

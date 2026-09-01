@@ -164,7 +164,8 @@ inline morton m3D_e_for_ET(const coord x, const coord y, const coord z) {
     findFirstSetBit<morton>(x, &x_max);
     findFirstSetBit<morton>(y, &y_max);
     findFirstSetBit<morton>(z, &z_max);
-    checkbits = min((unsigned long)checkbits, max(z_max, max(x_max, y_max)) + (unsigned long)1);
+    checkbits = static_cast<unsigned int>(
+        min((unsigned long)checkbits, max(z_max, max(x_max, y_max)) + (unsigned long)1));
     for (unsigned int i = 0; i < checkbits; ++i) {
         morton m_shifted = static_cast<morton>(1)
                            << i; // Here we need to cast 0x1 to 64bits, otherwise there is a bug

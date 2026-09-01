@@ -41,8 +41,6 @@
     #ifndef WIN32_LEAN_AND_MEAN
         #define WIN32_LEAN_AND_MEAN
     #endif
-    #include <libloaderapi.h>
-    #include <minwindef.h>
     #include <windows.h> // IWYU pragma: keep
 #else
     #include <dlfcn.h>

@@ -33,7 +33,7 @@
       "binaryDir": "${sourceDir}/build/${hostSystemName}/lint",
       "cacheVariables": {
         "BEYONDTHESTARS_ENABLE_CLANG_TIDY": true,
-        "BEYONDTHESTARS_BUILD_LAB": true,
+        "BEYONDTHESTARS_BUILD_LAB": false,
         "BEYONDTHESTARS_NATIVE_BUILD_TOOLS": true,
         "BEYONDTHESTARS_NATIVE_INSTALL": false
       }

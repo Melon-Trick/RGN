@@ -14,11 +14,11 @@ jobs:
       - name: Configure full optimized stack
         run: cmake --preset native-performance
       - name: Build simulator and tests
-        run: cmake --build --preset native-performance --parallel
+        run: cmake --build --preset native-performance --parallel 2
       - name: Configure repeatable test build
         run: cmake --preset native-dev
       - name: Build repeatable tests
-        run: cmake --build --preset native-dev --parallel
+        run: cmake --build --preset native-dev --parallel 2
       - name: Run thousand-agent generated-world soak
         run: >-
           ./build/native-performance/native/tools/beyond-the-stars.simulator

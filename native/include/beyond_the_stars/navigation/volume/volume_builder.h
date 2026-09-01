@@ -73,6 +73,9 @@ public:
                 VolumeBuildSettings fullResolutionSettings = {},
                 float lowResolutionScale = 4.0F) const;
     /// Splits oversized bounds and builds bounded partitions, potentially in parallel.
+    /// @param bounds World-space source bounds to partition.
+    /// @param geometry Geometry provider sampled by every partition build.
+    /// @param settings Partition sizing, parallelism and volume build settings.
     /// @param labelPrefix Prefix used to derive deterministic per-partition labels.
     [[nodiscard]] PartitionedVolumeBuildResult
     buildPartitioned(Aabb bounds,

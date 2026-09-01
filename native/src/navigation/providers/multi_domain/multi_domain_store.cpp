@@ -4,7 +4,6 @@
 #include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
 
 #include <algorithm>
-#include <atomic>
 #include <cstddef>
 #include <limits>
 #include <memory>
@@ -117,12 +116,11 @@ void MultiDomainStore::clear() {
 }
 
 std::shared_ptr<const MultiDomainGraph> MultiDomainStore::snapshot() const noexcept {
-    return graph_.load(std::memory_order_acquire);
+    return graph_.load();
 }
 
 void MultiDomainStore::publish() {
-    graph_.store(std::make_shared<const MultiDomainGraph>(providers_, transitions_),
-                 std::memory_order_release);
+    graph_.store(std::make_shared<const MultiDomainGraph>(providers_, transitions_));
 }
 
 } // namespace beyond_the_stars::multi_domain_detail

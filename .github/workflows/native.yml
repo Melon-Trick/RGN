@@ -10,7 +10,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install documentation toolchain
-        run: sudo apt-get update && sudo apt-get install --yes doxygen
+        run: sudo apt-get update && sudo apt-get install --yes doxygen graphviz
       - name: Configure native SDK reference
         run: >-
           cmake -S . -B build/documentation
@@ -43,8 +43,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install clang-tidy
-        run: sudo apt-get update && sudo apt-get install --yes clang-tidy
+      - name: Install LLVM 22 analyzer
+        run: |
+          wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key \
+            | gpg --dearmor \
+            | sudo tee /usr/share/keyrings/apt.llvm.org.gpg >/dev/null
+          echo "deb [signed-by=/usr/share/keyrings/apt.llvm.org.gpg] https://apt.llvm.org/noble/ llvm-toolchain-noble-22 main" \
+            | sudo tee /etc/apt/sources.list.d/llvm-22.list
+          sudo apt-get update
+          sudo apt-get install --yes clang-tidy-22
       - name: Configure strict static analysis
         run: cmake --preset lint
       - name: Analyze first-party C++
@@ -61,7 +68,7 @@ jobs:
       - name: Configure minimal native package
         run: cmake --preset native-minimal
       - name: Build minimal native package
-        run: cmake --build --preset native-minimal --parallel
+        run: cmake --build --preset native-minimal --parallel 2
       - name: Test minimal native package
         run: ctest --preset native-minimal --output-on-failure
 
@@ -81,7 +88,7 @@ jobs:
         run: cmake --preset native-minimal
       - name: Build native C ABI and ABI verifier
         run: >-
-          cmake --build --preset native-minimal --parallel
+          cmake --build --preset native-minimal --parallel 2
           --target beyond_the_stars_c beyond-the-stars.java-abi-layout
       - name: Compile and test Java SDK against native ABI (Unix)
         if: runner.os != 'Windows'
@@ -112,7 +119,7 @@ jobs:
       - name: Configure full native stack
         run: cmake --preset native-dev
       - name: Build full native stack
-        run: cmake --build --preset native-dev --parallel
+        run: cmake --build --preset native-dev --parallel 2
       - name: Test full native stack
         run: ctest --preset native-dev --output-on-failure
       - name: Install native package
@@ -122,7 +129,7 @@ jobs:
           cmake -S native/tests/consumer -B build/consumer
           -DCMAKE_PREFIX_PATH=${{ github.workspace }}/build/stage
       - name: Build installed-package consumer
-        run: cmake --build build/consumer --parallel
+        run: cmake --build build/consumer --parallel 2
       - name: Run installed C++ consumer
         run: ./build/consumer/beyond-the-stars-consumer
       - name: Run installed C ABI consumer
@@ -139,7 +146,7 @@ jobs:
           -DCMAKE_CXX_FLAGS=-fsanitize=address,undefined\ -fno-omit-frame-pointer
           -DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined
       - name: Build sanitizers
-        run: cmake --build build/native-sanitize --parallel
+        run: cmake --build build/native-sanitize --parallel 2
       - name: Test sanitizers
         run: ctest --test-dir build/native-sanitize --output-on-failure
 
@@ -158,12 +165,14 @@ jobs:
           -DCMAKE_EXE_LINKER_FLAGS=-fsanitize=thread
       - name: Build concurrent runtime tests
         run: >-
-          cmake --build build/native-tsan --parallel --target
+          cmake --build build/native-tsan --parallel 2 --target
           beyond-the-stars.math-svo
           beyond-the-stars.incremental-topology
           beyond-the-stars.runtime-scalability
           beyond-the-stars.production-runtime
           beyond-the-stars.plugin-host
+      - name: Reserve a compatible ThreadSanitizer address space
+        run: sudo sysctl -w vm.mmap_rnd_bits=28
       - name: Test concurrent runtime
         run: >-
           ctest --test-dir build/native-tsan --output-on-failure
@@ -176,6 +185,6 @@ jobs:
       - name: Configure complete native stack
         run: cmake --preset native-windows-dev
       - name: Build complete native stack
-        run: cmake --build --preset native-windows-dev --parallel
+        run: cmake --build --preset native-windows-dev --parallel 2
       - name: Test complete native stack
         run: ctest --preset native-windows-dev --output-on-failure

@@ -52,5 +52,5 @@ PREDEFINED             = BTS_NATIVE_API= \
                          BTS_PLUGIN_EXPORT= \
                          BTS_PLUGIN_CALL=
 
-HTML_TIMESTAMP         = NO
 TIMESTAMP              = NO
+DOT_GRAPH_MAX_NODES    = 100

@@ -19,11 +19,17 @@ class Volume;
 class NavigationPlanner final {
 public:
     /// Finds a path entirely inside @p volume.
+    /// @param volume Navigation volume queried synchronously.
     /// @param start World-space starting point, projected/validated by the selected query pipeline.
     /// @param goal World-space requested destination.
+    /// @param options Per-query filters, costs, limits and compiled policies.
     [[nodiscard]] static PathResult
     findPath(const Volume& volume, Vec3 start, Vec3 goal, const QueryOptions& options = {});
     /// Finds a cross-volume path using mutable shared volume handles.
+    /// @param volumes Candidate navigation volumes; handles are not retained after the call.
+    /// @param start World-space starting point.
+    /// @param goal World-space requested destination.
+    /// @param options Per-query filters, costs, limits and compiled policies.
     /// @param maximumInterVolumeGap Maximum endpoint separation bridged between volumes.
     [[nodiscard]] static PathResult findPath(std::span<const std::shared_ptr<Volume>> volumes,
                                              Vec3 start,

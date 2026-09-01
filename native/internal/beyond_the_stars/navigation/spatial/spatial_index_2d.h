@@ -150,7 +150,8 @@ inline morton m2D_e_for_ET(const coord x, const coord y) {
     unsigned int checkbits = sizeof(morton) * 4;
     findFirstSetBit<morton>(x, &x_max);
     findFirstSetBit<morton>(y, &y_max);
-    checkbits = min(static_cast<unsigned long>(checkbits), max(x_max, y_max) + 1ul);
+    checkbits = static_cast<unsigned int>(
+        min(static_cast<unsigned long>(checkbits), max(x_max, y_max) + 1ul));
     for (unsigned int i = 0; i <= checkbits; ++i) {
         morton m_shifted = static_cast<morton>(0x1)
                            << i; // Here we need to cast 0x1 to 64bits, otherwise there is a bug

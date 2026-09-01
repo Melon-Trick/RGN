@@ -57,7 +57,10 @@ struct IndexedBoundary {
 
 struct alignas(64) ChunkBakeWorkerStats {
     std::size_t candidatePairsTested{};
+    std::array<std::byte, 64 - sizeof(std::size_t)> cacheLinePadding{};
 };
+
+static_assert(sizeof(ChunkBakeWorkerStats) == 64);
 
 Vec3 faceCenter(const Aabb& bounds, BoundaryFace face) noexcept {
     Vec3 result = bounds.center();

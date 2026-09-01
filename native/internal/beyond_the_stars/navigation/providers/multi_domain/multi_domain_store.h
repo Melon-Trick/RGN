@@ -1,8 +1,8 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/foundation/atomic_shared_ptr.h>
 #include <beyond_the_stars/navigation/providers/multi_domain/multi_domain_graph.h>
 
-#include <atomic>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -37,7 +37,7 @@ private:
     mutable std::mutex mutex_;
     std::vector<ProviderEntry> providers_;
     std::vector<NavDomainTransition> transitions_;
-    std::atomic<std::shared_ptr<const MultiDomainGraph>> graph_;
+    foundation_detail::AtomicSharedPtr<const MultiDomainGraph> graph_;
     NavProviderId nextProviderId_{1};
     NavTransitionId nextTransitionId_{1};
 };
