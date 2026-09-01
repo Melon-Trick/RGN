@@ -5,6 +5,7 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.MovementActuation;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementGuidance;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementKeyChord;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementPlanSegment;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationMeshDebugSnapshot;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationPhase;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationQueryDiagnostics;
 import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
@@ -18,6 +19,7 @@ import fr.vriege.beyondthestar.platform.minecraft.event.NavigationCompletedEvent
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationExecutionPlanEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationFailureEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationFailureReportPublishedEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationMeshDebugEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationQueryDiagnosticsEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationRouteEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationStatusEvent;
@@ -47,6 +49,7 @@ public final class NavigationFailureReporter implements PlatformModule {
 
     private PlayerFrame playerFrame;
     private NavigationQueryDiagnostics queryDiagnostics;
+    private NavigationMeshDebugSnapshot navigationMesh;
     private List<WorldVector> route = List.of();
     private List<MovementPlanSegment> executionPlan = List.of();
     private MovementGuidance guidance;
@@ -72,6 +75,8 @@ public final class NavigationFailureReporter implements PlatformModule {
         router.subscribe(PlayerFrameEvent.class, PRIORITY, (event, publisher) -> playerFrame = event.frame());
         router.subscribe(NavigationTargetEvent.class, PRIORITY, (event, publisher) -> resetAttempt());
         router.subscribe(NavigationQueryDiagnosticsEvent.class, PRIORITY, this::onDiagnostics);
+        router.subscribe(
+                NavigationMeshDebugEvent.class, PRIORITY, (event, publisher) -> navigationMesh = event.snapshot());
         router.subscribe(NavigationRouteEvent.class, PRIORITY, (event, publisher) -> route = event.points());
         router.subscribe(
                 NavigationExecutionPlanEvent.class, PRIORITY, (event, publisher) -> executionPlan = event.segments());
@@ -119,6 +124,7 @@ public final class NavigationFailureReporter implements PlatformModule {
                 environment,
                 playerFrame,
                 queryDiagnostics,
+                navigationMesh,
                 route,
                 executionPlan,
                 guidance,
@@ -146,6 +152,7 @@ public final class NavigationFailureReporter implements PlatformModule {
 
     private void resetAttempt() {
         queryDiagnostics = null;
+        navigationMesh = null;
         route = List.of();
         executionPlan = List.of();
         guidance = null;

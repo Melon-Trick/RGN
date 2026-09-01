@@ -335,7 +335,10 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_ground_debug_snapshot_get_link(
     outputLink->identifier = value.identifier;
     outputLink->flags =
         (value.bidirectional ? static_cast<uint32_t>(BTS_GROUND_DEBUG_LINK_BIDIRECTIONAL) : 0U)
-        | (value.corridor ? static_cast<uint32_t>(BTS_GROUND_DEBUG_LINK_CORRIDOR) : 0U);
+        | (value.corridor ? static_cast<uint32_t>(BTS_GROUND_DEBUG_LINK_CORRIDOR) : 0U)
+        | (value.startAttached ? static_cast<uint32_t>(BTS_GROUND_DEBUG_LINK_START_ATTACHED) : 0U)
+        | (value.endAttached ? static_cast<uint32_t>(BTS_GROUND_DEBUG_LINK_END_ATTACHED) : 0U)
+        | static_cast<uint32_t>(BTS_GROUND_DEBUG_LINK_ATTACHMENT_KNOWN);
     return BTS_NAVIGATION_SUCCESS;
 #else
     (void)snapshot;

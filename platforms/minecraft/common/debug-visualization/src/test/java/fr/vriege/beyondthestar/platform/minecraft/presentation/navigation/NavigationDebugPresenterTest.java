@@ -302,6 +302,8 @@ final class NavigationDebugPresenterTest {
                         Optional.of(start),
                         Optional.of(new WorldVector(4.8, 65.0, 1.0)),
                         1L,
+                        3L,
+                        8_192L,
                         List.of(new NavigationMeshTile(
                                 new WorldVector(0.0, 63.0, 0.0), new WorldVector(8.0, 68.0, 8.0), 0, 0, 0, 0L, 2L)),
                         List.of(
@@ -317,7 +319,10 @@ final class NavigationDebugPresenterTest {
                                         false,
                                         false,
                                         true)),
-                        List.of(new NavigationMeshLink(start, goal, 0.5, 73L, true, true)))));
+                        List.of(
+                                new NavigationMeshLink(start, goal, 0.5, 73L, true, true, true, true, true),
+                                new NavigationMeshLink(start, goal, 0.5, 74L, false, false, true, true, false),
+                                new NavigationMeshLink(start, goal, 0.5, 75L, false, false, false, false, false)))));
 
         presenter.setLevel(NavigationDebugLevel.MEDIUM);
         assertTrue(presenter.scene().primitives().stream().anyMatch(WorldBox.class::isInstance));
@@ -329,11 +334,19 @@ final class NavigationDebugPresenterTest {
                 .filter(WorldPolyline.class::isInstance)
                 .map(WorldPolyline.class::cast)
                 .anyMatch(line -> line.color() == 0xFFFF9F43 && line.points().size() == 19));
+        assertTrue(presenter.scene().primitives().stream()
+                .filter(WorldPolyline.class::isInstance)
+                .map(WorldPolyline.class::cast)
+                .anyMatch(line -> line.color() == 0xFFFF3D71));
         assertTrue(presenter.scene().primitives().stream().anyMatch(WorldArrow.class::isInstance));
         assertTrue(presenter.scene().primitives().stream().anyMatch(WorldLine.class::isInstance));
 
         presenter.setLevel(NavigationDebugLevel.HIGH);
         assertTrue(presenter.scene().primitives().stream().anyMatch(WorldBox.class::isInstance));
+        assertTrue(presenter.scene().primitives().stream()
+                .filter(WorldPolyline.class::isInstance)
+                .map(WorldPolyline.class::cast)
+                .anyMatch(line -> line.color() == 0x909C7BFF));
         assertTrue(presenter.panel().elements().stream()
                 .filter(HudText.class::isInstance)
                 .map(HudText.class::cast)

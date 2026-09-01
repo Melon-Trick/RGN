@@ -4,6 +4,9 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.MovementActuation;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementGuidance;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementKeyChord;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementPlanSegment;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationMeshDebugSnapshot;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationMeshLink;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationMeshPolygon;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationQueryDiagnostics;
 import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerCollisionEnvelope;
 import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
@@ -11,6 +14,7 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerMovementCapabil
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationBlockedEvent;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +43,7 @@ final class NavigationFailureReportJson {
         Map<String, Object> navigation = object();
         navigation.put("target", vector(report.status().target()));
         navigation.put("query", diagnostics(report.queryDiagnostics()));
+        navigation.put("nativeMesh", nativeMesh(report.navigationMesh()));
         navigation.put("route", vectors(report.route()));
         navigation.put("executionPlan", segments(report.executionPlan()));
         root.put("navigation", navigation);
@@ -108,6 +113,138 @@ final class NavigationFailureReportJson {
         result.put("outcome", diagnostics.outcome().name());
         result.put("sampledWalkableTriangles", diagnostics.sampledWalkableTriangles());
         return result;
+    }
+
+    private static Map<String, Object> nativeMesh(NavigationMeshDebugSnapshot snapshot) {
+        if (snapshot == null) {
+            return null;
+        }
+        long explored = snapshot.polygons().stream()
+                .filter(NavigationMeshPolygon::explored)
+                .count();
+        long corridor = snapshot.polygons().stream()
+                .filter(NavigationMeshPolygon::corridor)
+                .count();
+        long startAttached = snapshot.links().stream()
+                .filter(link -> link.attachmentKnown() && link.startAttached())
+                .count();
+        long endAttached = snapshot.links().stream()
+                .filter(link -> link.attachmentKnown() && link.endAttached())
+                .count();
+        long fullyAttached = snapshot.fullyAttachedLinkCount();
+        long detached = snapshot.detachedLinkCount();
+
+        Map<String, Object> result = object();
+        result.put("queryState", snapshot.queryState().name());
+        result.put("connectivityAssessment", connectivityAssessment(snapshot));
+        result.put("queryStart", vector(snapshot.queryStart()));
+        result.put("queryGoal", vector(snapshot.queryGoal()));
+        result.put(
+                "projectedStart",
+                snapshot.projectedStart()
+                        .map(NavigationFailureReportJson::vector)
+                        .orElse(null));
+        result.put(
+                "projectedGoal",
+                snapshot.projectedGoal()
+                        .map(NavigationFailureReportJson::vector)
+                        .orElse(null));
+        result.put("tileCount", snapshot.tiles().size());
+        result.put("polygonCount", snapshot.polygons().size());
+        result.put("exploredPolygonCount", explored);
+        result.put("corridorPolygonCount", snapshot.corridorPolygonCount());
+        result.put("annotatedCorridorPolygonCount", corridor);
+        result.put("startPolygon", rolePolygon(snapshot, NavigationMeshPolygon::start));
+        result.put("goalPolygon", rolePolygon(snapshot, NavigationMeshPolygon::goal));
+        result.put("frontierPolygon", rolePolygon(snapshot, NavigationMeshPolygon::frontier));
+        result.put("generatedLinkCount", snapshot.generatedLinkCount());
+        result.put("generatedLinkCapacity", snapshot.generatedLinkCapacity());
+        result.put("generatedLinkLimitReached", snapshot.generatedLinkLimitReached());
+        result.put("storedLinkCount", snapshot.links().size());
+        result.put("startAttachedLinkCount", startAttached);
+        result.put("endAttachedLinkCount", endAttached);
+        result.put("fullyAttachedLinkCount", fullyAttached);
+        result.put("detachedLinkCount", detached);
+        result.put("unknownAttachmentLinkCount", snapshot.unknownAttachmentLinkCount());
+        result.put("detachedLinksNearestGoal", detachedLinksNearestGoal(snapshot));
+        return result;
+    }
+
+    private static String connectivityAssessment(NavigationMeshDebugSnapshot snapshot) {
+        return switch (snapshot.queryState()) {
+            case START_PROJECTION_FAILED -> "START_NOT_PROJECTED";
+            case GOAL_PROJECTION_FAILED -> "GOAL_NOT_PROJECTED";
+            case CORRIDOR_FAILED -> "START_GOAL_GRAPH_DISCONNECTED";
+            case CORRIDOR_PARTIAL -> "ONLY_PARTIAL_CORRIDOR_REACHED";
+            case BUDGET_EXCEEDED -> "QUERY_BUDGET_EXCEEDED";
+            case PATH_EXTRACTION_FAILED -> "CORRIDOR_FOUND_BUT_PATH_EXTRACTION_FAILED";
+            case SUCCESS -> "START_GOAL_CONNECTED";
+            case NONE -> "NO_QUERY_CAPTURED";
+        };
+    }
+
+    private static Map<String, Object> rolePolygon(
+            NavigationMeshDebugSnapshot snapshot, java.util.function.Predicate<NavigationMeshPolygon> role) {
+        return snapshot.polygons().stream()
+                .filter(role)
+                .findFirst()
+                .map(polygon -> {
+                    Map<String, Object> value = object();
+                    value.put("reference", Long.toUnsignedString(polygon.reference()));
+                    value.put("center", vector(polygonCenter(polygon)));
+                    value.put("explored", polygon.explored());
+                    value.put("corridor", polygon.corridor());
+                    return value;
+                })
+                .orElse(null);
+    }
+
+    private static List<Object> detachedLinksNearestGoal(NavigationMeshDebugSnapshot snapshot) {
+        WorldVector goal = snapshot.projectedGoal().orElse(snapshot.queryGoal());
+        return snapshot.links().stream()
+                .filter(link -> link.attachmentKnown() && !link.fullyAttached())
+                .sorted(Comparator.comparingDouble(link -> endpointDistanceSquared(link, goal)))
+                .limit(64L)
+                .map(link -> detachedLink(link, goal))
+                .map(value -> (Object) value)
+                .toList();
+    }
+
+    private static Map<String, Object> detachedLink(NavigationMeshLink link, WorldVector goal) {
+        Map<String, Object> value = object();
+        value.put("identifier", Long.toUnsignedString(link.identifier()));
+        value.put("start", vector(link.start()));
+        value.put("end", vector(link.end()));
+        value.put("attachmentKnown", link.attachmentKnown());
+        value.put("startAttached", link.startAttached());
+        value.put("endAttached", link.endAttached());
+        value.put("bidirectional", link.bidirectional());
+        value.put("distanceToGoal", Math.sqrt(endpointDistanceSquared(link, goal)));
+        return value;
+    }
+
+    private static double endpointDistanceSquared(NavigationMeshLink link, WorldVector target) {
+        return Math.min(distanceSquared(link.start(), target), distanceSquared(link.end(), target));
+    }
+
+    private static double distanceSquared(WorldVector left, WorldVector right) {
+        double x = left.x() - right.x();
+        double y = left.y() - right.y();
+        double z = left.z() - right.z();
+        return x * x + y * y + z * z;
+    }
+
+    private static WorldVector polygonCenter(NavigationMeshPolygon polygon) {
+        double x = 0.0;
+        double y = 0.0;
+        double z = 0.0;
+        for (WorldVector vertex : polygon.vertices()) {
+            x += vertex.x();
+            y += vertex.y();
+            z += vertex.z();
+        }
+        double divisor = polygon.vertices().size();
+        return new WorldVector(x / divisor, y / divisor, z / divisor);
     }
 
     private static List<Object> vectors(List<WorldVector> vectors) {

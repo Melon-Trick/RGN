@@ -11,6 +11,9 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.MovementKeyChord;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementMode;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementPlanSegment;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationBlockageCause;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationMeshDebugSnapshot;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationMeshLink;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationMeshQueryState;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationPhase;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationStatus;
 import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
@@ -22,6 +25,7 @@ import fr.vriege.beyondthestar.platform.minecraft.event.NavigationBlockedEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationExecutionPlanEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationFailureEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationFailureReportPublishedEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.NavigationMeshDebugEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationRouteEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationStatusEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.NavigationTargetEvent;
@@ -34,6 +38,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 final class NavigationFailureReporterTest {
@@ -63,6 +68,21 @@ final class NavigationFailureReporterTest {
         runtime.publish(new PlayerFrameEvent(
                 10L, new PlayerFrame(20L, 0.05F, start, WorldVector.ZERO, 0.0F, 0.0F, true, false, false)));
         runtime.publish(new NavigationRouteEvent(11L, 7L, List.of(start, goal), true));
+        runtime.publish(new NavigationMeshDebugEvent(
+                11L,
+                7L,
+                new NavigationMeshDebugSnapshot(
+                        NavigationMeshQueryState.CORRIDOR_FAILED,
+                        start,
+                        goal,
+                        Optional.of(start),
+                        Optional.of(goal),
+                        0L,
+                        8_192L,
+                        8_192L,
+                        List.of(),
+                        List.of(),
+                        List.of(new NavigationMeshLink(start, goal, 0.5, 73L, false, false, true, true, false)))));
         runtime.publish(new NavigationExecutionPlanEvent(
                 12L, 7L, List.of(new MovementPlanSegment(0, start, goal, MovementMode.JUMP))));
         runtime.publish(new MovementGuidanceEvent(13L, guidance));
@@ -85,6 +105,9 @@ final class NavigationFailureReporterTest {
         assertEquals(start, report.playerFrame().position());
         assertEquals(List.of(start, goal), report.route());
         assertEquals(guidance, report.guidance());
+        assertNotNull(report.navigationMesh());
+        assertEquals(1L, report.navigationMesh().detachedLinkCount());
+        assertTrue(report.navigationMesh().generatedLinkLimitReached());
         assertTrue(report.actuation().jump());
         assertEquals(new MovementKeyChord(1, 0), report.keyChord());
         assertNotNull(report.blockage());

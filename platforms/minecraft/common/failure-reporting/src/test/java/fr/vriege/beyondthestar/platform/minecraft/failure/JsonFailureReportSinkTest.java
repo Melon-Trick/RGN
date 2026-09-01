@@ -7,13 +7,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import fr.vriege.beyondthestar.platform.minecraft.contract.FailureDetails;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementActuation;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementKeyChord;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationMeshDebugSnapshot;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationMeshLink;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationMeshQueryState;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationPhase;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationStatus;
+import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -21,7 +26,7 @@ final class JsonFailureReportSinkTest {
     @Test
     void writesACompleteAtomicJsonArtifact(@TempDir Path temporaryDirectory) throws Exception {
         NavigationFailureReport report = new NavigationFailureReport(
-                1,
+                NavigationFailureReport.CURRENT_SCHEMA_VERSION,
                 "BTS-test",
                 Instant.parse("2026-09-01T08:54:28Z"),
                 5L,
@@ -31,6 +36,7 @@ final class JsonFailureReportSinkTest {
                 Map.of("modVersion", "0.2.0"),
                 null,
                 null,
+                debugSnapshot(),
                 List.of(),
                 List.of(),
                 null,
@@ -47,8 +53,30 @@ final class JsonFailureReportSinkTest {
         assertTrue(json.contains("\"reportId\": \"BTS-test\""));
         assertTrue(json.contains("\"operation\": \"movement-plan\""));
         assertTrue(json.contains("bad \\\"segment\\\""));
+        assertTrue(json.contains("\"connectivityAssessment\": \"START_GOAL_GRAPH_DISCONNECTED\""));
+        assertTrue(json.contains("\"generatedLinkLimitReached\": true"));
+        assertTrue(json.contains("\"detachedLinkCount\": 1"));
+        assertTrue(json.contains("\"startAttached\": true"));
+        assertTrue(json.contains("\"endAttached\": false"));
         try (var files = Files.list(sink.directory())) {
             assertFalse(files.anyMatch(path -> path.getFileName().toString().endsWith(".tmp")));
         }
+    }
+
+    private static NavigationMeshDebugSnapshot debugSnapshot() {
+        WorldVector start = new WorldVector(1.0, 64.0, 2.0);
+        WorldVector goal = new WorldVector(3.0, 63.0, 4.0);
+        return new NavigationMeshDebugSnapshot(
+                NavigationMeshQueryState.CORRIDOR_FAILED,
+                start,
+                goal,
+                Optional.of(start),
+                Optional.of(goal),
+                0L,
+                8_192L,
+                8_192L,
+                List.of(),
+                List.of(),
+                List.of(new NavigationMeshLink(start, goal, 0.5, 73L, false, false, true, true, false)));
     }
 }

@@ -120,6 +120,8 @@ struct GroundDebugLink {
     std::uint32_t identifier{};
     bool bidirectional{};
     bool corridor{};
+    bool startAttached{};
+    bool endAttached{};
 };
 
 /// Immutable renderer/tooling view of the baked ground mesh and last query attempt.

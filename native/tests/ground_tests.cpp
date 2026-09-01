@@ -135,11 +135,13 @@ int main() {
     ok &= require(preservesDiscreteJump,
                   "generated jump links must preserve one executable vertical discontinuity");
     const GroundDebugSnapshot steppedDebug = steppedProvider.debugSnapshot();
-    ok &= require(
-        !steppedDebug.links.empty()
-            && std::ranges::any_of(steppedDebug.links,
-                                   [](const GroundDebugLink& link) { return link.corridor; }),
-        "ground debug snapshots must identify off-mesh links used by the corridor");
+    ok &= require(!steppedDebug.links.empty()
+                      && std::ranges::any_of(steppedDebug.links,
+                                             [](const GroundDebugLink& link) {
+                                                 return link.corridor && link.startAttached
+                                                        && link.endAttached;
+                                             }),
+                  "ground debug snapshots must identify fully attached off-mesh corridor links");
 
     GroundBuildSettings fallSettings = steppedSettings;
     fallSettings.maximumJumpRise = fallSettings.maximumClimb;
@@ -172,6 +174,11 @@ int main() {
             && std::ranges::all_of(fallDebug.links,
                                    [](const GroundDebugLink& link) { return !link.bidirectional; }),
         "generated jump and fall links must expose their direction to diagnostics");
+    ok &= require(std::ranges::any_of(fallDebug.links,
+                                      [](const GroundDebugLink& link) {
+                                          return link.startAttached && link.endAttached;
+                                      }),
+                  "fall diagnostics must distinguish fully attached links from stored candidates");
 
     TriangleSoup terracedFloor({
         {{-6.0F, -2.0F, 0.0F}, {-2.0F, 2.0F, 0.0F}, {-6.0F, 2.0F, 0.0F}},

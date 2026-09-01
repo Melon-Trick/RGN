@@ -5,6 +5,7 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.MovementActuation;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementGuidance;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementKeyChord;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementPlanSegment;
+import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationMeshDebugSnapshot;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationQueryDiagnostics;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationStatus;
 import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
@@ -29,13 +30,14 @@ public record NavigationFailureReport(
         Map<String, String> environment,
         PlayerFrame playerFrame,
         NavigationQueryDiagnostics queryDiagnostics,
+        NavigationMeshDebugSnapshot navigationMesh,
         List<WorldVector> route,
         List<MovementPlanSegment> executionPlan,
         MovementGuidance guidance,
         MovementActuation actuation,
         MovementKeyChord keyChord,
         NavigationBlockedEvent blockage) {
-    public static final int CURRENT_SCHEMA_VERSION = 1;
+    public static final int CURRENT_SCHEMA_VERSION = 2;
 
     public NavigationFailureReport {
         if (schemaVersion <= 0 || sequence < 0L) {

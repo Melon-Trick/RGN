@@ -914,12 +914,27 @@ GroundDebugSnapshot GroundNavigationProvider::debugSnapshot() const {
         for (int linkIndex = 0; linkIndex < tile->header->offMeshConCount; ++linkIndex) {
             const dtOffMeshConnection& link = tile->offMeshCons[linkIndex];
             const dtPolyRef reference = base | static_cast<dtPolyRef>(link.poly);
+            bool startAttached = false;
+            bool endAttached = false;
+            const dtPoly& linkPolygon = tile->polys[link.poly];
+            for (unsigned int detourLinkIndex = linkPolygon.firstLink;
+                 detourLinkIndex != DT_NULL_LINK
+                 && detourLinkIndex < static_cast<unsigned int>(tile->header->maxLinkCount);) {
+                const dtLink& detourLink = tile->links[detourLinkIndex];
+                if (detourLink.ref != 0) {
+                    startAttached = startAttached || detourLink.edge == 0;
+                    endAttached = endAttached || detourLink.edge == 1;
+                }
+                detourLinkIndex = detourLink.next;
+            }
             snapshot.links.push_back({{link.pos[0], link.pos[2], link.pos[1]},
                                       {link.pos[3], link.pos[5], link.pos[4]},
                                       link.rad,
                                       link.userId,
                                       (link.flags & DT_OFFMESH_CON_BIDIR) != 0,
-                                      corridor.contains(reference)});
+                                      corridor.contains(reference),
+                                      startAttached,
+                                      endAttached});
         }
     }
     return snapshot;

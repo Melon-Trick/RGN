@@ -147,7 +147,10 @@ public final class GroundNavigation extends NativeResource {
                     link.get(java.lang.foreign.ValueLayout.JAVA_FLOAT, NativeAbi.GroundDebugLink.RADIUS),
                     Integer.toUnsignedLong(link.get(JAVA_INT, NativeAbi.GroundDebugLink.IDENTIFIER)),
                     (flags & 1) != 0,
-                    (flags & 2) != 0));
+                    (flags & 2) != 0,
+                    (flags & 16) != 0,
+                    (flags & 4) != 0,
+                    (flags & 8) != 0));
         }
 
         return new GroundDebugSnapshot(

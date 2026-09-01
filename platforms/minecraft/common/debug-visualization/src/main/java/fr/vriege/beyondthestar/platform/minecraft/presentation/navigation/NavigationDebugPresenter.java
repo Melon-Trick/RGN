@@ -74,7 +74,11 @@ public final class NavigationDebugPresenter implements PlatformModule {
     private static final int NAVMESH_GOAL_COLOR = 0xFFFFD166;
     private static final int OFF_MESH_LINK_COLOR = 0x909C7BFF;
     private static final int CORRIDOR_LINK_COLOR = 0xFFFF9F43;
+    private static final int DETACHED_LINK_COLOR = 0xFFFF3D71;
+    private static final int ATTACHED_ENDPOINT_COLOR = 0xFFFFC857;
     private static final int HIGH_OFF_MESH_LINK_BUDGET = 1_536;
+    private static final int MEDIUM_DETACHED_LINK_BUDGET = 32;
+    private static final int HIGH_DETACHED_LINK_BUDGET = 512;
     private static final int MEDIUM_GEOMETRY_TRIANGLE_BUDGET = 1_024;
     private static final int HIGH_GEOMETRY_TRIANGLE_BUDGET = 50_000;
 
@@ -520,16 +524,23 @@ public final class NavigationDebugPresenter implements PlatformModule {
         long usedLinks = navigationMesh.links().stream()
                 .filter(NavigationMeshLink::corridor)
                 .count();
+        long readyLinks = navigationMesh.fullyAttachedLinkCount();
+        long detachedLinks = navigationMesh.detachedLinkCount();
+        long unknownLinks = navigationMesh.unknownAttachmentLinkCount();
         return String.format(
                 Locale.ROOT,
-                "Native %s · %d tiles · %d polys (%d explored / %d corridor) · %d links (%d used)",
+                "Native %s · %d tiles · %d polys (%d explored / %d corridor) · %d links (%d ready / %d detached / %d unknown / %d used)%s",
                 navigationMesh.queryState().name().replace('_', ' '),
                 navigationMesh.tiles().size(),
                 navigationMesh.polygons().size(),
                 explored,
                 corridor,
                 navigationMesh.links().size(),
-                usedLinks);
+                readyLinks,
+                detachedLinks,
+                unknownLinks,
+                usedLinks,
+                navigationMesh.generatedLinkLimitReached() ? " · LINK LIMIT REACHED" : "");
     }
 
     private void appendCapturedGeometry(WorldScene.Builder scene) {
@@ -595,12 +606,28 @@ public final class NavigationDebugPresenter implements PlatformModule {
     private void appendOffMeshLinks(WorldScene.Builder scene, boolean detailed) {
         List<NavigationMeshLink> links = navigationMesh.links();
         int regularBudget = detailed ? HIGH_OFF_MESH_LINK_BUDGET : 0;
-        int regularCount = (int) links.stream().filter(link -> !link.corridor()).count();
+        int detachedBudget = detailed ? HIGH_DETACHED_LINK_BUDGET : MEDIUM_DETACHED_LINK_BUDGET;
+        int regularCount = (int) links.stream()
+                .filter(link -> !link.corridor() && (!link.attachmentKnown() || link.fullyAttached()))
+                .count();
+        int detachedCount = (int) links.stream()
+                .filter(link -> link.attachmentKnown() && !link.fullyAttached())
+                .count();
         int regularStride = regularBudget == 0
                 ? Integer.MAX_VALUE
                 : Math.max(1, (regularCount + regularBudget - 1) / regularBudget);
+        int detachedStride = Math.max(1, (detachedCount + detachedBudget - 1) / detachedBudget);
         int regularIndex = 0;
+        int detachedIndex = 0;
         for (NavigationMeshLink link : links) {
+            if (link.attachmentKnown() && !link.fullyAttached()) {
+                boolean selected = detachedIndex % detachedStride == 0;
+                detachedIndex++;
+                if (selected) {
+                    appendOffMeshLink(scene, link, false);
+                }
+                continue;
+            }
             if (!link.corridor()) {
                 boolean selected = detailed && regularIndex % regularStride == 0;
                 regularIndex++;
@@ -629,10 +656,25 @@ public final class NavigationDebugPresenter implements PlatformModule {
                     link.start().y() * inverse + link.end().y() * alpha + 4.0 * alpha * inverse * arcHeight,
                     link.start().z() * inverse + link.end().z() * alpha));
         }
-        int color = used ? CORRIDOR_LINK_COLOR : OFF_MESH_LINK_COLOR;
-        float width = used ? 4.0F : 1.0F;
-        WorldRenderDepth depth = used ? WorldRenderDepth.ALWAYS_ON_TOP : WorldRenderDepth.DEPTH_TESTED;
+        boolean detached = link.attachmentKnown() && !link.fullyAttached();
+        int color = detached ? DETACHED_LINK_COLOR : used ? CORRIDOR_LINK_COLOR : OFF_MESH_LINK_COLOR;
+        float width = detached ? 2.25F : used ? 4.0F : 1.0F;
+        WorldRenderDepth depth = used || detached ? WorldRenderDepth.ALWAYS_ON_TOP : WorldRenderDepth.DEPTH_TESTED;
         scene.polyline(arc, color, width, depth);
+        if (detached) {
+            scene.marker(
+                            link.start(),
+                            link.startAttached() ? ATTACHED_ENDPOINT_COLOR : DETACHED_LINK_COLOR,
+                            link.startAttached() ? 0.14F : 0.24F,
+                            2.25F,
+                            depth)
+                    .marker(
+                            link.end(),
+                            link.endAttached() ? ATTACHED_ENDPOINT_COLOR : DETACHED_LINK_COLOR,
+                            link.endAttached() ? 0.14F : 0.24F,
+                            2.25F,
+                            depth);
+        }
         if (used) {
             scene.marker(link.start(), CORRIDOR_LINK_COLOR, 0.2F, 2.0F, depth)
                     .arrow(arc.get(arc.size() - 2), link.end(), CORRIDOR_LINK_COLOR, 3.0F, depth)

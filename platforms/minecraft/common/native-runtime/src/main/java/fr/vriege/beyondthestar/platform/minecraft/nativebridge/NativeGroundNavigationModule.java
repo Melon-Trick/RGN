@@ -186,7 +186,7 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
                                 null,
                                 true,
                                 diagnostics,
-                                captureDebugSnapshot(navigation),
+                                captureDebugSnapshot(navigation, info, config),
                                 details,
                                 performance(captureNanos, queryStarted - buildStarted, System.nanoTime() - queryStarted)
                                         + " · "
@@ -205,7 +205,7 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
                             path,
                             geometry.finalTarget(),
                             diagnostics,
-                            captureDebugSnapshot(navigation),
+                            captureDebugSnapshot(navigation, info, config),
                             null,
                             performance(captureNanos, queryStarted - buildStarted, System.nanoTime() - queryStarted)
                                     + " · "
@@ -403,7 +403,8 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
         return new Vec3((float) value.x(), (float) value.z(), (float) value.y());
     }
 
-    private static NavigationMeshDebugSnapshot captureDebugSnapshot(GroundNavigation navigation) {
+    private static NavigationMeshDebugSnapshot captureDebugSnapshot(
+            GroundNavigation navigation, GroundNavigationInfo info, GroundNavigationConfig config) {
         try {
             GroundDebugSnapshot snapshot = navigation.debugSnapshot();
             return new NavigationMeshDebugSnapshot(
@@ -413,6 +414,8 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
                     snapshot.projectedStart().map(NativeGroundNavigationModule::toWorldVector),
                     snapshot.projectedGoal().map(NativeGroundNavigationModule::toWorldVector),
                     snapshot.corridorPolygonCount(),
+                    info.generatedLinkCount(),
+                    config.maximumGeneratedLinks(),
                     snapshot.tiles().stream()
                             .map(tile -> new NavigationMeshTile(
                                     toWorldVector(tile.bounds().min()),
@@ -443,7 +446,10 @@ public final class NativeGroundNavigationModule implements PlatformModule, AutoC
                                     link.radius(),
                                     link.identifier(),
                                     link.bidirectional(),
-                                    link.corridor()))
+                                    link.corridor(),
+                                    link.attachmentKnown(),
+                                    link.startAttached(),
+                                    link.endAttached()))
                             .toList());
         } catch (RuntimeException failure) {
             return null;
