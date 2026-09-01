@@ -40,6 +40,7 @@ final class FabricCameraActuator implements PlatformModule {
         if (command == null || !command.active()) {
             return;
         }
+        // Render interpolation only: logical smoothing belongs exclusively to SmoothCameraController.
         float factor = Math.clamp(tickDelta, 0.0F, 1.0F);
         player.setYRot(lerpAngle(startYaw, command.yawDegrees(), factor));
         player.setXRot(startPitch + (command.pitchDegrees() - startPitch) * factor);

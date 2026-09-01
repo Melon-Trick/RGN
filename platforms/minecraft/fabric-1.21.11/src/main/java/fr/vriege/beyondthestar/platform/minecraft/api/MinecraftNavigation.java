@@ -1,5 +1,6 @@
 package fr.vriege.beyondthestar.platform.minecraft.api;
 
+import fr.vriege.beyondthestar.platform.minecraft.camera.rotation.RotationSmoothingProfile;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationStatus;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
 import fr.vriege.beyondthestar.platform.minecraft.fabric.BeyondTheStarsMinecraftClient;
@@ -44,5 +45,25 @@ public final class MinecraftNavigation {
 
     public static NavigationDebugLevel setDebugLevel(NavigationDebugLevel level) {
         return BeyondTheStarsMinecraftClient.instance().navigationDebug().setLevel(level);
+    }
+
+    public static RotationSmoothingProfile cameraYawProfile() {
+        return BeyondTheStarsMinecraftClient.instance().cameraControl().yawProfile();
+    }
+
+    public static RotationSmoothingProfile cameraPitchProfile() {
+        return BeyondTheStarsMinecraftClient.instance().cameraControl().pitchProfile();
+    }
+
+    public static void setCameraProfile(RotationSmoothingProfile profile) {
+        BeyondTheStarsMinecraftClient.instance().cameraControl().setProfile(profile);
+    }
+
+    public static void setCameraYawProfile(RotationSmoothingProfile profile) {
+        BeyondTheStarsMinecraftClient.instance().cameraControl().setProfiles(profile, cameraPitchProfile());
+    }
+
+    public static void setCameraPitchProfile(RotationSmoothingProfile profile) {
+        BeyondTheStarsMinecraftClient.instance().cameraControl().setProfiles(cameraYawProfile(), profile);
     }
 }

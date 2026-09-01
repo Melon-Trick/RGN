@@ -1,5 +1,6 @@
 package fr.vriege.beyondthestar.platform.minecraft.camera;
 
+import fr.vriege.beyondthestar.platform.minecraft.camera.rotation.RotationSmoothingProfile;
 import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
 import fr.vriege.beyondthestar.platform.minecraft.event.CameraActuationEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.CameraIntentEvent;
@@ -10,11 +11,29 @@ import java.util.Objects;
 
 public final class CameraControlModule implements PlatformModule {
     private final MovementCameraPolicy followPolicy;
-    private final SmoothCameraController controller = new SmoothCameraController();
+    private final SmoothCameraController controller;
     private PlayerFrame latestFrame;
 
     public CameraControlModule(CameraFollowConfig config) {
-        followPolicy = new MovementCameraPolicy(Objects.requireNonNull(config, "config"));
+        CameraFollowConfig selected = Objects.requireNonNull(config, "config");
+        followPolicy = new MovementCameraPolicy(selected);
+        controller = new SmoothCameraController(selected);
+    }
+
+    public RotationSmoothingProfile yawProfile() {
+        return controller.yawProfile();
+    }
+
+    public RotationSmoothingProfile pitchProfile() {
+        return controller.pitchProfile();
+    }
+
+    public void setProfiles(RotationSmoothingProfile yawProfile, RotationSmoothingProfile pitchProfile) {
+        controller.setProfiles(yawProfile, pitchProfile);
+    }
+
+    public void setProfile(RotationSmoothingProfile profile) {
+        controller.setProfile(profile);
     }
 
     @Override

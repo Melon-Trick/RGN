@@ -1,23 +1,61 @@
 package fr.vriege.beyondthestar.platform.minecraft.camera;
 
+import fr.vriege.beyondthestar.platform.minecraft.camera.rotation.RotationConstraints;
+import fr.vriege.beyondthestar.platform.minecraft.camera.rotation.RotationSmoothingProfile;
+import fr.vriege.beyondthestar.platform.minecraft.camera.rotation.RotationSmoothingStrategies;
+import fr.vriege.beyondthestar.platform.minecraft.camera.rotation.RotationSmoothingStrategy;
+import fr.vriege.beyondthestar.platform.minecraft.camera.rotation.RotationStep;
 import fr.vriege.beyondthestar.platform.minecraft.contract.CameraActuation;
 import fr.vriege.beyondthestar.platform.minecraft.contract.CameraIntent;
 import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
+import java.util.Objects;
 
+/** Coordinates independent yaw and pitch strategies while preserving Minecraft angle semantics. */
 public final class SmoothCameraController {
-    private double yawVelocity;
-    private double pitchVelocity;
+    private final CameraFollowConfig config;
+    private RotationSmoothingProfile yawProfile;
+    private RotationSmoothingProfile pitchProfile;
+    private RotationSmoothingStrategy yawStrategy;
+    private RotationSmoothingStrategy pitchStrategy;
+
+    public SmoothCameraController() {
+        this(CameraFollowConfig.defaults());
+    }
+
+    public SmoothCameraController(CameraFollowConfig config) {
+        this.config = Objects.requireNonNull(config, "config");
+        setProfiles(config.yawProfile(), config.pitchProfile());
+    }
+
+    public RotationSmoothingProfile yawProfile() {
+        return yawProfile;
+    }
+
+    public RotationSmoothingProfile pitchProfile() {
+        return pitchProfile;
+    }
+
+    public void setProfiles(RotationSmoothingProfile selectedYaw, RotationSmoothingProfile selectedPitch) {
+        yawProfile = Objects.requireNonNull(selectedYaw, "selectedYaw");
+        pitchProfile = Objects.requireNonNull(selectedPitch, "selectedPitch");
+        yawStrategy = RotationSmoothingStrategies.create(yawProfile);
+        pitchStrategy = RotationSmoothingStrategies.create(pitchProfile);
+    }
+
+    public void setProfile(RotationSmoothingProfile profile) {
+        setProfiles(profile, profile);
+    }
 
     public CameraActuation update(CameraIntent intent, PlayerFrame frame) {
         if (!intent.active()) {
-            yawVelocity = 0.0;
-            pitchVelocity = 0.0;
+            reset();
             return new CameraActuation(frame.yawDegrees(), frame.pitchDegrees(), false);
         }
 
         WorldVector direction = intent.lookDirection().normalized();
         if (direction.equals(WorldVector.ZERO)) {
+            reset();
             return new CameraActuation(frame.yawDegrees(), frame.pitchDegrees(), false);
         }
 
@@ -26,56 +64,28 @@ public final class SmoothCameraController {
         double targetPitch = -Math.toDegrees(Math.atan2(direction.y(), horizontalLength));
         targetPitch = Math.max(-90.0, Math.min(90.0, targetPitch));
 
-        SmoothResult yaw = smoothAngle(
-                frame.yawDegrees(),
-                targetYaw,
-                yawVelocity,
+        RotationConstraints yawConstraints = new RotationConstraints(
                 intent.responseTimeSeconds(),
                 intent.maximumYawSpeedDegrees(),
-                frame.deltaSeconds());
-        SmoothResult pitch = smoothLinear(
-                frame.pitchDegrees(),
-                targetPitch,
-                pitchVelocity,
+                config.maximumYawAccelerationDegrees(),
+                config.maximumYawJerkDegrees());
+        RotationConstraints pitchConstraints = new RotationConstraints(
                 intent.responseTimeSeconds(),
                 intent.maximumPitchSpeedDegrees(),
-                frame.deltaSeconds());
-        yawVelocity = yaw.velocity();
-        pitchVelocity = pitch.velocity();
+                config.maximumPitchAccelerationDegrees(),
+                config.maximumPitchJerkDegrees());
+        double unwrappedTargetYaw = frame.yawDegrees() + wrapDegrees(targetYaw - frame.yawDegrees());
+        RotationStep yaw =
+                yawStrategy.update(frame.yawDegrees(), unwrappedTargetYaw, frame.deltaSeconds(), yawConstraints);
+        RotationStep pitch =
+                pitchStrategy.update(frame.pitchDegrees(), targetPitch, frame.deltaSeconds(), pitchConstraints);
         return new CameraActuation(
-                (float) wrapDegrees(yaw.value()), (float) Math.max(-90.0, Math.min(90.0, pitch.value())), true);
+                (float) wrapDegrees(yaw.angleDegrees()), (float) Math.clamp(pitch.angleDegrees(), -90.0, 90.0), true);
     }
 
-    private static SmoothResult smoothAngle(
-            double current,
-            double target,
-            double velocity,
-            double responseTime,
-            double maximumSpeed,
-            double deltaTime) {
-        double unwrappedTarget = current + wrapDegrees(target - current);
-        return smoothLinear(current, unwrappedTarget, velocity, responseTime, maximumSpeed, deltaTime);
-    }
-
-    private static SmoothResult smoothLinear(
-            double current,
-            double target,
-            double velocity,
-            double responseTime,
-            double maximumSpeed,
-            double deltaTime) {
-        double smoothTime = Math.max(1.0E-4, responseTime);
-        double omega = 2.0 / smoothTime;
-        double x = omega * deltaTime;
-        double exponential = 1.0 / (1.0 + x + 0.48 * x * x + 0.235 * x * x * x);
-        double change = current - target;
-        double maximumChange = maximumSpeed * smoothTime;
-        change = Math.max(-maximumChange, Math.min(maximumChange, change));
-        double adjustedTarget = current - change;
-        double temporary = (velocity + omega * change) * deltaTime;
-        double nextVelocity = (velocity - omega * temporary) * exponential;
-        double output = adjustedTarget + (change + temporary) * exponential;
-        return new SmoothResult(output, nextVelocity);
+    public void reset() {
+        yawStrategy.reset();
+        pitchStrategy.reset();
     }
 
     private static double wrapDegrees(double angle) {
@@ -87,6 +97,4 @@ public final class SmoothCameraController {
         }
         return wrapped;
     }
-
-    private record SmoothResult(double value, double velocity) {}
 }

@@ -35,6 +35,7 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
     private final FabricMovementActuator movementActuator = new FabricMovementActuator();
     private final FabricCameraActuator cameraActuator = new FabricCameraActuator();
     private final FabricPlayerFrameReader frameReader = new FabricPlayerFrameReader();
+    private CameraControlModule cameraControl;
     private PlatformRuntime runtime;
     private NativeMovementModule nativeMovement;
     private NativeGroundNavigationModule groundNavigation;
@@ -58,13 +59,14 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
                 .resolve("failure-reports");
         NavigationFailureReporter failureReporter = new NavigationFailureReporter(
                 new JsonFailureReportSink(failureReportDirectory), failureEnvironment(nativeComponents));
+        cameraControl = new CameraControlModule(CameraFollowConfig.defaults());
         new FabricNavigationDebugRenderer(navigationDebug).install();
         PlatformRuntime.Builder builder = PlatformRuntime.builder()
                 .install(new FabricWorldCaptureModule())
                 .install(failureReporter)
                 .install(navigationDebug)
                 .install(new MovementControlModule())
-                .install(new CameraControlModule(CameraFollowConfig.defaults()))
+                .install(cameraControl)
                 .install(movementActuator)
                 .install(cameraActuator)
                 .observe(NavigationFailureReportPublishedEvent.class, -2_000, this::onFailureReportPublished);
@@ -103,6 +105,10 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
 
     public NavigationDebugPresenter navigationDebug() {
         return navigationDebug;
+    }
+
+    public CameraControlModule cameraControl() {
+        return cameraControl;
     }
 
     public NavigationFailureReportPublishedEvent latestFailureReport() {

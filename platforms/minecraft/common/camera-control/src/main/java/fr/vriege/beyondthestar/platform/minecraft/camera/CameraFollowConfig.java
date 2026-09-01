@@ -1,15 +1,59 @@
 package fr.vriege.beyondthestar.platform.minecraft.camera;
 
+import fr.vriege.beyondthestar.platform.minecraft.camera.rotation.RotationSmoothingProfile;
+import java.util.Objects;
+
 public record CameraFollowConfig(
-        float responseTimeSeconds, float maximumYawSpeedDegrees, float maximumPitchSpeedDegrees) {
+        float responseTimeSeconds,
+        float maximumYawSpeedDegrees,
+        float maximumPitchSpeedDegrees,
+        float maximumYawAccelerationDegrees,
+        float maximumPitchAccelerationDegrees,
+        float maximumYawJerkDegrees,
+        float maximumPitchJerkDegrees,
+        RotationSmoothingProfile yawProfile,
+        RotationSmoothingProfile pitchProfile) {
     public CameraFollowConfig {
         requirePositive(responseTimeSeconds, "responseTimeSeconds");
         requirePositive(maximumYawSpeedDegrees, "maximumYawSpeedDegrees");
         requirePositive(maximumPitchSpeedDegrees, "maximumPitchSpeedDegrees");
+        requirePositive(maximumYawAccelerationDegrees, "maximumYawAccelerationDegrees");
+        requirePositive(maximumPitchAccelerationDegrees, "maximumPitchAccelerationDegrees");
+        requirePositive(maximumYawJerkDegrees, "maximumYawJerkDegrees");
+        requirePositive(maximumPitchJerkDegrees, "maximumPitchJerkDegrees");
+        Objects.requireNonNull(yawProfile, "yawProfile");
+        Objects.requireNonNull(pitchProfile, "pitchProfile");
+    }
+
+    public CameraFollowConfig(float responseTimeSeconds, float maximumYawSpeedDegrees, float maximumPitchSpeedDegrees) {
+        this(
+                responseTimeSeconds,
+                maximumYawSpeedDegrees,
+                maximumPitchSpeedDegrees,
+                720.0F,
+                480.0F,
+                6_000.0F,
+                4_000.0F,
+                RotationSmoothingProfile.jerkLimited(),
+                RotationSmoothingProfile.criticallyDamped());
     }
 
     public static CameraFollowConfig defaults() {
         return new CameraFollowConfig(0.28F, 240.0F, 160.0F);
+    }
+
+    public CameraFollowConfig withProfiles(
+            RotationSmoothingProfile selectedYawProfile, RotationSmoothingProfile selectedPitchProfile) {
+        return new CameraFollowConfig(
+                responseTimeSeconds,
+                maximumYawSpeedDegrees,
+                maximumPitchSpeedDegrees,
+                maximumYawAccelerationDegrees,
+                maximumPitchAccelerationDegrees,
+                maximumYawJerkDegrees,
+                maximumPitchJerkDegrees,
+                selectedYawProfile,
+                selectedPitchProfile);
     }
 
     private static void requirePositive(float value, String name) {

@@ -82,7 +82,54 @@ The development client exposes client-side commands without server plugins:
 /bts report
 /bts debug
 /bts debug <high|medium|low|none>
+/bts camera
+/bts camera strategy <mode>
+/bts camera yaw <mode>
+/bts camera pitch <mode>
+/bts camera easing <curve> <duration-seconds>
+/bts camera spring <frequency-hz> <damping-ratio>
 ```
+
+### Camera rotation strategies
+
+Camera smoothing is selected independently for yaw and pitch and runs only in
+`common/camera-control`; the Fabric adapter merely interpolates between logical
+ticks for rendering. Changing the camera strategy never changes route selection
+or the ZQSD movement chord. `/bts camera` prints both active profiles.
+
+The seven built-in modes are:
+
+- `snap`: immediate, primarily for deterministic debugging;
+- `constant_speed`: predictable angular rate with no ease-in;
+- `exponential`: frame-rate-independent continuous target tracking;
+- `timed_easing`: a fixed-duration transition using a selected normalized curve;
+- `critically_damped`: fastest second-order response without overshoot;
+- `damped_spring`: configurable physical response, including deliberate overshoot;
+- `jerk_limited`: bounded speed, acceleration and jerk for the most natural continuous tracking.
+
+The Minecraft default is `jerk_limited` for yaw and `critically_damped` for
+pitch. This keeps horizontal turns organic while preventing vertical bounce.
+The spring damping ratio has its usual physical meaning: below `1` overshoots,
+`1` is critical, and above `1` is overdamped.
+
+`timed_easing` exposes 33 curves: linear, smoothstep and smootherstep; sine,
+quadratic, cubic, quartic, quintic, exponential and circular `in`, `out` and
+`in_out`; plus back, elastic and bounce `in`, `out` and `in_out`. Command
+completion lists their exact lowercase names. For example:
+
+```text
+/bts camera strategy jerk_limited
+/bts camera yaw constant_speed
+/bts camera pitch critically_damped
+/bts camera easing smootherstep 0.35
+/bts camera spring 4.0 0.72
+```
+
+`RotationSmoothingStrategy` is the extension contract, while
+`RotationSmoothingProfile` is immutable configuration and
+`RotationSmoothingStrategies` is the explicit built-in composition factory.
+State is owned by each controller instance; switching profiles constructs fresh
+strategies so velocity from one algorithm cannot leak into another.
 
 The visual debugger defaults to `medium`. `low` keeps the player, goal and route
 visible. `medium` adds the route-chunk grid, a bounded sample of the captured

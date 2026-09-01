@@ -2,7 +2,9 @@ package fr.vriege.beyondthestar.platform.minecraft.testkit;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import fr.vriege.beyondthestar.platform.minecraft.camera.CameraFollowConfig;
 import fr.vriege.beyondthestar.platform.minecraft.camera.SmoothCameraController;
+import fr.vriege.beyondthestar.platform.minecraft.camera.rotation.RotationSmoothingProfile;
 import fr.vriege.beyondthestar.platform.minecraft.contract.CameraActuation;
 import fr.vriege.beyondthestar.platform.minecraft.contract.CameraIntent;
 import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
@@ -22,5 +24,50 @@ final class SmoothCameraControllerTest {
         assertTrue(output.active());
         assertTrue(output.yawDegrees() > 0.0F);
         assertTrue(output.yawDegrees() <= 6.0F);
+    }
+
+    @Test
+    void choosesTheShortestWrappedYawPath() {
+        CameraFollowConfig config = CameraFollowConfig.defaults()
+                .withProfiles(RotationSmoothingProfile.constantSpeed(), RotationSmoothingProfile.constantSpeed());
+        SmoothCameraController controller = new SmoothCameraController(config);
+        PlayerFrame frame =
+                new PlayerFrame(0L, 0.05F, WorldVector.ZERO, WorldVector.ZERO, 179.0F, 0.0F, true, false, false);
+        double yaw = -179.0;
+        WorldVector direction = new WorldVector(-Math.sin(Math.toRadians(yaw)), 0.0, Math.cos(Math.toRadians(yaw)));
+        CameraIntent intent = new CameraIntent(direction, 0.28F, 120.0F, 90.0F, true);
+
+        CameraActuation output = controller.update(intent, frame);
+
+        assertTrue(output.yawDegrees() < 0.0F);
+    }
+
+    @Test
+    void canReplaceProfilesAndTrackAChangedTargetWithoutInvalidAngles() {
+        SmoothCameraController controller = new SmoothCameraController();
+        PlayerFrame frame =
+                new PlayerFrame(0L, 0.05F, WorldVector.ZERO, WorldVector.ZERO, 0.0F, 0.0F, true, false, false);
+        CameraIntent right = new CameraIntent(new WorldVector(-1.0, 0.0, 0.0), 0.28F, 240.0F, 160.0F, true);
+        CameraActuation first = controller.update(right, frame);
+        controller.setProfiles(
+                RotationSmoothingProfile.spring(4.0, 0.7),
+                RotationSmoothingProfile.timed(
+                        fr.vriege.beyondthestar.platform.minecraft.camera.rotation.EasingCurve.SMOOTHERSTEP, 0.3));
+        PlayerFrame changedFrame = new PlayerFrame(
+                1L,
+                0.05F,
+                WorldVector.ZERO,
+                WorldVector.ZERO,
+                first.yawDegrees(),
+                first.pitchDegrees(),
+                true,
+                false,
+                false);
+        CameraActuation changed = controller.update(
+                new CameraIntent(new WorldVector(0.0, 1.0, 1.0), 0.28F, 240.0F, 160.0F, true), changedFrame);
+
+        assertTrue(Float.isFinite(changed.yawDegrees()));
+        assertTrue(Float.isFinite(changed.pitchDegrees()));
+        assertTrue(changed.pitchDegrees() >= -90.0F && changed.pitchDegrees() <= 90.0F);
     }
 }
