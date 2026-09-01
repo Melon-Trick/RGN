@@ -49,6 +49,8 @@ bts_add_native_module(bts_observability
     SOURCES ${BEYONDTHESTARS_NATIVE_OBSERVABILITY_SOURCES})
 bts_add_native_module(bts_runtime
     SOURCES ${BEYONDTHESTARS_NATIVE_RUNTIME_SOURCES})
+bts_add_native_module(bts_engine
+    SOURCES ${BEYONDTHESTARS_NATIVE_ENGINE_SOURCES})
 bts_add_native_module(bts_c_api
     SOURCES ${BEYONDTHESTARS_NATIVE_C_API_SOURCES})
 target_compile_definitions(bts_c_api PRIVATE
@@ -85,6 +87,7 @@ set(bts_product_modules
     bts_providers
     bts_observability
     bts_runtime
+    bts_engine
     bts_plugins)
 
 if(BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE)
@@ -95,6 +98,7 @@ endif()
 
 if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
     target_compile_definitions(bts_c_api PRIVATE BEYONDTHESTARS_HAS_GROUND=1)
+    target_compile_definitions(bts_engine PRIVATE BEYONDTHESTARS_HAS_GROUND=1)
     list(APPEND bts_product_modules
         bts_ground
         bts_ground_detail)

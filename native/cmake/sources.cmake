@@ -113,7 +113,8 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/tactical/navigation_tactical_data_converter.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/tactical/navigation_tactical_reasoning.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/trajectory/navigation_trajectory.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/trajectory/navigation_trajectory_tracker.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/trajectory/navigation_trajectory_tracker.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/engine/navigation_engine.cpp")
 
 # Keep one explicit manifest, then classify every owned source exactly once.
 # An unclassified source is an architecture error rather than an implicit
@@ -125,10 +126,13 @@ set(BEYONDTHESTARS_NATIVE_PROVIDER_SOURCES)
 set(BEYONDTHESTARS_NATIVE_RUNTIME_SOURCES)
 set(BEYONDTHESTARS_NATIVE_OBSERVABILITY_SOURCES)
 set(BEYONDTHESTARS_NATIVE_C_API_SOURCES)
+set(BEYONDTHESTARS_NATIVE_ENGINE_SOURCES)
 
 foreach(source IN LISTS BEYONDTHESTARS_NATIVE_CORE_SOURCES)
     if(source MATCHES "/src/ffi/")
         list(APPEND BEYONDTHESTARS_NATIVE_C_API_SOURCES "${source}")
+    elseif(source MATCHES "/src/navigation/engine/")
+        list(APPEND BEYONDTHESTARS_NATIVE_ENGINE_SOURCES "${source}")
     elseif(source MATCHES "/src/navigation/foundation/")
         list(APPEND BEYONDTHESTARS_NATIVE_FOUNDATION_SOURCES "${source}")
     elseif(source MATCHES "/src/navigation/(clearance|geometry|hierarchy|persistence|query|raycasting|spatial|streaming|topology|volume)/")

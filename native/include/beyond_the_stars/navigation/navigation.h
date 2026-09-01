@@ -18,6 +18,9 @@
     #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #endif
 
+#include <beyond_the_stars/navigation/engine/navigation_engine.h>
+#include <beyond_the_stars/navigation/engine/navigation_engine_settings.h>
+#include <beyond_the_stars/navigation/engine/navigation_engine_types.h>
 #include <beyond_the_stars/navigation/events/navigation_event_stream.h>
 #include <beyond_the_stars/navigation/foundation/generational_handle.h>
 #include <beyond_the_stars/navigation/foundation/math_constants.h>

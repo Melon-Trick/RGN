@@ -57,7 +57,7 @@ bts_assert_no_dependencies(foundation
         "${bts_navigation_include_root}/foundation"
         "${bts_navigation_source_root}/foundation"
     FORBIDDEN
-        avoidance events geometry ground observability pathfinding planning
+        avoidance engine events geometry ground observability pathfinding planning
         providers raycasting registry runtime semantic spatial streaming
         surface tactical topology volume)
 
@@ -84,7 +84,7 @@ bts_assert_no_dependencies(world
         "${bts_navigation_source_root}/streaming"
         "${bts_navigation_source_root}/topology"
         "${bts_navigation_source_root}/volume"
-    FORBIDDEN avoidance ground pathfinding planning providers registry runtime
+    FORBIDDEN avoidance engine ground pathfinding planning providers registry runtime
               semantic surface tactical)
 
 bts_assert_no_dependencies(planning
@@ -98,7 +98,7 @@ bts_assert_no_dependencies(planning
         "${bts_navigation_source_root}/planning"
         "${bts_navigation_source_root}/semantic"
         "${bts_navigation_source_root}/tactical"
-    FORBIDDEN avoidance ground providers runtime surface)
+    FORBIDDEN avoidance engine ground providers runtime surface)
 
 bts_assert_no_dependencies(providers
     ROOTS
@@ -108,10 +108,41 @@ bts_assert_no_dependencies(providers
         "${bts_navigation_internal_root}/surface"
         "${bts_navigation_source_root}/providers"
         "${bts_navigation_source_root}/surface"
-    FORBIDDEN avoidance ground registry runtime)
+    FORBIDDEN avoidance engine ground registry runtime)
 
 bts_assert_no_dependencies(plugins
     ROOTS
         "${bts_navigation_include_root}/plugins"
         "${bts_navigation_source_root}/plugins"
-    FORBIDDEN avoidance ground semantic surface tactical)
+    FORBIDDEN avoidance engine ground semantic surface tactical)
+
+bts_assert_no_dependencies(runtime
+    ROOTS
+        "${bts_navigation_include_root}/runtime"
+        "${bts_navigation_internal_root}/runtime"
+        "${bts_navigation_source_root}/runtime"
+    FORBIDDEN engine)
+
+# Public headers must never make consumers aware of private implementation paths.
+file(GLOB_RECURSE bts_public_navigation_headers CONFIGURE_DEPENDS
+    "${bts_navigation_include_root}/*.h")
+foreach(header IN LISTS bts_public_navigation_headers)
+    file(READ "${header}" contents)
+    string(FIND "${contents}" "beyond_the_stars/navigation/internal/" internal_match)
+    if(NOT internal_match EQUAL -1)
+        message(FATAL_ERROR "Public API leaks an internal header in ${header}")
+    endif()
+    string(REGEX MATCHALL
+        "#[ \t]*include[ \t]*<beyond_the_stars/[^>]+>"
+        bts_native_includes "${contents}")
+    foreach(include_directive IN LISTS bts_native_includes)
+        string(REGEX REPLACE ".*<([^>]+)>.*" "\\1"
+            dependency_path "${include_directive}")
+        if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/internal/${dependency_path}"
+                AND NOT EXISTS
+                    "${CMAKE_CURRENT_SOURCE_DIR}/include/${dependency_path}")
+            message(FATAL_ERROR
+                "Public API ${header} includes private header ${dependency_path}")
+        endif()
+    endforeach()
+endforeach()

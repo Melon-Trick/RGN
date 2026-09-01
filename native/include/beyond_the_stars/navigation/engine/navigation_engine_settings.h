@@ -1,0 +1,88 @@
+#pragma once
+
+#include <beyond_the_stars/navigation/foundation/math_constants.h>
+#include <beyond_the_stars/navigation/foundation/navigation_action.h>
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/providers/navigation_transition_generator.h>
+#include <beyond_the_stars/navigation/runtime/agent_profile.h>
+#include <beyond_the_stars/navigation/runtime/movement_controller.h>
+
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#endif
+
+#include <cstddef>
+
+namespace beyond_the_stars {
+
+/// Physical footprint used by high-level navigation builds and agents.
+struct NavigationBody {
+    float radius{0.35F};
+    float height{1.8F};
+
+    [[nodiscard]] bool valid() const noexcept;
+};
+
+/// Host-independent motion limits for a high-level navigation agent.
+struct NavigationMotionLimits {
+    float maximumSpeed{4.0F};
+    float maximumAcceleration{12.0F};
+    float maximumDeceleration{16.0F};
+    float maximumJerk{96.0F};
+    float maximumTurnRateRadians{math::tau};
+    bool moveOnlyInFacingDirection{};
+
+    [[nodiscard]] bool valid() const noexcept;
+};
+
+/// Capabilities used to generate ordinary steps, jumps and controlled falls.
+struct NavigationTraversalCapabilities {
+    float maximumClimb{0.6F};
+    float maximumJumpRise{1.25F};
+    float maximumJumpDistance{2.0F};
+    float maximumFallDistance{3.0F};
+    std::size_t maximumGeneratedLinks{8'192};
+
+    [[nodiscard]] bool valid() const noexcept;
+};
+
+/// Complete ergonomic agent preset. Advanced callers may still use NavigationService directly.
+struct NavigationAgentSettings {
+    NavigationBody body;
+    NavigationMotionLimits motion;
+    NavigationDomainSet domains{navigation_domains::ground};
+    NavigationActionSet actions;
+    MovementControllerSettings tracking;
+
+    [[nodiscard]] bool valid() const noexcept;
+    [[nodiscard]] NavigationAgentProfile profile() const;
+};
+
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+/// Product-oriented ground build preset with automatic step, jump and fall links enabled.
+struct NavigationGroundSettings {
+    NavigationBody body;
+    NavigationTraversalCapabilities traversal;
+    float cellSize{0.25F};
+    float cellHeight{0.1F};
+    float maximumWalkableSlopeDegrees{50.0F};
+    std::size_t maximumTriangles{4'000'000};
+    std::size_t maximumCellCount{12'000'000};
+    std::size_t maximumPathPolygons{2'048};
+    std::size_t maximumStraightPathPoints{8'192};
+
+    [[nodiscard]] bool valid() const noexcept;
+    [[nodiscard]] GroundBuildSettings buildSettings() const;
+};
+#endif
+
+/// Composition-root policy. Defaults connect touching providers of the same domain only.
+struct NavigationEngineSettings {
+    NavigationTransitionGenerationSettings automaticTransitions;
+    std::size_t maximumDiagnosticRecords{4'096};
+
+    NavigationEngineSettings();
+    [[nodiscard]] bool valid() const noexcept;
+};
+
+} // namespace beyond_the_stars

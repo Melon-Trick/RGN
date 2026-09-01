@@ -26,7 +26,7 @@ native/
 
 Headers and implementations are separated. Test fixtures and private module
 headers are never installed. Internally, Foundation, World, Planning,
-Registries, Providers, Observability, Runtime, the C API and optional backends
+Registries, Providers, Observability, Runtime, Engine, the C API and optional backends
 compile as independent object targets. Native C++ consumers use:
 
 ```cpp
@@ -647,18 +647,19 @@ the benchmark built 256 providers and 255 transitions in 6.89 ms, then resolved
 50 full-chain routes in 6.37 ms total (127 microseconds per route) with checksum
 `76650`.
 
-`NavigationService` is the default product-level integration. It owns provider topology, agents,
-capability filtering, path following, semantic-action sequencing and bounded diagnostics. A host
-registers world providers and action handlers, then consumes one movement/transition output per
-agent update:
+`NavigationEngine` is the default product-level integration. It owns provider topology, regions,
+agents, capability filtering, path following, semantic-action sequencing and bounded diagnostics.
+Safe presets build ground navigation with bounded step, jump and fall links, while advanced build
+settings and custom providers remain explicit escape hatches. A host can use the common workflow
+without handling provider IDs or translating between registries:
 
 ```cpp
-NavigationService navigation;
-const auto ground = navigation.registerProvider(groundProvider);
-const auto agent = navigation.registerAgent(agentProfile);
+NavigationEngine navigation;
+const NavigationRegionResult ground = navigation.buildGround(geometry, worldBounds);
+const auto agent = navigation.createAgent();
 
 navigation.navigate(*agent, movementState.position, destination);
-NavigationServiceOutput output = navigation.update(*agent, movementState, deltaTime);
+NavigationEngineFrame output = navigation.update(*agent, movementState, deltaTime);
 if (output.movement.valid)
     movementAdapter.apply(output.movement);
 ```
@@ -668,9 +669,11 @@ stops ordinary path following, runs the registered `INavigationActionHandler`, t
 next provider segment only after the action succeeds. Removing framework-generated connections does
 not remove application-authored links, and stale agent handles are rejected by generation.
 
+The facade layout and its dependency contract are documented in
+[`docs/navigation_engine.md`](docs/navigation_engine.md). `NavigationService`,
 `MultiDomainPlanner`, `AgentRoutePlanner`, `MovementController` and `NavigationActionSystem` remain
-available as expert APIs for integrations that deliberately need custom ownership. They are no
-longer the recommended composition root.
+available as expert APIs for integrations that deliberately need custom ownership. They are not the
+recommended application composition root.
 
 `NavigationWorldArchive` persists streamed chunks and ordered local occupancy
 deltas behind a version, byte-order marker, explicit read limits and CRC32.
