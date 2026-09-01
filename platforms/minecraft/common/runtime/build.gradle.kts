@@ -3,5 +3,5 @@ plugins {
 }
 
 dependencies {
-    api(project(":contracts"))
+    api(project(":common:contracts"))
 }

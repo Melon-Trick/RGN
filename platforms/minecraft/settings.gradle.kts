@@ -15,22 +15,19 @@ dependencyResolutionManagement {
 
 rootProject.name = "beyond-the-stars-minecraft"
 
-val reusableModules = listOf(
+val commonModules = listOf(
     "contracts",
     "runtime",
-    "command-framework",
-    "world-mapping",
-    "movement-control",
-    "camera-control",
-    "native-runtime",
-    "failure-reporting",
-    "debug-visualization",
+    "commands",
+    "world",
+    "movement",
+    "camera",
+    "navigation",
+    "diagnostics",
+    "presentation",
     "testkit"
 )
-include(reusableModules)
-reusableModules.forEach { module ->
-    project(":$module").projectDir = file("common/$module")
-}
+commonModules.forEach { module -> include("common:$module") }
 
 include("fabric-1.21.11")
 

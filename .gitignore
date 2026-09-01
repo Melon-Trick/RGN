@@ -6,6 +6,7 @@
 /bindings/java/.gradle/
 /bindings/java/build/
 /platforms/minecraft/.gradle/
+/platforms/minecraft/**/.gradle/
 /platforms/minecraft/**/build/
 /platforms/minecraft/run/
 /platforms/minecraft/**/run/

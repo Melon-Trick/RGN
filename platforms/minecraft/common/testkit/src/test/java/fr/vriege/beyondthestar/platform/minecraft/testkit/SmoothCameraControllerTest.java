@@ -2,13 +2,13 @@ package fr.vriege.beyondthestar.platform.minecraft.testkit;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import fr.vriege.beyondthestar.platform.minecraft.camera.CameraFollowConfig;
-import fr.vriege.beyondthestar.platform.minecraft.camera.SmoothCameraController;
+import fr.vriege.beyondthestar.platform.minecraft.camera.config.CameraFollowConfig;
+import fr.vriege.beyondthestar.platform.minecraft.camera.controller.SmoothCameraController;
 import fr.vriege.beyondthestar.platform.minecraft.camera.rotation.RotationSmoothingProfile;
-import fr.vriege.beyondthestar.platform.minecraft.contract.CameraActuation;
-import fr.vriege.beyondthestar.platform.minecraft.contract.CameraIntent;
-import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
-import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
+import fr.vriege.beyondthestar.platform.minecraft.contract.camera.CameraActuation;
+import fr.vriege.beyondthestar.platform.minecraft.contract.camera.CameraIntent;
+import fr.vriege.beyondthestar.platform.minecraft.contract.player.PlayerFrame;
+import fr.vriege.beyondthestar.platform.minecraft.contract.world.WorldVector;
 import org.junit.jupiter.api.Test;
 
 final class SmoothCameraControllerTest {

@@ -2,12 +2,12 @@ package fr.vriege.beyondthestar.platform.minecraft.testkit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import fr.vriege.beyondthestar.platform.minecraft.contract.MovementActuation;
-import fr.vriege.beyondthestar.platform.minecraft.contract.MovementIntent;
-import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerFrame;
-import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
-import fr.vriege.beyondthestar.platform.minecraft.movement.KeyboardMovementProjection;
-import fr.vriege.beyondthestar.platform.minecraft.movement.WorldRelativeMovementController;
+import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementActuation;
+import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementIntent;
+import fr.vriege.beyondthestar.platform.minecraft.contract.player.PlayerFrame;
+import fr.vriege.beyondthestar.platform.minecraft.contract.world.WorldVector;
+import fr.vriege.beyondthestar.platform.minecraft.movement.control.KeyboardMovementProjection;
+import fr.vriege.beyondthestar.platform.minecraft.movement.control.WorldRelativeMovementController;
 import java.util.HashSet;
 import java.util.Set;
 import org.junit.jupiter.api.Test;

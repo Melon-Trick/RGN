@@ -3,7 +3,7 @@ package fr.vriege.beyondthestar.platform.minecraft.testkit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import fr.vriege.beyondthestar.platform.minecraft.contract.PlayerMovementCapabilities;
+import fr.vriege.beyondthestar.platform.minecraft.contract.movement.PlayerMovementCapabilities;
 import fr.vriege.beyondthestar.platform.minecraft.movement.primitive.MovementPhysics;
 import org.junit.jupiter.api.Test;
 

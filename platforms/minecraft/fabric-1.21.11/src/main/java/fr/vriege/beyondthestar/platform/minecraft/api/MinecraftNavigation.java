@@ -1,9 +1,9 @@
 package fr.vriege.beyondthestar.platform.minecraft.api;
 
 import fr.vriege.beyondthestar.platform.minecraft.camera.rotation.RotationSmoothingProfile;
-import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationStatus;
-import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
-import fr.vriege.beyondthestar.platform.minecraft.fabric.BeyondTheStarsMinecraftClient;
+import fr.vriege.beyondthestar.platform.minecraft.contract.navigation.NavigationStatus;
+import fr.vriege.beyondthestar.platform.minecraft.contract.world.WorldVector;
+import fr.vriege.beyondthestar.platform.minecraft.fabric.bootstrap.BeyondTheStarsMinecraftClient;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.navigation.NavigationDebugLevel;
 
 public final class MinecraftNavigation {

@@ -1,6 +1,6 @@
 package fr.vriege.beyondthestar.platform.minecraft.fabric.render.world;
 
-import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
+import fr.vriege.beyondthestar.platform.minecraft.contract.world.WorldVector;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldArrow;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldBox;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldLine;

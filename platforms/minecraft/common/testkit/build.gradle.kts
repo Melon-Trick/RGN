@@ -3,11 +3,11 @@ plugins {
 }
 
 dependencies {
-    api(project(":contracts"))
-    implementation(project(":runtime"))
-    implementation(project(":movement-control"))
-    implementation(project(":camera-control"))
-    implementation(project(":world-mapping"))
+    api(project(":common:contracts"))
+    implementation(project(":common:runtime"))
+    implementation(project(":common:movement"))
+    implementation(project(":common:camera"))
+    implementation(project(":common:world"))
 
     testImplementation(platform("org.junit:junit-bom:5.13.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")

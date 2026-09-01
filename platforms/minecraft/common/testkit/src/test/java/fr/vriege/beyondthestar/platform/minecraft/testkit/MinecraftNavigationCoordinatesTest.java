@@ -3,8 +3,8 @@ package fr.vriege.beyondthestar.platform.minecraft.testkit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
-import fr.vriege.beyondthestar.platform.minecraft.world.MinecraftNavigationCoordinates;
+import fr.vriege.beyondthestar.platform.minecraft.contract.world.WorldVector;
+import fr.vriege.beyondthestar.platform.minecraft.world.coordinate.MinecraftNavigationCoordinates;
 import org.junit.jupiter.api.Test;
 
 final class MinecraftNavigationCoordinatesTest {

@@ -1,0 +1,207 @@
+package fr.vriege.beyondthestar.platform.minecraft.presentation.navigation;
+
+import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshDebugSnapshot;
+import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshLink;
+import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshPolygon;
+import fr.vriege.beyondthestar.platform.minecraft.contract.world.WorldVector;
+import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldRenderDepth;
+import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldScene;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Composes the native mesh snapshot without leaking rendering policy into event state handling. */
+final class NavigationMeshSceneComposer {
+    static final int CORRIDOR_COLOR = 0xFFE8FFFF;
+    static final int START_COLOR = 0xFF66FF66;
+    static final int GOAL_COLOR = 0xFFFFD166;
+
+    private static final int TILE_COLOR = 0x503F51B5;
+    private static final int POLYGON_COLOR = 0x8068D8FF;
+    private static final int EXPLORED_COLOR = 0xB0B388FF;
+    private static final int FRONTIER_COLOR = 0xFFFF5D73;
+    private static final int OFF_MESH_LINK_COLOR = 0x909C7BFF;
+    private static final int CORRIDOR_LINK_COLOR = 0xFFFF9F43;
+    private static final int DETACHED_LINK_COLOR = 0xFFFF3D71;
+    private static final int ATTACHED_ENDPOINT_COLOR = 0xFFFFC857;
+    private static final int HIGH_OFF_MESH_LINK_BUDGET = 1_536;
+    private static final int MEDIUM_DETACHED_LINK_BUDGET = 32;
+    private static final int HIGH_DETACHED_LINK_BUDGET = 512;
+
+    private NavigationMeshSceneComposer() {}
+
+    static void append(WorldScene.Builder scene, NavigationMeshDebugSnapshot mesh, boolean detailed) {
+        if (mesh == null) {
+            return;
+        }
+        mesh.tiles()
+                .forEach(tile ->
+                        scene.box(tile.minimum(), tile.maximum(), TILE_COLOR, 0.75F, WorldRenderDepth.DEPTH_TESTED));
+        for (NavigationMeshPolygon polygon : mesh.polygons()) {
+            appendPolygon(scene, polygon, detailed);
+        }
+        appendLinks(scene, mesh.links(), detailed);
+        appendProjectionAnchors(scene, mesh);
+    }
+
+    private static void appendPolygon(WorldScene.Builder scene, NavigationMeshPolygon polygon, boolean detailed) {
+        if (!detailed && !polygon.corridor() && !polygon.start() && !polygon.goal() && !polygon.frontier()) {
+            return;
+        }
+        List<WorldVector> boundary = liftedClosedBoundary(polygon);
+        int color = polygonColor(polygon);
+        float width = polygon.corridor() ? 3.25F : polygon.frontier() ? 2.5F : 0.9F;
+        WorldRenderDepth depth = polygon.corridor() || polygon.frontier()
+                ? WorldRenderDepth.ALWAYS_ON_TOP
+                : WorldRenderDepth.DEPTH_TESTED;
+        scene.polyline(boundary, color, width, depth);
+        if (polygon.corridor()) {
+            WorldVector center = center(polygon).add(new WorldVector(0.0, 0.075, 0.0));
+            for (WorldVector vertex : polygon.vertices()) {
+                scene.line(center, lift(vertex, 0.075), CORRIDOR_COLOR, 1.0F, depth);
+            }
+        }
+        if (polygon.start() || polygon.goal()) {
+            scene.marker(
+                    center(polygon),
+                    polygon.start() ? START_COLOR : GOAL_COLOR,
+                    0.28F,
+                    2.5F,
+                    WorldRenderDepth.ALWAYS_ON_TOP);
+        }
+        if (polygon.frontier()) {
+            WorldVector center = center(polygon);
+            scene.marker(center, FRONTIER_COLOR, 0.18F, 2.0F, WorldRenderDepth.ALWAYS_ON_TOP)
+                    .line(
+                            center,
+                            center.add(new WorldVector(0.0, 2.75, 0.0)),
+                            FRONTIER_COLOR,
+                            1.75F,
+                            WorldRenderDepth.ALWAYS_ON_TOP);
+        }
+    }
+
+    private static void appendLinks(WorldScene.Builder scene, List<NavigationMeshLink> links, boolean detailed) {
+        int regularBudget = detailed ? HIGH_OFF_MESH_LINK_BUDGET : 0;
+        int detachedBudget = detailed ? HIGH_DETACHED_LINK_BUDGET : MEDIUM_DETACHED_LINK_BUDGET;
+        int regularCount = (int) links.stream()
+                .filter(link -> !link.corridor() && (!link.attachmentKnown() || link.fullyAttached()))
+                .count();
+        int detachedCount = (int) links.stream()
+                .filter(link -> link.attachmentKnown() && !link.fullyAttached())
+                .count();
+        int regularStride = regularBudget == 0
+                ? Integer.MAX_VALUE
+                : Math.max(1, (regularCount + regularBudget - 1) / regularBudget);
+        int detachedStride = Math.max(1, (detachedCount + detachedBudget - 1) / detachedBudget);
+        int regularIndex = 0;
+        int detachedIndex = 0;
+        for (NavigationMeshLink link : links) {
+            if (link.attachmentKnown() && !link.fullyAttached()) {
+                if (detachedIndex++ % detachedStride == 0) {
+                    appendLink(scene, link, false);
+                }
+                continue;
+            }
+            if (link.corridor()) {
+                appendLink(scene, link, true);
+                continue;
+            }
+            boolean selected = detailed && regularIndex % regularStride == 0;
+            regularIndex++;
+            if (selected) {
+                appendLink(scene, link, false);
+            }
+        }
+    }
+
+    private static void appendLink(WorldScene.Builder scene, NavigationMeshLink link, boolean used) {
+        int subdivisions = used ? 18 : 10;
+        double horizontalDistance = Math.hypot(
+                link.end().x() - link.start().x(), link.end().z() - link.start().z());
+        double arcHeight = Math.max(0.45, Math.min(2.2, horizontalDistance * 0.22));
+        List<WorldVector> arc = new ArrayList<>(subdivisions + 1);
+        for (int index = 0; index <= subdivisions; index++) {
+            double alpha = (double) index / subdivisions;
+            double inverse = 1.0 - alpha;
+            arc.add(new WorldVector(
+                    link.start().x() * inverse + link.end().x() * alpha,
+                    link.start().y() * inverse + link.end().y() * alpha + 4.0 * alpha * inverse * arcHeight,
+                    link.start().z() * inverse + link.end().z() * alpha));
+        }
+        boolean detached = link.attachmentKnown() && !link.fullyAttached();
+        int color = detached ? DETACHED_LINK_COLOR : used ? CORRIDOR_LINK_COLOR : OFF_MESH_LINK_COLOR;
+        float width = detached ? 2.25F : used ? 4.0F : 1.0F;
+        WorldRenderDepth depth = used || detached ? WorldRenderDepth.ALWAYS_ON_TOP : WorldRenderDepth.DEPTH_TESTED;
+        scene.polyline(arc, color, width, depth);
+        if (detached) {
+            scene.marker(
+                            link.start(),
+                            link.startAttached() ? ATTACHED_ENDPOINT_COLOR : DETACHED_LINK_COLOR,
+                            link.startAttached() ? 0.14F : 0.24F,
+                            2.25F,
+                            depth)
+                    .marker(
+                            link.end(),
+                            link.endAttached() ? ATTACHED_ENDPOINT_COLOR : DETACHED_LINK_COLOR,
+                            link.endAttached() ? 0.14F : 0.24F,
+                            2.25F,
+                            depth);
+        }
+        if (used) {
+            scene.marker(link.start(), CORRIDOR_LINK_COLOR, 0.2F, 2.0F, depth)
+                    .arrow(arc.get(arc.size() - 2), link.end(), CORRIDOR_LINK_COLOR, 3.0F, depth)
+                    .marker(link.end(), GOAL_COLOR, 0.2F, 2.0F, depth);
+        }
+    }
+
+    private static void appendProjectionAnchors(WorldScene.Builder scene, NavigationMeshDebugSnapshot mesh) {
+        mesh.projectedStart().ifPresent(projected -> {
+            scene.marker(projected, START_COLOR, 0.22F, 2.0F, WorldRenderDepth.ALWAYS_ON_TOP);
+            if (!projected.equals(mesh.queryStart())) {
+                scene.arrow(mesh.queryStart(), projected, START_COLOR, 1.5F, WorldRenderDepth.ALWAYS_ON_TOP);
+            }
+        });
+        mesh.projectedGoal().ifPresent(projected -> {
+            scene.marker(projected, GOAL_COLOR, 0.22F, 2.0F, WorldRenderDepth.ALWAYS_ON_TOP);
+            if (!projected.equals(mesh.queryGoal())) {
+                scene.arrow(mesh.queryGoal(), projected, GOAL_COLOR, 1.5F, WorldRenderDepth.ALWAYS_ON_TOP);
+            }
+        });
+    }
+
+    private static List<WorldVector> liftedClosedBoundary(NavigationMeshPolygon polygon) {
+        List<WorldVector> result = new ArrayList<>(polygon.vertices().size() + 1);
+        double height = polygon.corridor() ? 0.075 : 0.035;
+        polygon.vertices().forEach(vertex -> result.add(lift(vertex, height)));
+        result.add(result.getFirst());
+        return result;
+    }
+
+    private static WorldVector lift(WorldVector vector, double height) {
+        return new WorldVector(vector.x(), vector.y() + height, vector.z());
+    }
+
+    private static WorldVector center(NavigationMeshPolygon polygon) {
+        WorldVector sum = WorldVector.ZERO;
+        for (WorldVector vertex : polygon.vertices()) {
+            sum = sum.add(vertex);
+        }
+        return sum.multiply(1.0 / polygon.vertices().size());
+    }
+
+    private static int polygonColor(NavigationMeshPolygon polygon) {
+        if (polygon.start()) {
+            return START_COLOR;
+        }
+        if (polygon.goal()) {
+            return GOAL_COLOR;
+        }
+        if (polygon.frontier()) {
+            return FRONTIER_COLOR;
+        }
+        if (polygon.corridor()) {
+            return CORRIDOR_COLOR;
+        }
+        return polygon.explored() ? EXPLORED_COLOR : POLYGON_COLOR;
+    }
+}

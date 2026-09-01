@@ -7,21 +7,22 @@ game.
 
 ## Structure
 
-- `common/contracts`: immutable frames, intents, actuations, events and host ports.
+- `common/contracts`: immutable domain contracts, grouped by `camera`, `capture`,
+  `diagnostics`, `movement`, `navigation`, `player` and `world`.
 - `common/runtime`: deterministic typed event routing and tick orchestration.
-- `common/command-framework`: immutable host-neutral command trees, typed arguments and handlers.
-- `common/world-mapping`: coordinate transforms and block-delta contracts.
-- `common/movement-control`: world-relative direction to local movement axes.
-- `common/camera-control`: optional movement-follow policy and bounded smooth view.
-- `common/native-runtime`: the only bridge to the Java navigation SDK.
-- `common/failure-reporting`: structured, host-neutral failure capture and atomic JSON persistence.
-- `common/debug-visualization`: host-neutral HUD, 3D scene and navigation presentation models.
+- `common/commands`: immutable host-neutral command trees, typed arguments and handlers.
+- `common/world`: coordinate transforms and block-delta contracts.
+- `common/movement`: world-relative controls and compiled movement primitives.
+- `common/camera`: camera policy, controllers and rotation strategies.
+- `common/navigation`: SDK bootstrap, profiles, planning sessions, diagnostics and route following.
+- `common/diagnostics`: structured reports, codecs and persistence sinks.
+- `common/presentation`: host-neutral HUD, 3D scene and navigation presentation models.
 - `common/testkit`: reusable recorders plus platform-level deterministic tests.
 - `fabric-1.21.11`: thin Fabric entrypoint, rendering, capture and actuation adapters.
 
-Gradle keeps the short project coordinates (`:runtime`, `:native-runtime`, and
-so on), while every reusable library is physically centralized below
-`common/`. The executable Fabric adapter remains visibly separate.
+Gradle mirrors that ownership hierarchy through coordinates such as
+`:common:runtime` and `:common:navigation`. The executable Fabric adapter remains
+visibly separate and is the only layer allowed to import Minecraft or Fabric.
 
 The game must be launched with Java 22 or newer and
 `--enable-native-access=ALL-UNNAMED` because the native SDK uses the stable Java
@@ -93,7 +94,7 @@ The development client exposes client-side commands without server plugins:
 /bts camera spring <frequency-hz> <damping-ratio>
 ```
 
-Commands are declared once in the internal `command-framework`. The Fabric
+Commands are declared once in `common/commands`. The Fabric
 adapter only translates this immutable catalog to Brigadier nodes, arguments
 and completion candidates. Command behavior and command structure therefore no
 longer live inside a monolithic registration callback, and another Minecraft
@@ -102,7 +103,7 @@ adapter can reuse the same catalog without importing Fabric.
 ### Camera rotation strategies
 
 Camera smoothing is selected independently for yaw and pitch and runs only in
-`common/camera-control`; the Fabric adapter merely interpolates between logical
+`common/camera`; the Fabric adapter merely interpolates between logical
 ticks for rendering. Changing the camera strategy never changes route selection
 or the ZQSD movement chord. `/bts camera` prints both active profiles.
 
@@ -152,7 +153,7 @@ available for both successful and failed queries.
 `none` disables the HUD and 3D scene. The HUD reports the current phase, capture
 progress, displayed/total triangle counts, selected chunks, target, route size,
 native diagnostics and Java heap usage.
-The reusable `common/debug-visualization` framework owns responsive HUD models,
+The reusable `common/presentation` framework owns responsive HUD models,
 text overflow policy, the visual theme, immutable any-angle 3D scenes and the
 navigation presenter. Fabric contains only render backends that translate these
 models into Minecraft drawing and Gizmo calls. The presenter exposes the active
@@ -201,9 +202,9 @@ loaded frontier and replanned as movement streams the next corridor segment.
 Another client-side module can still submit a native `NavigationPath` through:
 
 ```java
-BeyondTheStarsMinecraftClient.instance().nativeMovement().setPath(path);
+BeyondTheStarsMinecraftClient.instance().routeFollower().setPath(path);
 ```
 
 `setPath` copies the route into the movement controller. No Minecraft class is
-allowed into the contracts, runtime, movement, camera, mapping or native bridge
-modules.
+allowed into any `common` module. The navigation module is split by responsibility:
+`bootstrap`, `config`, `concurrent`, `diagnostics`, `following` and `session`.

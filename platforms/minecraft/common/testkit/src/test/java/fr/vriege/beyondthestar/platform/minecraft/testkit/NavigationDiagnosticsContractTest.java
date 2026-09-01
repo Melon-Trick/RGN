@@ -3,9 +3,9 @@ package fr.vriege.beyondthestar.platform.minecraft.testkit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
-import fr.vriege.beyondthestar.platform.minecraft.event.NavigationCaptureProgressEvent;
-import fr.vriege.beyondthestar.platform.minecraft.event.NavigationRouteEvent;
+import fr.vriege.beyondthestar.platform.minecraft.contract.world.WorldVector;
+import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationCaptureProgressEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationRouteEvent;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;

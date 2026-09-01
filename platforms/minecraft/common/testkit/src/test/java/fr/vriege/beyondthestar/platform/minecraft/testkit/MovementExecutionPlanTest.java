@@ -4,9 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import fr.vriege.beyondthestar.platform.minecraft.contract.MovementMode;
-import fr.vriege.beyondthestar.platform.minecraft.contract.MovementRoutePoint;
-import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;
+import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementMode;
+import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementRoutePoint;
+import fr.vriege.beyondthestar.platform.minecraft.contract.world.WorldVector;
 import fr.vriege.beyondthestar.platform.minecraft.movement.primitive.MovementContext;
 import fr.vriege.beyondthestar.platform.minecraft.movement.primitive.MovementExecutionPlan;
 import fr.vriege.beyondthestar.platform.minecraft.movement.primitive.MovementPhysics;

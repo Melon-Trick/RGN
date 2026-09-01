@@ -7,7 +7,7 @@
   "environment": "client",
   "entrypoints": {
     "client": [
-      "fr.vriege.beyondthestar.platform.minecraft.fabric.BeyondTheStarsMinecraftClient"
+      "fr.vriege.beyondthestar.platform.minecraft.fabric.bootstrap.BeyondTheStarsMinecraftClient"
     ]
   },
   "depends": {
