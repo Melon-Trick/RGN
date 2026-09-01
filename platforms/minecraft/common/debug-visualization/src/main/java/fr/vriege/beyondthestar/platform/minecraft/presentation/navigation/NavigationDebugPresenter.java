@@ -217,8 +217,10 @@ public final class NavigationDebugPresenter implements PlatformModule {
             scene.box(geometryMinimum, geometryMaximum, CAPTURE_COLOR, 1.0F, WorldRenderDepth.DEPTH_TESTED);
         }
         if (level.includes(NavigationDebugLevel.MEDIUM)) {
-            appendCapturedGeometry(scene);
             appendNativeMesh(scene);
+        }
+        if (level == NavigationDebugLevel.HIGH) {
+            appendCapturedGeometry(scene);
         }
         if (playerPosition != null) {
             scene.movingMarker(

@@ -213,7 +213,7 @@ final class NavigationDebugPresenterTest {
 
         presenter.setLevel(NavigationDebugLevel.MEDIUM);
         assertEquals(
-                2,
+                0,
                 presenter.scene().primitives().stream()
                         .filter(WorldTriangle.class::isInstance)
                         .count());
@@ -244,11 +244,11 @@ final class NavigationDebugPresenterTest {
     void samplesCapturedGeometryAsCompleteFaces() {
         NavigationDebugPresenter presenter = new NavigationDebugPresenter();
         PlatformRuntime runtime = PlatformRuntime.builder().install(presenter).build();
-        WorldVector goal = new WorldVector(1_200.0, 64.0, 0.0);
+        WorldVector goal = new WorldVector(60_000.0, 64.0, 0.0);
         runtime.publish(new NavigationStatusEvent(
                 1L, new NavigationStatus(16L, NavigationPhase.CAPTURING_WORLD, goal, "capturing")));
 
-        int faceCount = 600;
+        int faceCount = 30_000;
         float[] geometry = new float[faceCount * 18];
         for (int face = 0; face < faceCount; ++face) {
             int offset = face * 18;
@@ -263,13 +263,14 @@ final class NavigationDebugPresenterTest {
                 2L,
                 16L,
                 new WorldGeometry(
-                        new WorldVector(0.0, 63.0, -1.0), new WorldVector(1_200.0, 66.0, 2.0), goal, true, geometry)));
+                        new WorldVector(0.0, 63.0, -1.0), new WorldVector(60_000.0, 66.0, 2.0), goal, true, geometry)));
 
+        presenter.setLevel(NavigationDebugLevel.HIGH);
         List<WorldTriangle> displayed = presenter.scene().primitives().stream()
                 .filter(WorldTriangle.class::isInstance)
                 .map(WorldTriangle.class::cast)
                 .toList();
-        assertEquals(1_024, displayed.size());
+        assertEquals(50_000, displayed.size());
         for (int index = 0; index < displayed.size(); index += 2) {
             WorldTriangle first = displayed.get(index);
             WorldTriangle second = displayed.get(index + 1);
