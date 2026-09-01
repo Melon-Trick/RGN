@@ -1,34 +1,74 @@
-import java.io.File
+import org.gradle.api.tasks.JavaExec
 
 plugins {
     id("net.fabricmc.fabric-loom-remap")
 }
 
 val repositoryRoot = rootProject.layout.projectDirectory.dir("../..")
-val nativeLibraryNames = listOf("beyond_the_stars_c.dll", "libbeyond_the_stars_c.dll")
-val nativeLibraryDirectories = listOf(
-    "build/Windows/native-dev/native",
-    "build/Windows/ide-dev/native",
-    "build/native-dev/native",
-    "build/native-minimal/native"
-)
-val discoveredNativeLibrary = providers.provider {
-    nativeLibraryDirectories.asSequence()
-        .flatMap { directory ->
-            nativeLibraryNames.asSequence().map { name ->
-                repositoryRoot.file("$directory/$name").asFile
-            }
-        }
-        .firstOrNull { it.isFile }
-        ?.absolutePath
-        .orEmpty()
+val hostOperatingSystem = System.getProperty("os.name").lowercase()
+val windowsHost = hostOperatingSystem.contains("windows")
+val macHost = hostOperatingSystem.contains("mac")
+val hostBuildName = when {
+    windowsHost -> "Windows"
+    macHost -> "macOS"
+    else -> "Linux"
 }
-val nativeLibrary = providers.gradleProperty("nativeLibrary")
+val managedNativeBuildDirectory = repositoryRoot.dir("build/$hostBuildName/minecraft-runtime")
+val managedNativeLibrary = managedNativeBuildDirectory.file(when {
+    windowsHost -> "native/RelWithDebInfo/beyond_the_stars_c.dll"
+    macHost -> "native/libbeyond_the_stars_c.dylib"
+    else -> "native/libbeyond_the_stars_c.so"
+}).asFile
+val explicitNativeLibrary = providers.gradleProperty("nativeLibrary")
     .orElse(providers.environmentVariable("BEYOND_THE_STARS_MINECRAFT_NATIVE_LIBRARY"))
-    .orElse(discoveredNativeLibrary)
+val managedNativeBuildEnabled = !explicitNativeLibrary.isPresent
+val nativeLibrary = explicitNativeLibrary.orElse(providers.provider { managedNativeLibrary.absolutePath })
+val configureManagedNativeArguments = mutableListOf(
+    "cmake",
+    "-S", repositoryRoot.asFile.absolutePath,
+    "-B", managedNativeBuildDirectory.asFile.absolutePath,
+    "-DBEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS=OFF",
+    "-DBEYONDTHESTARS_NATIVE_BUILD_TESTS=OFF",
+    "-DBEYONDTHESTARS_NATIVE_BUILD_TOOLS=OFF",
+    "-DBEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE=ON",
+    "-DBEYONDTHESTARS_NATIVE_ENABLE_GROUND=ON",
+    "-DBEYONDTHESTARS_NATIVE_INSTALL=OFF"
+).apply {
+    if (windowsHost) {
+        addAll(listOf("-G", "Visual Studio 17 2022"))
+    } else {
+        add("-DCMAKE_BUILD_TYPE=RelWithDebInfo")
+    }
+}
+val buildManagedNativeArguments = mutableListOf(
+    "cmake", "--build", managedNativeBuildDirectory.asFile.absolutePath
+).apply {
+    if (windowsHost) {
+        addAll(listOf("--config", "RelWithDebInfo"))
+    }
+    addAll(listOf("--target", "beyond_the_stars_c", "--parallel", "2"))
+}
+val configureManagedNativeLibrary = tasks.register<Exec>("configureManagedNativeLibrary") {
+    group = "beyond the stars"
+    description = "Configures the ABI-matched native runtime used by the Minecraft client."
+    enabled = managedNativeBuildEnabled
+    workingDir(repositoryRoot.asFile)
+    commandLine(configureManagedNativeArguments)
+}
+val buildManagedNativeLibrary = tasks.register<Exec>("buildManagedNativeLibrary") {
+    group = "beyond the stars"
+    description = "Builds the ABI-matched native runtime used by the Minecraft client."
+    dependsOn(configureManagedNativeLibrary)
+    enabled = managedNativeBuildEnabled
+    workingDir(repositoryRoot.asFile)
+    commandLine(buildManagedNativeArguments)
+    outputs.file(managedNativeLibrary)
+    outputs.upToDateWhen { false }
+}
 val verifyNativeLibrary = tasks.register("verifyNativeLibrary") {
     group = "verification"
     description = "Verifies the native library selected for the Minecraft client."
+    dependsOn(buildManagedNativeLibrary)
     inputs.property("nativeLibrary", nativeLibrary)
     doLast {
         val library = inputs.properties["nativeLibrary"]
@@ -94,8 +134,15 @@ loom {
     }
 }
 
-tasks.named("runClient") {
+tasks.named<JavaExec>("runClient") {
     dependsOn(verifyNativeLibrary)
+    inputs.property("beyondTheStarsNativeLibrary", nativeLibrary)
+    doFirst {
+        systemProperty(
+            "beyondthestars.minecraft.native.library",
+            inputs.properties.getValue("beyondTheStarsNativeLibrary")
+        )
+    }
 }
 
 tasks.processResources {

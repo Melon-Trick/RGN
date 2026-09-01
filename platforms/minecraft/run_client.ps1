@@ -7,24 +7,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $platformRoot = $PSScriptRoot
 $repositoryRoot = (Resolve-Path -LiteralPath (Join-Path $platformRoot '..\..')).Path
-$mingwRuntime = 'C:\Program Files\JetBrains\CLion 2025.3\bin\mingw\bin'
-if (Test-Path -LiteralPath $mingwRuntime -PathType Container) {
-    $env:Path = "$mingwRuntime$([IO.Path]::PathSeparator)$env:Path"
-}
 
-if (-not $NativeLibrary -and -not $SkipNativeBuild) {
-    Push-Location $repositoryRoot
-    try {
-        & cmake --preset native-windows-dev
-        if ($LASTEXITCODE -ne 0) { throw 'Native CMake configuration failed.' }
-        & cmake --build --preset native-windows-dev --target beyond_the_stars_c --parallel
-        if ($LASTEXITCODE -ne 0) { throw 'Native shared-library build failed.' }
-    } finally {
-        Pop-Location
-    }
-}
-
-if (-not $NativeLibrary) {
+if (-not $NativeLibrary -and $SkipNativeBuild) {
     $searchRoots = @(
         'build\Windows\native-dev\native',
         'build\Windows\ide-dev\native',
@@ -40,21 +24,29 @@ if (-not $NativeLibrary) {
     }
 }
 
-if (-not $NativeLibrary -or -not (Test-Path -LiteralPath $NativeLibrary -PathType Leaf)) {
+if ($SkipNativeBuild -and (-not $NativeLibrary -or -not (Test-Path -LiteralPath $NativeLibrary -PathType Leaf))) {
     throw 'BeyondTheStars native library was not found. Pass -NativeLibrary or allow its build.'
 }
-$NativeLibrary = (Resolve-Path -LiteralPath $NativeLibrary).Path
+
+if ($NativeLibrary) {
+    $NativeLibrary = (Resolve-Path -LiteralPath $NativeLibrary).Path
+}
 
 # Keep native discovery independent from Gradle configuration-cache reuse. The
 # Fabric process inherits this value even when runClient was already configured
 # by a previous Gradle invocation.
-$env:BEYOND_THE_STARS_MINECRAFT_NATIVE_LIBRARY = $NativeLibrary
+if ($NativeLibrary) {
+    $env:BEYOND_THE_STARS_MINECRAFT_NATIVE_LIBRARY = $NativeLibrary
+}
 
 $javaVersion = (& java -version 2>&1 | Select-Object -First 1) -replace '.*"([0-9]+).*', '$1'
 if ([int]$javaVersion -lt 22) {
     throw "JDK 22 or newer is required; detected Java $javaVersion."
 }
 
-& (Join-Path $platformRoot 'gradlew.bat') -p $platformRoot `
-    ':fabric-1.21.11:runClient' "-PnativeLibrary=$NativeLibrary"
+$gradleArguments = @('-p', $platformRoot, ':fabric-1.21.11:runClient')
+if ($NativeLibrary) {
+    $gradleArguments += "-PnativeLibrary=$NativeLibrary"
+}
+& (Join-Path $platformRoot 'gradlew.bat') @gradleArguments
 if ($LASTEXITCODE -ne 0) { throw 'Minecraft development client failed.' }

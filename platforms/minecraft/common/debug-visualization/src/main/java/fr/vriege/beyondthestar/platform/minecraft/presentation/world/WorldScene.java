@@ -33,6 +33,17 @@ public record WorldScene(List<WorldPrimitive> primitives) {
             return this;
         }
 
+        public Builder box(
+                WorldVector minimum,
+                WorldVector maximum,
+                int strokeColor,
+                int fillColor,
+                float width,
+                WorldRenderDepth depth) {
+            primitives.add(new WorldBox(minimum, maximum, strokeColor, fillColor, width, depth));
+            return this;
+        }
+
         public Builder marker(WorldVector position, int color, float radius, float width, WorldRenderDepth depth) {
             primitives.add(new WorldMarker(position, color, radius, width, depth));
             return this;
@@ -65,6 +76,18 @@ public record WorldScene(List<WorldPrimitive> primitives) {
         public Builder triangle(
                 WorldVector a, WorldVector b, WorldVector c, int color, float width, WorldRenderDepth depth) {
             primitives.add(new WorldTriangle(a, b, c, color, width, depth));
+            return this;
+        }
+
+        public Builder triangle(
+                WorldVector a,
+                WorldVector b,
+                WorldVector c,
+                int strokeColor,
+                int fillColor,
+                float width,
+                WorldRenderDepth depth) {
+            primitives.add(new WorldTriangle(a, b, c, strokeColor, fillColor, width, depth));
             return this;
         }
 

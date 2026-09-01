@@ -22,4 +22,21 @@ final class WorldSceneTest {
         assertThrows(
                 UnsupportedOperationException.class, () -> scene.primitives().clear());
     }
+
+    @Test
+    void boxesAndTrianglesDeriveReadableTranslucentFills() {
+        WorldScene scene = WorldScene.builder()
+                .box(WorldVector.ZERO, new WorldVector(1.0, 1.0, 1.0), 0xFF34D5FF, 2.0F, WorldRenderDepth.DEPTH_TESTED)
+                .triangle(
+                        WorldVector.ZERO,
+                        new WorldVector(1.0, 0.0, 0.0),
+                        new WorldVector(0.0, 0.0, 1.0),
+                        0xFFFFB020,
+                        1.0F,
+                        WorldRenderDepth.DEPTH_TESTED)
+                .build();
+
+        assertEquals(0x2834D5FF, ((WorldBox) scene.primitives().get(0)).fillColor());
+        assertEquals(0x20FFB020, ((WorldTriangle) scene.primitives().get(1)).fillColor());
+    }
 }

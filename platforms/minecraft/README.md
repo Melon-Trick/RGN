@@ -41,16 +41,18 @@ Unit and contract tests do not start Minecraft.
 
 ## Run the development client
 
-The PowerShell launcher locates the native DLL, builds it when necessary and
-starts the Fabric development client with native access enabled:
+The PowerShell launcher starts the Fabric development client with native access
+enabled:
 
 ```powershell
 .\platforms\minecraft\run_client.ps1
 ```
 
-CLion's Gradle `fabric-1.21.11:runClient` task also discovers an existing
-repository build automatically. Use the PowerShell launcher once when the
-native library has not been built yet.
+Gradle's `fabric-1.21.11:runClient` task owns an isolated, full-stack native
+runtime build for the current host. It configures and incrementally rebuilds
+that runtime before every launch, then injects its exact absolute path. This
+prevents a stale DLL or shared object from a different preset or ABI from being
+selected accidentally, whether the task is started from CLion or the launcher.
 
 An explicit native binary can be selected without rebuilding it:
 

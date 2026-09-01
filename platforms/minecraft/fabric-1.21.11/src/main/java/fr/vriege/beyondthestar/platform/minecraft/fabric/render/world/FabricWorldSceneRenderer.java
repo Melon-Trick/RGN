@@ -23,7 +23,6 @@ import net.minecraft.gizmos.GizmoPrimitives;
 import net.minecraft.gizmos.GizmoProperties;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Fabric backend that renders immutable scenes through Minecraft's native 3D gizmo pipeline. */
@@ -50,7 +49,7 @@ public final class FabricWorldSceneRenderer {
             float tickDelta = context.tickCounter().getGameTimeDeltaPartialTick(false);
             Gizmos.TemporaryCollection collection = context.worldRenderer().collectPerFrameGizmos();
             try {
-                compiledScene.renderLines();
+                compiledScene.renderStaticGeometry();
                 for (WorldPrimitive primitive : compiledScene.individualPrimitives()) {
                     render(primitive, tickDelta);
                 }
@@ -66,12 +65,7 @@ public final class FabricWorldSceneRenderer {
                 applyDepth(
                         Gizmos.arrow(toVec3(arrow.start()), toVec3(arrow.end()), arrow.color(), arrow.width()),
                         arrow.depth());
-            case WorldBox box ->
-                applyDepth(
-                        Gizmos.cuboid(
-                                new AABB(toVec3(box.minimum()), toVec3(box.maximum())),
-                                GizmoStyle.stroke(box.color(), box.width())),
-                        box.depth());
+            case WorldBox ignored -> throw new IllegalStateException("box must be rendered by a compiled batch");
             case WorldMarker marker -> {
                 applyDepth(Gizmos.point(toVec3(marker.position()), marker.color(), marker.width()), marker.depth());
                 applyDepth(
@@ -115,77 +109,94 @@ public final class FabricWorldSceneRenderer {
     }
 
     private record CompiledScene(
-            List<WorldPrimitive> lineSources,
-            BatchedLineGizmo depthTestedLines,
-            BatchedLineGizmo alwaysOnTopLines,
+            List<WorldPrimitive> staticSources,
+            BatchedSceneGizmo depthTestedGeometry,
+            BatchedSceneGizmo alwaysOnTopGeometry,
             List<WorldPrimitive> individualPrimitives) {
         private static CompiledScene empty() {
-            return new CompiledScene(List.of(), BatchedLineGizmo.empty(), BatchedLineGizmo.empty(), List.of());
+            return new CompiledScene(List.of(), BatchedSceneGizmo.empty(), BatchedSceneGizmo.empty(), List.of());
         }
 
         private static CompiledScene compile(WorldScene scene, CompiledScene previous) {
-            List<WorldPrimitive> lineSources = new ArrayList<>();
+            List<WorldPrimitive> staticSources = new ArrayList<>();
             List<WorldPrimitive> individualPrimitives = new ArrayList<>();
             for (WorldPrimitive primitive : scene.primitives()) {
                 if (primitive instanceof WorldLine
                         || primitive instanceof WorldPolyline
-                        || primitive instanceof WorldTriangle) {
-                    lineSources.add(primitive);
+                        || primitive instanceof WorldTriangle
+                        || primitive instanceof WorldBox) {
+                    staticSources.add(primitive);
                 } else {
                     individualPrimitives.add(primitive);
                 }
             }
-            if (lineSources.equals(previous.lineSources())) {
+            if (staticSources.equals(previous.staticSources())) {
                 return new CompiledScene(
-                        previous.lineSources(),
-                        previous.depthTestedLines(),
-                        previous.alwaysOnTopLines(),
+                        previous.staticSources(),
+                        previous.depthTestedGeometry(),
+                        previous.alwaysOnTopGeometry(),
                         List.copyOf(individualPrimitives));
             }
 
-            Set<LineSegment> depthTestedLines = new LinkedHashSet<>();
-            Set<LineSegment> alwaysOnTopLines = new LinkedHashSet<>();
-            for (WorldPrimitive primitive : lineSources) {
-                Set<LineSegment> destination =
-                        primitive.depth() == WorldRenderDepth.ALWAYS_ON_TOP ? alwaysOnTopLines : depthTestedLines;
-                appendLines(destination, primitive);
+            SceneBatchBuilder depthTested = new SceneBatchBuilder();
+            SceneBatchBuilder alwaysOnTop = new SceneBatchBuilder();
+            for (WorldPrimitive primitive : staticSources) {
+                SceneBatchBuilder destination =
+                        primitive.depth() == WorldRenderDepth.ALWAYS_ON_TOP ? alwaysOnTop : depthTested;
+                destination.append(primitive);
             }
             return new CompiledScene(
-                    List.copyOf(lineSources),
-                    new BatchedLineGizmo(List.copyOf(depthTestedLines)),
-                    new BatchedLineGizmo(List.copyOf(alwaysOnTopLines)),
+                    List.copyOf(staticSources),
+                    depthTested.build(),
+                    alwaysOnTop.build(),
                     List.copyOf(individualPrimitives));
         }
 
-        private static void appendLines(Set<LineSegment> destination, WorldPrimitive primitive) {
+        private void renderStaticGeometry() {
+            if (!depthTestedGeometry.isEmpty()) {
+                Gizmos.addGizmo(depthTestedGeometry);
+            }
+            if (!alwaysOnTopGeometry.isEmpty()) {
+                Gizmos.addGizmo(alwaysOnTopGeometry).setAlwaysOnTop();
+            }
+        }
+    }
+
+    private static final class SceneBatchBuilder {
+        private final Set<LineSegment> lines = new LinkedHashSet<>();
+        private final List<TriangleFace> triangles = new ArrayList<>();
+        private final List<BoxVolume> boxes = new ArrayList<>();
+
+        private void append(WorldPrimitive primitive) {
             switch (primitive) {
-                case WorldLine line ->
-                    destination.add(LineSegment.of(line.start(), line.end(), line.color(), line.width()));
-                case WorldPolyline polyline -> {
-                    for (int index = 1; index < polyline.points().size(); ++index) {
-                        destination.add(LineSegment.of(
-                                polyline.points().get(index - 1),
-                                polyline.points().get(index),
-                                polyline.color(),
-                                polyline.width()));
-                    }
-                }
-                case WorldTriangle triangle -> {
-                    destination.add(LineSegment.of(triangle.a(), triangle.b(), triangle.color(), triangle.width()));
-                    destination.add(LineSegment.of(triangle.b(), triangle.c(), triangle.color(), triangle.width()));
-                    destination.add(LineSegment.of(triangle.c(), triangle.a(), triangle.color(), triangle.width()));
-                }
-                default -> throw new IllegalArgumentException("primitive cannot be compiled as lines: " + primitive);
+                case WorldLine line -> lines.add(LineSegment.of(line.start(), line.end(), line.color(), line.width()));
+                case WorldPolyline polyline -> appendPolyline(polyline);
+                case WorldTriangle triangle -> appendTriangle(triangle);
+                case WorldBox box -> boxes.add(BoxVolume.of(box));
+                default -> throw new IllegalArgumentException("primitive cannot be compiled: " + primitive);
             }
         }
 
-        private void renderLines() {
-            if (!depthTestedLines.isEmpty()) {
-                Gizmos.addGizmo(depthTestedLines);
+        private void appendPolyline(WorldPolyline polyline) {
+            for (int index = 1; index < polyline.points().size(); ++index) {
+                lines.add(LineSegment.of(
+                        polyline.points().get(index - 1),
+                        polyline.points().get(index),
+                        polyline.color(),
+                        polyline.width()));
             }
-            if (!alwaysOnTopLines.isEmpty()) {
-                Gizmos.addGizmo(alwaysOnTopLines).setAlwaysOnTop();
-            }
+        }
+
+        private void appendTriangle(WorldTriangle triangle) {
+            lines.add(LineSegment.of(triangle.a(), triangle.b(), triangle.color(), triangle.width()));
+            lines.add(LineSegment.of(triangle.b(), triangle.c(), triangle.color(), triangle.width()));
+            lines.add(LineSegment.of(triangle.c(), triangle.a(), triangle.color(), triangle.width()));
+            triangles.add(new TriangleFace(
+                    toVec3(triangle.a()), toVec3(triangle.b()), toVec3(triangle.c()), triangle.fillColor()));
+        }
+
+        private BatchedSceneGizmo build() {
+            return new BatchedSceneGizmo(List.copyOf(lines), List.copyOf(triangles), List.copyOf(boxes));
         }
     }
 
@@ -206,17 +217,68 @@ public final class FabricWorldSceneRenderer {
         }
     }
 
-    private record BatchedLineGizmo(List<LineSegment> lines) implements Gizmo {
-        private static BatchedLineGizmo empty() {
-            return new BatchedLineGizmo(List.of());
+    private record TriangleFace(Vec3 a, Vec3 b, Vec3 c, int color) {}
+
+    private record BoxVolume(Vec3 minimum, Vec3 maximum, int strokeColor, int fillColor, float width) {
+        private static BoxVolume of(WorldBox box) {
+            return new BoxVolume(
+                    toVec3(box.minimum()), toVec3(box.maximum()), box.color(), box.fillColor(), box.width());
+        }
+
+        private void emit(GizmoPrimitives primitives) {
+            Vec3 p000 = new Vec3(minimum.x(), minimum.y(), minimum.z());
+            Vec3 p001 = new Vec3(minimum.x(), minimum.y(), maximum.z());
+            Vec3 p010 = new Vec3(minimum.x(), maximum.y(), minimum.z());
+            Vec3 p011 = new Vec3(minimum.x(), maximum.y(), maximum.z());
+            Vec3 p100 = new Vec3(maximum.x(), minimum.y(), minimum.z());
+            Vec3 p101 = new Vec3(maximum.x(), minimum.y(), maximum.z());
+            Vec3 p110 = new Vec3(maximum.x(), maximum.y(), minimum.z());
+            Vec3 p111 = new Vec3(maximum.x(), maximum.y(), maximum.z());
+
+            primitives.addQuad(p000, p001, p101, p100, fillColor);
+            primitives.addQuad(p010, p110, p111, p011, fillColor);
+            primitives.addQuad(p000, p100, p110, p010, fillColor);
+            primitives.addQuad(p001, p011, p111, p101, fillColor);
+            primitives.addQuad(p000, p010, p011, p001, fillColor);
+            primitives.addQuad(p100, p101, p111, p110, fillColor);
+
+            addEdge(primitives, p000, p001);
+            addEdge(primitives, p001, p101);
+            addEdge(primitives, p101, p100);
+            addEdge(primitives, p100, p000);
+            addEdge(primitives, p010, p011);
+            addEdge(primitives, p011, p111);
+            addEdge(primitives, p111, p110);
+            addEdge(primitives, p110, p010);
+            addEdge(primitives, p000, p010);
+            addEdge(primitives, p001, p011);
+            addEdge(primitives, p100, p110);
+            addEdge(primitives, p101, p111);
+        }
+
+        private void addEdge(GizmoPrimitives primitives, Vec3 start, Vec3 end) {
+            primitives.addLine(start, end, strokeColor, width);
+        }
+    }
+
+    private record BatchedSceneGizmo(List<LineSegment> lines, List<TriangleFace> triangles, List<BoxVolume> boxes)
+            implements Gizmo {
+        private static BatchedSceneGizmo empty() {
+            return new BatchedSceneGizmo(List.of(), List.of(), List.of());
         }
 
         private boolean isEmpty() {
-            return lines.isEmpty();
+            return lines.isEmpty() && triangles.isEmpty() && boxes.isEmpty();
         }
 
         @Override
         public void emit(GizmoPrimitives primitives, float alpha) {
+            for (BoxVolume box : boxes) {
+                box.emit(primitives);
+            }
+            for (TriangleFace triangle : triangles) {
+                primitives.addTriangleFan(new Vec3[] {triangle.a(), triangle.b(), triangle.c()}, triangle.color());
+            }
             for (LineSegment line : lines) {
                 primitives.addLine(line.start(), line.end(), line.color(), line.width());
             }
