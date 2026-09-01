@@ -57,6 +57,7 @@ dependencies {
 
     implementation(project(":contracts"))
     implementation(project(":runtime"))
+    implementation(project(":command-framework"))
     implementation(project(":world-mapping"))
     implementation(project(":movement-control"))
     implementation(project(":camera-control"))
@@ -67,6 +68,7 @@ dependencies {
 
     include(project(":contracts"))
     include(project(":runtime"))
+    include(project(":command-framework"))
     include(project(":world-mapping"))
     include(project(":movement-control"))
     include(project(":camera-control"))

@@ -2,10 +2,10 @@ package fr.vriege.beyondthestar.platform.minecraft.nativebridge;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import fr.vriege.beyondthestar.Bounds3;
-import fr.vriege.beyondthestar.GroundNavigationConfig;
-import fr.vriege.beyondthestar.GroundNavigationInfo;
-import fr.vriege.beyondthestar.Vec3;
+import fr.vriege.beyondthestar.geometry.Bounds3;
+import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
+import fr.vriege.beyondthestar.navigation.ground.GroundNavigationInfo;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationProjectionOutcome;
 import fr.vriege.beyondthestar.platform.minecraft.contract.NavigationQueryDiagnostics;
 import fr.vriege.beyondthestar.platform.minecraft.contract.WorldVector;

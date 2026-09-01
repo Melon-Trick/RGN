@@ -1,15 +1,15 @@
 package fr.vriege.beyondthestar.platform.minecraft.nativebridge;
 
-import fr.vriege.beyondthestar.AgentProfile;
 import fr.vriege.beyondthestar.BeyondTheStars;
-import fr.vriege.beyondthestar.MovementCommand;
-import fr.vriege.beyondthestar.MovementController;
-import fr.vriege.beyondthestar.MovementControllerConfig;
-import fr.vriege.beyondthestar.MovementState;
-import fr.vriege.beyondthestar.NavigationPath;
-import fr.vriege.beyondthestar.NavigationVolume;
-import fr.vriege.beyondthestar.TrajectoryConfig;
-import fr.vriege.beyondthestar.Vec3;
+import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.navigation.AgentProfile;
+import fr.vriege.beyondthestar.navigation.movement.MovementCommand;
+import fr.vriege.beyondthestar.navigation.movement.MovementController;
+import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
+import fr.vriege.beyondthestar.navigation.movement.MovementState;
+import fr.vriege.beyondthestar.navigation.query.NavigationPath;
+import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConfig;
+import fr.vriege.beyondthestar.navigation.world.NavigationVolume;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementGuidance;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementIntent;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementPlanSegment;

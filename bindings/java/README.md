@@ -1,18 +1,21 @@
 # BeyondTheStars Java SDK
 
-The Java package is a typed Java 22+ facade over native ABI 1.5. It uses the
+The Java package is a typed Java 22+ facade over native ABI 1.6. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `bts_native_get_api`; it has no JNI glue and exposes no
 native pointer.
 
 ## Package
 
-- Java package and JPMS module: `fr.vriege.beyondthestar`
+- JPMS module and root facade: `fr.vriege.beyondthestar`
+- Geometry values: `fr.vriege.beyondthestar.geometry`
+- Navigation domains: `fr.vriege.beyondthestar.navigation.*`
+- Native lifecycle and errors: `fr.vriege.beyondthestar.runtime`
 - Gradle group: `fr.vriege.beyondthestar`
 - Artifact name: `navigation`
 - Current development version: `0.2.0-SNAPSHOT`
 
-The SDK covers the complete ABI 1.5 surface: batched volumes, ground navigation meshes, synchronous paths,
+The SDK covers the complete ABI 1.6 surface: batched volumes, ground navigation meshes, synchronous paths,
 worlds, immutable snapshots, bounded asynchronous scheduling, cancellation,
 trajectory fitting/sampling and movement-command generation.
 
@@ -79,6 +82,14 @@ repository build paths.
 All native owners implement `AutoCloseable`:
 
 ```java
+import fr.vriege.beyondthestar.BeyondTheStars;
+import fr.vriege.beyondthestar.geometry.Bounds3;
+import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.navigation.query.NavigationPath;
+import fr.vriege.beyondthestar.navigation.query.PathQuery;
+import fr.vriege.beyondthestar.navigation.world.NavigationVolume;
+import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
+
 Bounds3 bounds = new Bounds3(Vec3.ZERO, new Vec3(32, 32, 8));
 try (NavigationVolume volume = sdk.createVolume(
          VolumeConfig.defaults(bounds, 0.5F));

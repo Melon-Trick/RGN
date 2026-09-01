@@ -1,4 +1,13 @@
 /** Engine-independent Java bindings for the BeyondTheStars navigation runtime. */
 module fr.vriege.beyondthestar {
     exports fr.vriege.beyondthestar;
+    exports fr.vriege.beyondthestar.geometry;
+    exports fr.vriege.beyondthestar.navigation;
+    exports fr.vriege.beyondthestar.navigation.ground;
+    exports fr.vriege.beyondthestar.navigation.movement;
+    exports fr.vriege.beyondthestar.navigation.query;
+    exports fr.vriege.beyondthestar.navigation.scheduler;
+    exports fr.vriege.beyondthestar.navigation.trajectory;
+    exports fr.vriege.beyondthestar.navigation.world;
+    exports fr.vriege.beyondthestar.runtime;
 }

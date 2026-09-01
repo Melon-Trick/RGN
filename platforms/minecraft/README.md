@@ -9,6 +9,7 @@ game.
 
 - `common/contracts`: immutable frames, intents, actuations, events and host ports.
 - `common/runtime`: deterministic typed event routing and tick orchestration.
+- `common/command-framework`: immutable host-neutral command trees, typed arguments and handlers.
 - `common/world-mapping`: coordinate transforms and block-delta contracts.
 - `common/movement-control`: world-relative direction to local movement axes.
 - `common/camera-control`: optional movement-follow policy and bounded smooth view.
@@ -89,6 +90,12 @@ The development client exposes client-side commands without server plugins:
 /bts camera easing <curve> <duration-seconds>
 /bts camera spring <frequency-hz> <damping-ratio>
 ```
+
+Commands are declared once in the internal `command-framework`. The Fabric
+adapter only translates this immutable catalog to Brigadier nodes, arguments
+and completion candidates. Command behavior and command structure therefore no
+longer live inside a monolithic registration callback, and another Minecraft
+adapter can reuse the same catalog without importing Fabric.
 
 ### Camera rotation strategies
 

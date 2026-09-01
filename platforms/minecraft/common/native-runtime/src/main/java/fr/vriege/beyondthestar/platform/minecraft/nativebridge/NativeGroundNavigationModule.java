@@ -1,16 +1,16 @@
 package fr.vriege.beyondthestar.platform.minecraft.nativebridge;
 
 import fr.vriege.beyondthestar.BeyondTheStars;
-import fr.vriege.beyondthestar.Bounds3;
-import fr.vriege.beyondthestar.GroundDebugSnapshot;
-import fr.vriege.beyondthestar.GroundNavigation;
-import fr.vriege.beyondthestar.GroundNavigationConfig;
-import fr.vriege.beyondthestar.GroundNavigationInfo;
-import fr.vriege.beyondthestar.NavigationPath;
-import fr.vriege.beyondthestar.PathPoint;
-import fr.vriege.beyondthestar.PathQuery;
-import fr.vriege.beyondthestar.TriangleMesh;
-import fr.vriege.beyondthestar.Vec3;
+import fr.vriege.beyondthestar.geometry.Bounds3;
+import fr.vriege.beyondthestar.geometry.TriangleMesh;
+import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.navigation.ground.GroundDebugSnapshot;
+import fr.vriege.beyondthestar.navigation.ground.GroundNavigation;
+import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
+import fr.vriege.beyondthestar.navigation.ground.GroundNavigationInfo;
+import fr.vriege.beyondthestar.navigation.query.NavigationPath;
+import fr.vriege.beyondthestar.navigation.query.PathPoint;
+import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.platform.minecraft.contract.FailureDetails;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementPlanSegment;
 import fr.vriege.beyondthestar.platform.minecraft.contract.MovementRoutePoint;

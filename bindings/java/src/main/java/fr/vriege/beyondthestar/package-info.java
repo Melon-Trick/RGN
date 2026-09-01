@@ -19,7 +19,7 @@
  *
  * <ul>
  *   <li>JDK 22 or newer;</li>
- *   <li>a BeyondTheStars C API library implementing ABI 1.5 or newer within ABI major 1;</li>
+ *   <li>a BeyondTheStars C API library implementing ABI 1.6 or newer within ABI major 1;</li>
  *   <li>native access enabled for this module, or for {@code ALL-UNNAMED} when using the classpath;
  *   </li>
  *   <li>the native library's platform runtime dependencies available to the operating-system
@@ -51,11 +51,11 @@
  * <p>The SDK does not impose an engine coordinate convention. A host may use Y-up or Z-up as long
  * as every volume, query, movement state and obstacle uses the same convention. Coordinates,
  * distances, radii, heights, speeds and accelerations are expressed in host-defined world units.
- * Time values passed to {@link fr.vriege.beyondthestar.MovementController#update(
- * fr.vriege.beyondthestar.MovementState, float)} are seconds. Scheduler budgets and wait timeouts
+ * Time values passed to {@link fr.vriege.beyondthestar.navigation.movement.MovementController#update(
+ * fr.vriege.beyondthestar.navigation.movement.MovementState, float)} are seconds. Scheduler budgets and wait timeouts
  * use {@link java.time.Duration}. Angles are radians.</p>
  *
- * <p>Traversal domains and actions in {@link fr.vriege.beyondthestar.AgentProfile} are opaque
+ * <p>Traversal domains and actions in {@link fr.vriege.beyondthestar.navigation.AgentProfile} are opaque
  * 64-bit identifiers owned by the application or an application plugin. The SDK does not reserve
  * values for walking, flying, swimming, teleportation or any other game-specific behavior. This
  * keeps the core generic: a project registers its own semantics and can represent custom movement
@@ -86,16 +86,16 @@
  * }
  * }
  *
- * <p>A {@link fr.vriege.beyondthestar.NativeException} means the native runtime rejected or failed
- * the operation. Inspect {@link fr.vriege.beyondthestar.NativeException#status()} to distinguish a
+ * <p>A {@link fr.vriege.beyondthestar.runtime.NativeException} means the native runtime rejected or failed
+ * the operation. Inspect {@link fr.vriege.beyondthestar.runtime.NativeException#status()} to distinguish a
  * missing path from invalid input, an exhausted budget or an internal failure. Java-side contract
  * violations such as a negative radius, null argument, invalid bounds or use-after-close are
  * reported with standard Java exceptions before native code is called.</p>
  *
  * <h2>World snapshots and asynchronous queries</h2>
  *
- * <p>{@link fr.vriege.beyondthestar.NavigationWorld} is a mutable assembly surface. Add active
- * volumes, remove retired volumes, then capture a {@link fr.vriege.beyondthestar.NavigationSnapshot}
+ * <p>{@link fr.vriege.beyondthestar.navigation.world.NavigationWorld} is a mutable assembly surface. Add active
+ * volumes, remove retired volumes, then capture a {@link fr.vriege.beyondthestar.navigation.world.NavigationSnapshot}
  * for query work. A snapshot is immutable: subsequent world edits do not alter requests already
  * using it. This gives a simulation tick, server job or AI batch a coherent navigation view while
  * streaming and reconstruction continue on the mutable side.</p>
@@ -127,19 +127,19 @@
  * }
  *
  * <p>A zero queue or runtime budget means the native scheduler default/no-limit behavior defined by
- * ABI 1.2; it does not mean immediate cancellation. {@link fr.vriege.beyondthestar.NavigationQuery#await(
+ * ABI 1.2; it does not mean immediate cancellation. {@link fr.vriege.beyondthestar.navigation.query.NavigationQuery#await(
  * java.time.Duration)} returning {@code false} only means the supplied wait interval elapsed. It
  * does not cancel the query and is distinct from a query whose state is
- * {@link fr.vriege.beyondthestar.QueryState#TIMED_OUT}. Call
- * {@link fr.vriege.beyondthestar.NavigationQuery#cancel()} explicitly when the result is no longer
+ * {@link fr.vriege.beyondthestar.navigation.query.QueryState#TIMED_OUT}. Call
+ * {@link fr.vriege.beyondthestar.navigation.query.NavigationQuery#cancel()} explicitly when the result is no longer
  * useful.</p>
  *
  * <h2>Trajectories and movement integration</h2>
  *
- * <p>A {@link fr.vriege.beyondthestar.NavigationPath} is a discrete spatial solution. A
- * {@link fr.vriege.beyondthestar.NavigationTrajectory} adds continuous distance-based sampling,
+ * <p>A {@link fr.vriege.beyondthestar.navigation.query.NavigationPath} is a discrete spatial solution. A
+ * {@link fr.vriege.beyondthestar.navigation.trajectory.NavigationTrajectory} adds continuous distance-based sampling,
  * tangents, facing and curvature suitable for locomotion. A
- * {@link fr.vriege.beyondthestar.MovementController} goes one step further and converts a path or
+ * {@link fr.vriege.beyondthestar.navigation.movement.MovementController} goes one step further and converts a path or
  * trajectory plus the host's current physical state into desired velocity, acceleration, jerk,
  * orientation and target commands.</p>
  *
@@ -204,12 +204,12 @@
  *
  * <p>FFM calls avoid JNI glue but still cross a language boundary. Prefer batch-oriented work:
  * capture one snapshot for a group of queries, reuse one scheduler, and read
- * {@link fr.vriege.beyondthestar.PathInfo} before materializing every point. The convenience method
- * {@link fr.vriege.beyondthestar.NavigationPath#points()} performs one native call per point and is
+ * {@link fr.vriege.beyondthestar.navigation.query.PathInfo} before materializing every point. The convenience method
+ * {@link fr.vriege.beyondthestar.navigation.query.NavigationPath#points()} performs one native call per point and is
  * intended for consumption or debugging, not a per-frame hot loop over thousands of paths.</p>
  *
  * <p>Keep mutable geometry updates separate from read-heavy query phases. Use scheduler queue and
- * runtime budgets to bound latency, and inspect {@link fr.vriege.beyondthestar.SchedulerStats} for
+ * runtime budgets to bound latency, and inspect {@link fr.vriege.beyondthestar.navigation.scheduler.SchedulerStats} for
  * saturation. Do not create a scheduler per request: scheduler construction owns worker threads
  * and is intended to be application- or world-scoped.</p>
  *
@@ -222,9 +222,9 @@
  * compatibility follows semantic versioning once the Java artifact reaches 1.0.</p>
  *
  * @see fr.vriege.beyondthestar.BeyondTheStars
- * @see fr.vriege.beyondthestar.NavigationVolume
- * @see fr.vriege.beyondthestar.NavigationSnapshot
- * @see fr.vriege.beyondthestar.NavigationScheduler
- * @see fr.vriege.beyondthestar.MovementController
+ * @see fr.vriege.beyondthestar.navigation.world.NavigationVolume
+ * @see fr.vriege.beyondthestar.navigation.world.NavigationSnapshot
+ * @see fr.vriege.beyondthestar.navigation.scheduler.NavigationScheduler
+ * @see fr.vriege.beyondthestar.navigation.movement.MovementController
  */
 package fr.vriege.beyondthestar;

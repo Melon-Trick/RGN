@@ -1,9 +1,23 @@
 package fr.vriege.beyondthestar;
 
+import fr.vriege.beyondthestar.geometry.Bounds3;
+import fr.vriege.beyondthestar.geometry.TriangleMesh;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeLibraryLoader;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.navigation.AgentProfile;
+import fr.vriege.beyondthestar.navigation.ground.GroundNavigation;
+import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
+import fr.vriege.beyondthestar.navigation.movement.MovementController;
+import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
+import fr.vriege.beyondthestar.navigation.scheduler.NavigationScheduler;
+import fr.vriege.beyondthestar.navigation.scheduler.SchedulerConfig;
+import fr.vriege.beyondthestar.navigation.world.NavigationVolume;
+import fr.vriege.beyondthestar.navigation.world.NavigationWorld;
+import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
+import fr.vriege.beyondthestar.runtime.NativeException;
+import fr.vriege.beyondthestar.runtime.NativeVersion;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
@@ -12,7 +26,7 @@ import java.util.Objects;
 /**
  * Root of the Java SDK and capability boundary for one native library instance.
  *
- * <p>Loading resolves every ABI 1.5 function, reads the native version structure and rejects an
+ * <p>Loading resolves every ABI 1.6 function, reads the native version structure and rejects an
  * incompatible binary immediately. The object itself owns no closeable native handle and is
  * intended to live for the duration of the process. Native libraries loaded by the JVM cannot be
  * reliably unloaded while SDK objects may still exist.</p>
@@ -195,7 +209,7 @@ public final class BeyondTheStars {
         Objects.requireNonNull(geometry, "geometry");
         Objects.requireNonNull(bounds, "bounds");
         Objects.requireNonNull(config, "config");
-        float[] coordinates = geometry.trustedCoordinates();
+        float[] coordinates = geometry.coordinates();
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment triangles = coordinates.length == 0
                     ? MemorySegment.NULL

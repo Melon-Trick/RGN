@@ -1,7 +1,7 @@
 package fr.vriege.beyondthestar.platform.minecraft.nativebridge;
 
-import fr.vriege.beyondthestar.AgentProfile;
-import fr.vriege.beyondthestar.MovementControllerConfig;
+import fr.vriege.beyondthestar.navigation.AgentProfile;
+import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import java.util.List;
 
 /** Physical profile calibrated for a standing, sprint-capable vanilla Minecraft player. */

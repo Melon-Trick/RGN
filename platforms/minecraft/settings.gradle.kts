@@ -18,6 +18,7 @@ rootProject.name = "beyond-the-stars-minecraft"
 val reusableModules = listOf(
     "contracts",
     "runtime",
+    "command-framework",
     "world-mapping",
     "movement-control",
     "camera-control",

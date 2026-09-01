@@ -5,11 +5,11 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
-import fr.vriege.beyondthestar.Bounds3;
-import fr.vriege.beyondthestar.NativeException;
-import fr.vriege.beyondthestar.NativeStatus;
-import fr.vriege.beyondthestar.NativeVersion;
-import fr.vriege.beyondthestar.VoxelCoordinate;
+import fr.vriege.beyondthestar.geometry.Bounds3;
+import fr.vriege.beyondthestar.geometry.VoxelCoordinate;
+import fr.vriege.beyondthestar.runtime.NativeException;
+import fr.vriege.beyondthestar.runtime.NativeStatus;
+import fr.vriege.beyondthestar.runtime.NativeVersion;
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.Linker;

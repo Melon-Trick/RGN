@@ -1,5 +1,17 @@
 package fr.vriege.beyondthestar;
 
+import fr.vriege.beyondthestar.geometry.Bounds3;
+import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.navigation.AgentProfile;
+import fr.vriege.beyondthestar.navigation.SearchAlgorithm;
+import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
+import fr.vriege.beyondthestar.navigation.query.AsyncPathQuery;
+import fr.vriege.beyondthestar.navigation.query.PathQuery;
+import fr.vriege.beyondthestar.navigation.query.QueryState;
+import fr.vriege.beyondthestar.navigation.scheduler.SchedulerConfig;
+import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConfig;
+import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
+import fr.vriege.beyondthestar.runtime.NativeStatus;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
