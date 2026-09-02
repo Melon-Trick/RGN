@@ -39,7 +39,16 @@ public record CameraFollowConfig(
     }
 
     public static CameraFollowConfig defaults() {
-        return new CameraFollowConfig(0.28F, 240.0F, 160.0F);
+        return new CameraFollowConfig(
+                0.14F,
+                360.0F,
+                260.0F,
+                1_800.0F,
+                1_400.0F,
+                18_000.0F,
+                14_000.0F,
+                RotationSmoothingProfile.criticallyDamped(),
+                RotationSmoothingProfile.criticallyDamped());
     }
 
     public CameraFollowConfig withProfiles(

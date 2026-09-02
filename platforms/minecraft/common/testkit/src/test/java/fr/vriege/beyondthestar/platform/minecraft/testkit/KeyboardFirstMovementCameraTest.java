@@ -45,4 +45,24 @@ final class KeyboardFirstMovementCameraTest {
         assertTrue(camera.getLast().yawDegrees() < 90.0F);
         assertTrue(camera.getLast().yawDegrees() > 0.0F);
     }
+
+    @Test
+    void followsRouteHeightWithoutChangingTheSelectedKeys() {
+        List<MovementActuation> movement = new ArrayList<>();
+        List<CameraActuation> camera = new ArrayList<>();
+        PlatformRuntime runtime = PlatformRuntime.builder()
+                .install(new MovementControlModule())
+                .install(new CameraControlModule(CameraFollowConfig.defaults()))
+                .observe(MovementActuationEvent.class, -1_000, (event, publisher) -> movement.add(event.actuation()))
+                .observe(CameraActuationEvent.class, -1_000, (event, publisher) -> camera.add(event.actuation()))
+                .build();
+        runtime.tick(new PlayerFrame(0L, 0.05F, WorldVector.ZERO, WorldVector.ZERO, 0.0F, 0.0F, true, false, false));
+
+        runtime.submitMovement(new MovementIntent(
+                new WorldVector(0.0, 0.0, 1.0), new WorldVector(0.0, 1.0, 1.0), 1.0F, true, false, false, true));
+
+        assertEquals(1.0F, movement.getLast().forward(), 1.0E-6F);
+        assertEquals(0.0F, movement.getLast().strafe(), 1.0E-6F);
+        assertTrue(camera.getLast().pitchDegrees() < 0.0F);
+    }
 }

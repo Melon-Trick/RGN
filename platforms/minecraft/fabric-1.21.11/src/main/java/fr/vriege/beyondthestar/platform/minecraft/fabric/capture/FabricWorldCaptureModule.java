@@ -22,10 +22,12 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -145,6 +147,10 @@ public final class FabricWorldCaptureModule implements PlatformModule {
                 int worldZ = chunk.getMinBlockZ() + localZ;
                 position.set(worldX, y, worldZ);
                 BlockState state = level.getBlockState(position);
+                FluidState fluid = state.getFluidState();
+                if (fluid.is(FluidTags.LAVA)) {
+                    triangles.addHazardSurface(worldX, y + fluid.getHeight(level, position), worldZ);
+                }
                 if (!state.isAir()) {
                     VoxelShape collisionShape = state.getCollisionShape(level, position, collisionContext);
                     boolean fullBlock = Block.isShapeFullBlock(collisionShape);
@@ -369,6 +375,11 @@ public final class FabricWorldCaptureModule implements PlatformModule {
             add(ax, ay, az);
             add(cx, cy, cz);
             add(dx, dy, dz);
+        }
+
+        /** Downward winding keeps a fluid surface in the raster field while marking it non-walkable. */
+        private void addHazardSurface(float x, float y, float z) {
+            addQuad(x, y, z, x + 1.0F, y, z, x + 1.0F, y, z + 1.0F, x, y, z + 1.0F);
         }
 
         private void add(float x, float y, float z) {

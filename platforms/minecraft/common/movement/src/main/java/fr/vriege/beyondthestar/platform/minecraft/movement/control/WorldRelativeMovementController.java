@@ -18,11 +18,15 @@ public final class WorldRelativeMovementController {
         }
 
         WorldVector direction = intent.worldDirection().normalizedHorizontal();
+        WorldVector cameraDirection = intent.cameraSupportDirection().normalized();
+        if (cameraDirection.equals(WorldVector.ZERO)) {
+            cameraDirection = direction;
+        }
         if (direction.equals(WorldVector.ZERO)) {
             return new KeyboardMovementProjection(
                     new MovementActuation(0.0F, 0.0F, intent.jump(), intent.sprint(), intent.crouch(), true),
                     MovementKeyChord.idle(),
-                    WorldVector.ZERO);
+                    cameraDirection);
         }
 
         double yawRadians = Math.toRadians(frame.yawDegrees());
@@ -52,6 +56,6 @@ public final class WorldRelativeMovementController {
                 intent.sprint(),
                 intent.crouch(),
                 true);
-        return new KeyboardMovementProjection(actuation, new MovementKeyChord(forwardKey, strafeKey), direction);
+        return new KeyboardMovementProjection(actuation, new MovementKeyChord(forwardKey, strafeKey), cameraDirection);
     }
 }

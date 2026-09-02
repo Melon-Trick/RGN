@@ -70,4 +70,17 @@ final class SmoothCameraControllerTest {
         assertTrue(Float.isFinite(changed.pitchDegrees()));
         assertTrue(changed.pitchDegrees() >= -90.0F && changed.pitchDegrees() <= 90.0F);
     }
+
+    @Test
+    void keepsYawStableForAnAlmostVerticalTarget() {
+        SmoothCameraController controller = new SmoothCameraController();
+        PlayerFrame frame =
+                new PlayerFrame(0L, 0.05F, WorldVector.ZERO, WorldVector.ZERO, 73.0F, 0.0F, true, false, false);
+
+        CameraActuation output =
+                controller.update(new CameraIntent(new WorldVector(0.0, 1.0, 0.0), 0.14F, 360.0F, 260.0F, true), frame);
+
+        assertTrue(Math.abs(output.yawDegrees() - 73.0F) < 1.0E-4F);
+        assertTrue(output.pitchDegrees() < 0.0F);
+    }
 }

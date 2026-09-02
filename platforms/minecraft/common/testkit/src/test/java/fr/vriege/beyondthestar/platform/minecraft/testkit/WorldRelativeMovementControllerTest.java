@@ -61,6 +61,18 @@ final class WorldRelativeMovementControllerTest {
         }
     }
 
+    @Test
+    void preservesVerticalCameraGuidanceWithoutChangingKeyboardMovement() {
+        WorldVector travel = new WorldVector(0.0, 0.0, 1.0);
+        WorldVector look = new WorldVector(0.0, 1.0, 1.0).normalized();
+        MovementIntent intent = new MovementIntent(travel, look, 1.0F, true, false, false, true);
+
+        KeyboardMovementProjection projection = controller.projectKeyboardFirst(intent, frame(90.0F));
+
+        assertVectorEquals(travel, realizedWorldDirection(projection, 90.0), 1.0E-9);
+        assertVectorEquals(look, projection.cameraSupportDirection(), 1.0E-9);
+    }
+
     private static PlayerFrame frame(float yaw) {
         return new PlayerFrame(0L, 0.05F, WorldVector.ZERO, WorldVector.ZERO, yaw, 0.0F, true, false, false);
     }

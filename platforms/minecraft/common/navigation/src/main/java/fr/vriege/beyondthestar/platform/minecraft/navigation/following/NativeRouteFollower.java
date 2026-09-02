@@ -273,12 +273,15 @@ public final class NativeRouteFollower implements PlatformModule, AutoCloseable 
     private MovementIntent toIntent(
             MovementCommand command, PlayerFrame frame, MovementExecutionPlan.Guidance guidance) {
         WorldVector direction;
-        float speed;
+        float maximumSpeed = agent.maximumSpeed();
+        float primitiveMultiplier =
+                guidance == null ? 1.0F : guidance.evaluation().speedMultiplier();
+        float speed =
+                MovementActuationPolicy.normalizedSpeed(command.desiredSpeed(), maximumSpeed, primitiveMultiplier);
         boolean jump;
         boolean crouch;
         if (guidance != null) {
             direction = guidance.target().subtract(frame.position()).normalizedHorizontal();
-            speed = guidance.evaluation().speedMultiplier();
             boolean jumpRequested = MovementActuationPolicy.requestsJump(
                     guidance.evaluation(), frame.onGround(), frame.horizontalCollision());
             jump = jumpLatch.update(jumpRequested, frame.onGround(), frame.deltaSeconds());
@@ -290,13 +293,29 @@ public final class NativeRouteFollower implements PlatformModule, AutoCloseable 
                     command.desiredDirection().z());
             direction = MinecraftNavigationCoordinates.toMinecraft(navigationDirection)
                     .normalizedHorizontal();
-            float maximumSpeed = agent.maximumSpeed();
-            speed = maximumSpeed > 0.0F ? Math.clamp(command.desiredSpeed() / maximumSpeed, 0.0F, 1.0F) : 0.0F;
             jump = jumpLatch.update(false, frame.onGround(), frame.deltaSeconds());
             crouch = false;
         }
+        WorldVector cameraDirection = cameraDirection(command, frame, guidance);
         boolean active = speed > 0.0F && (!direction.equals(WorldVector.ZERO) || jump || crouch);
-        return new MovementIntent(direction, speed, jump, speed >= config.sprintThreshold(), crouch, active);
+        return new MovementIntent(
+                direction, cameraDirection, speed, jump, speed >= config.sprintThreshold(), crouch, active);
+    }
+
+    private static WorldVector cameraDirection(
+            MovementCommand command, PlayerFrame frame, MovementExecutionPlan.Guidance guidance) {
+        if (guidance != null) {
+            WorldVector towardExecutionTarget =
+                    guidance.target().subtract(frame.position()).normalized();
+            if (!towardExecutionTarget.equals(WorldVector.ZERO)) {
+                return towardExecutionTarget;
+            }
+        }
+        NavigationVector navigationFacing = new NavigationVector(
+                command.desiredForward().x(),
+                command.desiredForward().y(),
+                command.desiredForward().z());
+        return MinecraftNavigationCoordinates.toMinecraft(navigationFacing).normalized();
     }
 
     private static MovementGuidance toGuidance(MovementCommand command, MovementExecutionPlan.Guidance guidance) {

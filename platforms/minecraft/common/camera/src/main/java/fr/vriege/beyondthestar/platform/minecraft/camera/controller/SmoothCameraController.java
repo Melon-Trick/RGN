@@ -60,8 +60,10 @@ public final class SmoothCameraController {
             return new CameraActuation(frame.yawDegrees(), frame.pitchDegrees(), false);
         }
 
-        double targetYaw = Math.toDegrees(Math.atan2(-direction.x(), direction.z()));
         double horizontalLength = Math.sqrt(direction.horizontalLengthSquared());
+        double targetYaw = horizontalLength > 1.0E-6
+                ? Math.toDegrees(Math.atan2(-direction.x(), direction.z()))
+                : frame.yawDegrees();
         double targetPitch = -Math.toDegrees(Math.atan2(direction.y(), horizontalLength));
         targetPitch = Math.max(-90.0, Math.min(90.0, targetPitch));
 
