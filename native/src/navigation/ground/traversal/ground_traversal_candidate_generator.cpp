@@ -170,20 +170,16 @@ buildTraversalRays(int maximumDistanceCells, float cellSize, float maximumDistan
 }
 
 [[nodiscard]] bool columnIntersectsAgent(const btsGroundBuildHeightfield& field,
-                                         const btsGroundBuildConfig& config,
                                          int x,
                                          int z,
-                                         float feet,
-                                         float height) noexcept {
+                                         float bodyBottomCell,
+                                         float bodyTopCell) noexcept {
     if (!inside(field, x, z))
         return true;
-    const float bodyBottom = feet + config.ch * 0.25F;
-    const float bodyTop = feet + height - config.ch * 0.25F;
     for (const btsGroundBuildSpan* span = field.spans[x + z * field.width]; span;
          span = span->next) {
-        const float solidBottom = field.bmin[1] + static_cast<float>(span->smin) * config.ch;
-        const float solidTop = field.bmin[1] + static_cast<float>(span->smax) * config.ch;
-        if (solidTop > bodyBottom && solidBottom < bodyTop)
+        if (static_cast<float>(span->smax) > bodyBottomCell
+            && static_cast<float>(span->smin) < bodyTopCell)
             return true;
     }
     return false;
@@ -221,13 +217,15 @@ buildTraversalRays(int maximumDistanceCells, float cellSize, float maximumDistan
         }
         const int centerX = static_cast<int>(std::floor((x - field.bmin[0]) / config.cs));
         const int centerZ = static_cast<int>(std::floor((z - field.bmin[2]) / config.cs));
+        const float feetCell = (feet - field.bmin[1]) / config.ch;
+        const float bodyBottomCell = feetCell + 0.25F;
+        const float bodyTopCell = feetCell + settings.agentHeight / config.ch - 0.25F;
         for (const AgentFootprintCell& cell : footprint) {
             if (columnIntersectsAgent(field,
-                                      config,
                                       centerX + cell.offsetX,
                                       centerZ + cell.offsetZ,
-                                      feet,
-                                      settings.agentHeight))
+                                      bodyBottomCell,
+                                      bodyTopCell))
                 return false;
         }
     }
