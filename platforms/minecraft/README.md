@@ -15,6 +15,7 @@ game.
 - `common/movement`: world-relative controls and compiled movement primitives.
 - `common/camera`: camera policy, controllers and rotation strategies.
 - `common/navigation`: SDK bootstrap, profiles, planning sessions, diagnostics and route following.
+- `common/replay`: offline runner for versioned navigation cases captured by diagnostics.
 - `common/diagnostics`: structured reports, codecs and persistence sinks.
 - `common/presentation`: host-neutral HUD, 3D scene and navigation presentation models.
 - `common/testkit`: reusable recorders plus platform-level deterministic tests.
@@ -167,6 +168,39 @@ Every terminal navigation failure produces one versioned JSON report under
 report ID is displayed in the HUD and `/bts report` prints the latest report's
 absolute path. Repeated publications of the same failed state are deduplicated.
 
+When the attempt reached world capture, the reporter also writes a compressed
+`<report-id>.btscase` sidecar. It contains the complete captured triangle soup,
+capture bounds, streamed planning target, requested target, player collision
+envelope and movement capabilities. The JSON names the matching sidecar but
+keeps the large geometry out of the human-readable report.
+
+Replay a case through the same Minecraft profile and public `NavigationEngine`
+facade without launching the game:
+
+```powershell
+.\gradlew.bat :common:replay:runCase `
+  -PreplayCase=C:\absolute\path\BTS-example.btscase `
+  -PnativeLibrary=C:\absolute\path\beyond_the_stars_c.dll
+```
+
+The command prints stable result fields plus build and query timings. Cases
+promoted into source control become regression fixtures; automatic captures
+remain observations until their expected result has been reviewed.
+
+## Navigation configuration
+
+On first launch Fabric creates `config/beyondthestars-navigation.properties`. It is the single
+user-owned policy for capture, Ground mesh quality and budgets, query limits, agent dynamics and
+bounded recovery. Run `/bts config` to see the effective file and the most important live values;
+edit the file and restart the client to apply changes.
+
+`capture.maximum-triangles=250000` is the Java world-capture ceiling shown while Minecraft scans
+collision geometry. `ground.maximum-triangles=4000000` is a separate native safety ceiling. The
+latter must be at least as large as the former. Invalid or unsafe values are reported in the log and
+replaced individually by safe defaults. Every failure report and `.btscase` records the complete
+effective settings snapshot, so an offline replay remains reproducible after the local configuration
+changes.
+
 Reports contain the native or Java failure type, bounded stack trace, runtime
 versions, player frame and capabilities, raw native route, compiled movement
 plan, latest guidance and input, most recent blockage, and bounded navmesh query
@@ -192,7 +226,7 @@ NavigationStatus status = MinecraftNavigation.status();
 MinecraftNavigation.stop();
 ```
 
-Goal requests capture a five-chunk-wide corridor in bounded sixteen-chunk
+Goal requests capture a user-configured streaming corridor with bounded route
 windows. Only client-loaded chunks are read. Capture work and generated triangle
 memory are budgeted; internal faces between full blocks are omitted. Ground
 navmesh construction and pathfinding use a latest-request-wins worker with at

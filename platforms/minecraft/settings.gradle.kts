@@ -24,6 +24,7 @@ val commonModules = listOf(
     "camera",
     "navigation",
     "diagnostics",
+    "replay",
     "presentation",
     "testkit"
 )

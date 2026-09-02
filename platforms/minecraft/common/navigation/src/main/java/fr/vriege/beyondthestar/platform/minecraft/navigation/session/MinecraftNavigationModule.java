@@ -14,6 +14,7 @@ import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathPoint;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.platform.minecraft.contract.capture.WorldGeometry;
+import fr.vriege.beyondthestar.platform.minecraft.contract.config.MinecraftNavigationSettings;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.FailureDetails;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshDebugSnapshot;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationProjectionOutcome;
@@ -52,26 +53,32 @@ import java.util.concurrent.atomic.AtomicReference;
 
 public final class MinecraftNavigationModule implements PlatformModule, AutoCloseable {
     private static final int PRIORITY = 300;
-    private static final int MAXIMUM_RECOVERY_ATTEMPTS = 3;
-    private static final float PREFERRED_WALL_MARGIN = 0.45F;
-    private static final float CLEARANCE_WEIGHT = 2.0F;
-
     private final BeyondTheStars sdk;
     private final NativeRouteFollower movement;
+    private final MinecraftNavigationSettings settings;
     private final LatestTaskExecutor worker = new LatestTaskExecutor("bts-minecraft-navigation");
     private final AtomicReference<Result> completed = new AtomicReference<>();
     private volatile NavigationStatus status = NavigationStatus.idle();
     private PlayerFrame latestFrame;
     private long activeRequest;
     private long requestStartedNanos;
+    private long nativeOperationStartedNanos;
+    private long activeTriangleCount;
     private WorldVector target;
     private double arrivalTolerance = 0.35;
     private int recoveryAttempts;
     private boolean activeSegmentFinal = true;
+    private boolean nativeOperationTimedOut;
 
     public MinecraftNavigationModule(BeyondTheStars sdk, NativeRouteFollower movement) {
+        this(sdk, movement, MinecraftNavigationSettings.defaults());
+    }
+
+    public MinecraftNavigationModule(
+            BeyondTheStars sdk, NativeRouteFollower movement, MinecraftNavigationSettings settings) {
         this.sdk = sdk;
         this.movement = movement;
+        this.settings = settings;
     }
 
     public NavigationStatus status() {
@@ -111,10 +118,14 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
         }
         activeRequest = event.sequence();
         requestStartedNanos = System.nanoTime();
+        nativeOperationStartedNanos = 0L;
+        activeTriangleCount = 0L;
+        nativeOperationTimedOut = false;
         target = event.target();
         arrivalTolerance = event.arrivalTolerance();
         String detail = recovering
-                ? "recovering route " + recoveryAttempts + "/" + MAXIMUM_RECOVERY_ATTEMPTS
+                ? "recovering route " + recoveryAttempts + "/"
+                        + settings.recovery().maximumAttempts()
                 : "capturing loaded world";
         update(publisher, event.sequence(), NavigationPhase.CAPTURING_WORLD, detail);
     }
@@ -124,7 +135,7 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
             return;
         }
         movement.clear();
-        if (recoveryAttempts >= MAXIMUM_RECOVERY_ATTEMPTS) {
+        if (recoveryAttempts >= settings.recovery().maximumAttempts()) {
             publisher.publish(new NavigationFailureEvent(
                     event.sequence(),
                     "movement-recovery",
@@ -144,6 +155,9 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
         PlayerFrame start = latestFrame;
         long request = activeRequest;
         long captureNanos = System.nanoTime() - requestStartedNanos;
+        nativeOperationStartedNanos = System.nanoTime();
+        activeTriangleCount = event.geometry().triangleCount();
+        nativeOperationTimedOut = false;
         update(
                 publisher,
                 event.sequence(),
@@ -161,20 +175,17 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
             float[] worldTriangles = geometry.triangles();
             float[] nativeTriangles = MinecraftNavigationCoordinates.toNavigationTriangleSoup(worldTriangles);
             Bounds3 bounds = new Bounds3(toVec3(geometry.minimum()), toVec3(geometry.maximum()));
-            GroundNavigationConfig config = MinecraftNavigationProfile.ground(start);
+            GroundNavigationConfig config = MinecraftNavigationProfile.ground(start, settings);
             try (NavigationEngine navigation = sdk.createNavigationEngine()) {
                 NavigationRegion region = navigation.buildGround(new TriangleMesh(nativeTriangles), bounds, config);
                 GroundNavigationInfo info = navigation.groundInfo(region);
                 GroundNavigationEvidence evidence =
                         GroundNavigationEvidence.collect(worldTriangles, start.position(), config, info);
                 long queryStarted = System.nanoTime();
-                PathQuery query = PathQuery.between(toVec3(start.position()), toVec3(geometry.planningTarget()))
-                        .withAgentRadius(config.agentRadius())
-                        .withClearance(config.agentRadius() + PREFERRED_WALL_MARGIN, CLEARANCE_WEIGHT)
-                        .withSmoothing(4);
+                PathQuery query = MinecraftNavigationProfile.query(start, geometry, config, settings);
                 NavigationPath path;
                 try (NavigationEngineAgent agent = navigation.createAgent(
-                        MinecraftNavigationProfile.agent(config), MovementControllerConfig.defaults())) {
+                        MinecraftNavigationProfile.agent(config, settings), MovementControllerConfig.defaults())) {
                     agent.navigate(query);
                     path = agent.route();
                 } catch (RuntimeException failure) {
@@ -234,6 +245,11 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
         latestFrame = event.frame();
         Result result = completed.getAndSet(null);
         if (result == null) {
+            checkNativeOperationTimeout(event, publisher);
+            return;
+        }
+        if (nativeOperationTimedOut) {
+            result.closePath();
             return;
         }
         if (result.requestId != activeRequest) {
@@ -254,7 +270,8 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
         activeSegmentFinal = result.finalTarget;
         try (NavigationPath path = result.path) {
             List<MovementRoutePoint> movementRoute = toMovementRoute(
-                    path, MinecraftNavigationProfile.ground(latestFrame).agentRadius());
+                    path,
+                    MinecraftNavigationProfile.ground(latestFrame, settings).agentRadius());
             List<WorldVector> route =
                     movementRoute.stream().map(MovementRoutePoint::position).toList();
             publisher.publish(new NavigationRouteEvent(event.sequence(), activeRequest, route, activeSegmentFinal));
@@ -279,6 +296,9 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
         activeRequest = 0L;
         target = null;
         recoveryAttempts = 0;
+        nativeOperationStartedNanos = 0L;
+        activeTriangleCount = 0L;
+        nativeOperationTimedOut = false;
         update(publisher, event.sequence(), NavigationPhase.CANCELLED, "stopped");
     }
 
@@ -294,6 +314,29 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
 
     private void onFailure(NavigationFailureEvent event, EventPublisher publisher) {
         update(publisher, event.sequence(), NavigationPhase.FAILED, event.operation() + ": " + event.message());
+    }
+
+    private void checkNativeOperationTimeout(PlayerFrameEvent event, EventPublisher publisher) {
+        if (nativeOperationTimedOut
+                || nativeOperationStartedNanos == 0L
+                || status.phase() != NavigationPhase.BUILDING_NAVIGATION) {
+            return;
+        }
+        long elapsedNanos = System.nanoTime() - nativeOperationStartedNanos;
+        long timeoutNanos = (long) (settings.recovery().nativeOperationTimeoutSeconds() * 1_000_000_000.0);
+        if (elapsedNanos <= timeoutNanos) {
+            return;
+        }
+        nativeOperationTimedOut = true;
+        cancelPending();
+        publisher.publish(new NavigationFailureEvent(
+                event.sequence(),
+                "native-operation-timeout",
+                String.format(
+                        Locale.ROOT,
+                        "native build did not return within %.1f s for %d captured triangles",
+                        settings.recovery().nativeOperationTimeoutSeconds(),
+                        activeTriangleCount)));
     }
 
     private void update(EventPublisher publisher, long sequence, NavigationPhase phase, String detail) {

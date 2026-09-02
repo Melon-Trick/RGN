@@ -3,8 +3,13 @@ package fr.vriege.beyondthestar.platform.minecraft.navigation.config;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
+import fr.vriege.beyondthestar.navigation.query.PathQuery;
+import fr.vriege.beyondthestar.platform.minecraft.contract.capture.WorldGeometry;
+import fr.vriege.beyondthestar.platform.minecraft.contract.config.MinecraftNavigationSettings;
 import fr.vriege.beyondthestar.platform.minecraft.contract.player.PlayerFrame;
 import fr.vriege.beyondthestar.platform.minecraft.movement.primitive.MovementPhysics;
+import fr.vriege.beyondthestar.platform.minecraft.world.coordinate.MinecraftNavigationCoordinates;
+import fr.vriege.beyondthestar.platform.minecraft.world.coordinate.NavigationVector;
 import java.util.List;
 
 /** Maps the live Minecraft player envelope and physics onto native navigation profiles. */
@@ -12,44 +17,78 @@ public final class MinecraftNavigationProfile {
     private MinecraftNavigationProfile() {}
 
     public static GroundNavigationConfig ground(PlayerFrame frame) {
+        return ground(frame, MinecraftNavigationSettings.defaults());
+    }
+
+    public static GroundNavigationConfig ground(PlayerFrame frame, MinecraftNavigationSettings settings) {
         MovementPhysics physics = MovementPhysics.from(frame.movementCapabilities());
         float agentRadius = (float) frame.collisionEnvelope().radius();
+        MinecraftNavigationSettings.GroundMesh mesh = settings.groundMesh();
+        MinecraftNavigationSettings.Query query = settings.query();
         return new GroundNavigationConfig(
-                0.10F,
-                0.1F,
-                50.0F,
+                mesh.cellSize(),
+                mesh.cellHeight(),
+                mesh.maximumWalkableSlopeDegrees(),
                 (float) frame.collisionEnvelope().height(),
                 agentRadius,
                 (float) physics.maximumStepHeight(),
                 (float) physics.maximumJumpRise(),
                 (float) physics.maximumJumpDistance(),
                 (float) physics.maximumFallDistance(),
-                12.0F,
-                1.3F,
-                1,
-                4,
-                6,
-                6.0F,
-                1.0F,
-                1,
-                4_000_000L,
-                12_000_000L,
-                8_192L,
-                2_048L,
-                8_192L);
+                mesh.maximumEdgeLength(),
+                mesh.maximumEdgeError(),
+                mesh.minimumRegionSize(),
+                mesh.mergedRegionSize(),
+                mesh.maximumVerticesPerPolygon(),
+                mesh.detailSampleDistance(),
+                mesh.detailSampleMaximumError(),
+                mesh.spanMergeThreshold(),
+                mesh.maximumTriangles(),
+                mesh.maximumCellCount(),
+                query.maximumPathPolygons(),
+                query.maximumStraightPathPoints(),
+                mesh.maximumGeneratedLinks());
     }
 
     public static AgentProfile agent(GroundNavigationConfig config) {
+        return agent(config, MinecraftNavigationSettings.defaults());
+    }
+
+    public static AgentProfile agent(GroundNavigationConfig config, MinecraftNavigationSettings settings) {
+        MinecraftNavigationSettings.Agent agent = settings.agent();
         return new AgentProfile(
                 List.of(NavigationDomains.GROUND),
                 List.of(),
                 config.agentRadius(),
                 config.agentHeight(),
-                4.0F,
-                12.0F,
-                16.0F,
-                96.0F,
-                (float) (Math.PI * 2.0),
-                false);
+                agent.maximumSpeed(),
+                agent.maximumAcceleration(),
+                agent.maximumDeceleration(),
+                agent.maximumJerk(),
+                agent.maximumTurnRateRadians(),
+                agent.moveOnlyInFacingDirection());
+    }
+
+    /** Builds the canonical query shared by the live client and offline replay runner. */
+    public static PathQuery query(PlayerFrame start, WorldGeometry geometry, GroundNavigationConfig config) {
+        return query(start, geometry, config, MinecraftNavigationSettings.defaults());
+    }
+
+    public static PathQuery query(
+            PlayerFrame start,
+            WorldGeometry geometry,
+            GroundNavigationConfig config,
+            MinecraftNavigationSettings settings) {
+        MinecraftNavigationSettings.Query query = settings.query();
+        NavigationVector queryStart = MinecraftNavigationCoordinates.toNavigation(start.position());
+        NavigationVector queryGoal = MinecraftNavigationCoordinates.toNavigation(geometry.planningTarget());
+        return PathQuery.between(
+                        new fr.vriege.beyondthestar.geometry.Vec3(
+                                (float) queryStart.x(), (float) queryStart.y(), (float) queryStart.z()),
+                        new fr.vriege.beyondthestar.geometry.Vec3(
+                                (float) queryGoal.x(), (float) queryGoal.y(), (float) queryGoal.z()))
+                .withAgentRadius(config.agentRadius())
+                .withClearance(config.agentRadius() + query.preferredWallMargin(), query.clearanceWeight())
+                .withSmoothing(query.smoothingIterations());
     }
 }

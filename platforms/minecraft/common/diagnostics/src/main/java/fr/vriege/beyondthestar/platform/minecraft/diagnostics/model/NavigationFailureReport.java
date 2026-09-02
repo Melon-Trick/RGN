@@ -36,7 +36,8 @@ public record NavigationFailureReport(
         MovementGuidance guidance,
         MovementActuation actuation,
         MovementKeyChord keyChord,
-        NavigationBlockedEvent blockage) {
+        NavigationBlockedEvent blockage,
+        NavigationReplayCase replayCase) {
     public static final int CURRENT_SCHEMA_VERSION = 3;
 
     public NavigationFailureReport {

@@ -1,5 +1,7 @@
 package fr.vriege.beyondthestar.platform.minecraft.diagnostics.report;
 
+import fr.vriege.beyondthestar.platform.minecraft.contract.capture.WorldGeometry;
+import fr.vriege.beyondthestar.platform.minecraft.contract.config.MinecraftNavigationSettings;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.FailureDetails;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshDebugSnapshot;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationQueryDiagnostics;
@@ -11,6 +13,7 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.navigation.Navigation
 import fr.vriege.beyondthestar.platform.minecraft.contract.player.PlayerFrame;
 import fr.vriege.beyondthestar.platform.minecraft.contract.world.WorldVector;
 import fr.vriege.beyondthestar.platform.minecraft.diagnostics.model.NavigationFailureReport;
+import fr.vriege.beyondthestar.platform.minecraft.diagnostics.model.NavigationReplayCase;
 import fr.vriege.beyondthestar.platform.minecraft.diagnostics.sink.FailureReportSink;
 import fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher;
 import fr.vriege.beyondthestar.platform.minecraft.event.movement.MovementActuationEvent;
@@ -21,6 +24,7 @@ import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationCom
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationExecutionPlanEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationFailureEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationFailureReportPublishedEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationGeometryEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationMeshDebugEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationQueryDiagnosticsEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationRouteEvent;
@@ -48,6 +52,7 @@ public final class NavigationFailureReporter implements PlatformModule {
     private final FailureReportSink sink;
     private final Map<String, String> environment;
     private final Clock clock;
+    private final MinecraftNavigationSettings settings;
 
     private PlayerFrame playerFrame;
     private NavigationQueryDiagnostics queryDiagnostics;
@@ -58,24 +63,42 @@ public final class NavigationFailureReporter implements PlatformModule {
     private MovementActuation actuation = MovementActuation.idle();
     private MovementKeyChord keyChord = MovementKeyChord.idle();
     private NavigationBlockedEvent blockage;
+    private WorldGeometry geometry;
+    private WorldVector requestedTarget;
+    private double arrivalTolerance;
     private NavigationFailureEvent announcedFailure;
     private String lastFailureFingerprint = "";
     private long reportCounter;
 
     public NavigationFailureReporter(FailureReportSink sink, Map<String, String> environment) {
-        this(sink, environment, Clock.systemUTC());
+        this(sink, environment, Clock.systemUTC(), MinecraftNavigationSettings.defaults());
     }
 
     public NavigationFailureReporter(FailureReportSink sink, Map<String, String> environment, Clock clock) {
+        this(sink, environment, clock, MinecraftNavigationSettings.defaults());
+    }
+
+    public NavigationFailureReporter(
+            FailureReportSink sink, Map<String, String> environment, MinecraftNavigationSettings settings) {
+        this(sink, environment, Clock.systemUTC(), settings);
+    }
+
+    public NavigationFailureReporter(
+            FailureReportSink sink,
+            Map<String, String> environment,
+            Clock clock,
+            MinecraftNavigationSettings settings) {
         this.sink = Objects.requireNonNull(sink, "sink");
         this.environment = Map.copyOf(Objects.requireNonNull(environment, "environment"));
         this.clock = Objects.requireNonNull(clock, "clock");
+        this.settings = Objects.requireNonNull(settings, "settings");
     }
 
     @Override
     public void install(EventRouter router) {
         router.subscribe(PlayerFrameEvent.class, PRIORITY, (event, publisher) -> playerFrame = event.frame());
-        router.subscribe(NavigationTargetEvent.class, PRIORITY, (event, publisher) -> resetAttempt());
+        router.subscribe(NavigationTargetEvent.class, PRIORITY, this::onTarget);
+        router.subscribe(NavigationGeometryEvent.class, PRIORITY, this::onGeometry);
         router.subscribe(NavigationQueryDiagnosticsEvent.class, PRIORITY, this::onDiagnostics);
         router.subscribe(
                 NavigationMeshDebugEvent.class, PRIORITY, (event, publisher) -> navigationMesh = event.snapshot());
@@ -94,6 +117,16 @@ public final class NavigationFailureReporter implements PlatformModule {
 
     private void onDiagnostics(NavigationQueryDiagnosticsEvent event, EventPublisher publisher) {
         queryDiagnostics = event.diagnostics();
+    }
+
+    private void onTarget(NavigationTargetEvent event, EventPublisher publisher) {
+        resetAttempt();
+        requestedTarget = event.target();
+        arrivalTolerance = event.arrivalTolerance();
+    }
+
+    private void onGeometry(NavigationGeometryEvent event, EventPublisher publisher) {
+        geometry = event.geometry();
     }
 
     private void onStatus(NavigationStatusEvent event, EventPublisher publisher) {
@@ -115,6 +148,19 @@ public final class NavigationFailureReporter implements PlatformModule {
                 cause == null ? FailureDetails.message(event.status().detail()) : cause.failure();
         Instant capturedAt = clock.instant();
         String reportId = nextReportId(capturedAt, event.status().requestId());
+        NavigationReplayCase replayCase = geometry == null || playerFrame == null || requestedTarget == null
+                ? null
+                : new NavigationReplayCase(
+                        NavigationReplayCase.CURRENT_SCHEMA_VERSION,
+                        reportId,
+                        NavigationReplayCase.MINECRAFT_GROUND_PROFILE,
+                        operation,
+                        failure.type(),
+                        geometry,
+                        playerFrame,
+                        requestedTarget,
+                        arrivalTolerance,
+                        settings);
         NavigationFailureReport report = new NavigationFailureReport(
                 NavigationFailureReport.CURRENT_SCHEMA_VERSION,
                 reportId,
@@ -132,7 +178,8 @@ public final class NavigationFailureReporter implements PlatformModule {
                 guidance,
                 actuation,
                 keyChord,
-                blockage);
+                blockage,
+                replayCase);
         try {
             String destination = sink.persist(report);
             publisher.publish(
@@ -161,6 +208,9 @@ public final class NavigationFailureReporter implements PlatformModule {
         actuation = MovementActuation.idle();
         keyChord = MovementKeyChord.idle();
         blockage = null;
+        geometry = null;
+        requestedTarget = null;
+        arrivalTolerance = 0.0;
         announcedFailure = null;
         lastFailureFingerprint = "";
     }

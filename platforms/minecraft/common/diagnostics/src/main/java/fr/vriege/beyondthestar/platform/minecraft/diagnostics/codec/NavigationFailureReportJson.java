@@ -54,6 +54,7 @@ public final class NavigationFailureReportJson {
         root.put("movementActuation", actuation(report.actuation()));
         root.put("movementKeyChord", chord(report.keyChord()));
         root.put("lastBlockage", blockage(report.blockage()));
+        root.put("replayCase", replayCase(report));
 
         StringBuilder output = new StringBuilder(4096);
         writeValue(output, root, 0);
@@ -325,6 +326,20 @@ public final class NavigationFailureReportJson {
         result.put("remainingDistance", blockage.remainingDistance());
         result.put("pathPointIndex", blockage.pathPointIndex());
         result.put("cause", blockage.cause().name());
+        return result;
+    }
+
+    private static Map<String, Object> replayCase(NavigationFailureReport report) {
+        if (report.replayCase() == null) {
+            return null;
+        }
+        Map<String, Object> result = object();
+        result.put("schemaVersion", report.replayCase().schemaVersion());
+        result.put("profile", report.replayCase().profile());
+        result.put("file", report.id() + ".btscase");
+        result.put("triangleCount", report.replayCase().geometry().triangleCount());
+        result.put("observedOperation", report.replayCase().observedOperation());
+        result.put("settings", report.replayCase().settings().properties());
         return result;
     }
 

@@ -3,6 +3,7 @@ package fr.vriege.beyondthestar.platform.minecraft.fabric.capture;
 import fr.vriege.beyondthestar.platform.minecraft.contract.capture.CaptureChunkState;
 import fr.vriege.beyondthestar.platform.minecraft.contract.capture.WorldCaptureChunk;
 import fr.vriege.beyondthestar.platform.minecraft.contract.capture.WorldGeometry;
+import fr.vriege.beyondthestar.platform.minecraft.contract.config.MinecraftNavigationSettings;
 import fr.vriege.beyondthestar.platform.minecraft.contract.world.WorldVector;
 import fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationCaptureChunksEvent;
@@ -34,14 +35,16 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class FabricWorldCaptureModule implements PlatformModule {
     private static final int PRIORITY = 400;
-    private static final int BLOCK_BUDGET_PER_TICK = 30_000;
-    private static final int MAX_ROUTE_CHUNKS = 16;
-    private static final int MAX_TRIANGLES = 250_000;
-    private static final int LOCAL_CORRIDOR_PADDING = 1;
-    private static final int LONG_CORRIDOR_PADDING = 2;
-    private static final int LONG_CORRIDOR_THRESHOLD = 6;
-    private static final int VERTICAL_MARGIN_BLOCKS = 32;
+    private final MinecraftNavigationSettings.Capture settings;
     private Capture capture;
+
+    public FabricWorldCaptureModule() {
+        this(MinecraftNavigationSettings.defaults().capture());
+    }
+
+    public FabricWorldCaptureModule(MinecraftNavigationSettings.Capture settings) {
+        this.settings = settings;
+    }
 
     @Override
     public void install(EventRouter router) {
@@ -56,7 +59,7 @@ public final class FabricWorldCaptureModule implements PlatformModule {
             capture = null;
             return;
         }
-        capture = new Capture(event.sequence(), minecraft.level, minecraft.player, event.target());
+        capture = new Capture(event.sequence(), minecraft.level, minecraft.player, event.target(), settings);
         publisher.publish(
                 new NavigationCaptureChunksEvent(event.sequence(), capture.requestId, capture.chunkSnapshot()));
     }
@@ -67,7 +70,7 @@ public final class FabricWorldCaptureModule implements PlatformModule {
         }
         WorldGeometry geometry;
         try {
-            geometry = capture.step(BLOCK_BUDGET_PER_TICK);
+            geometry = capture.step(settings.blocksPerTick());
         } catch (RuntimeException failure) {
             long requestId = capture.requestId;
             capture = null;
@@ -96,7 +99,7 @@ public final class FabricWorldCaptureModule implements PlatformModule {
         private final List<ChunkPos> routeChunks;
         private final WorldVector requestedTarget;
         private final int startY;
-        private final FloatBuffer triangles = new FloatBuffer();
+        private final FloatBuffer triangles;
         private final int minimumY;
         private final int maximumY;
         private final long blocksPerChunk;
@@ -108,7 +111,12 @@ public final class FabricWorldCaptureModule implements PlatformModule {
         private int localZ;
         private int y;
 
-        private Capture(long requestId, ClientLevel level, LocalPlayer player, WorldVector target) {
+        private Capture(
+                long requestId,
+                ClientLevel level,
+                LocalPlayer player,
+                WorldVector target,
+                MinecraftNavigationSettings.Capture settings) {
             this.requestId = requestId;
             this.level = level;
             this.player = player;
@@ -118,20 +126,19 @@ public final class FabricWorldCaptureModule implements PlatformModule {
             routeChunks = route(
                     new ChunkPos(start),
                     new ChunkPos(BlockPos.containing(target.x(), target.y(), target.z())),
-                    MAX_ROUTE_CHUNKS);
-            int corridorPadding =
-                    routeChunks.size() >= LONG_CORRIDOR_THRESHOLD ? LONG_CORRIDOR_PADDING : LOCAL_CORRIDOR_PADDING;
-            chunks = expand(routeChunks, corridorPadding);
+                    settings.maximumRouteChunks());
+            chunks = expand(routeChunks, settings.corridorPaddingChunks());
             int targetY =
                     BlockPos.containing(target.x(), target.y(), target.z()).getY();
-            minimumY = Math.max(level.getMinY(), Math.min(startY, targetY) - VERTICAL_MARGIN_BLOCKS);
-            maximumY = Math.min(level.getMaxY(), Math.max(startY, targetY) + VERTICAL_MARGIN_BLOCKS + 3);
+            minimumY = Math.max(level.getMinY(), Math.min(startY, targetY) - settings.verticalMarginBlocks());
+            maximumY = Math.min(level.getMaxY(), Math.max(startY, targetY) + settings.verticalMarginBlocks() + 3);
             if (maximumY <= minimumY) {
                 throw new IllegalArgumentException("navigation capture has an empty vertical range");
             }
             y = minimumY;
             blocksPerChunk = 16L * 16L * (maximumY - minimumY);
             totalWork = Math.multiplyExact(blocksPerChunk, chunks.size());
+            triangles = new FloatBuffer(settings.maximumTriangles());
         }
 
         private WorldGeometry step(int budget) {
@@ -325,8 +332,13 @@ public final class FabricWorldCaptureModule implements PlatformModule {
     }
 
     private static final class FloatBuffer {
+        private final int maximumTriangles;
         private float[] values = new float[16_384];
         private int size;
+
+        private FloatBuffer(int maximumTriangles) {
+            this.maximumTriangles = maximumTriangles;
+        }
 
         private void addBox(
                 AABB box, boolean down, boolean up, boolean north, boolean south, boolean west, boolean east) {
@@ -390,9 +402,9 @@ public final class FabricWorldCaptureModule implements PlatformModule {
         }
 
         private void ensure(int required) {
-            if (required > MAX_TRIANGLES * 9) {
+            if (required > maximumTriangles * 9) {
                 throw new IllegalStateException(
-                        "world capture exceeded the " + MAX_TRIANGLES + " triangle memory budget");
+                        "world capture exceeded the " + maximumTriangles + " triangle memory budget");
             }
             if (required > values.length) {
                 values = java.util.Arrays.copyOf(values, Math.max(required, values.length * 2));

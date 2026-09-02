@@ -59,6 +59,7 @@ public final class BeyondTheStarsCommandCatalog {
                                                 .executes(command -> setCameraSpring(
                                                         command.decimal("frequency"), command.decimal("damping")))))))
                 .then(CommandSpec.literal("status").executes(command -> status()))
+                .then(CommandSpec.literal("config").executes(command -> configuration()))
                 .then(CommandSpec.literal("report").executes(command -> report()))
                 .build();
     }
@@ -110,6 +111,21 @@ public final class BeyondTheStarsCommandCatalog {
             return 0;
         }
         feedback("Report " + report.reportId() + " -> " + report.destination());
+        return 1;
+    }
+
+    private static int configuration() {
+        BeyondTheStarsMinecraftClient platform = BeyondTheStarsMinecraftClient.instance();
+        var settings = platform.navigationSettings();
+        feedback("BeyondTheStars config: " + platform.navigationSettingsPath());
+        feedback("capture: " + settings.capture().maximumTriangles() + " triangles, "
+                + settings.capture().blocksPerTick() + " blocks/tick, "
+                + settings.capture().maximumRouteChunks() + " route chunks");
+        feedback("ground: cell " + settings.groundMesh().cellSize() + "x"
+                + settings.groundMesh().cellHeight() + ", "
+                + settings.groundMesh().maximumGeneratedLinks() + " links max, "
+                + settings.groundMesh().maximumCellCount() + " cells max");
+        feedback("Edit the file then restart the client to apply changes");
         return 1;
     }
 

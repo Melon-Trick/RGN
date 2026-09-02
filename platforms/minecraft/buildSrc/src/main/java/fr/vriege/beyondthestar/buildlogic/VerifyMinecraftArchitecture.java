@@ -30,7 +30,7 @@ public abstract class VerifyMinecraftArchitecture extends DefaultTask {
     private static final Pattern FORBIDDEN_COMMON_IMPORT =
             Pattern.compile("(?m)^import\\s+(net\\.minecraft|net\\.fabricmc)\\.");
     private static final Pattern SHORT_PROJECT_PATH = Pattern.compile(
-            "project\\(\":(contracts|runtime|commands|world|movement|camera|navigation|diagnostics|presentation|testkit)\"\\s*\\)");
+            "project\\(\":(contracts|runtime|commands|world|movement|camera|navigation|diagnostics|replay|presentation|testkit)\"\\s*\\)");
 
     @InputFiles
     @PathSensitive(PathSensitivity.RELATIVE)

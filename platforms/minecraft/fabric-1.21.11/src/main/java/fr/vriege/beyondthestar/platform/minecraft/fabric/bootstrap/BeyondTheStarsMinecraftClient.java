@@ -3,6 +3,7 @@ package fr.vriege.beyondthestar.platform.minecraft.fabric.bootstrap;
 import fr.vriege.beyondthestar.BeyondTheStars;
 import fr.vriege.beyondthestar.platform.minecraft.camera.config.CameraFollowConfig;
 import fr.vriege.beyondthestar.platform.minecraft.camera.module.CameraControlModule;
+import fr.vriege.beyondthestar.platform.minecraft.contract.config.MinecraftNavigationSettings;
 import fr.vriege.beyondthestar.platform.minecraft.contract.navigation.NavigationStatus;
 import fr.vriege.beyondthestar.platform.minecraft.diagnostics.report.NavigationFailureReporter;
 import fr.vriege.beyondthestar.platform.minecraft.diagnostics.sink.JsonFailureReportSink;
@@ -11,6 +12,7 @@ import fr.vriege.beyondthestar.platform.minecraft.fabric.actuation.FabricCameraA
 import fr.vriege.beyondthestar.platform.minecraft.fabric.actuation.FabricMovementActuator;
 import fr.vriege.beyondthestar.platform.minecraft.fabric.capture.FabricWorldCaptureModule;
 import fr.vriege.beyondthestar.platform.minecraft.fabric.command.FabricNavigationCommands;
+import fr.vriege.beyondthestar.platform.minecraft.fabric.config.NavigationSettingsStore;
 import fr.vriege.beyondthestar.platform.minecraft.fabric.input.PlatformClientInput;
 import fr.vriege.beyondthestar.platform.minecraft.fabric.player.FabricPlayerFrameReader;
 import fr.vriege.beyondthestar.platform.minecraft.fabric.render.FabricNavigationDebugRenderer;
@@ -22,6 +24,7 @@ import fr.vriege.beyondthestar.platform.minecraft.navigation.following.NativeRou
 import fr.vriege.beyondthestar.platform.minecraft.navigation.session.MinecraftNavigationModule;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.navigation.NavigationDebugPresenter;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformRuntime;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -48,6 +51,8 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
     private MinecraftNavigationModule groundNavigation;
     private NavigationDebugPresenter navigationDebug;
     private NavigationFailureReportPublishedEvent latestFailureReport;
+    private MinecraftNavigationSettings navigationSettings = MinecraftNavigationSettings.defaults();
+    private Path navigationSettingsPath;
     private long tick;
 
     @Override
@@ -56,7 +61,13 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
             throw new IllegalStateException("Minecraft platform was initialized twice");
         }
         instance = this;
-        NativeComponents nativeComponents = createNativeComponents();
+        navigationSettingsPath = FabricLoader.getInstance()
+                .getConfigDir()
+                .resolve("beyondthestars-navigation.properties")
+                .toAbsolutePath()
+                .normalize();
+        navigationSettings = loadNavigationSettings(navigationSettingsPath);
+        NativeComponents nativeComponents = createNativeComponents(navigationSettings);
         routeFollower = nativeComponents == null ? null : nativeComponents.routeFollower;
         groundNavigation = nativeComponents == null ? null : nativeComponents.navigation;
         navigationDebug = new NavigationDebugPresenter();
@@ -65,11 +76,13 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
                 .resolve("beyondthestars")
                 .resolve("failure-reports");
         NavigationFailureReporter failureReporter = new NavigationFailureReporter(
-                new JsonFailureReportSink(failureReportDirectory), failureEnvironment(nativeComponents));
+                new JsonFailureReportSink(failureReportDirectory),
+                failureEnvironment(nativeComponents, navigationSettings),
+                navigationSettings);
         cameraControl = new CameraControlModule(CameraFollowConfig.defaults());
         new FabricNavigationDebugRenderer(navigationDebug).install();
         PlatformRuntime.Builder builder = PlatformRuntime.builder()
-                .install(new FabricWorldCaptureModule())
+                .install(new FabricWorldCaptureModule(navigationSettings.capture()))
                 .install(failureReporter)
                 .install(navigationDebug)
                 .install(new MovementControlModule())
@@ -122,6 +135,14 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
         return latestFailureReport;
     }
 
+    public MinecraftNavigationSettings navigationSettings() {
+        return navigationSettings;
+    }
+
+    public Path navigationSettingsPath() {
+        return navigationSettingsPath;
+    }
+
     private void onStartTick(Minecraft client) {
         LocalPlayer player = client.player;
         if (player == null) {
@@ -138,7 +159,7 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
         player.input = new PlatformClientInput(player.input, movementActuator);
     }
 
-    private static NativeComponents createNativeComponents() {
+    private static NativeComponents createNativeComponents(MinecraftNavigationSettings settings) {
         try {
             BeyondTheStars sdk = NativeLibraryBootstrap.load();
             LOGGER.info("Loaded BeyondTheStars native navigation {} from {}", sdk.version(), sdk.nativeLibrary());
@@ -147,7 +168,7 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
                     MinecraftPlayerProfile.standard(),
                     MinecraftPlayerProfile.controller(),
                     RouteFollowerConfig.defaults());
-            return new NativeComponents(sdk, movement, new MinecraftNavigationModule(sdk, movement));
+            return new NativeComponents(sdk, movement, new MinecraftNavigationModule(sdk, movement, settings));
         } catch (RuntimeException | LinkageError failure) {
             LOGGER.warn("BeyondTheStars native navigation is unavailable; the Fabric hook remains idle", failure);
             return null;
@@ -165,7 +186,8 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
         }
     }
 
-    private static Map<String, String> failureEnvironment(NativeComponents nativeComponents) {
+    private static Map<String, String> failureEnvironment(
+            NativeComponents nativeComponents, MinecraftNavigationSettings settings) {
         Map<String, String> environment = new LinkedHashMap<>();
         environment.put("minecraftVersion", modVersion("minecraft"));
         environment.put("fabricLoaderVersion", modVersion("fabricloader"));
@@ -181,7 +203,22 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
             environment.put(
                     "nativeLibrary", nativeComponents.sdk.nativeLibrary().toString());
         }
+        settings.properties().forEach((key, value) -> environment.put("navigation." + key, value));
         return environment;
+    }
+
+    private static MinecraftNavigationSettings loadNavigationSettings(Path path) {
+        try {
+            NavigationSettingsStore.LoadResult result = NavigationSettingsStore.loadOrCreate(path);
+            for (String warning : result.warnings()) {
+                LOGGER.warn("Navigation configuration: {}", warning);
+            }
+            LOGGER.info("Loaded BeyondTheStars navigation settings from {}", result.path());
+            return result.settings();
+        } catch (IOException | RuntimeException failure) {
+            LOGGER.error("Could not load {}; safe defaults will be used", path, failure);
+            return MinecraftNavigationSettings.defaults();
+        }
     }
 
     private static String modVersion(String id) {

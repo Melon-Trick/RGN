@@ -1,6 +1,7 @@
 package fr.vriege.beyondthestar.platform.minecraft.diagnostics.sink;
 
 import fr.vriege.beyondthestar.platform.minecraft.diagnostics.codec.NavigationFailureReportJson;
+import fr.vriege.beyondthestar.platform.minecraft.diagnostics.codec.NavigationReplayCaseCodec;
 import fr.vriege.beyondthestar.platform.minecraft.diagnostics.model.NavigationFailureReport;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -29,12 +30,25 @@ public final class JsonFailureReportSink implements FailureReportSink {
         Files.createDirectories(directory);
         Path destination = directory.resolve(report.id() + ".json");
         Path temporary = Files.createTempFile(directory, "." + report.id() + "-", ".tmp");
+        Path replayDestination = directory.resolve(report.id() + ".btscase");
+        Path replayTemporary = null;
         try {
             Files.writeString(temporary, NavigationFailureReportJson.encode(report), StandardCharsets.UTF_8);
+            if (report.replayCase() != null) {
+                replayTemporary = Files.createTempFile(directory, "." + report.id() + "-", ".btscase.tmp");
+                try (var output = Files.newOutputStream(replayTemporary)) {
+                    NavigationReplayCaseCodec.write(output, report.replayCase());
+                }
+                moveAtomically(replayTemporary, replayDestination);
+                replayTemporary = null;
+            }
             moveAtomically(temporary, destination);
         } catch (IOException failure) {
             try {
                 Files.deleteIfExists(temporary);
+                if (replayTemporary != null) {
+                    Files.deleteIfExists(replayTemporary);
+                }
             } catch (IOException cleanupFailure) {
                 failure.addSuppressed(cleanupFailure);
             }

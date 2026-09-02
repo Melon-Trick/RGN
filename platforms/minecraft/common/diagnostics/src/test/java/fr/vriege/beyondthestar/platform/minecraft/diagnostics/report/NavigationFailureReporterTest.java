@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import fr.vriege.beyondthestar.platform.minecraft.contract.capture.WorldGeometry;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshDebugSnapshot;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshLink;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshQueryState;
@@ -27,6 +28,7 @@ import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationBlo
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationExecutionPlanEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationFailureEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationFailureReportPublishedEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationGeometryEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationMeshDebugEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationRouteEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationStatusEvent;
@@ -69,6 +71,13 @@ final class NavigationFailureReporterTest {
         runtime.publish(new NavigationTargetEvent(7L, goal, 0.35));
         runtime.publish(new PlayerFrameEvent(
                 10L, new PlayerFrame(20L, 0.05F, start, WorldVector.ZERO, 0.0F, 0.0F, true, false, false)));
+        runtime.publish(new NavigationGeometryEvent(
+                10L,
+                7L,
+                new WorldGeometry(
+                        new WorldVector(0.0, 63.0, 0.0), new WorldVector(5.0, 67.0, 5.0), goal, true, new float[] {
+                            0.0F, 64.0F, 0.0F, 1.0F, 64.0F, 0.0F, 0.0F, 64.0F, 1.0F
+                        })));
         runtime.publish(new NavigationRouteEvent(11L, 7L, List.of(start, goal), true));
         runtime.publish(new NavigationMeshDebugEvent(
                 11L,
@@ -114,6 +123,8 @@ final class NavigationFailureReporterTest {
         assertTrue(report.actuation().jump());
         assertEquals(new MovementKeyChord(1, 0), report.keyChord());
         assertNotNull(report.blockage());
+        assertNotNull(report.replayCase());
+        assertEquals(1, report.replayCase().geometry().triangleCount());
         assertEquals("1.21.11", report.environment().get("minecraftVersion"));
         assertEquals(1, published.size());
         assertTrue(published.getFirst().persisted());
