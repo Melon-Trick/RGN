@@ -86,6 +86,25 @@ gridWithinBudget(Aabb bounds, const GroundBuildSettings& settings, int& width, i
     return width > 0 && depth > 0;
 }
 
+[[nodiscard]] bool initializeTiledMesh(btsGroundQueryNavMesh& mesh,
+                                       unsigned char* navigationData,
+                                       int navigationDataSize,
+                                       const btsGroundQueryNavMeshCreateParams& tile,
+                                       Aabb bounds) {
+    btsGroundQueryNavMeshParams parameters{};
+    parameters.orig[0] = bounds.min.x;
+    parameters.orig[1] = bounds.min.z;
+    parameters.orig[2] = bounds.min.y;
+    parameters.tileWidth = std::max(bounds.size().x, tile.cs);
+    parameters.tileHeight = std::max(bounds.size().y, tile.cs);
+    parameters.maxTiles = 1;
+    parameters.maxPolys = tile.polyCount + tile.offMeshConCount;
+    if (parameters.maxPolys <= 0 || btsGroundQueryStatusFailed(mesh.init(&parameters)))
+        return false;
+    return !btsGroundQueryStatusFailed(mesh.addTile(
+        navigationData, navigationDataSize, BTS_GROUND_QUERY_TILE_FREE_DATA, 0, nullptr));
+}
+
 struct HeightfieldDeleter {
     void operator()(btsGroundBuildHeightfield* value) const {
         btsGroundBuildFreeHeightField(value);
@@ -327,8 +346,8 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
         return fail(GroundBuildStatus::allocationFailure,
                     "ground navigation mesh allocation failed");
     }
-    if (btsGroundQueryStatusFailed(candidate->mesh->init(
-            navigationData, navigationDataSize, BTS_GROUND_QUERY_TILE_FREE_DATA))) {
+    if (!initializeTiledMesh(
+            *candidate->mesh, navigationData, navigationDataSize, parameters, bounds)) {
         btsGroundQueryFree(navigationData);
         return fail(GroundBuildStatus::navigationMeshFailure,
                     "ground navigation mesh initialization failed");
