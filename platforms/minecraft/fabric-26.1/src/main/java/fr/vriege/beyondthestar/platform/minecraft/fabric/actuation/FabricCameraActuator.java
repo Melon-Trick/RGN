@@ -4,55 +4,44 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.camera.CameraActuatio
 import fr.vriege.beyondthestar.platform.minecraft.event.camera.CameraActuationEvent;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.EventRouter;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformModule;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
-import net.minecraft.client.Minecraft;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.player.LocalPlayer;
 
 public final class FabricCameraActuator implements PlatformModule {
-    private CameraActuation target;
-    private float startYaw;
-    private float startPitch;
+    private CameraActuation pending;
+    private float appliedYaw;
+    private float appliedPitch;
+    private boolean hasAppliedRotation;
 
     @Override
     public void install(EventRouter router) {
         router.subscribe(CameraActuationEvent.class, 0, (event, publisher) -> accept(event.actuation()));
-        LevelRenderEvents.END_EXTRACTION.register(context -> {
-            LocalPlayer player = Minecraft.getInstance().player;
-            if (player != null) {
-                apply(player, context.deltaTracker().getGameTimeDeltaPartialTick(false));
-            }
-        });
+        ClientTickEvents.END_CLIENT_TICK.register(client -> applyPending(client.player));
     }
 
     private void accept(CameraActuation command) {
         if (!command.active()) {
-            target = null;
+            pending = null;
+            hasAppliedRotation = false;
             return;
         }
-        LocalPlayer player = Minecraft.getInstance().player;
-        startYaw = player == null ? command.yawDegrees() : player.getYRot();
-        startPitch = player == null ? command.pitchDegrees() : player.getXRot();
-        target = command;
+        pending = command;
     }
 
-    private void apply(LocalPlayer player, float tickDelta) {
-        CameraActuation command = target;
-        if (command == null || !command.active()) {
+    private void applyPending(LocalPlayer player) {
+        CameraActuation command = pending;
+        pending = null;
+        if (player == null || command == null || !command.active()) {
             return;
         }
-        // Render interpolation only: logical smoothing belongs exclusively to SmoothCameraController.
-        float factor = Math.clamp(tickDelta, 0.0F, 1.0F);
-        player.setYRot(lerpAngle(startYaw, command.yawDegrees(), factor));
-        player.setXRot(startPitch + (command.pitchDegrees() - startPitch) * factor);
-    }
-
-    private static float lerpAngle(float start, float end, float factor) {
-        float difference = (end - start) % 360.0F;
-        if (difference >= 180.0F) {
-            difference -= 360.0F;
-        } else if (difference < -180.0F) {
-            difference += 360.0F;
-        }
-        return start + difference * factor;
+        float previousYaw = hasAppliedRotation ? appliedYaw : player.getYRot();
+        float previousPitch = hasAppliedRotation ? appliedPitch : player.getXRot();
+        player.yRotO = previousYaw;
+        player.xRotO = previousPitch;
+        appliedYaw = command.yawDegrees();
+        appliedPitch = command.pitchDegrees();
+        player.setYRot(appliedYaw);
+        player.setXRot(appliedPitch);
+        hasAppliedRotation = true;
     }
 }
