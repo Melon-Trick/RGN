@@ -185,6 +185,18 @@ buildTraversalRays(int maximumDistanceCells, float cellSize, float maximumDistan
     return false;
 }
 
+[[nodiscard]] bool footprintIntersectsAgent(const btsGroundBuildHeightfield& field,
+                                            const std::vector<AgentFootprintCell>& footprint,
+                                            int centerX,
+                                            int centerZ,
+                                            float bodyBottomCell,
+                                            float bodyTopCell) noexcept {
+    return std::ranges::any_of(footprint, [&](const AgentFootprintCell& cell) {
+        return columnIntersectsAgent(
+            field, centerX + cell.offsetX, centerZ + cell.offsetZ, bodyBottomCell, bodyTopCell);
+    });
+}
+
 [[nodiscard]] bool trajectoryClear(const btsGroundBuildHeightfield& field,
                                    const btsGroundBuildConfig& config,
                                    const GroundBuildSettings& settings,
@@ -201,6 +213,21 @@ buildTraversalRays(int maximumDistanceCells, float cellSize, float maximumDistan
     const float lift =
         jumping ? std::max(config.ch, settings.maximumJumpRise - std::abs(heightChange) * 0.5F)
                 : std::min(0.25F, settings.maximumJumpRise * 0.25F);
+    int sweptCenterX{};
+    int sweptCenterZ{};
+    float sweptBodyBottomCell{};
+    float sweptBodyTopCell{};
+    bool hasSweptCell{};
+
+    const auto flushSweptCell = [&] {
+        return hasSweptCell
+               && footprintIntersectsAgent(field,
+                                           footprint,
+                                           sweptCenterX,
+                                           sweptCenterZ,
+                                           sweptBodyBottomCell,
+                                           sweptBodyTopCell);
+    };
     for (int sample = 1; sample < samples; ++sample) {
         const float progress = static_cast<float>(sample) / static_cast<float>(samples);
         const float x = start[0] + deltaX * progress;
@@ -220,16 +247,21 @@ buildTraversalRays(int maximumDistanceCells, float cellSize, float maximumDistan
         const float feetCell = (feet - field.bmin[1]) / config.ch;
         const float bodyBottomCell = feetCell + 0.25F;
         const float bodyTopCell = feetCell + settings.agentHeight / config.ch - 0.25F;
-        for (const AgentFootprintCell& cell : footprint) {
-            if (columnIntersectsAgent(field,
-                                      centerX + cell.offsetX,
-                                      centerZ + cell.offsetZ,
-                                      bodyBottomCell,
-                                      bodyTopCell))
+        if (hasSweptCell && centerX == sweptCenterX && centerZ == sweptCenterZ
+            && bodyBottomCell <= sweptBodyTopCell && bodyTopCell >= sweptBodyBottomCell) {
+            sweptBodyBottomCell = std::min(sweptBodyBottomCell, bodyBottomCell);
+            sweptBodyTopCell = std::max(sweptBodyTopCell, bodyTopCell);
+        } else {
+            if (flushSweptCell())
                 return false;
+            sweptCenterX = centerX;
+            sweptCenterZ = centerZ;
+            sweptBodyBottomCell = bodyBottomCell;
+            sweptBodyTopCell = bodyTopCell;
+            hasSweptCell = true;
         }
     }
-    return true;
+    return !flushSweptCell();
 }
 
 [[nodiscard]] std::uint64_t candidateHash(int x,
