@@ -89,7 +89,6 @@ startedQueries(const std::vector<beyond_the_stars::NavigationEvent>& events) {
 
 int main() {
     using namespace beyond_the_stars;
-    using namespace std::chrono_literals;
     bool ok = true;
 
     const auto snapshot = makeSnapshot();
@@ -107,14 +106,15 @@ int main() {
     auto preCancelledQuery = makeQuery(snapshot);
     preCancelledQuery.options.execution.cancellationFlag = callerCancellation;
     const auto preCancelled = scheduler.submit(std::move(preCancelledQuery));
-    ok &=
-        require(preCancelled.waitFor(3s) && preCancelled.state() == NavigationQueryState::cancelled,
-                "a caller cancellation raised before execution must be preserved");
+    ok &= require(preCancelled.waitFor(std::chrono::seconds{3})
+                      && preCancelled.state() == NavigationQueryState::cancelled,
+                  "a caller cancellation raised before execution must be preserved");
 
     auto callerDeadlineQuery = makeQuery(snapshot);
-    callerDeadlineQuery.options.execution.deadline = std::chrono::steady_clock::now() - 1ms;
+    callerDeadlineQuery.options.execution.deadline =
+        std::chrono::steady_clock::now() - std::chrono::milliseconds{1};
     const auto callerDeadline = scheduler.submit(std::move(callerDeadlineQuery));
-    ok &= require(callerDeadline.waitFor(3s)
+    ok &= require(callerDeadline.waitFor(std::chrono::seconds{3})
                       && callerDeadline.state() == NavigationQueryState::timedOut,
                   "the scheduler runtime budget must not overwrite an earlier caller deadline");
     static_cast<void>(events->drain());
@@ -123,7 +123,7 @@ int main() {
     auto blockingQuery = makeQuery(snapshot);
     blockingQuery.options.execution.observer = blocker;
     const auto blocking = scheduler.submit(std::move(blockingQuery));
-    ok &= require(blocking.valid() && blocker->waitUntilEntered(2s),
+    ok &= require(blocking.valid() && blocker->waitUntilEntered(std::chrono::seconds{2}),
                   "the single worker must enter the blocking fixture query");
 
     const auto low = scheduler.submit(makeQuery(snapshot, 0));
@@ -134,9 +134,10 @@ int main() {
                   "queue capacity must reject excess work without disturbing queued work");
 
     blocker->release();
-    ok &= require(blocking.waitFor(3s) && highFirst.waitFor(3s) && highSecond.waitFor(3s)
-                      && low.waitFor(3s),
-                  "all accepted priority fixtures must complete");
+    ok &= require(
+        blocking.waitFor(std::chrono::seconds{3}) && highFirst.waitFor(std::chrono::seconds{3})
+            && highSecond.waitFor(std::chrono::seconds{3}) && low.waitFor(std::chrono::seconds{3}),
+        "all accepted priority fixtures must complete");
 
     const auto firstBatchStarts = startedQueries(events->drain());
     const std::vector<NavigationQueryId> expectedStarts{
@@ -148,19 +149,20 @@ int main() {
     auto secondBlockingQuery = makeQuery(snapshot);
     secondBlockingQuery.options.execution.observer = timeoutBlocker;
     const auto secondBlocking = scheduler.submit(std::move(secondBlockingQuery));
-    ok &= require(secondBlocking.valid() && timeoutBlocker->waitUntilEntered(2s),
-                  "queue-timeout fixture must occupy the worker");
+    ok &=
+        require(secondBlocking.valid() && timeoutBlocker->waitUntilEntered(std::chrono::seconds{2}),
+                "queue-timeout fixture must occupy the worker");
 
     auto expiringQuery = makeQuery(snapshot, 100);
-    expiringQuery.maximumQueueWait = 2ms;
+    expiringQuery.maximumQueueWait = std::chrono::milliseconds{2};
     const auto expiring = scheduler.submit(std::move(expiringQuery));
-    std::this_thread::sleep_for(10ms);
+    std::this_thread::sleep_for(std::chrono::milliseconds{10});
     timeoutBlocker->release();
-    ok &= require(secondBlocking.waitFor(3s) && expiring.waitFor(3s)
-                      && expiring.state() == NavigationQueryState::timedOut
-                      && expiring.result().has_value()
-                      && expiring.result()->status == PathStatus::timedOut,
-                  "queries must expire before execution when their queue budget is spent");
+    ok &= require(
+        secondBlocking.waitFor(std::chrono::seconds{3}) && expiring.waitFor(std::chrono::seconds{3})
+            && expiring.state() == NavigationQueryState::timedOut && expiring.result().has_value()
+            && expiring.result()->status == PathStatus::timedOut,
+        "queries must expire before execution when their queue budget is spent");
 
     const auto finalStats = scheduler.stats();
     ok &= require(finalStats.queued == 0 && finalStats.running == 0 && finalStats.submitted == 8

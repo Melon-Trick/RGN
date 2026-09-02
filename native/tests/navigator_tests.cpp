@@ -42,7 +42,6 @@ bool containsEvent(const std::vector<beyond_the_stars::NavigationMoveEvent>& eve
 
 int main() {
     using namespace beyond_the_stars;
-    using namespace std::chrono_literals;
     bool ok = true;
 
     NavigationMoveSettings invalidSettings;
@@ -67,7 +66,7 @@ int main() {
                   "empty itineraries must not mutate navigator state");
 
     NavigationMoveSettings settings;
-    settings.maximumQueryRuntime = 2s;
+    settings.maximumQueryRuntime = std::chrono::seconds{2};
     settings.replanCheckInterval = 0.01F;
     const std::array<Vec3, 2> destinations{{{8.5F, 3.5F, 3.5F}, {12.5F, 3.5F, 3.5F}}};
     const auto request = navigator.moveThrough(movement.position, destinations, settings);
