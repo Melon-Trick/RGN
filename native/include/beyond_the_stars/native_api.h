@@ -842,6 +842,8 @@ typedef struct BtsNavigationEngineFrame {
 
 /** @name Version discovery and diagnostics
  * @{ */
+// NOLINTNEXTLINE(modernize-redundant-void-arg): the public declaration is also a strict C
+// prototype.
 BTS_NATIVE_API uint32_t BTS_NATIVE_CALL bts_native_api_version(void);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_native_get_version(BtsNativeVersionInfo* version_info);
@@ -1095,6 +1097,7 @@ typedef struct BtsNativeApi {
     uint32_t abi_minor;
     uint32_t abi_patch;
     BtsNativeCapabilityFlags capabilities;
+    // NOLINTNEXTLINE(modernize-redundant-void-arg): the function table is consumed directly from C.
     uint32_t(BTS_NATIVE_CALL* api_version)(void);
     BtsNavigationStatus(BTS_NATIVE_CALL* get_version)(BtsNativeVersionInfo*);
     BtsNavigationStatus(BTS_NATIVE_CALL* get_last_error)(BtsErrorInfo*);

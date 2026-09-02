@@ -1,6 +1,7 @@
 #pragma once
 
-/// @file Compatibility include for the registry-owned compiled query pipeline contract.
+/// @file
+/// @brief Compatibility include for the registry-owned compiled query pipeline contract.
 // BTS_MODULE_COMPATIBILITY_FORWARD
 // Compatibility forwarding header. Registry owns handle resolution and pipeline compilation;
 // Planning owns the algorithms being resolved.

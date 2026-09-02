@@ -1,6 +1,7 @@
 #pragma once
 
-/// @file Compatibility include for the producer-owned navigation query observer contract.
+/// @file
+/// @brief Compatibility include for the producer-owned navigation query observer contract.
 // BTS_MODULE_COMPATIBILITY_FORWARD
 // Compatibility forwarding header. The producer-owned port lives with the search contracts;
 // observability implementations depend on it, never the other way around.
