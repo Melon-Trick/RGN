@@ -86,6 +86,23 @@ convertGroundSettings(const BtsGroundNavigationSettings* settings) noexcept {
         converted.maximumRejectedLinkDiagnostics =
             static_cast<std::size_t>(settings->maximum_rejected_link_diagnostics);
     }
+    if (hasField(settings,
+                 offsetof(BtsGroundNavigationSettings, region_partitioning),
+                 sizeof(settings->region_partitioning))) {
+        switch (settings->region_partitioning) {
+            case BTS_GROUND_REGION_PARTITIONING_WATERSHED:
+                converted.regionPartitioning = GroundRegionPartitioning::watershed;
+                break;
+            case BTS_GROUND_REGION_PARTITIONING_MONOTONE:
+                converted.regionPartitioning = GroundRegionPartitioning::monotone;
+                break;
+            case BTS_GROUND_REGION_PARTITIONING_LAYERS:
+                converted.regionPartitioning = GroundRegionPartitioning::layers;
+                break;
+            default:
+                return std::nullopt;
+        }
+    }
     return converted.valid() ? std::optional{converted} : std::nullopt;
 }
 

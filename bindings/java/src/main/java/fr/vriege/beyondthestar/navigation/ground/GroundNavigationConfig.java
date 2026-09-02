@@ -35,6 +35,7 @@ import fr.vriege.beyondthestar.internal.NavigationDefaults;
  * @param candidateLinkOversampling candidate-to-accepted traversal link ratio
  * @param maximumCandidateLinks absolute traversal candidate budget
  * @param maximumRejectedLinkDiagnostics rejected-link reservoir retained for diagnostics
+ * @param regionPartitioning region construction strategy
  */
 public record GroundNavigationConfig(
         float cellSize,
@@ -61,7 +62,8 @@ public record GroundNavigationConfig(
         long maximumGeneratedLinks,
         long candidateLinkOversampling,
         long maximumCandidateLinks,
-        long maximumRejectedLinkDiagnostics) {
+        long maximumRejectedLinkDiagnostics,
+        GroundRegionPartitioning regionPartitioning) {
     /**
      * Compatibility constructor for the ABI 1.9 ground configuration surface.
      *
@@ -136,11 +138,15 @@ public record GroundNavigationConfig(
                 maximumGeneratedLinks,
                 NavigationDefaults.Ground.Budget.CANDIDATE_OVERSAMPLING,
                 NavigationDefaults.Ground.Budget.MAXIMUM_CANDIDATE_LINKS,
-                NavigationDefaults.Ground.Diagnostics.MAXIMUM_REJECTED_LINKS);
+                NavigationDefaults.Ground.Diagnostics.MAXIMUM_REJECTED_LINKS,
+                GroundRegionPartitioning.WATERSHED);
     }
 
     /** Validates the complete native ground-build policy before crossing the FFM boundary. */
     public GroundNavigationConfig {
+        if (regionPartitioning == null) {
+            throw new NullPointerException("regionPartitioning");
+        }
         if (!finitePositive(cellSize)
                 || !finitePositive(cellHeight)
                 || !Float.isFinite(maximumWalkableSlopeDegrees)
@@ -210,7 +216,39 @@ public record GroundNavigationConfig(
                 NavigationDefaults.Ground.Budget.MAXIMUM_GENERATED_LINKS,
                 NavigationDefaults.Ground.Budget.CANDIDATE_OVERSAMPLING,
                 NavigationDefaults.Ground.Budget.MAXIMUM_CANDIDATE_LINKS,
-                NavigationDefaults.Ground.Diagnostics.MAXIMUM_REJECTED_LINKS);
+                NavigationDefaults.Ground.Diagnostics.MAXIMUM_REJECTED_LINKS,
+                GroundRegionPartitioning.WATERSHED);
+    }
+
+    /** Returns this policy with a different region construction strategy. */
+    public GroundNavigationConfig withRegionPartitioning(GroundRegionPartitioning partitioning) {
+        return new GroundNavigationConfig(
+                cellSize,
+                cellHeight,
+                maximumWalkableSlopeDegrees,
+                agentHeight,
+                agentRadius,
+                maximumClimb,
+                maximumJumpRise,
+                maximumJumpDistance,
+                maximumFallDistance,
+                maximumEdgeLength,
+                maximumEdgeError,
+                minimumRegionSize,
+                mergedRegionSize,
+                maximumVerticesPerPolygon,
+                detailSampleDistance,
+                detailSampleMaximumError,
+                spanMergeThreshold,
+                maximumTriangles,
+                maximumCellCount,
+                maximumPathPolygons,
+                maximumStraightPathPoints,
+                maximumGeneratedLinks,
+                candidateLinkOversampling,
+                maximumCandidateLinks,
+                maximumRejectedLinkDiagnostics,
+                partitioning);
     }
 
     private static boolean finitePositive(float value) {

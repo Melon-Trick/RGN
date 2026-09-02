@@ -141,6 +141,7 @@ GroundBuildSettings NavigationGroundSettings::buildSettings() const {
     result.cellSize = cellSize;
     result.cellHeight = cellHeight;
     result.maximumWalkableSlopeDegrees = maximumWalkableSlopeDegrees;
+    result.regionPartitioning = regionPartitioning;
     result.agentHeight = body.height;
     result.agentRadius = body.radius;
     result.maximumClimb = traversal.maximumClimb;

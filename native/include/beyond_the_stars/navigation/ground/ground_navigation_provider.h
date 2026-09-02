@@ -13,6 +13,16 @@
 
 namespace beyond_the_stars {
 
+/// Region construction algorithm selected for a ground navigation build.
+enum class GroundRegionPartitioning : std::uint32_t {
+    /// Highest-quality watershed regions; requires a distance field.
+    watershed,
+    /// Fast, non-overlapping regions suited to regular voxel and tiled worlds.
+    monotone,
+    /// Non-overlapping height layers suited to vertically stacked surfaces.
+    layers,
+};
+
 /// Rasterization, agent and polygonization policy for ground navigation.
 struct GroundBuildSettings {
     float cellSize{configuration::defaults::ground::raster::cellSize};
@@ -33,6 +43,7 @@ struct GroundBuildSettings {
     float maximumEdgeError{configuration::defaults::ground::polygonization::maximumEdgeError};
     int minimumRegionSize{configuration::defaults::ground::polygonization::minimumRegionSize};
     int mergedRegionSize{configuration::defaults::ground::polygonization::mergedRegionSize};
+    GroundRegionPartitioning regionPartitioning{GroundRegionPartitioning::watershed};
     int maximumVerticesPerPolygon{
         configuration::defaults::ground::polygonization::maximumVerticesPerPolygon};
     float detailSampleDistance{configuration::defaults::ground::detail::sampleDistance};

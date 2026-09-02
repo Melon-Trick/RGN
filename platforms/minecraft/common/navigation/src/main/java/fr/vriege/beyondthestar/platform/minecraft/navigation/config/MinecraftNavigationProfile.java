@@ -3,6 +3,7 @@ package fr.vriege.beyondthestar.platform.minecraft.navigation.config;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
+import fr.vriege.beyondthestar.navigation.ground.GroundRegionPartitioning;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.platform.minecraft.contract.capture.WorldGeometry;
 import fr.vriege.beyondthestar.platform.minecraft.contract.config.MinecraftNavigationSettings;
@@ -26,28 +27,29 @@ public final class MinecraftNavigationProfile {
         MinecraftNavigationSettings.GroundMesh mesh = settings.groundMesh();
         MinecraftNavigationSettings.Query query = settings.query();
         return new GroundNavigationConfig(
-                mesh.cellSize(),
-                mesh.cellHeight(),
-                mesh.maximumWalkableSlopeDegrees(),
-                (float) frame.collisionEnvelope().height(),
-                agentRadius,
-                (float) physics.maximumStepHeight(),
-                (float) physics.maximumJumpRise(),
-                (float) physics.maximumJumpDistance(),
-                (float) physics.maximumFallDistance(),
-                mesh.maximumEdgeLength(),
-                mesh.maximumEdgeError(),
-                mesh.minimumRegionSize(),
-                mesh.mergedRegionSize(),
-                mesh.maximumVerticesPerPolygon(),
-                mesh.detailSampleDistance(),
-                mesh.detailSampleMaximumError(),
-                mesh.spanMergeThreshold(),
-                mesh.maximumTriangles(),
-                mesh.maximumCellCount(),
-                query.maximumPathPolygons(),
-                query.maximumStraightPathPoints(),
-                mesh.maximumGeneratedLinks());
+                        mesh.cellSize(),
+                        mesh.cellHeight(),
+                        mesh.maximumWalkableSlopeDegrees(),
+                        (float) frame.collisionEnvelope().height(),
+                        agentRadius,
+                        (float) physics.maximumStepHeight(),
+                        (float) physics.maximumJumpRise(),
+                        (float) physics.maximumJumpDistance(),
+                        (float) physics.maximumFallDistance(),
+                        mesh.maximumEdgeLength(),
+                        mesh.maximumEdgeError(),
+                        mesh.minimumRegionSize(),
+                        mesh.mergedRegionSize(),
+                        mesh.maximumVerticesPerPolygon(),
+                        mesh.detailSampleDistance(),
+                        mesh.detailSampleMaximumError(),
+                        mesh.spanMergeThreshold(),
+                        mesh.maximumTriangles(),
+                        mesh.maximumCellCount(),
+                        query.maximumPathPolygons(),
+                        query.maximumStraightPathPoints(),
+                        mesh.maximumGeneratedLinks())
+                .withRegionPartitioning(GroundRegionPartitioning.MONOTONE);
     }
 
     public static AgentProfile agent(GroundNavigationConfig config) {

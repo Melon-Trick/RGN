@@ -203,6 +203,7 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsGroundNavigationSettings, candidate_link_oversampling);
         BTS_EMIT_OFFSET(BtsGroundNavigationSettings, maximum_candidate_links);
         BTS_EMIT_OFFSET(BtsGroundNavigationSettings, maximum_rejected_link_diagnostics);
+        BTS_EMIT_OFFSET(BtsGroundNavigationSettings, region_partitioning);
     }
     BTS_EMIT_SIZE(BtsGroundNavigationInfo);
     BTS_EMIT_OFFSET(BtsGroundNavigationInfo, bounds);

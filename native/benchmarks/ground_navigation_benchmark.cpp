@@ -198,6 +198,7 @@ int main() {
     minecraftSettings.mergedRegionSize = 4;
     minecraftSettings.maximumTriangles = minecraftTriangleCount;
     minecraftSettings.maximumCellCount = 12'000'000;
+    minecraftSettings.regionPartitioning = GroundRegionPartitioning::monotone;
     GroundNavigationProvider minecraftProvider;
     const auto minecraftStart = Clock::now();
     const GroundBuildResult minecraftBuild = minecraftProvider.build(

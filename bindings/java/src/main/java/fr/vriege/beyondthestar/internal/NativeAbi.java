@@ -34,7 +34,7 @@ public final class NativeAbi {
         public static final int CONTROLLER_CONFIG = 20;
         public static final int MOVEMENT_STATE = 68;
         public static final int MOVEMENT_COMMAND = 120;
-        public static final int GROUND_SETTINGS = 144;
+        public static final int GROUND_SETTINGS = 152;
         public static final int GROUND_INFO = 80;
         public static final int GROUND_DEBUG_INFO = 104;
         public static final int GROUND_DEBUG_TILE = 64;
@@ -405,6 +405,7 @@ public final class NativeAbi {
         public static final long CANDIDATE_LINK_OVERSAMPLING = 120;
         public static final long MAXIMUM_CANDIDATE_LINKS = 128;
         public static final long MAXIMUM_REJECTED_LINK_DIAGNOSTICS = 136;
+        public static final long REGION_PARTITIONING = 144;
 
         private GroundSettings() {}
     }
@@ -599,6 +600,7 @@ public final class NativeAbi {
                 entry(
                         "BtsGroundNavigationSettings.maximum_rejected_link_diagnostics",
                         GroundSettings.MAXIMUM_REJECTED_LINK_DIAGNOSTICS),
+                entry("BtsGroundNavigationSettings.region_partitioning", GroundSettings.REGION_PARTITIONING),
                 entry("BtsGroundNavigationInfo.size", Size.GROUND_INFO),
                 entry("BtsGroundDebugSnapshotInfo.size", Size.GROUND_DEBUG_INFO),
                 entry("BtsGroundDebugTile.size", Size.GROUND_DEBUG_TILE),

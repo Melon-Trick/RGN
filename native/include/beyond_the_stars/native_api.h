@@ -375,6 +375,13 @@ typedef struct BtsMovementCommand {
     uint32_t valid;
 } BtsMovementCommand;
 
+typedef int32_t BtsGroundRegionPartitioning;
+enum {
+    BTS_GROUND_REGION_PARTITIONING_WATERSHED = 0,
+    BTS_GROUND_REGION_PARTITIONING_MONOTONE = 1,
+    BTS_GROUND_REGION_PARTITIONING_LAYERS = 2
+};
+
 typedef struct BtsGroundNavigationSettings {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -403,6 +410,7 @@ typedef struct BtsGroundNavigationSettings {
     uint64_t candidate_link_oversampling;
     uint64_t maximum_candidate_links;
     uint64_t maximum_rejected_link_diagnostics;
+    BtsGroundRegionPartitioning region_partitioning;
 } BtsGroundNavigationSettings;
 
 typedef struct BtsGroundNavigationInfo {
@@ -751,7 +759,8 @@ typedef struct BtsNavigationEngineFrame {
      BTS_CONFIG_GROUND_TRAVERSAL_MAXIMUM_FALL_DISTANCE,                                            \
      BTS_CONFIG_GROUND_BUDGET_CANDIDATE_OVERSAMPLING,                                              \
      BTS_CONFIG_GROUND_BUDGET_MAXIMUM_CANDIDATE_LINKS,                                             \
-     BTS_CONFIG_GROUND_DIAGNOSTICS_MAXIMUM_REJECTED_LINKS}
+     BTS_CONFIG_GROUND_DIAGNOSTICS_MAXIMUM_REJECTED_LINKS,                                         \
+     BTS_GROUND_REGION_PARTITIONING_WATERSHED}
 #define BTS_GROUND_NAVIGATION_INFO_INIT                                                            \
     {sizeof(BtsGroundNavigationInfo),                                                              \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \

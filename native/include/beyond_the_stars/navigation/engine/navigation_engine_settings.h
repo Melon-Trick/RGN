@@ -81,6 +81,7 @@ struct NavigationGroundSettings {
     float cellHeight{configuration::defaults::engine::ground::cellHeight};
     float maximumWalkableSlopeDegrees{
         configuration::defaults::engine::ground::maximumWalkableSlopeDegrees};
+    GroundRegionPartitioning regionPartitioning{GroundRegionPartitioning::watershed};
     std::size_t maximumTriangles{
         static_cast<std::size_t>(configuration::defaults::engine::ground::maximumTriangles)};
     std::size_t maximumCellCount{

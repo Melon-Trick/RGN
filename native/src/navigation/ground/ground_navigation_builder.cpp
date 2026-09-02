@@ -33,6 +33,16 @@ struct GeometryData {
     return {status, {}, std::string(message)};
 }
 
+[[nodiscard]] bool validPartitioning(GroundRegionPartitioning partitioning) noexcept {
+    switch (partitioning) {
+        case GroundRegionPartitioning::watershed:
+        case GroundRegionPartitioning::monotone:
+        case GroundRegionPartitioning::layers:
+            return true;
+    }
+    return false;
+}
+
 [[nodiscard]] std::optional<GeometryData> collectGeometry(const GeometryProvider& geometry,
                                                           const GroundBuildSettings& settings,
                                                           GroundBuildResult& failure) {
@@ -144,7 +154,8 @@ bool GroundBuildSettings::valid() const noexcept {
            && std::isfinite(maximumFallDistance) && maximumFallDistance >= 0.0F
            && std::isfinite(maximumEdgeLength) && maximumEdgeLength >= 0.0F
            && std::isfinite(maximumEdgeError) && maximumEdgeError >= 0.0F && minimumRegionSize >= 0
-           && mergedRegionSize >= 0 && maximumVerticesPerPolygon >= 3
+           && mergedRegionSize >= 0 && validPartitioning(regionPartitioning)
+           && maximumVerticesPerPolygon >= 3
            && maximumVerticesPerPolygon <= BTS_GROUND_QUERY_VERTS_PER_POLYGON
            && std::isfinite(detailSampleDistance) && detailSampleDistance >= 0.0F
            && std::isfinite(detailSampleMaximumError) && detailSampleMaximumError >= 0.0F
@@ -261,11 +272,27 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
         return fail(GroundBuildStatus::allocationFailure,
                     "ground compact heightfield build failed");
     heightfield.reset();
-    if ((config.walkableRadius > 0
-         && !btsGroundBuildErodeWalkableArea(&context, config.walkableRadius, *compact))
-        || !btsGroundBuildBuildDistanceField(&context, *compact)
-        || !btsGroundBuildBuildRegions(
-            &context, *compact, 0, config.minRegionArea, config.mergeRegionArea))
+    if (config.walkableRadius > 0
+        && !btsGroundBuildErodeWalkableArea(&context, config.walkableRadius, *compact))
+        return fail(GroundBuildStatus::navigationMeshFailure,
+                    "ground walkable-region build failed");
+    bool regionsBuilt{};
+    switch (settings.regionPartitioning) {
+        case GroundRegionPartitioning::watershed:
+            regionsBuilt = btsGroundBuildBuildDistanceField(&context, *compact)
+                           && btsGroundBuildBuildRegions(
+                               &context, *compact, 0, config.minRegionArea, config.mergeRegionArea);
+            break;
+        case GroundRegionPartitioning::monotone:
+            regionsBuilt = btsGroundBuildBuildRegionsMonotone(
+                &context, *compact, 0, config.minRegionArea, config.mergeRegionArea);
+            break;
+        case GroundRegionPartitioning::layers:
+            regionsBuilt =
+                btsGroundBuildBuildLayerRegions(&context, *compact, 0, config.minRegionArea);
+            break;
+    }
+    if (!regionsBuilt)
         return fail(GroundBuildStatus::navigationMeshFailure,
                     "ground walkable-region build failed");
 

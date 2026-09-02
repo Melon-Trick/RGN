@@ -285,6 +285,10 @@ public final class NativeMemory {
                 JAVA_LONG,
                 NativeAbi.GroundSettings.MAXIMUM_REJECTED_LINK_DIAGNOSTICS,
                 config.maximumRejectedLinkDiagnostics());
+        target.set(
+                JAVA_INT,
+                NativeAbi.GroundSettings.REGION_PARTITIONING,
+                config.regionPartitioning().nativeValue());
     }
 
     public static void writeBounds(MemorySegment target, long offset, Bounds3 bounds) {
