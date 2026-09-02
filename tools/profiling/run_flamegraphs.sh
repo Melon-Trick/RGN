@@ -17,6 +17,7 @@ readonly -a benchmarks=(
     snapshot-cow
     production-runtime
     volume-query
+    ground-navigation
     surface-navigation
     multi-domain
     trajectory
