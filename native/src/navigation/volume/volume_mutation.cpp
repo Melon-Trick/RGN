@@ -1,6 +1,7 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/volume/volume.h>
 #include <beyond_the_stars/navigation/volume/volume_mutation.h>
+// NOLINTNEXTLINE(misc-include-cleaner): completes the private Volume::State used below.
 #include <beyond_the_stars/navigation/volume/volume_state.h>
 
 #include <algorithm>
