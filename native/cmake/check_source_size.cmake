@@ -7,7 +7,6 @@ function(bts_check_native_source_sizes)
     set(maximum_new_source_lines 600)
     set(legacy_budgets
         "src/navigation/ground/query/ground_query_mesh.cpp=1519"
-        "src/navigation/ground/build/ground_builder_mesh.cpp=1557"
         "src/navigation/ground/build/ground_builder_mesh_detail.cpp=1478"
         "src/navigation/plugins/navigation_plugin_host.cpp=1266"
         "src/navigation/ground/build/ground_builder_contours.cpp=1100"
