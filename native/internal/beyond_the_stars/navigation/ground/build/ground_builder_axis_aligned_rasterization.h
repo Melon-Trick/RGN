@@ -1,8 +1,15 @@
 #pragma once
 
 struct btsGroundBuildHeightfield;
+class btsGroundBuildContext;
 
 enum class btsGroundBuildAxisAlignedQuadResult {
+    notMatched,
+    success,
+    failure,
+};
+
+enum class btsGroundBuildAxisAlignedBoxResult {
     notMatched,
     success,
     failure,
@@ -26,3 +33,23 @@ btsGroundBuildRasterizeAxisAlignedQuad(const float* const* vertices,
                                        float inverseCellSize,
                                        float inverseCellHeight,
                                        int mergeThreshold);
+
+[[nodiscard]] btsGroundBuildAxisAlignedBoxResult
+btsGroundBuildRasterizeAxisAlignedBox(const float* vertices,
+                                      const int* triangleIndices,
+                                      const unsigned char* triangleAreas,
+                                      btsGroundBuildHeightfield& heightfield,
+                                      float inverseCellSize,
+                                      float inverseCellHeight,
+                                      int mergeThreshold);
+
+[[nodiscard]] int
+btsGroundBuildRasterizeAxisAlignedGeometry(btsGroundBuildContext& context,
+                                           const float* vertices,
+                                           const int* triangleIndices,
+                                           const unsigned char* triangleAreas,
+                                           int remainingTriangles,
+                                           btsGroundBuildHeightfield& heightfield,
+                                           float inverseCellSize,
+                                           float inverseCellHeight,
+                                           int mergeThreshold);
