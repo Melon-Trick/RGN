@@ -1,7 +1,7 @@
 #pragma once
 
 #include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 
 #include <cstddef>
 #include <optional>

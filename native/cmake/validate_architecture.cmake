@@ -1,26 +1,172 @@
 include_guard(GLOBAL)
 
-function(bts_assert_no_dependencies layer)
-    cmake_parse_arguments(ARG "" "" "ROOTS;FORBIDDEN" ${ARGN})
-    set(files)
-    foreach(root IN LISTS ARG_ROOTS)
-        file(GLOB_RECURSE root_files CONFIGURE_DEPENDS
-            "${root}/*.h"
-            "${root}/*.cpp")
-        list(APPEND files ${root_files})
-    endforeach()
+function(bts_assert_declared_module_dependencies)
+    get_property(boundaries GLOBAL PROPERTY BTS_NATIVE_BOUNDARIES)
+    if(NOT boundaries)
+        message(FATAL_ERROR "Native module registry is empty")
+    endif()
 
-    foreach(source IN LISTS files)
-        file(READ "${source}" contents)
-        foreach(dependency IN LISTS ARG_FORBIDDEN)
-            string(FIND "${contents}"
-                "<beyond_the_stars/navigation/${dependency}/" match)
-            if(NOT match EQUAL -1)
+    # Source registration and namespace ownership are the same boundary. A file cannot be compiled
+    # in one module while physically living in another module's package.
+    get_property(module_targets GLOBAL PROPERTY BTS_NATIVE_MODULE_TARGETS)
+    foreach(target IN LISTS module_targets)
+        get_target_property(boundary ${target} BTS_NATIVE_MODULE_BOUNDARY)
+        get_target_property(sources ${target} SOURCES)
+        foreach(source IN LISTS sources)
+            string(REPLACE "\\" "/" normalized_source "${source}")
+            if(NOT normalized_source MATCHES "/src/navigation/([^/]+)/")
+                continue()
+            endif()
+            set(namespace "${CMAKE_MATCH_1}")
+            get_property(owner GLOBAL PROPERTY "BTS_NATIVE_NAMESPACE_${namespace}")
+            if(NOT owner STREQUAL boundary)
                 message(FATAL_ERROR
-                    "Architecture violation: ${layer} depends on ${dependency} in ${source}")
+                    "Native source ${source} is compiled by ${boundary} but belongs to ${owner}")
             endif()
         endforeach()
     endforeach()
+
+    # Every first-level navigation package has exactly one architectural owner. New folders cannot
+    # silently bypass the graph by being omitted from a hand-maintained forbidden-dependency list.
+    foreach(root IN ITEMS
+            "${CMAKE_CURRENT_SOURCE_DIR}/include/beyond_the_stars/navigation"
+            "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/navigation"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation")
+        file(GLOB children CONFIGURE_DEPENDS LIST_DIRECTORIES true "${root}/*")
+        foreach(child IN LISTS children)
+            if(NOT IS_DIRECTORY "${child}")
+                continue()
+            endif()
+            get_filename_component(namespace "${child}" NAME)
+            get_property(owner GLOBAL PROPERTY "BTS_NATIVE_NAMESPACE_${namespace}")
+            if(NOT owner)
+                message(FATAL_ERROR
+                    "Navigation package ${namespace} has no owner in the native module registry")
+            endif()
+        endforeach()
+    endforeach()
+
+    foreach(boundary IN LISTS boundaries)
+        get_property(target GLOBAL PROPERTY "BTS_NATIVE_BOUNDARY_${boundary}")
+        get_target_property(owned_namespaces ${target} BTS_NATIVE_MODULE_OWNS)
+        get_target_property(dependencies ${target} BTS_NATIVE_MODULE_DEPENDS)
+        get_target_property(optional_dependencies ${target}
+            BTS_NATIVE_MODULE_OPTIONAL_DEPENDS)
+        get_target_property(additional_roots ${target} BTS_NATIVE_MODULE_ROOTS)
+        set(allowed_dependencies
+            ${boundary} ${dependencies} ${optional_dependencies})
+
+        set(roots ${additional_roots})
+        foreach(namespace IN LISTS owned_namespaces)
+            list(APPEND roots
+                "${CMAKE_CURRENT_SOURCE_DIR}/include/beyond_the_stars/navigation/${namespace}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/navigation/${namespace}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/${namespace}")
+        endforeach()
+
+        set(files)
+        foreach(root IN LISTS roots)
+            if(NOT EXISTS "${root}")
+                continue()
+            endif()
+            file(GLOB_RECURSE root_files CONFIGURE_DEPENDS
+                "${root}/*.h"
+                "${root}/*.cpp")
+            list(APPEND files ${root_files})
+        endforeach()
+
+        foreach(source IN LISTS files)
+            file(READ "${source}" contents)
+            string(REGEX MATCHALL
+                "#[ \\t]*include[ \\t]*<beyond_the_stars/navigation/[^>]+>"
+                includes "${contents}")
+            string(FIND "${contents}" "BTS_MODULE_COMPATIBILITY_FORWARD"
+                compatibility_forward)
+            if(NOT compatibility_forward EQUAL -1)
+                list(LENGTH includes include_count)
+                if(NOT include_count EQUAL 1)
+                    message(FATAL_ERROR
+                        "Compatibility forward ${source} must contain exactly one native include")
+                endif()
+                string(REGEX MATCH
+                    "(^|\n)[ \\t]*(namespace|class|struct|enum)[ \\t]"
+                    compatibility_declaration "${contents}")
+                if(compatibility_declaration)
+                    message(FATAL_ERROR
+                        "Compatibility forward ${source} may not declare native types")
+                endif()
+                continue()
+            endif()
+
+            foreach(include_directive IN LISTS includes)
+                string(REGEX REPLACE
+                    ".*navigation/([^/]+)/.*" "\\1"
+                    namespace "${include_directive}")
+                get_property(dependency GLOBAL PROPERTY
+                    "BTS_NATIVE_NAMESPACE_${namespace}")
+                if(NOT dependency)
+                    message(FATAL_ERROR
+                        "Native include namespace ${namespace} in ${source} has no module owner")
+                endif()
+                if(NOT dependency IN_LIST allowed_dependencies)
+                    message(FATAL_ERROR
+                        "Architecture violation: ${boundary} depends on ${dependency} through "
+                        "${source}. Declared dependencies: ${dependencies};${optional_dependencies}")
+                endif()
+            endforeach()
+        endforeach()
+    endforeach()
+
+    # The declared graph must be acyclic. A cycle makes implementation details contagious and
+    # prevents modules from being tested, replaced or packaged independently.
+    foreach(boundary IN LISTS boundaries)
+        set(reachable ${boundary})
+        set(frontier ${boundary})
+        while(frontier)
+            set(next_frontier)
+            foreach(current IN LISTS frontier)
+                get_property(current_target GLOBAL PROPERTY
+                    "BTS_NATIVE_BOUNDARY_${current}")
+                get_target_property(current_dependencies ${current_target}
+                    BTS_NATIVE_MODULE_DEPENDS)
+                get_target_property(current_optional_dependencies ${current_target}
+                    BTS_NATIVE_MODULE_OPTIONAL_DEPENDS)
+                foreach(dependency IN LISTS
+                        current_dependencies current_optional_dependencies)
+                    if(dependency STREQUAL boundary AND NOT current STREQUAL boundary)
+                        message(FATAL_ERROR
+                            "Native module dependency cycle reaches ${boundary} through ${current}")
+                    endif()
+                    if(NOT dependency IN_LIST reachable)
+                        list(APPEND reachable ${dependency})
+                        list(APPEND next_frontier ${dependency})
+                    endif()
+                endforeach()
+            endforeach()
+            set(frontier ${next_frontier})
+        endwhile()
+    endforeach()
+
+    # Produce a machine-readable visualization from the same declarations used by the build.
+    set(graph "digraph beyond_the_stars_native {\n  rankdir=BT;\n")
+    foreach(boundary IN LISTS boundaries)
+        get_property(target GLOBAL PROPERTY "BTS_NATIVE_BOUNDARY_${boundary}")
+        get_target_property(dependencies ${target} BTS_NATIVE_MODULE_DEPENDS)
+        get_target_property(optional_dependencies ${target}
+            BTS_NATIVE_MODULE_OPTIONAL_DEPENDS)
+        string(APPEND graph "  \"${boundary}\";\n")
+        foreach(dependency IN LISTS dependencies)
+            string(APPEND graph
+                "  \"${boundary}\" -> \"${dependency}\";\n")
+        endforeach()
+        foreach(dependency IN LISTS optional_dependencies)
+            string(APPEND graph
+                "  \"${boundary}\" -> \"${dependency}\" [style=dashed];\n")
+        endforeach()
+    endforeach()
+    string(APPEND graph "}\n")
+    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/generated")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated/native_module_graph.dot" "${graph}")
 endfunction()
 
 function(bts_assert_snake_case_tree root)
@@ -85,108 +231,7 @@ bts_assert_no_legacy_kernel_identity(avoidance
         "${bts_navigation_internal_root}/avoidance"
         "${bts_navigation_source_root}/avoidance")
 
-bts_assert_no_dependencies(foundation
-    ROOTS
-        "${bts_navigation_include_root}/foundation"
-        "${bts_navigation_source_root}/foundation"
-    FORBIDDEN
-        avoidance engine events geometry ground observability pathfinding planning
-        providers raycasting registry runtime semantic spatial streaming
-        surface tactical topology volume)
-
-bts_assert_no_dependencies(world
-    ROOTS
-        "${bts_navigation_include_root}/geometry"
-        "${bts_navigation_include_root}/raycasting"
-        "${bts_navigation_include_root}/spatial"
-        "${bts_navigation_include_root}/streaming"
-        "${bts_navigation_include_root}/topology"
-        "${bts_navigation_include_root}/volume"
-        "${bts_navigation_internal_root}/clearance"
-        "${bts_navigation_internal_root}/geometry"
-        "${bts_navigation_internal_root}/hierarchy"
-        "${bts_navigation_internal_root}/persistence"
-        "${bts_navigation_internal_root}/query"
-        "${bts_navigation_source_root}/clearance"
-        "${bts_navigation_source_root}/geometry"
-        "${bts_navigation_source_root}/hierarchy"
-        "${bts_navigation_source_root}/persistence"
-        "${bts_navigation_source_root}/query"
-        "${bts_navigation_source_root}/raycasting"
-        "${bts_navigation_source_root}/spatial"
-        "${bts_navigation_source_root}/streaming"
-        "${bts_navigation_source_root}/topology"
-        "${bts_navigation_source_root}/volume"
-    FORBIDDEN avoidance engine ground pathfinding planning providers registry runtime
-              semantic surface tactical)
-
-bts_assert_no_dependencies(planning
-    ROOTS
-        "${bts_navigation_include_root}/pathfinding"
-        "${bts_navigation_include_root}/planning"
-        "${bts_navigation_include_root}/semantic"
-        "${bts_navigation_include_root}/tactical"
-        "${bts_navigation_internal_root}/pathfinding"
-        "${bts_navigation_source_root}/pathfinding"
-        "${bts_navigation_source_root}/planning"
-        "${bts_navigation_source_root}/semantic"
-        "${bts_navigation_source_root}/tactical"
-    FORBIDDEN avoidance engine ground providers runtime surface)
-
-bts_assert_no_dependencies(providers
-    ROOTS
-        "${bts_navigation_include_root}/providers"
-        "${bts_navigation_include_root}/surface"
-        "${bts_navigation_internal_root}/providers"
-        "${bts_navigation_internal_root}/surface"
-        "${bts_navigation_source_root}/providers"
-        "${bts_navigation_source_root}/surface"
-    FORBIDDEN avoidance engine ground registry runtime)
-
-bts_assert_no_dependencies(plugins
-    ROOTS
-        "${bts_navigation_include_root}/plugins"
-        "${bts_navigation_source_root}/plugins"
-    FORBIDDEN avoidance engine ground semantic surface tactical)
-
-bts_assert_no_dependencies(runtime
-    ROOTS
-        "${bts_navigation_include_root}/runtime"
-        "${bts_navigation_internal_root}/runtime"
-        "${bts_navigation_source_root}/runtime"
-    FORBIDDEN engine)
-
-# Extension registries may reference the interfaces they register, but must not depend on concrete
-# optional backends or on the application-facing composition root.
-bts_assert_no_dependencies(registry
-    ROOTS
-        "${bts_navigation_include_root}/registry"
-        "${bts_navigation_source_root}/registry"
-    FORBIDDEN avoidance engine ground surface)
-
-# Diagnostics are observation primitives. They may describe lower-level values but never control
-# providers, runtimes or the engine that consumes them.
-bts_assert_no_dependencies(observability
-    ROOTS
-        "${bts_navigation_include_root}/observability"
-        "${bts_navigation_source_root}/observability"
-    FORBIDDEN avoidance engine ground providers registry runtime surface)
-
-# Optional algorithm backends sit below Runtime and Engine and cannot reach sideways into one
-# another. Cross-domain composition belongs to Providers/Runtime.
-bts_assert_no_dependencies(ground
-    ROOTS
-        "${bts_navigation_include_root}/ground"
-        "${bts_navigation_internal_root}/ground"
-        "${bts_navigation_source_root}/ground"
-    FORBIDDEN avoidance engine registry runtime surface)
-
-bts_assert_no_dependencies(avoidance
-    ROOTS
-        "${bts_navigation_include_root}/avoidance"
-        "${bts_navigation_internal_root}/avoidance"
-        "${bts_navigation_source_root}/avoidance"
-    FORBIDDEN engine ground providers registry runtime surface)
+bts_assert_declared_module_dependencies()
 
 # Public headers must never make consumers aware of private implementation paths.
 file(GLOB_RECURSE bts_public_navigation_headers CONFIGURE_DEPENDS

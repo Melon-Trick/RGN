@@ -1,7 +1,7 @@
 #pragma once
 
 #include <beyond_the_stars/navigation/occupancy/volume_occupancy_view.h>
-#include <beyond_the_stars/navigation/paged_spatial_map.h>
+#include <beyond_the_stars/navigation/spatial/paged_spatial_map.h>
 #include <beyond_the_stars/navigation/volume/volume.h>
 
 #include <cstddef>

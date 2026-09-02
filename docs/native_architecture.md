@@ -1,0 +1,58 @@
+# Native architecture
+
+The native library is a modular monolith: consumers link one product, while implementation
+boundaries remain independently compiled and mechanically enforced. The architecture is declared
+once in `native/cmake/modules.cmake`; configuration generates `native_module_graph.dot` from those
+same declarations.
+
+## Dependency direction
+
+```text
+Foundation
+    ↑
+World (geometry, spatial storage, SVO, topology)
+    ↑
+Planning (queries, search, semantics, tactics, trajectories)
+    ↑
+Providers / Observability
+    ↑
+Runtime
+    ↑
+Registry / Plugins
+    ↑
+Engine
+    ↑
+C API
+```
+
+Ground and Avoidance are optional algorithm backends. Ground may depend on Foundation, World,
+Planning and Provider contracts. Avoidance may depend on Foundation and World. Neither backend may
+reach into Runtime, Registry or Engine. SVO ownership stays in World; Engine composes it through a
+provider rather than importing hierarchy internals.
+
+## Boundary rules
+
+- Every first-level namespace below `include`, `internal` and `src/navigation` has exactly one
+  owner. Adding an unowned package fails CMake configuration.
+- Every direct native include must target the same module or a declared lower module.
+- The declared dependency graph must remain acyclic.
+- Object targets link their declared dependencies, so the IDE, analyzer and build graph agree.
+- Public headers cannot include private headers.
+- New implementation files are limited to 600 lines. Legacy numerical kernels have decreasing
+  ratchets and cannot grow.
+- Compatibility forwarding headers must carry `BTS_MODULE_COMPATIBILITY_FORWARD` and contain one
+  native include only. They preserve source compatibility without weakening the implementation
+  graph.
+
+## Change protocol
+
+1. Put a type in the lowest module that owns its meaning, not where it is first consumed.
+2. Put extension interfaces beside their producer; adapters and observers depend inward on those
+   interfaces.
+3. Add a dependency only when the lower module represents a stable capability. Never add a reverse
+   edge to avoid moving a misplaced type.
+4. Register every translation unit explicitly and keep optional backends behind feature ownership.
+5. Validate both minimal and full configurations after changing a boundary.
+
+This policy keeps internal implementation replaceable while the C ABI and supported C++ facade can
+evolve under their documented compatibility contracts.

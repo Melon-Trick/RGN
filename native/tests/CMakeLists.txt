@@ -47,6 +47,8 @@ beyond_the_stars_native_test(beyond-the-stars.incremental-topology incremental_t
 beyond_the_stars_native_test(beyond-the-stars.archive-fuzz archive_fuzz_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.core-api core_api_tests.cpp)
 beyond_the_stars_native_test(
+    beyond-the-stars.compatibility-headers compatibility_headers_tests.cpp)
+beyond_the_stars_native_test(
     beyond-the-stars.trajectory-shape trajectory_shape_tests.cpp)
 beyond_the_stars_native_test(
     beyond-the-stars.spatial-runtime spatial_runtime_tests.cpp)

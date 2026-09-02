@@ -152,13 +152,11 @@ foreach(source IN LISTS BEYONDTHESTARS_NATIVE_CORE_SOURCES)
 endforeach()
 
 set(BEYONDTHESTARS_NATIVE_REGISTRY_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/registry/compiled_query_pipeline.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/registry/navigation_motion_model_registry.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/registry/navigation_planner_registry.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/registry/navigation_policy_registries.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/registry/navigation_provider_registry.cpp")
-
-set(BEYONDTHESTARS_NATIVE_PLANNING_PIPELINE_SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/planning/compiled_query_pipeline.cpp")
 
 set(BEYONDTHESTARS_NATIVE_PLUGIN_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/plugins/navigation_plugin_host.cpp")
@@ -229,7 +227,6 @@ endif()
 set(bts_registered_native_sources
     ${BEYONDTHESTARS_NATIVE_CORE_SOURCES}
     ${BEYONDTHESTARS_NATIVE_REGISTRY_SOURCES}
-    ${BEYONDTHESTARS_NATIVE_PLANNING_PIPELINE_SOURCES}
     ${BEYONDTHESTARS_NATIVE_PLUGIN_SOURCES}
     ${BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES}
     ${BEYONDTHESTARS_NATIVE_RECIPROCAL_AVOIDANCE_SOURCES}

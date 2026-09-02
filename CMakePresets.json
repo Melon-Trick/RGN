@@ -57,7 +57,7 @@
     {
       "name": "native-minimal",
       "displayName": "Native core only",
-      "binaryDir": "${sourceDir}/build/native-minimal",
+      "binaryDir": "${sourceDir}/build/${hostSystemName}/native-minimal",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS": false,
@@ -72,7 +72,7 @@
       "name": "native-benchmark",
       "displayName": "Native performance benchmarks",
       "inherits": "native-minimal",
-      "binaryDir": "${sourceDir}/build/native-benchmark",
+      "binaryDir": "${sourceDir}/build/${hostSystemName}/native-benchmark",
       "cacheVariables": {
         "BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS": true,
         "BEYONDTHESTARS_NATIVE_BUILD_TESTS": false,
@@ -82,7 +82,7 @@
     {
       "name": "native-performance",
       "displayName": "Native full-stack performance",
-      "binaryDir": "${sourceDir}/build/native-performance",
+      "binaryDir": "${sourceDir}/build/${hostSystemName}/native-performance",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS": true,
@@ -112,7 +112,7 @@
     {
       "name": "lab",
       "displayName": "Closed-loop validation laboratory",
-      "binaryDir": "${sourceDir}/build/lab",
+      "binaryDir": "${sourceDir}/build/${hostSystemName}/lab",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "CMAKE_EXPORT_COMPILE_COMMANDS": true,

@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/observability/navigation_query_observer.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_query_observer.h>
 #include <beyond_the_stars/navigation/pathfinding/search/navigation_query_filter.h>
 #include <beyond_the_stars/navigation/pathfinding/search/search_context.h>
 #include <beyond_the_stars/navigation/pathfinding/search/search_cost.h>

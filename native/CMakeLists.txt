@@ -47,7 +47,6 @@ set(BEYONDTHESTARS_NATIVE_INSTALL_CMAKEDIR
     CACHE STRING "Install location for BeyondTheStars CMake package files")
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/sources.cmake")
-include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/validate_architecture.cmake")
 
 # native_api.h is the single source of truth for the stable C ABI version. Keep
 # the shared-library filename and package metadata mechanically synchronized
@@ -126,6 +125,7 @@ function(bts_enable_directory_owned_warnings)
 endfunction()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/modules.cmake")
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/validate_architecture.cmake")
 
 add_library(beyond_the_stars_native STATIC
     ${bts_product_objects}

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/voxel_page_layout.h>
+#include <beyond_the_stars/navigation/spatial/voxel_page_layout.h>
 
 #include <array>
 #include <bit>

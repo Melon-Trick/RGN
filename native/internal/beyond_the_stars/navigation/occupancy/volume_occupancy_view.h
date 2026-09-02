@@ -1,7 +1,7 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/paged_voxel_counter.h>
-#include <beyond_the_stars/navigation/paged_voxel_set.h>
+#include <beyond_the_stars/navigation/spatial/paged_voxel_counter.h>
+#include <beyond_the_stars/navigation/spatial/paged_voxel_set.h>
 
 #include <cstddef>
 

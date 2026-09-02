@@ -34,10 +34,10 @@
 #include <beyond_the_stars/navigation/geometry/geometry_provider.h>
 #include <beyond_the_stars/navigation/geometry/triangle_soup.h>
 #include <beyond_the_stars/navigation/observability/navigation_diagnostics.h>
-#include <beyond_the_stars/navigation/observability/navigation_query_observer.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_path.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_planner.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_query_observer.h>
 #include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/pathfinding/dynamic/navigation_dynamic_replanner.h>
 #include <beyond_the_stars/navigation/pathfinding/following/navigation_path_follower.h>
@@ -46,7 +46,6 @@
 #include <beyond_the_stars/navigation/pathfinding/search/navigation_path_heuristic_calculator.h>
 #include <beyond_the_stars/navigation/pathfinding/search/navigation_path_traversal_cost_calculator.h>
 #include <beyond_the_stars/navigation/pathfinding/search/navigation_query_filter.h>
-#include <beyond_the_stars/navigation/planning/compiled_query_pipeline.h>
 #include <beyond_the_stars/navigation/plugins/navigation_plugin_host.h>
 #include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
 #include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
@@ -56,6 +55,7 @@
 #include <beyond_the_stars/navigation/raycasting/navigation_multi_chunk_cone_caster.h>
 #include <beyond_the_stars/navigation/raycasting/navigation_multi_chunk_raycaster.h>
 #include <beyond_the_stars/navigation/raycasting/navigation_raycaster.h>
+#include <beyond_the_stars/navigation/registry/compiled_query_pipeline.h>
 #include <beyond_the_stars/navigation/registry/navigation_motion_model_registry.h>
 #include <beyond_the_stars/navigation/registry/navigation_planner_registry.h>
 #include <beyond_the_stars/navigation/registry/navigation_policy_registries.h>

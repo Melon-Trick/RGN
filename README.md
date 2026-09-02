@@ -20,6 +20,9 @@ migration inventory are documented in
 
 ## Native package
 
+The native module graph, ownership rules and long-term change protocol are documented in
+[docs/native_architecture.md](docs/native_architecture.md).
+
 ```text
 native/
 ├── include/beyond_the_stars/  installed public API
