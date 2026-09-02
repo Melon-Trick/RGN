@@ -12,7 +12,7 @@ import java.util.Map;
  */
 public record MinecraftNavigationSettings(
         Capture capture, GroundMesh groundMesh, Query query, Agent agent, Recovery recovery) {
-    public static final int SCHEMA_VERSION = 3;
+    public static final int SCHEMA_VERSION = 4;
 
     public MinecraftNavigationSettings {
         if (capture == null || groundMesh == null || query == null || agent == null || recovery == null) {
@@ -55,7 +55,7 @@ public record MinecraftNavigationSettings(
         }
 
         public static Capture defaults() {
-            return new Capture(30_000, 4, 200_000, 1, 24);
+            return new Capture(30_000, 4, 250_000, 1, 32);
         }
 
         private void appendTo(Map<String, String> values) {
@@ -101,7 +101,7 @@ public record MinecraftNavigationSettings(
 
         public static GroundMesh defaults() {
             return new GroundMesh(
-                    0.25F, 0.10F, 50.0F, 12.0F, 1.3F, 1, 4, 6, 6.0F, 1.0F, 1, 200_000L, 2_000_000L, 2_048L);
+                    0.10F, 0.10F, 50.0F, 12.0F, 1.3F, 1, 4, 6, 6.0F, 1.0F, 1, 4_000_000L, 12_000_000L, 8_192L);
         }
 
         private void appendTo(Map<String, String> values) {
@@ -154,7 +154,7 @@ public record MinecraftNavigationSettings(
         }
 
         public static Query defaults() {
-            return new Query(4_096L, 1_024L, 0.45F, 2.0F, 4, 100_000L);
+            return new Query(8_192L, 2_048L, 0.45F, 2.0F, 4, 250_000L);
         }
 
         private void appendTo(Map<String, String> values) {

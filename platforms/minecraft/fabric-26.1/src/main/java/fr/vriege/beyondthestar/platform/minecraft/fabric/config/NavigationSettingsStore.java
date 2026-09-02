@@ -26,7 +26,7 @@ public final class NavigationSettingsStore {
         try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
             source.load(reader);
         }
-        boolean migrated = migrateVersionTwoDefaults(source);
+        boolean migrated = migrateLegacyDefaults(source);
         TypedProperties values = new TypedProperties(source);
         values.integer(
                 "schema-version",
@@ -64,57 +64,64 @@ public final class NavigationSettingsStore {
         }
         MinecraftNavigationSettings settings = new MinecraftNavigationSettings(capture, ground, query, agent, recovery);
         if (migrated) {
-            warnings.add("schema-version=2 used the former high-memory development profile; migrated to schema-version="
-                    + MinecraftNavigationSettings.SCHEMA_VERSION);
+            warnings.add("legacy navigation settings migrated to schema-version="
+                    + MinecraftNavigationSettings.SCHEMA_VERSION
+                    + " without reducing navigation budgets");
             writeDefaults(path, settings);
         }
         return new LoadResult(path.toAbsolutePath().normalize(), settings, warnings);
     }
 
-    private static boolean migrateVersionTwoDefaults(Properties source) {
-        if (!"2".equals(source.getProperty("schema-version", "").trim())) {
+    private static boolean migrateLegacyDefaults(Properties source) {
+        String schema = source.getProperty("schema-version", "").trim();
+        if (!"2".equals(schema) && !"3".equals(schema)) {
             return false;
         }
         MinecraftNavigationSettings defaults = MinecraftNavigationSettings.defaults();
-        replaceIfUnchanged(
-                source,
-                "capture.maximum-triangles",
-                "250000",
-                defaults.capture().maximumTriangles());
-        replaceIfUnchanged(
-                source,
-                "capture.vertical-margin-blocks",
-                "32",
-                defaults.capture().verticalMarginBlocks());
-        replaceIfUnchanged(
-                source, "ground.cell-size", "0.1", defaults.groundMesh().cellSize());
-        replaceIfUnchanged(
-                source,
-                "ground.maximum-triangles",
-                "4000000",
-                defaults.groundMesh().maximumTriangles());
-        replaceIfUnchanged(
-                source,
-                "ground.maximum-cell-count",
-                "12000000",
-                defaults.groundMesh().maximumCellCount());
-        replaceIfUnchanged(
-                source,
-                "ground.maximum-generated-links",
-                "8192",
-                defaults.groundMesh().maximumGeneratedLinks());
-        replaceIfUnchanged(
-                source, "query.maximum-path-polygons", "8192", defaults.query().maximumPathPolygons());
-        replaceIfUnchanged(
-                source,
-                "query.maximum-straight-path-points",
-                "2048",
-                defaults.query().maximumStraightPathPoints());
-        replaceIfUnchanged(
-                source,
-                "query.maximum-expanded-nodes",
-                "250000",
-                defaults.query().maximumExpandedNodes());
+        if ("3".equals(schema)) {
+            replaceIfUnchanged(
+                    source,
+                    "capture.maximum-triangles",
+                    "200000",
+                    defaults.capture().maximumTriangles());
+            replaceIfUnchanged(
+                    source,
+                    "capture.vertical-margin-blocks",
+                    "24",
+                    defaults.capture().verticalMarginBlocks());
+            replaceIfUnchanged(
+                    source, "ground.cell-size", "0.25", defaults.groundMesh().cellSize());
+            replaceIfUnchanged(
+                    source,
+                    "ground.maximum-triangles",
+                    "200000",
+                    defaults.groundMesh().maximumTriangles());
+            replaceIfUnchanged(
+                    source,
+                    "ground.maximum-cell-count",
+                    "2000000",
+                    defaults.groundMesh().maximumCellCount());
+            replaceIfUnchanged(
+                    source,
+                    "ground.maximum-generated-links",
+                    "2048",
+                    defaults.groundMesh().maximumGeneratedLinks());
+            replaceIfUnchanged(
+                    source,
+                    "query.maximum-path-polygons",
+                    "4096",
+                    defaults.query().maximumPathPolygons());
+            replaceIfUnchanged(
+                    source,
+                    "query.maximum-straight-path-points",
+                    "1024",
+                    defaults.query().maximumStraightPathPoints());
+            replaceIfUnchanged(
+                    source,
+                    "query.maximum-expanded-nodes",
+                    "100000",
+                    defaults.query().maximumExpandedNodes());
+        }
         replaceIfUnchanged(
                 source, "agent.maximum-speed", "4.0", defaults.agent().maximumSpeed());
         source.setProperty("schema-version", Integer.toString(MinecraftNavigationSettings.SCHEMA_VERSION));

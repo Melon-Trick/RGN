@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <ground_builder.h>
+#include <vector>
 
 namespace beyond_the_stars::ground {
 namespace {
@@ -17,6 +18,17 @@ namespace {
 // without tracing several nearly identical rays from every 10 cm heightfield cell.
 constexpr int directionCount = 8;
 constexpr float pi = 3.14159265358979323846F;
+
+struct TraversalRayStep {
+    int offsetX{};
+    int offsetZ{};
+};
+
+struct TraversalRay {
+    int firstOffsetX{};
+    int firstOffsetZ{};
+    std::vector<TraversalRayStep> steps;
+};
 
 [[nodiscard]] bool inside(const btsGroundBuildHeightfield& field, int x, int z) noexcept {
     return x >= 0 && z >= 0 && x < field.width && z < field.height;
@@ -56,27 +68,47 @@ constexpr float pi = 3.14159265358979323846F;
     return result;
 }
 
-[[nodiscard]] bool isBoundarySurface(const btsGroundBuildHeightfield& field,
-                                     const btsGroundBuildConfig& config,
-                                     int x,
-                                     int z,
-                                     const btsGroundBuildSpan& span,
-                                     float maximumClimb) noexcept {
-    const float height = surfaceHeight(field, config, span);
-    constexpr std::array<std::array<int, 2>, 8> neighbours{{
-        {{-1, -1}},
-        {{0, -1}},
-        {{1, -1}},
-        {{-1, 0}},
-        {{1, 0}},
-        {{-1, 1}},
-        {{0, 1}},
-        {{1, 1}},
-    }};
-    return std::ranges::any_of(neighbours, [&](const auto& offset) {
-        return !nearestWalkableSpan(
-            field, config, x + offset[0], z + offset[1], height, maximumClimb);
-    });
+[[nodiscard]] std::array<TraversalRay, directionCount>
+buildTraversalRays(int maximumDistanceCells, float cellSize, float maximumDistance) {
+    std::array<TraversalRay, directionCount> rays;
+    const float allowedDistance = maximumDistance + cellSize * 0.25F;
+    const float allowedDistanceSquared = allowedDistance * allowedDistance;
+    for (int direction = 0; direction < directionCount; ++direction) {
+        const float angle = pi * static_cast<float>(direction) / static_cast<float>(directionCount);
+        const float directionX = std::cos(angle);
+        const float directionZ = std::sin(angle);
+        TraversalRay& ray = rays[static_cast<std::size_t>(direction)];
+        ray.firstOffsetX = static_cast<int>(std::lround(directionX));
+        ray.firstOffsetZ = static_cast<int>(std::lround(directionZ));
+        ray.steps.reserve(static_cast<std::size_t>(maximumDistanceCells));
+        int previousX{};
+        int previousZ{};
+        for (int distance = 1; distance <= maximumDistanceCells; ++distance) {
+            const int offsetX =
+                static_cast<int>(std::lround(directionX * static_cast<float>(distance)));
+            const int offsetZ =
+                static_cast<int>(std::lround(directionZ * static_cast<float>(distance)));
+            if ((offsetX == previousX && offsetZ == previousZ) || (offsetX == 0 && offsetZ == 0))
+                continue;
+            previousX = offsetX;
+            previousZ = offsetZ;
+            const float distanceSquared =
+                static_cast<float>(offsetX * offsetX + offsetZ * offsetZ) * cellSize * cellSize;
+            if (distanceSquared <= allowedDistanceSquared)
+                ray.steps.push_back({offsetX, offsetZ});
+        }
+    }
+    return rays;
+}
+
+[[nodiscard]] bool samplesBoundary(int x, int z, const TraversalRay& ray, int stride) noexcept {
+    if (stride <= 1)
+        return true;
+    // Sample along the tangent of this boundary, rather than on a global X/Z
+    // lattice. A vertical edge therefore cannot accidentally keep every cell.
+    const int tangentCoordinate = -x * ray.firstOffsetZ + z * ray.firstOffsetX;
+    const int remainder = tangentCoordinate % stride;
+    return remainder == 0;
 }
 
 [[nodiscard]] bool hasContinuousGroundRoute(const btsGroundBuildHeightfield& field,
@@ -226,6 +258,8 @@ TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heig
         std::max(1, static_cast<int>(std::ceil(settings.maximumJumpDistance / config.cs)));
     const int boundarySamplingStride = std::max(
         1, static_cast<int>(std::floor(std::max(settings.agentRadius, config.cs) / config.cs)));
+    const auto traversalRays =
+        buildTraversalRays(maximumDistanceCells, config.cs, settings.maximumJumpDistance);
 
     const auto appendDirected = [&](int x,
                                     int z,
@@ -313,61 +347,29 @@ TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heig
                  start;
                  start = start->next) {
                 if (start->area == BTS_GROUND_BUILD_NULL_AREA
-                    || !hasHeadroom(*start, config.walkableHeight)
-                    || !isBoundarySurface(heightfield,
-                                          config,
-                                          x,
-                                          z,
-                                          *start,
-                                          settings.maximumClimb + config.ch * 0.5F))
+                    || !hasHeadroom(*start, config.walkableHeight))
                     continue;
-                // One representative every agent-radius along an edge is enough:
-                // Detour attaches the endpoint with a radius and the later
-                // polygon-pair clustering keeps only the best representative.
-                // The OR form cannot skip a thin horizontal, vertical or diagonal
-                // boundary merely because it lies between two sampling rows.
-                if (boundarySamplingStride > 1 && x % boundarySamplingStride != 0
-                    && z % boundarySamplingStride != 0)
-                    continue;
-
-                for (int direction = 0; direction < directionCount; ++direction) {
-                    const float angle =
-                        pi * static_cast<float>(direction) / static_cast<float>(directionCount);
-                    const int firstOffsetX = static_cast<int>(std::lround(std::cos(angle)));
-                    const int firstOffsetZ = static_cast<int>(std::lround(std::sin(angle)));
-                    const float startHeight = surfaceHeight(heightfield, config, *start);
+                const float startHeight = surfaceHeight(heightfield, config, *start);
+                for (const TraversalRay& ray : traversalRays) {
                     // A traversal link is only useful when the ray leaves the
                     // continuously walkable surface. This rejects the dominant
                     // terrain-interior work before any long ray or swept-agent
                     // trajectory test is performed.
                     if (nearestWalkableSpan(heightfield,
                                             config,
-                                            x + firstOffsetX,
-                                            z + firstOffsetZ,
+                                            x + ray.firstOffsetX,
+                                            z + ray.firstOffsetZ,
                                             startHeight,
                                             settings.maximumClimb + config.ch * 0.5F))
                         continue;
-                    int previousX{};
-                    int previousZ{};
-                    for (int distanceCells = 1; distanceCells <= maximumDistanceCells;
-                         ++distanceCells) {
-                        const int offsetX = static_cast<int>(
-                            std::lround(std::cos(angle) * static_cast<float>(distanceCells)));
-                        const int offsetZ = static_cast<int>(
-                            std::lround(std::sin(angle) * static_cast<float>(distanceCells)));
-                        if ((offsetX == previousX && offsetZ == previousZ)
-                            || (offsetX == 0 && offsetZ == 0))
-                            continue;
-                        previousX = offsetX;
-                        previousZ = offsetZ;
-                        const int targetX = x + offsetX;
-                        const int targetZ = z + offsetZ;
+                    // Keep the complete directional search, but evaluate one
+                    // representative per agent radius along this specific edge.
+                    if (!samplesBoundary(x, z, ray, boundarySamplingStride))
+                        continue;
+                    for (const TraversalRayStep& step : ray.steps) {
+                        const int targetX = x + step.offsetX;
+                        const int targetZ = z + step.offsetZ;
                         if (!inside(heightfield, targetX, targetZ))
-                            continue;
-                        const float horizontalDistance =
-                            std::sqrt(static_cast<float>(offsetX * offsetX + offsetZ * offsetZ))
-                            * config.cs;
-                        if (horizontalDistance > settings.maximumJumpDistance + config.cs * 0.25F)
                             continue;
 
                         bool accepted{};

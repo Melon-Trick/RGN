@@ -34,6 +34,30 @@ beyond_the_stars::TriangleSoup makeSlalom(int side) {
     return beyond_the_stars::TriangleSoup(std::move(triangles));
 }
 
+beyond_the_stars::TriangleSoup makeTraversalStress(int platformCountPerAxis) {
+    using beyond_the_stars::Triangle;
+    using beyond_the_stars::Vec3;
+    std::vector<Triangle> triangles;
+    triangles.reserve(static_cast<std::size_t>(platformCountPerAxis)
+                      * static_cast<std::size_t>(platformCountPerAxis) * 2U);
+    constexpr float platformSize = 2.0F;
+    constexpr float platformStride = 3.0F;
+    for (int z = 0; z < platformCountPerAxis; ++z) {
+        for (int x = 0; x < platformCountPerAxis; ++x) {
+            const float left = static_cast<float>(x) * platformStride;
+            const float bottom = static_cast<float>(z) * platformStride;
+            const float height = static_cast<float>((x + z) % 2);
+            const Vec3 a{left, bottom, height};
+            const Vec3 b{left + platformSize, bottom, height};
+            const Vec3 c{left + platformSize, bottom + platformSize, height};
+            const Vec3 d{left, bottom + platformSize, height};
+            triangles.push_back({a, b, c});
+            triangles.push_back({a, c, d});
+        }
+    }
+    return beyond_the_stars::TriangleSoup(std::move(triangles));
+}
+
 } // namespace
 
 int main() {
@@ -91,6 +115,24 @@ int main() {
     const double queryMilliseconds =
         std::chrono::duration<double, std::milli>(Clock::now() - queryStart).count();
 
+    constexpr int stressPlatformsPerAxis = 16;
+    const TriangleSoup stressGeometry = makeTraversalStress(stressPlatformsPerAxis);
+    GroundBuildSettings stressSettings = settings;
+    stressSettings.cellSize = 0.1F;
+    stressSettings.minimumRegionSize = 1;
+    stressSettings.mergedRegionSize = 2;
+    const float stressExtent = static_cast<float>(stressPlatformsPerAxis) * 3.0F;
+    GroundNavigationProvider stressProvider;
+    const auto stressStart = Clock::now();
+    const GroundBuildResult stressBuild =
+        stressProvider.build(stressGeometry,
+                             {{-1.0F, -1.0F, -1.0F}, {stressExtent, stressExtent, 3.0F}},
+                             stressSettings);
+    const double stressBuildMilliseconds =
+        std::chrono::duration<double, std::milli>(Clock::now() - stressStart).count();
+    if (!stressBuild)
+        return EXIT_FAILURE;
+
     std::cout << "ground_polygons=" << built.field.polygonCount << '\n'
               << "ground_generated_links=" << built.field.generatedLinkCount << '\n'
               << "ground_build_ms=" << buildMilliseconds << '\n'
@@ -99,6 +141,14 @@ int main() {
               << "query_total_ms=" << queryMilliseconds << '\n'
               << "query_average_us="
               << queryMilliseconds * 1'000.0 / static_cast<double>(queryCount) << '\n'
+              << "traversal_stress_platforms=" << stressPlatformsPerAxis * stressPlatformsPerAxis
+              << '\n'
+              << "traversal_stress_polygons=" << stressBuild.field.polygonCount << '\n'
+              << "traversal_stress_generated_links=" << stressBuild.field.generatedLinkCount << '\n'
+              << "traversal_stress_limit_reached="
+              << (stressBuild.field.generatedLinkCount >= stressSettings.maximumGeneratedLinks)
+              << '\n'
+              << "traversal_stress_build_ms=" << stressBuildMilliseconds << '\n'
               << "checksum=" << checksum << '\n';
     return succeeded == queryCount ? EXIT_SUCCESS : EXIT_FAILURE;
 }
