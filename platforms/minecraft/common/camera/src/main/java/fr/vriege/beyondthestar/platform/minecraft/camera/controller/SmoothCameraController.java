@@ -83,7 +83,7 @@ public final class SmoothCameraController {
         RotationStep pitch =
                 pitchStrategy.update(frame.pitchDegrees(), targetPitch, frame.deltaSeconds(), pitchConstraints);
         return new CameraActuation(
-                (float) wrapDegrees(yaw.angleDegrees()), (float) Math.clamp(pitch.angleDegrees(), -90.0, 90.0), true);
+                (float) yaw.angleDegrees(), (float) Math.clamp(pitch.angleDegrees(), -90.0, 90.0), true);
     }
 
     public void reset() {

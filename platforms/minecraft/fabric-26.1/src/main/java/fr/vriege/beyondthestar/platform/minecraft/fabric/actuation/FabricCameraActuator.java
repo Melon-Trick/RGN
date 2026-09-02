@@ -9,9 +9,6 @@ import net.minecraft.client.player.LocalPlayer;
 
 public final class FabricCameraActuator implements PlatformModule {
     private CameraActuation pending;
-    private float appliedYaw;
-    private float appliedPitch;
-    private boolean hasAppliedRotation;
 
     @Override
     public void install(EventRouter router) {
@@ -22,7 +19,6 @@ public final class FabricCameraActuator implements PlatformModule {
     private void accept(CameraActuation command) {
         if (!command.active()) {
             pending = null;
-            hasAppliedRotation = false;
             return;
         }
         pending = command;
@@ -34,14 +30,9 @@ public final class FabricCameraActuator implements PlatformModule {
         if (player == null || command == null || !command.active()) {
             return;
         }
-        float previousYaw = hasAppliedRotation ? appliedYaw : player.getYRot();
-        float previousPitch = hasAppliedRotation ? appliedPitch : player.getXRot();
-        player.yRotO = previousYaw;
-        player.xRotO = previousPitch;
-        appliedYaw = command.yawDegrees();
-        appliedPitch = command.pitchDegrees();
-        player.setYRot(appliedYaw);
-        player.setXRot(appliedPitch);
-        hasAppliedRotation = true;
+        player.yRotO = player.getYRot();
+        player.xRotO = player.getXRot();
+        player.setYRot(command.yawDegrees());
+        player.setXRot(command.pitchDegrees());
     }
 }

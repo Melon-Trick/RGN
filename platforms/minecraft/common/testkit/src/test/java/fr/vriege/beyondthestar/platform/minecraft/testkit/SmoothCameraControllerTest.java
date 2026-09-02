@@ -39,7 +39,8 @@ final class SmoothCameraControllerTest {
 
         CameraActuation output = controller.update(intent, frame);
 
-        assertTrue(output.yawDegrees() < 0.0F);
+        assertTrue(output.yawDegrees() > 179.0F);
+        assertTrue(output.yawDegrees() <= 181.0F);
     }
 
     @Test

@@ -112,7 +112,23 @@ final class MovementExecutionPlanTest {
     }
 
     @Test
-    void aimsPastAVerticalJumpToPreserveTakeoffMomentum() {
+    void aimsAtTheLandingOfAHorizontalJumpInsteadOfCuttingTheFollowingCorner() {
+        MovementExecutionPlan plan = MovementExecutionPlan.compileRoute(
+                List.of(
+                        richPoint(0.0, 0.0, 2.0),
+                        richPoint(1.0, 1.0, 2.0),
+                        new MovementRoutePoint(new WorldVector(1.0, 1.0, 1.0), 2.0, 1.0)),
+                REGISTRY,
+                CONTEXT);
+
+        MovementExecutionPlan.Guidance guidance = plan.guide(new WorldVector(0.1, 0.0, 0.0), 1L);
+
+        assertEquals(MovementMode.JUMP, guidance.evaluation().mode());
+        assertEquals(new WorldVector(1.0, 1.0, 0.0), guidance.target());
+    }
+
+    @Test
+    void aimsPastAPurelyVerticalJumpToCreateTakeoffMomentum() {
         MovementExecutionPlan plan = MovementExecutionPlan.compileRoute(
                 List.of(
                         richPoint(0.0, 0.0, 2.0),

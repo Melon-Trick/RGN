@@ -124,7 +124,13 @@ public final class MovementExecutionPlan {
 
     private WorldVector executionTarget(SegmentProjection projection) {
         MovementMode mode = evaluations.get(cursor).mode();
-        if ((mode == MovementMode.JUMP || mode == MovementMode.FALL) && cursor + 2 < points.size()) {
+        if (mode == MovementMode.JUMP || mode == MovementMode.FALL) {
+            WorldVector landing = points.get(cursor + 1);
+            WorldVector takeoff = points.get(cursor);
+            if (horizontalDistanceSquared(takeoff, landing) > DUPLICATE_EPSILON_SQUARED
+                    || cursor + 2 >= points.size()) {
+                return landing;
+            }
             return points.get(cursor + 2);
         }
         return continuousTarget(projection);

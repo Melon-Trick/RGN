@@ -304,9 +304,15 @@ public final class NativeRouteFollower implements PlatformModule, AutoCloseable 
 
     private static WorldVector cameraDirection(
             MovementCommand command, PlayerFrame frame, MovementExecutionPlan.Guidance guidance) {
+        WorldVector lookAheadTarget = MinecraftNavigationCoordinates.toMinecraft(new NavigationVector(
+                command.target().x(), command.target().y(), command.target().z()));
+        WorldVector towardLookAhead = lookAheadTarget.subtract(frame.position()).normalized();
+        if (!towardLookAhead.equals(WorldVector.ZERO)) {
+            return towardLookAhead;
+        }
         if (guidance != null) {
             WorldVector towardExecutionTarget =
-                    guidance.target().subtract(frame.position()).normalizedHorizontal();
+                    guidance.target().subtract(frame.position()).normalized();
             if (!towardExecutionTarget.equals(WorldVector.ZERO)) {
                 return towardExecutionTarget;
             }
@@ -315,7 +321,7 @@ public final class NativeRouteFollower implements PlatformModule, AutoCloseable 
                 command.desiredForward().x(),
                 command.desiredForward().y(),
                 command.desiredForward().z());
-        return MinecraftNavigationCoordinates.toMinecraft(navigationFacing).normalizedHorizontal();
+        return MinecraftNavigationCoordinates.toMinecraft(navigationFacing).normalized();
     }
 
     private static MovementGuidance toGuidance(MovementCommand command, MovementExecutionPlan.Guidance guidance) {
