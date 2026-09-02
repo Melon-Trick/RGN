@@ -2,6 +2,7 @@
 #include <beyond_the_stars/navigation/ground/traversal/ground_traversal_link_builder.h>
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cmath>
 #include <cstddef>
@@ -12,8 +13,12 @@
 #include <ground_query_mesh.h>
 #include <ground_query_mesh_builder.h>
 #include <ground_query_status.h>
+#include <limits>
 #include <memory>
 #include <optional>
+#include <tuple>
+#include <unordered_map>
+#include <vector>
 
 namespace beyond_the_stars::ground {
 namespace {
@@ -38,6 +43,53 @@ namespace {
     hash ^= hash >> 27U;
     hash *= UINT64_C(0x94d049bb133111eb);
     return hash ^ (hash >> 31U);
+}
+
+struct ProjectedTraversalEndpoint {
+    btsGroundQueryPolyRef polygon{};
+    std::array<float, 3> position{};
+    float errorSquared{};
+};
+
+struct TraversalClusterKey {
+    btsGroundQueryPolyRef startPolygon{};
+    btsGroundQueryPolyRef endPolygon{};
+    int spatialX{};
+    int spatialZ{};
+
+    [[nodiscard]] bool operator==(const TraversalClusterKey& other) const noexcept {
+        return startPolygon == other.startPolygon && endPolygon == other.endPolygon
+               && spatialX == other.spatialX && spatialZ == other.spatialZ;
+    }
+};
+
+struct TraversalClusterKeyHash {
+    [[nodiscard]] std::size_t operator()(const TraversalClusterKey& key) const noexcept {
+        std::uint64_t hash = static_cast<std::uint64_t>(key.startPolygon);
+        hash ^= static_cast<std::uint64_t>(key.endPolygon) + UINT64_C(0x9e3779b97f4a7c15)
+                + (hash << 6U) + (hash >> 2U);
+        hash ^= static_cast<std::uint32_t>(key.spatialX) + UINT64_C(0x9e3779b97f4a7c15)
+                + (hash << 6U) + (hash >> 2U);
+        hash ^= static_cast<std::uint32_t>(key.spatialZ) + UINT64_C(0x9e3779b97f4a7c15)
+                + (hash << 6U) + (hash >> 2U);
+        return static_cast<std::size_t>(hash ^ (hash >> 32U));
+    }
+};
+
+struct ClusteredTraversalLink {
+    std::size_t candidateIndex{};
+    std::array<float, 3> start{};
+    std::array<float, 3> end{};
+    float projectionError{};
+    std::uint64_t stableHash{};
+};
+
+[[nodiscard]] int spatialCluster(float coordinate, float spacing) noexcept {
+    const double cluster =
+        std::floor(static_cast<double>(coordinate) / static_cast<double>(spacing));
+    return static_cast<int>(std::clamp(cluster,
+                                       static_cast<double>(std::numeric_limits<int>::min()),
+                                       static_cast<double>(std::numeric_limits<int>::max())));
 }
 
 } // namespace
@@ -249,42 +301,31 @@ selectAttachedTraversalLinks(const TraversalLinkBuffer& candidates,
     btsGroundQueryQueryFilter filter;
     filter.setIncludeFlags(1);
     filter.setExcludeFlags(0);
-    const auto endpointAttached = [&](const float* endpoint, float radius) {
+    const auto projectEndpoint = [&](const float* endpoint,
+                                     float radius) -> std::optional<ProjectedTraversalEndpoint> {
         const float extent[3]{radius, settings.maximumClimb, radius};
         btsGroundQueryPolyRef reference{};
         float nearest[3]{};
         if (btsGroundQueryStatusFailed(
                 query->findNearestPoly(endpoint, extent, &filter, &reference, nearest))
             || reference == 0)
-            return false;
+            return std::nullopt;
         const float x = nearest[0] - endpoint[0];
+        const float y = nearest[1] - endpoint[1];
         const float z = nearest[2] - endpoint[2];
-        return x * x + z * z <= radius * radius;
+        const float horizontalError = x * x + z * z;
+        if (horizontalError > radius * radius)
+            return std::nullopt;
+        return ProjectedTraversalEndpoint{
+            reference, {nearest[0], nearest[1], nearest[2]}, horizontalError + y * y};
     };
 
-    std::uint64_t observedAttached{};
     std::uint64_t observedRejected{};
-    for (std::size_t index = 0; index < candidates.size(); ++index) {
-        const std::size_t offset = index * 6U;
-        const float* start = candidates.vertices.data() + offset;
-        const float* end = start + 3;
-        const bool startAttached = endpointAttached(start, candidates.radii[index]);
-        const bool endAttached = endpointAttached(end, candidates.radii[index]);
-        const std::uint64_t hash = traversalLinkHash(candidates, index);
-        if (startAttached && endAttached) {
-            ++observedAttached;
-            const std::size_t slot = selection.attached.size() < settings.maximumGeneratedLinks
-                                         ? selection.attached.size()
-                                         : static_cast<std::size_t>(hash % observedAttached);
-            if (slot >= settings.maximumGeneratedLinks)
-                continue;
-            if (slot == selection.attached.size())
-                selection.attached.append(candidates, index);
-            else
-                selection.attached.replace(slot, candidates, index);
-            continue;
-        }
-
+    const auto recordRejected = [&](std::size_t index,
+                                    const float* start,
+                                    const float* end,
+                                    bool startAttached,
+                                    bool endAttached) {
         ++observedRejected;
         const GroundDebugLink rejected{{start[0], start[2], start[1]},
                                        {end[0], end[2], end[1]},
@@ -294,15 +335,85 @@ selectAttachedTraversalLinks(const TraversalLinkBuffer& candidates,
                                        false,
                                        startAttached,
                                        endAttached};
+        const std::uint64_t hash = traversalLinkHash(candidates, index);
         const std::size_t slot = selection.rejected.size() < maximumRejectedDiagnostics
                                      ? selection.rejected.size()
                                      : static_cast<std::size_t>(hash % observedRejected);
         if (slot >= maximumRejectedDiagnostics)
-            continue;
+            return;
         if (slot == selection.rejected.size())
             selection.rejected.push_back(rejected);
         else
             selection.rejected[slot] = rejected;
+    };
+
+    const float clusterSpacing =
+        std::max({sourceParameters.cs * 4.0F, settings.agentRadius * 2.0F, 0.5F});
+    std::unordered_map<TraversalClusterKey, ClusteredTraversalLink, TraversalClusterKeyHash>
+        clusters;
+    clusters.reserve(std::min(candidates.size(), settings.maximumGeneratedLinks * 2U));
+    for (std::size_t index = 0; index < candidates.size(); ++index) {
+        const std::size_t offset = index * 6U;
+        const float* start = candidates.vertices.data() + offset;
+        const float* end = start + 3;
+        const auto projectedStart = projectEndpoint(start, candidates.radii[index]);
+        const auto projectedEnd = projectEndpoint(end, candidates.radii[index]);
+        const bool startAttached = projectedStart.has_value();
+        const bool endAttached = projectedEnd.has_value();
+        if (!startAttached || !endAttached) {
+            recordRejected(index, start, end, startAttached, endAttached);
+            continue;
+        }
+        if (projectedStart->polygon == projectedEnd->polygon)
+            continue;
+
+        const float midpointX = (projectedStart->position[0] + projectedEnd->position[0]) * 0.5F;
+        const float midpointZ = (projectedStart->position[2] + projectedEnd->position[2]) * 0.5F;
+        const TraversalClusterKey key{projectedStart->polygon,
+                                      projectedEnd->polygon,
+                                      spatialCluster(midpointX, clusterSpacing),
+                                      spatialCluster(midpointZ, clusterSpacing)};
+        const std::uint64_t hash = traversalLinkHash(candidates, index);
+        const float projectionError = projectedStart->errorSquared + projectedEnd->errorSquared;
+        const ClusteredTraversalLink clustered{
+            index, projectedStart->position, projectedEnd->position, projectionError, hash};
+        const auto existing = clusters.find(key);
+        if (existing == clusters.end()) {
+            clusters.emplace(key, clustered);
+        } else if (projectionError < existing->second.projectionError
+                   || (projectionError == existing->second.projectionError
+                       && hash < existing->second.stableHash)) {
+            existing->second = clustered;
+        }
+    }
+
+    std::vector<ClusteredTraversalLink> selected;
+    selected.reserve(clusters.size());
+    for (const auto& [key, link] : clusters) {
+        static_cast<void>(key);
+        selected.push_back(link);
+    }
+    std::ranges::sort(selected, [](const auto& left, const auto& right) {
+        return std::tie(left.stableHash, left.candidateIndex)
+               < std::tie(right.stableHash, right.candidateIndex);
+    });
+    if (selected.size() > settings.maximumGeneratedLinks)
+        selected.resize(settings.maximumGeneratedLinks);
+    std::ranges::sort(selected, {}, &ClusteredTraversalLink::candidateIndex);
+
+    const float finalAttachmentRadius = std::max(sourceParameters.cs, 0.05F);
+    for (const ClusteredTraversalLink& link : selected) {
+        selection.attached.append(candidates, link.candidateIndex);
+        const std::size_t destination = selection.attached.size() - 1U;
+        const std::size_t offset = destination * 6U;
+        const auto destinationOffset = static_cast<std::ptrdiff_t>(offset);
+        std::copy(link.start.begin(),
+                  link.start.end(),
+                  selection.attached.vertices.begin() + destinationOffset);
+        std::copy(link.end.begin(),
+                  link.end.end(),
+                  selection.attached.vertices.begin() + destinationOffset + 3);
+        selection.attached.radii[destination] = finalAttachmentRadius;
     }
     return selection;
 }

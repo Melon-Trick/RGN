@@ -9,15 +9,13 @@ import java.util.List;
 
 /** Maps the live Minecraft player envelope and physics onto native navigation profiles. */
 public final class MinecraftNavigationProfile {
-    private static final float COLLISION_SKIN = 0.1F;
-
     private MinecraftNavigationProfile() {}
 
     public static GroundNavigationConfig ground(PlayerFrame frame) {
         MovementPhysics physics = MovementPhysics.from(frame.movementCapabilities());
-        float agentRadius = (float) frame.collisionEnvelope().radius() + COLLISION_SKIN;
+        float agentRadius = (float) frame.collisionEnvelope().radius();
         return new GroundNavigationConfig(
-                0.25F,
+                0.10F,
                 0.1F,
                 50.0F,
                 (float) frame.collisionEnvelope().height(),
@@ -28,8 +26,8 @@ public final class MinecraftNavigationProfile {
                 (float) physics.maximumFallDistance(),
                 12.0F,
                 1.3F,
+                1,
                 4,
-                12,
                 6,
                 6.0F,
                 1.0F,

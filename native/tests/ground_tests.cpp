@@ -64,6 +64,37 @@ int main() {
     const auto projected = provider->findPath({-4.2F, -3.0F, 0.0F}, {4.2F, 3.0F, 0.0F});
     ok &= require(static_cast<bool>(projected),
                   "ground queries must project endpoints across raster erosion and block edges");
+
+    TriangleSoup singleBlock({
+        {{-0.5F, -0.5F, 0.0F}, {0.5F, 0.5F, 0.0F}, {-0.5F, 0.5F, 0.0F}},
+        {{-0.5F, -0.5F, 0.0F}, {0.5F, -0.5F, 0.0F}, {0.5F, 0.5F, 0.0F}},
+    });
+    GroundBuildSettings singleBlockSettings;
+    singleBlockSettings.cellSize = 0.1F;
+    singleBlockSettings.cellHeight = 0.1F;
+    singleBlockSettings.agentHeight = 1.8F;
+    singleBlockSettings.agentRadius = 0.3F;
+    singleBlockSettings.maximumClimb = 0.6F;
+    singleBlockSettings.maximumJumpRise = 1.25F;
+    singleBlockSettings.maximumFallDistance = 3.0F;
+    singleBlockSettings.minimumRegionSize = 1;
+    singleBlockSettings.mergedRegionSize = 4;
+    GroundNavigationProvider singleBlockProvider;
+    const auto singleBlockBuild = singleBlockProvider.build(
+        singleBlock, {{-0.5F, -0.5F, -0.5F}, {0.5F, 0.5F, 2.0F}}, singleBlockSettings);
+    const auto singleBlockPath =
+        singleBlockProvider.findPath({-0.05F, 0.0F, 0.0F}, {0.05F, 0.0F, 0.0F});
+    if (!singleBlockBuild || !singleBlockPath) {
+        std::cerr << "single block build=" << static_cast<int>(singleBlockBuild.status)
+                  << " message=" << singleBlockBuild.message
+                  << " spans=" << singleBlockBuild.field.spanCount
+                  << " polygons=" << singleBlockBuild.field.polygonCount
+                  << " path=" << static_cast<int>(singleBlockPath.status)
+                  << " path-message=" << singleBlockPath.message << '\n';
+    }
+    ok &= require(singleBlockBuild && singleBlockBuild.field.polygonCount > 0 && singleBlockPath,
+                  "Minecraft-sized agents must retain a navigable core on one-block platforms");
+
     const auto outside = provider->findPath({-100.0F, -100.0F, 0.0F}, {3.0F, 3.0F, 0.0F});
     ok &= require(outside.status == PathStatus::noPath
                       && outside.message == "start is outside the ground navmesh projection range",
@@ -232,6 +263,8 @@ int main() {
     }
     ok &= require(boundedTransitions && executableTransitions >= 2,
                   "successive off-mesh links must expose their actual executable endpoints");
+    ok &= require(terracedBuild.field.generatedLinkCount < steppedSettings.maximumGeneratedLinks,
+                  "automatic traversal clustering must avoid exhausting the link budget");
 
     const auto svo =
         Volume::empty({{4.0F, -4.0F, -4.0F}, {12.0F, 4.0F, 4.0F}}, {1.0F, 0.0F, 1'024});
