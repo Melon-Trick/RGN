@@ -19,6 +19,7 @@
 #include <math.h>
 #include "ground_builder.h"
 #include "ground_builder_allocation.h"
+#include "ground_builder_axis_aligned_rasterization.h"
 #include "ground_builder_assertions.h"
 
 /// Check whether two bounding boxes overlap
@@ -188,6 +189,16 @@ static bool addSpan(btsGroundBuildHeightfield& heightfield,
 	return true;
 }
 
+bool btsGroundBuildAddSpanRectangleUnchecked(btsGroundBuildHeightfield& field,
+	int x0, int x1, int z0, int z1, unsigned short h0, unsigned short h1,
+	unsigned char area, int merge)
+{
+	for (int z = z0; z <= z1; ++z)
+		for (int x = x0; x <= x1; ++x)
+			if (!addSpan(field, x, z, h0, h1, area, merge))
+				return false;
+	return true;
+}
 bool btsGroundBuildAddSpan(btsGroundBuildContext* context, btsGroundBuildHeightfield& heightfield,
                const int x, const int z,
                const unsigned short spanMin, const unsigned short spanMax,
@@ -498,6 +509,33 @@ bool btsGroundBuildRasterizeTriangles(btsGroundBuildContext* context,
 		const float* v0 = &verts[tris[triIndex * 3 + 0] * 3];
 		const float* v1 = &verts[tris[triIndex * 3 + 1] * 3];
 		const float* v2 = &verts[tris[triIndex * 3 + 2] * 3];
+		if (triIndex + 1 < numTris && triAreaIDs[triIndex] == triAreaIDs[triIndex + 1])
+		{
+			const float* quadVertices[6]{
+				v0,
+				v1,
+				v2,
+				&verts[tris[(triIndex + 1) * 3 + 0] * 3],
+				&verts[tris[(triIndex + 1) * 3 + 1] * 3],
+				&verts[tris[(triIndex + 1) * 3 + 2] * 3],
+			};
+			const btsGroundBuildAxisAlignedQuadResult quad = btsGroundBuildRasterizeAxisAlignedQuad(quadVertices,
+				triAreaIDs[triIndex],
+				heightfield,
+				inverseCellSize,
+				inverseCellHeight,
+				flagMergeThreshold);
+			if (quad == btsGroundBuildAxisAlignedQuadResult::failure)
+			{
+				context->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildRasterizeTriangles: Out of memory.");
+				return false;
+			}
+			if (quad == btsGroundBuildAxisAlignedQuadResult::success)
+			{
+				++triIndex;
+				continue;
+			}
+		}
 		if (!rasterizeTri(v0, v1, v2, triAreaIDs[triIndex], heightfield, heightfield.bmin, heightfield.bmax, heightfield.cs, inverseCellSize, inverseCellHeight, flagMergeThreshold))
 		{
 			context->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildRasterizeTriangles: Out of memory.");

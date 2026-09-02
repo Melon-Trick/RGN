@@ -202,6 +202,7 @@ set(BEYONDTHESTARS_NATIVE_GROUND_INTERNAL_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query_node.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_allocation.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_axis_aligned_rasterization.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_areas.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_assertions.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_contours.cpp"
