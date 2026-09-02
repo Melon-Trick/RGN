@@ -233,10 +233,9 @@ NavigationRegionResult NavigationEngine::buildGround(const GeometryProvider& geo
     return buildGround(geometry, bounds, settings.buildSettings());
 }
 
-NavigationRegionResult
-NavigationEngine::buildGround(const GeometryProvider& geometry,
-                              Aabb bounds,
-                              const GroundBuildSettings& settings) {
+NavigationRegionResult NavigationEngine::buildGround(const GeometryProvider& geometry,
+                                                     Aabb bounds,
+                                                     const GroundBuildSettings& settings) {
     if (!bounds.valid() || !settings.valid())
         return failedRegion(NavigationEngineStatus::invalidInput,
                             "ground bounds or build settings are invalid");
@@ -311,13 +310,11 @@ NavigationStartResult NavigationEngine::navigate(NavigationEngineAgentHandle age
     return navigate(agent, currentPosition, destination, {});
 }
 
-NavigationStartResult
-NavigationEngine::navigate(NavigationEngineAgentHandle agent,
-                           Vec3 currentPosition,
-                           Vec3 destination,
-                           const NavigationRequestSettings& settings) {
-    if (!implementation_ || !currentPosition.finite() || !destination.finite()
-        || !settings.valid())
+NavigationStartResult NavigationEngine::navigate(NavigationEngineAgentHandle agent,
+                                                 Vec3 currentPosition,
+                                                 Vec3 destination,
+                                                 const NavigationRequestSettings& settings) {
+    if (!implementation_ || !currentPosition.finite() || !destination.finite() || !settings.valid())
         return {NavigationEngineStatus::invalidInput,
                 {},
                 PathStatus::invalidRequest,
@@ -338,8 +335,9 @@ NavigationEngine::navigate(NavigationEngineAgentHandle agent,
             implementation_->service.status(binding->serviceAgent);
         return {NavigationEngineStatus::noRoute, {}, output.pathStatus, output.message};
     }
-    const NavigationServiceOutput output =
-        implementation_->service.status(binding->serviceAgent);
+    const NavigationServiceOutput output = implementation_->service.status(binding->serviceAgent);
+    if (output.state == NavigationServiceState::failed)
+        return {NavigationEngineStatus::noRoute, *request, output.pathStatus, output.message};
     return {NavigationEngineStatus::success, *request, output.pathStatus, output.message};
 }
 

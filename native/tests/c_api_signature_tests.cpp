@@ -3,7 +3,7 @@
 #include <type_traits>
 
 #define BTS_ASSERT_API_SIGNATURE(function, field)                                                  \
-    static_assert(std::is_same_v<decltype(&(function)), decltype(BtsNativeApi::field)>,             \
+    static_assert(std::is_same_v<decltype(&(function)), decltype(BtsNativeApi::field)>,            \
                   "C ABI signature drift: " #function)
 
 BTS_ASSERT_API_SIGNATURE(bts_native_api_version, api_version);

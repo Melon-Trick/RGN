@@ -46,6 +46,40 @@ struct GeneratedGroundLinks {
     [[nodiscard]] std::size_t size() const noexcept {
         return radii.size();
     }
+
+    void reserve(std::size_t capacity) {
+        vertices.reserve(capacity * 6U);
+        radii.reserve(capacity);
+        flags.reserve(capacity);
+        areas.reserve(capacity);
+        directions.reserve(capacity);
+        identifiers.reserve(capacity);
+    }
+
+    void append(const GeneratedGroundLinks& source, std::size_t index) {
+        const std::size_t vertexOffset = index * 6U;
+        vertices.insert(vertices.end(),
+                        source.vertices.begin() + static_cast<std::ptrdiff_t>(vertexOffset),
+                        source.vertices.begin() + static_cast<std::ptrdiff_t>(vertexOffset + 6U));
+        radii.push_back(source.radii[index]);
+        flags.push_back(source.flags[index]);
+        areas.push_back(source.areas[index]);
+        directions.push_back(source.directions[index]);
+        identifiers.push_back(source.identifiers[index]);
+    }
+
+    void replace(std::size_t destination, const GeneratedGroundLinks& source, std::size_t index) {
+        const std::size_t sourceOffset = index * 6U;
+        const std::size_t destinationOffset = destination * 6U;
+        std::copy_n(source.vertices.begin() + static_cast<std::ptrdiff_t>(sourceOffset),
+                    std::size_t{6},
+                    vertices.begin() + static_cast<std::ptrdiff_t>(destinationOffset));
+        radii[destination] = source.radii[index];
+        flags[destination] = source.flags[index];
+        areas[destination] = source.areas[index];
+        directions[destination] = source.directions[index];
+        identifiers[destination] = source.identifiers[index];
+    }
 };
 
 [[nodiscard]] bool hasHeadroom(const rcSpan& span, int requiredHeight) {
@@ -55,9 +89,10 @@ struct GeneratedGroundLinks {
 
 GeneratedGroundLinks generateTraversalLinks(const rcHeightfield& heightfield,
                                             const rcConfig& config,
-                                            const GroundBuildSettings& settings) {
+                                            const GroundBuildSettings& settings,
+                                            std::size_t maximumCandidates) {
     GeneratedGroundLinks links;
-    if (settings.maximumGeneratedLinks == 0
+    if (maximumCandidates == 0
         || (settings.maximumJumpRise <= settings.maximumClimb
             && settings.maximumFallDistance <= settings.maximumClimb))
         return links;
@@ -73,12 +108,7 @@ GeneratedGroundLinks generateTraversalLinks(const rcHeightfield& heightfield,
     const float maximumJumpRise = settings.maximumJumpRise + config.ch * 0.5F;
     const float maximumFallDistance = settings.maximumFallDistance + config.ch * 0.5F;
 
-    links.vertices.reserve(settings.maximumGeneratedLinks * 6U);
-    links.radii.reserve(settings.maximumGeneratedLinks);
-    links.flags.reserve(settings.maximumGeneratedLinks);
-    links.areas.reserve(settings.maximumGeneratedLinks);
-    links.directions.reserve(settings.maximumGeneratedLinks);
-    links.identifiers.reserve(settings.maximumGeneratedLinks);
+    links.reserve(maximumCandidates);
     std::uint64_t observedCandidates{};
 
     const auto appendDirected =
@@ -94,10 +124,10 @@ GeneratedGroundLinks generateTraversalLinks(const rcHeightfield& heightfield,
             sample ^= sample >> 27U;
             sample *= UINT64_C(0x94d049bb133111eb);
             sample ^= sample >> 31U;
-            const std::size_t slot = links.size() < settings.maximumGeneratedLinks
+            const std::size_t slot = links.size() < maximumCandidates
                                          ? links.size()
                                          : static_cast<std::size_t>(sample % observedCandidates);
-            if (slot >= settings.maximumGeneratedLinks)
+            if (slot >= maximumCandidates)
                 return;
             if (slot == links.size()) {
                 links.vertices.resize(links.vertices.size() + 6U);
@@ -176,6 +206,128 @@ GeneratedGroundLinks generateTraversalLinks(const rcHeightfield& heightfield,
         }
     }
     return links;
+}
+
+struct TraversalLinkSelection {
+    GeneratedGroundLinks attached;
+    std::vector<GroundDebugLink> rejected;
+};
+
+[[nodiscard]] std::uint64_t traversalLinkHash(const GeneratedGroundLinks& links,
+                                              std::size_t index) noexcept {
+    const std::size_t offset = index * 6U;
+    std::uint64_t hash = UINT64_C(0x9e3779b97f4a7c15);
+    for (std::size_t component = 0; component < 6U; ++component) {
+        hash ^= static_cast<std::uint64_t>(
+                    std::bit_cast<unsigned int>(links.vertices[offset + component]))
+                + UINT64_C(0x9e3779b97f4a7c15) + (hash << 6U) + (hash >> 2U);
+    }
+    hash ^= static_cast<std::uint64_t>(links.identifiers[index]) << 17U;
+    hash ^= hash >> 30U;
+    hash *= UINT64_C(0xbf58476d1ce4e5b9);
+    hash ^= hash >> 27U;
+    hash *= UINT64_C(0x94d049bb133111eb);
+    return hash ^ (hash >> 31U);
+}
+
+[[nodiscard]] std::optional<TraversalLinkSelection>
+selectAttachedTraversalLinks(const GeneratedGroundLinks& candidates,
+                             const dtNavMeshCreateParams& sourceParameters,
+                             const GroundBuildSettings& settings) {
+    TraversalLinkSelection selection;
+    selection.attached.reserve(settings.maximumGeneratedLinks);
+    constexpr std::size_t maximumRejectedDiagnostics = 2'048U;
+    selection.rejected.reserve(std::min(candidates.size(), maximumRejectedDiagnostics));
+    if (candidates.size() == 0)
+        return selection;
+
+    dtNavMeshCreateParams baseParameters = sourceParameters;
+    baseParameters.offMeshConVerts = nullptr;
+    baseParameters.offMeshConRad = nullptr;
+    baseParameters.offMeshConFlags = nullptr;
+    baseParameters.offMeshConAreas = nullptr;
+    baseParameters.offMeshConDir = nullptr;
+    baseParameters.offMeshConUserID = nullptr;
+    baseParameters.offMeshConCount = 0;
+    unsigned char* baseData{};
+    int baseDataSize{};
+    if (!dtCreateNavMeshData(&baseParameters, &baseData, &baseDataSize))
+        return std::nullopt;
+
+    std::unique_ptr<dtNavMesh, decltype(&dtFreeNavMesh)> mesh(dtAllocNavMesh(), &dtFreeNavMesh);
+    if (!mesh) {
+        dtFree(baseData);
+        return std::nullopt;
+    }
+    if (dtStatusFailed(mesh->init(baseData, baseDataSize, DT_TILE_FREE_DATA))) {
+        dtFree(baseData);
+        return std::nullopt;
+    }
+    std::unique_ptr<dtNavMeshQuery, decltype(&dtFreeNavMeshQuery)> query(dtAllocNavMeshQuery(),
+                                                                         &dtFreeNavMeshQuery);
+    const int queryNodes =
+        static_cast<int>(std::min<std::size_t>(settings.maximumPathPolygons, 65'535U));
+    if (!query || dtStatusFailed(query->init(mesh.get(), queryNodes)))
+        return std::nullopt;
+
+    dtQueryFilter filter;
+    filter.setIncludeFlags(1);
+    filter.setExcludeFlags(0);
+    const auto endpointAttached = [&](const float* endpoint, float radius) {
+        const float extent[3]{radius, settings.maximumClimb, radius};
+        dtPolyRef reference{};
+        float nearest[3]{};
+        if (dtStatusFailed(query->findNearestPoly(endpoint, extent, &filter, &reference, nearest))
+            || reference == 0)
+            return false;
+        const float x = nearest[0] - endpoint[0];
+        const float z = nearest[2] - endpoint[2];
+        return x * x + z * z <= radius * radius;
+    };
+
+    std::uint64_t observedAttached{};
+    std::uint64_t observedRejected{};
+    for (std::size_t index = 0; index < candidates.size(); ++index) {
+        const std::size_t offset = index * 6U;
+        const float* start = candidates.vertices.data() + offset;
+        const float* end = start + 3;
+        const bool startAttached = endpointAttached(start, candidates.radii[index]);
+        const bool endAttached = endpointAttached(end, candidates.radii[index]);
+        const std::uint64_t hash = traversalLinkHash(candidates, index);
+        if (startAttached && endAttached) {
+            ++observedAttached;
+            const std::size_t slot = selection.attached.size() < settings.maximumGeneratedLinks
+                                         ? selection.attached.size()
+                                         : static_cast<std::size_t>(hash % observedAttached);
+            if (slot >= settings.maximumGeneratedLinks)
+                continue;
+            if (slot == selection.attached.size())
+                selection.attached.append(candidates, index);
+            else
+                selection.attached.replace(slot, candidates, index);
+            continue;
+        }
+
+        ++observedRejected;
+        const GroundDebugLink rejected{{start[0], start[2], start[1]},
+                                       {end[0], end[2], end[1]},
+                                       candidates.radii[index],
+                                       candidates.identifiers[index],
+                                       candidates.directions[index] != 0,
+                                       false,
+                                       startAttached,
+                                       endAttached};
+        const std::size_t slot = selection.rejected.size() < maximumRejectedDiagnostics
+                                     ? selection.rejected.size()
+                                     : static_cast<std::size_t>(hash % observedRejected);
+        if (slot >= maximumRejectedDiagnostics)
+            continue;
+        if (slot == selection.rejected.size())
+            selection.rejected.push_back(rejected);
+        else
+            selection.rejected[slot] = rejected;
+    }
+    return selection;
 }
 
 GroundBuildResult fail(GroundBuildStatus status, std::string_view message) {
@@ -315,6 +467,7 @@ struct GroundNavigationProvider::Implementation {
     dtNavMeshQuery* query{};
     GroundField field{};
     GroundBuildSettings settings{};
+    std::vector<GroundDebugLink> rejectedLinks;
     mutable std::mutex traceMutex;
     mutable QueryTrace lastTrace;
 };
@@ -406,7 +559,15 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
     const std::size_t walkable =
         static_cast<std::size_t>(std::count(areas.begin(), areas.end(), RC_WALKABLE_AREA));
 
-    GeneratedGroundLinks generatedLinks = generateTraversalLinks(*heightfield, config, settings);
+    constexpr std::size_t candidateOversampling = 8U;
+    constexpr std::size_t maximumCandidateBudget = 262'144U;
+    const std::size_t candidateBudget =
+        std::min(maximumCandidateBudget,
+                 settings.maximumGeneratedLinks > maximumCandidateBudget / candidateOversampling
+                     ? maximumCandidateBudget
+                     : settings.maximumGeneratedLinks * candidateOversampling);
+    GeneratedGroundLinks generatedCandidates =
+        generateTraversalLinks(*heightfield, config, settings, candidateBudget);
 
     rcFilterLowHangingWalkableObstacles(&context, config.walkableClimb, *heightfield);
     rcFilterLedgeSpans(&context, config.walkableHeight, config.walkableClimb, *heightfield);
@@ -464,13 +625,6 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
     parameters.detailVertsCount = detail->nverts;
     parameters.detailTris = detail->tris;
     parameters.detailTriCount = detail->ntris;
-    parameters.offMeshConVerts = generatedLinks.vertices.data();
-    parameters.offMeshConRad = generatedLinks.radii.data();
-    parameters.offMeshConFlags = generatedLinks.flags.data();
-    parameters.offMeshConAreas = generatedLinks.areas.data();
-    parameters.offMeshConDir = generatedLinks.directions.data();
-    parameters.offMeshConUserID = generatedLinks.identifiers.data();
-    parameters.offMeshConCount = static_cast<int>(generatedLinks.size());
     parameters.walkableHeight = settings.agentHeight;
     parameters.walkableRadius = settings.agentRadius;
     parameters.walkableClimb = settings.maximumClimb;
@@ -483,6 +637,19 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
     parameters.cs = config.cs;
     parameters.ch = config.ch;
     parameters.buildBvTree = true;
+
+    auto selectedLinks = selectAttachedTraversalLinks(generatedCandidates, parameters, settings);
+    if (!selectedLinks)
+        return fail(GroundBuildStatus::navigationMeshFailure,
+                    "ground traversal-link validation failed");
+    GeneratedGroundLinks generatedLinks = std::move(selectedLinks->attached);
+    parameters.offMeshConVerts = generatedLinks.vertices.data();
+    parameters.offMeshConRad = generatedLinks.radii.data();
+    parameters.offMeshConFlags = generatedLinks.flags.data();
+    parameters.offMeshConAreas = generatedLinks.areas.data();
+    parameters.offMeshConDir = generatedLinks.directions.data();
+    parameters.offMeshConUserID = generatedLinks.identifiers.data();
+    parameters.offMeshConCount = static_cast<int>(generatedLinks.size());
 
     unsigned char* navigationData{};
     int navigationDataSize{};
@@ -518,6 +685,7 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
                         static_cast<std::size_t>(polyMesh->npolys),
                         generatedLinks.size()};
     candidate->settings = settings;
+    candidate->rejectedLinks = std::move(selectedLinks->rejected);
     const GroundField resultField = candidate->field;
     implementation_ = std::move(candidate);
     return {GroundBuildStatus::success, resultField, {}};
@@ -659,10 +827,6 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
     path.points.push_back({{straight[0], straight[2], straight[1]}, 0, {}});
     pointReferences.push_back(startReference);
     float surfaceHeight = straight[1];
-    const float projectionExtent[3]{implementation_->settings.cellSize * 2.0F,
-                                    std::max(implementation_->settings.agentHeight,
-                                             implementation_->settings.maximumClimb * 2.0F),
-                                    implementation_->settings.cellSize * 2.0F};
     const float maximumHeightChange =
         implementation_->settings.maximumClimb + implementation_->settings.cellHeight * 2.0F;
     std::size_t corridorCursor{};
@@ -671,9 +835,10 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
         const std::size_t toOffset = static_cast<std::size_t>(segment) * 3U;
         float segmentStart[3]{
             straight[fromOffset], straight[fromOffset + 1], straight[fromOffset + 2]};
+        dtPolyRef segmentReference = references[static_cast<std::size_t>(segment - 1)];
         if ((flags[static_cast<std::size_t>(segment - 1)] & DT_STRAIGHTPATH_OFFMESH_CONNECTION)
             != 0) {
-            const dtPolyRef connectionReference = references[static_cast<std::size_t>(segment - 1)];
+            const dtPolyRef connectionReference = segmentReference;
             const auto searchBegin =
                 corridor.begin()
                 + static_cast<std::ptrdiff_t>(std::min(corridorCursor, corridor.size()));
@@ -725,6 +890,7 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
             const auto landingPolygon = connection + 1;
             const dtPolyRef landingReference =
                 landingPolygon != corridor.end() ? *landingPolygon : goalReference;
+            segmentReference = landingReference;
             const Vec3 landing{landingPosition[0], landingPosition[2], landingPosition[1]};
             if (distance(path.points.back().position, landing)
                 > implementation_->settings.cellSize * 0.1F) {
@@ -751,25 +917,22 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
             float probe[3]{segmentStart[0] + differenceX * alpha,
                            surfaceHeight,
                            segmentStart[2] + differenceZ * alpha};
-            dtPolyRef surfaceReference{};
-            float nearest[3]{};
-            if (dtStatusFailed(implementation_->query->findNearestPoly(
-                    probe, projectionExtent, &filter, &surfaceReference, nearest))
-                || surfaceReference == 0)
+            float projected[3]{};
+            bool overSurface{};
+            if (segmentReference == 0
+                || dtStatusFailed(implementation_->query->closestPointOnPoly(
+                    segmentReference, probe, projected, &overSurface)))
                 return {PathStatus::noPath,
                         {},
                         "ground surface projection failed inside the polygon corridor"};
-            float projectedHeight{};
-            const bool overSurface = dtStatusSucceed(
-                implementation_->query->getPolyHeight(surfaceReference, probe, &projectedHeight));
-            const float nextHeight = overSurface ? projectedHeight : nearest[1];
+            const float nextHeight = projected[1];
             if (std::abs(nextHeight - surfaceHeight) > maximumHeightChange)
                 return {PathStatus::noPath,
                         {},
                         "ground surface path contains an unsupported vertical discontinuity"};
             surfaceHeight = nextHeight;
-            const Vec3 position{overSurface ? probe[0] : nearest[0],
-                                overSurface ? probe[2] : nearest[2],
+            const Vec3 position{overSurface ? probe[0] : projected[0],
+                                overSurface ? probe[2] : projected[2],
                                 surfaceHeight};
             if (distance(path.points.back().position, position)
                 > implementation_->settings.cellSize * 0.1F) {
@@ -778,7 +941,7 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
                             {},
                             "ground surface-path point budget exhausted"};
                 path.points.push_back({position, 0, {}});
-                pointReferences.push_back(surfaceReference);
+                pointReferences.push_back(segmentReference);
             }
         }
     }
@@ -937,6 +1100,9 @@ GroundDebugSnapshot GroundNavigationProvider::debugSnapshot() const {
                                       endAttached});
         }
     }
+    snapshot.links.insert(snapshot.links.end(),
+                          implementation_->rejectedLinks.begin(),
+                          implementation_->rejectedLinks.end());
     return snapshot;
 }
 

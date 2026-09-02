@@ -20,8 +20,8 @@ class Volume;
 ///
 /// NavigationEngine owns region and agent lifetimes, hides provider identifiers and supplies safe
 /// product defaults. It is the recommended application boundary. NavigationService and individual
-/// providers remain available as specialized APIs for integrations requiring complete policy control.
-/// Like NavigationService, mutate and update one engine from a single gameplay thread.
+/// providers remain available as specialized APIs for integrations requiring complete policy
+/// control. Like NavigationService, mutate and update one engine from a single gameplay thread.
 class NavigationEngine final {
 public:
     explicit NavigationEngine(NavigationEngineSettings settings = {});
@@ -43,13 +43,11 @@ public:
     [[nodiscard]] NavigationRegionResult buildGround(const GeometryProvider& geometry,
                                                      Aabb bounds,
                                                      const NavigationGroundSettings& settings = {});
-    [[nodiscard]] NavigationRegionResult buildGround(const GeometryProvider& geometry,
-                                                     Aabb bounds,
-                                                     const GroundBuildSettings& settings);
+    [[nodiscard]] NavigationRegionResult
+    buildGround(const GeometryProvider& geometry, Aabb bounds, const GroundBuildSettings& settings);
     [[nodiscard]] std::optional<GroundDebugSnapshot>
     captureGroundDebug(NavigationRegionHandle region) const;
-    [[nodiscard]] std::optional<GroundField>
-    groundInfo(NavigationRegionHandle region) const;
+    [[nodiscard]] std::optional<GroundField> groundInfo(NavigationRegionHandle region) const;
 #endif
     bool removeRegion(NavigationRegionHandle region);
 

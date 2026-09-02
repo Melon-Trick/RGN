@@ -38,9 +38,8 @@ static int test_version_and_dispatch(void) {
     if (bts_native_get_api(BTS_NATIVE_ABI_VERSION_MAJOR, &api) != BTS_NAVIGATION_SUCCESS
         || api.abi_major != BTS_NATIVE_ABI_VERSION_MAJOR
         || api.volume_create == NULL // NOLINT(misc-include-cleaner): C NULL macro.
-        || api.path_get_count == NULL || api.scheduler_submit == NULL
-        || api.movement_update == NULL || api.engine_create == NULL
-        || (version.capabilities & BTS_NATIVE_CAPABILITY_ENGINE) == 0)
+        || api.path_get_count == NULL || api.scheduler_submit == NULL || api.movement_update == NULL
+        || api.engine_create == NULL || (version.capabilities & BTS_NATIVE_CAPABILITY_ENGINE) == 0)
         return 5;
     if (bts_native_get_api(BTS_NATIVE_ABI_VERSION_MAJOR + 1U, &api)
         != BTS_NAVIGATION_INCOMPATIBLE_ABI)

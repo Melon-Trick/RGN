@@ -98,6 +98,12 @@ int main() {
         const auto route = engine.route(*agent);
         ok &= require(route && route->segmentCount == 2 && route->transitionCount == 1,
                       "engine route view must preserve multi-region topology for tooling");
+        const NavigationStartResult rejected =
+            engine.navigate(*agent, movement.position, {100.0F, 0.0F, 0.0F});
+        ok &= require(!rejected && rejected.status == NavigationEngineStatus::noRoute
+                          && rejected.pathStatus == PathStatus::noPath && !rejected.message.empty(),
+                      "engine navigation must expose the provider failure instead of accepting an "
+                      "empty route");
 
         const NavigationEngineAgentHandle staleAgent = *agent;
         ok &= require(engine.destroyAgent(staleAgent) && !engine.destroyAgent(staleAgent)

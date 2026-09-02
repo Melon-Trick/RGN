@@ -322,7 +322,17 @@ final class NavigationDebugPresenterTest {
                         List.of(
                                 new NavigationMeshLink(start, goal, 0.5, 73L, true, true, true, true, true),
                                 new NavigationMeshLink(start, goal, 0.5, 74L, false, false, true, true, false),
-                                new NavigationMeshLink(start, goal, 0.5, 75L, false, false, false, false, false)))));
+                                new NavigationMeshLink(start, goal, 0.5, 75L, false, false, false, false, false),
+                                new NavigationMeshLink(
+                                        new WorldVector(100.0, 64.0, 100.0),
+                                        new WorldVector(101.0, 65.0, 100.0),
+                                        0.5,
+                                        76L,
+                                        false,
+                                        false,
+                                        true,
+                                        false,
+                                        false)))));
 
         presenter.setLevel(NavigationDebugLevel.MEDIUM);
         assertTrue(presenter.scene().primitives().stream().anyMatch(WorldBox.class::isInstance));
@@ -334,7 +344,7 @@ final class NavigationDebugPresenterTest {
                 .filter(WorldPolyline.class::isInstance)
                 .map(WorldPolyline.class::cast)
                 .anyMatch(line -> line.color() == 0xFFFF9F43 && line.points().size() == 19));
-        assertTrue(presenter.scene().primitives().stream()
+        assertFalse(presenter.scene().primitives().stream()
                 .filter(WorldPolyline.class::isInstance)
                 .map(WorldPolyline.class::cast)
                 .anyMatch(line -> line.color() == 0xFFFF3D71));
@@ -347,6 +357,13 @@ final class NavigationDebugPresenterTest {
                 .filter(WorldPolyline.class::isInstance)
                 .map(WorldPolyline.class::cast)
                 .anyMatch(line -> line.color() == 0x909C7BFF));
+        assertEquals(
+                1L,
+                presenter.scene().primitives().stream()
+                        .filter(WorldPolyline.class::isInstance)
+                        .map(WorldPolyline.class::cast)
+                        .filter(line -> line.color() == 0xFFFF3D71)
+                        .count());
         assertTrue(presenter.panel().elements().stream()
                 .filter(HudText.class::isInstance)
                 .map(HudText.class::cast)

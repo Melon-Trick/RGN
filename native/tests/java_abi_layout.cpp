@@ -222,8 +222,7 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNavigationEngineFrame, has_transition);
     }
 
-    emit("BtsNativeApi.size",
-         abi17 ? offsetof(BtsNativeApi, engine_create) : sizeof(BtsNativeApi));
+    emit("BtsNativeApi.size", abi17 ? offsetof(BtsNativeApi, engine_create) : sizeof(BtsNativeApi));
     BTS_EMIT_OFFSET(BtsNativeApi, abi_major);
     BTS_EMIT_OFFSET(BtsNativeApi, abi_minor);
     BTS_EMIT_OFFSET(BtsNativeApi, api_version);

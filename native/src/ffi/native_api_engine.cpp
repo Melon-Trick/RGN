@@ -122,7 +122,7 @@ convertSurfaceSettings(const BtsSurfaceNavigationSettings* settings) noexcept {
 }
 
 NavigationAgentSettings engineAgentSettings(const NavigationAgentProfile& profile,
-                                             MovementControllerSettings movement) {
+                                            MovementControllerSettings movement) {
     NavigationAgentSettings settings;
     settings.body.radius = profile.radius;
     settings.body.height = profile.height;
@@ -175,8 +175,8 @@ BtsNavigationStatus regionResult(const NavigationRegionResult& result,
                                  BtsNavigationEngineRegionInfo* output) noexcept {
     const BtsNavigationStatus status = convertEngineStatus(result.status);
     if (status != BTS_NAVIGATION_SUCCESS)
-        return fail(status, result.message.empty() ? "navigation region operation failed"
-                                                   : result.message);
+        return fail(status,
+                    result.message.empty() ? "navigation region operation failed" : result.message);
     copyRegion(result, *output);
     return BTS_NAVIGATION_SUCCESS;
 }
@@ -214,23 +214,24 @@ void BTS_NATIVE_CALL bts_navigation_engine_destroy(BtsNavigationEngine* engine) 
     delete engine;
 }
 
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_add_volume(
-    BtsNavigationEngine* engine,
-    const BtsNavigationVolume* volume,
-    BtsNavigationEngineRegionInfo* outputRegion) {
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_add_volume(BtsNavigationEngine* engine,
+                                 const BtsNavigationVolume* volume,
+                                 BtsNavigationEngineRegionInfo* outputRegion) {
     using namespace beyond_the_stars::ffi_detail;
     if (!engine || !engine->value || !volume || !volume->value
         || !validStructure(outputRegion, engineRegionInfoSize))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid engine volume request");
-    return protect([&]() { return regionResult(engine->value->addVolume(volume->value), outputRegion); });
+    return protect(
+        [&]() { return regionResult(engine->value->addVolume(volume->value), outputRegion); });
 }
 
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_build_surface(
-    BtsNavigationEngine* engine,
-    const BtsTriangle* triangles,
-    uint64_t triangleCount,
-    const BtsSurfaceNavigationSettings* settings,
-    BtsNavigationEngineRegionInfo* outputRegion) {
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_build_surface(BtsNavigationEngine* engine,
+                                    const BtsTriangle* triangles,
+                                    uint64_t triangleCount,
+                                    const BtsSurfaceNavigationSettings* settings,
+                                    BtsNavigationEngineRegionInfo* outputRegion) {
     using namespace beyond_the_stars;
     using namespace beyond_the_stars::ffi_detail;
     if (!engine || !engine->value || !validStructure(outputRegion, engineRegionInfoSize))
@@ -241,22 +242,22 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_build_surface(
         if (!convertedTriangles || !convertedSettings)
             return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid surface geometry or settings");
         TriangleSoup geometry(std::move(*convertedTriangles));
-        return regionResult(engine->value->buildSurface(geometry, *convertedSettings), outputRegion);
+        return regionResult(engine->value->buildSurface(geometry, *convertedSettings),
+                            outputRegion);
     });
 }
 
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_build_ground(
-    BtsNavigationEngine* engine,
-    const BtsTriangle* triangles,
-    uint64_t triangleCount,
-    const BtsAabb* bounds,
-    const BtsGroundNavigationSettings* settings,
-    BtsNavigationEngineRegionInfo* outputRegion) {
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_build_ground(BtsNavigationEngine* engine,
+                                   const BtsTriangle* triangles,
+                                   uint64_t triangleCount,
+                                   const BtsAabb* bounds,
+                                   const BtsGroundNavigationSettings* settings,
+                                   BtsNavigationEngineRegionInfo* outputRegion) {
     using namespace beyond_the_stars;
     using namespace beyond_the_stars::ffi_detail;
 #if defined(BEYONDTHESTARS_HAS_GROUND)
-    if (!engine || !engine->value || !bounds
-        || !validStructure(outputRegion, engineRegionInfoSize))
+    if (!engine || !engine->value || !bounds || !validStructure(outputRegion, engineRegionInfoSize))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid engine ground request");
     return protect([&]() -> BtsNavigationStatus {
         auto convertedTriangles = convertTriangles(triangles, triangleCount);
@@ -265,9 +266,9 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_build_ground(
         if (!convertedTriangles || !convertedSettings || !convertedBounds.valid())
             return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid ground geometry or settings");
         TriangleSoup geometry(std::move(*convertedTriangles));
-        return regionResult(engine->value->buildGround(
-                                geometry, convertedBounds, *convertedSettings),
-                            outputRegion);
+        return regionResult(
+            engine->value->buildGround(geometry, convertedBounds, *convertedSettings),
+            outputRegion);
     });
 #else
     (void)engine;
@@ -290,11 +291,11 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_remove_region(
                : fail(BTS_NAVIGATION_INVALID_ARGUMENT, "unknown or stale engine region");
 }
 
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_agent_create(
-    BtsNavigationEngine* engine,
-    const BtsNavigationAgentProfile* agent,
-    const BtsMovementControllerSettings* movement,
-    BtsNavigationEngineHandle* outputAgent) {
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_agent_create(BtsNavigationEngine* engine,
+                                   const BtsNavigationAgentProfile* agent,
+                                   const BtsMovementControllerSettings* movement,
+                                   BtsNavigationEngineHandle* outputAgent) {
     using namespace beyond_the_stars::ffi_detail;
     if (!outputAgent)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "output engine agent is null");
@@ -306,8 +307,8 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_agent_create(
         const auto convertedMovement = convertMovementSettings(movement);
         if (!convertedAgent || !convertedMovement)
             return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid engine agent settings");
-        const auto handle = engine->value->createAgent(
-            engineAgentSettings(*convertedAgent, *convertedMovement));
+        const auto handle =
+            engine->value->createAgent(engineAgentSettings(*convertedAgent, *convertedMovement));
         if (!handle)
             return fail(BTS_NAVIGATION_INTERNAL_ERROR, "engine agent creation failed");
         *outputAgent = convertHandle(*handle);
@@ -325,16 +326,15 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_agent_destroy(
                : fail(BTS_NAVIGATION_INVALID_ARGUMENT, "unknown or stale engine agent");
 }
 
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_navigate(
-    BtsNavigationEngine* engine,
-    const BtsNavigationEngineHandle* agent,
-    const BtsVec3* currentPosition,
-    const BtsVec3* destination,
-    BtsNavigationEngineStartInfo* outputStart) {
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_navigate(BtsNavigationEngine* engine,
+                               const BtsNavigationEngineHandle* agent,
+                               const BtsVec3* currentPosition,
+                               const BtsVec3* destination,
+                               BtsNavigationEngineStartInfo* outputStart) {
     using namespace beyond_the_stars::ffi_detail;
     if (!engine || !engine->value || !agent || !currentPosition || !destination
-        || !agentHandle(*agent).valid()
-        || !validStructure(outputStart, engineStartInfoSize))
+        || !agentHandle(*agent).valid() || !validStructure(outputStart, engineStartInfoSize))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid engine navigation request");
     return protect([&]() -> BtsNavigationStatus {
         const auto result = engine->value->navigate(
@@ -344,12 +344,13 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_navigate(
         outputStart->path_status = convertPathStatus(result.pathStatus);
         return status == BTS_NAVIGATION_SUCCESS
                    ? status
-                   : fail(status, result.message.empty() ? "engine navigation failed" : result.message);
+                   : fail(status,
+                          result.message.empty() ? "engine navigation failed" : result.message);
     });
 }
 
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_cancel(
-    BtsNavigationEngine* engine, const BtsNavigationEngineHandle* agent) {
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_cancel(BtsNavigationEngine* engine, const BtsNavigationEngineHandle* agent) {
     using namespace beyond_the_stars::ffi_detail;
     if (!engine || !engine->value || !agent || !agentHandle(*agent).valid())
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid engine agent handle");
@@ -358,17 +359,18 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_cancel(
                : fail(BTS_NAVIGATION_INVALID_ARGUMENT, "unknown or inactive engine agent");
 }
 
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_update(
-    BtsNavigationEngine* engine,
-    const BtsNavigationEngineHandle* agent,
-    const BtsMovementState* state,
-    float deltaTime,
-    BtsNavigationEngineFrame* outputFrame) {
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_update(BtsNavigationEngine* engine,
+                             const BtsNavigationEngineHandle* agent,
+                             const BtsMovementState* state,
+                             float deltaTime,
+                             BtsNavigationEngineFrame* outputFrame) {
     using namespace beyond_the_stars;
     using namespace beyond_the_stars::ffi_detail;
     if (!engine || !engine->value || !agent || !agentHandle(*agent).valid()
-        || !validStructure(state, movementStateSize) || !validStructure(outputFrame, engineFrameSize)
-        || !std::isfinite(deltaTime) || deltaTime <= 0.0F)
+        || !validStructure(state, movementStateSize)
+        || !validStructure(outputFrame, engineFrameSize) || !std::isfinite(deltaTime)
+        || deltaTime <= 0.0F)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid engine update request");
     MovementState converted;
     converted.position = convert(state->position);
@@ -389,10 +391,10 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_update(
     });
 }
 
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_get_status(
-    const BtsNavigationEngine* engine,
-    const BtsNavigationEngineHandle* agent,
-    BtsNavigationEngineFrame* outputFrame) {
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_get_status(const BtsNavigationEngine* engine,
+                                 const BtsNavigationEngineHandle* agent,
+                                 BtsNavigationEngineFrame* outputFrame) {
     using namespace beyond_the_stars;
     using namespace beyond_the_stars::ffi_detail;
     if (!engine || !engine->value || !agent || !agentHandle(*agent).valid()
@@ -408,10 +410,10 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_get_status(
     });
 }
 
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_get_route(
-    const BtsNavigationEngine* engine,
-    const BtsNavigationEngineHandle* agent,
-    BtsNavigationPath** outputPath) {
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_get_route(const BtsNavigationEngine* engine,
+                                const BtsNavigationEngineHandle* agent,
+                                BtsNavigationPath** outputPath) {
     using namespace beyond_the_stars::ffi_detail;
     if (!outputPath)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "output engine route is null");
@@ -429,10 +431,10 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_get_route(
     });
 }
 
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_capture_ground_debug(
-    BtsNavigationEngine* engine,
-    const BtsNavigationEngineHandle* region,
-    BtsGroundDebugSnapshot** outputSnapshot) {
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_capture_ground_debug(BtsNavigationEngine* engine,
+                                           const BtsNavigationEngineHandle* region,
+                                           BtsGroundDebugSnapshot** outputSnapshot) {
     using namespace beyond_the_stars::ffi_detail;
     if (!outputSnapshot)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "output ground debug snapshot is null");
@@ -456,10 +458,10 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_capture_ground_debug(
 #endif
 }
 
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_get_ground_info(
-    const BtsNavigationEngine* engine,
-    const BtsNavigationEngineHandle* region,
-    BtsGroundNavigationInfo* outputInfo) {
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_get_ground_info(const BtsNavigationEngine* engine,
+                                      const BtsNavigationEngineHandle* region,
+                                      BtsGroundNavigationInfo* outputInfo) {
     using namespace beyond_the_stars::ffi_detail;
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     if (!engine || !engine->value || !region || !regionHandle(*region).valid()
@@ -488,11 +490,11 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_get_ground_info(
 #endif
 }
 
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_navigate_query(
-    BtsNavigationEngine* engine,
-    const BtsNavigationEngineHandle* agent,
-    const BtsNavigationPathQuery* query,
-    BtsNavigationEngineStartInfo* outputStart) {
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_navigate_query(BtsNavigationEngine* engine,
+                                     const BtsNavigationEngineHandle* agent,
+                                     const BtsNavigationPathQuery* query,
+                                     BtsNavigationEngineStartInfo* outputStart) {
     using namespace beyond_the_stars;
     using namespace beyond_the_stars::ffi_detail;
     if (!engine || !engine->value || !agent || !agentHandle(*agent).valid()
@@ -511,7 +513,8 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_navigate_query(
         outputStart->path_status = convertPathStatus(result.pathStatus);
         return status == BTS_NAVIGATION_SUCCESS
                    ? status
-                   : fail(status, result.message.empty() ? "engine navigation failed" : result.message);
+                   : fail(status,
+                          result.message.empty() ? "engine navigation failed" : result.message);
     });
 }
 

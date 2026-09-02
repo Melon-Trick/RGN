@@ -135,6 +135,10 @@ int main() {
     ok &= require(preservesDiscreteJump,
                   "generated jump links must preserve one executable vertical discontinuity");
     const GroundDebugSnapshot steppedDebug = steppedProvider.debugSnapshot();
+    const std::size_t attachedStepLinks = static_cast<std::size_t>(
+        std::ranges::count_if(steppedDebug.links, [](const GroundDebugLink& link) {
+            return link.startAttached && link.endAttached;
+        }));
     ok &= require(!steppedDebug.links.empty()
                       && std::ranges::any_of(steppedDebug.links,
                                              [](const GroundDebugLink& link) {
@@ -142,6 +146,10 @@ int main() {
                                                         && link.endAttached;
                                              }),
                   "ground debug snapshots must identify fully attached off-mesh corridor links");
+    ok &= require(attachedStepLinks == steppedBuild.field.generatedLinkCount
+                      && steppedBuild.field.generatedLinkCount
+                             <= steppedSettings.maximumGeneratedLinks,
+                  "only fully attachable traversal links may consume the generated-link budget");
 
     GroundBuildSettings fallSettings = steppedSettings;
     fallSettings.maximumJumpRise = fallSettings.maximumClimb;
@@ -169,6 +177,10 @@ int main() {
     ok &= require(impossibleAscent.status == PathStatus::noPath,
                   "fall links must not permit the inverse upward traversal");
     const GroundDebugSnapshot fallDebug = fallProvider.debugSnapshot();
+    const std::size_t attachedFallLinks = static_cast<std::size_t>(
+        std::ranges::count_if(fallDebug.links, [](const GroundDebugLink& link) {
+            return link.startAttached && link.endAttached;
+        }));
     ok &= require(
         !fallDebug.links.empty()
             && std::ranges::all_of(fallDebug.links,
@@ -179,6 +191,8 @@ int main() {
                                           return link.startAttached && link.endAttached;
                                       }),
                   "fall diagnostics must distinguish fully attached links from stored candidates");
+    ok &= require(attachedFallLinks == fallBuild.field.generatedLinkCount,
+                  "fall-link accounting must exclude candidates rejected by the baked navmesh");
 
     TriangleSoup terracedFloor({
         {{-6.0F, -2.0F, 0.0F}, {-2.0F, 2.0F, 0.0F}, {-6.0F, 2.0F, 0.0F}},
