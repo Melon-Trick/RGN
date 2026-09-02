@@ -4,6 +4,7 @@
 #include <beyond_the_stars/navigation/pathfinding/search/hierarchy_corridor.h>
 #include <beyond_the_stars/navigation/pathfinding/search/kinematic_motion.h>
 #include <beyond_the_stars/navigation/pathfinding/search/kinematic_state.h>
+// NOLINTNEXTLINE(misc-include-cleaner): completes the query filter invoked below.
 #include <beyond_the_stars/navigation/pathfinding/search/navigation_query_filter.h>
 #include <beyond_the_stars/navigation/pathfinding/search/path_query.h>
 #include <beyond_the_stars/navigation/pathfinding/search/search_cost.h>

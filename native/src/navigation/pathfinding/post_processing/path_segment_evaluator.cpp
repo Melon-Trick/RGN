@@ -4,6 +4,7 @@
 #include <beyond_the_stars/navigation/pathfinding/core/traversal_cost_policy.h>
 #include <beyond_the_stars/navigation/pathfinding/post_processing/navigation_path_post_processor.h>
 #include <beyond_the_stars/navigation/pathfinding/post_processing/path_segment_evaluator.h>
+// NOLINTNEXTLINE(misc-include-cleaner): completes the query filter invoked below.
 #include <beyond_the_stars/navigation/pathfinding/search/navigation_query_filter.h>
 #include <beyond_the_stars/navigation/raycasting/navigation_raycaster.h>
 #include <beyond_the_stars/navigation/volume/volume.h>

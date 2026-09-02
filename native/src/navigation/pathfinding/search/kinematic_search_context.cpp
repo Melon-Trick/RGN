@@ -1,4 +1,5 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
+// NOLINTNEXTLINE(misc-include-cleaner): completes the injected observer interface invoked below.
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_query_observer.h>
 #include <beyond_the_stars/navigation/pathfinding/search/kinematic_search_context.h>
 #include <beyond_the_stars/navigation/pathfinding/search/kinematic_state.h>

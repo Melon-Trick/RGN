@@ -1,4 +1,6 @@
+// NOLINTNEXTLINE(misc-include-cleaner): completes the injected observer interface invoked below.
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_query_observer.h>
+// NOLINTNEXTLINE(misc-include-cleaner): completes the query filter invoked below.
 #include <beyond_the_stars/navigation/pathfinding/search/navigation_query_filter.h>
 #include <beyond_the_stars/navigation/pathfinding/search/search_context.h>
 #include <beyond_the_stars/navigation/pathfinding/search/search_cost.h>
