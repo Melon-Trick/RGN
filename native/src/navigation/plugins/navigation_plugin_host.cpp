@@ -19,7 +19,6 @@
 
 #include <algorithm>
 #include <atomic>
-#include <bit>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -38,6 +37,7 @@
 #include <vector>
 
 #if defined(_WIN32)
+    #include <bit>
     #ifndef WIN32_LEAN_AND_MEAN
         #define WIN32_LEAN_AND_MEAN
     #endif
@@ -120,8 +120,7 @@ BtsPluginTransform convert(const NavigationTransform& value) noexcept {
     return {convert(value.translation), convert(value.forward), convert(value.up)};
 }
 
-// MinGW exposes the loader API through windows.h. clang-tidy can incorrectly
-// resolve the narrower SDK headers from an installed MSVC toolchain instead.
+// MinGW loader APIs come from windows.h; clang-tidy may otherwise resolve MSVC SDK headers.
 // NOLINTBEGIN(misc-include-cleaner)
 class DynamicLibrary final {
 public:
@@ -134,6 +133,7 @@ public:
     explicit DynamicLibrary(const std::filesystem::path& path)
         : handle_(dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL)) {
         if (!handle_) {
+            // NOLINTNEXTLINE(concurrency-mt-unsafe): POSIX.1-2008 error state is per-thread.
             const char* error = dlerror();
             error_ = error ? error : "dlopen failed";
         }
