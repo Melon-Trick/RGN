@@ -1,4 +1,34 @@
 import org.gradle.api.tasks.JavaExec
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.services.BuildService
+import org.gradle.api.services.BuildServiceParameters
+import java.nio.channels.FileChannel
+import java.nio.channels.FileLock
+import java.nio.file.Files
+import java.nio.file.StandardOpenOption
+
+abstract class ManagedNativeRuntimeLock :
+    BuildService<ManagedNativeRuntimeLock.Parameters>,
+    AutoCloseable {
+    interface Parameters : BuildServiceParameters {
+        val lockFile: RegularFileProperty
+    }
+
+    private val channel: FileChannel
+    private val lock: FileLock
+
+    init {
+        val path = parameters.lockFile.get().asFile.toPath()
+        Files.createDirectories(path.parent)
+        channel = FileChannel.open(path, StandardOpenOption.CREATE, StandardOpenOption.WRITE)
+        lock = channel.lock()
+    }
+
+    override fun close() {
+        lock.release()
+        channel.close()
+    }
+}
 
 plugins {
     id("net.fabricmc.fabric-loom")
@@ -19,6 +49,13 @@ val managedNativeLibrary = managedNativeBuildDirectory.file(when {
     macHost -> "native/libbeyond_the_stars_c.dylib"
     else -> "native/libbeyond_the_stars_c.so"
 }).asFile
+val managedNativeRuntimeLock = gradle.sharedServices.registerIfAbsent(
+    "beyondTheStarsManagedNativeRuntimeLock",
+    ManagedNativeRuntimeLock::class
+) {
+    parameters.lockFile.set(repositoryRoot.file("build/$hostBuildName/.minecraft-native-runtime.lock"))
+    maxParallelUsages.set(1)
+}
 val explicitNativeLibrary = providers.gradleProperty("nativeLibrary")
     .orElse(providers.environmentVariable("BEYOND_THE_STARS_MINECRAFT_NATIVE_LIBRARY"))
 val managedNativeBuildEnabled = !explicitNativeLibrary.isPresent
@@ -54,6 +91,7 @@ val configureManagedNativeLibrary = tasks.register<Exec>("configureManagedNative
     enabled = managedNativeBuildEnabled
     workingDir(repositoryRoot.asFile)
     commandLine(configureManagedNativeArguments)
+    usesService(managedNativeRuntimeLock)
 }
 val buildManagedNativeLibrary = tasks.register<Exec>("buildManagedNativeLibrary") {
     group = "beyond the stars"
@@ -62,6 +100,7 @@ val buildManagedNativeLibrary = tasks.register<Exec>("buildManagedNativeLibrary"
     enabled = managedNativeBuildEnabled
     workingDir(repositoryRoot.asFile)
     commandLine(buildManagedNativeArguments)
+    usesService(managedNativeRuntimeLock)
     outputs.file(managedNativeLibrary)
     outputs.upToDateWhen { false }
 }
@@ -136,6 +175,9 @@ loom {
 tasks.named<JavaExec>("runClient") {
     dependsOn(verifyNativeLibrary)
     inputs.property("beyondTheStarsNativeLibrary", nativeLibrary)
+    if (managedNativeBuildEnabled) {
+        usesService(managedNativeRuntimeLock)
+    }
     doFirst {
         systemProperty(
             "beyondthestars.minecraft.native.library",

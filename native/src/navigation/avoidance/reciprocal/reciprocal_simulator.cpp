@@ -5,7 +5,6 @@
 #include "reciprocal_simulator.h"
 
 #include <cstddef>
-#include <utility>
 
 #ifdef _OPENMP
 #include <omp.h>

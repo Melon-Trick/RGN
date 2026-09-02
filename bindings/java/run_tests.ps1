@@ -24,6 +24,7 @@ if (-not $NativeLibrary) {
     $directories = @(
         'build\Windows\native-dev\native',
         'build\Windows\ide-dev\native',
+        'build\Windows\native-minimal\native',
         'build\native-dev\native',
         'build\native-minimal\native'
     )
@@ -53,6 +54,7 @@ if (-not $AbiLayoutTool) {
     $toolNames = @('beyond-the-stars.java-abi-layout.exe')
     $toolRoots = @(
         'build\Windows\native-dev\native\tests',
+        'build\Windows\native-minimal\native\tests',
         'build\native-dev\native\tests',
         'build\native-minimal\native\tests'
     )

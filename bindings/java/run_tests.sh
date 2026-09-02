@@ -6,6 +6,7 @@ repository_root="$(cd "${binding_root}/../.." && pwd)"
 output_root="${binding_root}/build/manual"
 native_library="${BEYOND_THE_STARS_NATIVE_LIBRARY:-}"
 abi_layout_tool="${BEYOND_THE_STARS_NATIVE_ABI_LAYOUT_TOOL:-}"
+native_preset_root="${repository_root}/build/$(uname -s)/native-minimal/native"
 
 native_library_name="libbeyond_the_stars_c.so"
 if [[ "$(uname -s)" == "Darwin" ]]; then
@@ -14,6 +15,7 @@ fi
 
 if [[ -z "${native_library}" ]]; then
     for candidate in \
+        "${native_preset_root}/${native_library_name}" \
         "${repository_root}/build/native-dev/native/${native_library_name}" \
         "${repository_root}/build/native-minimal/native/${native_library_name}"; do
         if [[ -f "${candidate}" ]]; then
@@ -25,6 +27,7 @@ fi
 
 if [[ -z "${abi_layout_tool}" ]]; then
     for candidate in \
+        "${native_preset_root}/tests/beyond-the-stars.java-abi-layout" \
         "${repository_root}/build/native-dev/native/tests/beyond-the-stars.java-abi-layout" \
         "${repository_root}/build/native-minimal/native/tests/beyond-the-stars.java-abi-layout"; do
         if [[ -f "${candidate}" ]]; then
@@ -38,8 +41,8 @@ if [[ -z "${native_library}" || -z "${abi_layout_tool}" ]]; then
     cmake --preset native-minimal
     cmake --build --preset native-minimal \
         --target beyond_the_stars_c beyond-the-stars.java-abi-layout --parallel
-    native_library="${repository_root}/build/native-minimal/native/${native_library_name}"
-    abi_layout_tool="${repository_root}/build/native-minimal/native/tests/beyond-the-stars.java-abi-layout"
+    native_library="${native_preset_root}/${native_library_name}"
+    abi_layout_tool="${native_preset_root}/tests/beyond-the-stars.java-abi-layout"
 fi
 
 if [[ ! -f "${native_library}" ]]; then
