@@ -24,6 +24,11 @@ struct TraversalRayStep {
     int offsetZ{};
 };
 
+struct AgentFootprintCell {
+    int offsetX{};
+    int offsetZ{};
+};
+
 struct TraversalRay {
     int firstOffsetX{};
     int firstOffsetZ{};
@@ -101,6 +106,25 @@ buildTraversalRays(int maximumDistanceCells, float cellSize, float maximumDistan
     return rays;
 }
 
+[[nodiscard]] std::vector<AgentFootprintCell> buildAgentFootprint(float agentRadius,
+                                                                  float cellSize) {
+    const int footprintRadius = static_cast<int>(std::ceil(agentRadius / cellSize));
+    const int footprintDiameter = footprintRadius * 2 + 1;
+    const float footprintLimit = agentRadius + cellSize * 0.5F;
+    const float footprintLimitSquared = footprintLimit * footprintLimit;
+    std::vector<AgentFootprintCell> footprint;
+    footprint.reserve(static_cast<std::size_t>(footprintDiameter * footprintDiameter));
+    for (int offsetZ = -footprintRadius; offsetZ <= footprintRadius; ++offsetZ) {
+        for (int offsetX = -footprintRadius; offsetX <= footprintRadius; ++offsetX) {
+            const float sampleX = static_cast<float>(offsetX) * cellSize;
+            const float sampleZ = static_cast<float>(offsetZ) * cellSize;
+            if (sampleX * sampleX + sampleZ * sampleZ <= footprintLimitSquared)
+                footprint.push_back({offsetX, offsetZ});
+        }
+    }
+    return footprint;
+}
+
 [[nodiscard]] bool samplesBoundary(int x, int z, const TraversalRay& ray, int stride) noexcept {
     if (stride <= 1)
         return true;
@@ -168,6 +192,7 @@ buildTraversalRays(int maximumDistanceCells, float cellSize, float maximumDistan
 [[nodiscard]] bool trajectoryClear(const btsGroundBuildHeightfield& field,
                                    const btsGroundBuildConfig& config,
                                    const GroundBuildSettings& settings,
+                                   const std::vector<AgentFootprintCell>& footprint,
                                    const std::array<float, 3>& start,
                                    const std::array<float, 3>& end,
                                    bool jumping) noexcept {
@@ -180,10 +205,6 @@ buildTraversalRays(int maximumDistanceCells, float cellSize, float maximumDistan
     const float lift =
         jumping ? std::max(config.ch, settings.maximumJumpRise - std::abs(heightChange) * 0.5F)
                 : std::min(0.25F, settings.maximumJumpRise * 0.25F);
-    const int footprintRadius = static_cast<int>(std::ceil(settings.agentRadius / config.cs));
-    const float footprintLimit = settings.agentRadius + config.cs * 0.5F;
-    const float footprintLimitSquared = footprintLimit * footprintLimit;
-
     for (int sample = 1; sample < samples; ++sample) {
         const float progress = static_cast<float>(sample) / static_cast<float>(samples);
         const float x = start[0] + deltaX * progress;
@@ -200,20 +221,14 @@ buildTraversalRays(int maximumDistanceCells, float cellSize, float maximumDistan
         }
         const int centerX = static_cast<int>(std::floor((x - field.bmin[0]) / config.cs));
         const int centerZ = static_cast<int>(std::floor((z - field.bmin[2]) / config.cs));
-        for (int offsetZ = -footprintRadius; offsetZ <= footprintRadius; ++offsetZ) {
-            for (int offsetX = -footprintRadius; offsetX <= footprintRadius; ++offsetX) {
-                const float sampleX = static_cast<float>(offsetX) * config.cs;
-                const float sampleZ = static_cast<float>(offsetZ) * config.cs;
-                if (sampleX * sampleX + sampleZ * sampleZ > footprintLimitSquared)
-                    continue;
-                if (columnIntersectsAgent(field,
-                                          config,
-                                          centerX + offsetX,
-                                          centerZ + offsetZ,
-                                          feet,
-                                          settings.agentHeight))
-                    return false;
-            }
+        for (const AgentFootprintCell& cell : footprint) {
+            if (columnIntersectsAgent(field,
+                                      config,
+                                      centerX + cell.offsetX,
+                                      centerZ + cell.offsetZ,
+                                      feet,
+                                      settings.agentHeight))
+                return false;
         }
     }
     return true;
@@ -260,6 +275,7 @@ TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heig
         1, static_cast<int>(std::floor(std::max(settings.agentRadius, config.cs) / config.cs)));
     const auto traversalRays =
         buildTraversalRays(maximumDistanceCells, config.cs, settings.maximumJumpDistance);
+    const auto agentFootprint = buildAgentFootprint(settings.agentRadius, config.cs);
 
     const auto appendDirected = [&](int x,
                                     int z,
@@ -322,6 +338,7 @@ TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heig
             && trajectoryClear(heightfield,
                                config,
                                settings,
+                               agentFootprint,
                                firstPoint,
                                secondPoint,
                                heightChange >= -settings.maximumClimb)) {
@@ -332,6 +349,7 @@ TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heig
             && trajectoryClear(heightfield,
                                config,
                                settings,
+                               agentFootprint,
                                secondPoint,
                                firstPoint,
                                -heightChange >= -settings.maximumClimb)) {
