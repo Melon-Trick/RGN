@@ -1,12 +1,7 @@
 package fr.vriege.beyondthestar.platform.minecraft.navigation.session;
 
 import fr.vriege.beyondthestar.BeyondTheStars;
-import fr.vriege.beyondthestar.geometry.Bounds3;
-import fr.vriege.beyondthestar.geometry.TriangleMesh;
-import fr.vriege.beyondthestar.geometry.Vec3;
-import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgent;
-import fr.vriege.beyondthestar.navigation.engine.NavigationRegion;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationInfo;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
@@ -46,7 +41,6 @@ import fr.vriege.beyondthestar.platform.minecraft.navigation.diagnostics.GroundN
 import fr.vriege.beyondthestar.platform.minecraft.navigation.following.NativeRouteFollower;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.EventRouter;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformModule;
-import fr.vriege.beyondthestar.platform.minecraft.world.coordinate.MinecraftNavigationCoordinates;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicReference;
@@ -60,6 +54,7 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
     private final BooleanSupplier debugSnapshotRequested;
     private final LatestTaskExecutor worker = new LatestTaskExecutor("bts-minecraft-navigation");
     private final AtomicReference<Result> completed = new AtomicReference<>();
+    private GroundNavigationSession groundSession;
     private volatile NavigationStatus status = NavigationStatus.idle();
     private PlayerFrame latestFrame;
     private long activeRequest;
@@ -185,20 +180,20 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
         }
         long buildStarted = System.nanoTime();
         try {
-            float[] worldTriangles = geometry.triangles();
-            float[] nativeTriangles = MinecraftNavigationCoordinates.toNavigationTriangleSoup(worldTriangles);
-            Bounds3 bounds = new Bounds3(toVec3(geometry.minimum()), toVec3(geometry.maximum()));
-            GroundNavigationConfig config = MinecraftNavigationProfile.ground(start, settings);
-            try (NavigationEngine navigation = sdk.createNavigationEngine()) {
-                NavigationRegion region = navigation.buildGround(new TriangleMesh(nativeTriangles), bounds, config);
-                GroundNavigationInfo info = navigation.groundInfo(region);
+            GroundNavigationSession.PreparedGroundRegion prepared =
+                    groundSession().prepare(geometry, start, settings);
+            GroundNavigationConfig config = prepared.config();
+            GroundNavigationInfo info = prepared.info();
+            {
                 GroundNavigationEvidence evidence =
-                        GroundNavigationEvidence.collect(worldTriangles, start.position(), config, info);
+                        GroundNavigationEvidence.collect(prepared.worldTriangles(), start.position(), config, info);
                 long queryStarted = System.nanoTime();
                 PathQuery query = MinecraftNavigationProfile.query(start, geometry, config, settings);
                 NavigationPath path;
-                try (NavigationEngineAgent agent = navigation.createAgent(
-                        MinecraftNavigationProfile.agent(config, settings), MovementControllerConfig.defaults())) {
+                try (NavigationEngineAgent agent = prepared.navigation()
+                        .createAgent(
+                                MinecraftNavigationProfile.agent(config, settings),
+                                MovementControllerConfig.defaults())) {
                     agent.navigate(query);
                     path = agent.route();
                 } catch (RuntimeException failure) {
@@ -214,10 +209,15 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                                 true,
                                 diagnostics,
                                 captureDebugSnapshot
-                                        ? GroundDebugSnapshotMapper.capture(navigation, region, info, config)
+                                        ? GroundDebugSnapshotMapper.capture(
+                                                prepared.navigation(), prepared.region(), info, config)
                                         : null,
                                 details,
-                                performance(captureNanos, queryStarted - buildStarted, System.nanoTime() - queryStarted)
+                                performance(
+                                                captureNanos,
+                                                queryStarted - buildStarted,
+                                                System.nanoTime() - queryStarted,
+                                                prepared.cacheHit())
                                         + " · "
                                         + info.generatedLinkCount()
                                         + " links"));
@@ -235,10 +235,15 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                             geometry.finalTarget(),
                             diagnostics,
                             captureDebugSnapshot
-                                    ? GroundDebugSnapshotMapper.capture(navigation, region, info, config)
+                                    ? GroundDebugSnapshotMapper.capture(
+                                            prepared.navigation(), prepared.region(), info, config)
                                     : null,
                             null,
-                            performance(captureNanos, queryStarted - buildStarted, System.nanoTime() - queryStarted)
+                            performance(
+                                            captureNanos,
+                                            queryStarted - buildStarted,
+                                            System.nanoTime() - queryStarted,
+                                            prepared.cacheHit())
                                     + " · "
                                     + info.generatedLinkCount()
                                     + " links"));
@@ -253,7 +258,7 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                         null,
                         null,
                         FailureDetails.from(failure),
-                        performance(captureNanos, System.nanoTime() - buildStarted, 0L)));
+                        performance(captureNanos, System.nanoTime() - buildStarted, 0L, false)));
             }
         }
     }
@@ -420,23 +425,31 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
         return String.format(Locale.ROOT, "(%.1f, %.1f, %.1f)", value.x(), value.y(), value.z());
     }
 
-    private static String performance(long captureNanos, long buildNanos, long queryNanos) {
+    private static String performance(long captureNanos, long buildNanos, long queryNanos, boolean cacheHit) {
         return String.format(
                 Locale.ROOT,
-                "capture %.0f ms · build %.0f ms · query %.0f ms",
+                "capture %.0f ms · build %.0f ms (%s) · query %.0f ms",
                 captureNanos / 1_000_000.0,
                 buildNanos / 1_000_000.0,
+                cacheHit ? "cache hit" : "cache miss",
                 queryNanos / 1_000_000.0);
     }
 
-    private static Vec3 toVec3(WorldVector value) {
-        return new Vec3((float) value.x(), (float) value.z(), (float) value.y());
+    private GroundNavigationSession groundSession() {
+        if (groundSession == null) {
+            groundSession = new GroundNavigationSession(sdk);
+        }
+        return groundSession;
     }
 
     @Override
     public void close() {
         cancelPending();
         worker.close();
+        if (groundSession != null) {
+            groundSession.close();
+            groundSession = null;
+        }
     }
 
     private record Result(
