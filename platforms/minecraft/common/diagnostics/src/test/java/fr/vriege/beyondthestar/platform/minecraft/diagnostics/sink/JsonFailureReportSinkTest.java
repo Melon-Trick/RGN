@@ -8,6 +8,7 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.FailureDe
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshDebugSnapshot;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshLink;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshQueryState;
+import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationPathExtractionFailure;
 import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementActuation;
 import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementKeyChord;
 import fr.vriege.beyondthestar.platform.minecraft.contract.navigation.NavigationPhase;
@@ -55,6 +56,7 @@ final class JsonFailureReportSinkTest {
         assertTrue(json.contains("\"operation\": \"movement-plan\""));
         assertTrue(json.contains("bad \\\"segment\\\""));
         assertTrue(json.contains("\"connectivityAssessment\": \"START_GOAL_GRAPH_DISCONNECTED\""));
+        assertTrue(json.contains("\"extractionFailure\": \"NONE\""));
         assertTrue(json.contains("\"generatedLinkLimitReached\": true"));
         assertTrue(json.contains("\"detachedLinkCount\": 1"));
         assertTrue(json.contains("\"startAttached\": true"));
@@ -69,6 +71,7 @@ final class JsonFailureReportSinkTest {
         WorldVector goal = new WorldVector(3.0, 63.0, 4.0);
         return new NavigationMeshDebugSnapshot(
                 NavigationMeshQueryState.CORRIDOR_FAILED,
+                NavigationPathExtractionFailure.NONE,
                 start,
                 goal,
                 Optional.of(start),

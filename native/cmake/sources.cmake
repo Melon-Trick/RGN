@@ -180,6 +180,7 @@ set(BEYONDTHESTARS_NATIVE_RECIPROCAL_AVOIDANCE_SOURCES
 set(BEYONDTHESTARS_NATIVE_GROUND_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_builder.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_provider.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/traversal/ground_traversal_candidate_generator.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/traversal/ground_traversal_link_builder.cpp")
 
 set(BEYONDTHESTARS_NATIVE_GROUND_INTERNAL_SOURCES

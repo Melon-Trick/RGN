@@ -109,12 +109,6 @@ set_tests_properties(beyond-the-stars.c-api-v1-consumer PROPERTIES
 add_executable(beyond-the-stars.java-abi-layout java_abi_layout.cpp)
 target_link_libraries(beyond-the-stars.java-abi-layout PRIVATE BeyondTheStars::PluginSDK)
 target_compile_features(beyond-the-stars.java-abi-layout PRIVATE cxx_std_20)
-if(MINGW)
-    target_link_options(beyond-the-stars.java-abi-layout PRIVATE
-        -static
-        -static-libgcc
-        -static-libstdc++)
-endif()
 add_test(NAME beyond-the-stars.java-abi-layout
     COMMAND beyond-the-stars.java-abi-layout)
 add_test(NAME beyond-the-stars.c-api-v1-7-layout

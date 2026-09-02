@@ -13,6 +13,7 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.Navigatio
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshPolygon;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshQueryState;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshTile;
+import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationPathExtractionFailure;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationProjectionOutcome;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationQueryDiagnostics;
 import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementGuidance;
@@ -297,6 +298,7 @@ final class NavigationDebugPresenterTest {
                 17L,
                 new NavigationMeshDebugSnapshot(
                         NavigationMeshQueryState.CORRIDOR_PARTIAL,
+                        NavigationPathExtractionFailure.NONE,
                         start,
                         goal,
                         Optional.of(start),

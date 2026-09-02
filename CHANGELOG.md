@@ -23,6 +23,9 @@ independently as documented in `docs/api_stability.md`.
 - ABI 1.8 adds the `NavigationEngine` composition root, generation-safe region and agent handles,
   Ground/Surface/Volume registration, configured route requests, movement frames and ground
   diagnostic snapshots/statistics.
+- ABI 1.9 classifies the exact ground path-extraction failure in the existing debug snapshot layout.
+- Ground traversal discovery now searches diagonal and gap crossings, validates swept agent
+  clearance, and rejects links whose final navmesh projection exceeds the traversal envelope.
 - Exact ABI 1.7 layout-prefix and current dispatch-signature regression tests.
 - A high-level Java `navigation.engine` package and stable built-in navigation-domain identifiers.
 
@@ -34,6 +37,10 @@ independently as documented in `docs/api_stability.md`.
 - The shared-library version is derived from `native_api.h`, making the ABI header the single
   version source for CMake and foreign bindings.
 - Minecraft ground planning now uses `NavigationEngine` rather than assembling a provider directly.
+- Minecraft failure reports preserve native extraction causes instead of collapsing provider
+  failures into a generic disconnected-domain message.
+- MinGW artifacts embed their compiler runtime uniformly, so CLion, CTest, Minecraft and Java can
+  launch them without a compiler-specific `PATH` or `libwinpthread-1.dll` popup.
 - Native architecture checks cover registries, observability, Ground and avoidance in addition to
   the core layer chain.
 - Installed third-party notices are selected from the modules actually linked into a package;

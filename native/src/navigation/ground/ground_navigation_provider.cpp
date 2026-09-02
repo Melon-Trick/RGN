@@ -57,6 +57,13 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
         std::scoped_lock lock(implementation_->traceMutex);
         implementation_->lastTrace = trace;
     };
+    const auto failExtraction = [&](GroundPathExtractionFailure failure,
+                                    PathStatus status,
+                                    const char* message) -> PathResult {
+        trace.extractionFailure = failure;
+        commitTrace(GroundDebugQueryState::pathExtractionFailed);
+        return {status, {}, message};
+    };
 
     const float startPosition[3]{start.x, start.z, start.y};
     const float goalPosition[3]{goal.x, goal.z, goal.y};
@@ -137,8 +144,6 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
         commitTrace(GroundDebugQueryState::corridorPartial);
         return {PathStatus::noPath, {}, "ground polygon corridor does not reach the goal"};
     }
-    commitTrace(GroundDebugQueryState::pathExtractionFailed);
-
     const std::size_t straightBudget =
         std::min(implementation_->settings.maximumStraightPathPoints,
                  static_cast<std::size_t>(std::numeric_limits<int>::max()));
@@ -158,11 +163,21 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
                                                  static_cast<int>(straightBudget),
                                                  BTS_GROUND_QUERY_STRAIGHTPATH_ALL_CROSSINGS);
     if (btsGroundQueryStatusFailed(straightStatus))
-        return {PathStatus::noPath, {}, "ground surface-path extraction failed"};
+        return failExtraction(GroundPathExtractionFailure::straightPathQuery,
+                              PathStatus::noPath,
+                              "ground straight-path query failed");
+    if (btsGroundQueryStatusDetail(straightStatus, BTS_GROUND_QUERY_PARTIAL_RESULT))
+        return failExtraction(GroundPathExtractionFailure::straightPathPartial,
+                              PathStatus::noPath,
+                              "ground straight-path query returned a partial result");
     if (btsGroundQueryStatusDetail(straightStatus, BTS_GROUND_QUERY_BUFFER_TOO_SMALL))
-        return {PathStatus::budgetExceeded, {}, "ground surface-path point budget exhausted"};
+        return failExtraction(GroundPathExtractionFailure::straightPathPointBudget,
+                              PathStatus::budgetExceeded,
+                              "ground straight-path point budget exhausted");
     if (straightCount <= 0)
-        return {PathStatus::noPath, {}, "ground surface-path extraction produced no points"};
+        return failExtraction(GroundPathExtractionFailure::emptyStraightPath,
+                              PathStatus::noPath,
+                              "ground straight-path query produced no points");
 
     Path path;
     path.expandedNodes = static_cast<std::size_t>(corridorCount);
@@ -191,18 +206,19 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
             const auto connection = std::find(searchBegin, corridor.end(), connectionReference);
             if (connectionReference == 0 || connection == corridor.end()
                 || connection == corridor.begin())
-                return {PathStatus::noPath,
-                        {},
-                        "ground straight path contains an unresolved off-mesh connection"};
+                return failExtraction(
+                    GroundPathExtractionFailure::unresolvedOffMeshConnection,
+                    PathStatus::noPath,
+                    "ground straight path contains an unresolved off-mesh connection");
 
             const btsGroundQueryPolyRef previousReference = *(connection - 1);
             float takeoffPosition[3]{};
             float landingPosition[3]{};
             if (btsGroundQueryStatusFailed(implementation_->mesh->getOffMeshConnectionPolyEndPoints(
                     previousReference, connectionReference, takeoffPosition, landingPosition)))
-                return {PathStatus::noPath,
-                        {},
-                        "ground off-mesh connection endpoint extraction failed"};
+                return failExtraction(GroundPathExtractionFailure::offMeshEndpointExtraction,
+                                      PathStatus::noPath,
+                                      "ground off-mesh connection endpoint extraction failed");
 
             const float horizontalX = landingPosition[0] - takeoffPosition[0];
             const float horizontalZ = landingPosition[2] - takeoffPosition[2];
@@ -218,17 +234,18 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
             if (horizontalDistance > maximumHorizontalDistance + implementation_->settings.cellSize
                 || verticalDistance
                        > maximumVerticalDistance + implementation_->settings.cellHeight)
-                return {PathStatus::noPath,
-                        {},
-                        "ground off-mesh connection exceeds the configured traversal envelope"};
+                return failExtraction(
+                    GroundPathExtractionFailure::traversalEnvelope,
+                    PathStatus::noPath,
+                    "ground off-mesh connection exceeds the configured traversal envelope");
 
             const Vec3 takeoff{takeoffPosition[0], takeoffPosition[2], takeoffPosition[1]};
             if (distance(path.points.back().position, takeoff)
                 > implementation_->settings.cellSize * 0.1F) {
                 if (path.points.size() >= straightBudget)
-                    return {PathStatus::budgetExceeded,
-                            {},
-                            "ground surface-path point budget exhausted"};
+                    return failExtraction(GroundPathExtractionFailure::outputPointBudget,
+                                          PathStatus::budgetExceeded,
+                                          "ground surface-path point budget exhausted");
                 path.points.push_back({takeoff, 0, {}});
                 pointReferences.push_back(previousReference);
             }
@@ -241,9 +258,9 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
             if (distance(path.points.back().position, landing)
                 > implementation_->settings.cellSize * 0.1F) {
                 if (path.points.size() >= straightBudget)
-                    return {PathStatus::budgetExceeded,
-                            {},
-                            "ground surface-path point budget exhausted"};
+                    return failExtraction(GroundPathExtractionFailure::outputPointBudget,
+                                          PathStatus::budgetExceeded,
+                                          "ground surface-path point budget exhausted");
                 path.points.push_back({landing, 0, {}});
                 pointReferences.push_back(landingReference);
             }
@@ -268,14 +285,16 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
             if (segmentReference == 0
                 || btsGroundQueryStatusFailed(implementation_->query->closestPointOnPoly(
                     segmentReference, probe, projected, &overSurface)))
-                return {PathStatus::noPath,
-                        {},
-                        "ground surface projection failed inside the polygon corridor"};
+                return failExtraction(
+                    GroundPathExtractionFailure::surfaceProjection,
+                    PathStatus::noPath,
+                    "ground surface projection failed inside the polygon corridor");
             const float nextHeight = projected[1];
             if (std::abs(nextHeight - surfaceHeight) > maximumHeightChange)
-                return {PathStatus::noPath,
-                        {},
-                        "ground surface path contains an unsupported vertical discontinuity"};
+                return failExtraction(
+                    GroundPathExtractionFailure::verticalDiscontinuity,
+                    PathStatus::noPath,
+                    "ground surface path contains an unsupported vertical discontinuity");
             surfaceHeight = nextHeight;
             const Vec3 position{overSurface ? probe[0] : projected[0],
                                 overSurface ? probe[2] : projected[2],
@@ -283,9 +302,9 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
             if (distance(path.points.back().position, position)
                 > implementation_->settings.cellSize * 0.1F) {
                 if (path.points.size() >= straightBudget)
-                    return {PathStatus::budgetExceeded,
-                            {},
-                            "ground surface-path point budget exhausted"};
+                    return failExtraction(GroundPathExtractionFailure::outputPointBudget,
+                                          PathStatus::budgetExceeded,
+                                          "ground surface-path point budget exhausted");
                 path.points.push_back({position, 0, {}});
                 pointReferences.push_back(segmentReference);
             }
@@ -367,6 +386,7 @@ GroundDebugSnapshot GroundNavigationProvider::debugSnapshot() const {
         trace = implementation_->lastTrace;
     }
     snapshot.queryState = trace.state;
+    snapshot.extractionFailure = trace.extractionFailure;
     snapshot.queryStart = trace.start;
     snapshot.queryGoal = trace.goal;
     snapshot.projectedStart = trace.projectedStart;

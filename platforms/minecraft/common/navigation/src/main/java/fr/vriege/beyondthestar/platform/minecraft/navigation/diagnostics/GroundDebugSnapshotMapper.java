@@ -11,6 +11,7 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.Navigatio
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshPolygon;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshQueryState;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshTile;
+import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationPathExtractionFailure;
 import fr.vriege.beyondthestar.platform.minecraft.contract.world.WorldVector;
 
 /** Converts SDK-owned debug data into immutable platform contracts. */
@@ -26,6 +27,8 @@ public final class GroundDebugSnapshotMapper {
             GroundDebugSnapshot snapshot = navigation.captureGroundDebug(region);
             return new NavigationMeshDebugSnapshot(
                     NavigationMeshQueryState.valueOf(snapshot.queryState().name()),
+                    NavigationPathExtractionFailure.valueOf(
+                            snapshot.extractionFailure().name()),
                     world(snapshot.queryStart()),
                     world(snapshot.queryGoal()),
                     snapshot.projectedStart().map(GroundDebugSnapshotMapper::world),

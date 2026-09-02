@@ -7,7 +7,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <ground_builder.h>
 #include <ground_query.h>
 #include <ground_query_allocation.h>
 #include <ground_query_mesh.h>
@@ -22,11 +21,6 @@
 
 namespace beyond_the_stars::ground {
 namespace {
-
-[[nodiscard]] bool hasHeadroom(const btsGroundBuildSpan& span, int requiredHeight) {
-    return !span.next
-           || static_cast<int>(span.next->smin) - static_cast<int>(span.smax) >= requiredHeight;
-}
 
 [[nodiscard]] std::uint64_t traversalLinkHash(const TraversalLinkBuffer& links,
                                               std::size_t index) noexcept {
@@ -132,128 +126,6 @@ void TraversalLinkBuffer::replace(std::size_t destination,
     areas[destination] = source.areas[index];
     directions[destination] = source.directions[index];
     identifiers[destination] = source.identifiers[index];
-}
-
-TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heightfield,
-                                           const btsGroundBuildConfig& config,
-                                           const GroundBuildSettings& settings,
-                                           std::size_t maximumCandidates) {
-    TraversalLinkBuffer links;
-    if (maximumCandidates == 0
-        || (settings.maximumJumpRise <= settings.maximumClimb
-            && settings.maximumFallDistance <= settings.maximumClimb))
-        return links;
-
-    const int samplingStride = std::max(
-        1,
-        static_cast<int>(std::ceil(std::max(config.cs, settings.agentRadius * 2.0F) / config.cs)));
-    const float attachmentRadius =
-        std::max(config.cs,
-                 std::min(std::max(settings.maximumJumpDistance, config.cs),
-                          std::max(settings.agentRadius + config.cs * 2.0F, config.cs * 2.0F)));
-    const float minimumDiscontinuity = settings.maximumClimb + config.ch * 0.5F;
-    const float maximumJumpRise = settings.maximumJumpRise + config.ch * 0.5F;
-    const float maximumFallDistance = settings.maximumFallDistance + config.ch * 0.5F;
-
-    links.reserve(maximumCandidates);
-    std::uint64_t observedCandidates{};
-
-    const auto appendDirected =
-        [&](int x, int z, const float* start, const float* end, unsigned int kind) {
-            ++observedCandidates;
-            std::uint64_t sample = static_cast<std::uint64_t>(static_cast<unsigned int>(x));
-            sample = (sample << 32U) ^ static_cast<unsigned int>(z);
-            sample ^= static_cast<std::uint64_t>(std::bit_cast<unsigned int>(start[1])) << 1U;
-            sample ^= static_cast<std::uint64_t>(std::bit_cast<unsigned int>(end[1])) << 17U;
-            sample ^= static_cast<std::uint64_t>(kind) << 63U;
-            sample ^= sample >> 30U;
-            sample *= UINT64_C(0xbf58476d1ce4e5b9);
-            sample ^= sample >> 27U;
-            sample *= UINT64_C(0x94d049bb133111eb);
-            sample ^= sample >> 31U;
-            const std::size_t slot = links.size() < maximumCandidates
-                                         ? links.size()
-                                         : static_cast<std::size_t>(sample % observedCandidates);
-            if (slot >= maximumCandidates)
-                return;
-            if (slot == links.size()) {
-                links.vertices.resize(links.vertices.size() + 6U);
-                links.radii.push_back(attachmentRadius);
-                links.flags.push_back(1);
-                links.areas.push_back(0);
-                links.directions.push_back(0);
-                links.identifiers.push_back(static_cast<unsigned int>(slot + 1U));
-            }
-            const std::size_t vertexOffset = slot * 6U;
-            std::copy(start,
-                      start + 3,
-                      links.vertices.begin() + static_cast<std::ptrdiff_t>(vertexOffset));
-            std::copy(end,
-                      end + 3,
-                      links.vertices.begin() + static_cast<std::ptrdiff_t>(vertexOffset + 3U));
-        };
-
-    const auto append = [&](int x,
-                            int z,
-                            int neighbourX,
-                            int neighbourZ,
-                            const btsGroundBuildSpan& first,
-                            const btsGroundBuildSpan& second) {
-        const float firstHeight = heightfield.bmin[1] + static_cast<float>(first.smax) * config.ch;
-        const float secondHeight =
-            heightfield.bmin[1] + static_cast<float>(second.smax) * config.ch;
-        const float rise = std::abs(secondHeight - firstHeight);
-        if (rise <= minimumDiscontinuity)
-            return;
-
-        const float firstX = heightfield.bmin[0] + (static_cast<float>(x) + 0.5F) * config.cs;
-        const float firstZ = heightfield.bmin[2] + (static_cast<float>(z) + 0.5F) * config.cs;
-        const float secondX =
-            heightfield.bmin[0] + (static_cast<float>(neighbourX) + 0.5F) * config.cs;
-        const float secondZ =
-            heightfield.bmin[2] + (static_cast<float>(neighbourZ) + 0.5F) * config.cs;
-        const bool firstIsLower = firstHeight < secondHeight;
-        const float lower[3]{firstIsLower ? firstX : secondX,
-                             firstIsLower ? firstHeight : secondHeight,
-                             firstIsLower ? firstZ : secondZ};
-        const float upper[3]{firstIsLower ? secondX : firstX,
-                             firstIsLower ? secondHeight : firstHeight,
-                             firstIsLower ? secondZ : firstZ};
-
-        if (rise <= maximumJumpRise && settings.maximumJumpDistance >= config.cs)
-            appendDirected(x, z, lower, upper, 0U);
-        if (rise <= maximumFallDistance)
-            appendDirected(x, z, upper, lower, 1U);
-    };
-
-    for (int z = 0; z < heightfield.height; ++z) {
-        for (int x = 0; x < heightfield.width; ++x) {
-            for (int direction = 0; direction < 2; ++direction) {
-                const int neighbourX = x + (direction == 0 ? 1 : 0);
-                const int neighbourZ = z + (direction == 1 ? 1 : 0);
-                if (neighbourX >= heightfield.width || neighbourZ >= heightfield.height)
-                    continue;
-                const int samplingCoordinate = direction == 0 ? z : x;
-                if (samplingCoordinate % samplingStride != 0)
-                    continue;
-                const btsGroundBuildSpan* first = heightfield.spans[x + z * heightfield.width];
-                const btsGroundBuildSpan* second =
-                    heightfield.spans[neighbourX + neighbourZ * heightfield.width];
-                for (const btsGroundBuildSpan* left = first; left; left = left->next) {
-                    if (left->area == BTS_GROUND_BUILD_NULL_AREA
-                        || !hasHeadroom(*left, config.walkableHeight))
-                        continue;
-                    for (const btsGroundBuildSpan* right = second; right; right = right->next) {
-                        if (right->area == BTS_GROUND_BUILD_NULL_AREA
-                            || !hasHeadroom(*right, config.walkableHeight))
-                            continue;
-                        append(x, z, neighbourX, neighbourZ, *left, *right);
-                    }
-                }
-            }
-        }
-    }
-    return links;
 }
 
 std::optional<TraversalLinkSelection>
@@ -366,6 +238,18 @@ selectAttachedTraversalLinks(const TraversalLinkBuffer& candidates,
         }
         if (projectedStart->polygon == projectedEnd->polygon)
             continue;
+
+        const float deltaX = projectedEnd->position[0] - projectedStart->position[0];
+        const float deltaZ = projectedEnd->position[2] - projectedStart->position[2];
+        const float horizontalDistance = std::sqrt(deltaX * deltaX + deltaZ * deltaZ);
+        const float heightChange = projectedEnd->position[1] - projectedStart->position[1];
+        const float maximumVerticalDistance =
+            heightChange < 0.0F ? settings.maximumFallDistance : settings.maximumJumpRise;
+        if (horizontalDistance > settings.maximumJumpDistance + sourceParameters.cs
+            || std::abs(heightChange) > maximumVerticalDistance + sourceParameters.ch) {
+            recordRejected(index, start, end, true, true);
+            continue;
+        }
 
         const float midpointX = (projectedStart->position[0] + projectedEnd->position[0]) * 0.5F;
         const float midpointZ = (projectedStart->position[2] + projectedEnd->position[2]) * 0.5F;

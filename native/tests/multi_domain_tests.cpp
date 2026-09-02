@@ -64,6 +64,24 @@ private:
     std::uint64_t revision_{};
     float minimumClearance_{};
 };
+
+class FailingProvider final : public beyond_the_stars::INavigationProvider {
+public:
+    beyond_the_stars::NavDomain domain() const noexcept override {
+        return beyond_the_stars::navigation_domains::ground;
+    }
+    bool valid() const noexcept override {
+        return true;
+    }
+    beyond_the_stars::Aabb bounds() const noexcept override {
+        return {{-2.0F, -2.0F, -2.0F}, {2.0F, 2.0F, 2.0F}};
+    }
+    beyond_the_stars::PathResult findPath(beyond_the_stars::Vec3,
+                                          beyond_the_stars::Vec3,
+                                          const beyond_the_stars::QueryOptions&) const override {
+        return {beyond_the_stars::PathStatus::noPath, {}, "precise provider extraction failure"};
+    }
+};
 } // namespace
 
 int main() {
@@ -198,6 +216,14 @@ int main() {
     invalid.maximumHighLevelExpansions = 0;
     ok &= require(planner.findPath({}, {}, {}, invalid).query.status == PathStatus::invalidRequest,
                   "high-level search budgets must be explicit and non-zero");
+
+    MultiDomainPlanner failingPlanner;
+    const auto failingProvider =
+        failingPlanner.registerProvider(std::make_shared<FailingProvider>());
+    const auto providerFailure = failingPlanner.findPath({}, {1.0F, 0.0F, 0.0F});
+    ok &= require(failingProvider && providerFailure.query.status == PathStatus::noPath
+                      && providerFailure.query.message == "precise provider extraction failure",
+                  "multi-domain failures must preserve the provider's actionable diagnostic");
     ok &= require(planner.unregisterProvider(*volume) && planner.transitions().empty()
                       && !planner.provider(*volume),
                   "unregistering a provider must remove its dangling transitions");

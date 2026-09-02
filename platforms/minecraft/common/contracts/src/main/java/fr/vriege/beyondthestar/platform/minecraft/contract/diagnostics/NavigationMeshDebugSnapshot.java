@@ -8,6 +8,7 @@ import java.util.Optional;
 /** Immutable engine-neutral rendering view of the native ground mesh and last Detour query. */
 public record NavigationMeshDebugSnapshot(
         NavigationMeshQueryState queryState,
+        NavigationPathExtractionFailure extractionFailure,
         WorldVector queryStart,
         WorldVector queryGoal,
         Optional<WorldVector> projectedStart,
@@ -20,6 +21,7 @@ public record NavigationMeshDebugSnapshot(
         List<NavigationMeshLink> links) {
     public NavigationMeshDebugSnapshot {
         Objects.requireNonNull(queryState, "queryState");
+        Objects.requireNonNull(extractionFailure, "extractionFailure");
         Objects.requireNonNull(queryStart, "queryStart");
         Objects.requireNonNull(queryGoal, "queryGoal");
         Objects.requireNonNull(projectedStart, "projectedStart");

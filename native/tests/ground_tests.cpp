@@ -5,12 +5,35 @@
 #include <cstdlib>
 #include <iostream>
 #include <memory>
+#include <vector>
 
 namespace {
 bool require(bool condition, const char* message) {
     if (!condition)
         std::cerr << message << '\n';
     return condition;
+}
+
+void appendHorizontalQuad(std::vector<beyond_the_stars::Triangle>& triangles,
+                          float minimumX,
+                          float minimumY,
+                          float maximumX,
+                          float maximumY,
+                          float height,
+                          bool walkable = true) {
+    using beyond_the_stars::Triangle;
+    const Triangle first{{minimumX, minimumY, height},
+                         walkable ? beyond_the_stars::Vec3{maximumX, maximumY, height}
+                                  : beyond_the_stars::Vec3{minimumX, maximumY, height},
+                         walkable ? beyond_the_stars::Vec3{minimumX, maximumY, height}
+                                  : beyond_the_stars::Vec3{maximumX, maximumY, height}};
+    const Triangle second{{minimumX, minimumY, height},
+                          walkable ? beyond_the_stars::Vec3{maximumX, minimumY, height}
+                                   : beyond_the_stars::Vec3{maximumX, maximumY, height},
+                          walkable ? beyond_the_stars::Vec3{maximumX, maximumY, height}
+                                   : beyond_the_stars::Vec3{maximumX, minimumY, height}};
+    triangles.push_back(first);
+    triangles.push_back(second);
 }
 } // namespace
 
@@ -265,6 +288,87 @@ int main() {
                   "successive off-mesh links must expose their actual executable endpoints");
     ok &= require(terracedBuild.field.generatedLinkCount < steppedSettings.maximumGeneratedLinks,
                   "automatic traversal clustering must avoid exhausting the link budget");
+
+    GroundBuildSettings extractionDiagnosticSettings = steppedSettings;
+    extractionDiagnosticSettings.maximumStraightPathPoints = 2;
+    GroundNavigationProvider extractionDiagnosticProvider;
+    const auto extractionDiagnosticBuild = extractionDiagnosticProvider.build(
+        terracedFloor, {{-6.0F, -2.0F, -1.0F}, {6.0F, 2.0F, 4.0F}}, extractionDiagnosticSettings);
+    const auto extractionDiagnosticPath =
+        extractionDiagnosticProvider.findPath({-5.0F, 0.0F, 0.0F}, {5.0F, 0.0F, 2.0F});
+    const GroundDebugSnapshot extractionDiagnostic = extractionDiagnosticProvider.debugSnapshot();
+    ok &= require(
+        extractionDiagnosticBuild && extractionDiagnosticPath.status == PathStatus::budgetExceeded
+            && extractionDiagnostic.queryState == GroundDebugQueryState::pathExtractionFailed
+            && extractionDiagnostic.extractionFailure
+                   == GroundPathExtractionFailure::straightPathPointBudget,
+        "ground diagnostics must identify the exact path-extraction operation that failed");
+
+    GroundBuildSettings traversalSettings = steppedSettings;
+    traversalSettings.maximumJumpDistance = 2.0F;
+    traversalSettings.maximumFallDistance = 1.25F;
+    traversalSettings.maximumGeneratedLinks = 256;
+
+    std::vector<Triangle> diagonalGeometry;
+    appendHorizontalQuad(diagonalGeometry, -3.0F, -3.0F, -0.25F, -0.25F, 0.0F);
+    appendHorizontalQuad(diagonalGeometry, 0.25F, 0.25F, 3.0F, 3.0F, 1.0F);
+    GroundNavigationProvider diagonalProvider;
+    const auto diagonalBuild = diagonalProvider.build(TriangleSoup(diagonalGeometry),
+                                                      {{-3.0F, -3.0F, -1.0F}, {3.0F, 3.0F, 3.0F}},
+                                                      traversalSettings);
+    const auto diagonalPath = diagonalProvider.findPath({-1.5F, -1.5F, 0.0F}, {1.5F, 1.5F, 1.0F});
+    const auto diagonalDescentPath =
+        diagonalProvider.findPath({1.5F, 1.5F, 1.0F}, {-1.5F, -1.5F, 0.0F});
+    bool containsDiagonalJump = diagonalBuild && diagonalPath;
+    if (containsDiagonalJump) {
+        containsDiagonalJump = false;
+        for (std::size_t index = 1; index < diagonalPath.path.points.size(); ++index) {
+            const Vec3 delta = diagonalPath.path.points[index].position
+                               - diagonalPath.path.points[index - 1].position;
+            if (delta.z > traversalSettings.maximumClimb && std::abs(delta.x) > 0.1F
+                && std::abs(delta.y) > 0.1F) {
+                containsDiagonalJump = true;
+                break;
+            }
+        }
+    }
+    if (!containsDiagonalJump || !diagonalDescentPath)
+        std::cerr << "diagonal build=" << static_cast<int>(diagonalBuild.status)
+                  << " links=" << diagonalBuild.field.generatedLinkCount
+                  << " path=" << static_cast<int>(diagonalPath.status)
+                  << " message=" << diagonalPath.message
+                  << " descent_path=" << static_cast<int>(diagonalDescentPath.status)
+                  << " descent_message=" << diagonalDescentPath.message << '\n';
+    ok &= require(containsDiagonalJump && diagonalDescentPath,
+                  "automatic traversal links must connect diagonally separated platforms in both "
+                  "directions");
+
+    std::vector<Triangle> gapGeometry;
+    appendHorizontalQuad(gapGeometry, -3.0F, -1.5F, -0.5F, 1.5F, 0.0F);
+    appendHorizontalQuad(gapGeometry, 0.5F, -1.5F, 3.0F, 1.5F, 0.0F);
+    GroundNavigationProvider gapProvider;
+    const auto gapBuild = gapProvider.build(
+        TriangleSoup(gapGeometry), {{-3.0F, -1.5F, -1.0F}, {3.0F, 1.5F, 3.0F}}, traversalSettings);
+    const auto gapPath = gapProvider.findPath({-2.0F, 0.0F, 0.0F}, {2.0F, 0.0F, 0.0F});
+    if (!gapPath)
+        std::cerr << "gap build=" << static_cast<int>(gapBuild.status)
+                  << " links=" << gapBuild.field.generatedLinkCount
+                  << " path=" << static_cast<int>(gapPath.status) << " message=" << gapPath.message
+                  << '\n';
+    ok &= require(gapBuild && gapPath && gapBuild.field.generatedLinkCount > 0,
+                  "automatic traversal links must bridge reachable horizontal gaps");
+
+    std::vector<Triangle> obstructedGeometry = gapGeometry;
+    appendHorizontalQuad(obstructedGeometry, -1.0F, -1.5F, 1.0F, 1.5F, 1.0F, false);
+    GroundNavigationProvider obstructedProvider;
+    const auto obstructedBuild =
+        obstructedProvider.build(TriangleSoup(obstructedGeometry),
+                                 {{-3.0F, -1.5F, -1.0F}, {3.0F, 1.5F, 3.0F}},
+                                 traversalSettings);
+    const auto obstructedPath =
+        obstructedProvider.findPath({-2.0F, 0.0F, 0.0F}, {2.0F, 0.0F, 0.0F});
+    ok &= require(obstructedBuild && obstructedPath.status == PathStatus::noPath,
+                  "trajectory validation must reject jumps blocked by low overhead geometry");
 
     const auto svo =
         Volume::empty({{4.0F, -4.0F, -4.0F}, {12.0F, 4.0F, 4.0F}}, {1.0F, 0.0F, 1'024});

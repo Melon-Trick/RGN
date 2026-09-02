@@ -137,6 +137,7 @@ public final class NavigationFailureReportJson {
 
         Map<String, Object> result = object();
         result.put("queryState", snapshot.queryState().name());
+        result.put("extractionFailure", snapshot.extractionFailure().name());
         result.put("connectivityAssessment", connectivityAssessment(snapshot));
         result.put("queryStart", vector(snapshot.queryStart()));
         result.put("queryGoal", vector(snapshot.queryGoal()));

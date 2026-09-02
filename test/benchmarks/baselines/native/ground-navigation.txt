@@ -1,7 +1,8 @@
 ground_polygons=53
+ground_generated_links=84
 ground_build_ms=17.439
 queries=100
 queries_succeeded=100
 query_total_ms=47.1744
 query_average_us=471.744
-checksum=27826500
+checksum=27562900

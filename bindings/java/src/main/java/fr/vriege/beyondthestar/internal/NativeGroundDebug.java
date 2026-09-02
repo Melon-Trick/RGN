@@ -10,6 +10,7 @@ import fr.vriege.beyondthestar.navigation.ground.GroundDebugPolygon;
 import fr.vriege.beyondthestar.navigation.ground.GroundDebugQueryState;
 import fr.vriege.beyondthestar.navigation.ground.GroundDebugSnapshot;
 import fr.vriege.beyondthestar.navigation.ground.GroundDebugTile;
+import fr.vriege.beyondthestar.navigation.ground.GroundPathExtractionFailure;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.ArrayList;
@@ -81,6 +82,7 @@ public final class NativeGroundDebug {
 
         return new GroundDebugSnapshot(
                 queryState(info.get(JAVA_INT, NativeAbi.GroundDebugInfo.QUERY_STATE)),
+                extractionFailure(info.get(JAVA_INT, NativeAbi.GroundDebugInfo.EXTRACTION_FAILURE)),
                 NativeMemory.readVec3(info, NativeAbi.GroundDebugInfo.QUERY_START),
                 NativeMemory.readVec3(info, NativeAbi.GroundDebugInfo.QUERY_GOAL),
                 optionalVec3(
@@ -91,6 +93,14 @@ public final class NativeGroundDebug {
                 tiles,
                 polygons,
                 links);
+    }
+
+    private static GroundPathExtractionFailure extractionFailure(int value) {
+        GroundPathExtractionFailure[] failures = GroundPathExtractionFailure.values();
+        if (value < 0 || value >= failures.length) {
+            throw new IllegalStateException("unknown native ground extraction failure " + value);
+        }
+        return failures[value];
     }
 
     private static Optional<Vec3> optionalVec3(MemorySegment info, long presenceOffset, long valueOffset) {

@@ -178,6 +178,8 @@ int main(int argumentCount, char** arguments) {
     BTS_EMIT_OFFSET(BtsGroundNavigationInfo, generated_link_count);
     BTS_EMIT_SIZE(BtsGroundDebugSnapshotInfo);
     BTS_EMIT_OFFSET(BtsGroundDebugSnapshotInfo, query_state);
+    if (!abi17)
+        BTS_EMIT_OFFSET(BtsGroundDebugSnapshotInfo, extraction_failure);
     BTS_EMIT_OFFSET(BtsGroundDebugSnapshotInfo, query_start);
     BTS_EMIT_OFFSET(BtsGroundDebugSnapshotInfo, tile_count);
     BTS_EMIT_OFFSET(BtsGroundDebugSnapshotInfo, corridor_polygon_count);

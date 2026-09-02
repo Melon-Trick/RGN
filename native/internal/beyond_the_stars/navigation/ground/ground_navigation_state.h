@@ -11,6 +11,7 @@ namespace beyond_the_stars {
 struct GroundNavigationProvider::Implementation {
     struct QueryTrace {
         GroundDebugQueryState state{GroundDebugQueryState::none};
+        GroundPathExtractionFailure extractionFailure{GroundPathExtractionFailure::none};
         Vec3 start{};
         Vec3 goal{};
         Vec3 projectedStart{};

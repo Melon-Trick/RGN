@@ -1,0 +1,367 @@
+#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#include <beyond_the_stars/navigation/ground/traversal/ground_traversal_link_builder.h>
+
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <ground_builder.h>
+
+namespace beyond_the_stars::ground {
+namespace {
+
+constexpr int directionCount = 16;
+constexpr float pi = 3.14159265358979323846F;
+
+[[nodiscard]] bool inside(const btsGroundBuildHeightfield& field, int x, int z) noexcept {
+    return x >= 0 && z >= 0 && x < field.width && z < field.height;
+}
+
+[[nodiscard]] bool hasHeadroom(const btsGroundBuildSpan& span, int requiredHeight) noexcept {
+    return !span.next
+           || static_cast<int>(span.next->smin) - static_cast<int>(span.smax) >= requiredHeight;
+}
+
+[[nodiscard]] float surfaceHeight(const btsGroundBuildHeightfield& field,
+                                  const btsGroundBuildConfig& config,
+                                  const btsGroundBuildSpan& span) noexcept {
+    return field.bmin[1] + static_cast<float>(span.smax) * config.ch;
+}
+
+[[nodiscard]] const btsGroundBuildSpan* nearestWalkableSpan(const btsGroundBuildHeightfield& field,
+                                                            const btsGroundBuildConfig& config,
+                                                            int x,
+                                                            int z,
+                                                            float height,
+                                                            float maximumDifference) noexcept {
+    if (!inside(field, x, z))
+        return nullptr;
+    const btsGroundBuildSpan* result{};
+    float bestDifference = maximumDifference + config.ch;
+    for (const btsGroundBuildSpan* span = field.spans[x + z * field.width]; span;
+         span = span->next) {
+        if (span->area == BTS_GROUND_BUILD_NULL_AREA || !hasHeadroom(*span, config.walkableHeight))
+            continue;
+        const float difference = std::abs(surfaceHeight(field, config, *span) - height);
+        if (difference <= maximumDifference && difference < bestDifference) {
+            result = span;
+            bestDifference = difference;
+        }
+    }
+    return result;
+}
+
+[[nodiscard]] bool isBoundarySurface(const btsGroundBuildHeightfield& field,
+                                     const btsGroundBuildConfig& config,
+                                     int x,
+                                     int z,
+                                     const btsGroundBuildSpan& span,
+                                     float maximumClimb) noexcept {
+    const float height = surfaceHeight(field, config, span);
+    constexpr std::array<std::array<int, 2>, 8> neighbours{{
+        {{-1, -1}},
+        {{0, -1}},
+        {{1, -1}},
+        {{-1, 0}},
+        {{1, 0}},
+        {{-1, 1}},
+        {{0, 1}},
+        {{1, 1}},
+    }};
+    return std::ranges::any_of(neighbours, [&](const auto& offset) {
+        return !nearestWalkableSpan(
+            field, config, x + offset[0], z + offset[1], height, maximumClimb);
+    });
+}
+
+[[nodiscard]] bool hasContinuousGroundRoute(const btsGroundBuildHeightfield& field,
+                                            const btsGroundBuildConfig& config,
+                                            int startX,
+                                            int startZ,
+                                            float startHeight,
+                                            int endX,
+                                            int endZ,
+                                            float maximumClimb) noexcept {
+    const int deltaX = endX - startX;
+    const int deltaZ = endZ - startZ;
+    const int steps = std::max(std::abs(deltaX), std::abs(deltaZ));
+    float height = startHeight;
+    int previousX = startX;
+    int previousZ = startZ;
+    for (int step = 1; step <= steps; ++step) {
+        const float progress = static_cast<float>(step) / static_cast<float>(steps);
+        const int x = startX + static_cast<int>(std::lround(static_cast<float>(deltaX) * progress));
+        const int z = startZ + static_cast<int>(std::lround(static_cast<float>(deltaZ) * progress));
+        if (x != previousX && z != previousZ) {
+            if (!nearestWalkableSpan(field, config, x, previousZ, height, maximumClimb)
+                || !nearestWalkableSpan(field, config, previousX, z, height, maximumClimb))
+                return false;
+        }
+        const btsGroundBuildSpan* surface =
+            nearestWalkableSpan(field, config, x, z, height, maximumClimb);
+        if (!surface)
+            return false;
+        height = surfaceHeight(field, config, *surface);
+        previousX = x;
+        previousZ = z;
+    }
+    return true;
+}
+
+[[nodiscard]] bool columnIntersectsAgent(const btsGroundBuildHeightfield& field,
+                                         const btsGroundBuildConfig& config,
+                                         int x,
+                                         int z,
+                                         float feet,
+                                         float height) noexcept {
+    if (!inside(field, x, z))
+        return true;
+    const float bodyBottom = feet + config.ch * 0.25F;
+    const float bodyTop = feet + height - config.ch * 0.25F;
+    for (const btsGroundBuildSpan* span = field.spans[x + z * field.width]; span;
+         span = span->next) {
+        const float solidBottom = field.bmin[1] + static_cast<float>(span->smin) * config.ch;
+        const float solidTop = field.bmin[1] + static_cast<float>(span->smax) * config.ch;
+        if (solidTop > bodyBottom && solidBottom < bodyTop)
+            return true;
+    }
+    return false;
+}
+
+[[nodiscard]] bool trajectoryClear(const btsGroundBuildHeightfield& field,
+                                   const btsGroundBuildConfig& config,
+                                   const GroundBuildSettings& settings,
+                                   const std::array<float, 3>& start,
+                                   const std::array<float, 3>& end,
+                                   bool jumping) noexcept {
+    const float deltaX = end[0] - start[0];
+    const float deltaZ = end[2] - start[2];
+    const float horizontalDistance = std::sqrt(deltaX * deltaX + deltaZ * deltaZ);
+    const int samples = std::max(
+        4, static_cast<int>(std::ceil(horizontalDistance / std::max(config.cs * 0.4F, 0.025F))));
+    const float heightChange = end[1] - start[1];
+    const float lift =
+        jumping ? std::max(config.ch, settings.maximumJumpRise - std::abs(heightChange) * 0.5F)
+                : std::min(0.25F, settings.maximumJumpRise * 0.25F);
+    const int footprintRadius = static_cast<int>(std::ceil(settings.agentRadius / config.cs));
+    const float footprintLimit = settings.agentRadius + config.cs * 0.5F;
+    const float footprintLimitSquared = footprintLimit * footprintLimit;
+
+    for (int sample = 1; sample < samples; ++sample) {
+        const float progress = static_cast<float>(sample) / static_cast<float>(samples);
+        const float x = start[0] + deltaX * progress;
+        const float z = start[2] + deltaZ * progress;
+        float feet{};
+        if (jumping) {
+            feet = start[1] + heightChange * progress + 4.0F * lift * progress * (1.0F - progress);
+        } else {
+            const float ledgeClearance =
+                std::min(0.8F, (settings.agentRadius + config.cs * 0.5F) / horizontalDistance);
+            const float fallingProgress =
+                std::max(0.0F, progress - ledgeClearance) / (1.0F - ledgeClearance);
+            feet = start[1] + heightChange * fallingProgress * fallingProgress;
+        }
+        const int centerX = static_cast<int>(std::floor((x - field.bmin[0]) / config.cs));
+        const int centerZ = static_cast<int>(std::floor((z - field.bmin[2]) / config.cs));
+        for (int offsetZ = -footprintRadius; offsetZ <= footprintRadius; ++offsetZ) {
+            for (int offsetX = -footprintRadius; offsetX <= footprintRadius; ++offsetX) {
+                const float sampleX = static_cast<float>(offsetX) * config.cs;
+                const float sampleZ = static_cast<float>(offsetZ) * config.cs;
+                if (sampleX * sampleX + sampleZ * sampleZ > footprintLimitSquared)
+                    continue;
+                if (columnIntersectsAgent(field,
+                                          config,
+                                          centerX + offsetX,
+                                          centerZ + offsetZ,
+                                          feet,
+                                          settings.agentHeight))
+                    return false;
+            }
+        }
+    }
+    return true;
+}
+
+[[nodiscard]] std::uint64_t candidateHash(int x,
+                                          int z,
+                                          const std::array<float, 3>& start,
+                                          const std::array<float, 3>& end,
+                                          unsigned int kind) noexcept {
+    std::uint64_t value = static_cast<std::uint64_t>(static_cast<unsigned int>(x));
+    value = (value << 32U) ^ static_cast<unsigned int>(z);
+    value ^= static_cast<std::uint64_t>(std::bit_cast<unsigned int>(start[1])) << 1U;
+    value ^= static_cast<std::uint64_t>(std::bit_cast<unsigned int>(end[1])) << 17U;
+    value ^= static_cast<std::uint64_t>(kind) << 63U;
+    value ^= value >> 30U;
+    value *= UINT64_C(0xbf58476d1ce4e5b9);
+    value ^= value >> 27U;
+    value *= UINT64_C(0x94d049bb133111eb);
+    return value ^ (value >> 31U);
+}
+
+} // namespace
+
+TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heightfield,
+                                           const btsGroundBuildConfig& config,
+                                           const GroundBuildSettings& settings,
+                                           std::size_t maximumCandidates) {
+    TraversalLinkBuffer links;
+    if (maximumCandidates == 0 || settings.maximumJumpDistance < config.cs)
+        return links;
+
+    links.reserve(maximumCandidates);
+    std::uint64_t observedCandidates{};
+    const float attachmentRadius =
+        std::max(config.cs,
+                 std::min(settings.maximumJumpDistance,
+                          std::max(settings.agentRadius + config.cs * 2.0F, config.cs * 2.0F)));
+    const float maximumJumpRise = settings.maximumJumpRise + config.ch * 0.5F;
+    const float maximumFallDistance = settings.maximumFallDistance + config.ch * 0.5F;
+    const int maximumDistanceCells =
+        std::max(1, static_cast<int>(std::ceil(settings.maximumJumpDistance / config.cs)));
+
+    const auto appendDirected = [&](int x,
+                                    int z,
+                                    const std::array<float, 3>& start,
+                                    const std::array<float, 3>& end,
+                                    unsigned int kind) {
+        ++observedCandidates;
+        const std::uint64_t hash = candidateHash(x, z, start, end, kind);
+        const std::size_t slot = links.size() < maximumCandidates
+                                     ? links.size()
+                                     : static_cast<std::size_t>(hash % observedCandidates);
+        if (slot >= maximumCandidates)
+            return;
+        if (slot == links.size()) {
+            links.vertices.resize(links.vertices.size() + 6U);
+            links.radii.push_back(attachmentRadius);
+            links.flags.push_back(1);
+            links.areas.push_back(0);
+            links.directions.push_back(0);
+            links.identifiers.push_back(static_cast<unsigned int>(slot + 1U));
+        }
+        const std::size_t offset = slot * 6U;
+        std::copy(start.begin(),
+                  start.end(),
+                  links.vertices.begin() + static_cast<std::ptrdiff_t>(offset));
+        std::copy(end.begin(),
+                  end.end(),
+                  links.vertices.begin() + static_cast<std::ptrdiff_t>(offset + 3U));
+    };
+
+    const auto considerPair = [&](int x,
+                                  int z,
+                                  const btsGroundBuildSpan& first,
+                                  int targetX,
+                                  int targetZ,
+                                  const btsGroundBuildSpan& second) {
+        const float firstHeight = surfaceHeight(heightfield, config, first);
+        const float secondHeight = surfaceHeight(heightfield, config, second);
+        if (hasContinuousGroundRoute(heightfield,
+                                     config,
+                                     x,
+                                     z,
+                                     firstHeight,
+                                     targetX,
+                                     targetZ,
+                                     settings.maximumClimb + config.ch * 0.5F))
+            return false;
+
+        const std::array<float, 3> firstPoint{
+            heightfield.bmin[0] + (static_cast<float>(x) + 0.5F) * config.cs,
+            firstHeight,
+            heightfield.bmin[2] + (static_cast<float>(z) + 0.5F) * config.cs};
+        const std::array<float, 3> secondPoint{
+            heightfield.bmin[0] + (static_cast<float>(targetX) + 0.5F) * config.cs,
+            secondHeight,
+            heightfield.bmin[2] + (static_cast<float>(targetZ) + 0.5F) * config.cs};
+        const float heightChange = secondHeight - firstHeight;
+        bool accepted{};
+        if (heightChange <= maximumJumpRise && heightChange >= -maximumFallDistance
+            && trajectoryClear(heightfield,
+                               config,
+                               settings,
+                               firstPoint,
+                               secondPoint,
+                               heightChange >= -settings.maximumClimb)) {
+            appendDirected(x, z, firstPoint, secondPoint, 0U);
+            accepted = true;
+        }
+        if (-heightChange <= maximumJumpRise && -heightChange >= -maximumFallDistance
+            && trajectoryClear(heightfield,
+                               config,
+                               settings,
+                               secondPoint,
+                               firstPoint,
+                               -heightChange >= -settings.maximumClimb)) {
+            appendDirected(targetX, targetZ, secondPoint, firstPoint, 0U);
+            accepted = true;
+        }
+        return accepted;
+    };
+
+    for (int z = 0; z < heightfield.height; ++z) {
+        for (int x = 0; x < heightfield.width; ++x) {
+            for (const btsGroundBuildSpan* start = heightfield.spans[x + z * heightfield.width];
+                 start;
+                 start = start->next) {
+                if (start->area == BTS_GROUND_BUILD_NULL_AREA
+                    || !hasHeadroom(*start, config.walkableHeight)
+                    || !isBoundarySurface(heightfield,
+                                          config,
+                                          x,
+                                          z,
+                                          *start,
+                                          settings.maximumClimb + config.ch * 0.5F))
+                    continue;
+
+                for (int direction = 0; direction < directionCount; ++direction) {
+                    const float angle =
+                        pi * static_cast<float>(direction) / static_cast<float>(directionCount);
+                    int previousX{};
+                    int previousZ{};
+                    for (int distanceCells = 1; distanceCells <= maximumDistanceCells;
+                         ++distanceCells) {
+                        const int offsetX = static_cast<int>(
+                            std::lround(std::cos(angle) * static_cast<float>(distanceCells)));
+                        const int offsetZ = static_cast<int>(
+                            std::lround(std::sin(angle) * static_cast<float>(distanceCells)));
+                        if ((offsetX == previousX && offsetZ == previousZ)
+                            || (offsetX == 0 && offsetZ == 0))
+                            continue;
+                        previousX = offsetX;
+                        previousZ = offsetZ;
+                        const int targetX = x + offsetX;
+                        const int targetZ = z + offsetZ;
+                        if (!inside(heightfield, targetX, targetZ))
+                            continue;
+                        const float horizontalDistance =
+                            std::sqrt(static_cast<float>(offsetX * offsetX + offsetZ * offsetZ))
+                            * config.cs;
+                        if (horizontalDistance > settings.maximumJumpDistance + config.cs * 0.25F)
+                            continue;
+
+                        bool accepted{};
+                        for (const btsGroundBuildSpan* target =
+                                 heightfield.spans[targetX + targetZ * heightfield.width];
+                             target;
+                             target = target->next) {
+                            if (target->area == BTS_GROUND_BUILD_NULL_AREA
+                                || !hasHeadroom(*target, config.walkableHeight))
+                                continue;
+                            accepted =
+                                considerPair(x, z, *start, targetX, targetZ, *target) || accepted;
+                        }
+                        if (accepted)
+                            break;
+                    }
+                }
+            }
+        }
+    }
+    return links;
+}
+
+} // namespace beyond_the_stars::ground

@@ -106,6 +106,35 @@ BtsGroundDebugQueryState convertGroundDebugState(GroundDebugQueryState state) no
     return BTS_GROUND_DEBUG_QUERY_NONE;
 }
 
+BtsGroundPathExtractionFailure
+convertGroundExtractionFailure(GroundPathExtractionFailure failure) noexcept {
+    switch (failure) {
+        case GroundPathExtractionFailure::none:
+            return BTS_GROUND_EXTRACTION_NONE;
+        case GroundPathExtractionFailure::straightPathQuery:
+            return BTS_GROUND_EXTRACTION_STRAIGHT_PATH_QUERY;
+        case GroundPathExtractionFailure::straightPathPartial:
+            return BTS_GROUND_EXTRACTION_STRAIGHT_PATH_PARTIAL;
+        case GroundPathExtractionFailure::straightPathPointBudget:
+            return BTS_GROUND_EXTRACTION_STRAIGHT_PATH_POINT_BUDGET;
+        case GroundPathExtractionFailure::emptyStraightPath:
+            return BTS_GROUND_EXTRACTION_EMPTY_STRAIGHT_PATH;
+        case GroundPathExtractionFailure::unresolvedOffMeshConnection:
+            return BTS_GROUND_EXTRACTION_UNRESOLVED_OFF_MESH_CONNECTION;
+        case GroundPathExtractionFailure::offMeshEndpointExtraction:
+            return BTS_GROUND_EXTRACTION_OFF_MESH_ENDPOINT;
+        case GroundPathExtractionFailure::traversalEnvelope:
+            return BTS_GROUND_EXTRACTION_TRAVERSAL_ENVELOPE;
+        case GroundPathExtractionFailure::surfaceProjection:
+            return BTS_GROUND_EXTRACTION_SURFACE_PROJECTION;
+        case GroundPathExtractionFailure::verticalDiscontinuity:
+            return BTS_GROUND_EXTRACTION_VERTICAL_DISCONTINUITY;
+        case GroundPathExtractionFailure::outputPointBudget:
+            return BTS_GROUND_EXTRACTION_OUTPUT_POINT_BUDGET;
+    }
+    return BTS_GROUND_EXTRACTION_NONE;
+}
+
 } // namespace
 #endif
 
@@ -254,6 +283,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_ground_debug_snapshot_get_info(
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid ground debug info request");
     const auto& value = snapshot->value;
     outputInfo->query_state = convertGroundDebugState(value.queryState);
+    outputInfo->extraction_failure = convertGroundExtractionFailure(value.extractionFailure);
     outputInfo->has_projected_start = value.hasProjectedStart ? 1U : 0U;
     outputInfo->has_projected_goal = value.hasProjectedGoal ? 1U : 0U;
     outputInfo->query_start = convert(value.queryStart);

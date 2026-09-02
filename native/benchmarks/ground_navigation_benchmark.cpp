@@ -52,6 +52,10 @@ int main() {
     settings.mergedRegionSize = 12;
     settings.maximumPathPolygons = 8'192;
     settings.maximumStraightPathPoints = 4'096;
+    settings.maximumJumpRise = 1.25F;
+    settings.maximumJumpDistance = 2.0F;
+    settings.maximumFallDistance = 3.0F;
+    settings.maximumGeneratedLinks = 8'192;
     GroundNavigationProvider provider;
 
     const auto buildStart = Clock::now();
@@ -88,6 +92,7 @@ int main() {
         std::chrono::duration<double, std::milli>(Clock::now() - queryStart).count();
 
     std::cout << "ground_polygons=" << built.field.polygonCount << '\n'
+              << "ground_generated_links=" << built.field.generatedLinkCount << '\n'
               << "ground_build_ms=" << buildMilliseconds << '\n'
               << "queries=" << queryCount << '\n'
               << "queries_succeeded=" << succeeded << '\n'

@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshDebugSnapshot;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshLink;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshQueryState;
+import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationPathExtractionFailure;
 import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementActuation;
 import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementGuidance;
 import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementKeyChord;
@@ -74,6 +75,7 @@ final class NavigationFailureReporterTest {
                 7L,
                 new NavigationMeshDebugSnapshot(
                         NavigationMeshQueryState.CORRIDOR_FAILED,
+                        NavigationPathExtractionFailure.NONE,
                         start,
                         goal,
                         Optional.of(start),

@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.8. */
+/** Canonical 64-bit memory contract for native ABI 1.9. */
 public final class NativeAbi {
     public static final int POINTER_SIZE = 8;
 
@@ -405,6 +405,7 @@ public final class NativeAbi {
         public static final long QUERY_STATE = 8;
         public static final long HAS_PROJECTED_START = 12;
         public static final long HAS_PROJECTED_GOAL = 16;
+        public static final long EXTRACTION_FAILURE = 20;
         public static final long QUERY_START = 24;
         public static final long QUERY_GOAL = 36;
         public static final long PROJECTED_START = 48;
@@ -782,6 +783,7 @@ public final class NativeAbi {
                 entry("BtsGroundNavigationInfo.polygon_count", GroundInfo.POLYGON_COUNT),
                 entry("BtsGroundNavigationInfo.generated_link_count", GroundInfo.GENERATED_LINK_COUNT),
                 entry("BtsGroundDebugSnapshotInfo.query_state", GroundDebugInfo.QUERY_STATE),
+                entry("BtsGroundDebugSnapshotInfo.extraction_failure", GroundDebugInfo.EXTRACTION_FAILURE),
                 entry("BtsGroundDebugSnapshotInfo.query_start", GroundDebugInfo.QUERY_START),
                 entry("BtsGroundDebugSnapshotInfo.tile_count", GroundDebugInfo.TILE_COUNT),
                 entry("BtsGroundDebugSnapshotInfo.corridor_polygon_count", GroundDebugInfo.CORRIDOR_POLYGON_COUNT),

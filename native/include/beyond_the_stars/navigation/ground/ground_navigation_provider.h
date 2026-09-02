@@ -89,6 +89,21 @@ enum class GroundDebugQueryState : std::uint32_t {
     success,
 };
 
+/// Exact operation that prevented a polygon corridor from becoming an executable surface path.
+enum class GroundPathExtractionFailure : std::uint32_t {
+    none,
+    straightPathQuery,
+    straightPathPartial,
+    straightPathPointBudget,
+    emptyStraightPath,
+    unresolvedOffMeshConnection,
+    offMeshEndpointExtraction,
+    traversalEnvelope,
+    surfaceProjection,
+    verticalDiscontinuity,
+    outputPointBudget,
+};
+
 /// One BTS Ground Query tile exposed without leaking BTS Ground Query types through the public API.
 struct GroundDebugTile {
     Aabb bounds{};
@@ -127,6 +142,7 @@ struct GroundDebugLink {
 /// Immutable renderer/tooling view of the baked ground mesh and last query attempt.
 struct GroundDebugSnapshot {
     GroundDebugQueryState queryState{GroundDebugQueryState::none};
+    GroundPathExtractionFailure extractionFailure{GroundPathExtractionFailure::none};
     Vec3 queryStart{};
     Vec3 queryGoal{};
     Vec3 projectedStart{};

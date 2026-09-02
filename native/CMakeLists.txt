@@ -19,6 +19,16 @@ option(BEYONDTHESTARS_WARNINGS_AS_ERRORS
     ${BEYONDTHESTARS_NATIVE_STANDALONE})
 option(BEYONDTHESTARS_ENABLE_PROFILING
     "Preserve native call stacks for sampling profilers" OFF)
+option(BEYONDTHESTARS_MINGW_STATIC_RUNTIME
+    "Embed the MinGW runtime in native Windows artifacts" ON)
+
+# Native Windows artifacts must remain runnable outside the compiler's bin
+# directory (CLion, CTest, Minecraft and foreign-language hosts all launch
+# them from different working directories).  Make that deployment property
+# uniform instead of relying on each launcher to repair PATH.
+if(MINGW AND BEYONDTHESTARS_MINGW_STATIC_RUNTIME)
+    add_link_options(-static -static-libgcc -static-libstdc++)
+endif()
 
 if(BEYONDTHESTARS_ENABLE_PROFILING)
     if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
@@ -144,16 +154,6 @@ target_include_directories(beyond_the_stars_c
         "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
 target_compile_definitions(beyond_the_stars_c
     PUBLIC BTS_NATIVE_SHARED=1)
-
-# The C ABI is the deployment boundary used by Java and future language
-# bindings. MinGW must not leak its compiler runtime DLLs into that contract:
-# consumers should only need the BeyondTheStars library itself.
-if(MINGW)
-    target_link_options(beyond_the_stars_c PRIVATE
-        -static
-        -static-libgcc
-        -static-libstdc++)
-endif()
 
 if(BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE)
     target_compile_definitions(beyond_the_stars_native

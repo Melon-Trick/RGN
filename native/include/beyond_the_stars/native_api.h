@@ -78,7 +78,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 8,
+    BTS_NATIVE_ABI_VERSION_MINOR = 9,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -402,6 +402,21 @@ enum {
     BTS_GROUND_DEBUG_QUERY_SUCCESS = 7
 };
 
+typedef int32_t BtsGroundPathExtractionFailure;
+enum {
+    BTS_GROUND_EXTRACTION_NONE = 0,
+    BTS_GROUND_EXTRACTION_STRAIGHT_PATH_QUERY = 1,
+    BTS_GROUND_EXTRACTION_STRAIGHT_PATH_PARTIAL = 2,
+    BTS_GROUND_EXTRACTION_STRAIGHT_PATH_POINT_BUDGET = 3,
+    BTS_GROUND_EXTRACTION_EMPTY_STRAIGHT_PATH = 4,
+    BTS_GROUND_EXTRACTION_UNRESOLVED_OFF_MESH_CONNECTION = 5,
+    BTS_GROUND_EXTRACTION_OFF_MESH_ENDPOINT = 6,
+    BTS_GROUND_EXTRACTION_TRAVERSAL_ENVELOPE = 7,
+    BTS_GROUND_EXTRACTION_SURFACE_PROJECTION = 8,
+    BTS_GROUND_EXTRACTION_VERTICAL_DISCONTINUITY = 9,
+    BTS_GROUND_EXTRACTION_OUTPUT_POINT_BUDGET = 10
+};
+
 typedef uint32_t BtsGroundDebugPolygonFlags;
 enum {
     BTS_GROUND_DEBUG_POLYGON_EXPLORED = UINT32_C(1) << 0,
@@ -430,7 +445,7 @@ typedef struct BtsGroundDebugSnapshotInfo {
     BtsGroundDebugQueryState query_state;
     uint32_t has_projected_start;
     uint32_t has_projected_goal;
-    uint32_t reserved;
+    BtsGroundPathExtractionFailure extraction_failure;
     BtsVec3 query_start;
     BtsVec3 query_goal;
     BtsVec3 projected_start;
@@ -697,7 +712,7 @@ typedef struct BtsNavigationEngineFrame {
     {sizeof(BtsGroundDebugSnapshotInfo),                                                           \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
      BTS_GROUND_DEBUG_QUERY_NONE,                                                                  \
-     0,                                                                                            \
+     BTS_GROUND_EXTRACTION_NONE,                                                                   \
      0,                                                                                            \
      0,                                                                                            \
      {0, 0, 0},                                                                                    \

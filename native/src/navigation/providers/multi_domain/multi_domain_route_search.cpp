@@ -13,6 +13,7 @@
 #include <limits>
 #include <optional>
 #include <queue>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -121,6 +122,15 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
     float bestGoalCost = std::numeric_limits<float>::infinity();
     std::size_t bestGoalNode = invalidIndex;
     Path bestGoalPath;
+    PathStatus providerFailureStatus{PathStatus::noPath};
+    std::string providerFailureMessage;
+    const auto rememberProviderFailure = [&](const PathResult& failure) {
+        if (!failure.message.empty()
+            && (providerFailureMessage.empty() || failure.status == PathStatus::budgetExceeded)) {
+            providerFailureStatus = failure.status;
+            providerFailureMessage = failure.message;
+        }
+    };
     while (!pending.empty() && expansions < settings.maximumHighLevelExpansions) {
         if (const auto status = interrupted(queryOptions))
             return interruptionResult(*status, expansions);
@@ -150,7 +160,8 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
                 bestGoalCost = current.cost + finalPath.path.cost;
                 bestGoalNode = current.node;
                 bestGoalPath = std::move(finalPath.path);
-            }
+            } else if (!usable(finalPath))
+                rememberProviderFailure(finalPath);
         }
 
         for (const std::size_t orientationIndex : graph.outgoing(currentNode.provider)) {
@@ -165,8 +176,10 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
                 currentProvider->findPath(currentNode.position, orientation.entry, queryOptions);
             if (segment.status == PathStatus::cancelled || segment.status == PathStatus::timedOut)
                 return interruptionResult(segment.status, expansions);
-            if (!usable(segment))
+            if (!usable(segment)) {
+                rememberProviderFailure(segment);
                 continue;
+            }
 
             const float candidate = current.cost + segment.path.cost
                                     + distance(orientation.entry, orientation.exit)
@@ -184,8 +197,13 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
     if (bestGoalNode == invalidIndex) {
         const bool exhausted =
             !pending.empty() && expansions >= settings.maximumHighLevelExpansions;
-        return {exhausted ? PathStatus::budgetExceeded : PathStatus::noPath,
-                exhausted ? "multi-domain expansion budget exhausted" : "no connected domain route",
+        const bool hasProviderFailure = !exhausted && !providerFailureMessage.empty();
+        return {exhausted            ? PathStatus::budgetExceeded
+                : hasProviderFailure ? providerFailureStatus
+                                     : PathStatus::noPath,
+                exhausted            ? "multi-domain expansion budget exhausted"
+                : hasProviderFailure ? providerFailureMessage
+                                     : "no connected domain route",
                 {},
                 expansions};
     }

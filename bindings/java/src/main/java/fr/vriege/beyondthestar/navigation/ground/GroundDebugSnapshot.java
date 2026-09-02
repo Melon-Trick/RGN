@@ -9,6 +9,7 @@ import java.util.Optional;
  * Immutable, bounded rendering snapshot of a ground mesh and its last Detour query.
  *
  * @param queryState last completed query stage
+ * @param extractionFailure exact path-extraction failure, or {@code NONE}
  * @param queryStart originally requested start
  * @param queryGoal originally requested goal
  * @param projectedStart start projected onto the ground mesh, when available
@@ -20,6 +21,7 @@ import java.util.Optional;
  */
 public record GroundDebugSnapshot(
         GroundDebugQueryState queryState,
+        GroundPathExtractionFailure extractionFailure,
         Vec3 queryStart,
         Vec3 queryGoal,
         Optional<Vec3> projectedStart,
@@ -31,6 +33,7 @@ public record GroundDebugSnapshot(
     /** Defensively copies every collection and validates optional values. */
     public GroundDebugSnapshot {
         Objects.requireNonNull(queryState, "queryState");
+        Objects.requireNonNull(extractionFailure, "extractionFailure");
         Objects.requireNonNull(queryStart, "queryStart");
         Objects.requireNonNull(queryGoal, "queryGoal");
         Objects.requireNonNull(projectedStart, "projectedStart");
