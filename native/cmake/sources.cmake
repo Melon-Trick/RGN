@@ -205,11 +205,15 @@ set(BEYONDTHESTARS_NATIVE_GROUND_INTERNAL_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_areas.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_assertions.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_contours.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_distance_field.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_filters.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_layer_region_filter.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_layers.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_mesh.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_mesh_detail.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_rasterization.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_region_filter.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_region_growth.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/build/ground_builder_regions.cpp")
 
 # Keep the explicit module manifests authoritative. A newly added translation
