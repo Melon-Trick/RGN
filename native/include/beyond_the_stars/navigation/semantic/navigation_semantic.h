@@ -37,7 +37,7 @@ enum class NavSemantic : std::uint8_t {
 /// Traversal semantics, action and cost attached to an area.
 struct NavAreaMetadata {
     NavSemantic semantic{NavSemantic::none};
-    NavAction action{};
+    NavAction action;
     float traversalCostMultiplier{1.0F};
     std::int32_t priority{};
     bool blocked{};

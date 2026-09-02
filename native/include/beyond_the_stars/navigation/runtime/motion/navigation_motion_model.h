@@ -71,6 +71,11 @@ struct NavigationMotionStep {
 /// NavigationMotionModelId; the navigation core does not encode gameplay movement kinds.
 class INavigationMotionModel {
 public:
+    INavigationMotionModel() = default;
+    INavigationMotionModel(const INavigationMotionModel&) = default;
+    INavigationMotionModel& operator=(const INavigationMotionModel&) = default;
+    INavigationMotionModel(INavigationMotionModel&&) = default;
+    INavigationMotionModel& operator=(INavigationMotionModel&&) = default;
     virtual ~INavigationMotionModel() = default;
     /// Returns a diagnostic model name whose storage outlives this object.
     [[nodiscard]] virtual std::string_view name() const noexcept = 0;

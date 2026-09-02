@@ -50,7 +50,7 @@ void rcFilterLowHangingWalkableObstacles(rcContext* context, const int walkableC
 
 				// If current span is not walkable, but there is walkable span just below it and the height difference
 				// is small enough for the agent to walk over, mark the current span as walkable too.
-				if (!walkable && previousWasWalkable && (int)span->smax - (int)previousSpan->smax <= walkableClimb)
+				if (!walkable && previousWasWalkable && static_cast<int>(span->smax) - static_cast<int>(previousSpan->smax) <= walkableClimb)
 				{
 					span->area = previousAreaID;
 				}
@@ -86,8 +86,8 @@ void rcFilterLedgeSpans(rcContext* context, const int walkableHeight, const int 
 					continue;
 				}
 
-				const int floor = (int)(span->smax);
-				const int ceiling = span->next ? (int)(span->next->smin) : MAX_HEIGHTFIELD_HEIGHT;
+				const int floor = static_cast<int>(span->smax);
+				const int ceiling = span->next ? static_cast<int>(span->next->smin) : MAX_HEIGHTFIELD_HEIGHT;
 
 				// The difference between this walkable area and the lowest neighbor walkable area.
 				// This is the difference between the current span and all neighbor spans that have
@@ -114,7 +114,7 @@ void rcFilterLedgeSpans(rcContext* context, const int walkableHeight, const int 
 
 					// The most we can step down to the neighbor is the walkableClimb distance.
 					// Start with the area under the neighbor span
-					int neighborCeiling = neighborSpan ? (int)neighborSpan->smin : MAX_HEIGHTFIELD_HEIGHT;
+					int neighborCeiling = neighborSpan ? static_cast<int>(neighborSpan->smin) : MAX_HEIGHTFIELD_HEIGHT;
 
 					// Skip neighbour if the gap between the spans is too small.
 					if (rcMin(ceiling, neighborCeiling) - floor >= walkableHeight)
@@ -126,8 +126,8 @@ void rcFilterLedgeSpans(rcContext* context, const int walkableHeight, const int 
 					// For each span in the neighboring column...
 					for (; neighborSpan != NULL; neighborSpan = neighborSpan->next)
 					{
-						const int neighborFloor = (int)neighborSpan->smax;
-						neighborCeiling = neighborSpan->next ? (int)neighborSpan->next->smin : MAX_HEIGHTFIELD_HEIGHT;
+						const int neighborFloor = static_cast<int>(neighborSpan->smax);
+						neighborCeiling = neighborSpan->next ? static_cast<int>(neighborSpan->next->smin) : MAX_HEIGHTFIELD_HEIGHT;
 
 						// Only consider neighboring areas that have enough overlap to be potentially traversable.
 						if (rcMin(ceiling, neighborCeiling) - rcMax(floor, neighborFloor) < walkableHeight)
@@ -189,8 +189,8 @@ void rcFilterWalkableLowHeightSpans(rcContext* context, const int walkableHeight
 		{
 			for (rcSpan* span = heightfield.spans[x + z*xSize]; span; span = span->next)
 			{
-				const int floor = (int)(span->smax);
-				const int ceiling = span->next ? (int)(span->next->smin) : MAX_HEIGHTFIELD_HEIGHT;
+				const int floor = static_cast<int>(span->smax);
+				const int ceiling = span->next ? static_cast<int>(span->next->smin) : MAX_HEIGHTFIELD_HEIGHT;
 				if (ceiling - floor < walkableHeight)
 				{
 					span->area = RC_NULL_AREA;

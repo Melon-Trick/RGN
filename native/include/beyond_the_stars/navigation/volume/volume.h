@@ -153,6 +153,9 @@ public:
     Volume(const Volume&) = delete;
     /// Volumes are identity-bearing and intentionally non-assignable.
     Volume& operator=(const Volume&) = delete;
+    /// Volumes retain stable identity and lock ownership, so moves are forbidden.
+    Volume(Volume&&) = delete;
+    Volume& operator=(Volume&&) = delete;
     /// Releases shared state after outstanding snapshots/readers release their references.
     ~Volume();
 

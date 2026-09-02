@@ -40,6 +40,11 @@ struct NavigationActionContext {
 /// Per-execution host extension for doors, jumps, teleports and arbitrary transitions.
 class INavigationActionHandler {
 public:
+    INavigationActionHandler() = default;
+    INavigationActionHandler(const INavigationActionHandler&) = default;
+    INavigationActionHandler& operator=(const INavigationActionHandler&) = default;
+    INavigationActionHandler(INavigationActionHandler&&) = default;
+    INavigationActionHandler& operator=(INavigationActionHandler&&) = default;
     virtual ~INavigationActionHandler() = default;
     /// Starts execution; false rejects it without entering update().
     [[nodiscard]] virtual bool begin(const NavigationActionContext& context) noexcept = 0;

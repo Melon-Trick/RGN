@@ -1173,7 +1173,8 @@ typedef struct BtsNativeApi {
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */
-static inline BtsNativeApi bts_native_api_init(void) {
+static inline BtsNativeApi
+bts_native_api_init(void) { // NOLINT(modernize-redundant-void-arg): C ABI.
 #ifdef __cplusplus
     BtsNativeApi api{};
     api.struct_size = static_cast<uint32_t>(sizeof(BtsNativeApi));

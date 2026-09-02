@@ -15,6 +15,11 @@ class Volume;
 /// providers through shared ownership, so their snapshots may outlive the originating world state.
 class INavigationProvider {
 public:
+    INavigationProvider() = default;
+    INavigationProvider(const INavigationProvider&) = default;
+    INavigationProvider& operator=(const INavigationProvider&) = default;
+    INavigationProvider(INavigationProvider&&) = default;
+    INavigationProvider& operator=(INavigationProvider&&) = default;
     virtual ~INavigationProvider() = default;
     /// Returns the movement/navigation domain served by this provider.
     [[nodiscard]] virtual NavDomain domain() const noexcept = 0;

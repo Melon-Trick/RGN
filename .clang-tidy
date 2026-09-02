@@ -66,8 +66,8 @@ Checks: >
   -readability-use-anyofallof,
   -portability-avoid-pragma-once
 WarningsAsErrors: '*'
-HeaderFilterRegex: '.*/(native|test/lab|test/benchmarks|tools/rerun)/(include|internal|src|tests|benchmarks|tools)/.*'
-ExcludeHeaderFilterRegex: '.*/(integrations|sdk|navigation/avoidance/reciprocal|navigation/ground/(build|query))/.*'
+HeaderFilterRegex: '.*[\\/](native|test[\\/]lab|test[\\/]benchmarks|tools[\\/]rerun)[\\/](include|internal|src|tests|benchmarks|tools)[\\/].*'
+ExcludeHeaderFilterRegex: '.*[\\/](integrations|sdk)[\\/].*'
 FormatStyle: file
 SystemHeaders: false
 CheckOptions:

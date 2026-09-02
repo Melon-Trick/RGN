@@ -39,8 +39,8 @@ struct BVItem
 
 static int compareItemX(const void* va, const void* vb)
 {
-	const BVItem* a = (const BVItem*)va;
-	const BVItem* b = (const BVItem*)vb;
+	const BVItem* a = static_cast<const BVItem*>(va);
+	const BVItem* b = static_cast<const BVItem*>(vb);
 	if (a->bmin[0] < b->bmin[0])
 		return -1;
 	if (a->bmin[0] > b->bmin[0])
@@ -50,8 +50,8 @@ static int compareItemX(const void* va, const void* vb)
 
 static int compareItemY(const void* va, const void* vb)
 {
-	const BVItem* a = (const BVItem*)va;
-	const BVItem* b = (const BVItem*)vb;
+	const BVItem* a = static_cast<const BVItem*>(va);
+	const BVItem* b = static_cast<const BVItem*>(vb);
 	if (a->bmin[1] < b->bmin[1])
 		return -1;
 	if (a->bmin[1] > b->bmin[1])
@@ -61,8 +61,8 @@ static int compareItemY(const void* va, const void* vb)
 
 static int compareItemZ(const void* va, const void* vb)
 {
-	const BVItem* a = (const BVItem*)va;
-	const BVItem* b = (const BVItem*)vb;
+	const BVItem* a = static_cast<const BVItem*>(va);
+	const BVItem* b = static_cast<const BVItem*>(vb);
 	if (a->bmin[2] < b->bmin[2])
 		return -1;
 	if (a->bmin[2] > b->bmin[2])
@@ -172,7 +172,7 @@ static int createBVTree(dtNavMeshCreateParams* params, dtBVNode* nodes, int /*nn
 {
 	// Build tree
 	float quantFactor = 1 / params->cs;
-	BVItem* items = (BVItem*)dtAlloc(sizeof(BVItem)*params->polyCount, DT_ALLOC_TEMP);
+	BVItem* items = static_cast<BVItem*>(dtAlloc(sizeof(BVItem)*params->polyCount, DT_ALLOC_TEMP));
 	for (int i = 0; i < params->polyCount; i++)
 	{
 		BVItem& it = items[i];
@@ -180,8 +180,8 @@ static int createBVTree(dtNavMeshCreateParams* params, dtBVNode* nodes, int /*nn
 		// Calc polygon bounds. Use detail meshes if available.
 		if (params->detailMeshes)
 		{
-			int vb = (int)params->detailMeshes[i*4+0];
-			int ndv = (int)params->detailMeshes[i*4+1];
+			int vb = static_cast<int>(params->detailMeshes[i*4+0]);
+			int ndv = static_cast<int>(params->detailMeshes[i*4+1]);
 			float bmin[3];
 			float bmax[3];
 
@@ -196,14 +196,17 @@ static int createBVTree(dtNavMeshCreateParams* params, dtBVNode* nodes, int /*nn
 			}
 
 			// BV-tree uses cs for all dimensions
-			it.bmin[0] = (unsigned short)dtClamp((int)((bmin[0] - params->bmin[0])*quantFactor), 0, 0xffff);
-			it.bmin[1] = (unsigned short)dtClamp((int)((bmin[1] - params->bmin[1])*quantFactor), 0, 0xffff);
-			it.bmin[2] = (unsigned short)dtClamp((int)((bmin[2] - params->bmin[2])*quantFactor), 0, 0xffff);
+			it.bmin[0] = static_cast<unsigned short>(dtClamp(static_cast<int>((bmin[0] - params->bmin[0])*quantFactor), 0, 0xffff));
+			it.bmin[1] = static_cast<unsigned short>(dtClamp(static_cast<int>((bmin[1] - params->bmin[1])*quantFactor), 0, 0xffff));
+			it.bmin[2] = static_cast<unsigned short>(dtClamp(static_cast<int>((bmin[2] - params->bmin[2])*quantFactor), 0, 0xffff));
 
-			it.bmax[0] = (unsigned short)dtClamp((int)((bmax[0] - params->bmin[0])*quantFactor), 0, 0xffff);
-			it.bmax[1] = (unsigned short)dtClamp((int)((bmax[1] - params->bmin[1])*quantFactor), 0, 0xffff);
-			it.bmax[2] = (unsigned short)dtClamp((int)((bmax[2] - params->bmin[2])*quantFactor), 0, 0xffff);
-		}
+            it.bmax[0] = static_cast<unsigned short>(
+                dtClamp(static_cast<int>((bmax[0] - params->bmin[0]) * quantFactor), 0, 0xffff));
+            it.bmax[1] = static_cast<unsigned short>(
+                dtClamp(static_cast<int>((bmax[1] - params->bmin[1]) * quantFactor), 0, 0xffff));
+            it.bmax[2] = static_cast<unsigned short>(
+                dtClamp(static_cast<int>((bmax[2] - params->bmin[2]) * quantFactor), 0, 0xffff));
+        }
 		else
 		{
 			const unsigned short* p = &params->polys[i*params->nvp * 2];
@@ -227,8 +230,8 @@ static int createBVTree(dtNavMeshCreateParams* params, dtBVNode* nodes, int /*nn
 				if (z > it.bmax[2]) it.bmax[2] = z;
 			}
 			// Remap y
-			it.bmin[1] = (unsigned short)dtMathFloorf((float)it.bmin[1] * params->ch / params->cs);
-			it.bmax[1] = (unsigned short)dtMathCeilf((float)it.bmax[1] * params->ch / params->cs);
+			it.bmin[1] = static_cast<unsigned short>(dtMathFloorf(static_cast<float>(it.bmin[1]) * params->ch / params->cs));
+			it.bmax[1] = static_cast<unsigned short>(dtMathCeilf(static_cast<float>(it.bmax[1]) * params->ch / params->cs));
 		}
 	}
 	
@@ -298,7 +301,7 @@ bool dtCreateNavMeshData(dtNavMeshCreateParams* params, unsigned char** outData,
 	
 	if (params->offMeshConCount > 0)
 	{
-		offMeshConClass = (unsigned char*)dtAlloc(sizeof(unsigned char)*params->offMeshConCount*2, DT_ALLOC_TEMP);
+		offMeshConClass = static_cast<unsigned char*>(dtAlloc(sizeof(unsigned char)*params->offMeshConCount*2, DT_ALLOC_TEMP));
 		if (!offMeshConClass)
 			return false;
 
@@ -438,7 +441,7 @@ bool dtCreateNavMeshData(dtNavMeshCreateParams* params, unsigned char** outData,
 						 detailMeshesSize + detailVertsSize + detailTrisSize +
 						 bvTreeSize + offMeshConsSize;
 						 
-	unsigned char* data = (unsigned char*)dtAlloc(sizeof(unsigned char)*dataSize, DT_ALLOC_PERM);
+	unsigned char* data = static_cast<unsigned char*>(dtAlloc(sizeof(unsigned char)*dataSize, DT_ALLOC_PERM));
 	if (!data)
 	{
 		dtFree(offMeshConClass);
@@ -558,8 +561,8 @@ bool dtCreateNavMeshData(dtNavMeshCreateParams* params, unsigned char** outData,
 		{
 			dtPoly* p = &navPolys[offMeshPolyBase+n];
 			p->vertCount = 2;
-			p->verts[0] = (unsigned short)(offMeshVertsBase + n*2+0);
-			p->verts[1] = (unsigned short)(offMeshVertsBase + n*2+1);
+			p->verts[0] = static_cast<unsigned short>(offMeshVertsBase + n*2+0);
+			p->verts[1] = static_cast<unsigned short>(offMeshVertsBase + n*2+1);
 			p->flags = params->offMeshConFlags[i];
 			p->setArea(params->offMeshConAreas[i]);
 			p->setType(DT_POLYTYPE_OFFMESH_CONNECTION);
@@ -576,18 +579,18 @@ bool dtCreateNavMeshData(dtNavMeshCreateParams* params, unsigned char** outData,
 		for (int i = 0; i < params->polyCount; ++i)
 		{
 			dtPolyDetail& dtl = navDMeshes[i];
-			const int vb = (int)params->detailMeshes[i*4+0];
-			const int ndv = (int)params->detailMeshes[i*4+1];
+			const int vb = static_cast<int>(params->detailMeshes[i*4+0]);
+			const int ndv = static_cast<int>(params->detailMeshes[i*4+1]);
 			const int nv = navPolys[i].vertCount;
-			dtl.vertBase = (unsigned int)vbase;
-			dtl.vertCount = (unsigned char)(ndv-nv);
-			dtl.triBase = (unsigned int)params->detailMeshes[i*4+2];
-			dtl.triCount = (unsigned char)params->detailMeshes[i*4+3];
+			dtl.vertBase = static_cast<unsigned int>(vbase);
+			dtl.vertCount = static_cast<unsigned char>(ndv-nv);
+			dtl.triBase = params->detailMeshes[i*4+2];
+			dtl.triCount = static_cast<unsigned char>(params->detailMeshes[i*4+3]);
 			// Copy vertices except the first 'nv' verts which are equal to nav poly verts.
 			if (ndv-nv)
 			{
 				memcpy(&navDVerts[vbase*3], &params->detailVerts[(vb+nv)*3], sizeof(float)*3*(ndv-nv));
-				vbase += (unsigned short)(ndv-nv);
+				vbase += static_cast<unsigned short>(ndv-nv);
 			}
 		}
 		// Store triangles.
@@ -603,15 +606,15 @@ bool dtCreateNavMeshData(dtNavMeshCreateParams* params, unsigned char** outData,
 			const int nv = navPolys[i].vertCount;
 			dtl.vertBase = 0;
 			dtl.vertCount = 0;
-			dtl.triBase = (unsigned int)tbase;
-			dtl.triCount = (unsigned char)(nv-2);
+			dtl.triBase = static_cast<unsigned int>(tbase);
+			dtl.triCount = static_cast<unsigned char>(nv-2);
 			// Triangulate polygon (local indices).
 			for (int j = 2; j < nv; ++j)
 			{
 				unsigned char* t = &navDTris[tbase*4];
 				t[0] = 0;
-				t[1] = (unsigned char)(j-1);
-				t[2] = (unsigned char)j;
+				t[1] = static_cast<unsigned char>(j-1);
+				t[2] = static_cast<unsigned char>(j);
 				// Bit for each edge that belongs to poly boundary.
 				t[3] = (1<<2);
 				if (j == 2) t[3] |= (1<<0);
@@ -635,7 +638,7 @@ bool dtCreateNavMeshData(dtNavMeshCreateParams* params, unsigned char** outData,
 		if (offMeshConClass[i*2+0] == 0xff)
 		{
 			dtOffMeshConnection* con = &offMeshCons[n];
-			con->poly = (unsigned short)(offMeshPolyBase + n);
+			con->poly = static_cast<unsigned short>(offMeshPolyBase + n);
 			// Copy connection end-points.
 			const float* endPts = &params->offMeshConVerts[i*2*3];
 			dtVcopy(&con->pos[0], &endPts[0]);
@@ -659,7 +662,7 @@ bool dtCreateNavMeshData(dtNavMeshCreateParams* params, unsigned char** outData,
 
 bool dtNavMeshHeaderSwapEndian(unsigned char* data, const int /*dataSize*/)
 {
-	dtMeshHeader* header = (dtMeshHeader*)data;
+	dtMeshHeader* header = reinterpret_cast<dtMeshHeader*>(data);
 	
 	int swappedMagic = DT_NAVMESH_MAGIC;
 	int swappedVersion = DT_NAVMESH_VERSION;
@@ -712,7 +715,7 @@ bool dtNavMeshHeaderSwapEndian(unsigned char* data, const int /*dataSize*/)
 bool dtNavMeshDataSwapEndian(unsigned char* data, const int /*dataSize*/)
 {
 	// Make sure the data is in right format.
-	dtMeshHeader* header = (dtMeshHeader*)data;
+	dtMeshHeader* header = reinterpret_cast<dtMeshHeader*>(data);
 	if (header->magic != DT_NAVMESH_MAGIC)
 		return false;
 	if (header->version != DT_NAVMESH_VERSION)

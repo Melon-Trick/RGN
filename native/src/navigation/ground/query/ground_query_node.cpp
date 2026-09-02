@@ -43,7 +43,7 @@ inline unsigned int dtHashRef(dtPolyRef a)
 	a ^=  (a>>6);
 	a += ~(a<<11);
 	a ^=  (a>>16);
-	return (unsigned int)a;
+	return static_cast<unsigned int>(a);
 }
 #endif
 
@@ -61,9 +61,9 @@ dtNodePool::dtNodePool(int maxNodes, int hashSize) :
 	// we have 1 fewer nodes available than the number of values it can contain.
 	dtAssert(m_maxNodes > 0 && m_maxNodes <= DT_NULL_IDX && m_maxNodes <= (1 << DT_NODE_PARENT_BITS) - 1);
 
-	m_nodes = (dtNode*)dtAlloc(sizeof(dtNode)*m_maxNodes, DT_ALLOC_PERM);
-	m_next = (dtNodeIndex*)dtAlloc(sizeof(dtNodeIndex)*m_maxNodes, DT_ALLOC_PERM);
-	m_first = (dtNodeIndex*)dtAlloc(sizeof(dtNodeIndex)*hashSize, DT_ALLOC_PERM);
+	m_nodes = static_cast<dtNode*>(dtAlloc(sizeof(dtNode)*m_maxNodes, DT_ALLOC_PERM));
+	m_next = static_cast<dtNodeIndex*>(dtAlloc(sizeof(dtNodeIndex)*m_maxNodes, DT_ALLOC_PERM));
+	m_first = static_cast<dtNodeIndex*>(dtAlloc(sizeof(dtNodeIndex)*hashSize, DT_ALLOC_PERM));
 
 	dtAssert(m_nodes);
 	dtAssert(m_next);
@@ -133,7 +133,7 @@ dtNode* dtNodePool::getNode(dtPolyRef id, unsigned char state)
 	if (m_nodeCount >= m_maxNodes)
 		return 0;
 	
-	i = (dtNodeIndex)m_nodeCount;
+	i = static_cast<dtNodeIndex>(m_nodeCount);
 	m_nodeCount++;
 	
 	// Init node
@@ -160,7 +160,7 @@ dtNodeQueue::dtNodeQueue(int n) :
 {
 	dtAssert(m_capacity > 0);
 	
-	m_heap = (dtNode**)dtAlloc(sizeof(dtNode*)*(m_capacity+1), DT_ALLOC_PERM);
+	m_heap = static_cast<dtNode**>(dtAlloc(sizeof(dtNode*)*(m_capacity+1), DT_ALLOC_PERM));
 	dtAssert(m_heap);
 }
 

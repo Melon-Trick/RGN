@@ -29,6 +29,8 @@ public:
                          float maximumPropagatedDistance);
     VolumeClearanceField(const VolumeClearanceField& other);
     VolumeClearanceField& operator=(const VolumeClearanceField&) = delete;
+    VolumeClearanceField(VolumeClearanceField&&) = delete;
+    VolumeClearanceField& operator=(VolumeClearanceField&&) = delete;
     ~VolumeClearanceField();
 
     [[nodiscard]] float

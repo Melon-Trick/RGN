@@ -12,6 +12,11 @@ namespace beyond_the_stars {
 /// Triangle values are borrowed only for each invocation. Providers must not retain the visitor.
 class GeometryProvider {
 public:
+    GeometryProvider() = default;
+    GeometryProvider(const GeometryProvider&) = default;
+    GeometryProvider& operator=(const GeometryProvider&) = default;
+    GeometryProvider(GeometryProvider&&) = default;
+    GeometryProvider& operator=(GeometryProvider&&) = default;
     /// Enables destruction through the interface.
     virtual ~GeometryProvider() = default;
     /// Invokes @p visitor once for every triangle exposed by this provider.

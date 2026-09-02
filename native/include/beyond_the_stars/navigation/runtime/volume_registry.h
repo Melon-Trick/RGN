@@ -24,6 +24,8 @@ public:
     ~VolumeRegistry();
     VolumeRegistry(const VolumeRegistry&) = delete;
     VolumeRegistry& operator=(const VolumeRegistry&) = delete;
+    VolumeRegistry(VolumeRegistry&&) noexcept;
+    VolumeRegistry& operator=(VolumeRegistry&&) noexcept;
 
     [[nodiscard]] bool registerVolume(std::shared_ptr<Volume> volume);
     [[nodiscard]] bool registerVolumes(std::span<const std::shared_ptr<Volume>> volumes);

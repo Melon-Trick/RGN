@@ -31,8 +31,8 @@ enum class NavigationEngineStatus {
 /// Registered provider region without exposing its low-level provider identifier.
 struct NavigationRegionResult {
     NavigationEngineStatus status{NavigationEngineStatus::invalidInput};
-    NavigationRegionHandle region{};
-    NavDomain domain{};
+    NavigationRegionHandle region;
+    NavDomain domain;
     Aabb bounds{};
     std::string message;
 
@@ -66,7 +66,7 @@ enum class NavigationEngineAgentState {
 
 /// One host update: apply movement, or execute/observe the optional semantic traversal.
 struct NavigationEngineFrame {
-    NavigationEngineAgentHandle agent{};
+    NavigationEngineAgentHandle agent;
     NavigationMoveRequestId request{};
     NavigationEngineAgentState state{NavigationEngineAgentState::unknown};
     MovementCommand movement{};
@@ -94,11 +94,11 @@ struct NavigationRouteView {
 
 /// High-level connection between facade regions.
 struct NavigationConnection {
-    NavigationRegionHandle from{};
-    NavigationRegionHandle to{};
+    NavigationRegionHandle from;
+    NavigationRegionHandle to;
     Vec3 entry{};
     Vec3 exit{};
-    NavAction action{};
+    NavAction action;
     float traversalCost{};
     bool bidirectional{};
     bool enabled{true};

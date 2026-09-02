@@ -31,6 +31,7 @@ class Vector3 {
    *                   xyz-coordinates.
    */
   Vector3(const Vector3 &vector);
+  Vector3(Vector3 &&vector) = default;
 
   /**
    * @brief     Constructs and initializes a three-dimensional vector from the
@@ -51,7 +52,7 @@ class Vector3 {
   /**
    * @brief Destroys this three-dimensional vector instance.
    */
-  ~Vector3();
+  ~Vector3() = default;
 
   /**
    * @brief  Returns the x-coordinate of this three-dimensional vector.
@@ -79,6 +80,7 @@ class Vector3 {
    * @return    A reference to this three-dimensional vector instance.
    */
   Vector3 &operator=(const Vector3 &vector);
+  Vector3 &operator=(Vector3 &&vector) = default;
 
   /**
    * @brief     Returns the specified coordinate of this three-dimensional

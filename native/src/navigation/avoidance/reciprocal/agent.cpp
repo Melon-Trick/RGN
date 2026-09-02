@@ -5,10 +5,14 @@
 #include "agent.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cmath>
+#include <utility>
+#include <vector>
 
 #include "kd_tree.h"
 #include "reciprocal_simulator.h"
+#include "vector3.h"
 
 namespace beyond_the_stars::avoidance_detail {
 namespace {
@@ -25,7 +29,7 @@ class Line {
   /**
    * @brief Constructs a directed line.``
    */
-  Line();
+  Line() = default;
 
   /**
    * @brief The direction of the directed line.
@@ -37,8 +41,6 @@ class Line {
    */
   Vector3 point;
 };
-
-Line::Line() {}
 
 /**
  * @brief     Solves a one-dimensional linear program on a specified line
@@ -335,12 +337,11 @@ Agent::Agent(ReciprocalSimulator *sim)
       shapeType_(0),
       shapeRadius_(0.0F),
       shapeHalfHeight_(0.0F),
-      shapeHalfExtents_(),
       shapeForward_(1.0F, 0.0F, 0.0F),
       shapeUp_(0.0F, 0.0F, 1.0F),
       timeHorizon_(0.0F) {}
 
-Agent::~Agent() {}
+Agent::~Agent() = default;
 
 float Agent::supportRadius(const Vector3 &direction) const {
   if (absSq(direction) <= BTS_AVOIDANCE_EPSILON) return radius_;
@@ -367,8 +368,8 @@ void Agent::computeNewVelocity() {
   const float invTimeHorizon = 1.0F / timeHorizon_;
 
   /* Create agent ORCA planes. */
-  for (std::size_t i = 0U; i < agentNeighbors_.size(); ++i) {
-    const Agent *const other = agentNeighbors_[i].second;
+  for (const auto& agentNeighbor : agentNeighbors_) {
+    const Agent *const other = agentNeighbor.second;
     const Vector3 relativePosition = other->position_ - position_;
     const Vector3 relativeVelocity = velocity_ - other->velocity_;
     const float distSq = absSq(relativePosition);

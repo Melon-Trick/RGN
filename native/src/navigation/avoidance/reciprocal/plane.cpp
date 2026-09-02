@@ -5,5 +5,5 @@
 #include "plane.h"
 
 namespace beyond_the_stars::avoidance_detail {
-Plane::Plane() {}
+Plane::Plane() = default;
 } /* namespace beyond_the_stars::avoidance_detail */

@@ -8,7 +8,7 @@ include(CMakeParseArguments)
 # which capabilities are shipped by a minimal build.
 function(bts_add_native_module target)
     cmake_parse_arguments(PARSE_ARGV 1 module
-        "THIRD_PARTY" "" "SOURCES;SYSTEM_INCLUDES")
+        "NUMERICAL_KERNEL" "" "SOURCES;SYSTEM_INCLUDES")
 
     if(NOT module_SOURCES)
         message(FATAL_ERROR "Native module ${target} has no sources")
@@ -16,8 +16,19 @@ function(bts_add_native_module target)
 
     add_library(${target} OBJECT EXCLUDE_FROM_ALL ${module_SOURCES})
     bts_configure_object_target(${target})
-    if(NOT module_THIRD_PARTY)
-        bts_enable_owned_warnings(${target})
+    bts_enable_owned_warnings(${target})
+    if(module_NUMERICAL_KERNEL)
+        # Integer widths in the owned ground kernel are part of its packed
+        # mesh format. Keep conversion diagnostics visible, but require an
+        # explicit semantic migration before making them fatal.
+        if(NOT MSVC)
+            target_compile_options(${target} PRIVATE
+                -Wno-error=conversion
+                -Wno-error=sign-conversion
+                -Wno-error=old-style-cast)
+        endif()
+        bts_enable_advisory_clang_tidy(${target})
+    else()
         bts_enable_clang_tidy(${target})
     endif()
     if(module_SYSTEM_INCLUDES)
@@ -63,7 +74,7 @@ bts_add_native_module(bts_avoidance
     SOURCES ${BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES}
     SYSTEM_INCLUDES
         "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/navigation/avoidance/reciprocal")
-bts_add_native_module(bts_avoidance_reciprocal THIRD_PARTY
+bts_add_native_module(bts_avoidance_reciprocal
     SOURCES ${BEYONDTHESTARS_NATIVE_RECIPROCAL_AVOIDANCE_SOURCES}
     SYSTEM_INCLUDES
         "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/navigation/avoidance/reciprocal")
@@ -73,7 +84,7 @@ bts_add_native_module(bts_ground
     SYSTEM_INCLUDES
         "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/navigation/ground/build"
         "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/navigation/ground/query")
-bts_add_native_module(bts_ground_detail THIRD_PARTY
+bts_add_native_module(bts_ground_detail NUMERICAL_KERNEL
     SOURCES ${BEYONDTHESTARS_NATIVE_GROUND_INTERNAL_SOURCES}
     SYSTEM_INCLUDES
         "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/navigation/ground/build"

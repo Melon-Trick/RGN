@@ -59,7 +59,7 @@ private:
     NavigatorQueryPipeline queryPipeline_;
     MovementController controller_;
     NavigationMoveSettings settings_{};
-    NavigationQueryHandle query_{};
+    NavigationQueryHandle query_;
     std::shared_ptr<const NavigationSnapshot> snapshot_;
     std::deque<Vec3> destinations_;
     std::vector<NavigationMoveEvent> events_;

@@ -4,6 +4,7 @@
 
 #include "reciprocal_simulator.h"
 
+#include <cstddef>
 #include <utility>
 
 #ifdef _OPENMP
@@ -13,10 +14,11 @@
 #include "agent.h"
 #include "kd_tree.h"
 #include "plane.h"
+#include "vector3.h"
 
 namespace beyond_the_stars::avoidance_detail {
 ReciprocalSimulator::ReciprocalSimulator()
-    : defaultAgent_(NULL),
+    : defaultAgent_(nullptr),
       kdTree_(new KdTree(this)),
       globalTime_(0.0F),
       timeStep_(0.0F) {}
@@ -42,8 +44,8 @@ ReciprocalSimulator::~ReciprocalSimulator() {
   delete defaultAgent_;
   delete kdTree_;
 
-  for (std::size_t i = 0U; i < agents_.size(); ++i) {
-    delete agents_[i];
+  for (Agent* agent : agents_) {
+    delete agent;
   }
 }
 
@@ -72,7 +74,7 @@ void ReciprocalSimulator::removeAgent(std::size_t agentNo) {
 }
 
 std::size_t ReciprocalSimulator::addAgent(const Vector3 &position) {
-  if (defaultAgent_ == NULL) {
+  if (defaultAgent_ == nullptr) {
     return invalidAgentIndex;
   }
 
@@ -127,7 +129,8 @@ void ReciprocalSimulator::doStep() {
 #ifdef _OPENMP
 #pragma omp parallel for
 #endif /* _OPENMP */
-  for (int i = 0; i < static_cast<int>(agents_.size()); ++i) {
+  // NOLINTNEXTLINE(modernize-loop-convert): OpenMP requires a canonical index loop.
+  for (std::size_t i = 0; i < agents_.size(); ++i) {
     agents_[i]->computeNeighbors();
     agents_[i]->computeNewVelocity();
   }
@@ -135,7 +138,8 @@ void ReciprocalSimulator::doStep() {
 #ifdef _OPENMP
 #pragma omp parallel for
 #endif /* _OPENMP */
-  for (int i = 0; i < static_cast<int>(agents_.size()); ++i) {
+  // NOLINTNEXTLINE(modernize-loop-convert): OpenMP requires a canonical index loop.
+  for (std::size_t i = 0; i < agents_.size(); ++i) {
     agents_[i]->update();
   }
 
@@ -178,7 +182,7 @@ void ReciprocalSimulator::setAgentDefaults(float neighborDist,
                                     std::size_t maxNeighbors, float timeHorizon,
                                     float radius, float maxSpeed,
                                     const Vector3 &velocity) {
-  if (defaultAgent_ == NULL) {
+  if (defaultAgent_ == nullptr) {
     defaultAgent_ = new Agent(this);
   }
 

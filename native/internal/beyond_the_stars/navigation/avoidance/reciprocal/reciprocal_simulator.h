@@ -367,12 +367,12 @@ class ReciprocalSimulator {
    */
   void setTimeStep(float timeStep) { timeStep_ = timeStep; }
 
- private:
   ReciprocalSimulator(const ReciprocalSimulator &other) = delete;
   ReciprocalSimulator(ReciprocalSimulator &&other) = delete;
   ReciprocalSimulator &operator=(const ReciprocalSimulator &other) = delete;
   ReciprocalSimulator &operator=(ReciprocalSimulator &&other) = delete;
 
+ private:
   Agent *defaultAgent_;
   KdTree *kdTree_;
   float globalTime_;

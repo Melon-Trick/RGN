@@ -203,8 +203,8 @@ static unsigned short getHeight(const float fx, const float fy, const float fz,
 								const float /*cs*/, const float ics, const float ch,
 								const int radius, const rcHeightPatch& hp)
 {
-	int ix = (int)floorf(fx*ics + 0.01f);
-	int iz = (int)floorf(fz*ics + 0.01f);
+	int ix = static_cast<int>(floorf(fx*ics + 0.01f));
+	int iz = static_cast<int>(floorf(fz*ics + 0.01f));
 	ix = rcClamp(ix-hp.xmin, 0, hp.width - 1);
 	iz = rcClamp(iz-hp.ymin, 0, hp.height - 1);
 	unsigned short h = hp.data[ix+iz*hp.width];
@@ -664,7 +664,7 @@ static void setTriFlags(rcTempVector<int>& tris, int nhull, int* hull)
 		flags |= (onHull(a, b, nhull, hull) ? DETAIL_EDGE_BOUNDARY : 0) << 0;
 		flags |= (onHull(b, c, nhull, hull) ? DETAIL_EDGE_BOUNDARY : 0) << 2;
 		flags |= (onHull(c, a, nhull, hull) ? DETAIL_EDGE_BOUNDARY : 0) << 4;
-		tris[i + 3] = (int)flags;
+		tris[i + 3] = static_cast<int>(flags);
 	}
 }
 
@@ -728,14 +728,14 @@ static bool buildPolyDetail(rcContext* ctx, const float* in, const int nin,
 			float dy = vi[1] - vj[1];
 			float dz = vi[2] - vj[2];
 			float d = sqrtf(dx*dx + dz*dz);
-			int nn = 1 + (int)floorf(d/sampleDist);
+			int nn = 1 + static_cast<int>(floorf(d/sampleDist));
 			if (nn >= MAX_VERTS_PER_EDGE) nn = MAX_VERTS_PER_EDGE-1;
 			if (nverts+nn >= MAX_VERTS)
 				nn = MAX_VERTS-1-nverts;
 			
 			for (int k = 0; k <= nn; ++k)
 			{
-				float u = (float)k/(float)nn;
+				float u = static_cast<float>(k)/static_cast<float>(nn);
 				float* pos = &edge[k*3];
 				pos[0] = vj[0] + dx*u;
 				pos[1] = vj[1] + dy*u;
@@ -833,10 +833,10 @@ static bool buildPolyDetail(rcContext* ctx, const float* in, const int nin,
 			rcVmin(bmin, &in[i*3]);
 			rcVmax(bmax, &in[i*3]);
 		}
-		int x0 = (int)floorf(bmin[0]/sampleDist);
-		int x1 = (int)ceilf(bmax[0]/sampleDist);
-		int z0 = (int)floorf(bmin[2]/sampleDist);
-		int z1 = (int)ceilf(bmax[2]/sampleDist);
+		int x0 = static_cast<int>(floorf(bmin[0]/sampleDist));
+		int x1 = static_cast<int>(ceilf(bmax[0]/sampleDist));
+		int z0 = static_cast<int>(floorf(bmin[2]/sampleDist));
+		int z1 = static_cast<int>(ceilf(bmax[2]/sampleDist));
 		samples.clear();
 		for (int z = z0; z < z1; ++z)
 		{
@@ -937,18 +937,18 @@ static void seedArrayWithPolyCenter(rcContext* ctx, const rcCompactHeightfield& 
 	{
 		for (int k = 0; k < 9 && dmin > 0; ++k)
 		{
-			const int ax = (int)verts[poly[j]*3+0] + offset[k*2+0];
-			const int ay = (int)verts[poly[j]*3+1];
-			const int az = (int)verts[poly[j]*3+2] + offset[k*2+1];
+			const int ax = static_cast<int>(verts[poly[j]*3+0]) + offset[k*2+0];
+			const int ay = static_cast<int>(verts[poly[j]*3+1]);
+			const int az = static_cast<int>(verts[poly[j]*3+2]) + offset[k*2+1];
 			if (ax < hp.xmin || ax >= hp.xmin+hp.width ||
 				az < hp.ymin || az >= hp.ymin+hp.height)
 				continue;
 			
 			const rcCompactCell& c = chf.cells[(ax+bs)+(az+bs)*chf.width];
-			for (int i = (int)c.index, ni = (int)(c.index+c.count); i < ni && dmin > 0; ++i)
+			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni && dmin > 0; ++i)
 			{
 				const rcCompactSpan& s = chf.spans[i];
-				int d = rcAbs(ay - (int)s.y);
+				int d = rcAbs(ay - static_cast<int>(s.y));
 				if (d < dmin)
 				{
 					startCellX = ax;
@@ -965,8 +965,8 @@ static void seedArrayWithPolyCenter(rcContext* ctx, const rcCompactHeightfield& 
 	int pcx = 0, pcy = 0;
 	for (int j = 0; j < npoly; ++j)
 	{
-		pcx += (int)verts[poly[j]*3+0];
-		pcy += (int)verts[poly[j]*3+2];
+		pcx += static_cast<int>(verts[poly[j]*3+0]);
+		pcy += static_cast<int>(verts[poly[j]*3+2]);
 	}
 	pcx /= npoly;
 	pcy /= npoly;
@@ -1032,7 +1032,7 @@ static void seedArrayWithPolyCenter(rcContext* ctx, const rcCompactHeightfield& 
 			hp.data[hpx+hpy*hp.width] = 1;
 			array.push_back(newX);
 			array.push_back(newY);
-			array.push_back((int)chf.cells[(newX+bs)+(newY+bs)*chf.width].index + rcGetCon(cs, dir));
+			array.push_back(static_cast<int>(chf.cells[(newX+bs)+(newY+bs)*chf.width].index) + rcGetCon(cs, dir));
 		}
 
 		rcSwap(dirs[directDir], dirs[3]);
@@ -1087,7 +1087,7 @@ static void getHeightData(rcContext* ctx, const rcCompactHeightfield& chf,
 			{
 				int x = hp.xmin + hx + bs;
 				const rcCompactCell& c = chf.cells[x + y*chf.width];
-				for (int i = (int)c.index, ni = (int)(c.index + c.count); i < ni; ++i)
+				for (int i = static_cast<int>(c.index), ni = (c.index + c.count); i < ni; ++i)
 				{
 					const rcCompactSpan& s = chf.spans[i];
 					if (s.reg == region)
@@ -1105,7 +1105,7 @@ static void getHeightData(rcContext* ctx, const rcCompactHeightfield& chf,
 							{
 								const int ax = x + rcGetDirOffsetX(dir);
 								const int ay = y + rcGetDirOffsetY(dir);
-								const int ai = (int)chf.cells[ax + ay*chf.width].index + rcGetCon(s, dir);
+								const int ai = static_cast<int>(chf.cells[ax + ay*chf.width].index) + rcGetCon(s, dir);
 								const rcCompactSpan& as = chf.spans[ai];
 								if (as.reg != region)
 								{
@@ -1159,13 +1159,13 @@ static void getHeightData(rcContext* ctx, const rcCompactHeightfield& chf,
 			const int hx = ax - hp.xmin - bs;
 			const int hy = ay - hp.ymin - bs;
 			
-			if ((unsigned int)hx >= (unsigned int)hp.width || (unsigned int)hy >= (unsigned int)hp.height)
+			if (static_cast<unsigned int>(hx) >= static_cast<unsigned int>(hp.width) || static_cast<unsigned int>(hy) >= static_cast<unsigned int>(hp.height))
 				continue;
 			
 			if (hp.data[hx + hy*hp.width] != RC_UNSET_HEIGHT)
 				continue;
 			
-			const int ai = (int)chf.cells[ax + ay*chf.width].index + rcGetCon(cs, dir);
+			const int ai = static_cast<int>(chf.cells[ax + ay*chf.width].index) + rcGetCon(cs, dir);
 			const rcCompactSpan& as = chf.spans[ai];
 			
 			hp.data[hx + hy*hp.width] = as.y;
@@ -1196,7 +1196,7 @@ bool rcBuildPolyMeshDetail(rcContext* ctx, const rcPolyMesh& mesh, const rcCompa
 	const float ch = mesh.ch;
 	const float* orig = mesh.bmin;
 	const int borderSize = mesh.borderSize;
-	const int heightSearchRadius = rcMax(1, (int)ceilf(mesh.maxEdgeError));
+	const int heightSearchRadius = rcMax(1, static_cast<int>(ceilf(mesh.maxEdgeError)));
 	
 	rcTempVector<int> edges(64);
 	rcTempVector<int> tris(512);
@@ -1206,15 +1206,17 @@ bool rcBuildPolyMeshDetail(rcContext* ctx, const rcPolyMesh& mesh, const rcCompa
 	rcHeightPatch hp;
 	int nPolyVerts = 0;
 	int maxhw = 0, maxhh = 0;
-	
-	rcScopedDelete<int> bounds((int*)rcAlloc(sizeof(int)*mesh.npolys*4, RC_ALLOC_TEMP));
-	if (!bounds)
+
+    rcScopedDelete<int> bounds(
+        static_cast<int*>(rcAlloc(sizeof(int) * mesh.npolys * 4, RC_ALLOC_TEMP)));
+    if (!bounds)
 	{
 		ctx->log(RC_LOG_ERROR, "rcBuildPolyMeshDetail: Out of memory 'bounds' (%d).", mesh.npolys*4);
 		return false;
 	}
-	rcScopedDelete<float> poly((float*)rcAlloc(sizeof(float)*nvp*3, RC_ALLOC_TEMP));
-	if (!poly)
+    rcScopedDelete<float> poly(
+        static_cast<float*>(rcAlloc(sizeof(float) * nvp * 3, RC_ALLOC_TEMP)));
+    if (!poly)
 	{
 		ctx->log(RC_LOG_ERROR, "rcBuildPolyMeshDetail: Out of memory 'poly' (%d).", nvp*3);
 		return false;
@@ -1236,10 +1238,10 @@ bool rcBuildPolyMeshDetail(rcContext* ctx, const rcPolyMesh& mesh, const rcCompa
 		{
 			if(p[j] == RC_MESH_NULL_IDX) break;
 			const unsigned short* v = &mesh.verts[p[j]*3];
-			xmin = rcMin(xmin, (int)v[0]);
-			xmax = rcMax(xmax, (int)v[0]);
-			ymin = rcMin(ymin, (int)v[2]);
-			ymax = rcMax(ymax, (int)v[2]);
+			xmin = rcMin(xmin, static_cast<int>(v[0]));
+			xmax = rcMax(xmax, static_cast<int>(v[0]));
+			ymin = rcMin(ymin, static_cast<int>(v[2]));
+			ymax = rcMax(ymax, static_cast<int>(v[2]));
 			nPolyVerts++;
 		}
 		xmin = rcMax(0,xmin-1);
@@ -1251,7 +1253,7 @@ bool rcBuildPolyMeshDetail(rcContext* ctx, const rcPolyMesh& mesh, const rcCompa
 		maxhh = rcMax(maxhh, ymax-ymin);
 	}
 	
-	hp.data = (unsigned short*)rcAlloc(sizeof(unsigned short)*maxhw*maxhh, RC_ALLOC_TEMP);
+	hp.data = static_cast<unsigned short*>(rcAlloc(sizeof(unsigned short)*maxhw*maxhh, RC_ALLOC_TEMP));
 	if (!hp.data)
 	{
 		ctx->log(RC_LOG_ERROR, "rcBuildPolyMeshDetail: Out of memory 'hp.data' (%d).", maxhw*maxhh);
@@ -1261,7 +1263,7 @@ bool rcBuildPolyMeshDetail(rcContext* ctx, const rcPolyMesh& mesh, const rcCompa
 	dmesh.nmeshes = mesh.npolys;
 	dmesh.nverts = 0;
 	dmesh.ntris = 0;
-	dmesh.meshes = (unsigned int*)rcAlloc(sizeof(unsigned int)*dmesh.nmeshes*4, RC_ALLOC_PERM);
+	dmesh.meshes = static_cast<unsigned int*>(rcAlloc(sizeof(unsigned int)*dmesh.nmeshes*4, RC_ALLOC_PERM));
 	if (!dmesh.meshes)
 	{
 		ctx->log(RC_LOG_ERROR, "rcBuildPolyMeshDetail: Out of memory 'dmesh.meshes' (%d).", dmesh.nmeshes*4);
@@ -1272,14 +1274,14 @@ bool rcBuildPolyMeshDetail(rcContext* ctx, const rcPolyMesh& mesh, const rcCompa
 	int tcap = vcap*2;
 	
 	dmesh.nverts = 0;
-	dmesh.verts = (float*)rcAlloc(sizeof(float)*vcap*3, RC_ALLOC_PERM);
+	dmesh.verts = static_cast<float*>(rcAlloc(sizeof(float)*vcap*3, RC_ALLOC_PERM));
 	if (!dmesh.verts)
 	{
 		ctx->log(RC_LOG_ERROR, "rcBuildPolyMeshDetail: Out of memory 'dmesh.verts' (%d).", vcap*3);
 		return false;
 	}
 	dmesh.ntris = 0;
-	dmesh.tris = (unsigned char*)rcAlloc(sizeof(unsigned char)*tcap*4, RC_ALLOC_PERM);
+	dmesh.tris = static_cast<unsigned char*>(rcAlloc(sizeof(unsigned char)*tcap*4, RC_ALLOC_PERM));
 	if (!dmesh.tris)
 	{
 		ctx->log(RC_LOG_ERROR, "rcBuildPolyMeshDetail: Out of memory 'dmesh.tris' (%d).", tcap*4);
@@ -1338,10 +1340,10 @@ bool rcBuildPolyMeshDetail(rcContext* ctx, const rcPolyMesh& mesh, const rcCompa
 		// Store detail submesh.
 		const int ntris = static_cast<int>(tris.size()) / 4;
 		
-		dmesh.meshes[i*4+0] = (unsigned int)dmesh.nverts;
-		dmesh.meshes[i*4+1] = (unsigned int)nverts;
-		dmesh.meshes[i*4+2] = (unsigned int)dmesh.ntris;
-		dmesh.meshes[i*4+3] = (unsigned int)ntris;
+		dmesh.meshes[i*4+0] = static_cast<unsigned int>(dmesh.nverts);
+		dmesh.meshes[i*4+1] = static_cast<unsigned int>(nverts);
+		dmesh.meshes[i*4+2] = static_cast<unsigned int>(dmesh.ntris);
+		dmesh.meshes[i*4+3] = static_cast<unsigned int>(ntris);
 		
 		// Store vertices, allocate more memory if necessary.
 		if (dmesh.nverts+nverts > vcap)
@@ -1349,7 +1351,7 @@ bool rcBuildPolyMeshDetail(rcContext* ctx, const rcPolyMesh& mesh, const rcCompa
 			while (dmesh.nverts+nverts > vcap)
 				vcap += 256;
 			
-			float* newv = (float*)rcAlloc(sizeof(float)*vcap*3, RC_ALLOC_PERM);
+			float* newv = static_cast<float*>(rcAlloc(sizeof(float)*vcap*3, RC_ALLOC_PERM));
 			if (!newv)
 			{
 				ctx->log(RC_LOG_ERROR, "rcBuildPolyMeshDetail: Out of memory 'newv' (%d).", vcap*3);
@@ -1373,7 +1375,7 @@ bool rcBuildPolyMeshDetail(rcContext* ctx, const rcPolyMesh& mesh, const rcCompa
 		{
 			while (dmesh.ntris+ntris > tcap)
 				tcap += 256;
-			unsigned char* newt = (unsigned char*)rcAlloc(sizeof(unsigned char)*tcap*4, RC_ALLOC_PERM);
+			unsigned char* newt = static_cast<unsigned char*>(rcAlloc(sizeof(unsigned char)*tcap*4, RC_ALLOC_PERM));
 			if (!newt)
 			{
 				ctx->log(RC_LOG_ERROR, "rcBuildPolyMeshDetail: Out of memory 'newt' (%d).", tcap*4);
@@ -1387,10 +1389,10 @@ bool rcBuildPolyMeshDetail(rcContext* ctx, const rcPolyMesh& mesh, const rcCompa
 		for (int j = 0; j < ntris; ++j)
 		{
 			const int* t = &tris[j*4];
-			dmesh.tris[dmesh.ntris*4+0] = (unsigned char)t[0];
-			dmesh.tris[dmesh.ntris*4+1] = (unsigned char)t[1];
-			dmesh.tris[dmesh.ntris*4+2] = (unsigned char)t[2];
-			dmesh.tris[dmesh.ntris*4+3] = (unsigned char)t[3];
+			dmesh.tris[dmesh.ntris*4+0] = static_cast<unsigned char>(t[0]);
+			dmesh.tris[dmesh.ntris*4+1] = static_cast<unsigned char>(t[1]);
+			dmesh.tris[dmesh.ntris*4+2] = static_cast<unsigned char>(t[2]);
+			dmesh.tris[dmesh.ntris*4+3] = static_cast<unsigned char>(t[3]);
 			dmesh.ntris++;
 		}
 	}
@@ -1418,7 +1420,7 @@ bool rcMergePolyMeshDetails(rcContext* ctx, rcPolyMeshDetail** meshes, const int
 	}
 	
 	mesh.nmeshes = 0;
-	mesh.meshes = (unsigned int*)rcAlloc(sizeof(unsigned int)*maxMeshes*4, RC_ALLOC_PERM);
+	mesh.meshes = static_cast<unsigned int*>(rcAlloc(sizeof(unsigned int)*maxMeshes*4, RC_ALLOC_PERM));
 	if (!mesh.meshes)
 	{
 		ctx->log(RC_LOG_ERROR, "rcBuildPolyMeshDetail: Out of memory 'pmdtl.meshes' (%d).", maxMeshes*4);
@@ -1426,7 +1428,7 @@ bool rcMergePolyMeshDetails(rcContext* ctx, rcPolyMeshDetail** meshes, const int
 	}
 	
 	mesh.ntris = 0;
-	mesh.tris = (unsigned char*)rcAlloc(sizeof(unsigned char)*maxTris*4, RC_ALLOC_PERM);
+	mesh.tris = static_cast<unsigned char*>(rcAlloc(sizeof(unsigned char)*maxTris*4, RC_ALLOC_PERM));
 	if (!mesh.tris)
 	{
 		ctx->log(RC_LOG_ERROR, "rcBuildPolyMeshDetail: Out of memory 'dmesh.tris' (%d).", maxTris*4);
@@ -1434,7 +1436,7 @@ bool rcMergePolyMeshDetails(rcContext* ctx, rcPolyMeshDetail** meshes, const int
 	}
 	
 	mesh.nverts = 0;
-	mesh.verts = (float*)rcAlloc(sizeof(float)*maxVerts*3, RC_ALLOC_PERM);
+	mesh.verts = static_cast<float*>(rcAlloc(sizeof(float)*maxVerts*3, RC_ALLOC_PERM));
 	if (!mesh.verts)
 	{
 		ctx->log(RC_LOG_ERROR, "rcBuildPolyMeshDetail: Out of memory 'dmesh.verts' (%d).", maxVerts*3);
@@ -1450,9 +1452,9 @@ bool rcMergePolyMeshDetails(rcContext* ctx, rcPolyMeshDetail** meshes, const int
 		{
 			unsigned int* dst = &mesh.meshes[mesh.nmeshes*4];
 			unsigned int* src = &dm->meshes[j*4];
-			dst[0] = (unsigned int)mesh.nverts+src[0];
+			dst[0] = static_cast<unsigned int>(mesh.nverts)+src[0];
 			dst[1] = src[1];
-			dst[2] = (unsigned int)mesh.ntris+src[2];
+			dst[2] = static_cast<unsigned int>(mesh.ntris)+src[2];
 			dst[3] = src[3];
 			mesh.nmeshes++;
 		}

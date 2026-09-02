@@ -5,6 +5,7 @@
 #include "kd_tree.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <utility>
 
 #include "agent.h"
@@ -27,27 +28,27 @@ class KdTree::AgentTreeNode {
   /**
    * @brief Constructs an agent k-D tree node.
    */
-  AgentTreeNode();
+  AgentTreeNode() = default;
 
   /**
    * @brief The beginning node number.
    */
-  std::size_t begin;
+  std::size_t begin{};
 
   /**
    * @brief The ending node number.
    */
-  std::size_t end;
+  std::size_t end{};
 
   /**
    * @brief The left node number.
    */
-  std::size_t left;
+  std::size_t left{};
 
   /**
    * @brief The right node number.
    */
-  std::size_t right;
+  std::size_t right{};
 
   /**
    * @brief The maximum coordinates.
@@ -60,12 +61,9 @@ class KdTree::AgentTreeNode {
   Vector3 minCoord;
 };
 
-KdTree::AgentTreeNode::AgentTreeNode()
-    : begin(0U), end(0U), left(0U), right(0U) {}
-
 KdTree::KdTree(ReciprocalSimulator *sim) : sim_(sim) {}
 
-KdTree::~KdTree() {}
+KdTree::~KdTree() = default;
 
 void KdTree::buildAgentTree() {
   agents_ = sim_->agents_;

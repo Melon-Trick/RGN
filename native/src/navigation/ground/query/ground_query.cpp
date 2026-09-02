@@ -262,7 +262,7 @@ dtStatus dtNavMeshQuery::findRandomPoint(const dtQueryFilter* filter, float (*fr
 		if (p->getType() != DT_POLYTYPE_GROUND)
 			continue;
 		// Must pass filter
-		const dtPolyRef ref = base | (dtPolyRef)i;
+		const dtPolyRef ref = base | static_cast<dtPolyRef>(i);
 		if (!filter->passFilter(ref, tile, p))
 			continue;
 
@@ -400,7 +400,7 @@ dtStatus dtNavMeshQuery::findRandomPointAroundCircle(dtPolyRef startRef, const f
 		const dtMeshTile* parentTile = 0;
 		const dtPoly* parentPoly = 0;
 		if (bestNode->pidx)
-			parentRef = m_nodePool->getNodeAtIdx(bestNode->pidx)->id;
+			parentRef = m_nodePool->getNodeRefAtIdx(bestNode->pidx);
 		if (parentRef)
 			m_nav->getTileAndPolyByRefUnsafe(parentRef, &parentTile, &parentPoly);
 		
@@ -550,7 +550,7 @@ dtStatus dtNavMeshQuery::closestPointOnPolyBoundary(dtPolyRef ref, const float* 
 	float edged[DT_VERTS_PER_POLYGON];
 	float edget[DT_VERTS_PER_POLYGON];
 	int nv = 0;
-	for (int i = 0; i < (int)poly->vertCount; ++i)
+	for (int i = 0; i < static_cast<int>(poly->vertCount); ++i)
 	{
 		dtVcopy(&verts[nv*3], &tile->verts[poly->verts[i]*3]);
 		nv++;
@@ -756,12 +756,12 @@ void dtNavMeshQuery::queryPolygonsInTile(const dtMeshTile* tile, const float* qm
 		float maxy = dtClamp(qmax[1], tbmin[1], tbmax[1]) - tbmin[1];
 		float maxz = dtClamp(qmax[2], tbmin[2], tbmax[2]) - tbmin[2];
 		// Quantize
-		bmin[0] = (unsigned short)(qfac * minx) & 0xfffe;
-		bmin[1] = (unsigned short)(qfac * miny) & 0xfffe;
-		bmin[2] = (unsigned short)(qfac * minz) & 0xfffe;
-		bmax[0] = (unsigned short)(qfac * maxx + 1) | 1;
-		bmax[1] = (unsigned short)(qfac * maxy + 1) | 1;
-		bmax[2] = (unsigned short)(qfac * maxz + 1) | 1;
+		bmin[0] = static_cast<unsigned short>(qfac * minx) & 0xfffe;
+		bmin[1] = static_cast<unsigned short>(qfac * miny) & 0xfffe;
+		bmin[2] = static_cast<unsigned short>(qfac * minz) & 0xfffe;
+		bmax[0] = static_cast<unsigned short>(qfac * maxx + 1) | 1;
+		bmax[1] = static_cast<unsigned short>(qfac * maxy + 1) | 1;
+		bmax[2] = static_cast<unsigned short>(qfac * maxz + 1) | 1;
 
 		// Traverse tree
 		const dtPolyRef base = m_nav->getPolyRefBase(tile);
@@ -772,7 +772,7 @@ void dtNavMeshQuery::queryPolygonsInTile(const dtMeshTile* tile, const float* qm
 
 			if (isLeafNode && overlap)
 			{
-				dtPolyRef ref = base | (dtPolyRef)node->i;
+				dtPolyRef ref = base | static_cast<dtPolyRef>(node->i);
 				if (filter->passFilter(ref, tile, &tile->polys[node->i]))
 				{
 					polyRefs[n] = ref;
@@ -810,7 +810,7 @@ void dtNavMeshQuery::queryPolygonsInTile(const dtMeshTile* tile, const float* qm
 			if (p->getType() == DT_POLYTYPE_OFFMESH_CONNECTION)
 				continue;
 			// Must pass filter
-			const dtPolyRef ref = base | (dtPolyRef)i;
+			const dtPolyRef ref = base | static_cast<dtPolyRef>(i);
 			if (!filter->passFilter(ref, tile, p))
 				continue;
 			// Calc polygon bounds.
@@ -877,7 +877,7 @@ public:
 			toCopy = numLeft;
 		}
 
-		memcpy(m_polys + m_numCollected, refs, (size_t)toCopy * sizeof(dtPolyRef));
+		memcpy(m_polys + m_numCollected, refs, static_cast<size_t>(toCopy) * sizeof(dtPolyRef));
 		m_numCollected += toCopy;
 	}
 };
@@ -1043,7 +1043,7 @@ dtStatus dtNavMeshQuery::findPath(dtPolyRef startRef, dtPolyRef endRef,
 		const dtMeshTile* parentTile = 0;
 		const dtPoly* parentPoly = 0;
 		if (bestNode->pidx)
-			parentRef = m_nodePool->getNodeAtIdx(bestNode->pidx)->id;
+			parentRef = m_nodePool->getNodeRefAtIdx(bestNode->pidx);
 		if (parentRef)
 			m_nav->getTileAndPolyByRefUnsafe(parentRef, &parentTile, &parentPoly);
 		
@@ -1335,9 +1335,8 @@ dtStatus dtNavMeshQuery::updateSlicedFindPath(const int maxIter, int* doneIters)
 		if (bestNode->pidx)
 		{
 			parentNode = m_nodePool->getNodeAtIdx(bestNode->pidx);
-			parentRef = parentNode->id;
-			if (parentNode->pidx)
-				grandpaRef = m_nodePool->getNodeAtIdx(parentNode->pidx)->id;
+			parentRef = parentNode != nullptr ? parentNode->id : 0;
+			grandpaRef = parentNode != nullptr ? m_nodePool->getNodeRefAtIdx(parentNode->pidx) : 0;
 		}
 		if (parentRef)
 		{
@@ -2119,7 +2118,7 @@ dtStatus dtNavMeshQuery::moveAlongSurface(dtPolyRef startRef, const float* start
 		}
 		
 		// Find wall edges and find nearest point inside the walls.
-		for (int i = 0, j = (int)curPoly->vertCount-1; i < (int)curPoly->vertCount; j = i++)
+		for (int i = 0, j = static_cast<int>(curPoly->vertCount)-1; i < static_cast<int>(curPoly->vertCount); j = i++)
 		{
 			// Find links to neighbours.
 			static const int MAX_NEIS = 8;
@@ -2150,7 +2149,7 @@ dtStatus dtNavMeshQuery::moveAlongSurface(dtPolyRef startRef, const float* start
 			}
 			else if (curPoly->neis[j])
 			{
-				const unsigned int idx = (unsigned int)(curPoly->neis[j]-1);
+				const unsigned int idx = static_cast<unsigned int>(curPoly->neis[j]-1);
 				const dtPolyRef ref = m_nav->getPolyRefBase(curTile) | idx;
 				if (filter->passFilter(ref, curTile, &curTile->polys[idx]))
 				{
@@ -2317,7 +2316,7 @@ dtStatus dtNavMeshQuery::getPortalPoints(dtPolyRef from, const dtPoly* fromPoly,
 	
 	// Find portal vertices.
 	const int v0 = fromPoly->verts[link->edge];
-	const int v1 = fromPoly->verts[(link->edge+1) % (int)fromPoly->vertCount];
+	const int v1 = fromPoly->verts[(link->edge+1) % static_cast<int>(fromPoly->vertCount)];
 	dtVcopy(left, &fromTile->verts[v0*3]);
 	dtVcopy(right, &fromTile->verts[v1*3]);
 	
@@ -2516,7 +2515,7 @@ dtStatus dtNavMeshQuery::raycast(dtPolyRef startRef, const float* startPos, cons
 		
 		// Collect vertices.
 		int nv = 0;
-		for (int i = 0; i < (int)poly->vertCount; ++i)
+		for (int i = 0; i < static_cast<int>(poly->vertCount); ++i)
 		{
 			dtVcopy(&verts[nv*3], &tile->verts[poly->verts[i]*3]);
 			nv++;
@@ -2563,7 +2562,7 @@ dtStatus dtNavMeshQuery::raycast(dtPolyRef startRef, const float* startPos, cons
 			const dtLink* link = &tile->links[i];
 			
 			// Find link which contains this edge.
-			if ((int)link->edge != segMax)
+			if (static_cast<int>(link->edge) != segMax)
 				continue;
 			
 			// Get pointer to the next polygon.
@@ -2781,7 +2780,7 @@ dtStatus dtNavMeshQuery::findPolysAroundCircle(dtPolyRef startRef, const float* 
 		const dtMeshTile* parentTile = 0;
 		const dtPoly* parentPoly = 0;
 		if (bestNode->pidx)
-			parentRef = m_nodePool->getNodeAtIdx(bestNode->pidx)->id;
+			parentRef = m_nodePool->getNodeRefAtIdx(bestNode->pidx);
 		if (parentRef)
 			m_nav->getTileAndPolyByRefUnsafe(parentRef, &parentTile, &parentPoly);
 
@@ -2961,7 +2960,7 @@ dtStatus dtNavMeshQuery::findPolysAroundShape(dtPolyRef startRef, const float* v
 		const dtMeshTile* parentTile = 0;
 		const dtPoly* parentPoly = 0;
 		if (bestNode->pidx)
-			parentRef = m_nodePool->getNodeAtIdx(bestNode->pidx)->id;
+			parentRef = m_nodePool->getNodeRefAtIdx(bestNode->pidx);
 		if (parentRef)
 			m_nav->getTileAndPolyByRefUnsafe(parentRef, &parentTile, &parentPoly);
 
@@ -3345,7 +3344,7 @@ dtStatus dtNavMeshQuery::getPolyWallSegments(dtPolyRef ref, const dtQueryFilter*
 	
 	dtStatus status = DT_SUCCESS;
 	
-	for (int i = 0, j = (int)poly->vertCount-1; i < (int)poly->vertCount; j = i++)
+	for (int i = 0, j = static_cast<int>(poly->vertCount)-1; i < static_cast<int>(poly->vertCount); j = i++)
 	{
 		// Skip non-solid edges.
 		nints = 0;
@@ -3376,7 +3375,7 @@ dtStatus dtNavMeshQuery::getPolyWallSegments(dtPolyRef ref, const dtQueryFilter*
 			dtPolyRef neiRef = 0;
 			if (poly->neis[j])
 			{
-				const unsigned int idx = (unsigned int)(poly->neis[j]-1);
+				const unsigned int idx = static_cast<unsigned int>(poly->neis[j]-1);
 				neiRef = m_nav->getPolyRefBase(tile) | idx;
 				if (!filter->passFilter(neiRef, tile, &tile->polys[idx]))
 					neiRef = 0;
@@ -3524,12 +3523,12 @@ dtStatus dtNavMeshQuery::findDistanceToWall(dtPolyRef startRef, const float* cen
 		const dtMeshTile* parentTile = 0;
 		const dtPoly* parentPoly = 0;
 		if (bestNode->pidx)
-			parentRef = m_nodePool->getNodeAtIdx(bestNode->pidx)->id;
+			parentRef = m_nodePool->getNodeRefAtIdx(bestNode->pidx);
 		if (parentRef)
 			m_nav->getTileAndPolyByRefUnsafe(parentRef, &parentTile, &parentPoly);
 		
 		// Hit test walls.
-		for (int i = 0, j = (int)bestPoly->vertCount-1; i < (int)bestPoly->vertCount; j = i++)
+		for (int i = 0, j = static_cast<int>(bestPoly->vertCount)-1; i < static_cast<int>(bestPoly->vertCount); j = i++)
 		{
 			// Skip non-solid edges.
 			if (bestPoly->neis[j] & DT_EXT_LINK)
@@ -3557,7 +3556,7 @@ dtStatus dtNavMeshQuery::findDistanceToWall(dtPolyRef startRef, const float* cen
 			else if (bestPoly->neis[j])
 			{
 				// Internal edge
-				const unsigned int idx = (unsigned int)(bestPoly->neis[j]-1);
+				const unsigned int idx = static_cast<unsigned int>(bestPoly->neis[j]-1);
 				const dtPolyRef ref = m_nav->getPolyRefBase(bestTile) | idx;
 				if (filter->passFilter(ref, bestTile, &bestTile->polys[idx]))
 					continue;

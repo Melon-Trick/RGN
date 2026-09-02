@@ -76,6 +76,10 @@ NavigationReferenceFrameProvider::NavigationReferenceFrameProvider(
 }
 
 NavigationReferenceFrameProvider::~NavigationReferenceFrameProvider() = default;
+NavigationReferenceFrameProvider::NavigationReferenceFrameProvider(
+    NavigationReferenceFrameProvider&&) noexcept = default;
+NavigationReferenceFrameProvider&
+NavigationReferenceFrameProvider::operator=(NavigationReferenceFrameProvider&&) noexcept = default;
 
 NavDomain NavigationReferenceFrameProvider::domain() const noexcept {
     return implementation_ && implementation_->localProvider

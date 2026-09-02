@@ -33,7 +33,7 @@ struct NavigationWorldDelta {
 
 /// Defensive deserialization limits for untrusted archive input.
 struct NavigationWorldArchiveLimits {
-    std::size_t maximumArchiveBytes{2U * 1024U * 1024U * 1024U};
+    std::size_t maximumArchiveBytes{std::size_t{2} * 1024U * 1024U * 1024U};
     std::size_t maximumChunks{65'536};
     std::size_t maximumDeltas{1'000'000};
     std::size_t maximumDeltaVoxels{16'000'000};

@@ -43,6 +43,11 @@ struct AvoidanceAgentSettings {
 /// Mutable local collision-avoidance simulation extension point.
 class ILocalAvoidance {
 public:
+    ILocalAvoidance() = default;
+    ILocalAvoidance(const ILocalAvoidance&) = default;
+    ILocalAvoidance& operator=(const ILocalAvoidance&) = default;
+    ILocalAvoidance(ILocalAvoidance&&) = default;
+    ILocalAvoidance& operator=(ILocalAvoidance&&) = default;
     virtual ~ILocalAvoidance() = default;
     [[nodiscard]] virtual bool valid() const noexcept = 0;
     [[nodiscard]] virtual std::optional<AgentId> addAgent(Vec3 position) = 0;

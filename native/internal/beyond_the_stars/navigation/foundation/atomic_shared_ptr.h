@@ -18,6 +18,9 @@ public:
 
     AtomicSharedPtr(const AtomicSharedPtr&) = delete;
     AtomicSharedPtr& operator=(const AtomicSharedPtr&) = delete;
+    AtomicSharedPtr(AtomicSharedPtr&&) = delete;
+    AtomicSharedPtr& operator=(AtomicSharedPtr&&) = delete;
+    ~AtomicSharedPtr() = default;
 
     [[nodiscard]] std::shared_ptr<T> load() const noexcept {
 #if defined(__cpp_lib_atomic_shared_ptr) && __cpp_lib_atomic_shared_ptr >= 201711L

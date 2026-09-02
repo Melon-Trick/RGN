@@ -47,7 +47,7 @@ struct NavigationInvoker {
 /// Hard residency and memory budgets for streaming.
 struct NavigationStreamingSettings {
     std::size_t maximumLoadedChunks{256};
-    std::size_t memoryBudgetBytes{512U * 1024U * 1024U};
+    std::size_t memoryBudgetBytes{std::size_t{512} * 1024U * 1024U};
     float maximumConnectionGap{};
 
     [[nodiscard]] bool valid() const noexcept {

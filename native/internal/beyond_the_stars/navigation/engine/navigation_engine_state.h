@@ -15,7 +15,7 @@ struct RegionBinding {
 };
 
 struct AgentBinding {
-    NavigationAgentHandle serviceAgent{};
+    NavigationAgentHandle serviceAgent;
 };
 
 struct NavigationEngineState {

@@ -27,6 +27,10 @@ struct NavigationSnapshotVolume {
 /// asynchronous queries to complete consistently while a newer world is being published.
 class NavigationSnapshot final {
 public:
+    NavigationSnapshot(const NavigationSnapshot&) = delete;
+    NavigationSnapshot& operator=(const NavigationSnapshot&) = delete;
+    NavigationSnapshot(NavigationSnapshot&&) = delete;
+    NavigationSnapshot& operator=(NavigationSnapshot&&) = delete;
     ~NavigationSnapshot();
     [[nodiscard]] std::uint64_t generation() const noexcept;
     [[nodiscard]] const std::vector<NavigationSnapshotVolume>& manifest() const noexcept;

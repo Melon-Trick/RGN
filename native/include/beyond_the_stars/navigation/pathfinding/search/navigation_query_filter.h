@@ -7,6 +7,11 @@ namespace beyond_the_stars {
 /// Thread-safe edge constraint and cost-multiplier extension point.
 class NavigationQueryFilter {
 public:
+    NavigationQueryFilter() = default;
+    NavigationQueryFilter(const NavigationQueryFilter&) = default;
+    NavigationQueryFilter& operator=(const NavigationQueryFilter&) = default;
+    NavigationQueryFilter(NavigationQueryFilter&&) = default;
+    NavigationQueryFilter& operator=(NavigationQueryFilter&&) = default;
     virtual ~NavigationQueryFilter() = default;
     /// Returns whether the directed edge may be traversed.
     [[nodiscard]] virtual bool allow(const Volume& volume, Int3 from, Int3 to) const noexcept = 0;

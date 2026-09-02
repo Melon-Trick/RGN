@@ -73,13 +73,18 @@ using NavigationEventPayload =
 /// Globally ordered, timestamped event envelope.
 struct NavigationEvent {
     std::uint64_t sequence{};
-    std::chrono::steady_clock::time_point timestamp{};
+    std::chrono::steady_clock::time_point timestamp;
     NavigationEventPayload payload;
 };
 
 /// Non-throwing event publication extension point.
 class NavigationEventSink {
 public:
+    NavigationEventSink() = default;
+    NavigationEventSink(const NavigationEventSink&) = default;
+    NavigationEventSink& operator=(const NavigationEventSink&) = default;
+    NavigationEventSink(NavigationEventSink&&) = default;
+    NavigationEventSink& operator=(NavigationEventSink&&) = default;
     virtual ~NavigationEventSink() = default;
     /// Publishes @p payload; implementations must not throw into navigation code.
     virtual void emit(NavigationEventPayload payload) noexcept = 0;

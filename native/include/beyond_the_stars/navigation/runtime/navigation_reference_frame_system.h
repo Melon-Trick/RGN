@@ -32,6 +32,10 @@ public:
                                      Vec3 linearVelocity = {},
                                      Vec3 angularVelocity = {});
     ~NavigationReferenceFrameProvider() override;
+    NavigationReferenceFrameProvider(const NavigationReferenceFrameProvider&) = delete;
+    NavigationReferenceFrameProvider& operator=(const NavigationReferenceFrameProvider&) = delete;
+    NavigationReferenceFrameProvider(NavigationReferenceFrameProvider&&) noexcept;
+    NavigationReferenceFrameProvider& operator=(NavigationReferenceFrameProvider&&) noexcept;
 
     [[nodiscard]] NavDomain domain() const noexcept override;
     [[nodiscard]] bool valid() const noexcept override;

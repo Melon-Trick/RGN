@@ -17,33 +17,33 @@ using namespace std;
 
 // Encode methods
 template <typename morton, typename coord>
-inline morton m2D_e_sLUT(const coord x, const coord y);
+inline morton m2D_e_sLUT(coord x, coord y);
 template <typename morton, typename coord>
-inline morton m2D_e_sLUT_ET(const coord x, const coord y);
+inline morton m2D_e_sLUT_ET(coord x, coord y);
 template <typename morton, typename coord>
-inline morton m2D_e_LUT(const coord x, const coord y);
+inline morton m2D_e_LUT(coord x, coord y);
 template <typename morton, typename coord>
-inline morton m2D_e_LUT_ET(const coord x, const coord y);
+inline morton m2D_e_LUT_ET(coord x, coord y);
 template <typename morton, typename coord>
-inline morton m2D_e_magicbits(const coord x, const coord y);
+inline morton m2D_e_magicbits(coord x, coord y);
 template <typename morton, typename coord>
-inline morton m2D_e_for(const coord x, const coord y);
+inline morton m2D_e_for(coord x, coord y);
 template <typename morton, typename coord>
-inline morton m2D_e_for_ET(const coord x, const coord y);
+inline morton m2D_e_for_ET(coord x, coord y);
 
 // Decode methods
 template <typename morton, typename coord>
-inline void m2D_d_sLUT(const morton m, coord& x, coord& y);
+inline void m2D_d_sLUT(morton m, coord& x, coord& y);
 template <typename morton, typename coord>
-inline void m2D_d_sLUT_ET(const morton m, coord& x, coord& y);
+inline void m2D_d_sLUT_ET(morton m, coord& x, coord& y);
 template <typename morton, typename coord>
-inline void m2D_d_LUT(const morton m, coord& x, coord& y);
+inline void m2D_d_LUT(morton m, coord& x, coord& y);
 template <typename morton, typename coord>
-inline void m2D_d_LUT_ET(const morton m, coord& x, coord& y);
+inline void m2D_d_LUT_ET(morton m, coord& x, coord& y);
 template <typename morton, typename coord>
-inline void m2D_d_magicbits(const morton m, coord& x, coord& y);
+inline void m2D_d_magicbits(morton m, coord& x, coord& y);
 template <typename morton, typename coord>
-inline void m2D_d_for(const morton m, coord& x, coord& y);
+inline void m2D_d_for(morton m, coord& x, coord& y);
 
 // ENCODE 2D Morton code : Pre-shifted LookUpTable (sLUT)
 template <typename morton, typename coord>
@@ -274,8 +274,9 @@ inline void m2D_d_for_ET(const morton m, coord& x, coord& y) {
     unsigned long firstbit_location = 0;
     if (!findFirstSetBit<morton>(m, &firstbit_location))
         return;
-    float defaultbits = sizeof(morton) * 4;
-    unsigned int checkbits = static_cast<unsigned int>(min(defaultbits, firstbit_location / 2.0f));
+    const unsigned long defaultbits = sizeof(morton) * 4UL;
+    const unsigned int checkbits =
+        static_cast<unsigned int>(min(defaultbits, firstbit_location / 2UL));
     for (unsigned int i = 0; i <= checkbits; ++i) {
         morton selector = 1;
         unsigned int shift_selector = 2 * i;

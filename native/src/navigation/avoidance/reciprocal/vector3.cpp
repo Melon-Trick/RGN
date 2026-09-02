@@ -5,6 +5,7 @@
 #include "vector3.h"
 
 #include <cmath>
+#include <cstddef>
 #include <ostream>
 
 namespace beyond_the_stars::avoidance_detail {
@@ -32,8 +33,6 @@ Vector3::Vector3(float x, float y, float z) : val_() {
   val_[2] = z;
 }
 
-Vector3::~Vector3() {}
-
 Vector3 &Vector3::operator=(const Vector3 &vector) {
   if (this != &vector) {
     val_[0] = vector[0];
@@ -49,7 +48,7 @@ float Vector3::operator[](std::size_t i) const { return val_[i]; }
 float &Vector3::operator[](std::size_t i) { return val_[i]; }
 
 Vector3 Vector3::operator-() const {
-  return Vector3(-val_[0], -val_[1], -val_[2]);
+  return {-val_[0], -val_[1], -val_[2]};
 }
 
 float Vector3::operator*(const Vector3 &vector) const {
@@ -57,21 +56,21 @@ float Vector3::operator*(const Vector3 &vector) const {
 }
 
 Vector3 Vector3::operator*(float scalar) const {
-  return Vector3(val_[0] * scalar, val_[1] * scalar, val_[2] * scalar);
+  return {val_[0] * scalar, val_[1] * scalar, val_[2] * scalar};
 }
 
 Vector3 Vector3::operator/(float scalar) const {
   const float invScalar = 1.0F / scalar;
 
-  return Vector3(val_[0] * invScalar, val_[1] * invScalar, val_[2] * invScalar);
+  return {val_[0] * invScalar, val_[1] * invScalar, val_[2] * invScalar};
 }
 
 Vector3 Vector3::operator+(const Vector3 &vector) const {
-  return Vector3(val_[0] + vector[0], val_[1] + vector[1], val_[2] + vector[2]);
+  return {val_[0] + vector[0], val_[1] + vector[1], val_[2] + vector[2]};
 }
 
 Vector3 Vector3::operator-(const Vector3 &vector) const {
-  return Vector3(val_[0] - vector[0], val_[1] - vector[1], val_[2] - vector[2]);
+  return {val_[0] - vector[0], val_[1] - vector[1], val_[2] - vector[2]};
 }
 
 bool Vector3::operator==(const Vector3 &vector) const {
@@ -117,7 +116,7 @@ Vector3 &Vector3::operator-=(const Vector3 &vector) {
 }
 
 Vector3 operator*(float scalar, const Vector3 &vector) {
-  return Vector3(scalar * vector[0], scalar * vector[1], scalar * vector[2]);
+  return {scalar * vector[0], scalar * vector[1], scalar * vector[2]};
 }
 
 std::ostream &operator<<(std::ostream &stream, const Vector3 &vector) {
@@ -131,9 +130,9 @@ float abs(const Vector3 &vector) { return std::sqrt(vector * vector); }
 float absSq(const Vector3 &vector) { return vector * vector; }
 
 Vector3 cross(const Vector3 &vector1, const Vector3 &vector2) {
-  return Vector3(vector1[1] * vector2[2] - vector1[2] * vector2[1],
-                 vector1[2] * vector2[0] - vector1[0] * vector2[2],
-                 vector1[0] * vector2[1] - vector1[1] * vector2[0]);
+  return {vector1[1] * vector2[2] - vector1[2] * vector2[1],
+          vector1[2] * vector2[0] - vector1[0] * vector2[2],
+          vector1[0] * vector2[1] - vector1[1] * vector2[0]};
 }
 
 Vector3 normalize(const Vector3 &vector) { return vector / abs(vector); }

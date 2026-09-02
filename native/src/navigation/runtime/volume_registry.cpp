@@ -40,6 +40,8 @@ struct VolumeRegistry::Impl {
 
 VolumeRegistry::VolumeRegistry() : impl_(std::make_unique<Impl>()) {}
 VolumeRegistry::~VolumeRegistry() = default;
+VolumeRegistry::VolumeRegistry(VolumeRegistry&&) noexcept = default;
+VolumeRegistry& VolumeRegistry::operator=(VolumeRegistry&&) noexcept = default;
 
 bool VolumeRegistry::registerVolume(std::shared_ptr<Volume> volume) {
     const std::shared_ptr<Volume> candidate = std::move(volume);

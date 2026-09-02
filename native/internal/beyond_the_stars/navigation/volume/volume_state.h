@@ -25,12 +25,11 @@ struct Volume::State {
                          maximumPropagatedVoxelCount,
                          maximumPropagatedDistance) {}
 
-    State(const State& other)
-        : occupied(other.occupied), dynamicOcclusionCounts(other.dynamicOcclusionCounts),
-          hierarchy(other.hierarchy), clearanceField(other.clearanceField),
-          revision(other.revision), fullHierarchyRebuildCount(other.fullHierarchyRebuildCount),
-          incrementalHierarchyUpdateCount(other.incrementalHierarchyUpdateCount),
-          lastIncrementalHierarchyNodesTouched(other.lastIncrementalHierarchyNodesTouched) {}
+    State(const State&) = default;
+    State& operator=(const State&) = delete;
+    State(State&&) = delete;
+    State& operator=(State&&) = delete;
+    ~State() = default;
 
     PagedVoxelSet occupied;
     PagedVoxelCounter dynamicOcclusionCounts;

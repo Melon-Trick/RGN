@@ -16,7 +16,7 @@ struct NavigationTransitionGenerationSettings {
     std::size_t maximumProviderPairs{4'096};
     std::size_t maximumGeneratedTransitions{4'096};
     /// Optional executable action. Plain topology connections intentionally carry no action.
-    NavAction action{};
+    NavAction action;
     bool bidirectional{true};
     bool validateEndpoints{true};
     /// Prevents geometric proximity from silently changing the locomotion domain.

@@ -20,6 +20,7 @@
 #include <string.h>
 #include <stdio.h>
 #include "ground_query_mesh.h"
+#include "ground_query_mesh_connectivity.h"
 #include "ground_query_node.h"
 #include "ground_query_common.h"
 #include "ground_query_math.h"
@@ -28,95 +29,12 @@
 #include <new>
 
 
-inline bool overlapSlabs(const float* amin, const float* amax,
-						 const float* bmin, const float* bmax,
-						 const float px, const float py)
-{
-	// Check for horizontal overlap.
-	// The segment is shrunken a little so that slabs which touch
-	// at end points are not connected.
-	const float minx = dtMax(amin[0]+px,bmin[0]+px);
-	const float maxx = dtMin(amax[0]-px,bmax[0]-px);
-	if (minx > maxx)
-		return false;
-	
-	// Check vertical overlap.
-	const float ad = (amax[1]-amin[1]) / (amax[0]-amin[0]);
-	const float ak = amin[1] - ad*amin[0];
-	const float bd = (bmax[1]-bmin[1]) / (bmax[0]-bmin[0]);
-	const float bk = bmin[1] - bd*bmin[0];
-	const float aminy = ad*minx + ak;
-	const float amaxy = ad*maxx + ak;
-	const float bminy = bd*minx + bk;
-	const float bmaxy = bd*maxx + bk;
-	const float dmin = bminy - aminy;
-	const float dmax = bmaxy - amaxy;
-		
-	// Crossing segments always overlap.
-	if (dmin*dmax < 0)
-		return true;
-		
-	// Check for overlap at endpoints.
-	const float thr = dtSqr(py*2);
-	if (dmin*dmin <= thr || dmax*dmax <= thr)
-		return true;
-		
-	return false;
-}
-
-static float getSlabCoord(const float* va, const int side)
-{
-	if (side == 0 || side == 4)
-		return va[0];
-	else if (side == 2 || side == 6)
-		return va[2];
-	return 0;
-}
-
-static void calcSlabEndPoints(const float* va, const float* vb, float* bmin, float* bmax, const int side)
-{
-	if (side == 0 || side == 4)
-	{
-		if (va[2] < vb[2])
-		{
-			bmin[0] = va[2];
-			bmin[1] = va[1];
-			bmax[0] = vb[2];
-			bmax[1] = vb[1];
-		}
-		else
-		{
-			bmin[0] = vb[2];
-			bmin[1] = vb[1];
-			bmax[0] = va[2];
-			bmax[1] = va[1];
-		}
-	}
-	else if (side == 2 || side == 6)
-	{
-		if (va[0] < vb[0])
-		{
-			bmin[0] = va[0];
-			bmin[1] = va[1];
-			bmax[0] = vb[0];
-			bmax[1] = vb[1];
-		}
-		else
-		{
-			bmin[0] = vb[0];
-			bmin[1] = vb[1];
-			bmax[0] = va[0];
-			bmax[1] = va[1];
-		}
-	}
-}
-
 inline int computeTileHash(int x, int y, const int mask)
 {
 	const unsigned int h1 = 0x8da6b343; // Large multiplicative constants;
 	const unsigned int h2 = 0xd8163841; // here arbitrarily chosen primes
 	unsigned int n = h1 * x + h2 * y;
-	return (int)(n & mask);
+	return static_cast<int>(n & mask);
 }
 
 inline unsigned int allocLink(dtMeshTile* tile)
@@ -234,10 +152,10 @@ dtStatus dtNavMesh::init(const dtNavMeshParams* params)
 	if (!m_tileLutSize) m_tileLutSize = 1;
 	m_tileLutMask = m_tileLutSize-1;
 	
-	m_tiles = (dtMeshTile*)dtAlloc(sizeof(dtMeshTile)*m_maxTiles, DT_ALLOC_PERM);
+	m_tiles = static_cast<dtMeshTile*>(dtAlloc(sizeof(dtMeshTile)*m_maxTiles, DT_ALLOC_PERM));
 	if (!m_tiles)
 		return DT_FAILURE | DT_OUT_OF_MEMORY;
-	m_posLookup = (dtMeshTile**)dtAlloc(sizeof(dtMeshTile*)*m_tileLutSize, DT_ALLOC_PERM);
+	m_posLookup = static_cast<dtMeshTile**>(dtAlloc(sizeof(dtMeshTile*)*m_tileLutSize, DT_ALLOC_PERM));
 	if (!m_posLookup)
 		return DT_FAILURE | DT_OUT_OF_MEMORY;
 	memset(m_tiles, 0, sizeof(dtMeshTile)*m_maxTiles);
@@ -252,14 +170,14 @@ dtStatus dtNavMesh::init(const dtNavMeshParams* params)
 	
 	// Init ID generator values.
 #ifndef DT_POLYREF64
-	m_tileBits = dtIlog2(dtNextPow2((unsigned int)params->maxTiles));
-	m_polyBits = dtIlog2(dtNextPow2((unsigned int)params->maxPolys));
+	m_tileBits = dtIlog2(dtNextPow2(static_cast<unsigned int>(params->maxTiles)));
+	m_polyBits = dtIlog2(dtNextPow2(static_cast<unsigned int>(params->maxPolys)));
 
     // Ensure that the bits of poly ref do not overflow.
     dtAssert(m_tileBits + m_polyBits <= 31);
 
 	// Only allow 31 salt bits, since the salt mask is calculated using 32bit uint and it will overflow.
-	m_saltBits = dtMin((unsigned int)31, 32 - m_tileBits - m_polyBits);
+	m_saltBits = dtMin(static_cast<unsigned int>(31), 32 - m_tileBits - m_polyBits);
 
 	if (m_saltBits < 10)
 		return DT_FAILURE | DT_INVALID_PARAM;
@@ -271,7 +189,7 @@ dtStatus dtNavMesh::init(const dtNavMeshParams* params)
 dtStatus dtNavMesh::init(unsigned char* data, const int dataSize, const int flags)
 {
 	// Make sure the data is in right format.
-	dtMeshHeader* header = (dtMeshHeader*)data;
+	dtMeshHeader* header = reinterpret_cast<dtMeshHeader*>(data);
 	if (header->magic != DT_NAVMESH_MAGIC)
 		return DT_FAILURE | DT_WRONG_MAGIC;
 	if (header->version != DT_NAVMESH_VERSION)
@@ -308,12 +226,13 @@ int dtNavMesh::findConnectingPolys(const float* va, const float* vb,
 	if (!tile) return 0;
 	
 	float amin[2], amax[2];
-	calcSlabEndPoints(va, vb, amin, amax, side);
-	const float apos = getSlabCoord(va, side);
+	if (!dtCalculateSlabEndPoints(va, vb, amin, amax, side))
+		return 0;
+	const float apos = dtGetSlabCoordinate(va, side);
 
 	// Remove links pointing to 'side' and compact the links array. 
 	float bmin[2], bmax[2];
-	unsigned short m = DT_EXT_LINK | (unsigned short)side;
+	unsigned short m = DT_EXT_LINK | static_cast<unsigned short>(side);
 	int n = 0;
 	
 	dtPolyRef base = getPolyRefBase(tile);
@@ -329,23 +248,24 @@ int dtNavMesh::findConnectingPolys(const float* va, const float* vb,
 			
 			const float* vc = &tile->verts[poly->verts[j]*3];
 			const float* vd = &tile->verts[poly->verts[(j+1) % nv]*3];
-			const float bpos = getSlabCoord(vc, side);
+			const float bpos = dtGetSlabCoordinate(vc, side);
 			
 			// Segments are not close enough.
 			if (dtAbs(apos-bpos) > 0.01f)
 				continue;
 			
 			// Check if the segments touch.
-			calcSlabEndPoints(vc, vd, bmin, bmax, side);
+			if (!dtCalculateSlabEndPoints(vc, vd, bmin, bmax, side))
+				continue;
 			
-			if (!overlapSlabs(amin,amax, bmin,bmax, 0.01f, tile->header->walkableClimb)) continue;
+			if (!dtOverlapSlabs(amin,amax, bmin,bmax, 0.01f, tile->header->walkableClimb)) continue;
 			
 			// Add return value.
 			if (n < maxcon)
 			{
 				conarea[n*2+0] = dtMax(amin[0], bmin[0]);
 				conarea[n*2+1] = dtMin(amax[0], bmax[0]);
-				con[n] = base | (dtPolyRef)i;
+				con[n] = base | static_cast<dtPolyRef>(i);
 				n++;
 			}
 			break;
@@ -407,7 +327,7 @@ void dtNavMesh::connectExtLinks(dtMeshTile* tile, dtMeshTile* target, int side)
 			if ((poly->neis[j] & DT_EXT_LINK) == 0)
 				continue;
 			
-			const int dir = (int)(poly->neis[j] & 0xff);
+			const int dir = (poly->neis[j] & 0xff);
 			if (side != -1 && dir != side)
 				continue;
 			
@@ -424,8 +344,8 @@ void dtNavMesh::connectExtLinks(dtMeshTile* tile, dtMeshTile* target, int side)
 				{
 					dtLink* link = &tile->links[idx];
 					link->ref = nei[k];
-					link->edge = (unsigned char)j;
-					link->side = (unsigned char)dir;
+					link->edge = static_cast<unsigned char>(j);
+					link->side = static_cast<unsigned char>(dir);
 					
 					link->next = poly->firstLink;
 					poly->firstLink = idx;
@@ -437,8 +357,8 @@ void dtNavMesh::connectExtLinks(dtMeshTile* tile, dtMeshTile* target, int side)
 						float tmax = (neia[k*2+1]-va[2]) / (vb[2]-va[2]);
 						if (tmin > tmax)
 							dtSwap(tmin,tmax);
-						link->bmin = (unsigned char)roundf(dtClamp(tmin, 0.0f, 1.0f)*255.0f);
-						link->bmax = (unsigned char)roundf(dtClamp(tmax, 0.0f, 1.0f)*255.0f);
+						link->bmin = static_cast<unsigned char>(roundf(dtClamp(tmin, 0.0f, 1.0f)*255.0f));
+						link->bmax = static_cast<unsigned char>(roundf(dtClamp(tmax, 0.0f, 1.0f)*255.0f));
 					}
 					else if (dir == 2 || dir == 6)
 					{
@@ -446,8 +366,8 @@ void dtNavMesh::connectExtLinks(dtMeshTile* tile, dtMeshTile* target, int side)
 						float tmax = (neia[k*2+1]-va[0]) / (vb[0]-va[0]);
 						if (tmin > tmax)
 							dtSwap(tmin,tmax);
-						link->bmin = (unsigned char)roundf(dtClamp(tmin, 0.0f, 1.0f)*255.0f);
-						link->bmax = (unsigned char)roundf(dtClamp(tmax, 0.0f, 1.0f)*255.0f);
+						link->bmin = static_cast<unsigned char>(roundf(dtClamp(tmin, 0.0f, 1.0f)*255.0f));
+						link->bmax = static_cast<unsigned char>(roundf(dtClamp(tmax, 0.0f, 1.0f)*255.0f));
 					}
 				}
 			}
@@ -461,7 +381,7 @@ void dtNavMesh::connectExtOffMeshLinks(dtMeshTile* tile, dtMeshTile* target, int
 	
 	// Connect off-mesh links.
 	// We are interested on links which land from target tile to this tile.
-	const unsigned char oppositeSide = (side == -1) ? 0xff : (unsigned char)dtOppositeTile(side);
+	const unsigned char oppositeSide = (side == -1) ? 0xff : static_cast<unsigned char>(dtOppositeTile(side));
 	
 	for (int i = 0; i < target->header->offMeshConCount; ++i)
 	{
@@ -495,7 +415,7 @@ void dtNavMesh::connectExtOffMeshLinks(dtMeshTile* tile, dtMeshTile* target, int
 		{
 			dtLink* link = &target->links[idx];
 			link->ref = ref;
-			link->edge = (unsigned char)1;
+			link->edge = static_cast<unsigned char>(1);
 			link->side = oppositeSide;
 			link->bmin = link->bmax = 0;
 			// Add to linked list.
@@ -509,12 +429,12 @@ void dtNavMesh::connectExtOffMeshLinks(dtMeshTile* tile, dtMeshTile* target, int
 			unsigned int tidx = allocLink(tile);
 			if (tidx != DT_NULL_LINK)
 			{
-				const unsigned short landPolyIdx = (unsigned short)decodePolyIdPoly(ref);
+				const unsigned short landPolyIdx = static_cast<unsigned short>(decodePolyIdPoly(ref));
 				dtPoly* landPoly = &tile->polys[landPolyIdx];
 				dtLink* link = &tile->links[tidx];
-				link->ref = getPolyRefBase(target) | (dtPolyRef)(targetCon->poly);
+				link->ref = getPolyRefBase(target) | static_cast<dtPolyRef>(targetCon->poly);
 				link->edge = 0xff;
-				link->side = (unsigned char)(side == -1 ? 0xff : side);
+				link->side = static_cast<unsigned char>(side == -1 ? 0xff : side);
 				link->bmin = link->bmax = 0;
 				// Add to linked list.
 				link->next = landPoly->firstLink;
@@ -550,8 +470,8 @@ void dtNavMesh::connectIntLinks(dtMeshTile* tile)
 			if (idx != DT_NULL_LINK)
 			{
 				dtLink* link = &tile->links[idx];
-				link->ref = base | (dtPolyRef)(poly->neis[j]-1);
-				link->edge = (unsigned char)j;
+				link->ref = base | static_cast<dtPolyRef>(poly->neis[j]-1);
+				link->edge = static_cast<unsigned char>(j);
 				link->side = 0xff;
 				link->bmin = link->bmax = 0;
 				// Add to linked list.
@@ -594,7 +514,7 @@ void dtNavMesh::baseOffMeshLinks(dtMeshTile* tile)
 		{
 			dtLink* link = &tile->links[idx];
 			link->ref = ref;
-			link->edge = (unsigned char)0;
+			link->edge = static_cast<unsigned char>(0);
 			link->side = 0xff;
 			link->bmin = link->bmax = 0;
 			// Add to linked list.
@@ -606,10 +526,10 @@ void dtNavMesh::baseOffMeshLinks(dtMeshTile* tile)
 		unsigned int tidx = allocLink(tile);
 		if (tidx != DT_NULL_LINK)
 		{
-			const unsigned short landPolyIdx = (unsigned short)decodePolyIdPoly(ref);
+			const unsigned short landPolyIdx = static_cast<unsigned short>(decodePolyIdPoly(ref));
 			dtPoly* landPoly = &tile->polys[landPolyIdx];
 			dtLink* link = &tile->links[tidx];
-			link->ref = base | (dtPolyRef)(con->poly);
+			link->ref = base | static_cast<dtPolyRef>(con->poly);
 			link->edge = 0xff;
 			link->side = 0xff;
 			link->bmin = link->bmax = 0;
@@ -624,7 +544,7 @@ namespace
 {
 void closestPointOnDetailEdges(const dtMeshTile* tile, const dtPoly* poly, const float* pos, float* closest, bool onlyBoundary)
 {
-	const unsigned int ip = (unsigned int)(poly - tile->polys);
+	const unsigned int ip = static_cast<unsigned int>(poly - tile->polys);
 	const dtPolyDetail* pd = &tile->detailMeshes[ip];
 
 	float dmin = FLT_MAX;
@@ -676,7 +596,10 @@ void closestPointOnDetailEdges(const dtMeshTile* tile, const dtPoly* poly, const
 		}
 	}
 
-	dtVlerp(closest, pmin, pmax, tmin);
+	if (pmin != nullptr && pmax != nullptr)
+		dtVlerp(closest, pmin, pmax, tmin);
+	else
+		dtVcopy(closest, pos);
 }
 }
 
@@ -687,7 +610,7 @@ bool dtNavMesh::getPolyHeight(const dtMeshTile* tile, const dtPoly* poly, const 
 	if (poly->getType() == DT_POLYTYPE_OFFMESH_CONNECTION)
 		return false;
 
-	const unsigned int ip = (unsigned int)(poly - tile->polys);
+	const unsigned int ip = static_cast<unsigned int>(poly - tile->polys);
 	const dtPolyDetail* pd = &tile->detailMeshes[ip];
 	
 	float verts[DT_VERTS_PER_POLYGON*3];	
@@ -832,12 +755,12 @@ int dtNavMesh::queryPolygonsInTile(const dtMeshTile* tile, const float* qmin, co
 		float maxy = dtClamp(qmax[1], tbmin[1], tbmax[1]) - tbmin[1];
 		float maxz = dtClamp(qmax[2], tbmin[2], tbmax[2]) - tbmin[2];
 		// Quantize
-		bmin[0] = (unsigned short)(qfac * minx) & 0xfffe;
-		bmin[1] = (unsigned short)(qfac * miny) & 0xfffe;
-		bmin[2] = (unsigned short)(qfac * minz) & 0xfffe;
-		bmax[0] = (unsigned short)(qfac * maxx + 1) | 1;
-		bmax[1] = (unsigned short)(qfac * maxy + 1) | 1;
-		bmax[2] = (unsigned short)(qfac * maxz + 1) | 1;
+		bmin[0] = static_cast<unsigned short>(qfac * minx) & 0xfffe;
+		bmin[1] = static_cast<unsigned short>(qfac * miny) & 0xfffe;
+		bmin[2] = static_cast<unsigned short>(qfac * minz) & 0xfffe;
+		bmax[0] = static_cast<unsigned short>(qfac * maxx + 1) | 1;
+		bmax[1] = static_cast<unsigned short>(qfac * maxy + 1) | 1;
+		bmax[2] = static_cast<unsigned short>(qfac * maxz + 1) | 1;
 		
 		// Traverse tree
 		dtPolyRef base = getPolyRefBase(tile);
@@ -850,7 +773,7 @@ int dtNavMesh::queryPolygonsInTile(const dtMeshTile* tile, const float* qmin, co
 			if (isLeafNode && overlap)
 			{
 				if (n < maxPolys)
-					polys[n++] = base | (dtPolyRef)node->i;
+					polys[n++] = base | static_cast<dtPolyRef>(node->i);
 			}
 			
 			if (overlap || isLeafNode)
@@ -888,7 +811,7 @@ int dtNavMesh::queryPolygonsInTile(const dtMeshTile* tile, const float* qmin, co
 			if (dtOverlapBounds(qmin,qmax, bmin,bmax))
 			{
 				if (n < maxPolys)
-					polys[n++] = base | (dtPolyRef)i;
+					polys[n++] = base | static_cast<dtPolyRef>(i);
 			}
 		}
 		return n;
@@ -915,7 +838,7 @@ dtStatus dtNavMesh::addTile(unsigned char* data, int dataSize, int flags,
 							dtTileRef lastRef, dtTileRef* result)
 {
 	// Make sure the data is in right format.
-	dtMeshHeader* header = (dtMeshHeader*)data;
+	dtMeshHeader* header = reinterpret_cast<dtMeshHeader*>(data);
 	if (header->magic != DT_NAVMESH_MAGIC)
 		return DT_FAILURE | DT_WRONG_MAGIC;
 	if (header->version != DT_NAVMESH_VERSION)
@@ -924,7 +847,7 @@ dtStatus dtNavMesh::addTile(unsigned char* data, int dataSize, int flags,
 #ifndef DT_POLYREF64
 	// Do not allow adding more polygons than specified in the NavMesh's maxPolys constraint.
 	// Otherwise, the poly ID cannot be represented with the given number of bits.
-	if (m_polyBits < dtIlog2(dtNextPow2((unsigned int)header->polyCount)))
+	if (m_polyBits < dtIlog2(dtNextPow2(static_cast<unsigned int>(header->polyCount))))
 		return DT_FAILURE | DT_INVALID_PARAM;
 #endif
 		
@@ -946,7 +869,7 @@ dtStatus dtNavMesh::addTile(unsigned char* data, int dataSize, int flags,
 	else
 	{
 		// Try to relocate the tile to specific index with same salt.
-		int tileIndex = (int)decodePolyIdTile((dtPolyRef)lastRef);
+		int tileIndex = static_cast<int>(decodePolyIdTile(static_cast<dtPolyRef>(lastRef)));
 		if (tileIndex >= m_maxTiles)
 			return DT_FAILURE | DT_OUT_OF_MEMORY;
 		// Try to find the specific tile id from the free list.
@@ -968,7 +891,7 @@ dtStatus dtNavMesh::addTile(unsigned char* data, int dataSize, int flags,
 			prev->next = tile->next;
 
 		// Restore salt.
-		tile->salt = decodePolyIdSalt((dtPolyRef)lastRef);
+		tile->salt = decodePolyIdSalt(static_cast<dtPolyRef>(lastRef));
 	}
 
 	// Make sure we could allocate a tile.
@@ -1169,9 +1092,9 @@ const dtMeshTile* dtNavMesh::getTileByRef(dtTileRef ref) const
 {
 	if (!ref)
 		return 0;
-	unsigned int tileIndex = decodePolyIdTile((dtPolyRef)ref);
-	unsigned int tileSalt = decodePolyIdSalt((dtPolyRef)ref);
-	if ((int)tileIndex >= m_maxTiles)
+	unsigned int tileIndex = decodePolyIdTile(static_cast<dtPolyRef>(ref));
+	unsigned int tileSalt = decodePolyIdSalt(static_cast<dtPolyRef>(ref));
+	if (static_cast<int>(tileIndex) >= m_maxTiles)
 		return 0;
 	const dtMeshTile* tile = &m_tiles[tileIndex];
 	if (tile->salt != tileSalt)
@@ -1196,8 +1119,8 @@ const dtMeshTile* dtNavMesh::getTile(int i) const
 
 void dtNavMesh::calcTileLoc(const float* pos, int* tx, int* ty) const
 {
-	*tx = (int)floorf((pos[0]-m_orig[0]) / m_tileWidth);
-	*ty = (int)floorf((pos[2]-m_orig[2]) / m_tileHeight);
+	*tx = static_cast<int>(floorf((pos[0]-m_orig[0]) / m_tileWidth));
+	*ty = static_cast<int>(floorf((pos[2]-m_orig[2]) / m_tileHeight));
 }
 
 dtStatus dtNavMesh::getTileAndPolyByRef(const dtPolyRef ref, const dtMeshTile** tile, const dtPoly** poly) const
@@ -1205,9 +1128,9 @@ dtStatus dtNavMesh::getTileAndPolyByRef(const dtPolyRef ref, const dtMeshTile** 
 	if (!ref) return DT_FAILURE;
 	unsigned int salt, it, ip;
 	decodePolyId(ref, salt, it, ip);
-	if (it >= (unsigned int)m_maxTiles) return DT_FAILURE | DT_INVALID_PARAM;
+	if (it >= static_cast<unsigned int>(m_maxTiles)) return DT_FAILURE | DT_INVALID_PARAM;
 	if (m_tiles[it].salt != salt || m_tiles[it].header == 0) return DT_FAILURE | DT_INVALID_PARAM;
-	if (ip >= (unsigned int)m_tiles[it].header->polyCount) return DT_FAILURE | DT_INVALID_PARAM;
+	if (ip >= static_cast<unsigned int>(m_tiles[it].header->polyCount)) return DT_FAILURE | DT_INVALID_PARAM;
 	*tile = &m_tiles[it];
 	*poly = &m_tiles[it].polys[ip];
 	return DT_SUCCESS;
@@ -1231,9 +1154,9 @@ bool dtNavMesh::isValidPolyRef(dtPolyRef ref) const
 	if (!ref) return false;
 	unsigned int salt, it, ip;
 	decodePolyId(ref, salt, it, ip);
-	if (it >= (unsigned int)m_maxTiles) return false;
+	if (it >= static_cast<unsigned int>(m_maxTiles)) return false;
 	if (m_tiles[it].salt != salt || m_tiles[it].header == 0) return false;
-	if (ip >= (unsigned int)m_tiles[it].header->polyCount) return false;
+	if (ip >= static_cast<unsigned int>(m_tiles[it].header->polyCount)) return false;
 	return true;
 }
 
@@ -1247,9 +1170,9 @@ dtStatus dtNavMesh::removeTile(dtTileRef ref, unsigned char** data, int* dataSiz
 {
 	if (!ref)
 		return DT_FAILURE | DT_INVALID_PARAM;
-	unsigned int tileIndex = decodePolyIdTile((dtPolyRef)ref);
-	unsigned int tileSalt = decodePolyIdSalt((dtPolyRef)ref);
-	if ((int)tileIndex >= m_maxTiles)
+	unsigned int tileIndex = decodePolyIdTile(static_cast<dtPolyRef>(ref));
+	unsigned int tileSalt = decodePolyIdSalt(static_cast<dtPolyRef>(ref));
+	if (static_cast<int>(tileIndex) >= m_maxTiles)
 		return DT_FAILURE | DT_INVALID_PARAM;
 	dtMeshTile* tile = &m_tiles[tileIndex];
 	if (tile->salt != tileSalt)
@@ -1341,8 +1264,8 @@ dtStatus dtNavMesh::removeTile(dtTileRef ref, unsigned char** data, int* dataSiz
 dtTileRef dtNavMesh::getTileRef(const dtMeshTile* tile) const
 {
 	if (!tile) return 0;
-	const unsigned int it = (unsigned int)(tile - m_tiles);
-	return (dtTileRef)encodePolyId(tile->salt, it, 0);
+	const unsigned int it = static_cast<unsigned int>(tile - m_tiles);
+	return static_cast<dtTileRef>(encodePolyId(tile->salt, it, 0));
 }
 
 /// @par
@@ -1362,7 +1285,7 @@ dtTileRef dtNavMesh::getTileRef(const dtMeshTile* tile) const
 dtPolyRef dtNavMesh::getPolyRefBase(const dtMeshTile* tile) const
 {
 	if (!tile) return 0;
-	const unsigned int it = (unsigned int)(tile - m_tiles);
+	const unsigned int it = static_cast<unsigned int>(tile - m_tiles);
 	return encodePolyId(tile->salt, it, 0);
 }
 
@@ -1471,10 +1394,10 @@ dtStatus dtNavMesh::getOffMeshConnectionPolyEndPoints(dtPolyRef prevRef, dtPolyR
 	
 	// Get current polygon
 	decodePolyId(polyRef, salt, it, ip);
-	if (it >= (unsigned int)m_maxTiles) return DT_FAILURE | DT_INVALID_PARAM;
+	if (it >= static_cast<unsigned int>(m_maxTiles)) return DT_FAILURE | DT_INVALID_PARAM;
 	if (m_tiles[it].salt != salt || m_tiles[it].header == 0) return DT_FAILURE | DT_INVALID_PARAM;
 	const dtMeshTile* tile = &m_tiles[it];
-	if (ip >= (unsigned int)tile->header->polyCount) return DT_FAILURE | DT_INVALID_PARAM;
+	if (ip >= static_cast<unsigned int>(tile->header->polyCount)) return DT_FAILURE | DT_INVALID_PARAM;
 	const dtPoly* poly = &tile->polys[ip];
 
 	// Make sure that the current poly is indeed off-mesh link.
@@ -1514,10 +1437,10 @@ const dtOffMeshConnection* dtNavMesh::getOffMeshConnectionByRef(dtPolyRef ref) c
 	
 	// Get current polygon
 	decodePolyId(ref, salt, it, ip);
-	if (it >= (unsigned int)m_maxTiles) return 0;
+	if (it >= static_cast<unsigned int>(m_maxTiles)) return 0;
 	if (m_tiles[it].salt != salt || m_tiles[it].header == 0) return 0;
 	const dtMeshTile* tile = &m_tiles[it];
-	if (ip >= (unsigned int)tile->header->polyCount) return 0;
+	if (ip >= static_cast<unsigned int>(tile->header->polyCount)) return 0;
 	const dtPoly* poly = &tile->polys[ip];
 	
 	// Make sure that the current poly is indeed off-mesh link.
@@ -1535,10 +1458,10 @@ dtStatus dtNavMesh::setPolyFlags(dtPolyRef ref, unsigned short flags)
 	if (!ref) return DT_FAILURE;
 	unsigned int salt, it, ip;
 	decodePolyId(ref, salt, it, ip);
-	if (it >= (unsigned int)m_maxTiles) return DT_FAILURE | DT_INVALID_PARAM;
+	if (it >= static_cast<unsigned int>(m_maxTiles)) return DT_FAILURE | DT_INVALID_PARAM;
 	if (m_tiles[it].salt != salt || m_tiles[it].header == 0) return DT_FAILURE | DT_INVALID_PARAM;
 	dtMeshTile* tile = &m_tiles[it];
-	if (ip >= (unsigned int)tile->header->polyCount) return DT_FAILURE | DT_INVALID_PARAM;
+	if (ip >= static_cast<unsigned int>(tile->header->polyCount)) return DT_FAILURE | DT_INVALID_PARAM;
 	dtPoly* poly = &tile->polys[ip];
 	
 	// Change flags.
@@ -1552,10 +1475,10 @@ dtStatus dtNavMesh::getPolyFlags(dtPolyRef ref, unsigned short* resultFlags) con
 	if (!ref) return DT_FAILURE;
 	unsigned int salt, it, ip;
 	decodePolyId(ref, salt, it, ip);
-	if (it >= (unsigned int)m_maxTiles) return DT_FAILURE | DT_INVALID_PARAM;
+	if (it >= static_cast<unsigned int>(m_maxTiles)) return DT_FAILURE | DT_INVALID_PARAM;
 	if (m_tiles[it].salt != salt || m_tiles[it].header == 0) return DT_FAILURE | DT_INVALID_PARAM;
 	const dtMeshTile* tile = &m_tiles[it];
-	if (ip >= (unsigned int)tile->header->polyCount) return DT_FAILURE | DT_INVALID_PARAM;
+	if (ip >= static_cast<unsigned int>(tile->header->polyCount)) return DT_FAILURE | DT_INVALID_PARAM;
 	const dtPoly* poly = &tile->polys[ip];
 
 	*resultFlags = poly->flags;
@@ -1568,10 +1491,10 @@ dtStatus dtNavMesh::setPolyArea(dtPolyRef ref, unsigned char area)
 	if (!ref) return DT_FAILURE;
 	unsigned int salt, it, ip;
 	decodePolyId(ref, salt, it, ip);
-	if (it >= (unsigned int)m_maxTiles) return DT_FAILURE | DT_INVALID_PARAM;
+	if (it >= static_cast<unsigned int>(m_maxTiles)) return DT_FAILURE | DT_INVALID_PARAM;
 	if (m_tiles[it].salt != salt || m_tiles[it].header == 0) return DT_FAILURE | DT_INVALID_PARAM;
 	dtMeshTile* tile = &m_tiles[it];
-	if (ip >= (unsigned int)tile->header->polyCount) return DT_FAILURE | DT_INVALID_PARAM;
+	if (ip >= static_cast<unsigned int>(tile->header->polyCount)) return DT_FAILURE | DT_INVALID_PARAM;
 	dtPoly* poly = &tile->polys[ip];
 	
 	poly->setArea(area);
@@ -1584,14 +1507,13 @@ dtStatus dtNavMesh::getPolyArea(dtPolyRef ref, unsigned char* resultArea) const
 	if (!ref) return DT_FAILURE;
 	unsigned int salt, it, ip;
 	decodePolyId(ref, salt, it, ip);
-	if (it >= (unsigned int)m_maxTiles) return DT_FAILURE | DT_INVALID_PARAM;
+	if (it >= static_cast<unsigned int>(m_maxTiles)) return DT_FAILURE | DT_INVALID_PARAM;
 	if (m_tiles[it].salt != salt || m_tiles[it].header == 0) return DT_FAILURE | DT_INVALID_PARAM;
 	const dtMeshTile* tile = &m_tiles[it];
-	if (ip >= (unsigned int)tile->header->polyCount) return DT_FAILURE | DT_INVALID_PARAM;
+	if (ip >= static_cast<unsigned int>(tile->header->polyCount)) return DT_FAILURE | DT_INVALID_PARAM;
 	const dtPoly* poly = &tile->polys[ip];
 	
 	*resultArea = poly->getArea();
 	
 	return DT_SUCCESS;
 }
-

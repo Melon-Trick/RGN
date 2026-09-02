@@ -53,7 +53,7 @@ enum class NavigationServiceState {
 
 /// One-frame product output. The host applies movement or observes the active semantic transition.
 struct NavigationServiceOutput {
-    NavigationAgentHandle agent{};
+    NavigationAgentHandle agent;
     NavigationMoveRequestId request{};
     NavigationServiceState state{NavigationServiceState::idle};
     MovementCommand movement{};

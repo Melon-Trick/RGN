@@ -51,7 +51,7 @@ static void calculateDistanceField(rcCompactHeightfield& chf, unsigned short* sr
 		for (int x = 0; x < w; ++x)
 		{
 			const rcCompactCell& c = chf.cells[x+y*w];
-			for (int i = (int)c.index, ni = (int)(c.index+c.count); i < ni; ++i)
+			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
 				const rcCompactSpan& s = chf.spans[i];
 				const unsigned char area = chf.areas[i];
@@ -63,7 +63,7 @@ static void calculateDistanceField(rcCompactHeightfield& chf, unsigned short* sr
 					{
 						const int ax = x + rcGetDirOffsetX(dir);
 						const int ay = y + rcGetDirOffsetY(dir);
-						const int ai = (int)chf.cells[ax+ay*w].index + rcGetCon(s, dir);
+						const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rcGetCon(s, dir);
 						if (area == chf.areas[ai])
 							nc++;
 					}
@@ -81,7 +81,7 @@ static void calculateDistanceField(rcCompactHeightfield& chf, unsigned short* sr
 		for (int x = 0; x < w; ++x)
 		{
 			const rcCompactCell& c = chf.cells[x+y*w];
-			for (int i = (int)c.index, ni = (int)(c.index+c.count); i < ni; ++i)
+			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
 				const rcCompactSpan& s = chf.spans[i];
 				
@@ -90,7 +90,7 @@ static void calculateDistanceField(rcCompactHeightfield& chf, unsigned short* sr
 					// (-1,0)
 					const int ax = x + rcGetDirOffsetX(0);
 					const int ay = y + rcGetDirOffsetY(0);
-					const int ai = (int)chf.cells[ax+ay*w].index + rcGetCon(s, 0);
+					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rcGetCon(s, 0);
 					const rcCompactSpan& as = chf.spans[ai];
 					if (src[ai]+2 < src[i])
 						src[i] = src[ai]+2;
@@ -100,7 +100,7 @@ static void calculateDistanceField(rcCompactHeightfield& chf, unsigned short* sr
 					{
 						const int aax = ax + rcGetDirOffsetX(3);
 						const int aay = ay + rcGetDirOffsetY(3);
-						const int aai = (int)chf.cells[aax+aay*w].index + rcGetCon(as, 3);
+						const int aai = static_cast<int>(chf.cells[aax+aay*w].index) + rcGetCon(as, 3);
 						if (src[aai]+3 < src[i])
 							src[i] = src[aai]+3;
 					}
@@ -110,7 +110,7 @@ static void calculateDistanceField(rcCompactHeightfield& chf, unsigned short* sr
 					// (0,-1)
 					const int ax = x + rcGetDirOffsetX(3);
 					const int ay = y + rcGetDirOffsetY(3);
-					const int ai = (int)chf.cells[ax+ay*w].index + rcGetCon(s, 3);
+					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rcGetCon(s, 3);
 					const rcCompactSpan& as = chf.spans[ai];
 					if (src[ai]+2 < src[i])
 						src[i] = src[ai]+2;
@@ -120,7 +120,7 @@ static void calculateDistanceField(rcCompactHeightfield& chf, unsigned short* sr
 					{
 						const int aax = ax + rcGetDirOffsetX(2);
 						const int aay = ay + rcGetDirOffsetY(2);
-						const int aai = (int)chf.cells[aax+aay*w].index + rcGetCon(as, 2);
+						const int aai = static_cast<int>(chf.cells[aax+aay*w].index) + rcGetCon(as, 2);
 						if (src[aai]+3 < src[i])
 							src[i] = src[aai]+3;
 					}
@@ -135,7 +135,7 @@ static void calculateDistanceField(rcCompactHeightfield& chf, unsigned short* sr
 		for (int x = w-1; x >= 0; --x)
 		{
 			const rcCompactCell& c = chf.cells[x+y*w];
-			for (int i = (int)c.index, ni = (int)(c.index+c.count); i < ni; ++i)
+			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
 				const rcCompactSpan& s = chf.spans[i];
 				
@@ -144,7 +144,7 @@ static void calculateDistanceField(rcCompactHeightfield& chf, unsigned short* sr
 					// (1,0)
 					const int ax = x + rcGetDirOffsetX(2);
 					const int ay = y + rcGetDirOffsetY(2);
-					const int ai = (int)chf.cells[ax+ay*w].index + rcGetCon(s, 2);
+					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rcGetCon(s, 2);
 					const rcCompactSpan& as = chf.spans[ai];
 					if (src[ai]+2 < src[i])
 						src[i] = src[ai]+2;
@@ -154,7 +154,7 @@ static void calculateDistanceField(rcCompactHeightfield& chf, unsigned short* sr
 					{
 						const int aax = ax + rcGetDirOffsetX(1);
 						const int aay = ay + rcGetDirOffsetY(1);
-						const int aai = (int)chf.cells[aax+aay*w].index + rcGetCon(as, 1);
+						const int aai = static_cast<int>(chf.cells[aax+aay*w].index) + rcGetCon(as, 1);
 						if (src[aai]+3 < src[i])
 							src[i] = src[aai]+3;
 					}
@@ -164,7 +164,7 @@ static void calculateDistanceField(rcCompactHeightfield& chf, unsigned short* sr
 					// (0,1)
 					const int ax = x + rcGetDirOffsetX(1);
 					const int ay = y + rcGetDirOffsetY(1);
-					const int ai = (int)chf.cells[ax+ay*w].index + rcGetCon(s, 1);
+					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rcGetCon(s, 1);
 					const rcCompactSpan& as = chf.spans[ai];
 					if (src[ai]+2 < src[i])
 						src[i] = src[ai]+2;
@@ -174,7 +174,7 @@ static void calculateDistanceField(rcCompactHeightfield& chf, unsigned short* sr
 					{
 						const int aax = ax + rcGetDirOffsetX(0);
 						const int aay = ay + rcGetDirOffsetY(0);
-						const int aai = (int)chf.cells[aax+aay*w].index + rcGetCon(as, 0);
+						const int aai = static_cast<int>(chf.cells[aax+aay*w].index) + rcGetCon(as, 0);
 						if (src[aai]+3 < src[i])
 							src[i] = src[aai]+3;
 					}
@@ -202,7 +202,7 @@ static unsigned short* boxBlur(rcCompactHeightfield& chf, int thr,
 		for (int x = 0; x < w; ++x)
 		{
 			const rcCompactCell& c = chf.cells[x+y*w];
-			for (int i = (int)c.index, ni = (int)(c.index+c.count); i < ni; ++i)
+			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
 				const rcCompactSpan& s = chf.spans[i];
 				const unsigned short cd = src[i];
@@ -212,15 +212,15 @@ static unsigned short* boxBlur(rcCompactHeightfield& chf, int thr,
 					continue;
 				}
 
-				int d = (int)cd;
+				int d = static_cast<int>(cd);
 				for (int dir = 0; dir < 4; ++dir)
 				{
 					if (rcGetCon(s, dir) != RC_NOT_CONNECTED)
 					{
 						const int ax = x + rcGetDirOffsetX(dir);
 						const int ay = y + rcGetDirOffsetY(dir);
-						const int ai = (int)chf.cells[ax+ay*w].index + rcGetCon(s, dir);
-						d += (int)src[ai];
+						const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rcGetCon(s, dir);
+						d += static_cast<int>(src[ai]);
 						
 						const rcCompactSpan& as = chf.spans[ai];
 						const int dir2 = (dir+1) & 0x3;
@@ -228,8 +228,8 @@ static unsigned short* boxBlur(rcCompactHeightfield& chf, int thr,
 						{
 							const int ax2 = ax + rcGetDirOffsetX(dir2);
 							const int ay2 = ay + rcGetDirOffsetY(dir2);
-							const int ai2 = (int)chf.cells[ax2+ay2*w].index + rcGetCon(as, dir2);
-							d += (int)src[ai2];
+							const int ai2 = static_cast<int>(chf.cells[ax2+ay2*w].index) + rcGetCon(as, dir2);
+							d += static_cast<int>(src[ai2]);
 						}
 						else
 						{
@@ -241,7 +241,7 @@ static unsigned short* boxBlur(rcCompactHeightfield& chf, int thr,
 						d += cd*2;
 					}
 				}
-				dst[i] = (unsigned short)((d+5)/9);
+				dst[i] = static_cast<unsigned short>((d+5)/9);
 			}
 		}
 	}
@@ -287,7 +287,7 @@ static bool floodRegion(int x, int y, int i,
 			{
 				const int ax = cx + rcGetDirOffsetX(dir);
 				const int ay = cy + rcGetDirOffsetY(dir);
-				const int ai = (int)chf.cells[ax+ay*w].index + rcGetCon(cs, dir);
+				const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rcGetCon(cs, dir);
 				if (chf.areas[ai] != area)
 					continue;
 				unsigned short nr = srcReg[ai];
@@ -306,7 +306,7 @@ static bool floodRegion(int x, int y, int i,
 				{
 					const int ax2 = ax + rcGetDirOffsetX(dir2);
 					const int ay2 = ay + rcGetDirOffsetY(dir2);
-					const int ai2 = (int)chf.cells[ax2+ay2*w].index + rcGetCon(as, dir2);
+					const int ai2 = static_cast<int>(chf.cells[ax2+ay2*w].index) + rcGetCon(as, dir2);
 					if (chf.areas[ai2] != area)
 						continue;
 					unsigned short nr2 = srcReg[ai2];
@@ -333,7 +333,7 @@ static bool floodRegion(int x, int y, int i,
 			{
 				const int ax = cx + rcGetDirOffsetX(dir);
 				const int ay = cy + rcGetDirOffsetY(dir);
-				const int ai = (int)chf.cells[ax+ay*w].index + rcGetCon(cs, dir);
+				const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rcGetCon(cs, dir);
 				if (chf.areas[ai] != area)
 					continue;
 				if (chf.dist[ai] >= lev && srcReg[ai] == 0)
@@ -376,7 +376,7 @@ static void expandRegions(int maxIter, unsigned short level,
 			for (int x = 0; x < w; ++x)
 			{
 				const rcCompactCell& c = chf.cells[x+y*w];
-				for (int i = (int)c.index, ni = (int)(c.index+c.count); i < ni; ++i)
+				for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 				{
 					if (chf.dist[i] >= level && srcReg[i] == 0 && chf.areas[i] != RC_NULL_AREA)
 					{
@@ -424,11 +424,11 @@ static void expandRegions(int maxIter, unsigned short level,
 				if (rcGetCon(s, dir) == RC_NOT_CONNECTED) continue;
 				const int ax = x + rcGetDirOffsetX(dir);
 				const int ay = y + rcGetDirOffsetY(dir);
-				const int ai = (int)chf.cells[ax+ay*w].index + rcGetCon(s, dir);
+				const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rcGetCon(s, dir);
 				if (chf.areas[ai] != area) continue;
 				if (srcReg[ai] > 0 && (srcReg[ai] & RC_BORDER_REG) == 0)
 				{
-					if ((int)srcDist[ai]+2 < (int)d2)
+					if (static_cast<int>(srcDist[ai])+2 < static_cast<int>(d2))
 					{
 						r = srcReg[ai];
 						d2 = srcDist[ai]+2;
@@ -486,14 +486,14 @@ static void sortCellsByLevel(unsigned short startLevel,
 		for (int x = 0; x < w; ++x)
 		{
 			const rcCompactCell& c = chf.cells[x+y*w];
-			for (int i = (int)c.index, ni = (int)(c.index+c.count); i < ni; ++i)
+			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
 				if (chf.areas[i] == RC_NULL_AREA || srcReg[i] != 0)
 					continue;
 
 				int level = chf.dist[i] >> loglevelsPerStack;
 				int sId = startLevel - level;
-				if (sId >= (int)nbStacks)
+				if (sId >= static_cast<int>(nbStacks))
 					continue;
 				if (sId < 0)
 					sId = 0;
@@ -692,7 +692,7 @@ static bool isSolidEdge(rcCompactHeightfield& chf, const unsigned short* srcReg,
 	{
 		const int ax = x + rcGetDirOffsetX(dir);
 		const int ay = y + rcGetDirOffsetY(dir);
-		const int ai = (int)chf.cells[ax+ay*chf.width].index + rcGetCon(s, dir);
+		const int ai = static_cast<int>(chf.cells[ax+ay*chf.width].index) + rcGetCon(s, dir);
 		r = srcReg[ai];
 	}
 	if (r == srcReg[i])
@@ -714,7 +714,7 @@ static void walkContour(int x, int y, int i, int dir,
 	{
 		const int ax = x + rcGetDirOffsetX(dir);
 		const int ay = y + rcGetDirOffsetY(dir);
-		const int ai = (int)chf.cells[ax+ay*chf.width].index + rcGetCon(ss, dir);
+		const int ai = static_cast<int>(chf.cells[ax+ay*chf.width].index) + rcGetCon(ss, dir);
 		curReg = srcReg[ai];
 	}
 	cont.push_back(curReg);
@@ -732,7 +732,7 @@ static void walkContour(int x, int y, int i, int dir,
 			{
 				const int ax = x + rcGetDirOffsetX(dir);
 				const int ay = y + rcGetDirOffsetY(dir);
-				const int ai = (int)chf.cells[ax+ay*chf.width].index + rcGetCon(s, dir);
+				const int ai = static_cast<int>(chf.cells[ax+ay*chf.width].index) + rcGetCon(s, dir);
 				r = srcReg[ai];
 			}
 			if (r != curReg)
@@ -751,7 +751,7 @@ static void walkContour(int x, int y, int i, int dir,
 			if (rcGetCon(s, dir) != RC_NOT_CONNECTED)
 			{
 				const rcCompactCell& nc = chf.cells[nx+ny*chf.width];
-				ni = (int)nc.index + rcGetCon(s, dir);
+				ni = static_cast<int>(nc.index) + rcGetCon(s, dir);
 			}
 			if (ni == -1)
 			{
@@ -806,7 +806,7 @@ static bool mergeAndFilterRegions(rcContext* ctx, int minRegionArea, int mergeRe
 
 	// Construct regions
 	for (int i = 0; i < nreg; ++i)
-		regions.push_back(rcRegion((unsigned short) i));
+		regions.push_back(rcRegion(static_cast<unsigned short>(i)));
 	
 	// Find edge of a region and find connections around the contour.
 	for (int y = 0; y < h; ++y)
@@ -814,7 +814,7 @@ static bool mergeAndFilterRegions(rcContext* ctx, int minRegionArea, int mergeRe
 		for (int x = 0; x < w; ++x)
 		{
 			const rcCompactCell& c = chf.cells[x+y*w];
-			for (int i = (int)c.index, ni = (int)(c.index+c.count); i < ni; ++i)
+			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
 				unsigned short r = srcReg[i];
 				if (r == 0 || r >= nreg)
@@ -824,7 +824,7 @@ static bool mergeAndFilterRegions(rcContext* ctx, int minRegionArea, int mergeRe
 				reg.spanCount++;
 				
 				// Update floors.
-				for (int j = (int)c.index; j < ni; ++j)
+				for (int j = static_cast<int>(c.index); j < ni; ++j)
 				{
 					if (i == j) continue;
 					unsigned short floorId = srcReg[j];
@@ -1061,7 +1061,7 @@ static bool mergeAndFilterLayerRegions(rcContext* ctx, int minRegionArea,
 		return false;
 	}
 	for (int i = 0; i < nreg; ++i)
-		regions.push_back(rcRegion((unsigned short) i));
+		regions.push_back(rcRegion(static_cast<unsigned short>(i)));
 	
 	// Find region neighbours and overlapping regions.
 	rcTempVector<int> lregs(32);
@@ -1073,7 +1073,7 @@ static bool mergeAndFilterLayerRegions(rcContext* ctx, int minRegionArea,
 
 			lregs.clear();
 			
-			for (int i = (int)c.index, ni = (int)(c.index+c.count); i < ni; ++i)
+			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
 				const rcCompactSpan& s = chf.spans[i];
 				const unsigned char area = chf.areas[i];
@@ -1097,7 +1097,7 @@ static bool mergeAndFilterLayerRegions(rcContext* ctx, int minRegionArea,
 					{
 						const int ax = x + rcGetDirOffsetX(dir);
 						const int ay = y + rcGetDirOffsetY(dir);
-						const int ai = (int)chf.cells[ax+ay*w].index + rcGetCon(s, dir);
+						const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rcGetCon(s, dir);
 						const unsigned short rai = srcReg[ai];
 						if (rai > 0 && rai < nreg && rai != ri)
 							addUniqueConnection(reg, rai);
@@ -1154,9 +1154,9 @@ static bool mergeAndFilterLayerRegions(rcContext* ctx, int minRegionArea,
 			for (int j = 0; j < stack.size()-1; ++j)
 				stack[j] = stack[j+1];
 			stack.resize(stack.size()-1);
-			
-			const int ncons = (int)reg.connections.size();
-			for (int j = 0; j < ncons; ++j)
+
+            const int ncons = static_cast<int>(reg.connections.size());
+            for (int j = 0; j < ncons; ++j)
 			{
 				const int nei = reg.connections[j];
 				rcRegion& regn = regions[nei];
@@ -1271,13 +1271,13 @@ bool rcBuildDistanceField(rcContext* ctx, rcCompactHeightfield& chf)
 		chf.dist = 0;
 	}
 	
-	unsigned short* src = (unsigned short*)rcAlloc(sizeof(unsigned short)*chf.spanCount, RC_ALLOC_TEMP);
+	unsigned short* src = static_cast<unsigned short*>(rcAlloc(sizeof(unsigned short)*chf.spanCount, RC_ALLOC_TEMP));
 	if (!src)
 	{
 		ctx->log(RC_LOG_ERROR, "rcBuildDistanceField: Out of memory 'src' (%d).", chf.spanCount);
 		return false;
 	}
-	unsigned short* dst = (unsigned short*)rcAlloc(sizeof(unsigned short)*chf.spanCount, RC_ALLOC_TEMP);
+	unsigned short* dst = static_cast<unsigned short*>(rcAlloc(sizeof(unsigned short)*chf.spanCount, RC_ALLOC_TEMP));
 	if (!dst)
 	{
 		ctx->log(RC_LOG_ERROR, "rcBuildDistanceField: Out of memory 'dst' (%d).", chf.spanCount);
@@ -1319,7 +1319,7 @@ static void paintRectRegion(int minx, int maxx, int miny, int maxy, unsigned sho
 		for (int x = minx; x < maxx; ++x)
 		{
 			const rcCompactCell& c = chf.cells[x+y*w];
-			for (int i = (int)c.index, ni = (int)(c.index+c.count); i < ni; ++i)
+			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
 				if (chf.areas[i] != RC_NULL_AREA)
 					srcReg[i] = regId;
@@ -1368,9 +1368,10 @@ bool rcBuildRegionsMonotone(rcContext* ctx, rcCompactHeightfield& chf,
 	const int w = chf.width;
 	const int h = chf.height;
 	unsigned short id = 1;
-	
-	rcScopedDelete<unsigned short> srcReg((unsigned short*)rcAlloc(sizeof(unsigned short)*chf.spanCount, RC_ALLOC_TEMP));
-	if (!srcReg)
+
+    rcScopedDelete<unsigned short> srcReg(static_cast<unsigned short*>(
+        rcAlloc(sizeof(unsigned short) * chf.spanCount, RC_ALLOC_TEMP)));
+    if (!srcReg)
 	{
 		ctx->log(RC_LOG_ERROR, "rcBuildRegionsMonotone: Out of memory 'src' (%d).", chf.spanCount);
 		return false;
@@ -1378,8 +1379,9 @@ bool rcBuildRegionsMonotone(rcContext* ctx, rcCompactHeightfield& chf,
 	memset(srcReg,0,sizeof(unsigned short)*chf.spanCount);
 
 	const int nsweeps = rcMax(chf.width,chf.height);
-	rcScopedDelete<rcSweepSpan> sweeps((rcSweepSpan*)rcAlloc(sizeof(rcSweepSpan)*nsweeps, RC_ALLOC_TEMP));
-	if (!sweeps)
+    rcScopedDelete<rcSweepSpan> sweeps(
+        static_cast<rcSweepSpan*>(rcAlloc(sizeof(rcSweepSpan) * nsweeps, RC_ALLOC_TEMP)));
+    if (!sweeps)
 	{
 		ctx->log(RC_LOG_ERROR, "rcBuildRegionsMonotone: Out of memory 'sweeps' (%d).", nsweeps);
 		return false;
@@ -1415,7 +1417,7 @@ bool rcBuildRegionsMonotone(rcContext* ctx, rcCompactHeightfield& chf,
 		{
 			const rcCompactCell& c = chf.cells[x+y*w];
 			
-			for (int i = (int)c.index, ni = (int)(c.index+c.count); i < ni; ++i)
+			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
 				const rcCompactSpan& s = chf.spans[i];
 				if (chf.areas[i] == RC_NULL_AREA) continue;
@@ -1426,7 +1428,7 @@ bool rcBuildRegionsMonotone(rcContext* ctx, rcCompactHeightfield& chf,
 				{
 					const int ax = x + rcGetDirOffsetX(0);
 					const int ay = y + rcGetDirOffsetY(0);
-					const int ai = (int)chf.cells[ax+ay*w].index + rcGetCon(s, 0);
+					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rcGetCon(s, 0);
 					if ((srcReg[ai] & RC_BORDER_REG) == 0 && chf.areas[i] == chf.areas[ai])
 						previd = srcReg[ai];
 				}
@@ -1444,7 +1446,7 @@ bool rcBuildRegionsMonotone(rcContext* ctx, rcCompactHeightfield& chf,
 				{
 					const int ax = x + rcGetDirOffsetX(3);
 					const int ay = y + rcGetDirOffsetY(3);
-					const int ai = (int)chf.cells[ax+ay*w].index + rcGetCon(s, 3);
+					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rcGetCon(s, 3);
 					if (srcReg[ai] && (srcReg[ai] & RC_BORDER_REG) == 0 && chf.areas[i] == chf.areas[ai])
 					{
 						unsigned short nr = srcReg[ai];
@@ -1468,23 +1470,20 @@ bool rcBuildRegionsMonotone(rcContext* ctx, rcCompactHeightfield& chf,
 		// Create unique ID.
 		for (int i = 1; i < rid; ++i)
 		{
-			if (sweeps[i].nei != RC_NULL_NEI && sweeps[i].nei != 0 &&
-				prev[sweeps[i].nei] == (int)sweeps[i].ns)
-			{
-				sweeps[i].id = sweeps[i].nei;
-			}
-			else
-			{
-				sweeps[i].id = id++;
-			}
-		}
+            if (sweeps[i].nei != RC_NULL_NEI && sweeps[i].nei != 0
+                && prev[sweeps[i].nei] == static_cast<int>(sweeps[i].ns)) {
+                sweeps[i].id = sweeps[i].nei;
+            } else {
+                sweeps[i].id = id++;
+            }
+        }
 		
 		// Remap IDs
 		for (int x = borderSize; x < w-borderSize; ++x)
 		{
 			const rcCompactCell& c = chf.cells[x+y*w];
 			
-			for (int i = (int)c.index, ni = (int)(c.index+c.count); i < ni; ++i)
+			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
 				if (srcReg[i] > 0 && srcReg[i] < rid)
 					srcReg[i] = sweeps[srcReg[i]].id;
@@ -1540,9 +1539,10 @@ bool rcBuildRegions(rcContext* ctx, rcCompactHeightfield& chf,
 	
 	const int w = chf.width;
 	const int h = chf.height;
-	
-	rcScopedDelete<unsigned short> buf((unsigned short*)rcAlloc(sizeof(unsigned short)*chf.spanCount*2, RC_ALLOC_TEMP));
-	if (!buf)
+
+    rcScopedDelete<unsigned short> buf(static_cast<unsigned short*>(
+        rcAlloc(sizeof(unsigned short) * chf.spanCount * 2, RC_ALLOC_TEMP)));
+    if (!buf)
 	{
 		ctx->log(RC_LOG_ERROR, "rcBuildRegions: Out of memory 'tmp' (%d).", chf.spanCount*4);
 		return false;
@@ -1677,9 +1677,10 @@ bool rcBuildLayerRegions(rcContext* ctx, rcCompactHeightfield& chf,
 	const int w = chf.width;
 	const int h = chf.height;
 	unsigned short id = 1;
-	
-	rcScopedDelete<unsigned short> srcReg((unsigned short*)rcAlloc(sizeof(unsigned short)*chf.spanCount, RC_ALLOC_TEMP));
-	if (!srcReg)
+
+    rcScopedDelete<unsigned short> srcReg(static_cast<unsigned short*>(
+        rcAlloc(sizeof(unsigned short) * chf.spanCount, RC_ALLOC_TEMP)));
+    if (!srcReg)
 	{
 		ctx->log(RC_LOG_ERROR, "rcBuildLayerRegions: Out of memory 'src' (%d).", chf.spanCount);
 		return false;
@@ -1687,8 +1688,9 @@ bool rcBuildLayerRegions(rcContext* ctx, rcCompactHeightfield& chf,
 	memset(srcReg,0,sizeof(unsigned short)*chf.spanCount);
 	
 	const int nsweeps = rcMax(chf.width,chf.height);
-	rcScopedDelete<rcSweepSpan> sweeps((rcSweepSpan*)rcAlloc(sizeof(rcSweepSpan)*nsweeps, RC_ALLOC_TEMP));
-	if (!sweeps)
+    rcScopedDelete<rcSweepSpan> sweeps(
+        static_cast<rcSweepSpan*>(rcAlloc(sizeof(rcSweepSpan) * nsweeps, RC_ALLOC_TEMP)));
+    if (!sweeps)
 	{
 		ctx->log(RC_LOG_ERROR, "rcBuildLayerRegions: Out of memory 'sweeps' (%d).", nsweeps);
 		return false;
@@ -1724,7 +1726,7 @@ bool rcBuildLayerRegions(rcContext* ctx, rcCompactHeightfield& chf,
 		{
 			const rcCompactCell& c = chf.cells[x+y*w];
 			
-			for (int i = (int)c.index, ni = (int)(c.index+c.count); i < ni; ++i)
+			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
 				const rcCompactSpan& s = chf.spans[i];
 				if (chf.areas[i] == RC_NULL_AREA) continue;
@@ -1735,7 +1737,7 @@ bool rcBuildLayerRegions(rcContext* ctx, rcCompactHeightfield& chf,
 				{
 					const int ax = x + rcGetDirOffsetX(0);
 					const int ay = y + rcGetDirOffsetY(0);
-					const int ai = (int)chf.cells[ax+ay*w].index + rcGetCon(s, 0);
+					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rcGetCon(s, 0);
 					if ((srcReg[ai] & RC_BORDER_REG) == 0 && chf.areas[i] == chf.areas[ai])
 						previd = srcReg[ai];
 				}
@@ -1753,7 +1755,7 @@ bool rcBuildLayerRegions(rcContext* ctx, rcCompactHeightfield& chf,
 				{
 					const int ax = x + rcGetDirOffsetX(3);
 					const int ay = y + rcGetDirOffsetY(3);
-					const int ai = (int)chf.cells[ax+ay*w].index + rcGetCon(s, 3);
+					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rcGetCon(s, 3);
 					if (srcReg[ai] && (srcReg[ai] & RC_BORDER_REG) == 0 && chf.areas[i] == chf.areas[ai])
 					{
 						unsigned short nr = srcReg[ai];
@@ -1777,23 +1779,20 @@ bool rcBuildLayerRegions(rcContext* ctx, rcCompactHeightfield& chf,
 		// Create unique ID.
 		for (int i = 1; i < rid; ++i)
 		{
-			if (sweeps[i].nei != RC_NULL_NEI && sweeps[i].nei != 0 &&
-				prev[sweeps[i].nei] == (int)sweeps[i].ns)
-			{
-				sweeps[i].id = sweeps[i].nei;
-			}
-			else
-			{
-				sweeps[i].id = id++;
-			}
-		}
+            if (sweeps[i].nei != RC_NULL_NEI && sweeps[i].nei != 0
+                && prev[sweeps[i].nei] == static_cast<int>(sweeps[i].ns)) {
+                sweeps[i].id = sweeps[i].nei;
+            } else {
+                sweeps[i].id = id++;
+            }
+        }
 		
 		// Remap IDs
 		for (int x = borderSize; x < w-borderSize; ++x)
 		{
 			const rcCompactCell& c = chf.cells[x+y*w];
 			
-			for (int i = (int)c.index, ni = (int)(c.index+c.count); i < ni; ++i)
+			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
 				if (srcReg[i] > 0 && srcReg[i] < rid)
 					srcReg[i] = sweeps[srcReg[i]].id;

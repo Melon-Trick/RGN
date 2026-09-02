@@ -76,6 +76,12 @@ public:
 		if (!idx) return 0;
 		return &m_nodes[idx - 1];
 	}
+
+	inline dtPolyRef getNodeRefAtIdx(const unsigned int idx) const
+	{
+		const dtNode* node = getNodeAtIdx(idx);
+		return node != nullptr ? node->id : 0;
+	}
 	
 	inline int getMemUsed() const
 	{

@@ -9,7 +9,8 @@ namespace beyond_the_stars {
 
 struct VoxelPageLayout final {
     static constexpr std::int32_t width = 8;
-    static constexpr std::size_t voxelCount = static_cast<std::size_t>(width * width * width);
+    static constexpr std::size_t widthSize = 8U;
+    static constexpr std::size_t voxelCount = widthSize * widthSize * widthSize;
 
     [[nodiscard]] static SpatialCode pageCode(Int3 coordinate) noexcept {
         return spatialEncode({coordinate.x / width, coordinate.y / width, coordinate.z / width});
@@ -19,14 +20,14 @@ struct VoxelPageLayout final {
         const auto x = static_cast<std::size_t>(coordinate.x % width);
         const auto y = static_cast<std::size_t>(coordinate.y % width);
         const auto z = static_cast<std::size_t>(coordinate.z % width);
-        return x + y * width + z * width * width;
+        return x + y * widthSize + z * widthSize * widthSize;
     }
 
     [[nodiscard]] static Int3 coordinate(SpatialCode code, std::size_t localIndex) noexcept {
         const Int3 page = spatialDecode(code);
-        return {page.x * width + static_cast<std::int32_t>(localIndex % width),
-                page.y * width + static_cast<std::int32_t>((localIndex / width) % width),
-                page.z * width + static_cast<std::int32_t>(localIndex / (width * width))};
+        return {page.x * width + static_cast<std::int32_t>(localIndex % widthSize),
+                page.y * width + static_cast<std::int32_t>((localIndex / widthSize) % widthSize),
+                page.z * width + static_cast<std::int32_t>(localIndex / (widthSize * widthSize))};
     }
 };
 

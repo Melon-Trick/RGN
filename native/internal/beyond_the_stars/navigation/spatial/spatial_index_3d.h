@@ -18,35 +18,35 @@ using namespace std;
 
 // AVAILABLE METHODS FOR ENCODING
 template <typename morton, typename coord>
-inline morton m3D_e_sLUT(const coord x, const coord y, const coord z);
+inline morton m3D_e_sLUT(coord x, coord y, coord z);
 template <typename morton, typename coord>
-inline morton m3D_e_sLUT_ET(const coord x, const coord y, const coord z);
+inline morton m3D_e_sLUT_ET(coord x, coord y, coord z);
 template <typename morton, typename coord>
-inline morton m3D_e_LUT(const coord x, const coord y, const coord z);
+inline morton m3D_e_LUT(coord x, coord y, coord z);
 template <typename morton, typename coord>
-inline morton m3D_e_LUT_ET(const coord x, const coord y, const coord z);
+inline morton m3D_e_LUT_ET(coord x, coord y, coord z);
 template <typename morton, typename coord>
-inline morton m3D_e_magicbits(const coord x, const coord y, const coord z);
+inline morton m3D_e_magicbits(coord x, coord y, coord z);
 template <typename morton, typename coord>
-inline morton m3D_e_for(const coord x, const coord y, const coord z);
+inline morton m3D_e_for(coord x, coord y, coord z);
 template <typename morton, typename coord>
-inline morton m3D_e_for_ET(const coord x, const coord y, const coord z);
+inline morton m3D_e_for_ET(coord x, coord y, coord z);
 
 // AVAILABLE METHODS FOR DECODING
 template <typename morton, typename coord>
-inline void m3D_d_sLUT(const morton m, coord& x, coord& y, coord& z);
+inline void m3D_d_sLUT(morton m, coord& x, coord& y, coord& z);
 template <typename morton, typename coord>
-inline void m3D_d_sLUT_ET(const morton m, coord& x, coord& y, coord& z);
+inline void m3D_d_sLUT_ET(morton m, coord& x, coord& y, coord& z);
 template <typename morton, typename coord>
-inline void m3D_d_LUT(const morton m, coord& x, coord& y, coord& z);
+inline void m3D_d_LUT(morton m, coord& x, coord& y, coord& z);
 template <typename morton, typename coord>
-inline void m3D_d_LUT_ET(const morton m, coord& x, coord& y, coord& z);
+inline void m3D_d_LUT_ET(morton m, coord& x, coord& y, coord& z);
 template <typename morton, typename coord>
-inline void m3D_d_magicbits(const morton m, coord& x, coord& y, coord& z);
+inline void m3D_d_magicbits(morton m, coord& x, coord& y, coord& z);
 template <typename morton, typename coord>
-inline void m3D_d_for(const morton m, coord& x, coord& y, coord& z);
+inline void m3D_d_for(morton m, coord& x, coord& y, coord& z);
 template <typename morton, typename coord>
-inline void m3D_d_for_ET(const morton m, coord& x, coord& y, coord& z);
+inline void m3D_d_for_ET(morton m, coord& x, coord& y, coord& z);
 
 // ENCODE 3D Morton code : Pre-Shifted LookUpTable (sLUT)
 template <typename morton, typename coord>
@@ -83,7 +83,7 @@ inline morton compute3D_ET_LUT_encode(const coord c, const coord* LUT) {
         return 0;
     }
     morton answer = 0;
-    for (int i = (int)ceil((maxbit + 1) / 8.0f); i >= 0; --i) {
+    for (int i = static_cast<int>((maxbit + 8UL) / 8UL); i >= 0; --i) {
         unsigned int shift = i * 8;
         answer = answer << 24 | (LUT[(c >> shift) & EIGHTBITMASK]);
     }
@@ -227,7 +227,6 @@ inline void m3D_d_sLUT_ET(const morton m, coord& x, coord& y, coord& z) {
         shiftback += 3;
         i += 9;
     }
-    return;
 }
 
 // DECODE 3D Morton code : LUT (Early termination version)
@@ -249,7 +248,6 @@ inline void m3D_d_LUT_ET(const morton m, coord& x, coord& y, coord& z) {
         i += 9;
         shiftback += 3;
     }
-    return;
 }
 
 // HELPER METHOD for Magic bits decoding
@@ -303,8 +301,9 @@ inline void m3D_d_for_ET(const morton m, coord& x, coord& y, coord& z) {
     unsigned long firstbit_location = 0;
     if (!findFirstSetBit<morton>(m, &firstbit_location))
         return;
-    float defaultbits = floor((sizeof(morton) * 8.0f / 3.0f));
-    unsigned int checkbits = static_cast<unsigned int>(min(defaultbits, firstbit_location / 3.0f));
+    const unsigned long defaultbits = (sizeof(morton) * 8UL) / 3UL;
+    const unsigned int checkbits =
+        static_cast<unsigned int>(min(defaultbits, firstbit_location / 3UL));
     for (unsigned int i = 0; i <= checkbits; ++i) {
         morton selector = 1;
         unsigned int shift_selector = 3 * i;

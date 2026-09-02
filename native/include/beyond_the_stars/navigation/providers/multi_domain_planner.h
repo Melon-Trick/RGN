@@ -51,7 +51,7 @@ struct NavDomainTransition {
     NavProviderId toProvider{};
     Vec3 entry{};
     Vec3 exit{};
-    NavAction action{};
+    NavAction action;
     float traversalCost{};
     bool bidirectional{};
     bool enabled{true};
@@ -64,7 +64,7 @@ struct NavDomainTransition {
 /// Inclusive path-point range owned by one provider and domain.
 struct DomainSegment {
     NavProviderId provider{};
-    NavDomain domain{};
+    NavDomain domain;
     std::size_t firstPathPoint{};
     std::size_t lastPathPoint{};
 };
@@ -74,7 +74,7 @@ struct TransitionTraversal {
     NavTransitionId transition{};
     NavProviderId fromProvider{};
     NavProviderId toProvider{};
-    NavAction action{};
+    NavAction action;
     std::size_t pathPointIndex{};
     float traversalCost{};
     std::uint64_t userData{};

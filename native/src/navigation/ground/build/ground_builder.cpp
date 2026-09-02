@@ -32,8 +32,8 @@ namespace
 template<typename T>
 T* rcNew(const rcAllocHint allocLifetime)
 {
-	T* ptr = (T*)rcAlloc(sizeof(T), allocLifetime);
-	::new(rcNewTag(), (void*)ptr) T();
+	T* ptr = static_cast<T*>(rcAlloc(sizeof(T), allocLifetime));
+	::new(rcNewTag(), static_cast<void*>(ptr)) T();
 	return ptr;
 }
 
@@ -45,7 +45,7 @@ void rcDelete(T* ptr)
 	if (ptr)
 	{
 		ptr->~T();
-		rcFree((void*)ptr);
+		rcFree(static_cast<void*>(ptr));
 	}
 }
 } // anonymous namespace
@@ -72,7 +72,7 @@ void rcContext::log(const rcLogCategory category, const char* format, ...)
 		msg[MSG_SIZE - 1] = '\0';
 
 		const char* errorMessage = "Log message was truncated";
-		doLog(RC_LOG_ERROR, errorMessage, (int)strlen(errorMessage));
+		doLog(RC_LOG_ERROR, errorMessage, static_cast<int>(strlen(errorMessage)));
 	}
 	va_end(argList);
 	doLog(category, msg, len);
@@ -299,8 +299,8 @@ void rcCalcBounds(const float* verts, int numVerts, float* minBounds, float* max
 
 void rcCalcGridSize(const float* minBounds, const float* maxBounds, const float cellSize, int* sizeX, int* sizeZ)
 {
-	*sizeX = (int)((maxBounds[0] - minBounds[0]) / cellSize + 0.5f);
-	*sizeZ = (int)((maxBounds[2] - minBounds[2]) / cellSize + 0.5f);
+	*sizeX = static_cast<int>((maxBounds[0] - minBounds[0]) / cellSize + 0.5f);
+	*sizeZ = static_cast<int>((maxBounds[2] - minBounds[2]) / cellSize + 0.5f);
 }
 
 bool rcCreateHeightfield(rcContext* context, rcHeightfield& heightfield, int sizeX, int sizeZ,
@@ -315,7 +315,7 @@ bool rcCreateHeightfield(rcContext* context, rcHeightfield& heightfield, int siz
 	rcVcopy(heightfield.bmax, maxBounds);
 	heightfield.cs = cellSize;
 	heightfield.ch = cellHeight;
-	heightfield.spans = (rcSpan**)rcAlloc(sizeof(rcSpan*) * heightfield.width * heightfield.height, RC_ALLOC_PERM);
+	heightfield.spans = static_cast<rcSpan**>(rcAlloc(sizeof(rcSpan*) * heightfield.width * heightfield.height, RC_ALLOC_PERM));
 	if (!heightfield.spans)
 	{
 		return false;
@@ -423,21 +423,21 @@ bool rcBuildCompactHeightfield(rcContext* context, const int walkableHeight, con
 	compactHeightfield.bmax[1] += walkableHeight * heightfield.ch;
 	compactHeightfield.cs = heightfield.cs;
 	compactHeightfield.ch = heightfield.ch;
-	compactHeightfield.cells = (rcCompactCell*)rcAlloc(sizeof(rcCompactCell) * xSize * zSize, RC_ALLOC_PERM);
+	compactHeightfield.cells = static_cast<rcCompactCell*>(rcAlloc(sizeof(rcCompactCell) * xSize * zSize, RC_ALLOC_PERM));
 	if (!compactHeightfield.cells)
 	{
 		context->log(RC_LOG_ERROR, "rcBuildCompactHeightfield: Out of memory 'chf.cells' (%d)", xSize * zSize);
 		return false;
 	}
 	memset(compactHeightfield.cells, 0, sizeof(rcCompactCell) * xSize * zSize);
-	compactHeightfield.spans = (rcCompactSpan*)rcAlloc(sizeof(rcCompactSpan) * spanCount, RC_ALLOC_PERM);
+	compactHeightfield.spans = static_cast<rcCompactSpan*>(rcAlloc(sizeof(rcCompactSpan) * spanCount, RC_ALLOC_PERM));
 	if (!compactHeightfield.spans)
 	{
 		context->log(RC_LOG_ERROR, "rcBuildCompactHeightfield: Out of memory 'chf.spans' (%d)", spanCount);
 		return false;
 	}
 	memset(compactHeightfield.spans, 0, sizeof(rcCompactSpan) * spanCount);
-	compactHeightfield.areas = (unsigned char*)rcAlloc(sizeof(unsigned char) * spanCount, RC_ALLOC_PERM);
+	compactHeightfield.areas = static_cast<unsigned char*>(rcAlloc(sizeof(unsigned char) * spanCount, RC_ALLOC_PERM));
 	if (!compactHeightfield.areas)
 	{
 		context->log(RC_LOG_ERROR, "rcBuildCompactHeightfield: Out of memory 'chf.areas' (%d)", spanCount);
@@ -468,11 +468,13 @@ bool rcBuildCompactHeightfield(rcContext* context, const int walkableHeight, con
 		{
 			if (span->area != RC_NULL_AREA)
 			{
-				const int bot = (int)span->smax;
-				const int top = span->next ? (int)span->next->smin : MAX_HEIGHT;
-				compactHeightfield.spans[currentCellIndex].y = (unsigned short)rcClamp(bot, 0, 0xffff);
-				compactHeightfield.spans[currentCellIndex].h = (unsigned char)rcClamp(top - bot, 0, 0xff);
-				compactHeightfield.areas[currentCellIndex] = span->area;
+				const int bot = static_cast<int>(span->smax);
+				const int top = span->next ? static_cast<int>(span->next->smin) : MAX_HEIGHT;
+                compactHeightfield.spans[currentCellIndex].y =
+                    static_cast<unsigned short>(rcClamp(bot, 0, 0xffff));
+                compactHeightfield.spans[currentCellIndex].h =
+                    static_cast<unsigned char>(rcClamp(top - bot, 0, 0xff));
+                compactHeightfield.areas[currentCellIndex] = span->area;
 				currentCellIndex++;
 				cell.count++;
 			}
@@ -488,7 +490,7 @@ bool rcBuildCompactHeightfield(rcContext* context, const int walkableHeight, con
 		for (int x = 0; x < xSize; ++x)
 		{
 			const rcCompactCell& cell = compactHeightfield.cells[x + z * zStride];
-			for (int i = (int)cell.index, ni = (int)(cell.index + cell.count); i < ni; ++i)
+			for (int i = static_cast<int>(cell.index), ni = (cell.index + cell.count); i < ni; ++i)
 			{
 				rcCompactSpan& span = compactHeightfield.spans[i];
 
@@ -506,7 +508,7 @@ bool rcBuildCompactHeightfield(rcContext* context, const int walkableHeight, con
 					// Iterate over all neighbour spans and check if any of the is
 					// accessible from current cell.
 					const rcCompactCell& neighborCell = compactHeightfield.cells[neighborX + neighborZ * zStride];
-					for (int k = (int)neighborCell.index, nk = (int)(neighborCell.index + neighborCell.count); k < nk; ++k)
+					for (int k = static_cast<int>(neighborCell.index), nk = (neighborCell.index + neighborCell.count); k < nk; ++k)
 					{
 						const rcCompactSpan& neighborSpan = compactHeightfield.spans[k];
 						const int bot = rcMax(span.y, neighborSpan.y);
@@ -514,10 +516,10 @@ bool rcBuildCompactHeightfield(rcContext* context, const int walkableHeight, con
 
 						// Check that the gap between the spans is walkable,
 						// and that the climb height between the gaps is not too high.
-						if ((top - bot) >= walkableHeight && rcAbs((int)neighborSpan.y - (int)span.y) <= walkableClimb)
+						if ((top - bot) >= walkableHeight && rcAbs(static_cast<int>(neighborSpan.y) - static_cast<int>(span.y)) <= walkableClimb)
 						{
 							// Mark direction as walkable.
-							const int layerIndex = k - (int)neighborCell.index;
+							const int layerIndex = k - static_cast<int>(neighborCell.index);
 							if (layerIndex < 0 || layerIndex > MAX_LAYERS)
 							{
 								maxLayerIndex = rcMax(maxLayerIndex, layerIndex);

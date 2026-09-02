@@ -30,7 +30,7 @@ static int getCornerHeight(int x, int y, int i, int dir,
 						   bool& isBorderVertex)
 {
 	const rcCompactSpan& s = chf.spans[i];
-	int ch = (int)s.y;
+	int ch = static_cast<int>(s.y);
 	int dirp = (dir+1) & 0x3;
 	
 	unsigned int regs[4] = {0,0,0,0};
@@ -43,17 +43,17 @@ static int getCornerHeight(int x, int y, int i, int dir,
 	{
 		const int ax = x + rcGetDirOffsetX(dir);
 		const int ay = y + rcGetDirOffsetY(dir);
-		const int ai = (int)chf.cells[ax+ay*chf.width].index + rcGetCon(s, dir);
+		const int ai = static_cast<int>(chf.cells[ax+ay*chf.width].index) + rcGetCon(s, dir);
 		const rcCompactSpan& as = chf.spans[ai];
-		ch = rcMax(ch, (int)as.y);
+		ch = rcMax(ch, static_cast<int>(as.y));
 		regs[1] = chf.spans[ai].reg | (chf.areas[ai] << 16);
 		if (rcGetCon(as, dirp) != RC_NOT_CONNECTED)
 		{
 			const int ax2 = ax + rcGetDirOffsetX(dirp);
 			const int ay2 = ay + rcGetDirOffsetY(dirp);
-			const int ai2 = (int)chf.cells[ax2+ay2*chf.width].index + rcGetCon(as, dirp);
+			const int ai2 = static_cast<int>(chf.cells[ax2+ay2*chf.width].index) + rcGetCon(as, dirp);
 			const rcCompactSpan& as2 = chf.spans[ai2];
-			ch = rcMax(ch, (int)as2.y);
+			ch = rcMax(ch, static_cast<int>(as2.y));
 			regs[2] = chf.spans[ai2].reg | (chf.areas[ai2] << 16);
 		}
 	}
@@ -61,17 +61,17 @@ static int getCornerHeight(int x, int y, int i, int dir,
 	{
 		const int ax = x + rcGetDirOffsetX(dirp);
 		const int ay = y + rcGetDirOffsetY(dirp);
-		const int ai = (int)chf.cells[ax+ay*chf.width].index + rcGetCon(s, dirp);
+		const int ai = static_cast<int>(chf.cells[ax+ay*chf.width].index) + rcGetCon(s, dirp);
 		const rcCompactSpan& as = chf.spans[ai];
-		ch = rcMax(ch, (int)as.y);
+		ch = rcMax(ch, static_cast<int>(as.y));
 		regs[3] = chf.spans[ai].reg | (chf.areas[ai] << 16);
 		if (rcGetCon(as, dir) != RC_NOT_CONNECTED)
 		{
 			const int ax2 = ax + rcGetDirOffsetX(dir);
 			const int ay2 = ay + rcGetDirOffsetY(dir);
-			const int ai2 = (int)chf.cells[ax2+ay2*chf.width].index + rcGetCon(as, dir);
+			const int ai2 = static_cast<int>(chf.cells[ax2+ay2*chf.width].index) + rcGetCon(as, dir);
 			const rcCompactSpan& as2 = chf.spans[ai2];
-			ch = rcMax(ch, (int)as2.y);
+			ch = rcMax(ch, static_cast<int>(as2.y));
 			regs[2] = chf.spans[ai2].reg | (chf.areas[ai2] << 16);
 		}
 	}
@@ -137,8 +137,8 @@ static void walkContour(int x, int y, int i,
 			{
 				const int ax = x + rcGetDirOffsetX(dir);
 				const int ay = y + rcGetDirOffsetY(dir);
-				const int ai = (int)chf.cells[ax+ay*chf.width].index + rcGetCon(s, dir);
-				r = (int)chf.spans[ai].reg;
+				const int ai = static_cast<int>(chf.cells[ax+ay*chf.width].index) + rcGetCon(s, dir);
+				r = static_cast<int>(chf.spans[ai].reg);
 				if (area != chf.areas[ai])
 					isAreaBorder = true;
 			}
@@ -163,7 +163,7 @@ static void walkContour(int x, int y, int i,
 			if (rcGetCon(s, dir) != RC_NOT_CONNECTED)
 			{
 				const rcCompactCell& nc = chf.cells[nx+ny*chf.width];
-				ni = (int)nc.index + rcGetCon(s, dir);
+				ni = static_cast<int>(nc.index) + rcGetCon(s, dir);
 			}
 			if (ni == -1)
 			{
@@ -187,10 +187,10 @@ static float distancePtSeg(const int x, const int z,
 						   const int px, const int pz,
 						   const int qx, const int qz)
 {
-	float pqx = (float)(qx - px);
-	float pqz = (float)(qz - pz);
-	float dx = (float)(x - px);
-	float dz = (float)(z - pz);
+	float pqx = static_cast<float>(qx - px);
+	float pqz = static_cast<float>(qz - pz);
+	float dx = static_cast<float>(x - px);
+	float dz = static_cast<float>(z - pz);
 	float d = pqx*pqx + pqz*pqz;
 	float t = pqx*dx + pqz*dz;
 	if (d > 0)
@@ -596,7 +596,7 @@ static void removeDegenerateSegments(rcTempVector<int>& simplified)
 static bool mergeContours(rcContour& ca, rcContour& cb, int ia, int ib)
 {
 	const int maxVerts = ca.nverts + cb.nverts + 2;
-	int* verts = (int*)rcAlloc(sizeof(int)*maxVerts*4, RC_ALLOC_PERM);
+	int* verts = static_cast<int*>(rcAlloc(sizeof(int)*maxVerts*4, RC_ALLOC_PERM));
 	if (!verts)
 		return false;
 	
@@ -677,8 +677,8 @@ static void findLeftMostVertex(rcContour* contour, int* minx, int* minz, int* le
 
 static int compareHoles(const void* va, const void* vb)
 {
-	const rcContourHole* a = (const rcContourHole*)va;
-	const rcContourHole* b = (const rcContourHole*)vb;
+	const rcContourHole* a = static_cast<const rcContourHole*>(va);
+	const rcContourHole* b = static_cast<const rcContourHole*>(vb);
 	if (a->minx == b->minx)
 	{
 		if (a->minz < b->minz)
@@ -699,8 +699,8 @@ static int compareHoles(const void* va, const void* vb)
 
 static int compareDiagDist(const void* va, const void* vb)
 {
-	const rcPotentialDiagonal* a = (const rcPotentialDiagonal*)va;
-	const rcPotentialDiagonal* b = (const rcPotentialDiagonal*)vb;
+	const rcPotentialDiagonal* a = static_cast<const rcPotentialDiagonal*>(va);
+	const rcPotentialDiagonal* b = static_cast<const rcPotentialDiagonal*>(vb);
 	if (a->dist < b->dist)
 		return -1;
 	if (a->dist > b->dist)
@@ -720,9 +720,10 @@ static void mergeRegionHoles(rcContext* ctx, rcContourRegion& region)
 	int maxVerts = region.outline->nverts;
 	for (int i = 0; i < region.nholes; i++)
 		maxVerts += region.holes[i].contour->nverts;
-	
-	rcScopedDelete<rcPotentialDiagonal> diags((rcPotentialDiagonal*)rcAlloc(sizeof(rcPotentialDiagonal)*maxVerts, RC_ALLOC_TEMP));
-	if (!diags)
+
+    rcScopedDelete<rcPotentialDiagonal> diags(static_cast<rcPotentialDiagonal*>(
+        rcAlloc(sizeof(rcPotentialDiagonal) * maxVerts, RC_ALLOC_TEMP)));
+    if (!diags)
 	{
 		ctx->log(RC_LOG_WARNING, "mergeRegionHoles: Failed to allocated diags %d.", maxVerts);
 		return;
@@ -841,14 +842,15 @@ bool rcBuildContours(rcContext* ctx, const rcCompactHeightfield& chf,
 	cset.borderSize = chf.borderSize;
 	cset.maxError = maxError;
 	
-	int maxContours = rcMax((int)chf.maxRegions, 8);
-	cset.conts = (rcContour*)rcAlloc(sizeof(rcContour)*maxContours, RC_ALLOC_PERM);
+	int maxContours = rcMax(static_cast<int>(chf.maxRegions), 8);
+	cset.conts = static_cast<rcContour*>(rcAlloc(sizeof(rcContour)*maxContours, RC_ALLOC_PERM));
 	if (!cset.conts)
 		return false;
 	cset.nconts = 0;
-	
-	rcScopedDelete<unsigned char> flags((unsigned char*)rcAlloc(sizeof(unsigned char)*chf.spanCount, RC_ALLOC_TEMP));
-	if (!flags)
+
+    rcScopedDelete<unsigned char> flags(
+        static_cast<unsigned char*>(rcAlloc(sizeof(unsigned char) * chf.spanCount, RC_ALLOC_TEMP)));
+    if (!flags)
 	{
 		ctx->log(RC_LOG_ERROR, "rcBuildContours: Out of memory 'flags' (%d).", chf.spanCount);
 		return false;
@@ -862,7 +864,7 @@ bool rcBuildContours(rcContext* ctx, const rcCompactHeightfield& chf,
 		for (int x = 0; x < w; ++x)
 		{
 			const rcCompactCell& c = chf.cells[x+y*w];
-			for (int i = (int)c.index, ni = (int)(c.index+c.count); i < ni; ++i)
+			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
 				unsigned char res = 0;
 				const rcCompactSpan& s = chf.spans[i];
@@ -878,7 +880,7 @@ bool rcBuildContours(rcContext* ctx, const rcCompactHeightfield& chf,
 					{
 						const int ax = x + rcGetDirOffsetX(dir);
 						const int ay = y + rcGetDirOffsetY(dir);
-						const int ai = (int)chf.cells[ax+ay*w].index + rcGetCon(s, dir);
+						const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rcGetCon(s, dir);
 						r = chf.spans[ai].reg;
 					}
 					if (r == chf.spans[i].reg)
@@ -899,7 +901,7 @@ bool rcBuildContours(rcContext* ctx, const rcCompactHeightfield& chf,
 		for (int x = 0; x < w; ++x)
 		{
 			const rcCompactCell& c = chf.cells[x+y*w];
-			for (int i = (int)c.index, ni = (int)(c.index+c.count); i < ni; ++i)
+			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
 				if (flags[i] == 0 || flags[i] == 0xf)
 				{
@@ -934,7 +936,7 @@ bool rcBuildContours(rcContext* ctx, const rcCompactHeightfield& chf,
 						// This happens when a region has holes.
 						const int oldMax = maxContours;
 						maxContours *= 2;
-						rcContour* newConts = (rcContour*)rcAlloc(sizeof(rcContour)*maxContours, RC_ALLOC_PERM);
+						rcContour* newConts = static_cast<rcContour*>(rcAlloc(sizeof(rcContour)*maxContours, RC_ALLOC_PERM));
 						for (int j = 0; j < cset.nconts; ++j)
 						{
 							newConts[j] = cset.conts[j];
@@ -951,7 +953,7 @@ bool rcBuildContours(rcContext* ctx, const rcCompactHeightfield& chf,
 					rcContour* cont = &cset.conts[cset.nconts++];
 					
 					cont->nverts = static_cast<int>(simplified.size()) / 4;
-					cont->verts = (int*)rcAlloc(sizeof(int)*cont->nverts*4, RC_ALLOC_PERM);
+					cont->verts = static_cast<int*>(rcAlloc(sizeof(int)*cont->nverts*4, RC_ALLOC_PERM));
 					if (!cont->verts)
 					{
 						ctx->log(RC_LOG_ERROR, "rcBuildContours: Out of memory 'verts' (%d).", cont->nverts);
@@ -999,8 +1001,9 @@ bool rcBuildContours(rcContext* ctx, const rcCompactHeightfield& chf,
 	if (cset.nconts > 0)
 	{
 		// Calculate winding of all polygons.
-		rcScopedDelete<signed char> winding((signed char*)rcAlloc(sizeof(signed char)*cset.nconts, RC_ALLOC_TEMP));
-		if (!winding)
+        rcScopedDelete<signed char> winding(
+            static_cast<signed char*>(rcAlloc(sizeof(signed char) * cset.nconts, RC_ALLOC_TEMP)));
+        if (!winding)
 		{
 			ctx->log(RC_LOG_ERROR, "rcBuildContours: Out of memory 'hole' (%d).", cset.nconts);
 			return false;
@@ -1020,16 +1023,18 @@ bool rcBuildContours(rcContext* ctx, const rcCompactHeightfield& chf,
 			// Collect outline contour and holes contours per region.
 			// We assume that there is one outline and multiple holes.
 			const int nregions = chf.maxRegions+1;
-			rcScopedDelete<rcContourRegion> regions((rcContourRegion*)rcAlloc(sizeof(rcContourRegion)*nregions, RC_ALLOC_TEMP));
-			if (!regions)
+            rcScopedDelete<rcContourRegion> regions(static_cast<rcContourRegion*>(
+                rcAlloc(sizeof(rcContourRegion) * nregions, RC_ALLOC_TEMP)));
+            if (!regions)
 			{
 				ctx->log(RC_LOG_ERROR, "rcBuildContours: Out of memory 'regions' (%d).", nregions);
 				return false;
 			}
 			memset(regions, 0, sizeof(rcContourRegion)*nregions);
-			
-			rcScopedDelete<rcContourHole> holes((rcContourHole*)rcAlloc(sizeof(rcContourHole)*cset.nconts, RC_ALLOC_TEMP));
-			if (!holes)
+
+            rcScopedDelete<rcContourHole> holes(static_cast<rcContourHole*>(
+                rcAlloc(sizeof(rcContourHole) * cset.nconts, RC_ALLOC_TEMP)));
+            if (!holes)
 			{
 				ctx->log(RC_LOG_ERROR, "rcBuildContours: Out of memory 'holes' (%d).", cset.nconts);
 				return false;

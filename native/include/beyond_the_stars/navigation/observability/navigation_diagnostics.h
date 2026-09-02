@@ -26,7 +26,7 @@ enum class NavigationLogLevel {
 /// Timestamped structured diagnostic message.
 struct NavigationLogRecord {
     NavigationLogLevel level{NavigationLogLevel::information};
-    std::chrono::steady_clock::time_point timestamp{};
+    std::chrono::steady_clock::time_point timestamp;
     std::string category;
     std::string message;
 };
@@ -34,6 +34,11 @@ struct NavigationLogRecord {
 /// Non-throwing host logging extension point.
 class INavigationLogger {
 public:
+    INavigationLogger() = default;
+    INavigationLogger(const INavigationLogger&) = default;
+    INavigationLogger& operator=(const INavigationLogger&) = default;
+    INavigationLogger(INavigationLogger&&) = default;
+    INavigationLogger& operator=(INavigationLogger&&) = default;
     virtual ~INavigationLogger() = default;
     virtual void write(const NavigationLogRecord& record) noexcept = 0;
 };

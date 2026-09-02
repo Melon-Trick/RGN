@@ -14,7 +14,7 @@ struct ScheduledNavigationQuery {
     std::uint64_t sequence{};
     AsyncNavigationQuery query;
     std::shared_ptr<NavigationQueryControlBlock> control;
-    std::chrono::steady_clock::time_point queuedAt{};
+    std::chrono::steady_clock::time_point queuedAt;
 };
 
 struct ScheduledNavigationQueryOrder {

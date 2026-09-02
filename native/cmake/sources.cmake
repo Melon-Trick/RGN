@@ -178,13 +178,16 @@ set(BEYONDTHESTARS_NATIVE_RECIPROCAL_AVOIDANCE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/reciprocal/vector3.cpp")
 
 set(BEYONDTHESTARS_NATIVE_GROUND_SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_provider.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_builder.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_provider.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/traversal/ground_traversal_link_builder.cpp")
 
 set(BEYONDTHESTARS_NATIVE_GROUND_INTERNAL_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query_allocation.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query_assertions.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query_common.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query_mesh.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query_mesh_connectivity.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query_mesh_builder.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query_node.cpp"
@@ -229,6 +232,9 @@ if(NOT bts_registered_source_count EQUAL bts_unique_source_count)
     message(FATAL_ERROR
         "A native translation unit is registered in more than one module")
 endif()
+
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/check_source_size.cmake")
+bts_check_native_source_sizes()
 
 file(GLOB_RECURSE bts_discovered_native_sources CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
