@@ -50,12 +50,14 @@ import fr.vriege.beyondthestar.platform.minecraft.world.coordinate.MinecraftNavi
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 
 public final class MinecraftNavigationModule implements PlatformModule, AutoCloseable {
     private static final int PRIORITY = 300;
     private final BeyondTheStars sdk;
     private final NativeRouteFollower movement;
     private final MinecraftNavigationSettings settings;
+    private final BooleanSupplier debugSnapshotRequested;
     private final LatestTaskExecutor worker = new LatestTaskExecutor("bts-minecraft-navigation");
     private final AtomicReference<Result> completed = new AtomicReference<>();
     private volatile NavigationStatus status = NavigationStatus.idle();
@@ -71,14 +73,23 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
     private boolean nativeOperationTimedOut;
 
     public MinecraftNavigationModule(BeyondTheStars sdk, NativeRouteFollower movement) {
-        this(sdk, movement, MinecraftNavigationSettings.defaults());
+        this(sdk, movement, MinecraftNavigationSettings.defaults(), () -> false);
     }
 
     public MinecraftNavigationModule(
             BeyondTheStars sdk, NativeRouteFollower movement, MinecraftNavigationSettings settings) {
+        this(sdk, movement, settings, () -> false);
+    }
+
+    public MinecraftNavigationModule(
+            BeyondTheStars sdk,
+            NativeRouteFollower movement,
+            MinecraftNavigationSettings settings,
+            BooleanSupplier debugSnapshotRequested) {
         this.sdk = sdk;
         this.movement = movement;
         this.settings = settings;
+        this.debugSnapshotRequested = debugSnapshotRequested;
     }
 
     public NavigationStatus status() {
@@ -163,10 +174,12 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                 event.sequence(),
                 NavigationPhase.BUILDING_NAVIGATION,
                 event.geometry().triangleCount() + " triangles");
-        worker.replace(() -> buildAndQuery(request, start, event.geometry(), captureNanos));
+        boolean captureDebugSnapshot = debugSnapshotRequested.getAsBoolean();
+        worker.replace(() -> buildAndQuery(request, start, event.geometry(), captureNanos, captureDebugSnapshot));
     }
 
-    private void buildAndQuery(long request, PlayerFrame start, WorldGeometry geometry, long captureNanos) {
+    private void buildAndQuery(
+            long request, PlayerFrame start, WorldGeometry geometry, long captureNanos, boolean captureDebugSnapshot) {
         if (Thread.currentThread().isInterrupted() || request != activeRequest) {
             return;
         }
@@ -200,7 +213,9 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                                 null,
                                 true,
                                 diagnostics,
-                                GroundDebugSnapshotMapper.capture(navigation, region, info, config),
+                                captureDebugSnapshot
+                                        ? GroundDebugSnapshotMapper.capture(navigation, region, info, config)
+                                        : null,
                                 details,
                                 performance(captureNanos, queryStarted - buildStarted, System.nanoTime() - queryStarted)
                                         + " · "
@@ -219,7 +234,9 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                             path,
                             geometry.finalTarget(),
                             diagnostics,
-                            GroundDebugSnapshotMapper.capture(navigation, region, info, config),
+                            captureDebugSnapshot
+                                    ? GroundDebugSnapshotMapper.capture(navigation, region, info, config)
+                                    : null,
                             null,
                             performance(captureNanos, queryStarted - buildStarted, System.nanoTime() - queryStarted)
                                     + " · "

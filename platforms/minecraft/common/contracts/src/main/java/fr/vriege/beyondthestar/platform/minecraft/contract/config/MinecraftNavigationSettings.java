@@ -12,7 +12,7 @@ import java.util.Map;
  */
 public record MinecraftNavigationSettings(
         Capture capture, GroundMesh groundMesh, Query query, Agent agent, Recovery recovery) {
-    public static final int SCHEMA_VERSION = 2;
+    public static final int SCHEMA_VERSION = 3;
 
     public MinecraftNavigationSettings {
         if (capture == null || groundMesh == null || query == null || agent == null || recovery == null) {
@@ -55,7 +55,7 @@ public record MinecraftNavigationSettings(
         }
 
         public static Capture defaults() {
-            return new Capture(30_000, 4, 250_000, 1, 32);
+            return new Capture(30_000, 4, 200_000, 1, 24);
         }
 
         private void appendTo(Map<String, String> values) {
@@ -101,7 +101,7 @@ public record MinecraftNavigationSettings(
 
         public static GroundMesh defaults() {
             return new GroundMesh(
-                    0.10F, 0.10F, 50.0F, 12.0F, 1.3F, 1, 4, 6, 6.0F, 1.0F, 1, 4_000_000L, 12_000_000L, 8_192L);
+                    0.25F, 0.10F, 50.0F, 12.0F, 1.3F, 1, 4, 6, 6.0F, 1.0F, 1, 200_000L, 2_000_000L, 2_048L);
         }
 
         private void appendTo(Map<String, String> values) {
@@ -154,7 +154,7 @@ public record MinecraftNavigationSettings(
         }
 
         public static Query defaults() {
-            return new Query(8_192L, 2_048L, 0.45F, 2.0F, 4, 250_000L);
+            return new Query(4_096L, 1_024L, 0.45F, 2.0F, 4, 100_000L);
         }
 
         private void appendTo(Map<String, String> values) {
@@ -183,7 +183,7 @@ public record MinecraftNavigationSettings(
         }
 
         public static Agent defaults() {
-            return new Agent(4.0F, 12.0F, 16.0F, 96.0F, (float) (Math.PI * 2.0), false);
+            return new Agent(5.612F, 12.0F, 16.0F, 96.0F, (float) (Math.PI * 2.0), false);
         }
 
         private void appendTo(Map<String, String> values) {

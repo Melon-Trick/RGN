@@ -67,10 +67,10 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
                 .toAbsolutePath()
                 .normalize();
         navigationSettings = loadNavigationSettings(navigationSettingsPath);
-        NativeComponents nativeComponents = createNativeComponents(navigationSettings);
+        navigationDebug = new NavigationDebugPresenter();
+        NativeComponents nativeComponents = createNativeComponents(navigationSettings, navigationDebug);
         routeFollower = nativeComponents == null ? null : nativeComponents.routeFollower;
         groundNavigation = nativeComponents == null ? null : nativeComponents.navigation;
-        navigationDebug = new NavigationDebugPresenter();
         Path failureReportDirectory = FabricLoader.getInstance()
                 .getGameDir()
                 .resolve("beyondthestars")
@@ -159,7 +159,8 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
         player.input = new PlatformClientInput(player.input, movementActuator);
     }
 
-    private static NativeComponents createNativeComponents(MinecraftNavigationSettings settings) {
+    private static NativeComponents createNativeComponents(
+            MinecraftNavigationSettings settings, NavigationDebugPresenter debugPresenter) {
         try {
             BeyondTheStars sdk = NativeLibraryBootstrap.load();
             LOGGER.info("Loaded BeyondTheStars native navigation {} from {}", sdk.version(), sdk.nativeLibrary());
@@ -168,7 +169,18 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
                     MinecraftPlayerProfile.standard(),
                     MinecraftPlayerProfile.controller(),
                     RouteFollowerConfig.defaults());
-            return new NativeComponents(sdk, movement, new MinecraftNavigationModule(sdk, movement, settings));
+            return new NativeComponents(
+                    sdk,
+                    movement,
+                    new MinecraftNavigationModule(
+                            sdk,
+                            movement,
+                            settings,
+                            () -> debugPresenter
+                                    .level()
+                                    .includes(
+                                            fr.vriege.beyondthestar.platform.minecraft.presentation.navigation
+                                                    .NavigationDebugLevel.MEDIUM)));
         } catch (RuntimeException | LinkageError failure) {
             LOGGER.warn("BeyondTheStars native navigation is unavailable; the Fabric hook remains idle", failure);
             return null;

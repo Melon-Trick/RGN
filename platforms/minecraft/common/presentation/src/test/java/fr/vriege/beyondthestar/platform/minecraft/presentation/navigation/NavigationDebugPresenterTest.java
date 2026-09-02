@@ -49,6 +49,7 @@ final class NavigationDebugPresenterTest {
     @Test
     void projectsNavigationEventsIntoHostIndependentModels() {
         NavigationDebugPresenter presenter = new NavigationDebugPresenter();
+        presenter.setLevel(NavigationDebugLevel.MEDIUM);
         PlatformRuntime runtime = PlatformRuntime.builder().install(presenter).build();
         WorldVector goal = new WorldVector(12.0, 64.0, -8.0);
 

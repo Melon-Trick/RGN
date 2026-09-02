@@ -17,15 +17,16 @@ import org.junit.jupiter.api.Test;
 
 final class PlatformClientInputTest {
     @Test
-    void translatesRightStrafeToMinecraftLeftPositiveAxisAndPreservesSpeed() {
+    void translatesTheSelectedChordToFullStrengthMinecraftInput() {
         FabricMovementActuator actuator =
                 actuatorWith(new MovementActuation(0.75F, 0.5F, true, true, false, true), new MovementKeyChord(1, 1));
         PlatformClientInput input = new PlatformClientInput(new StubInput(), actuator);
 
         input.tick();
 
-        assertEquals(-0.5F, input.getMoveVector().x, 1.0E-6F);
-        assertEquals(0.75F, input.getMoveVector().y, 1.0E-6F);
+        float diagonal = (float) (1.0 / Math.sqrt(2.0));
+        assertEquals(-diagonal, input.getMoveVector().x, 1.0E-6F);
+        assertEquals(diagonal, input.getMoveVector().y, 1.0E-6F);
         assertTrue(input.keyPresses.forward());
         assertTrue(input.keyPresses.right());
         assertTrue(input.keyPresses.jump());

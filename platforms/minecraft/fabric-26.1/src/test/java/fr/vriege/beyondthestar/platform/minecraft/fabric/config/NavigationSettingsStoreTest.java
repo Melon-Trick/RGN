@@ -18,8 +18,9 @@ final class NavigationSettingsStoreTest {
 
         assertTrue(Files.isRegularFile(path));
         assertTrue(result.warnings().isEmpty());
-        assertEquals(250_000, result.settings().capture().maximumTriangles());
-        assertTrue(Files.readString(path).contains("ground.maximum-generated-links=8192"));
+        assertEquals(200_000, result.settings().capture().maximumTriangles());
+        assertEquals(0.25F, result.settings().groundMesh().cellSize());
+        assertTrue(Files.readString(path).contains("ground.maximum-generated-links=2048"));
     }
 
     @Test
@@ -39,5 +40,33 @@ final class NavigationSettingsStoreTest {
         assertEquals(0.2F, result.settings().groundMesh().cellSize());
         assertEquals(30_000, result.settings().capture().blocksPerTick());
         assertFalse(result.warnings().isEmpty());
+    }
+
+    @Test
+    void migratesFormerDevelopmentDefaultsButPreservesExplicitOverrides(@TempDir Path directory) throws Exception {
+        Path path = directory.resolve("navigation.properties");
+        Files.writeString(
+                path,
+                "schema-version=2\n"
+                        + "capture.maximum-triangles=250000\n"
+                        + "capture.vertical-margin-blocks=32\n"
+                        + "ground.cell-size=0.1\n"
+                        + "ground.maximum-triangles=4000000\n"
+                        + "ground.maximum-cell-count=12000000\n"
+                        + "ground.maximum-generated-links=8192\n"
+                        + "query.maximum-path-polygons=8192\n"
+                        + "query.maximum-straight-path-points=2048\n"
+                        + "query.maximum-expanded-nodes=250000\n"
+                        + "agent.maximum-speed=4.0\n"
+                        + "query.smoothing-iterations=7\n");
+
+        NavigationSettingsStore.LoadResult result = NavigationSettingsStore.loadOrCreate(path);
+
+        assertEquals(200_000, result.settings().capture().maximumTriangles());
+        assertEquals(0.25F, result.settings().groundMesh().cellSize());
+        assertEquals(2_048L, result.settings().groundMesh().maximumGeneratedLinks());
+        assertEquals(7, result.settings().query().smoothingIterations());
+        assertTrue(result.warnings().stream().anyMatch(message -> message.contains("migrated")));
+        assertTrue(Files.readString(path).contains("schema-version=3"));
     }
 }

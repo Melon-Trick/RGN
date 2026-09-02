@@ -306,7 +306,7 @@ public final class NativeRouteFollower implements PlatformModule, AutoCloseable 
             MovementCommand command, PlayerFrame frame, MovementExecutionPlan.Guidance guidance) {
         if (guidance != null) {
             WorldVector towardExecutionTarget =
-                    guidance.target().subtract(frame.position()).normalized();
+                    guidance.target().subtract(frame.position()).normalizedHorizontal();
             if (!towardExecutionTarget.equals(WorldVector.ZERO)) {
                 return towardExecutionTarget;
             }
@@ -315,7 +315,7 @@ public final class NativeRouteFollower implements PlatformModule, AutoCloseable 
                 command.desiredForward().x(),
                 command.desiredForward().y(),
                 command.desiredForward().z());
-        return MinecraftNavigationCoordinates.toMinecraft(navigationFacing).normalized();
+        return MinecraftNavigationCoordinates.toMinecraft(navigationFacing).normalizedHorizontal();
     }
 
     private static MovementGuidance toGuidance(MovementCommand command, MovementExecutionPlan.Guidance guidance) {

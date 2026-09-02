@@ -8,8 +8,6 @@ import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.phys.Vec2;
 
 public final class PlatformClientInput extends ClientInput {
-    private static final float DIGITAL_THRESHOLD = 1.0E-4F;
-
     private final ClientInput delegate;
     private final FabricMovementActuator actuator;
 
@@ -28,13 +26,9 @@ public final class PlatformClientInput extends ClientInput {
             return;
         }
 
-        float left = -command.strafe();
-        Vec2 requestedDirection = new Vec2(left, command.forward());
-        float lengthSquared = requestedDirection.lengthSquared();
-        moveVector = lengthSquared <= DIGITAL_THRESHOLD
-                ? Vec2.ZERO
-                : lengthSquared > 1.0F ? requestedDirection.normalized() : requestedDirection;
         MovementKeyChord chord = actuator.latestChord();
+        Vec2 requestedDirection = new Vec2(-chord.strafe(), chord.forward());
+        moveVector = requestedDirection.lengthSquared() > 1.0F ? requestedDirection.normalized() : requestedDirection;
         keyPresses = new Input(
                 chord.forward() > 0,
                 chord.forward() < 0,

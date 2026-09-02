@@ -47,7 +47,7 @@ final class KeyboardFirstMovementCameraTest {
     }
 
     @Test
-    void followsRouteHeightWithoutChangingTheSelectedKeys() {
+    void followsExplicitCameraHeightWithoutChangingTheSelectedKeys() {
         List<MovementActuation> movement = new ArrayList<>();
         List<CameraActuation> camera = new ArrayList<>();
         PlatformRuntime runtime = PlatformRuntime.builder()

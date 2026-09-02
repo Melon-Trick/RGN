@@ -91,8 +91,8 @@ public final class NavigationDebugPresenter implements PlatformModule {
     private MovementKeyChord keyChord = MovementKeyChord.idle();
     private NavigationFailureReportPublishedEvent failureReport;
     private double captureProgress;
-    private NavigationDebugLevel level = NavigationDebugLevel.MEDIUM;
-    private NavigationDebugLevel lastVisibleLevel = NavigationDebugLevel.MEDIUM;
+    private NavigationDebugLevel level = NavigationDebugLevel.LOW;
+    private NavigationDebugLevel lastVisibleLevel = NavigationDebugLevel.LOW;
     private boolean sceneDirty = true;
     private WorldScene cachedScene;
 
@@ -158,9 +158,9 @@ public final class NavigationDebugPresenter implements PlatformModule {
         HudPanel.Builder panel = HudPanel.builder("BeyondTheStars Navigation", phaseColor(status.phase()))
                 .text(phaseLabel(), phaseColor(status.phase()))
                 .text("Visual " + level.name(), theme.mutedColor())
-                .text(targetLabel(), 0xFFB8C7D1);
+                .text(targetLabel(), 0xFFB8C7D1)
+                .text(diagnosticLabel(), theme.mutedColor());
         if (level.includes(NavigationDebugLevel.MEDIUM)) {
-            panel.text(diagnosticLabel(), theme.mutedColor());
             if (capturedTriangleCount > 0 || !captureChunks.isEmpty()) {
                 panel.text(renderingLabel(), CAPTURE_GEOMETRY_COLOR);
             }

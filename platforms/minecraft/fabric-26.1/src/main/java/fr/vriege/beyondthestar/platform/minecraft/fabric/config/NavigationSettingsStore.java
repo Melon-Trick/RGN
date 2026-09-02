@@ -26,6 +26,7 @@ public final class NavigationSettingsStore {
         try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
             source.load(reader);
         }
+        boolean migrated = migrateVersionTwoDefaults(source);
         TypedProperties values = new TypedProperties(source);
         values.integer(
                 "schema-version",
@@ -35,10 +36,8 @@ public final class NavigationSettingsStore {
         MinecraftNavigationSettings defaults = MinecraftNavigationSettings.defaults();
         MinecraftNavigationSettings.Capture capture = capture(values, defaults.capture());
         MinecraftNavigationSettings.GroundMesh ground = ground(values, defaults.groundMesh());
-        List<String> warnings = new ArrayList<>(values.warnings());
-        if (ground.maximumTriangles() < capture.maximumTriangles()) {
-            warnings.add(
-                    "ground.maximum-triangles is below capture.maximum-triangles; using " + capture.maximumTriangles());
+        boolean groundBudgetRaised = ground.maximumTriangles() < capture.maximumTriangles();
+        if (groundBudgetRaised) {
             ground = new MinecraftNavigationSettings.GroundMesh(
                     ground.cellSize(),
                     ground.cellHeight(),
@@ -55,13 +54,77 @@ public final class NavigationSettingsStore {
                     ground.maximumCellCount(),
                     ground.maximumGeneratedLinks());
         }
-        MinecraftNavigationSettings settings = new MinecraftNavigationSettings(
-                capture,
-                ground,
-                query(values, defaults.query()),
-                agent(values, defaults.agent()),
-                recovery(values, defaults.recovery()));
+        MinecraftNavigationSettings.Query query = query(values, defaults.query());
+        MinecraftNavigationSettings.Agent agent = agent(values, defaults.agent());
+        MinecraftNavigationSettings.Recovery recovery = recovery(values, defaults.recovery());
+        List<String> warnings = new ArrayList<>(values.warnings());
+        if (groundBudgetRaised) {
+            warnings.add(
+                    "ground.maximum-triangles is below capture.maximum-triangles; using " + capture.maximumTriangles());
+        }
+        MinecraftNavigationSettings settings = new MinecraftNavigationSettings(capture, ground, query, agent, recovery);
+        if (migrated) {
+            warnings.add("schema-version=2 used the former high-memory development profile; migrated to schema-version="
+                    + MinecraftNavigationSettings.SCHEMA_VERSION);
+            writeDefaults(path, settings);
+        }
         return new LoadResult(path.toAbsolutePath().normalize(), settings, warnings);
+    }
+
+    private static boolean migrateVersionTwoDefaults(Properties source) {
+        if (!"2".equals(source.getProperty("schema-version", "").trim())) {
+            return false;
+        }
+        MinecraftNavigationSettings defaults = MinecraftNavigationSettings.defaults();
+        replaceIfUnchanged(
+                source,
+                "capture.maximum-triangles",
+                "250000",
+                defaults.capture().maximumTriangles());
+        replaceIfUnchanged(
+                source,
+                "capture.vertical-margin-blocks",
+                "32",
+                defaults.capture().verticalMarginBlocks());
+        replaceIfUnchanged(
+                source, "ground.cell-size", "0.1", defaults.groundMesh().cellSize());
+        replaceIfUnchanged(
+                source,
+                "ground.maximum-triangles",
+                "4000000",
+                defaults.groundMesh().maximumTriangles());
+        replaceIfUnchanged(
+                source,
+                "ground.maximum-cell-count",
+                "12000000",
+                defaults.groundMesh().maximumCellCount());
+        replaceIfUnchanged(
+                source,
+                "ground.maximum-generated-links",
+                "8192",
+                defaults.groundMesh().maximumGeneratedLinks());
+        replaceIfUnchanged(
+                source, "query.maximum-path-polygons", "8192", defaults.query().maximumPathPolygons());
+        replaceIfUnchanged(
+                source,
+                "query.maximum-straight-path-points",
+                "2048",
+                defaults.query().maximumStraightPathPoints());
+        replaceIfUnchanged(
+                source,
+                "query.maximum-expanded-nodes",
+                "250000",
+                defaults.query().maximumExpandedNodes());
+        replaceIfUnchanged(
+                source, "agent.maximum-speed", "4.0", defaults.agent().maximumSpeed());
+        source.setProperty("schema-version", Integer.toString(MinecraftNavigationSettings.SCHEMA_VERSION));
+        return true;
+    }
+
+    private static void replaceIfUnchanged(Properties source, String key, String formerDefault, Number replacement) {
+        if (formerDefault.equals(source.getProperty(key, "").trim())) {
+            source.setProperty(key, replacement.toString());
+        }
     }
 
     private static MinecraftNavigationSettings.Capture capture(
@@ -151,9 +214,9 @@ public final class NavigationSettingsStore {
                 }
             }
             try {
-                Files.move(temporary, path, StandardCopyOption.ATOMIC_MOVE);
+                Files.move(temporary, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             } catch (AtomicMoveNotSupportedException ignored) {
-                Files.move(temporary, path);
+                Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING);
             }
         } finally {
             Files.deleteIfExists(temporary);
