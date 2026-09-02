@@ -118,8 +118,11 @@ if [[ ! -d "${flamegraph_checkout}/.git" ]]; then
     git clone --filter=blob:none https://github.com/brendangregg/FlameGraph.git \
         "${flamegraph_checkout}"
 fi
-git -C "${flamegraph_checkout}" fetch --quiet origin "${flamegraph_revision}"
-git -C "${flamegraph_checkout}" checkout --quiet --detach "${flamegraph_revision}"
+current_flamegraph_revision="$(git -C "${flamegraph_checkout}" rev-parse HEAD 2>/dev/null || true)"
+if [[ "${current_flamegraph_revision}" != "${flamegraph_revision}" ]]; then
+    git -C "${flamegraph_checkout}" fetch --quiet origin "${flamegraph_revision}"
+    git -C "${flamegraph_checkout}" checkout --quiet --detach "${flamegraph_revision}"
+fi
 
 readonly timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
 readonly source_revision="$(git -C "${repository_root}" rev-parse --short=12 HEAD 2>/dev/null || echo uncommitted)"
