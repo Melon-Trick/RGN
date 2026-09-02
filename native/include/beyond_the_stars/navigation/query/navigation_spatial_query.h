@@ -1,5 +1,6 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 
 #include <cstddef>
@@ -14,9 +15,12 @@ class Volume;
 /// Clearance, projection and deterministic sampling budgets for spatial queries.
 struct NavigationSpatialQuerySettings {
     float agentRadius{};
-    float maximumProjectionDistance{10.0F};
-    std::size_t maximumVisitedVoxels{100'000};
-    std::size_t randomAttemptBudget{4'096};
+    float maximumProjectionDistance{
+        configuration::defaults::volume::query::maximumProjectionDistance};
+    std::size_t maximumVisitedVoxels{
+        static_cast<std::size_t>(configuration::defaults::volume::query::maximumVisitedVoxels)};
+    std::size_t randomAttemptBudget{
+        static_cast<std::size_t>(configuration::defaults::volume::query::randomAttemptBudget)};
     std::uint64_t randomSeed{0x4254534E41565155ULL};
 
     [[nodiscard]] bool valid() const noexcept;

@@ -14,6 +14,9 @@
 #include <beyond_the_stars/navigation/runtime/navigation_action_system.h>
 #include <beyond_the_stars/navigation/runtime/navigation_service.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
+#include <beyond_the_stars/navigation/volume/volume.h>
+#include <beyond_the_stars/navigation/volume/volume_build_settings.h>
+#include <beyond_the_stars/navigation/volume/volume_builder.h>
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
@@ -204,6 +207,17 @@ NavigationRegionResult NavigationEngine::addVolume(std::shared_ptr<const Volume>
     if (!volume)
         return failedRegion(NavigationEngineStatus::invalidInput, "navigation volume is null");
     return registerProvider(std::make_shared<VolumeNavigationProvider>(std::move(volume)));
+}
+
+NavigationRegionResult NavigationEngine::buildVolume(const GeometryProvider& geometry,
+                                                     Aabb bounds,
+                                                     const VolumeBuildSettings& settings) {
+    if (!bounds.valid())
+        return failedRegion(NavigationEngineStatus::invalidInput, "volume bounds are invalid");
+    const BuildResult build = VolumeBuilder{}.build(bounds, geometry, settings);
+    if (!build)
+        return failedRegion(NavigationEngineStatus::buildFailed, build.message);
+    return addVolume(build.volume);
 }
 
 NavigationRegionResult NavigationEngine::buildSurface(const GeometryProvider& geometry,

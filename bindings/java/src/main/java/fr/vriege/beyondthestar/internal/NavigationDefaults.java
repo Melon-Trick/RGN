@@ -137,6 +137,99 @@ public final class NavigationDefaults {
         }
     }
 
+    public static final class Volume {
+        private Volume() {}
+
+        public static final class Build {
+            public static final float VOXEL_SIZE = 1.0F;
+            public static final float OBSTACLE_PADDING = 0.0F;
+            public static final long MAXIMUM_VOXEL_COUNT = 16_777_216L;
+            public static final long MAXIMUM_DISTANCE_FIELD_VOXEL_COUNT = 1_048_576L;
+            public static final float MAXIMUM_PROPAGATED_DISTANCE = 8.0F;
+
+            private Build() {}
+        }
+
+        public static final class Archive {
+            public static final long MAXIMUM_VOXEL_COUNT = 67_108_864L;
+            public static final long MAXIMUM_OCCUPIED_VOXEL_COUNT = 16_777_216L;
+
+            private Archive() {}
+        }
+
+        public static final class Partition {
+            public static final long MAXIMUM_REGIONS = 10_000L;
+            public static final float MAXIMUM_VOLUME_SIZE = 250000.0F;
+            public static final long MAXIMUM_SUB_VOLUMES_PER_AXIS = 8L;
+            public static final long MAXIMUM_PARALLEL_BUILDS = 4L;
+
+            private Partition() {}
+        }
+
+        public static final class Query {
+            public static final long MAXIMUM_VISITED_VOXELS = 100_000L;
+            public static final long MAXIMUM_ENUMERATED_VOXELS = 10_000_000L;
+            public static final float MAXIMUM_PROJECTION_DISTANCE = 10.0F;
+            public static final long RANDOM_ATTEMPT_BUDGET = 4_096L;
+            public static final long MAXIMUM_CONE_RESULTS = 100_000L;
+
+            private Query() {}
+        }
+    }
+
+    public static final class Observability {
+        private Observability() {}
+
+        public static final class Debug {
+            public static final long MAXIMUM_RECORDED_NODES = 100_000L;
+            public static final long MAXIMUM_PRIMITIVES = 250_000L;
+
+            private Debug() {}
+        }
+    }
+
+    public static final class Engine {
+        private Engine() {}
+
+        public static final class Body {
+            public static final float RADIUS = 0.35F;
+            public static final float HEIGHT = 1.8F;
+
+            private Body() {}
+        }
+
+        public static final class Motion {
+            public static final float MAXIMUM_SPEED = 4.0F;
+            public static final float MAXIMUM_ACCELERATION = 12.0F;
+            public static final float MAXIMUM_DECELERATION = 16.0F;
+            public static final float MAXIMUM_JERK = 96.0F;
+
+            private Motion() {}
+        }
+
+        public static final class Traversal {
+            public static final float MAXIMUM_CLIMB = 0.6F;
+            public static final float MAXIMUM_JUMP_RISE = 1.25F;
+            public static final float MAXIMUM_JUMP_DISTANCE = 2.0F;
+            public static final float MAXIMUM_FALL_DISTANCE = 3.0F;
+            public static final long MAXIMUM_GENERATED_LINKS = 8_192L;
+
+            private Traversal() {}
+        }
+
+        public static final class Ground {
+            public static final float CELL_SIZE = 0.25F;
+            public static final float CELL_HEIGHT = 0.1F;
+            public static final float MAXIMUM_WALKABLE_SLOPE_DEGREES = 50.0F;
+            public static final long MAXIMUM_TRIANGLES = 4_000_000L;
+            public static final long MAXIMUM_CELL_COUNT = 12_000_000L;
+            public static final long MAXIMUM_PATH_POLYGONS = 2_048L;
+            public static final long MAXIMUM_STRAIGHT_PATH_POINTS = 8_192L;
+
+            private Ground() {}
+        }
+    }
+
     public static final class Runtime {
         private Runtime() {}
 

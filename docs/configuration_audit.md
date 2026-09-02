@@ -4,19 +4,19 @@ Audit date: 2026-09-02.
 
 ## Outcome
 
-The first configuration-kernel migration centralizes 70 values: 53 behavioral settings, 16 soft
-resource limits and one hard resource limit. They cover the complete path-query policy, Ground
-rasterization and traversal generation, generic agents, movement control, scheduling, automatic
-provider transitions and engine diagnostics.
+The configuration kernel centralizes 106 values: 70 behavioral settings, 32 soft resource limits
+and four hard resource limits. They cover the complete path-query policy, Ground rasterization and
+traversal generation, SVO construction/partitioning/query budgets, high-level Engine presets,
+generic agents, movement control, scheduling, automatic provider transitions and diagnostics.
 
 These values now originate in `config/navigation.schema.json` and feed C, C++, Java and generated
-documentation. The native ABI 1.10 and Java SDK expose the previously hidden path and Ground
+documentation. The native ABI 1.11 and Java SDK expose the previously hidden path, Ground and SVO
 budgets. Minecraft exposes its expanded-node budget in the settings file and records it in replay
 schema 2 while continuing to read schema 1 reports.
 
 This is a completed vertical migration, not a claim that every numeric literal in the repository is
-configuration. A conservative member-initializer scan still finds 89 direct numeric policy-looking
-initializers across 24 public navigation headers. The broader CI baseline also records nested and
+configuration. A conservative member-initializer scan still finds 96 direct numeric policy-looking
+initializers across 24 public navigation headers. The CI baseline also records nested and
 multi-value initializers. Some are genuine remaining product defaults; others are value-type
 defaults, protocol constants or algorithm invariants and must not be moved blindly.
 

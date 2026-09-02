@@ -8,6 +8,7 @@
 #include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
 #include <beyond_the_stars/navigation/runtime/movement_controller.h>
+#include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 
 #include <cstdlib>
 #include <iostream>
@@ -62,14 +63,19 @@ bool driveToGoal(beyond_the_stars::NavigationEngine& engine,
         if (frame.state == NavigationEngineAgentState::succeeded)
             return true;
         if (frame.state == NavigationEngineAgentState::failed
-            || frame.state == NavigationEngineAgentState::cancelled)
+            || frame.state == NavigationEngineAgentState::cancelled) {
+            std::cerr << "engine update failed: state=" << static_cast<int>(frame.state)
+                      << " path_status=" << static_cast<int>(frame.pathStatus)
+                      << " message=" << frame.message << '\n';
             return false;
+        }
         if (frame.movement.valid) {
             state.position = frame.movement.target;
             state.velocity = {};
             state.acceleration = {};
         }
     }
+    std::cerr << "engine did not reach its goal within the deterministic update budget\n";
     return false;
 }
 
@@ -114,6 +120,31 @@ int main() {
     const NavigationRegionHandle staleRegion = left.region;
     ok &= require(engine.removeRegion(staleRegion) && !engine.removeRegion(staleRegion),
                   "engine region handles must reject stale slots");
+
+    TriangleSoup emptyGeometry;
+    NavigationEngine volumeEngine;
+    VolumeBuildSettings volumeSettings;
+    volumeSettings.voxelSize = 1.0F;
+    volumeSettings.maximumVoxelCount = 64;
+    const NavigationRegionResult volume = volumeEngine.buildVolume(
+        emptyGeometry, {{0.0F, 0.0F, 0.0F}, {4.0F, 4.0F, 4.0F}}, volumeSettings);
+    NavigationAgentSettings volumeAgentSettings;
+    volumeAgentSettings.domains = {navigation_domains::volume};
+    const auto volumeAgent = volumeEngine.createAgent(volumeAgentSettings);
+    ok &= require(volume && volume.domain == navigation_domains::volume && volumeAgent,
+                  "engine must build and register an SVO volume without manual provider wiring");
+    if (volumeAgent) {
+        MovementState volumeMovement;
+        volumeMovement.position = {1.5F, 1.5F, 1.5F};
+        const NavigationStartResult started =
+            volumeEngine.navigate(*volumeAgent, volumeMovement.position, {2.5F, 2.5F, 2.5F});
+        if (!started)
+            std::cerr << "SVO navigation start failed: status=" << static_cast<int>(started.status)
+                      << " path_status=" << static_cast<int>(started.pathStatus)
+                      << " message=" << started.message << '\n';
+        ok &= require(started && driveToGoal(volumeEngine, *volumeAgent, volumeMovement),
+                      "engine-built SVO volume must use the standard planning and runtime path");
+    }
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     TriangleSoup floor({

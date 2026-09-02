@@ -1,11 +1,14 @@
 #include <beyond_the_stars/navigation/engine/navigation_engine.h>
+#include <beyond_the_stars/navigation/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/navigation/engine/navigation_engine_types.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/geometry/triangle_soup.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
 #include <beyond_the_stars/navigation/runtime/movement_controller.h>
+#include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 
 #include <chrono>
 #include <cstdint>
@@ -113,6 +116,42 @@ int main() {
     const double queryMilliseconds =
         std::chrono::duration<double, std::milli>(Clock::now() - queriesStarted).count();
 
+    NavigationEngine volumeEngine;
+    TriangleSoup emptyGeometry;
+    VolumeBuildSettings volumeSettings;
+    volumeSettings.voxelSize = 1.0F;
+    volumeSettings.maximumVoxelCount = 262'144;
+    const auto volumeSetupStarted = Clock::now();
+    const NavigationRegionResult volumeRegion = volumeEngine.buildVolume(
+        emptyGeometry, {{0.0F, 0.0F, 0.0F}, {40.0F, 4.0F, 4.0F}}, volumeSettings);
+    NavigationAgentSettings volumeAgentSettings;
+    volumeAgentSettings.domains = {navigation_domains::volume};
+    const auto volumeAgent = volumeEngine.createAgent(volumeAgentSettings);
+    const double volumeSetupMicroseconds =
+        std::chrono::duration<double, std::micro>(Clock::now() - volumeSetupStarted).count();
+    if (!volumeRegion || !volumeAgent) {
+        std::cerr << "SVO engine benchmark setup failed\n";
+        return EXIT_FAILURE;
+    }
+
+    std::uint64_t volumeRouteChecksum{};
+    std::size_t volumeSucceeded{};
+    constexpr std::size_t volumeQueryCount = 10;
+    const auto volumeQueriesStarted = Clock::now();
+    for (std::size_t iteration = 0; iteration < volumeQueryCount; ++iteration) {
+        const NavigationStartResult started =
+            volumeEngine.navigate(*volumeAgent, {1.5F, 1.5F, 1.5F}, {38.5F, 1.5F, 1.5F});
+        const auto route = volumeEngine.route(*volumeAgent);
+        if (!started || !route || route->segmentCount != 1 || route->transitionCount != 0) {
+            std::cerr << "SVO route invariant failed at query " << iteration << '\n';
+            return EXIT_FAILURE;
+        }
+        volumeRouteChecksum += route->path.points.size() + route->segmentCount;
+        ++volumeSucceeded;
+    }
+    const double volumeQueryMilliseconds =
+        std::chrono::duration<double, std::milli>(Clock::now() - volumeQueriesStarted).count();
+
     std::cout << "regions=" << engine.regionCount() << '\n'
               << "agents=" << engine.agentCount() << '\n'
               << "setup_us=" << setupMicroseconds << '\n'
@@ -121,6 +160,17 @@ int main() {
               << "query_total_ms=" << queryMilliseconds << '\n'
               << "query_average_us="
               << queryMilliseconds * 1'000.0 / static_cast<double>(queryCount) << '\n'
-              << "route_checksum=" << routeChecksum << '\n';
-    return succeeded == queryCount && routeChecksum != 0 ? EXIT_SUCCESS : EXIT_FAILURE;
+              << "route_checksum=" << routeChecksum << '\n'
+              << "svo_regions=" << volumeEngine.regionCount() << '\n'
+              << "svo_setup_us=" << volumeSetupMicroseconds << '\n'
+              << "svo_queries=" << volumeQueryCount << '\n'
+              << "svo_successful_queries=" << volumeSucceeded << '\n'
+              << "svo_query_total_ms=" << volumeQueryMilliseconds << '\n'
+              << "svo_query_average_us="
+              << volumeQueryMilliseconds * 1'000.0 / static_cast<double>(volumeQueryCount) << '\n'
+              << "svo_route_checksum=" << volumeRouteChecksum << '\n';
+    return succeeded == queryCount && routeChecksum != 0 && volumeSucceeded == volumeQueryCount
+                   && volumeRouteChecksum != 0
+               ? EXIT_SUCCESS
+               : EXIT_FAILURE;
 }

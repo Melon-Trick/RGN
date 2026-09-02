@@ -6,6 +6,7 @@
 #include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
 #include <beyond_the_stars/navigation/runtime/navigation_action_system.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
+#include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 
 #include <memory>
 #include <optional>
@@ -37,6 +38,10 @@ public:
     [[nodiscard]] NavigationRegionResult
     registerProvider(std::shared_ptr<const INavigationProvider> provider);
     [[nodiscard]] NavigationRegionResult addVolume(std::shared_ptr<const Volume> volume);
+    /// Voxelizes geometry into an SVO-backed volume and registers it as one engine region.
+    [[nodiscard]] NavigationRegionResult buildVolume(const GeometryProvider& geometry,
+                                                     Aabb bounds,
+                                                     const VolumeBuildSettings& settings = {});
     [[nodiscard]] NavigationRegionResult buildSurface(const GeometryProvider& geometry,
                                                       const SurfaceBuildSettings& settings = {});
 #if defined(BEYONDTHESTARS_HAS_GROUND)

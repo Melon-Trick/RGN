@@ -39,12 +39,14 @@ int main() {
         query.start = {-14.0F, offset, 0.5F};
         query.goal = {14.0F, -offset, 0.5F};
         query.options.search.maximumExpandedNodes = 100'000;
-        query.maximumRuntime = std::chrono::seconds(2);
+        // This benchmark validates scheduler throughput, not deadline cancellation. Keep the
+        // deadline above slow debug/sanitizer execution so machine load cannot change success.
+        query.maximumRuntime = std::chrono::seconds(30);
         handles.push_back(scheduler.submit(std::move(query)));
     }
     std::size_t completed{};
     for (const auto& handle : handles)
-        if (handle.waitFor(std::chrono::seconds(15)) && handle.result()
+        if (handle.waitFor(std::chrono::seconds(60)) && handle.result()
             && static_cast<bool>(*handle.result()))
             ++completed;
     const double queriesMs =

@@ -39,7 +39,8 @@ static int test_version_and_dispatch(void) {
         || api.abi_major != BTS_NATIVE_ABI_VERSION_MAJOR
         || api.volume_create == NULL // NOLINT(misc-include-cleaner): C NULL macro.
         || api.path_get_count == NULL || api.scheduler_submit == NULL || api.movement_update == NULL
-        || api.engine_create == NULL || (version.capabilities & BTS_NATIVE_CAPABILITY_ENGINE) == 0)
+        || api.engine_create == NULL || api.engine_build_volume == NULL
+        || (version.capabilities & BTS_NATIVE_CAPABILITY_ENGINE) == 0)
         return 5;
     if (bts_native_get_api(BTS_NATIVE_ABI_VERSION_MAJOR + 1U, &api)
         != BTS_NAVIGATION_INCOMPATIBLE_ABI)
@@ -81,6 +82,15 @@ static int test_navigation_engine(void) {
         bts_navigation_engine_destroy(engine);
         bts_navigation_volume_destroy(volume);
         return 42;
+    }
+
+    BtsNavigationEngineRegionInfo built_region = BTS_NAVIGATION_ENGINE_REGION_INFO_INIT;
+    if (bts_navigation_engine_build_volume(engine, NULL, 0, &volume_info, &built_region)
+            != BTS_NAVIGATION_SUCCESS
+        || built_region.handle.generation == 0) {
+        bts_navigation_engine_destroy(engine);
+        bts_navigation_volume_destroy(volume);
+        return 49;
     }
 
     const uint64_t volume_domain = stable_identifier("beyond-the-stars.volume");

@@ -80,7 +80,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 10,
+    BTS_NATIVE_ABI_VERSION_MINOR = 11,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -596,10 +596,10 @@ typedef struct BtsNavigationEngineFrame {
     {sizeof(BtsNavigationVolumeCreateInfo),                                                        \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
      {{0, 0, 0}, {0, 0, 0}},                                                                       \
-     1.0F,                                                                                         \
-     UINT64_C(16777216),                                                                           \
-     UINT64_C(1048576),                                                                            \
-     8.0F}
+     BTS_CONFIG_VOLUME_BUILD_VOXEL_SIZE,                                                           \
+     BTS_CONFIG_VOLUME_BUILD_MAXIMUM_VOXEL_COUNT,                                                  \
+     BTS_CONFIG_VOLUME_BUILD_MAXIMUM_DISTANCE_FIELD_VOXEL_COUNT,                                   \
+     BTS_CONFIG_VOLUME_BUILD_MAXIMUM_PROPAGATED_DISTANCE}
 #define BTS_NAVIGATION_AGENT_PROFILE_INIT                                                          \
     {sizeof(BtsNavigationAgentProfile),                                                            \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
@@ -1021,6 +1021,13 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_engine_add_volume(BtsNavigationEngine* engine,
                                  const BtsNavigationVolume* volume,
                                  BtsNavigationEngineRegionInfo* output_region);
+/** Builds an SVO volume directly from triangle geometry and registers the resulting region. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_build_volume(BtsNavigationEngine* engine,
+                                   const BtsTriangle* triangles,
+                                   uint64_t triangle_count,
+                                   const BtsNavigationVolumeCreateInfo* settings,
+                                   BtsNavigationEngineRegionInfo* output_region);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_engine_build_surface(BtsNavigationEngine* engine,
                                     const BtsTriangle* triangles,
@@ -1242,6 +1249,11 @@ typedef struct BtsNativeApi {
                                                                 const BtsNavigationEngineHandle*,
                                                                 const BtsNavigationPathQuery*,
                                                                 BtsNavigationEngineStartInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_build_volume)(BtsNavigationEngine*,
+                                                              const BtsTriangle*,
+                                                              uint64_t,
+                                                              const BtsNavigationVolumeCreateInfo*,
+                                                              BtsNavigationEngineRegionInfo*);
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */

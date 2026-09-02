@@ -6,7 +6,6 @@ include_guard(GLOBAL)
 function(bts_check_native_source_sizes)
     set(maximum_new_source_lines 600)
     set(legacy_budgets
-        "src/navigation/ground/query/ground_query.cpp=3695"
         "src/navigation/ground/build/ground_builder_regions.cpp=1819"
         "src/navigation/ground/query/ground_query_mesh.cpp=1519"
         "src/navigation/ground/build/ground_builder_mesh.cpp=1557"

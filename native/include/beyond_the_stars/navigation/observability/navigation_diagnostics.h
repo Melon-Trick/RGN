@@ -1,5 +1,6 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/navigation/observability/navigation_query_observer.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 
@@ -60,7 +61,9 @@ struct NavigationExpandedNode {
 class NavigationQueryDebugTrace final : public NavigationQueryObserver {
 public:
     /// Retains at most @p maximumRecordedNodes before counting drops.
-    explicit NavigationQueryDebugTrace(std::size_t maximumRecordedNodes = 100'000);
+    explicit NavigationQueryDebugTrace(
+        std::size_t maximumRecordedNodes = static_cast<std::size_t>(
+            configuration::defaults::observability::debug::maximumRecordedNodes));
 
     void expanded(VolumeId volume, Int3 coordinate, float accumulatedCost) noexcept override;
     [[nodiscard]] std::vector<NavigationExpandedNode> nodes() const;
@@ -105,15 +108,18 @@ public:
     capture(const Volume& volume,
             const Path* path = nullptr,
             std::span<const NavigationExpandedNode> expandedNodes = {},
-            std::size_t maximumPrimitives = 250'000);
+            std::size_t maximumPrimitives = static_cast<std::size_t>(
+                configuration::defaults::observability::debug::maximumPrimitives));
 };
 
 /// Bounded diagnostic record store with optional immediate host forwarding.
 class NavigationDiagnostics final {
 public:
     /// Retains at most @p maximumRecords and defaults to a null logger.
-    explicit NavigationDiagnostics(std::size_t maximumRecords = 4'096,
-                                   std::shared_ptr<INavigationLogger> logger = {});
+    explicit NavigationDiagnostics(
+        std::size_t maximumRecords = static_cast<std::size_t>(
+            configuration::defaults::runtime::engine::maximumDiagnosticRecords),
+        std::shared_ptr<INavigationLogger> logger = {});
 
     void
     log(NavigationLogLevel level, std::string_view category, std::string_view message) noexcept;

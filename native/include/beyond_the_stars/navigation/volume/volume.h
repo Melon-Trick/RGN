@@ -226,7 +226,10 @@ public:
     /// Finds the closest traversable voxel using a bounded local search.
     /// @return nullopt when projection fails or maximumVisited is exhausted.
     [[nodiscard]] std::optional<Int3>
-    closestFree(Vec3 point, float radius = 0.0F, std::size_t maximumVisited = 100'000) const;
+    closestFree(Vec3 point,
+                float radius = 0.0F,
+                std::size_t maximumVisited = static_cast<std::size_t>(
+                    configuration::defaults::volume::query::maximumVisitedVoxels)) const;
     /// Returns all occupied fine voxels in deterministic spatial order.
     [[nodiscard]] std::vector<Int3> occupiedVoxels() const;
     /// Returns the 64-bit subvoxel occupancy mask for a local leaf coordinate.
@@ -261,7 +264,8 @@ public:
     [[nodiscard]] ReachabilityPruneResult
     retainReachableFrom(std::span<const Vec3> seeds,
                         float agentRadius = 0.0F,
-                        std::size_t maximumVisitedVoxels = 10'000'000);
+                        std::size_t maximumVisitedVoxels = static_cast<std::size_t>(
+                            configuration::defaults::volume::query::maximumEnumeratedVoxels));
 
 private:
     friend class NavigationDynamicOcclusion;

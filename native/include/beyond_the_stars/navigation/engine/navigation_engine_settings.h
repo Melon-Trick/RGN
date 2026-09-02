@@ -1,5 +1,6 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/navigation/foundation/math_constants.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
@@ -19,18 +20,18 @@ namespace beyond_the_stars {
 
 /// Physical footprint used by high-level navigation builds and agents.
 struct NavigationBody {
-    float radius{0.35F};
-    float height{1.8F};
+    float radius{configuration::defaults::engine::body::radius};
+    float height{configuration::defaults::engine::body::height};
 
     [[nodiscard]] bool valid() const noexcept;
 };
 
 /// Host-independent motion limits for a high-level navigation agent.
 struct NavigationMotionLimits {
-    float maximumSpeed{4.0F};
-    float maximumAcceleration{12.0F};
-    float maximumDeceleration{16.0F};
-    float maximumJerk{96.0F};
+    float maximumSpeed{configuration::defaults::engine::motion::maximumSpeed};
+    float maximumAcceleration{configuration::defaults::engine::motion::maximumAcceleration};
+    float maximumDeceleration{configuration::defaults::engine::motion::maximumDeceleration};
+    float maximumJerk{configuration::defaults::engine::motion::maximumJerk};
     float maximumTurnRateRadians{math::tau};
     bool moveOnlyInFacingDirection{};
 
@@ -39,11 +40,12 @@ struct NavigationMotionLimits {
 
 /// Capabilities used to generate ordinary steps, jumps and controlled falls.
 struct NavigationTraversalCapabilities {
-    float maximumClimb{0.6F};
-    float maximumJumpRise{1.25F};
-    float maximumJumpDistance{2.0F};
-    float maximumFallDistance{3.0F};
-    std::size_t maximumGeneratedLinks{8'192};
+    float maximumClimb{configuration::defaults::engine::traversal::maximumClimb};
+    float maximumJumpRise{configuration::defaults::engine::traversal::maximumJumpRise};
+    float maximumJumpDistance{configuration::defaults::engine::traversal::maximumJumpDistance};
+    float maximumFallDistance{configuration::defaults::engine::traversal::maximumFallDistance};
+    std::size_t maximumGeneratedLinks{static_cast<std::size_t>(
+        configuration::defaults::engine::traversal::maximumGeneratedLinks)};
 
     [[nodiscard]] bool valid() const noexcept;
 };
@@ -75,13 +77,18 @@ struct NavigationRequestSettings {
 struct NavigationGroundSettings {
     NavigationBody body;
     NavigationTraversalCapabilities traversal;
-    float cellSize{0.25F};
-    float cellHeight{0.1F};
-    float maximumWalkableSlopeDegrees{50.0F};
-    std::size_t maximumTriangles{4'000'000};
-    std::size_t maximumCellCount{12'000'000};
-    std::size_t maximumPathPolygons{2'048};
-    std::size_t maximumStraightPathPoints{8'192};
+    float cellSize{configuration::defaults::engine::ground::cellSize};
+    float cellHeight{configuration::defaults::engine::ground::cellHeight};
+    float maximumWalkableSlopeDegrees{
+        configuration::defaults::engine::ground::maximumWalkableSlopeDegrees};
+    std::size_t maximumTriangles{
+        static_cast<std::size_t>(configuration::defaults::engine::ground::maximumTriangles)};
+    std::size_t maximumCellCount{
+        static_cast<std::size_t>(configuration::defaults::engine::ground::maximumCellCount)};
+    std::size_t maximumPathPolygons{
+        static_cast<std::size_t>(configuration::defaults::engine::ground::maximumPathPolygons)};
+    std::size_t maximumStraightPathPoints{static_cast<std::size_t>(
+        configuration::defaults::engine::ground::maximumStraightPathPoints)};
 
     [[nodiscard]] bool valid() const noexcept;
     [[nodiscard]] GroundBuildSettings buildSettings() const;

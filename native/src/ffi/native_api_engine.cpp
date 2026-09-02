@@ -6,6 +6,7 @@
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/runtime/agent_profile.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
+#include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 
 #include <cmath>
 #include <limits>
@@ -224,6 +225,34 @@ bts_navigation_engine_add_volume(BtsNavigationEngine* engine,
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid engine volume request");
     return protect(
         [&]() { return regionResult(engine->value->addVolume(volume->value), outputRegion); });
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_build_volume(BtsNavigationEngine* engine,
+                                   const BtsTriangle* triangles,
+                                   uint64_t triangleCount,
+                                   const BtsNavigationVolumeCreateInfo* settings,
+                                   BtsNavigationEngineRegionInfo* outputRegion) {
+    using namespace beyond_the_stars;
+    using namespace beyond_the_stars::ffi_detail;
+    if (!engine || !engine->value || !validStructure(settings, volumeCreateInfoSize)
+        || !validStructure(outputRegion, engineRegionInfoSize))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid engine volume build request");
+    return protect([&]() -> BtsNavigationStatus {
+        auto convertedTriangles = convertTriangles(triangles, triangleCount);
+        const Aabb bounds{convert(settings->bounds.min), convert(settings->bounds.max)};
+        VolumeBuildSettings buildSettings;
+        buildSettings.voxelSize = settings->voxel_size;
+        buildSettings.maximumVoxelCount = settings->maximum_voxels;
+        buildSettings.maximumPropagatedDistanceFieldVoxelCount =
+            settings->maximum_distance_field_voxels;
+        buildSettings.maximumPropagatedDistance = settings->maximum_propagated_distance;
+        if (!convertedTriangles || !bounds.valid())
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid volume geometry or settings");
+        TriangleSoup geometry(std::move(*convertedTriangles));
+        return regionResult(engine->value->buildVolume(geometry, bounds, buildSettings),
+                            outputRegion);
+    });
 }
 
 BtsNavigationStatus BTS_NATIVE_CALL

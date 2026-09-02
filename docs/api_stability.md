@@ -39,6 +39,11 @@ goal-facing constraints. It also appends traversal-candidate and diagnostic budg
 `BtsGroundNavigationSettings`. The ABI 1.9 prefixes remain byte-for-byte unchanged; native readers
 apply generated defaults whenever an older `struct_size` stops before the new tail.
 
+ABI 1.11 appends `engine_build_volume` to the versioned dispatch table. It provides the same
+geometry-to-SVO-to-provider workflow as the C++ and Java Engine facades without requiring callers
+to construct and retain an intermediate volume handle. Existing ABI 1.x tables remain prefix
+compatible because the function pointer is appended at the tail.
+
 ## Ownership and lifetime
 
 - Every non-null opaque handle returned by a create, capture, submit or build
@@ -87,7 +92,7 @@ releases before removal; an ABI-1 symbol is never removed from ABI 1.
 
 ## Binding architecture
 
-The Java 22+ SDK under `bindings/java` uses FFM over `BeyondTheStars::CAPI`,
+The Java 25+ SDK under `bindings/java` uses FFM over `BeyondTheStars::CAPI`,
 negotiates the versioned function table through `bts_native_get_api`, represents
 handles with deterministic `AutoCloseable` owners and preserves numeric status
 and capability values. JavaScript bindings should use the same C contract

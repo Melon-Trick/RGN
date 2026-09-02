@@ -58,7 +58,7 @@ public final class JavaBindingSmokeTest {
     public static void run() {
         BeyondTheStars sdk = BeyondTheStars.loadDefault();
         require(sdk.version().abiMajor() == 1, "unexpected ABI major");
-        require(sdk.version().abiMinor() >= 10, "ABI 1.10 or newer is required");
+        require(sdk.version().abiMinor() >= 11, "ABI 1.11 or newer is required");
         require(
                 sdk.version().capabilities().contains(NativeVersion.Capability.ASYNC_QUERIES),
                 "asynchronous queries must be available");
@@ -104,6 +104,11 @@ public final class JavaBindingSmokeTest {
             verifySearchAlgorithms(volume);
 
             NavigationRegion engineRegion = engine.addVolume(volume);
+            NavigationRegion builtVolumeRegion =
+                    engine.buildVolume(new TriangleMesh(new float[0]), VolumeConfig.defaults(bounds, 1.0F));
+            require(
+                    builtVolumeRegion.domain() == NavigationDomains.VOLUME,
+                    "engine volume builder must expose an SVO provider region");
             AgentProfile volumeAgent = AgentProfile.defaults().withDomains(List.of(NavigationDomains.VOLUME));
             try (NavigationEngineAgent engineAgent =
                     engine.createAgent(volumeAgent, MovementControllerConfig.defaults())) {
@@ -120,6 +125,7 @@ public final class JavaBindingSmokeTest {
                         "engine must emit a valid movement command");
             }
             engine.removeRegion(engineRegion);
+            engine.removeRegion(builtVolumeRegion);
 
             NativeException invalidVoxel = expectNativeFailure(() -> volume.setOccupied(-1, 0, 0, true));
             require(
@@ -276,7 +282,7 @@ public final class JavaBindingSmokeTest {
                 defaults.hierarchy(),
                 defaults.kinematic());
         try (NavigationPath candidate = volume.findPath(base.withPolicy(axisPolicy))) {
-            require(candidate.pointCount() >= 2L, "ABI 1.10 search policy must reach the native query");
+            require(candidate.pointCount() >= 2L, "configured search policy must reach the native query");
         }
     }
 

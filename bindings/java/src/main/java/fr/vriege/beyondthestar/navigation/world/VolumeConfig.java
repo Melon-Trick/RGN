@@ -1,6 +1,7 @@
 package fr.vriege.beyondthestar.navigation.world;
 
 import fr.vriege.beyondthestar.geometry.Bounds3;
+import fr.vriege.beyondthestar.internal.NavigationDefaults;
 import java.util.Objects;
 
 /**
@@ -47,10 +48,14 @@ public record VolumeConfig(
      *
      * @param bounds world-space extent
      * @param voxelSize positive cell edge length
-     * @return configuration with 16,777,216 spatial voxels, 1,048,576 distance-field voxels and an
-     *     eight-world-unit propagation clamp
+     * @return configuration using the canonical cross-language volume budgets
      */
     public static VolumeConfig defaults(Bounds3 bounds, float voxelSize) {
-        return new VolumeConfig(bounds, voxelSize, 16_777_216L, 1_048_576L, 8.0F);
+        return new VolumeConfig(
+                bounds,
+                voxelSize,
+                NavigationDefaults.Volume.Build.MAXIMUM_VOXEL_COUNT,
+                NavigationDefaults.Volume.Build.MAXIMUM_DISTANCE_FIELD_VOXEL_COUNT,
+                NavigationDefaults.Volume.Build.MAXIMUM_PROPAGATED_DISTANCE);
     }
 }

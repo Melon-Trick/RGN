@@ -57,6 +57,42 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `ground.budget.candidateOversampling` | uint64 | `8` | 1 .. 1024 | ratio | soft_limit | Candidate-to-accepted traversal oversampling ratio. |
 | `ground.budget.maximumCandidateLinks` | uint64 | `262144` | 1 .. 1000000000 | links | soft_limit | Absolute automatic traversal candidate budget. |
 | `ground.diagnostics.maximumRejectedLinks` | uint64 | `2048` | 0 .. 1000000000 | links | soft_limit | Bounded reservoir of rejected link diagnostics. |
+| `volume.build.voxelSize` | float | `1.0` | 1e-06 .. 1000000.0 | world | setting | Cubic SVO leaf voxel edge length. |
+| `volume.build.obstaclePadding` | float | `0.0` | 0.0 .. 1000000.0 | world | setting | Outward geometry dilation before SVO voxelization. |
+| `volume.build.maximumVoxelCount` | uint64 | `16777216` | 1 .. 1000000000 | voxels | soft_limit | Maximum represented voxels in one SVO build. |
+| `volume.build.maximumDistanceFieldVoxelCount` | uint64 | `1048576` | 0 .. 1000000000 | voxels | soft_limit | Maximum voxels receiving an eagerly propagated clearance field. |
+| `volume.build.maximumPropagatedDistance` | float | `8.0` | 1e-06 .. 1000000.0 | world | soft_limit | Clearance propagation clamp. |
+| `volume.archive.maximumVoxelCount` | uint64 | `67108864` | 1 .. 1000000000 | voxels | hard_limit | Largest decoded SVO grid accepted from an untrusted archive. |
+| `volume.archive.maximumOccupiedVoxelCount` | uint64 | `16777216` | 1 .. 1000000000 | voxels | hard_limit | Largest occupied-voxel list accepted from an untrusted archive. |
+| `volume.partition.maximumRegions` | uint64 | `10000` | 1 .. 1000000000 | regions | soft_limit | Maximum partitions emitted by one volume build. |
+| `volume.partition.maximumVolumeSize` | float | `250000.0` | 1e-06 .. 1000000000000.0 | world3 | setting | Maximum world-space partition volume before splitting. |
+| `volume.partition.maximumSubVolumesPerAxis` | uint64 | `8` | 1 .. 65536 | partitions | hard_limit | Maximum split count on one axis. |
+| `volume.partition.maximumParallelBuilds` | uint64 | `4` | 1 .. 65536 | workers | soft_limit | Maximum concurrent SVO partition builds. |
+| `volume.query.maximumVisitedVoxels` | uint64 | `100000` | 1 .. 1000000000 | voxels | soft_limit | Default nearest-free traversal budget. |
+| `volume.query.maximumEnumeratedVoxels` | uint64 | `10000000` | 1 .. 1000000000 | voxels | soft_limit | Default full-volume enumeration budget. |
+| `volume.query.maximumProjectionDistance` | float | `10.0` | 0.0 .. 1000000.0 | world | setting | Default nearest-free projection radius. |
+| `volume.query.randomAttemptBudget` | uint64 | `4096` | 1 .. 1000000000 | attempts | soft_limit | Default deterministic random-position attempt budget. |
+| `volume.query.maximumConeResults` | uint64 | `100000` | 1 .. 1000000000 | hits | soft_limit | Default bounded cone-cast output budget. |
+| `observability.debug.maximumRecordedNodes` | uint64 | `100000` | 1 .. 1000000000 | nodes | soft_limit | Default retained query-expansion samples. |
+| `observability.debug.maximumPrimitives` | uint64 | `250000` | 1 .. 1000000000 | primitives | soft_limit | Default visualization-frame primitive budget. |
+| `engine.body.radius` | float | `0.35` | 0.0 .. 1000000.0 | world | setting | High-level engine agent radius preset. |
+| `engine.body.height` | float | `1.8` | 1e-06 .. 1000000.0 | world | setting | High-level engine agent height preset. |
+| `engine.motion.maximumSpeed` | float | `4.0` | 1e-06 .. 1000000.0 | world/s | setting | High-level engine speed preset. |
+| `engine.motion.maximumAcceleration` | float | `12.0` | 1e-06 .. 1000000.0 | world/s2 | setting | High-level engine acceleration preset. |
+| `engine.motion.maximumDeceleration` | float | `16.0` | 1e-06 .. 1000000.0 | world/s2 | setting | High-level engine braking preset. |
+| `engine.motion.maximumJerk` | float | `96.0` | 1e-06 .. 1000000.0 | world/s3 | setting | High-level engine jerk preset. |
+| `engine.traversal.maximumClimb` | float | `0.6` | 0.0 .. 1000000.0 | world | setting | High-level continuous climb preset. |
+| `engine.traversal.maximumJumpRise` | float | `1.25` | 0.0 .. 1000000.0 | world | setting | High-level jump rise preset. |
+| `engine.traversal.maximumJumpDistance` | float | `2.0` | 0.0 .. 1000000.0 | world | setting | High-level jump distance preset. |
+| `engine.traversal.maximumFallDistance` | float | `3.0` | 0.0 .. 1000000.0 | world | setting | High-level controlled-fall preset. |
+| `engine.traversal.maximumGeneratedLinks` | uint64 | `8192` | 1 .. 1000000000 | links | soft_limit | High-level automatic traversal-link budget. |
+| `engine.ground.cellSize` | float | `0.25` | 1e-06 .. 1000000.0 | world | setting | High-level ground horizontal resolution. |
+| `engine.ground.cellHeight` | float | `0.1` | 1e-06 .. 1000000.0 | world | setting | High-level ground vertical resolution. |
+| `engine.ground.maximumWalkableSlopeDegrees` | float | `50.0` | 0.0 .. 89.999 | degrees | setting | High-level walkable slope preset. |
+| `engine.ground.maximumTriangles` | uint64 | `4000000` | 1 .. 1000000000 | triangles | soft_limit | High-level ground input triangle budget. |
+| `engine.ground.maximumCellCount` | uint64 | `12000000` | 1 .. 1000000000 | cells | soft_limit | High-level ground raster budget. |
+| `engine.ground.maximumPathPolygons` | uint64 | `2048` | 1 .. 1000000000 | polygons | soft_limit | High-level ground corridor budget. |
+| `engine.ground.maximumStraightPathPoints` | uint64 | `8192` | 2 .. 1000000000 | points | soft_limit | High-level extracted ground path budget. |
 | `runtime.agent.height` | float | `1.8` | 0.0 .. 1000000.0 | world | setting | Generic agent height. |
 | `runtime.agent.maximumSpeed` | float | `2.0` | 0.0 .. 1000000.0 | world/s | setting | Generic agent speed limit. |
 | `runtime.agent.maximumAcceleration` | float | `8.0` | 0.0 .. 1000000.0 | world/s2 | setting | Generic agent acceleration limit. |

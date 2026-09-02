@@ -104,6 +104,69 @@ namespace ground::diagnostics {
 inline constexpr std::uint64_t maximumRejectedLinks = BTS_CONFIG_GROUND_DIAGNOSTICS_MAXIMUM_REJECTED_LINKS;
 } // namespace ground::diagnostics
 
+namespace volume::build {
+inline constexpr float voxelSize = BTS_CONFIG_VOLUME_BUILD_VOXEL_SIZE;
+inline constexpr float obstaclePadding = BTS_CONFIG_VOLUME_BUILD_OBSTACLE_PADDING;
+inline constexpr std::uint64_t maximumVoxelCount = BTS_CONFIG_VOLUME_BUILD_MAXIMUM_VOXEL_COUNT;
+inline constexpr std::uint64_t maximumDistanceFieldVoxelCount = BTS_CONFIG_VOLUME_BUILD_MAXIMUM_DISTANCE_FIELD_VOXEL_COUNT;
+inline constexpr float maximumPropagatedDistance = BTS_CONFIG_VOLUME_BUILD_MAXIMUM_PROPAGATED_DISTANCE;
+} // namespace volume::build
+
+namespace volume::archive {
+inline constexpr std::uint64_t maximumVoxelCount = BTS_CONFIG_VOLUME_ARCHIVE_MAXIMUM_VOXEL_COUNT;
+inline constexpr std::uint64_t maximumOccupiedVoxelCount = BTS_CONFIG_VOLUME_ARCHIVE_MAXIMUM_OCCUPIED_VOXEL_COUNT;
+} // namespace volume::archive
+
+namespace volume::partition {
+inline constexpr std::uint64_t maximumRegions = BTS_CONFIG_VOLUME_PARTITION_MAXIMUM_REGIONS;
+inline constexpr float maximumVolumeSize = BTS_CONFIG_VOLUME_PARTITION_MAXIMUM_VOLUME_SIZE;
+inline constexpr std::uint64_t maximumSubVolumesPerAxis = BTS_CONFIG_VOLUME_PARTITION_MAXIMUM_SUB_VOLUMES_PER_AXIS;
+inline constexpr std::uint64_t maximumParallelBuilds = BTS_CONFIG_VOLUME_PARTITION_MAXIMUM_PARALLEL_BUILDS;
+} // namespace volume::partition
+
+namespace volume::query {
+inline constexpr std::uint64_t maximumVisitedVoxels = BTS_CONFIG_VOLUME_QUERY_MAXIMUM_VISITED_VOXELS;
+inline constexpr std::uint64_t maximumEnumeratedVoxels = BTS_CONFIG_VOLUME_QUERY_MAXIMUM_ENUMERATED_VOXELS;
+inline constexpr float maximumProjectionDistance = BTS_CONFIG_VOLUME_QUERY_MAXIMUM_PROJECTION_DISTANCE;
+inline constexpr std::uint64_t randomAttemptBudget = BTS_CONFIG_VOLUME_QUERY_RANDOM_ATTEMPT_BUDGET;
+inline constexpr std::uint64_t maximumConeResults = BTS_CONFIG_VOLUME_QUERY_MAXIMUM_CONE_RESULTS;
+} // namespace volume::query
+
+namespace observability::debug {
+inline constexpr std::uint64_t maximumRecordedNodes = BTS_CONFIG_OBSERVABILITY_DEBUG_MAXIMUM_RECORDED_NODES;
+inline constexpr std::uint64_t maximumPrimitives = BTS_CONFIG_OBSERVABILITY_DEBUG_MAXIMUM_PRIMITIVES;
+} // namespace observability::debug
+
+namespace engine::body {
+inline constexpr float radius = BTS_CONFIG_ENGINE_BODY_RADIUS;
+inline constexpr float height = BTS_CONFIG_ENGINE_BODY_HEIGHT;
+} // namespace engine::body
+
+namespace engine::motion {
+inline constexpr float maximumSpeed = BTS_CONFIG_ENGINE_MOTION_MAXIMUM_SPEED;
+inline constexpr float maximumAcceleration = BTS_CONFIG_ENGINE_MOTION_MAXIMUM_ACCELERATION;
+inline constexpr float maximumDeceleration = BTS_CONFIG_ENGINE_MOTION_MAXIMUM_DECELERATION;
+inline constexpr float maximumJerk = BTS_CONFIG_ENGINE_MOTION_MAXIMUM_JERK;
+} // namespace engine::motion
+
+namespace engine::traversal {
+inline constexpr float maximumClimb = BTS_CONFIG_ENGINE_TRAVERSAL_MAXIMUM_CLIMB;
+inline constexpr float maximumJumpRise = BTS_CONFIG_ENGINE_TRAVERSAL_MAXIMUM_JUMP_RISE;
+inline constexpr float maximumJumpDistance = BTS_CONFIG_ENGINE_TRAVERSAL_MAXIMUM_JUMP_DISTANCE;
+inline constexpr float maximumFallDistance = BTS_CONFIG_ENGINE_TRAVERSAL_MAXIMUM_FALL_DISTANCE;
+inline constexpr std::uint64_t maximumGeneratedLinks = BTS_CONFIG_ENGINE_TRAVERSAL_MAXIMUM_GENERATED_LINKS;
+} // namespace engine::traversal
+
+namespace engine::ground {
+inline constexpr float cellSize = BTS_CONFIG_ENGINE_GROUND_CELL_SIZE;
+inline constexpr float cellHeight = BTS_CONFIG_ENGINE_GROUND_CELL_HEIGHT;
+inline constexpr float maximumWalkableSlopeDegrees = BTS_CONFIG_ENGINE_GROUND_MAXIMUM_WALKABLE_SLOPE_DEGREES;
+inline constexpr std::uint64_t maximumTriangles = BTS_CONFIG_ENGINE_GROUND_MAXIMUM_TRIANGLES;
+inline constexpr std::uint64_t maximumCellCount = BTS_CONFIG_ENGINE_GROUND_MAXIMUM_CELL_COUNT;
+inline constexpr std::uint64_t maximumPathPolygons = BTS_CONFIG_ENGINE_GROUND_MAXIMUM_PATH_POLYGONS;
+inline constexpr std::uint64_t maximumStraightPathPoints = BTS_CONFIG_ENGINE_GROUND_MAXIMUM_STRAIGHT_PATH_POINTS;
+} // namespace engine::ground
+
 namespace runtime::agent {
 inline constexpr float height = BTS_CONFIG_RUNTIME_AGENT_HEIGHT;
 inline constexpr float maximumSpeed = BTS_CONFIG_RUNTIME_AGENT_MAXIMUM_SPEED;

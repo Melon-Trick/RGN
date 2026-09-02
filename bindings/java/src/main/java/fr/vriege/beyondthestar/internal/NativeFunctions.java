@@ -22,10 +22,10 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 
-/** Strongly typed downcalls for ABI 1.10. */
+/** Strongly typed downcalls for ABI 1.11. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 10;
+    private static final int REQUIRED_ABI_MINOR = 11;
 
     private final Path library;
     private final MethodHandle apiVersion;
@@ -95,6 +95,7 @@ public final class NativeFunctions {
     private final MethodHandle engineCaptureGroundDebug;
     private final MethodHandle engineGetGroundInfo;
     private final MethodHandle engineNavigateQuery;
+    private final MethodHandle engineBuildVolume;
 
     public NativeFunctions(Path library) {
         this.library = library;
@@ -211,6 +212,11 @@ public final class NativeFunctions {
                 bind(linker, dispatch, NativeAbi.Api.ENGINE_GET_GROUND_INFO, ofInt(ADDRESS, ADDRESS, ADDRESS));
         engineNavigateQuery =
                 bind(linker, dispatch, NativeAbi.Api.ENGINE_NAVIGATE_QUERY, ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        engineBuildVolume = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_BUILD_VOLUME,
+                ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS));
 
         NativeVersion loadedVersion = version();
         if (loadedVersion.abiMajor() != REQUIRED_ABI_MAJOR || loadedVersion.abiMinor() < REQUIRED_ABI_MINOR) {
@@ -482,6 +488,15 @@ public final class NativeFunctions {
 
     public void engineAddVolume(MemorySegment engine, MemorySegment volume, MemorySegment outputRegion) {
         check(intCall(engineAddVolume, engine, volume, outputRegion));
+    }
+
+    public void engineBuildVolume(
+            MemorySegment engine,
+            MemorySegment triangles,
+            long triangleCount,
+            MemorySegment settings,
+            MemorySegment outputRegion) {
+        check(intCall(engineBuildVolume, engine, triangles, triangleCount, settings, outputRegion));
     }
 
     public void engineBuildSurface(

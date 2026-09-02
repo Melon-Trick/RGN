@@ -129,13 +129,13 @@ btsGroundQueryNode* btsGroundQueryNodePool::getNode(btsGroundQueryPolyRef id, un
 			return &m_nodes[i];
 		i = m_next[i];
 	}
-	
+
 	if (m_nodeCount >= m_maxNodes)
 		return 0;
-	
+
 	i = static_cast<btsGroundQueryNodeIndex>(m_nodeCount);
 	m_nodeCount++;
-	
+
 	// Init node
 	node = &m_nodes[i];
 	node->pidx = 0;
@@ -144,10 +144,10 @@ btsGroundQueryNode* btsGroundQueryNodePool::getNode(btsGroundQueryPolyRef id, un
 	node->id = id;
 	node->state = state;
 	node->flags = 0;
-	
+
 	m_next[i] = m_first[bucket];
 	m_first[bucket] = i;
-	
+
 	return node;
 }
 
@@ -159,7 +159,7 @@ btsGroundQueryNodeQueue::btsGroundQueryNodeQueue(int n) :
 	m_size(0)
 {
 	btsGroundQueryAssert(m_capacity > 0);
-	
+
 	m_heap = static_cast<btsGroundQueryNode**>(btsGroundQueryAlloc(sizeof(btsGroundQueryNode*)*(m_capacity+1), BTS_GROUND_QUERY_ALLOC_PERM));
 	btsGroundQueryAssert(m_heap);
 }
@@ -187,7 +187,7 @@ void btsGroundQueryNodeQueue::trickleDown(int i, btsGroundQueryNode* node)
 	int child = (i*2)+1;
 	while (child < m_size)
 	{
-		if (((child+1) < m_size) && 
+		if (((child+1) < m_size) &&
 			(m_heap[child]->total > m_heap[child+1]->total))
 		{
 			child++;

@@ -328,5 +328,6 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, engine_capture_ground_debug);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_get_ground_info);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_navigate_query);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_build_volume);
     }
 }

@@ -19,6 +19,7 @@ import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.world.NavigationVolume;
+import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
 import java.lang.foreign.Arena;
@@ -50,6 +51,26 @@ public final class NavigationEngine extends NativeResource {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment result = NativeMemory.structure(arena, NativeMemory.ENGINE_REGION_INFO_SIZE);
             nativeFunctions().engineAddVolume(handle(), handleOf(volume), result);
+            return readRegion(result);
+        }
+    }
+
+    /**
+     * Voxelizes geometry into an SVO-backed volume and registers it directly.
+     *
+     * @param geometry immutable obstacle triangles; an empty mesh creates free space
+     * @param config volume bounds, resolution and defensive budgets
+     * @return stale-safe engine region metadata
+     */
+    public NavigationRegion buildVolume(TriangleMesh geometry, VolumeConfig config) {
+        Objects.requireNonNull(geometry, "geometry");
+        Objects.requireNonNull(config, "config");
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment triangles = writeTriangles(arena, geometry);
+            MemorySegment settings = NativeMemory.structure(arena, NativeMemory.VOLUME_CONFIG_SIZE);
+            MemorySegment result = NativeMemory.structure(arena, NativeMemory.ENGINE_REGION_INFO_SIZE);
+            NativeMemory.writeVolumeConfig(settings, config);
+            nativeFunctions().engineBuildVolume(handle(), triangles, geometry.triangleCount(), settings, result);
             return readRegion(result);
         }
     }

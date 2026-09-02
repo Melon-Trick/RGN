@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.10. */
+/** Canonical 64-bit memory contract for native ABI 1.11. */
 public final class NativeAbi {
     public static final int POINTER_SIZE = 8;
 
@@ -15,7 +15,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 568;
+        public static final int NATIVE_API = 576;
         public static final int VERSION_INFO = 48;
         public static final int ERROR_INFO = 268;
         public static final int VOLUME_CONFIG = 64;
@@ -158,6 +158,7 @@ public final class NativeAbi {
         public static final long ENGINE_CAPTURE_GROUND_DEBUG = 544;
         public static final long ENGINE_GET_GROUND_INFO = 552;
         public static final long ENGINE_NAVIGATE_QUERY = 560;
+        public static final long ENGINE_BUILD_VOLUME = 568;
 
         private Api() {}
     }
@@ -679,6 +680,7 @@ public final class NativeAbi {
                 entry("BtsNativeApi.engine_capture_ground_debug", Api.ENGINE_CAPTURE_GROUND_DEBUG),
                 entry("BtsNativeApi.engine_get_ground_info", Api.ENGINE_GET_GROUND_INFO),
                 entry("BtsNativeApi.engine_navigate_query", Api.ENGINE_NAVIGATE_QUERY),
+                entry("BtsNativeApi.engine_build_volume", Api.ENGINE_BUILD_VOLUME),
                 entry("BtsNavigationEngineHandle.index", EngineHandle.INDEX),
                 entry("BtsNavigationEngineHandle.generation", EngineHandle.GENERATION),
                 entry(
