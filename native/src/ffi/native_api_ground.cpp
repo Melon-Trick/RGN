@@ -62,6 +62,30 @@ convertGroundSettings(const BtsGroundNavigationSettings* settings) noexcept {
                  offsetof(BtsGroundNavigationSettings, maximum_fall_distance),
                  sizeof(settings->maximum_fall_distance)))
         converted.maximumFallDistance = settings->maximum_fall_distance;
+    if (hasField(settings,
+                 offsetof(BtsGroundNavigationSettings, candidate_link_oversampling),
+                 sizeof(settings->candidate_link_oversampling))) {
+        if (settings->candidate_link_oversampling > std::numeric_limits<std::size_t>::max())
+            return std::nullopt;
+        converted.candidateLinkOversampling =
+            static_cast<std::size_t>(settings->candidate_link_oversampling);
+    }
+    if (hasField(settings,
+                 offsetof(BtsGroundNavigationSettings, maximum_candidate_links),
+                 sizeof(settings->maximum_candidate_links))) {
+        if (settings->maximum_candidate_links > std::numeric_limits<std::size_t>::max())
+            return std::nullopt;
+        converted.maximumCandidateLinks =
+            static_cast<std::size_t>(settings->maximum_candidate_links);
+    }
+    if (hasField(settings,
+                 offsetof(BtsGroundNavigationSettings, maximum_rejected_link_diagnostics),
+                 sizeof(settings->maximum_rejected_link_diagnostics))) {
+        if (settings->maximum_rejected_link_diagnostics > std::numeric_limits<std::size_t>::max())
+            return std::nullopt;
+        converted.maximumRejectedLinkDiagnostics =
+            static_cast<std::size_t>(settings->maximum_rejected_link_diagnostics);
+    }
     return converted.valid() ? std::optional{converted} : std::nullopt;
 }
 

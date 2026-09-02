@@ -165,6 +165,13 @@ static int test_runtime(void) {
     query.preferred_clearance = 0.25F;
     query.clearance_weight = 0.1F;
     query.smoothing_subdivisions = 2;
+    BtsNavigationPathQuery invalid_query = query;
+    invalid_query.heuristic = (BtsNavigationHeuristic)99;
+    BtsNavigationPath* invalid_path = NULL;
+    if (bts_navigation_path_find(volume, &invalid_query, &invalid_path)
+            != BTS_NAVIGATION_INVALID_ARGUMENT
+        || invalid_path != NULL)
+        return 111;
     BtsNavigationPath* path = NULL;
     if (bts_navigation_path_find(volume, &query, &path) != BTS_NAVIGATION_SUCCESS || path == NULL)
         return 11;

@@ -15,6 +15,7 @@ import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.query.AsyncPathQuery;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
+import fr.vriege.beyondthestar.navigation.query.policy.PathHeuristic;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConfig;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
 import java.lang.foreign.Arena;
@@ -22,7 +23,7 @@ import java.lang.foreign.MemorySegment;
 import java.time.Duration;
 import java.util.List;
 
-/** Exact ABI 1.9 structure layouts. This package is not part of the public Java API. */
+/** Exact ABI 1.10 structure layouts. This package is not part of the public Java API. */
 public final class NativeMemory {
     public static final int NATIVE_API_SIZE = NativeAbi.Size.NATIVE_API;
     public static final int VERSION_INFO_SIZE = NativeAbi.Size.VERSION_INFO;
@@ -107,6 +108,74 @@ public final class NativeMemory {
         target.set(JAVA_FLOAT, offset + NativeAbi.PathQuery.MAXIMUM_TURN_PER_STEP, query.maximumTurnRadiansPerStep());
         target.set(JAVA_FLOAT, offset + NativeAbi.PathQuery.MAXIMUM_PITCH, query.maximumPitchRadians());
         target.set(JAVA_INT, offset + NativeAbi.PathQuery.ALLOW_REVERSE, query.allowReverse() ? 1 : 0);
+        target.set(
+                JAVA_INT,
+                offset + NativeAbi.PathQuery.HEURISTIC,
+                query.policy().search().heuristic() == PathHeuristic.EUCLIDEAN ? 1 : 2);
+        target.set(
+                JAVA_INT,
+                offset + NativeAbi.PathQuery.CONNECTIVITY,
+                query.policy().search().connectivity());
+        target.set(
+                JAVA_FLOAT,
+                offset + NativeAbi.PathQuery.HEURISTIC_WEIGHT,
+                query.policy().search().heuristicWeight());
+        target.set(
+                JAVA_FLOAT,
+                offset + NativeAbi.PathQuery.FIXED_TRAVERSAL_COST,
+                query.policy().traversal().fixedTraversalCost());
+        target.set(
+                JAVA_INT,
+                offset + NativeAbi.PathQuery.SHORTCUT_PATH,
+                query.policy().postProcessing().shortcutPath() ? 1 : 0);
+        target.set(
+                JAVA_FLOAT,
+                offset + NativeAbi.PathQuery.POST_PROCESS_COST_TOLERANCE,
+                query.policy().postProcessing().costTolerance());
+        target.set(
+                JAVA_FLOAT,
+                offset + NativeAbi.PathQuery.CORRIDOR_SAMPLE_SPACING,
+                query.policy().postProcessing().corridorSampleSpacing());
+        target.set(
+                JAVA_FLOAT,
+                offset + NativeAbi.PathQuery.TRAJECTORY_MAXIMUM_SPEED,
+                query.policy().trajectory().maximumSpeed());
+        target.set(
+                JAVA_FLOAT,
+                offset + NativeAbi.PathQuery.TRAJECTORY_MAXIMUM_LATERAL_ACCELERATION,
+                query.policy().trajectory().maximumLateralAcceleration());
+        target.set(
+                JAVA_INT,
+                offset + NativeAbi.PathQuery.HIERARCHY_ENABLED,
+                query.policy().hierarchy().enabled() ? 1 : 0);
+        target.set(
+                JAVA_LONG,
+                offset + NativeAbi.PathQuery.HIERARCHY_MINIMUM_DISTANCE_VOXELS,
+                query.policy().hierarchy().minimumDistanceVoxels());
+        target.set(
+                JAVA_LONG,
+                offset + NativeAbi.PathQuery.HIERARCHY_MAXIMUM_EXPANDED_NODES,
+                query.policy().hierarchy().maximumExpandedNodes());
+        target.set(
+                JAVA_FLOAT,
+                offset + NativeAbi.PathQuery.VERTICAL_MOVEMENT_COST_MULTIPLIER,
+                query.policy().kinematic().verticalMovementCostMultiplier());
+        target.set(
+                JAVA_FLOAT,
+                offset + NativeAbi.PathQuery.REVERSE_COST_MULTIPLIER,
+                query.policy().kinematic().reverseCostMultiplier());
+        target.set(
+                JAVA_INT,
+                offset + NativeAbi.PathQuery.REQUIRE_GOAL_DIRECTION,
+                query.policy().kinematic().requireGoalDirection() ? 1 : 0);
+        writeVec3(
+                target,
+                offset + NativeAbi.PathQuery.GOAL_DIRECTION,
+                query.policy().kinematic().goalDirection());
+        target.set(
+                JAVA_FLOAT,
+                offset + NativeAbi.PathQuery.GOAL_DIRECTION_TOLERANCE_RADIANS,
+                query.policy().kinematic().goalDirectionToleranceRadians());
     }
 
     public static void writeAgentProfile(Arena arena, MemorySegment target, AgentProfile profile) {
@@ -210,6 +279,12 @@ public final class NativeMemory {
         target.set(JAVA_FLOAT, NativeAbi.GroundSettings.MAXIMUM_JUMP_DISTANCE, config.maximumJumpDistance());
         target.set(JAVA_LONG, NativeAbi.GroundSettings.MAXIMUM_GENERATED_LINKS, config.maximumGeneratedLinks());
         target.set(JAVA_FLOAT, NativeAbi.GroundSettings.MAXIMUM_FALL_DISTANCE, config.maximumFallDistance());
+        target.set(JAVA_LONG, NativeAbi.GroundSettings.CANDIDATE_LINK_OVERSAMPLING, config.candidateLinkOversampling());
+        target.set(JAVA_LONG, NativeAbi.GroundSettings.MAXIMUM_CANDIDATE_LINKS, config.maximumCandidateLinks());
+        target.set(
+                JAVA_LONG,
+                NativeAbi.GroundSettings.MAXIMUM_REJECTED_LINK_DIAGNOSTICS,
+                config.maximumRejectedLinkDiagnostics());
     }
 
     public static void writeBounds(MemorySegment target, long offset, Bounds3 bounds) {

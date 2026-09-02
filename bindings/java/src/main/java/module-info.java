@@ -7,6 +7,7 @@ module fr.vriege.beyondthestar {
     exports fr.vriege.beyondthestar.navigation.ground;
     exports fr.vriege.beyondthestar.navigation.movement;
     exports fr.vriege.beyondthestar.navigation.query;
+    exports fr.vriege.beyondthestar.navigation.query.policy;
     exports fr.vriege.beyondthestar.navigation.scheduler;
     exports fr.vriege.beyondthestar.navigation.trajectory;
     exports fr.vriege.beyondthestar.navigation.world;

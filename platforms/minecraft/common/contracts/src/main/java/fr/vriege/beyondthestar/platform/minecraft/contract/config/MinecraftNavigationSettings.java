@@ -12,7 +12,7 @@ import java.util.Map;
  */
 public record MinecraftNavigationSettings(
         Capture capture, GroundMesh groundMesh, Query query, Agent agent, Recovery recovery) {
-    public static final int SCHEMA_VERSION = 1;
+    public static final int SCHEMA_VERSION = 2;
 
     public MinecraftNavigationSettings {
         if (capture == null || groundMesh == null || query == null || agent == null || recovery == null) {
@@ -127,17 +127,34 @@ public record MinecraftNavigationSettings(
             long maximumStraightPathPoints,
             float preferredWallMargin,
             float clearanceWeight,
-            int smoothingIterations) {
+            int smoothingIterations,
+            long maximumExpandedNodes) {
+        public Query(
+                long maximumPathPolygons,
+                long maximumStraightPathPoints,
+                float preferredWallMargin,
+                float clearanceWeight,
+                int smoothingIterations) {
+            this(
+                    maximumPathPolygons,
+                    maximumStraightPathPoints,
+                    preferredWallMargin,
+                    clearanceWeight,
+                    smoothingIterations,
+                    250_000L);
+        }
+
         public Query {
             requireRange(maximumPathPolygons, 64L, 1_000_000L, "query.maximum-path-polygons");
             requireRange(maximumStraightPathPoints, 64L, 1_000_000L, "query.maximum-straight-path-points");
             requireRange(preferredWallMargin, 0.0F, 16.0F, "query.preferred-wall-margin");
             requireRange(clearanceWeight, 0.0F, 128.0F, "query.clearance-weight");
             requireRange(smoothingIterations, 0, 64, "query.smoothing-iterations");
+            requireRange(maximumExpandedNodes, 1L, 1_000_000_000L, "query.maximum-expanded-nodes");
         }
 
         public static Query defaults() {
-            return new Query(8_192L, 2_048L, 0.45F, 2.0F, 4);
+            return new Query(8_192L, 2_048L, 0.45F, 2.0F, 4, 250_000L);
         }
 
         private void appendTo(Map<String, String> values) {
@@ -146,6 +163,7 @@ public record MinecraftNavigationSettings(
             values.put("query.preferred-wall-margin", Float.toString(preferredWallMargin));
             values.put("query.clearance-weight", Float.toString(clearanceWeight));
             values.put("query.smoothing-iterations", Integer.toString(smoothingIterations));
+            values.put("query.maximum-expanded-nodes", Long.toString(maximumExpandedNodes));
         }
     }
 

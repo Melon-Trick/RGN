@@ -47,17 +47,8 @@ struct MultiDomainPlanner::Implementation {
     NavigationTransitionGenerationReport lastGenerationReport;
 };
 
-namespace {
-NavigationTransitionGenerationSettings seamlessAutomaticTransitions() {
-    NavigationTransitionGenerationSettings settings;
-    settings.maximumGap = 0.0F;
-    settings.action = {};
-    settings.requireMatchingDomains = true;
-    return settings;
-}
-} // namespace
-
-MultiDomainPlanner::MultiDomainPlanner() : MultiDomainPlanner(seamlessAutomaticTransitions()) {}
+MultiDomainPlanner::MultiDomainPlanner()
+    : MultiDomainPlanner(NavigationTransitionGenerationSettings{}) {}
 
 MultiDomainPlanner::MultiDomainPlanner(
     const NavigationTransitionGenerationSettings& automaticTransitions)

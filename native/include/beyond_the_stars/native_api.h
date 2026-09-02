@@ -15,6 +15,8 @@
  * @{
  */
 
+#include <beyond_the_stars/configuration_defaults.h>
+
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -78,7 +80,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 9,
+    BTS_NATIVE_ABI_VERSION_MINOR = 10,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -175,6 +177,12 @@ enum {
     BTS_NAVIGATION_SEARCH_KINEMATIC_A_STAR = 4
 };
 
+typedef uint32_t BtsNavigationHeuristic;
+enum {
+    BTS_NAVIGATION_HEURISTIC_EUCLIDEAN = 1,
+    BTS_NAVIGATION_HEURISTIC_MANHATTAN = 2
+};
+
 typedef struct BtsNavigationAgentProfile {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -210,6 +218,23 @@ typedef struct BtsNavigationPathQuery {
     float maximum_turn_radians_per_step;
     float maximum_pitch_radians;
     uint32_t allow_reverse;
+    BtsNavigationHeuristic heuristic;
+    int32_t connectivity;
+    float heuristic_weight;
+    float fixed_traversal_cost;
+    uint32_t shortcut_path;
+    float post_process_cost_tolerance;
+    float corridor_sample_spacing;
+    float trajectory_maximum_speed;
+    float trajectory_maximum_lateral_acceleration;
+    uint32_t hierarchy_enabled;
+    uint64_t hierarchy_minimum_distance_voxels;
+    uint64_t hierarchy_maximum_expanded_nodes;
+    float vertical_movement_cost_multiplier;
+    float reverse_cost_multiplier;
+    uint32_t require_goal_direction;
+    BtsVec3 goal_direction;
+    float goal_direction_tolerance_radians;
 } BtsNavigationPathQuery;
 
 typedef struct BtsNavigationPathPointInfo {
@@ -375,6 +400,9 @@ typedef struct BtsGroundNavigationSettings {
     float maximum_jump_distance;
     uint64_t maximum_generated_links;
     float maximum_fall_distance;
+    uint64_t candidate_link_oversampling;
+    uint64_t maximum_candidate_links;
+    uint64_t maximum_rejected_link_diagnostics;
 } BtsGroundNavigationSettings;
 
 typedef struct BtsGroundNavigationInfo {
@@ -580,31 +608,48 @@ typedef struct BtsNavigationEngineFrame {
      NULL,                                                                                         \
      0,                                                                                            \
      0.0F,                                                                                         \
-     1.8F,                                                                                         \
-     2.0F,                                                                                         \
-     8.0F,                                                                                         \
-     12.0F,                                                                                        \
-     64.0F,                                                                                        \
-     3.14159265358979323846F,                                                                      \
+     BTS_CONFIG_RUNTIME_AGENT_HEIGHT,                                                              \
+     BTS_CONFIG_RUNTIME_AGENT_MAXIMUM_SPEED,                                                       \
+     BTS_CONFIG_RUNTIME_AGENT_MAXIMUM_ACCELERATION,                                                \
+     BTS_CONFIG_RUNTIME_AGENT_MAXIMUM_DECELERATION,                                                \
+     BTS_CONFIG_RUNTIME_AGENT_MAXIMUM_JERK,                                                        \
+     BTS_CONFIG_RUNTIME_AGENT_MAXIMUM_TURN_RATE_RADIANS,                                           \
      0}
 #define BTS_NAVIGATION_PATH_QUERY_INIT                                                             \
     {sizeof(BtsNavigationPathQuery),                                                               \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
      {0, 0, 0},                                                                                    \
      {0, 0, 0},                                                                                    \
-     0.0F,                                                                                         \
-     BTS_NAVIGATION_SEARCH_LAZY_THETA_STAR,                                                        \
-     UINT64_C(250000),                                                                             \
-     0.0F,                                                                                         \
-     0.0F,                                                                                         \
-     0.0F,                                                                                         \
-     0,                                                                                            \
-     0,                                                                                            \
+     BTS_CONFIG_PATHFINDING_TRAVERSAL_AGENT_RADIUS,                                                \
+     BTS_CONFIG_PATHFINDING_SEARCH_ALGORITHM,                                                      \
+     BTS_CONFIG_PATHFINDING_SEARCH_MAXIMUM_EXPANDED_NODES,                                         \
+     BTS_CONFIG_PATHFINDING_TRAVERSAL_PREFERRED_CLEARANCE,                                         \
+     BTS_CONFIG_PATHFINDING_TRAVERSAL_CLEARANCE_WEIGHT,                                            \
+     BTS_CONFIG_PATHFINDING_ROUTING_MAXIMUM_INTER_VOLUME_GAP,                                      \
+     BTS_CONFIG_PATHFINDING_SEARCH_ALLOW_PARTIAL,                                                  \
+     BTS_CONFIG_PATHFINDING_POST_PROCESS_SMOOTHING_SUBDIVISIONS,                                   \
      {1.0F, 0.0F, 0.0F},                                                                           \
-     0.0F,                                                                                         \
-     3.14159265358979323846F,                                                                      \
-     1.57079632679489661923F,                                                                      \
-     0}
+     BTS_CONFIG_PATHFINDING_KINEMATIC_MINIMUM_TURNING_RADIUS,                                      \
+     BTS_CONFIG_PATHFINDING_KINEMATIC_MAXIMUM_TURN_RADIANS_PER_STEP,                               \
+     BTS_CONFIG_PATHFINDING_KINEMATIC_MAXIMUM_PITCH_RADIANS,                                       \
+     BTS_CONFIG_PATHFINDING_KINEMATIC_ALLOW_REVERSE,                                               \
+     BTS_CONFIG_PATHFINDING_SEARCH_HEURISTIC,                                                      \
+     BTS_CONFIG_PATHFINDING_SEARCH_CONNECTIVITY,                                                   \
+     BTS_CONFIG_PATHFINDING_SEARCH_HEURISTIC_WEIGHT,                                               \
+     BTS_CONFIG_PATHFINDING_TRAVERSAL_FIXED_TRAVERSAL_COST,                                        \
+     BTS_CONFIG_PATHFINDING_POST_PROCESS_SHORTCUT_PATH,                                            \
+     BTS_CONFIG_PATHFINDING_POST_PROCESS_COST_TOLERANCE,                                           \
+     BTS_CONFIG_PATHFINDING_POST_PROCESS_CORRIDOR_SAMPLE_SPACING,                                  \
+     BTS_CONFIG_PATHFINDING_TRAJECTORY_MAXIMUM_SPEED,                                              \
+     BTS_CONFIG_PATHFINDING_TRAJECTORY_MAXIMUM_LATERAL_ACCELERATION,                               \
+     BTS_CONFIG_PATHFINDING_HIERARCHY_ENABLED,                                                     \
+     BTS_CONFIG_PATHFINDING_HIERARCHY_MINIMUM_DISTANCE_VOXELS,                                     \
+     BTS_CONFIG_PATHFINDING_HIERARCHY_MAXIMUM_EXPANDED_NODES,                                      \
+     BTS_CONFIG_PATHFINDING_KINEMATIC_VERTICAL_MOVEMENT_COST_MULTIPLIER,                           \
+     BTS_CONFIG_PATHFINDING_KINEMATIC_REVERSE_COST_MULTIPLIER,                                     \
+     BTS_CONFIG_PATHFINDING_KINEMATIC_REQUIRE_GOAL_DIRECTION,                                      \
+     {1.0F, 0.0F, 0.0F},                                                                           \
+     BTS_CONFIG_PATHFINDING_KINEMATIC_GOAL_DIRECTION_TOLERANCE_RADIANS}
 #define BTS_NAVIGATION_PATH_POINT_INFO_INIT                                                        \
     {sizeof(BtsNavigationPathPointInfo),                                                           \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
@@ -616,7 +661,10 @@ typedef struct BtsNavigationEngineFrame {
 #define BTS_NAVIGATION_SNAPSHOT_INFO_INIT                                                          \
     {sizeof(BtsNavigationSnapshotInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0}
 #define BTS_NAVIGATION_SCHEDULER_CREATE_INFO_INIT                                                  \
-    {sizeof(BtsNavigationSchedulerCreateInfo), BTS_NATIVE_STRUCT_VERSION_1, 2, 1024}
+    {sizeof(BtsNavigationSchedulerCreateInfo),                                                     \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_CONFIG_RUNTIME_SCHEDULER_WORKER_COUNT,                                                    \
+     BTS_CONFIG_RUNTIME_SCHEDULER_MAXIMUM_QUEUED_QUERIES}
 #define BTS_NAVIGATION_SCHEDULER_STATS_INIT                                                        \
     {sizeof(BtsNavigationSchedulerStats), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
 #define BTS_NAVIGATION_ASYNC_QUERY_INIT                                                            \
@@ -648,7 +696,11 @@ typedef struct BtsNavigationEngineFrame {
      0,                                                                                            \
      0}
 #define BTS_MOVEMENT_CONTROLLER_SETTINGS_INIT                                                      \
-    {sizeof(BtsMovementControllerSettings), BTS_NATIVE_STRUCT_VERSION_1, 0.25F, 2.0F, 2.0F}
+    {sizeof(BtsMovementControllerSettings),                                                        \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_CONFIG_RUNTIME_CONTROLLER_WAYPOINT_TOLERANCE,                                             \
+     BTS_CONFIG_RUNTIME_CONTROLLER_LOOK_AHEAD_DISTANCE,                                            \
+     BTS_CONFIG_RUNTIME_CONTROLLER_SLOWDOWN_DISTANCE}
 #define BTS_MOVEMENT_STATE_INIT                                                                    \
     {sizeof(BtsMovementState),                                                                     \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
@@ -675,28 +727,31 @@ typedef struct BtsNavigationEngineFrame {
 #define BTS_GROUND_NAVIGATION_SETTINGS_INIT                                                        \
     {sizeof(BtsGroundNavigationSettings),                                                          \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
-     0.3F,                                                                                         \
-     0.2F,                                                                                         \
-     45.0F,                                                                                        \
-     2.0F,                                                                                         \
-     0.5F,                                                                                         \
-     0.5F,                                                                                         \
-     12.0F,                                                                                        \
-     1.3F,                                                                                         \
-     8,                                                                                            \
-     20,                                                                                           \
-     6,                                                                                            \
-     6.0F,                                                                                         \
-     1.0F,                                                                                         \
-     1,                                                                                            \
-     UINT64_C(5000000),                                                                            \
-     UINT64_C(16777216),                                                                           \
-     UINT64_C(2048),                                                                               \
-     UINT64_C(512),                                                                                \
-     0.5F,                                                                                         \
-     1.5F,                                                                                         \
-     UINT64_C(0),                                                                                  \
-     0.5F}
+     BTS_CONFIG_GROUND_RASTER_CELL_SIZE,                                                           \
+     BTS_CONFIG_GROUND_RASTER_CELL_HEIGHT,                                                         \
+     BTS_CONFIG_GROUND_RASTER_MAXIMUM_WALKABLE_SLOPE_DEGREES,                                      \
+     BTS_CONFIG_GROUND_AGENT_HEIGHT,                                                               \
+     BTS_CONFIG_GROUND_AGENT_RADIUS,                                                               \
+     BTS_CONFIG_GROUND_TRAVERSAL_MAXIMUM_CLIMB,                                                    \
+     BTS_CONFIG_GROUND_POLYGONIZATION_MAXIMUM_EDGE_LENGTH,                                         \
+     BTS_CONFIG_GROUND_POLYGONIZATION_MAXIMUM_EDGE_ERROR,                                          \
+     BTS_CONFIG_GROUND_POLYGONIZATION_MINIMUM_REGION_SIZE,                                         \
+     BTS_CONFIG_GROUND_POLYGONIZATION_MERGED_REGION_SIZE,                                          \
+     BTS_CONFIG_GROUND_POLYGONIZATION_MAXIMUM_VERTICES_PER_POLYGON,                                \
+     BTS_CONFIG_GROUND_DETAIL_SAMPLE_DISTANCE,                                                     \
+     BTS_CONFIG_GROUND_DETAIL_SAMPLE_MAXIMUM_ERROR,                                                \
+     BTS_CONFIG_GROUND_RASTER_SPAN_MERGE_THRESHOLD,                                                \
+     BTS_CONFIG_GROUND_BUDGET_MAXIMUM_TRIANGLES,                                                   \
+     BTS_CONFIG_GROUND_BUDGET_MAXIMUM_CELL_COUNT,                                                  \
+     BTS_CONFIG_GROUND_BUDGET_MAXIMUM_PATH_POLYGONS,                                               \
+     BTS_CONFIG_GROUND_BUDGET_MAXIMUM_STRAIGHT_PATH_POINTS,                                        \
+     BTS_CONFIG_GROUND_TRAVERSAL_MAXIMUM_JUMP_RISE,                                                \
+     BTS_CONFIG_GROUND_TRAVERSAL_MAXIMUM_JUMP_DISTANCE,                                            \
+     BTS_CONFIG_GROUND_BUDGET_MAXIMUM_GENERATED_LINKS,                                             \
+     BTS_CONFIG_GROUND_TRAVERSAL_MAXIMUM_FALL_DISTANCE,                                            \
+     BTS_CONFIG_GROUND_BUDGET_CANDIDATE_OVERSAMPLING,                                              \
+     BTS_CONFIG_GROUND_BUDGET_MAXIMUM_CANDIDATE_LINKS,                                             \
+     BTS_CONFIG_GROUND_DIAGNOSTICS_MAXIMUM_REJECTED_LINKS}
 #define BTS_GROUND_NAVIGATION_INFO_INIT                                                            \
     {sizeof(BtsGroundNavigationInfo),                                                              \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
@@ -746,7 +801,9 @@ typedef struct BtsNavigationEngineFrame {
     {sizeof(BtsGroundDebugLink), BTS_NATIVE_STRUCT_VERSION_1, {0, 0, 0}, {0, 0, 0}, 0, 0, 0, 0}
 #define BTS_NAVIGATION_ENGINE_HANDLE_INVALID {UINT32_MAX, 0}
 #define BTS_NAVIGATION_ENGINE_CREATE_INFO_INIT                                                     \
-    {sizeof(BtsNavigationEngineCreateInfo), BTS_NATIVE_STRUCT_VERSION_1, UINT64_C(4096)}
+    {sizeof(BtsNavigationEngineCreateInfo),                                                        \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_CONFIG_RUNTIME_ENGINE_MAXIMUM_DIAGNOSTIC_RECORDS}
 #define BTS_SURFACE_NAVIGATION_SETTINGS_INIT                                                       \
     {sizeof(BtsSurfaceNavigationSettings),                                                         \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \

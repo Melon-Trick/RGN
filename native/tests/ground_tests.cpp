@@ -407,6 +407,10 @@ int main() {
     const auto rejected = GroundNavigation{}.rasterize(floor, bounds, limited);
     ok &= require(rejected.status == GroundBuildStatus::budgetExceeded,
                   "ground builds must enforce their explicit cell budget");
+    GroundBuildSettings invalidCandidateBudget;
+    invalidCandidateBudget.candidateLinkOversampling = 0;
+    ok &= require(!invalidCandidateBudget.valid(),
+                  "ground builds must reject an empty traversal-candidate expansion ratio");
     QueryOptions unsupported;
     unsupported.traversal.agentRadius = 2.0F;
     ok &= require(provider->findPath({}, {}, unsupported).status == PathStatus::invalidRequest,

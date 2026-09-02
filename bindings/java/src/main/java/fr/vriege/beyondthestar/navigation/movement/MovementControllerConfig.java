@@ -1,5 +1,7 @@
 package fr.vriege.beyondthestar.navigation.movement;
 
+import fr.vriege.beyondthestar.internal.NavigationDefaults;
+
 /**
  * Spatial tolerances and look-ahead policy for a movement controller.
  *
@@ -30,6 +32,9 @@ public record MovementControllerConfig(float waypointTolerance, float lookAheadD
      * @return 0.25 waypoint tolerance and two-world-unit look-ahead/slowdown distances
      */
     public static MovementControllerConfig defaults() {
-        return new MovementControllerConfig(0.25F, 2.0F, 2.0F);
+        return new MovementControllerConfig(
+                NavigationDefaults.Runtime.Controller.WAYPOINT_TOLERANCE,
+                NavigationDefaults.Runtime.Controller.LOOK_AHEAD_DISTANCE,
+                NavigationDefaults.Runtime.Controller.SLOWDOWN_DISTANCE);
     }
 }

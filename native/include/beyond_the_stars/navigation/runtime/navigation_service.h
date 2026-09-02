@@ -25,9 +25,10 @@ using NavigationAgentHandle = GenerationalHandle<NavigationServiceAgentTag>;
 /// Product-level configuration for the complete provider/agent runtime.
 struct NavigationServiceSettings {
     NavigationTransitionGenerationSettings automaticTransitions;
-    std::size_t maximumDiagnosticRecords{4'096};
+    std::size_t maximumDiagnosticRecords{
+        configuration::defaults::runtime::engine::maximumDiagnosticRecords};
 
-    NavigationServiceSettings();
+    NavigationServiceSettings() = default;
     [[nodiscard]] bool valid() const noexcept;
 };
 

@@ -91,9 +91,10 @@ struct NavigationGroundSettings {
 /// Composition-root policy. Defaults connect touching providers of the same domain only.
 struct NavigationEngineSettings {
     NavigationTransitionGenerationSettings automaticTransitions;
-    std::size_t maximumDiagnosticRecords{4'096};
+    std::size_t maximumDiagnosticRecords{
+        configuration::defaults::runtime::engine::maximumDiagnosticRecords};
 
-    NavigationEngineSettings();
+    NavigationEngineSettings() = default;
     [[nodiscard]] bool valid() const noexcept;
 };
 

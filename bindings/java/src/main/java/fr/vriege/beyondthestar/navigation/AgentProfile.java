@@ -1,5 +1,6 @@
 package fr.vriege.beyondthestar.navigation;
 
+import fr.vriege.beyondthestar.internal.NavigationDefaults;
 import java.util.List;
 
 /**
@@ -69,12 +70,12 @@ public record AgentProfile(
                 List.of(NavigationDomains.GROUND),
                 List.of(),
                 0.0F,
-                1.8F,
-                2.0F,
-                8.0F,
-                12.0F,
-                64.0F,
-                (float) Math.PI,
+                NavigationDefaults.Runtime.Agent.HEIGHT,
+                NavigationDefaults.Runtime.Agent.MAXIMUM_SPEED,
+                NavigationDefaults.Runtime.Agent.MAXIMUM_ACCELERATION,
+                NavigationDefaults.Runtime.Agent.MAXIMUM_DECELERATION,
+                NavigationDefaults.Runtime.Agent.MAXIMUM_JERK,
+                NavigationDefaults.Runtime.Agent.MAXIMUM_TURN_RATE_RADIANS,
                 false);
     }
 

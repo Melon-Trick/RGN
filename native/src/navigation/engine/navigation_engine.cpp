@@ -153,12 +153,6 @@ GroundBuildSettings NavigationGroundSettings::buildSettings() const {
 }
 #endif
 
-NavigationEngineSettings::NavigationEngineSettings() {
-    automaticTransitions.maximumGap = 0.0F;
-    automaticTransitions.action = {};
-    automaticTransitions.requireMatchingDomains = true;
-}
-
 bool NavigationEngineSettings::valid() const noexcept {
     return automaticTransitions.valid() && maximumDiagnosticRecords > 0;
 }

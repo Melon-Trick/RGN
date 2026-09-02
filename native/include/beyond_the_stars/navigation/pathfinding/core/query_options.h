@@ -1,5 +1,6 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/navigation/foundation/math_constants.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 
@@ -38,17 +39,20 @@ enum class Heuristic {
 /// Search algorithm, connectivity and hard work budget.
 struct SearchPolicy {
     /// Fine-search algorithm.
-    SearchAlgorithm algorithm{SearchAlgorithm::lazyThetaStar};
+    SearchAlgorithm algorithm{
+        static_cast<SearchAlgorithm>(configuration::defaults::pathfinding::search::algorithm - 1)};
     /// Built-in heuristic used when no custom calculator is supplied.
-    Heuristic heuristic{Heuristic::euclidean};
+    Heuristic heuristic{
+        static_cast<Heuristic>(configuration::defaults::pathfinding::search::heuristic - 1)};
     /// Multiplier applied to the heuristic; 1 preserves ordinary admissible A* behavior.
-    float heuristicWeight{1.0F};
+    float heuristicWeight{configuration::defaults::pathfinding::search::heuristicWeight};
     /// Voxel neighbourhood size: normally 6, 18 or 26.
-    int connectivity{26};
+    int connectivity{configuration::defaults::pathfinding::search::connectivity};
     /// Hard bound on expanded search states before budgetExceeded/partial.
-    std::size_t maximumExpandedNodes{250'000};
+    std::size_t maximumExpandedNodes{
+        configuration::defaults::pathfinding::search::maximumExpandedNodes};
     /// Whether the best reached prefix may be returned when the goal is unreachable/budgeted.
-    bool allowPartial{};
+    bool allowPartial{configuration::defaults::pathfinding::search::allowPartial};
 
     /// Validates algorithm-specific numeric ranges and supported connectivity.
     [[nodiscard]] bool valid() const noexcept;
@@ -57,13 +61,13 @@ struct SearchPolicy {
 /// Agent clearance and per-step traversal-cost preferences.
 struct TraversalPolicy {
     /// Hard spherical clearance radius in world units.
-    float agentRadius{};
+    float agentRadius{configuration::defaults::pathfinding::traversal::agentRadius};
     /// Soft desired clearance; values below this may incur clearanceWeight cost.
-    float preferredClearance{};
+    float preferredClearance{configuration::defaults::pathfinding::traversal::preferredClearance};
     /// Non-negative weight of the soft clearance penalty.
-    float clearanceWeight{};
+    float clearanceWeight{configuration::defaults::pathfinding::traversal::clearanceWeight};
     /// Non-negative cost added to each accepted traversal step.
-    float fixedTraversalCost{};
+    float fixedTraversalCost{configuration::defaults::pathfinding::traversal::fixedTraversalCost};
 
     /// Validates finite non-negative distances and costs.
     [[nodiscard]] bool valid() const noexcept;
@@ -72,13 +76,16 @@ struct TraversalPolicy {
 /// Constraint-preserving shortcut, smoothing and corridor extraction options.
 struct PostProcessPolicy {
     /// Enables visibility-based removal of unnecessary raw points.
-    bool shortcutPath{true};
+    bool shortcutPath{configuration::defaults::pathfinding::postProcess::shortcutPath};
     /// Number of curve/subdivision passes; zero disables smoothing.
-    std::uint32_t smoothingSubdivisions{};
+    std::uint32_t smoothingSubdivisions{static_cast<std::uint32_t>(
+        configuration::defaults::pathfinding::postProcess::smoothingSubdivisions)};
     /// Relative cost increase tolerated when accepting a processed segment.
-    float postProcessCostTolerance{0.05F};
+    float postProcessCostTolerance{
+        configuration::defaults::pathfinding::postProcess::costTolerance};
     /// Corridor sample spacing in world units; zero selects the implementation default.
-    float corridorSampleSpacing{};
+    float corridorSampleSpacing{
+        configuration::defaults::pathfinding::postProcess::corridorSampleSpacing};
 
     /// Validates finite non-negative processing parameters.
     [[nodiscard]] bool valid() const noexcept;
@@ -87,9 +94,10 @@ struct PostProcessPolicy {
 /// Speed envelope derived from path curvature.
 struct TrajectoryPolicy {
     /// Maximum recommended linear speed.
-    float maximumSpeed{1.0F};
+    float maximumSpeed{configuration::defaults::pathfinding::trajectory::maximumSpeed};
     /// Maximum lateral acceleration used to reduce speed in curves.
-    float maximumLateralAcceleration{1.0F};
+    float maximumLateralAcceleration{
+        configuration::defaults::pathfinding::trajectory::maximumLateralAcceleration};
 
     /// Validates positive finite motion limits.
     [[nodiscard]] bool valid() const noexcept;
@@ -98,11 +106,13 @@ struct TrajectoryPolicy {
 /// Coarse-to-fine hierarchy guidance and fallback budget.
 struct HierarchyPolicy {
     /// Enables coarse hierarchy guidance for sufficiently long requests.
-    bool enabled{true};
+    bool enabled{configuration::defaults::pathfinding::hierarchy::enabled};
     /// Minimum voxel-space separation before hierarchy guidance is attempted.
-    std::size_t minimumDistanceVoxels{32};
+    std::size_t minimumDistanceVoxels{
+        configuration::defaults::pathfinding::hierarchy::minimumDistanceVoxels};
     /// Hard expansion budget for the coarse search.
-    std::size_t maximumExpandedNodes{50'000};
+    std::size_t maximumExpandedNodes{
+        configuration::defaults::pathfinding::hierarchy::maximumExpandedNodes};
 
     /// Validates nonzero hierarchy thresholds when enabled.
     [[nodiscard]] bool valid() const noexcept;
@@ -113,23 +123,29 @@ struct KinematicLimits {
     /// Initial unit travel direction at the query start.
     Vec3 initialDirection{1.0F, 0.0F, 0.0F};
     /// Minimum geometric turn radius; zero disables this bound.
-    float minimumTurningRadius{};
+    float minimumTurningRadius{
+        configuration::defaults::pathfinding::kinematic::minimumTurningRadius};
     /// Maximum heading change allowed for one expanded step.
-    float maximumTurnRadiansPerStep{math::pi};
+    float maximumTurnRadiansPerStep{
+        configuration::defaults::pathfinding::kinematic::maximumTurnRadiansPerStep};
     /// Maximum absolute pitch from the host horizontal convention.
-    float maximumPitchRadians{math::halfPi};
+    float maximumPitchRadians{configuration::defaults::pathfinding::kinematic::maximumPitchRadians};
     /// Cost multiplier for vertical displacement relative to horizontal displacement.
-    float verticalMovementCostMultiplier{1.0F};
+    float verticalMovementCostMultiplier{
+        configuration::defaults::pathfinding::kinematic::verticalMovementCostMultiplier};
     /// Enables reverse-motion states.
-    bool allowReverse{};
+    bool allowReverse{configuration::defaults::pathfinding::kinematic::allowReverse};
     /// Additional non-negative cost multiplier applied to reverse travel.
-    float reverseCostMultiplier{2.0F};
+    float reverseCostMultiplier{
+        configuration::defaults::pathfinding::kinematic::reverseCostMultiplier};
     /// Requires final facing to satisfy goalDirection/tolerance.
-    bool requireGoalDirection{};
+    bool requireGoalDirection{
+        configuration::defaults::pathfinding::kinematic::requireGoalDirection};
     /// Desired final unit direction when requireGoalDirection is enabled.
     Vec3 goalDirection{1.0F, 0.0F, 0.0F};
     /// Maximum angular difference from goalDirection in radians.
-    float goalDirectionToleranceRadians{math::radians(10.0F)};
+    float goalDirectionToleranceRadians{
+        configuration::defaults::pathfinding::kinematic::goalDirectionToleranceRadians};
 
     /// Validates finite directions, angular ranges and cost multipliers.
     [[nodiscard]] bool valid() const noexcept;

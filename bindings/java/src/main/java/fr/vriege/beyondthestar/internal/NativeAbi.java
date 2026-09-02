@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.9. */
+/** Canonical 64-bit memory contract for native ABI 1.10. */
 public final class NativeAbi {
     public static final int POINTER_SIZE = 8;
 
@@ -20,21 +20,21 @@ public final class NativeAbi {
         public static final int ERROR_INFO = 268;
         public static final int VOLUME_CONFIG = 64;
         public static final int AGENT_PROFILE = 72;
-        public static final int PATH_QUERY = 96;
+        public static final int PATH_QUERY = 184;
         public static final int PATH_POINT_INFO = 52;
         public static final int PATH_INFO = 48;
         public static final int WORLD_CONFIG = 8;
         public static final int SNAPSHOT_INFO = 24;
         public static final int SCHEDULER_CONFIG = 24;
         public static final int SCHEDULER_STATS = 88;
-        public static final int ASYNC_QUERY = 128;
+        public static final int ASYNC_QUERY = 216;
         public static final int TRAJECTORY_CONFIG = 40;
         public static final int TRAJECTORY_INFO = 40;
         public static final int TRAJECTORY_SAMPLE = 64;
         public static final int CONTROLLER_CONFIG = 20;
         public static final int MOVEMENT_STATE = 68;
         public static final int MOVEMENT_COMMAND = 120;
-        public static final int GROUND_SETTINGS = 120;
+        public static final int GROUND_SETTINGS = 144;
         public static final int GROUND_INFO = 80;
         public static final int GROUND_DEBUG_INFO = 104;
         public static final int GROUND_DEBUG_TILE = 64;
@@ -225,6 +225,23 @@ public final class NativeAbi {
         public static final long MAXIMUM_TURN_PER_STEP = 84;
         public static final long MAXIMUM_PITCH = 88;
         public static final long ALLOW_REVERSE = 92;
+        public static final long HEURISTIC = 96;
+        public static final long CONNECTIVITY = 100;
+        public static final long HEURISTIC_WEIGHT = 104;
+        public static final long FIXED_TRAVERSAL_COST = 108;
+        public static final long SHORTCUT_PATH = 112;
+        public static final long POST_PROCESS_COST_TOLERANCE = 116;
+        public static final long CORRIDOR_SAMPLE_SPACING = 120;
+        public static final long TRAJECTORY_MAXIMUM_SPEED = 124;
+        public static final long TRAJECTORY_MAXIMUM_LATERAL_ACCELERATION = 128;
+        public static final long HIERARCHY_ENABLED = 132;
+        public static final long HIERARCHY_MINIMUM_DISTANCE_VOXELS = 136;
+        public static final long HIERARCHY_MAXIMUM_EXPANDED_NODES = 144;
+        public static final long VERTICAL_MOVEMENT_COST_MULTIPLIER = 152;
+        public static final long REVERSE_COST_MULTIPLIER = 156;
+        public static final long REQUIRE_GOAL_DIRECTION = 160;
+        public static final long GOAL_DIRECTION = 164;
+        public static final long GOAL_DIRECTION_TOLERANCE_RADIANS = 176;
 
         private PathQuery() {}
     }
@@ -287,9 +304,9 @@ public final class NativeAbi {
 
     public static final class AsyncQuery {
         public static final long PATH = 8;
-        public static final long PRIORITY = 104;
-        public static final long MAXIMUM_QUEUE_WAIT = 112;
-        public static final long MAXIMUM_RUNTIME = 120;
+        public static final long PRIORITY = 192;
+        public static final long MAXIMUM_QUEUE_WAIT = 200;
+        public static final long MAXIMUM_RUNTIME = 208;
 
         private AsyncQuery() {}
     }
@@ -384,6 +401,9 @@ public final class NativeAbi {
         public static final long MAXIMUM_JUMP_DISTANCE = 100;
         public static final long MAXIMUM_GENERATED_LINKS = 104;
         public static final long MAXIMUM_FALL_DISTANCE = 112;
+        public static final long CANDIDATE_LINK_OVERSAMPLING = 120;
+        public static final long MAXIMUM_CANDIDATE_LINKS = 128;
+        public static final long MAXIMUM_REJECTED_LINK_DIAGNOSTICS = 136;
 
         private GroundSettings() {}
     }
@@ -530,6 +550,33 @@ public final class NativeAbi {
                 entry("BtsNavigationVolumeCreateInfo.size", Size.VOLUME_CONFIG),
                 entry("BtsNavigationAgentProfile.size", Size.AGENT_PROFILE),
                 entry("BtsNavigationPathQuery.size", Size.PATH_QUERY),
+                entry("BtsNavigationPathQuery.heuristic", PathQuery.HEURISTIC),
+                entry("BtsNavigationPathQuery.connectivity", PathQuery.CONNECTIVITY),
+                entry("BtsNavigationPathQuery.heuristic_weight", PathQuery.HEURISTIC_WEIGHT),
+                entry("BtsNavigationPathQuery.fixed_traversal_cost", PathQuery.FIXED_TRAVERSAL_COST),
+                entry("BtsNavigationPathQuery.shortcut_path", PathQuery.SHORTCUT_PATH),
+                entry("BtsNavigationPathQuery.post_process_cost_tolerance", PathQuery.POST_PROCESS_COST_TOLERANCE),
+                entry("BtsNavigationPathQuery.corridor_sample_spacing", PathQuery.CORRIDOR_SAMPLE_SPACING),
+                entry("BtsNavigationPathQuery.trajectory_maximum_speed", PathQuery.TRAJECTORY_MAXIMUM_SPEED),
+                entry(
+                        "BtsNavigationPathQuery.trajectory_maximum_lateral_acceleration",
+                        PathQuery.TRAJECTORY_MAXIMUM_LATERAL_ACCELERATION),
+                entry("BtsNavigationPathQuery.hierarchy_enabled", PathQuery.HIERARCHY_ENABLED),
+                entry(
+                        "BtsNavigationPathQuery.hierarchy_minimum_distance_voxels",
+                        PathQuery.HIERARCHY_MINIMUM_DISTANCE_VOXELS),
+                entry(
+                        "BtsNavigationPathQuery.hierarchy_maximum_expanded_nodes",
+                        PathQuery.HIERARCHY_MAXIMUM_EXPANDED_NODES),
+                entry(
+                        "BtsNavigationPathQuery.vertical_movement_cost_multiplier",
+                        PathQuery.VERTICAL_MOVEMENT_COST_MULTIPLIER),
+                entry("BtsNavigationPathQuery.reverse_cost_multiplier", PathQuery.REVERSE_COST_MULTIPLIER),
+                entry("BtsNavigationPathQuery.require_goal_direction", PathQuery.REQUIRE_GOAL_DIRECTION),
+                entry("BtsNavigationPathQuery.goal_direction", PathQuery.GOAL_DIRECTION),
+                entry(
+                        "BtsNavigationPathQuery.goal_direction_tolerance_radians",
+                        PathQuery.GOAL_DIRECTION_TOLERANCE_RADIANS),
                 entry("BtsNavigationPathPointInfo.size", Size.PATH_POINT_INFO),
                 entry("BtsNavigationPathInfo.size", Size.PATH_INFO),
                 entry("BtsNavigationWorldCreateInfo.size", Size.WORLD_CONFIG),
@@ -544,6 +591,13 @@ public final class NativeAbi {
                 entry("BtsMovementState.size", Size.MOVEMENT_STATE),
                 entry("BtsMovementCommand.size", Size.MOVEMENT_COMMAND),
                 entry("BtsGroundNavigationSettings.size", Size.GROUND_SETTINGS),
+                entry(
+                        "BtsGroundNavigationSettings.candidate_link_oversampling",
+                        GroundSettings.CANDIDATE_LINK_OVERSAMPLING),
+                entry("BtsGroundNavigationSettings.maximum_candidate_links", GroundSettings.MAXIMUM_CANDIDATE_LINKS),
+                entry(
+                        "BtsGroundNavigationSettings.maximum_rejected_link_diagnostics",
+                        GroundSettings.MAXIMUM_REJECTED_LINK_DIAGNOSTICS),
                 entry("BtsGroundNavigationInfo.size", Size.GROUND_INFO),
                 entry("BtsGroundDebugSnapshotInfo.size", Size.GROUND_DEBUG_INFO),
                 entry("BtsGroundDebugTile.size", Size.GROUND_DEBUG_TILE),

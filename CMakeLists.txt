@@ -8,6 +8,21 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/clang_format.cmake")
 if(PROJECT_IS_TOP_LEVEL)
     include(CTest)
     enable_testing()
+
+    find_package(Python3 QUIET COMPONENTS Interpreter)
+    if(Python3_Interpreter_FOUND)
+        add_test(NAME beyond-the-stars.configuration-contract
+            COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tools/config/generate_navigation_config.py"
+                --check)
+        set_tests_properties(beyond-the-stars.configuration-contract PROPERTIES
+            LABELS "architecture;configuration")
+        add_test(NAME beyond-the-stars.numeric-default-baseline
+            COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tools/config/audit_numeric_defaults.py")
+        set_tests_properties(beyond-the-stars.numeric-default-baseline PROPERTIES
+            LABELS "architecture;configuration")
+    endif()
 endif()
 set(BEYONDTHESTARS_NATIVE_STANDALONE ${PROJECT_IS_TOP_LEVEL})
 add_subdirectory(native)

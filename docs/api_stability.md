@@ -33,6 +33,12 @@ entry point. It makes capability negotiation explicit and lets a binding bind
 one bootstrap symbol before validating the full table. Direct `bts_*`
 functions remain supported for ordinary C consumers and existing ABI-1 code.
 
+ABI 1.10 appends the complete built-in path policy to `BtsNavigationPathQuery`: heuristic,
+connectivity, traversal cost, shortcut/corridor controls, trajectory limits, hierarchy budget and
+goal-facing constraints. It also appends traversal-candidate and diagnostic budgets to
+`BtsGroundNavigationSettings`. The ABI 1.9 prefixes remain byte-for-byte unchanged; native readers
+apply generated defaults whenever an older `struct_size` stops before the new tail.
+
 ## Ownership and lifetime
 
 - Every non-null opaque handle returned by a create, capture, submit or build

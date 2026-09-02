@@ -1,5 +1,7 @@
 package fr.vriege.beyondthestar.navigation.ground;
 
+import fr.vriege.beyondthestar.internal.NavigationDefaults;
+
 /**
  * Rasterization, agent and polygonization policy for a ground navigation mesh.
  *
@@ -30,6 +32,9 @@ package fr.vriege.beyondthestar.navigation.ground;
  * @param maximumPathPolygons hard limit on polygons visited by one path query
  * @param maximumStraightPathPoints hard limit on points returned by one path query
  * @param maximumGeneratedLinks hard budget for generated jump and fall links; zero disables generation
+ * @param candidateLinkOversampling candidate-to-accepted traversal link ratio
+ * @param maximumCandidateLinks absolute traversal candidate budget
+ * @param maximumRejectedLinkDiagnostics rejected-link reservoir retained for diagnostics
  */
 public record GroundNavigationConfig(
         float cellSize,
@@ -53,7 +58,87 @@ public record GroundNavigationConfig(
         long maximumCellCount,
         long maximumPathPolygons,
         long maximumStraightPathPoints,
-        long maximumGeneratedLinks) {
+        long maximumGeneratedLinks,
+        long candidateLinkOversampling,
+        long maximumCandidateLinks,
+        long maximumRejectedLinkDiagnostics) {
+    /**
+     * Compatibility constructor for the ABI 1.9 ground configuration surface.
+     *
+     * @param cellSize horizontal raster-cell size
+     * @param cellHeight vertical raster-cell size
+     * @param maximumWalkableSlopeDegrees steepest walkable surface angle
+     * @param agentHeight minimum free vertical space
+     * @param agentRadius horizontal clearance baked around obstacles
+     * @param maximumClimb greatest traversable vertical step
+     * @param maximumJumpRise greatest generated-link upward rise
+     * @param maximumJumpDistance greatest generated-link horizontal distance
+     * @param maximumFallDistance greatest generated-link downward fall
+     * @param maximumEdgeLength longest permitted polygon edge
+     * @param maximumEdgeError maximum contour simplification error
+     * @param minimumRegionSize minimum retained connected-region area
+     * @param mergedRegionSize connected-region merge threshold
+     * @param maximumVerticesPerPolygon polygon vertex limit
+     * @param detailSampleDistance detail-mesh sampling interval
+     * @param detailSampleMaximumError detail-mesh height error
+     * @param spanMergeThreshold neighboring-span merge threshold
+     * @param maximumTriangles input triangle budget
+     * @param maximumCellCount raster-cell allocation budget
+     * @param maximumPathPolygons path-corridor polygon budget
+     * @param maximumStraightPathPoints extracted path-point budget
+     * @param maximumGeneratedLinks generated traversal-link budget
+     */
+    public GroundNavigationConfig(
+            float cellSize,
+            float cellHeight,
+            float maximumWalkableSlopeDegrees,
+            float agentHeight,
+            float agentRadius,
+            float maximumClimb,
+            float maximumJumpRise,
+            float maximumJumpDistance,
+            float maximumFallDistance,
+            float maximumEdgeLength,
+            float maximumEdgeError,
+            int minimumRegionSize,
+            int mergedRegionSize,
+            int maximumVerticesPerPolygon,
+            float detailSampleDistance,
+            float detailSampleMaximumError,
+            int spanMergeThreshold,
+            long maximumTriangles,
+            long maximumCellCount,
+            long maximumPathPolygons,
+            long maximumStraightPathPoints,
+            long maximumGeneratedLinks) {
+        this(
+                cellSize,
+                cellHeight,
+                maximumWalkableSlopeDegrees,
+                agentHeight,
+                agentRadius,
+                maximumClimb,
+                maximumJumpRise,
+                maximumJumpDistance,
+                maximumFallDistance,
+                maximumEdgeLength,
+                maximumEdgeError,
+                minimumRegionSize,
+                mergedRegionSize,
+                maximumVerticesPerPolygon,
+                detailSampleDistance,
+                detailSampleMaximumError,
+                spanMergeThreshold,
+                maximumTriangles,
+                maximumCellCount,
+                maximumPathPolygons,
+                maximumStraightPathPoints,
+                maximumGeneratedLinks,
+                NavigationDefaults.Ground.Budget.CANDIDATE_OVERSAMPLING,
+                NavigationDefaults.Ground.Budget.MAXIMUM_CANDIDATE_LINKS,
+                NavigationDefaults.Ground.Diagnostics.MAXIMUM_REJECTED_LINKS);
+    }
+
     /** Validates the complete native ground-build policy before crossing the FFM boundary. */
     public GroundNavigationConfig {
         if (!finitePositive(cellSize)
@@ -86,7 +171,10 @@ public record GroundNavigationConfig(
                 || maximumCellCount <= 0
                 || maximumPathPolygons <= 0
                 || maximumStraightPathPoints <= 0
-                || maximumGeneratedLinks < 0) {
+                || maximumGeneratedLinks < 0
+                || candidateLinkOversampling <= 0
+                || maximumCandidateLinks <= 0
+                || maximumRejectedLinkDiagnostics < 0) {
             throw new IllegalArgumentException("invalid ground navigation configuration");
         }
     }
@@ -98,28 +186,31 @@ public record GroundNavigationConfig(
      */
     public static GroundNavigationConfig defaults() {
         return new GroundNavigationConfig(
-                0.3F,
-                0.2F,
-                45.0F,
-                2.0F,
-                0.5F,
-                0.5F,
-                0.5F,
-                1.5F,
-                0.5F,
-                12.0F,
-                1.3F,
-                8,
-                20,
-                6,
-                6.0F,
-                1.0F,
-                1,
-                5_000_000L,
-                16_777_216L,
-                2_048L,
-                512L,
-                0L);
+                NavigationDefaults.Ground.Raster.CELL_SIZE,
+                NavigationDefaults.Ground.Raster.CELL_HEIGHT,
+                NavigationDefaults.Ground.Raster.MAXIMUM_WALKABLE_SLOPE_DEGREES,
+                NavigationDefaults.Ground.Agent.HEIGHT,
+                NavigationDefaults.Ground.Agent.RADIUS,
+                NavigationDefaults.Ground.Traversal.MAXIMUM_CLIMB,
+                NavigationDefaults.Ground.Traversal.MAXIMUM_JUMP_RISE,
+                NavigationDefaults.Ground.Traversal.MAXIMUM_JUMP_DISTANCE,
+                NavigationDefaults.Ground.Traversal.MAXIMUM_FALL_DISTANCE,
+                NavigationDefaults.Ground.Polygonization.MAXIMUM_EDGE_LENGTH,
+                NavigationDefaults.Ground.Polygonization.MAXIMUM_EDGE_ERROR,
+                NavigationDefaults.Ground.Polygonization.MINIMUM_REGION_SIZE,
+                NavigationDefaults.Ground.Polygonization.MERGED_REGION_SIZE,
+                NavigationDefaults.Ground.Polygonization.MAXIMUM_VERTICES_PER_POLYGON,
+                NavigationDefaults.Ground.Detail.SAMPLE_DISTANCE,
+                NavigationDefaults.Ground.Detail.SAMPLE_MAXIMUM_ERROR,
+                NavigationDefaults.Ground.Raster.SPAN_MERGE_THRESHOLD,
+                NavigationDefaults.Ground.Budget.MAXIMUM_TRIANGLES,
+                NavigationDefaults.Ground.Budget.MAXIMUM_CELL_COUNT,
+                NavigationDefaults.Ground.Budget.MAXIMUM_PATH_POLYGONS,
+                NavigationDefaults.Ground.Budget.MAXIMUM_STRAIGHT_PATH_POINTS,
+                NavigationDefaults.Ground.Budget.MAXIMUM_GENERATED_LINKS,
+                NavigationDefaults.Ground.Budget.CANDIDATE_OVERSAMPLING,
+                NavigationDefaults.Ground.Budget.MAXIMUM_CANDIDATE_LINKS,
+                NavigationDefaults.Ground.Diagnostics.MAXIMUM_REJECTED_LINKS);
     }
 
     private static boolean finitePositive(float value) {

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/navigation/pathfinding/following/navigation_path_follower.h>
 #include <beyond_the_stars/navigation/runtime/agent_profile.h>
 #include <beyond_the_stars/navigation/trajectory/navigation_trajectory.h>
@@ -11,9 +12,9 @@ namespace beyond_the_stars {
 
 /// Tracking tolerances used to convert a route into movement commands.
 struct MovementControllerSettings {
-    float waypointTolerance{0.25F};
-    float lookAheadDistance{2.0F};
-    float slowdownDistance{2.0F};
+    float waypointTolerance{configuration::defaults::runtime::controller::waypointTolerance};
+    float lookAheadDistance{configuration::defaults::runtime::controller::lookAheadDistance};
+    float slowdownDistance{configuration::defaults::runtime::controller::slowdownDistance};
 
     [[nodiscard]] bool valid() const noexcept;
 };

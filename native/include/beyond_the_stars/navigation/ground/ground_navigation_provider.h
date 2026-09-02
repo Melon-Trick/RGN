@@ -1,5 +1,6 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/navigation/geometry/geometry_provider.h>
 #include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
 
@@ -14,33 +15,46 @@ namespace beyond_the_stars {
 
 /// Rasterization, agent and polygonization policy for ground navigation.
 struct GroundBuildSettings {
-    float cellSize{0.3F};
-    float cellHeight{0.2F};
-    float maximumWalkableSlopeDegrees{45.0F};
-    float agentHeight{2.0F};
-    float agentRadius{0.5F};
+    float cellSize{configuration::defaults::ground::raster::cellSize};
+    float cellHeight{configuration::defaults::ground::raster::cellHeight};
+    float maximumWalkableSlopeDegrees{
+        configuration::defaults::ground::raster::maximumWalkableSlopeDegrees};
+    float agentHeight{configuration::defaults::ground::agent::height};
+    float agentRadius{configuration::defaults::ground::agent::radius};
     /// Greatest vertical discontinuity traversable while remaining on the ground mesh.
-    float maximumClimb{0.5F};
+    float maximumClimb{configuration::defaults::ground::traversal::maximumClimb};
     /// Greatest upward discontinuity eligible for an automatically generated jump link.
-    float maximumJumpRise{0.5F};
+    float maximumJumpRise{configuration::defaults::ground::traversal::maximumJumpRise};
     /// Maximum horizontal endpoint separation for generated jump links.
-    float maximumJumpDistance{1.5F};
+    float maximumJumpDistance{configuration::defaults::ground::traversal::maximumJumpDistance};
     /// Greatest downward discontinuity eligible for an automatically generated fall link.
-    float maximumFallDistance{0.5F};
-    float maximumEdgeLength{12.0F};
-    float maximumEdgeError{1.3F};
-    int minimumRegionSize{8};
-    int mergedRegionSize{20};
-    int maximumVerticesPerPolygon{6};
-    float detailSampleDistance{6.0F};
-    float detailSampleMaximumError{1.0F};
-    int spanMergeThreshold{1};
-    std::size_t maximumTriangles{5'000'000};
-    std::size_t maximumCellCount{16'777'216};
-    std::size_t maximumPathPolygons{2'048};
-    std::size_t maximumStraightPathPoints{512};
+    float maximumFallDistance{configuration::defaults::ground::traversal::maximumFallDistance};
+    float maximumEdgeLength{configuration::defaults::ground::polygonization::maximumEdgeLength};
+    float maximumEdgeError{configuration::defaults::ground::polygonization::maximumEdgeError};
+    int minimumRegionSize{configuration::defaults::ground::polygonization::minimumRegionSize};
+    int mergedRegionSize{configuration::defaults::ground::polygonization::mergedRegionSize};
+    int maximumVerticesPerPolygon{
+        configuration::defaults::ground::polygonization::maximumVerticesPerPolygon};
+    float detailSampleDistance{configuration::defaults::ground::detail::sampleDistance};
+    float detailSampleMaximumError{configuration::defaults::ground::detail::sampleMaximumError};
+    int spanMergeThreshold{configuration::defaults::ground::raster::spanMergeThreshold};
+    std::size_t maximumTriangles{configuration::defaults::ground::budget::maximumTriangles};
+    std::size_t maximumCellCount{configuration::defaults::ground::budget::maximumCellCount};
+    std::size_t maximumPathPolygons{configuration::defaults::ground::budget::maximumPathPolygons};
+    std::size_t maximumStraightPathPoints{
+        configuration::defaults::ground::budget::maximumStraightPathPoints};
     /// Hard cap for generated point-to-point jump and fall links. Zero disables generation.
-    std::size_t maximumGeneratedLinks{0};
+    std::size_t maximumGeneratedLinks{
+        configuration::defaults::ground::budget::maximumGeneratedLinks};
+    /// Candidate expansion ratio before final projection, clustering and deduplication.
+    std::size_t candidateLinkOversampling{
+        configuration::defaults::ground::budget::candidateOversampling};
+    /// Absolute cap for generated traversal candidates, independent of accepted-link capacity.
+    std::size_t maximumCandidateLinks{
+        configuration::defaults::ground::budget::maximumCandidateLinks};
+    /// Maximum rejected traversal links retained for renderer and failure-report diagnostics.
+    std::size_t maximumRejectedLinkDiagnostics{
+        configuration::defaults::ground::diagnostics::maximumRejectedLinks};
 
     [[nodiscard]] bool valid() const noexcept;
 };

@@ -1,7 +1,9 @@
 package fr.vriege.beyondthestar.navigation.query;
 
 import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.internal.NavigationDefaults;
 import fr.vriege.beyondthestar.navigation.SearchAlgorithm;
+import fr.vriege.beyondthestar.navigation.query.policy.PathPolicy;
 import java.util.Objects;
 
 /**
@@ -27,6 +29,8 @@ import java.util.Objects;
  * @param maximumTurnRadiansPerStep maximum heading change per search step
  * @param maximumPitchRadians maximum absolute pitch allowed by kinematic search
  * @param allowReverse whether kinematic search may generate reverse motion
+ * @param policy complete heuristic, traversal, post-processing, trajectory, hierarchy and
+ *     kinematic policy
  */
 public record PathQuery(
         Vec3 start,
@@ -43,7 +47,62 @@ public record PathQuery(
         float minimumTurningRadius,
         float maximumTurnRadiansPerStep,
         float maximumPitchRadians,
-        boolean allowReverse) {
+        boolean allowReverse,
+        PathPolicy policy) {
+    /**
+     * Compatibility constructor for ABI 1.9 callers using the original query surface.
+     *
+     * @param start world-space start position
+     * @param goal world-space requested destination
+     * @param agentRadius spherical clearance radius in world units
+     * @param algorithm global search algorithm
+     * @param maximumExpandedNodes hard search-work budget
+     * @param preferredClearance soft desired obstacle clearance
+     * @param clearanceWeight contribution of clearance preference to path cost
+     * @param maximumInterVolumeGap maximum gap crossed while connecting volumes
+     * @param allowPartial whether a reachable prefix may be returned
+     * @param smoothingSubdivisions native smoothing subdivision count
+     * @param initialDirection initial facing or travel direction
+     * @param minimumTurningRadius minimum kinematic turn radius
+     * @param maximumTurnRadiansPerStep maximum heading change per search step
+     * @param maximumPitchRadians maximum absolute pitch
+     * @param allowReverse whether reverse kinematic motion is allowed
+     */
+    public PathQuery(
+            Vec3 start,
+            Vec3 goal,
+            float agentRadius,
+            SearchAlgorithm algorithm,
+            long maximumExpandedNodes,
+            float preferredClearance,
+            float clearanceWeight,
+            float maximumInterVolumeGap,
+            boolean allowPartial,
+            int smoothingSubdivisions,
+            Vec3 initialDirection,
+            float minimumTurningRadius,
+            float maximumTurnRadiansPerStep,
+            float maximumPitchRadians,
+            boolean allowReverse) {
+        this(
+                start,
+                goal,
+                agentRadius,
+                algorithm,
+                maximumExpandedNodes,
+                preferredClearance,
+                clearanceWeight,
+                maximumInterVolumeGap,
+                allowPartial,
+                smoothingSubdivisions,
+                initialDirection,
+                minimumTurningRadius,
+                maximumTurnRadiansPerStep,
+                maximumPitchRadians,
+                allowReverse,
+                PathPolicy.defaults());
+    }
+
     /**
      * Validates mandatory values and nonnegative search/kinematic constraints.
      *
@@ -55,6 +114,7 @@ public record PathQuery(
         Objects.requireNonNull(goal, "goal");
         Objects.requireNonNull(algorithm, "algorithm");
         Objects.requireNonNull(initialDirection, "initialDirection");
+        Objects.requireNonNull(policy, "policy");
         if (!Float.isFinite(agentRadius)
                 || !Float.isFinite(preferredClearance)
                 || !Float.isFinite(clearanceWeight)
@@ -80,25 +140,26 @@ public record PathQuery(
      *
      * @param start world-space start
      * @param goal world-space destination
-     * @return immutable request with a 250,000-node budget and no smoothing/clearance preference
+     * @return immutable request using the generated balanced policy
      */
     public static PathQuery between(Vec3 start, Vec3 goal) {
         return new PathQuery(
                 start,
                 goal,
-                0.0F,
-                SearchAlgorithm.LAZY_THETA_STAR,
-                250_000L,
-                0.0F,
-                0.0F,
-                0.0F,
-                false,
-                0,
+                NavigationDefaults.Pathfinding.Traversal.AGENT_RADIUS,
+                SearchAlgorithm.values()[NavigationDefaults.Pathfinding.Search.ALGORITHM - 1],
+                NavigationDefaults.Pathfinding.Search.MAXIMUM_EXPANDED_NODES,
+                NavigationDefaults.Pathfinding.Traversal.PREFERRED_CLEARANCE,
+                NavigationDefaults.Pathfinding.Traversal.CLEARANCE_WEIGHT,
+                NavigationDefaults.Pathfinding.Routing.MAXIMUM_INTER_VOLUME_GAP,
+                NavigationDefaults.Pathfinding.Search.ALLOW_PARTIAL,
+                NavigationDefaults.Pathfinding.PostProcess.SMOOTHING_SUBDIVISIONS,
                 Vec3.FORWARD,
-                0.0F,
-                (float) Math.PI,
-                (float) (Math.PI / 2.0),
-                false);
+                NavigationDefaults.Pathfinding.Kinematic.MINIMUM_TURNING_RADIUS,
+                NavigationDefaults.Pathfinding.Kinematic.MAXIMUM_TURN_RADIANS_PER_STEP,
+                NavigationDefaults.Pathfinding.Kinematic.MAXIMUM_PITCH_RADIANS,
+                NavigationDefaults.Pathfinding.Kinematic.ALLOW_REVERSE,
+                PathPolicy.defaults());
     }
 
     /**
@@ -127,7 +188,8 @@ public record PathQuery(
                 minimumTurningRadius,
                 maximumTurnRadiansPerStep,
                 maximumPitchRadians,
-                allowReverse);
+                allowReverse,
+                policy);
     }
 
     /**
@@ -153,7 +215,8 @@ public record PathQuery(
                 minimumTurningRadius,
                 maximumTurnRadiansPerStep,
                 maximumPitchRadians,
-                allowReverse);
+                allowReverse,
+                policy);
     }
 
     /**
@@ -178,6 +241,59 @@ public record PathQuery(
                 minimumTurningRadius,
                 maximumTurnRadiansPerStep,
                 maximumPitchRadians,
-                allowReverse);
+                allowReverse,
+                policy);
+    }
+
+    /**
+     * Returns a copy with a complete endpoint-independent policy.
+     *
+     * @param value replacement policy
+     * @return modified immutable query
+     */
+    public PathQuery withPolicy(PathPolicy value) {
+        return new PathQuery(
+                start,
+                goal,
+                agentRadius,
+                algorithm,
+                maximumExpandedNodes,
+                preferredClearance,
+                clearanceWeight,
+                maximumInterVolumeGap,
+                allowPartial,
+                smoothingSubdivisions,
+                initialDirection,
+                minimumTurningRadius,
+                maximumTurnRadiansPerStep,
+                maximumPitchRadians,
+                allowReverse,
+                value);
+    }
+
+    /**
+     * Returns a copy with a different fine-search work budget.
+     *
+     * @param value positive maximum expanded-node count
+     * @return modified immutable query
+     */
+    public PathQuery withMaximumExpandedNodes(long value) {
+        return new PathQuery(
+                start,
+                goal,
+                agentRadius,
+                algorithm,
+                value,
+                preferredClearance,
+                clearanceWeight,
+                maximumInterVolumeGap,
+                allowPartial,
+                smoothingSubdivisions,
+                initialDirection,
+                minimumTurningRadius,
+                maximumTurnRadiansPerStep,
+                maximumPitchRadians,
+                allowReverse,
+                policy);
     }
 }

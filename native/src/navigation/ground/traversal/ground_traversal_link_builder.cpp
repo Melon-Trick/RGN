@@ -134,7 +134,7 @@ selectAttachedTraversalLinks(const TraversalLinkBuffer& candidates,
                              const GroundBuildSettings& settings) {
     TraversalLinkSelection selection;
     selection.attached.reserve(settings.maximumGeneratedLinks);
-    constexpr std::size_t maximumRejectedDiagnostics = 2'048U;
+    const std::size_t maximumRejectedDiagnostics = settings.maximumRejectedLinkDiagnostics;
     selection.rejected.reserve(std::min(candidates.size(), maximumRejectedDiagnostics));
     if (candidates.size() == 0)
         return selection;

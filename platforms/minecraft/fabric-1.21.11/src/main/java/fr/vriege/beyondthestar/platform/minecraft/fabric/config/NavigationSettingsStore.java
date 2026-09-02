@@ -102,7 +102,9 @@ public final class NavigationSettingsStore {
                         "query.maximum-straight-path-points", defaults.maximumStraightPathPoints(), 64L, 1_000_000L),
                 values.decimal("query.preferred-wall-margin", defaults.preferredWallMargin(), 0.0F, 16.0F),
                 values.decimal("query.clearance-weight", defaults.clearanceWeight(), 0.0F, 128.0F),
-                values.integer("query.smoothing-iterations", defaults.smoothingIterations(), 0, 64));
+                values.integer("query.smoothing-iterations", defaults.smoothingIterations(), 0, 64),
+                values.longInteger(
+                        "query.maximum-expanded-nodes", defaults.maximumExpandedNodes(), 1L, 1_000_000_000L));
     }
 
     private static MinecraftNavigationSettings.Agent agent(

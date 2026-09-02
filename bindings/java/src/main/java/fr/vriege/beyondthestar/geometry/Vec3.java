@@ -29,4 +29,13 @@ public record Vec3(float x, float y, float z) {
     public static final Vec3 FORWARD = new Vec3(1.0F, 0.0F, 0.0F);
     /** Default positive third-axis up direction used by movement-state defaults. */
     public static final Vec3 UP = new Vec3(0.0F, 0.0F, 1.0F);
+
+    /**
+     * Computes the squared magnitude.
+     *
+     * @return squared magnitude without an avoidable square root
+     */
+    public float lengthSquared() {
+        return x * x + y * y + z * z;
+    }
 }

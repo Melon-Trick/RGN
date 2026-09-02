@@ -1,3 +1,4 @@
+#include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/observability/navigation_diagnostics.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_path.h>
@@ -25,15 +26,6 @@
 
 namespace beyond_the_stars {
 namespace {
-
-NavigationTransitionGenerationSettings defaultAutomaticTransitions() {
-    NavigationTransitionGenerationSettings settings;
-    settings.maximumGap = 0.0F;
-    settings.action = {};
-    settings.requireMatchingDomains = true;
-    return settings;
-}
-
 Path extractSegment(const MultiDomainPathResult& route, std::size_t segmentIndex) {
     Path path;
     if (segmentIndex >= route.segments.size())
@@ -55,9 +47,6 @@ Path extractSegment(const MultiDomainPathResult& route, std::size_t segmentIndex
 }
 
 } // namespace
-
-NavigationServiceSettings::NavigationServiceSettings()
-    : automaticTransitions(defaultAutomaticTransitions()) {}
 
 bool NavigationServiceSettings::valid() const noexcept {
     return automaticTransitions.valid() && maximumDiagnosticRecords > 0;

@@ -12,6 +12,12 @@ into one library. The native package has no Unreal Engine dependency,
 submodule, nested Git repository or build-time download. The optional
 laboratory is isolated under `test` and records replayable native Rerun scenes.
 
+Runtime defaults and operational budgets have one cross-language source of truth in
+[`config/navigation.schema.json`](config/navigation.schema.json). The ownership rules and current
+migration inventory are documented in
+[`docs/configuration_architecture.md`](docs/configuration_architecture.md) and
+[`docs/configuration_audit.md`](docs/configuration_audit.md).
+
 ## Native package
 
 ```text
@@ -58,7 +64,7 @@ The public namespace remains `beyond_the_stars`.
 ## Java SDK
 
 The JPMS module and public package are both `fr.vriege.beyondthestar`. The SDK
-uses Java FFM, negotiates ABI 1.9 through the versioned native function table,
+uses Java FFM, negotiates ABI 1.10 through the versioned native function table,
 and covers the high-level engine, Ground/Surface/Volume regions, paths, snapshots,
 asynchronous scheduling, trajectories and movement controllers. Run its complete contract, ABI-layout and real native
 integration suite from PowerShell:

@@ -20,6 +20,7 @@ spotless {
     lineEndings = com.diffplug.spotless.LineEnding.UNIX
 
     java {
+        targetExclude("**/internal/NavigationDefaults.java")
         palantirJavaFormat("2.97.0").formatJavadoc(false)
         removeUnusedImports()
         forbidWildcardImports()

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/navigation/events/navigation_event_stream.h>
 #include <beyond_the_stars/navigation/runtime/navigation_snapshot.h>
 
@@ -27,8 +28,9 @@ enum class NavigationQueryState {
 
 /// Worker-pool and admission limits for NavigationQueryScheduler.
 struct NavigationQuerySchedulerSettings {
-    std::size_t workerCount{2};
-    std::size_t maximumQueuedQueries{1'024};
+    std::size_t workerCount{configuration::defaults::runtime::scheduler::workerCount};
+    std::size_t maximumQueuedQueries{
+        configuration::defaults::runtime::scheduler::maximumQueuedQueries};
 
     [[nodiscard]] bool valid() const noexcept {
         return workerCount > 0 && maximumQueuedQueries > 0;

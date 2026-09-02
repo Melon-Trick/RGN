@@ -26,6 +26,9 @@ import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.NavigationQuery;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.query.QueryState;
+import fr.vriege.beyondthestar.navigation.query.policy.PathHeuristic;
+import fr.vriege.beyondthestar.navigation.query.policy.PathPolicy;
+import fr.vriege.beyondthestar.navigation.query.policy.SearchPolicy;
 import fr.vriege.beyondthestar.navigation.scheduler.NavigationScheduler;
 import fr.vriege.beyondthestar.navigation.scheduler.SchedulerConfig;
 import fr.vriege.beyondthestar.navigation.scheduler.SchedulerStats;
@@ -55,7 +58,7 @@ public final class JavaBindingSmokeTest {
     public static void run() {
         BeyondTheStars sdk = BeyondTheStars.loadDefault();
         require(sdk.version().abiMajor() == 1, "unexpected ABI major");
-        require(sdk.version().abiMinor() >= 9, "ABI 1.9 or newer is required");
+        require(sdk.version().abiMinor() >= 10, "ABI 1.10 or newer is required");
         require(
                 sdk.version().capabilities().contains(NativeVersion.Capability.ASYNC_QUERIES),
                 "asynchronous queries must be available");
@@ -263,6 +266,17 @@ public final class JavaBindingSmokeTest {
             try (NavigationPath candidate = volume.findPath(query)) {
                 require(candidate.pointCount() >= 2L, algorithm + " must produce a path in an empty volume");
             }
+        }
+        PathPolicy defaults = base.policy();
+        PathPolicy axisPolicy = new PathPolicy(
+                new SearchPolicy(PathHeuristic.MANHATTAN, 1.0F, 6),
+                defaults.traversal(),
+                defaults.postProcessing(),
+                defaults.trajectory(),
+                defaults.hierarchy(),
+                defaults.kinematic());
+        try (NavigationPath candidate = volume.findPath(base.withPolicy(axisPolicy))) {
+            require(candidate.pointCount() >= 2L, "ABI 1.10 search policy must reach the native query");
         }
     }
 

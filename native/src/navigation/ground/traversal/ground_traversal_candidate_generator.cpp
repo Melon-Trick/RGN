@@ -225,9 +225,7 @@ TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heig
     const int maximumDistanceCells =
         std::max(1, static_cast<int>(std::ceil(settings.maximumJumpDistance / config.cs)));
     const int boundarySamplingStride = std::max(
-        1,
-        static_cast<int>(std::floor(
-            std::max(settings.agentRadius, config.cs) / config.cs)));
+        1, static_cast<int>(std::floor(std::max(settings.agentRadius, config.cs) / config.cs)));
 
     const auto appendDirected = [&](int x,
                                     int z,
@@ -335,10 +333,8 @@ TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heig
                 for (int direction = 0; direction < directionCount; ++direction) {
                     const float angle =
                         pi * static_cast<float>(direction) / static_cast<float>(directionCount);
-                    const int firstOffsetX =
-                        static_cast<int>(std::lround(std::cos(angle)));
-                    const int firstOffsetZ =
-                        static_cast<int>(std::lround(std::sin(angle)));
+                    const int firstOffsetX = static_cast<int>(std::lround(std::cos(angle)));
+                    const int firstOffsetZ = static_cast<int>(std::lround(std::sin(angle)));
                     const float startHeight = surfaceHeight(heightfield, config, *start);
                     // A traversal link is only useful when the ray leaves the
                     // continuously walkable surface. This rejects the dominant

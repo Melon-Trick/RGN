@@ -1,5 +1,7 @@
 package fr.vriege.beyondthestar.navigation.scheduler;
 
+import fr.vriege.beyondthestar.internal.NavigationDefaults;
+
 /**
  * Worker and queue limits for asynchronous pathfinding.
  *
@@ -24,6 +26,8 @@ public record SchedulerConfig(int workerCount, long maximumQueuedQueries) {
      * @return two workers and a 1,024-query queue
      */
     public static SchedulerConfig defaults() {
-        return new SchedulerConfig(2, 1_024L);
+        return new SchedulerConfig(
+                Math.toIntExact(NavigationDefaults.Runtime.Scheduler.WORKER_COUNT),
+                NavigationDefaults.Runtime.Scheduler.MAXIMUM_QUEUED_QUERIES);
     }
 }

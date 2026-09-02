@@ -30,7 +30,8 @@ public final class NavigationReplayCaseCodec {
         Objects.requireNonNull(replayCase, "replayCase");
         try (DataOutputStream data = new DataOutputStream(new BufferedOutputStream(new GZIPOutputStream(output)))) {
             data.writeInt(MAGIC);
-            data.writeInt(replayCase.schemaVersion());
+            // Serialization always upgrades in-memory legacy cases to the current wire layout.
+            data.writeInt(NavigationReplayCase.CURRENT_SCHEMA_VERSION);
             data.writeUTF(replayCase.sourceReportId());
             data.writeUTF(replayCase.profile());
             data.writeUTF(replayCase.observedOperation());
@@ -50,7 +51,8 @@ public final class NavigationReplayCaseCodec {
                 throw new IOException("not a BeyondTheStars navigation replay case");
             }
             int schemaVersion = data.readInt();
-            if (schemaVersion != NavigationReplayCase.CURRENT_SCHEMA_VERSION) {
+            if (schemaVersion < NavigationReplayCase.MINIMUM_SCHEMA_VERSION
+                    || schemaVersion > NavigationReplayCase.CURRENT_SCHEMA_VERSION) {
                 throw new IOException("unsupported replay-case schema version: " + schemaVersion);
             }
             String sourceReportId = data.readUTF();
@@ -58,7 +60,7 @@ public final class NavigationReplayCaseCodec {
             String observedOperation = data.readUTF();
             String observedFailureType = data.readUTF();
             double arrivalTolerance = data.readDouble();
-            MinecraftNavigationSettings settings = readSettings(data);
+            MinecraftNavigationSettings settings = readSettings(data, schemaVersion);
             WorldVector requestedTarget = readVector(data);
             PlayerFrame player = readPlayer(data);
             WorldGeometry geometry = readGeometry(data);
@@ -106,6 +108,7 @@ public final class NavigationReplayCaseCodec {
         data.writeFloat(query.preferredWallMargin());
         data.writeFloat(query.clearanceWeight());
         data.writeInt(query.smoothingIterations());
+        data.writeLong(query.maximumExpandedNodes());
         MinecraftNavigationSettings.Agent agent = settings.agent();
         data.writeFloat(agent.maximumSpeed());
         data.writeFloat(agent.maximumAcceleration());
@@ -117,7 +120,8 @@ public final class NavigationReplayCaseCodec {
         data.writeFloat(settings.recovery().nativeOperationTimeoutSeconds());
     }
 
-    private static MinecraftNavigationSettings readSettings(DataInputStream data) throws IOException {
+    private static MinecraftNavigationSettings readSettings(DataInputStream data, int schemaVersion)
+            throws IOException {
         MinecraftNavigationSettings.Capture capture = new MinecraftNavigationSettings.Capture(
                 data.readInt(), data.readInt(), data.readInt(), data.readInt(), data.readInt());
         MinecraftNavigationSettings.GroundMesh ground = new MinecraftNavigationSettings.GroundMesh(
@@ -135,8 +139,19 @@ public final class NavigationReplayCaseCodec {
                 data.readLong(),
                 data.readLong(),
                 data.readLong());
+        long maximumPathPolygons = data.readLong();
+        long maximumStraightPathPoints = data.readLong();
+        float preferredWallMargin = data.readFloat();
+        float clearanceWeight = data.readFloat();
+        int smoothingIterations = data.readInt();
+        long maximumExpandedNodes = schemaVersion >= 2 ? data.readLong() : 250_000L;
         MinecraftNavigationSettings.Query query = new MinecraftNavigationSettings.Query(
-                data.readLong(), data.readLong(), data.readFloat(), data.readFloat(), data.readInt());
+                maximumPathPolygons,
+                maximumStraightPathPoints,
+                preferredWallMargin,
+                clearanceWeight,
+                smoothingIterations,
+                maximumExpandedNodes);
         MinecraftNavigationSettings.Agent agent = new MinecraftNavigationSettings.Agent(
                 data.readFloat(),
                 data.readFloat(),

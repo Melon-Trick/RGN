@@ -133,7 +133,8 @@ bool GroundBuildSettings::valid() const noexcept {
            && maximumPathPolygons > 0 && maximumStraightPathPoints > 1
            && maximumPathPolygons <= static_cast<std::size_t>(std::numeric_limits<int>::max())
            && maximumStraightPathPoints <= static_cast<std::size_t>(std::numeric_limits<int>::max())
-           && maximumGeneratedLinks <= static_cast<std::size_t>(std::numeric_limits<int>::max());
+           && maximumGeneratedLinks <= static_cast<std::size_t>(std::numeric_limits<int>::max())
+           && candidateLinkOversampling > 0 && maximumCandidateLinks > 0;
 }
 
 GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geometry,
@@ -219,13 +220,12 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
     const std::size_t walkable = static_cast<std::size_t>(
         std::count(areas.begin(), areas.end(), BTS_GROUND_BUILD_WALKABLE_AREA));
 
-    constexpr std::size_t candidateOversampling = 8U;
-    constexpr std::size_t maximumCandidateBudget = 262'144U;
     const std::size_t candidateBudget =
-        std::min(maximumCandidateBudget,
-                 settings.maximumGeneratedLinks > maximumCandidateBudget / candidateOversampling
-                     ? maximumCandidateBudget
-                     : settings.maximumGeneratedLinks * candidateOversampling);
+        std::min(settings.maximumCandidateLinks,
+                 settings.maximumGeneratedLinks
+                         > settings.maximumCandidateLinks / settings.candidateLinkOversampling
+                     ? settings.maximumCandidateLinks
+                     : settings.maximumGeneratedLinks * settings.candidateLinkOversampling);
     ground::TraversalLinkBuffer generatedCandidates =
         ground::generateTraversalLinks(*heightfield, config, settings, candidateBudget);
 

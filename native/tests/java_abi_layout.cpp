@@ -74,7 +74,8 @@ int main(int argumentCount, char** arguments) {
     BTS_EMIT_OFFSET(BtsNavigationAgentProfile, maximum_jerk);
     BTS_EMIT_OFFSET(BtsNavigationAgentProfile, maximum_turn_rate_radians);
     BTS_EMIT_OFFSET(BtsNavigationAgentProfile, move_only_in_facing_direction);
-    BTS_EMIT_SIZE(BtsNavigationPathQuery);
+    emit("BtsNavigationPathQuery.size",
+         abi17 ? offsetof(BtsNavigationPathQuery, heuristic) : sizeof(BtsNavigationPathQuery));
     BTS_EMIT_OFFSET(BtsNavigationPathQuery, start);
     BTS_EMIT_OFFSET(BtsNavigationPathQuery, goal);
     BTS_EMIT_OFFSET(BtsNavigationPathQuery, agent_radius);
@@ -90,6 +91,25 @@ int main(int argumentCount, char** arguments) {
     BTS_EMIT_OFFSET(BtsNavigationPathQuery, maximum_turn_radians_per_step);
     BTS_EMIT_OFFSET(BtsNavigationPathQuery, maximum_pitch_radians);
     BTS_EMIT_OFFSET(BtsNavigationPathQuery, allow_reverse);
+    if (!abi17) {
+        BTS_EMIT_OFFSET(BtsNavigationPathQuery, heuristic);
+        BTS_EMIT_OFFSET(BtsNavigationPathQuery, connectivity);
+        BTS_EMIT_OFFSET(BtsNavigationPathQuery, heuristic_weight);
+        BTS_EMIT_OFFSET(BtsNavigationPathQuery, fixed_traversal_cost);
+        BTS_EMIT_OFFSET(BtsNavigationPathQuery, shortcut_path);
+        BTS_EMIT_OFFSET(BtsNavigationPathQuery, post_process_cost_tolerance);
+        BTS_EMIT_OFFSET(BtsNavigationPathQuery, corridor_sample_spacing);
+        BTS_EMIT_OFFSET(BtsNavigationPathQuery, trajectory_maximum_speed);
+        BTS_EMIT_OFFSET(BtsNavigationPathQuery, trajectory_maximum_lateral_acceleration);
+        BTS_EMIT_OFFSET(BtsNavigationPathQuery, hierarchy_enabled);
+        BTS_EMIT_OFFSET(BtsNavigationPathQuery, hierarchy_minimum_distance_voxels);
+        BTS_EMIT_OFFSET(BtsNavigationPathQuery, hierarchy_maximum_expanded_nodes);
+        BTS_EMIT_OFFSET(BtsNavigationPathQuery, vertical_movement_cost_multiplier);
+        BTS_EMIT_OFFSET(BtsNavigationPathQuery, reverse_cost_multiplier);
+        BTS_EMIT_OFFSET(BtsNavigationPathQuery, require_goal_direction);
+        BTS_EMIT_OFFSET(BtsNavigationPathQuery, goal_direction);
+        BTS_EMIT_OFFSET(BtsNavigationPathQuery, goal_direction_tolerance_radians);
+    }
     BTS_EMIT_SIZE(BtsNavigationPathPointInfo);
     BTS_EMIT_OFFSET(BtsNavigationPathPointInfo, point);
     BTS_EMIT_SIZE(BtsNavigationPathInfo);
@@ -117,11 +137,17 @@ int main(int argumentCount, char** arguments) {
     BTS_EMIT_OFFSET(BtsNavigationSchedulerStats, queue_high_watermark);
     BTS_EMIT_OFFSET(BtsNavigationSchedulerStats, total_queue_wait_nanoseconds);
     BTS_EMIT_OFFSET(BtsNavigationSchedulerStats, total_execution_nanoseconds);
-    BTS_EMIT_SIZE(BtsNavigationAsyncQuery);
+    emit("BtsNavigationAsyncQuery.size", abi17 ? 128U : sizeof(BtsNavigationAsyncQuery));
     BTS_EMIT_OFFSET(BtsNavigationAsyncQuery, path);
-    BTS_EMIT_OFFSET(BtsNavigationAsyncQuery, priority);
-    BTS_EMIT_OFFSET(BtsNavigationAsyncQuery, maximum_queue_wait_milliseconds);
-    BTS_EMIT_OFFSET(BtsNavigationAsyncQuery, maximum_runtime_milliseconds);
+    if (abi17) {
+        emit("BtsNavigationAsyncQuery.priority", 104U);
+        emit("BtsNavigationAsyncQuery.maximum_queue_wait_milliseconds", 112U);
+        emit("BtsNavigationAsyncQuery.maximum_runtime_milliseconds", 120U);
+    } else {
+        BTS_EMIT_OFFSET(BtsNavigationAsyncQuery, priority);
+        BTS_EMIT_OFFSET(BtsNavigationAsyncQuery, maximum_queue_wait_milliseconds);
+        BTS_EMIT_OFFSET(BtsNavigationAsyncQuery, maximum_runtime_milliseconds);
+    }
     BTS_EMIT_SIZE(BtsNavigationTrajectorySettings);
     BTS_EMIT_OFFSET(BtsNavigationTrajectorySettings, agent_radius);
     BTS_EMIT_OFFSET(BtsNavigationTrajectorySettings, tangent_scale);
@@ -165,12 +191,19 @@ int main(int argumentCount, char** arguments) {
     BTS_EMIT_OFFSET(BtsMovementCommand, path_point_index);
     BTS_EMIT_OFFSET(BtsMovementCommand, reached_path_end);
     BTS_EMIT_OFFSET(BtsMovementCommand, valid);
-    BTS_EMIT_SIZE(BtsGroundNavigationSettings);
+    emit("BtsGroundNavigationSettings.size",
+         abi17 ? offsetof(BtsGroundNavigationSettings, candidate_link_oversampling)
+               : sizeof(BtsGroundNavigationSettings));
     BTS_EMIT_OFFSET(BtsGroundNavigationSettings, cell_size);
     BTS_EMIT_OFFSET(BtsGroundNavigationSettings, maximum_straight_path_points);
     BTS_EMIT_OFFSET(BtsGroundNavigationSettings, maximum_jump_rise);
     BTS_EMIT_OFFSET(BtsGroundNavigationSettings, maximum_generated_links);
     BTS_EMIT_OFFSET(BtsGroundNavigationSettings, maximum_fall_distance);
+    if (!abi17) {
+        BTS_EMIT_OFFSET(BtsGroundNavigationSettings, candidate_link_oversampling);
+        BTS_EMIT_OFFSET(BtsGroundNavigationSettings, maximum_candidate_links);
+        BTS_EMIT_OFFSET(BtsGroundNavigationSettings, maximum_rejected_link_diagnostics);
+    }
     BTS_EMIT_SIZE(BtsGroundNavigationInfo);
     BTS_EMIT_OFFSET(BtsGroundNavigationInfo, bounds);
     BTS_EMIT_OFFSET(BtsGroundNavigationInfo, width);

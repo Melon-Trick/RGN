@@ -1,5 +1,6 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
 
 #include <cstddef>
@@ -9,12 +10,14 @@ namespace beyond_the_stars {
 
 /// Geometric and budget policy for automatic adjacent-provider transitions.
 struct NavigationTransitionGenerationSettings {
-    float maximumGap{1.0F};
-    float endpointInset{0.05F};
+    float maximumGap{configuration::defaults::runtime::transition::maximumGap};
+    float endpointInset{configuration::defaults::runtime::transition::endpointInset};
     float baseTraversalCost{};
-    float costPerUnit{1.0F};
-    std::size_t maximumProviderPairs{4'096};
-    std::size_t maximumGeneratedTransitions{4'096};
+    float costPerUnit{configuration::defaults::runtime::transition::costPerUnit};
+    std::size_t maximumProviderPairs{
+        configuration::defaults::runtime::transition::maximumProviderPairs};
+    std::size_t maximumGeneratedTransitions{
+        configuration::defaults::runtime::transition::maximumGeneratedTransitions};
     /// Optional executable action. Plain topology connections intentionally carry no action.
     NavAction action;
     bool bidirectional{true};

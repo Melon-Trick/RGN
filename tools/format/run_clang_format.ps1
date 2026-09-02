@@ -53,9 +53,12 @@ function Get-OwnedSources {
 
     $ownedRoots = '^(native/|test/lab/|test/benchmarks/|tools/rerun/src/)'
     $externalSources = '^native/.*/navigation/(avoidance/reciprocal|ground/(build|query))/'
+    $generatedSources = '^native/include/beyond_the_stars/(configuration_defaults|navigation/configuration/navigation_defaults)\.h$'
     return @($trackedFiles |
         ForEach-Object { $_ -replace '\\', '/' } |
-        Where-Object { $_ -match $ownedRoots -and $_ -notmatch $externalSources } |
+        Where-Object {
+            $_ -match $ownedRoots -and $_ -notmatch $externalSources -and $_ -notmatch $generatedSources
+        } |
         ForEach-Object { Join-Path $repositoryRoot $_ } |
         Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
         Sort-Object -Unique)

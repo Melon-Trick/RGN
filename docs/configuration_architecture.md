@@ -1,0 +1,63 @@
+# Configuration architecture
+
+BeyondTheStars separates configuration from algorithmic invariants. The objective is a stable,
+typed contract across C++, the C ABI, Java and platform integrations without introducing global
+string lookups into navigation hot paths.
+
+## Source of truth
+
+`config/navigation.schema.json` is the canonical catalog of product settings and resource budgets.
+`tools/config/generate_navigation_config.py` validates it and generates:
+
+- C constants used by ABI initialization macros;
+- C++ typed constants used by domain settings records;
+- Java constants used by immutable SDK records;
+- `docs/configuration_reference.md` for operators and integrators.
+
+Generated files are committed so consumers do not need Python. CTest verifies that they match the
+schema. Generation is deterministic and `--check` never modifies the checkout.
+
+## Ownership model
+
+Configuration moves through four stages:
+
+1. The schema defines names, types, units, ranges, defaults and whether a value is a setting, soft
+   limit or hard limit.
+2. A host or product profile selects overrides while loading its own configuration file.
+3. Domain records such as `QueryOptions`, `GroundBuildSettings` and `AgentProfile` validate and own
+   immutable typed values.
+4. Algorithms receive those records explicitly. They do not query a global registry, environment
+   variable or string map while running.
+
+This keeps policy at composition boundaries and mechanism inside the kernel. The C ABI stays
+append-only: new fields are read only when `struct_size` reaches them, so older clients retain their
+previous defaults.
+
+## What belongs in the schema
+
+| Category | Location | Reason |
+|---|---|---|
+| Search strategy, resolution, agent dimensions | Schema | Product behavior selected by an integrator |
+| Time, memory, node, triangle and link budgets | Schema | Operational limits that need workload tuning |
+| Diagnostics reservoir sizes and scheduler capacities | Schema | Observability and deployment policy |
+| Mathematical constants and numerical epsilons derived from an algorithm | Source code | Changing them alters correctness assumptions |
+| Enum wire values, ABI sentinels and serialization markers | Protocol declarations | They define compatibility rather than tuning |
+| Tiny local loop widths proven by a data structure | Source code with a named constant | They are implementation invariants |
+| Test fixtures and benchmark sample sizes | Test or benchmark configuration | They do not affect production behavior |
+
+No mutable process-wide configuration singleton is permitted in the native kernel. Dynamic reload,
+when a host needs it, builds a new validated settings snapshot and swaps it only at an owning service
+boundary.
+
+## Compatibility policy
+
+- Schema keys are stable identifiers and are not silently reused.
+- Defaults may evolve only with tests and a documented behavior reason.
+- Removing a public field requires a major ABI revision.
+- Adding an ABI field increments the minor version and preserves the old prefix layout.
+- Platform report formats accept their supported older schema revisions and always write the newest.
+- Generated outputs must be current before formatting, compiling or publishing.
+
+This design follows the same broad principles as typed options/configuration systems used in large
+applications: bind external values at the boundary, validate once, expose cohesive domain options,
+and inject them into services rather than reading ambient mutable state.

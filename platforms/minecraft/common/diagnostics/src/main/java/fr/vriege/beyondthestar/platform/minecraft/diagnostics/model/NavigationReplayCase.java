@@ -18,11 +18,12 @@ public record NavigationReplayCase(
         WorldVector requestedTarget,
         double arrivalTolerance,
         MinecraftNavigationSettings settings) {
-    public static final int CURRENT_SCHEMA_VERSION = 1;
+    public static final int MINIMUM_SCHEMA_VERSION = 1;
+    public static final int CURRENT_SCHEMA_VERSION = 2;
     public static final String MINECRAFT_GROUND_PROFILE = "minecraft-ground-v1";
 
     public NavigationReplayCase {
-        if (schemaVersion != CURRENT_SCHEMA_VERSION) {
+        if (schemaVersion < MINIMUM_SCHEMA_VERSION || schemaVersion > CURRENT_SCHEMA_VERSION) {
             throw new IllegalArgumentException("unsupported replay-case schema version: " + schemaVersion);
         }
         sourceReportId = requireText(sourceReportId, "sourceReportId");

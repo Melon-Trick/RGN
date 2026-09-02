@@ -1,0 +1,185 @@
+package fr.vriege.beyondthestar.internal;
+
+/** Generated cross-language navigation defaults. Do not edit directly. */
+public final class NavigationDefaults {
+    public static final int SCHEMA_VERSION = 1;
+
+    private NavigationDefaults() {}
+
+    public static final class Pathfinding {
+        private Pathfinding() {}
+
+        public static final class Search {
+            public static final int ALGORITHM = 3;
+            public static final int HEURISTIC = 1;
+            public static final float HEURISTIC_WEIGHT = 1.0F;
+            public static final int CONNECTIVITY = 26;
+            public static final long MAXIMUM_EXPANDED_NODES = 250_000L;
+            public static final boolean ALLOW_PARTIAL = false;
+
+            private Search() {}
+        }
+
+        public static final class Traversal {
+            public static final float AGENT_RADIUS = 0.0F;
+            public static final float PREFERRED_CLEARANCE = 0.0F;
+            public static final float CLEARANCE_WEIGHT = 0.0F;
+            public static final float FIXED_TRAVERSAL_COST = 0.0F;
+
+            private Traversal() {}
+        }
+
+        public static final class Routing {
+            public static final float MAXIMUM_INTER_VOLUME_GAP = 0.0F;
+
+            private Routing() {}
+        }
+
+        public static final class PostProcess {
+            public static final boolean SHORTCUT_PATH = true;
+            public static final int SMOOTHING_SUBDIVISIONS = 0;
+            public static final float COST_TOLERANCE = 0.05F;
+            public static final float CORRIDOR_SAMPLE_SPACING = 0.0F;
+
+            private PostProcess() {}
+        }
+
+        public static final class Trajectory {
+            public static final float MAXIMUM_SPEED = 1.0F;
+            public static final float MAXIMUM_LATERAL_ACCELERATION = 1.0F;
+
+            private Trajectory() {}
+        }
+
+        public static final class Hierarchy {
+            public static final boolean ENABLED = true;
+            public static final long MINIMUM_DISTANCE_VOXELS = 32L;
+            public static final long MAXIMUM_EXPANDED_NODES = 50_000L;
+
+            private Hierarchy() {}
+        }
+
+        public static final class Kinematic {
+            public static final float MINIMUM_TURNING_RADIUS = 0.0F;
+            public static final float MAXIMUM_TURN_RADIANS_PER_STEP = 3.14159274F;
+            public static final float MAXIMUM_PITCH_RADIANS = 1.57079637F;
+            public static final float VERTICAL_MOVEMENT_COST_MULTIPLIER = 1.0F;
+            public static final boolean ALLOW_REVERSE = false;
+            public static final float REVERSE_COST_MULTIPLIER = 2.0F;
+            public static final boolean REQUIRE_GOAL_DIRECTION = false;
+            public static final float GOAL_DIRECTION_TOLERANCE_RADIANS = 0.174532925F;
+
+            private Kinematic() {}
+        }
+    }
+
+    public static final class Ground {
+        private Ground() {}
+
+        public static final class Raster {
+            public static final float CELL_SIZE = 0.3F;
+            public static final float CELL_HEIGHT = 0.2F;
+            public static final float MAXIMUM_WALKABLE_SLOPE_DEGREES = 45.0F;
+            public static final int SPAN_MERGE_THRESHOLD = 1;
+
+            private Raster() {}
+        }
+
+        public static final class Agent {
+            public static final float HEIGHT = 2.0F;
+            public static final float RADIUS = 0.5F;
+
+            private Agent() {}
+        }
+
+        public static final class Traversal {
+            public static final float MAXIMUM_CLIMB = 0.5F;
+            public static final float MAXIMUM_JUMP_RISE = 0.5F;
+            public static final float MAXIMUM_JUMP_DISTANCE = 1.5F;
+            public static final float MAXIMUM_FALL_DISTANCE = 0.5F;
+
+            private Traversal() {}
+        }
+
+        public static final class Polygonization {
+            public static final float MAXIMUM_EDGE_LENGTH = 12.0F;
+            public static final float MAXIMUM_EDGE_ERROR = 1.3F;
+            public static final int MINIMUM_REGION_SIZE = 8;
+            public static final int MERGED_REGION_SIZE = 20;
+            public static final int MAXIMUM_VERTICES_PER_POLYGON = 6;
+
+            private Polygonization() {}
+        }
+
+        public static final class Detail {
+            public static final float SAMPLE_DISTANCE = 6.0F;
+            public static final float SAMPLE_MAXIMUM_ERROR = 1.0F;
+
+            private Detail() {}
+        }
+
+        public static final class Budget {
+            public static final long MAXIMUM_TRIANGLES = 5_000_000L;
+            public static final long MAXIMUM_CELL_COUNT = 16_777_216L;
+            public static final long MAXIMUM_PATH_POLYGONS = 2_048L;
+            public static final long MAXIMUM_STRAIGHT_PATH_POINTS = 512L;
+            public static final long MAXIMUM_GENERATED_LINKS = 0L;
+            public static final long CANDIDATE_OVERSAMPLING = 8L;
+            public static final long MAXIMUM_CANDIDATE_LINKS = 262_144L;
+
+            private Budget() {}
+        }
+
+        public static final class Diagnostics {
+            public static final long MAXIMUM_REJECTED_LINKS = 2_048L;
+
+            private Diagnostics() {}
+        }
+    }
+
+    public static final class Runtime {
+        private Runtime() {}
+
+        public static final class Agent {
+            public static final float HEIGHT = 1.8F;
+            public static final float MAXIMUM_SPEED = 2.0F;
+            public static final float MAXIMUM_ACCELERATION = 8.0F;
+            public static final float MAXIMUM_DECELERATION = 12.0F;
+            public static final float MAXIMUM_JERK = 64.0F;
+            public static final float MAXIMUM_TURN_RATE_RADIANS = 3.14159274F;
+
+            private Agent() {}
+        }
+
+        public static final class Controller {
+            public static final float WAYPOINT_TOLERANCE = 0.25F;
+            public static final float LOOK_AHEAD_DISTANCE = 2.0F;
+            public static final float SLOWDOWN_DISTANCE = 2.0F;
+
+            private Controller() {}
+        }
+
+        public static final class Scheduler {
+            public static final long WORKER_COUNT = 2L;
+            public static final long MAXIMUM_QUEUED_QUERIES = 1_024L;
+
+            private Scheduler() {}
+        }
+
+        public static final class Engine {
+            public static final long MAXIMUM_DIAGNOSTIC_RECORDS = 4_096L;
+
+            private Engine() {}
+        }
+
+        public static final class Transition {
+            public static final float MAXIMUM_GAP = 0.0F;
+            public static final float ENDPOINT_INSET = 0.05F;
+            public static final float COST_PER_UNIT = 1.0F;
+            public static final long MAXIMUM_PROVIDER_PAIRS = 4_096L;
+            public static final long MAXIMUM_GENERATED_TRANSITIONS = 4_096L;
+
+            private Transition() {}
+        }
+    }
+}

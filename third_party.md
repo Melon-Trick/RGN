@@ -17,7 +17,7 @@ The current product-facing API, file names and architecture are owned by
 BeyondTheStars. The upstream name is retained here for provenance and in
 legally required notices or stable serialized-format markers only.
 
-## Integrated source
+## Integrated kernel source
 
 | Product area | Upstream | Revision | Licence |
 |---|---|---|---|
@@ -26,7 +26,9 @@ legally required notices or stable serialized-format markers only.
 | `navigation/ground` | [Recast Navigation](https://github.com/recastnavigation/recastnavigation) | `9f4ce64458dfae86e1239c525ddc219c4e9e06f1` | zlib |
 | `navigation/spatial` | [libmorton](https://github.com/Forceflow/libmorton), inherited through the foundation snapshot | foundation revision above | MIT |
 
-The corresponding licence texts are centralized in `native/licenses`. Installation is conditional:
+These implementations are private kernel source: they are built, profiled and evolved inside the
+BeyondTheStars architecture rather than loaded as extension points. That technical ownership does
+not alter source provenance. The corresponding licence texts are centralized in `native/licenses`. Installation is conditional:
 a package receives only the notices for integrated source actually linked by its selected features.
 Only the library code and currently required notices are
 kept; upstream examples, demos, CI metadata, package files and nested `.git`
