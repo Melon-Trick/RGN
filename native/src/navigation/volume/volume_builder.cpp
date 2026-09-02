@@ -6,6 +6,7 @@
 #include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 #include <beyond_the_stars/navigation/volume/volume_builder.h>
 #include <beyond_the_stars/navigation/volume/volume_mutation.h>
+// NOLINTNEXTLINE(misc-include-cleaner): completes Volume::State for direct occupied-set access.
 #include <beyond_the_stars/navigation/volume/volume_state.h>
 
 #include <algorithm>
