@@ -120,7 +120,8 @@ buildAgentFootprint(float agentRadius, float cellSize, int fieldWidth) {
     const float footprintLimitSquared = footprintLimit * footprintLimit;
     AgentFootprintStencil footprint;
     footprint.radius = footprintRadius;
-    footprint.cells.reserve(static_cast<std::size_t>(footprintDiameter * footprintDiameter));
+    const auto footprintDiameterSize = static_cast<std::size_t>(footprintDiameter);
+    footprint.cells.reserve(footprintDiameterSize * footprintDiameterSize);
     for (int offsetZ = -footprintRadius; offsetZ <= footprintRadius; ++offsetZ) {
         for (int offsetX = -footprintRadius; offsetX <= footprintRadius; ++offsetX) {
             const float sampleX = static_cast<float>(offsetX) * cellSize;
@@ -224,10 +225,17 @@ buildAgentFootprint(float agentRadius, float cellSize, int fieldWidth) {
     const float horizontalDistance = std::sqrt(deltaX * deltaX + deltaZ * deltaZ);
     const int samples = std::max(
         4, static_cast<int>(std::ceil(horizontalDistance / std::max(config.cs * 0.4F, 0.025F))));
+    const float progressStep = 1.0F / static_cast<float>(samples);
+    const float inverseCellSize = 1.0F / config.cs;
+    const float inverseCellHeight = 1.0F / config.ch;
+    const float agentHeightCells = settings.agentHeight * inverseCellHeight;
     const float heightChange = end[1] - start[1];
     const float lift =
         jumping ? std::max(config.ch, settings.maximumJumpRise - std::abs(heightChange) * 0.5F)
                 : std::min(0.25F, settings.maximumJumpRise * 0.25F);
+    const float ledgeClearance =
+        jumping ? 0.0F
+                : std::min(0.8F, (settings.agentRadius + config.cs * 0.5F) / horizontalDistance);
     int sweptCenterX{};
     int sweptCenterZ{};
     float sweptBodyBottomCell{};
@@ -244,24 +252,22 @@ buildAgentFootprint(float agentRadius, float cellSize, int fieldWidth) {
                                            sweptBodyTopCell);
     };
     for (int sample = 1; sample < samples; ++sample) {
-        const float progress = static_cast<float>(sample) / static_cast<float>(samples);
+        const float progress = static_cast<float>(sample) * progressStep;
         const float x = start[0] + deltaX * progress;
         const float z = start[2] + deltaZ * progress;
         float feet{};
         if (jumping) {
             feet = start[1] + heightChange * progress + 4.0F * lift * progress * (1.0F - progress);
         } else {
-            const float ledgeClearance =
-                std::min(0.8F, (settings.agentRadius + config.cs * 0.5F) / horizontalDistance);
             const float fallingProgress =
                 std::max(0.0F, progress - ledgeClearance) / (1.0F - ledgeClearance);
             feet = start[1] + heightChange * fallingProgress * fallingProgress;
         }
-        const int centerX = static_cast<int>(std::floor((x - field.bmin[0]) / config.cs));
-        const int centerZ = static_cast<int>(std::floor((z - field.bmin[2]) / config.cs));
-        const float feetCell = (feet - field.bmin[1]) / config.ch;
+        const int centerX = static_cast<int>(std::floor((x - field.bmin[0]) * inverseCellSize));
+        const int centerZ = static_cast<int>(std::floor((z - field.bmin[2]) * inverseCellSize));
+        const float feetCell = (feet - field.bmin[1]) * inverseCellHeight;
         const float bodyBottomCell = feetCell + 0.25F;
-        const float bodyTopCell = feetCell + settings.agentHeight / config.ch - 0.25F;
+        const float bodyTopCell = feetCell + agentHeightCells - 0.25F;
         if (hasSweptCell && centerX == sweptCenterX && centerZ == sweptCenterZ
             && bodyBottomCell <= sweptBodyTopCell && bodyTopCell >= sweptBodyBottomCell) {
             sweptBodyBottomCell = std::min(sweptBodyBottomCell, bodyBottomCell);
