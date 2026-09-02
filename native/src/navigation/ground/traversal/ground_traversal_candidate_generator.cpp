@@ -27,6 +27,12 @@ struct TraversalRayStep {
 struct AgentFootprintCell {
     int offsetX{};
     int offsetZ{};
+    int linearOffset{};
+};
+
+struct AgentFootprintStencil {
+    int radius{};
+    std::vector<AgentFootprintCell> cells;
 };
 
 struct TraversalRay {
@@ -106,20 +112,21 @@ buildTraversalRays(int maximumDistanceCells, float cellSize, float maximumDistan
     return rays;
 }
 
-[[nodiscard]] std::vector<AgentFootprintCell> buildAgentFootprint(float agentRadius,
-                                                                  float cellSize) {
+[[nodiscard]] AgentFootprintStencil
+buildAgentFootprint(float agentRadius, float cellSize, int fieldWidth) {
     const int footprintRadius = static_cast<int>(std::ceil(agentRadius / cellSize));
     const int footprintDiameter = footprintRadius * 2 + 1;
     const float footprintLimit = agentRadius + cellSize * 0.5F;
     const float footprintLimitSquared = footprintLimit * footprintLimit;
-    std::vector<AgentFootprintCell> footprint;
-    footprint.reserve(static_cast<std::size_t>(footprintDiameter * footprintDiameter));
+    AgentFootprintStencil footprint;
+    footprint.radius = footprintRadius;
+    footprint.cells.reserve(static_cast<std::size_t>(footprintDiameter * footprintDiameter));
     for (int offsetZ = -footprintRadius; offsetZ <= footprintRadius; ++offsetZ) {
         for (int offsetX = -footprintRadius; offsetX <= footprintRadius; ++offsetX) {
             const float sampleX = static_cast<float>(offsetX) * cellSize;
             const float sampleZ = static_cast<float>(offsetZ) * cellSize;
             if (sampleX * sampleX + sampleZ * sampleZ <= footprintLimitSquared)
-                footprint.push_back({offsetX, offsetZ});
+                footprint.cells.push_back({offsetX, offsetZ, offsetX + offsetZ * fieldWidth});
         }
     }
     return footprint;
@@ -170,14 +177,10 @@ buildTraversalRays(int maximumDistanceCells, float cellSize, float maximumDistan
 }
 
 [[nodiscard]] bool columnIntersectsAgent(const btsGroundBuildHeightfield& field,
-                                         int x,
-                                         int z,
+                                         int columnIndex,
                                          float bodyBottomCell,
                                          float bodyTopCell) noexcept {
-    if (!inside(field, x, z))
-        return true;
-    for (const btsGroundBuildSpan* span = field.spans[x + z * field.width]; span;
-         span = span->next) {
+    for (const btsGroundBuildSpan* span = field.spans[columnIndex]; span; span = span->next) {
         if (static_cast<float>(span->smax) > bodyBottomCell
             && static_cast<float>(span->smin) < bodyTopCell)
             return true;
@@ -186,21 +189,33 @@ buildTraversalRays(int maximumDistanceCells, float cellSize, float maximumDistan
 }
 
 [[nodiscard]] bool footprintIntersectsAgent(const btsGroundBuildHeightfield& field,
-                                            const std::vector<AgentFootprintCell>& footprint,
+                                            const AgentFootprintStencil& footprint,
                                             int centerX,
                                             int centerZ,
                                             float bodyBottomCell,
                                             float bodyTopCell) noexcept {
-    return std::ranges::any_of(footprint, [&](const AgentFootprintCell& cell) {
-        return columnIntersectsAgent(
-            field, centerX + cell.offsetX, centerZ + cell.offsetZ, bodyBottomCell, bodyTopCell);
+    const bool entirelyInside = centerX >= footprint.radius && centerZ >= footprint.radius
+                                && centerX + footprint.radius < field.width
+                                && centerZ + footprint.radius < field.height;
+    if (entirelyInside) {
+        const int centerIndex = centerX + centerZ * field.width;
+        return std::ranges::any_of(footprint.cells, [&](const AgentFootprintCell& cell) {
+            return columnIntersectsAgent(
+                field, centerIndex + cell.linearOffset, bodyBottomCell, bodyTopCell);
+        });
+    }
+    return std::ranges::any_of(footprint.cells, [&](const AgentFootprintCell& cell) {
+        const int x = centerX + cell.offsetX;
+        const int z = centerZ + cell.offsetZ;
+        return !inside(field, x, z)
+               || columnIntersectsAgent(field, x + z * field.width, bodyBottomCell, bodyTopCell);
     });
 }
 
 [[nodiscard]] bool trajectoryClear(const btsGroundBuildHeightfield& field,
                                    const btsGroundBuildConfig& config,
                                    const GroundBuildSettings& settings,
-                                   const std::vector<AgentFootprintCell>& footprint,
+                                   const AgentFootprintStencil& footprint,
                                    const std::array<float, 3>& start,
                                    const std::array<float, 3>& end,
                                    bool jumping) noexcept {
@@ -305,7 +320,8 @@ TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heig
         1, static_cast<int>(std::floor(std::max(settings.agentRadius, config.cs) / config.cs)));
     const auto traversalRays =
         buildTraversalRays(maximumDistanceCells, config.cs, settings.maximumJumpDistance);
-    const auto agentFootprint = buildAgentFootprint(settings.agentRadius, config.cs);
+    const auto agentFootprint =
+        buildAgentFootprint(settings.agentRadius, config.cs, heightfield.width);
 
     const auto appendDirected = [&](int x,
                                     int z,
