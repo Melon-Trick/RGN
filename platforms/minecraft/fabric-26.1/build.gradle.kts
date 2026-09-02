@@ -1,7 +1,7 @@
 import org.gradle.api.tasks.JavaExec
 
 plugins {
-    id("net.fabricmc.fabric-loom-remap")
+    id("net.fabricmc.fabric-loom")
 }
 
 val repositoryRoot = rootProject.layout.projectDirectory.dir("../..")
@@ -86,14 +86,13 @@ val verifyNativeLibrary = tasks.register("verifyNativeLibrary") {
 }
 
 base {
-    archivesName = "beyond-the-stars-minecraft-fabric-1.21.11"
+    archivesName = "beyond-the-stars-minecraft-fabric-26.1"
 }
 
 dependencies {
     minecraft("com.mojang:minecraft:${property("minecraft_version")}")
-    mappings(loom.officialMojangMappings())
-    modImplementation("net.fabricmc:fabric-loader:${property("fabric_loader_version")}")
-    modImplementation("net.fabricmc.fabric-api:fabric-api:${property("fabric_api_version")}")
+    implementation("net.fabricmc:fabric-loader:${property("fabric_loader_version")}")
+    implementation("net.fabricmc.fabric-api:fabric-api:${property("fabric_api_version")}")
 
     implementation(project(":common:contracts"))
     implementation(project(":common:runtime"))

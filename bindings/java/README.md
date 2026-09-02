@@ -1,6 +1,6 @@
 # BeyondTheStars Java SDK
 
-The Java package is a typed Java 22+ facade over native ABI 1.10. It uses the
+The Java package is a typed Java 25+ facade over native ABI 1.10. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `bts_native_get_api`; it has no JNI glue and exposes no
 native pointer.
@@ -29,7 +29,7 @@ On Windows, from the repository root:
 ```
 
 The runner locates or builds `BeyondTheStars::CAPI` and the native ABI-layout
-verifier, compiles every Java source with Java 22 compatibility and
+verifier, compiles every Java source with Java 25 compatibility and
 `-Xlint:all -Werror`, then executes the complete dependency-free contract and
 integration suite against the real DLL. An explicit binary can be selected
 with:

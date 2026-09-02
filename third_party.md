@@ -79,8 +79,8 @@ official SHA-256 checksum, and CI validates the checked-in wrapper JAR against
 Gradle's official checksum registry. Gradle is build tooling and is not
 packaged into the Java SDK artifacts or the native runtime.
 
-The Minecraft platform compiles against Minecraft Java Edition 1.21.11 using
-Fabric Loader 0.19.3, Fabric API 0.141.6+1.21.11 and Fabric Loom 1.17.20.
+The Minecraft platform compiles against Minecraft Java Edition 26.1 using
+Fabric Loader 0.19.5, Fabric API 0.145.1+26.1 and the non-remapping Fabric Loom 1.17.20 plugin.
 Minecraft is downloaded only into the developer/CI Gradle cache and is not
 redistributed by this repository. Loader and API remain declared runtime mod
 dependencies; Loom is build tooling. Their upstream licence metadata is

@@ -99,7 +99,7 @@ if (-not $AbiLayoutTool -or -not (Test-Path -LiteralPath $AbiLayoutTool -PathTyp
 }
 $AbiLayoutTool = (Resolve-Path -LiteralPath $AbiLayoutTool).Path
 
-$minimumJava = 22
+$minimumJava = 25
 $javaVersion = (& java -version 2>&1 | Select-Object -First 1) -replace '.*"([0-9]+).*', '$1'
 if ([int]$javaVersion -lt $minimumJava) {
     throw "JDK $minimumJava or newer is required; detected Java $javaVersion."
@@ -112,9 +112,9 @@ New-Item -ItemType Directory -Force -Path $mainOutput, $testOutput | Out-Null
 $mainSources = @(Get-ChildItem -LiteralPath (Join-Path $bindingRoot 'src\main\java') -Filter '*.java' -File -Recurse | ForEach-Object FullName)
 $testSources = @(Get-ChildItem -LiteralPath (Join-Path $bindingRoot 'src\test\java') -Filter '*.java' -File -Recurse | ForEach-Object FullName)
 
-& javac --release 22 -Xlint:all -Werror -d $mainOutput $mainSources
+& javac --release 25 -Xlint:all -Werror -d $mainOutput $mainSources
 if ($LASTEXITCODE -ne 0) { throw 'Java binding compilation failed.' }
-& javac --release 22 -Xlint:all -Werror -cp $mainOutput -d $testOutput $testSources
+& javac --release 25 -Xlint:all -Werror -cp $mainOutput -d $testOutput $testSources
 if ($LASTEXITCODE -ne 0) { throw 'Java binding test compilation failed.' }
 
 $classPath = "$mainOutput$([IO.Path]::PathSeparator)$testOutput"

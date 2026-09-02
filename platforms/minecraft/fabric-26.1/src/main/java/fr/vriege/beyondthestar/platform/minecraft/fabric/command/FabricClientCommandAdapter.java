@@ -6,8 +6,8 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import fr.vriege.beyondthestar.platform.minecraft.command.CommandInvocation;
 import fr.vriege.beyondthestar.platform.minecraft.command.CommandSpec;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.commands.SharedSuggestionProvider;
 
@@ -33,9 +33,9 @@ public final class FabricClientCommandAdapter {
     private static ArgumentBuilder<FabricClientCommandSource, ?> toBuilder(CommandSpec spec) {
         ArgumentBuilder<FabricClientCommandSource, ?> builder =
                 switch (spec.kind()) {
-                    case LITERAL -> ClientCommandManager.literal(spec.name());
+                    case LITERAL -> ClientCommands.literal(spec.name());
                     case WORD ->
-                        ClientCommandManager.argument(spec.name(), StringArgumentType.word())
+                        ClientCommands.argument(spec.name(), StringArgumentType.word())
                                 .suggests((context, suggestions) ->
                                         SharedSuggestionProvider.suggest(spec.suggestions(), suggestions));
                     case DOUBLE -> decimalArgument(spec);
@@ -50,11 +50,11 @@ public final class FabricClientCommandAdapter {
 
     private static ArgumentBuilder<FabricClientCommandSource, ?> decimalArgument(CommandSpec spec) {
         if (spec.minimum().isPresent() && spec.maximum().isPresent()) {
-            return ClientCommandManager.argument(
+            return ClientCommands.argument(
                     spec.name(),
                     DoubleArgumentType.doubleArg(
                             spec.minimum().getAsDouble(), spec.maximum().getAsDouble()));
         }
-        return ClientCommandManager.argument(spec.name(), DoubleArgumentType.doubleArg());
+        return ClientCommands.argument(spec.name(), DoubleArgumentType.doubleArg());
     }
 }

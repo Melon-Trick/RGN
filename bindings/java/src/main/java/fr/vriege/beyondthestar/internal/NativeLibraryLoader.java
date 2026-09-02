@@ -12,6 +12,7 @@ public final class NativeLibraryLoader {
 
     private NativeLibraryLoader() {}
 
+    @SuppressWarnings("restricted") // The SDK's explicit native boundary; callers still opt in at launch.
     public static Path load(Path requested) {
         Path library = canonical(requested);
         if (!Files.isRegularFile(library)) {

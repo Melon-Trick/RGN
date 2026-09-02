@@ -8,7 +8,7 @@ import fr.vriege.beyondthestar.platform.minecraft.presentation.hud.HudTextFitter
 import fr.vriege.beyondthestar.platform.minecraft.presentation.hud.HudTheme;
 import java.util.Objects;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** Responsive layout and clipping backend for immutable {@link HudPanel} models. */
 public final class HudPanelRenderer {
@@ -20,7 +20,8 @@ public final class HudPanelRenderer {
     }
 
     /** Draws a panel whose measured bounds can never exceed the current GUI viewport. */
-    public void render(GuiGraphics graphics, Font font, int left, int top, int preferredWidth, HudPanel panel) {
+    public void render(
+            GuiGraphicsExtractor graphics, Font font, int left, int top, int preferredWidth, HudPanel panel) {
         Objects.requireNonNull(graphics, "graphics");
         Objects.requireNonNull(font, "font");
         Objects.requireNonNull(panel, "panel");
@@ -77,8 +78,8 @@ public final class HudPanelRenderer {
         return theme.padding() * 2 + theme.rowHeight() * (1 + panel.elements().size());
     }
 
-    private void drawText(GuiGraphics graphics, Font font, String text, int x, int y, int width, int color) {
+    private void drawText(GuiGraphicsExtractor graphics, Font font, String text, int x, int y, int width, int color) {
         String fitted = HudTextFitter.fit(text, width, font::width);
-        graphics.drawString(font, fitted, x, y, color, theme.textShadow());
+        graphics.text(font, fitted, x, y, color, theme.textShadow());
     }
 }

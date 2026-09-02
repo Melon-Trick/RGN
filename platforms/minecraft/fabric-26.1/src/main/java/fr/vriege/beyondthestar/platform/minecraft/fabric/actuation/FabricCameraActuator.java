@@ -4,7 +4,7 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.camera.CameraActuatio
 import fr.vriege.beyondthestar.platform.minecraft.event.camera.CameraActuationEvent;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.EventRouter;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformModule;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 
@@ -16,10 +16,10 @@ public final class FabricCameraActuator implements PlatformModule {
     @Override
     public void install(EventRouter router) {
         router.subscribe(CameraActuationEvent.class, 0, (event, publisher) -> accept(event.actuation()));
-        WorldRenderEvents.END_EXTRACTION.register(context -> {
+        LevelRenderEvents.END_EXTRACTION.register(context -> {
             LocalPlayer player = Minecraft.getInstance().player;
             if (player != null) {
-                apply(player, context.tickCounter().getGameTimeDeltaPartialTick(false));
+                apply(player, context.deltaTracker().getGameTimeDeltaPartialTick(false));
             }
         });
     }

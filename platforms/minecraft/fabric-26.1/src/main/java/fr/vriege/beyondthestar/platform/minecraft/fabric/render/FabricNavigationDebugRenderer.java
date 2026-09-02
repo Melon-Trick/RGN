@@ -7,7 +7,7 @@ import java.util.Objects;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 
 /** Connects common debug presentation models to Fabric's HUD and world-render callbacks. */
@@ -32,7 +32,7 @@ public final class FabricNavigationDebugRenderer {
         new FabricWorldSceneRenderer(presenter::scene).install();
     }
 
-    private void renderHud(GuiGraphics graphics, net.minecraft.client.DeltaTracker deltaTracker) {
+    private void renderHud(GuiGraphicsExtractor graphics, net.minecraft.client.DeltaTracker deltaTracker) {
         if (!presenter.enabled()) {
             return;
         }

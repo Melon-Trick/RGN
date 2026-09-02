@@ -124,8 +124,8 @@ public final class FabricWorldCaptureModule implements PlatformModule {
             startY = start.getY();
             requestedTarget = target;
             routeChunks = route(
-                    new ChunkPos(start),
-                    new ChunkPos(BlockPos.containing(target.x(), target.y(), target.z())),
+                    ChunkPos.containing(start),
+                    ChunkPos.containing(BlockPos.containing(target.x(), target.y(), target.z())),
                     settings.maximumRouteChunks());
             chunks = expand(routeChunks, settings.corridorPaddingChunks());
             int targetY =
@@ -146,7 +146,7 @@ public final class FabricWorldCaptureModule implements PlatformModule {
             CollisionContext collisionContext = CollisionContext.of(player);
             while (chunkIndex < chunks.size() && visited < budget) {
                 ChunkPos chunk = chunks.get(chunkIndex);
-                if (!level.hasChunk(chunk.x, chunk.z)) {
+                if (!level.hasChunk(chunk.x(), chunk.z())) {
                     advanceChunk();
                     continue;
                 }
@@ -198,10 +198,10 @@ public final class FabricWorldCaptureModule implements PlatformModule {
                     .mapToInt(chunk -> chunk.getMaxBlockZ() + 1)
                     .max()
                     .orElseThrow();
-            ChunkPos requestedChunk =
-                    new ChunkPos(BlockPos.containing(requestedTarget.x(), requestedTarget.y(), requestedTarget.z()));
+            ChunkPos requestedChunk = ChunkPos.containing(
+                    BlockPos.containing(requestedTarget.x(), requestedTarget.y(), requestedTarget.z()));
             ChunkPos routeEnd = routeChunks.get(routeChunks.size() - 1);
-            boolean finalTarget = routeEnd.equals(requestedChunk) && level.hasChunk(routeEnd.x, routeEnd.z);
+            boolean finalTarget = routeEnd.equals(requestedChunk) && level.hasChunk(routeEnd.x(), routeEnd.z());
             WorldVector planningTarget = finalTarget ? requestedTarget : frontierTarget();
             return new WorldGeometry(
                     new WorldVector(minimumX, minimumY, minimumZ),
@@ -231,7 +231,7 @@ public final class FabricWorldCaptureModule implements PlatformModule {
             List<WorldCaptureChunk> result = new ArrayList<>(chunks.size());
             for (int index = 0; index < chunks.size(); ++index) {
                 ChunkPos chunk = chunks.get(index);
-                boolean loaded = level.hasChunk(chunk.x, chunk.z);
+                boolean loaded = level.hasChunk(chunk.x(), chunk.z());
                 CaptureChunkState state;
                 if (!loaded) {
                     state = CaptureChunkState.UNAVAILABLE;
@@ -276,7 +276,7 @@ public final class FabricWorldCaptureModule implements PlatformModule {
         private WorldVector frontierTarget() {
             ChunkPos frontier = routeChunks.get(0);
             for (ChunkPos chunk : routeChunks) {
-                if (!level.hasChunk(chunk.x, chunk.z)) {
+                if (!level.hasChunk(chunk.x(), chunk.z())) {
                     break;
                 }
                 frontier = chunk;
@@ -294,16 +294,16 @@ public final class FabricWorldCaptureModule implements PlatformModule {
 
         private static List<ChunkPos> route(ChunkPos start, ChunkPos goal, int maximumChunks) {
             List<ChunkPos> result = new ArrayList<>();
-            int x = start.x;
-            int z = start.z;
-            int dx = Math.abs(goal.x - x);
-            int dz = Math.abs(goal.z - z);
-            int stepX = Integer.compare(goal.x, x);
-            int stepZ = Integer.compare(goal.z, z);
+            int x = start.x();
+            int z = start.z();
+            int dx = Math.abs(goal.x() - x);
+            int dz = Math.abs(goal.z() - z);
+            int stepX = Integer.compare(goal.x(), x);
+            int stepZ = Integer.compare(goal.z(), z);
             int error = dx - dz;
             while (true) {
                 result.add(new ChunkPos(x, z));
-                if ((x == goal.x && z == goal.z) || result.size() == maximumChunks) {
+                if ((x == goal.x() && z == goal.z()) || result.size() == maximumChunks) {
                     return List.copyOf(result);
                 }
                 int doubled = error * 2;
@@ -323,7 +323,7 @@ public final class FabricWorldCaptureModule implements PlatformModule {
             for (ChunkPos chunk : route) {
                 for (int offsetX = -padding; offsetX <= padding; ++offsetX) {
                     for (int offsetZ = -padding; offsetZ <= padding; ++offsetZ) {
-                        result.add(new ChunkPos(chunk.x + offsetX, chunk.z + offsetZ));
+                        result.add(new ChunkPos(chunk.x() + offsetX, chunk.z() + offsetZ));
                     }
                 }
             }

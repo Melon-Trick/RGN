@@ -219,7 +219,7 @@ public final class BeyondTheStarsCommandCatalog {
     private static void feedback(String message) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player != null) {
-            minecraft.player.displayClientMessage(Component.literal(message), false);
+            minecraft.player.sendSystemMessage(Component.literal(message));
         }
     }
 

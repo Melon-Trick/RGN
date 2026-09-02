@@ -57,7 +57,7 @@ final class NavigationFailureReporterTest {
                     reports.add(report);
                     return "/reports/" + report.id() + ".json";
                 },
-                Map.of("minecraftVersion", "1.21.11"),
+                Map.of("minecraftVersion", "26.1"),
                 Clock.fixed(CAPTURE_TIME, ZoneOffset.UTC));
         PlatformRuntime runtime = PlatformRuntime.builder()
                 .install(reporter)
@@ -125,7 +125,7 @@ final class NavigationFailureReporterTest {
         assertNotNull(report.blockage());
         assertNotNull(report.replayCase());
         assertEquals(1, report.replayCase().geometry().triangleCount());
-        assertEquals("1.21.11", report.environment().get("minecraftVersion"));
+        assertEquals("26.1", report.environment().get("minecraftVersion"));
         assertEquals(1, published.size());
         assertTrue(published.getFirst().persisted());
         assertTrue(published.getFirst().destination().endsWith(report.id() + ".json"));

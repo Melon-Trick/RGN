@@ -7,7 +7,7 @@
  * exposes volume construction, synchronous and asynchronous pathfinding, immutable world
  * snapshots, continuous trajectories and movement-command generation without exposing raw native
  * pointers. The implementation uses the standard Java Foreign Function and Memory API introduced
- * in Java 22; it does not require JNI, generated JNI headers or a Java-specific native shim.</p>
+ * in Java 25; it does not require JNI, generated JNI headers or a Java-specific native shim.</p>
  *
  * <p>The public API deliberately models native ownership. Every object that owns a native handle
  * implements {@link java.lang.AutoCloseable}. Applications should therefore use
@@ -18,7 +18,7 @@
  * <h2>Runtime requirements and loading</h2>
  *
  * <ul>
- *   <li>JDK 22 or newer;</li>
+ *   <li>JDK 25 or newer;</li>
  *   <li>a BeyondTheStars C API library implementing ABI 1.10 or newer within ABI major 1;</li>
  *   <li>native access enabled for this module, or for {@code ALL-UNNAMED} when using the classpath;
  *   </li>

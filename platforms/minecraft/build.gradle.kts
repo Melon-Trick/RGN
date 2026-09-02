@@ -4,7 +4,7 @@ import fr.vriege.beyondthestar.buildlogic.VerifyMinecraftArchitecture
 plugins {
     base
     id("com.diffplug.spotless") version "8.10.0" apply false
-    id("net.fabricmc.fabric-loom-remap") version "1.17.20" apply false
+    id("net.fabricmc.fabric-loom") version "1.17.20" apply false
 }
 
 group = "fr.vriege.beyondthestar.platform.minecraft"
@@ -49,7 +49,7 @@ subprojects {
         }
 
         tasks.withType<JavaCompile>().configureEach {
-            options.release = 22
+            options.release = 25
             options.encoding = "UTF-8"
             options.compilerArgs.addAll(listOf("-Xlint:all", "-Werror"))
         }
@@ -69,7 +69,7 @@ val verifyArchitectureTask = tasks.register<VerifyMinecraftArchitecture>("verify
     description = "Verifies Minecraft platform module and package boundaries."
 
     sourceFiles.from(fileTree(layout.projectDirectory) {
-        include("common/**/*.java", "common/**/*.gradle.kts", "fabric-1.21.11/**/*.java")
+        include("common/**/*.java", "common/**/*.gradle.kts", "fabric-26.1/**/*.java")
         exclude("**/build/**", "**/.gradle/**")
     })
     sourceRoot.set(layout.projectDirectory.asFile.absolutePath)

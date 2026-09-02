@@ -1,7 +1,7 @@
 # BeyondTheStars
 
 BeyondTheStars is an engine-agnostic navigation stack. The repository contains
-its C++20 implementation as the `native` package, a Java 22+ SDK under
+its C++20 implementation as the `native` package, a Java 25+ SDK under
 `bindings/java`, and engine/game adapters under `platforms`. The Java package
 targets the stable C ABI without binding to compiler-specific C++ symbols. A
 future JavaScript binding can use the same contract independently.
@@ -78,7 +78,7 @@ deployment, Javadoc and lifecycle guidance.
 
 ## Platforms
 
-`platforms/minecraft` is a Java 22 multi-module, event-first Fabric 1.21.11
+`platforms/minecraft` is a Java 25 multi-module, event-first Fabric 26.1
 adapter. Its Fabric module is only a game hook: navigation, world-relative
 movement and smooth camera policy remain independently testable modules with
 no Minecraft types. Build every module and the remapped mod with:

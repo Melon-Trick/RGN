@@ -1,8 +1,8 @@
 # BeyondTheStars Minecraft platform
 
 This directory is an isolated, event-first host for exercising BeyondTheStars
-inside Minecraft Java Edition 1.21.11. Minecraft and Fabric types are confined
-to `fabric-1.21.11`; every other module compiles and tests without launching the
+inside Minecraft Java Edition 26.1. Minecraft and Fabric types are confined
+to `fabric-26.1`; every other module compiles and tests without launching the
 game.
 
 ## Structure
@@ -19,13 +19,13 @@ game.
 - `common/diagnostics`: structured reports, codecs and persistence sinks.
 - `common/presentation`: host-neutral HUD, 3D scene and navigation presentation models.
 - `common/testkit`: reusable recorders plus platform-level deterministic tests.
-- `fabric-1.21.11`: thin Fabric entrypoint, rendering, capture and actuation adapters.
+- `fabric-26.1`: thin Fabric entrypoint, rendering, capture and actuation adapters.
 
 Gradle mirrors that ownership hierarchy through coordinates such as
 `:common:runtime` and `:common:navigation`. The executable Fabric adapter remains
 visibly separate and is the only layer allowed to import Minecraft or Fabric.
 
-The game must be launched with Java 22 or newer and
+The game must be launched with Java 25 or newer and
 `--enable-native-access=ALL-UNNAMED` because the native SDK uses the stable Java
 Foreign Function and Memory API.
 
@@ -38,7 +38,7 @@ From the repository root on Windows:
 ```
 
 The remapped mod is written to
-`fabric-1.21.11/build/libs/beyond-the-stars-minecraft-fabric-1.21.11-0.1.0-SNAPSHOT.jar`.
+`fabric-26.1/build/libs/beyond-the-stars-minecraft-fabric-26.1-0.1.0-SNAPSHOT.jar`.
 Unit and contract tests do not start Minecraft.
 
 ## Run the development client
@@ -50,7 +50,7 @@ enabled:
 .\platforms\minecraft\run_client.ps1
 ```
 
-Gradle's `fabric-1.21.11:runClient` task owns an isolated, full-stack native
+Gradle's `fabric-26.1:runClient` task owns an isolated, full-stack native
 runtime build for the current host. It configures and incrementally rebuilds
 that runtime before every launch, then injects its exact absolute path. This
 prevents a stale DLL or shared object from a different preset or ABI from being

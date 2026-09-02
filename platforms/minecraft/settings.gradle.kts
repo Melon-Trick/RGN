@@ -30,7 +30,7 @@ val commonModules = listOf(
 )
 commonModules.forEach { module -> include("common:$module") }
 
-include("fabric-1.21.11")
+include("fabric-26.1")
 
 includeBuild("../../bindings/java") {
     dependencySubstitution {

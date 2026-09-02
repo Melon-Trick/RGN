@@ -40,11 +40,11 @@ if ($NativeLibrary) {
 }
 
 $javaVersion = (& java -version 2>&1 | Select-Object -First 1) -replace '.*"([0-9]+).*', '$1'
-if ([int]$javaVersion -lt 22) {
-    throw "JDK 22 or newer is required; detected Java $javaVersion."
+if ([int]$javaVersion -lt 25) {
+    throw "JDK 25 or newer is required; detected Java $javaVersion."
 }
 
-$gradleArguments = @('-p', $platformRoot, ':fabric-1.21.11:runClient')
+$gradleArguments = @('-p', $platformRoot, ':fabric-26.1:runClient')
 if ($NativeLibrary) {
     $gradleArguments += "-PnativeLibrary=$NativeLibrary"
 }

@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Supplier;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.gizmos.Gizmo;
 import net.minecraft.gizmos.GizmoPrimitives;
 import net.minecraft.gizmos.GizmoProperties;
@@ -37,7 +37,7 @@ public final class FabricWorldSceneRenderer {
 
     /** Registers one extraction callback; the supplied scene may change between frames. */
     public void install() {
-        WorldRenderEvents.END_EXTRACTION.register(context -> {
+        LevelRenderEvents.END_EXTRACTION.register(context -> {
             WorldScene scene = sceneSupplier.get();
             if (scene == null || scene.primitives().isEmpty()) {
                 return;
@@ -46,8 +46,8 @@ public final class FabricWorldSceneRenderer {
                 compiledScene = CompiledScene.compile(scene, compiledScene);
                 sourceScene = scene;
             }
-            float tickDelta = context.tickCounter().getGameTimeDeltaPartialTick(false);
-            Gizmos.TemporaryCollection collection = context.worldRenderer().collectPerFrameGizmos();
+            float tickDelta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
+            Gizmos.TemporaryCollection collection = context.levelRenderer().collectPerFrameGizmos();
             try {
                 compiledScene.renderStaticGeometry();
                 for (WorldPrimitive primitive : compiledScene.individualPrimitives()) {

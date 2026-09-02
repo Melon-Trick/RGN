@@ -52,8 +52,8 @@ if [[ ! -f "${abi_layout_tool}" ]]; then
 fi
 
 java_major="$(java -version 2>&1 | head -n 1 | sed -E 's/.*"([0-9]+).*/\1/')"
-if (( java_major < 22 )); then
-    echo "JDK 22 or newer is required; detected Java ${java_major}." >&2
+if (( java_major < 25 )); then
+    echo "JDK 25 or newer is required; detected Java ${java_major}." >&2
     exit 1
 fi
 
@@ -67,8 +67,8 @@ test_sources=()
 while IFS= read -r source; do
     test_sources+=("${source}")
 done < <(find "${binding_root}/src/test/java" -name '*.java' -type f | sort)
-javac --release 22 -Xlint:all -Werror -d "${output_root}/main" "${main_sources[@]}"
-javac --release 22 -Xlint:all -Werror -cp "${output_root}/main" \
+javac --release 25 -Xlint:all -Werror -d "${output_root}/main" "${main_sources[@]}"
+javac --release 25 -Xlint:all -Werror -cp "${output_root}/main" \
     -d "${output_root}/test" "${test_sources[@]}"
 java --enable-native-access=ALL-UNNAMED \
     -Dbeyondthestars.native.library="${native_library}" \
