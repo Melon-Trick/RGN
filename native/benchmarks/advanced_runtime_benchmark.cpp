@@ -1,6 +1,7 @@
 #include <beyond_the_stars/navigation/navigation.h>
 
 #include <chrono>
+#include <cmath>
 #include <cstdlib>
 #include <iostream>
 #include <ratio>
@@ -59,5 +60,5 @@ int main() {
               << "spatial_ms=" << queryElapsed.count() << '\n'
               << "projected=" << projected << '\n'
               << "checksum=" << checksum << '\n';
-    return EXIT_SUCCESS;
+    return projected != 0 && std::isfinite(checksum) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

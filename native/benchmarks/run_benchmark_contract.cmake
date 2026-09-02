@@ -1,0 +1,45 @@
+if(NOT DEFINED BTS_BENCHMARK_EXECUTABLE OR NOT EXISTS "${BTS_BENCHMARK_EXECUTABLE}")
+    message(FATAL_ERROR "Benchmark executable is missing: ${BTS_BENCHMARK_EXECUTABLE}")
+endif()
+if(NOT DEFINED BTS_BENCHMARK_BASELINE OR NOT EXISTS "${BTS_BENCHMARK_BASELINE}")
+    message(FATAL_ERROR "Reviewed benchmark baseline is missing: ${BTS_BENCHMARK_BASELINE}")
+endif()
+
+execute_process(
+    COMMAND "${BTS_BENCHMARK_EXECUTABLE}"
+    RESULT_VARIABLE benchmark_result
+    OUTPUT_VARIABLE benchmark_output
+    ERROR_VARIABLE benchmark_error
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_STRIP_TRAILING_WHITESPACE)
+if(NOT benchmark_result EQUAL 0)
+    message(FATAL_ERROR
+        "Benchmark contract failed with exit code ${benchmark_result}.\n"
+        "stdout:\n${benchmark_output}\n"
+        "stderr:\n${benchmark_error}")
+endif()
+
+file(STRINGS "${BTS_BENCHMARK_BASELINE}" baseline_lines)
+string(REPLACE "\r\n" "\n" benchmark_output "${benchmark_output}")
+string(REPLACE "\r" "\n" benchmark_output "${benchmark_output}")
+string(REPLACE "\n" ";" result_lines "${benchmark_output}")
+
+set(baseline_keys "")
+foreach(line IN LISTS baseline_lines)
+    string(REGEX REPLACE "=.*$" "" key "${line}")
+    list(APPEND baseline_keys "${key}")
+endforeach()
+set(result_keys "")
+foreach(line IN LISTS result_lines)
+    string(REGEX REPLACE "=.*$" "" key "${line}")
+    list(APPEND result_keys "${key}")
+endforeach()
+
+if(NOT "${baseline_keys}" STREQUAL "${result_keys}")
+    message(FATAL_ERROR
+        "Benchmark output schema differs from its reviewed baseline.\n"
+        "Expected keys: ${baseline_keys}\n"
+        "Actual keys: ${result_keys}")
+endif()
+
+message(STATUS "${benchmark_output}")

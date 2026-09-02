@@ -150,6 +150,17 @@ jobs:
       - name: Test sanitizers
         run: ctest --test-dir build/native-sanitize --output-on-failure
 
+  benchmark-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure optimized benchmark contracts
+        run: cmake --preset native-performance
+      - name: Build and verify every native benchmark
+        run: >-
+          cmake --build --preset native-performance --parallel 2
+          --target beyond-the-stars.verify-benchmarks
+
   thread-sanitized-runtime:
     runs-on: ubuntu-latest
     steps:

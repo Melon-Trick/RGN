@@ -68,5 +68,5 @@ int main() {
               << "first_detach_and_write_us=" << firstDetachUs << '\n'
               << "first_dynamic_detach_and_write_us=" << firstDynamicDetachUs << '\n'
               << "revision_checksum=" << checksum << '\n';
-    return EXIT_SUCCESS;
+    return snapshots.size() == captureCount && checksum != 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }

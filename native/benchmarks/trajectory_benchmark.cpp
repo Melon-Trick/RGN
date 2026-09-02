@@ -44,5 +44,5 @@ int main() {
               << "build_and_sample_ms=" << elapsed.count() << '\n'
               << "mean_samples=" << static_cast<double>(sampleCount) / iterationCount << '\n'
               << "checksum=" << checksum << '\n';
-    return EXIT_SUCCESS;
+    return sampleCount != 0 && checksum != 0.0F ? EXIT_SUCCESS : EXIT_FAILURE;
 }

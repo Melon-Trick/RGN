@@ -86,10 +86,12 @@ int main() {
                          + static_cast<double>(state->velocity.y) * 13.0
                          + static_cast<double>(state->velocity.z) * 17.0;
     }
+    const bool crowdComplete = crowdAgents.size() == crowdSize;
 #else
     constexpr std::size_t crowdSize{};
     const double crowdMs{};
     const double crowdChecksum{};
+    constexpr bool crowdComplete = true;
 #endif
 
     std::cout << "snapshot_ms=" << snapshotMs << '\n'
@@ -100,5 +102,5 @@ int main() {
               << "crowd_steps=" << crowdSteps << '\n'
               << "crowd_total_ms=" << crowdMs << '\n'
               << "crowd_checksum=" << crowdChecksum << '\n';
-    return completed > 0 ? EXIT_SUCCESS : EXIT_FAILURE;
+    return completed == queryCount && crowdComplete ? EXIT_SUCCESS : EXIT_FAILURE;
 }

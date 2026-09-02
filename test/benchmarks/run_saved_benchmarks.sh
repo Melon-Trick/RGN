@@ -25,12 +25,26 @@ cmake --build "${native_build_directory}" --parallel
 
 native_output="${output_directory}/native"
 mkdir -p "${native_output}"
-while IFS= read -r source; do
-  benchmark="${source%_benchmark.cpp}"
-  benchmark="${benchmark//_/-}"
-  "${native_build_directory}/native/benchmarks/beyond-the-stars.${benchmark}-benchmark" \
-    > "${native_output}/${benchmark}.txt"
-done < <(
-  find "${repository_root}/native/benchmarks" -maxdepth 1 -type f \
-    -name '*_benchmark.cpp' -printf '%f\n' | sort
-)
+manifest="${native_build_directory}/native/benchmarks/benchmark-manifest-Release.txt"
+if [[ ! -f "${manifest}" ]]; then
+  echo "Native benchmark manifest is missing: ${manifest}" >&2
+  exit 1
+fi
+while IFS='|' read -r benchmark benchmark_executable; do
+  [[ -n "${benchmark}" ]] || continue
+  if [[ ! -x "${benchmark_executable}" ]]; then
+    echo "Native benchmark executable is missing: ${benchmark_executable}" >&2
+    exit 1
+  fi
+  result="${native_output}/${benchmark}.txt"
+  baseline="${repository_root}/test/benchmarks/baselines/native/${benchmark}.txt"
+  if [[ ! -f "${baseline}" ]]; then
+    echo "Reviewed native benchmark baseline is missing: ${baseline}" >&2
+    exit 1
+  fi
+  "${benchmark_executable}" > "${result}"
+  if ! diff -u <(sed 's/=.*//' "${baseline}") <(sed 's/=.*//' "${result}"); then
+    echo "Native benchmark output schema changed: ${benchmark}" >&2
+    exit 1
+  fi
+done < "${manifest}"

@@ -1,94 +1,79 @@
-add_executable(beyond-the-stars.clearance-benchmark
-    clearance_benchmark.cpp)
-target_link_libraries(beyond-the-stars.clearance-benchmark PRIVATE
-    BeyondTheStars::Native)
-target_compile_features(beyond-the-stars.clearance-benchmark PRIVATE cxx_std_20)
+function(bts_add_native_benchmark benchmark source)
+    set(target "beyond-the-stars.${benchmark}-benchmark")
+    add_executable(${target} ${source})
+    target_link_libraries(${target} PRIVATE BeyondTheStars::Native)
+    target_compile_features(${target} PRIVATE cxx_std_20)
 
-add_executable(beyond-the-stars.registry-pipeline-benchmark
-    registry_pipeline_benchmark.cpp)
-target_link_libraries(beyond-the-stars.registry-pipeline-benchmark
-    PRIVATE BeyondTheStars::Native)
-target_compile_features(beyond-the-stars.registry-pipeline-benchmark
-    PRIVATE cxx_std_20)
+    set_property(GLOBAL APPEND PROPERTY BTS_NATIVE_BENCHMARK_TARGETS ${target})
+    set_property(GLOBAL APPEND PROPERTY BTS_NATIVE_BENCHMARK_MANIFEST
+        "${benchmark}|$<TARGET_FILE:${target}>")
 
-add_executable(beyond-the-stars.navigation-pipeline-benchmark
-    navigation_pipeline_benchmark.cpp)
-target_link_libraries(beyond-the-stars.navigation-pipeline-benchmark PRIVATE
-    BeyondTheStars::Native)
-target_compile_features(beyond-the-stars.navigation-pipeline-benchmark PRIVATE cxx_std_20)
+    if(BUILD_TESTING AND BEYONDTHESTARS_NATIVE_VERIFY_BENCHMARKS)
+        set(baseline
+            "${PROJECT_SOURCE_DIR}/test/benchmarks/baselines/native/${benchmark}.txt")
+        add_test(NAME "beyond-the-stars.benchmark-contract.${benchmark}"
+            COMMAND "${CMAKE_COMMAND}"
+                "-DBTS_BENCHMARK_EXECUTABLE=$<TARGET_FILE:${target}>"
+                "-DBTS_BENCHMARK_BASELINE=${baseline}"
+                -P "${CMAKE_CURRENT_SOURCE_DIR}/run_benchmark_contract.cmake")
+        set_tests_properties(
+            "beyond-the-stars.benchmark-contract.${benchmark}"
+            PROPERTIES
+                LABELS "benchmark;native"
+                TIMEOUT 180)
+    endif()
+endfunction()
 
-add_executable(beyond-the-stars.kinematic-pathfinding-benchmark
-    kinematic_pathfinding_benchmark.cpp)
-target_link_libraries(beyond-the-stars.kinematic-pathfinding-benchmark PRIVATE
-    BeyondTheStars::Native)
-target_compile_features(beyond-the-stars.kinematic-pathfinding-benchmark PRIVATE cxx_std_20)
-
-add_executable(beyond-the-stars.runtime-scalability-benchmark
-    runtime_scalability_benchmark.cpp)
-target_link_libraries(beyond-the-stars.runtime-scalability-benchmark PRIVATE
-    BeyondTheStars::Native)
-target_compile_features(beyond-the-stars.runtime-scalability-benchmark PRIVATE cxx_std_20)
-
-add_executable(beyond-the-stars.world-state-benchmark
-    world_state_benchmark.cpp)
-target_link_libraries(beyond-the-stars.world-state-benchmark PRIVATE
-    BeyondTheStars::Native)
-target_compile_features(beyond-the-stars.world-state-benchmark PRIVATE cxx_std_20)
-
-add_executable(beyond-the-stars.snapshot-cow-benchmark
-    snapshot_cow_benchmark.cpp)
-target_link_libraries(beyond-the-stars.snapshot-cow-benchmark PRIVATE
-    BeyondTheStars::Native)
-target_compile_features(beyond-the-stars.snapshot-cow-benchmark PRIVATE cxx_std_20)
-
-add_executable(beyond-the-stars.production-runtime-benchmark
-    production_runtime_benchmark.cpp)
-target_link_libraries(beyond-the-stars.production-runtime-benchmark PRIVATE
-    BeyondTheStars::Native)
-target_compile_features(beyond-the-stars.production-runtime-benchmark PRIVATE cxx_std_20)
-
-add_executable(beyond-the-stars.volume-query-benchmark
-    volume_query_benchmark.cpp)
-target_link_libraries(beyond-the-stars.volume-query-benchmark PRIVATE
-    BeyondTheStars::Native)
-target_compile_features(beyond-the-stars.volume-query-benchmark PRIVATE cxx_std_20)
-
-add_executable(beyond-the-stars.surface-navigation-benchmark
-    surface_navigation_benchmark.cpp)
-target_link_libraries(beyond-the-stars.surface-navigation-benchmark PRIVATE
-    BeyondTheStars::Native)
-target_compile_features(beyond-the-stars.surface-navigation-benchmark PRIVATE
-    cxx_std_20)
+bts_add_native_benchmark(clearance clearance_benchmark.cpp)
+bts_add_native_benchmark(registry-pipeline registry_pipeline_benchmark.cpp)
+bts_add_native_benchmark(navigation-pipeline navigation_pipeline_benchmark.cpp)
+bts_add_native_benchmark(kinematic-pathfinding kinematic_pathfinding_benchmark.cpp)
+bts_add_native_benchmark(runtime-scalability runtime_scalability_benchmark.cpp)
+bts_add_native_benchmark(world-state world_state_benchmark.cpp)
+bts_add_native_benchmark(snapshot-cow snapshot_cow_benchmark.cpp)
+bts_add_native_benchmark(production-runtime production_runtime_benchmark.cpp)
+bts_add_native_benchmark(volume-query volume_query_benchmark.cpp)
+bts_add_native_benchmark(surface-navigation surface_navigation_benchmark.cpp)
+bts_add_native_benchmark(navigation-engine navigation_engine_benchmark.cpp)
 
 if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
-    add_executable(beyond-the-stars.ground-navigation-benchmark
-        ground_navigation_benchmark.cpp)
-    target_link_libraries(beyond-the-stars.ground-navigation-benchmark PRIVATE
-        BeyondTheStars::Native)
-    target_compile_features(beyond-the-stars.ground-navigation-benchmark PRIVATE
-        cxx_std_20)
+    bts_add_native_benchmark(ground-navigation ground_navigation_benchmark.cpp)
 endif()
 
-add_executable(beyond-the-stars.multi-domain-benchmark
-    multi_domain_benchmark.cpp)
-target_link_libraries(beyond-the-stars.multi-domain-benchmark PRIVATE
-    BeyondTheStars::Native)
-target_compile_features(beyond-the-stars.multi-domain-benchmark PRIVATE
-    cxx_std_20)
+bts_add_native_benchmark(multi-domain multi_domain_benchmark.cpp)
+bts_add_native_benchmark(trajectory trajectory_benchmark.cpp)
+bts_add_native_benchmark(advanced-runtime advanced_runtime_benchmark.cpp)
 
-add_executable(beyond-the-stars.trajectory-benchmark
-    trajectory_benchmark.cpp)
-target_link_libraries(beyond-the-stars.trajectory-benchmark PRIVATE
-    BeyondTheStars::Native)
-target_compile_features(beyond-the-stars.trajectory-benchmark PRIVATE
-    cxx_std_20)
-
-add_executable(beyond-the-stars.advanced-runtime-benchmark
-    advanced_runtime_benchmark.cpp)
-target_link_libraries(beyond-the-stars.advanced-runtime-benchmark PRIVATE
-    BeyondTheStars::Native)
-target_compile_features(beyond-the-stars.advanced-runtime-benchmark PRIVATE
-    cxx_std_20)
+get_property(benchmark_targets GLOBAL PROPERTY BTS_NATIVE_BENCHMARK_TARGETS)
+get_property(benchmark_manifest GLOBAL PROPERTY BTS_NATIVE_BENCHMARK_MANIFEST)
+set(benchmark_manifest_content "")
+foreach(entry IN LISTS benchmark_manifest)
+    string(APPEND benchmark_manifest_content "${entry}\n")
+    if(BEYONDTHESTARS_NATIVE_VERIFY_BENCHMARKS)
+        string(REGEX REPLACE "\\|.*$" "" benchmark_name "${entry}")
+        set(baseline
+            "${PROJECT_SOURCE_DIR}/test/benchmarks/baselines/native/${benchmark_name}.txt")
+        if(NOT EXISTS "${baseline}")
+            message(FATAL_ERROR
+                "Native benchmark '${benchmark_name}' has no reviewed baseline: ${baseline}")
+        endif()
+    endif()
+endforeach()
+file(GENERATE
+    OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/benchmark-manifest-$<CONFIG>.txt"
+    CONTENT "${benchmark_manifest_content}")
 
 bts_enable_directory_owned_warnings()
 bts_enable_directory_clang_tidy()
+
+if(BUILD_TESTING AND BEYONDTHESTARS_NATIVE_VERIFY_BENCHMARKS)
+    add_custom_target(beyond-the-stars.verify-benchmarks
+        COMMAND "${CMAKE_CTEST_COMMAND}"
+            --test-dir "${CMAKE_BINARY_DIR}"
+            --output-on-failure
+            -L "^benchmark$"
+            -C "$<CONFIG>"
+        DEPENDS ${benchmark_targets}
+        USES_TERMINAL
+        VERBATIM)
+endif()

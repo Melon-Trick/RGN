@@ -90,6 +90,7 @@
         "BEYONDTHESTARS_NATIVE_BUILD_TOOLS": true,
         "BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE": true,
         "BEYONDTHESTARS_NATIVE_ENABLE_GROUND": true,
+        "BEYONDTHESTARS_NATIVE_VERIFY_BENCHMARKS": true,
         "BEYONDTHESTARS_NATIVE_INSTALL": false
       }
     },
@@ -189,6 +190,18 @@
     {
       "name": "native-minimal",
       "configurePreset": "native-minimal",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "native-performance",
+      "configurePreset": "native-performance",
+      "filter": {
+        "include": {
+          "label": "benchmark"
+        }
+      },
       "output": {
         "outputOnFailure": true
       }

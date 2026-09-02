@@ -31,11 +31,10 @@ struct TraversalLinkSelection {
     std::vector<GroundDebugLink> rejected;
 };
 
-[[nodiscard]] TraversalLinkBuffer
-generateTraversalLinks(const rcHeightfield& heightfield,
-                       const rcConfig& config,
-                       const GroundBuildSettings& settings,
-                       std::size_t maximumCandidates);
+[[nodiscard]] TraversalLinkBuffer generateTraversalLinks(const rcHeightfield& heightfield,
+                                                         const rcConfig& config,
+                                                         const GroundBuildSettings& settings,
+                                                         std::size_t maximumCandidates);
 
 [[nodiscard]] std::optional<TraversalLinkSelection>
 selectAttachedTraversalLinks(const TraversalLinkBuffer& candidates,

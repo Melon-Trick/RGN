@@ -171,6 +171,7 @@ cmake --build --preset native-benchmark
 ./build/native-performance/native/benchmarks/beyond-the-stars.runtime-scalability-benchmark
 ./build/native-performance/native/benchmarks/beyond-the-stars.production-runtime-benchmark
 ./build/native-performance/native/benchmarks/beyond-the-stars.multi-domain-benchmark
+./build/native-performance/native/benchmarks/beyond-the-stars.navigation-engine-benchmark
 ./build/native-performance/native/benchmarks/beyond-the-stars.trajectory-benchmark
 ./build/native-performance/native/benchmarks/beyond-the-stars.advanced-runtime-benchmark
 ```
@@ -179,6 +180,10 @@ The production-runtime benchmark measures checksummed archive round-trips,
 global routing over 256 chunks and 100,000 indexed lookups through 4,096
 immutable modifier volumes. It emits raw timings and checksums so regressions
 can be compared without hiding work behind a synthetic score.
+The navigation-engine benchmark separately measures the current public facade:
+provider registration, generated inter-region transitions, agent ownership,
+route creation and movement updates. Lower-level benchmarks intentionally keep
+calling their subsystem APIs so kernel regressions remain attributable.
 On the reference WSL Release run from 2026-08-28, the 4,096-volume modifier
 snapshot took 1.13 ms and its 100,000 indexed lookups took 6.05 ms. After the
 typed-topology extraction, the median 2026-08-29 WSL Release run rebuilt the
@@ -220,6 +225,13 @@ prediction horizons and wall pressure:
 ```sh
 ./test/benchmarks/run_saved_benchmarks.sh
 ```
+
+CMake owns the benchmark inventory and emits the executable manifest consumed
+by both saved-suite runners. Every executable is also a correctness contract;
+the optimized `benchmark-contracts` CI job runs all of them on every push, and
+the weekly soak repeats the same Release verification. Timing values below and
+under `test/benchmarks/baselines` are dated observations rather than evergreen
+performance claims.
 
 Catalogs, correctness thresholds, reference-machine metadata and reviewed
 outputs are versioned under `test/benchmarks`. Generated runs remain separate

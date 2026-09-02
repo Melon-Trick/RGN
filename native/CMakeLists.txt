@@ -8,6 +8,8 @@ option(BEYONDTHESTARS_NATIVE_BUILD_TESTS
     "Build native package tests" ${BEYONDTHESTARS_NATIVE_STANDALONE})
 option(BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS
     "Build native performance benchmarks" OFF)
+option(BEYONDTHESTARS_NATIVE_VERIFY_BENCHMARKS
+    "Register native benchmark correctness contracts with CTest" OFF)
 option(BEYONDTHESTARS_NATIVE_BUILD_TOOLS
     "Build native simulator and diagnostic tools" ${BEYONDTHESTARS_NATIVE_STANDALONE})
 option(BEYONDTHESTARS_NATIVE_INSTALL
