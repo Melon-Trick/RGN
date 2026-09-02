@@ -39,6 +39,28 @@ function(bts_assert_snake_case_tree root)
     endforeach()
 endfunction()
 
+function(bts_assert_no_legacy_kernel_identity layer)
+    cmake_parse_arguments(ARG "" "" "ROOTS" ${ARGN})
+    set(files)
+    foreach(root IN LISTS ARG_ROOTS)
+        file(GLOB_RECURSE root_files CONFIGURE_DEPENDS
+            "${root}/*.h"
+            "${root}/*.cpp")
+        list(APPEND files ${root_files})
+    endforeach()
+
+    foreach(source IN LISTS files)
+        file(READ "${source}" contents)
+        string(REGEX MATCH
+            "(^|[^A-Za-z0-9_])(dt[A-Z]|DT_|rc[A-Z]|RC_|DETOUR|RECAST|RVO)"
+            legacy_identity "${contents}")
+        if(legacy_identity)
+            message(FATAL_ERROR
+                "Legacy kernel identity '${legacy_identity}' remains in ${layer}: ${source}")
+        endif()
+    endforeach()
+endfunction()
+
 set(bts_navigation_include_root
     "${CMAKE_CURRENT_SOURCE_DIR}/include/beyond_the_stars/navigation")
 set(bts_navigation_internal_root
@@ -51,6 +73,17 @@ bts_assert_snake_case_tree("${CMAKE_CURRENT_SOURCE_DIR}/internal")
 bts_assert_snake_case_tree("${CMAKE_CURRENT_SOURCE_DIR}/src")
 bts_assert_snake_case_tree("${CMAKE_CURRENT_SOURCE_DIR}/tests/include")
 bts_assert_snake_case_tree("${CMAKE_CURRENT_SOURCE_DIR}/tests/src")
+
+bts_assert_no_legacy_kernel_identity(ground
+    ROOTS
+        "${bts_navigation_include_root}/ground"
+        "${bts_navigation_internal_root}/ground"
+        "${bts_navigation_source_root}/ground")
+bts_assert_no_legacy_kernel_identity(avoidance
+    ROOTS
+        "${bts_navigation_include_root}/avoidance"
+        "${bts_navigation_internal_root}/avoidance"
+        "${bts_navigation_source_root}/avoidance")
 
 bts_assert_no_dependencies(foundation
     ROOTS

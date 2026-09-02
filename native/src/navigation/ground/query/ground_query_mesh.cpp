@@ -1,5 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
+// Substantially modified by BeyondTheStars contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -15,7 +16,6 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
-
 #include <float.h>
 #include <string.h>
 #include <stdio.h>
@@ -37,73 +37,73 @@ inline int computeTileHash(int x, int y, const int mask)
 	return static_cast<int>(n & mask);
 }
 
-inline unsigned int allocLink(dtMeshTile* tile)
+inline unsigned int allocLink(btsGroundQueryMeshTile* tile)
 {
-	if (tile->linksFreeList == DT_NULL_LINK)
-		return DT_NULL_LINK;
+	if (tile->linksFreeList == BTS_GROUND_QUERY_NULL_LINK)
+		return BTS_GROUND_QUERY_NULL_LINK;
 	unsigned int link = tile->linksFreeList;
 	tile->linksFreeList = tile->links[link].next;
 	return link;
 }
 
-inline void freeLink(dtMeshTile* tile, unsigned int link)
+inline void freeLink(btsGroundQueryMeshTile* tile, unsigned int link)
 {
 	tile->links[link].next = tile->linksFreeList;
 	tile->linksFreeList = link;
 }
 
 
-dtNavMesh* dtAllocNavMesh()
+btsGroundQueryNavMesh* btsGroundQueryAllocNavMesh()
 {
-	void* mem = dtAlloc(sizeof(dtNavMesh), DT_ALLOC_PERM);
+	void* mem = btsGroundQueryAlloc(sizeof(btsGroundQueryNavMesh), BTS_GROUND_QUERY_ALLOC_PERM);
 	if (!mem) return 0;
-	return new(mem) dtNavMesh;
+	return new(mem) btsGroundQueryNavMesh;
 }
 
 /// @par
 ///
-/// This function will only free the memory for tiles with the #DT_TILE_FREE_DATA
+/// This function will only free the memory for tiles with the #BTS_GROUND_QUERY_TILE_FREE_DATA
 /// flag set.
-void dtFreeNavMesh(dtNavMesh* navmesh)
+void btsGroundQueryFreeNavMesh(btsGroundQueryNavMesh* navmesh)
 {
 	if (!navmesh) return;
-	navmesh->~dtNavMesh();
-	dtFree(navmesh);
+	navmesh->~btsGroundQueryNavMesh();
+	btsGroundQueryFree(navmesh);
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////
 
 /**
-@class dtNavMesh
+@class btsGroundQueryNavMesh
 
 The navigation mesh consists of one or more tiles defining three primary types of structural data:
 
-A polygon mesh which defines most of the navigation graph. (See rcPolyMesh for its structure.)
-A detail mesh used for determining surface height on the polygon mesh. (See rcPolyMeshDetail for its structure.)
+A polygon mesh which defines most of the navigation graph. (See btsGroundBuildPolyMesh for its structure.)
+A detail mesh used for determining surface height on the polygon mesh. (See btsGroundBuildPolyMeshDetail for its structure.)
 Off-mesh connections, which define custom point-to-point edges within the navigation graph.
 
 The general build process is as follows:
 
--# Create rcPolyMesh and rcPolyMeshDetail data using the Recast build pipeline.
+-# Create btsGroundBuildPolyMesh and btsGroundBuildPolyMeshDetail data using the BTS Ground Builder build pipeline.
 -# Optionally, create off-mesh connection data.
--# Combine the source data into a dtNavMeshCreateParams structure.
--# Create a tile data array using dtCreateNavMeshData().
--# Allocate at dtNavMesh object and initialize it. (For single tile navigation meshes,
+-# Combine the source data into a btsGroundQueryNavMeshCreateParams structure.
+-# Create a tile data array using btsGroundQueryCreateNavMeshData().
+-# Allocate at btsGroundQueryNavMesh object and initialize it. (For single tile navigation meshes,
    the tile data is loaded during this step.)
--# For multi-tile navigation meshes, load the tile data using dtNavMesh::addTile().
+-# For multi-tile navigation meshes, load the tile data using btsGroundQueryNavMesh::addTile().
 
 Notes:
 
-- This class is usually used in conjunction with the dtNavMeshQuery class for pathfinding.
+- This class is usually used in conjunction with the btsGroundQueryNavMeshQuery class for pathfinding.
 - Technically, all navigation meshes are tiled. A 'solo' mesh is simply a navigation mesh initialized 
   to have only a single tile.
-- This class does not implement any asynchronous methods. So the ::dtStatus result of all methods will 
+- This class does not implement any asynchronous methods. So the ::btsGroundQueryStatus result of all methods will
   always contain either a success or failure flag.
 
-@see dtNavMeshQuery, dtCreateNavMeshData, dtNavMeshCreateParams, #dtAllocNavMesh, #dtFreeNavMesh
+@see btsGroundQueryNavMeshQuery, btsGroundQueryCreateNavMeshData, btsGroundQueryNavMeshCreateParams, #btsGroundQueryAllocNavMesh, #btsGroundQueryFreeNavMesh
 */
 
-dtNavMesh::dtNavMesh() :
+btsGroundQueryNavMesh::btsGroundQueryNavMesh() :
 	m_tileWidth(0),
 	m_tileHeight(0),
 	m_maxTiles(0),
@@ -113,53 +113,53 @@ dtNavMesh::dtNavMesh() :
 	m_nextFree(0),
 	m_tiles(0)
 {
-#ifndef DT_POLYREF64
+#ifndef BTS_GROUND_QUERY_POLYREF64
 	m_saltBits = 0;
 	m_tileBits = 0;
 	m_polyBits = 0;
 #endif
-	memset(&m_params, 0, sizeof(dtNavMeshParams));
+	memset(&m_params, 0, sizeof(btsGroundQueryNavMeshParams));
 	m_orig[0] = 0;
 	m_orig[1] = 0;
 	m_orig[2] = 0;
 }
 
-dtNavMesh::~dtNavMesh()
+btsGroundQueryNavMesh::~btsGroundQueryNavMesh()
 {
 	for (int i = 0; i < m_maxTiles; ++i)
 	{
-		if (m_tiles[i].flags & DT_TILE_FREE_DATA)
+		if (m_tiles[i].flags & BTS_GROUND_QUERY_TILE_FREE_DATA)
 		{
-			dtFree(m_tiles[i].data);
+			btsGroundQueryFree(m_tiles[i].data);
 			m_tiles[i].data = 0;
 			m_tiles[i].dataSize = 0;
 		}
 	}
-	dtFree(m_posLookup);
-	dtFree(m_tiles);
+	btsGroundQueryFree(m_posLookup);
+	btsGroundQueryFree(m_tiles);
 }
 		
-dtStatus dtNavMesh::init(const dtNavMeshParams* params)
+btsGroundQueryStatus btsGroundQueryNavMesh::init(const btsGroundQueryNavMeshParams* params)
 {
-	memcpy(&m_params, params, sizeof(dtNavMeshParams));
-	dtVcopy(m_orig, params->orig);
+	memcpy(&m_params, params, sizeof(btsGroundQueryNavMeshParams));
+	btsGroundQueryVcopy(m_orig, params->orig);
 	m_tileWidth = params->tileWidth;
 	m_tileHeight = params->tileHeight;
 	
 	// Init tiles
 	m_maxTiles = params->maxTiles;
-	m_tileLutSize = dtNextPow2(params->maxTiles/4);
+	m_tileLutSize = btsGroundQueryNextPow2(params->maxTiles/4);
 	if (!m_tileLutSize) m_tileLutSize = 1;
 	m_tileLutMask = m_tileLutSize-1;
 	
-	m_tiles = static_cast<dtMeshTile*>(dtAlloc(sizeof(dtMeshTile)*m_maxTiles, DT_ALLOC_PERM));
+	m_tiles = static_cast<btsGroundQueryMeshTile*>(btsGroundQueryAlloc(sizeof(btsGroundQueryMeshTile)*m_maxTiles, BTS_GROUND_QUERY_ALLOC_PERM));
 	if (!m_tiles)
-		return DT_FAILURE | DT_OUT_OF_MEMORY;
-	m_posLookup = static_cast<dtMeshTile**>(dtAlloc(sizeof(dtMeshTile*)*m_tileLutSize, DT_ALLOC_PERM));
+		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_OUT_OF_MEMORY;
+	m_posLookup = static_cast<btsGroundQueryMeshTile**>(btsGroundQueryAlloc(sizeof(btsGroundQueryMeshTile*)*m_tileLutSize, BTS_GROUND_QUERY_ALLOC_PERM));
 	if (!m_posLookup)
-		return DT_FAILURE | DT_OUT_OF_MEMORY;
-	memset(m_tiles, 0, sizeof(dtMeshTile)*m_maxTiles);
-	memset(m_posLookup, 0, sizeof(dtMeshTile*)*m_tileLutSize);
+		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_OUT_OF_MEMORY;
+	memset(m_tiles, 0, sizeof(btsGroundQueryMeshTile)*m_maxTiles);
+	memset(m_posLookup, 0, sizeof(btsGroundQueryMeshTile*)*m_tileLutSize);
 	m_nextFree = 0;
 	for (int i = m_maxTiles-1; i >= 0; --i)
 	{
@@ -169,41 +169,41 @@ dtStatus dtNavMesh::init(const dtNavMeshParams* params)
 	}
 	
 	// Init ID generator values.
-#ifndef DT_POLYREF64
-	m_tileBits = dtIlog2(dtNextPow2(static_cast<unsigned int>(params->maxTiles)));
-	m_polyBits = dtIlog2(dtNextPow2(static_cast<unsigned int>(params->maxPolys)));
+#ifndef BTS_GROUND_QUERY_POLYREF64
+	m_tileBits = btsGroundQueryIlog2(btsGroundQueryNextPow2(static_cast<unsigned int>(params->maxTiles)));
+	m_polyBits = btsGroundQueryIlog2(btsGroundQueryNextPow2(static_cast<unsigned int>(params->maxPolys)));
 
     // Ensure that the bits of poly ref do not overflow.
-    dtAssert(m_tileBits + m_polyBits <= 31);
+    btsGroundQueryAssert(m_tileBits + m_polyBits <= 31);
 
 	// Only allow 31 salt bits, since the salt mask is calculated using 32bit uint and it will overflow.
-	m_saltBits = dtMin(static_cast<unsigned int>(31), 32 - m_tileBits - m_polyBits);
+	m_saltBits = btsGroundQueryMin(static_cast<unsigned int>(31), 32 - m_tileBits - m_polyBits);
 
 	if (m_saltBits < 10)
-		return DT_FAILURE | DT_INVALID_PARAM;
+		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
 #endif
 	
-	return DT_SUCCESS;
+	return BTS_GROUND_QUERY_SUCCESS;
 }
 
-dtStatus dtNavMesh::init(unsigned char* data, const int dataSize, const int flags)
+btsGroundQueryStatus btsGroundQueryNavMesh::init(unsigned char* data, const int dataSize, const int flags)
 {
 	// Make sure the data is in right format.
-	dtMeshHeader* header = reinterpret_cast<dtMeshHeader*>(data);
-	if (header->magic != DT_NAVMESH_MAGIC)
-		return DT_FAILURE | DT_WRONG_MAGIC;
-	if (header->version != DT_NAVMESH_VERSION)
-		return DT_FAILURE | DT_WRONG_VERSION;
+	btsGroundQueryMeshHeader* header = reinterpret_cast<btsGroundQueryMeshHeader*>(data);
+	if (header->magic != BTS_GROUND_QUERY_NAVMESH_MAGIC)
+		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_WRONG_MAGIC;
+	if (header->version != BTS_GROUND_QUERY_NAVMESH_VERSION)
+		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_WRONG_VERSION;
 
-	dtNavMeshParams params;
-	dtVcopy(params.orig, header->bmin);
+	btsGroundQueryNavMeshParams params;
+	btsGroundQueryVcopy(params.orig, header->bmin);
 	params.tileWidth = header->bmax[0] - header->bmin[0];
 	params.tileHeight = header->bmax[2] - header->bmin[2];
 	params.maxTiles = 1;
 	params.maxPolys = header->polyCount;
 	
-	dtStatus status = init(&params);
-	if (dtStatusFailed(status))
+	btsGroundQueryStatus status = init(&params);
+	if (btsGroundQueryStatusFailed(status))
 		return status;
 
 	return addTile(data, dataSize, flags, 0, 0);
@@ -213,33 +213,33 @@ dtStatus dtNavMesh::init(unsigned char* data, const int dataSize, const int flag
 ///
 /// @note The parameters are created automatically when the single tile
 /// initialization is performed.
-const dtNavMeshParams* dtNavMesh::getParams() const
+const btsGroundQueryNavMeshParams* btsGroundQueryNavMesh::getParams() const
 {
 	return &m_params;
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////
-int dtNavMesh::findConnectingPolys(const float* va, const float* vb,
-								   const dtMeshTile* tile, int side,
-								   dtPolyRef* con, float* conarea, int maxcon) const
+int btsGroundQueryNavMesh::findConnectingPolys(const float* va, const float* vb,
+								   const btsGroundQueryMeshTile* tile, int side,
+								   btsGroundQueryPolyRef* con, float* conarea, int maxcon) const
 {
 	if (!tile) return 0;
 	
 	float amin[2], amax[2];
-	if (!dtCalculateSlabEndPoints(va, vb, amin, amax, side))
+	if (!btsGroundQueryCalculateSlabEndPoints(va, vb, amin, amax, side))
 		return 0;
-	const float apos = dtGetSlabCoordinate(va, side);
+	const float apos = btsGroundQueryGetSlabCoordinate(va, side);
 
 	// Remove links pointing to 'side' and compact the links array. 
 	float bmin[2], bmax[2];
-	unsigned short m = DT_EXT_LINK | static_cast<unsigned short>(side);
+	unsigned short m = BTS_GROUND_QUERY_EXT_LINK | static_cast<unsigned short>(side);
 	int n = 0;
 	
-	dtPolyRef base = getPolyRefBase(tile);
+	btsGroundQueryPolyRef base = getPolyRefBase(tile);
 	
 	for (int i = 0; i < tile->header->polyCount; ++i)
 	{
-		dtPoly* poly = &tile->polys[i];
+		btsGroundQueryPoly* poly = &tile->polys[i];
 		const int nv = poly->vertCount;
 		for (int j = 0; j < nv; ++j)
 		{
@@ -248,24 +248,24 @@ int dtNavMesh::findConnectingPolys(const float* va, const float* vb,
 			
 			const float* vc = &tile->verts[poly->verts[j]*3];
 			const float* vd = &tile->verts[poly->verts[(j+1) % nv]*3];
-			const float bpos = dtGetSlabCoordinate(vc, side);
+			const float bpos = btsGroundQueryGetSlabCoordinate(vc, side);
 			
 			// Segments are not close enough.
-			if (dtAbs(apos-bpos) > 0.01f)
+			if (btsGroundQueryAbs(apos-bpos) > 0.01f)
 				continue;
 			
 			// Check if the segments touch.
-			if (!dtCalculateSlabEndPoints(vc, vd, bmin, bmax, side))
+			if (!btsGroundQueryCalculateSlabEndPoints(vc, vd, bmin, bmax, side))
 				continue;
 			
-			if (!dtOverlapSlabs(amin,amax, bmin,bmax, 0.01f, tile->header->walkableClimb)) continue;
+			if (!btsGroundQueryOverlapSlabs(amin,amax, bmin,bmax, 0.01f, tile->header->walkableClimb)) continue;
 			
 			// Add return value.
 			if (n < maxcon)
 			{
-				conarea[n*2+0] = dtMax(amin[0], bmin[0]);
-				conarea[n*2+1] = dtMin(amax[0], bmax[0]);
-				con[n] = base | static_cast<dtPolyRef>(i);
+				conarea[n*2+0] = btsGroundQueryMax(amin[0], bmin[0]);
+				conarea[n*2+1] = btsGroundQueryMin(amax[0], bmax[0]);
+				con[n] = base | static_cast<btsGroundQueryPolyRef>(i);
 				n++;
 			}
 			break;
@@ -274,7 +274,7 @@ int dtNavMesh::findConnectingPolys(const float* va, const float* vb,
 	return n;
 }
 
-void dtNavMesh::unconnectLinks(dtMeshTile* tile, dtMeshTile* target)
+void btsGroundQueryNavMesh::unconnectLinks(btsGroundQueryMeshTile* tile, btsGroundQueryMeshTile* target)
 {
 	if (!tile || !target) return;
 
@@ -282,16 +282,16 @@ void dtNavMesh::unconnectLinks(dtMeshTile* tile, dtMeshTile* target)
 
 	for (int i = 0; i < tile->header->polyCount; ++i)
 	{
-		dtPoly* poly = &tile->polys[i];
+		btsGroundQueryPoly* poly = &tile->polys[i];
 		unsigned int j = poly->firstLink;
-		unsigned int pj = DT_NULL_LINK;
-		while (j != DT_NULL_LINK)
+		unsigned int pj = BTS_GROUND_QUERY_NULL_LINK;
+		while (j != BTS_GROUND_QUERY_NULL_LINK)
 		{
 			if (decodePolyIdTile(tile->links[j].ref) == targetNum)
 			{
 				// Remove link.
 				unsigned int nj = tile->links[j].next;
-				if (pj == DT_NULL_LINK)
+				if (pj == BTS_GROUND_QUERY_NULL_LINK)
 					poly->firstLink = nj;
 				else
 					tile->links[pj].next = nj;
@@ -308,23 +308,23 @@ void dtNavMesh::unconnectLinks(dtMeshTile* tile, dtMeshTile* target)
 	}
 }
 
-void dtNavMesh::connectExtLinks(dtMeshTile* tile, dtMeshTile* target, int side)
+void btsGroundQueryNavMesh::connectExtLinks(btsGroundQueryMeshTile* tile, btsGroundQueryMeshTile* target, int side)
 {
 	if (!tile) return;
 	
 	// Connect border links.
 	for (int i = 0; i < tile->header->polyCount; ++i)
 	{
-		dtPoly* poly = &tile->polys[i];
+		btsGroundQueryPoly* poly = &tile->polys[i];
 
 		// Create new links.
-//		unsigned short m = DT_EXT_LINK | (unsigned short)side;
+//		unsigned short m = BTS_GROUND_QUERY_EXT_LINK | (unsigned short)side;
 		
 		const int nv = poly->vertCount;
 		for (int j = 0; j < nv; ++j)
 		{
 			// Skip non-portal edges.
-			if ((poly->neis[j] & DT_EXT_LINK) == 0)
+			if ((poly->neis[j] & BTS_GROUND_QUERY_EXT_LINK) == 0)
 				continue;
 			
 			const int dir = (poly->neis[j] & 0xff);
@@ -334,15 +334,15 @@ void dtNavMesh::connectExtLinks(dtMeshTile* tile, dtMeshTile* target, int side)
 			// Create new links
 			const float* va = &tile->verts[poly->verts[j]*3];
 			const float* vb = &tile->verts[poly->verts[(j+1) % nv]*3];
-			dtPolyRef nei[4];
+			btsGroundQueryPolyRef nei[4];
 			float neia[4*2];
-			int nnei = findConnectingPolys(va,vb, target, dtOppositeTile(dir), nei,neia,4);
+			int nnei = findConnectingPolys(va,vb, target, btsGroundQueryOppositeTile(dir), nei,neia,4);
 			for (int k = 0; k < nnei; ++k)
 			{
 				unsigned int idx = allocLink(tile);
-				if (idx != DT_NULL_LINK)
+				if (idx != BTS_GROUND_QUERY_NULL_LINK)
 				{
-					dtLink* link = &tile->links[idx];
+					btsGroundQueryLink* link = &tile->links[idx];
 					link->ref = nei[k];
 					link->edge = static_cast<unsigned char>(j);
 					link->side = static_cast<unsigned char>(dir);
@@ -356,18 +356,18 @@ void dtNavMesh::connectExtLinks(dtMeshTile* tile, dtMeshTile* target, int side)
 						float tmin = (neia[k*2+0]-va[2]) / (vb[2]-va[2]);
 						float tmax = (neia[k*2+1]-va[2]) / (vb[2]-va[2]);
 						if (tmin > tmax)
-							dtSwap(tmin,tmax);
-						link->bmin = static_cast<unsigned char>(roundf(dtClamp(tmin, 0.0f, 1.0f)*255.0f));
-						link->bmax = static_cast<unsigned char>(roundf(dtClamp(tmax, 0.0f, 1.0f)*255.0f));
+							btsGroundQuerySwap(tmin,tmax);
+						link->bmin = static_cast<unsigned char>(roundf(btsGroundQueryClamp(tmin, 0.0f, 1.0f)*255.0f));
+						link->bmax = static_cast<unsigned char>(roundf(btsGroundQueryClamp(tmax, 0.0f, 1.0f)*255.0f));
 					}
 					else if (dir == 2 || dir == 6)
 					{
 						float tmin = (neia[k*2+0]-va[0]) / (vb[0]-va[0]);
 						float tmax = (neia[k*2+1]-va[0]) / (vb[0]-va[0]);
 						if (tmin > tmax)
-							dtSwap(tmin,tmax);
-						link->bmin = static_cast<unsigned char>(roundf(dtClamp(tmin, 0.0f, 1.0f)*255.0f));
-						link->bmax = static_cast<unsigned char>(roundf(dtClamp(tmax, 0.0f, 1.0f)*255.0f));
+							btsGroundQuerySwap(tmin,tmax);
+						link->bmin = static_cast<unsigned char>(roundf(btsGroundQueryClamp(tmin, 0.0f, 1.0f)*255.0f));
+						link->bmax = static_cast<unsigned char>(roundf(btsGroundQueryClamp(tmax, 0.0f, 1.0f)*255.0f));
 					}
 				}
 			}
@@ -375,23 +375,23 @@ void dtNavMesh::connectExtLinks(dtMeshTile* tile, dtMeshTile* target, int side)
 	}
 }
 
-void dtNavMesh::connectExtOffMeshLinks(dtMeshTile* tile, dtMeshTile* target, int side)
+void btsGroundQueryNavMesh::connectExtOffMeshLinks(btsGroundQueryMeshTile* tile, btsGroundQueryMeshTile* target, int side)
 {
 	if (!tile) return;
 	
 	// Connect off-mesh links.
 	// We are interested on links which land from target tile to this tile.
-	const unsigned char oppositeSide = (side == -1) ? 0xff : static_cast<unsigned char>(dtOppositeTile(side));
+	const unsigned char oppositeSide = (side == -1) ? 0xff : static_cast<unsigned char>(btsGroundQueryOppositeTile(side));
 	
 	for (int i = 0; i < target->header->offMeshConCount; ++i)
 	{
-		dtOffMeshConnection* targetCon = &target->offMeshCons[i];
+		btsGroundQueryOffMeshConnection* targetCon = &target->offMeshCons[i];
 		if (targetCon->side != oppositeSide)
 			continue;
 
-		dtPoly* targetPoly = &target->polys[targetCon->poly];
+		btsGroundQueryPoly* targetPoly = &target->polys[targetCon->poly];
 		// Skip off-mesh connections which start location could not be connected at all.
-		if (targetPoly->firstLink == DT_NULL_LINK)
+		if (targetPoly->firstLink == BTS_GROUND_QUERY_NULL_LINK)
 			continue;
 		
 		const float halfExtents[3] = { targetCon->rad, target->header->walkableClimb, targetCon->rad };
@@ -399,21 +399,21 @@ void dtNavMesh::connectExtOffMeshLinks(dtMeshTile* tile, dtMeshTile* target, int
 		// Find polygon to connect to.
 		const float* p = &targetCon->pos[3];
 		float nearestPt[3];
-		dtPolyRef ref = findNearestPolyInTile(tile, p, halfExtents, nearestPt);
+		btsGroundQueryPolyRef ref = findNearestPolyInTile(tile, p, halfExtents, nearestPt);
 		if (!ref)
 			continue;
 		// findNearestPoly may return too optimistic results, further check to make sure. 
-		if (dtSqr(nearestPt[0]-p[0])+dtSqr(nearestPt[2]-p[2]) > dtSqr(targetCon->rad))
+		if (btsGroundQuerySqr(nearestPt[0]-p[0])+btsGroundQuerySqr(nearestPt[2]-p[2]) > btsGroundQuerySqr(targetCon->rad))
 			continue;
 		// Make sure the location is on current mesh.
 		float* v = &target->verts[targetPoly->verts[1]*3];
-		dtVcopy(v, nearestPt);
+		btsGroundQueryVcopy(v, nearestPt);
 				
 		// Link off-mesh connection to target poly.
 		unsigned int idx = allocLink(target);
-		if (idx != DT_NULL_LINK)
+		if (idx != BTS_GROUND_QUERY_NULL_LINK)
 		{
-			dtLink* link = &target->links[idx];
+			btsGroundQueryLink* link = &target->links[idx];
 			link->ref = ref;
 			link->edge = static_cast<unsigned char>(1);
 			link->side = oppositeSide;
@@ -424,15 +424,15 @@ void dtNavMesh::connectExtOffMeshLinks(dtMeshTile* tile, dtMeshTile* target, int
 		}
 		
 		// Link target poly to off-mesh connection.
-		if (targetCon->flags & DT_OFFMESH_CON_BIDIR)
+		if (targetCon->flags & BTS_GROUND_QUERY_OFFMESH_CON_BIDIR)
 		{
 			unsigned int tidx = allocLink(tile);
-			if (tidx != DT_NULL_LINK)
+			if (tidx != BTS_GROUND_QUERY_NULL_LINK)
 			{
 				const unsigned short landPolyIdx = static_cast<unsigned short>(decodePolyIdPoly(ref));
-				dtPoly* landPoly = &tile->polys[landPolyIdx];
-				dtLink* link = &tile->links[tidx];
-				link->ref = getPolyRefBase(target) | static_cast<dtPolyRef>(targetCon->poly);
+				btsGroundQueryPoly* landPoly = &tile->polys[landPolyIdx];
+				btsGroundQueryLink* link = &tile->links[tidx];
+				link->ref = getPolyRefBase(target) | static_cast<btsGroundQueryPolyRef>(targetCon->poly);
 				link->edge = 0xff;
 				link->side = static_cast<unsigned char>(side == -1 ? 0xff : side);
 				link->bmin = link->bmax = 0;
@@ -445,18 +445,18 @@ void dtNavMesh::connectExtOffMeshLinks(dtMeshTile* tile, dtMeshTile* target, int
 
 }
 
-void dtNavMesh::connectIntLinks(dtMeshTile* tile)
+void btsGroundQueryNavMesh::connectIntLinks(btsGroundQueryMeshTile* tile)
 {
 	if (!tile) return;
 
-	dtPolyRef base = getPolyRefBase(tile);
+	btsGroundQueryPolyRef base = getPolyRefBase(tile);
 
 	for (int i = 0; i < tile->header->polyCount; ++i)
 	{
-		dtPoly* poly = &tile->polys[i];
-		poly->firstLink = DT_NULL_LINK;
+		btsGroundQueryPoly* poly = &tile->polys[i];
+		poly->firstLink = BTS_GROUND_QUERY_NULL_LINK;
 
-		if (poly->getType() == DT_POLYTYPE_OFFMESH_CONNECTION)
+		if (poly->getType() == BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION)
 			continue;
 			
 		// Build edge links backwards so that the links will be
@@ -464,13 +464,13 @@ void dtNavMesh::connectIntLinks(dtMeshTile* tile)
 		for (int j = poly->vertCount-1; j >= 0; --j)
 		{
 			// Skip hard and non-internal edges.
-			if (poly->neis[j] == 0 || (poly->neis[j] & DT_EXT_LINK)) continue;
+			if (poly->neis[j] == 0 || (poly->neis[j] & BTS_GROUND_QUERY_EXT_LINK)) continue;
 
 			unsigned int idx = allocLink(tile);
-			if (idx != DT_NULL_LINK)
+			if (idx != BTS_GROUND_QUERY_NULL_LINK)
 			{
-				dtLink* link = &tile->links[idx];
-				link->ref = base | static_cast<dtPolyRef>(poly->neis[j]-1);
+				btsGroundQueryLink* link = &tile->links[idx];
+				link->ref = base | static_cast<btsGroundQueryPolyRef>(poly->neis[j]-1);
 				link->edge = static_cast<unsigned char>(j);
 				link->side = 0xff;
 				link->bmin = link->bmax = 0;
@@ -482,37 +482,37 @@ void dtNavMesh::connectIntLinks(dtMeshTile* tile)
 	}
 }
 
-void dtNavMesh::baseOffMeshLinks(dtMeshTile* tile)
+void btsGroundQueryNavMesh::baseOffMeshLinks(btsGroundQueryMeshTile* tile)
 {
 	if (!tile) return;
 	
-	dtPolyRef base = getPolyRefBase(tile);
+	btsGroundQueryPolyRef base = getPolyRefBase(tile);
 	
 	// Base off-mesh connection start points.
 	for (int i = 0; i < tile->header->offMeshConCount; ++i)
 	{
-		dtOffMeshConnection* con = &tile->offMeshCons[i];
-		dtPoly* poly = &tile->polys[con->poly];
+		btsGroundQueryOffMeshConnection* con = &tile->offMeshCons[i];
+		btsGroundQueryPoly* poly = &tile->polys[con->poly];
 	
 		const float halfExtents[3] = { con->rad, tile->header->walkableClimb, con->rad };
 		
 		// Find polygon to connect to.
 		const float* p = &con->pos[0]; // First vertex
 		float nearestPt[3];
-		dtPolyRef ref = findNearestPolyInTile(tile, p, halfExtents, nearestPt);
+		btsGroundQueryPolyRef ref = findNearestPolyInTile(tile, p, halfExtents, nearestPt);
 		if (!ref) continue;
 		// findNearestPoly may return too optimistic results, further check to make sure. 
-		if (dtSqr(nearestPt[0]-p[0])+dtSqr(nearestPt[2]-p[2]) > dtSqr(con->rad))
+		if (btsGroundQuerySqr(nearestPt[0]-p[0])+btsGroundQuerySqr(nearestPt[2]-p[2]) > btsGroundQuerySqr(con->rad))
 			continue;
 		// Make sure the location is on current mesh.
 		float* v = &tile->verts[poly->verts[0]*3];
-		dtVcopy(v, nearestPt);
+		btsGroundQueryVcopy(v, nearestPt);
 
 		// Link off-mesh connection to target poly.
 		unsigned int idx = allocLink(tile);
-		if (idx != DT_NULL_LINK)
+		if (idx != BTS_GROUND_QUERY_NULL_LINK)
 		{
-			dtLink* link = &tile->links[idx];
+			btsGroundQueryLink* link = &tile->links[idx];
 			link->ref = ref;
 			link->edge = static_cast<unsigned char>(0);
 			link->side = 0xff;
@@ -524,12 +524,12 @@ void dtNavMesh::baseOffMeshLinks(dtMeshTile* tile)
 
 		// Start end-point is always connect back to off-mesh connection. 
 		unsigned int tidx = allocLink(tile);
-		if (tidx != DT_NULL_LINK)
+		if (tidx != BTS_GROUND_QUERY_NULL_LINK)
 		{
 			const unsigned short landPolyIdx = static_cast<unsigned short>(decodePolyIdPoly(ref));
-			dtPoly* landPoly = &tile->polys[landPolyIdx];
-			dtLink* link = &tile->links[tidx];
-			link->ref = base | static_cast<dtPolyRef>(con->poly);
+			btsGroundQueryPoly* landPoly = &tile->polys[landPolyIdx];
+			btsGroundQueryLink* link = &tile->links[tidx];
+			link->ref = base | static_cast<btsGroundQueryPolyRef>(con->poly);
 			link->edge = 0xff;
 			link->side = 0xff;
 			link->bmin = link->bmax = 0;
@@ -542,10 +542,10 @@ void dtNavMesh::baseOffMeshLinks(dtMeshTile* tile)
 
 namespace
 {
-void closestPointOnDetailEdges(const dtMeshTile* tile, const dtPoly* poly, const float* pos, float* closest, bool onlyBoundary)
+void closestPointOnDetailEdges(const btsGroundQueryMeshTile* tile, const btsGroundQueryPoly* poly, const float* pos, float* closest, bool onlyBoundary)
 {
 	const unsigned int ip = static_cast<unsigned int>(poly - tile->polys);
-	const dtPolyDetail* pd = &tile->detailMeshes[ip];
+	const btsGroundQueryPolyDetail* pd = &tile->detailMeshes[ip];
 
 	float dmin = FLT_MAX;
 	float tmin = 0;
@@ -556,7 +556,7 @@ void closestPointOnDetailEdges(const dtMeshTile* tile, const dtPoly* poly, const
 	{
 		const unsigned char* tris = &tile->detailTris[(pd->triBase + i) * 4];
 		const int ANY_BOUNDARY_EDGE =
-			(DT_DETAIL_EDGE_BOUNDARY << 0) | (DT_DETAIL_EDGE_BOUNDARY << 2) | (DT_DETAIL_EDGE_BOUNDARY << 4);
+			(BTS_GROUND_QUERY_DETAIL_EDGE_BOUNDARY << 0) | (BTS_GROUND_QUERY_DETAIL_EDGE_BOUNDARY << 2) | (BTS_GROUND_QUERY_DETAIL_EDGE_BOUNDARY << 4);
 		if (onlyBoundary && (tris[3] & ANY_BOUNDARY_EDGE) == 0)
 		{
 			continue;
@@ -577,7 +577,7 @@ void closestPointOnDetailEdges(const dtMeshTile* tile, const dtPoly* poly, const
 
 		for (int k = 0, j = 2; k < 3; j = k++)
 		{
-			if ((dtGetDetailTriEdgeFlags(tris[3], j) & DT_DETAIL_EDGE_BOUNDARY) == 0 && (onlyBoundary || tris[j] < tris[k]))
+			if ((btsGroundQueryGetDetailTriEdgeFlags(tris[3], j) & BTS_GROUND_QUERY_DETAIL_EDGE_BOUNDARY) == 0 && (onlyBoundary || tris[j] < tris[k]))
 			{
 				// Only looking at boundary edges and this is internal, or
 				// this is an inner edge that we will see again or have already seen.
@@ -585,7 +585,7 @@ void closestPointOnDetailEdges(const dtMeshTile* tile, const dtPoly* poly, const
 			}
 
 			float t;
-			float d = dtDistancePtSegSqr2D(pos, v[j], v[k], t);
+			float d = btsGroundQueryDistancePtSegSqr2D(pos, v[j], v[k], t);
 			if (d < dmin)
 			{
 				dmin = d;
@@ -597,28 +597,28 @@ void closestPointOnDetailEdges(const dtMeshTile* tile, const dtPoly* poly, const
 	}
 
 	if (pmin != nullptr && pmax != nullptr)
-		dtVlerp(closest, pmin, pmax, tmin);
+		btsGroundQueryVlerp(closest, pmin, pmax, tmin);
 	else
-		dtVcopy(closest, pos);
+		btsGroundQueryVcopy(closest, pos);
 }
 }
 
-bool dtNavMesh::getPolyHeight(const dtMeshTile* tile, const dtPoly* poly, const float* pos, float* height) const
+bool btsGroundQueryNavMesh::getPolyHeight(const btsGroundQueryMeshTile* tile, const btsGroundQueryPoly* poly, const float* pos, float* height) const
 {
 	// Off-mesh connections do not have detail polys and getting height
 	// over them does not make sense.
-	if (poly->getType() == DT_POLYTYPE_OFFMESH_CONNECTION)
+	if (poly->getType() == BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION)
 		return false;
 
 	const unsigned int ip = static_cast<unsigned int>(poly - tile->polys);
-	const dtPolyDetail* pd = &tile->detailMeshes[ip];
+	const btsGroundQueryPolyDetail* pd = &tile->detailMeshes[ip];
 	
-	float verts[DT_VERTS_PER_POLYGON*3];	
+	float verts[BTS_GROUND_QUERY_VERTS_PER_POLYGON*3];
 	const int nv = poly->vertCount;
 	for (int i = 0; i < nv; ++i)
-		dtVcopy(&verts[i*3], &tile->verts[poly->verts[i]*3]);
+		btsGroundQueryVcopy(&verts[i*3], &tile->verts[poly->verts[i]*3]);
 	
-	if (!dtPointInPolygon(pos, verts, nv))
+	if (!btsGroundQueryPointInPolygon(pos, verts, nv))
 		return false;
 
 	if (!height)
@@ -637,7 +637,7 @@ bool dtNavMesh::getPolyHeight(const dtMeshTile* tile, const dtPoly* poly, const 
 				v[k] = &tile->detailVerts[(pd->vertBase+(t[k]-poly->vertCount))*3];
 		}
 		float h;
-		if (dtClosestHeightPointTriangle(pos, v[0], v[1], v[2], h))
+		if (btsGroundQueryClosestHeightPointTriangle(pos, v[0], v[1], v[2], h))
 		{
 			*height = h;
 			return true;
@@ -654,13 +654,13 @@ bool dtNavMesh::getPolyHeight(const dtMeshTile* tile, const dtPoly* poly, const 
 	return true;
 }
 
-void dtNavMesh::closestPointOnPoly(dtPolyRef ref, const float* pos, float* closest, bool* posOverPoly) const
+void btsGroundQueryNavMesh::closestPointOnPoly(btsGroundQueryPolyRef ref, const float* pos, float* closest, bool* posOverPoly) const
 {
-	const dtMeshTile* tile = 0;
-	const dtPoly* poly = 0;
+	const btsGroundQueryMeshTile* tile = 0;
+	const btsGroundQueryPoly* poly = 0;
 	getTileAndPolyByRefUnsafe(ref, &tile, &poly);
 
-	dtVcopy(closest, pos);
+	btsGroundQueryVcopy(closest, pos);
 	if (getPolyHeight(tile, poly, pos, &closest[1]))
 	{
 		if (posOverPoly)
@@ -672,13 +672,13 @@ void dtNavMesh::closestPointOnPoly(dtPolyRef ref, const float* pos, float* close
 		*posOverPoly = false;
 
 	// Off-mesh connections don't have detail polygons.
-	if (poly->getType() == DT_POLYTYPE_OFFMESH_CONNECTION)
+	if (poly->getType() == BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION)
 	{
 		const float* v0 = &tile->verts[poly->verts[0]*3];
 		const float* v1 = &tile->verts[poly->verts[1]*3];
 		float t;
-		dtDistancePtSegSqr2D(pos, v0, v1, t);
-		dtVlerp(closest, v0, v1, t);
+		btsGroundQueryDistancePtSegSqr2D(pos, v0, v1, t);
+		btsGroundQueryVlerp(closest, v0, v1, t);
 		return;
 	}
 
@@ -686,24 +686,24 @@ void dtNavMesh::closestPointOnPoly(dtPolyRef ref, const float* pos, float* close
 	closestPointOnDetailEdges(tile, poly, pos, closest, true);
 }
 
-dtPolyRef dtNavMesh::findNearestPolyInTile(const dtMeshTile* tile,
+btsGroundQueryPolyRef btsGroundQueryNavMesh::findNearestPolyInTile(const btsGroundQueryMeshTile* tile,
 										   const float* center, const float* halfExtents,
 										   float* nearestPt) const
 {
 	float bmin[3], bmax[3];
-	dtVsub(bmin, center, halfExtents);
-	dtVadd(bmax, center, halfExtents);
+	btsGroundQueryVsub(bmin, center, halfExtents);
+	btsGroundQueryVadd(bmax, center, halfExtents);
 	
 	// Get nearby polygons from proximity grid.
-	dtPolyRef polys[128];
+	btsGroundQueryPolyRef polys[128];
 	int polyCount = queryPolygonsInTile(tile, bmin, bmax, polys, 128);
 	
 	// Find nearest polygon amongst the nearby polygons.
-	dtPolyRef nearest = 0;
+	btsGroundQueryPolyRef nearest = 0;
 	float nearestDistanceSqr = FLT_MAX;
 	for (int i = 0; i < polyCount; ++i)
 	{
-		dtPolyRef ref = polys[i];
+		btsGroundQueryPolyRef ref = polys[i];
 		float closestPtPoly[3];
 		float diff[3];
 		bool posOverPoly = false;
@@ -712,20 +712,20 @@ dtPolyRef dtNavMesh::findNearestPolyInTile(const dtMeshTile* tile,
 
 		// If a point is directly over a polygon and closer than
 		// climb height, favor that instead of straight line nearest point.
-		dtVsub(diff, center, closestPtPoly);
+		btsGroundQueryVsub(diff, center, closestPtPoly);
 		if (posOverPoly)
 		{
-			d = dtAbs(diff[1]) - tile->header->walkableClimb;
+			d = btsGroundQueryAbs(diff[1]) - tile->header->walkableClimb;
 			d = d > 0 ? d*d : 0;			
 		}
 		else
 		{
-			d = dtVlenSqr(diff);
+			d = btsGroundQueryVlenSqr(diff);
 		}
 		
 		if (d < nearestDistanceSqr)
 		{
-			dtVcopy(nearestPt, closestPtPoly);
+			btsGroundQueryVcopy(nearestPt, closestPtPoly);
 			nearestDistanceSqr = d;
 			nearest = ref;
 		}
@@ -734,26 +734,26 @@ dtPolyRef dtNavMesh::findNearestPolyInTile(const dtMeshTile* tile,
 	return nearest;
 }
 
-int dtNavMesh::queryPolygonsInTile(const dtMeshTile* tile, const float* qmin, const float* qmax,
-								   dtPolyRef* polys, const int maxPolys) const
+int btsGroundQueryNavMesh::queryPolygonsInTile(const btsGroundQueryMeshTile* tile, const float* qmin, const float* qmax,
+								   btsGroundQueryPolyRef* polys, const int maxPolys) const
 {
 	if (tile->bvTree)
 	{
-		const dtBVNode* node = &tile->bvTree[0];
-		const dtBVNode* end = &tile->bvTree[tile->header->bvNodeCount];
+		const btsGroundQueryBVNode* node = &tile->bvTree[0];
+		const btsGroundQueryBVNode* end = &tile->bvTree[tile->header->bvNodeCount];
 		const float* tbmin = tile->header->bmin;
 		const float* tbmax = tile->header->bmax;
 		const float qfac = tile->header->bvQuantFactor;
 		
 		// Calculate quantized box
 		unsigned short bmin[3], bmax[3];
-		// dtClamp query box to world box.
-		float minx = dtClamp(qmin[0], tbmin[0], tbmax[0]) - tbmin[0];
-		float miny = dtClamp(qmin[1], tbmin[1], tbmax[1]) - tbmin[1];
-		float minz = dtClamp(qmin[2], tbmin[2], tbmax[2]) - tbmin[2];
-		float maxx = dtClamp(qmax[0], tbmin[0], tbmax[0]) - tbmin[0];
-		float maxy = dtClamp(qmax[1], tbmin[1], tbmax[1]) - tbmin[1];
-		float maxz = dtClamp(qmax[2], tbmin[2], tbmax[2]) - tbmin[2];
+		// btsGroundQueryClamp query box to world box.
+		float minx = btsGroundQueryClamp(qmin[0], tbmin[0], tbmax[0]) - tbmin[0];
+		float miny = btsGroundQueryClamp(qmin[1], tbmin[1], tbmax[1]) - tbmin[1];
+		float minz = btsGroundQueryClamp(qmin[2], tbmin[2], tbmax[2]) - tbmin[2];
+		float maxx = btsGroundQueryClamp(qmax[0], tbmin[0], tbmax[0]) - tbmin[0];
+		float maxy = btsGroundQueryClamp(qmax[1], tbmin[1], tbmax[1]) - tbmin[1];
+		float maxz = btsGroundQueryClamp(qmax[2], tbmin[2], tbmax[2]) - tbmin[2];
 		// Quantize
 		bmin[0] = static_cast<unsigned short>(qfac * minx) & 0xfffe;
 		bmin[1] = static_cast<unsigned short>(qfac * miny) & 0xfffe;
@@ -763,17 +763,17 @@ int dtNavMesh::queryPolygonsInTile(const dtMeshTile* tile, const float* qmin, co
 		bmax[2] = static_cast<unsigned short>(qfac * maxz + 1) | 1;
 		
 		// Traverse tree
-		dtPolyRef base = getPolyRefBase(tile);
+		btsGroundQueryPolyRef base = getPolyRefBase(tile);
 		int n = 0;
 		while (node < end)
 		{
-			const bool overlap = dtOverlapQuantBounds(bmin, bmax, node->bmin, node->bmax);
+			const bool overlap = btsGroundQueryOverlapQuantBounds(bmin, bmax, node->bmin, node->bmax);
 			const bool isLeafNode = node->i >= 0;
 			
 			if (isLeafNode && overlap)
 			{
 				if (n < maxPolys)
-					polys[n++] = base | static_cast<dtPolyRef>(node->i);
+					polys[n++] = base | static_cast<btsGroundQueryPolyRef>(node->i);
 			}
 			
 			if (overlap || isLeafNode)
@@ -791,27 +791,27 @@ int dtNavMesh::queryPolygonsInTile(const dtMeshTile* tile, const float* qmin, co
 	{
 		float bmin[3], bmax[3];
 		int n = 0;
-		dtPolyRef base = getPolyRefBase(tile);
+		btsGroundQueryPolyRef base = getPolyRefBase(tile);
 		for (int i = 0; i < tile->header->polyCount; ++i)
 		{
-			dtPoly* p = &tile->polys[i];
+			btsGroundQueryPoly* p = &tile->polys[i];
 			// Do not return off-mesh connection polygons.
-			if (p->getType() == DT_POLYTYPE_OFFMESH_CONNECTION)
+			if (p->getType() == BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION)
 				continue;
 			// Calc polygon bounds.
 			const float* v = &tile->verts[p->verts[0]*3];
-			dtVcopy(bmin, v);
-			dtVcopy(bmax, v);
+			btsGroundQueryVcopy(bmin, v);
+			btsGroundQueryVcopy(bmax, v);
 			for (int j = 1; j < p->vertCount; ++j)
 			{
 				v = &tile->verts[p->verts[j]*3];
-				dtVmin(bmin, v);
-				dtVmax(bmax, v);
+				btsGroundQueryVmin(bmin, v);
+				btsGroundQueryVmax(bmax, v);
 			}
-			if (dtOverlapBounds(qmin,qmax, bmin,bmax))
+			if (btsGroundQueryOverlapBounds(qmin,qmax, bmin,bmax))
 			{
 				if (n < maxPolys)
-					polys[n++] = base | static_cast<dtPolyRef>(i);
+					polys[n++] = base | static_cast<btsGroundQueryPolyRef>(i);
 			}
 		}
 		return n;
@@ -824,7 +824,7 @@ int dtNavMesh::queryPolygonsInTile(const dtMeshTile* tile, const float* qmin, co
 /// space is full, or there is a tile already at the specified reference.
 ///
 /// The lastRef parameter is used to restore a tile with the same tile
-/// reference it had previously used.  In this case the #dtPolyRef's for the
+/// reference it had previously used.  In this case the #btsGroundQueryPolyRef's for the
 /// tile will be restored to the same values they were before the tile was 
 /// removed.
 ///
@@ -833,30 +833,30 @@ int dtNavMesh::queryPolygonsInTile(const dtMeshTile* tile, const float* qmin, co
 /// should not be reused in other nav meshes until the tile has been successfully
 /// removed from this nav mesh.
 ///
-/// @see dtCreateNavMeshData, #removeTile
-dtStatus dtNavMesh::addTile(unsigned char* data, int dataSize, int flags,
-							dtTileRef lastRef, dtTileRef* result)
+/// @see btsGroundQueryCreateNavMeshData, #removeTile
+btsGroundQueryStatus btsGroundQueryNavMesh::addTile(unsigned char* data, int dataSize, int flags,
+							btsGroundQueryTileRef lastRef, btsGroundQueryTileRef* result)
 {
 	// Make sure the data is in right format.
-	dtMeshHeader* header = reinterpret_cast<dtMeshHeader*>(data);
-	if (header->magic != DT_NAVMESH_MAGIC)
-		return DT_FAILURE | DT_WRONG_MAGIC;
-	if (header->version != DT_NAVMESH_VERSION)
-		return DT_FAILURE | DT_WRONG_VERSION;
+	btsGroundQueryMeshHeader* header = reinterpret_cast<btsGroundQueryMeshHeader*>(data);
+	if (header->magic != BTS_GROUND_QUERY_NAVMESH_MAGIC)
+		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_WRONG_MAGIC;
+	if (header->version != BTS_GROUND_QUERY_NAVMESH_VERSION)
+		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_WRONG_VERSION;
 
-#ifndef DT_POLYREF64
+#ifndef BTS_GROUND_QUERY_POLYREF64
 	// Do not allow adding more polygons than specified in the NavMesh's maxPolys constraint.
 	// Otherwise, the poly ID cannot be represented with the given number of bits.
-	if (m_polyBits < dtIlog2(dtNextPow2(static_cast<unsigned int>(header->polyCount))))
-		return DT_FAILURE | DT_INVALID_PARAM;
+	if (m_polyBits < btsGroundQueryIlog2(btsGroundQueryNextPow2(static_cast<unsigned int>(header->polyCount))))
+		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
 #endif
 		
 	// Make sure the location is free.
 	if (getTileAt(header->x, header->y, header->layer))
-		return DT_FAILURE | DT_ALREADY_OCCUPIED;
+		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_ALREADY_OCCUPIED;
 		
 	// Allocate a tile.
-	dtMeshTile* tile = 0;
+	btsGroundQueryMeshTile* tile = 0;
 	if (!lastRef)
 	{
 		if (m_nextFree)
@@ -869,12 +869,12 @@ dtStatus dtNavMesh::addTile(unsigned char* data, int dataSize, int flags,
 	else
 	{
 		// Try to relocate the tile to specific index with same salt.
-		int tileIndex = static_cast<int>(decodePolyIdTile(static_cast<dtPolyRef>(lastRef)));
+		int tileIndex = static_cast<int>(decodePolyIdTile(static_cast<btsGroundQueryPolyRef>(lastRef)));
 		if (tileIndex >= m_maxTiles)
-			return DT_FAILURE | DT_OUT_OF_MEMORY;
+			return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_OUT_OF_MEMORY;
 		// Try to find the specific tile id from the free list.
-		dtMeshTile* target = &m_tiles[tileIndex];
-		dtMeshTile* prev = 0;
+		btsGroundQueryMeshTile* target = &m_tiles[tileIndex];
+		btsGroundQueryMeshTile* prev = 0;
 		tile = m_nextFree;
 		while (tile && tile != target)
 		{
@@ -883,7 +883,7 @@ dtStatus dtNavMesh::addTile(unsigned char* data, int dataSize, int flags,
 		}
 		// Could not find the correct location.
 		if (tile != target)
-			return DT_FAILURE | DT_OUT_OF_MEMORY;
+			return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_OUT_OF_MEMORY;
 		// Remove from freelist
 		if (!prev)
 			m_nextFree = tile->next;
@@ -891,12 +891,12 @@ dtStatus dtNavMesh::addTile(unsigned char* data, int dataSize, int flags,
 			prev->next = tile->next;
 
 		// Restore salt.
-		tile->salt = decodePolyIdSalt(static_cast<dtPolyRef>(lastRef));
+		tile->salt = decodePolyIdSalt(static_cast<btsGroundQueryPolyRef>(lastRef));
 	}
 
 	// Make sure we could allocate a tile.
 	if (!tile)
-		return DT_FAILURE | DT_OUT_OF_MEMORY;
+		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_OUT_OF_MEMORY;
 	
 	// Insert tile into the position lut.
 	int h = computeTileHash(header->x, header->y, m_tileLutMask);
@@ -904,25 +904,25 @@ dtStatus dtNavMesh::addTile(unsigned char* data, int dataSize, int flags,
 	m_posLookup[h] = tile;
 	
 	// Patch header pointers.
-	const int headerSize = dtAlign4(sizeof(dtMeshHeader));
-	const int vertsSize = dtAlign4(sizeof(float)*3*header->vertCount);
-	const int polysSize = dtAlign4(sizeof(dtPoly)*header->polyCount);
-	const int linksSize = dtAlign4(sizeof(dtLink)*(header->maxLinkCount));
-	const int detailMeshesSize = dtAlign4(sizeof(dtPolyDetail)*header->detailMeshCount);
-	const int detailVertsSize = dtAlign4(sizeof(float)*3*header->detailVertCount);
-	const int detailTrisSize = dtAlign4(sizeof(unsigned char)*4*header->detailTriCount);
-	const int bvtreeSize = dtAlign4(sizeof(dtBVNode)*header->bvNodeCount);
-	const int offMeshLinksSize = dtAlign4(sizeof(dtOffMeshConnection)*header->offMeshConCount);
+	const int headerSize = btsGroundQueryAlign4(sizeof(btsGroundQueryMeshHeader));
+	const int vertsSize = btsGroundQueryAlign4(sizeof(float)*3*header->vertCount);
+	const int polysSize = btsGroundQueryAlign4(sizeof(btsGroundQueryPoly)*header->polyCount);
+	const int linksSize = btsGroundQueryAlign4(sizeof(btsGroundQueryLink)*(header->maxLinkCount));
+	const int detailMeshesSize = btsGroundQueryAlign4(sizeof(btsGroundQueryPolyDetail)*header->detailMeshCount);
+	const int detailVertsSize = btsGroundQueryAlign4(sizeof(float)*3*header->detailVertCount);
+	const int detailTrisSize = btsGroundQueryAlign4(sizeof(unsigned char)*4*header->detailTriCount);
+	const int bvtreeSize = btsGroundQueryAlign4(sizeof(btsGroundQueryBVNode)*header->bvNodeCount);
+	const int offMeshLinksSize = btsGroundQueryAlign4(sizeof(btsGroundQueryOffMeshConnection)*header->offMeshConCount);
 	
 	unsigned char* d = data + headerSize;
-	tile->verts = dtGetThenAdvanceBufferPointer<float>(d, vertsSize);
-	tile->polys = dtGetThenAdvanceBufferPointer<dtPoly>(d, polysSize);
-	tile->links = dtGetThenAdvanceBufferPointer<dtLink>(d, linksSize);
-	tile->detailMeshes = dtGetThenAdvanceBufferPointer<dtPolyDetail>(d, detailMeshesSize);
-	tile->detailVerts = dtGetThenAdvanceBufferPointer<float>(d, detailVertsSize);
-	tile->detailTris = dtGetThenAdvanceBufferPointer<unsigned char>(d, detailTrisSize);
-	tile->bvTree = dtGetThenAdvanceBufferPointer<dtBVNode>(d, bvtreeSize);
-	tile->offMeshCons = dtGetThenAdvanceBufferPointer<dtOffMeshConnection>(d, offMeshLinksSize);
+	tile->verts = btsGroundQueryGetThenAdvanceBufferPointer<float>(d, vertsSize);
+	tile->polys = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryPoly>(d, polysSize);
+	tile->links = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryLink>(d, linksSize);
+	tile->detailMeshes = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryPolyDetail>(d, detailMeshesSize);
+	tile->detailVerts = btsGroundQueryGetThenAdvanceBufferPointer<float>(d, detailVertsSize);
+	tile->detailTris = btsGroundQueryGetThenAdvanceBufferPointer<unsigned char>(d, detailTrisSize);
+	tile->bvTree = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryBVNode>(d, bvtreeSize);
+	tile->offMeshCons = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryOffMeshConnection>(d, offMeshLinksSize);
 
 	// If there are no items in the bvtree, reset the tree pointer.
 	if (!bvtreeSize)
@@ -930,7 +930,7 @@ dtStatus dtNavMesh::addTile(unsigned char* data, int dataSize, int flags,
 
 	// Build links freelist
 	tile->linksFreeList = 0;
-	tile->links[header->maxLinkCount-1].next = DT_NULL_LINK;
+	tile->links[header->maxLinkCount-1].next = BTS_GROUND_QUERY_NULL_LINK;
 	for (int i = 0; i < header->maxLinkCount-1; ++i)
 		tile->links[i].next = i+1;
 
@@ -948,7 +948,7 @@ dtStatus dtNavMesh::addTile(unsigned char* data, int dataSize, int flags,
 
 	// Create connections with neighbour tiles.
 	static const int MAX_NEIS = 32;
-	dtMeshTile* neis[MAX_NEIS];
+	btsGroundQueryMeshTile* neis[MAX_NEIS];
 	int nneis;
 	
 	// Connect with layers in current tile.
@@ -971,23 +971,23 @@ dtStatus dtNavMesh::addTile(unsigned char* data, int dataSize, int flags,
 		for (int j = 0; j < nneis; ++j)
 		{
 			connectExtLinks(tile, neis[j], i);
-			connectExtLinks(neis[j], tile, dtOppositeTile(i));
+			connectExtLinks(neis[j], tile, btsGroundQueryOppositeTile(i));
 			connectExtOffMeshLinks(tile, neis[j], i);
-			connectExtOffMeshLinks(neis[j], tile, dtOppositeTile(i));
+			connectExtOffMeshLinks(neis[j], tile, btsGroundQueryOppositeTile(i));
 		}
 	}
 	
 	if (result)
 		*result = getTileRef(tile);
 	
-	return DT_SUCCESS;
+	return BTS_GROUND_QUERY_SUCCESS;
 }
 
-const dtMeshTile* dtNavMesh::getTileAt(const int x, const int y, const int layer) const
+const btsGroundQueryMeshTile* btsGroundQueryNavMesh::getTileAt(const int x, const int y, const int layer) const
 {
 	// Find tile based on hash.
 	int h = computeTileHash(x,y,m_tileLutMask);
-	dtMeshTile* tile = m_posLookup[h];
+	btsGroundQueryMeshTile* tile = m_posLookup[h];
 	while (tile)
 	{
 		if (tile->header &&
@@ -1002,7 +1002,7 @@ const dtMeshTile* dtNavMesh::getTileAt(const int x, const int y, const int layer
 	return 0;
 }
 
-int dtNavMesh::getNeighbourTilesAt(const int x, const int y, const int side, dtMeshTile** tiles, const int maxTiles) const
+int btsGroundQueryNavMesh::getNeighbourTilesAt(const int x, const int y, const int side, btsGroundQueryMeshTile** tiles, const int maxTiles) const
 {
 	int nx = x, ny = y;
 	switch (side)
@@ -1020,13 +1020,13 @@ int dtNavMesh::getNeighbourTilesAt(const int x, const int y, const int side, dtM
 	return getTilesAt(nx, ny, tiles, maxTiles);
 }
 
-int dtNavMesh::getTilesAt(const int x, const int y, dtMeshTile** tiles, const int maxTiles) const
+int btsGroundQueryNavMesh::getTilesAt(const int x, const int y, btsGroundQueryMeshTile** tiles, const int maxTiles) const
 {
 	int n = 0;
 	
 	// Find tile based on hash.
 	int h = computeTileHash(x,y,m_tileLutMask);
-	dtMeshTile* tile = m_posLookup[h];
+	btsGroundQueryMeshTile* tile = m_posLookup[h];
 	while (tile)
 	{
 		if (tile->header &&
@@ -1046,13 +1046,13 @@ int dtNavMesh::getTilesAt(const int x, const int y, dtMeshTile** tiles, const in
 ///
 /// This function will not fail if the tiles array is too small to hold the
 /// entire result set.  It will simply fill the array to capacity.
-int dtNavMesh::getTilesAt(const int x, const int y, dtMeshTile const** tiles, const int maxTiles) const
+int btsGroundQueryNavMesh::getTilesAt(const int x, const int y, btsGroundQueryMeshTile const** tiles, const int maxTiles) const
 {
 	int n = 0;
 	
 	// Find tile based on hash.
 	int h = computeTileHash(x,y,m_tileLutMask);
-	dtMeshTile* tile = m_posLookup[h];
+	btsGroundQueryMeshTile* tile = m_posLookup[h];
 	while (tile)
 	{
 		if (tile->header &&
@@ -1069,11 +1069,11 @@ int dtNavMesh::getTilesAt(const int x, const int y, dtMeshTile const** tiles, co
 }
 
 
-dtTileRef dtNavMesh::getTileRefAt(const int x, const int y, const int layer) const
+btsGroundQueryTileRef btsGroundQueryNavMesh::getTileRefAt(const int x, const int y, const int layer) const
 {
 	// Find tile based on hash.
 	int h = computeTileHash(x,y,m_tileLutMask);
-	dtMeshTile* tile = m_posLookup[h];
+	btsGroundQueryMeshTile* tile = m_posLookup[h];
 	while (tile)
 	{
 		if (tile->header &&
@@ -1088,52 +1088,52 @@ dtTileRef dtNavMesh::getTileRefAt(const int x, const int y, const int layer) con
 	return 0;
 }
 
-const dtMeshTile* dtNavMesh::getTileByRef(dtTileRef ref) const
+const btsGroundQueryMeshTile* btsGroundQueryNavMesh::getTileByRef(btsGroundQueryTileRef ref) const
 {
 	if (!ref)
 		return 0;
-	unsigned int tileIndex = decodePolyIdTile(static_cast<dtPolyRef>(ref));
-	unsigned int tileSalt = decodePolyIdSalt(static_cast<dtPolyRef>(ref));
+	unsigned int tileIndex = decodePolyIdTile(static_cast<btsGroundQueryPolyRef>(ref));
+	unsigned int tileSalt = decodePolyIdSalt(static_cast<btsGroundQueryPolyRef>(ref));
 	if (static_cast<int>(tileIndex) >= m_maxTiles)
 		return 0;
-	const dtMeshTile* tile = &m_tiles[tileIndex];
+	const btsGroundQueryMeshTile* tile = &m_tiles[tileIndex];
 	if (tile->salt != tileSalt)
 		return 0;
 	return tile;
 }
 
-int dtNavMesh::getMaxTiles() const
+int btsGroundQueryNavMesh::getMaxTiles() const
 {
 	return m_maxTiles;
 }
 
-dtMeshTile* dtNavMesh::getTile(int i)
+btsGroundQueryMeshTile* btsGroundQueryNavMesh::getTile(int i)
 {
 	return &m_tiles[i];
 }
 
-const dtMeshTile* dtNavMesh::getTile(int i) const
+const btsGroundQueryMeshTile* btsGroundQueryNavMesh::getTile(int i) const
 {
 	return &m_tiles[i];
 }
 
-void dtNavMesh::calcTileLoc(const float* pos, int* tx, int* ty) const
+void btsGroundQueryNavMesh::calcTileLoc(const float* pos, int* tx, int* ty) const
 {
 	*tx = static_cast<int>(floorf((pos[0]-m_orig[0]) / m_tileWidth));
 	*ty = static_cast<int>(floorf((pos[2]-m_orig[2]) / m_tileHeight));
 }
 
-dtStatus dtNavMesh::getTileAndPolyByRef(const dtPolyRef ref, const dtMeshTile** tile, const dtPoly** poly) const
+btsGroundQueryStatus btsGroundQueryNavMesh::getTileAndPolyByRef(const btsGroundQueryPolyRef ref, const btsGroundQueryMeshTile** tile, const btsGroundQueryPoly** poly) const
 {
-	if (!ref) return DT_FAILURE;
+	if (!ref) return BTS_GROUND_QUERY_FAILURE;
 	unsigned int salt, it, ip;
 	decodePolyId(ref, salt, it, ip);
-	if (it >= static_cast<unsigned int>(m_maxTiles)) return DT_FAILURE | DT_INVALID_PARAM;
-	if (m_tiles[it].salt != salt || m_tiles[it].header == 0) return DT_FAILURE | DT_INVALID_PARAM;
-	if (ip >= static_cast<unsigned int>(m_tiles[it].header->polyCount)) return DT_FAILURE | DT_INVALID_PARAM;
+	if (it >= static_cast<unsigned int>(m_maxTiles)) return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+	if (m_tiles[it].salt != salt || m_tiles[it].header == 0) return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+	if (ip >= static_cast<unsigned int>(m_tiles[it].header->polyCount)) return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
 	*tile = &m_tiles[it];
 	*poly = &m_tiles[it].polys[ip];
-	return DT_SUCCESS;
+	return BTS_GROUND_QUERY_SUCCESS;
 }
 
 /// @par
@@ -1141,7 +1141,7 @@ dtStatus dtNavMesh::getTileAndPolyByRef(const dtPolyRef ref, const dtMeshTile** 
 /// @warning Only use this function if it is known that the provided polygon
 /// reference is valid. This function is faster than #getTileAndPolyByRef, but
 /// it does not validate the reference.
-void dtNavMesh::getTileAndPolyByRefUnsafe(const dtPolyRef ref, const dtMeshTile** tile, const dtPoly** poly) const
+void btsGroundQueryNavMesh::getTileAndPolyByRefUnsafe(const btsGroundQueryPolyRef ref, const btsGroundQueryMeshTile** tile, const btsGroundQueryPoly** poly) const
 {
 	unsigned int salt, it, ip;
 	decodePolyId(ref, salt, it, ip);
@@ -1149,7 +1149,7 @@ void dtNavMesh::getTileAndPolyByRefUnsafe(const dtPolyRef ref, const dtMeshTile*
 	*poly = &m_tiles[it].polys[ip];
 }
 
-bool dtNavMesh::isValidPolyRef(dtPolyRef ref) const
+bool btsGroundQueryNavMesh::isValidPolyRef(btsGroundQueryPolyRef ref) const
 {
 	if (!ref) return false;
 	unsigned int salt, it, ip;
@@ -1166,22 +1166,22 @@ bool dtNavMesh::isValidPolyRef(dtPolyRef ref) const
 /// it can be added back to the navigation mesh at a later point.
 ///
 /// @see #addTile
-dtStatus dtNavMesh::removeTile(dtTileRef ref, unsigned char** data, int* dataSize)
+btsGroundQueryStatus btsGroundQueryNavMesh::removeTile(btsGroundQueryTileRef ref, unsigned char** data, int* dataSize)
 {
 	if (!ref)
-		return DT_FAILURE | DT_INVALID_PARAM;
-	unsigned int tileIndex = decodePolyIdTile(static_cast<dtPolyRef>(ref));
-	unsigned int tileSalt = decodePolyIdSalt(static_cast<dtPolyRef>(ref));
+		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+	unsigned int tileIndex = decodePolyIdTile(static_cast<btsGroundQueryPolyRef>(ref));
+	unsigned int tileSalt = decodePolyIdSalt(static_cast<btsGroundQueryPolyRef>(ref));
 	if (static_cast<int>(tileIndex) >= m_maxTiles)
-		return DT_FAILURE | DT_INVALID_PARAM;
-	dtMeshTile* tile = &m_tiles[tileIndex];
+		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+	btsGroundQueryMeshTile* tile = &m_tiles[tileIndex];
 	if (tile->salt != tileSalt)
-		return DT_FAILURE | DT_INVALID_PARAM;
+		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
 	
 	// Remove tile from hash lookup.
 	int h = computeTileHash(tile->header->x,tile->header->y,m_tileLutMask);
-	dtMeshTile* prev = 0;
-	dtMeshTile* cur = m_posLookup[h];
+	btsGroundQueryMeshTile* prev = 0;
+	btsGroundQueryMeshTile* cur = m_posLookup[h];
 	while (cur)
 	{
 		if (cur == tile)
@@ -1198,7 +1198,7 @@ dtStatus dtNavMesh::removeTile(dtTileRef ref, unsigned char** data, int* dataSiz
 	
 	// Remove connections to neighbour tiles.
 	static const int MAX_NEIS = 32;
-	dtMeshTile* neis[MAX_NEIS];
+	btsGroundQueryMeshTile* neis[MAX_NEIS];
 	int nneis;
 	
 	// Disconnect from other layers in current tile.
@@ -1218,10 +1218,10 @@ dtStatus dtNavMesh::removeTile(dtTileRef ref, unsigned char** data, int* dataSiz
 	}
 		
 	// Reset tile.
-	if (tile->flags & DT_TILE_FREE_DATA)
+	if (tile->flags & BTS_GROUND_QUERY_TILE_FREE_DATA)
 	{
 		// Owns data
-		dtFree(tile->data);
+		btsGroundQueryFree(tile->data);
 		tile->data = 0;
 		tile->dataSize = 0;
 		if (data) *data = 0;
@@ -1246,8 +1246,8 @@ dtStatus dtNavMesh::removeTile(dtTileRef ref, unsigned char** data, int* dataSiz
 	tile->offMeshCons = 0;
 
 	// Update salt, salt should never be zero.
-#ifdef DT_POLYREF64
-	tile->salt = (tile->salt+1) & ((1<<DT_SALT_BITS)-1);
+#ifdef BTS_GROUND_QUERY_POLYREF64
+	tile->salt = (tile->salt+1) & ((1<<BTS_GROUND_QUERY_SALT_BITS)-1);
 #else
 	tile->salt = (tile->salt+1) & ((1<<m_saltBits)-1);
 #endif
@@ -1258,14 +1258,14 @@ dtStatus dtNavMesh::removeTile(dtTileRef ref, unsigned char** data, int* dataSiz
 	tile->next = m_nextFree;
 	m_nextFree = tile;
 
-	return DT_SUCCESS;
+	return BTS_GROUND_QUERY_SUCCESS;
 }
 
-dtTileRef dtNavMesh::getTileRef(const dtMeshTile* tile) const
+btsGroundQueryTileRef btsGroundQueryNavMesh::getTileRef(const btsGroundQueryMeshTile* tile) const
 {
 	if (!tile) return 0;
 	const unsigned int it = static_cast<unsigned int>(tile - m_tiles);
-	return static_cast<dtTileRef>(encodePolyId(tile->salt, it, 0));
+	return static_cast<btsGroundQueryTileRef>(encodePolyId(tile->salt, it, 0));
 }
 
 /// @par
@@ -1273,41 +1273,41 @@ dtTileRef dtNavMesh::getTileRef(const dtMeshTile* tile) const
 /// Example use case:
 /// @code
 ///
-/// const dtPolyRef base = navmesh->getPolyRefBase(tile);
+/// const btsGroundQueryPolyRef base = navmesh->getPolyRefBase(tile);
 /// for (int i = 0; i < tile->header->polyCount; ++i)
 /// {
-///     const dtPoly* p = &tile->polys[i];
-///     const dtPolyRef ref = base | (dtPolyRef)i;
+///     const btsGroundQueryPoly* p = &tile->polys[i];
+///     const btsGroundQueryPolyRef ref = base | (btsGroundQueryPolyRef)i;
 ///     
 ///     // Use the reference to access the polygon data.
 /// }
 /// @endcode
-dtPolyRef dtNavMesh::getPolyRefBase(const dtMeshTile* tile) const
+btsGroundQueryPolyRef btsGroundQueryNavMesh::getPolyRefBase(const btsGroundQueryMeshTile* tile) const
 {
 	if (!tile) return 0;
 	const unsigned int it = static_cast<unsigned int>(tile - m_tiles);
 	return encodePolyId(tile->salt, it, 0);
 }
 
-struct dtTileState
+struct btsGroundQueryTileState
 {
 	int magic;								// Magic number, used to identify the data.
 	int version;							// Data version number.
-	dtTileRef ref;							// Tile ref at the time of storing the data.
+	btsGroundQueryTileRef ref;							// Tile ref at the time of storing the data.
 };
 
-struct dtPolyState
+struct btsGroundQueryPolyState
 {
-	unsigned short flags;						// Flags (see dtPolyFlags).
+	unsigned short flags;						// Flags (see btsGroundQueryPolyFlags).
 	unsigned char area;							// Area ID of the polygon.
 };
 
 ///  @see #storeTileState
-int dtNavMesh::getTileStateSize(const dtMeshTile* tile) const
+int btsGroundQueryNavMesh::getTileStateSize(const btsGroundQueryMeshTile* tile) const
 {
 	if (!tile) return 0;
-	const int headerSize = dtAlign4(sizeof(dtTileState));
-	const int polyStateSize = dtAlign4(sizeof(dtPolyState) * tile->header->polyCount);
+	const int headerSize = btsGroundQueryAlign4(sizeof(btsGroundQueryTileState));
+	const int polyStateSize = btsGroundQueryAlign4(sizeof(btsGroundQueryPolyState) * tile->header->polyCount);
 	return headerSize + polyStateSize;
 }
 
@@ -1316,66 +1316,66 @@ int dtNavMesh::getTileStateSize(const dtMeshTile* tile) const
 /// Tile state includes non-structural data such as polygon flags, area ids, etc.
 /// @note The state data is only valid until the tile reference changes.
 /// @see #getTileStateSize, #restoreTileState
-dtStatus dtNavMesh::storeTileState(const dtMeshTile* tile, unsigned char* data, const int maxDataSize) const
+btsGroundQueryStatus btsGroundQueryNavMesh::storeTileState(const btsGroundQueryMeshTile* tile, unsigned char* data, const int maxDataSize) const
 {
 	// Make sure there is enough space to store the state.
 	const int sizeReq = getTileStateSize(tile);
 	if (maxDataSize < sizeReq)
-		return DT_FAILURE | DT_BUFFER_TOO_SMALL;
+		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_BUFFER_TOO_SMALL;
 		
-	dtTileState* tileState = dtGetThenAdvanceBufferPointer<dtTileState>(data, dtAlign4(sizeof(dtTileState)));
-	dtPolyState* polyStates = dtGetThenAdvanceBufferPointer<dtPolyState>(data, dtAlign4(sizeof(dtPolyState) * tile->header->polyCount));
+	btsGroundQueryTileState* tileState = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryTileState>(data, btsGroundQueryAlign4(sizeof(btsGroundQueryTileState)));
+	btsGroundQueryPolyState* polyStates = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryPolyState>(data, btsGroundQueryAlign4(sizeof(btsGroundQueryPolyState) * tile->header->polyCount));
 	
 	// Store tile state.
-	tileState->magic = DT_NAVMESH_STATE_MAGIC;
-	tileState->version = DT_NAVMESH_STATE_VERSION;
+	tileState->magic = BTS_GROUND_QUERY_NAVMESH_STATE_MAGIC;
+	tileState->version = BTS_GROUND_QUERY_NAVMESH_STATE_VERSION;
 	tileState->ref = getTileRef(tile);
 	
 	// Store per poly state.
 	for (int i = 0; i < tile->header->polyCount; ++i)
 	{
-		const dtPoly* p = &tile->polys[i];
-		dtPolyState* s = &polyStates[i];
+		const btsGroundQueryPoly* p = &tile->polys[i];
+		btsGroundQueryPolyState* s = &polyStates[i];
 		s->flags = p->flags;
 		s->area = p->getArea();
 	}
 	
-	return DT_SUCCESS;
+	return BTS_GROUND_QUERY_SUCCESS;
 }
 
 /// @par
 ///
 /// Tile state includes non-structural data such as polygon flags, area ids, etc.
-/// @note This function does not impact the tile's #dtTileRef and #dtPolyRef's.
+/// @note This function does not impact the tile's #btsGroundQueryTileRef and #btsGroundQueryPolyRef's.
 /// @see #storeTileState
-dtStatus dtNavMesh::restoreTileState(dtMeshTile* tile, const unsigned char* data, const int maxDataSize)
+btsGroundQueryStatus btsGroundQueryNavMesh::restoreTileState(btsGroundQueryMeshTile* tile, const unsigned char* data, const int maxDataSize)
 {
 	// Make sure there is enough space to store the state.
 	const int sizeReq = getTileStateSize(tile);
 	if (maxDataSize < sizeReq)
-		return DT_FAILURE | DT_INVALID_PARAM;
+		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
 	
-	const dtTileState* tileState = dtGetThenAdvanceBufferPointer<const dtTileState>(data, dtAlign4(sizeof(dtTileState)));
-	const dtPolyState* polyStates = dtGetThenAdvanceBufferPointer<const dtPolyState>(data, dtAlign4(sizeof(dtPolyState) * tile->header->polyCount));
+	const btsGroundQueryTileState* tileState = btsGroundQueryGetThenAdvanceBufferPointer<const btsGroundQueryTileState>(data, btsGroundQueryAlign4(sizeof(btsGroundQueryTileState)));
+	const btsGroundQueryPolyState* polyStates = btsGroundQueryGetThenAdvanceBufferPointer<const btsGroundQueryPolyState>(data, btsGroundQueryAlign4(sizeof(btsGroundQueryPolyState) * tile->header->polyCount));
 	
 	// Check that the restore is possible.
-	if (tileState->magic != DT_NAVMESH_STATE_MAGIC)
-		return DT_FAILURE | DT_WRONG_MAGIC;
-	if (tileState->version != DT_NAVMESH_STATE_VERSION)
-		return DT_FAILURE | DT_WRONG_VERSION;
+	if (tileState->magic != BTS_GROUND_QUERY_NAVMESH_STATE_MAGIC)
+		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_WRONG_MAGIC;
+	if (tileState->version != BTS_GROUND_QUERY_NAVMESH_STATE_VERSION)
+		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_WRONG_VERSION;
 	if (tileState->ref != getTileRef(tile))
-		return DT_FAILURE | DT_INVALID_PARAM;
+		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
 	
 	// Restore per poly state.
 	for (int i = 0; i < tile->header->polyCount; ++i)
 	{
-		dtPoly* p = &tile->polys[i];
-		const dtPolyState* s = &polyStates[i];
+		btsGroundQueryPoly* p = &tile->polys[i];
+		const btsGroundQueryPolyState* s = &polyStates[i];
 		p->flags = s->flags;
 		p->setArea(s->area);
 	}
 	
-	return DT_SUCCESS;
+	return BTS_GROUND_QUERY_SUCCESS;
 }
 
 /// @par
@@ -1385,30 +1385,30 @@ dtStatus dtNavMesh::restoreTileState(dtMeshTile* tile, const unsigned char* data
 /// inside a normal polygon. So an off-mesh connection is "entered" from a 
 /// normal polygon at one of its endpoints. This is the polygon identified by 
 /// the prevRef parameter.
-dtStatus dtNavMesh::getOffMeshConnectionPolyEndPoints(dtPolyRef prevRef, dtPolyRef polyRef, float* startPos, float* endPos) const
+btsGroundQueryStatus btsGroundQueryNavMesh::getOffMeshConnectionPolyEndPoints(btsGroundQueryPolyRef prevRef, btsGroundQueryPolyRef polyRef, float* startPos, float* endPos) const
 {
 	unsigned int salt, it, ip;
 
 	if (!polyRef)
-		return DT_FAILURE;
+		return BTS_GROUND_QUERY_FAILURE;
 	
 	// Get current polygon
 	decodePolyId(polyRef, salt, it, ip);
-	if (it >= static_cast<unsigned int>(m_maxTiles)) return DT_FAILURE | DT_INVALID_PARAM;
-	if (m_tiles[it].salt != salt || m_tiles[it].header == 0) return DT_FAILURE | DT_INVALID_PARAM;
-	const dtMeshTile* tile = &m_tiles[it];
-	if (ip >= static_cast<unsigned int>(tile->header->polyCount)) return DT_FAILURE | DT_INVALID_PARAM;
-	const dtPoly* poly = &tile->polys[ip];
+	if (it >= static_cast<unsigned int>(m_maxTiles)) return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+	if (m_tiles[it].salt != salt || m_tiles[it].header == 0) return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+	const btsGroundQueryMeshTile* tile = &m_tiles[it];
+	if (ip >= static_cast<unsigned int>(tile->header->polyCount)) return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+	const btsGroundQueryPoly* poly = &tile->polys[ip];
 
 	// Make sure that the current poly is indeed off-mesh link.
-	if (poly->getType() != DT_POLYTYPE_OFFMESH_CONNECTION)
-		return DT_FAILURE;
+	if (poly->getType() != BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION)
+		return BTS_GROUND_QUERY_FAILURE;
 
 	// Figure out which way to hand out the vertices.
 	int idx0 = 0, idx1 = 1;
 	
 	// Find link that points to first vertex.
-	for (unsigned int i = poly->firstLink; i != DT_NULL_LINK; i = tile->links[i].next)
+	for (unsigned int i = poly->firstLink; i != BTS_GROUND_QUERY_NULL_LINK; i = tile->links[i].next)
 	{
 		if (tile->links[i].edge == 0)
 		{
@@ -1421,14 +1421,14 @@ dtStatus dtNavMesh::getOffMeshConnectionPolyEndPoints(dtPolyRef prevRef, dtPolyR
 		}
 	}
 	
-	dtVcopy(startPos, &tile->verts[poly->verts[idx0]*3]);
-	dtVcopy(endPos, &tile->verts[poly->verts[idx1]*3]);
+	btsGroundQueryVcopy(startPos, &tile->verts[poly->verts[idx0]*3]);
+	btsGroundQueryVcopy(endPos, &tile->verts[poly->verts[idx1]*3]);
 
-	return DT_SUCCESS;
+	return BTS_GROUND_QUERY_SUCCESS;
 }
 
 
-const dtOffMeshConnection* dtNavMesh::getOffMeshConnectionByRef(dtPolyRef ref) const
+const btsGroundQueryOffMeshConnection* btsGroundQueryNavMesh::getOffMeshConnectionByRef(btsGroundQueryPolyRef ref) const
 {
 	unsigned int salt, it, ip;
 	
@@ -1439,81 +1439,81 @@ const dtOffMeshConnection* dtNavMesh::getOffMeshConnectionByRef(dtPolyRef ref) c
 	decodePolyId(ref, salt, it, ip);
 	if (it >= static_cast<unsigned int>(m_maxTiles)) return 0;
 	if (m_tiles[it].salt != salt || m_tiles[it].header == 0) return 0;
-	const dtMeshTile* tile = &m_tiles[it];
+	const btsGroundQueryMeshTile* tile = &m_tiles[it];
 	if (ip >= static_cast<unsigned int>(tile->header->polyCount)) return 0;
-	const dtPoly* poly = &tile->polys[ip];
+	const btsGroundQueryPoly* poly = &tile->polys[ip];
 	
 	// Make sure that the current poly is indeed off-mesh link.
-	if (poly->getType() != DT_POLYTYPE_OFFMESH_CONNECTION)
+	if (poly->getType() != BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION)
 		return 0;
 
 	const unsigned int idx =  ip - tile->header->offMeshBase;
-	dtAssert(idx < (unsigned int)tile->header->offMeshConCount);
+	btsGroundQueryAssert(idx < (unsigned int)tile->header->offMeshConCount);
 	return &tile->offMeshCons[idx];
 }
 
 
-dtStatus dtNavMesh::setPolyFlags(dtPolyRef ref, unsigned short flags)
+btsGroundQueryStatus btsGroundQueryNavMesh::setPolyFlags(btsGroundQueryPolyRef ref, unsigned short flags)
 {
-	if (!ref) return DT_FAILURE;
+	if (!ref) return BTS_GROUND_QUERY_FAILURE;
 	unsigned int salt, it, ip;
 	decodePolyId(ref, salt, it, ip);
-	if (it >= static_cast<unsigned int>(m_maxTiles)) return DT_FAILURE | DT_INVALID_PARAM;
-	if (m_tiles[it].salt != salt || m_tiles[it].header == 0) return DT_FAILURE | DT_INVALID_PARAM;
-	dtMeshTile* tile = &m_tiles[it];
-	if (ip >= static_cast<unsigned int>(tile->header->polyCount)) return DT_FAILURE | DT_INVALID_PARAM;
-	dtPoly* poly = &tile->polys[ip];
+	if (it >= static_cast<unsigned int>(m_maxTiles)) return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+	if (m_tiles[it].salt != salt || m_tiles[it].header == 0) return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+	btsGroundQueryMeshTile* tile = &m_tiles[it];
+	if (ip >= static_cast<unsigned int>(tile->header->polyCount)) return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+	btsGroundQueryPoly* poly = &tile->polys[ip];
 	
 	// Change flags.
 	poly->flags = flags;
 	
-	return DT_SUCCESS;
+	return BTS_GROUND_QUERY_SUCCESS;
 }
 
-dtStatus dtNavMesh::getPolyFlags(dtPolyRef ref, unsigned short* resultFlags) const
+btsGroundQueryStatus btsGroundQueryNavMesh::getPolyFlags(btsGroundQueryPolyRef ref, unsigned short* resultFlags) const
 {
-	if (!ref) return DT_FAILURE;
+	if (!ref) return BTS_GROUND_QUERY_FAILURE;
 	unsigned int salt, it, ip;
 	decodePolyId(ref, salt, it, ip);
-	if (it >= static_cast<unsigned int>(m_maxTiles)) return DT_FAILURE | DT_INVALID_PARAM;
-	if (m_tiles[it].salt != salt || m_tiles[it].header == 0) return DT_FAILURE | DT_INVALID_PARAM;
-	const dtMeshTile* tile = &m_tiles[it];
-	if (ip >= static_cast<unsigned int>(tile->header->polyCount)) return DT_FAILURE | DT_INVALID_PARAM;
-	const dtPoly* poly = &tile->polys[ip];
+	if (it >= static_cast<unsigned int>(m_maxTiles)) return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+	if (m_tiles[it].salt != salt || m_tiles[it].header == 0) return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+	const btsGroundQueryMeshTile* tile = &m_tiles[it];
+	if (ip >= static_cast<unsigned int>(tile->header->polyCount)) return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+	const btsGroundQueryPoly* poly = &tile->polys[ip];
 
 	*resultFlags = poly->flags;
 	
-	return DT_SUCCESS;
+	return BTS_GROUND_QUERY_SUCCESS;
 }
 
-dtStatus dtNavMesh::setPolyArea(dtPolyRef ref, unsigned char area)
+btsGroundQueryStatus btsGroundQueryNavMesh::setPolyArea(btsGroundQueryPolyRef ref, unsigned char area)
 {
-	if (!ref) return DT_FAILURE;
+	if (!ref) return BTS_GROUND_QUERY_FAILURE;
 	unsigned int salt, it, ip;
 	decodePolyId(ref, salt, it, ip);
-	if (it >= static_cast<unsigned int>(m_maxTiles)) return DT_FAILURE | DT_INVALID_PARAM;
-	if (m_tiles[it].salt != salt || m_tiles[it].header == 0) return DT_FAILURE | DT_INVALID_PARAM;
-	dtMeshTile* tile = &m_tiles[it];
-	if (ip >= static_cast<unsigned int>(tile->header->polyCount)) return DT_FAILURE | DT_INVALID_PARAM;
-	dtPoly* poly = &tile->polys[ip];
+	if (it >= static_cast<unsigned int>(m_maxTiles)) return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+	if (m_tiles[it].salt != salt || m_tiles[it].header == 0) return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+	btsGroundQueryMeshTile* tile = &m_tiles[it];
+	if (ip >= static_cast<unsigned int>(tile->header->polyCount)) return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+	btsGroundQueryPoly* poly = &tile->polys[ip];
 	
 	poly->setArea(area);
 	
-	return DT_SUCCESS;
+	return BTS_GROUND_QUERY_SUCCESS;
 }
 
-dtStatus dtNavMesh::getPolyArea(dtPolyRef ref, unsigned char* resultArea) const
+btsGroundQueryStatus btsGroundQueryNavMesh::getPolyArea(btsGroundQueryPolyRef ref, unsigned char* resultArea) const
 {
-	if (!ref) return DT_FAILURE;
+	if (!ref) return BTS_GROUND_QUERY_FAILURE;
 	unsigned int salt, it, ip;
 	decodePolyId(ref, salt, it, ip);
-	if (it >= static_cast<unsigned int>(m_maxTiles)) return DT_FAILURE | DT_INVALID_PARAM;
-	if (m_tiles[it].salt != salt || m_tiles[it].header == 0) return DT_FAILURE | DT_INVALID_PARAM;
-	const dtMeshTile* tile = &m_tiles[it];
-	if (ip >= static_cast<unsigned int>(tile->header->polyCount)) return DT_FAILURE | DT_INVALID_PARAM;
-	const dtPoly* poly = &tile->polys[ip];
+	if (it >= static_cast<unsigned int>(m_maxTiles)) return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+	if (m_tiles[it].salt != salt || m_tiles[it].header == 0) return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+	const btsGroundQueryMeshTile* tile = &m_tiles[it];
+	if (ip >= static_cast<unsigned int>(tile->header->polyCount)) return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+	const btsGroundQueryPoly* poly = &tile->polys[ip];
 	
 	*resultArea = poly->getArea();
 	
-	return DT_SUCCESS;
+	return BTS_GROUND_QUERY_SUCCESS;
 }

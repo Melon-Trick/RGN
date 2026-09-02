@@ -1,5 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
+// Substantially modified by BeyondTheStars contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -15,127 +16,126 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
-
-#ifndef DETOURNODE_H
-#define DETOURNODE_H
+#ifndef BTS_GROUND_QUERY_NODE_H
+#define BTS_GROUND_QUERY_NODE_H
 
 #include "ground_query_mesh.h"
 
-enum dtNodeFlags
+enum btsGroundQueryNodeFlags
 {
-	DT_NODE_OPEN = 0x01,
-	DT_NODE_CLOSED = 0x02,
-	DT_NODE_PARENT_DETACHED = 0x04 // parent of the node is not adjacent. Found using raycast.
+	BTS_GROUND_QUERY_NODE_OPEN = 0x01,
+	BTS_GROUND_QUERY_NODE_CLOSED = 0x02,
+	BTS_GROUND_QUERY_NODE_PARENT_DETACHED = 0x04 // parent of the node is not adjacent. Found using raycast.
 };
 
-typedef unsigned short dtNodeIndex;
-static const dtNodeIndex DT_NULL_IDX = (dtNodeIndex)~0;
+typedef unsigned short btsGroundQueryNodeIndex;
+static const btsGroundQueryNodeIndex BTS_GROUND_QUERY_NULL_IDX = (btsGroundQueryNodeIndex)~0;
 
-static const int DT_NODE_PARENT_BITS = 24;
-static const int DT_NODE_STATE_BITS = 2;
-struct dtNode
+static const int BTS_GROUND_QUERY_NODE_PARENT_BITS = 24;
+static const int BTS_GROUND_QUERY_NODE_STATE_BITS = 2;
+struct btsGroundQueryNode
 {
 	float pos[3];								///< Position of the node.
 	float cost;									///< Cost from previous node to current node.
 	float total;								///< Cost up to the node.
-	unsigned int pidx : DT_NODE_PARENT_BITS;	///< Index to parent node.
-	unsigned int state : DT_NODE_STATE_BITS;	///< extra state information. A polyRef can have multiple nodes with different extra info. see DT_MAX_STATES_PER_NODE
-	unsigned int flags : 3;						///< Node flags. A combination of dtNodeFlags.
-	dtPolyRef id;								///< Polygon ref the node corresponds to.
+	unsigned int pidx : BTS_GROUND_QUERY_NODE_PARENT_BITS;	///< Index to parent node.
+	unsigned int state : BTS_GROUND_QUERY_NODE_STATE_BITS;	///< extra state information. A polyRef can have multiple nodes with different extra info. see BTS_GROUND_QUERY_MAX_STATES_PER_NODE
+	unsigned int flags : 3;						///< Node flags. A combination of btsGroundQueryNodeFlags.
+	btsGroundQueryPolyRef id;								///< Polygon ref the node corresponds to.
 };
 
-static const int DT_MAX_STATES_PER_NODE = 1 << DT_NODE_STATE_BITS;	// number of extra states per node. See dtNode::state
+static const int BTS_GROUND_QUERY_MAX_STATES_PER_NODE = 1 << BTS_GROUND_QUERY_NODE_STATE_BITS;	// number of extra states per node. See btsGroundQueryNode::state
 
-class dtNodePool
+class btsGroundQueryNodePool
 {
 public:
-	dtNodePool(int maxNodes, int hashSize);
-	~dtNodePool();
+	btsGroundQueryNodePool(int maxNodes, int hashSize);
+	~btsGroundQueryNodePool();
 	void clear();
 
-	// Get a dtNode by ref and extra state information. If there is none then - allocate
+	// Get a btsGroundQueryNode by ref and extra state information. If there is none then - allocate
 	// There can be more than one node for the same polyRef but with different extra state information
-	dtNode* getNode(dtPolyRef id, unsigned char state=0);	
-	dtNode* findNode(dtPolyRef id, unsigned char state);
-	unsigned int findNodes(dtPolyRef id, dtNode** nodes, const int maxNodes);
+	btsGroundQueryNode* getNode(btsGroundQueryPolyRef id, unsigned char state=0);
+	btsGroundQueryNode* findNode(btsGroundQueryPolyRef id, unsigned char state);
+	unsigned int findNodes(btsGroundQueryPolyRef id, btsGroundQueryNode** nodes, const int maxNodes);
 
-	inline unsigned int getNodeIdx(const dtNode* node) const
+	inline unsigned int getNodeIdx(const btsGroundQueryNode* node) const
 	{
 		if (!node) return 0;
 		return (unsigned int)(node - m_nodes) + 1;
 	}
 
-	inline dtNode* getNodeAtIdx(unsigned int idx)
+	inline btsGroundQueryNode* getNodeAtIdx(unsigned int idx)
 	{
 		if (!idx) return 0;
 		return &m_nodes[idx - 1];
 	}
 
-	inline const dtNode* getNodeAtIdx(unsigned int idx) const
+	inline const btsGroundQueryNode* getNodeAtIdx(unsigned int idx) const
 	{
 		if (!idx) return 0;
 		return &m_nodes[idx - 1];
 	}
 
-	inline dtPolyRef getNodeRefAtIdx(const unsigned int idx) const
+	inline btsGroundQueryPolyRef getNodeRefAtIdx(const unsigned int idx) const
 	{
-		const dtNode* node = getNodeAtIdx(idx);
+		const btsGroundQueryNode* node = getNodeAtIdx(idx);
 		return node != nullptr ? node->id : 0;
 	}
 	
 	inline int getMemUsed() const
 	{
 		return sizeof(*this) +
-			sizeof(dtNode)*m_maxNodes +
-			sizeof(dtNodeIndex)*m_maxNodes +
-			sizeof(dtNodeIndex)*m_hashSize;
+			sizeof(btsGroundQueryNode)*m_maxNodes +
+			sizeof(btsGroundQueryNodeIndex)*m_maxNodes +
+			sizeof(btsGroundQueryNodeIndex)*m_hashSize;
 	}
 	
 	inline int getMaxNodes() const { return m_maxNodes; }
 	
 	inline int getHashSize() const { return m_hashSize; }
-	inline dtNodeIndex getFirst(int bucket) const { return m_first[bucket]; }
-	inline dtNodeIndex getNext(int i) const { return m_next[i]; }
+	inline btsGroundQueryNodeIndex getFirst(int bucket) const { return m_first[bucket]; }
+	inline btsGroundQueryNodeIndex getNext(int i) const { return m_next[i]; }
 	inline int getNodeCount() const { return m_nodeCount; }
 	
 private:
 	// Explicitly disabled copy constructor and copy assignment operator.
-	dtNodePool(const dtNodePool&);
-	dtNodePool& operator=(const dtNodePool&);
+	btsGroundQueryNodePool(const btsGroundQueryNodePool&);
+	btsGroundQueryNodePool& operator=(const btsGroundQueryNodePool&);
 	
-	dtNode* m_nodes;
-	dtNodeIndex* m_first;
-	dtNodeIndex* m_next;
+	btsGroundQueryNode* m_nodes;
+	btsGroundQueryNodeIndex* m_first;
+	btsGroundQueryNodeIndex* m_next;
 	const int m_maxNodes;
 	const int m_hashSize;
 	int m_nodeCount;
 };
 
-class dtNodeQueue
+class btsGroundQueryNodeQueue
 {
 public:
-	dtNodeQueue(int n);
-	~dtNodeQueue();
+	btsGroundQueryNodeQueue(int n);
+	~btsGroundQueryNodeQueue();
 	
 	inline void clear() { m_size = 0; }
 	
-	inline dtNode* top() { return m_heap[0]; }
+	inline btsGroundQueryNode* top() { return m_heap[0]; }
 	
-	inline dtNode* pop()
+	inline btsGroundQueryNode* pop()
 	{
-		dtNode* result = m_heap[0];
+		btsGroundQueryNode* result = m_heap[0];
 		m_size--;
 		trickleDown(0, m_heap[m_size]);
 		return result;
 	}
 	
-	inline void push(dtNode* node)
+	inline void push(btsGroundQueryNode* node)
 	{
 		m_size++;
 		bubbleUp(m_size-1, node);
 	}
 	
-	inline void modify(dtNode* node)
+	inline void modify(btsGroundQueryNode* node)
 	{
 		for (int i = 0; i < m_size; ++i)
 		{
@@ -152,23 +152,23 @@ public:
 	inline int getMemUsed() const
 	{
 		return sizeof(*this) +
-		sizeof(dtNode*) * (m_capacity + 1);
+		sizeof(btsGroundQueryNode*) * (m_capacity + 1);
 	}
 	
 	inline int getCapacity() const { return m_capacity; }
 	
 private:
 	// Explicitly disabled copy constructor and copy assignment operator.
-	dtNodeQueue(const dtNodeQueue&);
-	dtNodeQueue& operator=(const dtNodeQueue&);
+	btsGroundQueryNodeQueue(const btsGroundQueryNodeQueue&);
+	btsGroundQueryNodeQueue& operator=(const btsGroundQueryNodeQueue&);
 
-	void bubbleUp(int i, dtNode* node);
-	void trickleDown(int i, dtNode* node);
+	void bubbleUp(int i, btsGroundQueryNode* node);
+	void trickleDown(int i, btsGroundQueryNode* node);
 	
-	dtNode** m_heap;
+	btsGroundQueryNode** m_heap;
 	const int m_capacity;
 	int m_size;
 };		
 
 
-#endif // DETOURNODE_H
+#endif // BTS_GROUND_QUERY_NODE_H

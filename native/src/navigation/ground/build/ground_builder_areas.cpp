@@ -1,5 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
+// Substantially modified by BeyondTheStars contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -15,7 +16,6 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
-
 #include "ground_builder.h"
 #include "ground_builder_allocation.h"
 #include "ground_builder_assertions.h"
@@ -43,7 +43,7 @@ static void insertSort(unsigned char* data, const int dataLength)
 	}
 }
 
-// TODO (graham): This is duplicated in the ConvexVolumeTool in RecastDemo
+// TODO (graham): This is duplicated in the ConvexVolumeTool in BTS Ground BuilderDemo
 /// Checks if a point is contained within a polygon
 ///
 /// @param[in]	numVerts	Number of vertices in the polygon
@@ -72,21 +72,21 @@ static bool pointInPoly(int numVerts, const float* verts, const float* point)
 	return inPoly;
 }
 
-bool rcErodeWalkableArea(rcContext* context, const int erosionRadius, rcCompactHeightfield& compactHeightfield)
+bool btsGroundBuildErodeWalkableArea(btsGroundBuildContext* context, const int erosionRadius, btsGroundBuildCompactHeightfield& compactHeightfield)
 {
-	rcAssert(context != NULL);
+	btsGroundBuildAssert(context != NULL);
 
 	const int xSize = compactHeightfield.width;
 	const int zSize = compactHeightfield.height;
 	const int& zStride = xSize; // For readability
 
-	rcScopedTimer timer(context, RC_TIMER_ERODE_AREA);
+	btsGroundBuildScopedTimer timer(context, BTS_GROUND_BUILD_TIMER_ERODE_AREA);
 
-	unsigned char* distanceToBoundary = static_cast<unsigned char*>(rcAlloc(sizeof(unsigned char) * compactHeightfield.spanCount,
-	                                                            RC_ALLOC_TEMP));
+	unsigned char* distanceToBoundary = static_cast<unsigned char*>(btsGroundBuildAlloc(sizeof(unsigned char) * compactHeightfield.spanCount,
+	                                                            BTS_GROUND_BUILD_ALLOC_TEMP));
 	if (!distanceToBoundary)
 	{
-		context->log(RC_LOG_ERROR, "erodeWalkableArea: Out of memory 'dist' (%d).", compactHeightfield.spanCount);
+		context->log(BTS_GROUND_BUILD_LOG_ERROR, "erodeWalkableArea: Out of memory 'dist' (%d).", compactHeightfield.spanCount);
 		return false;
 	}
 	memset(distanceToBoundary, 0xff, sizeof(unsigned char) * compactHeightfield.spanCount);
@@ -96,31 +96,31 @@ bool rcErodeWalkableArea(rcContext* context, const int erosionRadius, rcCompactH
 	{
 		for (int x = 0; x < xSize; ++x)
 		{
-			const rcCompactCell& cell = compactHeightfield.cells[x + z * zStride];
+			const btsGroundBuildCompactCell& cell = compactHeightfield.cells[x + z * zStride];
 			for (int spanIndex = static_cast<int>(cell.index), maxSpanIndex = (cell.index + cell.count); spanIndex < maxSpanIndex; ++spanIndex)
 			{
-				if (compactHeightfield.areas[spanIndex] == RC_NULL_AREA)
+				if (compactHeightfield.areas[spanIndex] == BTS_GROUND_BUILD_NULL_AREA)
 				{
 					distanceToBoundary[spanIndex] = 0;
 					continue;
 				}
-				const rcCompactSpan& span = compactHeightfield.spans[spanIndex];
+				const btsGroundBuildCompactSpan& span = compactHeightfield.spans[spanIndex];
 
 				// Check that there is a non-null adjacent span in each of the 4 cardinal directions.
 				int neighborCount = 0;
 				for (int direction = 0; direction < 4; ++direction)
 				{
-					const int neighborConnection = rcGetCon(span, direction);
-					if (neighborConnection == RC_NOT_CONNECTED)
+					const int neighborConnection = btsGroundBuildGetCon(span, direction);
+					if (neighborConnection == BTS_GROUND_BUILD_NOT_CONNECTED)
 					{
 						break;
 					}
 					
-					const int neighborX = x + rcGetDirOffsetX(direction);
-					const int neighborZ = z + rcGetDirOffsetY(direction);
+					const int neighborX = x + btsGroundBuildGetDirOffsetX(direction);
+					const int neighborZ = z + btsGroundBuildGetDirOffsetY(direction);
 					const int neighborSpanIndex = static_cast<int>(compactHeightfield.cells[neighborX + neighborZ * zStride].index) + neighborConnection;
 					
-					if (compactHeightfield.areas[neighborSpanIndex] == RC_NULL_AREA)
+					if (compactHeightfield.areas[neighborSpanIndex] == BTS_GROUND_BUILD_NULL_AREA)
 					{
 						break;
 					}
@@ -143,58 +143,58 @@ bool rcErodeWalkableArea(rcContext* context, const int erosionRadius, rcCompactH
 	{
 		for (int x = 0; x < xSize; ++x)
 		{
-			const rcCompactCell& cell = compactHeightfield.cells[x + z * zStride];
+			const btsGroundBuildCompactCell& cell = compactHeightfield.cells[x + z * zStride];
 			const int maxSpanIndex = (cell.index + cell.count);
 			for (int spanIndex = static_cast<int>(cell.index); spanIndex < maxSpanIndex; ++spanIndex)
 			{
-				const rcCompactSpan& span = compactHeightfield.spans[spanIndex];
+				const btsGroundBuildCompactSpan& span = compactHeightfield.spans[spanIndex];
 
-				if (rcGetCon(span, 0) != RC_NOT_CONNECTED)
+				if (btsGroundBuildGetCon(span, 0) != BTS_GROUND_BUILD_NOT_CONNECTED)
 				{
 					// (-1,0)
-					const int aX = x + rcGetDirOffsetX(0);
-					const int aY = z + rcGetDirOffsetY(0);
-					const int aIndex = static_cast<int>(compactHeightfield.cells[aX + aY * xSize].index) + rcGetCon(span, 0);
-					const rcCompactSpan& aSpan = compactHeightfield.spans[aIndex];
-					newDistance = static_cast<unsigned char>(rcMin(static_cast<int>(distanceToBoundary[aIndex]) + 2, 255));
+					const int aX = x + btsGroundBuildGetDirOffsetX(0);
+					const int aY = z + btsGroundBuildGetDirOffsetY(0);
+					const int aIndex = static_cast<int>(compactHeightfield.cells[aX + aY * xSize].index) + btsGroundBuildGetCon(span, 0);
+					const btsGroundBuildCompactSpan& aSpan = compactHeightfield.spans[aIndex];
+					newDistance = static_cast<unsigned char>(btsGroundBuildMin(static_cast<int>(distanceToBoundary[aIndex]) + 2, 255));
 					if (newDistance < distanceToBoundary[spanIndex])
 					{
 						distanceToBoundary[spanIndex] = newDistance;
 					}
 
 					// (-1,-1)
-					if (rcGetCon(aSpan, 3) != RC_NOT_CONNECTED)
+					if (btsGroundBuildGetCon(aSpan, 3) != BTS_GROUND_BUILD_NOT_CONNECTED)
 					{
-						const int bX = aX + rcGetDirOffsetX(3);
-						const int bY = aY + rcGetDirOffsetY(3);
-						const int bIndex = static_cast<int>(compactHeightfield.cells[bX + bY * xSize].index) + rcGetCon(aSpan, 3);
-						newDistance = static_cast<unsigned char>(rcMin(static_cast<int>(distanceToBoundary[bIndex]) + 3, 255));
+						const int bX = aX + btsGroundBuildGetDirOffsetX(3);
+						const int bY = aY + btsGroundBuildGetDirOffsetY(3);
+						const int bIndex = static_cast<int>(compactHeightfield.cells[bX + bY * xSize].index) + btsGroundBuildGetCon(aSpan, 3);
+						newDistance = static_cast<unsigned char>(btsGroundBuildMin(static_cast<int>(distanceToBoundary[bIndex]) + 3, 255));
 						if (newDistance < distanceToBoundary[spanIndex])
 						{
 							distanceToBoundary[spanIndex] = newDistance;
 						}
 					}
 				}
-				if (rcGetCon(span, 3) != RC_NOT_CONNECTED)
+				if (btsGroundBuildGetCon(span, 3) != BTS_GROUND_BUILD_NOT_CONNECTED)
 				{
 					// (0,-1)
-					const int aX = x + rcGetDirOffsetX(3);
-					const int aY = z + rcGetDirOffsetY(3);
-					const int aIndex = static_cast<int>(compactHeightfield.cells[aX + aY * xSize].index) + rcGetCon(span, 3);
-					const rcCompactSpan& aSpan = compactHeightfield.spans[aIndex];
-					newDistance = static_cast<unsigned char>(rcMin(static_cast<int>(distanceToBoundary[aIndex]) + 2, 255));
+					const int aX = x + btsGroundBuildGetDirOffsetX(3);
+					const int aY = z + btsGroundBuildGetDirOffsetY(3);
+					const int aIndex = static_cast<int>(compactHeightfield.cells[aX + aY * xSize].index) + btsGroundBuildGetCon(span, 3);
+					const btsGroundBuildCompactSpan& aSpan = compactHeightfield.spans[aIndex];
+					newDistance = static_cast<unsigned char>(btsGroundBuildMin(static_cast<int>(distanceToBoundary[aIndex]) + 2, 255));
 					if (newDistance < distanceToBoundary[spanIndex])
 					{
 						distanceToBoundary[spanIndex] = newDistance;
 					}
 
 					// (1,-1)
-					if (rcGetCon(aSpan, 2) != RC_NOT_CONNECTED)
+					if (btsGroundBuildGetCon(aSpan, 2) != BTS_GROUND_BUILD_NOT_CONNECTED)
 					{
-						const int bX = aX + rcGetDirOffsetX(2);
-						const int bY = aY + rcGetDirOffsetY(2);
-						const int bIndex = static_cast<int>(compactHeightfield.cells[bX + bY * xSize].index) + rcGetCon(aSpan, 2);
-						newDistance = static_cast<unsigned char>(rcMin(static_cast<int>(distanceToBoundary[bIndex]) + 3, 255));
+						const int bX = aX + btsGroundBuildGetDirOffsetX(2);
+						const int bY = aY + btsGroundBuildGetDirOffsetY(2);
+						const int bIndex = static_cast<int>(compactHeightfield.cells[bX + bY * xSize].index) + btsGroundBuildGetCon(aSpan, 2);
+						newDistance = static_cast<unsigned char>(btsGroundBuildMin(static_cast<int>(distanceToBoundary[bIndex]) + 3, 255));
 						if (newDistance < distanceToBoundary[spanIndex])
 						{
 							distanceToBoundary[spanIndex] = newDistance;
@@ -210,62 +210,62 @@ bool rcErodeWalkableArea(rcContext* context, const int erosionRadius, rcCompactH
 	{
 		for (int x = xSize - 1; x >= 0; --x)
 		{
-			const rcCompactCell& cell = compactHeightfield.cells[x + z * zStride];
+			const btsGroundBuildCompactCell& cell = compactHeightfield.cells[x + z * zStride];
 			const int maxSpanIndex = (cell.index + cell.count);
 			for (int spanIndex = static_cast<int>(cell.index); spanIndex < maxSpanIndex; ++spanIndex)
 			{
-				const rcCompactSpan& span = compactHeightfield.spans[spanIndex];
+				const btsGroundBuildCompactSpan& span = compactHeightfield.spans[spanIndex];
 
-				if (rcGetCon(span, 2) != RC_NOT_CONNECTED)
+				if (btsGroundBuildGetCon(span, 2) != BTS_GROUND_BUILD_NOT_CONNECTED)
 				{
 					// (1,0)
-					const int aX = x + rcGetDirOffsetX(2);
-					const int aY = z + rcGetDirOffsetY(2);
-					const int aIndex = static_cast<int>(compactHeightfield.cells[aX + aY * xSize].index) + rcGetCon(span, 2);
-					const rcCompactSpan& aSpan = compactHeightfield.spans[aIndex];
+					const int aX = x + btsGroundBuildGetDirOffsetX(2);
+					const int aY = z + btsGroundBuildGetDirOffsetY(2);
+					const int aIndex = static_cast<int>(compactHeightfield.cells[aX + aY * xSize].index) + btsGroundBuildGetCon(span, 2);
+					const btsGroundBuildCompactSpan& aSpan = compactHeightfield.spans[aIndex];
                     newDistance = static_cast<unsigned char>(
-                        rcMin(static_cast<int>(distanceToBoundary[aIndex]) + 2, 255));
+                        btsGroundBuildMin(static_cast<int>(distanceToBoundary[aIndex]) + 2, 255));
                     if (newDistance < distanceToBoundary[spanIndex])
 					{
 						distanceToBoundary[spanIndex] = newDistance;
 					}
 
 					// (1,1)
-					if (rcGetCon(aSpan, 1) != RC_NOT_CONNECTED)
+					if (btsGroundBuildGetCon(aSpan, 1) != BTS_GROUND_BUILD_NOT_CONNECTED)
 					{
-						const int bX = aX + rcGetDirOffsetX(1);
-						const int bY = aY + rcGetDirOffsetY(1);
-						const int bIndex = static_cast<int>(compactHeightfield.cells[bX + bY * xSize].index) + rcGetCon(aSpan, 1);
+						const int bX = aX + btsGroundBuildGetDirOffsetX(1);
+						const int bY = aY + btsGroundBuildGetDirOffsetY(1);
+						const int bIndex = static_cast<int>(compactHeightfield.cells[bX + bY * xSize].index) + btsGroundBuildGetCon(aSpan, 1);
                         newDistance = static_cast<unsigned char>(
-                            rcMin(static_cast<int>(distanceToBoundary[bIndex]) + 3, 255));
+                            btsGroundBuildMin(static_cast<int>(distanceToBoundary[bIndex]) + 3, 255));
                         if (newDistance < distanceToBoundary[spanIndex])
 						{
 							distanceToBoundary[spanIndex] = newDistance;
 						}
 					}
 				}
-				if (rcGetCon(span, 1) != RC_NOT_CONNECTED)
+				if (btsGroundBuildGetCon(span, 1) != BTS_GROUND_BUILD_NOT_CONNECTED)
 				{
 					// (0,1)
-					const int aX = x + rcGetDirOffsetX(1);
-					const int aY = z + rcGetDirOffsetY(1);
-					const int aIndex = static_cast<int>(compactHeightfield.cells[aX + aY * xSize].index) + rcGetCon(span, 1);
-					const rcCompactSpan& aSpan = compactHeightfield.spans[aIndex];
+					const int aX = x + btsGroundBuildGetDirOffsetX(1);
+					const int aY = z + btsGroundBuildGetDirOffsetY(1);
+					const int aIndex = static_cast<int>(compactHeightfield.cells[aX + aY * xSize].index) + btsGroundBuildGetCon(span, 1);
+					const btsGroundBuildCompactSpan& aSpan = compactHeightfield.spans[aIndex];
                     newDistance = static_cast<unsigned char>(
-                        rcMin(static_cast<int>(distanceToBoundary[aIndex]) + 2, 255));
+                        btsGroundBuildMin(static_cast<int>(distanceToBoundary[aIndex]) + 2, 255));
                     if (newDistance < distanceToBoundary[spanIndex])
 					{
 						distanceToBoundary[spanIndex] = newDistance;
 					}
 
 					// (-1,1)
-					if (rcGetCon(aSpan, 0) != RC_NOT_CONNECTED)
+					if (btsGroundBuildGetCon(aSpan, 0) != BTS_GROUND_BUILD_NOT_CONNECTED)
 					{
-						const int bX = aX + rcGetDirOffsetX(0);
-						const int bY = aY + rcGetDirOffsetY(0);
-						const int bIndex = static_cast<int>(compactHeightfield.cells[bX + bY * xSize].index) + rcGetCon(aSpan, 0);
+						const int bX = aX + btsGroundBuildGetDirOffsetX(0);
+						const int bY = aY + btsGroundBuildGetDirOffsetY(0);
+						const int bIndex = static_cast<int>(compactHeightfield.cells[bX + bY * xSize].index) + btsGroundBuildGetCon(aSpan, 0);
                         newDistance = static_cast<unsigned char>(
-                            rcMin(static_cast<int>(distanceToBoundary[bIndex]) + 3, 255));
+                            btsGroundBuildMin(static_cast<int>(distanceToBoundary[bIndex]) + 3, 255));
                         if (newDistance < distanceToBoundary[spanIndex])
 						{
 							distanceToBoundary[spanIndex] = newDistance;
@@ -281,29 +281,29 @@ bool rcErodeWalkableArea(rcContext* context, const int erosionRadius, rcCompactH
 	{
 		if (distanceToBoundary[spanIndex] < minBoundaryDistance)
 		{
-			compactHeightfield.areas[spanIndex] = RC_NULL_AREA;
+			compactHeightfield.areas[spanIndex] = BTS_GROUND_BUILD_NULL_AREA;
 		}
 	}
 
-	rcFree(distanceToBoundary);
+	btsGroundBuildFree(distanceToBoundary);
 	
 	return true;
 }
 
-bool rcMedianFilterWalkableArea(rcContext* context, rcCompactHeightfield& compactHeightfield)
+bool btsGroundBuildMedianFilterWalkableArea(btsGroundBuildContext* context, btsGroundBuildCompactHeightfield& compactHeightfield)
 {
-	rcAssert(context);
+	btsGroundBuildAssert(context);
 	
 	const int xSize = compactHeightfield.width;
 	const int zSize = compactHeightfield.height;
 	const int zStride = xSize; // For readability
 
-	rcScopedTimer timer(context, RC_TIMER_MEDIAN_AREA);
+	btsGroundBuildScopedTimer timer(context, BTS_GROUND_BUILD_TIMER_MEDIAN_AREA);
 
-	unsigned char* areas = static_cast<unsigned char*>(rcAlloc(sizeof(unsigned char) * compactHeightfield.spanCount, RC_ALLOC_TEMP));
+	unsigned char* areas = static_cast<unsigned char*>(btsGroundBuildAlloc(sizeof(unsigned char) * compactHeightfield.spanCount, BTS_GROUND_BUILD_ALLOC_TEMP));
 	if (!areas)
 	{
-		context->log(RC_LOG_ERROR, "medianFilterWalkableArea: Out of memory 'areas' (%d).",
+		context->log(BTS_GROUND_BUILD_LOG_ERROR, "medianFilterWalkableArea: Out of memory 'areas' (%d).",
 		             compactHeightfield.spanCount);
 		return false;
 	}
@@ -313,12 +313,12 @@ bool rcMedianFilterWalkableArea(rcContext* context, rcCompactHeightfield& compac
 	{
 		for (int x = 0; x < xSize; ++x)
 		{
-			const rcCompactCell& cell = compactHeightfield.cells[x + z * zStride];
+			const btsGroundBuildCompactCell& cell = compactHeightfield.cells[x + z * zStride];
 			const int maxSpanIndex = (cell.index + cell.count);
 			for (int spanIndex = static_cast<int>(cell.index); spanIndex < maxSpanIndex; ++spanIndex)
 			{
-				const rcCompactSpan& span = compactHeightfield.spans[spanIndex];
-				if (compactHeightfield.areas[spanIndex] == RC_NULL_AREA)
+				const btsGroundBuildCompactSpan& span = compactHeightfield.spans[spanIndex];
+				if (compactHeightfield.areas[spanIndex] == BTS_GROUND_BUILD_NULL_AREA)
 				{
 					areas[spanIndex] = compactHeightfield.areas[spanIndex];
 					continue;
@@ -332,28 +332,28 @@ bool rcMedianFilterWalkableArea(rcContext* context, rcCompactHeightfield& compac
 
 				for (int dir = 0; dir < 4; ++dir)
 				{
-					if (rcGetCon(span, dir) == RC_NOT_CONNECTED)
+					if (btsGroundBuildGetCon(span, dir) == BTS_GROUND_BUILD_NOT_CONNECTED)
 					{
 						continue;
 					}
 					
-					const int aX = x + rcGetDirOffsetX(dir);
-					const int aZ = z + rcGetDirOffsetY(dir);
-					const int aIndex = static_cast<int>(compactHeightfield.cells[aX + aZ * zStride].index) + rcGetCon(span, dir);
-					if (compactHeightfield.areas[aIndex] != RC_NULL_AREA)
+					const int aX = x + btsGroundBuildGetDirOffsetX(dir);
+					const int aZ = z + btsGroundBuildGetDirOffsetY(dir);
+					const int aIndex = static_cast<int>(compactHeightfield.cells[aX + aZ * zStride].index) + btsGroundBuildGetCon(span, dir);
+					if (compactHeightfield.areas[aIndex] != BTS_GROUND_BUILD_NULL_AREA)
 					{
 						neighborAreas[dir * 2 + 0] = compactHeightfield.areas[aIndex];
 					}
 
-					const rcCompactSpan& aSpan = compactHeightfield.spans[aIndex];
+					const btsGroundBuildCompactSpan& aSpan = compactHeightfield.spans[aIndex];
 					const int dir2 = (dir + 1) & 0x3;
-					const int neighborConnection2 = rcGetCon(aSpan, dir2);
-					if (neighborConnection2 != RC_NOT_CONNECTED)
+					const int neighborConnection2 = btsGroundBuildGetCon(aSpan, dir2);
+					if (neighborConnection2 != BTS_GROUND_BUILD_NOT_CONNECTED)
 					{
-						const int bX = aX + rcGetDirOffsetX(dir2);
-						const int bZ = aZ + rcGetDirOffsetY(dir2);
+						const int bX = aX + btsGroundBuildGetDirOffsetX(dir2);
+						const int bZ = aZ + btsGroundBuildGetDirOffsetY(dir2);
 						const int bIndex = static_cast<int>(compactHeightfield.cells[bX + bZ * zStride].index) + neighborConnection2;
-						if (compactHeightfield.areas[bIndex] != RC_NULL_AREA)
+						if (compactHeightfield.areas[bIndex] != BTS_GROUND_BUILD_NULL_AREA)
 						{
 							neighborAreas[dir * 2 + 1] = compactHeightfield.areas[bIndex];
 						}
@@ -367,17 +367,17 @@ bool rcMedianFilterWalkableArea(rcContext* context, rcCompactHeightfield& compac
 
 	memcpy(compactHeightfield.areas, areas, sizeof(unsigned char) * compactHeightfield.spanCount);
 
-	rcFree(areas);
+	btsGroundBuildFree(areas);
 
 	return true;
 }
 
-void rcMarkBoxArea(rcContext* context, const float* boxMinBounds, const float* boxMaxBounds, unsigned char areaId,
-                   rcCompactHeightfield& compactHeightfield)
+void btsGroundBuildMarkBoxArea(btsGroundBuildContext* context, const float* boxMinBounds, const float* boxMaxBounds, unsigned char areaId,
+                   btsGroundBuildCompactHeightfield& compactHeightfield)
 {
-	rcAssert(context);
+	btsGroundBuildAssert(context);
 
-	rcScopedTimer timer(context, RC_TIMER_MARK_BOX_AREA);
+	btsGroundBuildScopedTimer timer(context, BTS_GROUND_BUILD_TIMER_MARK_BOX_AREA);
 
 	const int xSize = compactHeightfield.width;
 	const int zSize = compactHeightfield.height;
@@ -408,11 +408,11 @@ void rcMarkBoxArea(rcContext* context, const float* boxMinBounds, const float* b
 	{
 		for (int x = minX; x <= maxX; ++x)
 		{
-			const rcCompactCell& cell = compactHeightfield.cells[x + z * zStride];
+			const btsGroundBuildCompactCell& cell = compactHeightfield.cells[x + z * zStride];
 			const int maxSpanIndex = (cell.index + cell.count);
 			for (int spanIndex = static_cast<int>(cell.index); spanIndex < maxSpanIndex; ++spanIndex)
 			{
-				rcCompactSpan& span = compactHeightfield.spans[spanIndex];
+				btsGroundBuildCompactSpan& span = compactHeightfield.spans[spanIndex];
 
 				// Skip if the span is outside the box extents.
 				if (static_cast<int>(span.y) < minY || static_cast<int>(span.y) > maxY)
@@ -421,7 +421,7 @@ void rcMarkBoxArea(rcContext* context, const float* boxMinBounds, const float* b
 				}
 
 				// Skip if the span has been removed.
-				if (compactHeightfield.areas[spanIndex] == RC_NULL_AREA)
+				if (compactHeightfield.areas[spanIndex] == BTS_GROUND_BUILD_NULL_AREA)
 				{
 					continue;
 				}
@@ -433,13 +433,13 @@ void rcMarkBoxArea(rcContext* context, const float* boxMinBounds, const float* b
 	}
 }
 
-void rcMarkConvexPolyArea(rcContext* context, const float* verts, const int numVerts,
+void btsGroundBuildMarkConvexPolyArea(btsGroundBuildContext* context, const float* verts, const int numVerts,
 						  const float minY, const float maxY, unsigned char areaId,
-						  rcCompactHeightfield& compactHeightfield)
+						  btsGroundBuildCompactHeightfield& compactHeightfield)
 {
-	rcAssert(context);
+	btsGroundBuildAssert(context);
 
-	rcScopedTimer timer(context, RC_TIMER_MARK_CONVEXPOLY_AREA);
+	btsGroundBuildScopedTimer timer(context, BTS_GROUND_BUILD_TIMER_MARK_CONVEXPOLY_AREA);
 
 	const int xSize = compactHeightfield.width;
 	const int zSize = compactHeightfield.height;
@@ -448,12 +448,12 @@ void rcMarkConvexPolyArea(rcContext* context, const float* verts, const int numV
 	// Compute the bounding box of the polygon
 	float bmin[3];
 	float bmax[3];
-	rcVcopy(bmin, verts);
-	rcVcopy(bmax, verts);
+	btsGroundBuildVcopy(bmin, verts);
+	btsGroundBuildVcopy(bmax, verts);
 	for (int i = 1; i < numVerts; ++i)
 	{
-		rcVmin(bmin, &verts[i * 3]);
-		rcVmax(bmax, &verts[i * 3]);
+		btsGroundBuildVmin(bmin, &verts[i * 3]);
+		btsGroundBuildVmax(bmax, &verts[i * 3]);
 	}
 	bmin[1] = minY;
 	bmax[1] = maxY;
@@ -483,14 +483,14 @@ void rcMarkConvexPolyArea(rcContext* context, const float* verts, const int numV
 	{
 		for (int x = minx; x <= maxx; ++x)
 		{
-			const rcCompactCell& cell = compactHeightfield.cells[x + z * zStride];
+			const btsGroundBuildCompactCell& cell = compactHeightfield.cells[x + z * zStride];
 			const int maxSpanIndex = (cell.index + cell.count);
 			for (int spanIndex = static_cast<int>(cell.index); spanIndex < maxSpanIndex; ++spanIndex)
 			{
-				rcCompactSpan& span = compactHeightfield.spans[spanIndex];
+				btsGroundBuildCompactSpan& span = compactHeightfield.spans[spanIndex];
 
 				// Skip if span is removed.
-				if (compactHeightfield.areas[spanIndex] == RC_NULL_AREA)
+				if (compactHeightfield.areas[spanIndex] == BTS_GROUND_BUILD_NULL_AREA)
 				{
 					continue;
 				}
@@ -521,19 +521,19 @@ static const float EPSILON = 1e-6f;
 /// Normalizes the vector if the length is greater than zero.
 /// If the magnitude is zero, the vector is unchanged.
 /// @param[in,out]	v	The vector to normalize. [(x, y, z)]
-static void rcVsafeNormalize(float* v)
+static void btsGroundBuildVsafeNormalize(float* v)
 {
-	const float sqMag = rcSqr(v[0]) + rcSqr(v[1]) + rcSqr(v[2]);
+	const float sqMag = btsGroundBuildSqr(v[0]) + btsGroundBuildSqr(v[1]) + btsGroundBuildSqr(v[2]);
 	if (sqMag > EPSILON)
 	{
-		const float inverseMag = 1.0f / rcSqrt(sqMag);
+		const float inverseMag = 1.0f / btsGroundBuildSqrt(sqMag);
 		v[0] *= inverseMag;
 		v[1] *= inverseMag;
 		v[2] *= inverseMag;
 	}
 }
 
-int rcOffsetPoly(const float* verts, const int numVerts, const float offset, float* outVerts, const int maxOutVerts)
+int btsGroundBuildOffsetPoly(const float* verts, const int numVerts, const float offset, float* outVerts, const int maxOutVerts)
 {
 	// Defines the limit at which a miter becomes a bevel.
 	// Similar in behavior to https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/stroke-miterlimit
@@ -553,15 +553,15 @@ int rcOffsetPoly(const float* verts, const int numVerts, const float offset, flo
 
         // From A to B on the x/z plane
 		float prevSegmentDir[3];
-		rcVsub(prevSegmentDir, vertB, vertA);
+		btsGroundBuildVsub(prevSegmentDir, vertB, vertA);
 		prevSegmentDir[1] = 0; // Squash onto x/z plane
-		rcVsafeNormalize(prevSegmentDir);
+		btsGroundBuildVsafeNormalize(prevSegmentDir);
 		
         // From B to C on the x/z plane
 		float currSegmentDir[3];
-		rcVsub(currSegmentDir, vertC, vertB);
+		btsGroundBuildVsub(currSegmentDir, vertC, vertB);
 		currSegmentDir[1] = 0; // Squash onto x/z plane
-		rcVsafeNormalize(currSegmentDir);
+		btsGroundBuildVsafeNormalize(currSegmentDir);
 
         // The y component of the cross product of the two normalized segment directions.
         // The X and Z components of the cross product are both zero because the two
@@ -581,7 +581,7 @@ int rcOffsetPoly(const float* verts, const int numVerts, const float offset, flo
         // adjusted proportionally to the edge offsets to properly miter the adjoining edges.
 		float cornerMiterX = (prevSegmentNormX + currSegmentNormX) * 0.5f;
 		float cornerMiterZ = (prevSegmentNormZ + currSegmentNormZ) * 0.5f;
-        const float cornerMiterSqMag = rcSqr(cornerMiterX) + rcSqr(cornerMiterZ);
+        const float cornerMiterSqMag = btsGroundBuildSqr(cornerMiterX) + btsGroundBuildSqr(cornerMiterZ);
 
         // If the magnitude of the segment normal average is less than about .69444,
         // the corner is an acute enough angle that the result should be beveled.
@@ -634,12 +634,12 @@ int rcOffsetPoly(const float* verts, const int numVerts, const float offset, flo
 	return numOutVerts;
 }
 
-void rcMarkCylinderArea(rcContext* context, const float* position, const float radius, const float height,
-                        unsigned char areaId, rcCompactHeightfield& compactHeightfield)
+void btsGroundBuildMarkCylinderArea(btsGroundBuildContext* context, const float* position, const float radius, const float height,
+                        unsigned char areaId, btsGroundBuildCompactHeightfield& compactHeightfield)
 {
-	rcAssert(context);
+	btsGroundBuildAssert(context);
 
-	rcScopedTimer timer(context, RC_TIMER_MARK_CYLINDER_AREA);
+	btsGroundBuildScopedTimer timer(context, BTS_GROUND_BUILD_TIMER_MARK_CYLINDER_AREA);
 
 	const int xSize = compactHeightfield.width;
 	const int zSize = compactHeightfield.height;
@@ -685,7 +685,7 @@ void rcMarkCylinderArea(rcContext* context, const float* position, const float r
 	{
 		for (int x = minx; x <= maxx; ++x)
 		{
-			const rcCompactCell& cell = compactHeightfield.cells[x + z * zStride];
+			const btsGroundBuildCompactCell& cell = compactHeightfield.cells[x + z * zStride];
 			const int maxSpanIndex = (cell.index + cell.count);
 
 			const float cellX = compactHeightfield.bmin[0] + (static_cast<float>(x) + 0.5f) * compactHeightfield.cs;
@@ -694,7 +694,7 @@ void rcMarkCylinderArea(rcContext* context, const float* position, const float r
             const float deltaZ = cellZ - position[2];
 
 			// Skip this column if it's too far from the center point of the cylinder.
-            if (rcSqr(deltaX) + rcSqr(deltaZ) >= radiusSq)
+            if (btsGroundBuildSqr(deltaX) + btsGroundBuildSqr(deltaZ) >= radiusSq)
             {
 	            continue;
             }
@@ -702,10 +702,10 @@ void rcMarkCylinderArea(rcContext* context, const float* position, const float r
 			// Mark all overlapping spans
 			for (int spanIndex = static_cast<int>(cell.index); spanIndex < maxSpanIndex; ++spanIndex)
 			{
-				rcCompactSpan& span = compactHeightfield.spans[spanIndex];
+				btsGroundBuildCompactSpan& span = compactHeightfield.spans[spanIndex];
 
 				// Skip if span is removed.
-				if (compactHeightfield.areas[spanIndex] == RC_NULL_AREA)
+				if (compactHeightfield.areas[spanIndex] == BTS_GROUND_BUILD_NULL_AREA)
 				{
 					continue;
 				}

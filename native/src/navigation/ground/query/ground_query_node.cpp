@@ -1,5 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
+// Substantially modified by BeyondTheStars contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -15,16 +16,15 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
-
 #include "ground_query_node.h"
 #include "ground_query_allocation.h"
 #include "ground_query_assertions.h"
 #include "ground_query_common.h"
 #include <string.h>
 
-#ifdef DT_POLYREF64
+#ifdef BTS_GROUND_QUERY_POLYREF64
 // From Thomas Wang, https://gist.github.com/badboy/6267743
-inline unsigned int dtHashRef(dtPolyRef a)
+inline unsigned int btsGroundQueryHashRef(btsGroundQueryPolyRef a)
 {
 	a = (~a) + (a << 18); // a = (a << 18) - a - 1;
 	a = a ^ (a >> 31);
@@ -35,7 +35,7 @@ inline unsigned int dtHashRef(dtPolyRef a)
 	return (unsigned int)a;
 }
 #else
-inline unsigned int dtHashRef(dtPolyRef a)
+inline unsigned int btsGroundQueryHashRef(btsGroundQueryPolyRef a)
 {
 	a += ~(a<<15);
 	a ^=  (a>>10);
@@ -48,7 +48,7 @@ inline unsigned int dtHashRef(dtPolyRef a)
 #endif
 
 //////////////////////////////////////////////////////////////////////////////////////////
-dtNodePool::dtNodePool(int maxNodes, int hashSize) :
+btsGroundQueryNodePool::btsGroundQueryNodePool(int maxNodes, int hashSize) :
 	m_nodes(0),
 	m_first(0),
 	m_next(0),
@@ -56,42 +56,42 @@ dtNodePool::dtNodePool(int maxNodes, int hashSize) :
 	m_hashSize(hashSize),
 	m_nodeCount(0)
 {
-	dtAssert(dtNextPow2(m_hashSize) == (unsigned int)m_hashSize);
+	btsGroundQueryAssert(btsGroundQueryNextPow2(m_hashSize) == (unsigned int)m_hashSize);
 	// pidx is special as 0 means "none" and 1 is the first node. For that reason
 	// we have 1 fewer nodes available than the number of values it can contain.
-	dtAssert(m_maxNodes > 0 && m_maxNodes <= DT_NULL_IDX && m_maxNodes <= (1 << DT_NODE_PARENT_BITS) - 1);
+	btsGroundQueryAssert(m_maxNodes > 0 && m_maxNodes <= BTS_GROUND_QUERY_NULL_IDX && m_maxNodes <= (1 << BTS_GROUND_QUERY_NODE_PARENT_BITS) - 1);
 
-	m_nodes = static_cast<dtNode*>(dtAlloc(sizeof(dtNode)*m_maxNodes, DT_ALLOC_PERM));
-	m_next = static_cast<dtNodeIndex*>(dtAlloc(sizeof(dtNodeIndex)*m_maxNodes, DT_ALLOC_PERM));
-	m_first = static_cast<dtNodeIndex*>(dtAlloc(sizeof(dtNodeIndex)*hashSize, DT_ALLOC_PERM));
+	m_nodes = static_cast<btsGroundQueryNode*>(btsGroundQueryAlloc(sizeof(btsGroundQueryNode)*m_maxNodes, BTS_GROUND_QUERY_ALLOC_PERM));
+	m_next = static_cast<btsGroundQueryNodeIndex*>(btsGroundQueryAlloc(sizeof(btsGroundQueryNodeIndex)*m_maxNodes, BTS_GROUND_QUERY_ALLOC_PERM));
+	m_first = static_cast<btsGroundQueryNodeIndex*>(btsGroundQueryAlloc(sizeof(btsGroundQueryNodeIndex)*hashSize, BTS_GROUND_QUERY_ALLOC_PERM));
 
-	dtAssert(m_nodes);
-	dtAssert(m_next);
-	dtAssert(m_first);
+	btsGroundQueryAssert(m_nodes);
+	btsGroundQueryAssert(m_next);
+	btsGroundQueryAssert(m_first);
 
-	memset(m_first, 0xff, sizeof(dtNodeIndex)*m_hashSize);
-	memset(m_next, 0xff, sizeof(dtNodeIndex)*m_maxNodes);
+	memset(m_first, 0xff, sizeof(btsGroundQueryNodeIndex)*m_hashSize);
+	memset(m_next, 0xff, sizeof(btsGroundQueryNodeIndex)*m_maxNodes);
 }
 
-dtNodePool::~dtNodePool()
+btsGroundQueryNodePool::~btsGroundQueryNodePool()
 {
-	dtFree(m_nodes);
-	dtFree(m_next);
-	dtFree(m_first);
+	btsGroundQueryFree(m_nodes);
+	btsGroundQueryFree(m_next);
+	btsGroundQueryFree(m_first);
 }
 
-void dtNodePool::clear()
+void btsGroundQueryNodePool::clear()
 {
-	memset(m_first, 0xff, sizeof(dtNodeIndex)*m_hashSize);
+	memset(m_first, 0xff, sizeof(btsGroundQueryNodeIndex)*m_hashSize);
 	m_nodeCount = 0;
 }
 
-unsigned int dtNodePool::findNodes(dtPolyRef id, dtNode** nodes, const int maxNodes)
+unsigned int btsGroundQueryNodePool::findNodes(btsGroundQueryPolyRef id, btsGroundQueryNode** nodes, const int maxNodes)
 {
 	int n = 0;
-	unsigned int bucket = dtHashRef(id) & (m_hashSize-1);
-	dtNodeIndex i = m_first[bucket];
-	while (i != DT_NULL_IDX)
+	unsigned int bucket = btsGroundQueryHashRef(id) & (m_hashSize-1);
+	btsGroundQueryNodeIndex i = m_first[bucket];
+	while (i != BTS_GROUND_QUERY_NULL_IDX)
 	{
 		if (m_nodes[i].id == id)
 		{
@@ -105,11 +105,11 @@ unsigned int dtNodePool::findNodes(dtPolyRef id, dtNode** nodes, const int maxNo
 	return n;
 }
 
-dtNode* dtNodePool::findNode(dtPolyRef id, unsigned char state)
+btsGroundQueryNode* btsGroundQueryNodePool::findNode(btsGroundQueryPolyRef id, unsigned char state)
 {
-	unsigned int bucket = dtHashRef(id) & (m_hashSize-1);
-	dtNodeIndex i = m_first[bucket];
-	while (i != DT_NULL_IDX)
+	unsigned int bucket = btsGroundQueryHashRef(id) & (m_hashSize-1);
+	btsGroundQueryNodeIndex i = m_first[bucket];
+	while (i != BTS_GROUND_QUERY_NULL_IDX)
 	{
 		if (m_nodes[i].id == id && m_nodes[i].state == state)
 			return &m_nodes[i];
@@ -118,12 +118,12 @@ dtNode* dtNodePool::findNode(dtPolyRef id, unsigned char state)
 	return 0;
 }
 
-dtNode* dtNodePool::getNode(dtPolyRef id, unsigned char state)
+btsGroundQueryNode* btsGroundQueryNodePool::getNode(btsGroundQueryPolyRef id, unsigned char state)
 {
-	unsigned int bucket = dtHashRef(id) & (m_hashSize-1);
-	dtNodeIndex i = m_first[bucket];
-	dtNode* node = 0;
-	while (i != DT_NULL_IDX)
+	unsigned int bucket = btsGroundQueryHashRef(id) & (m_hashSize-1);
+	btsGroundQueryNodeIndex i = m_first[bucket];
+	btsGroundQueryNode* node = 0;
+	while (i != BTS_GROUND_QUERY_NULL_IDX)
 	{
 		if (m_nodes[i].id == id && m_nodes[i].state == state)
 			return &m_nodes[i];
@@ -133,7 +133,7 @@ dtNode* dtNodePool::getNode(dtPolyRef id, unsigned char state)
 	if (m_nodeCount >= m_maxNodes)
 		return 0;
 	
-	i = static_cast<dtNodeIndex>(m_nodeCount);
+	i = static_cast<btsGroundQueryNodeIndex>(m_nodeCount);
 	m_nodeCount++;
 	
 	// Init node
@@ -153,23 +153,23 @@ dtNode* dtNodePool::getNode(dtPolyRef id, unsigned char state)
 
 
 //////////////////////////////////////////////////////////////////////////////////////////
-dtNodeQueue::dtNodeQueue(int n) :
+btsGroundQueryNodeQueue::btsGroundQueryNodeQueue(int n) :
 	m_heap(0),
 	m_capacity(n),
 	m_size(0)
 {
-	dtAssert(m_capacity > 0);
+	btsGroundQueryAssert(m_capacity > 0);
 	
-	m_heap = static_cast<dtNode**>(dtAlloc(sizeof(dtNode*)*(m_capacity+1), DT_ALLOC_PERM));
-	dtAssert(m_heap);
+	m_heap = static_cast<btsGroundQueryNode**>(btsGroundQueryAlloc(sizeof(btsGroundQueryNode*)*(m_capacity+1), BTS_GROUND_QUERY_ALLOC_PERM));
+	btsGroundQueryAssert(m_heap);
 }
 
-dtNodeQueue::~dtNodeQueue()
+btsGroundQueryNodeQueue::~btsGroundQueryNodeQueue()
 {
-	dtFree(m_heap);
+	btsGroundQueryFree(m_heap);
 }
 
-void dtNodeQueue::bubbleUp(int i, dtNode* node)
+void btsGroundQueryNodeQueue::bubbleUp(int i, btsGroundQueryNode* node)
 {
 	int parent = (i-1)/2;
 	// note: (index > 0) means there is a parent
@@ -182,7 +182,7 @@ void dtNodeQueue::bubbleUp(int i, dtNode* node)
 	m_heap[i] = node;
 }
 
-void dtNodeQueue::trickleDown(int i, dtNode* node)
+void btsGroundQueryNodeQueue::trickleDown(int i, btsGroundQueryNode* node)
 {
 	int child = (i*2)+1;
 	while (child < m_size)

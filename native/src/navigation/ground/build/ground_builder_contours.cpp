@@ -1,5 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
+// Substantially modified by BeyondTheStars contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -15,7 +16,6 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
-
 #include <math.h>
 #include <string.h>
 #include <stdio.h>
@@ -26,10 +26,10 @@
 
 
 static int getCornerHeight(int x, int y, int i, int dir,
-						   const rcCompactHeightfield& chf,
+						   const btsGroundBuildCompactHeightfield& chf,
 						   bool& isBorderVertex)
 {
-	const rcCompactSpan& s = chf.spans[i];
+	const btsGroundBuildCompactSpan& s = chf.spans[i];
 	int ch = static_cast<int>(s.y);
 	int dirp = (dir+1) & 0x3;
 	
@@ -39,39 +39,39 @@ static int getCornerHeight(int x, int y, int i, int dir,
 	// border vertices which are in between two areas to be removed.
 	regs[0] = chf.spans[i].reg | (chf.areas[i] << 16);
 	
-	if (rcGetCon(s, dir) != RC_NOT_CONNECTED)
+	if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
 	{
-		const int ax = x + rcGetDirOffsetX(dir);
-		const int ay = y + rcGetDirOffsetY(dir);
-		const int ai = static_cast<int>(chf.cells[ax+ay*chf.width].index) + rcGetCon(s, dir);
-		const rcCompactSpan& as = chf.spans[ai];
-		ch = rcMax(ch, static_cast<int>(as.y));
+		const int ax = x + btsGroundBuildGetDirOffsetX(dir);
+		const int ay = y + btsGroundBuildGetDirOffsetY(dir);
+		const int ai = static_cast<int>(chf.cells[ax+ay*chf.width].index) + btsGroundBuildGetCon(s, dir);
+		const btsGroundBuildCompactSpan& as = chf.spans[ai];
+		ch = btsGroundBuildMax(ch, static_cast<int>(as.y));
 		regs[1] = chf.spans[ai].reg | (chf.areas[ai] << 16);
-		if (rcGetCon(as, dirp) != RC_NOT_CONNECTED)
+		if (btsGroundBuildGetCon(as, dirp) != BTS_GROUND_BUILD_NOT_CONNECTED)
 		{
-			const int ax2 = ax + rcGetDirOffsetX(dirp);
-			const int ay2 = ay + rcGetDirOffsetY(dirp);
-			const int ai2 = static_cast<int>(chf.cells[ax2+ay2*chf.width].index) + rcGetCon(as, dirp);
-			const rcCompactSpan& as2 = chf.spans[ai2];
-			ch = rcMax(ch, static_cast<int>(as2.y));
+			const int ax2 = ax + btsGroundBuildGetDirOffsetX(dirp);
+			const int ay2 = ay + btsGroundBuildGetDirOffsetY(dirp);
+			const int ai2 = static_cast<int>(chf.cells[ax2+ay2*chf.width].index) + btsGroundBuildGetCon(as, dirp);
+			const btsGroundBuildCompactSpan& as2 = chf.spans[ai2];
+			ch = btsGroundBuildMax(ch, static_cast<int>(as2.y));
 			regs[2] = chf.spans[ai2].reg | (chf.areas[ai2] << 16);
 		}
 	}
-	if (rcGetCon(s, dirp) != RC_NOT_CONNECTED)
+	if (btsGroundBuildGetCon(s, dirp) != BTS_GROUND_BUILD_NOT_CONNECTED)
 	{
-		const int ax = x + rcGetDirOffsetX(dirp);
-		const int ay = y + rcGetDirOffsetY(dirp);
-		const int ai = static_cast<int>(chf.cells[ax+ay*chf.width].index) + rcGetCon(s, dirp);
-		const rcCompactSpan& as = chf.spans[ai];
-		ch = rcMax(ch, static_cast<int>(as.y));
+		const int ax = x + btsGroundBuildGetDirOffsetX(dirp);
+		const int ay = y + btsGroundBuildGetDirOffsetY(dirp);
+		const int ai = static_cast<int>(chf.cells[ax+ay*chf.width].index) + btsGroundBuildGetCon(s, dirp);
+		const btsGroundBuildCompactSpan& as = chf.spans[ai];
+		ch = btsGroundBuildMax(ch, static_cast<int>(as.y));
 		regs[3] = chf.spans[ai].reg | (chf.areas[ai] << 16);
-		if (rcGetCon(as, dir) != RC_NOT_CONNECTED)
+		if (btsGroundBuildGetCon(as, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
 		{
-			const int ax2 = ax + rcGetDirOffsetX(dir);
-			const int ay2 = ay + rcGetDirOffsetY(dir);
-			const int ai2 = static_cast<int>(chf.cells[ax2+ay2*chf.width].index) + rcGetCon(as, dir);
-			const rcCompactSpan& as2 = chf.spans[ai2];
-			ch = rcMax(ch, static_cast<int>(as2.y));
+			const int ax2 = ax + btsGroundBuildGetDirOffsetX(dir);
+			const int ay2 = ay + btsGroundBuildGetDirOffsetY(dir);
+			const int ai2 = static_cast<int>(chf.cells[ax2+ay2*chf.width].index) + btsGroundBuildGetCon(as, dir);
+			const btsGroundBuildCompactSpan& as2 = chf.spans[ai2];
+			ch = btsGroundBuildMax(ch, static_cast<int>(as2.y));
 			regs[2] = chf.spans[ai2].reg | (chf.areas[ai2] << 16);
 		}
 	}
@@ -86,8 +86,8 @@ static int getCornerHeight(int x, int y, int i, int dir,
 		
 		// The vertex is a border vertex there are two same exterior cells in a row,
 		// followed by two interior cells and none of the regions are out of bounds.
-		const bool twoSameExts = (regs[a] & regs[b] & RC_BORDER_REG) != 0 && regs[a] == regs[b];
-		const bool twoInts = ((regs[c] | regs[d]) & RC_BORDER_REG) == 0;
+		const bool twoSameExts = (regs[a] & regs[b] & BTS_GROUND_BUILD_BORDER_REG) != 0 && regs[a] == regs[b];
+		const bool twoInts = ((regs[c] | regs[d]) & BTS_GROUND_BUILD_BORDER_REG) == 0;
 		const bool intsSameArea = (regs[c]>>16) == (regs[d]>>16);
 		const bool noZeros = regs[a] != 0 && regs[b] != 0 && regs[c] != 0 && regs[d] != 0;
 		if (twoSameExts && twoInts && intsSameArea && noZeros)
@@ -101,8 +101,8 @@ static int getCornerHeight(int x, int y, int i, int dir,
 }
 
 static void walkContour(int x, int y, int i,
-						const rcCompactHeightfield& chf,
-						unsigned char* flags, rcTempVector<int>& points)
+						const btsGroundBuildCompactHeightfield& chf,
+						unsigned char* flags, btsGroundBuildTempVector<int>& points)
 {
 	// Choose the first non-connected edge
 	unsigned char dir = 0;
@@ -132,20 +132,20 @@ static void walkContour(int x, int y, int i,
 				case 2: px++; break;
 			}
 			int r = 0;
-			const rcCompactSpan& s = chf.spans[i];
-			if (rcGetCon(s, dir) != RC_NOT_CONNECTED)
+			const btsGroundBuildCompactSpan& s = chf.spans[i];
+			if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
 			{
-				const int ax = x + rcGetDirOffsetX(dir);
-				const int ay = y + rcGetDirOffsetY(dir);
-				const int ai = static_cast<int>(chf.cells[ax+ay*chf.width].index) + rcGetCon(s, dir);
+				const int ax = x + btsGroundBuildGetDirOffsetX(dir);
+				const int ay = y + btsGroundBuildGetDirOffsetY(dir);
+				const int ai = static_cast<int>(chf.cells[ax+ay*chf.width].index) + btsGroundBuildGetCon(s, dir);
 				r = static_cast<int>(chf.spans[ai].reg);
 				if (area != chf.areas[ai])
 					isAreaBorder = true;
 			}
 			if (isBorderVertex)
-				r |= RC_BORDER_VERTEX;
+				r |= BTS_GROUND_BUILD_BORDER_VERTEX;
 			if (isAreaBorder)
-				r |= RC_AREA_BORDER;
+				r |= BTS_GROUND_BUILD_AREA_BORDER;
 			points.push_back(px);
 			points.push_back(py);
 			points.push_back(pz);
@@ -157,13 +157,13 @@ static void walkContour(int x, int y, int i,
 		else
 		{
 			int ni = -1;
-			const int nx = x + rcGetDirOffsetX(dir);
-			const int ny = y + rcGetDirOffsetY(dir);
-			const rcCompactSpan& s = chf.spans[i];
-			if (rcGetCon(s, dir) != RC_NOT_CONNECTED)
+			const int nx = x + btsGroundBuildGetDirOffsetX(dir);
+			const int ny = y + btsGroundBuildGetDirOffsetY(dir);
+			const btsGroundBuildCompactSpan& s = chf.spans[i];
+			if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
 			{
-				const rcCompactCell& nc = chf.cells[nx+ny*chf.width];
-				ni = static_cast<int>(nc.index) + rcGetCon(s, dir);
+				const btsGroundBuildCompactCell& nc = chf.cells[nx+ny*chf.width];
+				ni = static_cast<int>(nc.index) + btsGroundBuildGetCon(s, dir);
 			}
 			if (ni == -1)
 			{
@@ -206,14 +206,14 @@ static float distancePtSeg(const int x, const int z,
 	return dx*dx + dz*dz;
 }
 
-static void simplifyContour(rcTempVector<int>& points, rcTempVector<int>& simplified,
+static void simplifyContour(btsGroundBuildTempVector<int>& points, btsGroundBuildTempVector<int>& simplified,
 							const float maxError, const int maxEdgeLen, const int buildFlags)
 {
 	// Add initial points.
 	bool hasConnections = false;
 	for (int i = 0; i < points.size(); i += 4)
 	{
-		if ((points[i+3] & RC_CONTOUR_REG_MASK) != 0)
+		if ((points[i+3] & BTS_GROUND_BUILD_CONTOUR_REG_MASK) != 0)
 		{
 			hasConnections = true;
 			break;
@@ -227,8 +227,8 @@ static void simplifyContour(rcTempVector<int>& points, rcTempVector<int>& simpli
 		for (int i = 0, ni = static_cast<int>(points.size()) / 4; i < ni; ++i)
 		{
 			int ii = (i+1) % ni;
-			const bool differentRegs = (points[i*4+3] & RC_CONTOUR_REG_MASK) != (points[ii*4+3] & RC_CONTOUR_REG_MASK);
-			const bool areaBorders = (points[i*4+3] & RC_AREA_BORDER) != (points[ii*4+3] & RC_AREA_BORDER);
+			const bool differentRegs = (points[i*4+3] & BTS_GROUND_BUILD_CONTOUR_REG_MASK) != (points[ii*4+3] & BTS_GROUND_BUILD_CONTOUR_REG_MASK);
+			const bool areaBorders = (points[i*4+3] & BTS_GROUND_BUILD_AREA_BORDER) != (points[ii*4+3] & BTS_GROUND_BUILD_AREA_BORDER);
 			if (differentRegs || areaBorders)
 			{
 				simplified.push_back(points[i*4+0]);
@@ -317,13 +317,13 @@ static void simplifyContour(rcTempVector<int>& points, rcTempVector<int>& simpli
 			cinc = pn-1;
 			ci = (bi+cinc) % pn;
 			endi = ai;
-			rcSwap(ax, bx);
-			rcSwap(az, bz);
+			btsGroundBuildSwap(ax, bx);
+			btsGroundBuildSwap(az, bz);
 		}
 		
 		// Tessellate only outer edges or edges between areas.
-		if ((points[ci*4+3] & RC_CONTOUR_REG_MASK) == 0 ||
-			(points[ci*4+3] & RC_AREA_BORDER))
+		if ((points[ci*4+3] & BTS_GROUND_BUILD_CONTOUR_REG_MASK) == 0 ||
+			(points[ci*4+3] & BTS_GROUND_BUILD_AREA_BORDER))
 		{
 			while (ci != endi)
 			{
@@ -365,7 +365,7 @@ static void simplifyContour(rcTempVector<int>& points, rcTempVector<int>& simpli
 	}
 	
 	// Split too long edges.
-	if (maxEdgeLen > 0 && (buildFlags & (RC_CONTOUR_TESS_WALL_EDGES|RC_CONTOUR_TESS_AREA_EDGES)) != 0)
+	if (maxEdgeLen > 0 && (buildFlags & (BTS_GROUND_BUILD_CONTOUR_TESS_WALL_EDGES|BTS_GROUND_BUILD_CONTOUR_TESS_AREA_EDGES)) != 0)
 	{
 		for (int i = 0; i < simplified.size()/4; )
 		{
@@ -386,10 +386,10 @@ static void simplifyContour(rcTempVector<int>& points, rcTempVector<int>& simpli
 			// Tessellate only outer edges or edges between areas.
 			bool tess = false;
 			// Wall edges.
-			if ((buildFlags & RC_CONTOUR_TESS_WALL_EDGES) && (points[ci*4+3] & RC_CONTOUR_REG_MASK) == 0)
+			if ((buildFlags & BTS_GROUND_BUILD_CONTOUR_TESS_WALL_EDGES) && (points[ci*4+3] & BTS_GROUND_BUILD_CONTOUR_REG_MASK) == 0)
 				tess = true;
 			// Edges between areas.
-			if ((buildFlags & RC_CONTOUR_TESS_AREA_EDGES) && (points[ci*4+3] & RC_AREA_BORDER))
+			if ((buildFlags & BTS_GROUND_BUILD_CONTOUR_TESS_AREA_EDGES) && (points[ci*4+3] & BTS_GROUND_BUILD_AREA_BORDER))
 				tess = true;
 			
 			if (tess)
@@ -445,7 +445,7 @@ static void simplifyContour(rcTempVector<int>& points, rcTempVector<int>& simpli
 		// and the neighbour region is take from the next raw point.
 		const int ai = (simplified[i*4+3]+1) % pn;
 		const int bi = simplified[i*4+3];
-		simplified[i*4+3] = (points[ai*4+3] & (RC_CONTOUR_REG_MASK|RC_AREA_BORDER)) | (points[bi*4+3] & RC_BORDER_VERTEX);
+		simplified[i*4+3] = (points[ai*4+3] & (BTS_GROUND_BUILD_CONTOUR_REG_MASK|BTS_GROUND_BUILD_AREA_BORDER)) | (points[bi*4+3] & BTS_GROUND_BUILD_BORDER_VERTEX);
 	}
 	
 }
@@ -462,7 +462,7 @@ static int calcAreaOfPolygon2D(const int* verts, const int nverts)
 	return (area+1) / 2;
 }
 
-// TODO: these are the same as in RecastMesh.cpp, consider using the same.
+// TODO: these are the same as in BTS Ground BuilderMesh.cpp, consider using the same.
 // Last time I checked the if version got compiled using cmov, which was a lot faster than module (with idiv).
 inline int prev(int i, int n) { return i-1 >= 0 ? i-1 : n-1; }
 inline int next(int i, int n) { return i+1 < n ? i+1 : 0; }
@@ -567,7 +567,7 @@ static bool	inCone(int i, int n, const int* verts, const int* pj)
 }
 
 
-static void removeDegenerateSegments(rcTempVector<int>& simplified)
+static void removeDegenerateSegments(btsGroundBuildTempVector<int>& simplified)
 {
 	// Remove adjacent vertices which are equal on xz-plane,
 	// or else the triangulator will get confused.
@@ -593,10 +593,10 @@ static void removeDegenerateSegments(rcTempVector<int>& simplified)
 }
 
 
-static bool mergeContours(rcContour& ca, rcContour& cb, int ia, int ib)
+static bool mergeContours(btsGroundBuildContour& ca, btsGroundBuildContour& cb, int ia, int ib)
 {
 	const int maxVerts = ca.nverts + cb.nverts + 2;
-	int* verts = static_cast<int*>(rcAlloc(sizeof(int)*maxVerts*4, RC_ALLOC_PERM));
+	int* verts = static_cast<int*>(btsGroundBuildAlloc(sizeof(int)*maxVerts*4, BTS_GROUND_BUILD_ALLOC_PERM));
 	if (!verts)
 		return false;
 	
@@ -626,38 +626,38 @@ static bool mergeContours(rcContour& ca, rcContour& cb, int ia, int ib)
 		nv++;
 	}
 	
-	rcFree(ca.verts);
+	btsGroundBuildFree(ca.verts);
 	ca.verts = verts;
 	ca.nverts = nv;
 	
-	rcFree(cb.verts);
+	btsGroundBuildFree(cb.verts);
 	cb.verts = 0;
 	cb.nverts = 0;
 	
 	return true;
 }
 
-struct rcContourHole
+struct btsGroundBuildContourHole
 {
-	rcContour* contour;
+	btsGroundBuildContour* contour;
 	int minx, minz, leftmost;
 };
 
-struct rcContourRegion
+struct btsGroundBuildContourRegion
 {
-	rcContour* outline;
-	rcContourHole* holes;
+	btsGroundBuildContour* outline;
+	btsGroundBuildContourHole* holes;
 	int nholes;
 };
 
-struct rcPotentialDiagonal
+struct btsGroundBuildPotentialDiagonal
 {
 	int vert;
 	int dist;
 };
 
 // Finds the lowest leftmost vertex of a contour.
-static void findLeftMostVertex(rcContour* contour, int* minx, int* minz, int* leftmost)
+static void findLeftMostVertex(btsGroundBuildContour* contour, int* minx, int* minz, int* leftmost)
 {
 	*minx = contour->verts[0];
 	*minz = contour->verts[2];
@@ -677,8 +677,8 @@ static void findLeftMostVertex(rcContour* contour, int* minx, int* minz, int* le
 
 static int compareHoles(const void* va, const void* vb)
 {
-	const rcContourHole* a = static_cast<const rcContourHole*>(va);
-	const rcContourHole* b = static_cast<const rcContourHole*>(vb);
+	const btsGroundBuildContourHole* a = static_cast<const btsGroundBuildContourHole*>(va);
+	const btsGroundBuildContourHole* b = static_cast<const btsGroundBuildContourHole*>(vb);
 	if (a->minx == b->minx)
 	{
 		if (a->minz < b->minz)
@@ -699,8 +699,8 @@ static int compareHoles(const void* va, const void* vb)
 
 static int compareDiagDist(const void* va, const void* vb)
 {
-	const rcPotentialDiagonal* a = static_cast<const rcPotentialDiagonal*>(va);
-	const rcPotentialDiagonal* b = static_cast<const rcPotentialDiagonal*>(vb);
+	const btsGroundBuildPotentialDiagonal* a = static_cast<const btsGroundBuildPotentialDiagonal*>(va);
+	const btsGroundBuildPotentialDiagonal* b = static_cast<const btsGroundBuildPotentialDiagonal*>(vb);
 	if (a->dist < b->dist)
 		return -1;
 	if (a->dist > b->dist)
@@ -709,32 +709,32 @@ static int compareDiagDist(const void* va, const void* vb)
 }
 
 
-static void mergeRegionHoles(rcContext* ctx, rcContourRegion& region)
+static void mergeRegionHoles(btsGroundBuildContext* ctx, btsGroundBuildContourRegion& region)
 {
 	// Sort holes from left to right.
 	for (int i = 0; i < region.nholes; i++)
 		findLeftMostVertex(region.holes[i].contour, &region.holes[i].minx, &region.holes[i].minz, &region.holes[i].leftmost);
 	
-	qsort(region.holes, region.nholes, sizeof(rcContourHole), compareHoles);
+	qsort(region.holes, region.nholes, sizeof(btsGroundBuildContourHole), compareHoles);
 	
 	int maxVerts = region.outline->nverts;
 	for (int i = 0; i < region.nholes; i++)
 		maxVerts += region.holes[i].contour->nverts;
 
-    rcScopedDelete<rcPotentialDiagonal> diags(static_cast<rcPotentialDiagonal*>(
-        rcAlloc(sizeof(rcPotentialDiagonal) * maxVerts, RC_ALLOC_TEMP)));
+    btsGroundBuildScopedDelete<btsGroundBuildPotentialDiagonal> diags(static_cast<btsGroundBuildPotentialDiagonal*>(
+        btsGroundBuildAlloc(sizeof(btsGroundBuildPotentialDiagonal) * maxVerts, BTS_GROUND_BUILD_ALLOC_TEMP)));
     if (!diags)
 	{
-		ctx->log(RC_LOG_WARNING, "mergeRegionHoles: Failed to allocated diags %d.", maxVerts);
+		ctx->log(BTS_GROUND_BUILD_LOG_WARNING, "mergeRegionHoles: Failed to allocated diags %d.", maxVerts);
 		return;
 	}
 	
-	rcContour* outline = region.outline;
+	btsGroundBuildContour* outline = region.outline;
 	
 	// Merge holes into the outline one by one.
 	for (int i = 0; i < region.nholes; i++)
 	{
-		rcContour* hole = region.holes[i].contour;
+		btsGroundBuildContour* hole = region.holes[i].contour;
 		
 		int index = -1;
 		int bestVertex = region.holes[i].leftmost;
@@ -762,7 +762,7 @@ static void mergeRegionHoles(rcContext* ctx, rcContourRegion& region)
 				}
 			}
 			// Sort potential diagonals by distance, we want to make the connection as short as possible.
-			qsort(diags, ndiags, sizeof(rcPotentialDiagonal), compareDiagDist);
+			qsort(diags, ndiags, sizeof(btsGroundBuildPotentialDiagonal), compareDiagDist);
 			
 			// Find a diagonal that is not intersecting the outline not the remaining holes.
 			index = -1;
@@ -787,12 +787,12 @@ static void mergeRegionHoles(rcContext* ctx, rcContourRegion& region)
 		
 		if (index == -1)
 		{
-			ctx->log(RC_LOG_WARNING, "mergeHoles: Failed to find merge points for %p and %p.", region.outline, hole);
+			ctx->log(BTS_GROUND_BUILD_LOG_WARNING, "mergeHoles: Failed to find merge points for %p and %p.", region.outline, hole);
 			continue;
 		}
 		if (!mergeContours(*region.outline, *hole, index, bestVertex))
 		{
-			ctx->log(RC_LOG_WARNING, "mergeHoles: Failed to merge contours %p and %p.", region.outline, hole);
+			ctx->log(BTS_GROUND_BUILD_LOG_WARNING, "mergeHoles: Failed to merge contours %p and %p.", region.outline, hole);
 			continue;
 		}
 	}
@@ -809,23 +809,23 @@ static void mergeRegionHoles(rcContext* ctx, rcContourRegion& region)
 ///
 /// Setting @p maxEdgeLength to zero will disabled the edge length feature.
 ///
-/// See the #rcConfig documentation for more information on the configuration parameters.
+/// See the #btsGroundBuildConfig documentation for more information on the configuration parameters.
 ///
-/// @see rcAllocContourSet, rcCompactHeightfield, rcContourSet, rcConfig
-bool rcBuildContours(rcContext* ctx, const rcCompactHeightfield& chf,
+/// @see btsGroundBuildAllocContourSet, btsGroundBuildCompactHeightfield, btsGroundBuildContourSet, btsGroundBuildConfig
+bool btsGroundBuildBuildContours(btsGroundBuildContext* ctx, const btsGroundBuildCompactHeightfield& chf,
 					 const float maxError, const int maxEdgeLen,
-					 rcContourSet& cset, const int buildFlags)
+					 btsGroundBuildContourSet& cset, const int buildFlags)
 {
-	rcAssert(ctx);
+	btsGroundBuildAssert(ctx);
 	
 	const int w = chf.width;
 	const int h = chf.height;
 	const int borderSize = chf.borderSize;
 	
-	rcScopedTimer timer(ctx, RC_TIMER_BUILD_CONTOURS);
+	btsGroundBuildScopedTimer timer(ctx, BTS_GROUND_BUILD_TIMER_BUILD_CONTOURS);
 	
-	rcVcopy(cset.bmin, chf.bmin);
-	rcVcopy(cset.bmax, chf.bmax);
+	btsGroundBuildVcopy(cset.bmin, chf.bmin);
+	btsGroundBuildVcopy(cset.bmax, chf.bmax);
 	if (borderSize > 0)
 	{
 		// If the heightfield was build with bordersize, remove the offset.
@@ -842,33 +842,33 @@ bool rcBuildContours(rcContext* ctx, const rcCompactHeightfield& chf,
 	cset.borderSize = chf.borderSize;
 	cset.maxError = maxError;
 	
-	int maxContours = rcMax(static_cast<int>(chf.maxRegions), 8);
-	cset.conts = static_cast<rcContour*>(rcAlloc(sizeof(rcContour)*maxContours, RC_ALLOC_PERM));
+	int maxContours = btsGroundBuildMax(static_cast<int>(chf.maxRegions), 8);
+	cset.conts = static_cast<btsGroundBuildContour*>(btsGroundBuildAlloc(sizeof(btsGroundBuildContour)*maxContours, BTS_GROUND_BUILD_ALLOC_PERM));
 	if (!cset.conts)
 		return false;
 	cset.nconts = 0;
 
-    rcScopedDelete<unsigned char> flags(
-        static_cast<unsigned char*>(rcAlloc(sizeof(unsigned char) * chf.spanCount, RC_ALLOC_TEMP)));
+    btsGroundBuildScopedDelete<unsigned char> flags(
+        static_cast<unsigned char*>(btsGroundBuildAlloc(sizeof(unsigned char) * chf.spanCount, BTS_GROUND_BUILD_ALLOC_TEMP)));
     if (!flags)
 	{
-		ctx->log(RC_LOG_ERROR, "rcBuildContours: Out of memory 'flags' (%d).", chf.spanCount);
+		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildContours: Out of memory 'flags' (%d).", chf.spanCount);
 		return false;
 	}
 	
-	ctx->startTimer(RC_TIMER_BUILD_CONTOURS_TRACE);
+	ctx->startTimer(BTS_GROUND_BUILD_TIMER_BUILD_CONTOURS_TRACE);
 	
 	// Mark boundaries.
 	for (int y = 0; y < h; ++y)
 	{
 		for (int x = 0; x < w; ++x)
 		{
-			const rcCompactCell& c = chf.cells[x+y*w];
+			const btsGroundBuildCompactCell& c = chf.cells[x+y*w];
 			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
 				unsigned char res = 0;
-				const rcCompactSpan& s = chf.spans[i];
-				if (!chf.spans[i].reg || (chf.spans[i].reg & RC_BORDER_REG))
+				const btsGroundBuildCompactSpan& s = chf.spans[i];
+				if (!chf.spans[i].reg || (chf.spans[i].reg & BTS_GROUND_BUILD_BORDER_REG))
 				{
 					flags[i] = 0;
 					continue;
@@ -876,11 +876,11 @@ bool rcBuildContours(rcContext* ctx, const rcCompactHeightfield& chf,
 				for (int dir = 0; dir < 4; ++dir)
 				{
 					unsigned short r = 0;
-					if (rcGetCon(s, dir) != RC_NOT_CONNECTED)
+					if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
 					{
-						const int ax = x + rcGetDirOffsetX(dir);
-						const int ay = y + rcGetDirOffsetY(dir);
-						const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rcGetCon(s, dir);
+						const int ax = x + btsGroundBuildGetDirOffsetX(dir);
+						const int ay = y + btsGroundBuildGetDirOffsetY(dir);
+						const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, dir);
 						r = chf.spans[ai].reg;
 					}
 					if (r == chf.spans[i].reg)
@@ -891,16 +891,16 @@ bool rcBuildContours(rcContext* ctx, const rcCompactHeightfield& chf,
 		}
 	}
 	
-	ctx->stopTimer(RC_TIMER_BUILD_CONTOURS_TRACE);
+	ctx->stopTimer(BTS_GROUND_BUILD_TIMER_BUILD_CONTOURS_TRACE);
 	
-	rcTempVector<int> verts(256);
-	rcTempVector<int> simplified(64);
+	btsGroundBuildTempVector<int> verts(256);
+	btsGroundBuildTempVector<int> simplified(64);
 	
 	for (int y = 0; y < h; ++y)
 	{
 		for (int x = 0; x < w; ++x)
 		{
-			const rcCompactCell& c = chf.cells[x+y*w];
+			const btsGroundBuildCompactCell& c = chf.cells[x+y*w];
 			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
 				if (flags[i] == 0 || flags[i] == 0xf)
@@ -909,21 +909,21 @@ bool rcBuildContours(rcContext* ctx, const rcCompactHeightfield& chf,
 					continue;
 				}
 				const unsigned short reg = chf.spans[i].reg;
-				if (!reg || (reg & RC_BORDER_REG))
+				if (!reg || (reg & BTS_GROUND_BUILD_BORDER_REG))
 					continue;
 				const unsigned char area = chf.areas[i];
 				
 				verts.clear();
 				simplified.clear();
 				
-				ctx->startTimer(RC_TIMER_BUILD_CONTOURS_TRACE);
+				ctx->startTimer(BTS_GROUND_BUILD_TIMER_BUILD_CONTOURS_TRACE);
 				walkContour(x, y, i, chf, flags, verts);
-				ctx->stopTimer(RC_TIMER_BUILD_CONTOURS_TRACE);
+				ctx->stopTimer(BTS_GROUND_BUILD_TIMER_BUILD_CONTOURS_TRACE);
 				
-				ctx->startTimer(RC_TIMER_BUILD_CONTOURS_SIMPLIFY);
+				ctx->startTimer(BTS_GROUND_BUILD_TIMER_BUILD_CONTOURS_SIMPLIFY);
 				simplifyContour(verts, simplified, maxError, maxEdgeLen, buildFlags);
 				removeDegenerateSegments(simplified);
-				ctx->stopTimer(RC_TIMER_BUILD_CONTOURS_SIMPLIFY);
+				ctx->stopTimer(BTS_GROUND_BUILD_TIMER_BUILD_CONTOURS_SIMPLIFY);
 				
 				
 				// Store region->contour remap info.
@@ -936,7 +936,7 @@ bool rcBuildContours(rcContext* ctx, const rcCompactHeightfield& chf,
 						// This happens when a region has holes.
 						const int oldMax = maxContours;
 						maxContours *= 2;
-						rcContour* newConts = static_cast<rcContour*>(rcAlloc(sizeof(rcContour)*maxContours, RC_ALLOC_PERM));
+						btsGroundBuildContour* newConts = static_cast<btsGroundBuildContour*>(btsGroundBuildAlloc(sizeof(btsGroundBuildContour)*maxContours, BTS_GROUND_BUILD_ALLOC_PERM));
 						for (int j = 0; j < cset.nconts; ++j)
 						{
 							newConts[j] = cset.conts[j];
@@ -944,19 +944,19 @@ bool rcBuildContours(rcContext* ctx, const rcCompactHeightfield& chf,
 							cset.conts[j].verts = 0;
 							cset.conts[j].rverts = 0;
 						}
-						rcFree(cset.conts);
+						btsGroundBuildFree(cset.conts);
 						cset.conts = newConts;
 						
-						ctx->log(RC_LOG_WARNING, "rcBuildContours: Expanding max contours from %d to %d.", oldMax, maxContours);
+						ctx->log(BTS_GROUND_BUILD_LOG_WARNING, "btsGroundBuildBuildContours: Expanding max contours from %d to %d.", oldMax, maxContours);
 					}
 					
-					rcContour* cont = &cset.conts[cset.nconts++];
+					btsGroundBuildContour* cont = &cset.conts[cset.nconts++];
 					
 					cont->nverts = static_cast<int>(simplified.size()) / 4;
-					cont->verts = static_cast<int*>(rcAlloc(sizeof(int)*cont->nverts*4, RC_ALLOC_PERM));
+					cont->verts = static_cast<int*>(btsGroundBuildAlloc(sizeof(int)*cont->nverts*4, BTS_GROUND_BUILD_ALLOC_PERM));
 					if (!cont->verts)
 					{
-						ctx->log(RC_LOG_ERROR, "rcBuildContours: Out of memory 'verts' (%d).", cont->nverts);
+						ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildContours: Out of memory 'verts' (%d).", cont->nverts);
 						return false;
 					}
 					memcpy(cont->verts, &simplified[0], sizeof(int)*cont->nverts*4);
@@ -972,10 +972,10 @@ bool rcBuildContours(rcContext* ctx, const rcCompactHeightfield& chf,
 					}
 					
 					cont->nrverts = static_cast<int>(verts.size()) / 4;
-					cont->rverts = static_cast<int*>(rcAlloc(sizeof(int) * cont->nrverts * 4, RC_ALLOC_PERM));
+					cont->rverts = static_cast<int*>(btsGroundBuildAlloc(sizeof(int) * cont->nrverts * 4, BTS_GROUND_BUILD_ALLOC_PERM));
 					if (!cont->rverts)
 					{
-						ctx->log(RC_LOG_ERROR, "rcBuildContours: Out of memory 'rverts' (%d).", cont->nrverts);
+						ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildContours: Out of memory 'rverts' (%d).", cont->nrverts);
 						return false;
 					}
 					memcpy(cont->rverts, &verts[0], sizeof(int)*cont->nrverts*4);
@@ -1001,17 +1001,17 @@ bool rcBuildContours(rcContext* ctx, const rcCompactHeightfield& chf,
 	if (cset.nconts > 0)
 	{
 		// Calculate winding of all polygons.
-        rcScopedDelete<signed char> winding(
-            static_cast<signed char*>(rcAlloc(sizeof(signed char) * cset.nconts, RC_ALLOC_TEMP)));
+        btsGroundBuildScopedDelete<signed char> winding(
+            static_cast<signed char*>(btsGroundBuildAlloc(sizeof(signed char) * cset.nconts, BTS_GROUND_BUILD_ALLOC_TEMP)));
         if (!winding)
 		{
-			ctx->log(RC_LOG_ERROR, "rcBuildContours: Out of memory 'hole' (%d).", cset.nconts);
+			ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildContours: Out of memory 'hole' (%d).", cset.nconts);
 			return false;
 		}
 		int nholes = 0;
 		for (int i = 0; i < cset.nconts; ++i)
 		{
-			rcContour& cont = cset.conts[i];
+			btsGroundBuildContour& cont = cset.conts[i];
 			// If the contour is wound backwards, it is a hole.
 			winding[i] = calcAreaOfPolygon2D(cont.verts, cont.nverts) < 0 ? -1 : 1;
 			if (winding[i] < 0)
@@ -1023,32 +1023,32 @@ bool rcBuildContours(rcContext* ctx, const rcCompactHeightfield& chf,
 			// Collect outline contour and holes contours per region.
 			// We assume that there is one outline and multiple holes.
 			const int nregions = chf.maxRegions+1;
-            rcScopedDelete<rcContourRegion> regions(static_cast<rcContourRegion*>(
-                rcAlloc(sizeof(rcContourRegion) * nregions, RC_ALLOC_TEMP)));
+            btsGroundBuildScopedDelete<btsGroundBuildContourRegion> regions(static_cast<btsGroundBuildContourRegion*>(
+                btsGroundBuildAlloc(sizeof(btsGroundBuildContourRegion) * nregions, BTS_GROUND_BUILD_ALLOC_TEMP)));
             if (!regions)
 			{
-				ctx->log(RC_LOG_ERROR, "rcBuildContours: Out of memory 'regions' (%d).", nregions);
+				ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildContours: Out of memory 'regions' (%d).", nregions);
 				return false;
 			}
-			memset(regions, 0, sizeof(rcContourRegion)*nregions);
+			memset(regions, 0, sizeof(btsGroundBuildContourRegion)*nregions);
 
-            rcScopedDelete<rcContourHole> holes(static_cast<rcContourHole*>(
-                rcAlloc(sizeof(rcContourHole) * cset.nconts, RC_ALLOC_TEMP)));
+            btsGroundBuildScopedDelete<btsGroundBuildContourHole> holes(static_cast<btsGroundBuildContourHole*>(
+                btsGroundBuildAlloc(sizeof(btsGroundBuildContourHole) * cset.nconts, BTS_GROUND_BUILD_ALLOC_TEMP)));
             if (!holes)
 			{
-				ctx->log(RC_LOG_ERROR, "rcBuildContours: Out of memory 'holes' (%d).", cset.nconts);
+				ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildContours: Out of memory 'holes' (%d).", cset.nconts);
 				return false;
 			}
-			memset(holes, 0, sizeof(rcContourHole)*cset.nconts);
+			memset(holes, 0, sizeof(btsGroundBuildContourHole)*cset.nconts);
 			
 			for (int i = 0; i < cset.nconts; ++i)
 			{
-				rcContour& cont = cset.conts[i];
+				btsGroundBuildContour& cont = cset.conts[i];
 				// Positively would contours are outlines, negative holes.
 				if (winding[i] > 0)
 				{
 					if (regions[cont.reg].outline)
-						ctx->log(RC_LOG_ERROR, "rcBuildContours: Multiple outlines for region %d.", cont.reg);
+						ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildContours: Multiple outlines for region %d.", cont.reg);
 					regions[cont.reg].outline = &cont;
 				}
 				else
@@ -1068,8 +1068,8 @@ bool rcBuildContours(rcContext* ctx, const rcCompactHeightfield& chf,
 			}
 			for (int i = 0; i < cset.nconts; ++i)
 			{
-				rcContour& cont = cset.conts[i];
-				rcContourRegion& reg = regions[cont.reg];
+				btsGroundBuildContour& cont = cset.conts[i];
+				btsGroundBuildContourRegion& reg = regions[cont.reg];
 				if (winding[i] < 0)
 					reg.holes[reg.nholes++].contour = &cont;
 			}
@@ -1077,7 +1077,7 @@ bool rcBuildContours(rcContext* ctx, const rcCompactHeightfield& chf,
 			// Finally merge each regions holes into the outline.
 			for (int i = 0; i < nregions; i++)
 			{
-				rcContourRegion& reg = regions[i];
+				btsGroundBuildContourRegion& reg = regions[i];
 				if (!reg.nholes) continue;
 				
 				if (reg.outline)
@@ -1089,7 +1089,7 @@ bool rcBuildContours(rcContext* ctx, const rcCompactHeightfield& chf,
 					// The region does not have an outline.
 					// This can happen if the contour becaomes selfoverlapping because of
 					// too aggressive simplification settings.
-					ctx->log(RC_LOG_ERROR, "rcBuildContours: Bad outline for region %d, contour simplification is likely too aggressive.", i);
+					ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildContours: Bad outline for region %d, contour simplification is likely too aggressive.", i);
 				}
 			}
 		}

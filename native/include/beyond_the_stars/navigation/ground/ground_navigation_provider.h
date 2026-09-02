@@ -89,7 +89,7 @@ enum class GroundDebugQueryState : std::uint32_t {
     success,
 };
 
-/// One Detour tile exposed without leaking Detour types through the public API.
+/// One BTS Ground Query tile exposed without leaking BTS Ground Query types through the public API.
 struct GroundDebugTile {
     Aabb bounds{};
     int gridX{};

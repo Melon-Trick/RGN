@@ -52,7 +52,7 @@ if (world && agent) {
 
 The default ground preset derives the navmesh agent dimensions and enables bounded automatic
 step, jump and fall link generation. The exact `GroundBuildSettings` overload remains available
-when an integration needs precise Recast/Detour policy. A custom backend is registered explicitly
+when an integration needs precise BTS Ground policy. A custom backend is registered explicitly
 with `registerProvider`.
 
 ## Why this shape

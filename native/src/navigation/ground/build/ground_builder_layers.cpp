@@ -1,5 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
+// Substantially modified by BeyondTheStars contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -15,7 +16,6 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
-
 #include <float.h>
 #include <math.h>
 #include <string.h>
@@ -28,26 +28,26 @@
 
 // Must be 255 or smaller (not 256) because layer IDs are stored as
 // a byte where 255 is a special value.
-#ifndef RC_MAX_LAYERS_DEF
-#define RC_MAX_LAYERS_DEF 63
+#ifndef BTS_GROUND_BUILD_MAX_LAYERS_DEF
+#define BTS_GROUND_BUILD_MAX_LAYERS_DEF 63
 #endif
 
-#if RC_MAX_LAYERS_DEF > 255
-#error RC_MAX_LAYERS_DEF must be 255 or smaller
+#if BTS_GROUND_BUILD_MAX_LAYERS_DEF > 255
+#error BTS_GROUND_BUILD_MAX_LAYERS_DEF must be 255 or smaller
 #endif
 
-#ifndef RC_MAX_NEIS_DEF
-#define RC_MAX_NEIS_DEF 16
+#ifndef BTS_GROUND_BUILD_MAX_NEIS_DEF
+#define BTS_GROUND_BUILD_MAX_NEIS_DEF 16
 #endif
 
 // Keep type checking.
-static const int RC_MAX_LAYERS = RC_MAX_LAYERS_DEF;
-static const int RC_MAX_NEIS = RC_MAX_NEIS_DEF;
+static const int BTS_GROUND_BUILD_MAX_LAYERS = BTS_GROUND_BUILD_MAX_LAYERS_DEF;
+static const int BTS_GROUND_BUILD_MAX_NEIS = BTS_GROUND_BUILD_MAX_NEIS_DEF;
 
-struct rcLayerRegion
+struct btsGroundBuildLayerRegion
 {
-	unsigned char layers[RC_MAX_LAYERS];
-	unsigned char neis[RC_MAX_NEIS];
+	unsigned char layers[BTS_GROUND_BUILD_MAX_LAYERS];
+	unsigned char neis[BTS_GROUND_BUILD_MAX_NEIS];
 	unsigned short ymin, ymax;
 	unsigned char layerId;		// Layer ID
 	unsigned char nlayers;		// Layer count
@@ -89,7 +89,7 @@ inline bool overlapRange(const unsigned short amin, const unsigned short amax,
 
 
 
-struct rcLayerSweepSpan
+struct btsGroundBuildLayerSweepSpan
 {
 	unsigned short ns;	// number samples
 	unsigned char id;	// region id
@@ -98,33 +98,33 @@ struct rcLayerSweepSpan
 
 /// @par
 /// 
-/// See the #rcConfig documentation for more information on the configuration parameters.
+/// See the #btsGroundBuildConfig documentation for more information on the configuration parameters.
 /// 
-/// @see rcAllocHeightfieldLayerSet, rcCompactHeightfield, rcHeightfieldLayerSet, rcConfig
-bool rcBuildHeightfieldLayers(rcContext* ctx, const rcCompactHeightfield& chf,
+/// @see btsGroundBuildAllocHeightfieldLayerSet, btsGroundBuildCompactHeightfield, btsGroundBuildHeightfieldLayerSet, btsGroundBuildConfig
+bool btsGroundBuildBuildHeightfieldLayers(btsGroundBuildContext* ctx, const btsGroundBuildCompactHeightfield& chf,
 							  const int borderSize, const int walkableHeight,
-							  rcHeightfieldLayerSet& lset)
+							  btsGroundBuildHeightfieldLayerSet& lset)
 {
-	rcAssert(ctx);
+	btsGroundBuildAssert(ctx);
 	
-	rcScopedTimer timer(ctx, RC_TIMER_BUILD_LAYERS);
+	btsGroundBuildScopedTimer timer(ctx, BTS_GROUND_BUILD_TIMER_BUILD_LAYERS);
 	
 	const int w = chf.width;
 	const int h = chf.height;
 	
-	rcScopedDelete<unsigned char> srcReg(static_cast<unsigned char*>(rcAlloc(sizeof(unsigned char)*chf.spanCount, RC_ALLOC_TEMP)));
+	btsGroundBuildScopedDelete<unsigned char> srcReg(static_cast<unsigned char*>(btsGroundBuildAlloc(sizeof(unsigned char)*chf.spanCount, BTS_GROUND_BUILD_ALLOC_TEMP)));
 	if (!srcReg)
 	{
-		ctx->log(RC_LOG_ERROR, "rcBuildHeightfieldLayers: Out of memory 'srcReg' (%d).", chf.spanCount);
+		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildHeightfieldLayers: Out of memory 'srcReg' (%d).", chf.spanCount);
 		return false;
 	}
 	memset(srcReg,0xff,sizeof(unsigned char)*chf.spanCount);
 	
 	const int nsweeps = chf.width;
-	rcScopedDelete<rcLayerSweepSpan> sweeps(static_cast<rcLayerSweepSpan*>(rcAlloc(sizeof(rcLayerSweepSpan)*nsweeps, RC_ALLOC_TEMP)));
+	btsGroundBuildScopedDelete<btsGroundBuildLayerSweepSpan> sweeps(static_cast<btsGroundBuildLayerSweepSpan*>(btsGroundBuildAlloc(sizeof(btsGroundBuildLayerSweepSpan)*nsweeps, BTS_GROUND_BUILD_ALLOC_TEMP)));
 	if (!sweeps)
 	{
-		ctx->log(RC_LOG_ERROR, "rcBuildHeightfieldLayers: Out of memory 'sweeps' (%d).", nsweeps);
+		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildHeightfieldLayers: Out of memory 'sweeps' (%d).", nsweeps);
 		return false;
 	}
 	
@@ -140,22 +140,22 @@ bool rcBuildHeightfieldLayers(rcContext* ctx, const rcCompactHeightfield& chf,
 		
 		for (int x = borderSize; x < w-borderSize; ++x)
 		{
-			const rcCompactCell& c = chf.cells[x+y*w];
+			const btsGroundBuildCompactCell& c = chf.cells[x+y*w];
 			
 			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
-				const rcCompactSpan& s = chf.spans[i];
-				if (chf.areas[i] == RC_NULL_AREA) continue;
+				const btsGroundBuildCompactSpan& s = chf.spans[i];
+				if (chf.areas[i] == BTS_GROUND_BUILD_NULL_AREA) continue;
 
 				unsigned char sid = 0xff;
 
 				// -x
-				if (rcGetCon(s, 0) != RC_NOT_CONNECTED)
+				if (btsGroundBuildGetCon(s, 0) != BTS_GROUND_BUILD_NOT_CONNECTED)
 				{
-					const int ax = x + rcGetDirOffsetX(0);
-					const int ay = y + rcGetDirOffsetY(0);
-					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rcGetCon(s, 0);
-					if (chf.areas[ai] != RC_NULL_AREA && srcReg[ai] != 0xff)
+					const int ax = x + btsGroundBuildGetDirOffsetX(0);
+					const int ay = y + btsGroundBuildGetDirOffsetY(0);
+					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, 0);
+					if (chf.areas[ai] != BTS_GROUND_BUILD_NULL_AREA && srcReg[ai] != 0xff)
 						sid = srcReg[ai];
 				}
 				
@@ -167,11 +167,11 @@ bool rcBuildHeightfieldLayers(rcContext* ctx, const rcCompactHeightfield& chf,
 				}
 				
 				// -y
-				if (rcGetCon(s,3) != RC_NOT_CONNECTED)
+				if (btsGroundBuildGetCon(s,3) != BTS_GROUND_BUILD_NOT_CONNECTED)
 				{
-					const int ax = x + rcGetDirOffsetX(3);
-					const int ay = y + rcGetDirOffsetY(3);
-					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rcGetCon(s, 3);
+					const int ax = x + btsGroundBuildGetDirOffsetX(3);
+					const int ay = y + btsGroundBuildGetDirOffsetY(3);
+					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, 3);
 					const unsigned char nr = srcReg[ai];
 					if (nr != 0xff)
 					{
@@ -211,7 +211,7 @@ bool rcBuildHeightfieldLayers(rcContext* ctx, const rcCompactHeightfield& chf,
 			{
 				if (regId == 255)
 				{
-					ctx->log(RC_LOG_ERROR, "rcBuildHeightfieldLayers: Region ID overflow.");
+					ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildHeightfieldLayers: Region ID overflow.");
 					return false;
 				}
 				sweeps[i].id = regId++;
@@ -221,7 +221,7 @@ bool rcBuildHeightfieldLayers(rcContext* ctx, const rcCompactHeightfield& chf,
 		// Remap local sweep ids to region ids.
 		for (int x = borderSize; x < w-borderSize; ++x)
 		{
-			const rcCompactCell& c = chf.cells[x+y*w];
+			const btsGroundBuildCompactCell& c = chf.cells[x+y*w];
 			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
 				if (srcReg[i] != 0xff)
@@ -232,13 +232,13 @@ bool rcBuildHeightfieldLayers(rcContext* ctx, const rcCompactHeightfield& chf,
 
 	// Allocate and init layer regions.
 	const int nregs = static_cast<int>(regId);
-	rcScopedDelete<rcLayerRegion> regs(static_cast<rcLayerRegion*>(rcAlloc(sizeof(rcLayerRegion)*nregs, RC_ALLOC_TEMP)));
+	btsGroundBuildScopedDelete<btsGroundBuildLayerRegion> regs(static_cast<btsGroundBuildLayerRegion*>(btsGroundBuildAlloc(sizeof(btsGroundBuildLayerRegion)*nregs, BTS_GROUND_BUILD_ALLOC_TEMP)));
 	if (!regs)
 	{
-		ctx->log(RC_LOG_ERROR, "rcBuildHeightfieldLayers: Out of memory 'regs' (%d).", nregs);
+		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildHeightfieldLayers: Out of memory 'regs' (%d).", nregs);
 		return false;
 	}
-	memset(regs, 0, sizeof(rcLayerRegion)*nregs);
+	memset(regs, 0, sizeof(btsGroundBuildLayerRegion)*nregs);
 	for (int i = 0; i < nregs; ++i)
 	{
 		regs[i].layerId = 0xff;
@@ -251,39 +251,39 @@ bool rcBuildHeightfieldLayers(rcContext* ctx, const rcCompactHeightfield& chf,
 	{
 		for (int x = 0; x < w; ++x)
 		{
-			const rcCompactCell& c = chf.cells[x+y*w];
+			const btsGroundBuildCompactCell& c = chf.cells[x+y*w];
 			
-			unsigned char lregs[RC_MAX_LAYERS];
+			unsigned char lregs[BTS_GROUND_BUILD_MAX_LAYERS];
 			int nlregs = 0;
 			
 			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
 			{
-				const rcCompactSpan& s = chf.spans[i];
+				const btsGroundBuildCompactSpan& s = chf.spans[i];
 				const unsigned char ri = srcReg[i];
 				if (ri == 0xff) continue;
 				
-				regs[ri].ymin = rcMin(regs[ri].ymin, s.y);
-				regs[ri].ymax = rcMax(regs[ri].ymax, s.y);
+				regs[ri].ymin = btsGroundBuildMin(regs[ri].ymin, s.y);
+				regs[ri].ymax = btsGroundBuildMax(regs[ri].ymax, s.y);
 				
 				// Collect all region layers.
-				if (nlregs < RC_MAX_LAYERS)
+				if (nlregs < BTS_GROUND_BUILD_MAX_LAYERS)
 					lregs[nlregs++] = ri;
 				
 				// Update neighbours
 				for (int dir = 0; dir < 4; ++dir)
 				{
-					if (rcGetCon(s, dir) != RC_NOT_CONNECTED)
+					if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
 					{
-						const int ax = x + rcGetDirOffsetX(dir);
-						const int ay = y + rcGetDirOffsetY(dir);
-						const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rcGetCon(s, dir);
+						const int ax = x + btsGroundBuildGetDirOffsetX(dir);
+						const int ay = y + btsGroundBuildGetDirOffsetY(dir);
+						const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, dir);
 						const unsigned char rai = srcReg[ai];
 						if (rai != 0xff && rai != ri)
 						{
 							// Don't check return value -- if we cannot add the neighbor
 							// it will just cause a few more regions to be created, which
 							// is fine.
-							addUnique(regs[ri].neis, regs[ri].nneis, RC_MAX_NEIS, rai);
+							addUnique(regs[ri].neis, regs[ri].nneis, BTS_GROUND_BUILD_MAX_NEIS, rai);
 						}
 					}
 				}
@@ -297,13 +297,13 @@ bool rcBuildHeightfieldLayers(rcContext* ctx, const rcCompactHeightfield& chf,
 				{
 					if (lregs[i] != lregs[j])
 					{
-						rcLayerRegion& ri = regs[lregs[i]];
-						rcLayerRegion& rj = regs[lregs[j]];
+						btsGroundBuildLayerRegion& ri = regs[lregs[i]];
+						btsGroundBuildLayerRegion& rj = regs[lregs[j]];
 
-						if (!addUnique(ri.layers, ri.nlayers, RC_MAX_LAYERS, lregs[j]) ||
-							!addUnique(rj.layers, rj.nlayers, RC_MAX_LAYERS, lregs[i]))
+						if (!addUnique(ri.layers, ri.nlayers, BTS_GROUND_BUILD_MAX_LAYERS, lregs[j]) ||
+							!addUnique(rj.layers, rj.nlayers, BTS_GROUND_BUILD_MAX_LAYERS, lregs[i]))
 						{
-							ctx->log(RC_LOG_ERROR, "rcBuildHeightfieldLayers: layer overflow (too many overlapping walkable platforms). Try increasing RC_MAX_LAYERS.");
+							ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildHeightfieldLayers: layer overflow (too many overlapping walkable platforms). Try increasing BTS_GROUND_BUILD_MAX_LAYERS.");
 							return false;
 						}
 					}
@@ -322,7 +322,7 @@ bool rcBuildHeightfieldLayers(rcContext* ctx, const rcCompactHeightfield& chf,
 	
 	for (int i = 0; i < nregs; ++i)
 	{
-		rcLayerRegion& root = regs[i];
+		btsGroundBuildLayerRegion& root = regs[i];
 		// Skip already visited.
 		if (root.layerId != 0xff)
 			continue;
@@ -337,7 +337,7 @@ bool rcBuildHeightfieldLayers(rcContext* ctx, const rcCompactHeightfield& chf,
 		while (nstack)
 		{
 			// Pop front
-			rcLayerRegion& reg = regs[stack[0]];
+			btsGroundBuildLayerRegion& reg = regs[stack[0]];
 			nstack--;
 			for (int j = 0; j < nstack; ++j)
 				stack[j] = stack[j+1];
@@ -346,7 +346,7 @@ bool rcBuildHeightfieldLayers(rcContext* ctx, const rcCompactHeightfield& chf,
 			for (int j = 0; j < nneis; ++j)
 			{
 				const unsigned char nei = reg.neis[j];
-				rcLayerRegion& regn = regs[nei];
+				btsGroundBuildLayerRegion& regn = regs[nei];
 				// Skip already visited.
 				if (regn.layerId != 0xff)
 					continue;
@@ -354,8 +354,8 @@ bool rcBuildHeightfieldLayers(rcContext* ctx, const rcCompactHeightfield& chf,
 				if (contains(root.layers, root.nlayers, nei))
 					continue;
 				// Skip if the height range would become too large.
-				const int ymin = rcMin(root.ymin, regn.ymin);
-				const int ymax = rcMax(root.ymax, regn.ymax);
+				const int ymin = btsGroundBuildMin(root.ymin, regn.ymin);
+				const int ymax = btsGroundBuildMax(root.ymax, regn.ymax);
 				if ((ymax - ymin) >= 255)
 					 continue;
 
@@ -369,14 +369,14 @@ bool rcBuildHeightfieldLayers(rcContext* ctx, const rcCompactHeightfield& chf,
 					// Merge current layers to root.
 					for (int k = 0; k < regn.nlayers; ++k)
 					{
-						if (!addUnique(root.layers, root.nlayers, RC_MAX_LAYERS, regn.layers[k]))
+						if (!addUnique(root.layers, root.nlayers, BTS_GROUND_BUILD_MAX_LAYERS, regn.layers[k]))
 						{
-							ctx->log(RC_LOG_ERROR, "rcBuildHeightfieldLayers: layer overflow (too many overlapping walkable platforms). Try increasing RC_MAX_LAYERS.");
+							ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildHeightfieldLayers: layer overflow (too many overlapping walkable platforms). Try increasing BTS_GROUND_BUILD_MAX_LAYERS.");
 							return false;
 						}
 					}
-					root.ymin = rcMin(root.ymin, regn.ymin);
-					root.ymax = rcMax(root.ymax, regn.ymax);
+					root.ymin = btsGroundBuildMin(root.ymin, regn.ymin);
+					root.ymax = btsGroundBuildMax(root.ymax, regn.ymax);
 				}
 			}
 		}
@@ -389,7 +389,7 @@ bool rcBuildHeightfieldLayers(rcContext* ctx, const rcCompactHeightfield& chf,
 	
 	for (int i = 0; i < nregs; ++i)
 	{
-		rcLayerRegion& ri = regs[i];
+		btsGroundBuildLayerRegion& ri = regs[i];
 		if (!ri.base) continue;
 		
 		unsigned char newId = ri.layerId;
@@ -401,15 +401,15 @@ bool rcBuildHeightfieldLayers(rcContext* ctx, const rcCompactHeightfield& chf,
 			for (int j = 0; j < nregs; ++j)
 			{
 				if (i == j) continue;
-				rcLayerRegion& rj = regs[j];
+				btsGroundBuildLayerRegion& rj = regs[j];
 				if (!rj.base) continue;
 				
 				// Skip if the regions are not close to each other.
 				if (!overlapRange(ri.ymin,ri.ymax+mergeHeight, rj.ymin,rj.ymax+mergeHeight))
 					continue;
 				// Skip if the height range would become too large.
-				const int ymin = rcMin(ri.ymin, rj.ymin);
-				const int ymax = rcMax(ri.ymax, rj.ymax);
+				const int ymin = btsGroundBuildMin(ri.ymin, rj.ymin);
+				const int ymax = btsGroundBuildMax(ri.ymax, rj.ymax);
 				if ((ymax - ymin) >= 255)
 				  continue;
 						  
@@ -444,7 +444,7 @@ bool rcBuildHeightfieldLayers(rcContext* ctx, const rcCompactHeightfield& chf,
 			// Merge
 			for (int j = 0; j < nregs; ++j)
 			{
-				rcLayerRegion& rj = regs[j];
+				btsGroundBuildLayerRegion& rj = regs[j];
 				if (rj.layerId == oldId)
 				{
 					rj.base = 0;
@@ -453,16 +453,16 @@ bool rcBuildHeightfieldLayers(rcContext* ctx, const rcCompactHeightfield& chf,
 					// Add overlaid layers from 'rj' to 'ri'.
 					for (int k = 0; k < rj.nlayers; ++k)
 					{
-						if (!addUnique(ri.layers, ri.nlayers, RC_MAX_LAYERS, rj.layers[k]))
+						if (!addUnique(ri.layers, ri.nlayers, BTS_GROUND_BUILD_MAX_LAYERS, rj.layers[k]))
 						{
-							ctx->log(RC_LOG_ERROR, "rcBuildHeightfieldLayers: layer overflow (too many overlapping walkable platforms). Try increasing RC_MAX_LAYERS.");
+							ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildHeightfieldLayers: layer overflow (too many overlapping walkable platforms). Try increasing BTS_GROUND_BUILD_MAX_LAYERS.");
 							return false;
 						}
 					}
 
 					// Update height bounds.
-					ri.ymin = rcMin(ri.ymin, rj.ymin);
-					ri.ymax = rcMax(ri.ymax, rj.ymax);
+					ri.ymin = btsGroundBuildMin(ri.ymin, rj.ymin);
+					ri.ymax = btsGroundBuildMax(ri.ymax, rj.ymax);
 				}
 			}
 		}
@@ -492,15 +492,15 @@ bool rcBuildHeightfieldLayers(rcContext* ctx, const rcCompactHeightfield& chf,
 		return true;
 	
 	// Create layers.
-	rcAssert(lset.layers == 0);
+	btsGroundBuildAssert(lset.layers == 0);
 	
 	const int lw = w - borderSize*2;
 	const int lh = h - borderSize*2;
 
 	// Build contracted bbox for layers.
 	float bmin[3], bmax[3];
-	rcVcopy(bmin, chf.bmin);
-	rcVcopy(bmax, chf.bmax);
+	btsGroundBuildVcopy(bmin, chf.bmin);
+	btsGroundBuildVcopy(bmax, chf.bmax);
 	bmin[0] += borderSize*chf.cs;
 	bmin[2] += borderSize*chf.cs;
 	bmax[0] -= borderSize*chf.cs;
@@ -508,13 +508,13 @@ bool rcBuildHeightfieldLayers(rcContext* ctx, const rcCompactHeightfield& chf,
 	
 	lset.nlayers = static_cast<int>(layerId);
 	
-	lset.layers = static_cast<rcHeightfieldLayer*>(rcAlloc(sizeof(rcHeightfieldLayer)*lset.nlayers, RC_ALLOC_PERM));
+	lset.layers = static_cast<btsGroundBuildHeightfieldLayer*>(btsGroundBuildAlloc(sizeof(btsGroundBuildHeightfieldLayer)*lset.nlayers, BTS_GROUND_BUILD_ALLOC_PERM));
 	if (!lset.layers)
 	{
-		ctx->log(RC_LOG_ERROR, "rcBuildHeightfieldLayers: Out of memory 'layers' (%d).", lset.nlayers);
+		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildHeightfieldLayers: Out of memory 'layers' (%d).", lset.nlayers);
 		return false;
 	}
-	memset(lset.layers, 0, sizeof(rcHeightfieldLayer)*lset.nlayers);
+	memset(lset.layers, 0, sizeof(btsGroundBuildHeightfieldLayer)*lset.nlayers);
 
 	
 	// Store layers.
@@ -522,30 +522,30 @@ bool rcBuildHeightfieldLayers(rcContext* ctx, const rcCompactHeightfield& chf,
 	{
 		unsigned char curId = static_cast<unsigned char>(i);
 
-		rcHeightfieldLayer* layer = &lset.layers[i];
+		btsGroundBuildHeightfieldLayer* layer = &lset.layers[i];
 
 		const int gridSize = sizeof(unsigned char)*lw*lh;
 
-		layer->heights = static_cast<unsigned char*>(rcAlloc(gridSize, RC_ALLOC_PERM));
+		layer->heights = static_cast<unsigned char*>(btsGroundBuildAlloc(gridSize, BTS_GROUND_BUILD_ALLOC_PERM));
 		if (!layer->heights)
 		{
-			ctx->log(RC_LOG_ERROR, "rcBuildHeightfieldLayers: Out of memory 'heights' (%d).", gridSize);
+			ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildHeightfieldLayers: Out of memory 'heights' (%d).", gridSize);
 			return false;
 		}
 		memset(layer->heights, 0xff, gridSize);
 
-		layer->areas = static_cast<unsigned char*>(rcAlloc(gridSize, RC_ALLOC_PERM));
+		layer->areas = static_cast<unsigned char*>(btsGroundBuildAlloc(gridSize, BTS_GROUND_BUILD_ALLOC_PERM));
 		if (!layer->areas)
 		{
-			ctx->log(RC_LOG_ERROR, "rcBuildHeightfieldLayers: Out of memory 'areas' (%d).", gridSize);
+			ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildHeightfieldLayers: Out of memory 'areas' (%d).", gridSize);
 			return false;
 		}
 		memset(layer->areas, 0, gridSize);
 
-		layer->cons = static_cast<unsigned char*>(rcAlloc(gridSize, RC_ALLOC_PERM));
+		layer->cons = static_cast<unsigned char*>(btsGroundBuildAlloc(gridSize, BTS_GROUND_BUILD_ALLOC_PERM));
 		if (!layer->cons)
 		{
-			ctx->log(RC_LOG_ERROR, "rcBuildHeightfieldLayers: Out of memory 'cons' (%d).", gridSize);
+			ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildHeightfieldLayers: Out of memory 'cons' (%d).", gridSize);
 			return false;
 		}
 		memset(layer->cons, 0, gridSize);
@@ -567,8 +567,8 @@ bool rcBuildHeightfieldLayers(rcContext* ctx, const rcCompactHeightfield& chf,
 		layer->ch = chf.ch;
 		
 		// Adjust the bbox to fit the heightfield.
-		rcVcopy(layer->bmin, bmin);
-		rcVcopy(layer->bmax, bmax);
+		btsGroundBuildVcopy(layer->bmin, bmin);
+		btsGroundBuildVcopy(layer->bmax, bmax);
 		layer->bmin[1] = bmin[1] + hmin*chf.ch;
 		layer->bmax[1] = bmin[1] + hmax*chf.ch;
 		layer->hmin = hmin;
@@ -587,10 +587,10 @@ bool rcBuildHeightfieldLayers(rcContext* ctx, const rcCompactHeightfield& chf,
 			{
 				const int cx = borderSize+x;
 				const int cy = borderSize+y;
-				const rcCompactCell& c = chf.cells[cx+cy*w];
+				const btsGroundBuildCompactCell& c = chf.cells[cx+cy*w];
 				for (int j = static_cast<int>(c.index), nj = (c.index+c.count); j < nj; ++j)
 				{
-					const rcCompactSpan& s = chf.spans[j];
+					const btsGroundBuildCompactSpan& s = chf.spans[j];
 					// Skip unassigned regions.
 					if (srcReg[j] == 0xff)
 						continue;
@@ -600,10 +600,10 @@ bool rcBuildHeightfieldLayers(rcContext* ctx, const rcCompactHeightfield& chf,
 						continue;
 					
 					// Update data bounds.
-					layer->minx = rcMin(layer->minx, x);
-					layer->maxx = rcMax(layer->maxx, x);
-					layer->miny = rcMin(layer->miny, y);
-					layer->maxy = rcMax(layer->maxy, y);
+					layer->minx = btsGroundBuildMin(layer->minx, x);
+					layer->maxx = btsGroundBuildMax(layer->maxx, x);
+					layer->miny = btsGroundBuildMin(layer->miny, y);
+					layer->maxy = btsGroundBuildMax(layer->maxy, y);
 					
 					// Store height and area type.
 					const int idx = x+y*lw;
@@ -615,23 +615,23 @@ bool rcBuildHeightfieldLayers(rcContext* ctx, const rcCompactHeightfield& chf,
 					unsigned char con = 0;
 					for (int dir = 0; dir < 4; ++dir)
 					{
-						if (rcGetCon(s, dir) != RC_NOT_CONNECTED)
+						if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
 						{
-							const int ax = cx + rcGetDirOffsetX(dir);
-							const int ay = cy + rcGetDirOffsetY(dir);
-							const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + rcGetCon(s, dir);
+							const int ax = cx + btsGroundBuildGetDirOffsetX(dir);
+							const int ay = cy + btsGroundBuildGetDirOffsetY(dir);
+							const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, dir);
 							unsigned char alid = srcReg[ai] != 0xff ? regs[srcReg[ai]].layerId : 0xff;
 							// Portal mask
-							if (chf.areas[ai] != RC_NULL_AREA && lid != alid)
+							if (chf.areas[ai] != BTS_GROUND_BUILD_NULL_AREA && lid != alid)
 							{
 								portal |= static_cast<unsigned char>(1<<dir);
 								// Update height so that it matches on both sides of the portal.
-								const rcCompactSpan& as = chf.spans[ai];
+								const btsGroundBuildCompactSpan& as = chf.spans[ai];
 								if (as.y > hmin)
-									layer->heights[idx] = rcMax(layer->heights[idx], static_cast<unsigned char>(as.y - hmin));
+									layer->heights[idx] = btsGroundBuildMax(layer->heights[idx], static_cast<unsigned char>(as.y - hmin));
 							}
 							// Valid connection mask
-							if (chf.areas[ai] != RC_NULL_AREA && lid == alid)
+							if (chf.areas[ai] != BTS_GROUND_BUILD_NULL_AREA && lid == alid)
 							{
 								const int nx = ax - borderSize;
 								const int ny = ay - borderSize;

@@ -6,9 +6,9 @@
 #include <optional>
 #include <vector>
 
-struct dtNavMeshCreateParams;
-struct rcConfig;
-struct rcHeightfield;
+struct btsGroundQueryNavMeshCreateParams;
+struct btsGroundBuildConfig;
+struct btsGroundBuildHeightfield;
 
 namespace beyond_the_stars::ground {
 
@@ -31,14 +31,15 @@ struct TraversalLinkSelection {
     std::vector<GroundDebugLink> rejected;
 };
 
-[[nodiscard]] TraversalLinkBuffer generateTraversalLinks(const rcHeightfield& heightfield,
-                                                         const rcConfig& config,
-                                                         const GroundBuildSettings& settings,
-                                                         std::size_t maximumCandidates);
+[[nodiscard]] TraversalLinkBuffer
+generateTraversalLinks(const btsGroundBuildHeightfield& heightfield,
+                       const btsGroundBuildConfig& config,
+                       const GroundBuildSettings& settings,
+                       std::size_t maximumCandidates);
 
 [[nodiscard]] std::optional<TraversalLinkSelection>
 selectAttachedTraversalLinks(const TraversalLinkBuffer& candidates,
-                             const dtNavMeshCreateParams& sourceParameters,
+                             const btsGroundQueryNavMeshCreateParams& sourceParameters,
                              const GroundBuildSettings& settings);
 
 } // namespace beyond_the_stars::ground

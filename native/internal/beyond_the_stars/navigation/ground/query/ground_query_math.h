@@ -1,24 +1,24 @@
 /**
-@defgroup detour Detour
+@defgroup bts_ground_query BTS Ground Query
 
 Members in this module are wrappers around the standard math library
 */
 
-#ifndef DETOURMATH_H
-#define DETOURMATH_H
+#ifndef BTS_GROUND_QUERY_MATH_H
+#define BTS_GROUND_QUERY_MATH_H
 
 #include <math.h>
 
-inline float dtMathFabsf(float x) { return fabsf(x); }
-inline float dtMathSqrtf(float x) { return sqrtf(x); }
-inline float dtMathFloorf(float x) { return floorf(x); }
-inline float dtMathCeilf(float x) { return ceilf(x); }
-inline float dtMathCosf(float x) { return cosf(x); }
-inline float dtMathSinf(float x) { return sinf(x); }
-inline float dtMathAtan2f(float y, float x) { return atan2f(y, x); }
-inline bool dtMathIsfinite(float x)
+inline float btsGroundQueryMathFabsf(float x) { return fabsf(x); }
+inline float btsGroundQueryMathSqrtf(float x) { return sqrtf(x); }
+inline float btsGroundQueryMathFloorf(float x) { return floorf(x); }
+inline float btsGroundQueryMathCeilf(float x) { return ceilf(x); }
+inline float btsGroundQueryMathCosf(float x) { return cosf(x); }
+inline float btsGroundQueryMathSinf(float x) { return sinf(x); }
+inline float btsGroundQueryMathAtan2f(float y, float x) { return atan2f(y, x); }
+inline bool btsGroundQueryMathIsfinite(float x)
 {
-#ifndef RC_FAST_MATH
+#ifndef BTS_GROUND_QUERY_FAST_MATH
 	return isfinite(x);
 #else
 	// Infinity and NaN are disabled when compiling with -ffast-math

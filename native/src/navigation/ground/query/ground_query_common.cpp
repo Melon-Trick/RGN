@@ -1,5 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
+// Substantially modified by BeyondTheStars contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -15,38 +16,37 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
-
 #include "ground_query_common.h"
 #include "ground_query_math.h"
 
 //////////////////////////////////////////////////////////////////////////////////////////
 
-void dtClosestPtPointTriangle(float* closest, const float* p,
+void btsGroundQueryClosestPtPointTriangle(float* closest, const float* p,
 							  const float* a, const float* b, const float* c)
 {
 	// Check if P in vertex region outside A
 	float ab[3], ac[3], ap[3];
-	dtVsub(ab, b, a);
-	dtVsub(ac, c, a);
-	dtVsub(ap, p, a);
-	float d1 = dtVdot(ab, ap);
-	float d2 = dtVdot(ac, ap);
+	btsGroundQueryVsub(ab, b, a);
+	btsGroundQueryVsub(ac, c, a);
+	btsGroundQueryVsub(ap, p, a);
+	float d1 = btsGroundQueryVdot(ab, ap);
+	float d2 = btsGroundQueryVdot(ac, ap);
 	if (d1 <= 0.0f && d2 <= 0.0f)
 	{
 		// barycentric coordinates (1,0,0)
-		dtVcopy(closest, a);
+		btsGroundQueryVcopy(closest, a);
 		return;
 	}
 	
 	// Check if P in vertex region outside B
 	float bp[3];
-	dtVsub(bp, p, b);
-	float d3 = dtVdot(ab, bp);
-	float d4 = dtVdot(ac, bp);
+	btsGroundQueryVsub(bp, p, b);
+	float d3 = btsGroundQueryVdot(ab, bp);
+	float d4 = btsGroundQueryVdot(ac, bp);
 	if (d3 >= 0.0f && d4 <= d3)
 	{
 		// barycentric coordinates (0,1,0)
-		dtVcopy(closest, b);
+		btsGroundQueryVcopy(closest, b);
 		return;
 	}
 	
@@ -64,13 +64,13 @@ void dtClosestPtPointTriangle(float* closest, const float* p,
 	
 	// Check if P in vertex region outside C
 	float cp[3];
-	dtVsub(cp, p, c);
-	float d5 = dtVdot(ab, cp);
-	float d6 = dtVdot(ac, cp);
+	btsGroundQueryVsub(cp, p, c);
+	float d5 = btsGroundQueryVdot(ab, cp);
+	float d6 = btsGroundQueryVdot(ac, cp);
 	if (d6 >= 0.0f && d5 <= d6)
 	{
 		// barycentric coordinates (0,0,1)
-		dtVcopy(closest, c);
+		btsGroundQueryVcopy(closest, c);
 		return;
 	}
 	
@@ -107,7 +107,7 @@ void dtClosestPtPointTriangle(float* closest, const float* p,
 	closest[2] = a[2] + ab[2] * v + ac[2] * w;
 }
 
-bool dtIntersectSegmentPoly2D(const float* p0, const float* p1,
+bool btsGroundQueryIntersectSegmentPoly2D(const float* p0, const float* p1,
 							  const float* verts, int nverts,
 							  float& tmin, float& tmax,
 							  int& segMin, int& segMax)
@@ -120,15 +120,15 @@ bool dtIntersectSegmentPoly2D(const float* p0, const float* p1,
 	segMax = -1;
 	
 	float dir[3];
-	dtVsub(dir, p1, p0);
+	btsGroundQueryVsub(dir, p1, p0);
 	
 	for (int i = 0, j = nverts-1; i < nverts; j=i++)
 	{
 		float edge[3], diff[3];
-		dtVsub(edge, &verts[i*3], &verts[j*3]);
-		dtVsub(diff, p0, &verts[j*3]);
-		const float n = dtVperp2D(edge, diff);
-		const float d = dtVperp2D(dir, edge);
+		btsGroundQueryVsub(edge, &verts[i*3], &verts[j*3]);
+		btsGroundQueryVsub(diff, p0, &verts[j*3]);
+		const float n = btsGroundQueryVperp2D(edge, diff);
+		const float d = btsGroundQueryVperp2D(dir, edge);
 		if (fabsf(d) < EPS)
 		{
 			// S is nearly parallel to this edge
@@ -167,7 +167,7 @@ bool dtIntersectSegmentPoly2D(const float* p0, const float* p1,
 	return true;
 }
 
-float dtDistancePtSegSqr2D(const float* pt, const float* p, const float* q, float& t)
+float btsGroundQueryDistancePtSegSqr2D(const float* pt, const float* p, const float* q, float& t)
 {
 	float pqx = q[0] - p[0];
 	float pqz = q[2] - p[2];
@@ -183,7 +183,7 @@ float dtDistancePtSegSqr2D(const float* pt, const float* p, const float* q, floa
 	return dx*dx + dz*dz;
 }
 
-void dtCalcPolyCenter(float* tc, const unsigned short* idx, int nidx, const float* verts)
+void btsGroundQueryCalcPolyCenter(float* tc, const unsigned short* idx, int nidx, const float* verts)
 {
 	tc[0] = 0.0f;
 	tc[1] = 0.0f;
@@ -201,14 +201,14 @@ void dtCalcPolyCenter(float* tc, const unsigned short* idx, int nidx, const floa
 	tc[2] *= s;
 }
 
-bool dtClosestHeightPointTriangle(const float* p, const float* a, const float* b, const float* c, float& h)
+bool btsGroundQueryClosestHeightPointTriangle(const float* p, const float* a, const float* b, const float* c, float& h)
 {
 	const float EPS = 1e-6f;
 	float v0[3], v1[3], v2[3];
 
-	dtVsub(v0, c, a);
-	dtVsub(v1, b, a);
-	dtVsub(v2, p, a);
+	btsGroundQueryVsub(v0, c, a);
+	btsGroundQueryVsub(v1, b, a);
+	btsGroundQueryVsub(v2, p, a);
 
 	// Compute scaled barycentric coordinates
 	float denom = v0[0] * v1[2] - v0[2] * v1[0];
@@ -235,7 +235,7 @@ bool dtClosestHeightPointTriangle(const float* p, const float* a, const float* b
 /// @par
 ///
 /// All points are projected onto the xz-plane, so the y-values are ignored.
-bool dtPointInPolygon(const float* pt, const float* verts, const int nverts)
+bool btsGroundQueryPointInPolygon(const float* pt, const float* verts, const int nverts)
 {
 	// TODO: Replace pnpoly with triArea2D tests?
 	int i, j;
@@ -251,7 +251,7 @@ bool dtPointInPolygon(const float* pt, const float* verts, const int nverts)
 	return c;
 }
 
-bool dtDistancePtPolyEdgesSqr(const float* pt, const float* verts, const int nverts,
+bool btsGroundQueryDistancePtPolyEdgesSqr(const float* pt, const float* verts, const int nverts,
 							  float* ed, float* et)
 {
 	// TODO: Replace pnpoly with triArea2D tests?
@@ -264,7 +264,7 @@ bool dtDistancePtPolyEdgesSqr(const float* pt, const float* verts, const int nve
 		if (((vi[2] > pt[2]) != (vj[2] > pt[2])) &&
 			(pt[0] < (vj[0]-vi[0]) * (pt[2]-vi[2]) / (vj[2]-vi[2]) + vi[0]) )
 			c = !c;
-		ed[j] = dtDistancePtSegSqr2D(pt, vj, vi, et[j]);
+		ed[j] = btsGroundQueryDistancePtSegSqr2D(pt, vj, vi, et[j]);
 	}
 	return c;
 }
@@ -272,12 +272,12 @@ bool dtDistancePtPolyEdgesSqr(const float* pt, const float* verts, const int nve
 static void projectPoly(const float* axis, const float* poly, const int npoly,
 						float& rmin, float& rmax)
 {
-	rmin = rmax = dtVdot2D(axis, &poly[0]);
+	rmin = rmax = btsGroundQueryVdot2D(axis, &poly[0]);
 	for (int i = 1; i < npoly; ++i)
 	{
-		const float d = dtVdot2D(axis, &poly[i*3]);
-		rmin = dtMin(rmin, d);
-		rmax = dtMax(rmax, d);
+		const float d = btsGroundQueryVdot2D(axis, &poly[i*3]);
+		rmin = btsGroundQueryMin(rmin, d);
+		rmax = btsGroundQueryMax(rmax, d);
 	}
 }
 
@@ -291,7 +291,7 @@ inline bool overlapRange(const float amin, const float amax,
 /// @par
 ///
 /// All vertices are projected onto the xz-plane, so the y-values are ignored.
-bool dtOverlapPolyPoly2D(const float* polya, const int npolya,
+bool btsGroundQueryOverlapPolyPoly2D(const float* polya, const int npolya,
 						 const float* polyb, const int npolyb)
 {
 	const float eps = 1e-4f;
@@ -329,14 +329,14 @@ bool dtOverlapPolyPoly2D(const float* polya, const int npolya,
 
 // Returns a random point in a convex polygon.
 // Adapted from Graphics Gems article.
-void dtRandomPointInConvexPoly(const float* pts, const int npts, float* areas,
+void btsGroundQueryRandomPointInConvexPoly(const float* pts, const int npts, float* areas,
 							   const float s, const float t, float* out)
 {
 	// Calc triangle araes
 	float areasum = 0.0f;
 	for (int i = 2; i < npts; i++) {
-		areas[i] = dtTriArea2D(&pts[0], &pts[(i-1)*3], &pts[i*3]);
-		areasum += dtMax(0.001f, areas[i]);
+		areas[i] = btsGroundQueryTriArea2D(&pts[0], &pts[(i-1)*3], &pts[i*3]);
+		areasum += btsGroundQueryMax(0.001f, areas[i]);
 	}
 	// Find sub triangle weighted by area.
 	const float thr = s*areasum;
@@ -354,7 +354,7 @@ void dtRandomPointInConvexPoly(const float* pts, const int npts, float* areas,
 		acc += dacc;
 	}
 	
-	float v = dtMathSqrtf(t);
+	float v = btsGroundQueryMathSqrtf(t);
 	
 	const float a = 1 - v;
 	const float b = (1 - u) * v;
@@ -370,18 +370,17 @@ void dtRandomPointInConvexPoly(const float* pts, const int npts, float* areas,
 
 inline float vperpXZ(const float* a, const float* b) { return a[0]*b[2] - a[2]*b[0]; }
 
-bool dtIntersectSegSeg2D(const float* ap, const float* aq,
+bool btsGroundQueryIntersectSegSeg2D(const float* ap, const float* aq,
 						 const float* bp, const float* bq,
 						 float& s, float& t)
 {
 	float u[3], v[3], w[3];
-	dtVsub(u,aq,ap);
-	dtVsub(v,bq,bp);
-	dtVsub(w,ap,bp);
+	btsGroundQueryVsub(u,aq,ap);
+	btsGroundQueryVsub(v,bq,bp);
+	btsGroundQueryVsub(w,ap,bp);
 	float d = vperpXZ(u,v);
 	if (fabsf(d) < 1e-6f) return false;
 	s = vperpXZ(v,w) / d;
 	t = vperpXZ(u,w) / d;
 	return true;
 }
-

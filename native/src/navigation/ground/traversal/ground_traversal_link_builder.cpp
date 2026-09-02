@@ -18,7 +18,7 @@
 namespace beyond_the_stars::ground {
 namespace {
 
-[[nodiscard]] bool hasHeadroom(const rcSpan& span, int requiredHeight) {
+[[nodiscard]] bool hasHeadroom(const btsGroundBuildSpan& span, int requiredHeight) {
     return !span.next
            || static_cast<int>(span.next->smin) - static_cast<int>(span.smax) >= requiredHeight;
 }
@@ -82,8 +82,8 @@ void TraversalLinkBuffer::replace(std::size_t destination,
     identifiers[destination] = source.identifiers[index];
 }
 
-TraversalLinkBuffer generateTraversalLinks(const rcHeightfield& heightfield,
-                                           const rcConfig& config,
+TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heightfield,
+                                           const btsGroundBuildConfig& config,
                                            const GroundBuildSettings& settings,
                                            std::size_t maximumCandidates) {
     TraversalLinkBuffer links;
@@ -145,8 +145,8 @@ TraversalLinkBuffer generateTraversalLinks(const rcHeightfield& heightfield,
                             int z,
                             int neighbourX,
                             int neighbourZ,
-                            const rcSpan& first,
-                            const rcSpan& second) {
+                            const btsGroundBuildSpan& first,
+                            const btsGroundBuildSpan& second) {
         const float firstHeight = heightfield.bmin[1] + static_cast<float>(first.smax) * config.ch;
         const float secondHeight =
             heightfield.bmin[1] + static_cast<float>(second.smax) * config.ch;
@@ -184,14 +184,15 @@ TraversalLinkBuffer generateTraversalLinks(const rcHeightfield& heightfield,
                 const int samplingCoordinate = direction == 0 ? z : x;
                 if (samplingCoordinate % samplingStride != 0)
                     continue;
-                const rcSpan* first = heightfield.spans[x + z * heightfield.width];
-                const rcSpan* second =
+                const btsGroundBuildSpan* first = heightfield.spans[x + z * heightfield.width];
+                const btsGroundBuildSpan* second =
                     heightfield.spans[neighbourX + neighbourZ * heightfield.width];
-                for (const rcSpan* left = first; left; left = left->next) {
-                    if (left->area == RC_NULL_AREA || !hasHeadroom(*left, config.walkableHeight))
+                for (const btsGroundBuildSpan* left = first; left; left = left->next) {
+                    if (left->area == BTS_GROUND_BUILD_NULL_AREA
+                        || !hasHeadroom(*left, config.walkableHeight))
                         continue;
-                    for (const rcSpan* right = second; right; right = right->next) {
-                        if (right->area == RC_NULL_AREA
+                    for (const btsGroundBuildSpan* right = second; right; right = right->next) {
+                        if (right->area == BTS_GROUND_BUILD_NULL_AREA
                             || !hasHeadroom(*right, config.walkableHeight))
                             continue;
                         append(x, z, neighbourX, neighbourZ, *left, *right);
@@ -205,7 +206,7 @@ TraversalLinkBuffer generateTraversalLinks(const rcHeightfield& heightfield,
 
 std::optional<TraversalLinkSelection>
 selectAttachedTraversalLinks(const TraversalLinkBuffer& candidates,
-                             const dtNavMeshCreateParams& sourceParameters,
+                             const btsGroundQueryNavMeshCreateParams& sourceParameters,
                              const GroundBuildSettings& settings) {
     TraversalLinkSelection selection;
     selection.attached.reserve(settings.maximumGeneratedLinks);
@@ -214,7 +215,7 @@ selectAttachedTraversalLinks(const TraversalLinkBuffer& candidates,
     if (candidates.size() == 0)
         return selection;
 
-    dtNavMeshCreateParams baseParameters = sourceParameters;
+    btsGroundQueryNavMeshCreateParams baseParameters = sourceParameters;
     baseParameters.offMeshConVerts = nullptr;
     baseParameters.offMeshConRad = nullptr;
     baseParameters.offMeshConFlags = nullptr;
@@ -224,33 +225,36 @@ selectAttachedTraversalLinks(const TraversalLinkBuffer& candidates,
     baseParameters.offMeshConCount = 0;
     unsigned char* baseData{};
     int baseDataSize{};
-    if (!dtCreateNavMeshData(&baseParameters, &baseData, &baseDataSize))
+    if (!btsGroundQueryCreateNavMeshData(&baseParameters, &baseData, &baseDataSize))
         return std::nullopt;
 
-    std::unique_ptr<dtNavMesh, decltype(&dtFreeNavMesh)> mesh(dtAllocNavMesh(), &dtFreeNavMesh);
+    std::unique_ptr<btsGroundQueryNavMesh, decltype(&btsGroundQueryFreeNavMesh)> mesh(
+        btsGroundQueryAllocNavMesh(), &btsGroundQueryFreeNavMesh);
     if (!mesh) {
-        dtFree(baseData);
+        btsGroundQueryFree(baseData);
         return std::nullopt;
     }
-    if (dtStatusFailed(mesh->init(baseData, baseDataSize, DT_TILE_FREE_DATA))) {
-        dtFree(baseData);
+    if (btsGroundQueryStatusFailed(
+            mesh->init(baseData, baseDataSize, BTS_GROUND_QUERY_TILE_FREE_DATA))) {
+        btsGroundQueryFree(baseData);
         return std::nullopt;
     }
-    std::unique_ptr<dtNavMeshQuery, decltype(&dtFreeNavMeshQuery)> query(dtAllocNavMeshQuery(),
-                                                                         &dtFreeNavMeshQuery);
+    std::unique_ptr<btsGroundQueryNavMeshQuery, decltype(&btsGroundQueryFreeNavMeshQuery)> query(
+        btsGroundQueryAllocNavMeshQuery(), &btsGroundQueryFreeNavMeshQuery);
     const int queryNodes =
         static_cast<int>(std::min<std::size_t>(settings.maximumPathPolygons, 65'535U));
-    if (!query || dtStatusFailed(query->init(mesh.get(), queryNodes)))
+    if (!query || btsGroundQueryStatusFailed(query->init(mesh.get(), queryNodes)))
         return std::nullopt;
 
-    dtQueryFilter filter;
+    btsGroundQueryQueryFilter filter;
     filter.setIncludeFlags(1);
     filter.setExcludeFlags(0);
     const auto endpointAttached = [&](const float* endpoint, float radius) {
         const float extent[3]{radius, settings.maximumClimb, radius};
-        dtPolyRef reference{};
+        btsGroundQueryPolyRef reference{};
         float nearest[3]{};
-        if (dtStatusFailed(query->findNearestPoly(endpoint, extent, &filter, &reference, nearest))
+        if (btsGroundQueryStatusFailed(
+                query->findNearestPoly(endpoint, extent, &filter, &reference, nearest))
             || reference == 0)
             return false;
         const float x = nearest[0] - endpoint[0];

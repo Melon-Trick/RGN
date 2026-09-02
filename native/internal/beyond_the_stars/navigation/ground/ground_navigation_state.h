@@ -17,10 +17,10 @@ struct GroundNavigationProvider::Implementation {
         Vec3 projectedGoal{};
         bool hasProjectedStart{};
         bool hasProjectedGoal{};
-        dtPolyRef startReference{};
-        dtPolyRef goalReference{};
-        std::vector<dtPolyRef> corridor;
-        std::vector<dtPolyRef> explored;
+        btsGroundQueryPolyRef startReference{};
+        btsGroundQueryPolyRef goalReference{};
+        std::vector<btsGroundQueryPolyRef> corridor;
+        std::vector<btsGroundQueryPolyRef> explored;
     };
 
     Implementation() = default;
@@ -30,8 +30,8 @@ struct GroundNavigationProvider::Implementation {
     Implementation& operator=(Implementation&&) = delete;
     ~Implementation();
 
-    dtNavMesh* mesh{};
-    dtNavMeshQuery* query{};
+    btsGroundQueryNavMesh* mesh{};
+    btsGroundQueryNavMeshQuery* query{};
     GroundField field{};
     GroundBuildSettings settings{};
     std::vector<GroundDebugLink> rejectedLinks;

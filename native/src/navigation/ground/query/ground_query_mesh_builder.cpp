@@ -1,5 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
+// Substantially modified by BeyondTheStars contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -15,7 +16,6 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -110,12 +110,12 @@ inline int longestAxis(unsigned short x, unsigned short y, unsigned short z)
 	return axis;
 }
 
-static void subdivide(BVItem* items, int nitems, int imin, int imax, int& curNode, dtBVNode* nodes)
+static void subdivide(BVItem* items, int nitems, int imin, int imax, int& curNode, btsGroundQueryBVNode* nodes)
 {
 	int inum = imax - imin;
 	int icur = curNode;
 	
-	dtBVNode& node = nodes[curNode++];
+	btsGroundQueryBVNode& node = nodes[curNode++];
 	
 	if (inum == 1)
 	{
@@ -168,11 +168,11 @@ static void subdivide(BVItem* items, int nitems, int imin, int imax, int& curNod
 	}
 }
 
-static int createBVTree(dtNavMeshCreateParams* params, dtBVNode* nodes, int /*nnodes*/)
+static int createBVTree(btsGroundQueryNavMeshCreateParams* params, btsGroundQueryBVNode* nodes, int /*nnodes*/)
 {
 	// Build tree
 	float quantFactor = 1 / params->cs;
-	BVItem* items = static_cast<BVItem*>(dtAlloc(sizeof(BVItem)*params->polyCount, DT_ALLOC_TEMP));
+	BVItem* items = static_cast<BVItem*>(btsGroundQueryAlloc(sizeof(BVItem)*params->polyCount, BTS_GROUND_QUERY_ALLOC_TEMP));
 	for (int i = 0; i < params->polyCount; i++)
 	{
 		BVItem& it = items[i];
@@ -186,26 +186,26 @@ static int createBVTree(dtNavMeshCreateParams* params, dtBVNode* nodes, int /*nn
 			float bmax[3];
 
 			const float* dv = &params->detailVerts[vb*3];
-			dtVcopy(bmin, dv);
-			dtVcopy(bmax, dv);
+			btsGroundQueryVcopy(bmin, dv);
+			btsGroundQueryVcopy(bmax, dv);
 
 			for (int j = 1; j < ndv; j++)
 			{
-				dtVmin(bmin, &dv[j * 3]);
-				dtVmax(bmax, &dv[j * 3]);
+				btsGroundQueryVmin(bmin, &dv[j * 3]);
+				btsGroundQueryVmax(bmax, &dv[j * 3]);
 			}
 
 			// BV-tree uses cs for all dimensions
-			it.bmin[0] = static_cast<unsigned short>(dtClamp(static_cast<int>((bmin[0] - params->bmin[0])*quantFactor), 0, 0xffff));
-			it.bmin[1] = static_cast<unsigned short>(dtClamp(static_cast<int>((bmin[1] - params->bmin[1])*quantFactor), 0, 0xffff));
-			it.bmin[2] = static_cast<unsigned short>(dtClamp(static_cast<int>((bmin[2] - params->bmin[2])*quantFactor), 0, 0xffff));
+			it.bmin[0] = static_cast<unsigned short>(btsGroundQueryClamp(static_cast<int>((bmin[0] - params->bmin[0])*quantFactor), 0, 0xffff));
+			it.bmin[1] = static_cast<unsigned short>(btsGroundQueryClamp(static_cast<int>((bmin[1] - params->bmin[1])*quantFactor), 0, 0xffff));
+			it.bmin[2] = static_cast<unsigned short>(btsGroundQueryClamp(static_cast<int>((bmin[2] - params->bmin[2])*quantFactor), 0, 0xffff));
 
             it.bmax[0] = static_cast<unsigned short>(
-                dtClamp(static_cast<int>((bmax[0] - params->bmin[0]) * quantFactor), 0, 0xffff));
+                btsGroundQueryClamp(static_cast<int>((bmax[0] - params->bmin[0]) * quantFactor), 0, 0xffff));
             it.bmax[1] = static_cast<unsigned short>(
-                dtClamp(static_cast<int>((bmax[1] - params->bmin[1]) * quantFactor), 0, 0xffff));
+                btsGroundQueryClamp(static_cast<int>((bmax[1] - params->bmin[1]) * quantFactor), 0, 0xffff));
             it.bmax[2] = static_cast<unsigned short>(
-                dtClamp(static_cast<int>((bmax[2] - params->bmin[2]) * quantFactor), 0, 0xffff));
+                btsGroundQueryClamp(static_cast<int>((bmax[2] - params->bmin[2]) * quantFactor), 0, 0xffff));
         }
 		else
 		{
@@ -230,15 +230,15 @@ static int createBVTree(dtNavMeshCreateParams* params, dtBVNode* nodes, int /*nn
 				if (z > it.bmax[2]) it.bmax[2] = z;
 			}
 			// Remap y
-			it.bmin[1] = static_cast<unsigned short>(dtMathFloorf(static_cast<float>(it.bmin[1]) * params->ch / params->cs));
-			it.bmax[1] = static_cast<unsigned short>(dtMathCeilf(static_cast<float>(it.bmax[1]) * params->ch / params->cs));
+			it.bmin[1] = static_cast<unsigned short>(btsGroundQueryMathFloorf(static_cast<float>(it.bmin[1]) * params->ch / params->cs));
+			it.bmax[1] = static_cast<unsigned short>(btsGroundQueryMathCeilf(static_cast<float>(it.bmax[1]) * params->ch / params->cs));
 		}
 	}
 	
 	int curNode = 0;
 	subdivide(items, params->polyCount, 0, params->polyCount, curNode, nodes);
 	
-	dtFree(items);
+	btsGroundQueryFree(items);
 	
 	return curNode;
 }
@@ -275,14 +275,14 @@ static unsigned char classifyOffMeshPoint(const float* pt, const float* bmin, co
 
 /// @par
 /// 
-/// The output data array is allocated using the detour allocator (dtAlloc()).  The method
+/// The output data array is allocated using the ground-query allocator (btsGroundQueryAlloc()).  The method
 /// used to free the memory will be determined by how the tile is added to the navigation
 /// mesh.
 ///
-/// @see dtNavMesh, dtNavMesh::addTile()
-bool dtCreateNavMeshData(dtNavMeshCreateParams* params, unsigned char** outData, int* outDataSize)
+/// @see btsGroundQueryNavMesh, btsGroundQueryNavMesh::addTile()
+bool btsGroundQueryCreateNavMeshData(btsGroundQueryNavMeshCreateParams* params, unsigned char** outData, int* outDataSize)
 {
-	if (params->nvp > DT_VERTS_PER_POLYGON)
+	if (params->nvp > BTS_GROUND_QUERY_VERTS_PER_POLYGON)
 		return false;
 	if (params->vertCount >= 0xffff)
 		return false;
@@ -301,7 +301,7 @@ bool dtCreateNavMeshData(dtNavMeshCreateParams* params, unsigned char** outData,
 	
 	if (params->offMeshConCount > 0)
 	{
-		offMeshConClass = static_cast<unsigned char*>(dtAlloc(sizeof(unsigned char)*params->offMeshConCount*2, DT_ALLOC_TEMP));
+		offMeshConClass = static_cast<unsigned char*>(btsGroundQueryAlloc(sizeof(unsigned char)*params->offMeshConCount*2, BTS_GROUND_QUERY_ALLOC_TEMP));
 		if (!offMeshConClass)
 			return false;
 
@@ -314,8 +314,8 @@ bool dtCreateNavMeshData(dtNavMeshCreateParams* params, unsigned char** outData,
 			for (int i = 0; i < params->detailVertsCount; ++i)
 			{
 				const float h = params->detailVerts[i*3+1];
-				hmin = dtMin(hmin,h);
-				hmax = dtMax(hmax,h);
+				hmin = btsGroundQueryMin(hmin,h);
+				hmax = btsGroundQueryMax(hmax,h);
 			}
 		}
 		else
@@ -324,15 +324,15 @@ bool dtCreateNavMeshData(dtNavMeshCreateParams* params, unsigned char** outData,
 			{
 				const unsigned short* iv = &params->verts[i*3];
 				const float h = params->bmin[1] + iv[1] * params->ch;
-				hmin = dtMin(hmin,h);
-				hmax = dtMax(hmax,h);
+				hmin = btsGroundQueryMin(hmin,h);
+				hmax = btsGroundQueryMax(hmax,h);
 			}
 		}
 		hmin -= params->walkableClimb;
 		hmax += params->walkableClimb;
 		float bmin[3], bmax[3];
-		dtVcopy(bmin, params->bmin);
-		dtVcopy(bmax, params->bmax);
+		btsGroundQueryVcopy(bmin, params->bmin);
+		btsGroundQueryVcopy(bmax, params->bmax);
 		bmin[1] = hmin;
 		bmax[1] = hmax;
 
@@ -427,44 +427,44 @@ bool dtCreateNavMeshData(dtNavMeshCreateParams* params, unsigned char** outData,
 	}
 	
 	// Calculate data size
-	const int headerSize = dtAlign4(sizeof(dtMeshHeader));
-	const int vertsSize = dtAlign4(sizeof(float)*3*totVertCount);
-	const int polysSize = dtAlign4(sizeof(dtPoly)*totPolyCount);
-	const int linksSize = dtAlign4(sizeof(dtLink)*maxLinkCount);
-	const int detailMeshesSize = dtAlign4(sizeof(dtPolyDetail)*params->polyCount);
-	const int detailVertsSize = dtAlign4(sizeof(float)*3*uniqueDetailVertCount);
-	const int detailTrisSize = dtAlign4(sizeof(unsigned char)*4*detailTriCount);
-	const int bvTreeSize = params->buildBvTree ? dtAlign4(sizeof(dtBVNode)*params->polyCount*2) : 0;
-	const int offMeshConsSize = dtAlign4(sizeof(dtOffMeshConnection)*storedOffMeshConCount);
+	const int headerSize = btsGroundQueryAlign4(sizeof(btsGroundQueryMeshHeader));
+	const int vertsSize = btsGroundQueryAlign4(sizeof(float)*3*totVertCount);
+	const int polysSize = btsGroundQueryAlign4(sizeof(btsGroundQueryPoly)*totPolyCount);
+	const int linksSize = btsGroundQueryAlign4(sizeof(btsGroundQueryLink)*maxLinkCount);
+	const int detailMeshesSize = btsGroundQueryAlign4(sizeof(btsGroundQueryPolyDetail)*params->polyCount);
+	const int detailVertsSize = btsGroundQueryAlign4(sizeof(float)*3*uniqueDetailVertCount);
+	const int detailTrisSize = btsGroundQueryAlign4(sizeof(unsigned char)*4*detailTriCount);
+	const int bvTreeSize = params->buildBvTree ? btsGroundQueryAlign4(sizeof(btsGroundQueryBVNode)*params->polyCount*2) : 0;
+	const int offMeshConsSize = btsGroundQueryAlign4(sizeof(btsGroundQueryOffMeshConnection)*storedOffMeshConCount);
 	
 	const int dataSize = headerSize + vertsSize + polysSize + linksSize +
 						 detailMeshesSize + detailVertsSize + detailTrisSize +
 						 bvTreeSize + offMeshConsSize;
 						 
-	unsigned char* data = static_cast<unsigned char*>(dtAlloc(sizeof(unsigned char)*dataSize, DT_ALLOC_PERM));
+	unsigned char* data = static_cast<unsigned char*>(btsGroundQueryAlloc(sizeof(unsigned char)*dataSize, BTS_GROUND_QUERY_ALLOC_PERM));
 	if (!data)
 	{
-		dtFree(offMeshConClass);
+		btsGroundQueryFree(offMeshConClass);
 		return false;
 	}
 	memset(data, 0, dataSize);
 	
 	unsigned char* d = data;
 
-	dtMeshHeader* header = dtGetThenAdvanceBufferPointer<dtMeshHeader>(d, headerSize);
-	float* navVerts = dtGetThenAdvanceBufferPointer<float>(d, vertsSize);
-	dtPoly* navPolys = dtGetThenAdvanceBufferPointer<dtPoly>(d, polysSize);
+	btsGroundQueryMeshHeader* header = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryMeshHeader>(d, headerSize);
+	float* navVerts = btsGroundQueryGetThenAdvanceBufferPointer<float>(d, vertsSize);
+	btsGroundQueryPoly* navPolys = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryPoly>(d, polysSize);
 	d += linksSize; // Ignore links; just leave enough space for them. They'll be created on load.
-	dtPolyDetail* navDMeshes = dtGetThenAdvanceBufferPointer<dtPolyDetail>(d, detailMeshesSize);
-	float* navDVerts = dtGetThenAdvanceBufferPointer<float>(d, detailVertsSize);
-	unsigned char* navDTris = dtGetThenAdvanceBufferPointer<unsigned char>(d, detailTrisSize);
-	dtBVNode* navBvtree = dtGetThenAdvanceBufferPointer<dtBVNode>(d, bvTreeSize);
-	dtOffMeshConnection* offMeshCons = dtGetThenAdvanceBufferPointer<dtOffMeshConnection>(d, offMeshConsSize);
+	btsGroundQueryPolyDetail* navDMeshes = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryPolyDetail>(d, detailMeshesSize);
+	float* navDVerts = btsGroundQueryGetThenAdvanceBufferPointer<float>(d, detailVertsSize);
+	unsigned char* navDTris = btsGroundQueryGetThenAdvanceBufferPointer<unsigned char>(d, detailTrisSize);
+	btsGroundQueryBVNode* navBvtree = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryBVNode>(d, bvTreeSize);
+	btsGroundQueryOffMeshConnection* offMeshCons = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryOffMeshConnection>(d, offMeshConsSize);
 	
 	
 	// Store header
-	header->magic = DT_NAVMESH_MAGIC;
-	header->version = DT_NAVMESH_VERSION;
+	header->magic = BTS_GROUND_QUERY_NAVMESH_MAGIC;
+	header->version = BTS_GROUND_QUERY_NAVMESH_VERSION;
 	header->x = params->tileX;
 	header->y = params->tileY;
 	header->layer = params->tileLayer;
@@ -472,8 +472,8 @@ bool dtCreateNavMeshData(dtNavMeshCreateParams* params, unsigned char** outData,
 	header->polyCount = totPolyCount;
 	header->vertCount = totVertCount;
 	header->maxLinkCount = maxLinkCount;
-	dtVcopy(header->bmin, params->bmin);
-	dtVcopy(header->bmax, params->bmax);
+	btsGroundQueryVcopy(header->bmin, params->bmin);
+	btsGroundQueryVcopy(header->bmax, params->bmax);
 	header->detailMeshCount = params->polyCount;
 	header->detailVertCount = uniqueDetailVertCount;
 	header->detailTriCount = detailTriCount;
@@ -507,8 +507,8 @@ bool dtCreateNavMeshData(dtNavMeshCreateParams* params, unsigned char** outData,
 		{
 			const float* linkv = &params->offMeshConVerts[i*2*3];
 			float* v = &navVerts[(offMeshVertsBase + n*2)*3];
-			dtVcopy(&v[0], &linkv[0]);
-			dtVcopy(&v[3], &linkv[3]);
+			btsGroundQueryVcopy(&v[0], &linkv[0]);
+			btsGroundQueryVcopy(&v[3], &linkv[3]);
 			n++;
 		}
 	}
@@ -518,11 +518,11 @@ bool dtCreateNavMeshData(dtNavMeshCreateParams* params, unsigned char** outData,
 	const unsigned short* src = params->polys;
 	for (int i = 0; i < params->polyCount; ++i)
 	{
-		dtPoly* p = &navPolys[i];
+		btsGroundQueryPoly* p = &navPolys[i];
 		p->vertCount = 0;
 		p->flags = params->polyFlags[i];
 		p->setArea(params->polyAreas[i]);
-		p->setType(DT_POLYTYPE_GROUND);
+		p->setType(BTS_GROUND_QUERY_POLYTYPE_GROUND);
 		for (int j = 0; j < nvp; ++j)
 		{
 			if (src[j] == MESH_NULL_IDX) break;
@@ -534,13 +534,13 @@ bool dtCreateNavMeshData(dtNavMeshCreateParams* params, unsigned char** outData,
 				if (dir == 0xf) // Border
 					p->neis[j] = 0;
 				else if (dir == 0) // Portal x-
-					p->neis[j] = DT_EXT_LINK | 4;
+					p->neis[j] = BTS_GROUND_QUERY_EXT_LINK | 4;
 				else if (dir == 1) // Portal z+
-					p->neis[j] = DT_EXT_LINK | 2;
+					p->neis[j] = BTS_GROUND_QUERY_EXT_LINK | 2;
 				else if (dir == 2) // Portal x+
-					p->neis[j] = DT_EXT_LINK | 0;
+					p->neis[j] = BTS_GROUND_QUERY_EXT_LINK | 0;
 				else if (dir == 3) // Portal z-
-					p->neis[j] = DT_EXT_LINK | 6;
+					p->neis[j] = BTS_GROUND_QUERY_EXT_LINK | 6;
 			}
 			else
 			{
@@ -559,13 +559,13 @@ bool dtCreateNavMeshData(dtNavMeshCreateParams* params, unsigned char** outData,
 		// Only store connections which start from this tile.
 		if (offMeshConClass[i*2+0] == 0xff)
 		{
-			dtPoly* p = &navPolys[offMeshPolyBase+n];
+			btsGroundQueryPoly* p = &navPolys[offMeshPolyBase+n];
 			p->vertCount = 2;
 			p->verts[0] = static_cast<unsigned short>(offMeshVertsBase + n*2+0);
 			p->verts[1] = static_cast<unsigned short>(offMeshVertsBase + n*2+1);
 			p->flags = params->offMeshConFlags[i];
 			p->setArea(params->offMeshConAreas[i]);
-			p->setType(DT_POLYTYPE_OFFMESH_CONNECTION);
+			p->setType(BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION);
 			n++;
 		}
 	}
@@ -578,7 +578,7 @@ bool dtCreateNavMeshData(dtNavMeshCreateParams* params, unsigned char** outData,
 		unsigned short vbase = 0;
 		for (int i = 0; i < params->polyCount; ++i)
 		{
-			dtPolyDetail& dtl = navDMeshes[i];
+			btsGroundQueryPolyDetail& dtl = navDMeshes[i];
 			const int vb = static_cast<int>(params->detailMeshes[i*4+0]);
 			const int ndv = static_cast<int>(params->detailMeshes[i*4+1]);
 			const int nv = navPolys[i].vertCount;
@@ -602,7 +602,7 @@ bool dtCreateNavMeshData(dtNavMeshCreateParams* params, unsigned char** outData,
 		int tbase = 0;
 		for (int i = 0; i < params->polyCount; ++i)
 		{
-			dtPolyDetail& dtl = navDMeshes[i];
+			btsGroundQueryPolyDetail& dtl = navDMeshes[i];
 			const int nv = navPolys[i].vertCount;
 			dtl.vertBase = 0;
 			dtl.vertCount = 0;
@@ -637,14 +637,14 @@ bool dtCreateNavMeshData(dtNavMeshCreateParams* params, unsigned char** outData,
 		// Only store connections which start from this tile.
 		if (offMeshConClass[i*2+0] == 0xff)
 		{
-			dtOffMeshConnection* con = &offMeshCons[n];
+			btsGroundQueryOffMeshConnection* con = &offMeshCons[n];
 			con->poly = static_cast<unsigned short>(offMeshPolyBase + n);
 			// Copy connection end-points.
 			const float* endPts = &params->offMeshConVerts[i*2*3];
-			dtVcopy(&con->pos[0], &endPts[0]);
-			dtVcopy(&con->pos[3], &endPts[3]);
+			btsGroundQueryVcopy(&con->pos[0], &endPts[0]);
+			btsGroundQueryVcopy(&con->pos[3], &endPts[3]);
 			con->rad = params->offMeshConRad[i];
-			con->flags = params->offMeshConDir[i] ? DT_OFFMESH_CON_BIDIR : 0;
+			con->flags = params->offMeshConDir[i] ? BTS_GROUND_QUERY_OFFMESH_CON_BIDIR : 0;
 			con->side = offMeshConClass[i*2+1];
 			if (params->offMeshConUserID)
 				con->userId = params->offMeshConUserID[i];
@@ -652,7 +652,7 @@ bool dtCreateNavMeshData(dtNavMeshCreateParams* params, unsigned char** outData,
 		}
 	}
 		
-	dtFree(offMeshConClass);
+	btsGroundQueryFree(offMeshConClass);
 	
 	*outData = data;
 	*outDataSize = dataSize;
@@ -660,46 +660,46 @@ bool dtCreateNavMeshData(dtNavMeshCreateParams* params, unsigned char** outData,
 	return true;
 }
 
-bool dtNavMeshHeaderSwapEndian(unsigned char* data, const int /*dataSize*/)
+bool btsGroundQueryNavMeshHeaderSwapEndian(unsigned char* data, const int /*dataSize*/)
 {
-	dtMeshHeader* header = reinterpret_cast<dtMeshHeader*>(data);
+	btsGroundQueryMeshHeader* header = reinterpret_cast<btsGroundQueryMeshHeader*>(data);
 	
-	int swappedMagic = DT_NAVMESH_MAGIC;
-	int swappedVersion = DT_NAVMESH_VERSION;
-	dtSwapEndian(&swappedMagic);
-	dtSwapEndian(&swappedVersion);
+	int swappedMagic = BTS_GROUND_QUERY_NAVMESH_MAGIC;
+	int swappedVersion = BTS_GROUND_QUERY_NAVMESH_VERSION;
+	btsGroundQuerySwapEndian(&swappedMagic);
+	btsGroundQuerySwapEndian(&swappedVersion);
 	
-	if ((header->magic != DT_NAVMESH_MAGIC || header->version != DT_NAVMESH_VERSION) &&
+	if ((header->magic != BTS_GROUND_QUERY_NAVMESH_MAGIC || header->version != BTS_GROUND_QUERY_NAVMESH_VERSION) &&
 		(header->magic != swappedMagic || header->version != swappedVersion))
 	{
 		return false;
 	}
 		
-	dtSwapEndian(&header->magic);
-	dtSwapEndian(&header->version);
-	dtSwapEndian(&header->x);
-	dtSwapEndian(&header->y);
-	dtSwapEndian(&header->layer);
-	dtSwapEndian(&header->userId);
-	dtSwapEndian(&header->polyCount);
-	dtSwapEndian(&header->vertCount);
-	dtSwapEndian(&header->maxLinkCount);
-	dtSwapEndian(&header->detailMeshCount);
-	dtSwapEndian(&header->detailVertCount);
-	dtSwapEndian(&header->detailTriCount);
-	dtSwapEndian(&header->bvNodeCount);
-	dtSwapEndian(&header->offMeshConCount);
-	dtSwapEndian(&header->offMeshBase);
-	dtSwapEndian(&header->walkableHeight);
-	dtSwapEndian(&header->walkableRadius);
-	dtSwapEndian(&header->walkableClimb);
-	dtSwapEndian(&header->bmin[0]);
-	dtSwapEndian(&header->bmin[1]);
-	dtSwapEndian(&header->bmin[2]);
-	dtSwapEndian(&header->bmax[0]);
-	dtSwapEndian(&header->bmax[1]);
-	dtSwapEndian(&header->bmax[2]);
-	dtSwapEndian(&header->bvQuantFactor);
+	btsGroundQuerySwapEndian(&header->magic);
+	btsGroundQuerySwapEndian(&header->version);
+	btsGroundQuerySwapEndian(&header->x);
+	btsGroundQuerySwapEndian(&header->y);
+	btsGroundQuerySwapEndian(&header->layer);
+	btsGroundQuerySwapEndian(&header->userId);
+	btsGroundQuerySwapEndian(&header->polyCount);
+	btsGroundQuerySwapEndian(&header->vertCount);
+	btsGroundQuerySwapEndian(&header->maxLinkCount);
+	btsGroundQuerySwapEndian(&header->detailMeshCount);
+	btsGroundQuerySwapEndian(&header->detailVertCount);
+	btsGroundQuerySwapEndian(&header->detailTriCount);
+	btsGroundQuerySwapEndian(&header->bvNodeCount);
+	btsGroundQuerySwapEndian(&header->offMeshConCount);
+	btsGroundQuerySwapEndian(&header->offMeshBase);
+	btsGroundQuerySwapEndian(&header->walkableHeight);
+	btsGroundQuerySwapEndian(&header->walkableRadius);
+	btsGroundQuerySwapEndian(&header->walkableClimb);
+	btsGroundQuerySwapEndian(&header->bmin[0]);
+	btsGroundQuerySwapEndian(&header->bmin[1]);
+	btsGroundQuerySwapEndian(&header->bmin[2]);
+	btsGroundQuerySwapEndian(&header->bmax[0]);
+	btsGroundQuerySwapEndian(&header->bmax[1]);
+	btsGroundQuerySwapEndian(&header->bmax[2]);
+	btsGroundQuerySwapEndian(&header->bvQuantFactor);
 
 	// Freelist index and pointers are updated when tile is added, no need to swap.
 
@@ -709,58 +709,58 @@ bool dtNavMeshHeaderSwapEndian(unsigned char* data, const int /*dataSize*/)
 /// @par
 ///
 /// @warning This function assumes that the header is in the correct endianness already. 
-/// Call #dtNavMeshHeaderSwapEndian() first on the data if the data is expected to be in wrong endianness 
-/// to start with. Call #dtNavMeshHeaderSwapEndian() after the data has been swapped if converting from 
+/// Call #btsGroundQueryNavMeshHeaderSwapEndian() first on the data if the data is expected to be in wrong endianness
+/// to start with. Call #btsGroundQueryNavMeshHeaderSwapEndian() after the data has been swapped if converting from
 /// native to foreign endianness.
-bool dtNavMeshDataSwapEndian(unsigned char* data, const int /*dataSize*/)
+bool btsGroundQueryNavMeshDataSwapEndian(unsigned char* data, const int /*dataSize*/)
 {
 	// Make sure the data is in right format.
-	dtMeshHeader* header = reinterpret_cast<dtMeshHeader*>(data);
-	if (header->magic != DT_NAVMESH_MAGIC)
+	btsGroundQueryMeshHeader* header = reinterpret_cast<btsGroundQueryMeshHeader*>(data);
+	if (header->magic != BTS_GROUND_QUERY_NAVMESH_MAGIC)
 		return false;
-	if (header->version != DT_NAVMESH_VERSION)
+	if (header->version != BTS_GROUND_QUERY_NAVMESH_VERSION)
 		return false;
 	
 	// Patch header pointers.
-	const int headerSize = dtAlign4(sizeof(dtMeshHeader));
-	const int vertsSize = dtAlign4(sizeof(float)*3*header->vertCount);
-	const int polysSize = dtAlign4(sizeof(dtPoly)*header->polyCount);
-	const int linksSize = dtAlign4(sizeof(dtLink)*(header->maxLinkCount));
-	const int detailMeshesSize = dtAlign4(sizeof(dtPolyDetail)*header->detailMeshCount);
-	const int detailVertsSize = dtAlign4(sizeof(float)*3*header->detailVertCount);
-	const int detailTrisSize = dtAlign4(sizeof(unsigned char)*4*header->detailTriCount);
-	const int bvtreeSize = dtAlign4(sizeof(dtBVNode)*header->bvNodeCount);
-	const int offMeshLinksSize = dtAlign4(sizeof(dtOffMeshConnection)*header->offMeshConCount);
+	const int headerSize = btsGroundQueryAlign4(sizeof(btsGroundQueryMeshHeader));
+	const int vertsSize = btsGroundQueryAlign4(sizeof(float)*3*header->vertCount);
+	const int polysSize = btsGroundQueryAlign4(sizeof(btsGroundQueryPoly)*header->polyCount);
+	const int linksSize = btsGroundQueryAlign4(sizeof(btsGroundQueryLink)*(header->maxLinkCount));
+	const int detailMeshesSize = btsGroundQueryAlign4(sizeof(btsGroundQueryPolyDetail)*header->detailMeshCount);
+	const int detailVertsSize = btsGroundQueryAlign4(sizeof(float)*3*header->detailVertCount);
+	const int detailTrisSize = btsGroundQueryAlign4(sizeof(unsigned char)*4*header->detailTriCount);
+	const int bvtreeSize = btsGroundQueryAlign4(sizeof(btsGroundQueryBVNode)*header->bvNodeCount);
+	const int offMeshLinksSize = btsGroundQueryAlign4(sizeof(btsGroundQueryOffMeshConnection)*header->offMeshConCount);
 	
 	unsigned char* d = data + headerSize;
-	float* verts = dtGetThenAdvanceBufferPointer<float>(d, vertsSize);
-	dtPoly* polys = dtGetThenAdvanceBufferPointer<dtPoly>(d, polysSize);
+	float* verts = btsGroundQueryGetThenAdvanceBufferPointer<float>(d, vertsSize);
+	btsGroundQueryPoly* polys = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryPoly>(d, polysSize);
 	d += linksSize; // Ignore links; they technically should be endian-swapped but all their data is overwritten on load anyway.
-	//dtLink* links = dtGetThenAdvanceBufferPointer<dtLink>(d, linksSize);
-	dtPolyDetail* detailMeshes = dtGetThenAdvanceBufferPointer<dtPolyDetail>(d, detailMeshesSize);
-	float* detailVerts = dtGetThenAdvanceBufferPointer<float>(d, detailVertsSize);
+	//btsGroundQueryLink* links = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryLink>(d, linksSize);
+	btsGroundQueryPolyDetail* detailMeshes = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryPolyDetail>(d, detailMeshesSize);
+	float* detailVerts = btsGroundQueryGetThenAdvanceBufferPointer<float>(d, detailVertsSize);
 	d += detailTrisSize; // Ignore detail tris; single bytes can't be endian-swapped.
-	//unsigned char* detailTris = dtGetThenAdvanceBufferPointer<unsigned char>(d, detailTrisSize);
-	dtBVNode* bvTree = dtGetThenAdvanceBufferPointer<dtBVNode>(d, bvtreeSize);
-	dtOffMeshConnection* offMeshCons = dtGetThenAdvanceBufferPointer<dtOffMeshConnection>(d, offMeshLinksSize);
+	//unsigned char* detailTris = btsGroundQueryGetThenAdvanceBufferPointer<unsigned char>(d, detailTrisSize);
+	btsGroundQueryBVNode* bvTree = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryBVNode>(d, bvtreeSize);
+	btsGroundQueryOffMeshConnection* offMeshCons = btsGroundQueryGetThenAdvanceBufferPointer<btsGroundQueryOffMeshConnection>(d, offMeshLinksSize);
 	
 	// Vertices
 	for (int i = 0; i < header->vertCount*3; ++i)
 	{
-		dtSwapEndian(&verts[i]);
+		btsGroundQuerySwapEndian(&verts[i]);
 	}
 
 	// Polys
 	for (int i = 0; i < header->polyCount; ++i)
 	{
-		dtPoly* p = &polys[i];
+		btsGroundQueryPoly* p = &polys[i];
 		// poly->firstLink is update when tile is added, no need to swap.
-		for (int j = 0; j < DT_VERTS_PER_POLYGON; ++j)
+		for (int j = 0; j < BTS_GROUND_QUERY_VERTS_PER_POLYGON; ++j)
 		{
-			dtSwapEndian(&p->verts[j]);
-			dtSwapEndian(&p->neis[j]);
+			btsGroundQuerySwapEndian(&p->verts[j]);
+			btsGroundQuerySwapEndian(&p->neis[j]);
 		}
-		dtSwapEndian(&p->flags);
+		btsGroundQuerySwapEndian(&p->flags);
 	}
 
 	// Links are rebuild when tile is added, no need to swap.
@@ -768,37 +768,37 @@ bool dtNavMeshDataSwapEndian(unsigned char* data, const int /*dataSize*/)
 	// Detail meshes
 	for (int i = 0; i < header->detailMeshCount; ++i)
 	{
-		dtPolyDetail* pd = &detailMeshes[i];
-		dtSwapEndian(&pd->vertBase);
-		dtSwapEndian(&pd->triBase);
+		btsGroundQueryPolyDetail* pd = &detailMeshes[i];
+		btsGroundQuerySwapEndian(&pd->vertBase);
+		btsGroundQuerySwapEndian(&pd->triBase);
 	}
 	
 	// Detail verts
 	for (int i = 0; i < header->detailVertCount*3; ++i)
 	{
-		dtSwapEndian(&detailVerts[i]);
+		btsGroundQuerySwapEndian(&detailVerts[i]);
 	}
 
 	// BV-tree
 	for (int i = 0; i < header->bvNodeCount; ++i)
 	{
-		dtBVNode* node = &bvTree[i];
+		btsGroundQueryBVNode* node = &bvTree[i];
 		for (int j = 0; j < 3; ++j)
 		{
-			dtSwapEndian(&node->bmin[j]);
-			dtSwapEndian(&node->bmax[j]);
+			btsGroundQuerySwapEndian(&node->bmin[j]);
+			btsGroundQuerySwapEndian(&node->bmax[j]);
 		}
-		dtSwapEndian(&node->i);
+		btsGroundQuerySwapEndian(&node->i);
 	}
 
 	// Off-mesh Connections.
 	for (int i = 0; i < header->offMeshConCount; ++i)
 	{
-		dtOffMeshConnection* con = &offMeshCons[i];
+		btsGroundQueryOffMeshConnection* con = &offMeshCons[i];
 		for (int j = 0; j < 6; ++j)
-			dtSwapEndian(&con->pos[j]);
-		dtSwapEndian(&con->rad);
-		dtSwapEndian(&con->poly);
+			btsGroundQuerySwapEndian(&con->pos[j]);
+		btsGroundQuerySwapEndian(&con->rad);
+		btsGroundQuerySwapEndian(&con->poly);
 	}
 	
 	return true;

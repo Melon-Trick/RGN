@@ -1,5 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
+// Substantially modified by BeyondTheStars contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -15,7 +16,6 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
-
 #include "ground_builder.h"
 #include "ground_builder_assertions.h"
 
@@ -26,11 +26,11 @@ namespace
 	const int MAX_HEIGHTFIELD_HEIGHT = 0xffff; // TODO (graham): Move this to a more visible constant and update usages.
 }
 
-void rcFilterLowHangingWalkableObstacles(rcContext* context, const int walkableClimb, rcHeightfield& heightfield)
+void btsGroundBuildFilterLowHangingWalkableObstacles(btsGroundBuildContext* context, const int walkableClimb, btsGroundBuildHeightfield& heightfield)
 {
-	rcAssert(context);
+	btsGroundBuildAssert(context);
 
-	rcScopedTimer timer(context, RC_TIMER_FILTER_LOW_OBSTACLES);
+	btsGroundBuildScopedTimer timer(context, BTS_GROUND_BUILD_TIMER_FILTER_LOW_OBSTACLES);
 
 	const int xSize = heightfield.width;
 	const int zSize = heightfield.height;
@@ -39,14 +39,14 @@ void rcFilterLowHangingWalkableObstacles(rcContext* context, const int walkableC
 	{
 		for (int x = 0; x < xSize; ++x)
 		{
-			rcSpan* previousSpan = NULL;
+			btsGroundBuildSpan* previousSpan = NULL;
 			bool previousWasWalkable = false;
-			unsigned char previousAreaID = RC_NULL_AREA;
+			unsigned char previousAreaID = BTS_GROUND_BUILD_NULL_AREA;
 
 			// For each span in the column...
-			for (rcSpan* span = heightfield.spans[x + z * xSize]; span != NULL; previousSpan = span, span = span->next)
+			for (btsGroundBuildSpan* span = heightfield.spans[x + z * xSize]; span != NULL; previousSpan = span, span = span->next)
 			{
-				const bool walkable = span->area != RC_NULL_AREA;
+				const bool walkable = span->area != BTS_GROUND_BUILD_NULL_AREA;
 
 				// If current span is not walkable, but there is walkable span just below it and the height difference
 				// is small enough for the agent to walk over, mark the current span as walkable too.
@@ -64,11 +64,11 @@ void rcFilterLowHangingWalkableObstacles(rcContext* context, const int walkableC
 	}
 }
 
-void rcFilterLedgeSpans(rcContext* context, const int walkableHeight, const int walkableClimb, rcHeightfield& heightfield)
+void btsGroundBuildFilterLedgeSpans(btsGroundBuildContext* context, const int walkableHeight, const int walkableClimb, btsGroundBuildHeightfield& heightfield)
 {
-	rcAssert(context);
+	btsGroundBuildAssert(context);
 	
-	rcScopedTimer timer(context, RC_TIMER_FILTER_BORDER);
+	btsGroundBuildScopedTimer timer(context, BTS_GROUND_BUILD_TIMER_FILTER_BORDER);
 
 	const int xSize = heightfield.width;
 	const int zSize = heightfield.height;
@@ -78,10 +78,10 @@ void rcFilterLedgeSpans(rcContext* context, const int walkableHeight, const int 
 	{
 		for (int x = 0; x < xSize; ++x)
 		{
-			for (rcSpan* span = heightfield.spans[x + z * xSize]; span; span = span->next)
+			for (btsGroundBuildSpan* span = heightfield.spans[x + z * xSize]; span; span = span->next)
 			{
 				// Skip non-walkable spans.
-				if (span->area == RC_NULL_AREA)
+				if (span->area == BTS_GROUND_BUILD_NULL_AREA)
 				{
 					continue;
 				}
@@ -100,8 +100,8 @@ void rcFilterLedgeSpans(rcContext* context, const int walkableHeight, const int 
 
 				for (int direction = 0; direction < 4; ++direction)
 				{
-					const int neighborX = x + rcGetDirOffsetX(direction);
-					const int neighborZ = z + rcGetDirOffsetY(direction);
+					const int neighborX = x + btsGroundBuildGetDirOffsetX(direction);
+					const int neighborZ = z + btsGroundBuildGetDirOffsetY(direction);
 
 					// Skip neighbours which are out of bounds.
 					if (neighborX < 0 || neighborZ < 0 || neighborX >= xSize || neighborZ >= zSize)
@@ -110,14 +110,14 @@ void rcFilterLedgeSpans(rcContext* context, const int walkableHeight, const int 
 						break;
 					}
 
-					const rcSpan* neighborSpan = heightfield.spans[neighborX + neighborZ * xSize];
+					const btsGroundBuildSpan* neighborSpan = heightfield.spans[neighborX + neighborZ * xSize];
 
 					// The most we can step down to the neighbor is the walkableClimb distance.
 					// Start with the area under the neighbor span
 					int neighborCeiling = neighborSpan ? static_cast<int>(neighborSpan->smin) : MAX_HEIGHTFIELD_HEIGHT;
 
 					// Skip neighbour if the gap between the spans is too small.
-					if (rcMin(ceiling, neighborCeiling) - floor >= walkableHeight)
+					if (btsGroundBuildMin(ceiling, neighborCeiling) - floor >= walkableHeight)
 					{
 						lowestNeighborFloorDifference = (-walkableClimb - 1);
 						break;
@@ -130,22 +130,22 @@ void rcFilterLedgeSpans(rcContext* context, const int walkableHeight, const int 
 						neighborCeiling = neighborSpan->next ? static_cast<int>(neighborSpan->next->smin) : MAX_HEIGHTFIELD_HEIGHT;
 
 						// Only consider neighboring areas that have enough overlap to be potentially traversable.
-						if (rcMin(ceiling, neighborCeiling) - rcMax(floor, neighborFloor) < walkableHeight)
+						if (btsGroundBuildMin(ceiling, neighborCeiling) - btsGroundBuildMax(floor, neighborFloor) < walkableHeight)
 						{
 							// No space to traverse between them.
 							continue;
 						}
 
 						const int neighborFloorDifference = neighborFloor - floor;
-						lowestNeighborFloorDifference = rcMin(lowestNeighborFloorDifference, neighborFloorDifference);
+						lowestNeighborFloorDifference = btsGroundBuildMin(lowestNeighborFloorDifference, neighborFloorDifference);
 
 						// Find min/max accessible neighbor height.
 						// Only consider neighbors that are at most walkableClimb away.
-						if (rcAbs(neighborFloorDifference) <= walkableClimb)
+						if (btsGroundBuildAbs(neighborFloorDifference) <= walkableClimb)
 						{
 							// There is space to move to the neighbor cell and the slope isn't too much.
-							lowestTraversableNeighborFloor = rcMin(lowestTraversableNeighborFloor, neighborFloor);
-							highestTraversableNeighborFloor = rcMax(highestTraversableNeighborFloor, neighborFloor);
+							lowestTraversableNeighborFloor = btsGroundBuildMin(lowestTraversableNeighborFloor, neighborFloor);
+							highestTraversableNeighborFloor = btsGroundBuildMax(highestTraversableNeighborFloor, neighborFloor);
 						}
 						else if (neighborFloorDifference < -walkableClimb)
 						{
@@ -161,22 +161,22 @@ void rcFilterLedgeSpans(rcContext* context, const int walkableHeight, const int 
 				// the magnitude of the delta)
 				if (lowestNeighborFloorDifference < -walkableClimb)
 				{
-					span->area = RC_NULL_AREA;
+					span->area = BTS_GROUND_BUILD_NULL_AREA;
 				}
 				// If the difference between all neighbor floors is too large, this is a steep slope, so mark the span as an unwalkable ledge.
 				else if (highestTraversableNeighborFloor - lowestTraversableNeighborFloor > walkableClimb)
 				{
-					span->area = RC_NULL_AREA;
+					span->area = BTS_GROUND_BUILD_NULL_AREA;
 				}
 			}
 		}
 	}
 }
 
-void rcFilterWalkableLowHeightSpans(rcContext* context, const int walkableHeight, rcHeightfield& heightfield)
+void btsGroundBuildFilterWalkableLowHeightSpans(btsGroundBuildContext* context, const int walkableHeight, btsGroundBuildHeightfield& heightfield)
 {
-	rcAssert(context);
-	rcScopedTimer timer(context, RC_TIMER_FILTER_WALKABLE);
+	btsGroundBuildAssert(context);
+	btsGroundBuildScopedTimer timer(context, BTS_GROUND_BUILD_TIMER_FILTER_WALKABLE);
 
 	const int xSize = heightfield.width;
 	const int zSize = heightfield.height;
@@ -187,13 +187,13 @@ void rcFilterWalkableLowHeightSpans(rcContext* context, const int walkableHeight
 	{
 		for (int x = 0; x < xSize; ++x)
 		{
-			for (rcSpan* span = heightfield.spans[x + z*xSize]; span; span = span->next)
+			for (btsGroundBuildSpan* span = heightfield.spans[x + z*xSize]; span; span = span->next)
 			{
 				const int floor = static_cast<int>(span->smax);
 				const int ceiling = span->next ? static_cast<int>(span->next->smin) : MAX_HEIGHTFIELD_HEIGHT;
 				if (ceiling - floor < walkableHeight)
 				{
-					span->area = RC_NULL_AREA;
+					span->area = BTS_GROUND_BUILD_NULL_AREA;
 				}
 			}
 		}

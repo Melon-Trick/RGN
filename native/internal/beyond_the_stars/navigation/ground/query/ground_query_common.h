@@ -1,5 +1,6 @@
 //
 // Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
+// Substantially modified by BeyondTheStars contributors in 2026.
 //
 // This software is provided 'as-is', without any express or implied
 // warranty.  In no event will the authors be held liable for any damages
@@ -15,15 +16,14 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
-
-#ifndef DETOURCOMMON_H
-#define DETOURCOMMON_H
+#ifndef BTS_GROUND_QUERY_COMMON_H
+#define BTS_GROUND_QUERY_COMMON_H
 
 #include "ground_query_math.h"
 #include <stddef.h>
 
 /**
-@defgroup detour Detour
+@defgroup bts_ground_query BTS Ground Query
 
 Members in this module are used to create, manipulate, and query navigation 
 meshes.
@@ -37,41 +37,41 @@ feature to find minor members.
 
 /// Used to ignore a function parameter.  VS complains about unused parameters
 /// and this silences the warning.
-template<class T> void dtIgnoreUnused(const T&) { }
+template<class T> void btsGroundQueryIgnoreUnused(const T&) { }
 
 /// Swaps the values of the two parameters.
 ///  @param[in,out]	a	Value A
 ///  @param[in,out]	b	Value B
-template<class T> inline void dtSwap(T& a, T& b) { T t = a; a = b; b = t; }
+template<class T> inline void btsGroundQuerySwap(T& a, T& b) { T t = a; a = b; b = t; }
 
 /// Returns the minimum of two values.
 ///  @param[in]		a	Value A
 ///  @param[in]		b	Value B
 ///  @return The minimum of the two values.
-template<class T> inline T dtMin(T a, T b) { return a < b ? a : b; }
+template<class T> inline T btsGroundQueryMin(T a, T b) { return a < b ? a : b; }
 
 /// Returns the maximum of two values.
 ///  @param[in]		a	Value A
 ///  @param[in]		b	Value B
 ///  @return The maximum of the two values.
-template<class T> inline T dtMax(T a, T b) { return a > b ? a : b; }
+template<class T> inline T btsGroundQueryMax(T a, T b) { return a > b ? a : b; }
 
 /// Returns the absolute value.
 ///  @param[in]		a	The value.
 ///  @return The absolute value of the specified value.
-template<class T> inline T dtAbs(T a) { return a < 0 ? -a : a; }
+template<class T> inline T btsGroundQueryAbs(T a) { return a < 0 ? -a : a; }
 
 /// Returns the square of the value.
 ///  @param[in]		a	The value.
 ///  @return The square of the value.
-template<class T> inline T dtSqr(T a) { return a*a; }
+template<class T> inline T btsGroundQuerySqr(T a) { return a*a; }
 
 /// Clamps the value to the specified range.
 ///  @param[in]		v	The value to clamp.
 ///  @param[in]		mn	The minimum permitted return value.
 ///  @param[in]		mx	The maximum permitted return value.
 ///  @return The value, clamped to the specified range.
-template<class T> inline T dtClamp(T v, T mn, T mx) { return v < mn ? mn : (v > mx ? mx : v); }
+template<class T> inline T btsGroundQueryClamp(T v, T mn, T mx) { return v < mn ? mn : (v > mx ? mx : v); }
 
 /// @}
 /// @name Vector helper functions.
@@ -81,7 +81,7 @@ template<class T> inline T dtClamp(T v, T mn, T mx) { return v < mn ? mn : (v > 
 ///  @param[out]	dest	The cross product. [(x, y, z)]
 ///  @param[in]		v1		A Vector [(x, y, z)]
 ///  @param[in]		v2		A vector [(x, y, z)]
-inline void dtVcross(float* dest, const float* v1, const float* v2)
+inline void btsGroundQueryVcross(float* dest, const float* v1, const float* v2)
 {
 	dest[0] = v1[1]*v2[2] - v1[2]*v2[1];
 	dest[1] = v1[2]*v2[0] - v1[0]*v2[2];
@@ -92,7 +92,7 @@ inline void dtVcross(float* dest, const float* v1, const float* v2)
 ///  @param[in]		v1	A Vector [(x, y, z)]
 ///  @param[in]		v2	A vector [(x, y, z)]
 /// @return The dot product.
-inline float dtVdot(const float* v1, const float* v2)
+inline float btsGroundQueryVdot(const float* v1, const float* v2)
 {
 	return v1[0]*v2[0] + v1[1]*v2[1] + v1[2]*v2[2];
 }
@@ -102,7 +102,7 @@ inline float dtVdot(const float* v1, const float* v2)
 ///  @param[in]		v1		The base vector. [(x, y, z)]
 ///  @param[in]		v2		The vector to scale and add to @p v1. [(x, y, z)]
 ///  @param[in]		s		The amount to scale @p v2 by before adding to @p v1.
-inline void dtVmad(float* dest, const float* v1, const float* v2, const float s)
+inline void btsGroundQueryVmad(float* dest, const float* v1, const float* v2, const float s)
 {
 	dest[0] = v1[0]+v2[0]*s;
 	dest[1] = v1[1]+v2[1]*s;
@@ -114,7 +114,7 @@ inline void dtVmad(float* dest, const float* v1, const float* v2, const float s)
 ///  @param[in]		v1		The starting vector.
 ///  @param[in]		v2		The destination vector.
 ///	 @param[in]		t		The interpolation factor. [Limits: 0 <= value <= 1.0]
-inline void dtVlerp(float* dest, const float* v1, const float* v2, const float t)
+inline void btsGroundQueryVlerp(float* dest, const float* v1, const float* v2, const float t)
 {
 	dest[0] = v1[0]+(v2[0]-v1[0])*t;
 	dest[1] = v1[1]+(v2[1]-v1[1])*t;
@@ -125,7 +125,7 @@ inline void dtVlerp(float* dest, const float* v1, const float* v2, const float t
 ///  @param[out]	dest	The result vector. [(x, y, z)]
 ///  @param[in]		v1		The base vector. [(x, y, z)]
 ///  @param[in]		v2		The vector to add to @p v1. [(x, y, z)]
-inline void dtVadd(float* dest, const float* v1, const float* v2)
+inline void btsGroundQueryVadd(float* dest, const float* v1, const float* v2)
 {
 	dest[0] = v1[0]+v2[0];
 	dest[1] = v1[1]+v2[1];
@@ -136,7 +136,7 @@ inline void dtVadd(float* dest, const float* v1, const float* v2)
 ///  @param[out]	dest	The result vector. [(x, y, z)]
 ///  @param[in]		v1		The base vector. [(x, y, z)]
 ///  @param[in]		v2		The vector to subtract from @p v1. [(x, y, z)]
-inline void dtVsub(float* dest, const float* v1, const float* v2)
+inline void btsGroundQueryVsub(float* dest, const float* v1, const float* v2)
 {
 	dest[0] = v1[0]-v2[0];
 	dest[1] = v1[1]-v2[1];
@@ -147,7 +147,7 @@ inline void dtVsub(float* dest, const float* v1, const float* v2)
 ///  @param[out]	dest	The result vector. [(x, y, z)]
 ///  @param[in]		v		The vector to scale. [(x, y, z)]
 ///  @param[in]		t		The scaling factor.
-inline void dtVscale(float* dest, const float* v, const float t)
+inline void btsGroundQueryVscale(float* dest, const float* v, const float t)
 {
 	dest[0] = v[0]*t;
 	dest[1] = v[1]*t;
@@ -157,21 +157,21 @@ inline void dtVscale(float* dest, const float* v, const float t)
 /// Selects the minimum value of each element from the specified vectors.
 ///  @param[in,out]	mn	A vector.  (Will be updated with the result.) [(x, y, z)]
 ///  @param[in]	v	A vector. [(x, y, z)]
-inline void dtVmin(float* mn, const float* v)
+inline void btsGroundQueryVmin(float* mn, const float* v)
 {
-	mn[0] = dtMin(mn[0], v[0]);
-	mn[1] = dtMin(mn[1], v[1]);
-	mn[2] = dtMin(mn[2], v[2]);
+	mn[0] = btsGroundQueryMin(mn[0], v[0]);
+	mn[1] = btsGroundQueryMin(mn[1], v[1]);
+	mn[2] = btsGroundQueryMin(mn[2], v[2]);
 }
 
 /// Selects the maximum value of each element from the specified vectors.
 ///  @param[in,out]	mx	A vector.  (Will be updated with the result.) [(x, y, z)]
 ///  @param[in]		v	A vector. [(x, y, z)]
-inline void dtVmax(float* mx, const float* v)
+inline void btsGroundQueryVmax(float* mx, const float* v)
 {
-	mx[0] = dtMax(mx[0], v[0]);
-	mx[1] = dtMax(mx[1], v[1]);
-	mx[2] = dtMax(mx[2], v[2]);
+	mx[0] = btsGroundQueryMax(mx[0], v[0]);
+	mx[1] = btsGroundQueryMax(mx[1], v[1]);
+	mx[2] = btsGroundQueryMax(mx[2], v[2]);
 }
 
 /// Sets the vector elements to the specified values.
@@ -179,7 +179,7 @@ inline void dtVmax(float* mx, const float* v)
 ///  @param[in]		x		The x-value of the vector.
 ///  @param[in]		y		The y-value of the vector.
 ///  @param[in]		z		The z-value of the vector.
-inline void dtVset(float* dest, const float x, const float y, const float z)
+inline void btsGroundQueryVset(float* dest, const float x, const float y, const float z)
 {
 	dest[0] = x; dest[1] = y; dest[2] = z;
 }
@@ -187,7 +187,7 @@ inline void dtVset(float* dest, const float x, const float y, const float z)
 /// Performs a vector copy.
 ///  @param[out]	dest	The result. [(x, y, z)]
 ///  @param[in]		a		The vector to copy. [(x, y, z)]
-inline void dtVcopy(float* dest, const float* a)
+inline void btsGroundQueryVcopy(float* dest, const float* a)
 {
 	dest[0] = a[0];
 	dest[1] = a[1];
@@ -197,15 +197,15 @@ inline void dtVcopy(float* dest, const float* a)
 /// Derives the scalar length of the vector.
 ///  @param[in]		v The vector. [(x, y, z)]
 /// @return The scalar length of the vector.
-inline float dtVlen(const float* v)
+inline float btsGroundQueryVlen(const float* v)
 {
-	return dtMathSqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+	return btsGroundQueryMathSqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
 }
 
 /// Derives the square of the scalar length of the vector. (len * len)
 ///  @param[in]		v The vector. [(x, y, z)]
 /// @return The square of the scalar length of the vector.
-inline float dtVlenSqr(const float* v)
+inline float btsGroundQueryVlenSqr(const float* v)
 {
 	return v[0]*v[0] + v[1]*v[1] + v[2]*v[2];
 }
@@ -214,19 +214,19 @@ inline float dtVlenSqr(const float* v)
 ///  @param[in]		v1	A point. [(x, y, z)]
 ///  @param[in]		v2	A point. [(x, y, z)]
 /// @return The distance between the two points.
-inline float dtVdist(const float* v1, const float* v2)
+inline float btsGroundQueryVdist(const float* v1, const float* v2)
 {
 	const float dx = v2[0] - v1[0];
 	const float dy = v2[1] - v1[1];
 	const float dz = v2[2] - v1[2];
-	return dtMathSqrtf(dx*dx + dy*dy + dz*dz);
+	return btsGroundQueryMathSqrtf(dx*dx + dy*dy + dz*dz);
 }
 
 /// Returns the square of the distance between two points.
 ///  @param[in]		v1	A point. [(x, y, z)]
 ///  @param[in]		v2	A point. [(x, y, z)]
 /// @return The square of the distance between the two points.
-inline float dtVdistSqr(const float* v1, const float* v2)
+inline float btsGroundQueryVdistSqr(const float* v1, const float* v2)
 {
 	const float dx = v2[0] - v1[0];
 	const float dy = v2[1] - v1[1];
@@ -240,18 +240,18 @@ inline float dtVdistSqr(const float* v1, const float* v2)
 /// @return The distance between the point on the xz-plane.
 ///
 /// The vectors are projected onto the xz-plane, so the y-values are ignored.
-inline float dtVdist2D(const float* v1, const float* v2)
+inline float btsGroundQueryVdist2D(const float* v1, const float* v2)
 {
 	const float dx = v2[0] - v1[0];
 	const float dz = v2[2] - v1[2];
-	return dtMathSqrtf(dx*dx + dz*dz);
+	return btsGroundQueryMathSqrtf(dx*dx + dz*dz);
 }
 
 /// Derives the square of the distance between the specified points on the xz-plane.
 ///  @param[in]		v1	A point. [(x, y, z)]
 ///  @param[in]		v2	A point. [(x, y, z)]
 /// @return The square of the distance between the point on the xz-plane.
-inline float dtVdist2DSqr(const float* v1, const float* v2)
+inline float btsGroundQueryVdist2DSqr(const float* v1, const float* v2)
 {
 	const float dx = v2[0] - v1[0];
 	const float dz = v2[2] - v1[2];
@@ -260,9 +260,9 @@ inline float dtVdist2DSqr(const float* v1, const float* v2)
 
 /// Normalizes the vector.
 ///  @param[in,out]	v	The vector to normalize. [(x, y, z)]
-inline void dtVnormalize(float* v)
+inline void btsGroundQueryVnormalize(float* v)
 {
-	float d = 1.0f / dtMathSqrtf(dtSqr(v[0]) + dtSqr(v[1]) + dtSqr(v[2]));
+	float d = 1.0f / btsGroundQueryMathSqrtf(btsGroundQuerySqr(v[0]) + btsGroundQuerySqr(v[1]) + btsGroundQuerySqr(v[2]));
 	v[0] *= d;
 	v[1] *= d;
 	v[2] *= d;
@@ -275,10 +275,10 @@ inline void dtVnormalize(float* v)
 ///
 /// Basically, this function will return true if the specified points are 
 /// close enough to eachother to be considered colocated.
-inline bool dtVequal(const float* p0, const float* p1)
+inline bool btsGroundQueryVequal(const float* p0, const float* p1)
 {
-	static const float thr = dtSqr(1.0f/16384.0f);
-	const float d = dtVdistSqr(p0, p1);
+	static const float thr = btsGroundQuerySqr(1.0f/16384.0f);
+	const float d = btsGroundQueryVdistSqr(p0, p1);
 	return d < thr;
 }
 
@@ -286,21 +286,21 @@ inline bool dtVequal(const float* p0, const float* p1)
 ///  @param[in]		v	A point. [(x, y, z)]
 /// @return True if all of the point's components are finite, i.e. not NaN
 /// or any of the infinities.
-inline bool dtVisfinite(const float* v)
+inline bool btsGroundQueryVisfinite(const float* v)
 {
 	bool result =
-		dtMathIsfinite(v[0]) &&
-		dtMathIsfinite(v[1]) &&
-		dtMathIsfinite(v[2]);
+		btsGroundQueryMathIsfinite(v[0]) &&
+		btsGroundQueryMathIsfinite(v[1]) &&
+		btsGroundQueryMathIsfinite(v[2]);
 
 	return result;
 }
 
 /// Checks that the specified vector's 2D components are finite.
 ///  @param[in]		v	A point. [(x, y, z)]
-inline bool dtVisfinite2D(const float* v)
+inline bool btsGroundQueryVisfinite2D(const float* v)
 {
-	bool result = dtMathIsfinite(v[0]) && dtMathIsfinite(v[2]);
+	bool result = btsGroundQueryMathIsfinite(v[0]) && btsGroundQueryMathIsfinite(v[2]);
 	return result;
 }
 
@@ -310,7 +310,7 @@ inline bool dtVisfinite2D(const float* v)
 /// @return The dot product on the xz-plane.
 ///
 /// The vectors are projected onto the xz-plane, so the y-values are ignored.
-inline float dtVdot2D(const float* u, const float* v)
+inline float btsGroundQueryVdot2D(const float* u, const float* v)
 {
 	return u[0]*v[0] + u[2]*v[2];
 }
@@ -321,7 +321,7 @@ inline float dtVdot2D(const float* u, const float* v)
 /// @return The perp dot product on the xz-plane.
 ///
 /// The vectors are projected onto the xz-plane, so the y-values are ignored.
-inline float dtVperp2D(const float* u, const float* v)
+inline float btsGroundQueryVperp2D(const float* u, const float* v)
 {
 	return u[2]*v[0] - u[0]*v[2];
 }
@@ -335,7 +335,7 @@ inline float dtVperp2D(const float* u, const float* v)
 ///  @param[in]		b		Vertex B. [(x, y, z)]
 ///  @param[in]		c		Vertex C. [(x, y, z)]
 /// @return The signed xz-plane area of the triangle.
-inline float dtTriArea2D(const float* a, const float* b, const float* c)
+inline float btsGroundQueryTriArea2D(const float* a, const float* b, const float* c)
 {
 	const float abx = b[0] - a[0];
 	const float abz = b[2] - a[2];
@@ -350,8 +350,8 @@ inline float dtTriArea2D(const float* a, const float* b, const float* c)
 ///  @param[in]		bmin	Minimum bounds of box B. [(x, y, z)]
 ///  @param[in]		bmax	Maximum bounds of box B. [(x, y, z)]
 /// @return True if the two AABB's overlap.
-/// @see dtOverlapBounds
-inline bool dtOverlapQuantBounds(const unsigned short amin[3], const unsigned short amax[3],
+/// @see btsGroundQueryOverlapBounds
+inline bool btsGroundQueryOverlapQuantBounds(const unsigned short amin[3], const unsigned short amax[3],
 								 const unsigned short bmin[3], const unsigned short bmax[3])
 {
 	bool overlap = true;
@@ -367,8 +367,8 @@ inline bool dtOverlapQuantBounds(const unsigned short amin[3], const unsigned sh
 ///  @param[in]		bmin	Minimum bounds of box B. [(x, y, z)]
 ///  @param[in]		bmax	Maximum bounds of box B. [(x, y, z)]
 /// @return True if the two AABB's overlap.
-/// @see dtOverlapQuantBounds
-inline bool dtOverlapBounds(const float* amin, const float* amax,
+/// @see btsGroundQueryOverlapQuantBounds
+inline bool btsGroundQueryOverlapBounds(const float* amin, const float* amax,
 							const float* bmin, const float* bmax)
 {
 	bool overlap = true;
@@ -384,7 +384,7 @@ inline bool dtOverlapBounds(const float* amin, const float* amax,
 ///  @param[in]		a		Vertex A of triangle ABC. [(x, y, z)]
 ///  @param[in]		b		Vertex B of triangle ABC. [(x, y, z)]
 ///  @param[in]		c		Vertex C of triangle ABC. [(x, y, z)]
-void dtClosestPtPointTriangle(float* closest, const float* p,
+void btsGroundQueryClosestPtPointTriangle(float* closest, const float* p,
 							  const float* a, const float* b, const float* c);
 
 /// Derives the y-axis height of the closest point on the triangle from the specified reference point.
@@ -393,14 +393,14 @@ void dtClosestPtPointTriangle(float* closest, const float* p,
 ///  @param[in]		b		Vertex B of triangle ABC. [(x, y, z)]
 ///  @param[in]		c		Vertex C of triangle ABC. [(x, y, z)]
 ///  @param[out]	h		The resulting height.
-bool dtClosestHeightPointTriangle(const float* p, const float* a, const float* b, const float* c, float& h);
+bool btsGroundQueryClosestHeightPointTriangle(const float* p, const float* a, const float* b, const float* c, float& h);
 
-bool dtIntersectSegmentPoly2D(const float* p0, const float* p1,
+bool btsGroundQueryIntersectSegmentPoly2D(const float* p0, const float* p1,
 							  const float* verts, int nverts,
 							  float& tmin, float& tmax,
 							  int& segMin, int& segMax);
 
-bool dtIntersectSegSeg2D(const float* ap, const float* aq,
+bool btsGroundQueryIntersectSegSeg2D(const float* ap, const float* aq,
 						 const float* bp, const float* bq,
 						 float& s, float& t);
 
@@ -409,19 +409,19 @@ bool dtIntersectSegSeg2D(const float* ap, const float* aq,
 ///  @param[in]		verts	The polygon vertices. [(x, y, z) * @p nverts]
 ///  @param[in]		nverts	The number of vertices. [Limit: >= 3]
 /// @return True if the point is inside the polygon.
-bool dtPointInPolygon(const float* pt, const float* verts, const int nverts);
+bool btsGroundQueryPointInPolygon(const float* pt, const float* verts, const int nverts);
 
-bool dtDistancePtPolyEdgesSqr(const float* pt, const float* verts, const int nverts,
+bool btsGroundQueryDistancePtPolyEdgesSqr(const float* pt, const float* verts, const int nverts,
 							float* ed, float* et);
 
-float dtDistancePtSegSqr2D(const float* pt, const float* p, const float* q, float& t);
+float btsGroundQueryDistancePtSegSqr2D(const float* pt, const float* p, const float* q, float& t);
 
 /// Derives the centroid of a convex polygon.
 ///  @param[out]	tc		The centroid of the polgyon. [(x, y, z)]
 ///  @param[in]		idx		The polygon indices. [(vertIndex) * @p nidx]
 ///  @param[in]		nidx	The number of indices in the polygon. [Limit: >= 3]
 ///  @param[in]		verts	The polygon vertices. [(x, y, z) * vertCount]
-void dtCalcPolyCenter(float* tc, const unsigned short* idx, int nidx, const float* verts);
+void btsGroundQueryCalcPolyCenter(float* tc, const unsigned short* idx, int nidx, const float* verts);
 
 /// Determines if the two convex polygons overlap on the xz-plane.
 ///  @param[in]		polya		Polygon A vertices.	[(x, y, z) * @p npolya]
@@ -429,14 +429,14 @@ void dtCalcPolyCenter(float* tc, const unsigned short* idx, int nidx, const floa
 ///  @param[in]		polyb		Polygon B vertices.	[(x, y, z) * @p npolyb]
 ///  @param[in]		npolyb		The number of vertices in polygon B.
 /// @return True if the two polygons overlap.
-bool dtOverlapPolyPoly2D(const float* polya, const int npolya,
+bool btsGroundQueryOverlapPolyPoly2D(const float* polya, const int npolya,
 						 const float* polyb, const int npolyb);
 
 /// @}
 /// @name Miscellanious functions.
 /// @{
 
-inline unsigned int dtNextPow2(unsigned int v)
+inline unsigned int btsGroundQueryNextPow2(unsigned int v)
 {
 	v--;
 	v |= v >> 1;
@@ -448,7 +448,7 @@ inline unsigned int dtNextPow2(unsigned int v)
 	return v;
 }
 
-inline unsigned int dtIlog2(unsigned int v)
+inline unsigned int btsGroundQueryIlog2(unsigned int v)
 {
 	unsigned int r;
 	unsigned int shift;
@@ -460,52 +460,52 @@ inline unsigned int dtIlog2(unsigned int v)
 	return r;
 }
 
-inline int dtAlign4(int x) { return (x+3) & ~3; }
+inline int btsGroundQueryAlign4(int x) { return (x+3) & ~3; }
 
-inline int dtOppositeTile(int side) { return (side+4) & 0x7; }
+inline int btsGroundQueryOppositeTile(int side) { return (side+4) & 0x7; }
 
-inline void dtSwapByte(unsigned char* a, unsigned char* b)
+inline void btsGroundQuerySwapByte(unsigned char* a, unsigned char* b)
 {
 	unsigned char tmp = *a;
 	*a = *b;
 	*b = tmp;
 }
 
-inline void dtSwapEndian(unsigned short* v)
+inline void btsGroundQuerySwapEndian(unsigned short* v)
 {
 	unsigned char* x = (unsigned char*)v;
-	dtSwapByte(x+0, x+1);
+	btsGroundQuerySwapByte(x+0, x+1);
 }
 
-inline void dtSwapEndian(short* v)
+inline void btsGroundQuerySwapEndian(short* v)
 {
 	unsigned char* x = (unsigned char*)v;
-	dtSwapByte(x+0, x+1);
+	btsGroundQuerySwapByte(x+0, x+1);
 }
 
-inline void dtSwapEndian(unsigned int* v)
+inline void btsGroundQuerySwapEndian(unsigned int* v)
 {
 	unsigned char* x = (unsigned char*)v;
-	dtSwapByte(x+0, x+3); dtSwapByte(x+1, x+2);
+	btsGroundQuerySwapByte(x+0, x+3); btsGroundQuerySwapByte(x+1, x+2);
 }
 
-inline void dtSwapEndian(int* v)
+inline void btsGroundQuerySwapEndian(int* v)
 {
 	unsigned char* x = (unsigned char*)v;
-	dtSwapByte(x+0, x+3); dtSwapByte(x+1, x+2);
+	btsGroundQuerySwapByte(x+0, x+3); btsGroundQuerySwapByte(x+1, x+2);
 }
 
-inline void dtSwapEndian(float* v)
+inline void btsGroundQuerySwapEndian(float* v)
 {
 	unsigned char* x = (unsigned char*)v;
-	dtSwapByte(x+0, x+3); dtSwapByte(x+1, x+2);
+	btsGroundQuerySwapByte(x+0, x+3); btsGroundQuerySwapByte(x+1, x+2);
 }
 
-void dtRandomPointInConvexPoly(const float* pts, const int npts, float* areas,
+void btsGroundQueryRandomPointInConvexPoly(const float* pts, const int npts, float* areas,
 							   const float s, const float t, float* out);
 
 template<typename TypeToRetrieveAs>
-TypeToRetrieveAs* dtGetThenAdvanceBufferPointer(const unsigned char*& buffer, const size_t distanceToAdvance)
+TypeToRetrieveAs* btsGroundQueryGetThenAdvanceBufferPointer(const unsigned char*& buffer, const size_t distanceToAdvance)
 {
 	TypeToRetrieveAs* returnPointer = reinterpret_cast<TypeToRetrieveAs*>(buffer);
 	buffer += distanceToAdvance;
@@ -513,7 +513,7 @@ TypeToRetrieveAs* dtGetThenAdvanceBufferPointer(const unsigned char*& buffer, co
 }
 
 template<typename TypeToRetrieveAs>
-TypeToRetrieveAs* dtGetThenAdvanceBufferPointer(unsigned char*& buffer, const size_t distanceToAdvance)
+TypeToRetrieveAs* btsGroundQueryGetThenAdvanceBufferPointer(unsigned char*& buffer, const size_t distanceToAdvance)
 {
 	TypeToRetrieveAs* returnPointer = reinterpret_cast<TypeToRetrieveAs*>(buffer);
 	buffer += distanceToAdvance;
@@ -523,7 +523,7 @@ TypeToRetrieveAs* dtGetThenAdvanceBufferPointer(unsigned char*& buffer, const si
 
 /// @}
 
-#endif // DETOURCOMMON_H
+#endif // BTS_GROUND_QUERY_COMMON_H
 
 ///////////////////////////////////////////////////////////////////////////
 
@@ -532,7 +532,7 @@ TypeToRetrieveAs* dtGetThenAdvanceBufferPointer(unsigned char*& buffer, const si
 
 /**
 
-@fn float dtTriArea2D(const float* a, const float* b, const float* c)
+@fn float btsGroundQueryTriArea2D(const float* a, const float* b, const float* c)
 @par
 
 The vertices are projected onto the xz-plane, so the y-values are ignored.
@@ -557,14 +557,14 @@ projected onto the xz-plane.
 A positive return value indicates:
 
 <ul>
-<li>The vertices are wrapped in the normal Detour wrap direction.</li>
+<li>The vertices are wrapped in the normal BTS Ground Query wrap direction.</li>
 <li>The triangle's 3D face normal is in the general up direction.</li>
 </ul>
 
 A negative return value indicates:
 
 <ul>
-<li>The vertices are reverse wrapped. (Wrapped opposite the normal Detour wrap direction.)</li>
+<li>The vertices are reverse wrapped. (Wrapped opposite the normal BTS Ground Query wrap direction.)</li>
 <li>The triangle's 3D face normal is in the general down direction.</li>
 </ul>
 

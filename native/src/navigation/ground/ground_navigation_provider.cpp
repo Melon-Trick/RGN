@@ -24,9 +24,9 @@
 namespace beyond_the_stars {
 GroundNavigationProvider::Implementation::~Implementation() {
     if (query)
-        dtFreeNavMeshQuery(query);
+        btsGroundQueryFreeNavMeshQuery(query);
     if (mesh)
-        dtFreeNavMesh(mesh);
+        btsGroundQueryFreeNavMesh(mesh);
 }
 
 GroundNavigationProvider::GroundNavigationProvider() = default;
@@ -68,14 +68,14 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
                                                     implementation_->settings.maximumClimb * 2.0F);
     const float extent[3]{
         horizontalProjectionExtent, verticalProjectionExtent, horizontalProjectionExtent};
-    dtQueryFilter filter;
+    btsGroundQueryQueryFilter filter;
     filter.setIncludeFlags(1);
     filter.setExcludeFlags(0);
-    dtPolyRef startReference{};
-    dtPolyRef goalReference{};
+    btsGroundQueryPolyRef startReference{};
+    btsGroundQueryPolyRef goalReference{};
     float nearestStart[3]{};
     float nearestGoal[3]{};
-    if (dtStatusFailed(implementation_->query->findNearestPoly(
+    if (btsGroundQueryStatusFailed(implementation_->query->findNearestPoly(
             startPosition, extent, &filter, &startReference, nearestStart))
         || startReference == 0) {
         commitTrace(GroundDebugQueryState::startProjectionFailed);
@@ -84,7 +84,7 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
     trace.startReference = startReference;
     trace.projectedStart = {nearestStart[0], nearestStart[2], nearestStart[1]};
     trace.hasProjectedStart = true;
-    if (dtStatusFailed(implementation_->query->findNearestPoly(
+    if (btsGroundQueryStatusFailed(implementation_->query->findNearestPoly(
             goalPosition, extent, &filter, &goalReference, nearestGoal))
         || goalReference == 0) {
         commitTrace(GroundDebugQueryState::goalProjectionFailed);
@@ -98,9 +98,9 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
         std::min({implementation_->settings.maximumPathPolygons,
                   options.search.maximumExpandedNodes,
                   static_cast<std::size_t>(std::numeric_limits<int>::max())});
-    std::vector<dtPolyRef> corridor(polygonBudget);
+    std::vector<btsGroundQueryPolyRef> corridor(polygonBudget);
     int corridorCount{};
-    const dtStatus corridorStatus =
+    const btsGroundQueryStatus corridorStatus =
         implementation_->query->findPath(startReference,
                                          goalReference,
                                          nearestStart,
@@ -109,26 +109,27 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
                                          corridor.data(),
                                          &corridorCount,
                                          static_cast<int>(corridor.size()));
-    const dtNavMesh* navigationMesh = implementation_->mesh;
+    const btsGroundQueryNavMesh* navigationMesh = implementation_->mesh;
     for (int tileIndex = 0; tileIndex < navigationMesh->getMaxTiles(); ++tileIndex) {
-        const dtMeshTile* tile = navigationMesh->getTile(tileIndex);
+        const btsGroundQueryMeshTile* tile = navigationMesh->getTile(tileIndex);
         if (!tile || !tile->header)
             continue;
-        const dtPolyRef base = navigationMesh->getPolyRefBase(tile);
+        const btsGroundQueryPolyRef base = navigationMesh->getPolyRefBase(tile);
         for (int polygonIndex = 0; polygonIndex < tile->header->polyCount; ++polygonIndex) {
-            const dtPolyRef reference = base | static_cast<dtPolyRef>(polygonIndex);
+            const btsGroundQueryPolyRef reference =
+                base | static_cast<btsGroundQueryPolyRef>(polygonIndex);
             if (implementation_->query->isInClosedList(reference))
                 trace.explored.push_back(reference);
         }
     }
     if (corridorCount > 0)
         trace.corridor.assign(corridor.begin(), corridor.begin() + corridorCount);
-    if (dtStatusFailed(corridorStatus) || corridorCount <= 0) {
+    if (btsGroundQueryStatusFailed(corridorStatus) || corridorCount <= 0) {
         commitTrace(GroundDebugQueryState::corridorFailed);
         return {PathStatus::noPath, {}, "ground query could not find a polygon corridor"};
     }
     if (corridor[static_cast<std::size_t>(corridorCount - 1)] != goalReference) {
-        if (dtStatusDetail(corridorStatus, DT_BUFFER_TOO_SMALL)
+        if (btsGroundQueryStatusDetail(corridorStatus, BTS_GROUND_QUERY_BUFFER_TOO_SMALL)
             || static_cast<std::size_t>(corridorCount) >= corridor.size()) {
             commitTrace(GroundDebugQueryState::budgetExceeded);
             return {PathStatus::budgetExceeded, {}, "ground polygon budget exhausted"};
@@ -143,9 +144,9 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
                  static_cast<std::size_t>(std::numeric_limits<int>::max()));
     std::vector<float> straight(straightBudget * 3U);
     std::vector<unsigned char> flags(straightBudget);
-    std::vector<dtPolyRef> references(straightBudget);
+    std::vector<btsGroundQueryPolyRef> references(straightBudget);
     int straightCount{};
-    const dtStatus straightStatus =
+    const btsGroundQueryStatus straightStatus =
         implementation_->query->findStraightPath(nearestStart,
                                                  nearestGoal,
                                                  corridor.data(),
@@ -155,10 +156,10 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
                                                  references.data(),
                                                  &straightCount,
                                                  static_cast<int>(straightBudget),
-                                                 DT_STRAIGHTPATH_ALL_CROSSINGS);
-    if (dtStatusFailed(straightStatus))
+                                                 BTS_GROUND_QUERY_STRAIGHTPATH_ALL_CROSSINGS);
+    if (btsGroundQueryStatusFailed(straightStatus))
         return {PathStatus::noPath, {}, "ground surface-path extraction failed"};
-    if (dtStatusDetail(straightStatus, DT_BUFFER_TOO_SMALL))
+    if (btsGroundQueryStatusDetail(straightStatus, BTS_GROUND_QUERY_BUFFER_TOO_SMALL))
         return {PathStatus::budgetExceeded, {}, "ground surface-path point budget exhausted"};
     if (straightCount <= 0)
         return {PathStatus::noPath, {}, "ground surface-path extraction produced no points"};
@@ -166,7 +167,7 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
     Path path;
     path.expandedNodes = static_cast<std::size_t>(corridorCount);
     path.points.reserve(std::min(straightBudget, static_cast<std::size_t>(straightCount) * 4U));
-    std::vector<dtPolyRef> pointReferences;
+    std::vector<btsGroundQueryPolyRef> pointReferences;
     pointReferences.reserve(path.points.capacity());
     path.points.push_back({{straight[0], straight[2], straight[1]}, 0, {}});
     pointReferences.push_back(startReference);
@@ -179,10 +180,11 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
         const std::size_t toOffset = static_cast<std::size_t>(segment) * 3U;
         float segmentStart[3]{
             straight[fromOffset], straight[fromOffset + 1], straight[fromOffset + 2]};
-        dtPolyRef segmentReference = references[static_cast<std::size_t>(segment - 1)];
-        if ((flags[static_cast<std::size_t>(segment - 1)] & DT_STRAIGHTPATH_OFFMESH_CONNECTION)
+        btsGroundQueryPolyRef segmentReference = references[static_cast<std::size_t>(segment - 1)];
+        if ((flags[static_cast<std::size_t>(segment - 1)]
+             & BTS_GROUND_QUERY_STRAIGHTPATH_OFFMESH_CONNECTION)
             != 0) {
-            const dtPolyRef connectionReference = segmentReference;
+            const btsGroundQueryPolyRef connectionReference = segmentReference;
             const auto searchBegin =
                 corridor.begin()
                 + static_cast<std::ptrdiff_t>(std::min(corridorCursor, corridor.size()));
@@ -193,10 +195,10 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
                         {},
                         "ground straight path contains an unresolved off-mesh connection"};
 
-            const dtPolyRef previousReference = *(connection - 1);
+            const btsGroundQueryPolyRef previousReference = *(connection - 1);
             float takeoffPosition[3]{};
             float landingPosition[3]{};
-            if (dtStatusFailed(implementation_->mesh->getOffMeshConnectionPolyEndPoints(
+            if (btsGroundQueryStatusFailed(implementation_->mesh->getOffMeshConnectionPolyEndPoints(
                     previousReference, connectionReference, takeoffPosition, landingPosition)))
                 return {PathStatus::noPath,
                         {},
@@ -232,7 +234,7 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
             }
 
             const auto landingPolygon = connection + 1;
-            const dtPolyRef landingReference =
+            const btsGroundQueryPolyRef landingReference =
                 landingPolygon != corridor.end() ? *landingPolygon : goalReference;
             segmentReference = landingReference;
             const Vec3 landing{landingPosition[0], landingPosition[2], landingPosition[1]};
@@ -264,7 +266,7 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
             float projected[3]{};
             bool overSurface{};
             if (segmentReference == 0
-                || dtStatusFailed(implementation_->query->closestPointOnPoly(
+                || btsGroundQueryStatusFailed(implementation_->query->closestPointOnPoly(
                     segmentReference, probe, projected, &overSurface)))
                 return {PathStatus::noPath,
                         {},
@@ -310,13 +312,14 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
         float wallDistance = clearanceHorizon;
         float wallPosition[3]{};
         float wallNormal[3]{};
-        if (dtStatusFailed(implementation_->query->findDistanceToWall(pointReferences[index],
-                                                                      queryPosition,
-                                                                      clearanceHorizon,
-                                                                      &filter,
-                                                                      &wallDistance,
-                                                                      wallPosition,
-                                                                      wallNormal)))
+        if (btsGroundQueryStatusFailed(
+                implementation_->query->findDistanceToWall(pointReferences[index],
+                                                           queryPosition,
+                                                           clearanceHorizon,
+                                                           &filter,
+                                                           &wallDistance,
+                                                           wallPosition,
+                                                           wallNormal)))
             wallDistance = 0.0F;
         point.clearance = std::max(0.0F, wallDistance);
         path.minimumClearance = std::min(path.minimumClearance, point.clearance);
@@ -372,12 +375,15 @@ GroundDebugSnapshot GroundNavigationProvider::debugSnapshot() const {
     snapshot.hasProjectedGoal = trace.hasProjectedGoal;
     snapshot.corridorPolygonCount = trace.corridor.size();
 
-    const std::unordered_set<dtPolyRef> corridor(trace.corridor.begin(), trace.corridor.end());
-    const std::unordered_set<dtPolyRef> explored(trace.explored.begin(), trace.explored.end());
-    const dtPolyRef frontierReference = trace.corridor.empty() ? 0 : trace.corridor.back();
-    const dtNavMesh* navigationMesh = implementation_->mesh;
+    const std::unordered_set<btsGroundQueryPolyRef> corridor(trace.corridor.begin(),
+                                                             trace.corridor.end());
+    const std::unordered_set<btsGroundQueryPolyRef> explored(trace.explored.begin(),
+                                                             trace.explored.end());
+    const btsGroundQueryPolyRef frontierReference =
+        trace.corridor.empty() ? 0 : trace.corridor.back();
+    const btsGroundQueryNavMesh* navigationMesh = implementation_->mesh;
     for (int tileIndex = 0; tileIndex < navigationMesh->getMaxTiles(); ++tileIndex) {
-        const dtMeshTile* tile = navigationMesh->getTile(tileIndex);
+        const btsGroundQueryMeshTile* tile = navigationMesh->getTile(tileIndex);
         if (!tile || !tile->header)
             continue;
         GroundDebugTile debugTile;
@@ -388,18 +394,19 @@ GroundDebugSnapshot GroundNavigationProvider::debugSnapshot() const {
         debugTile.layer = tile->header->layer;
         debugTile.firstPolygon = snapshot.polygons.size();
 
-        const dtPolyRef base = navigationMesh->getPolyRefBase(tile);
+        const btsGroundQueryPolyRef base = navigationMesh->getPolyRefBase(tile);
         const int groundPolygonCount = std::min(tile->header->polyCount, tile->header->offMeshBase);
         for (int polygonIndex = 0; polygonIndex < groundPolygonCount; ++polygonIndex) {
-            const dtPoly& polygon = tile->polys[polygonIndex];
-            if (polygon.getType() != DT_POLYTYPE_GROUND)
+            const btsGroundQueryPoly& polygon = tile->polys[polygonIndex];
+            if (polygon.getType() != BTS_GROUND_QUERY_POLYTYPE_GROUND)
                 continue;
             GroundDebugPolygon debugPolygon;
             debugPolygon.vertexCount = polygon.vertCount;
             debugPolygon.reference =
-                static_cast<std::uint64_t>(base | static_cast<dtPolyRef>(polygonIndex));
+                static_cast<std::uint64_t>(base | static_cast<btsGroundQueryPolyRef>(polygonIndex));
             debugPolygon.area = polygon.getArea();
-            const dtPolyRef reference = static_cast<dtPolyRef>(debugPolygon.reference);
+            const btsGroundQueryPolyRef reference =
+                static_cast<btsGroundQueryPolyRef>(debugPolygon.reference);
             debugPolygon.explored = explored.contains(reference);
             debugPolygon.corridor = corridor.contains(reference);
             debugPolygon.start = reference == trace.startReference;
@@ -419,26 +426,27 @@ GroundDebugSnapshot GroundNavigationProvider::debugSnapshot() const {
         snapshot.tiles.push_back(debugTile);
 
         for (int linkIndex = 0; linkIndex < tile->header->offMeshConCount; ++linkIndex) {
-            const dtOffMeshConnection& link = tile->offMeshCons[linkIndex];
-            const dtPolyRef reference = base | static_cast<dtPolyRef>(link.poly);
+            const btsGroundQueryOffMeshConnection& link = tile->offMeshCons[linkIndex];
+            const btsGroundQueryPolyRef reference =
+                base | static_cast<btsGroundQueryPolyRef>(link.poly);
             bool startAttached = false;
             bool endAttached = false;
-            const dtPoly& linkPolygon = tile->polys[link.poly];
-            for (unsigned int detourLinkIndex = linkPolygon.firstLink;
-                 detourLinkIndex != DT_NULL_LINK
-                 && detourLinkIndex < static_cast<unsigned int>(tile->header->maxLinkCount);) {
-                const dtLink& detourLink = tile->links[detourLinkIndex];
-                if (detourLink.ref != 0) {
-                    startAttached = startAttached || detourLink.edge == 0;
-                    endAttached = endAttached || detourLink.edge == 1;
+            const btsGroundQueryPoly& linkPolygon = tile->polys[link.poly];
+            for (unsigned int queryLinkIndex = linkPolygon.firstLink;
+                 queryLinkIndex != BTS_GROUND_QUERY_NULL_LINK
+                 && queryLinkIndex < static_cast<unsigned int>(tile->header->maxLinkCount);) {
+                const btsGroundQueryLink& queryLink = tile->links[queryLinkIndex];
+                if (queryLink.ref != 0) {
+                    startAttached = startAttached || queryLink.edge == 0;
+                    endAttached = endAttached || queryLink.edge == 1;
                 }
-                detourLinkIndex = detourLink.next;
+                queryLinkIndex = queryLink.next;
             }
             snapshot.links.push_back({{link.pos[0], link.pos[2], link.pos[1]},
                                       {link.pos[3], link.pos[5], link.pos[4]},
                                       link.rad,
                                       link.userId,
-                                      (link.flags & DT_OFFMESH_CON_BIDIR) != 0,
+                                      (link.flags & BTS_GROUND_QUERY_OFFMESH_CON_BIDIR) != 0,
                                       corridor.contains(reference),
                                       startAttached,
                                       endAttached});

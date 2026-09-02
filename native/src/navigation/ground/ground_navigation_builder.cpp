@@ -82,33 +82,33 @@ gridWithinBudget(Aabb bounds, const GroundBuildSettings& settings, int& width, i
         return false;
     const float minimum[3]{bounds.min.x, bounds.min.z, bounds.min.y};
     const float maximum[3]{bounds.max.x, bounds.max.z, bounds.max.y};
-    rcCalcGridSize(minimum, maximum, settings.cellSize, &width, &depth);
+    btsGroundBuildCalcGridSize(minimum, maximum, settings.cellSize, &width, &depth);
     return width > 0 && depth > 0;
 }
 
 struct HeightfieldDeleter {
-    void operator()(rcHeightfield* value) const {
-        rcFreeHeightField(value);
+    void operator()(btsGroundBuildHeightfield* value) const {
+        btsGroundBuildFreeHeightField(value);
     }
 };
 struct CompactHeightfieldDeleter {
-    void operator()(rcCompactHeightfield* value) const {
-        rcFreeCompactHeightfield(value);
+    void operator()(btsGroundBuildCompactHeightfield* value) const {
+        btsGroundBuildFreeCompactHeightfield(value);
     }
 };
 struct ContourSetDeleter {
-    void operator()(rcContourSet* value) const {
-        rcFreeContourSet(value);
+    void operator()(btsGroundBuildContourSet* value) const {
+        btsGroundBuildFreeContourSet(value);
     }
 };
 struct PolyMeshDeleter {
-    void operator()(rcPolyMesh* value) const {
-        rcFreePolyMesh(value);
+    void operator()(btsGroundBuildPolyMesh* value) const {
+        btsGroundBuildFreePolyMesh(value);
     }
 };
 struct PolyMeshDetailDeleter {
-    void operator()(rcPolyMeshDetail* value) const {
-        rcFreePolyMeshDetail(value);
+    void operator()(btsGroundBuildPolyMeshDetail* value) const {
+        btsGroundBuildFreePolyMeshDetail(value);
     }
 };
 
@@ -126,7 +126,7 @@ bool GroundBuildSettings::valid() const noexcept {
            && std::isfinite(maximumEdgeLength) && maximumEdgeLength >= 0.0F
            && std::isfinite(maximumEdgeError) && maximumEdgeError >= 0.0F && minimumRegionSize >= 0
            && mergedRegionSize >= 0 && maximumVerticesPerPolygon >= 3
-           && maximumVerticesPerPolygon <= DT_VERTS_PER_POLYGON
+           && maximumVerticesPerPolygon <= BTS_GROUND_QUERY_VERTS_PER_POLYGON
            && std::isfinite(detailSampleDistance) && detailSampleDistance >= 0.0F
            && std::isfinite(detailSampleMaximumError) && detailSampleMaximumError >= 0.0F
            && spanMergeThreshold >= 0 && maximumTriangles > 0 && maximumCellCount > 0
@@ -152,7 +152,7 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
     if (!gridWithinBudget(bounds, settings, width, depth))
         return fail(GroundBuildStatus::budgetExceeded, "ground grid exceeds explicit cell budget");
 
-    rcConfig config{};
+    btsGroundBuildConfig config{};
     config.cs = settings.cellSize;
     config.ch = settings.cellHeight;
     config.walkableSlopeAngle = settings.maximumWalkableSlopeDegrees;
@@ -176,46 +176,48 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
     config.bmax[1] = bounds.max.z;
     config.bmax[2] = bounds.max.y;
 
-    rcContext context(false);
-    std::unique_ptr<rcHeightfield, HeightfieldDeleter> heightfield(rcAllocHeightfield());
+    btsGroundBuildContext context(false);
+    std::unique_ptr<btsGroundBuildHeightfield, HeightfieldDeleter> heightfield(
+        btsGroundBuildAllocHeightfield());
     if (!heightfield
-        || !rcCreateHeightfield(&context,
-                                *heightfield,
-                                config.width,
-                                config.height,
-                                config.bmin,
-                                config.bmax,
-                                config.cs,
-                                config.ch))
+        || !btsGroundBuildCreateHeightfield(&context,
+                                            *heightfield,
+                                            config.width,
+                                            config.height,
+                                            config.bmin,
+                                            config.bmax,
+                                            config.cs,
+                                            config.ch))
         return fail(GroundBuildStatus::allocationFailure, "ground heightfield allocation failed");
 
     const int triangleCount = static_cast<int>(geometryData->indices.size() / 3U);
-    std::vector<unsigned char> areas(static_cast<std::size_t>(triangleCount), RC_NULL_AREA);
-    rcMarkWalkableTriangles(&context,
-                            config.walkableSlopeAngle,
-                            geometryData->vertices.data(),
-                            static_cast<int>(geometryData->vertices.size() / 3U),
-                            geometryData->indices.data(),
-                            triangleCount,
-                            areas.data());
-    if (!rcRasterizeTriangles(&context,
-                              geometryData->vertices.data(),
-                              static_cast<int>(geometryData->vertices.size() / 3U),
-                              geometryData->indices.data(),
-                              areas.data(),
-                              triangleCount,
-                              *heightfield,
-                              settings.spanMergeThreshold))
+    std::vector<unsigned char> areas(static_cast<std::size_t>(triangleCount),
+                                     BTS_GROUND_BUILD_NULL_AREA);
+    btsGroundBuildMarkWalkableTriangles(&context,
+                                        config.walkableSlopeAngle,
+                                        geometryData->vertices.data(),
+                                        static_cast<int>(geometryData->vertices.size() / 3U),
+                                        geometryData->indices.data(),
+                                        triangleCount,
+                                        areas.data());
+    if (!btsGroundBuildRasterizeTriangles(&context,
+                                          geometryData->vertices.data(),
+                                          static_cast<int>(geometryData->vertices.size() / 3U),
+                                          geometryData->indices.data(),
+                                          areas.data(),
+                                          triangleCount,
+                                          *heightfield,
+                                          settings.spanMergeThreshold))
         return fail(GroundBuildStatus::rasterizationFailure,
                     "ground triangle rasterization failed");
 
     std::size_t spans{};
     const std::size_t cellCount = static_cast<std::size_t>(width) * static_cast<std::size_t>(depth);
     for (std::size_t index = 0; index < cellCount; ++index)
-        for (rcSpan* span = heightfield->spans[index]; span; span = span->next)
+        for (btsGroundBuildSpan* span = heightfield->spans[index]; span; span = span->next)
             ++spans;
-    const std::size_t walkable =
-        static_cast<std::size_t>(std::count(areas.begin(), areas.end(), RC_WALKABLE_AREA));
+    const std::size_t walkable = static_cast<std::size_t>(
+        std::count(areas.begin(), areas.end(), BTS_GROUND_BUILD_WALKABLE_AREA));
 
     constexpr std::size_t candidateOversampling = 8U;
     constexpr std::size_t maximumCandidateBudget = 262'144U;
@@ -227,50 +229,56 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
     ground::TraversalLinkBuffer generatedCandidates =
         ground::generateTraversalLinks(*heightfield, config, settings, candidateBudget);
 
-    rcFilterLowHangingWalkableObstacles(&context, config.walkableClimb, *heightfield);
-    rcFilterLedgeSpans(&context, config.walkableHeight, config.walkableClimb, *heightfield);
-    rcFilterWalkableLowHeightSpans(&context, config.walkableHeight, *heightfield);
+    btsGroundBuildFilterLowHangingWalkableObstacles(&context, config.walkableClimb, *heightfield);
+    btsGroundBuildFilterLedgeSpans(
+        &context, config.walkableHeight, config.walkableClimb, *heightfield);
+    btsGroundBuildFilterWalkableLowHeightSpans(&context, config.walkableHeight, *heightfield);
 
-    std::unique_ptr<rcCompactHeightfield, CompactHeightfieldDeleter> compact(
-        rcAllocCompactHeightfield());
+    std::unique_ptr<btsGroundBuildCompactHeightfield, CompactHeightfieldDeleter> compact(
+        btsGroundBuildAllocCompactHeightfield());
     if (!compact
-        || !rcBuildCompactHeightfield(
+        || !btsGroundBuildBuildCompactHeightfield(
             &context, config.walkableHeight, config.walkableClimb, *heightfield, *compact))
         return fail(GroundBuildStatus::allocationFailure,
                     "ground compact heightfield build failed");
     heightfield.reset();
     if ((config.walkableRadius > 0
-         && !rcErodeWalkableArea(&context, config.walkableRadius, *compact))
-        || !rcBuildDistanceField(&context, *compact)
-        || !rcBuildRegions(&context, *compact, 0, config.minRegionArea, config.mergeRegionArea))
+         && !btsGroundBuildErodeWalkableArea(&context, config.walkableRadius, *compact))
+        || !btsGroundBuildBuildDistanceField(&context, *compact)
+        || !btsGroundBuildBuildRegions(
+            &context, *compact, 0, config.minRegionArea, config.mergeRegionArea))
         return fail(GroundBuildStatus::navigationMeshFailure,
                     "ground walkable-region build failed");
 
-    std::unique_ptr<rcContourSet, ContourSetDeleter> contours(rcAllocContourSet());
+    std::unique_ptr<btsGroundBuildContourSet, ContourSetDeleter> contours(
+        btsGroundBuildAllocContourSet());
     if (!contours
-        || !rcBuildContours(
+        || !btsGroundBuildBuildContours(
             &context, *compact, config.maxSimplificationError, config.maxEdgeLen, *contours))
         return fail(GroundBuildStatus::navigationMeshFailure, "ground contour build failed");
-    std::unique_ptr<rcPolyMesh, PolyMeshDeleter> polyMesh(rcAllocPolyMesh());
-    if (!polyMesh || !rcBuildPolyMesh(&context, *contours, config.maxVertsPerPoly, *polyMesh))
+    std::unique_ptr<btsGroundBuildPolyMesh, PolyMeshDeleter> polyMesh(
+        btsGroundBuildAllocPolyMesh());
+    if (!polyMesh
+        || !btsGroundBuildBuildPolyMesh(&context, *contours, config.maxVertsPerPoly, *polyMesh))
         return fail(GroundBuildStatus::navigationMeshFailure, "ground polygon mesh build failed");
-    std::unique_ptr<rcPolyMeshDetail, PolyMeshDetailDeleter> detail(rcAllocPolyMeshDetail());
+    std::unique_ptr<btsGroundBuildPolyMeshDetail, PolyMeshDetailDeleter> detail(
+        btsGroundBuildAllocPolyMeshDetail());
     if (!detail
-        || !rcBuildPolyMeshDetail(&context,
-                                  *polyMesh,
-                                  *compact,
-                                  config.detailSampleDist,
-                                  config.detailSampleMaxError,
-                                  *detail))
+        || !btsGroundBuildBuildPolyMeshDetail(&context,
+                                              *polyMesh,
+                                              *compact,
+                                              config.detailSampleDist,
+                                              config.detailSampleMaxError,
+                                              *detail))
         return fail(GroundBuildStatus::navigationMeshFailure, "ground detail mesh build failed");
 
     for (int index = 0; index < polyMesh->npolys; ++index) {
-        if (polyMesh->areas[index] == RC_WALKABLE_AREA)
+        if (polyMesh->areas[index] == BTS_GROUND_BUILD_WALKABLE_AREA)
             polyMesh->areas[index] = 0;
         if (polyMesh->areas[index] == 0)
             polyMesh->flags[index] = 1;
     }
-    dtNavMeshCreateParams parameters{};
+    btsGroundQueryNavMeshCreateParams parameters{};
     parameters.verts = polyMesh->verts;
     parameters.vertCount = polyMesh->nverts;
     parameters.polys = polyMesh->polys;
@@ -308,27 +316,28 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
 
     unsigned char* navigationData{};
     int navigationDataSize{};
-    if (!dtCreateNavMeshData(&parameters, &navigationData, &navigationDataSize))
+    if (!btsGroundQueryCreateNavMeshData(&parameters, &navigationData, &navigationDataSize))
         return fail(GroundBuildStatus::navigationMeshFailure,
                     "ground navigation data build failed");
 
     auto candidate = std::make_unique<Implementation>();
-    candidate->mesh = dtAllocNavMesh();
+    candidate->mesh = btsGroundQueryAllocNavMesh();
     if (!candidate->mesh) {
-        dtFree(navigationData);
+        btsGroundQueryFree(navigationData);
         return fail(GroundBuildStatus::allocationFailure,
                     "ground navigation mesh allocation failed");
     }
-    if (dtStatusFailed(
-            candidate->mesh->init(navigationData, navigationDataSize, DT_TILE_FREE_DATA))) {
-        dtFree(navigationData);
+    if (btsGroundQueryStatusFailed(candidate->mesh->init(
+            navigationData, navigationDataSize, BTS_GROUND_QUERY_TILE_FREE_DATA))) {
+        btsGroundQueryFree(navigationData);
         return fail(GroundBuildStatus::navigationMeshFailure,
                     "ground navigation mesh initialization failed");
     }
-    candidate->query = dtAllocNavMeshQuery();
+    candidate->query = btsGroundQueryAllocNavMeshQuery();
     const int queryNodes =
         static_cast<int>(std::min<std::size_t>(settings.maximumPathPolygons, 65'535));
-    if (!candidate->query || dtStatusFailed(candidate->query->init(candidate->mesh, queryNodes)))
+    if (!candidate->query
+        || btsGroundQueryStatusFailed(candidate->query->init(candidate->mesh, queryNodes)))
         return fail(GroundBuildStatus::allocationFailure, "ground query allocation failed");
 
     candidate->field = {bounds,
