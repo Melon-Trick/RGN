@@ -91,8 +91,8 @@ public final class NavigationDebugPresenter implements PlatformModule {
     private MovementKeyChord keyChord = MovementKeyChord.idle();
     private NavigationFailureReportPublishedEvent failureReport;
     private double captureProgress;
-    private NavigationDebugLevel level = NavigationDebugLevel.LOW;
-    private NavigationDebugLevel lastVisibleLevel = NavigationDebugLevel.LOW;
+    private NavigationDebugLevel level = NavigationDebugLevel.MEDIUM;
+    private NavigationDebugLevel lastVisibleLevel = NavigationDebugLevel.MEDIUM;
     private boolean sceneDirty = true;
     private WorldScene cachedScene;
 

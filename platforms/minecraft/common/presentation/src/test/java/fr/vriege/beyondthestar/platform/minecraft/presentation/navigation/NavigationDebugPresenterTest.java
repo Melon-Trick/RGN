@@ -47,6 +47,17 @@ import org.junit.jupiter.api.Test;
 
 final class NavigationDebugPresenterTest {
     @Test
+    void startsWithMediumVisualDetail() {
+        NavigationDebugPresenter presenter = new NavigationDebugPresenter();
+
+        assertEquals(NavigationDebugLevel.MEDIUM, presenter.level());
+        assertTrue(presenter.enabled());
+        assertFalse(presenter.toggle());
+        assertTrue(presenter.toggle());
+        assertEquals(NavigationDebugLevel.MEDIUM, presenter.level());
+    }
+
+    @Test
     void projectsNavigationEventsIntoHostIndependentModels() {
         NavigationDebugPresenter presenter = new NavigationDebugPresenter();
         presenter.setLevel(NavigationDebugLevel.MEDIUM);
