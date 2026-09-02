@@ -58,6 +58,62 @@ beyond_the_stars::TriangleSoup makeTraversalStress(int platformCountPerAxis) {
     return beyond_the_stars::TriangleSoup(std::move(triangles));
 }
 
+void appendQuad(std::vector<beyond_the_stars::Triangle>& triangles,
+                beyond_the_stars::Vec3 a,
+                beyond_the_stars::Vec3 b,
+                beyond_the_stars::Vec3 c,
+                beyond_the_stars::Vec3 d) {
+    triangles.push_back({a, b, c});
+    triangles.push_back({a, c, d});
+}
+
+void appendBlock(std::vector<beyond_the_stars::Triangle>& triangles, int x, int y, int z) {
+    using beyond_the_stars::Vec3;
+    const float minimumX = static_cast<float>(x);
+    const float minimumY = static_cast<float>(y);
+    const float minimumZ = static_cast<float>(z);
+    const float maximumX = minimumX + 1.0F;
+    const float maximumY = minimumY + 1.0F;
+    const float maximumZ = minimumZ + 1.0F;
+    const Vec3 bottom00{minimumX, minimumY, minimumZ};
+    const Vec3 bottom10{maximumX, minimumY, minimumZ};
+    const Vec3 bottom11{maximumX, maximumY, minimumZ};
+    const Vec3 bottom01{minimumX, maximumY, minimumZ};
+    const Vec3 top00{minimumX, minimumY, maximumZ};
+    const Vec3 top10{maximumX, minimumY, maximumZ};
+    const Vec3 top11{maximumX, maximumY, maximumZ};
+    const Vec3 top01{minimumX, maximumY, maximumZ};
+    appendQuad(triangles, top00, top10, top11, top01);
+    appendQuad(triangles, bottom00, bottom01, bottom11, bottom10);
+    appendQuad(triangles, bottom00, bottom10, top10, top00);
+    appendQuad(triangles, bottom10, bottom11, top11, top10);
+    appendQuad(triangles, bottom11, bottom01, top01, top11);
+    appendQuad(triangles, bottom01, bottom00, top00, top01);
+}
+
+beyond_the_stars::TriangleSoup makeDenseMinecraftCapture(std::size_t triangleCount) {
+    using beyond_the_stars::Triangle;
+    using beyond_the_stars::Vec3;
+    constexpr int side = 64;
+    std::vector<Triangle> triangles;
+    triangles.reserve(triangleCount);
+    for (int z = 0; triangles.size() + 12U <= triangleCount; ++z) {
+        for (int y = 0; y < side && triangles.size() + 12U <= triangleCount; ++y) {
+            for (int x = 0; x < side && triangles.size() + 12U <= triangleCount; ++x)
+                appendBlock(triangles, x, y, z);
+        }
+    }
+    for (int offset = 0; triangles.size() + 2U <= triangleCount; ++offset) {
+        const float x = static_cast<float>(offset * 2);
+        appendQuad(triangles,
+                   {x, 0.0F, 7.0F},
+                   {x + 1.0F, 0.0F, 7.0F},
+                   {x + 1.0F, 1.0F, 7.0F},
+                   {x, 1.0F, 7.0F});
+    }
+    return beyond_the_stars::TriangleSoup(std::move(triangles));
+}
+
 } // namespace
 
 int main() {
@@ -133,6 +189,26 @@ int main() {
     if (!stressBuild)
         return EXIT_FAILURE;
 
+    constexpr std::size_t minecraftTriangleCount = 250'000;
+    const TriangleSoup minecraftGeometry = makeDenseMinecraftCapture(minecraftTriangleCount);
+    GroundBuildSettings minecraftSettings = settings;
+    minecraftSettings.cellSize = 0.1F;
+    minecraftSettings.cellHeight = 0.1F;
+    minecraftSettings.minimumRegionSize = 1;
+    minecraftSettings.mergedRegionSize = 4;
+    minecraftSettings.maximumTriangles = minecraftTriangleCount;
+    minecraftSettings.maximumCellCount = 12'000'000;
+    GroundNavigationProvider minecraftProvider;
+    const auto minecraftStart = Clock::now();
+    const GroundBuildResult minecraftBuild = minecraftProvider.build(
+        minecraftGeometry, {{0.0F, 0.0F, -1.0F}, {64.0F, 64.0F, 9.0F}}, minecraftSettings);
+    const double minecraftBuildMilliseconds =
+        std::chrono::duration<double, std::milli>(Clock::now() - minecraftStart).count();
+    if (!minecraftBuild || minecraftBuild.field.triangleCount != minecraftTriangleCount)
+        return EXIT_FAILURE;
+    const PathResult minecraftPath =
+        minecraftProvider.findPath({2.0F, 10.0F, 5.0F}, {60.0F, 60.0F, 5.0F}, options);
+
     std::cout << "ground_polygons=" << built.field.polygonCount << '\n'
               << "ground_generated_links=" << built.field.generatedLinkCount << '\n'
               << "ground_build_ms=" << buildMilliseconds << '\n'
@@ -149,6 +225,14 @@ int main() {
               << (stressBuild.field.generatedLinkCount >= stressSettings.maximumGeneratedLinks)
               << '\n'
               << "traversal_stress_build_ms=" << stressBuildMilliseconds << '\n'
+              << "minecraft_250k_triangles=" << minecraftBuild.field.triangleCount << '\n'
+              << "minecraft_250k_spans=" << minecraftBuild.field.spanCount << '\n'
+              << "minecraft_250k_polygons=" << minecraftBuild.field.polygonCount << '\n'
+              << "minecraft_250k_generated_links=" << minecraftBuild.field.generatedLinkCount
+              << '\n'
+              << "minecraft_250k_build_ms=" << minecraftBuildMilliseconds << '\n'
+              << "minecraft_250k_query_success=" << static_cast<bool>(minecraftPath) << '\n'
+              << "minecraft_250k_path_points=" << minecraftPath.path.points.size() << '\n'
               << "checksum=" << checksum << '\n';
-    return succeeded == queryCount ? EXIT_SUCCESS : EXIT_FAILURE;
+    return succeeded == queryCount && minecraftPath ? EXIT_SUCCESS : EXIT_FAILURE;
 }
