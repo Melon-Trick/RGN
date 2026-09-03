@@ -133,7 +133,9 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
         commitTrace(GroundDebugQueryState::corridorFailed);
         return {PathStatus::noPath, {}, "ground query could not find a polygon corridor"};
     }
-    if (corridor[static_cast<std::size_t>(corridorCount - 1)] != goalReference) {
+    const bool partialCorridor =
+        corridor[static_cast<std::size_t>(corridorCount - 1)] != goalReference;
+    if (partialCorridor && !options.search.allowPartial) {
         if (btsGroundQueryStatusDetail(corridorStatus, BTS_GROUND_QUERY_BUFFER_TOO_SMALL)
             || static_cast<std::size_t>(corridorCount) >= corridor.size()) {
             commitTrace(GroundDebugQueryState::budgetExceeded);
@@ -414,8 +416,11 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
     }
     path.length = pathLength(path);
     path.cost = path.length;
-    commitTrace(GroundDebugQueryState::success);
-    return {PathStatus::success, std::move(path), {}};
+    commitTrace(partialCorridor ? GroundDebugQueryState::corridorPartial
+                                : GroundDebugQueryState::success);
+    return {partialCorridor ? PathStatus::partial : PathStatus::success,
+            std::move(path),
+            partialCorridor ? "partial ground path to the nearest reachable frontier" : ""};
 }
 
 GroundDebugSnapshot GroundNavigationProvider::debugSnapshot() const {

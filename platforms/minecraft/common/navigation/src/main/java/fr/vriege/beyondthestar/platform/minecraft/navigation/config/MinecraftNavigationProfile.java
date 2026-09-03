@@ -92,6 +92,7 @@ public final class MinecraftNavigationProfile {
                 .withAgentRadius(config.agentRadius())
                 .withClearance(config.agentRadius() + query.preferredWallMargin(), query.clearanceWeight())
                 .withSmoothing(query.smoothingIterations())
+                .withPartialResults(!geometry.finalTarget())
                 .withMaximumExpandedNodes(query.maximumExpandedNodes());
     }
 }

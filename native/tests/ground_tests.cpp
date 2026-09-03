@@ -158,6 +158,14 @@ int main() {
     }
     ok &= require(disconnectedStepBuild && disconnectedStepPath.status == PathStatus::noPath,
                   "a jump-height ledge must not be misrepresented as walkable ground");
+    QueryOptions partialOptions;
+    partialOptions.search.allowPartial = true;
+    const auto disconnectedPartialPath = disconnectedStepProvider.findPath(
+        {-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 1.0F}, partialOptions);
+    ok &= require(disconnectedPartialPath.status == PathStatus::partial
+                      && !disconnectedPartialPath.path.empty()
+                      && disconnectedPartialPath.path.points.back().position.x < 0.0F,
+                  "Ground must expose a reachable prefix only when partial results are requested");
 
     steppedSettings.maximumGeneratedLinks = 64;
     GroundNavigationProvider steppedProvider;

@@ -296,4 +296,30 @@ public record PathQuery(
                 allowReverse,
                 policy);
     }
+
+    /**
+     * Returns a copy selecting whether the best reachable prefix may be returned.
+     *
+     * @param enabled true to accept a partial route when the requested goal is unreachable
+     * @return modified immutable query
+     */
+    public PathQuery withPartialResults(boolean enabled) {
+        return new PathQuery(
+                start,
+                goal,
+                agentRadius,
+                algorithm,
+                maximumExpandedNodes,
+                preferredClearance,
+                clearanceWeight,
+                maximumInterVolumeGap,
+                enabled,
+                smoothingSubdivisions,
+                initialDirection,
+                minimumTurningRadius,
+                maximumTurnRadiansPerStep,
+                maximumPitchRadians,
+                allowReverse,
+                policy);
+    }
 }
