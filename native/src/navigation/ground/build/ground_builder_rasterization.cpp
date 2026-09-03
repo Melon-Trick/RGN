@@ -108,6 +108,24 @@ static bool addSpan(btsGroundBuildHeightfield& heightfield,
                     const unsigned short min, const unsigned short max,
                     const unsigned char areaID, const int flagMergeThreshold)
 {
+	const int columnIndex = x + z * heightfield.width;
+	btsGroundBuildSpan* const onlySpan = heightfield.spans[columnIndex];
+	if (onlySpan != NULL && onlySpan->next == NULL
+		&& onlySpan->smin <= max && onlySpan->smax >= min)
+	{
+		const unsigned short oldMin = static_cast<unsigned short>(onlySpan->smin);
+		const unsigned short oldMax = static_cast<unsigned short>(onlySpan->smax);
+		const unsigned char oldArea = static_cast<unsigned char>(onlySpan->area);
+		const unsigned short mergedMax = btsGroundBuildMax(oldMax, max);
+		unsigned char mergedArea = areaID;
+		if (btsGroundBuildAbs(static_cast<int>(mergedMax) - static_cast<int>(oldMax)) <= flagMergeThreshold)
+			mergedArea = btsGroundBuildMax(mergedArea, oldArea);
+		onlySpan->smin = btsGroundBuildMin(oldMin, min);
+		onlySpan->smax = mergedMax;
+		onlySpan->area = mergedArea;
+		return true;
+	}
+
 	// Create the new span.
 	btsGroundBuildSpan* newSpan = allocSpan(heightfield);
 	if (newSpan == NULL)
@@ -119,7 +137,6 @@ static bool addSpan(btsGroundBuildHeightfield& heightfield,
 	newSpan->area = areaID;
 	newSpan->next = NULL;
 	
-	const int columnIndex = x + z * heightfield.width;
 	btsGroundBuildSpan* previousSpan = NULL;
 	btsGroundBuildSpan* currentSpan = heightfield.spans[columnIndex];
 	
