@@ -35,6 +35,15 @@ public final class BeyondTheStarsCommandCatalog {
                                                         command.decimal("y"),
                                                         command.decimal("z"))))))
                         .then(CommandSpec.literal("look").executes(command -> navigateLook())))
+                .then(CommandSpec.literal("preview")
+                        .then(CommandSpec.decimal("x")
+                                .then(CommandSpec.decimal("y")
+                                        .then(CommandSpec.decimal("z")
+                                                .executes(command -> preview(
+                                                        command.decimal("x"),
+                                                        command.decimal("y"),
+                                                        command.decimal("z"))))))
+                        .then(CommandSpec.literal("look").executes(command -> previewLook())))
                 .then(CommandSpec.literal("stop").executes(command -> stop()))
                 .then(CommandSpec.literal("debug")
                         .executes(command -> debugStatus())
@@ -85,6 +94,23 @@ public final class BeyondTheStarsCommandCatalog {
             return 0;
         }
         return navigate(hit.getLocation().x, hit.getLocation().y, hit.getLocation().z);
+    }
+
+    private static int preview(double x, double y, double z) {
+        MinecraftNavigation.setDebugLevel(NavigationDebugLevel.HIGH);
+        long request = MinecraftNavigation.previewTo(x, y, z);
+        feedback("BeyondTheStars preview #" + request + " -> " + format(x, y, z) + " (visual only, movement disabled)");
+        return 1;
+    }
+
+    private static int previewLook() {
+        Minecraft minecraft = Minecraft.getInstance();
+        HitResult hit = minecraft.hitResult;
+        if (hit == null || hit.getType() == HitResult.Type.MISS) {
+            feedback("No target under the crosshair");
+            return 0;
+        }
+        return preview(hit.getLocation().x, hit.getLocation().y, hit.getLocation().z);
     }
 
     private static int stop() {

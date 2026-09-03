@@ -31,6 +31,7 @@ import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationFai
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationGeometryEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationMeshDebugEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationQueryDiagnosticsEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationRequestMode;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationRouteEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationStatusEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationStopEvent;
@@ -68,6 +69,7 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
     private int recoveryAttempts;
     private boolean activeSegmentFinal = true;
     private boolean nativeOperationTimedOut;
+    private NavigationRequestMode requestMode = NavigationRequestMode.EXECUTE;
 
     public MinecraftNavigationModule(BeyondTheStars sdk, NativeRouteFollower movement) {
         this(sdk, movement, MinecraftNavigationSettings.defaults(), () -> false);
@@ -131,15 +133,18 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
         nativeOperationTimedOut = false;
         target = event.target();
         arrivalTolerance = event.arrivalTolerance();
+        requestMode = event.mode();
         String detail = recovering
                 ? "recovering route " + recoveryAttempts + "/"
                         + settings.recovery().maximumAttempts()
-                : "capturing loaded world";
+                : requestMode == NavigationRequestMode.PREVIEW
+                        ? "capturing loaded world for preview"
+                        : "capturing loaded world";
         update(publisher, event.sequence(), NavigationPhase.CAPTURING_WORLD, detail);
     }
 
     private void onBlocked(NavigationBlockedEvent event, EventPublisher publisher) {
-        if (target == null || event.requestId() != activeRequest) {
+        if (requestMode != NavigationRequestMode.EXECUTE || target == null || event.requestId() != activeRequest) {
             return;
         }
         movement.clear();
@@ -171,7 +176,8 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                 event.sequence(),
                 NavigationPhase.BUILDING_NAVIGATION,
                 event.geometry().triangleCount() + " triangles");
-        boolean captureDebugSnapshot = debugSnapshotRequested.getAsBoolean();
+        boolean captureDebugSnapshot =
+                requestMode == NavigationRequestMode.PREVIEW || debugSnapshotRequested.getAsBoolean();
         worker.replace(() -> buildAndQuery(request, start, event.geometry(), captureNanos, captureDebugSnapshot));
     }
 
@@ -326,6 +332,16 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
             List<WorldVector> route =
                     movementRoute.stream().map(MovementRoutePoint::position).toList();
             publisher.publish(new NavigationRouteEvent(event.sequence(), activeRequest, route, activeSegmentFinal));
+            if (requestMode == NavigationRequestMode.PREVIEW) {
+                movement.clear();
+                target = null;
+                update(
+                        publisher,
+                        event.sequence(),
+                        NavigationPhase.COMPLETED,
+                        pointCount + " preview points · movement disabled · " + result.performance);
+                return;
+            }
             List<MovementPlanSegment> executionSegments =
                     movement.setPath(path, activeRequest, movementRoute, latestFrame.movementCapabilities());
             publisher.publish(new NavigationExecutionPlanEvent(event.sequence(), activeRequest, executionSegments));
@@ -350,6 +366,7 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
         nativeOperationStartedNanos = 0L;
         activeTriangleCount = 0L;
         nativeOperationTimedOut = false;
+        requestMode = NavigationRequestMode.EXECUTE;
         update(publisher, event.sequence(), NavigationPhase.CANCELLED, "stopped");
     }
 

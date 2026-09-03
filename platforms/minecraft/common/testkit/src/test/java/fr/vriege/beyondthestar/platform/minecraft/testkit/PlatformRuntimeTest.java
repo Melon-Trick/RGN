@@ -6,11 +6,28 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementInte
 import fr.vriege.beyondthestar.platform.minecraft.contract.player.PlayerFrame;
 import fr.vriege.beyondthestar.platform.minecraft.contract.world.WorldVector;
 import fr.vriege.beyondthestar.platform.minecraft.event.movement.MovementActuationEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationRequestMode;
+import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationTargetEvent;
 import fr.vriege.beyondthestar.platform.minecraft.movement.control.MovementControlModule;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformRuntime;
 import org.junit.jupiter.api.Test;
 
 final class PlatformRuntimeTest {
+    @Test
+    void marksPreviewRequestsAsVisualOnly() {
+        EventRecorder<NavigationTargetEvent> output = new EventRecorder<>();
+        PlatformRuntime runtime = PlatformRuntime.builder()
+                .observe(NavigationTargetEvent.class, 0, output)
+                .build();
+        WorldVector target = new WorldVector(12.0, 72.0, -4.0);
+
+        long request = runtime.previewTo(target, 0.35);
+
+        assertEquals(request, output.last().sequence());
+        assertEquals(target, output.last().target());
+        assertEquals(NavigationRequestMode.PREVIEW, output.last().mode());
+    }
+
     @Test
     void routesIntentThroughMovementModuleWithoutGameTypes() {
         EventRecorder<MovementActuationEvent> output = new EventRecorder<>();

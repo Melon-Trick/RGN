@@ -10,6 +10,7 @@ import fr.vriege.beyondthestar.platform.minecraft.event.PlatformEventListener;
 import fr.vriege.beyondthestar.platform.minecraft.event.camera.CameraIntentEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.movement.MovementIntentEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationGeometryEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationRequestMode;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationStopEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationTargetEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.player.PlayerFrameEvent;
@@ -36,8 +37,16 @@ public final class PlatformRuntime {
     }
 
     public long navigateTo(WorldVector target, double arrivalTolerance) {
+        return requestNavigation(target, arrivalTolerance, NavigationRequestMode.EXECUTE);
+    }
+
+    public long previewTo(WorldVector target, double arrivalTolerance) {
+        return requestNavigation(target, arrivalTolerance, NavigationRequestMode.PREVIEW);
+    }
+
+    private long requestNavigation(WorldVector target, double arrivalTolerance, NavigationRequestMode mode) {
         long sequence = nextSequence();
-        events.publish(new NavigationTargetEvent(sequence, target, arrivalTolerance));
+        events.publish(new NavigationTargetEvent(sequence, target, arrivalTolerance, mode));
         return sequence;
     }
 
