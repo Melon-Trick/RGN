@@ -57,7 +57,7 @@ using BuildClock = std::chrono::steady_clock;
                                                           GroundBuildResult& failure) {
     GeometryData data;
     bool exceeded{};
-    geometry.forEachTriangle([&](const Triangle& triangle) {
+    visitGeometryTriangles(geometry, [&](const Triangle& triangle) {
         if (data.indices.size() / 3U >= settings.maximumTriangles
             || data.indices.size() / 3U
                    >= static_cast<std::size_t>(std::numeric_limits<int>::max() / 3)) {

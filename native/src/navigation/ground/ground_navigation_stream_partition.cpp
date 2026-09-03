@@ -113,7 +113,7 @@ PartitionResult partition(const GeometryProvider& geometry,
     bool invalidCoordinate{};
     bool triangleBudgetExceeded{};
     bool referenceBudgetExceeded{};
-    geometry.forEachTriangle([&](const Triangle& triangle) {
+    visitGeometryTriangles(geometry, [&](const Triangle& triangle) {
         if (invalidCoordinate || triangleBudgetExceeded || referenceBudgetExceeded)
             return;
         if (!triangle.a.finite() || !triangle.b.finite() || !triangle.c.finite())

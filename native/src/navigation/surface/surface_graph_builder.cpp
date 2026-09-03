@@ -124,7 +124,7 @@ SurfaceGraphBuildOutput SurfaceGraphBuilder::build(const GeometryProvider& geome
     graph.settings = settings;
     bool exceeded{};
     bool invalid{};
-    geometry.forEachTriangle([&](const Triangle& triangle) {
+    visitGeometryTriangles(geometry, [&](const Triangle& triangle) {
         if (exceeded || invalid)
             return;
         if (graph.patches.size() >= settings.maximumTriangles) {

@@ -3,6 +3,8 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 
 #include <functional>
+#include <span>
+#include <utility>
 
 namespace beyond_the_stars {
 
@@ -22,6 +24,25 @@ public:
     /// Invokes @p visitor once for every triangle exposed by this provider.
     /// @note Thread-safety and geometry snapshot consistency are implementation responsibilities.
     virtual void forEachTriangle(const std::function<void(const Triangle&)>& visitor) const = 0;
+    /// Exposes stable contiguous storage when the provider already owns a materialized snapshot.
+    ///
+    /// Streaming and procedural providers may return std::nullopt. Builders use this capability to
+    /// remove type erasure and one indirect call per triangle from the common in-memory path.
+    [[nodiscard]] virtual std::span<const Triangle> contiguousTriangles() const noexcept {
+        return {};
+    }
 };
+
+/// Visits a geometry snapshot through its zero-overhead bulk path when available.
+template <typename Visitor>
+void visitGeometryTriangles(const GeometryProvider& geometry, Visitor&& visitor) {
+    const std::span<const Triangle> triangles = geometry.contiguousTriangles();
+    if (!triangles.empty()) {
+        for (const Triangle& triangle : triangles)
+            visitor(triangle);
+        return;
+    }
+    geometry.forEachTriangle(std::forward<Visitor>(visitor));
+}
 
 } // namespace beyond_the_stars

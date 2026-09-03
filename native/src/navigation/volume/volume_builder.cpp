@@ -184,7 +184,7 @@ Volume::build(Aabb bounds, const GeometryProvider& geometry, VolumeBuildSettings
     if (!result)
         return result;
     auto& volume = *result.volume;
-    geometry.forEachTriangle([&](const Triangle& triangle) {
+    visitGeometryTriangles(geometry, [&](const Triangle& triangle) {
         if (!triangle.a.finite() || !triangle.b.finite() || !triangle.c.finite())
             return;
         const Aabb triangleBounds = triangle.bounds().expanded(settings.obstaclePadding);

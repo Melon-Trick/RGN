@@ -25,6 +25,9 @@ public:
     }
     /// Visits triangles in insertion order.
     void forEachTriangle(const std::function<void(const Triangle&)>& visitor) const override;
+    [[nodiscard]] std::span<const Triangle> contiguousTriangles() const noexcept override {
+        return std::span<const Triangle>(triangles_);
+    }
 
 private:
     std::vector<Triangle> triangles_;
