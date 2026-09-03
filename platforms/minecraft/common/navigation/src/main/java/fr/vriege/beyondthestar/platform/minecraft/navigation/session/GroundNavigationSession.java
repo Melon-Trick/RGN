@@ -28,6 +28,8 @@ public final class GroundNavigationSession implements AutoCloseable {
     private final BeyondTheStars sdk;
     private NavigationEngine navigation;
     private GroundStream groundStream;
+    private GroundNavigationBuildIdentity retainedIdentity;
+    private float[] retainedWorldTriangles;
     private boolean closed;
 
     public GroundNavigationSession(BeyondTheStars sdk) {
@@ -42,25 +44,33 @@ public final class GroundNavigationSession implements AutoCloseable {
         requireOpen();
 
         float[] worldTriangles = geometry.triangles();
-        float[] nativeTriangles = MinecraftNavigationCoordinates.toNavigationTriangleSoup(worldTriangles);
-        TriangleMesh mesh = new TriangleMesh(nativeTriangles);
         Bounds3 bounds = new Bounds3(toVec3(geometry.minimum()), toVec3(geometry.maximum()));
         GroundNavigationConfig groundConfig = MinecraftNavigationProfile.ground(frame, settings);
         GroundStreamingConfig streamingConfig = streamingPolicy(settings);
+        GroundNavigationBuildIdentity candidateIdentity =
+                GroundNavigationBuildIdentity.capture(worldTriangles, bounds, groundConfig, streamingConfig);
         NavigationEngine activeNavigation = navigation();
 
         GroundStreamingUpdate update;
-        if (groundStream == null) {
-            groundStream = activeNavigation.geometry().groundStream(mesh, bounds, groundConfig, streamingConfig);
-            update = groundStream.lastUpdate();
+        boolean cacheHit = canReuse(candidateIdentity, worldTriangles);
+        if (cacheHit) {
+            update = reusedUpdate(groundStream.lastUpdate(), worldTriangles.length / 9L);
         } else {
-            update = groundStream.synchronize(mesh, bounds, groundConfig, streamingConfig);
+            float[] nativeTriangles = MinecraftNavigationCoordinates.toNavigationTriangleSoup(worldTriangles);
+            TriangleMesh mesh = new TriangleMesh(nativeTriangles);
+            if (groundStream == null) {
+                groundStream = activeNavigation.geometry().groundStream(mesh, bounds, groundConfig, streamingConfig);
+                update = groundStream.lastUpdate();
+            } else {
+                update = groundStream.synchronize(mesh, bounds, groundConfig, streamingConfig);
+            }
+            retainedIdentity = candidateIdentity;
+            retainedWorldTriangles = worldTriangles;
         }
 
         NavigationRegion region = groundStream.region();
         GroundNavigationInfo info = activeNavigation.groundInfo(region);
-        return new PreparedGroundRegion(
-                activeNavigation, region, info, groundConfig, worldTriangles, update, update.rebuiltTileCount() == 0);
+        return new PreparedGroundRegion(activeNavigation, region, info, groundConfig, worldTriangles, update, cacheHit);
     }
 
     @Override
@@ -70,6 +80,8 @@ public final class GroundNavigationSession implements AutoCloseable {
         }
         closed = true;
         groundStream = null;
+        retainedIdentity = null;
+        retainedWorldTriangles = null;
         if (navigation != null) {
             navigation.close();
             navigation = null;
@@ -87,6 +99,30 @@ public final class GroundNavigationSession implements AutoCloseable {
         if (closed) {
             throw new IllegalStateException("ground navigation session is closed");
         }
+    }
+
+    private boolean canReuse(GroundNavigationBuildIdentity candidateIdentity, float[] candidateTriangles) {
+        if (groundStream == null || retainedIdentity == null || retainedWorldTriangles == null) {
+            return false;
+        }
+        GroundStreamingUpdate previous = groundStream.lastUpdate();
+        return previous.pendingRefinementCount() == 0
+                && retainedIdentity.matches(candidateIdentity, retainedWorldTriangles, candidateTriangles);
+    }
+
+    private static GroundStreamingUpdate reusedUpdate(GroundStreamingUpdate previous, long inputTriangleCount) {
+        return new GroundStreamingUpdate(
+                previous.revision(),
+                inputTriangleCount,
+                previous.activeTileCount(),
+                previous.activeTileCount(),
+                0L,
+                0L,
+                0L,
+                0L,
+                0L,
+                0L,
+                0L);
     }
 
     private static GroundStreamingConfig streamingPolicy(MinecraftNavigationSettings settings) {
