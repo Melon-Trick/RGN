@@ -56,13 +56,15 @@ public final class NavigationSettingsStore {
         }
         MinecraftNavigationSettings.Query query = query(values, defaults.query());
         MinecraftNavigationSettings.Agent agent = agent(values, defaults.agent());
+        MinecraftNavigationSettings.Following following = following(values, defaults.following());
         MinecraftNavigationSettings.Recovery recovery = recovery(values, defaults.recovery());
         List<String> warnings = new ArrayList<>(values.warnings());
         if (groundBudgetRaised) {
             warnings.add(
                     "ground.maximum-triangles is below capture.maximum-triangles; using " + capture.maximumTriangles());
         }
-        MinecraftNavigationSettings settings = new MinecraftNavigationSettings(capture, ground, query, agent, recovery);
+        MinecraftNavigationSettings settings =
+                new MinecraftNavigationSettings(capture, ground, query, agent, following, recovery);
         if (migrated) {
             warnings.add("legacy navigation settings migrated to schema-version="
                     + MinecraftNavigationSettings.SCHEMA_VERSION
@@ -74,7 +76,7 @@ public final class NavigationSettingsStore {
 
     private static boolean migrateLegacyDefaults(Properties source) {
         String schema = source.getProperty("schema-version", "").trim();
-        if (!"2".equals(schema) && !"3".equals(schema)) {
+        if (!"2".equals(schema) && !"3".equals(schema) && !"4".equals(schema)) {
             return false;
         }
         MinecraftNavigationSettings defaults = MinecraftNavigationSettings.defaults();
@@ -197,6 +199,16 @@ public final class NavigationSettingsStore {
                         defaults.nativeOperationTimeoutSeconds(),
                         1.0F,
                         300.0F));
+    }
+
+    private static MinecraftNavigationSettings.Following following(
+            TypedProperties values, MinecraftNavigationSettings.Following defaults) {
+        float waypointTolerance =
+                values.decimal("following.waypoint-tolerance", defaults.waypointTolerance(), 0.0F, 16.0F);
+        return new MinecraftNavigationSettings.Following(
+                waypointTolerance,
+                values.decimal("following.look-ahead-distance", defaults.lookAheadDistance(), waypointTolerance, 64.0F),
+                values.decimal("following.slowdown-distance", defaults.slowdownDistance(), 0.01F, 64.0F));
     }
 
     private static void writeDefaults(Path path, MinecraftNavigationSettings settings) throws IOException {

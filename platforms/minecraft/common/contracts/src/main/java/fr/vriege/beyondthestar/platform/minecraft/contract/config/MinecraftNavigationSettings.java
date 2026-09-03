@@ -11,11 +11,16 @@ import java.util.Map;
  * offline replay runner all consume the same immutable snapshot.</p>
  */
 public record MinecraftNavigationSettings(
-        Capture capture, GroundMesh groundMesh, Query query, Agent agent, Recovery recovery) {
-    public static final int SCHEMA_VERSION = 4;
+        Capture capture, GroundMesh groundMesh, Query query, Agent agent, Following following, Recovery recovery) {
+    public static final int SCHEMA_VERSION = 5;
 
     public MinecraftNavigationSettings {
-        if (capture == null || groundMesh == null || query == null || agent == null || recovery == null) {
+        if (capture == null
+                || groundMesh == null
+                || query == null
+                || agent == null
+                || following == null
+                || recovery == null) {
             throw new NullPointerException("Minecraft navigation setting groups must not be null");
         }
         if (groundMesh.maximumTriangles() < capture.maximumTriangles()) {
@@ -25,7 +30,12 @@ public record MinecraftNavigationSettings(
 
     public static MinecraftNavigationSettings defaults() {
         return new MinecraftNavigationSettings(
-                Capture.defaults(), GroundMesh.defaults(), Query.defaults(), Agent.defaults(), Recovery.defaults());
+                Capture.defaults(),
+                GroundMesh.defaults(),
+                Query.defaults(),
+                Agent.defaults(),
+                Following.defaults(),
+                Recovery.defaults());
     }
 
     /** Stable names used by configuration files and failure-report environments. */
@@ -36,6 +46,7 @@ public record MinecraftNavigationSettings(
         groundMesh.appendTo(values);
         query.appendTo(values);
         agent.appendTo(values);
+        following.appendTo(values);
         recovery.appendTo(values);
         return Map.copyOf(values);
     }
@@ -193,6 +204,24 @@ public record MinecraftNavigationSettings(
             values.put("agent.maximum-jerk", Float.toString(maximumJerk));
             values.put("agent.maximum-turn-rate-radians", Float.toString(maximumTurnRateRadians));
             values.put("agent.move-only-in-facing-direction", Boolean.toString(moveOnlyInFacingDirection));
+        }
+    }
+
+    public record Following(float waypointTolerance, float lookAheadDistance, float slowdownDistance) {
+        public Following {
+            requireRange(waypointTolerance, 0.0F, 16.0F, "following.waypoint-tolerance");
+            requireRange(lookAheadDistance, waypointTolerance, 64.0F, "following.look-ahead-distance");
+            requireRange(slowdownDistance, 0.01F, 64.0F, "following.slowdown-distance");
+        }
+
+        public static Following defaults() {
+            return new Following(0.3F, 2.5F, 1.5F);
+        }
+
+        private void appendTo(Map<String, String> values) {
+            values.put("following.waypoint-tolerance", Float.toString(waypointTolerance));
+            values.put("following.look-ahead-distance", Float.toString(lookAheadDistance));
+            values.put("following.slowdown-distance", Float.toString(slowdownDistance));
         }
     }
 

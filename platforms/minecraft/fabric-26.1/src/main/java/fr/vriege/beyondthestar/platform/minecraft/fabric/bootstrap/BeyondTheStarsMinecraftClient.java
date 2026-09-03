@@ -167,7 +167,7 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
             NativeRouteFollower movement = new NativeRouteFollower(
                     sdk,
                     MinecraftPlayerProfile.standard(),
-                    MinecraftPlayerProfile.controller(),
+                    MinecraftPlayerProfile.controller(settings.following()),
                     RouteFollowerConfig.defaults());
             return new NativeComponents(
                     sdk,

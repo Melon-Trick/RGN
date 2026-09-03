@@ -116,6 +116,10 @@ public final class NavigationReplayCaseCodec {
         data.writeFloat(agent.maximumJerk());
         data.writeFloat(agent.maximumTurnRateRadians());
         data.writeBoolean(agent.moveOnlyInFacingDirection());
+        MinecraftNavigationSettings.Following following = settings.following();
+        data.writeFloat(following.waypointTolerance());
+        data.writeFloat(following.lookAheadDistance());
+        data.writeFloat(following.slowdownDistance());
         data.writeInt(settings.recovery().maximumAttempts());
         data.writeFloat(settings.recovery().nativeOperationTimeoutSeconds());
     }
@@ -159,9 +163,12 @@ public final class NavigationReplayCaseCodec {
                 data.readFloat(),
                 data.readFloat(),
                 data.readBoolean());
+        MinecraftNavigationSettings.Following following = schemaVersion >= 3
+                ? new MinecraftNavigationSettings.Following(data.readFloat(), data.readFloat(), data.readFloat())
+                : MinecraftNavigationSettings.Following.defaults();
         MinecraftNavigationSettings.Recovery recovery =
                 new MinecraftNavigationSettings.Recovery(data.readInt(), data.readFloat());
-        return new MinecraftNavigationSettings(capture, ground, query, agent, recovery);
+        return new MinecraftNavigationSettings(capture, ground, query, agent, following, recovery);
     }
 
     private static void writeGeometry(DataOutputStream data, WorldGeometry geometry) throws IOException {

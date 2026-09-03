@@ -2,6 +2,7 @@ package fr.vriege.beyondthestar.platform.minecraft.navigation.config;
 
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
+import fr.vriege.beyondthestar.platform.minecraft.contract.config.MinecraftNavigationSettings;
 import java.util.List;
 
 /** Physical profile calibrated for a standing, sprint-capable vanilla Minecraft player. */
@@ -28,7 +29,8 @@ public final class MinecraftPlayerProfile {
     }
 
     /** Returns follower tolerances suited to discrete block-height transitions. */
-    public static MovementControllerConfig controller() {
-        return new MovementControllerConfig(0.3F, 0.75F, 1.5F);
+    public static MovementControllerConfig controller(MinecraftNavigationSettings.Following settings) {
+        return new MovementControllerConfig(
+                settings.waypointTolerance(), settings.lookAheadDistance(), settings.slowdownDistance());
     }
 }
