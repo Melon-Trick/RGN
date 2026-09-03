@@ -31,7 +31,7 @@ struct SearchNode {
 struct SearchRecord {
     float cost{std::numeric_limits<float>::infinity()};
     std::size_t parent{invalidIndex};
-    Path incomingPath;
+    std::optional<Path> incomingPath;
     bool closed{};
 };
 
@@ -66,6 +66,10 @@ DomainRouteSearchResult interruptionResult(PathStatus status, std::size_t expans
                                             : "multi-domain query deadline exceeded",
             {},
             expansions};
+}
+
+bool usable(const PathEstimate& result) {
+    return result && std::isfinite(result.cost) && result.cost >= 0.0F;
 }
 
 bool usable(const PathResult& result) {
@@ -124,10 +128,10 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
     std::size_t expansions{};
     float bestGoalCost = std::numeric_limits<float>::infinity();
     std::size_t bestGoalNode = invalidIndex;
-    Path bestGoalPath;
+    std::optional<Path> bestGoalPath;
     PathStatus providerFailureStatus{PathStatus::noPath};
     std::string providerFailureMessage;
-    const auto rememberProviderFailure = [&](const PathResult& failure) {
+    const auto rememberProviderFailure = [&](const auto& failure) {
         if (!failure.message.empty()
             && (providerFailureMessage.empty() || failure.status == PathStatus::budgetExceeded)) {
             providerFailureStatus = failure.status;
@@ -154,15 +158,15 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
             continue;
 
         if (currentProvider->bounds().contains(goal)) {
-            PathResult finalPath =
-                currentProvider->findPath(currentNode.position, goal, queryOptions);
+            PathEstimate finalPath =
+                currentProvider->estimatePath(currentNode.position, goal, queryOptions);
             if (finalPath.status == PathStatus::cancelled
                 || finalPath.status == PathStatus::timedOut)
                 return interruptionResult(finalPath.status, expansions);
-            if (usable(finalPath) && current.pathCost + finalPath.path.cost < bestGoalCost) {
-                bestGoalCost = current.pathCost + finalPath.path.cost;
+            if (usable(finalPath) && current.pathCost + finalPath.cost < bestGoalCost) {
+                bestGoalCost = current.pathCost + finalPath.cost;
                 bestGoalNode = current.node;
-                bestGoalPath = std::move(finalPath.path);
+                bestGoalPath = std::move(finalPath.materializedPath);
             } else if (!usable(finalPath))
                 rememberProviderFailure(finalPath);
         }
@@ -175,8 +179,8 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
                 return interruptionResult(*status, expansions);
 
             const OrientedTransition& orientation = graph.orientations()[orientationIndex];
-            PathResult segment =
-                currentProvider->findPath(currentNode.position, orientation.entry, queryOptions);
+            PathEstimate segment =
+                currentProvider->estimatePath(currentNode.position, orientation.entry, queryOptions);
             if (segment.status == PathStatus::cancelled || segment.status == PathStatus::timedOut)
                 return interruptionResult(segment.status, expansions);
             if (!usable(segment)) {
@@ -184,7 +188,7 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
                 continue;
             }
 
-            const float candidate = current.pathCost + segment.path.cost
+            const float candidate = current.pathCost + segment.cost
                                     + distance(orientation.entry, orientation.exit)
                                     + orientation.transition.traversalCost;
             SearchRecord& nextRecord = records[nextNode];
@@ -192,7 +196,7 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
                 continue;
             nextRecord.cost = candidate;
             nextRecord.parent = current.node;
-            nextRecord.incomingPath = std::move(segment.path);
+            nextRecord.incomingPath = std::move(segment.materializedPath);
             pending.push({candidate + distance(nodes[nextNode].position, goal),
                           candidate,
                           nextNode});
@@ -215,12 +219,46 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
 
     DomainRoute route;
     route.goalProvider = nodes[bestGoalNode].provider;
-    route.goalPath = std::move(bestGoalPath);
-    for (std::size_t node = bestGoalNode; records[node].parent != invalidIndex;
-         node = records[node].parent) {
-        route.steps.push_back({nodes[node].orientation, std::move(records[node].incomingPath)});
+    const auto goalProvider = graph.provider(route.goalProvider);
+    if (bestGoalPath) {
+        route.goalPath = std::move(*bestGoalPath);
+    } else {
+        PathResult materializedGoal =
+            goalProvider->findPath(nodes[bestGoalNode].position, goal, queryOptions);
+        if (!usable(materializedGoal))
+            return {materializedGoal.status,
+                    materializedGoal.message.empty() ? "selected goal path could not be materialized"
+                                                     : std::move(materializedGoal.message),
+                    {},
+                    expansions};
+        route.goalPath = std::move(materializedGoal.path);
     }
-    std::reverse(route.steps.begin(), route.steps.end());
+
+    std::vector<std::size_t> selectedNodes;
+    for (std::size_t node = bestGoalNode; records[node].parent != invalidIndex;
+         node = records[node].parent)
+        selectedNodes.push_back(node);
+    std::reverse(selectedNodes.begin(), selectedNodes.end());
+    route.steps.reserve(selectedNodes.size());
+    for (const std::size_t node : selectedNodes) {
+        const std::size_t parent = records[node].parent;
+        std::optional<Path>& cachedPath = records[node].incomingPath;
+        if (!cachedPath) {
+            const OrientedTransition& orientation = graph.orientations()[nodes[node].orientation];
+            const auto sourceProvider = graph.provider(nodes[parent].provider);
+            PathResult materializedSegment =
+                sourceProvider->findPath(nodes[parent].position, orientation.entry, queryOptions);
+            if (!usable(materializedSegment))
+                return {materializedSegment.status,
+                        materializedSegment.message.empty()
+                            ? "selected provider segment could not be materialized"
+                            : std::move(materializedSegment.message),
+                        {},
+                        expansions};
+            cachedPath = std::move(materializedSegment.path);
+        }
+        route.steps.push_back({nodes[node].orientation, std::move(*cachedPath)});
+    }
     return {PathStatus::success, {}, std::move(route), expansions};
 }
 

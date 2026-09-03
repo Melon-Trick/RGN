@@ -11,6 +11,13 @@
 
 namespace beyond_the_stars {
 
+PathEstimate
+INavigationProvider::estimatePath(Vec3 start, Vec3 goal, const QueryOptions& options) const {
+    PathResult result = findPath(start, goal, options);
+    const float cost = result.path.cost;
+    return {result.status, cost, std::move(result.path), std::move(result.message)};
+}
+
 VolumeNavigationProvider::VolumeNavigationProvider(std::shared_ptr<const Volume> volume)
     : volume_(std::move(volume)) {}
 

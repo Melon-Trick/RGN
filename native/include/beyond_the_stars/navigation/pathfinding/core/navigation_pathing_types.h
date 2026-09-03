@@ -6,6 +6,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <limits>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -106,6 +108,19 @@ struct Path {
 struct PathResult {
     PathStatus status{PathStatus::invalidRequest};
     Path path;
+    std::string message;
+    [[nodiscard]] explicit operator bool() const noexcept {
+        return status == PathStatus::success || status == PathStatus::partial;
+    }
+};
+
+/// Lightweight result used while comparing provider-local candidates in a higher-level graph.
+/// Providers may attach an already materialized path when estimating it is not cheaper than
+/// building it; otherwise the selected candidate is materialized exactly once after graph search.
+struct PathEstimate {
+    PathStatus status{PathStatus::invalidRequest};
+    float cost{std::numeric_limits<float>::infinity()};
+    std::optional<Path> materializedPath;
     std::string message;
     [[nodiscard]] explicit operator bool() const noexcept {
         return status == PathStatus::success || status == PathStatus::partial;

@@ -179,6 +179,7 @@ set(BEYONDTHESTARS_NATIVE_RECIPROCAL_AVOIDANCE_SOURCES
 set(BEYONDTHESTARS_NATIVE_GROUND_SOURCES
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_builder.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_provider.cpp"
+      "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_debug.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_stream.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_stream_build.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_query_trace_scope.cpp"

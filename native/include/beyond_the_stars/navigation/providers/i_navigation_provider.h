@@ -27,6 +27,10 @@ public:
     [[nodiscard]] virtual Aabb bounds() const noexcept = 0;
     [[nodiscard]] virtual PathResult
     findPath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const = 0;
+    /// Evaluates one graph-search candidate. The default keeps the complete path so providers
+    /// without a specialized estimator are never queried twice.
+    [[nodiscard]] virtual PathEstimate
+    estimatePath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const;
 };
 
 /// Adapts an immutable volumetric navigation snapshot to INavigationProvider.

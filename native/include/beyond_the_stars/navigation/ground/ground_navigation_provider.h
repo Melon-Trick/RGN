@@ -226,11 +226,15 @@ public:
     /// Explicit off-mesh traversals remain discrete so host adapters can execute them as actions.
     [[nodiscard]] PathResult
     findPath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const override;
+    [[nodiscard]] PathEstimate
+    estimatePath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const override;
     [[nodiscard]] const GroundField& field() const noexcept;
     /// Captures bounded baked-mesh geometry plus the most recent query trace for renderers/tools.
     [[nodiscard]] GroundDebugSnapshot debugSnapshot() const;
 
 private:
+    [[nodiscard]] PathResult
+    findPathInternal(Vec3 start, Vec3 goal, const QueryOptions& options, bool materialize) const;
     struct Implementation;
     std::unique_ptr<Implementation> implementation_;
 };
