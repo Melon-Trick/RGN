@@ -41,6 +41,11 @@ struct TraversalRay {
     std::vector<TraversalRayStep> steps;
 };
 
+struct WalkableSpanIndex {
+    std::vector<std::size_t> offsets;
+    std::vector<const btsGroundBuildSpan*> spans;
+};
+
 [[nodiscard]] bool inside(const btsGroundBuildHeightfield& field, int x, int z) noexcept {
     return x >= 0 && z >= 0 && x < field.width && z < field.height;
 }
@@ -50,6 +55,27 @@ struct TraversalRay {
            || static_cast<int>(span.next->smin) - static_cast<int>(span.smax) >= requiredHeight;
 }
 
+[[nodiscard]] bool isWalkable(const btsGroundBuildSpan& span, int requiredHeight) noexcept {
+    return span.area != BTS_GROUND_BUILD_NULL_AREA && hasHeadroom(span, requiredHeight);
+}
+
+[[nodiscard]] WalkableSpanIndex buildWalkableSpanIndex(const btsGroundBuildHeightfield& field,
+                                                       int requiredHeight) {
+    WalkableSpanIndex result;
+    const std::size_t columnCount =
+        static_cast<std::size_t>(field.width) * static_cast<std::size_t>(field.height);
+    result.offsets.reserve(columnCount + 1U);
+    result.offsets.push_back(0);
+    for (std::size_t column = 0; column < columnCount; ++column) {
+        for (const btsGroundBuildSpan* span = field.spans[column]; span; span = span->next) {
+            if (isWalkable(*span, requiredHeight))
+                result.spans.push_back(span);
+        }
+        result.offsets.push_back(result.spans.size());
+    }
+    return result;
+}
+
 [[nodiscard]] float surfaceHeight(const btsGroundBuildHeightfield& field,
                                   const btsGroundBuildConfig& config,
                                   const btsGroundBuildSpan& span) noexcept {
@@ -57,6 +83,7 @@ struct TraversalRay {
 }
 
 [[nodiscard]] const btsGroundBuildSpan* nearestWalkableSpan(const btsGroundBuildHeightfield& field,
+                                                            const WalkableSpanIndex& walkable,
                                                             const btsGroundBuildConfig& config,
                                                             int x,
                                                             int z,
@@ -66,10 +93,10 @@ struct TraversalRay {
         return nullptr;
     const btsGroundBuildSpan* result{};
     float bestDifference = maximumDifference + config.ch;
-    for (const btsGroundBuildSpan* span = field.spans[x + z * field.width]; span;
-         span = span->next) {
-        if (span->area == BTS_GROUND_BUILD_NULL_AREA || !hasHeadroom(*span, config.walkableHeight))
-            continue;
+    const std::size_t column = static_cast<std::size_t>(x + z * field.width);
+    for (std::size_t index = walkable.offsets[column]; index < walkable.offsets[column + 1U];
+         ++index) {
+        const btsGroundBuildSpan* span = walkable.spans[index];
         const float difference = std::abs(surfaceHeight(field, config, *span) - height);
         if (difference <= maximumDifference && difference < bestDifference) {
             result = span;
@@ -144,6 +171,7 @@ buildAgentFootprint(float agentRadius, float cellSize, int fieldWidth) {
 }
 
 [[nodiscard]] bool hasContinuousGroundRoute(const btsGroundBuildHeightfield& field,
+                                            const WalkableSpanIndex& walkable,
                                             const btsGroundBuildConfig& config,
                                             int startX,
                                             int startZ,
@@ -162,12 +190,14 @@ buildAgentFootprint(float agentRadius, float cellSize, int fieldWidth) {
         const int x = startX + static_cast<int>(std::lround(static_cast<float>(deltaX) * progress));
         const int z = startZ + static_cast<int>(std::lround(static_cast<float>(deltaZ) * progress));
         if (x != previousX && z != previousZ) {
-            if (!nearestWalkableSpan(field, config, x, previousZ, height, maximumClimb)
-                || !nearestWalkableSpan(field, config, previousX, z, height, maximumClimb))
+            if (!nearestWalkableSpan(
+                    field, walkable, config, x, previousZ, height, maximumClimb)
+                || !nearestWalkableSpan(
+                    field, walkable, config, previousX, z, height, maximumClimb))
                 return false;
         }
         const btsGroundBuildSpan* surface =
-            nearestWalkableSpan(field, config, x, z, height, maximumClimb);
+            nearestWalkableSpan(field, walkable, config, x, z, height, maximumClimb);
         if (!surface)
             return false;
         height = surfaceHeight(field, config, *surface);
@@ -334,6 +364,8 @@ TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heig
         buildTraversalRays(maximumDistanceCells, config.cs, settings.maximumJumpDistance);
     const auto agentFootprint =
         buildAgentFootprint(settings.agentRadius, config.cs, heightfield.width);
+    const WalkableSpanIndex walkable =
+        buildWalkableSpanIndex(heightfield, config.walkableHeight);
 
     const auto appendDirected = [&](int x,
                                     int z,
@@ -374,6 +406,7 @@ TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heig
         const float firstHeight = surfaceHeight(heightfield, config, first);
         const float secondHeight = surfaceHeight(heightfield, config, second);
         if (hasContinuousGroundRoute(heightfield,
+                                     walkable,
                                      config,
                                      x,
                                      z,
@@ -421,12 +454,11 @@ TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heig
 
     for (int z = 0; z < heightfield.height; ++z) {
         for (int x = 0; x < heightfield.width; ++x) {
-            for (const btsGroundBuildSpan* start = heightfield.spans[x + z * heightfield.width];
-                 start;
-                 start = start->next) {
-                if (start->area == BTS_GROUND_BUILD_NULL_AREA
-                    || !hasHeadroom(*start, config.walkableHeight))
-                    continue;
+            const std::size_t startColumn = static_cast<std::size_t>(x + z * heightfield.width);
+            for (std::size_t startIndex = walkable.offsets[startColumn];
+                 startIndex < walkable.offsets[startColumn + 1U];
+                 ++startIndex) {
+                const btsGroundBuildSpan* start = walkable.spans[startIndex];
                 const float startHeight = surfaceHeight(heightfield, config, *start);
                 for (const TraversalRay& ray : traversalRays) {
                     // A traversal link is only useful when the ray leaves the
@@ -434,6 +466,7 @@ TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heig
                     // terrain-interior work before any long ray or swept-agent
                     // trajectory test is performed.
                     if (nearestWalkableSpan(heightfield,
+                                            walkable,
                                             config,
                                             x + ray.firstOffsetX,
                                             z + ray.firstOffsetZ,
@@ -451,13 +484,12 @@ TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heig
                             continue;
 
                         bool accepted{};
-                        for (const btsGroundBuildSpan* target =
-                                 heightfield.spans[targetX + targetZ * heightfield.width];
-                             target;
-                             target = target->next) {
-                            if (target->area == BTS_GROUND_BUILD_NULL_AREA
-                                || !hasHeadroom(*target, config.walkableHeight))
-                                continue;
+                        const std::size_t targetColumn =
+                            static_cast<std::size_t>(targetX + targetZ * heightfield.width);
+                        for (std::size_t targetIndex = walkable.offsets[targetColumn];
+                             targetIndex < walkable.offsets[targetColumn + 1U];
+                             ++targetIndex) {
+                            const btsGroundBuildSpan* target = walkable.spans[targetIndex];
                             accepted =
                                 considerPair(x, z, *start, targetX, targetZ, *target) || accepted;
                         }
