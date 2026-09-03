@@ -1,6 +1,7 @@
 #include <beyond_the_stars/navigation/navigation.h>
 
 #include <chrono>
+#include <cstddef>
 #include <cstdlib>
 #include <iostream>
 #include <ratio>
@@ -8,6 +9,8 @@
 #include <vector>
 
 namespace {
+
+constexpr std::size_t queryRepetitions = 32U;
 
 std::vector<beyond_the_stars::Triangle> makeGeometry() {
     using beyond_the_stars::Triangle;
@@ -92,13 +95,22 @@ int main() {
     }
     stream.waitForRefinement();
 
-    const auto queryStarted = Clock::now();
-    const PathResult path = stream.findPath({2.0F, 2.0F, 0.0F}, {498.0F, 248.0F, 0.0F});
-    const double queryMilliseconds = milliseconds(queryStarted);
-    if (!path) {
-        std::cerr << "stream query failed: " << path.message << '\n';
-        return EXIT_FAILURE;
+    std::size_t queryChecksum{};
+    std::size_t pathPointCount{};
+    const auto queriesStarted = Clock::now();
+    for (std::size_t repetition = 0; repetition < queryRepetitions; ++repetition) {
+        const PathResult path =
+            stream.findPath({2.0F, 2.0F, 0.0F}, {498.0F, 248.0F, 0.0F});
+        if (!path) {
+            std::cerr << "stream query failed: " << path.message << '\n';
+            return EXIT_FAILURE;
+        }
+        pathPointCount = path.path.points.size();
+        queryChecksum += pathPointCount + path.path.expandedNodes;
     }
+    const double queryTotalMilliseconds = milliseconds(queriesStarted);
+    const double queryAverageMilliseconds =
+        queryTotalMilliseconds / static_cast<double>(queryRepetitions);
 
     std::cout << "triangles=" << cold.inputTriangleCount << '\n'
               << "tiles=" << cold.activeTileCount << '\n'
@@ -114,7 +126,10 @@ int main() {
               << "warm_rebuilt_tiles=" << warm.rebuiltTileCount << '\n'
               << "dirty_sync_ms=" << dirtyMilliseconds << '\n'
               << "dirty_rebuilt_tiles=" << dirty.rebuiltTileCount << '\n'
-              << "query_ms=" << queryMilliseconds << '\n'
-              << "path_points=" << path.path.points.size() << '\n';
+              << "query_repetitions=" << queryRepetitions << '\n'
+              << "query_total_ms=" << queryTotalMilliseconds << '\n'
+              << "query_average_ms=" << queryAverageMilliseconds << '\n'
+              << "path_points=" << pathPointCount << '\n'
+              << "query_checksum=" << queryChecksum << '\n';
     return EXIT_SUCCESS;
 }
