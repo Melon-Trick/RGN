@@ -83,6 +83,29 @@ public:
         return {beyond_the_stars::PathStatus::noPath, {}, "precise provider extraction failure"};
     }
 };
+
+class PartialBridgeProvider final : public beyond_the_stars::INavigationProvider {
+public:
+    beyond_the_stars::NavDomain domain() const noexcept override {
+        return beyond_the_stars::navigation_domains::ground;
+    }
+    bool valid() const noexcept override {
+        return true;
+    }
+    beyond_the_stars::Aabb bounds() const noexcept override {
+        return {{-10.0F, -2.0F, -2.0F}, {0.0F, 2.0F, 2.0F}};
+    }
+    beyond_the_stars::PathResult findPath(beyond_the_stars::Vec3 start,
+                                          beyond_the_stars::Vec3,
+                                          const beyond_the_stars::QueryOptions&) const override {
+        using namespace beyond_the_stars;
+        Path path;
+        path.points = {{start, 303, {}}, {{start.x + 1.0F, start.y, start.z}, 303, {}}};
+        path.length = 1.0F;
+        path.cost = 1.0F;
+        return {PathStatus::partial, std::move(path), "mock frontier before transition"};
+    }
+};
 } // namespace
 
 int main() {
@@ -253,6 +276,58 @@ int main() {
     ok &= require(failingProvider && providerFailure.query.status == PathStatus::noPath
                       && providerFailure.query.message == "precise provider extraction failure",
                   "multi-domain failures must preserve the provider's actionable diagnostic");
+
+    MultiDomainPlanner disconnectedPlanner;
+    const auto disconnectedStart = disconnectedPlanner.registerProvider(
+        std::make_shared<BoxProvider>(navigation_domains::ground,
+                                      Aabb{{-10.0F, -2.0F, -2.0F}, {-1.0F, 2.0F, 2.0F}},
+                                      501,
+                                      1,
+                                      1.0F));
+    const auto disconnectedGoal = disconnectedPlanner.registerProvider(
+        std::make_shared<BoxProvider>(navigation_domains::ground,
+                                      Aabb{{1.0F, -2.0F, -2.0F}, {10.0F, 2.0F, 2.0F}},
+                                      502,
+                                      1,
+                                      1.0F));
+    QueryOptions allowDisconnectedPartial;
+    allowDisconnectedPartial.search.allowPartial = true;
+    const auto disconnectedPartial = disconnectedPlanner.findPath(
+        {-9.0F, 0.0F, 0.0F}, {9.0F, 0.0F, 0.0F}, allowDisconnectedPartial);
+    ok &= require(disconnectedStart && disconnectedGoal
+                      && disconnectedPartial.query.status == PathStatus::partial
+                      && disconnectedPartial.query.path.points.size() == 2
+                      && disconnectedPartial.query.path.points.back().position.x == -1.0F,
+                  "a streamed query must progress to a reachable local frontier when the distant "
+                  "provider graph is not connected yet");
+
+    MultiDomainPlanner partialBridgePlanner;
+    const auto partialSource =
+        partialBridgePlanner.registerProvider(std::make_shared<PartialBridgeProvider>());
+    const auto partialDestination = partialBridgePlanner.registerProvider(
+        std::make_shared<BoxProvider>(navigation_domains::ground,
+                                      Aabb{{0.0F, -2.0F, -2.0F}, {10.0F, 2.0F, 2.0F}},
+                                      404,
+                                      1,
+                                      1.0F));
+    if (!partialSource || !partialDestination)
+        return EXIT_FAILURE;
+    NavDomainTransition unreachableBridge;
+    unreachableBridge.fromProvider = *partialSource;
+    unreachableBridge.toProvider = *partialDestination;
+    unreachableBridge.entry = {-0.1F, 0.0F, 0.0F};
+    unreachableBridge.exit = {0.1F, 0.0F, 0.0F};
+    unreachableBridge.bidirectional = false;
+    const auto unreachableBridgeId = partialBridgePlanner.addTransition(unreachableBridge);
+    QueryOptions allowPartialBridge;
+    allowPartialBridge.search.allowPartial = true;
+    const auto partialBridge =
+        partialBridgePlanner.findPath({-9.0F, 0.0F, 0.0F}, {9.0F, 0.0F, 0.0F}, allowPartialBridge);
+    ok &= require(unreachableBridgeId && partialBridge.query.status == PathStatus::partial
+                      && partialBridge.query.path.points.size() == 2
+                      && partialBridge.query.path.points.back().position.x < -1.0F,
+                  "a partial provider path must stop at its real frontier without a fabricated "
+                  "inter-provider bridge");
     ok &= require(planner.unregisterProvider(*volume) && planner.transitions().empty()
                       && !planner.provider(*volume),
                   "unregistering a provider must remove its dangling transitions");

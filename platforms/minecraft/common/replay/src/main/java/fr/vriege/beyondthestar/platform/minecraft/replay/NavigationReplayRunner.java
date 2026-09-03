@@ -17,6 +17,7 @@ import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.platform.minecraft.contract.capture.WorldGeometry;
 import fr.vriege.beyondthestar.platform.minecraft.diagnostics.model.NavigationReplayCase;
 import fr.vriege.beyondthestar.platform.minecraft.navigation.config.MinecraftNavigationProfile;
+import fr.vriege.beyondthestar.platform.minecraft.navigation.following.MinecraftRouteCompiler;
 import fr.vriege.beyondthestar.platform.minecraft.navigation.session.GroundNavigationSession;
 import fr.vriege.beyondthestar.platform.minecraft.world.coordinate.MinecraftNavigationCoordinates;
 import java.util.ArrayList;
@@ -71,6 +72,10 @@ public final class NavigationReplayRunner {
                     agent.navigate(MinecraftNavigationProfile.query(
                             replayCase.playerFrame(), geometry, config, replayCase.settings()));
                     try (NavigationPath path = agent.route()) {
+                        MinecraftRouteCompiler.CompiledRoute compiled = MinecraftRouteCompiler.compile(
+                                path,
+                                config.agentRadius(),
+                                replayCase.playerFrame().movementCapabilities());
                         return new NavigationReplayResult(
                                 true,
                                 "SUCCESS",
@@ -79,6 +84,7 @@ public final class NavigationReplayRunner {
                                 info.polygonCount(),
                                 info.generatedLinkCount(),
                                 path.pointCount(),
+                                compiled.executionPlan().segments().size(),
                                 prepared.cacheHit(),
                                 buildMilliseconds,
                                 elapsedMilliseconds(queryStarted));
@@ -154,6 +160,7 @@ public final class NavigationReplayRunner {
                 triangleCount,
                 polygonCount,
                 generatedLinkCount,
+                0L,
                 0L,
                 cacheHit,
                 buildMilliseconds,

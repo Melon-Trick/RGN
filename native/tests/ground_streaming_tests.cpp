@@ -133,5 +133,26 @@ int main() {
     ok &= require(sparse && sparse.activeTileCount == 2,
                   "sparse authoritative ranges must not allocate or reject every empty tile");
 
+    std::vector<Triangle> erodedTriangles;
+    for (int x = 0; x < 8; ++x) {
+        for (int y = 0; y < 8; ++y)
+            appendQuad(erodedTriangles, static_cast<float>(x), static_cast<float>(y));
+    }
+    appendQuad(erodedTriangles, 16.0F, 0.0F);
+    TriangleSoup erodedGeometry(erodedTriangles);
+    GroundBuildSettings erodedBuild = build;
+    erodedBuild.agentRadius = 0.75F;
+    GroundNavigationStream erodedStream;
+    const Aabb erodedBounds{{0.0F, 0.0F, -1.0F}, {24.0F, 8.0F, 2.0F}};
+    const GroundStreamingUpdate eroded =
+        erodedStream.synchronize(erodedGeometry, erodedBounds, erodedBuild, sparseSettings);
+    ok &= require(eroded && erodedStream.valid() && eroded.activeTileCount == 1,
+                  "an eroded empty edge tile must not reject the navigable streaming snapshot");
+    const GroundStreamingUpdate erodedWarm =
+        erodedStream.synchronize(erodedGeometry, erodedBounds, erodedBuild, sparseSettings);
+    ok &= require(erodedWarm && erodedWarm.rebuiltTileCount == 0
+                      && erodedWarm.unchangedTileCount > erodedWarm.activeTileCount,
+                  "an eroded empty edge tile must remain cached across identical snapshots");
+
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

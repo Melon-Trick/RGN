@@ -73,6 +73,8 @@ struct GroundBuildSettings {
 /// Outcome of ground-field and navigation-mesh construction.
 enum class GroundBuildStatus {
     success,
+    /// Valid geometry produced no walkable polygon for this agent and build configuration.
+    emptySurface,
     invalidInput,
     budgetExceeded,
     allocationFailure,

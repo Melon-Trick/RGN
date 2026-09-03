@@ -1,5 +1,6 @@
 import fr.vriege.beyondthestar.buildlogic.NativeLibraryJvmArgument
 import fr.vriege.beyondthestar.buildlogic.NavigationReplayArguments
+import fr.vriege.beyondthestar.buildlogic.NavigationReplayCorpusArguments
 import org.gradle.api.tasks.JavaExec
 
 plugins {
@@ -10,11 +11,13 @@ dependencies {
     implementation(project(":common:contracts"))
     implementation(project(":common:diagnostics"))
     implementation(project(":common:navigation"))
+    implementation(project(":common:movement"))
     implementation(project(":common:world"))
     implementation("fr.vriege.beyondthestar:navigation:0.2.0-SNAPSHOT")
 }
 
 val selectedReplayCase = providers.gradleProperty("replayCase")
+val selectedReplayCorpus = providers.gradleProperty("replayCorpus")
 val selectedReplayRepetitions = providers.gradleProperty("replayRepetitions")
 val selectedNativeLibrary = providers.gradleProperty("nativeLibrary")
     .orElse(providers.environmentVariable("BEYOND_THE_STARS_MINECRAFT_NATIVE_LIBRARY"))
@@ -28,6 +31,20 @@ tasks.register<JavaExec>("runCase") {
     argumentProviders.add(objects.newInstance(NavigationReplayArguments::class.java).apply {
         getReplayCase().set(selectedReplayCase)
         getRepetitions().set(selectedReplayRepetitions.orElse("1"))
+    })
+    jvmArgumentProviders.add(objects.newInstance(NativeLibraryJvmArgument::class.java).apply {
+        getLibraryPath().set(selectedNativeLibrary)
+    })
+}
+
+tasks.register<JavaExec>("runCorpus") {
+    group = "verification"
+    description = "Replays every captured .btscase in a directory and validates host executability."
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("fr.vriege.beyondthestar.platform.minecraft.replay.NavigationReplayCorpusCommand")
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+    argumentProviders.add(objects.newInstance(NavigationReplayCorpusArguments::class.java).apply {
+        getReplayCorpus().set(selectedReplayCorpus)
     })
     jvmArgumentProviders.add(objects.newInstance(NativeLibraryJvmArgument::class.java).apply {
         getLibraryPath().set(selectedNativeLibrary)

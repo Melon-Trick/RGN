@@ -40,6 +40,7 @@ public final class NavigationReplayCommand {
         System.out.printf(Locale.ROOT, "%spolygons=%d%n", prefix, result.polygonCount());
         System.out.printf(Locale.ROOT, "%sgenerated_links=%d%n", prefix, result.generatedLinkCount());
         System.out.printf(Locale.ROOT, "%spath_points=%d%n", prefix, result.pathPointCount());
+        System.out.printf(Locale.ROOT, "%sexecutable_segments=%d%n", prefix, result.executableSegmentCount());
         System.out.printf(Locale.ROOT, "%scache_hit=%s%n", prefix, result.cacheHit());
         System.out.printf(Locale.ROOT, "%sbuild_ms=%.3f%n", prefix, result.buildMilliseconds());
         System.out.printf(Locale.ROOT, "%squery_ms=%.3f%n", prefix, result.queryMilliseconds());

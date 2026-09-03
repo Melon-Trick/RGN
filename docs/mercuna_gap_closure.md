@@ -1,6 +1,6 @@
 # Fermeture des écarts fonctionnels du noyau
 
-État vérifié le 29 août 2026. Cette matrice compare les capacités du noyau
+État vérifié le 4 septembre 2026. Cette matrice compare les capacités du noyau
 engine-agnostic de BeyondTheStars aux catégories publiques de Mercuna. Elle ne
 prétend pas remplacer les années de validation terrain d'un produit commercial.
 
@@ -16,6 +16,53 @@ prétend pas remplacer les années de validation terrain d'un produit commercial
 | Avoidance | ORCA et context steering, contraintes murales, formes directionnelles, exclusions dirigées, groupes, obstacles stationnaires/cinématiques et récupération de blocage | `avoidance` |
 | Résolution | Régions non chevauchantes possédant chacune leur taille de voxel, assemblées dans une seule requête multi-volume | `spatial-runtime` |
 | Produit | ABI C/C++, plugins, simulateur et diagnostics renderer-independent. L'outil interactif de validation visuelle constitue l'étape suivante explicitement séparée | `core-api`, `c-api`, `plugin-host`, `production-runtime` |
+
+## Techniques publiques suivies explicitement
+
+Cette liste est le contrat de couverture du projet. Une optimisation Ground ne
+doit jamais faire disparaître silencieusement une autre famille :
+
+| Technique exposée ou discutée | Oracle de correction | Mesure dédiée |
+|---|---|---|
+| Hybride recherche spatiale hiérarchique + polymesh | `ground`, `ground-streaming` | `ground-navigation`, `ground-streaming` |
+| Régions/tuiles persistantes, streaming, fusion et retrait | `ground-streaming`, `spatial-runtime` | `ground-streaming`, `world-state` |
+| Rebuild local des zones sales et de leurs bordures | `ground-streaming` | `ground-streaming` |
+| Graphe hiérarchique de portails entre régions | `ground-streaming`, `multi-domain` | `multi-domain`, `ground-streaming` |
+| Publication grossière puis affinage atomique | `ground-streaming` | `ground-streaming` |
+| Routes partielles arrêtées au vrai frontier | `ground`, `multi-domain` | `ground-scenarios` |
+| Steps, sauts diagonaux, gaps, drops et liens automatiques | `ground` | `ground-scenarios`, `ground-navigation` |
+| Filtres de requête et coûts configurables | `pathfinding`, `ground`, `plugin-host` | `navigation-pipeline`, `registry-pipeline` |
+| SVO/octree sparse, plusieurs rayons et plusieurs résolutions | `pathfinding`, `spatial-runtime` | `volume-query`, `runtime-scalability` |
+| Seeds de navigation et pruning des composantes inaccessibles | `volume`, `pathfinding` | `volume-query` |
+| Invokers et génération bornée autour des agents/corridors prioritaires | `surface-navigation`, intégration Minecraft | `surface-navigation`, `ground-streaming` |
+| Chunks précalculés, chargement/fusion/retrait et deltas runtime | `spatial-runtime`, `ground-streaming` | `production-runtime`, `world-state` |
+| Un même graphe pour plusieurs tailles d'agent via clearance | `clearance`, `pathfinding` | `clearance`, `navigation-pipeline` |
+| Ground ↔ Surface ↔ Volume et transitions spéciales | `multi-domain`, `surface-navigation` | `multi-domain`, `navigation-engine` |
+| Obstacles dynamiques, ORCA et context steering | `avoidance`, `spatial-runtime` | `avoidance`, `advanced-runtime` |
+| Trajectoires lissées, look-ahead et anticipation | `trajectory-shape`, `movement-controller` | `trajectory`, `advanced-runtime` |
+| Chemins légers immuables interrogeables depuis les workers | `navigator`, ABI C/Java | `production-runtime`, `navigation-engine` |
+| Cibles mobiles, direction d'arrivée et retargeting sans reconstruction globale | `trajectory-shape`, `navigator` | `trajectory`, `advanced-runtime` |
+| Repères/mondes mobiles et retargeting | `spatial-runtime`, `trajectory-shape` | `advanced-runtime` |
+| Requêtes asynchrones, annulation, deadlines et budgets | `navigator`, `spatial-runtime` | `production-runtime` |
+| Déterminisme des builds et des routes | `ground`, `ground-streaming`, `pathfinding` | `ground-scenarios`, `snapshot-cow` |
+| Diagnostics geometry → heightfield → regions → contours → polymesh → detail → links → query | `ground`, ABI Java | `ground-navigation`, `ground-streaming` |
+| Mémoire compacte, snapshots COW et chemins légers thread-safe | `world-state`, `snapshot-cow` | `snapshot-cow`, `production-runtime` |
+
+Les fichiers de baseline acceptent désormais des invariants exécutables (`==`,
+`<=`, `>=`). Une simple mesure historique reste une télémétrie ; elle ne peut
+plus être confondue avec une preuve de correction. Le benchmark
+`ground-scenarios` exécute notamment 54 scénarios sur une matrice de résolutions
+et de rayons, avec montée, descente, refus, résultat partiel, déterminisme et
+validation de l'enveloppe physique.
+
+Références publiques vérifiées : [Ground Navigation Features](https://mercuna.com/ground-navigation/features/),
+[UE5 User Guide](https://mercuna.com/documentation/unreal-user-guide/) et
+[Mercuna 3.6](https://mercuna.com/mercuna-navigation-v3-6/). Elles documentent
+notamment le graphe hybride quadtree/polymesh, le streaming, l'octree sparse,
+les invokers, le look-ahead, les modifiers, les liens de drop automatiques, les
+filtres et les vues intermédiaires de build. Elles ne documentent pas leur
+pipeline interne de tests ; les oracles de rejeu ci-dessus sont donc notre
+propre exigence d'ingénierie, pas une affirmation sur leur QA privée.
 
 ## Limites assumées
 

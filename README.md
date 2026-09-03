@@ -183,6 +183,7 @@ cmake --build --preset native-benchmark
 ./build/native-performance/native/benchmarks/beyond-the-stars.navigation-engine-benchmark
 ./build/native-performance/native/benchmarks/beyond-the-stars.trajectory-benchmark
 ./build/native-performance/native/benchmarks/beyond-the-stars.advanced-runtime-benchmark
+./build/native-performance/native/benchmarks/beyond-the-stars.ground-scenarios-benchmark
 ```
 
 The production-runtime benchmark measures checksummed archive round-trips,
@@ -240,7 +241,10 @@ by both saved-suite runners. Every executable is also a correctness contract;
 the optimized `benchmark-contracts` CI job runs all of them on every push, and
 the weekly soak repeats the same Release verification. Timing values below and
 under `test/benchmarks/baselines` are dated observations rather than evergreen
-performance claims.
+performance claims. Baseline entries using plain `key=value` are telemetry-only;
+`key==value`, `key<=value` and `key>=value` are executable contracts. This keeps
+machine-dependent timing samples separate from deterministic correctness and
+reviewed performance budgets.
 
 Catalogs, correctness thresholds, reference-machine metadata and reviewed
 outputs are versioned under `test/benchmarks`. Generated runs remain separate

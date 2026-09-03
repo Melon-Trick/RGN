@@ -75,7 +75,8 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
 PathEstimate
 GroundNavigationProvider::estimatePath(Vec3 start, Vec3 goal, const QueryOptions& options) const {
     PathResult result = findPathInternal(start, goal, options, false);
-    return {result.status, result.path.cost, std::nullopt, std::move(result.message)};
+    const Vec3 endpoint = result.path.points.empty() ? start : result.path.points.back().position;
+    return {result.status, result.path.cost, endpoint, std::nullopt, std::move(result.message)};
 }
 
 PathResult GroundNavigationProvider::findPathInternal(Vec3 start,

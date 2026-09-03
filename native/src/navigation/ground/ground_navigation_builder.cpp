@@ -331,6 +331,21 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
         || !btsGroundBuildBuildPolyMesh(&context, *contours, config.maxVertsPerPoly, *polyMesh))
         return fail(GroundBuildStatus::navigationMeshFailure, "ground polygon mesh build failed");
     timings.polygonMeshNanoseconds = elapsedNanoseconds(polygonMeshStarted);
+    if (polyMesh->npolys == 0) {
+        timings.totalNanoseconds = elapsedNanoseconds(buildStarted);
+        GroundField field{bounds,
+                          width,
+                          depth,
+                          static_cast<std::size_t>(triangleCount),
+                          walkable,
+                          spans,
+                          0U,
+                          0U,
+                          timings};
+        return {GroundBuildStatus::emptySurface,
+                field,
+                "geometry produced no walkable Ground polygons"};
+    }
     const auto detailMeshStarted = BuildClock::now();
     std::unique_ptr<btsGroundBuildPolyMeshDetail, PolyMeshDetailDeleter> detail(
         btsGroundBuildAllocPolyMeshDetail());
@@ -393,7 +408,11 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
     int navigationDataSize{};
     if (!btsGroundQueryCreateNavMeshData(&parameters, &navigationData, &navigationDataSize))
         return fail(GroundBuildStatus::navigationMeshFailure,
-                    "ground navigation data build failed");
+                    "ground navigation data build failed: polygons="
+                        + std::to_string(parameters.polyCount)
+                        + ", vertices=" + std::to_string(parameters.vertCount)
+                        + ", detail-triangles=" + std::to_string(parameters.detailTriCount)
+                        + ", links=" + std::to_string(parameters.offMeshConCount));
 
     auto candidate = std::make_unique<Implementation>();
     candidate->mesh = btsGroundQueryAllocNavMesh();

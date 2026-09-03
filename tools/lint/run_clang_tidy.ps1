@@ -96,12 +96,14 @@ try {
     $tidyDatabaseDirectory = Join-Path $buildDirectory "clang-tidy-database"
     New-Item -ItemType Directory -Path $tidyDatabaseDirectory -Force | Out-Null
     foreach ($entry in $compileCommands) {
-        if ($entry.command) {
-            $entry.command = $entry.command -replace `
+        $commandProperty = $entry.PSObject.Properties['command']
+        if ($null -ne $commandProperty) {
+            $commandProperty.Value = $commandProperty.Value -replace `
                 '(?<!\S)-fno-keep-inline-dllexport(?!\S)', ''
         }
-        if ($entry.arguments) {
-            $entry.arguments = @($entry.arguments | Where-Object {
+        $argumentsProperty = $entry.PSObject.Properties['arguments']
+        if ($null -ne $argumentsProperty) {
+            $argumentsProperty.Value = @($argumentsProperty.Value | Where-Object {
                 $_ -ne '-fno-keep-inline-dllexport'
             })
         }

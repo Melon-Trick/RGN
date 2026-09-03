@@ -9,11 +9,24 @@
 #include <memory>
 #include <span>
 #include <stop_token>
+#include <string>
 #include <thread>
 #include <utility>
 #include <vector>
 
 namespace beyond_the_stars::ground::streaming_detail {
+
+enum class TileBuildStatus {
+    ready,
+    empty,
+    failed,
+};
+
+struct TileBuild {
+    TileBuildStatus status{TileBuildStatus::failed};
+    std::shared_ptr<GroundNavigationProvider> provider;
+    bool requiresRefinement{};
+};
 
 template <typename Function>
 void parallelForTiles(std::size_t count, std::stop_token stopToken, Function&& function) {
@@ -41,12 +54,14 @@ void parallelForTiles(std::size_t count, std::stop_token stopToken, Function&& f
         workers.emplace_back(consume);
 }
 
-[[nodiscard]] std::shared_ptr<GroundNavigationProvider>
-buildTile(const TileInput& tile, const GroundBuildSettings& settings);
+[[nodiscard]] TileBuild buildTile(const TileInput& tile, const GroundBuildSettings& settings);
 
-[[nodiscard]] std::vector<std::shared_ptr<GroundNavigationProvider>>
-buildTiles(std::span<const TileInput> tiles,
-           const GroundBuildSettings& initialSettings,
-           const GroundBuildSettings* fallbackSettings);
+[[nodiscard]] std::vector<TileBuild> buildTiles(std::span<const TileInput> tiles,
+                                                const GroundBuildSettings& initialSettings,
+                                                const GroundBuildSettings* fallbackSettings);
+
+[[nodiscard]] std::string diagnoseTileBuildFailure(const TileInput& tile,
+                                                   const GroundBuildSettings& initialSettings,
+                                                   const GroundBuildSettings* fallbackSettings);
 
 } // namespace beyond_the_stars::ground::streaming_detail

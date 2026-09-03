@@ -8,7 +8,6 @@ import fr.vriege.beyondthestar.navigation.ground.GroundNavigationInfo;
 import fr.vriege.beyondthestar.navigation.ground.GroundStreamingUpdate;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
-import fr.vriege.beyondthestar.navigation.query.PathPoint;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.platform.minecraft.contract.capture.WorldGeometry;
 import fr.vriege.beyondthestar.platform.minecraft.contract.config.MinecraftNavigationSettings;
@@ -41,6 +40,7 @@ import fr.vriege.beyondthestar.platform.minecraft.navigation.concurrent.LatestTa
 import fr.vriege.beyondthestar.platform.minecraft.navigation.config.MinecraftNavigationProfile;
 import fr.vriege.beyondthestar.platform.minecraft.navigation.diagnostics.GroundDebugSnapshotMapper;
 import fr.vriege.beyondthestar.platform.minecraft.navigation.diagnostics.GroundNavigationEvidence;
+import fr.vriege.beyondthestar.platform.minecraft.navigation.following.MinecraftRouteCompiler;
 import fr.vriege.beyondthestar.platform.minecraft.navigation.following.NativeRouteFollower;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.EventRouter;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformModule;
@@ -64,6 +64,9 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
     private long requestStartedNanos;
     private long nativeOperationStartedNanos;
     private long activeTriangleCount;
+    private WorldGeometry pendingGroundGeometry;
+    private long pendingGroundCaptureNanos;
+    private boolean pendingGroundDebugSnapshot;
     private WorldVector target;
     private double arrivalTolerance = 0.35;
     private int recoveryAttempts;
@@ -168,17 +171,36 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
         PlayerFrame start = latestFrame;
         long request = activeRequest;
         long captureNanos = System.nanoTime() - requestStartedNanos;
-        nativeOperationStartedNanos = System.nanoTime();
         activeTriangleCount = event.geometry().triangleCount();
         nativeOperationTimedOut = false;
-        update(
-                publisher,
-                event.sequence(),
-                NavigationPhase.BUILDING_NAVIGATION,
-                event.geometry().triangleCount() + " triangles");
         boolean captureDebugSnapshot =
                 requestMode == NavigationRequestMode.PREVIEW || debugSnapshotRequested.getAsBoolean();
-        worker.replace(() -> buildAndQuery(request, start, event.geometry(), captureNanos, captureDebugSnapshot));
+        if (requestMode == NavigationRequestMode.EXECUTE && !start.onGround()) {
+            pendingGroundGeometry = event.geometry();
+            pendingGroundCaptureNanos = captureNanos;
+            pendingGroundDebugSnapshot = captureDebugSnapshot;
+            update(
+                    publisher,
+                    event.sequence(),
+                    NavigationPhase.CAPTURING_WORLD,
+                    "geometry ready · waiting for ground contact");
+            return;
+        }
+        submitGeometry(
+                publisher, event.sequence(), request, start, event.geometry(), captureNanos, captureDebugSnapshot);
+    }
+
+    private void submitGeometry(
+            EventPublisher publisher,
+            long sequence,
+            long request,
+            PlayerFrame start,
+            WorldGeometry geometry,
+            long captureNanos,
+            boolean captureDebugSnapshot) {
+        nativeOperationStartedNanos = System.nanoTime();
+        update(publisher, sequence, NavigationPhase.BUILDING_NAVIGATION, geometry.triangleCount() + " triangles");
+        worker.replace(() -> buildAndQuery(request, start, geometry, captureNanos, captureDebugSnapshot));
     }
 
     private void buildAndQuery(
@@ -300,6 +322,22 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
 
     private void onFrame(PlayerFrameEvent event, EventPublisher publisher) {
         latestFrame = event.frame();
+        if (pendingGroundGeometry != null && latestFrame.onGround() && target != null) {
+            WorldGeometry geometry = pendingGroundGeometry;
+            long captureNanos = pendingGroundCaptureNanos;
+            boolean captureDebugSnapshot = pendingGroundDebugSnapshot;
+            pendingGroundGeometry = null;
+            pendingGroundCaptureNanos = 0L;
+            pendingGroundDebugSnapshot = false;
+            submitGeometry(
+                    publisher,
+                    event.sequence(),
+                    activeRequest,
+                    latestFrame,
+                    geometry,
+                    captureNanos,
+                    captureDebugSnapshot);
+        }
         Result result = completed.getAndSet(null);
         if (result == null) {
             checkNativeOperationTimeout(event, publisher);
@@ -326,7 +364,7 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
         long pointCount = result.path.pointCount();
         activeSegmentFinal = result.finalTarget;
         try (NavigationPath path = result.path) {
-            List<MovementRoutePoint> movementRoute = toMovementRoute(
+            List<MovementRoutePoint> movementRoute = MinecraftRouteCompiler.toMovementRoute(
                     path,
                     MinecraftNavigationProfile.ground(latestFrame, settings).agentRadius());
             List<WorldVector> route =
@@ -414,16 +452,13 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
 
     private void cancelPending() {
         worker.cancel();
+        pendingGroundGeometry = null;
+        pendingGroundCaptureNanos = 0L;
+        pendingGroundDebugSnapshot = false;
         Result abandoned = completed.getAndSet(null);
         if (abandoned != null) {
             abandoned.closePath();
         }
-    }
-
-    private static List<MovementRoutePoint> toMovementRoute(NavigationPath path, float agentRadius) {
-        return path.points().stream()
-                .map(point -> toMovementRoutePoint(point, agentRadius))
-                .toList();
     }
 
     private NavigationPath navigate(
@@ -433,13 +468,6 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
             agent.navigate(query);
             return agent.route();
         }
-    }
-
-    private static MovementRoutePoint toMovementRoutePoint(PathPoint point, float agentRadius) {
-        WorldVector position = new WorldVector(
-                point.position().x(), point.position().z(), point.position().y());
-        return new MovementRoutePoint(
-                position, Math.max(0.0, point.clearance() - agentRadius), Math.max(0.0, point.recommendedSpeed()));
     }
 
     private void publishResult(Result result) {

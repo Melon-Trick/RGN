@@ -16,6 +16,7 @@ struct DomainRouteStep {
 struct DomainRoute {
     std::vector<DomainRouteStep> steps;
     NavProviderId goalProvider{};
+    Vec3 goalRequest{};
     Path goalPath;
 };
 
@@ -26,7 +27,7 @@ struct DomainRouteSearchResult {
     std::size_t expansions{};
 
     [[nodiscard]] explicit operator bool() const noexcept {
-        return status == PathStatus::success;
+        return status == PathStatus::success || status == PathStatus::partial;
     }
 };
 

@@ -208,6 +208,20 @@ The command prints stable result fields plus build and query timings. Cases
 promoted into source control become regression fixtures; automatic captures
 remain observations until their expected result has been reviewed.
 
+Replay and physically validate every capture in one directory with one command:
+
+```powershell
+.\gradlew.bat :common:replay:runCorpus `
+  -PreplayCorpus=C:\absolute\path\failure-reports `
+  -PnativeLibrary=C:\absolute\path\beyond_the_stars_c.dll
+```
+
+The corpus fails if any grounded native route cannot be compiled into Minecraft movement
+primitives. Captures taken while the player is airborne are reported separately as skipped: the
+live Ground lifecycle waits for ground contact before querying instead of widening projection
+until it can accidentally select a floor through another surface. The summary separates build
+time, query time and the number of physically executable segments.
+
 ## Navigation configuration
 
 On first launch Fabric creates `config/beyondthestars-navigation.properties`. It is the single

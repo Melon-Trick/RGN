@@ -284,21 +284,24 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
     struct BuiltTile {
         TileInput input;
         std::shared_ptr<GroundNavigationProvider> provider;
+        bool requiresRefinement{};
     };
     std::vector<BuiltTile> built;
     built.reserve(dirty.size());
     const auto buildStarted = Clock::now();
-    const auto providers = ground::streaming_detail::buildTiles(
+    auto tileBuilds = ground::streaming_detail::buildTiles(
         dirty, initialSettings, needsRefinement ? &buildSettings : nullptr);
     for (std::size_t index = 0; index < dirty.size(); ++index) {
-        auto provider = providers[index];
-        if (!provider) {
+        auto& tileBuild = tileBuilds[index];
+        if (tileBuild.status == ground::streaming_detail::TileBuildStatus::failed) {
             update.status = GroundStreamingStatus::buildFailed;
-            update.message = "one or more dirty Ground tiles could not be built";
+            update.message = ground::streaming_detail::diagnoseTileBuildFailure(
+                dirty[index], initialSettings, needsRefinement ? &buildSettings : nullptr);
             update.totalNanoseconds = elapsed(started);
             return update;
         }
-        built.push_back({std::move(dirty[index]), std::move(provider)});
+        built.push_back(
+            {std::move(dirty[index]), std::move(tileBuild.provider), tileBuild.requiresRefinement});
     }
     update.coarseBuildNanoseconds = elapsed(buildStarted);
 
@@ -313,7 +316,8 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
             const auto existing = implementation_->tiles.find(coordinate);
             if (existing == implementation_->tiles.end())
                 continue;
-            if (!implementation_->planner.unregisterProvider(existing->second.providerId)) {
+            if (existing->second.provider
+                && !implementation_->planner.unregisterProvider(existing->second.providerId)) {
                 update.status = GroundStreamingStatus::publicationFailed;
                 update.message = "Ground tile removal could not be published";
                 update.totalNanoseconds = elapsed(started);
@@ -325,7 +329,15 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
         for (BuiltTile& item : built) {
             const auto existing = implementation_->tiles.find(item.input.coordinate);
             NavProviderId providerId{};
-            if (existing == implementation_->tiles.end()) {
+            if (!item.provider) {
+                if (existing != implementation_->tiles.end() && existing->second.provider
+                    && !implementation_->planner.unregisterProvider(existing->second.providerId)) {
+                    update.status = GroundStreamingStatus::publicationFailed;
+                    update.message = "Empty Ground tile replacement could not be published";
+                    update.totalNanoseconds = elapsed(started);
+                    return update;
+                }
+            } else if (existing == implementation_->tiles.end() || !existing->second.provider) {
                 const auto registered = implementation_->planner.registerProvider(item.provider);
                 if (!registered) {
                     update.status = GroundStreamingStatus::publicationFailed;
@@ -350,10 +362,10 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
                                               settingsHash,
                                               providerId,
                                               item.provider,
-                                              !needsRefinement,
+                                              !item.requiresRefinement,
                                               revision};
             implementation_->tiles.insert_or_assign(item.input.coordinate, std::move(record));
-            if (needsRefinement)
+            if (item.requiresRefinement)
                 refinements.push_back({std::move(item.input), settingsHash, revision});
             ++update.rebuiltTileCount;
         }
@@ -368,7 +380,10 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
         implementation_->publishedRevision.store(revision, std::memory_order_release);
         implementation_->pendingRefinements.store(refinements.size(), std::memory_order_release);
         implementation_->recomputeSummary();
-        update.activeTileCount = implementation_->tiles.size();
+        update.activeTileCount = static_cast<std::size_t>(
+            std::ranges::count_if(implementation_->tiles, [](const auto& entry) {
+                return static_cast<bool>(entry.second.provider);
+            }));
     }
     update.publicationNanoseconds = elapsed(publicationStarted);
     update.revision = revision;
@@ -386,19 +401,20 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
             };
             std::vector<BuiltRefinement> completed;
             completed.reserve(inputs.size());
-            std::vector<std::shared_ptr<GroundNavigationProvider>> detailed(inputs.size());
+            std::vector<ground::streaming_detail::TileBuild> detailed(inputs.size());
             ground::streaming_detail::parallelForTiles(
                 inputs.size(), stopToken, [&](std::size_t index) {
                     try {
                         detailed[index] =
                             ground::streaming_detail::buildTile(inputs[index].tile, buildSettings);
                     } catch (...) {
-                        detailed[index].reset();
+                        detailed[index] = {};
                     }
                 });
             for (std::size_t index = 0; index < inputs.size(); ++index) {
-                if (detailed[index])
-                    completed.push_back({std::move(inputs[index]), std::move(detailed[index])});
+                if (detailed[index].status == ground::streaming_detail::TileBuildStatus::ready)
+                    completed.push_back(
+                        {std::move(inputs[index]), std::move(detailed[index].provider)});
             }
             {
                 auto graphTransaction = state->planner.beginGraphTransaction();
@@ -454,7 +470,8 @@ bool GroundNavigationStream::valid() const noexcept {
     if (!implementation_)
         return false;
     std::scoped_lock lock(implementation_->mutationMutex);
-    return !implementation_->tiles.empty();
+    return std::ranges::any_of(implementation_->tiles,
+                               [](const auto& entry) { return entry.second.provider != nullptr; });
 }
 
 Aabb GroundNavigationStream::bounds() const noexcept {

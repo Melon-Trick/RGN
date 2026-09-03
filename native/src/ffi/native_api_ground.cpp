@@ -139,6 +139,8 @@ BtsNavigationStatus groundBuildStatus(const GroundBuildResult& result) noexcept 
     switch (result.status) {
         case GroundBuildStatus::success:
             return BTS_NAVIGATION_SUCCESS;
+        case GroundBuildStatus::emptySurface:
+            return BTS_NAVIGATION_BUILD_FAILED;
         case GroundBuildStatus::invalidInput:
             return BTS_NAVIGATION_INVALID_ARGUMENT;
         case GroundBuildStatus::budgetExceeded:

@@ -72,8 +72,18 @@ bool usable(const PathEstimate& result) {
     return result && std::isfinite(result.cost) && result.cost >= 0.0F;
 }
 
+bool reachesRequestedEndpoint(const PathEstimate& result) {
+    return result.status == PathStatus::success && std::isfinite(result.cost)
+           && result.cost >= 0.0F;
+}
+
 bool usable(const PathResult& result) {
     return result && std::isfinite(result.path.cost) && result.path.cost >= 0.0F;
+}
+
+bool reachesRequestedEndpoint(const PathResult& result) {
+    return result.status == PathStatus::success && std::isfinite(result.path.cost)
+           && result.path.cost >= 0.0F;
 }
 
 } // namespace
@@ -129,6 +139,12 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
     float bestGoalCost = std::numeric_limits<float>::infinity();
     std::size_t bestGoalNode = invalidIndex;
     std::optional<Path> bestGoalPath;
+    Vec3 bestGoalRequest = goal;
+    float bestPartialRemaining = std::numeric_limits<float>::infinity();
+    float bestPartialCost = std::numeric_limits<float>::infinity();
+    std::size_t bestPartialNode = invalidIndex;
+    std::optional<Path> bestPartialPath;
+    Vec3 bestPartialRequest{};
     PathStatus providerFailureStatus{PathStatus::noPath};
     std::string providerFailureMessage;
     const auto rememberProviderFailure = [&](const auto& failure) {
@@ -137,6 +153,28 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
             providerFailureStatus = failure.status;
             providerFailureMessage = failure.message;
         }
+    };
+    const auto rememberPartial = [&](std::size_t node,
+                                     Vec3 requestedEndpoint,
+                                     PathEstimate& estimate,
+                                     float prefixCost,
+                                     bool localFrontier = false) {
+        if (!queryOptions.search.allowPartial
+            || (estimate.status != PathStatus::partial
+                && (!localFrontier || estimate.status != PathStatus::success))
+            || !estimate.endpoint.finite())
+            return;
+        const float remaining = distance(estimate.endpoint, goal);
+        const float totalCost = prefixCost + estimate.cost;
+        if (remaining + 1.0e-5F > bestPartialRemaining
+            || (std::abs(remaining - bestPartialRemaining) <= 1.0e-5F
+                && totalCost >= bestPartialCost))
+            return;
+        bestPartialRemaining = remaining;
+        bestPartialCost = totalCost;
+        bestPartialNode = node;
+        bestPartialRequest = requestedEndpoint;
+        bestPartialPath = std::move(estimate.materializedPath);
     };
     while (!pending.empty() && expansions < settings.maximumHighLevelExpansions) {
         if (const auto status = interrupted(queryOptions))
@@ -164,9 +202,14 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
                 || finalPath.status == PathStatus::timedOut)
                 return interruptionResult(finalPath.status, expansions);
             if (usable(finalPath) && current.pathCost + finalPath.cost < bestGoalCost) {
-                bestGoalCost = current.pathCost + finalPath.cost;
-                bestGoalNode = current.node;
-                bestGoalPath = std::move(finalPath.materializedPath);
+                if (finalPath.status == PathStatus::success) {
+                    bestGoalCost = current.pathCost + finalPath.cost;
+                    bestGoalNode = current.node;
+                    bestGoalRequest = goal;
+                    bestGoalPath = std::move(finalPath.materializedPath);
+                } else {
+                    rememberPartial(current.node, goal, finalPath, current.pathCost);
+                }
             } else if (!usable(finalPath))
                 rememberProviderFailure(finalPath);
         }
@@ -183,8 +226,21 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
                 currentNode.position, orientation.entry, queryOptions);
             if (segment.status == PathStatus::cancelled || segment.status == PathStatus::timedOut)
                 return interruptionResult(segment.status, expansions);
-            if (!usable(segment)) {
-                rememberProviderFailure(segment);
+            // A partial provider path ends at a local frontier, not at orientation.entry. Treating
+            // it as a graph edge makes the assembler bridge that missing distance with a fake
+            // straight connector. Partial results are meaningful only for the final query result;
+            // every internal graph edge must reach its requested transition endpoint.
+            if (!reachesRequestedEndpoint(segment)) {
+                if (segment.status == PathStatus::partial) {
+                    rememberPartial(current.node, orientation.entry, segment, current.pathCost);
+                    if (providerFailureMessage.empty()) {
+                        providerFailureStatus = PathStatus::noPath;
+                        providerFailureMessage =
+                            "provider path does not reach the requested transition endpoint";
+                    }
+                } else {
+                    rememberProviderFailure(segment);
+                }
                 continue;
             }
 
@@ -202,6 +258,49 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
         }
     }
 
+    // A streamed query may end before any provider containing the distant goal is connected. In
+    // that case, progress to the best reachable edge of an already-expanded provider instead of
+    // returning no route and forcing the host to stand still. Materialize candidates lazily after
+    // graph search so ordinary complete routes pay no extra provider queries.
+    if (bestGoalNode == invalidIndex && bestPartialNode == invalidIndex
+        && queryOptions.search.allowPartial) {
+        std::vector<std::pair<float, std::size_t>> frontierCandidates;
+        frontierCandidates.reserve(records.size());
+        for (std::size_t node = 0; node < records.size(); ++node) {
+            if (!records[node].closed)
+                continue;
+            const auto provider = graph.provider(nodes[node].provider);
+            if (!provider || !provider->valid())
+                continue;
+            const Vec3 localGoal = provider->bounds().closestPoint(goal);
+            frontierCandidates.emplace_back(distance(localGoal, goal), node);
+        }
+        std::ranges::sort(frontierCandidates);
+        for (const auto& [remaining, node] : frontierCandidates) {
+            static_cast<void>(remaining);
+            const auto provider = graph.provider(nodes[node].provider);
+            const Vec3 localGoal = provider->bounds().closestPoint(goal);
+            PathEstimate frontier =
+                provider->estimatePath(nodes[node].position, localGoal, queryOptions);
+            if (frontier.status == PathStatus::cancelled || frontier.status == PathStatus::timedOut)
+                return interruptionResult(frontier.status, expansions);
+            if (!usable(frontier))
+                continue;
+            rememberPartial(node, localGoal, frontier, records[node].cost, true);
+            if (bestPartialNode != invalidIndex)
+                break;
+        }
+    }
+
+    PathStatus routeStatus = PathStatus::success;
+    std::string routeMessage;
+    if (bestGoalNode == invalidIndex && bestPartialNode != invalidIndex) {
+        bestGoalNode = bestPartialNode;
+        bestGoalRequest = bestPartialRequest;
+        bestGoalPath = std::move(bestPartialPath);
+        routeStatus = PathStatus::partial;
+        routeMessage = "partial multi-domain path to the nearest reachable frontier";
+    }
     if (bestGoalNode == invalidIndex) {
         const bool exhausted =
             !pending.empty() && expansions >= settings.maximumHighLevelExpansions;
@@ -218,13 +317,17 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
 
     DomainRoute route;
     route.goalProvider = nodes[bestGoalNode].provider;
+    route.goalRequest = bestGoalRequest;
     const auto goalProvider = graph.provider(route.goalProvider);
     if (bestGoalPath) {
         route.goalPath = std::move(*bestGoalPath);
     } else {
         PathResult materializedGoal =
-            goalProvider->findPath(nodes[bestGoalNode].position, goal, queryOptions);
-        if (!usable(materializedGoal))
+            goalProvider->findPath(nodes[bestGoalNode].position, route.goalRequest, queryOptions);
+        const bool validMaterialization = routeStatus == PathStatus::success
+                                              ? reachesRequestedEndpoint(materializedGoal)
+                                              : usable(materializedGoal);
+        if (!validMaterialization)
             return {materializedGoal.status,
                     materializedGoal.message.empty()
                         ? "selected goal path could not be materialized"
@@ -248,7 +351,7 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
             const auto sourceProvider = graph.provider(nodes[parent].provider);
             PathResult materializedSegment =
                 sourceProvider->findPath(nodes[parent].position, orientation.entry, queryOptions);
-            if (!usable(materializedSegment))
+            if (!reachesRequestedEndpoint(materializedSegment))
                 return {materializedSegment.status,
                         materializedSegment.message.empty()
                             ? "selected provider segment could not be materialized"
@@ -259,7 +362,7 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
         }
         route.steps.push_back({nodes[node].orientation, std::move(*cachedPath)});
     }
-    return {PathStatus::success, {}, std::move(route), expansions};
+    return {routeStatus, std::move(routeMessage), std::move(route), expansions};
 }
 
 } // namespace beyond_the_stars::multi_domain_detail

@@ -50,7 +50,7 @@ MultiDomainPathResult MultiDomainPathAssembler::assemble(const MultiDomainGraph&
         result.segments.push_back(
             {search.route.goalProvider, goalProvider->domain(), range.first, range.last});
     }
-    result.query = {PathStatus::success, std::move(combined), {}};
+    result.query = {search.status, std::move(combined), std::move(search.message)};
     return result;
 }
 

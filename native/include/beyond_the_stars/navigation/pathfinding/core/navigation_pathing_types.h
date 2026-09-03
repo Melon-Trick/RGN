@@ -120,6 +120,9 @@ struct PathResult {
 struct PathEstimate {
     PathStatus status{PathStatus::invalidRequest};
     float cost{std::numeric_limits<float>::infinity()};
+    /// Actual endpoint reached. For partial results this is the reachable frontier, never the
+    /// originally requested endpoint.
+    Vec3 endpoint{};
     std::optional<Path> materializedPath;
     std::string message;
     [[nodiscard]] explicit operator bool() const noexcept {
