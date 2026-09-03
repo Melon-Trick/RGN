@@ -19,6 +19,7 @@
 #include <limits>
 #include <memory>
 #include <mutex>
+#include <span>
 #include <stop_token>
 #include <thread>
 #include <utility>
@@ -42,6 +43,46 @@ std::shared_ptr<GroundNavigationProvider> buildTile(const TileInput& tile,
     if (!provider->build(TriangleSoup(tile.triangles), tile.buildBounds, settings))
         return {};
     return provider;
+}
+
+std::vector<std::shared_ptr<GroundNavigationProvider>>
+buildTiles(std::span<const TileInput> tiles,
+           const GroundBuildSettings& initialSettings,
+           const GroundBuildSettings* fallbackSettings) {
+    std::vector<std::shared_ptr<GroundNavigationProvider>> providers(tiles.size());
+    if (tiles.empty())
+        return providers;
+    const auto buildAt = [&](std::size_t index) {
+        try {
+            providers[index] = buildTile(tiles[index], initialSettings);
+            if (!providers[index] && fallbackSettings)
+                providers[index] = buildTile(tiles[index], *fallbackSettings);
+        } catch (...) {
+            providers[index].reset();
+        }
+    };
+    const std::size_t hardwareWorkers =
+        std::max<std::size_t>(1U, std::thread::hardware_concurrency());
+    const std::size_t workerCount = std::min(tiles.size(), hardwareWorkers);
+    if (workerCount == 1U) {
+        buildAt(0);
+        return providers;
+    }
+    std::atomic_size_t cursor{};
+    std::vector<std::jthread> workers;
+    workers.reserve(workerCount);
+    for (std::size_t worker = 0; worker < workerCount; ++worker) {
+        workers.emplace_back([&] {
+            for (;;) {
+                const std::size_t index = cursor.fetch_add(1U, std::memory_order_relaxed);
+                if (index >= tiles.size())
+                    return;
+                buildAt(index);
+            }
+        });
+    }
+    workers.clear();
+    return providers;
 }
 
 GroundBuildSettings coarseSettings(GroundBuildSettings settings, float scale) noexcept {
@@ -295,17 +336,18 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
     std::vector<BuiltTile> built;
     built.reserve(dirty.size());
     const auto buildStarted = Clock::now();
-    for (TileInput& input : dirty) {
-        auto provider = buildTile(input, initialSettings);
-        if (!provider && needsRefinement)
-            provider = buildTile(input, buildSettings);
+    const auto providers = buildTiles(dirty,
+                                      initialSettings,
+                                      needsRefinement ? &buildSettings : nullptr);
+    for (std::size_t index = 0; index < dirty.size(); ++index) {
+        auto provider = providers[index];
         if (!provider) {
             update.status = GroundStreamingStatus::buildFailed;
             update.message = "one or more dirty Ground tiles could not be built";
             update.totalNanoseconds = elapsed(started);
             return update;
         }
-        built.push_back({std::move(input), std::move(provider)});
+        built.push_back({std::move(dirty[index]), std::move(provider)});
     }
     update.coarseBuildNanoseconds = elapsed(buildStarted);
 
