@@ -49,46 +49,81 @@ private:
 int main() {
     using namespace beyond_the_stars;
     using Clock = std::chrono::steady_clock;
-    constexpr std::size_t providerCount = 256;
+    constexpr std::size_t spineProviderCount = 128;
+    constexpr std::size_t branchDepth = 6;
+    constexpr std::size_t providerCount = spineProviderCount * (branchDepth + 1U);
     constexpr std::size_t queryCount = 50;
 
     MultiDomainPlanner planner;
-    std::vector<NavProviderId> providers;
-    providers.reserve(providerCount);
+    std::vector<NavProviderId> spine;
+    spine.reserve(spineProviderCount);
+    std::vector<std::vector<NavProviderId>> branches(spineProviderCount);
     const auto buildStarted = Clock::now();
-    for (std::size_t index = 0; index < providerCount; ++index) {
-        const float origin = static_cast<float>(index) * 2.0F;
-        const auto provider = planner.registerProvider(std::make_shared<LinearProvider>(
-            Aabb{{origin, 0.0F, 0.0F}, {origin + 1.0F, 1.0F, 1.0F}},
-            static_cast<VolumeId>(index + 1)));
-        if (!provider)
-            return EXIT_FAILURE;
-        providers.push_back(*provider);
-    }
-    for (std::size_t index = 0; index + 1 < providerCount; ++index) {
-        const float origin = static_cast<float>(index) * 2.0F;
-        NavDomainTransition transition;
-        transition.fromProvider = providers[index];
-        transition.toProvider = providers[index + 1];
-        transition.entry = {origin + 0.9F, 0.5F, 0.5F};
-        transition.exit = {origin + 2.1F, 0.5F, 0.5F};
-        transition.action = NavAction::fromName("benchmark.transfer");
-        if (!planner.addTransition(transition))
-            return EXIT_FAILURE;
+    {
+        auto transaction = planner.beginGraphTransaction();
+        for (std::size_t index = 0; index < spineProviderCount; ++index) {
+            const float origin = static_cast<float>(index) * 2.0F;
+            const auto provider = planner.registerProvider(std::make_shared<LinearProvider>(
+                Aabb{{origin, 0.0F, 0.0F}, {origin + 1.0F, 1.0F, 1.0F}},
+                static_cast<VolumeId>(index + 1)));
+            if (!provider)
+                return EXIT_FAILURE;
+            spine.push_back(*provider);
+            branches[index].reserve(branchDepth);
+            for (std::size_t depth = 0; depth < branchDepth; ++depth) {
+                const float branchOrigin = static_cast<float>(depth + 1U) * 2.0F;
+                const auto branch = planner.registerProvider(std::make_shared<LinearProvider>(
+                    Aabb{{origin, branchOrigin, 0.0F},
+                         {origin + 1.0F, branchOrigin + 1.0F, 1.0F}},
+                    static_cast<VolumeId>(spineProviderCount + index * branchDepth + depth + 1U)));
+                if (!branch)
+                    return EXIT_FAILURE;
+                branches[index].push_back(*branch);
+            }
+        }
+        for (std::size_t index = 0; index + 1 < spineProviderCount; ++index) {
+            const float origin = static_cast<float>(index) * 2.0F;
+            NavDomainTransition transition;
+            transition.fromProvider = spine[index];
+            transition.toProvider = spine[index + 1];
+            transition.entry = {origin + 0.9F, 0.5F, 0.5F};
+            transition.exit = {origin + 2.1F, 0.5F, 0.5F};
+            transition.action = NavAction::fromName("benchmark.transfer");
+            if (!planner.addTransition(transition))
+                return EXIT_FAILURE;
+        }
+        for (std::size_t index = 0; index < spineProviderCount; ++index) {
+            const float origin = static_cast<float>(index) * 2.0F;
+            for (std::size_t depth = 0; depth < branchDepth; ++depth) {
+                const float sourceY = static_cast<float>(depth) * 2.0F;
+                NavDomainTransition branch;
+                branch.fromProvider = depth == 0 ? spine[index] : branches[index][depth - 1U];
+                branch.toProvider = branches[index][depth];
+                branch.entry = {origin + 0.5F, sourceY + 0.9F, 0.5F};
+                branch.exit = {origin + 0.5F, sourceY + 2.1F, 0.5F};
+                branch.action = NavAction::fromName("benchmark.decoy");
+                branch.bidirectional = true;
+                if (!planner.addTransition(branch))
+                    return EXIT_FAILURE;
+            }
+        }
     }
     const double buildMilliseconds =
         std::chrono::duration<double, std::milli>(Clock::now() - buildStarted).count();
 
     const Vec3 start{0.1F, 0.5F, 0.5F};
-    const Vec3 goal{static_cast<float>(providerCount - 1) * 2.0F + 0.9F, 0.5F, 0.5F};
+    const Vec3 goal{
+        static_cast<float>(spineProviderCount - 1U) * 2.0F + 0.9F, 0.5F, 0.5F};
     std::size_t succeeded{};
     std::uint64_t checksum{};
+    std::uint64_t expansionChecksum{};
     const auto queriesStarted = Clock::now();
     for (std::size_t iteration = 0; iteration < queryCount; ++iteration) {
         const MultiDomainPathResult result = planner.findPath(start, goal);
         if (!result)
             continue;
         ++succeeded;
+        expansionChecksum += result.highLevelExpansions;
         checksum += result.highLevelExpansions;
         checksum += result.transitions.size();
         checksum += result.query.path.points.size();
@@ -97,13 +132,18 @@ int main() {
         std::chrono::duration<double, std::milli>(Clock::now() - queriesStarted).count();
 
     std::cout << "providers=" << providerCount << '\n'
-              << "transitions=" << providerCount - 1 << '\n'
+              << "spine_providers=" << spineProviderCount << '\n'
+              << "decoy_branch_depth=" << branchDepth << '\n'
+              << "transitions=" << spineProviderCount - 1U + spineProviderCount * branchDepth
+              << '\n'
               << "build_ms=" << buildMilliseconds << '\n'
               << "queries=" << queryCount << '\n'
               << "queries_succeeded=" << succeeded << '\n'
               << "query_total_ms=" << queryMilliseconds << '\n'
               << "query_average_us="
               << queryMilliseconds * 1'000.0 / static_cast<double>(queryCount) << '\n'
+              << "high_level_expansions_average="
+              << expansionChecksum / queryCount << '\n'
               << "checksum=" << checksum << '\n';
     return succeeded == queryCount ? EXIT_SUCCESS : EXIT_FAILURE;
 }

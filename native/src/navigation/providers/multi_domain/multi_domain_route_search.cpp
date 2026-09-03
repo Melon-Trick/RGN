@@ -36,14 +36,17 @@ struct SearchRecord {
 };
 
 struct QueueEntry {
-    float cost{};
+    float priority{};
+    float pathCost{};
     std::size_t node{};
 };
 
 struct QueueGreater {
     bool operator()(const QueueEntry& lhs, const QueueEntry& rhs) const noexcept {
-        if (lhs.cost != rhs.cost)
-            return lhs.cost > rhs.cost;
+        if (lhs.priority != rhs.priority)
+            return lhs.priority > rhs.priority;
+        if (lhs.pathCost != rhs.pathCost)
+            return lhs.pathCost > rhs.pathCost;
         return lhs.node > rhs.node;
     }
 };
@@ -115,7 +118,7 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
     std::priority_queue<QueueEntry, std::vector<QueueEntry>, QueueGreater> pending;
     for (std::size_t index = 0; index < seedCount; ++index) {
         records[index].cost = 0.0F;
-        pending.push({0.0F, index});
+        pending.push({distance(nodes[index].position, goal), 0.0F, index});
     }
 
     std::size_t expansions{};
@@ -138,9 +141,9 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
         const QueueEntry current = pending.top();
         pending.pop();
         SearchRecord& currentRecord = records[current.node];
-        if (currentRecord.closed || current.cost > currentRecord.cost + 1.0e-5F)
+        if (currentRecord.closed || current.pathCost > currentRecord.cost + 1.0e-5F)
             continue;
-        if (current.cost >= bestGoalCost)
+        if (current.priority >= bestGoalCost)
             break;
         currentRecord.closed = true;
         ++expansions;
@@ -156,8 +159,8 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
             if (finalPath.status == PathStatus::cancelled
                 || finalPath.status == PathStatus::timedOut)
                 return interruptionResult(finalPath.status, expansions);
-            if (usable(finalPath) && current.cost + finalPath.path.cost < bestGoalCost) {
-                bestGoalCost = current.cost + finalPath.path.cost;
+            if (usable(finalPath) && current.pathCost + finalPath.path.cost < bestGoalCost) {
+                bestGoalCost = current.pathCost + finalPath.path.cost;
                 bestGoalNode = current.node;
                 bestGoalPath = std::move(finalPath.path);
             } else if (!usable(finalPath))
@@ -181,7 +184,7 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
                 continue;
             }
 
-            const float candidate = current.cost + segment.path.cost
+            const float candidate = current.pathCost + segment.path.cost
                                     + distance(orientation.entry, orientation.exit)
                                     + orientation.transition.traversalCost;
             SearchRecord& nextRecord = records[nextNode];
@@ -190,7 +193,9 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
             nextRecord.cost = candidate;
             nextRecord.parent = current.node;
             nextRecord.incomingPath = std::move(segment.path);
-            pending.push({candidate, nextNode});
+            pending.push({candidate + distance(nodes[nextNode].position, goal),
+                          candidate,
+                          nextNode});
         }
     }
 
