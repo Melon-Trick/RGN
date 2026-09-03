@@ -1,6 +1,7 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/geometry/geometry_provider.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#include <beyond_the_stars/navigation/ground/ground_query_trace_scope.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_state.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_path.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
@@ -53,7 +54,10 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
     Implementation::QueryTrace trace;
     trace.start = start;
     trace.goal = goal;
+    const bool collectQueryTrace = ground::detail::groundQueryTraceCollectionEnabled();
     const auto commitTrace = [&](GroundDebugQueryState state) {
+        if (!collectQueryTrace)
+            return;
         trace.state = state;
         std::scoped_lock lock(implementation_->traceMutex);
         implementation_->lastTrace = trace;
@@ -118,7 +122,7 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
                                          &corridorCount,
                                          static_cast<int>(corridor.size()));
     const btsGroundQueryNodePool* exploredNodes = implementation_->query->getNodePool();
-    if (exploredNodes) {
+    if (collectQueryTrace && exploredNodes) {
         trace.explored.reserve(static_cast<std::size_t>(exploredNodes->getNodeCount()));
         for (int index = 1; index <= exploredNodes->getNodeCount(); ++index) {
             const btsGroundQueryNode* node =
@@ -127,7 +131,7 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
                 trace.explored.push_back(node->id);
         }
     }
-    if (corridorCount > 0)
+    if (collectQueryTrace && corridorCount > 0)
         trace.corridor.assign(corridor.begin(), corridor.begin() + corridorCount);
     if (btsGroundQueryStatusFailed(corridorStatus) || corridorCount <= 0) {
         commitTrace(GroundDebugQueryState::corridorFailed);

@@ -3,6 +3,7 @@
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_stream.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_stream_build.h>
+#include <beyond_the_stars/navigation/ground/ground_query_trace_scope.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_stream_partition.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_stream_portals.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_stream_state.h>
@@ -468,6 +469,7 @@ PathResult
 GroundNavigationStream::findPath(Vec3 start, Vec3 goal, const QueryOptions& options) const {
     if (!implementation_)
         return {PathStatus::invalidRequest, {}, "Ground stream is not initialized"};
+    const ground::detail::GroundQueryTraceSuppression suppressProviderTraces;
     PathResult result = implementation_->planner.findPath(start, goal, options).query;
     std::vector<Vec3> pathPoints;
     pathPoints.reserve(result.path.points.size());
