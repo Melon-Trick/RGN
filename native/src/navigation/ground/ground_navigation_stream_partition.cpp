@@ -12,6 +12,7 @@
 #include <limits>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 namespace beyond_the_stars::ground::streaming_detail {
 namespace {
@@ -20,14 +21,15 @@ constexpr std::uint64_t hashOffset = UINT64_C(14695981039346656037);
 constexpr std::uint64_t hashPrime = UINT64_C(1099511628211);
 
 void mix(std::uint64_t& hash, std::uint64_t value) noexcept {
-    for (unsigned int shift = 0; shift < 64U; shift += 8U) {
-        hash ^= (value >> shift) & UINT64_C(0xff);
-        hash *= hashPrime;
-    }
+    hash ^= static_cast<std::uint32_t>(value);
+    hash *= hashPrime;
+    hash ^= static_cast<std::uint32_t>(value >> 32U);
+    hash *= hashPrime;
 }
 
 void mix(std::uint64_t& hash, float value) noexcept {
-    mix(hash, static_cast<std::uint64_t>(std::bit_cast<std::uint32_t>(value)));
+    hash ^= std::bit_cast<std::uint32_t>(value);
+    hash *= hashPrime;
 }
 
 std::uint64_t triangleFingerprint(const Triangle& triangle) noexcept {
@@ -40,19 +42,28 @@ std::uint64_t triangleFingerprint(const Triangle& triangle) noexcept {
     return hash;
 }
 
-bool intersects(const Triangle& triangle, Aabb bounds) noexcept {
-    const Vec3 minimum{std::min({triangle.a.x, triangle.b.x, triangle.c.x}),
-                       std::min({triangle.a.y, triangle.b.y, triangle.c.y}),
-                       std::min({triangle.a.z, triangle.b.z, triangle.c.z})};
-    const Vec3 maximum{std::max({triangle.a.x, triangle.b.x, triangle.c.x}),
-                       std::max({triangle.a.y, triangle.b.y, triangle.c.y}),
-                       std::max({triangle.a.z, triangle.b.z, triangle.c.z})};
-    return minimum.x <= bounds.max.x && maximum.x >= bounds.min.x && minimum.y <= bounds.max.y
-           && maximum.y >= bounds.min.y && minimum.z <= bounds.max.z && maximum.z >= bounds.min.z;
+struct TriangleBounds {
+    Vec3 minimum;
+    Vec3 maximum;
+};
+
+TriangleBounds triangleBounds(const Triangle& triangle) noexcept {
+    return {{std::min({triangle.a.x, triangle.b.x, triangle.c.x}),
+             std::min({triangle.a.y, triangle.b.y, triangle.c.y}),
+             std::min({triangle.a.z, triangle.b.z, triangle.c.z})},
+            {std::max({triangle.a.x, triangle.b.x, triangle.c.x}),
+             std::max({triangle.a.y, triangle.b.y, triangle.c.y}),
+             std::max({triangle.a.z, triangle.b.z, triangle.c.z})}};
 }
 
-bool coordinate(float value, float tileSize, std::int32_t& output) noexcept {
-    const double result = std::floor(static_cast<double>(value) / static_cast<double>(tileSize));
+bool intersects(TriangleBounds triangle, Aabb bounds) noexcept {
+    return triangle.minimum.x <= bounds.max.x && triangle.maximum.x >= bounds.min.x
+           && triangle.minimum.y <= bounds.max.y && triangle.maximum.y >= bounds.min.y
+           && triangle.minimum.z <= bounds.max.z && triangle.maximum.z >= bounds.min.z;
+}
+
+bool coordinate(float value, double inverseTileSize, std::int32_t& output) noexcept {
+    const double result = std::floor(static_cast<double>(value) * inverseTileSize);
     if (!std::isfinite(result)
         || result < static_cast<double>(std::numeric_limits<std::int32_t>::min())
         || result > static_cast<double>(std::numeric_limits<std::int32_t>::max()))
@@ -94,27 +105,46 @@ PartitionResult partition(const GeometryProvider& geometry,
         return result;
     }
 
+    const double inverseTileSize = 1.0 / static_cast<double>(settings.tileSize);
     std::int32_t authoritativeFirstX{};
     std::int32_t authoritativeLastX{};
     std::int32_t authoritativeFirstY{};
     std::int32_t authoritativeLastY{};
-    if (!coordinate(authoritativeBounds.min.x, settings.tileSize, authoritativeFirstX)
+    if (!coordinate(authoritativeBounds.min.x, inverseTileSize, authoritativeFirstX)
         || !coordinate(std::nextafter(authoritativeBounds.max.x, authoritativeBounds.min.x),
-                       settings.tileSize,
+                       inverseTileSize,
                        authoritativeLastX)
-        || !coordinate(authoritativeBounds.min.y, settings.tileSize, authoritativeFirstY)
+        || !coordinate(authoritativeBounds.min.y, inverseTileSize, authoritativeFirstY)
         || !coordinate(std::nextafter(authoritativeBounds.max.y, authoritativeBounds.min.y),
-                       settings.tileSize,
+                       inverseTileSize,
                        authoritativeLastY)) {
         result.message = "Ground streaming bounds exceed the supported tile range";
         return result;
     }
 
+    const auto authoritativeWidth = static_cast<std::uint64_t>(
+        static_cast<std::int64_t>(authoritativeLastX) - authoritativeFirstX + 1);
+    const auto authoritativeHeight = static_cast<std::uint64_t>(
+        static_cast<std::int64_t>(authoritativeLastY) - authoritativeFirstY + 1);
+    const bool denseIndexAvailable = authoritativeHeight != 0
+                                     && authoritativeWidth <= settings.maximumTiles
+                                     && authoritativeHeight <= settings.maximumTiles
+                                     && authoritativeWidth
+                                            <= settings.maximumTiles / authoritativeHeight;
+    std::vector<TileInput> denseTiles;
+    if (denseIndexAvailable)
+        denseTiles.resize(static_cast<std::size_t>(authoritativeWidth * authoritativeHeight));
+    else
+        result.tiles.reserve(settings.maximumTiles);
+
+    std::size_t activeTileCount{};
     bool invalidCoordinate{};
     bool triangleBudgetExceeded{};
     bool referenceBudgetExceeded{};
+    bool tileBudgetExceeded{};
     visitGeometryTriangles(geometry, [&](const Triangle& triangle) {
-        if (invalidCoordinate || triangleBudgetExceeded || referenceBudgetExceeded)
+        if (invalidCoordinate || triangleBudgetExceeded || referenceBudgetExceeded
+            || tileBudgetExceeded)
             return;
         if (!triangle.a.finite() || !triangle.b.finite() || !triangle.c.finite())
             return;
@@ -122,25 +152,22 @@ PartitionResult partition(const GeometryProvider& geometry,
             triangleBudgetExceeded = true;
             return;
         }
-        if (!intersects(triangle, authoritativeBounds))
+        const TriangleBounds bounds = triangleBounds(triangle);
+        if (!intersects(bounds, authoritativeBounds))
             return;
 
-        const float minimumX =
-            std::min({triangle.a.x, triangle.b.x, triangle.c.x}) - settings.tileBorder;
-        const float maximumX =
-            std::max({triangle.a.x, triangle.b.x, triangle.c.x}) + settings.tileBorder;
-        const float minimumY =
-            std::min({triangle.a.y, triangle.b.y, triangle.c.y}) - settings.tileBorder;
-        const float maximumY =
-            std::max({triangle.a.y, triangle.b.y, triangle.c.y}) + settings.tileBorder;
+        const float minimumX = bounds.minimum.x - settings.tileBorder;
+        const float maximumX = bounds.maximum.x + settings.tileBorder;
+        const float minimumY = bounds.minimum.y - settings.tileBorder;
+        const float maximumY = bounds.maximum.y + settings.tileBorder;
         std::int32_t firstX{};
         std::int32_t lastX{};
         std::int32_t firstY{};
         std::int32_t lastY{};
-        if (!coordinate(minimumX, settings.tileSize, firstX)
-            || !coordinate(maximumX, settings.tileSize, lastX)
-            || !coordinate(minimumY, settings.tileSize, firstY)
-            || !coordinate(maximumY, settings.tileSize, lastY)) {
+        if (!coordinate(minimumX, inverseTileSize, firstX)
+            || !coordinate(maximumX, inverseTileSize, lastX)
+            || !coordinate(minimumY, inverseTileSize, firstY)
+            || !coordinate(maximumY, inverseTileSize, lastY)) {
             invalidCoordinate = true;
             return;
         }
@@ -162,6 +189,7 @@ PartitionResult partition(const GeometryProvider& geometry,
             referenceBudgetExceeded = true;
             return;
         }
+        const std::uint64_t triangleHash = triangleFingerprint(triangle);
         for (std::uint64_t xOffset = 0; xOffset < xCount; ++xOffset) {
             for (std::uint64_t yOffset = 0; yOffset < yCount; ++yOffset) {
                 if (++result.triangleReferenceCount > settings.maximumTriangleReferences) {
@@ -173,15 +201,36 @@ PartitionResult partition(const GeometryProvider& geometry,
                                               + static_cast<std::int64_t>(xOffset)),
                     static_cast<std::int32_t>(static_cast<std::int64_t>(firstY)
                                               + static_cast<std::int64_t>(yOffset))};
-                auto [iterator, inserted] = result.tiles.try_emplace(tileCoordinate);
-                TileInput& tile = iterator->second;
+                TileInput* tilePointer{};
+                bool inserted{};
+                if (denseIndexAvailable) {
+                    const auto denseX = static_cast<std::uint64_t>(
+                        static_cast<std::int64_t>(tileCoordinate.x) - authoritativeFirstX);
+                    const auto denseY = static_cast<std::uint64_t>(
+                        static_cast<std::int64_t>(tileCoordinate.y) - authoritativeFirstY);
+                    TileInput& tile = denseTiles[static_cast<std::size_t>(
+                        denseX * authoritativeHeight + denseY)];
+                    inserted = tile.triangles.empty();
+                    tilePointer = &tile;
+                } else {
+                    auto [iterator, wasInserted] = result.tiles.try_emplace(tileCoordinate);
+                    inserted = wasInserted;
+                    tilePointer = &iterator->second;
+                }
+                TileInput& tile = *tilePointer;
                 if (inserted) {
+                    if (++activeTileCount > settings.maximumTiles) {
+                        tileBudgetExceeded = true;
+                        return;
+                    }
                     tile.coordinate = tileCoordinate;
                     tile.coreBounds =
                         coreBounds(tileCoordinate, authoritativeBounds, settings.tileSize);
                     tile.buildBounds = expanded(tile.coreBounds, settings.tileBorder);
                 }
                 tile.triangles.push_back(triangle);
+                tile.fingerprintExclusive ^= triangleHash;
+                tile.fingerprintAdditive += triangleHash;
             }
         }
     });
@@ -190,8 +239,7 @@ PartitionResult partition(const GeometryProvider& geometry,
         result.message = "Ground streaming coordinates exceed the supported tile range";
         return result;
     }
-    if (triangleBudgetExceeded || referenceBudgetExceeded
-        || result.tiles.size() > settings.maximumTiles) {
+    if (triangleBudgetExceeded || referenceBudgetExceeded || tileBudgetExceeded) {
         result.status = GroundStreamingStatus::budgetExceeded;
         result.message = triangleBudgetExceeded ? "Ground streaming input triangle budget exceeded"
                          : referenceBudgetExceeded
@@ -200,19 +248,20 @@ PartitionResult partition(const GeometryProvider& geometry,
         return result;
     }
 
-    for (auto& [coordinateValue, tile] : result.tiles) {
-        std::uint64_t exclusive{};
-        std::uint64_t additive{};
-        for (const Triangle& triangle : tile.triangles) {
-            const std::uint64_t value = triangleFingerprint(triangle);
-            exclusive ^= value;
-            additive += value;
+    if (denseIndexAvailable) {
+        result.tiles.reserve(activeTileCount);
+        for (TileInput& tile : denseTiles) {
+            if (!tile.triangles.empty())
+                result.tiles.emplace(tile.coordinate, std::move(tile));
         }
+    }
+
+    for (auto& [coordinateValue, tile] : result.tiles) {
         std::uint64_t hash = hashOffset;
         mix(hash, static_cast<std::uint64_t>(static_cast<std::uint32_t>(coordinateValue.x)));
         mix(hash, static_cast<std::uint64_t>(static_cast<std::uint32_t>(coordinateValue.y)));
-        mix(hash, exclusive);
-        mix(hash, additive);
+        mix(hash, tile.fingerprintExclusive);
+        mix(hash, tile.fingerprintAdditive);
         mix(hash, static_cast<std::uint64_t>(tile.triangles.size()));
         tile.fingerprint = hash;
     }

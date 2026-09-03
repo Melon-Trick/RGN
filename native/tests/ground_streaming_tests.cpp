@@ -113,5 +113,25 @@ int main() {
     ok &= require(stream.debugSnapshot().tiles.size() == dirty.activeTileCount,
                   "the combined debug snapshot must preserve native streaming tile identity");
 
+    std::vector<Triangle> sparseTriangles;
+    for (int x = 0; x < 4; ++x) {
+        for (int y = 0; y < 4; ++y) {
+            appendQuad(sparseTriangles, static_cast<float>(x), static_cast<float>(y));
+            appendQuad(sparseTriangles, 1'000.0F + static_cast<float>(x), static_cast<float>(y));
+        }
+    }
+    TriangleSoup sparseGeometry(sparseTriangles);
+    GroundStreamingSettings sparseSettings = streaming;
+    sparseSettings.maximumTiles = 4;
+    sparseSettings.tileBorder = 0.0F;
+    GroundNavigationStream sparseStream;
+    const GroundStreamingUpdate sparse = sparseStream.synchronize(
+        sparseGeometry, {{0.0F, 0.0F, -1.0F}, {1'008.0F, 8.0F, 2.0F}}, build, sparseSettings);
+    if (!sparse || sparse.activeTileCount != 2)
+        std::cerr << "sparse sync status=" << static_cast<int>(sparse.status)
+                  << " message=" << sparse.message << " tiles=" << sparse.activeTileCount << '\n';
+    ok &= require(sparse && sparse.activeTileCount == 2,
+                  "sparse authoritative ranges must not allocate or reject every empty tile");
+
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

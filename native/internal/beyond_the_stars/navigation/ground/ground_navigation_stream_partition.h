@@ -29,6 +29,8 @@ struct TileInput {
     Aabb buildBounds{};
     std::vector<Triangle> triangles;
     std::uint64_t fingerprint{};
+    std::uint64_t fingerprintExclusive{};
+    std::uint64_t fingerprintAdditive{};
 };
 
 struct PartitionResult {
