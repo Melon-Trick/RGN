@@ -16,6 +16,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <stop_token>
@@ -81,6 +82,69 @@ GroundDebugQueryState debugState(PathStatus status) noexcept {
             return GroundDebugQueryState::corridorFailed;
     }
     return GroundDebugQueryState::corridorFailed;
+}
+
+bool horizontallyContains(const GroundDebugPolygon& polygon, Vec3 point) noexcept {
+    if (polygon.vertexCount < 3)
+        return false;
+    bool positive{};
+    bool negative{};
+    float minimumHeight = std::numeric_limits<float>::infinity();
+    float maximumHeight = -std::numeric_limits<float>::infinity();
+    for (std::size_t index = 0; index < polygon.vertexCount; ++index) {
+        const Vec3 first = polygon.vertices[index];
+        const Vec3 second = polygon.vertices[(index + 1U) % polygon.vertexCount];
+        const float side =
+            (second.x - first.x) * (point.y - first.y) - (second.y - first.y) * (point.x - first.x);
+        positive = positive || side > 1.0e-4F;
+        negative = negative || side < -1.0e-4F;
+        minimumHeight = std::min(minimumHeight, first.z);
+        maximumHeight = std::max(maximumHeight, first.z);
+    }
+    constexpr float verticalTolerance = 0.75F;
+    return !(positive && negative) && point.z >= minimumHeight - verticalTolerance
+           && point.z <= maximumHeight + verticalTolerance;
+}
+
+std::size_t containingPolygon(const std::vector<GroundDebugPolygon>& polygons,
+                              Vec3 point) noexcept {
+    std::size_t best = polygons.size();
+    float bestVerticalDistance = std::numeric_limits<float>::infinity();
+    for (std::size_t index = 0; index < polygons.size(); ++index) {
+        const GroundDebugPolygon& polygon = polygons[index];
+        if (!horizontallyContains(polygon, point))
+            continue;
+        float averageHeight{};
+        for (std::size_t vertex = 0; vertex < polygon.vertexCount; ++vertex)
+            averageHeight += polygon.vertices[vertex].z;
+        averageHeight /= static_cast<float>(polygon.vertexCount);
+        const float verticalDistance = std::abs(point.z - averageHeight);
+        if (verticalDistance < bestVerticalDistance) {
+            best = index;
+            bestVerticalDistance = verticalDistance;
+        }
+    }
+    return best;
+}
+
+void annotateOuterRoute(GroundDebugSnapshot& snapshot, const std::vector<Vec3>& pathPoints) {
+    if (pathPoints.empty()) {
+        snapshot.corridorPolygonCount = 0;
+        return;
+    }
+    for (const Vec3 point : pathPoints) {
+        const std::size_t polygon = containingPolygon(snapshot.polygons, point);
+        if (polygon < snapshot.polygons.size())
+            snapshot.polygons[polygon].corridor = true;
+    }
+    const std::size_t start = containingPolygon(snapshot.polygons, pathPoints.front());
+    if (start < snapshot.polygons.size())
+        snapshot.polygons[start].start = true;
+    const std::size_t goal = containingPolygon(snapshot.polygons, pathPoints.back());
+    if (goal < snapshot.polygons.size())
+        snapshot.polygons[goal].goal = true;
+    snapshot.corridorPolygonCount = static_cast<std::size_t>(std::ranges::count_if(
+        snapshot.polygons, [](const GroundDebugPolygon& polygon) { return polygon.corridor; }));
 }
 
 struct RefinementInput {
@@ -410,6 +474,10 @@ GroundNavigationStream::findPath(Vec3 start, Vec3 goal, const QueryOptions& opti
     if (!implementation_)
         return {PathStatus::invalidRequest, {}, "Ground stream is not initialized"};
     PathResult result = implementation_->planner.findPath(start, goal, options).query;
+    std::vector<Vec3> pathPoints;
+    pathPoints.reserve(result.path.points.size());
+    for (const PathPoint& point : result.path.points)
+        pathPoints.push_back(point.position);
     {
         std::scoped_lock lock(implementation_->queryMutex);
         auto& debug = implementation_->lastQuery;
@@ -417,7 +485,7 @@ GroundNavigationStream::findPath(Vec3 start, Vec3 goal, const QueryOptions& opti
         debug.start = start;
         debug.goal = goal;
         debug.status = result.status;
-        debug.corridorPolygonCount = result.path.corridor.size();
+        debug.pathPoints = std::move(pathPoints);
         debug.captured = true;
         if (!result.path.points.empty()) {
             debug.projectedStart = result.path.points.front().position;
@@ -462,20 +530,21 @@ GroundDebugSnapshot GroundNavigationStream::debugSnapshot() const {
             tile.firstPolygon += polygonOffset;
             combined.tiles.push_back(tile);
         }
+        // Tile providers are queried while the streaming portal graph is assembled. Their local
+        // last-query annotations therefore do not describe the outer stream query and must never
+        // be presented as one combined corridor.
+        for (GroundDebugPolygon& polygon : snapshot.polygons) {
+            polygon.explored = false;
+            polygon.corridor = false;
+            polygon.start = false;
+            polygon.goal = false;
+            polygon.frontier = false;
+        }
+        for (GroundDebugLink& link : snapshot.links)
+            link.corridor = false;
         combined.polygons.insert(
             combined.polygons.end(), snapshot.polygons.begin(), snapshot.polygons.end());
         combined.links.insert(combined.links.end(), snapshot.links.begin(), snapshot.links.end());
-        if (snapshot.queryState != GroundDebugQueryState::none) {
-            combined.queryState = snapshot.queryState;
-            combined.extractionFailure = snapshot.extractionFailure;
-            combined.queryStart = snapshot.queryStart;
-            combined.queryGoal = snapshot.queryGoal;
-            combined.projectedStart = snapshot.projectedStart;
-            combined.projectedGoal = snapshot.projectedGoal;
-            combined.hasProjectedStart = snapshot.hasProjectedStart;
-            combined.hasProjectedGoal = snapshot.hasProjectedGoal;
-            combined.corridorPolygonCount += snapshot.corridorPolygonCount;
-        }
     }
     {
         std::scoped_lock lock(implementation_->queryMutex);
@@ -489,7 +558,7 @@ GroundDebugSnapshot GroundNavigationStream::debugSnapshot() const {
             combined.projectedGoal = debug.projectedGoal;
             combined.hasProjectedStart = debug.hasProjectedStart;
             combined.hasProjectedGoal = debug.hasProjectedGoal;
-            combined.corridorPolygonCount = debug.corridorPolygonCount;
+            annotateOuterRoute(combined, debug.pathPoints);
         }
     }
     return combined;

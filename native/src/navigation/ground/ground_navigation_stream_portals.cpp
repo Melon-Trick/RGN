@@ -23,7 +23,7 @@ constexpr std::size_t maximumPortalsPerSeam = 2U;
 
 struct PreparedTile {
     const PortalTile* tile{};
-    std::vector<Vec3> polygonCenters;
+    std::vector<GroundDebugPolygon> polygons;
 };
 
 struct Candidate {
@@ -48,26 +48,13 @@ struct CandidateClusterHash {
     }
 };
 
-Vec3 center(const GroundDebugPolygon& polygon) noexcept {
-    Vec3 result;
-    for (std::size_t index = 0; index < polygon.vertexCount; ++index)
-        result += polygon.vertices[index];
-    return result / static_cast<float>(polygon.vertexCount);
-}
-
 std::vector<PreparedTile> prepare(std::span<const PortalTile> tiles) {
     std::vector<PreparedTile> prepared;
     prepared.reserve(tiles.size());
     for (const PortalTile& tile : tiles) {
         PreparedTile item{&tile, {}};
-        if (tile.provider) {
-            GroundDebugSnapshot snapshot = tile.provider->debugSnapshot();
-            item.polygonCenters.reserve(snapshot.polygons.size());
-            for (const GroundDebugPolygon& polygon : snapshot.polygons) {
-                if (polygon.vertexCount != 0)
-                    item.polygonCenters.push_back(center(polygon));
-            }
-        }
+        if (tile.provider)
+            item.polygons = tile.provider->debugSnapshot().polygons;
         prepared.push_back(std::move(item));
     }
     return prepared;
@@ -94,21 +81,56 @@ std::vector<Candidate> candidates(const PreparedTile& first,
     const float heightSpacing = std::max(0.5F, settings.maximumClimb + settings.cellHeight);
     std::unordered_set<CandidateCluster, CandidateClusterHash> clusters;
     std::vector<Candidate> result;
-    const auto collect = [&](std::span<const Vec3> centers) {
-        for (const Vec3 point : centers) {
-            const float normal = xSeam ? point.x : point.y;
-            if (std::abs(normal - seam) > seamBand)
+    const auto append = [&](Vec3 point) {
+        const float tangent = xSeam ? point.y : point.x;
+        const CandidateCluster cluster{
+            static_cast<std::int64_t>(std::floor(tangent / tangentSpacing)),
+            static_cast<std::int64_t>(std::floor(point.z / heightSpacing))};
+        if (clusters.insert(cluster).second)
+            result.push_back({point, tangent, point.z});
+    };
+    const auto collect = [&](std::span<const GroundDebugPolygon> polygons) {
+        constexpr float seamEpsilon = 1.0e-4F;
+        for (const GroundDebugPolygon& polygon : polygons) {
+            if (polygon.vertexCount < 3)
                 continue;
-            const float tangent = xSeam ? point.y : point.x;
-            const CandidateCluster cluster{
-                static_cast<std::int64_t>(std::floor(tangent / tangentSpacing)),
-                static_cast<std::int64_t>(std::floor(point.z / heightSpacing))};
-            if (clusters.insert(cluster).second)
-                result.push_back({point, tangent, point.z});
+            std::vector<Vec3> intersections;
+            intersections.reserve(2);
+            Vec3 closest = polygon.vertices[0];
+            float closestDistance = std::abs((xSeam ? closest.x : closest.y) - seam);
+            for (std::size_t index = 0; index < polygon.vertexCount; ++index) {
+                const Vec3 first = polygon.vertices[index];
+                const Vec3 second = polygon.vertices[(index + 1U) % polygon.vertexCount];
+                const float firstNormal = xSeam ? first.x : first.y;
+                const float secondNormal = xSeam ? second.x : second.y;
+                const float firstDistance = std::abs(firstNormal - seam);
+                if (firstDistance < closestDistance) {
+                    closest = first;
+                    closestDistance = firstDistance;
+                }
+                const float normalDelta = secondNormal - firstNormal;
+                if (std::abs(normalDelta) <= seamEpsilon) {
+                    if (firstDistance <= seamEpsilon)
+                        intersections.push_back(first);
+                    continue;
+                }
+                const float alpha = (seam - firstNormal) / normalDelta;
+                if (alpha >= -seamEpsilon && alpha <= 1.0F + seamEpsilon)
+                    intersections.push_back(first
+                                            + (second - first) * std::clamp(alpha, 0.0F, 1.0F));
+            }
+            if (!intersections.empty()) {
+                Vec3 midpoint;
+                for (const Vec3 point : intersections)
+                    midpoint += point;
+                append(midpoint / static_cast<float>(intersections.size()));
+            } else if (closestDistance <= seamBand) {
+                append(closest);
+            }
         }
     };
-    collect(first.polygonCenters);
-    collect(second.polygonCenters);
+    collect(first.polygons);
+    collect(second.polygons);
     std::ranges::sort(result, [](const Candidate& left, const Candidate& right) {
         return std::tie(left.tangent, left.height, left.point.x, left.point.y)
                < std::tie(right.tangent, right.height, right.point.x, right.point.y);

@@ -55,7 +55,6 @@ public final class NavigationDebugPresenter implements PlatformModule {
     private static final int PATH_COLOR = 0xFF29B6F6;
     private static final int GOAL_COLOR = 0xFF66FF66;
     private static final int PLAYER_COLOR = 0xFFFFFFFF;
-    private static final int CAPTURE_COLOR = 0x80B388FF;
     private static final int CAPTURE_GEOMETRY_COLOR = 0x804DD0E1;
     private static final int SEGMENT_GOAL_COLOR = 0xFFFFC857;
     private static final int PROJECTION_FAILURE_COLOR = 0xFFFF5D73;
@@ -67,7 +66,8 @@ public final class NavigationDebugPresenter implements PlatformModule {
     private static final int CROSS_TRACK_FAILURE_COLOR = 0xFFFF5D73;
     private static final int FAILURE_REPORT_COLOR = 0xFFFFC857;
     private static final int MEDIUM_GEOMETRY_TRIANGLE_BUDGET = 1_024;
-    private static final int HIGH_GEOMETRY_TRIANGLE_BUDGET = 50_000;
+    private static final int HIGH_GEOMETRY_TRIANGLE_BUDGET = 12_000;
+    private static final double HIGH_GEOMETRY_ROUTE_RADIUS_SQUARED = 100.0;
 
     private final HudTheme theme = HudTheme.navigation();
 
@@ -82,8 +82,6 @@ public final class NavigationDebugPresenter implements PlatformModule {
     private int capturedTriangleCount;
     private WorldVector previousPlayerPosition;
     private WorldVector playerPosition;
-    private WorldVector geometryMinimum;
-    private WorldVector geometryMaximum;
     private WorldVector planningTarget;
     private NavigationQueryDiagnostics diagnostics;
     private NavigationMeshDebugSnapshot navigationMesh;
@@ -192,11 +190,8 @@ public final class NavigationDebugPresenter implements PlatformModule {
         if (!enabled()) {
             return cache(scene.build());
         }
-        if (level.includes(NavigationDebugLevel.MEDIUM) && geometryMinimum != null && geometryMaximum != null) {
-            scene.box(geometryMinimum, geometryMaximum, CAPTURE_COLOR, 1.0F, WorldRenderDepth.DEPTH_TESTED);
-        }
         if (level.includes(NavigationDebugLevel.MEDIUM)) {
-            NavigationMeshSceneComposer.append(scene, navigationMesh, level == NavigationDebugLevel.HIGH);
+            NavigationMeshSceneComposer.append(scene, navigationMesh, level == NavigationDebugLevel.HIGH, route);
         }
         if (level == NavigationDebugLevel.HIGH) {
             appendCapturedGeometry(scene);
@@ -259,8 +254,6 @@ public final class NavigationDebugPresenter implements PlatformModule {
         activeRequestId = event.sequence();
         route = List.of();
         executionSegments = List.of();
-        geometryMinimum = null;
-        geometryMaximum = null;
         planningTarget = null;
         captureChunks = List.of();
         mediumGeometryTriangles = List.of();
@@ -326,8 +319,6 @@ public final class NavigationDebugPresenter implements PlatformModule {
             return;
         }
         WorldGeometry geometry = event.geometry();
-        geometryMinimum = geometry.minimum();
-        geometryMaximum = geometry.maximum();
         planningTarget = geometry.planningTarget();
         float[] triangles = geometry.triangles();
         capturedTriangleCount = geometry.triangleCount();
@@ -533,11 +524,19 @@ public final class NavigationDebugPresenter implements PlatformModule {
     }
 
     private void appendCapturedGeometry(WorldScene.Builder scene) {
-        boolean detailed = level == NavigationDebugLevel.HIGH;
-        List<WorldTriangle> triangles = detailed ? highGeometryTriangles : mediumGeometryTriangles;
-        for (WorldTriangle triangle : triangles) {
+        List<WorldVector> focus = NavigationRenderFocus.path(route, navigationMesh);
+        for (WorldTriangle triangle : highGeometryTriangles) {
+            if (focus.size() >= 2
+                    && NavigationRenderFocus.distanceSquared(center(triangle), focus)
+                            > HIGH_GEOMETRY_ROUTE_RADIUS_SQUARED) {
+                continue;
+            }
             scene.primitive(triangle);
         }
+    }
+
+    private static WorldVector center(WorldTriangle triangle) {
+        return triangle.a().add(triangle.b()).add(triangle.c()).multiply(1.0 / 3.0);
     }
 
     private String likelySourceLabel() {
@@ -608,8 +607,6 @@ public final class NavigationDebugPresenter implements PlatformModule {
         capturedTriangleCount = 0;
         previousPlayerPosition = null;
         playerPosition = null;
-        geometryMinimum = null;
-        geometryMaximum = null;
         planningTarget = null;
         diagnostics = null;
         navigationMesh = null;

@@ -3,7 +3,7 @@ package fr.vriege.beyondthestar.platform.minecraft.presentation.navigation;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshDebugSnapshot;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshLink;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshPolygon;
-import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshQueryState;
+import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshTile;
 import fr.vriege.beyondthestar.platform.minecraft.contract.world.WorldVector;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldRenderDepth;
 import fr.vriege.beyondthestar.platform.minecraft.presentation.world.WorldScene;
@@ -16,7 +16,7 @@ final class NavigationMeshSceneComposer {
     static final int START_COLOR = 0xFF66FF66;
     static final int GOAL_COLOR = 0xFFFFD166;
 
-    private static final int TILE_COLOR = 0x503F51B5;
+    private static final int TILE_COLOR = 0x303F51B5;
     private static final int POLYGON_COLOR = 0x8068D8FF;
     private static final int EXPLORED_COLOR = 0xB0B388FF;
     private static final int FRONTIER_COLOR = 0xFFFF5D73;
@@ -24,24 +24,44 @@ final class NavigationMeshSceneComposer {
     private static final int CORRIDOR_LINK_COLOR = 0xFFFF9F43;
     private static final int DETACHED_LINK_COLOR = 0xFFFF3D71;
     private static final int ATTACHED_ENDPOINT_COLOR = 0xFFFFC857;
-    private static final int HIGH_OFF_MESH_LINK_BUDGET = 1_536;
-    private static final int HIGH_DETACHED_LINK_BUDGET = 512;
-    private static final double HIGH_LINK_QUERY_RADIUS_SQUARED = 144.0;
+    private static final int HIGH_OFF_MESH_LINK_BUDGET = 512;
+    private static final int HIGH_DETACHED_LINK_BUDGET = 128;
+    private static final double MEDIUM_POLYGON_RADIUS_SQUARED = 6.25;
+    private static final double HIGH_POLYGON_RADIUS_SQUARED = 100.0;
+    private static final double HIGH_LINK_ROUTE_RADIUS_SQUARED = 36.0;
 
     private NavigationMeshSceneComposer() {}
 
-    static void append(WorldScene.Builder scene, NavigationMeshDebugSnapshot mesh, boolean detailed) {
+    static void append(
+            WorldScene.Builder scene, NavigationMeshDebugSnapshot mesh, boolean detailed, List<WorldVector> route) {
         if (mesh == null) {
             return;
         }
-        mesh.tiles()
-                .forEach(tile ->
-                        scene.box(tile.minimum(), tile.maximum(), TILE_COLOR, 0.75F, WorldRenderDepth.DEPTH_TESTED));
+        List<WorldVector> focus = NavigationRenderFocus.path(route, mesh);
+        appendTiles(scene, mesh.tiles(), focus);
         for (NavigationMeshPolygon polygon : mesh.polygons()) {
+            double radiusSquared = detailed ? HIGH_POLYGON_RADIUS_SQUARED : MEDIUM_POLYGON_RADIUS_SQUARED;
+            if (NavigationRenderFocus.polygonDistanceSquared(polygon, focus) > radiusSquared) {
+                continue;
+            }
             appendPolygon(scene, polygon, detailed);
         }
-        appendLinks(scene, mesh, detailed);
+        appendLinks(scene, mesh, detailed, focus);
         appendProjectionAnchors(scene, mesh);
+    }
+
+    private static void appendTiles(WorldScene.Builder scene, List<NavigationMeshTile> tiles, List<WorldVector> focus) {
+        for (NavigationMeshTile tile : tiles) {
+            if (!NavigationRenderFocus.tileNearPath(tile, focus, 2.5)) {
+                continue;
+            }
+            double height = NavigationRenderFocus.tileFocusHeight(tile, focus);
+            WorldVector minimum = new WorldVector(
+                    tile.minimum().x(), height - 0.04, tile.minimum().z());
+            WorldVector maximum = new WorldVector(
+                    tile.maximum().x(), height + 0.04, tile.maximum().z());
+            scene.box(minimum, maximum, TILE_COLOR, 0.75F, WorldRenderDepth.DEPTH_TESTED);
+        }
     }
 
     private static void appendPolygon(WorldScene.Builder scene, NavigationMeshPolygon polygon, boolean detailed) {
@@ -81,21 +101,22 @@ final class NavigationMeshSceneComposer {
         }
     }
 
-    private static void appendLinks(WorldScene.Builder scene, NavigationMeshDebugSnapshot mesh, boolean detailed) {
+    private static void appendLinks(
+            WorldScene.Builder scene, NavigationMeshDebugSnapshot mesh, boolean detailed, List<WorldVector> focus) {
         List<NavigationMeshLink> links = mesh.links();
         if (!detailed) {
-            links.stream().filter(NavigationMeshLink::corridor).forEach(link -> appendLink(scene, link, true));
+            links.stream()
+                    .filter(NavigationMeshLink::corridor)
+                    .filter(link -> isRelevantToRoute(link, focus))
+                    .forEach(link -> appendLink(scene, link, true));
             return;
         }
-        List<NavigationMeshLink> relevantLinks = links.stream()
-                .filter(link -> link.corridor() || isRelevantToQuery(link, mesh))
-                .toList();
-        int regularCount = (int) links.stream()
-                .filter(link -> isRelevantToQuery(link, mesh))
+        List<NavigationMeshLink> relevantLinks =
+                links.stream().filter(link -> isRelevantToRoute(link, focus)).toList();
+        int regularCount = (int) relevantLinks.stream()
                 .filter(link -> !link.corridor() && (!link.attachmentKnown() || link.fullyAttached()))
                 .count();
-        int detachedCount = (int) links.stream()
-                .filter(link -> isRelevantToQuery(link, mesh))
+        int detachedCount = (int) relevantLinks.stream()
                 .filter(link -> link.attachmentKnown() && !link.fullyAttached())
                 .count();
         int regularStride = Math.max(1, (regularCount + HIGH_OFF_MESH_LINK_BUDGET - 1) / HIGH_OFF_MESH_LINK_BUDGET);
@@ -121,24 +142,9 @@ final class NavigationMeshSceneComposer {
         }
     }
 
-    private static boolean isRelevantToQuery(NavigationMeshLink link, NavigationMeshDebugSnapshot mesh) {
-        if (mesh.queryState() == NavigationMeshQueryState.NONE) {
-            return true;
-        }
+    private static boolean isRelevantToRoute(NavigationMeshLink link, List<WorldVector> focus) {
         WorldVector midpoint = link.start().add(link.end()).multiply(0.5);
-        return distanceToSegmentSquared(midpoint, mesh.queryStart(), mesh.queryGoal())
-                <= HIGH_LINK_QUERY_RADIUS_SQUARED;
-    }
-
-    private static double distanceToSegmentSquared(
-            WorldVector point, WorldVector segmentStart, WorldVector segmentEnd) {
-        WorldVector segment = segmentEnd.subtract(segmentStart);
-        double lengthSquared = segment.lengthSquared();
-        if (lengthSquared <= 1.0E-9) {
-            return point.subtract(segmentStart).lengthSquared();
-        }
-        double alpha = Math.max(0.0, Math.min(1.0, point.subtract(segmentStart).dot(segment) / lengthSquared));
-        return point.subtract(segmentStart.add(segment.multiply(alpha))).lengthSquared();
+        return NavigationRenderFocus.distanceSquared(midpoint, focus) <= HIGH_LINK_ROUTE_RADIUS_SQUARED;
     }
 
     private static void appendLink(WorldScene.Builder scene, NavigationMeshLink link, boolean used) {

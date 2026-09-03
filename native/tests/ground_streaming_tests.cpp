@@ -1,5 +1,6 @@
 #include <beyond_the_stars/navigation/navigation.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdlib>
 #include <iostream>
@@ -77,14 +78,26 @@ int main() {
                   << " message=" << path.message << '\n';
     ok &= require(path && path.path.points.size() >= 2,
                   "the native portal graph must route across Ground tile boundaries");
+    const GroundDebugSnapshot pathDebug = stream.debugSnapshot();
+    const auto markedCorridor = static_cast<std::size_t>(std::ranges::count_if(
+        pathDebug.polygons, [](const GroundDebugPolygon& polygon) { return polygon.corridor; }));
+    ok &= require(pathDebug.queryState == GroundDebugQueryState::success && markedCorridor > 0
+                      && markedCorridor == pathDebug.corridorPolygonCount,
+                  "stream diagnostics must reconstruct the outer route corridor only");
     const Vec3 failedStart{-20.0F, -20.0F, 0.0F};
     const Vec3 failedGoal{60.0F, 60.0F, 0.0F};
     const PathResult failed = stream.findPath(failedStart, failedGoal);
     const GroundDebugSnapshot failedDebug = stream.debugSnapshot();
-    ok &=
-        require(!failed && failedDebug.queryState == GroundDebugQueryState::corridorFailed
-                    && failedDebug.queryStart == failedStart && failedDebug.queryGoal == failedGoal,
-                "stream diagnostics must describe the outer query instead of an arbitrary tile");
+    bool containsStaleTileTrace{};
+    for (const GroundDebugPolygon& polygon : failedDebug.polygons)
+        containsStaleTileTrace = containsStaleTileTrace || polygon.explored || polygon.corridor
+                                 || polygon.start || polygon.goal || polygon.frontier;
+    for (const GroundDebugLink& link : failedDebug.links)
+        containsStaleTileTrace = containsStaleTileTrace || link.corridor;
+    ok &= require(!failed && failedDebug.queryState == GroundDebugQueryState::corridorFailed
+                      && failedDebug.queryStart == failedStart
+                      && failedDebug.queryGoal == failedGoal && !containsStaleTileTrace,
+                  "stream diagnostics must describe the outer query instead of an arbitrary tile");
 
     const GroundStreamingUpdate warm = stream.synchronize(geometry, bounds, build, streaming);
     ok &= require(warm && warm.rebuiltTileCount == 0

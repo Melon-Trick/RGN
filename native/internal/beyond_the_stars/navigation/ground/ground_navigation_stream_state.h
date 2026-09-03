@@ -21,7 +21,7 @@ struct GroundNavigationStream::Implementation {
         Vec3 projectedStart{};
         Vec3 projectedGoal{};
         PathStatus status{PathStatus::invalidRequest};
-        std::size_t corridorPolygonCount{};
+        std::vector<Vec3> pathPoints;
         bool hasProjectedStart{};
         bool hasProjectedGoal{};
         bool captured{};

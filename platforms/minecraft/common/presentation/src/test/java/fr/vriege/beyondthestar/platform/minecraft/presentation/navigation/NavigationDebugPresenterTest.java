@@ -218,7 +218,7 @@ final class NavigationDebugPresenterTest {
     }
 
     @Test
-    void rendersCapturedGeometryWithoutMinecraftChunkBoxesBeforeAnyQueryDiagnostic() {
+    void rendersCapturedGeometryWithoutAWorldHeightCaptureBox() {
         NavigationDebugPresenter presenter = new NavigationDebugPresenter();
         PlatformRuntime runtime = PlatformRuntime.builder().install(presenter).build();
         WorldVector goal = new WorldVector(24.0, 64.0, 8.0);
@@ -258,7 +258,7 @@ final class NavigationDebugPresenterTest {
                         .filter(WorldTriangle.class::isInstance)
                         .count());
         assertEquals(
-                1,
+                0,
                 presenter.scene().primitives().stream()
                         .filter(WorldBox.class::isInstance)
                         .count());
@@ -270,7 +270,7 @@ final class NavigationDebugPresenterTest {
                         .filter(WorldTriangle.class::isInstance)
                         .count());
         assertEquals(
-                1,
+                0,
                 presenter.scene().primitives().stream()
                         .filter(WorldBox.class::isInstance)
                         .count());
@@ -310,7 +310,7 @@ final class NavigationDebugPresenterTest {
                 .filter(WorldTriangle.class::isInstance)
                 .map(WorldTriangle.class::cast)
                 .toList();
-        assertEquals(50_000, displayed.size());
+        assertEquals(12_000, displayed.size());
         for (int index = 0; index < displayed.size(); index += 2) {
             WorldTriangle first = displayed.get(index);
             WorldTriangle second = displayed.get(index + 1);
