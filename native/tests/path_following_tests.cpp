@@ -26,7 +26,8 @@ int main() {
     ok &= require(initial.valid && !initial.reachedPathEnd && initial.velocity.x > 0.0F
                       && initial.velocity.length() <= 0.401F && initial.direction.x > 0.99F
                       && initial.speed > 0.0F && initial.acceleration.length() <= 4.001F
-                      && initial.remainingDistance > 0.0F,
+                      && initial.remainingDistance > 0.0F
+                      && distance(initial.target, {1.0F, 0.0F, 0.0F}) < 0.001F,
                   "path following must accelerate toward the next waypoint within budget");
     ok &= require(follower.cursor() == 1, "path following must consume a reached first waypoint");
 

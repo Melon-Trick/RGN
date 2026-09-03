@@ -3,6 +3,7 @@
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 
 #include <cstddef>
+#include <vector>
 
 namespace beyond_the_stars {
 
@@ -60,6 +61,7 @@ public:
 private:
     NavigationPathFollowerSettings settings_;
     Path path_;
+    std::vector<float> distanceToEnd_;
     std::size_t cursor_{};
 };
 

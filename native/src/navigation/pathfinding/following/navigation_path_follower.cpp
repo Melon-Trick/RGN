@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstddef>
 #include <utility>
+#include <vector>
 
 namespace beyond_the_stars {
 
@@ -29,23 +30,27 @@ bool NavigationPathFollower::setPath(Path path) {
             || !std::isfinite(point.curvature) || point.curvature < 0.0F
             || !std::isfinite(point.recommendedSpeed) || point.recommendedSpeed < 0.0F)
             return false;
+    std::vector<float> distanceToEnd(path.points.size());
+    for (std::size_t index = path.points.size() - 1; index > 0; --index)
+        distanceToEnd[index - 1] =
+            distanceToEnd[index] + distance(path.points[index - 1].position,
+                                             path.points[index].position);
     path_ = std::move(path);
+    distanceToEnd_ = std::move(distanceToEnd);
     cursor_ = 0;
     return true;
 }
 
 void NavigationPathFollower::clear() noexcept {
     path_ = {};
+    distanceToEnd_.clear();
     cursor_ = 0;
 }
 
 float NavigationPathFollower::remainingDistance(Vec3 position) const noexcept {
     if (!hasPath() || cursor_ >= path_.points.size())
         return 0.0F;
-    float remaining = distance(position, path_.points[cursor_].position);
-    for (std::size_t index = cursor_ + 1; index < path_.points.size(); ++index)
-        remaining += distance(path_.points[index - 1].position, path_.points[index].position);
-    return remaining;
+    return distance(position, path_.points[cursor_].position) + distanceToEnd_[cursor_];
 }
 
 NavigationDesiredMotion
@@ -82,14 +87,26 @@ NavigationPathFollower::follow(Vec3 position, Vec3 currentVelocity, float deltaT
     }
 
     std::size_t targetIndex = cursor_;
-    float accumulated = distance(position, path_.points[targetIndex].position);
-    while (targetIndex + 1 < path_.points.size() && accumulated < settings_.lookAheadDistance) {
-        accumulated +=
-            distance(path_.points[targetIndex].position, path_.points[targetIndex + 1].position);
-        ++targetIndex;
+    Vec3 target = path_.points[targetIndex].position;
+    if (settings_.lookAheadDistance > 1.0e-6F) {
+        Vec3 segmentStart = position;
+        float remainingLookAhead = settings_.lookAheadDistance;
+        for (; targetIndex < path_.points.size(); ++targetIndex) {
+            const Vec3 segmentEnd = path_.points[targetIndex].position;
+            const float segmentLength = distance(segmentStart, segmentEnd);
+            if (segmentLength > 1.0e-6F && remainingLookAhead <= segmentLength) {
+                target = segmentStart
+                         + (segmentEnd - segmentStart) * (remainingLookAhead / segmentLength);
+                break;
+            }
+            target = segmentEnd;
+            remainingLookAhead = std::max(0.0F, remainingLookAhead - segmentLength);
+            segmentStart = segmentEnd;
+            if (targetIndex + 1 == path_.points.size())
+                break;
+        }
     }
 
-    const Vec3 target = path_.points[targetIndex].position;
     const Vec3 direction = (target - position).normalized();
     result.remainingDistance = remainingDistance(position);
     const float slowdown =
