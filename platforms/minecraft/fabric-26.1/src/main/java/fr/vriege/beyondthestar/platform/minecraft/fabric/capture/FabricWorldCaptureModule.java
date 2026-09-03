@@ -27,6 +27,8 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
@@ -106,6 +108,7 @@ public final class FabricWorldCaptureModule implements PlatformModule {
         private final long totalWork;
         private final BlockPos.MutableBlockPos position = new BlockPos.MutableBlockPos();
         private final BlockPos.MutableBlockPos neighbor = new BlockPos.MutableBlockPos();
+        private ChunkAccess currentChunk;
         private int chunkIndex;
         private int localX;
         private int localZ;
@@ -150,10 +153,16 @@ public final class FabricWorldCaptureModule implements PlatformModule {
                     advanceChunk();
                     continue;
                 }
+                if (currentChunk == null) {
+                    currentChunk = level.getChunk(chunk.x(), chunk.z());
+                }
+                if (skipEmptySection()) {
+                    continue;
+                }
                 int worldX = chunk.getMinBlockX() + localX;
                 int worldZ = chunk.getMinBlockZ() + localZ;
                 position.set(worldX, y, worldZ);
-                BlockState state = level.getBlockState(position);
+                BlockState state = currentChunk.getBlockState(position);
                 FluidState fluid = state.getFluidState();
                 if (fluid.is(FluidTags.LAVA)) {
                     triangles.addHazardSurface(worldX, y + fluid.getHeight(level, position), worldZ);
@@ -216,8 +225,24 @@ public final class FabricWorldCaptureModule implements PlatformModule {
             if (!level.hasChunk(neighbor.getX() >> 4, neighbor.getZ() >> 4)) {
                 return false;
             }
-            BlockState neighborState = level.getBlockState(neighbor);
+            BlockState neighborState = currentChunk != null
+                            && currentChunk.getPos().x() == neighbor.getX() >> 4
+                            && currentChunk.getPos().z() == neighbor.getZ() >> 4
+                    ? currentChunk.getBlockState(neighbor)
+                    : level.getBlockState(neighbor);
             return Block.isShapeFullBlock(neighborState.getCollisionShape(level, neighbor, collisionContext));
+        }
+
+        private boolean skipEmptySection() {
+            LevelChunkSection section = currentChunk.getSection(level.getSectionIndex(y));
+            if (!section.hasOnlyAir() || section.hasFluid()) {
+                return false;
+            }
+            y = Math.min(maximumY, ((y >> 4) + 1) << 4);
+            if (y >= maximumY) {
+                advanceColumn();
+            }
+            return true;
         }
 
         private double progress() {
@@ -255,6 +280,10 @@ public final class FabricWorldCaptureModule implements PlatformModule {
             if (++y < maximumY) {
                 return;
             }
+            advanceColumn();
+        }
+
+        private void advanceColumn() {
             y = minimumY;
             if (++localZ < 16) {
                 return;
@@ -268,6 +297,7 @@ public final class FabricWorldCaptureModule implements PlatformModule {
 
         private void advanceChunk() {
             ++chunkIndex;
+            currentChunk = null;
             localX = 0;
             localZ = 0;
             y = minimumY;
