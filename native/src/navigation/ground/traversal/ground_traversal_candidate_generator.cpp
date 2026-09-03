@@ -50,6 +50,11 @@ struct WalkableSpanIndex {
     return x >= 0 && z >= 0 && x < field.width && z < field.height;
 }
 
+[[nodiscard]] std::size_t columnIndex(int x, int z, int width) noexcept {
+    return static_cast<std::size_t>(x)
+           + static_cast<std::size_t>(z) * static_cast<std::size_t>(width);
+}
+
 [[nodiscard]] bool hasHeadroom(const btsGroundBuildSpan& span, int requiredHeight) noexcept {
     return !span.next
            || static_cast<int>(span.next->smin) - static_cast<int>(span.smax) >= requiredHeight;
@@ -93,7 +98,7 @@ struct WalkableSpanIndex {
         return nullptr;
     const btsGroundBuildSpan* result{};
     float bestDifference = maximumDifference + config.ch;
-    const std::size_t column = static_cast<std::size_t>(x + z * field.width);
+    const std::size_t column = columnIndex(x, z, field.width);
     for (std::size_t index = walkable.offsets[column]; index < walkable.offsets[column + 1U];
          ++index) {
         const btsGroundBuildSpan* span = walkable.spans[index];
@@ -454,7 +459,7 @@ TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heig
 
     for (int z = 0; z < heightfield.height; ++z) {
         for (int x = 0; x < heightfield.width; ++x) {
-            const std::size_t startColumn = static_cast<std::size_t>(x + z * heightfield.width);
+            const std::size_t startColumn = columnIndex(x, z, heightfield.width);
             for (std::size_t startIndex = walkable.offsets[startColumn];
                  startIndex < walkable.offsets[startColumn + 1U];
                  ++startIndex) {
@@ -485,7 +490,7 @@ TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heig
 
                         bool accepted{};
                         const std::size_t targetColumn =
-                            static_cast<std::size_t>(targetX + targetZ * heightfield.width);
+                            columnIndex(targetX, targetZ, heightfield.width);
                         for (std::size_t targetIndex = walkable.offsets[targetColumn];
                              targetIndex < walkable.offsets[targetColumn + 1U];
                              ++targetIndex) {

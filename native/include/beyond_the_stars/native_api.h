@@ -1432,8 +1432,7 @@ bts_native_api_init(void) { // NOLINT(modernize-redundant-void-arg): C ABI.
     BtsNativeApi api{};
     api.struct_size = static_cast<uint32_t>(sizeof(BtsNativeApi));
 #else
-    BtsNativeApi api;
-    memset(&api, 0, sizeof(api));
+    BtsNativeApi api = {0};
     api.struct_size = (uint32_t)sizeof(BtsNativeApi);
 #endif
     api.struct_version = BTS_NATIVE_STRUCT_VERSION_1;
