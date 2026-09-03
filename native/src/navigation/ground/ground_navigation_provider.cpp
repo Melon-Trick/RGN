@@ -24,6 +24,35 @@
 #include <vector>
 
 namespace beyond_the_stars {
+namespace {
+
+[[nodiscard]] std::size_t estimatedSurfacePointCapacity(
+    const std::vector<float>& straight,
+    const std::vector<unsigned char>& flags,
+    int straightCount,
+    float cellSize,
+    std::size_t maximumPoints) {
+    std::size_t result = 1U;
+    for (int segment = 1; segment < straightCount && result < maximumPoints; ++segment) {
+        const std::size_t from = static_cast<std::size_t>(segment - 1) * 3U;
+        const std::size_t to = static_cast<std::size_t>(segment) * 3U;
+        const float differenceX = straight[to] - straight[from];
+        const float differenceZ = straight[to + 2U] - straight[from + 2U];
+        const float horizontalLength =
+            std::sqrt(differenceX * differenceX + differenceZ * differenceZ);
+        std::size_t additions = static_cast<std::size_t>(
+            std::max(1, static_cast<int>(std::ceil(horizontalLength / cellSize))));
+        if ((flags[static_cast<std::size_t>(segment - 1)]
+             & BTS_GROUND_QUERY_STRAIGHTPATH_OFFMESH_CONNECTION)
+            != 0)
+            additions += 2U;
+        result += std::min(additions, maximumPoints - result);
+    }
+    return result;
+}
+
+} // namespace
+
 GroundNavigationProvider::Implementation::~Implementation() {
     if (query)
         btsGroundQueryFreeNavMeshQuery(query);
@@ -185,7 +214,8 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
 
     Path path;
     path.expandedNodes = static_cast<std::size_t>(corridorCount);
-    path.points.reserve(std::min(straightBudget, static_cast<std::size_t>(straightCount) * 4U));
+    path.points.reserve(estimatedSurfacePointCapacity(
+        straight, flags, straightCount, implementation_->settings.cellSize, straightBudget));
     std::vector<btsGroundQueryPolyRef> pointReferences;
     pointReferences.reserve(path.points.capacity());
     path.points.push_back({{straight[0], straight[2], straight[1]}, 0, {}});
