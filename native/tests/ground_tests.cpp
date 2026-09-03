@@ -199,6 +199,14 @@ int main() {
                                    steppedSettings);
     const auto canopiedStepPath =
         canopiedStepProvider.findPath({-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 1.0F});
+    if (!canopiedStepBuild || !canopiedStepPath) {
+        const GroundDebugSnapshot canopyDebug = canopiedStepProvider.debugSnapshot();
+        std::cerr << "canopied step build=" << static_cast<int>(canopiedStepBuild.status)
+                  << " links=" << canopiedStepBuild.field.generatedLinkCount
+                  << " path=" << static_cast<int>(canopiedStepPath.status)
+                  << " message=" << canopiedStepPath.message
+                  << " debug-links=" << canopyDebug.links.size() << '\n';
+    }
     ok &= require(canopiedStepBuild && canopiedStepPath,
                   "step jumps must use a low valid arc under a standable canopy");
     const GroundDebugSnapshot steppedDebug = steppedProvider.debugSnapshot();

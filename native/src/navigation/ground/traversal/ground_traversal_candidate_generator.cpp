@@ -261,7 +261,7 @@ buildAgentFootprint(float agentRadius, float cellSize, int fieldWidth) {
         if (jumping) {
             const float verticalProgress =
                 heightChange > settings.maximumClimb ? std::min(1.0F, progress * 4.0F) : progress;
-            const float arcLift = heightChange > settings.maximumClimb ? config.ch : lift;
+            const float arcLift = heightChange > settings.maximumClimb ? 0.0F : lift;
             feet = start[1] + heightChange * verticalProgress
                    + 4.0F * arcLift * progress * (1.0F - progress);
         } else {
