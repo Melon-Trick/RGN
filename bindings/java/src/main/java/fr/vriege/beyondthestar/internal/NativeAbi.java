@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.12. */
+/** Canonical 64-bit memory contract for native ABI 1.13. */
 public final class NativeAbi {
     public static final int POINTER_SIZE = 8;
 
@@ -15,7 +15,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 584;
+        public static final int NATIVE_API = 600;
         public static final int VERSION_INFO = 48;
         public static final int ERROR_INFO = 268;
         public static final int VOLUME_CONFIG = 64;
@@ -35,6 +35,8 @@ public final class NativeAbi {
         public static final int MOVEMENT_STATE = 68;
         public static final int MOVEMENT_COMMAND = 120;
         public static final int GROUND_SETTINGS = 152;
+        public static final int GROUND_STREAMING_SETTINGS = 56;
+        public static final int GROUND_STREAMING_UPDATE = 96;
         public static final int GROUND_INFO = 152;
         public static final int GROUND_DEBUG_INFO = 104;
         public static final int GROUND_DEBUG_TILE = 64;
@@ -161,6 +163,8 @@ public final class NativeAbi {
         public static final long ENGINE_NAVIGATE_QUERY = 560;
         public static final long ENGINE_BUILD_VOLUME = 568;
         public static final long ENGINE_CONNECT_REGIONS = 576;
+        public static final long ENGINE_BUILD_GROUND_STREAM = 584;
+        public static final long ENGINE_SYNCHRONIZE_GROUND_STREAM = 592;
 
         private Api() {}
     }
@@ -412,6 +416,34 @@ public final class NativeAbi {
         private GroundSettings() {}
     }
 
+    public static final class GroundStreamingSettings {
+        public static final long TILE_SIZE = 8;
+        public static final long TILE_BORDER = 12;
+        public static final long COARSE_CELL_SCALE = 16;
+        public static final long MAXIMUM_TILES = 24;
+        public static final long MAXIMUM_INPUT_TRIANGLES = 32;
+        public static final long MAXIMUM_TRIANGLE_REFERENCES = 40;
+        public static final long ASYNCHRONOUS_REFINEMENT = 48;
+
+        private GroundStreamingSettings() {}
+    }
+
+    public static final class GroundStreamingUpdate {
+        public static final long REVISION = 8;
+        public static final long INPUT_TRIANGLE_COUNT = 16;
+        public static final long ACTIVE_TILE_COUNT = 24;
+        public static final long UNCHANGED_TILE_COUNT = 32;
+        public static final long REBUILT_TILE_COUNT = 40;
+        public static final long REMOVED_TILE_COUNT = 48;
+        public static final long PENDING_REFINEMENT_COUNT = 56;
+        public static final long PARTITION_NANOSECONDS = 64;
+        public static final long COARSE_BUILD_NANOSECONDS = 72;
+        public static final long PUBLICATION_NANOSECONDS = 80;
+        public static final long TOTAL_NANOSECONDS = 88;
+
+        private GroundStreamingUpdate() {}
+    }
+
     public static final class GroundInfo {
         public static final long BOUNDS = 8;
         public static final long WIDTH = 32;
@@ -636,6 +668,15 @@ public final class NativeAbi {
                         "BtsGroundNavigationSettings.maximum_rejected_link_diagnostics",
                         GroundSettings.MAXIMUM_REJECTED_LINK_DIAGNOSTICS),
                 entry("BtsGroundNavigationSettings.region_partitioning", GroundSettings.REGION_PARTITIONING),
+                entry("BtsGroundStreamingSettings.size", Size.GROUND_STREAMING_SETTINGS),
+                entry("BtsGroundStreamingSettings.tile_size", GroundStreamingSettings.TILE_SIZE),
+                entry("BtsGroundStreamingSettings.maximum_tiles", GroundStreamingSettings.MAXIMUM_TILES),
+                entry(
+                        "BtsGroundStreamingSettings.asynchronous_refinement",
+                        GroundStreamingSettings.ASYNCHRONOUS_REFINEMENT),
+                entry("BtsGroundStreamingUpdate.size", Size.GROUND_STREAMING_UPDATE),
+                entry("BtsGroundStreamingUpdate.revision", GroundStreamingUpdate.REVISION),
+                entry("BtsGroundStreamingUpdate.total_nanoseconds", GroundStreamingUpdate.TOTAL_NANOSECONDS),
                 entry("BtsGroundNavigationInfo.size", Size.GROUND_INFO),
                 entry("BtsGroundNavigationInfo.geometry_nanoseconds", GroundInfo.GEOMETRY_NANOSECONDS),
                 entry("BtsGroundNavigationInfo.rasterization_nanoseconds", GroundInfo.RASTERIZATION_NANOSECONDS),
@@ -729,6 +770,8 @@ public final class NativeAbi {
                 entry("BtsNativeApi.engine_navigate_query", Api.ENGINE_NAVIGATE_QUERY),
                 entry("BtsNativeApi.engine_build_volume", Api.ENGINE_BUILD_VOLUME),
                 entry("BtsNativeApi.engine_connect_regions", Api.ENGINE_CONNECT_REGIONS),
+                entry("BtsNativeApi.engine_build_ground_stream", Api.ENGINE_BUILD_GROUND_STREAM),
+                entry("BtsNativeApi.engine_synchronize_ground_stream", Api.ENGINE_SYNCHRONIZE_GROUND_STREAM),
                 entry("BtsNavigationEngineHandle.index", EngineHandle.INDEX),
                 entry("BtsNavigationEngineHandle.generation", EngineHandle.GENERATION),
                 entry(

@@ -12,6 +12,8 @@ import fr.vriege.beyondthestar.navigation.engine.NavigationLink;
 import fr.vriege.beyondthestar.navigation.engine.NavigationLinkConstraint;
 import fr.vriege.beyondthestar.navigation.engine.SurfaceNavigationConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
+import fr.vriege.beyondthestar.navigation.ground.GroundStreamingConfig;
+import fr.vriege.beyondthestar.navigation.ground.GroundStreamingUpdate;
 import fr.vriege.beyondthestar.navigation.movement.MovementCommand;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
@@ -25,7 +27,7 @@ import java.lang.foreign.MemorySegment;
 import java.time.Duration;
 import java.util.List;
 
-/** Exact ABI 1.12 structure layouts. This package is not part of the public Java API. */
+/** Exact ABI 1.13 structure layouts. This package is not part of the public Java API. */
 public final class NativeMemory {
     public static final int NATIVE_API_SIZE = NativeAbi.Size.NATIVE_API;
     public static final int VERSION_INFO_SIZE = NativeAbi.Size.VERSION_INFO;
@@ -47,6 +49,8 @@ public final class NativeMemory {
     public static final int MOVEMENT_STATE_SIZE = NativeAbi.Size.MOVEMENT_STATE;
     public static final int MOVEMENT_COMMAND_SIZE = NativeAbi.Size.MOVEMENT_COMMAND;
     public static final int GROUND_SETTINGS_SIZE = NativeAbi.Size.GROUND_SETTINGS;
+    public static final int GROUND_STREAMING_SETTINGS_SIZE = NativeAbi.Size.GROUND_STREAMING_SETTINGS;
+    public static final int GROUND_STREAMING_UPDATE_SIZE = NativeAbi.Size.GROUND_STREAMING_UPDATE;
     public static final int GROUND_INFO_SIZE = NativeAbi.Size.GROUND_INFO;
     public static final int GROUND_DEBUG_INFO_SIZE = NativeAbi.Size.GROUND_DEBUG_INFO;
     public static final int GROUND_DEBUG_TILE_SIZE = NativeAbi.Size.GROUND_DEBUG_TILE;
@@ -344,6 +348,38 @@ public final class NativeMemory {
                 JAVA_INT,
                 NativeAbi.GroundSettings.REGION_PARTITIONING,
                 config.regionPartitioning().nativeValue());
+    }
+
+    public static void writeGroundStreamingConfig(MemorySegment target, GroundStreamingConfig config) {
+        target.set(JAVA_FLOAT, NativeAbi.GroundStreamingSettings.TILE_SIZE, config.tileSize());
+        target.set(JAVA_FLOAT, NativeAbi.GroundStreamingSettings.TILE_BORDER, config.tileBorder());
+        target.set(JAVA_FLOAT, NativeAbi.GroundStreamingSettings.COARSE_CELL_SCALE, config.coarseCellScale());
+        target.set(JAVA_LONG, NativeAbi.GroundStreamingSettings.MAXIMUM_TILES, config.maximumTiles());
+        target.set(
+                JAVA_LONG, NativeAbi.GroundStreamingSettings.MAXIMUM_INPUT_TRIANGLES, config.maximumInputTriangles());
+        target.set(
+                JAVA_LONG,
+                NativeAbi.GroundStreamingSettings.MAXIMUM_TRIANGLE_REFERENCES,
+                config.maximumTriangleReferences());
+        target.set(
+                JAVA_INT,
+                NativeAbi.GroundStreamingSettings.ASYNCHRONOUS_REFINEMENT,
+                config.asynchronousRefinement() ? 1 : 0);
+    }
+
+    public static GroundStreamingUpdate readGroundStreamingUpdate(MemorySegment source) {
+        return new GroundStreamingUpdate(
+                source.get(JAVA_LONG, NativeAbi.GroundStreamingUpdate.REVISION),
+                source.get(JAVA_LONG, NativeAbi.GroundStreamingUpdate.INPUT_TRIANGLE_COUNT),
+                source.get(JAVA_LONG, NativeAbi.GroundStreamingUpdate.ACTIVE_TILE_COUNT),
+                source.get(JAVA_LONG, NativeAbi.GroundStreamingUpdate.UNCHANGED_TILE_COUNT),
+                source.get(JAVA_LONG, NativeAbi.GroundStreamingUpdate.REBUILT_TILE_COUNT),
+                source.get(JAVA_LONG, NativeAbi.GroundStreamingUpdate.REMOVED_TILE_COUNT),
+                source.get(JAVA_LONG, NativeAbi.GroundStreamingUpdate.PENDING_REFINEMENT_COUNT),
+                source.get(JAVA_LONG, NativeAbi.GroundStreamingUpdate.PARTITION_NANOSECONDS),
+                source.get(JAVA_LONG, NativeAbi.GroundStreamingUpdate.COARSE_BUILD_NANOSECONDS),
+                source.get(JAVA_LONG, NativeAbi.GroundStreamingUpdate.PUBLICATION_NANOSECONDS),
+                source.get(JAVA_LONG, NativeAbi.GroundStreamingUpdate.TOTAL_NANOSECONDS));
     }
 
     public static void writeBounds(MemorySegment target, long offset, Bounds3 bounds) {

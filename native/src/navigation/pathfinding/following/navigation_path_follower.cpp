@@ -33,8 +33,8 @@ bool NavigationPathFollower::setPath(Path path) {
     std::vector<float> distanceToEnd(path.points.size());
     for (std::size_t index = path.points.size() - 1; index > 0; --index)
         distanceToEnd[index - 1] =
-            distanceToEnd[index] + distance(path.points[index - 1].position,
-                                             path.points[index].position);
+            distanceToEnd[index]
+            + distance(path.points[index - 1].position, path.points[index].position);
     path_ = std::move(path);
     distanceToEnd_ = std::move(distanceToEnd);
     cursor_ = 0;

@@ -16,6 +16,7 @@
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+    #include <beyond_the_stars/navigation/ground/ground_navigation_stream.h>
 #endif
 
 #include <beyond_the_stars/navigation/engine/navigation_engine.h>

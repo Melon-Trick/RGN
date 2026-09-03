@@ -38,6 +38,11 @@ bts_add_native_benchmark(navigation-engine navigation_engine_benchmark.cpp)
 
 if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
     bts_add_native_benchmark(ground-navigation ground_navigation_benchmark.cpp)
+    bts_add_native_benchmark(ground-streaming ground_streaming_benchmark.cpp)
+endif()
+
+if(BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE)
+    bts_add_native_benchmark(avoidance avoidance_benchmark.cpp)
 endif()
 
 bts_add_native_benchmark(multi-domain multi_domain_benchmark.cpp)

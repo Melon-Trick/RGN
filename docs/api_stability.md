@@ -51,6 +51,10 @@ keeps the ordinary geometry-to-region workflow configuration-free. The extended
 `BtsGroundNavigationInfo` also exposes per-stage build timings; writes remain bounded by the
 caller's declared structure size.
 
+ABI 1.13 appends native-owned Ground streaming settings, synchronization telemetry and engine
+entry points. Hosts submit geometry snapshots and policy; the kernel owns tiling, dirty detection,
+portal topology and progressive publication.
+
 ## Ownership and lifetime
 
 - Every non-null opaque handle returned by a create, capture, submit or build

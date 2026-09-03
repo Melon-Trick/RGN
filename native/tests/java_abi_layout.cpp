@@ -204,6 +204,13 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsGroundNavigationSettings, maximum_candidate_links);
         BTS_EMIT_OFFSET(BtsGroundNavigationSettings, maximum_rejected_link_diagnostics);
         BTS_EMIT_OFFSET(BtsGroundNavigationSettings, region_partitioning);
+        BTS_EMIT_SIZE(BtsGroundStreamingSettings);
+        BTS_EMIT_OFFSET(BtsGroundStreamingSettings, tile_size);
+        BTS_EMIT_OFFSET(BtsGroundStreamingSettings, maximum_tiles);
+        BTS_EMIT_OFFSET(BtsGroundStreamingSettings, asynchronous_refinement);
+        BTS_EMIT_SIZE(BtsGroundStreamingUpdate);
+        BTS_EMIT_OFFSET(BtsGroundStreamingUpdate, revision);
+        BTS_EMIT_OFFSET(BtsGroundStreamingUpdate, total_nanoseconds);
     }
     emit("BtsGroundNavigationInfo.size", abi17 ? 80U : sizeof(BtsGroundNavigationInfo));
     if (!abi17) {
@@ -362,5 +369,7 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, engine_navigate_query);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_build_volume);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_connect_regions);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_build_ground_stream);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_synchronize_ground_stream);
     }
 }

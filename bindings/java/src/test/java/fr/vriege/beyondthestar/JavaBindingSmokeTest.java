@@ -58,7 +58,7 @@ public final class JavaBindingSmokeTest {
     public static void run() {
         BeyondTheStars sdk = BeyondTheStars.loadDefault();
         require(sdk.version().abiMajor() == 1, "unexpected ABI major");
-        require(sdk.version().abiMinor() >= 12, "ABI 1.12 or newer is required");
+        require(sdk.version().abiMinor() >= 13, "ABI 1.13 or newer is required");
         require(
                 sdk.version().capabilities().contains(NativeVersion.Capability.ASYNC_QUERIES),
                 "asynchronous queries must be available");

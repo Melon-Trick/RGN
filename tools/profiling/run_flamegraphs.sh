@@ -18,6 +18,8 @@ readonly -a benchmarks=(
     production-runtime
     volume-query
     ground-navigation
+    ground-streaming
+    avoidance
     surface-navigation
     multi-domain
     trajectory

@@ -185,6 +185,18 @@ NavigationService::registerProvider(std::shared_ptr<const INavigationProvider> p
     return id;
 }
 
+bool NavigationService::replaceProvider(NavProviderId provider,
+                                        std::shared_ptr<const INavigationProvider> replacement) {
+    if (!implementation_ || !replacement)
+        return false;
+    if (!implementation_->planner.replaceProvider(provider, std::move(replacement))) {
+        implementation_->log(NavigationLogLevel::error, "provider replacement rejected");
+        return false;
+    }
+    implementation_->log(NavigationLogLevel::information, "provider replaced atomically");
+    return true;
+}
+
 std::optional<NavProviderId>
 NavigationService::registerVolume(std::shared_ptr<const Volume> volume) {
     return registerProvider(std::make_shared<VolumeNavigationProvider>(std::move(volume)));

@@ -85,6 +85,8 @@ public:
 
     [[nodiscard]] std::optional<NavProviderId>
     registerProvider(std::shared_ptr<const INavigationProvider> provider);
+    bool replaceProvider(NavProviderId provider,
+                         std::shared_ptr<const INavigationProvider> replacement);
     [[nodiscard]] std::optional<NavProviderId> registerVolume(std::shared_ptr<const Volume> volume);
     bool unregisterProvider(NavProviderId provider);
     [[nodiscard]] std::optional<NavTransitionId> addTransition(NavDomainTransition transition);

@@ -46,6 +46,15 @@ public:
         return true;
     }
 
+    [[nodiscard]] bool replace(Handle handle, Value value) {
+        std::unique_lock lock(mutex_);
+        Slot* slot = findLocked(handle);
+        if (!slot)
+            return false;
+        slot->value.emplace(std::move(value));
+        return true;
+    }
+
     [[nodiscard]] std::optional<Value> resolve(Handle handle) const {
         std::shared_lock lock(mutex_);
         const Slot* slot = findLocked(handle);

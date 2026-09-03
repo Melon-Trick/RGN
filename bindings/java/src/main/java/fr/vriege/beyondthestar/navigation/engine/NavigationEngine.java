@@ -15,6 +15,8 @@ import fr.vriege.beyondthestar.navigation.ground.GroundBuildTimings;
 import fr.vriege.beyondthestar.navigation.ground.GroundDebugSnapshot;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationInfo;
+import fr.vriege.beyondthestar.navigation.ground.GroundStreamingConfig;
+import fr.vriege.beyondthestar.navigation.ground.GroundStreamingUpdate;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
@@ -139,6 +141,88 @@ public final class NavigationEngine extends NativeResource {
             nativeFunctions()
                     .engineBuildGround(handle(), triangles, geometry.triangleCount(), nativeBounds, settings, result);
             return readRegion(result);
+        }
+    }
+
+    /**
+     * Creates one persistent native-owned Ground world. Java only submits geometry and policy.
+     *
+     * @param geometry complete initial Ground geometry
+     * @param bounds authoritative world-space extent
+     * @param groundConfig Ground build and traversal policy
+     * @param streamingConfig tiling, budgets and refinement policy
+     * @return persistent Ground stream with a stable engine region
+     */
+    public GroundStream buildGroundStream(
+            TriangleMesh geometry,
+            Bounds3 bounds,
+            GroundNavigationConfig groundConfig,
+            GroundStreamingConfig streamingConfig) {
+        Objects.requireNonNull(geometry, "geometry");
+        Objects.requireNonNull(bounds, "bounds");
+        Objects.requireNonNull(groundConfig, "groundConfig");
+        Objects.requireNonNull(streamingConfig, "streamingConfig");
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment triangles = writeTriangles(arena, geometry);
+            MemorySegment nativeBounds = arena.allocate(NativeAbi.Size.AABB, Float.BYTES);
+            MemorySegment groundSettings = NativeMemory.structure(arena, NativeMemory.GROUND_SETTINGS_SIZE);
+            MemorySegment streamingSettings =
+                    NativeMemory.structure(arena, NativeMemory.GROUND_STREAMING_SETTINGS_SIZE);
+            MemorySegment outputRegion = NativeMemory.structure(arena, NativeMemory.ENGINE_REGION_INFO_SIZE);
+            MemorySegment outputUpdate = NativeMemory.structure(arena, NativeMemory.GROUND_STREAMING_UPDATE_SIZE);
+            NativeMemory.writeBounds(nativeBounds, 0, bounds);
+            NativeMemory.writeGroundConfig(groundSettings, groundConfig);
+            NativeMemory.writeGroundStreamingConfig(streamingSettings, streamingConfig);
+            nativeFunctions()
+                    .engineBuildGroundStream(
+                            handle(),
+                            triangles,
+                            geometry.triangleCount(),
+                            nativeBounds,
+                            groundSettings,
+                            streamingSettings,
+                            outputRegion,
+                            outputUpdate);
+            return new GroundStream(
+                    this,
+                    readRegion(outputRegion),
+                    groundConfig,
+                    streamingConfig,
+                    NativeMemory.readGroundStreamingUpdate(outputUpdate));
+        }
+    }
+
+    GroundStreamingUpdate synchronizeGroundStream(
+            NavigationRegion region,
+            TriangleMesh geometry,
+            Bounds3 bounds,
+            GroundNavigationConfig groundConfig,
+            GroundStreamingConfig streamingConfig) {
+        Objects.requireNonNull(region, "region");
+        Objects.requireNonNull(geometry, "geometry");
+        Objects.requireNonNull(bounds, "bounds");
+        requireOwned(region);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment triangles = writeTriangles(arena, geometry);
+            MemorySegment nativeBounds = arena.allocate(NativeAbi.Size.AABB, Float.BYTES);
+            MemorySegment groundSettings = NativeMemory.structure(arena, NativeMemory.GROUND_SETTINGS_SIZE);
+            MemorySegment streamingSettings =
+                    NativeMemory.structure(arena, NativeMemory.GROUND_STREAMING_SETTINGS_SIZE);
+            MemorySegment outputUpdate = NativeMemory.structure(arena, NativeMemory.GROUND_STREAMING_UPDATE_SIZE);
+            NativeMemory.writeBounds(nativeBounds, 0, bounds);
+            NativeMemory.writeGroundConfig(groundSettings, groundConfig);
+            NativeMemory.writeGroundStreamingConfig(streamingSettings, streamingConfig);
+            nativeFunctions()
+                    .engineSynchronizeGroundStream(
+                            handle(),
+                            writeRegionHandle(arena, region),
+                            triangles,
+                            geometry.triangleCount(),
+                            nativeBounds,
+                            groundSettings,
+                            streamingSettings,
+                            outputUpdate);
+            return NativeMemory.readGroundStreamingUpdate(outputUpdate);
         }
     }
 

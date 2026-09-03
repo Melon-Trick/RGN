@@ -57,6 +57,12 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `ground.budget.candidateOversampling` | uint64 | `8` | 1 .. 1024 | ratio | soft_limit | Candidate-to-accepted traversal oversampling ratio. |
 | `ground.budget.maximumCandidateLinks` | uint64 | `262144` | 1 .. 1000000000 | links | soft_limit | Absolute automatic traversal candidate budget. |
 | `ground.diagnostics.maximumRejectedLinks` | uint64 | `2048` | 0 .. 1000000000 | links | soft_limit | Bounded reservoir of rejected link diagnostics. |
+| `ground.streaming.tileSize` | float | `16.0` | 1e-06 .. 1000000.0 | world | setting | Horizontal edge length of one native Ground tile. |
+| `ground.streaming.tileBorder` | float | `2.0` | 0.0 .. 1000000.0 | world | setting | Overlap used to preserve cross-tile connectivity. |
+| `ground.streaming.coarseCellScale` | float | `2.0` | 1.0 .. 64.0 | ratio | setting | Cell-size multiplier for the first progressive publication. |
+| `ground.streaming.maximumTiles` | uint64 | `256` | 1 .. 1000000000 | tiles | soft_limit | Maximum active tile count in one Ground stream. |
+| `ground.streaming.maximumInputTriangles` | uint64 | `1000000` | 1 .. 1000000000 | triangles | soft_limit | Maximum triangles in one authoritative Ground snapshot. |
+| `ground.streaming.maximumTriangleReferences` | uint64 | `4000000` | 1 .. 1000000000 | references | soft_limit | Maximum triangle references after border duplication. |
 | `volume.build.voxelSize` | float | `1.0` | 1e-06 .. 1000000.0 | world | setting | Cubic SVO leaf voxel edge length. |
 | `volume.build.obstaclePadding` | float | `0.0` | 0.0 .. 1000000.0 | world | setting | Outward geometry dilation before SVO voxelization. |
 | `volume.build.maximumVoxelCount` | uint64 | `16777216` | 1 .. 1000000000 | voxels | soft_limit | Maximum represented voxels in one SVO build. |

@@ -22,10 +22,10 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 
-/** Strongly typed downcalls for ABI 1.12. */
+/** Strongly typed downcalls for ABI 1.13. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 12;
+    private static final int REQUIRED_ABI_MINOR = 13;
 
     private final Path library;
     private final MethodHandle apiVersion;
@@ -97,6 +97,8 @@ public final class NativeFunctions {
     private final MethodHandle engineNavigateQuery;
     private final MethodHandle engineBuildVolume;
     private final MethodHandle engineConnectRegions;
+    private final MethodHandle engineBuildGroundStream;
+    private final MethodHandle engineSynchronizeGroundStream;
 
     public NativeFunctions(Path library) {
         this.library = library;
@@ -220,6 +222,16 @@ public final class NativeFunctions {
                 ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS));
         engineConnectRegions =
                 bind(linker, dispatch, NativeAbi.Api.ENGINE_CONNECT_REGIONS, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        engineBuildGroundStream = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_BUILD_GROUND_STREAM,
+                ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        engineSynchronizeGroundStream = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_SYNCHRONIZE_GROUND_STREAM,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
 
         NativeVersion loadedVersion = version();
         if (loadedVersion.abiMajor() != REQUIRED_ABI_MAJOR || loadedVersion.abiMinor() < REQUIRED_ABI_MINOR) {
@@ -519,6 +531,48 @@ public final class NativeFunctions {
             MemorySegment settings,
             MemorySegment outputRegion) {
         check(intCall(engineBuildGround, engine, triangles, triangleCount, bounds, settings, outputRegion));
+    }
+
+    public void engineBuildGroundStream(
+            MemorySegment engine,
+            MemorySegment triangles,
+            long triangleCount,
+            MemorySegment bounds,
+            MemorySegment groundSettings,
+            MemorySegment streamingSettings,
+            MemorySegment outputRegion,
+            MemorySegment outputUpdate) {
+        check(intCall(
+                engineBuildGroundStream,
+                engine,
+                triangles,
+                triangleCount,
+                bounds,
+                groundSettings,
+                streamingSettings,
+                outputRegion,
+                outputUpdate));
+    }
+
+    public void engineSynchronizeGroundStream(
+            MemorySegment engine,
+            MemorySegment region,
+            MemorySegment triangles,
+            long triangleCount,
+            MemorySegment bounds,
+            MemorySegment groundSettings,
+            MemorySegment streamingSettings,
+            MemorySegment outputUpdate) {
+        check(intCall(
+                engineSynchronizeGroundStream,
+                engine,
+                region,
+                triangles,
+                triangleCount,
+                bounds,
+                groundSettings,
+                streamingSettings,
+                outputUpdate));
     }
 
     public void engineRemoveRegion(MemorySegment engine, MemorySegment region) {

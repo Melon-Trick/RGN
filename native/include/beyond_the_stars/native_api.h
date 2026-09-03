@@ -80,7 +80,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 12,
+    BTS_NATIVE_ABI_VERSION_MINOR = 13,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -101,7 +101,8 @@ enum {
     BTS_NATIVE_CAPABILITY_VERSIONED_DISPATCH = UINT64_C(1) << 8,
     BTS_NATIVE_CAPABILITY_GROUND_NAVIGATION = UINT64_C(1) << 9,
     BTS_NATIVE_CAPABILITY_GROUND_DEBUG = UINT64_C(1) << 10,
-    BTS_NATIVE_CAPABILITY_ENGINE = UINT64_C(1) << 11
+    BTS_NATIVE_CAPABILITY_ENGINE = UINT64_C(1) << 11,
+    BTS_NATIVE_CAPABILITY_GROUND_STREAMING = UINT64_C(1) << 12
 };
 
 typedef struct BtsStructureHeader {
@@ -412,6 +413,36 @@ typedef struct BtsGroundNavigationSettings {
     uint64_t maximum_rejected_link_diagnostics;
     BtsGroundRegionPartitioning region_partitioning;
 } BtsGroundNavigationSettings;
+
+/** Native-owned Ground partitioning and progressive publication policy. */
+typedef struct BtsGroundStreamingSettings {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    float tile_size;
+    float tile_border;
+    float coarse_cell_scale;
+    uint64_t maximum_tiles;
+    uint64_t maximum_input_triangles;
+    uint64_t maximum_triangle_references;
+    uint32_t asynchronous_refinement;
+} BtsGroundStreamingSettings;
+
+/** Observable result of synchronizing one authoritative geometry snapshot. */
+typedef struct BtsGroundStreamingUpdate {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint64_t revision;
+    uint64_t input_triangle_count;
+    uint64_t active_tile_count;
+    uint64_t unchanged_tile_count;
+    uint64_t rebuilt_tile_count;
+    uint64_t removed_tile_count;
+    uint64_t pending_refinement_count;
+    uint64_t partition_nanoseconds;
+    uint64_t coarse_build_nanoseconds;
+    uint64_t publication_nanoseconds;
+    uint64_t total_nanoseconds;
+} BtsGroundStreamingUpdate;
 
 typedef struct BtsGroundNavigationInfo {
     uint32_t struct_size;
@@ -803,6 +834,18 @@ typedef struct BtsNavigationEngineFrame {
      BTS_CONFIG_GROUND_BUDGET_MAXIMUM_CANDIDATE_LINKS,                                             \
      BTS_CONFIG_GROUND_DIAGNOSTICS_MAXIMUM_REJECTED_LINKS,                                         \
      BTS_GROUND_REGION_PARTITIONING_WATERSHED}
+#define BTS_GROUND_STREAMING_SETTINGS_INIT                                                         \
+    {sizeof(BtsGroundStreamingSettings),                                                           \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_CONFIG_GROUND_STREAMING_TILE_SIZE,                                                        \
+     BTS_CONFIG_GROUND_STREAMING_TILE_BORDER,                                                      \
+     BTS_CONFIG_GROUND_STREAMING_COARSE_CELL_SCALE,                                                \
+     BTS_CONFIG_GROUND_STREAMING_MAXIMUM_TILES,                                                    \
+     BTS_CONFIG_GROUND_STREAMING_MAXIMUM_INPUT_TRIANGLES,                                          \
+     BTS_CONFIG_GROUND_STREAMING_MAXIMUM_TRIANGLE_REFERENCES,                                      \
+     1}
+#define BTS_GROUND_STREAMING_UPDATE_INIT                                                           \
+    {sizeof(BtsGroundStreamingUpdate), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
 #define BTS_GROUND_NAVIGATION_INFO_INIT                                                            \
     {sizeof(BtsGroundNavigationInfo),                                                              \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
@@ -1125,6 +1168,24 @@ bts_navigation_engine_build_ground(BtsNavigationEngine* engine,
                                    const BtsAabb* bounds,
                                    const BtsGroundNavigationSettings* settings,
                                    BtsNavigationEngineRegionInfo* output_region);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_build_ground_stream(BtsNavigationEngine* engine,
+                                          const BtsTriangle* triangles,
+                                          uint64_t triangle_count,
+                                          const BtsAabb* bounds,
+                                          const BtsGroundNavigationSettings* ground_settings,
+                                          const BtsGroundStreamingSettings* streaming_settings,
+                                          BtsNavigationEngineRegionInfo* output_region,
+                                          BtsGroundStreamingUpdate* output_update);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_synchronize_ground_stream(
+    BtsNavigationEngine* engine,
+    const BtsNavigationEngineHandle* region,
+    const BtsTriangle* triangles,
+    uint64_t triangle_count,
+    const BtsAabb* bounds,
+    const BtsGroundNavigationSettings* ground_settings,
+    const BtsGroundStreamingSettings* streaming_settings,
+    BtsGroundStreamingUpdate* output_update);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_remove_region(
     BtsNavigationEngine* engine, const BtsNavigationEngineHandle* region);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_connect_regions(
@@ -1344,6 +1405,24 @@ typedef struct BtsNativeApi {
     BtsNavigationStatus(BTS_NATIVE_CALL* engine_connect_regions)(BtsNavigationEngine*,
                                                                  const BtsNavigationConnection*,
                                                                  uint64_t*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_build_ground_stream)(
+        BtsNavigationEngine*,
+        const BtsTriangle*,
+        uint64_t,
+        const BtsAabb*,
+        const BtsGroundNavigationSettings*,
+        const BtsGroundStreamingSettings*,
+        BtsNavigationEngineRegionInfo*,
+        BtsGroundStreamingUpdate*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_synchronize_ground_stream)(
+        BtsNavigationEngine*,
+        const BtsNavigationEngineHandle*,
+        const BtsTriangle*,
+        uint64_t,
+        const BtsAabb*,
+        const BtsGroundNavigationSettings*,
+        const BtsGroundStreamingSettings*,
+        BtsGroundStreamingUpdate*);
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */

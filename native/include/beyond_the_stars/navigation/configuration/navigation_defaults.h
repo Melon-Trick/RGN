@@ -106,6 +106,15 @@ namespace ground::diagnostics {
 inline constexpr std::uint64_t maximumRejectedLinks = BTS_CONFIG_GROUND_DIAGNOSTICS_MAXIMUM_REJECTED_LINKS;
 } // namespace ground::diagnostics
 
+namespace ground::streaming {
+inline constexpr float tileSize = BTS_CONFIG_GROUND_STREAMING_TILE_SIZE;
+inline constexpr float tileBorder = BTS_CONFIG_GROUND_STREAMING_TILE_BORDER;
+inline constexpr float coarseCellScale = BTS_CONFIG_GROUND_STREAMING_COARSE_CELL_SCALE;
+inline constexpr std::uint64_t maximumTiles = BTS_CONFIG_GROUND_STREAMING_MAXIMUM_TILES;
+inline constexpr std::uint64_t maximumInputTriangles = BTS_CONFIG_GROUND_STREAMING_MAXIMUM_INPUT_TRIANGLES;
+inline constexpr std::uint64_t maximumTriangleReferences = BTS_CONFIG_GROUND_STREAMING_MAXIMUM_TRIANGLE_REFERENCES;
+} // namespace ground::streaming
+
 namespace volume::build {
 inline constexpr float voxelSize = BTS_CONFIG_VOLUME_BUILD_VOXEL_SIZE;
 inline constexpr float obstaclePadding = BTS_CONFIG_VOLUME_BUILD_OBSTACLE_PADDING;

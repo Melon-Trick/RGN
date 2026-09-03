@@ -135,6 +135,17 @@ public final class NavigationDefaults {
 
             private Diagnostics() {}
         }
+
+        public static final class Streaming {
+            public static final float TILE_SIZE = 16.0F;
+            public static final float TILE_BORDER = 2.0F;
+            public static final float COARSE_CELL_SCALE = 2.0F;
+            public static final long MAXIMUM_TILES = 256L;
+            public static final long MAXIMUM_INPUT_TRIANGLES = 1_000_000L;
+            public static final long MAXIMUM_TRIANGLE_REFERENCES = 4_000_000L;
+
+            private Streaming() {}
+        }
     }
 
     public static final class Volume {

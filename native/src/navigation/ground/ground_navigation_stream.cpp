@@ -1,0 +1,403 @@
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/geometry/geometry_provider.h>
+#include <beyond_the_stars/navigation/geometry/triangle_soup.h>
+#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+#include <beyond_the_stars/navigation/ground/ground_navigation_stream.h>
+#include <beyond_the_stars/navigation/ground/ground_navigation_stream_partition.h>
+#include <beyond_the_stars/navigation/ground/ground_navigation_stream_state.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
+#include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
+#include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
+
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <mutex>
+#include <stop_token>
+#include <thread>
+#include <utility>
+#include <vector>
+
+namespace beyond_the_stars {
+namespace {
+
+using Clock = std::chrono::steady_clock;
+using TileCoordinate = ground::streaming_detail::TileCoordinate;
+using TileInput = ground::streaming_detail::TileInput;
+
+std::uint64_t elapsed(Clock::time_point started) noexcept {
+    return static_cast<std::uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - started).count());
+}
+
+std::shared_ptr<GroundNavigationProvider> buildTile(const TileInput& tile,
+                                                    const GroundBuildSettings& settings) {
+    auto provider = std::make_shared<GroundNavigationProvider>();
+    if (!provider->build(TriangleSoup(tile.triangles), tile.buildBounds, settings))
+        return {};
+    return provider;
+}
+
+GroundBuildSettings coarseSettings(GroundBuildSettings settings, float scale) noexcept {
+    settings.cellSize *= scale;
+    return settings;
+}
+
+void addTimings(GroundBuildTimings& target, const GroundBuildTimings& source) noexcept {
+    target.geometryNanoseconds += source.geometryNanoseconds;
+    target.rasterizationNanoseconds += source.rasterizationNanoseconds;
+    target.regionsNanoseconds += source.regionsNanoseconds;
+    target.contoursNanoseconds += source.contoursNanoseconds;
+    target.polygonMeshNanoseconds += source.polygonMeshNanoseconds;
+    target.detailMeshNanoseconds += source.detailMeshNanoseconds;
+    target.linksNanoseconds += source.linksNanoseconds;
+    target.navigationDataNanoseconds += source.navigationDataNanoseconds;
+    target.totalNanoseconds += source.totalNanoseconds;
+}
+
+bool sameTiling(const GroundStreamingSettings& first,
+                const GroundStreamingSettings& second) noexcept {
+    return first.tileSize == second.tileSize && first.tileBorder == second.tileBorder;
+}
+
+struct RefinementInput {
+    TileInput tile;
+    std::uint64_t settingsFingerprint{};
+    std::uint64_t revision{};
+};
+
+} // namespace
+
+bool GroundStreamingSettings::valid() const noexcept {
+    return std::isfinite(tileSize) && tileSize > 0.0F && std::isfinite(tileBorder)
+           && tileBorder >= 0.0F && tileBorder <= tileSize && std::isfinite(coarseCellScale)
+           && coarseCellScale >= 1.0F && maximumTiles > 0 && maximumInputTriangles > 0
+           && maximumTriangleReferences >= maximumInputTriangles;
+}
+
+GroundNavigationStream::Implementation::~Implementation() {
+    stopRefinement();
+}
+
+void GroundNavigationStream::Implementation::stopRefinement() {
+    if (!refinement.joinable())
+        return;
+    refinement.request_stop();
+    refinement.join();
+    pendingRefinements.store(0, std::memory_order_release);
+}
+
+void GroundNavigationStream::Implementation::recomputeSummary() {
+    GroundField summary;
+    bool first = true;
+    for (const auto& [coordinate, record] : tiles) {
+        static_cast<void>(coordinate);
+        if (!record.provider || !record.provider->valid())
+            continue;
+        const GroundField& child = record.provider->field();
+        if (first) {
+            summary.bounds = child.bounds;
+            first = false;
+        } else {
+            summary.bounds.min.x = std::min(summary.bounds.min.x, child.bounds.min.x);
+            summary.bounds.min.y = std::min(summary.bounds.min.y, child.bounds.min.y);
+            summary.bounds.min.z = std::min(summary.bounds.min.z, child.bounds.min.z);
+            summary.bounds.max.x = std::max(summary.bounds.max.x, child.bounds.max.x);
+            summary.bounds.max.y = std::max(summary.bounds.max.y, child.bounds.max.y);
+            summary.bounds.max.z = std::max(summary.bounds.max.z, child.bounds.max.z);
+        }
+        summary.width += child.width;
+        summary.depth = std::max(summary.depth, child.depth);
+        summary.triangleCount += child.triangleCount;
+        summary.walkableTriangleCount += child.walkableTriangleCount;
+        summary.spanCount += child.spanCount;
+        summary.polygonCount += child.polygonCount;
+        summary.generatedLinkCount += child.generatedLinkCount;
+        addTimings(summary.timings, child.timings);
+    }
+    field = summary;
+    streamBounds = first ? Aabb{} : summary.bounds;
+}
+
+GroundNavigationStream::GroundNavigationStream()
+    : implementation_(std::make_unique<Implementation>()) {}
+GroundNavigationStream::~GroundNavigationStream() = default;
+GroundNavigationStream::GroundNavigationStream(GroundNavigationStream&&) noexcept = default;
+GroundNavigationStream&
+GroundNavigationStream::operator=(GroundNavigationStream&&) noexcept = default;
+
+GroundStreamingUpdate
+GroundNavigationStream::synchronize(const GeometryProvider& geometry,
+                                    Aabb authoritativeBounds,
+                                    const GroundBuildSettings& buildSettings,
+                                    const GroundStreamingSettings& streamingSettings) const {
+    const auto started = Clock::now();
+    GroundStreamingUpdate update;
+    if (!implementation_ || !authoritativeBounds.valid() || !buildSettings.valid()
+        || !streamingSettings.valid()) {
+        update.message = "invalid Ground streaming synchronization request";
+        return update;
+    }
+
+    if (implementation_->refinement.joinable())
+        implementation_->refinement.join();
+    const auto partitionStarted = Clock::now();
+    auto partitioned =
+        ground::streaming_detail::partition(geometry, authoritativeBounds, streamingSettings);
+    update.partitionNanoseconds = elapsed(partitionStarted);
+    update.inputTriangleCount = partitioned.inputTriangleCount;
+    if (partitioned.status != GroundStreamingStatus::success) {
+        update.status = partitioned.status;
+        update.message = std::move(partitioned.message);
+        update.totalNanoseconds = elapsed(started);
+        return update;
+    }
+
+    const std::uint64_t settingsHash = ground::streaming_detail::fingerprint(buildSettings);
+    std::vector<TileCoordinate> removals;
+    std::vector<TileInput> dirty;
+    {
+        std::scoped_lock lock(implementation_->mutationMutex);
+        const bool tilingChanged =
+            !implementation_->tiles.empty()
+            && !sameTiling(implementation_->streamingSettings, streamingSettings);
+        for (const auto& [coordinate, record] : implementation_->tiles) {
+            const bool authoritative =
+                tilingChanged
+                || ground::streaming_detail::insideAuthoritativeRange(
+                    coordinate, authoritativeBounds, streamingSettings.tileSize);
+            if (authoritative && !partitioned.tiles.contains(coordinate))
+                removals.push_back(coordinate);
+        }
+        for (auto& [coordinate, tile] : partitioned.tiles) {
+            const auto existing = implementation_->tiles.find(coordinate);
+            if (!tilingChanged && existing != implementation_->tiles.end()
+                && existing->second.geometryFingerprint == tile.fingerprint
+                && existing->second.settingsFingerprint == settingsHash) {
+                ++update.unchangedTileCount;
+            } else {
+                dirty.push_back(std::move(tile));
+            }
+        }
+    }
+
+    const bool needsRefinement = streamingSettings.coarseCellScale > 1.0F;
+    const GroundBuildSettings initialSettings =
+        needsRefinement ? coarseSettings(buildSettings, streamingSettings.coarseCellScale)
+                        : buildSettings;
+    struct BuiltTile {
+        TileInput input;
+        std::shared_ptr<GroundNavigationProvider> provider;
+    };
+    std::vector<BuiltTile> built;
+    built.reserve(dirty.size());
+    const auto buildStarted = Clock::now();
+    for (TileInput& input : dirty) {
+        auto provider = buildTile(input, initialSettings);
+        if (!provider && needsRefinement)
+            provider = buildTile(input, buildSettings);
+        if (!provider) {
+            update.status = GroundStreamingStatus::buildFailed;
+            update.message = "one or more dirty Ground tiles could not be built";
+            update.totalNanoseconds = elapsed(started);
+            return update;
+        }
+        built.push_back({std::move(input), std::move(provider)});
+    }
+    update.coarseBuildNanoseconds = elapsed(buildStarted);
+
+    const auto publicationStarted = Clock::now();
+    std::vector<RefinementInput> refinements;
+    const std::uint64_t revision =
+        implementation_->publishedRevision.load(std::memory_order_acquire) + 1U;
+    {
+        std::scoped_lock lock(implementation_->mutationMutex);
+        for (const TileCoordinate coordinate : removals) {
+            const auto existing = implementation_->tiles.find(coordinate);
+            if (existing == implementation_->tiles.end())
+                continue;
+            if (!implementation_->planner.unregisterProvider(existing->second.providerId)) {
+                update.status = GroundStreamingStatus::publicationFailed;
+                update.message = "Ground tile removal could not be published";
+                update.totalNanoseconds = elapsed(started);
+                return update;
+            }
+            implementation_->tiles.erase(existing);
+            ++update.removedTileCount;
+        }
+        for (BuiltTile& item : built) {
+            const auto existing = implementation_->tiles.find(item.input.coordinate);
+            NavProviderId providerId{};
+            if (existing == implementation_->tiles.end()) {
+                const auto registered = implementation_->planner.registerProvider(item.provider);
+                if (!registered) {
+                    update.status = GroundStreamingStatus::publicationFailed;
+                    update.message = "Ground tile registration could not be published";
+                    update.totalNanoseconds = elapsed(started);
+                    return update;
+                }
+                providerId = *registered;
+            } else {
+                providerId = existing->second.providerId;
+                if (!implementation_->planner.replaceProvider(providerId, item.provider)) {
+                    update.status = GroundStreamingStatus::publicationFailed;
+                    update.message = "Ground tile replacement could not be published";
+                    update.totalNanoseconds = elapsed(started);
+                    return update;
+                }
+            }
+            Implementation::TileRecord record{item.input.coordinate,
+                                              item.input.coreBounds,
+                                              item.input.buildBounds,
+                                              item.input.fingerprint,
+                                              settingsHash,
+                                              providerId,
+                                              item.provider,
+                                              !needsRefinement,
+                                              revision};
+            implementation_->tiles.insert_or_assign(item.input.coordinate, std::move(record));
+            if (needsRefinement)
+                refinements.push_back({std::move(item.input), settingsHash, revision});
+            ++update.rebuiltTileCount;
+        }
+        implementation_->detailedSettings = buildSettings;
+        implementation_->streamingSettings = streamingSettings;
+        implementation_->publishedRevision.store(revision, std::memory_order_release);
+        implementation_->pendingRefinements.store(refinements.size(), std::memory_order_release);
+        implementation_->recomputeSummary();
+        update.activeTileCount = implementation_->tiles.size();
+    }
+    update.publicationNanoseconds = elapsed(publicationStarted);
+    update.revision = revision;
+    update.pendingRefinementCount = refinements.size();
+    update.status = GroundStreamingStatus::success;
+    update.message = "Ground streaming snapshot published";
+
+    if (!refinements.empty()) {
+        auto refine = [state = implementation_.get(),
+                       inputs = std::move(refinements),
+                       buildSettings](std::stop_token stopToken) mutable {
+            for (RefinementInput& input : inputs) {
+                if (stopToken.stop_requested())
+                    break;
+                std::shared_ptr<GroundNavigationProvider> detailed;
+                try {
+                    detailed = buildTile(input.tile, buildSettings);
+                } catch (...) {
+                    detailed.reset();
+                }
+                std::scoped_lock lock(state->mutationMutex);
+                const auto existing = state->tiles.find(input.tile.coordinate);
+                if (detailed && existing != state->tiles.end()
+                    && existing->second.revision == input.revision
+                    && existing->second.geometryFingerprint == input.tile.fingerprint
+                    && existing->second.settingsFingerprint == input.settingsFingerprint
+                    && state->planner.replaceProvider(existing->second.providerId, detailed)) {
+                    existing->second.provider = std::move(detailed);
+                    existing->second.detailed = true;
+                    state->recomputeSummary();
+                }
+                state->pendingRefinements.fetch_sub(1, std::memory_order_acq_rel);
+            }
+        };
+        implementation_->refinement = std::jthread(std::move(refine));
+        if (!streamingSettings.asynchronousRefinement)
+            implementation_->refinement.join();
+    }
+    update.pendingRefinementCount =
+        implementation_->pendingRefinements.load(std::memory_order_acquire);
+    update.totalNanoseconds = elapsed(started);
+    return update;
+}
+
+void GroundNavigationStream::waitForRefinement() const {
+    if (implementation_ && implementation_->refinement.joinable())
+        implementation_->refinement.join();
+}
+
+std::size_t GroundNavigationStream::pendingRefinementCount() const noexcept {
+    return implementation_ ? implementation_->pendingRefinements.load(std::memory_order_acquire)
+                           : 0;
+}
+
+std::uint64_t GroundNavigationStream::revision() const noexcept {
+    return implementation_ ? implementation_->publishedRevision.load(std::memory_order_acquire) : 0;
+}
+
+bool GroundNavigationStream::valid() const noexcept {
+    if (!implementation_)
+        return false;
+    std::scoped_lock lock(implementation_->mutationMutex);
+    return !implementation_->tiles.empty();
+}
+
+Aabb GroundNavigationStream::bounds() const noexcept {
+    if (!implementation_)
+        return {};
+    std::scoped_lock lock(implementation_->mutationMutex);
+    return implementation_->streamBounds;
+}
+
+PathResult
+GroundNavigationStream::findPath(Vec3 start, Vec3 goal, const QueryOptions& options) const {
+    if (!implementation_)
+        return {PathStatus::invalidRequest, {}, "Ground stream is not initialized"};
+    return implementation_->planner.findPath(start, goal, options).query;
+}
+
+GroundField GroundNavigationStream::field() const {
+    if (!implementation_)
+        return {};
+    std::scoped_lock lock(implementation_->mutationMutex);
+    return implementation_->field;
+}
+
+GroundDebugSnapshot GroundNavigationStream::debugSnapshot() const {
+    GroundDebugSnapshot combined;
+    if (!implementation_)
+        return combined;
+    std::vector<std::pair<TileCoordinate, std::shared_ptr<const GroundNavigationProvider>>> tiles;
+    {
+        std::scoped_lock lock(implementation_->mutationMutex);
+        tiles.reserve(implementation_->tiles.size());
+        for (const auto& [coordinate, record] : implementation_->tiles)
+            tiles.emplace_back(coordinate, record.provider);
+    }
+    std::ranges::sort(tiles, [](const auto& first, const auto& second) {
+        return first.first.x < second.first.x
+               || (first.first.x == second.first.x && first.first.y < second.first.y);
+    });
+    for (const auto& [coordinate, provider] : tiles) {
+        if (!provider)
+            continue;
+        GroundDebugSnapshot snapshot = provider->debugSnapshot();
+        const std::size_t polygonOffset = combined.polygons.size();
+        for (GroundDebugTile& tile : snapshot.tiles) {
+            tile.gridX = coordinate.x;
+            tile.gridY = coordinate.y;
+            tile.firstPolygon += polygonOffset;
+            combined.tiles.push_back(tile);
+        }
+        combined.polygons.insert(
+            combined.polygons.end(), snapshot.polygons.begin(), snapshot.polygons.end());
+        combined.links.insert(combined.links.end(), snapshot.links.begin(), snapshot.links.end());
+        if (snapshot.queryState != GroundDebugQueryState::none) {
+            combined.queryState = snapshot.queryState;
+            combined.extractionFailure = snapshot.extractionFailure;
+            combined.queryStart = snapshot.queryStart;
+            combined.queryGoal = snapshot.queryGoal;
+            combined.projectedStart = snapshot.projectedStart;
+            combined.projectedGoal = snapshot.projectedGoal;
+            combined.hasProjectedStart = snapshot.hasProjectedStart;
+            combined.hasProjectedGoal = snapshot.hasProjectedGoal;
+            combined.corridorPolygonCount += snapshot.corridorPolygonCount;
+        }
+    }
+    return combined;
+}
+
+} // namespace beyond_the_stars

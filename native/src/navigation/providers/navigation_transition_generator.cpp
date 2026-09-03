@@ -1,4 +1,5 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
 #include <beyond_the_stars/navigation/providers/navigation_transition_generator.h>
@@ -96,11 +97,16 @@ generateTransitions(MultiDomainPlanner& planner,
             entry = insetTowards(entry, firstBounds.center(), settings.endpointInset);
             exit = insetTowards(exit, secondBounds.center(), settings.endpointInset);
 
-            if (settings.validateEndpoints
-                && (!first->findPath(entry, entry, validationOptions)
-                    || !second->findPath(exit, exit, validationOptions))) {
-                ++report.rejectedByValidation;
-                continue;
+            if (settings.validateEndpoints) {
+                const PathResult firstProjection = first->findPath(entry, entry, validationOptions);
+                const PathResult secondProjection = second->findPath(exit, exit, validationOptions);
+                if (!firstProjection || firstProjection.path.points.empty() || !secondProjection
+                    || secondProjection.path.points.empty()) {
+                    ++report.rejectedByValidation;
+                    continue;
+                }
+                entry = firstProjection.path.points.front().position;
+                exit = secondProjection.path.points.front().position;
             }
             const float duplicateTolerance = std::max(1.0e-4F, settings.endpointInset * 0.5F);
             if (duplicate(knownTransitions,

@@ -16,6 +16,7 @@ public:
 
     [[nodiscard]] std::optional<NavProviderId>
     registerProvider(std::shared_ptr<const INavigationProvider> provider);
+    bool replaceProvider(NavProviderId id, std::shared_ptr<const INavigationProvider> provider);
     bool unregisterProvider(NavProviderId id);
     [[nodiscard]] std::shared_ptr<const INavigationProvider> provider(NavProviderId id) const;
     [[nodiscard]] std::vector<NavProviderId> providerIds() const;

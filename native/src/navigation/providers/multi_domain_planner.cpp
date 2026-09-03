@@ -77,6 +77,30 @@ MultiDomainPlanner::registerProvider(std::shared_ptr<const INavigationProvider> 
     return id;
 }
 
+bool MultiDomainPlanner::replaceProvider(NavProviderId id,
+                                         std::shared_ptr<const INavigationProvider> provider) {
+    if (!implementation_ || !provider)
+        return false;
+    std::lock_guard lock(implementation_->mutationMutex);
+    for (const NavDomainTransition& transition : implementation_->store.transitions()) {
+        if ((transition.fromProvider == id || transition.toProvider == id)
+            && implementation_->generatedTransitions.contains(transition.id)) {
+            static_cast<void>(implementation_->store.removeTransition(transition.id));
+            implementation_->generatedTransitions.erase(transition.id);
+        }
+    }
+    if (!implementation_->store.replaceProvider(id, std::move(provider)))
+        return false;
+    if (implementation_->automaticTransitions) {
+        implementation_->lastGenerationReport = NavigationTransitionGenerator::generateForProvider(
+            *this, id, *implementation_->automaticTransitions);
+        for (const NavTransitionId transitionId :
+             implementation_->lastGenerationReport.generatedTransitions)
+            implementation_->generatedTransitions.insert(transitionId);
+    }
+    return true;
+}
+
 bool MultiDomainPlanner::unregisterProvider(NavProviderId id) {
     if (!implementation_)
         return false;

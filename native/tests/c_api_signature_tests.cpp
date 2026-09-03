@@ -65,6 +65,9 @@ BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_build_surface, engine_build_surfa
 BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_build_ground, engine_build_ground);
 BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_remove_region, engine_remove_region);
 BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_connect_regions, engine_connect_regions);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_build_ground_stream, engine_build_ground_stream);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_synchronize_ground_stream,
+                         engine_synchronize_ground_stream);
 BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_agent_create, engine_agent_create);
 BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_agent_destroy, engine_agent_destroy);
 BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_navigate, engine_navigate);

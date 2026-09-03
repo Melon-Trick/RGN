@@ -2,6 +2,9 @@
 
 #include <beyond_the_stars/navigation/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/navigation/engine/navigation_engine_types.h>
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    #include <beyond_the_stars/navigation/ground/ground_navigation_stream.h>
+#endif
 #include <beyond_the_stars/navigation/observability/navigation_diagnostics.h>
 #include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
 #include <beyond_the_stars/navigation/runtime/navigation_action_system.h>
@@ -50,6 +53,25 @@ public:
                                                      const NavigationGroundSettings& settings = {});
     [[nodiscard]] NavigationRegionResult
     buildGround(const GeometryProvider& geometry, Aabb bounds, const GroundBuildSettings& settings);
+    /// Creates a persistent native-owned tiled Ground world from one authoritative snapshot.
+    [[nodiscard]] NavigationRegionResult
+    buildGroundStream(const GeometryProvider& geometry,
+                      Aabb bounds,
+                      const GroundBuildSettings& buildSettings = {},
+                      const GroundStreamingSettings& streamingSettings = {},
+                      GroundStreamingUpdate* outputUpdate = nullptr);
+    /// Synchronizes geometry into a persistent Ground world without replacing its region handle.
+    [[nodiscard]] GroundStreamingUpdate
+    synchronizeGroundStream(NavigationRegionHandle region,
+                            const GeometryProvider& geometry,
+                            Aabb bounds,
+                            const GroundBuildSettings& buildSettings = {},
+                            const GroundStreamingSettings& streamingSettings = {});
+    /// Rebuilds one logical Ground region and publishes it without invalidating its handle.
+    [[nodiscard]] NavigationRegionResult replaceGround(NavigationRegionHandle region,
+                                                       const GeometryProvider& geometry,
+                                                       Aabb bounds,
+                                                       const GroundBuildSettings& settings);
     [[nodiscard]] std::optional<GroundDebugSnapshot>
     captureGroundDebug(NavigationRegionHandle region) const;
     [[nodiscard]] std::optional<GroundField> groundInfo(NavigationRegionHandle region) const;

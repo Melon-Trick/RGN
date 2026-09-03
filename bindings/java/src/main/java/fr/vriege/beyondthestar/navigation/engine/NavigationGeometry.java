@@ -3,6 +3,7 @@ package fr.vriege.beyondthestar.navigation.engine;
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.TriangleMesh;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
+import fr.vriege.beyondthestar.navigation.ground.GroundStreamingConfig;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
 import java.util.Objects;
 
@@ -35,6 +36,35 @@ public final class NavigationGeometry {
      */
     public NavigationRegion ground(TriangleMesh geometry, Bounds3 bounds, GroundNavigationConfig config) {
         return engine.buildGround(geometry, bounds, config);
+    }
+
+    /**
+     * Creates a persistent native-owned Ground world using production defaults.
+     *
+     * @param geometry complete initial Ground geometry
+     * @param bounds authoritative world-space extent
+     * @return persistent native-owned Ground stream
+     */
+    public GroundStream groundStream(TriangleMesh geometry, Bounds3 bounds) {
+        return engine.buildGroundStream(
+                geometry, bounds, GroundNavigationConfig.defaults(), GroundStreamingConfig.defaults());
+    }
+
+    /**
+     * Creates a persistent native-owned Ground world with explicit build and streaming policy.
+     *
+     * @param geometry complete initial Ground geometry
+     * @param bounds authoritative world-space extent
+     * @param groundConfig Ground build and traversal policy
+     * @param streamingConfig tiling, budgets and refinement policy
+     * @return persistent native-owned Ground stream
+     */
+    public GroundStream groundStream(
+            TriangleMesh geometry,
+            Bounds3 bounds,
+            GroundNavigationConfig groundConfig,
+            GroundStreamingConfig streamingConfig) {
+        return engine.buildGroundStream(geometry, bounds, groundConfig, streamingConfig);
     }
 
     /**

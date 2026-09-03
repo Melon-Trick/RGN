@@ -115,6 +115,10 @@ inline constexpr std::size_t movementStateSize = BTS_FFI_SIZE_THROUGH(BtsMovemen
 inline constexpr std::size_t movementCommandSize = BTS_FFI_SIZE_THROUGH(BtsMovementCommand, valid);
 inline constexpr std::size_t groundSettingsSize =
     BTS_FFI_SIZE_THROUGH(BtsGroundNavigationSettings, maximum_straight_path_points);
+inline constexpr std::size_t groundStreamingSettingsSize =
+    BTS_FFI_SIZE_THROUGH(BtsGroundStreamingSettings, asynchronous_refinement);
+inline constexpr std::size_t groundStreamingUpdateSize =
+    BTS_FFI_SIZE_THROUGH(BtsGroundStreamingUpdate, total_nanoseconds);
 inline constexpr std::size_t groundInfoSize =
     BTS_FFI_SIZE_THROUGH(BtsGroundNavigationInfo, polygon_count);
 inline constexpr std::size_t groundDebugInfoSize =

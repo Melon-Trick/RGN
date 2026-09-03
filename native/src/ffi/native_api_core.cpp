@@ -363,8 +363,9 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_version(BtsNativeVersionInfo*
         | BTS_NATIVE_CAPABILITY_MOVEMENT | BTS_NATIVE_CAPABILITY_DIAGNOSTICS
         | BTS_NATIVE_CAPABILITY_VERSIONED_DISPATCH | BTS_NATIVE_CAPABILITY_ENGINE;
 #if defined(BEYONDTHESTARS_HAS_GROUND)
-    versionInfo->capabilities |=
-        BTS_NATIVE_CAPABILITY_GROUND_NAVIGATION | BTS_NATIVE_CAPABILITY_GROUND_DEBUG;
+    versionInfo->capabilities |= BTS_NATIVE_CAPABILITY_GROUND_NAVIGATION
+                                 | BTS_NATIVE_CAPABILITY_GROUND_DEBUG
+                                 | BTS_NATIVE_CAPABILITY_GROUND_STREAMING;
 #endif
     if (hasField(versionInfo,
                  offsetof(BtsNativeVersionInfo, product_major),

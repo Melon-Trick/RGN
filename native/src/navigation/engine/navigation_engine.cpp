@@ -20,6 +20,7 @@
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+    #include <beyond_the_stars/navigation/ground/ground_navigation_stream.h>
 #endif
 
 #include <cmath>
@@ -255,6 +256,77 @@ NavigationRegionResult NavigationEngine::buildGround(const GeometryProvider& geo
     return registerProvider(std::move(provider));
 }
 
+NavigationRegionResult
+NavigationEngine::buildGroundStream(const GeometryProvider& geometry,
+                                    Aabb bounds,
+                                    const GroundBuildSettings& buildSettings,
+                                    const GroundStreamingSettings& streamingSettings,
+                                    GroundStreamingUpdate* outputUpdate) {
+    auto provider = std::make_shared<GroundNavigationStream>();
+    const GroundStreamingUpdate update =
+        provider->synchronize(geometry, bounds, buildSettings, streamingSettings);
+    if (outputUpdate)
+        *outputUpdate = update;
+    if (!update)
+        return failedRegion(NavigationEngineStatus::buildFailed, update.message);
+    return registerProvider(std::move(provider));
+}
+
+GroundStreamingUpdate
+NavigationEngine::synchronizeGroundStream(NavigationRegionHandle region,
+                                          const GeometryProvider& geometry,
+                                          Aabb bounds,
+                                          const GroundBuildSettings& buildSettings,
+                                          const GroundStreamingSettings& streamingSettings) {
+    if (!implementation_) {
+        GroundStreamingUpdate failure;
+        failure.message = "navigation engine is not initialized";
+        return failure;
+    }
+    const auto binding = implementation_->regions.resolve(region);
+    if (!binding) {
+        GroundStreamingUpdate failure;
+        failure.message = "region is stale or unknown";
+        return failure;
+    }
+    const auto stream =
+        std::dynamic_pointer_cast<const GroundNavigationStream>(binding->implementation);
+    if (!stream) {
+        GroundStreamingUpdate failure;
+        failure.message = "region is not a persistent Ground stream";
+        return failure;
+    }
+    return stream->synchronize(geometry, bounds, buildSettings, streamingSettings);
+}
+
+NavigationRegionResult NavigationEngine::replaceGround(NavigationRegionHandle region,
+                                                       const GeometryProvider& geometry,
+                                                       Aabb bounds,
+                                                       const GroundBuildSettings& settings) {
+    if (!implementation_ || !bounds.valid() || !settings.valid())
+        return failedRegion(NavigationEngineStatus::invalidInput,
+                            "ground replacement input is invalid");
+    const auto binding = implementation_->regions.resolve(region);
+    if (!binding
+        || !std::dynamic_pointer_cast<const GroundNavigationProvider>(binding->implementation))
+        return failedRegion(NavigationEngineStatus::notFound,
+                            "region is stale or is not ground navigation");
+    const Aabb previousBounds = binding->implementation->bounds();
+    if (previousBounds.min != bounds.min || previousBounds.max != bounds.max)
+        return failedRegion(NavigationEngineStatus::invalidInput,
+                            "ground replacement must preserve logical bounds");
+
+    auto replacement = std::make_shared<GroundNavigationProvider>();
+    const GroundBuildResult build = replacement->build(geometry, bounds, settings);
+    if (!build)
+        return failedRegion(NavigationEngineStatus::buildFailed, build.message);
+    if (!implementation_->service.replaceProvider(binding->provider, replacement)
+        || !implementation_->regions.replace(region, {binding->provider, replacement}))
+        return failedRegion(NavigationEngineStatus::registrationFailed,
+                            "ground replacement could not be published atomically");
+    return {NavigationEngineStatus::success, region, navigation_domains::ground, bounds, {}};
+}
+
 std::optional<GroundDebugSnapshot>
 NavigationEngine::captureGroundDebug(NavigationRegionHandle region) const {
     if (!implementation_)
@@ -264,7 +336,11 @@ NavigationEngine::captureGroundDebug(NavigationRegionHandle region) const {
         return std::nullopt;
     const auto ground =
         std::dynamic_pointer_cast<const GroundNavigationProvider>(binding->implementation);
-    return ground ? std::optional<GroundDebugSnapshot>{ground->debugSnapshot()} : std::nullopt;
+    if (ground)
+        return ground->debugSnapshot();
+    const auto stream =
+        std::dynamic_pointer_cast<const GroundNavigationStream>(binding->implementation);
+    return stream ? std::optional<GroundDebugSnapshot>{stream->debugSnapshot()} : std::nullopt;
 }
 
 std::optional<GroundField> NavigationEngine::groundInfo(NavigationRegionHandle region) const {
@@ -275,7 +351,11 @@ std::optional<GroundField> NavigationEngine::groundInfo(NavigationRegionHandle r
         return std::nullopt;
     const auto ground =
         std::dynamic_pointer_cast<const GroundNavigationProvider>(binding->implementation);
-    return ground ? std::optional<GroundField>{ground->field()} : std::nullopt;
+    if (ground)
+        return ground->field();
+    const auto stream =
+        std::dynamic_pointer_cast<const GroundNavigationStream>(binding->implementation);
+    return stream ? std::optional<GroundField>{stream->field()} : std::nullopt;
 }
 #endif
 

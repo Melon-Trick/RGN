@@ -30,6 +30,26 @@ MultiDomainStore::registerProvider(std::shared_ptr<const INavigationProvider> pr
     return id;
 }
 
+bool MultiDomainStore::replaceProvider(NavProviderId id,
+                                       std::shared_ptr<const INavigationProvider> providerValue) {
+    if (!providerValue || !providerValue->valid() || !providerValue->domain().valid()
+        || !providerValue->bounds().valid())
+        return false;
+    std::lock_guard lock(mutex_);
+    const auto found = std::find_if(providers_.begin(),
+                                    providers_.end(),
+                                    [id](const ProviderEntry& entry) { return entry.id == id; });
+    if (found == providers_.end() || found->provider->domain() != providerValue->domain())
+        return false;
+    found->provider = std::move(providerValue);
+    std::erase_if(transitions_, [&](const NavDomainTransition& transition) {
+        return (transition.fromProvider == id || transition.toProvider == id)
+               && !transitionEndpointsValid(transition);
+    });
+    publish();
+    return true;
+}
+
 bool MultiDomainStore::unregisterProvider(NavProviderId id) {
     std::lock_guard lock(mutex_);
     const std::size_t previous = providers_.size();

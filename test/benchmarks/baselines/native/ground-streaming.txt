@@ -1,0 +1,12 @@
+triangles=250000
+tiles=128
+cold_publish_ms=83.1251
+cold_partition_ms=21.4144
+cold_coarse_build_ms=42.3969
+refinement_ms=194.81
+warm_sync_ms=23.4342
+warm_rebuilt_tiles=0
+dirty_sync_ms=22.838
+dirty_rebuilt_tiles=1
+query_ms=92.0127
+path_points=1111
