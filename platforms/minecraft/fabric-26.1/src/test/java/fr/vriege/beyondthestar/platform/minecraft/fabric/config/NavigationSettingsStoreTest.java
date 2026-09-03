@@ -71,7 +71,7 @@ final class NavigationSettingsStoreTest {
         assertEquals(8_192L, result.settings().groundMesh().maximumGeneratedLinks());
         assertEquals(7, result.settings().query().smoothingIterations());
         assertTrue(result.warnings().stream().anyMatch(message -> message.contains("migrated")));
-        assertTrue(Files.readString(path).contains("schema-version=6"));
+        assertTrue(Files.readString(path).contains("schema-version=7"));
     }
 
     @Test
@@ -99,6 +99,6 @@ final class NavigationSettingsStoreTest {
         assertEquals(8_192L, result.settings().query().maximumPathPolygons());
         assertEquals(2_048L, result.settings().query().maximumStraightPathPoints());
         assertEquals(250_000L, result.settings().query().maximumExpandedNodes());
-        assertTrue(Files.readString(path).contains("schema-version=6"));
+        assertTrue(Files.readString(path).contains("schema-version=7"));
     }
 }

@@ -85,7 +85,7 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
                 .install(new FabricWorldCaptureModule(navigationSettings.capture()))
                 .install(failureReporter)
                 .install(navigationDebug)
-                .install(new MovementControlModule())
+                .install(new MovementControlModule(navigationSettings.following()))
                 .install(cameraControl)
                 .install(movementActuator)
                 .install(cameraActuator)

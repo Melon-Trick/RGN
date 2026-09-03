@@ -27,7 +27,7 @@ public final class PlatformClientInput extends ClientInput {
         }
 
         MovementKeyChord chord = actuator.latestChord();
-        Vec2 requestedDirection = new Vec2(-chord.strafe(), chord.forward());
+        Vec2 requestedDirection = new Vec2(-command.strafe(), command.forward());
         moveVector = requestedDirection.lengthSquared() > 1.0F ? requestedDirection.normalized() : requestedDirection;
         keyPresses = new Input(
                 chord.forward() > 0,

@@ -155,7 +155,7 @@ public final class NavigationFailureReporter implements PlatformModule {
                         reportId,
                         NavigationReplayCase.MINECRAFT_GROUND_PROFILE,
                         operation,
-                        failure.type(),
+                        replayFailureType(failure, operation),
                         geometry,
                         playerFrame,
                         requestedTarget,
@@ -217,5 +217,12 @@ public final class NavigationFailureReporter implements PlatformModule {
 
     private static String safeMessage(Throwable failure) {
         return failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage();
+    }
+
+    private static String replayFailureType(FailureDetails failure, String operation) {
+        if (failure.type() != null && !failure.type().isBlank()) {
+            return failure.type();
+        }
+        return operation + "-failure";
     }
 }

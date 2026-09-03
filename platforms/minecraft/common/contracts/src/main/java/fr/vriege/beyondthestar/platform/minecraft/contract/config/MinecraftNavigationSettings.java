@@ -18,7 +18,7 @@ public record MinecraftNavigationSettings(
         Following following,
         Streaming streaming,
         Recovery recovery) {
-    public static final int SCHEMA_VERSION = 6;
+    public static final int SCHEMA_VERSION = 7;
 
     public MinecraftNavigationSettings {
         if (capture == null
@@ -216,21 +216,31 @@ public record MinecraftNavigationSettings(
         }
     }
 
-    public record Following(float waypointTolerance, float lookAheadDistance, float slowdownDistance) {
+    public record Following(
+            float waypointTolerance,
+            float lookAheadDistance,
+            float slowdownDistance,
+            float keyboardSectorHysteresisDegrees) {
+        public Following(float waypointTolerance, float lookAheadDistance, float slowdownDistance) {
+            this(waypointTolerance, lookAheadDistance, slowdownDistance, 6.0F);
+        }
+
         public Following {
             requireRange(waypointTolerance, 0.0F, 16.0F, "following.waypoint-tolerance");
             requireRange(lookAheadDistance, waypointTolerance, 64.0F, "following.look-ahead-distance");
             requireRange(slowdownDistance, 0.01F, 64.0F, "following.slowdown-distance");
+            requireRange(keyboardSectorHysteresisDegrees, 0.0F, 20.0F, "following.keyboard-sector-hysteresis-degrees");
         }
 
         public static Following defaults() {
-            return new Following(0.3F, 2.5F, 1.5F);
+            return new Following(0.3F, 2.5F, 1.5F, 6.0F);
         }
 
         private void appendTo(Map<String, String> values) {
             values.put("following.waypoint-tolerance", Float.toString(waypointTolerance));
             values.put("following.look-ahead-distance", Float.toString(lookAheadDistance));
             values.put("following.slowdown-distance", Float.toString(slowdownDistance));
+            values.put("following.keyboard-sector-hysteresis-degrees", Float.toString(keyboardSectorHysteresisDegrees));
         }
     }
 

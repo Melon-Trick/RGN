@@ -73,8 +73,26 @@ final class WorldRelativeMovementControllerTest {
         assertVectorEquals(look, projection.cameraSupportDirection(), 1.0E-9);
     }
 
+    @Test
+    void keepsTheSelectedChordStableAroundASectorBoundary() {
+        WorldRelativeMovementController stableController = new WorldRelativeMovementController(6.0F);
+
+        assertEquals("1:0", chordAt(stableController, 20.0));
+        assertEquals("1:0", chordAt(stableController, 24.0));
+        assertEquals("1:0", chordAt(stableController, 27.0));
+        assertEquals("1:1", chordAt(stableController, 30.0));
+    }
+
     private static PlayerFrame frame(float yaw) {
         return new PlayerFrame(0L, 0.05F, WorldVector.ZERO, WorldVector.ZERO, yaw, 0.0F, true, false, false);
+    }
+
+    private static String chordAt(WorldRelativeMovementController stableController, double degrees) {
+        double angle = Math.toRadians(degrees);
+        WorldVector direction = new WorldVector(-Math.sin(angle), 0.0, Math.cos(angle));
+        KeyboardMovementProjection projection = stableController.projectKeyboardFirst(
+                new MovementIntent(direction, 1.0F, false, false, false, true), frame(0.0F));
+        return projection.chord().forward() + ":" + projection.chord().strafe();
     }
 
     private static WorldVector realizedWorldDirection(KeyboardMovementProjection projection, double yawDegrees) {

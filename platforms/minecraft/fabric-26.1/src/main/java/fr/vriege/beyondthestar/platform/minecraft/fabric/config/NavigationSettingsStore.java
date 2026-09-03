@@ -209,7 +209,12 @@ public final class NavigationSettingsStore {
         return new MinecraftNavigationSettings.Following(
                 waypointTolerance,
                 values.decimal("following.look-ahead-distance", defaults.lookAheadDistance(), waypointTolerance, 64.0F),
-                values.decimal("following.slowdown-distance", defaults.slowdownDistance(), 0.01F, 64.0F));
+                values.decimal("following.slowdown-distance", defaults.slowdownDistance(), 0.01F, 64.0F),
+                values.decimal(
+                        "following.keyboard-sector-hysteresis-degrees",
+                        defaults.keyboardSectorHysteresisDegrees(),
+                        0.0F,
+                        20.0F));
     }
 
     private static MinecraftNavigationSettings.Streaming streaming(

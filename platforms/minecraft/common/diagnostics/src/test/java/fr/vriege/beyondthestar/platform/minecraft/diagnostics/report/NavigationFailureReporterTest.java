@@ -153,4 +153,37 @@ final class NavigationFailureReporterTest {
         assertFalse(published.getFirst().persisted());
         assertEquals("disk unavailable", published.getFirst().detail());
     }
+
+    @Test
+    void persistsReplayWhenStatusFailureHasNoTypedCause() {
+        List<NavigationFailureReport> reports = new ArrayList<>();
+        NavigationFailureReporter reporter = new NavigationFailureReporter(
+                report -> {
+                    reports.add(report);
+                    return "/reports/" + report.id() + ".json";
+                },
+                Map.of(),
+                Clock.fixed(CAPTURE_TIME, ZoneOffset.UTC));
+        PlatformRuntime runtime = PlatformRuntime.builder().install(reporter).build();
+        WorldVector start = new WorldVector(1.0, 64.0, 2.0);
+        WorldVector goal = new WorldVector(3.0, 64.0, 4.0);
+
+        runtime.publish(new NavigationTargetEvent(7L, goal, 0.35));
+        runtime.publish(new PlayerFrameEvent(
+                8L, new PlayerFrame(8L, 0.05F, start, WorldVector.ZERO, 0.0F, 0.0F, true, false, false)));
+        runtime.publish(new NavigationGeometryEvent(
+                9L,
+                7L,
+                new WorldGeometry(
+                        new WorldVector(0.0, 63.0, 0.0), new WorldVector(5.0, 67.0, 5.0), goal, true, new float[] {
+                            0.0F, 64.0F, 0.0F, 1.0F, 64.0F, 0.0F, 0.0F, 64.0F, 1.0F
+                        })));
+        runtime.publish(
+                new NavigationStatusEvent(10L, new NavigationStatus(7L, NavigationPhase.FAILED, goal, "query failed")));
+
+        assertEquals(1, reports.size());
+        assertNotNull(reports.getFirst().replayCase());
+        assertEquals(
+                "navigation-status-failure", reports.getFirst().replayCase().observedFailureType());
+    }
 }

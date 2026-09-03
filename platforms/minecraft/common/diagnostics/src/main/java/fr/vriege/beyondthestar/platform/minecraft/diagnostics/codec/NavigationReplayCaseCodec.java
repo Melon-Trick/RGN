@@ -120,6 +120,7 @@ public final class NavigationReplayCaseCodec {
         data.writeFloat(following.waypointTolerance());
         data.writeFloat(following.lookAheadDistance());
         data.writeFloat(following.slowdownDistance());
+        data.writeFloat(following.keyboardSectorHysteresisDegrees());
         data.writeInt(settings.streaming().maximumCachedRegions());
         data.writeInt(settings.recovery().maximumAttempts());
         data.writeFloat(settings.recovery().nativeOperationTimeoutSeconds());
@@ -164,9 +165,15 @@ public final class NavigationReplayCaseCodec {
                 data.readFloat(),
                 data.readFloat(),
                 data.readBoolean());
-        MinecraftNavigationSettings.Following following = schemaVersion >= 3
-                ? new MinecraftNavigationSettings.Following(data.readFloat(), data.readFloat(), data.readFloat())
-                : MinecraftNavigationSettings.Following.defaults();
+        MinecraftNavigationSettings.Following following;
+        if (schemaVersion >= 5) {
+            following = new MinecraftNavigationSettings.Following(
+                    data.readFloat(), data.readFloat(), data.readFloat(), data.readFloat());
+        } else if (schemaVersion >= 3) {
+            following = new MinecraftNavigationSettings.Following(data.readFloat(), data.readFloat(), data.readFloat());
+        } else {
+            following = MinecraftNavigationSettings.Following.defaults();
+        }
         MinecraftNavigationSettings.Streaming streaming = schemaVersion >= 4
                 ? new MinecraftNavigationSettings.Streaming(data.readInt())
                 : MinecraftNavigationSettings.Streaming.defaults();

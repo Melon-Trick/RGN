@@ -6,10 +6,14 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementInte
 import fr.vriege.beyondthestar.platform.minecraft.contract.player.PlayerFrame;
 import fr.vriege.beyondthestar.platform.minecraft.contract.world.WorldVector;
 import fr.vriege.beyondthestar.platform.minecraft.event.movement.MovementActuationEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.movement.MovementIntentEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationRequestMode;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationTargetEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.player.PlayerFrameEvent;
 import fr.vriege.beyondthestar.platform.minecraft.movement.control.MovementControlModule;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformRuntime;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 final class PlatformRuntimeTest {
@@ -41,5 +45,23 @@ final class PlatformRuntimeTest {
 
         assertEquals(0.75F, output.last().actuation().forward(), 1.0E-6F);
         assertEquals(0.0F, output.last().actuation().strafe(), 1.0E-6F);
+    }
+
+    @Test
+    void projectsOneMovementCommandPerPlayerFrame() {
+        List<MovementActuationEvent> output = new ArrayList<>();
+        MovementIntent intent = new MovementIntent(new WorldVector(0.0, 0.0, 1.0), 1.0F, false, false, false, true);
+        PlatformRuntime runtime = PlatformRuntime.builder()
+                .install(new MovementControlModule())
+                .observe(
+                        PlayerFrameEvent.class,
+                        200,
+                        (event, publisher) -> publisher.publish(new MovementIntentEvent(event.sequence(), intent)))
+                .observe(MovementActuationEvent.class, 0, (event, publisher) -> output.add(event))
+                .build();
+
+        runtime.tick(new PlayerFrame(0L, 0.05F, WorldVector.ZERO, WorldVector.ZERO, 35.0F, 0.0F, true, false, false));
+
+        assertEquals(1, output.size());
     }
 }
