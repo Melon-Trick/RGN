@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <ground_query.h>
 #include <ground_query_mesh.h>
+#include <ground_query_node.h>
 #include <ground_query_status.h>
 #include <iterator>
 #include <limits>
@@ -116,17 +117,14 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
                                          corridor.data(),
                                          &corridorCount,
                                          static_cast<int>(corridor.size()));
-    const btsGroundQueryNavMesh* navigationMesh = implementation_->mesh;
-    for (int tileIndex = 0; tileIndex < navigationMesh->getMaxTiles(); ++tileIndex) {
-        const btsGroundQueryMeshTile* tile = navigationMesh->getTile(tileIndex);
-        if (!tile || !tile->header)
-            continue;
-        const btsGroundQueryPolyRef base = navigationMesh->getPolyRefBase(tile);
-        for (int polygonIndex = 0; polygonIndex < tile->header->polyCount; ++polygonIndex) {
-            const btsGroundQueryPolyRef reference =
-                base | static_cast<btsGroundQueryPolyRef>(polygonIndex);
-            if (implementation_->query->isInClosedList(reference))
-                trace.explored.push_back(reference);
+    const btsGroundQueryNodePool* exploredNodes = implementation_->query->getNodePool();
+    if (exploredNodes) {
+        trace.explored.reserve(static_cast<std::size_t>(exploredNodes->getNodeCount()));
+        for (int index = 1; index <= exploredNodes->getNodeCount(); ++index) {
+            const btsGroundQueryNode* node =
+                exploredNodes->getNodeAtIdx(static_cast<unsigned int>(index));
+            if (node && (node->flags & BTS_GROUND_QUERY_NODE_CLOSED) != 0)
+                trace.explored.push_back(node->id);
         }
     }
     if (corridorCount > 0)

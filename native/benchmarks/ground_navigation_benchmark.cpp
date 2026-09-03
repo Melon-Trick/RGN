@@ -207,8 +207,14 @@ int main() {
         std::chrono::duration<double, std::milli>(Clock::now() - minecraftStart).count();
     if (!minecraftBuild || minecraftBuild.field.triangleCount != minecraftTriangleCount)
         return EXIT_FAILURE;
-    const PathResult minecraftPath =
-        minecraftProvider.findPath({2.0F, 10.0F, 5.0F}, {60.0F, 60.0F, 5.0F}, options);
+    constexpr std::size_t minecraftQueryCount = 25;
+    PathResult minecraftPath;
+    const auto minecraftQueryStart = Clock::now();
+    for (std::size_t query = 0; query < minecraftQueryCount; ++query)
+        minecraftPath =
+            minecraftProvider.findPath({2.0F, 10.0F, 5.0F}, {60.0F, 60.0F, 5.0F}, options);
+    const double minecraftQueryMilliseconds =
+        std::chrono::duration<double, std::milli>(Clock::now() - minecraftQueryStart).count();
 
     std::cout << "ground_polygons=" << built.field.polygonCount << '\n'
               << "ground_generated_links=" << built.field.generatedLinkCount << '\n'
@@ -233,6 +239,8 @@ int main() {
               << '\n'
               << "minecraft_250k_build_ms=" << minecraftBuildMilliseconds << '\n'
               << "minecraft_250k_query_success=" << static_cast<bool>(minecraftPath) << '\n'
+              << "minecraft_250k_query_average_ms="
+              << minecraftQueryMilliseconds / static_cast<double>(minecraftQueryCount) << '\n'
               << "minecraft_250k_path_points=" << minecraftPath.path.points.size() << '\n'
               << "checksum=" << checksum << '\n';
     return succeeded == queryCount && minecraftPath ? EXIT_SUCCESS : EXIT_FAILURE;
