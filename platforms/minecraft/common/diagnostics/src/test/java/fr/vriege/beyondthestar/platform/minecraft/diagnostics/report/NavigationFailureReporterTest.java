@@ -92,6 +92,7 @@ final class NavigationFailureReporterTest {
                         0L,
                         8_192L,
                         8_192L,
+                        Optional.empty(),
                         List.of(),
                         List.of(),
                         List.of(new NavigationMeshLink(start, goal, 0.5, 73L, false, false, true, true, false)))));

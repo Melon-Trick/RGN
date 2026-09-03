@@ -739,6 +739,7 @@ public final class NativeFunctions {
             case GROUND_NAVIGATION -> 1L << 9;
             case GROUND_DEBUG -> 1L << 10;
             case ENGINE -> 1L << 11;
+            case GROUND_STREAMING -> 1L << 12;
         };
     }
 }

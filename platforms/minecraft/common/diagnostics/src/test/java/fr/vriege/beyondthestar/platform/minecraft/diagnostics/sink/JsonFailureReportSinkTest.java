@@ -11,6 +11,7 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.Navigatio
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshLink;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshQueryState;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationPathExtractionFailure;
+import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationStreamingSnapshot;
 import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementActuation;
 import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementKeyChord;
 import fr.vriege.beyondthestar.platform.minecraft.contract.navigation.NavigationPhase;
@@ -82,6 +83,7 @@ final class JsonFailureReportSinkTest {
         assertTrue(json.contains("\"connectivityAssessment\": \"START_GOAL_GRAPH_DISCONNECTED\""));
         assertTrue(json.contains("\"extractionFailure\": \"NONE\""));
         assertTrue(json.contains("\"generatedLinkLimitReached\": true"));
+        assertTrue(json.contains("\"pendingRefinementCount\": 3"));
         assertTrue(json.contains("\"detachedLinkCount\": 1"));
         assertTrue(json.contains("\"startAttached\": true"));
         assertTrue(json.contains("\"endAttached\": false"));
@@ -105,6 +107,7 @@ final class JsonFailureReportSinkTest {
                 0L,
                 8_192L,
                 8_192L,
+                Optional.of(new NavigationStreamingSnapshot(7L, 250_000L, 64L, 60L, 4L, 0L, 3L, 11L, 12L, 13L, 36L)),
                 List.of(),
                 List.of(),
                 List.of(new NavigationMeshLink(start, goal, 0.5, 73L, false, false, true, true, false)));

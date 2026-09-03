@@ -71,6 +71,10 @@ public final class JavaBindingSmokeTest {
         require(
                 groundNavigationAvailable == groundDebugAvailable,
                 "ground navigation and ground debug capabilities must be exposed together");
+        require(
+                groundNavigationAvailable
+                        == sdk.version().capabilities().contains(NativeVersion.Capability.GROUND_STREAMING),
+                "ground navigation and persistent streaming capabilities must be exposed together");
 
         Bounds3 bounds = new Bounds3(Vec3.ZERO, new Vec3(4.0F, 4.0F, 4.0F));
         PathQuery request = PathQuery.between(new Vec3(0.5F, 0.5F, 0.5F), new Vec3(3.5F, 3.5F, 3.5F))

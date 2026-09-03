@@ -55,6 +55,8 @@ public record NativeVersion(
         /** Immutable ground-mesh and last-query rendering snapshots. */
         GROUND_DEBUG,
         /** High-level provider, agent, routing and update facade. */
-        ENGINE
+        ENGINE,
+        /** Persistent tiled Ground worlds with dirty-region synchronization. */
+        GROUND_STREAMING
     }
 }

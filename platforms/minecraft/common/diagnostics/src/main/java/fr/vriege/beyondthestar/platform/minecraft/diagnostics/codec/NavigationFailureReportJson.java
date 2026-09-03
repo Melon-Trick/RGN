@@ -163,6 +163,9 @@ public final class NavigationFailureReportJson {
         result.put("generatedLinkCount", snapshot.generatedLinkCount());
         result.put("generatedLinkCapacity", snapshot.generatedLinkCapacity());
         result.put("generatedLinkLimitReached", snapshot.generatedLinkLimitReached());
+        result.put(
+                "streaming",
+                snapshot.streaming().map(NavigationFailureReportJson::streaming).orElse(null));
         result.put("storedLinkCount", snapshot.links().size());
         result.put("startAttachedLinkCount", startAttached);
         result.put("endAttachedLinkCount", endAttached);
@@ -170,6 +173,23 @@ public final class NavigationFailureReportJson {
         result.put("detachedLinkCount", detached);
         result.put("unknownAttachmentLinkCount", snapshot.unknownAttachmentLinkCount());
         result.put("detachedLinksNearestGoal", detachedLinksNearestGoal(snapshot));
+        return result;
+    }
+
+    private static Map<String, Object> streaming(
+            fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationStreamingSnapshot snapshot) {
+        Map<String, Object> result = object();
+        result.put("revision", snapshot.revision());
+        result.put("inputTriangleCount", snapshot.inputTriangleCount());
+        result.put("activeTileCount", snapshot.activeTileCount());
+        result.put("unchangedTileCount", snapshot.unchangedTileCount());
+        result.put("rebuiltTileCount", snapshot.rebuiltTileCount());
+        result.put("removedTileCount", snapshot.removedTileCount());
+        result.put("pendingRefinementCount", snapshot.pendingRefinementCount());
+        result.put("partitionNanoseconds", snapshot.partitionNanoseconds());
+        result.put("coarseBuildNanoseconds", snapshot.coarseBuildNanoseconds());
+        result.put("publicationNanoseconds", snapshot.publicationNanoseconds());
+        result.put("totalNanoseconds", snapshot.totalNanoseconds());
         return result;
     }
 

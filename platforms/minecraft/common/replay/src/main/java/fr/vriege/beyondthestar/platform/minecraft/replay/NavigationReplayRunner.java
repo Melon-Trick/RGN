@@ -1,7 +1,13 @@
 package fr.vriege.beyondthestar.platform.minecraft.replay;
 
 import fr.vriege.beyondthestar.BeyondTheStars;
+import fr.vriege.beyondthestar.geometry.Bounds3;
+import fr.vriege.beyondthestar.geometry.TriangleMesh;
+import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgent;
+import fr.vriege.beyondthestar.navigation.engine.NavigationRegion;
+import fr.vriege.beyondthestar.navigation.ground.GroundDebugLink;
 import fr.vriege.beyondthestar.navigation.ground.GroundDebugPolygon;
 import fr.vriege.beyondthestar.navigation.ground.GroundDebugSnapshot;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
@@ -12,7 +18,9 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.capture.WorldGeometry
 import fr.vriege.beyondthestar.platform.minecraft.diagnostics.model.NavigationReplayCase;
 import fr.vriege.beyondthestar.platform.minecraft.navigation.config.MinecraftNavigationProfile;
 import fr.vriege.beyondthestar.platform.minecraft.navigation.session.GroundNavigationSession;
+import fr.vriege.beyondthestar.platform.minecraft.world.coordinate.MinecraftNavigationCoordinates;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
@@ -45,7 +53,7 @@ public final class NavigationReplayRunner {
         return List.copyOf(results);
     }
 
-    private static NavigationReplayResult run(NavigationReplayCase replayCase, GroundNavigationSession session) {
+    private NavigationReplayResult run(NavigationReplayCase replayCase, GroundNavigationSession session) {
         WorldGeometry geometry = replayCase.geometry();
         long buildStarted = System.nanoTime();
         try {
@@ -80,7 +88,7 @@ public final class NavigationReplayRunner {
                 GroundDebugSnapshot debug = prepared.navigation().captureGroundDebug(prepared.region());
                 return failure(
                         failure,
-                        debugSummary(debug),
+                        debugSummary(debug) + monolithicDiagnostic(replayCase, geometry, config),
                         geometry.triangleCount(),
                         info.polygonCount(),
                         info.generatedLinkCount(),
@@ -92,6 +100,41 @@ public final class NavigationReplayRunner {
             return failure(
                     failure, "", geometry.triangleCount(), 0L, 0L, false, elapsedMilliseconds(buildStarted), 0.0);
         }
+    }
+
+    private String monolithicDiagnostic(
+            NavigationReplayCase replayCase, WorldGeometry geometry, GroundNavigationConfig config) {
+        float[] triangles = MinecraftNavigationCoordinates.toNavigationTriangleSoup(geometry.triangles());
+        Bounds3 bounds = new Bounds3(nativePoint(geometry.minimum()), nativePoint(geometry.maximum()));
+        try (NavigationEngine engine = sdk.createNavigationEngine()) {
+            NavigationRegion region = engine.geometry().ground(new TriangleMesh(triangles), bounds, config);
+            try {
+                try (NavigationEngineAgent agent = engine.createAgent(
+                        MinecraftNavigationProfile.agent(config, replayCase.settings()),
+                        MovementControllerConfig.defaults())) {
+                    agent.navigate(MinecraftNavigationProfile.query(
+                            replayCase.playerFrame(), geometry, config, replayCase.settings()));
+                    try (NavigationPath path = agent.route()) {
+                        return ", monolithic=success(" + path.pointCount() + " points)";
+                    }
+                }
+            } catch (RuntimeException | LinkageError failure) {
+                String message = failure.getMessage();
+                GroundDebugSnapshot debug = engine.captureGroundDebug(region);
+                return ", monolithic=failed("
+                        + (message == null ? failure.getClass().getSimpleName() : message)
+                        + debugSummary(debug)
+                        + ")";
+            }
+        } catch (RuntimeException | LinkageError failure) {
+            String message = failure.getMessage();
+            return ", monolithic=failed("
+                    + (message == null ? failure.getClass().getSimpleName() : message) + ")";
+        }
+    }
+
+    private static Vec3 nativePoint(fr.vriege.beyondthestar.platform.minecraft.contract.world.WorldVector point) {
+        return new Vec3((float) point.x(), (float) point.z(), (float) point.y());
     }
 
     private static NavigationReplayResult failure(
@@ -125,6 +168,24 @@ public final class NavigationReplayRunner {
         long attachedLinks = debug.links().stream()
                 .filter(link -> link.startAttached() && link.endAttached())
                 .count();
+        Vec3 frontierPoint = debug.polygons().stream()
+                .filter(GroundDebugPolygon::frontier)
+                .min(Comparator.comparingDouble(polygon -> squaredDistance(center(polygon), debug.queryGoal())))
+                .map(NavigationReplayRunner::center)
+                .orElse(null);
+        String frontier = frontierPoint == null ? "" : ", frontier=" + frontierPoint;
+        String nearestLink = frontierPoint == null
+                ? ""
+                : debug.links().stream()
+                        .min(Comparator.comparingDouble(link -> linkDistance(link, frontierPoint)))
+                        .map(link -> ", nearest-link=" + link)
+                        .orElse("");
+        long nearbyUpLinks = frontierPoint == null
+                ? 0L
+                : debug.links().stream()
+                        .filter(link -> squaredDistance(link.start(), frontierPoint) <= 4.0)
+                        .filter(link -> link.end().z() > link.start().z() + 0.5F)
+                        .count();
         return " · state="
                 + debug.queryState()
                 + ", explored="
@@ -132,7 +193,35 @@ public final class NavigationReplayRunner {
                 + ", frontiers="
                 + frontiers
                 + ", attached-links="
-                + attachedLinks;
+                + attachedLinks
+                + frontier
+                + nearestLink
+                + ", nearby-up-links="
+                + nearbyUpLinks;
+    }
+
+    private static double linkDistance(GroundDebugLink link, Vec3 point) {
+        return Math.min(squaredDistance(link.start(), point), squaredDistance(link.end(), point));
+    }
+
+    private static double squaredDistance(Vec3 first, Vec3 second) {
+        double x = first.x() - second.x();
+        double y = first.y() - second.y();
+        double z = first.z() - second.z();
+        return x * x + y * y + z * z;
+    }
+
+    private static Vec3 center(GroundDebugPolygon polygon) {
+        float x = 0.0F;
+        float y = 0.0F;
+        float z = 0.0F;
+        for (Vec3 vertex : polygon.vertices()) {
+            x += vertex.x();
+            y += vertex.y();
+            z += vertex.z();
+        }
+        float scale = 1.0F / polygon.vertices().size();
+        return new Vec3(x * scale, y * scale, z * scale);
     }
 
     private static double elapsedMilliseconds(long started) {

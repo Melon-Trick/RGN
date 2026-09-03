@@ -318,6 +318,7 @@ final class NavigationDebugPresenterTest {
                         1L,
                         3L,
                         8_192L,
+                        Optional.empty(),
                         List.of(new NavigationMeshTile(
                                 new WorldVector(0.0, 63.0, 0.0), new WorldVector(8.0, 68.0, 8.0), 0, 0, 0, 0L, 2L)),
                         List.of(

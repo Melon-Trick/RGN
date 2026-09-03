@@ -6,13 +6,17 @@ import fr.vriege.beyondthestar.navigation.engine.NavigationRegion;
 import fr.vriege.beyondthestar.navigation.ground.GroundDebugSnapshot;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationInfo;
+import fr.vriege.beyondthestar.navigation.ground.GroundStreamingUpdate;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshDebugSnapshot;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshLink;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshPolygon;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshQueryState;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshTile;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationPathExtractionFailure;
+import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationStreamingSnapshot;
 import fr.vriege.beyondthestar.platform.minecraft.contract.world.WorldVector;
+import java.util.Objects;
+import java.util.Optional;
 
 /** Converts SDK-owned debug data into immutable platform contracts. */
 public final class GroundDebugSnapshotMapper {
@@ -22,7 +26,8 @@ public final class GroundDebugSnapshotMapper {
             NavigationEngine navigation,
             NavigationRegion region,
             GroundNavigationInfo info,
-            GroundNavigationConfig config) {
+            GroundNavigationConfig config,
+            GroundStreamingUpdate streaming) {
         try {
             GroundDebugSnapshot snapshot = navigation.captureGroundDebug(region);
             return new NavigationMeshDebugSnapshot(
@@ -35,7 +40,8 @@ public final class GroundDebugSnapshotMapper {
                     snapshot.projectedGoal().map(GroundDebugSnapshotMapper::world),
                     snapshot.corridorPolygonCount(),
                     info.generatedLinkCount(),
-                    config.maximumGeneratedLinks(),
+                    totalLinkCapacity(config.maximumGeneratedLinks(), streaming.activeTileCount()),
+                    Optional.of(streaming(streaming)),
                     snapshot.tiles().stream()
                             .map(tile -> new NavigationMeshTile(
                                     world(tile.bounds().min()),
@@ -74,6 +80,32 @@ public final class GroundDebugSnapshotMapper {
         } catch (RuntimeException failure) {
             return null;
         }
+    }
+
+    private static NavigationStreamingSnapshot streaming(GroundStreamingUpdate update) {
+        Objects.requireNonNull(update, "update");
+        return new NavigationStreamingSnapshot(
+                update.revision(),
+                update.inputTriangleCount(),
+                update.activeTileCount(),
+                update.unchangedTileCount(),
+                update.rebuiltTileCount(),
+                update.removedTileCount(),
+                update.pendingRefinementCount(),
+                update.partitionNanoseconds(),
+                update.coarseBuildNanoseconds(),
+                update.publicationNanoseconds(),
+                update.totalNanoseconds());
+    }
+
+    private static long totalLinkCapacity(long perTileCapacity, long tileCount) {
+        if (perTileCapacity == 0L || tileCount == 0L) {
+            return 0L;
+        }
+        if (perTileCapacity > Long.MAX_VALUE / tileCount) {
+            return Long.MAX_VALUE;
+        }
+        return perTileCapacity * tileCount;
     }
 
     private static WorldVector world(Vec3 value) {

@@ -16,6 +16,7 @@ public record NavigationMeshDebugSnapshot(
         long corridorPolygonCount,
         long generatedLinkCount,
         long generatedLinkCapacity,
+        Optional<NavigationStreamingSnapshot> streaming,
         List<NavigationMeshTile> tiles,
         List<NavigationMeshPolygon> polygons,
         List<NavigationMeshLink> links) {
@@ -26,6 +27,7 @@ public record NavigationMeshDebugSnapshot(
         Objects.requireNonNull(queryGoal, "queryGoal");
         Objects.requireNonNull(projectedStart, "projectedStart");
         Objects.requireNonNull(projectedGoal, "projectedGoal");
+        Objects.requireNonNull(streaming, "streaming");
         if (corridorPolygonCount < 0L || generatedLinkCount < 0L || generatedLinkCapacity < 0L) {
             throw new IllegalArgumentException("navigation mesh counts must be non-negative");
         }

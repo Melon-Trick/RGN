@@ -38,7 +38,7 @@ public record NavigationFailureReport(
         MovementKeyChord keyChord,
         NavigationBlockedEvent blockage,
         NavigationReplayCase replayCase) {
-    public static final int CURRENT_SCHEMA_VERSION = 3;
+    public static final int CURRENT_SCHEMA_VERSION = 4;
 
     public NavigationFailureReport {
         if (schemaVersion <= 0 || sequence < 0L) {

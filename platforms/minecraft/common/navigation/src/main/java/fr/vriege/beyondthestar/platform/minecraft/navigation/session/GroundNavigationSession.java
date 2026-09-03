@@ -60,7 +60,7 @@ public final class GroundNavigationSession implements AutoCloseable {
         NavigationRegion region = groundStream.region();
         GroundNavigationInfo info = activeNavigation.groundInfo(region);
         return new PreparedGroundRegion(
-                activeNavigation, region, info, groundConfig, worldTriangles, update.rebuiltTileCount() == 0);
+                activeNavigation, region, info, groundConfig, worldTriangles, update, update.rebuiltTileCount() == 0);
     }
 
     @Override
@@ -111,12 +111,14 @@ public final class GroundNavigationSession implements AutoCloseable {
             GroundNavigationInfo info,
             GroundNavigationConfig config,
             float[] worldTriangles,
+            GroundStreamingUpdate streaming,
             boolean cacheHit) {
         public PreparedGroundRegion {
             Objects.requireNonNull(navigation, "navigation");
             Objects.requireNonNull(region, "region");
             Objects.requireNonNull(info, "info");
             Objects.requireNonNull(config, "config");
+            Objects.requireNonNull(streaming, "streaming");
             worldTriangles = Objects.requireNonNull(worldTriangles, "worldTriangles");
         }
     }

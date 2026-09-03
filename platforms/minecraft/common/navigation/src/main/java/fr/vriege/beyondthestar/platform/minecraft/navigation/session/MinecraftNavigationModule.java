@@ -5,6 +5,7 @@ import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgent;
 import fr.vriege.beyondthestar.navigation.ground.GroundBuildTimings;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationInfo;
+import fr.vriege.beyondthestar.navigation.ground.GroundStreamingUpdate;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathPoint;
@@ -190,20 +191,44 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                         GroundNavigationEvidence.collect(prepared.worldTriangles(), start.position(), config, info);
                 long queryStarted = System.nanoTime();
                 PathQuery query = MinecraftNavigationProfile.query(start, geometry, config, settings);
-                NavigationPath path;
-                try (NavigationEngineAgent agent = prepared.navigation()
-                        .createAgent(
-                                MinecraftNavigationProfile.agent(config, settings),
-                                MovementControllerConfig.defaults())) {
-                    agent.navigate(query);
-                    path = agent.route();
-                } catch (RuntimeException failure) {
+                NavigationPath path = null;
+                RuntimeException queryFailure = null;
+                for (int attempt = 0; attempt < 2; ++attempt) {
+                    try {
+                        path = navigate(prepared, query, config);
+                        queryFailure = null;
+                        break;
+                    } catch (RuntimeException failure) {
+                        queryFailure = failure;
+                        if (attempt != 0 || prepared.streaming().pendingRefinementCount() == 0L) {
+                            break;
+                        }
+                        prepared = groundSession().prepare(geometry, start, settings);
+                        config = prepared.config();
+                        info = prepared.info();
+                        evidence = GroundNavigationEvidence.collect(
+                                prepared.worldTriangles(), start.position(), config, info);
+                    }
+                }
+                if (queryFailure != null) {
                     if (!Thread.currentThread().isInterrupted() && request == activeRequest) {
                         NavigationQueryDiagnostics diagnostics = evidence.diagnostics(
-                                request, start.position(), geometry.planningTarget(), projectionOutcome(failure));
-                        FailureDetails details = FailureDetails.from(failure)
-                                .withMessage(
-                                        diagnosticMessage(failure, info, start.position(), geometry.planningTarget()));
+                                request, start.position(), geometry.planningTarget(), projectionOutcome(queryFailure));
+                        String performance = performance(
+                                        captureNanos,
+                                        queryStarted - buildStarted,
+                                        System.nanoTime() - queryStarted,
+                                        prepared.cacheHit(),
+                                        info.timings(),
+                                        prepared.streaming())
+                                + " · "
+                                + info.generatedLinkCount()
+                                + " links";
+                        FailureDetails details = FailureDetails.from(queryFailure)
+                                .withMessage(diagnosticMessage(
+                                                queryFailure, info, start.position(), geometry.planningTarget())
+                                        + " · "
+                                        + performance);
                         publishResult(new Result(
                                 request,
                                 null,
@@ -211,18 +236,14 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                                 diagnostics,
                                 captureDebugSnapshot
                                         ? GroundDebugSnapshotMapper.capture(
-                                                prepared.navigation(), prepared.region(), info, config)
+                                                prepared.navigation(),
+                                                prepared.region(),
+                                                info,
+                                                config,
+                                                prepared.streaming())
                                         : null,
                                 details,
-                                performance(
-                                                captureNanos,
-                                                queryStarted - buildStarted,
-                                                System.nanoTime() - queryStarted,
-                                                prepared.cacheHit(),
-                                                info.timings())
-                                        + " · "
-                                        + info.generatedLinkCount()
-                                        + " links"));
+                                performance));
                     }
                     return;
                 }
@@ -238,7 +259,11 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                             diagnostics,
                             captureDebugSnapshot
                                     ? GroundDebugSnapshotMapper.capture(
-                                            prepared.navigation(), prepared.region(), info, config)
+                                            prepared.navigation(),
+                                            prepared.region(),
+                                            info,
+                                            config,
+                                            prepared.streaming())
                                     : null,
                             null,
                             performance(
@@ -246,7 +271,8 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                                             queryStarted - buildStarted,
                                             System.nanoTime() - queryStarted,
                                             prepared.cacheHit(),
-                                            info.timings())
+                                            info.timings(),
+                                            prepared.streaming())
                                     + " · "
                                     + info.generatedLinkCount()
                                     + " links"));
@@ -383,6 +409,15 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                 .toList();
     }
 
+    private NavigationPath navigate(
+            GroundNavigationSession.PreparedGroundRegion prepared, PathQuery query, GroundNavigationConfig config) {
+        try (NavigationEngineAgent agent = prepared.navigation()
+                .createAgent(MinecraftNavigationProfile.agent(config, settings), MovementControllerConfig.defaults())) {
+            agent.navigate(query);
+            return agent.route();
+        }
+    }
+
     private static MovementRoutePoint toMovementRoutePoint(PathPoint point, float agentRadius) {
         WorldVector position = new WorldVector(
                 point.position().x(), point.position().z(), point.position().y());
@@ -430,6 +465,16 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
 
     private static String performance(
             long captureNanos, long buildNanos, long queryNanos, boolean cacheHit, GroundBuildTimings timings) {
+        return performance(captureNanos, buildNanos, queryNanos, cacheHit, timings, null);
+    }
+
+    private static String performance(
+            long captureNanos,
+            long buildNanos,
+            long queryNanos,
+            boolean cacheHit,
+            GroundBuildTimings timings,
+            GroundStreamingUpdate streaming) {
         String summary = String.format(
                 Locale.ROOT,
                 "capture %.0f ms · build %.0f ms (%s) · query %.0f ms",
@@ -437,23 +482,39 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                 buildNanos / 1_000_000.0,
                 cacheHit ? "cache hit" : "cache miss",
                 queryNanos / 1_000_000.0);
-        if (cacheHit || timings == null) {
+        if (!cacheHit && timings != null) {
+            summary += String.format(
+                    Locale.ROOT,
+                    " · native %.1f ms [geometry %.1f · raster %.1f · regions %.1f · contours %.1f"
+                            + " · poly %.1f · detail %.1f · links %.1f · publish %.1f]",
+                    milliseconds(timings.total()),
+                    milliseconds(timings.geometry()),
+                    milliseconds(timings.rasterization()),
+                    milliseconds(timings.regions()),
+                    milliseconds(timings.contours()),
+                    milliseconds(timings.polygonMesh()),
+                    milliseconds(timings.detailMesh()),
+                    milliseconds(timings.links()),
+                    milliseconds(timings.navigationData()));
+        }
+        if (streaming == null) {
             return summary;
         }
         return summary
                 + String.format(
                         Locale.ROOT,
-                        " · native %.1f ms [geometry %.1f · raster %.1f · regions %.1f · contours %.1f"
-                                + " · poly %.1f · detail %.1f · links %.1f · publish %.1f]",
-                        milliseconds(timings.total()),
-                        milliseconds(timings.geometry()),
-                        milliseconds(timings.rasterization()),
-                        milliseconds(timings.regions()),
-                        milliseconds(timings.contours()),
-                        milliseconds(timings.polygonMesh()),
-                        milliseconds(timings.detailMesh()),
-                        milliseconds(timings.links()),
-                        milliseconds(timings.navigationData()));
+                        " · stream r%d [%d tiles · %d reused · %d rebuilt · %d removed · %d refining"
+                                + " · partition %.1f ms · coarse %.1f ms · graph %.1f ms · total %.1f ms]",
+                        streaming.revision(),
+                        streaming.activeTileCount(),
+                        streaming.unchangedTileCount(),
+                        streaming.rebuiltTileCount(),
+                        streaming.removedTileCount(),
+                        streaming.pendingRefinementCount(),
+                        milliseconds(streaming.partitionNanoseconds()),
+                        milliseconds(streaming.coarseBuildNanoseconds()),
+                        milliseconds(streaming.publicationNanoseconds()),
+                        milliseconds(streaming.totalNanoseconds()));
     }
 
     private static double milliseconds(long nanoseconds) {
