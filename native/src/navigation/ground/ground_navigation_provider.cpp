@@ -315,8 +315,51 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
                                              options.traversal.agentRadius * 4.0F,
                                              implementation_->settings.agentRadius * 4.0F,
                                              implementation_->settings.cellSize * 8.0F});
+    const float automaticClearanceSpacing = std::max(implementation_->settings.agentRadius * 4.0F,
+                                                     implementation_->settings.cellSize * 4.0F);
+    const float requestedClearanceSpacing =
+        options.postProcessing.corridorSampleSpacing > 0.0F
+            ? options.postProcessing.corridorSampleSpacing
+            : automaticClearanceSpacing;
+    const float clearanceSpacing = std::clamp(requestedClearanceSpacing,
+                                              implementation_->settings.cellSize,
+                                              clearanceHorizon);
+    std::vector<float> accumulatedDistances(path.points.size());
+    for (std::size_t index = 1; index < path.points.size(); ++index) {
+        accumulatedDistances[index] = accumulatedDistances[index - 1]
+                                      + distance(path.points[index - 1].position,
+                                                 path.points[index].position);
+    }
+    std::vector<std::size_t> clearanceSamples{0};
+    for (std::size_t index = 1; index + 1 < path.points.size(); ++index) {
+        if (accumulatedDistances[index]
+                - accumulatedDistances[clearanceSamples.back()]
+            >= clearanceSpacing)
+            clearanceSamples.push_back(index);
+    }
+    if (path.points.size() > 1 && clearanceSamples.back() != path.points.size() - 1)
+        clearanceSamples.push_back(path.points.size() - 1);
+    std::vector<float> sampledClearances(clearanceSamples.size(), clearanceHorizon);
+    for (std::size_t sample = 0; sample < clearanceSamples.size(); ++sample) {
+        const std::size_t pointIndex = clearanceSamples[sample];
+        const Vec3 position = path.points[pointIndex].position;
+        const float queryPosition[3]{position.x, position.z, position.y};
+        float wallPosition[3]{};
+        float wallNormal[3]{};
+        if (btsGroundQueryStatusFailed(
+                implementation_->query->findDistanceToWall(pointReferences[pointIndex],
+                                                           queryPosition,
+                                                           clearanceHorizon,
+                                                           &filter,
+                                                           &sampledClearances[sample],
+                                                           wallPosition,
+                                                           wallNormal)))
+            sampledClearances[sample] = 0.0F;
+    }
+
     path.minimumClearance = clearanceHorizon;
     path.corridor.reserve(path.points.size());
+    std::size_t nextClearanceSample = clearanceSamples.size() > 1 ? 1 : 0;
     for (std::size_t index = 0; index < path.points.size(); ++index) {
         PathPoint& point = path.points[index];
         const Vec3 previous = index == 0 ? point.position : path.points[index - 1].position;
@@ -327,20 +370,22 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
         point.direction = index + 1 < path.points.size() ? outgoing : incoming;
         point.facingDirection = point.direction;
 
-        const float queryPosition[3]{point.position.x, point.position.z, point.position.y};
-        float wallDistance = clearanceHorizon;
-        float wallPosition[3]{};
-        float wallNormal[3]{};
-        if (btsGroundQueryStatusFailed(
-                implementation_->query->findDistanceToWall(pointReferences[index],
-                                                           queryPosition,
-                                                           clearanceHorizon,
-                                                           &filter,
-                                                           &wallDistance,
-                                                           wallPosition,
-                                                           wallNormal)))
-            wallDistance = 0.0F;
-        point.clearance = std::max(0.0F, wallDistance);
+        while (nextClearanceSample + 1 < clearanceSamples.size()
+               && clearanceSamples[nextClearanceSample] < index)
+            ++nextClearanceSample;
+        const std::size_t previousClearanceSample = nextClearanceSample == 0
+                                                        ? 0
+                                                        : nextClearanceSample - 1;
+        const float previousLowerBound =
+            sampledClearances[previousClearanceSample]
+            - (accumulatedDistances[index]
+               - accumulatedDistances[clearanceSamples[previousClearanceSample]]);
+        const float nextLowerBound =
+            sampledClearances[nextClearanceSample]
+            - (accumulatedDistances[clearanceSamples[nextClearanceSample]]
+               - accumulatedDistances[index]);
+        point.clearance = std::max(
+            {implementation_->settings.agentRadius, previousLowerBound, nextLowerBound});
         path.minimumClearance = std::min(path.minimumClearance, point.clearance);
         path.corridor.push_back({point.position,
                                  {},
