@@ -215,6 +215,7 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
     const std::uint64_t revision =
         implementation_->publishedRevision.load(std::memory_order_acquire) + 1U;
     {
+        auto graphTransaction = implementation_->planner.beginGraphTransaction();
         std::scoped_lock lock(implementation_->mutationMutex);
         for (const TileCoordinate coordinate : removals) {
             const auto existing = implementation_->tiles.find(coordinate);

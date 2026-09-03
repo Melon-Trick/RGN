@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <memory>
+#include <thread>
 #include <utility>
 
 namespace {
@@ -87,6 +88,34 @@ public:
 int main() {
     using namespace beyond_the_stars;
     bool ok = true;
+    MultiDomainPlanner transactionalPlanner;
+    std::atomic_bool partialSnapshotVisible{};
+    {
+        auto transaction = transactionalPlanner.beginGraphTransaction();
+        const auto first = transactionalPlanner.registerProvider(std::make_shared<BoxProvider>(
+            navigation_domains::ground,
+            Aabb{{-4.0F, -2.0F, -2.0F}, {-1.0F, 2.0F, 2.0F}},
+            1,
+            1,
+            1.0F));
+        const auto second = transactionalPlanner.registerProvider(std::make_shared<BoxProvider>(
+            navigation_domains::ground,
+            Aabb{{1.0F, -2.0F, -2.0F}, {4.0F, 2.0F, 2.0F}},
+            2,
+            1,
+            1.0F));
+        std::thread reader([&] {
+            partialSnapshotVisible.store(!transactionalPlanner.providerIds().empty(),
+                                         std::memory_order_release);
+        });
+        reader.join();
+        ok &= require(first && second && transactionalPlanner.providerIds().size() == 2
+                          && !partialSnapshotVisible.load(std::memory_order_acquire),
+                      "a graph transaction must expose current state only to its writer");
+    }
+    ok &= require(transactionalPlanner.providerIds().size() == 2,
+                  "a graph transaction must atomically publish all enclosed mutations");
+
     MultiDomainPlanner planner;
     const auto ground = planner.registerProvider(
         std::make_shared<BoxProvider>(navigation_domains::ground,

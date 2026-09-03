@@ -111,6 +111,21 @@ struct MultiDomainPathResult {
 /// immutable/query-safe data. Mutations are serialized internally; const queries may run together.
 class MultiDomainPlanner final {
 public:
+    /// Scoped writer transaction publishing one immutable graph after all enclosed mutations.
+    class GraphTransaction final {
+    public:
+        GraphTransaction(const GraphTransaction&) = delete;
+        GraphTransaction& operator=(const GraphTransaction&) = delete;
+        GraphTransaction(GraphTransaction&& other) noexcept;
+        GraphTransaction& operator=(GraphTransaction&& other) noexcept;
+        ~GraphTransaction();
+
+    private:
+        friend class MultiDomainPlanner;
+        explicit GraphTransaction(MultiDomainPlanner* planner);
+        MultiDomainPlanner* planner_{};
+    };
+
     /// Constructs an empty provider graph with seamless same-domain auto-connections enabled.
     MultiDomainPlanner();
     /// Constructs an empty provider graph using the supplied automatic connection policy.
@@ -120,6 +135,9 @@ public:
     MultiDomainPlanner& operator=(const MultiDomainPlanner&) = delete;
     MultiDomainPlanner(MultiDomainPlanner&&) noexcept;
     MultiDomainPlanner& operator=(MultiDomainPlanner&&) noexcept;
+
+    /// Serializes mutations and publishes their providers and transitions as one reader snapshot.
+    [[nodiscard]] GraphTransaction beginGraphTransaction();
 
     [[nodiscard]] std::optional<NavProviderId>
     registerProvider(std::shared_ptr<const INavigationProvider> provider);
@@ -151,6 +169,8 @@ public:
                                                  const MultiDomainSettings& settings = {}) const;
 
 private:
+    void beginTransaction();
+    void commitTransaction();
     struct Implementation;
     std::unique_ptr<Implementation> implementation_;
 };

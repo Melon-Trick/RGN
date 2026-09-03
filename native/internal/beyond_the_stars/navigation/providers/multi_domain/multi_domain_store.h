@@ -14,6 +14,9 @@ class MultiDomainStore final {
 public:
     MultiDomainStore();
 
+    void beginTransaction();
+    void commitTransaction();
+
     [[nodiscard]] std::optional<NavProviderId>
     registerProvider(std::shared_ptr<const INavigationProvider> provider);
     bool replaceProvider(NavProviderId id, std::shared_ptr<const INavigationProvider> provider);
@@ -28,8 +31,12 @@ public:
     void clear();
 
     [[nodiscard]] std::shared_ptr<const MultiDomainGraph> snapshot() const noexcept;
+    [[nodiscard]] std::shared_ptr<const INavigationProvider> currentProvider(NavProviderId id) const;
+    [[nodiscard]] std::vector<NavProviderId> currentProviderIds() const;
+    [[nodiscard]] std::vector<NavDomainTransition> currentTransitions() const;
 
 private:
+    void publishOrDefer();
     void publish();
     [[nodiscard]] std::shared_ptr<const INavigationProvider>
     providerUnlocked(NavProviderId id) const;
@@ -41,6 +48,8 @@ private:
     foundation_detail::AtomicSharedPtr<const MultiDomainGraph> graph_;
     NavProviderId nextProviderId_{1};
     NavTransitionId nextTransitionId_{1};
+    std::size_t transactionDepth_{};
+    bool publicationPending_{};
 };
 
 } // namespace beyond_the_stars::multi_domain_detail

@@ -13,11 +13,17 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <thread>
 #include <unordered_set>
 #include <utility>
 #include <vector>
 
 namespace beyond_the_stars {
+namespace {
+
+thread_local const MultiDomainPlanner* activeGraphTransaction;
+
+} // namespace
 
 bool NavigationTransitionConstraint::valid() const noexcept {
     if (!entryDirection.finite() || !exitDirection.finite()
@@ -45,6 +51,8 @@ struct MultiDomainPlanner::Implementation {
     std::optional<NavigationTransitionGenerationSettings> automaticTransitions;
     std::unordered_set<NavTransitionId> generatedTransitions;
     NavigationTransitionGenerationReport lastGenerationReport;
+    std::size_t transactionDepth{};
+    bool transitionsDirty{};
 };
 
 MultiDomainPlanner::MultiDomainPlanner()
@@ -61,13 +69,67 @@ MultiDomainPlanner::~MultiDomainPlanner() = default;
 MultiDomainPlanner::MultiDomainPlanner(MultiDomainPlanner&&) noexcept = default;
 MultiDomainPlanner& MultiDomainPlanner::operator=(MultiDomainPlanner&&) noexcept = default;
 
+MultiDomainPlanner::GraphTransaction::GraphTransaction(MultiDomainPlanner* planner)
+    : planner_(planner) {
+    if (planner_)
+        planner_->beginTransaction();
+}
+
+MultiDomainPlanner::GraphTransaction::GraphTransaction(GraphTransaction&& other) noexcept
+    : planner_(std::exchange(other.planner_, nullptr)) {}
+
+MultiDomainPlanner::GraphTransaction&
+MultiDomainPlanner::GraphTransaction::operator=(GraphTransaction&& other) noexcept {
+    if (this == &other)
+        return *this;
+    if (planner_)
+        planner_->commitTransaction();
+    planner_ = std::exchange(other.planner_, nullptr);
+    return *this;
+}
+
+MultiDomainPlanner::GraphTransaction::~GraphTransaction() {
+    if (planner_)
+        planner_->commitTransaction();
+}
+
+MultiDomainPlanner::GraphTransaction MultiDomainPlanner::beginGraphTransaction() {
+    return GraphTransaction(implementation_ ? this : nullptr);
+}
+
+void MultiDomainPlanner::beginTransaction() {
+    implementation_->mutationMutex.lock();
+    if (implementation_->transactionDepth++ == 0) {
+        implementation_->store.beginTransaction();
+        activeGraphTransaction = this;
+    }
+}
+
+void MultiDomainPlanner::commitTransaction() {
+    if (--implementation_->transactionDepth == 0) {
+        if (implementation_->transitionsDirty && implementation_->automaticTransitions) {
+            implementation_->lastGenerationReport = NavigationTransitionGenerator::generate(
+                *this, *implementation_->automaticTransitions);
+            for (const NavTransitionId id :
+                 implementation_->lastGenerationReport.generatedTransitions)
+                implementation_->generatedTransitions.insert(id);
+        }
+        implementation_->transitionsDirty = false;
+        activeGraphTransaction = nullptr;
+        implementation_->store.commitTransaction();
+    }
+    implementation_->mutationMutex.unlock();
+}
+
 std::optional<NavProviderId>
 MultiDomainPlanner::registerProvider(std::shared_ptr<const INavigationProvider> provider) {
     if (!implementation_)
         return std::nullopt;
     std::lock_guard lock(implementation_->mutationMutex);
     const auto id = implementation_->store.registerProvider(std::move(provider));
-    if (id && implementation_->automaticTransitions) {
+    if (id && implementation_->automaticTransitions && implementation_->transactionDepth != 0) {
+        implementation_->transitionsDirty = true;
+    } else if (id && implementation_->automaticTransitions) {
         implementation_->lastGenerationReport = NavigationTransitionGenerator::generateForProvider(
             *this, *id, *implementation_->automaticTransitions);
         for (const NavTransitionId transitionId :
@@ -82,7 +144,10 @@ bool MultiDomainPlanner::replaceProvider(NavProviderId id,
     if (!implementation_ || !provider)
         return false;
     std::lock_guard lock(implementation_->mutationMutex);
-    for (const NavDomainTransition& transition : implementation_->store.transitions()) {
+    const auto transitions = implementation_->transactionDepth != 0
+                                 ? implementation_->store.currentTransitions()
+                                 : implementation_->store.transitions();
+    for (const NavDomainTransition& transition : transitions) {
         if ((transition.fromProvider == id || transition.toProvider == id)
             && implementation_->generatedTransitions.contains(transition.id)) {
             static_cast<void>(implementation_->store.removeTransition(transition.id));
@@ -91,7 +156,9 @@ bool MultiDomainPlanner::replaceProvider(NavProviderId id,
     }
     if (!implementation_->store.replaceProvider(id, std::move(provider)))
         return false;
-    if (implementation_->automaticTransitions) {
+    if (implementation_->automaticTransitions && implementation_->transactionDepth != 0) {
+        implementation_->transitionsDirty = true;
+    } else if (implementation_->automaticTransitions) {
         implementation_->lastGenerationReport = NavigationTransitionGenerator::generateForProvider(
             *this, id, *implementation_->automaticTransitions);
         for (const NavTransitionId transitionId :
@@ -107,7 +174,9 @@ bool MultiDomainPlanner::unregisterProvider(NavProviderId id) {
     std::lock_guard lock(implementation_->mutationMutex);
     if (!implementation_->store.unregisterProvider(id))
         return false;
-    const auto remaining = implementation_->store.transitions();
+    const auto remaining = implementation_->transactionDepth != 0
+                               ? implementation_->store.currentTransitions()
+                               : implementation_->store.transitions();
     std::erase_if(implementation_->generatedTransitions, [&](NavTransitionId transitionId) {
         return std::ranges::none_of(remaining, [=](const NavDomainTransition& transition) {
             return transition.id == transitionId;
@@ -117,11 +186,17 @@ bool MultiDomainPlanner::unregisterProvider(NavProviderId id) {
 }
 
 std::shared_ptr<const INavigationProvider> MultiDomainPlanner::provider(NavProviderId id) const {
-    return implementation_ ? implementation_->store.provider(id) : nullptr;
+    if (!implementation_)
+        return nullptr;
+    return activeGraphTransaction == this ? implementation_->store.currentProvider(id)
+                                          : implementation_->store.provider(id);
 }
 
 std::vector<NavProviderId> MultiDomainPlanner::providerIds() const {
-    return implementation_ ? implementation_->store.providerIds() : std::vector<NavProviderId>{};
+    if (!implementation_)
+        return {};
+    return activeGraphTransaction == this ? implementation_->store.currentProviderIds()
+                                          : implementation_->store.providerIds();
 }
 
 bool MultiDomainPlanner::enableAutomaticTransitions(
@@ -207,8 +282,10 @@ bool MultiDomainPlanner::removeTransition(NavTransitionId id) {
 }
 
 std::vector<NavDomainTransition> MultiDomainPlanner::transitions() const {
-    return implementation_ ? implementation_->store.transitions()
-                           : std::vector<NavDomainTransition>{};
+    if (!implementation_)
+        return {};
+    return activeGraphTransaction == this ? implementation_->store.currentTransitions()
+                                          : implementation_->store.transitions();
 }
 
 void MultiDomainPlanner::clear() {

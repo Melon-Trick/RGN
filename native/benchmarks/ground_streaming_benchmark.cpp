@@ -98,6 +98,8 @@ int main() {
               << '\n'
               << "cold_coarse_build_ms=" << static_cast<double>(cold.coarseBuildNanoseconds) / 1.0e6
               << '\n'
+              << "cold_graph_publication_ms="
+              << static_cast<double>(cold.publicationNanoseconds) / 1.0e6 << '\n'
               << "refinement_ms=" << refinementMilliseconds << '\n'
               << "warm_sync_ms=" << warmMilliseconds << '\n'
               << "warm_rebuilt_tiles=" << warm.rebuiltTileCount << '\n'
