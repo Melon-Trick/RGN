@@ -45,6 +45,33 @@ std::shared_ptr<GroundNavigationProvider> buildTile(const TileInput& tile,
     return provider;
 }
 
+template <typename Function>
+void parallelForTiles(std::size_t count, std::stop_token stopToken, Function&& function) {
+    if (count == 0)
+        return;
+    const std::size_t hardwareWorkers =
+        std::max<std::size_t>(1U, std::thread::hardware_concurrency());
+    const std::size_t workerCount = std::min(count, hardwareWorkers);
+    std::atomic_size_t cursor{};
+    const auto consume = [&] {
+        while (!stopToken.stop_requested()) {
+            const std::size_t index = cursor.fetch_add(1U, std::memory_order_relaxed);
+            if (index >= count)
+                return;
+            function(index);
+        }
+    };
+    if (workerCount == 1U) {
+        consume();
+        return;
+    }
+    std::vector<std::jthread> workers;
+    workers.reserve(workerCount);
+    for (std::size_t worker = 0; worker < workerCount; ++worker)
+        workers.emplace_back(consume);
+    workers.clear();
+}
+
 std::vector<std::shared_ptr<GroundNavigationProvider>>
 buildTiles(std::span<const TileInput> tiles,
            const GroundBuildSettings& initialSettings,
@@ -61,27 +88,7 @@ buildTiles(std::span<const TileInput> tiles,
             providers[index].reset();
         }
     };
-    const std::size_t hardwareWorkers =
-        std::max<std::size_t>(1U, std::thread::hardware_concurrency());
-    const std::size_t workerCount = std::min(tiles.size(), hardwareWorkers);
-    if (workerCount == 1U) {
-        buildAt(0);
-        return providers;
-    }
-    std::atomic_size_t cursor{};
-    std::vector<std::jthread> workers;
-    workers.reserve(workerCount);
-    for (std::size_t worker = 0; worker < workerCount; ++worker) {
-        workers.emplace_back([&] {
-            for (;;) {
-                const std::size_t index = cursor.fetch_add(1U, std::memory_order_relaxed);
-                if (index >= tiles.size())
-                    return;
-                buildAt(index);
-            }
-        });
-    }
-    workers.clear();
+    parallelForTiles(tiles.size(), {}, buildAt);
     return providers;
 }
 
@@ -435,17 +442,18 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
             };
             std::vector<BuiltRefinement> completed;
             completed.reserve(inputs.size());
-            for (RefinementInput& input : inputs) {
-                if (stopToken.stop_requested())
-                    break;
-                std::shared_ptr<GroundNavigationProvider> detailed;
+            std::vector<std::shared_ptr<GroundNavigationProvider>> detailed(inputs.size());
+            parallelForTiles(inputs.size(), stopToken, [&](std::size_t index) {
                 try {
-                    detailed = buildTile(input.tile, buildSettings);
+                    detailed[index] = buildTile(inputs[index].tile, buildSettings);
                 } catch (...) {
-                    detailed.reset();
+                    detailed[index].reset();
                 }
-                if (detailed)
-                    completed.push_back({std::move(input), std::move(detailed)});
+            });
+            for (std::size_t index = 0; index < inputs.size(); ++index) {
+                if (detailed[index])
+                    completed.push_back(
+                        {std::move(inputs[index]), std::move(detailed[index])});
             }
             {
                 auto graphTransaction = state->planner.beginGraphTransaction();
