@@ -5,6 +5,7 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.capture.WorldGeometry
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshDebugSnapshot;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshLink;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshPolygon;
+import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshQueryState;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationProjectionOutcome;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationQueryDiagnostics;
 import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementActuation;
@@ -157,36 +158,24 @@ public final class NavigationDebugPresenter implements PlatformModule {
     public HudPanel panel() {
         HudPanel.Builder panel = HudPanel.builder("BeyondTheStars Navigation", phaseColor(status.phase()))
                 .text(phaseLabel(), phaseColor(status.phase()))
-                .text("Visual " + level.name(), theme.mutedColor())
                 .text(targetLabel(), 0xFFB8C7D1)
-                .text(diagnosticLabel(), theme.mutedColor());
-        if (level.includes(NavigationDebugLevel.MEDIUM)) {
-            if (capturedTriangleCount > 0 || !captureChunks.isEmpty()) {
-                panel.text(renderingLabel(), CAPTURE_GEOMETRY_COLOR);
-            }
-            if (status.phase() == NavigationPhase.CAPTURING_WORLD) {
-                panel.progress(captureProgress, phaseColor(status.phase()));
-            }
+                .text(statusLabel(), theme.mutedColor());
+        if (status.phase() == NavigationPhase.CAPTURING_WORLD) {
+            panel.progress(captureProgress, phaseColor(status.phase()));
         }
-        if (level == NavigationDebugLevel.HIGH && diagnostics != null) {
+        if (diagnostics != null && diagnostics.outcome() != NavigationProjectionOutcome.SUCCESS) {
             int projectionColor = diagnostics.outcome() == NavigationProjectionOutcome.SUCCESS
                     ? PROJECTION_SUCCESS_COLOR
                     : PROJECTION_FAILURE_COLOR;
-            panel.text(projectionLabel(), projectionColor).text(nearbyGeometryLabel(), theme.mutedColor());
-            if (diagnostics.outcome() != NavigationProjectionOutcome.SUCCESS) {
-                panel.text(likelySourceLabel(), CANDIDATE_SURFACE_COLOR);
-            }
+            panel.text(projectionLabel(), projectionColor);
         }
-        if (level.includes(NavigationDebugLevel.MEDIUM) && navigationMesh != null) {
-            panel.text(nativeMeshLabel(), NavigationMeshSceneComposer.CORRIDOR_COLOR);
+        if (navigationMesh != null
+                && (navigationMesh.queryState() != NavigationMeshQueryState.SUCCESS
+                        || navigationMesh.generatedLinkLimitReached())) {
+            panel.text(meshIssueLabel(), PROJECTION_FAILURE_COLOR);
         }
-        if (level == NavigationDebugLevel.HIGH && navigationMesh != null) {
-            panel.text(
-                    "Native mesh: blue tiles · cyan cells · violet explored · white corridor · orange traversals",
-                    theme.mutedColor());
-        }
-        if (level.includes(NavigationDebugLevel.MEDIUM) && guidance != null) {
-            panel.text(guidanceLabel(), modeColor(guidance.mode())).text(inputLabel(), theme.mutedColor());
+        if (status.phase() == NavigationPhase.FOLLOWING_PATH) {
+            panel.text(inputLabel(), theme.mutedColor());
         }
         if (failureReport != null) {
             panel.text(failureReportLabel(), FAILURE_REPORT_COLOR);
@@ -403,11 +392,16 @@ public final class NavigationDebugPresenter implements PlatformModule {
                 route.size());
     }
 
-    private String diagnosticLabel() {
-        Runtime runtime = Runtime.getRuntime();
-        long usedMebibytes = (runtime.totalMemory() - runtime.freeMemory()) / (1024L * 1024L);
-        String detail = status.detail().isBlank() ? "ready" : status.detail();
-        return detail + " · heap " + usedMebibytes + " MiB";
+    private String statusLabel() {
+        return switch (status.phase()) {
+            case IDLE -> "Ready";
+            case CAPTURING_WORLD -> "Scanning the world";
+            case BUILDING_NAVIGATION, FINDING_PATH -> "Computing the route";
+            case FOLLOWING_PATH -> "Following the route";
+            case COMPLETED -> status.detail().contains("preview") ? "Preview ready" : "Complete";
+            case CANCELLED -> "Stopped";
+            case FAILED -> "Navigation failed · /bts report";
+        };
     }
 
     private String guidanceLabel() {
@@ -422,7 +416,7 @@ public final class NavigationDebugPresenter implements PlatformModule {
 
     private String inputLabel() {
         if (!actuation.active()) {
-            return "Input idle";
+            return "Keys —";
         }
         List<String> inputs = new ArrayList<>(5);
         if (keyChord.forward() > 0) {
@@ -444,7 +438,7 @@ public final class NavigationDebugPresenter implements PlatformModule {
         if (actuation.crouch()) {
             inputs.add("CROUCH");
         }
-        return "Input " + (inputs.isEmpty() ? "none" : String.join("+", inputs));
+        return "Keys " + (inputs.isEmpty() ? "—" : String.join(" + ", inputs));
     }
 
     private String failureReportLabel() {
@@ -529,6 +523,13 @@ public final class NavigationDebugPresenter implements PlatformModule {
                 unknownLinks,
                 usedLinks,
                 navigationMesh.generatedLinkLimitReached() ? " · LINK LIMIT REACHED" : "");
+    }
+
+    private String meshIssueLabel() {
+        if (navigationMesh.generatedLinkLimitReached()) {
+            return "Navigation link limit reached · /bts report";
+        }
+        return "Navigation mesh: " + navigationMesh.queryState().name().replace('_', ' ');
     }
 
     private void appendCapturedGeometry(WorldScene.Builder scene) {

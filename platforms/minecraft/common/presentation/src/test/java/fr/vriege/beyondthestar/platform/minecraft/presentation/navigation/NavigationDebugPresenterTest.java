@@ -16,14 +16,18 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.Navigatio
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationPathExtractionFailure;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationProjectionOutcome;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationQueryDiagnostics;
+import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementActuation;
 import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementGuidance;
+import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementKeyChord;
 import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementMode;
 import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementPlanSegment;
 import fr.vriege.beyondthestar.platform.minecraft.contract.navigation.NavigationPhase;
 import fr.vriege.beyondthestar.platform.minecraft.contract.navigation.NavigationStatus;
 import fr.vriege.beyondthestar.platform.minecraft.contract.player.PlayerFrame;
 import fr.vriege.beyondthestar.platform.minecraft.contract.world.WorldVector;
+import fr.vriege.beyondthestar.platform.minecraft.event.movement.MovementActuationEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.movement.MovementGuidanceEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.movement.MovementKeyChordEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationCaptureChunksEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationExecutionPlanEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationGeometryEvent;
@@ -46,6 +50,29 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 final class NavigationDebugPresenterTest {
+    @Test
+    void keepsTheActiveMinecraftKeysVisibleWithoutTechnicalStatusDetails() {
+        NavigationDebugPresenter presenter = new NavigationDebugPresenter();
+        PlatformRuntime runtime = PlatformRuntime.builder().install(presenter).build();
+        WorldVector goal = new WorldVector(8.0, 64.0, 2.0);
+
+        runtime.publish(new NavigationStatusEvent(
+                1L,
+                new NavigationStatus(
+                        9L, NavigationPhase.FOLLOWING_PATH, goal, "12 path points · build 4 ms (cache miss)")));
+        runtime.publish(new MovementActuationEvent(2L, new MovementActuation(1.0F, -1.0F, true, true, false, true)));
+        runtime.publish(new MovementKeyChordEvent(3L, new MovementKeyChord(1, -1)));
+
+        List<String> lines = presenter.panel().elements().stream()
+                .filter(HudText.class::isInstance)
+                .map(HudText.class::cast)
+                .map(HudText::value)
+                .toList();
+        assertTrue(lines.contains("Keys Z + Q + JUMP + SPRINT"));
+        assertFalse(lines.stream().anyMatch(line -> line.contains("cache miss")));
+        assertFalse(lines.stream().anyMatch(line -> line.contains("heap")));
+    }
+
     @Test
     void startsWithMediumVisualDetail() {
         NavigationDebugPresenter presenter = new NavigationDebugPresenter();
@@ -92,7 +119,7 @@ final class NavigationDebugPresenterTest {
         assertEquals(WorldRenderDepth.DEPTH_TESTED, executionSegment.depth());
         assertEquals(13, executionSegment.points().size());
         assertTrue(presenter.scene().primitives().stream().anyMatch(WorldArrow.class::isInstance));
-        assertTrue(presenter.panel().elements().stream()
+        assertFalse(presenter.panel().elements().stream()
                 .filter(HudText.class::isInstance)
                 .map(HudText.class::cast)
                 .anyMatch(text -> text.value().contains("cross-track 0.25")));
@@ -247,7 +274,7 @@ final class NavigationDebugPresenterTest {
                 presenter.scene().primitives().stream()
                         .filter(WorldBox.class::isInstance)
                         .count());
-        assertTrue(presenter.panel().elements().stream()
+        assertFalse(presenter.panel().elements().stream()
                 .filter(HudText.class::isInstance)
                 .map(HudText.class::cast)
                 .anyMatch(text -> text.value().contains("Input 2/2 surface tris · 2 source regions (1 route)")));

@@ -334,12 +334,12 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
             publisher.publish(new NavigationRouteEvent(event.sequence(), activeRequest, route, activeSegmentFinal));
             if (requestMode == NavigationRequestMode.PREVIEW) {
                 movement.clear();
-                target = null;
                 update(
                         publisher,
                         event.sequence(),
                         NavigationPhase.COMPLETED,
                         pointCount + " preview points · movement disabled · " + result.performance);
+                target = null;
                 return;
             }
             List<MovementPlanSegment> executionSegments =
