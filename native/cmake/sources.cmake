@@ -83,6 +83,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/queries/navigation_reachability_query.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/dynamic/navigation_dynamic_replanner.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/following/navigation_path_follower.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/following/navigation_progress_monitor.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/search/path_query.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/search/hierarchy_corridor.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/search/search_cost.cpp"

@@ -73,8 +73,7 @@ int main() {
             for (std::size_t depth = 0; depth < branchDepth; ++depth) {
                 const float branchOrigin = static_cast<float>(depth + 1U) * 2.0F;
                 const auto branch = planner.registerProvider(std::make_shared<LinearProvider>(
-                    Aabb{{origin, branchOrigin, 0.0F},
-                         {origin + 1.0F, branchOrigin + 1.0F, 1.0F}},
+                    Aabb{{origin, branchOrigin, 0.0F}, {origin + 1.0F, branchOrigin + 1.0F, 1.0F}},
                     static_cast<VolumeId>(spineProviderCount + index * branchDepth + depth + 1U)));
                 if (!branch)
                     return EXIT_FAILURE;
@@ -112,8 +111,7 @@ int main() {
         std::chrono::duration<double, std::milli>(Clock::now() - buildStarted).count();
 
     const Vec3 start{0.1F, 0.5F, 0.5F};
-    const Vec3 goal{
-        static_cast<float>(spineProviderCount - 1U) * 2.0F + 0.9F, 0.5F, 0.5F};
+    const Vec3 goal{static_cast<float>(spineProviderCount - 1U) * 2.0F + 0.9F, 0.5F, 0.5F};
     std::size_t succeeded{};
     std::uint64_t checksum{};
     std::uint64_t expansionChecksum{};
@@ -142,8 +140,7 @@ int main() {
               << "query_total_ms=" << queryMilliseconds << '\n'
               << "query_average_us="
               << queryMilliseconds * 1'000.0 / static_cast<double>(queryCount) << '\n'
-              << "high_level_expansions_average="
-              << expansionChecksum / queryCount << '\n'
+              << "high_level_expansions_average=" << expansionChecksum / queryCount << '\n'
               << "checksum=" << checksum << '\n';
     return succeeded == queryCount ? EXIT_SUCCESS : EXIT_FAILURE;
 }

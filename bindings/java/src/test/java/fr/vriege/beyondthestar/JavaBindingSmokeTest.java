@@ -9,6 +9,7 @@ import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.SearchAlgorithm;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgent;
+import fr.vriege.beyondthestar.navigation.engine.NavigationEngineFrame;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineStart;
 import fr.vriege.beyondthestar.navigation.engine.NavigationRegion;
 import fr.vriege.beyondthestar.navigation.ground.GroundDebugPolygon;
@@ -20,6 +21,7 @@ import fr.vriege.beyondthestar.navigation.ground.GroundNavigationInfo;
 import fr.vriege.beyondthestar.navigation.movement.MovementCommand;
 import fr.vriege.beyondthestar.navigation.movement.MovementController;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
+import fr.vriege.beyondthestar.navigation.movement.MovementProgressStatus;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.query.AsyncPathQuery;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
@@ -58,7 +60,7 @@ public final class JavaBindingSmokeTest {
     public static void run() {
         BeyondTheStars sdk = BeyondTheStars.loadDefault();
         require(sdk.version().abiMajor() == 1, "unexpected ABI major");
-        require(sdk.version().abiMinor() >= 13, "ABI 1.13 or newer is required");
+        require(sdk.version().abiMinor() >= 14, "ABI 1.14 or newer is required");
         require(
                 sdk.version().capabilities().contains(NativeVersion.Capability.ASYNC_QUERIES),
                 "asynchronous queries must be available");
@@ -121,12 +123,12 @@ public final class JavaBindingSmokeTest {
                 try (NavigationPath engineRoute = engineAgent.route()) {
                     require(engineRoute.pointCount() >= 2L, "engine must expose its assembled route");
                 }
+                NavigationEngineFrame engineFrame =
+                        engineAgent.update(MovementState.stationaryAt(request.start()), 0.1F);
+                require(engineFrame.movement().valid(), "engine must emit a valid movement command");
                 require(
-                        engineAgent
-                                .update(MovementState.stationaryAt(request.start()), 0.1F)
-                                .movement()
-                                .valid(),
-                        "engine must emit a valid movement command");
+                        engineFrame.progress().status() == MovementProgressStatus.PROGRESSING,
+                        "engine frame must expose its controller's native progress");
             }
             engine.removeRegion(engineRegion);
             engine.removeRegion(builtVolumeRegion);
@@ -157,6 +159,9 @@ public final class JavaBindingSmokeTest {
             MovementCommand command = controller.update(MovementState.stationaryAt(request.start()), 0.1F);
             require(command.valid(), "movement command must be valid");
             require(command.desiredSpeed() >= 0.0F, "desired speed cannot be negative");
+            require(
+                    controller.progress().status() == MovementProgressStatus.PROGRESSING,
+                    "a freshly updated controller must expose native progress");
             controller.clear();
             controller.setTrajectory(path, volume, TrajectoryConfig.defaults());
             require(

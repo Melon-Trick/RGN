@@ -10,8 +10,8 @@
 
 namespace beyond_the_stars::ground::streaming_detail {
 
-std::shared_ptr<GroundNavigationProvider>
-buildTile(const TileInput& tile, const GroundBuildSettings& settings) {
+std::shared_ptr<GroundNavigationProvider> buildTile(const TileInput& tile,
+                                                    const GroundBuildSettings& settings) {
     auto provider = std::make_shared<GroundNavigationProvider>();
     if (!provider->build(TriangleSoup(tile.triangles), tile.buildBounds, settings))
         return {};

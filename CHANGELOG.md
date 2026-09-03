@@ -31,6 +31,9 @@ independently as documented in `docs/api_stability.md`.
 - ABI 1.12 exposes explicit cross-region connections, including unconstrained, ballistic and
   guided motion envelopes. Java adds zero-configuration `engine.geometry()` ingestion and an
   advanced `engine.links()` builder while compatible adjacent regions remain automatic.
+- ABI 1.13 adds persistent Ground streaming, dirty-tile synchronization and publication telemetry.
+- ABI 1.14 moves generic route-progress/stall classification into the native movement controller
+  and exposes its configurable policy and snapshots through C and Java.
 - Ground build reports now separate geometry, rasterization, regions, contours, polygon mesh,
   detail mesh, traversal links and native publication time.
 

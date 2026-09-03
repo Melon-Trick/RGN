@@ -99,8 +99,7 @@ int main() {
     std::size_t pathPointCount{};
     const auto queriesStarted = Clock::now();
     for (std::size_t repetition = 0; repetition < queryRepetitions; ++repetition) {
-        const PathResult path =
-            stream.findPath({2.0F, 2.0F, 0.0F}, {498.0F, 248.0F, 0.0F});
+        const PathResult path = stream.findPath({2.0F, 2.0F, 0.0F}, {498.0F, 248.0F, 0.0F});
         if (!path) {
             std::cerr << "stream query failed: " << path.message << '\n';
             return EXIT_FAILURE;

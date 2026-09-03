@@ -1,8 +1,8 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/geometry/geometry_provider.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-#include <beyond_the_stars/navigation/ground/ground_query_trace_scope.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_state.h>
+#include <beyond_the_stars/navigation/ground/ground_query_trace_scope.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_path.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
@@ -25,12 +25,11 @@
 namespace beyond_the_stars {
 namespace {
 
-[[nodiscard]] std::size_t estimatedSurfacePointCapacity(
-    const std::vector<float>& straight,
-    const std::vector<unsigned char>& flags,
-    int straightCount,
-    float cellSize,
-    std::size_t maximumPoints) {
+[[nodiscard]] std::size_t estimatedSurfacePointCapacity(const std::vector<float>& straight,
+                                                        const std::vector<unsigned char>& flags,
+                                                        int straightCount,
+                                                        float cellSize,
+                                                        std::size_t maximumPoints) {
     std::size_t result = 1U;
     for (int segment = 1; segment < straightCount && result < maximumPoints; ++segment) {
         const std::size_t from = static_cast<std::size_t>(segment - 1) * 3U;
@@ -69,14 +68,12 @@ bool GroundNavigationProvider::valid() const noexcept {
     return implementation_ && implementation_->mesh && implementation_->query;
 }
 
-PathResult GroundNavigationProvider::findPath(Vec3 start,
-                                              Vec3 goal,
-                                              const QueryOptions& options) const {
+PathResult
+GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& options) const {
     return findPathInternal(start, goal, options, true);
 }
-PathEstimate GroundNavigationProvider::estimatePath(Vec3 start,
-                                                    Vec3 goal,
-                                                    const QueryOptions& options) const {
+PathEstimate
+GroundNavigationProvider::estimatePath(Vec3 start, Vec3 goal, const QueryOptions& options) const {
     PathResult result = findPathInternal(start, goal, options, false);
     return {result.status, result.path.cost, std::nullopt, std::move(result.message)};
 }
@@ -96,7 +93,8 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
     Implementation::QueryTrace trace;
     trace.start = start;
     trace.goal = goal;
-    const bool collectQueryTrace = materialize && ground::detail::groundQueryTraceCollectionEnabled();
+    const bool collectQueryTrace =
+        materialize && ground::detail::groundQueryTraceCollectionEnabled();
     const auto commitTrace = [&](GroundDebugQueryState state) {
         if (!collectQueryTrace)
             return;
@@ -379,23 +377,20 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
                                              implementation_->settings.cellSize * 8.0F});
     const float automaticClearanceSpacing = std::max(implementation_->settings.agentRadius * 4.0F,
                                                      implementation_->settings.cellSize * 4.0F);
-    const float requestedClearanceSpacing =
-        options.postProcessing.corridorSampleSpacing > 0.0F
-            ? options.postProcessing.corridorSampleSpacing
-            : automaticClearanceSpacing;
-    const float clearanceSpacing = std::clamp(requestedClearanceSpacing,
-                                              implementation_->settings.cellSize,
-                                              clearanceHorizon);
+    const float requestedClearanceSpacing = options.postProcessing.corridorSampleSpacing > 0.0F
+                                                ? options.postProcessing.corridorSampleSpacing
+                                                : automaticClearanceSpacing;
+    const float clearanceSpacing =
+        std::clamp(requestedClearanceSpacing, implementation_->settings.cellSize, clearanceHorizon);
     std::vector<float> accumulatedDistances(path.points.size());
     for (std::size_t index = 1; index < path.points.size(); ++index) {
-        accumulatedDistances[index] = accumulatedDistances[index - 1]
-                                      + distance(path.points[index - 1].position,
-                                                 path.points[index].position);
+        accumulatedDistances[index] =
+            accumulatedDistances[index - 1]
+            + distance(path.points[index - 1].position, path.points[index].position);
     }
     std::vector<std::size_t> clearanceSamples{0};
     for (std::size_t index = 1; index + 1 < path.points.size(); ++index) {
-        if (accumulatedDistances[index]
-                - accumulatedDistances[clearanceSamples.back()]
+        if (accumulatedDistances[index] - accumulatedDistances[clearanceSamples.back()]
             >= clearanceSpacing)
             clearanceSamples.push_back(index);
     }
@@ -435,19 +430,17 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
         while (nextClearanceSample + 1 < clearanceSamples.size()
                && clearanceSamples[nextClearanceSample] < index)
             ++nextClearanceSample;
-        const std::size_t previousClearanceSample = nextClearanceSample == 0
-                                                        ? 0
-                                                        : nextClearanceSample - 1;
+        const std::size_t previousClearanceSample =
+            nextClearanceSample == 0 ? 0 : nextClearanceSample - 1;
         const float previousLowerBound =
             sampledClearances[previousClearanceSample]
             - (accumulatedDistances[index]
                - accumulatedDistances[clearanceSamples[previousClearanceSample]]);
-        const float nextLowerBound =
-            sampledClearances[nextClearanceSample]
-            - (accumulatedDistances[clearanceSamples[nextClearanceSample]]
-               - accumulatedDistances[index]);
-        point.clearance = std::max(
-            {implementation_->settings.agentRadius, previousLowerBound, nextLowerBound});
+        const float nextLowerBound = sampledClearances[nextClearanceSample]
+                                     - (accumulatedDistances[clearanceSamples[nextClearanceSample]]
+                                        - accumulatedDistances[index]);
+        point.clearance =
+            std::max({implementation_->settings.agentRadius, previousLowerBound, nextLowerBound});
         path.minimumClearance = std::min(path.minimumClearance, point.clearance);
         path.corridor.push_back({point.position,
                                  {},

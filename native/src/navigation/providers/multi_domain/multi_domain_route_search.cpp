@@ -179,8 +179,8 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
                 return interruptionResult(*status, expansions);
 
             const OrientedTransition& orientation = graph.orientations()[orientationIndex];
-            PathEstimate segment =
-                currentProvider->estimatePath(currentNode.position, orientation.entry, queryOptions);
+            PathEstimate segment = currentProvider->estimatePath(
+                currentNode.position, orientation.entry, queryOptions);
             if (segment.status == PathStatus::cancelled || segment.status == PathStatus::timedOut)
                 return interruptionResult(segment.status, expansions);
             if (!usable(segment)) {
@@ -197,9 +197,8 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
             nextRecord.cost = candidate;
             nextRecord.parent = current.node;
             nextRecord.incomingPath = std::move(segment.materializedPath);
-            pending.push({candidate + distance(nodes[nextNode].position, goal),
-                          candidate,
-                          nextNode});
+            pending.push(
+                {candidate + distance(nodes[nextNode].position, goal), candidate, nextNode});
         }
     }
 
@@ -227,8 +226,9 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
             goalProvider->findPath(nodes[bestGoalNode].position, goal, queryOptions);
         if (!usable(materializedGoal))
             return {materializedGoal.status,
-                    materializedGoal.message.empty() ? "selected goal path could not be materialized"
-                                                     : std::move(materializedGoal.message),
+                    materializedGoal.message.empty()
+                        ? "selected goal path could not be materialized"
+                        : std::move(materializedGoal.message),
                     {},
                     expansions};
         route.goalPath = std::move(materializedGoal.path);

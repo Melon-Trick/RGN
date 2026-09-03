@@ -195,8 +195,7 @@ buildAgentFootprint(float agentRadius, float cellSize, int fieldWidth) {
         const int x = startX + static_cast<int>(std::lround(static_cast<float>(deltaX) * progress));
         const int z = startZ + static_cast<int>(std::lround(static_cast<float>(deltaZ) * progress));
         if (x != previousX && z != previousZ) {
-            if (!nearestWalkableSpan(
-                    field, walkable, config, x, previousZ, height, maximumClimb)
+            if (!nearestWalkableSpan(field, walkable, config, x, previousZ, height, maximumClimb)
                 || !nearestWalkableSpan(
                     field, walkable, config, previousX, z, height, maximumClimb))
                 return false;
@@ -369,8 +368,7 @@ TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heig
         buildTraversalRays(maximumDistanceCells, config.cs, settings.maximumJumpDistance);
     const auto agentFootprint =
         buildAgentFootprint(settings.agentRadius, config.cs, heightfield.width);
-    const WalkableSpanIndex walkable =
-        buildWalkableSpanIndex(heightfield, config.walkableHeight);
+    const WalkableSpanIndex walkable = buildWalkableSpanIndex(heightfield, config.walkableHeight);
 
     const auto appendDirected = [&](int x,
                                     int z,

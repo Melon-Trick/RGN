@@ -64,8 +64,8 @@ struct TraversalClusterKeyHash {
     [[nodiscard]] std::size_t operator()(const TraversalClusterKey& key) const noexcept {
         std::uint64_t hash = UINT64_C(0x9e3779b97f4a7c15);
         const auto combine = [&](int value) {
-            hash ^= static_cast<std::uint32_t>(value) + UINT64_C(0x9e3779b97f4a7c15)
-                    + (hash << 6U) + (hash >> 2U);
+            hash ^= static_cast<std::uint32_t>(value) + UINT64_C(0x9e3779b97f4a7c15) + (hash << 6U)
+                    + (hash >> 2U);
         };
         combine(key.startComponent);
         combine(key.endComponent);
@@ -91,8 +91,8 @@ polygonComponents(const btsGroundQueryNavMeshCreateParams& parameters) {
         while (!pending.empty()) {
             const int polygon = pending.back();
             pending.pop_back();
-            const std::size_t polygonOffset = static_cast<std::size_t>(polygon)
-                                              * static_cast<std::size_t>(parameters.nvp) * 2U;
+            const std::size_t polygonOffset =
+                static_cast<std::size_t>(polygon) * static_cast<std::size_t>(parameters.nvp) * 2U;
             const unsigned short* data =
                 parameters.polys + polygonOffset + static_cast<std::size_t>(parameters.nvp);
             for (int edge = 0; edge < parameters.nvp; ++edge) {
@@ -261,10 +261,8 @@ selectAttachedTraversalLinks(const TraversalLinkBuffer& candidates,
             selection.rejected[slot] = rejected;
     };
 
-    const float clusterSpacing =
-        std::max(sourceParameters.cs * 4.0F, settings.agentRadius * 2.0F);
-    const float heightClusterSpacing =
-        std::max(sourceParameters.ch * 4.0F, settings.maximumClimb);
+    const float clusterSpacing = std::max(sourceParameters.cs * 4.0F, settings.agentRadius * 2.0F);
+    const float heightClusterSpacing = std::max(sourceParameters.ch * 4.0F, settings.maximumClimb);
     std::unordered_map<TraversalClusterKey, ClusteredTraversalLink, TraversalClusterKeyHash>
         clusters;
     clusters.reserve(std::min(candidates.size(), settings.maximumGeneratedLinks * 2U));

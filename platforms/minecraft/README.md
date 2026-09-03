@@ -25,6 +25,27 @@ Gradle mirrors that ownership hierarchy through coordinates such as
 `:common:runtime` and `:common:navigation`. The executable Fabric adapter remains
 visibly separate and is the only layer allowed to import Minecraft or Fabric.
 
+## Responsibility boundaries
+
+| Layer | Owns | Must not own |
+| --- | --- | --- |
+| Native kernel | navigation algorithms, routes, trajectories, controller state, generic progress/stall policy, recovery diagnostics | Minecraft blocks, keys, camera or rendering |
+| C ABI | versioned data transport, opaque handles and explicit lifetime/error contracts | navigation decisions or host policy |
+| Java binding | typed ABI marshalling, resource ownership and native facade objects | duplicated pathfinding/following algorithms or Minecraft semantics |
+| `common/navigation` | coordinates, profiles and translation between SDK results and Minecraft-neutral platform contracts | Fabric/Minecraft implementation types or native-internal classes |
+| Minecraft movement/camera | executable primitives, collision-envelope corridor checks, ZQSD actuation and view behavior | route search or generic stall classification |
+| Fabric adapter | world capture, game events, concrete input and render backends, composition root | reusable navigation policy |
+
+The distinction is observable in recovery. Lack of progress along an assigned route is classified
+by the native `MovementController`, because it is meaningful for every host. Leaving a corridor
+compiled from Minecraft walk/jump/fall primitives remains in `common/navigation`, because only the
+Minecraft adapter knows whether that corridor is physically executable. The Java binding exposes
+both native commands and native progress as immutable values; it does not reinterpret either one.
+
+`verifyArchitecture` enforces these imports: platform code cannot reach binding internals, public
+SDK imports are restricted to the navigation/replay adapters and the Fabric composition root, and
+common modules cannot import Minecraft or Fabric classes.
+
 The game must be launched with Java 25 or newer and
 `--enable-native-access=ALL-UNNAMED` because the native SDK uses the stable Java
 Foreign Function and Memory API.

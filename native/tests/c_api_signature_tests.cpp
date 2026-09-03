@@ -46,6 +46,7 @@ BTS_ASSERT_API_SIGNATURE(bts_movement_controller_set_path, movement_set_path);
 BTS_ASSERT_API_SIGNATURE(bts_movement_controller_set_trajectory, movement_set_trajectory);
 BTS_ASSERT_API_SIGNATURE(bts_movement_controller_update, movement_update);
 BTS_ASSERT_API_SIGNATURE(bts_movement_controller_clear, movement_clear);
+BTS_ASSERT_API_SIGNATURE(bts_movement_controller_get_progress, movement_get_progress);
 BTS_ASSERT_API_SIGNATURE(bts_navigation_volume_replace_occupied, volume_replace_occupied);
 BTS_ASSERT_API_SIGNATURE(bts_ground_navigation_create, ground_create);
 BTS_ASSERT_API_SIGNATURE(bts_ground_navigation_destroy, ground_destroy);

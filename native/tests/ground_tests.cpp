@@ -68,11 +68,11 @@ int main() {
             && path.path.points.front().direction.lengthSquared() > 0.5F
             && path.path.points.front().recommendedSpeed > 0.0F,
         "ground and volumetric providers must return the same portable PathResult contract");
-    const PathEstimate estimate =
-        generic.estimatePath({-3.0F, -3.0F, 0.0F}, {3.0F, 3.0F, 0.0F});
-    ok &= require(estimate && !estimate.materializedPath
-                      && std::abs(estimate.cost - path.path.cost) < 1.0e-5F,
-                  "ground candidate estimation must preserve exact cost without materializing metadata");
+    const PathEstimate estimate = generic.estimatePath({-3.0F, -3.0F, 0.0F}, {3.0F, 3.0F, 0.0F});
+    ok &= require(
+        estimate && !estimate.materializedPath
+            && std::abs(estimate.cost - path.path.cost) < 1.0e-5F,
+        "ground candidate estimation must preserve exact cost without materializing metadata");
     for (const NavigationPathCorridorSample& sample : path.path.corridor)
         ok &= require(sample.availableRadius >= 0.0F,
                       "ground corridor samples must expose non-negative usable clearance");
@@ -165,8 +165,8 @@ int main() {
                   "a jump-height ledge must not be misrepresented as walkable ground");
     QueryOptions partialOptions;
     partialOptions.search.allowPartial = true;
-    const auto disconnectedPartialPath = disconnectedStepProvider.findPath(
-        {-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 1.0F}, partialOptions);
+    const auto disconnectedPartialPath =
+        disconnectedStepProvider.findPath({-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 1.0F}, partialOptions);
     ok &= require(disconnectedPartialPath.status == PathStatus::partial
                       && !disconnectedPartialPath.path.empty()
                       && disconnectedPartialPath.path.points.back().position.x < 0.0F,

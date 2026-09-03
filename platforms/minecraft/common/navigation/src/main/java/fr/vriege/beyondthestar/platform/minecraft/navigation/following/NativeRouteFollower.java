@@ -6,6 +6,7 @@ import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.movement.MovementCommand;
 import fr.vriege.beyondthestar.navigation.movement.MovementController;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
+import fr.vriege.beyondthestar.navigation.movement.MovementProgressStatus;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConfig;
@@ -43,7 +44,6 @@ public final class NativeRouteFollower implements PlatformModule, AutoCloseable 
     private final MovementController controller;
     private final AgentProfile agent;
     private final RouteFollowerConfig config;
-    private final MovementProgressMonitor progress;
     private final CorridorDeviationMonitor corridorDeviation;
     private final MovementPrimitiveRegistry primitiveRegistry;
     private final MovementContext movementContext;
@@ -80,7 +80,6 @@ public final class NativeRouteFollower implements PlatformModule, AutoCloseable 
         this.config = Objects.requireNonNull(config, "config");
         this.primitiveRegistry = Objects.requireNonNull(primitiveRegistry, "primitiveRegistry");
         this.movementContext = Objects.requireNonNull(movementContext, "movementContext");
-        progress = new MovementProgressMonitor(config.minimumProgressDistance(), config.stuckTimeoutSeconds());
         corridorDeviation = new CorridorDeviationMonitor(config.corridorExitTimeoutSeconds());
         controller = sdk.createMovementController(agent, Objects.requireNonNull(controllerConfig, "controllerConfig"));
     }
@@ -98,7 +97,6 @@ public final class NativeRouteFollower implements PlatformModule, AutoCloseable 
         routeRequestId = requestId;
         routeAssigned = true;
         stopPending = false;
-        progress.reset();
         corridorDeviation.reset();
         jumpLatch.reset();
     }
@@ -132,7 +130,6 @@ public final class NativeRouteFollower implements PlatformModule, AutoCloseable 
         routeRequestId = requestId;
         routeAssigned = true;
         stopPending = false;
-        progress.reset();
         corridorDeviation.reset();
         jumpLatch.reset();
         return compiled.segments();
@@ -144,7 +141,6 @@ public final class NativeRouteFollower implements PlatformModule, AutoCloseable 
         routeRequestId = 0L;
         routeAssigned = true;
         stopPending = false;
-        progress.reset();
         corridorDeviation.reset();
         jumpLatch.reset();
     }
@@ -156,7 +152,6 @@ public final class NativeRouteFollower implements PlatformModule, AutoCloseable 
         routeAssigned = false;
         routeRequestId = 0L;
         previousFrame = null;
-        progress.reset();
         corridorDeviation.reset();
         jumpLatch.reset();
     }
@@ -195,17 +190,15 @@ public final class NativeRouteFollower implements PlatformModule, AutoCloseable 
                 executionPlan = null;
                 routeAssigned = false;
                 routeRequestId = 0L;
-                progress.reset();
                 corridorDeviation.reset();
                 jumpLatch.reset();
                 publisher.publish(new NavigationCompletedEvent(event.sequence()));
             } else {
-                boolean leftCorridor = guidance != null
-                        && corridorDeviation.observe(guidance.corridorExceeded(), frame.deltaSeconds());
+                boolean leftCorridor = corridorDeviation.observe(
+                        guidance != null && guidance.corridorExceeded(), frame.deltaSeconds());
                 boolean stoppedProgress = command.valid()
                         && intent.active()
-                        && progress.observe(
-                                command.remainingDistance(), command.pathPointIndex(), frame.deltaSeconds());
+                        && controller.progress().status() == MovementProgressStatus.STALLED;
                 if (leftCorridor || stoppedProgress) {
                     block(
                             event,
@@ -220,7 +213,6 @@ public final class NativeRouteFollower implements PlatformModule, AutoCloseable 
             executionPlan = null;
             routeAssigned = false;
             routeRequestId = 0L;
-            progress.reset();
             corridorDeviation.reset();
             jumpLatch.reset();
             publisher.publish(NavigationFailureEvent.fromThrowable(event.sequence(), "movement-update", failure));
@@ -249,7 +241,6 @@ public final class NativeRouteFollower implements PlatformModule, AutoCloseable 
                 command.remainingDistance(),
                 command.pathPointIndex(),
                 cause));
-        progress.reset();
         corridorDeviation.reset();
         jumpLatch.reset();
     }

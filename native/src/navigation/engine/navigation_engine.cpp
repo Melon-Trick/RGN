@@ -66,6 +66,7 @@ NavigationEngineFrame facadeFrame(NavigationEngineAgentHandle agent,
     frame.request = output.request;
     frame.state = facadeState(output.state);
     frame.movement = std::move(output.movement);
+    frame.progress = output.progress;
     frame.traversal = std::move(output.transition);
     frame.pathStatus = output.pathStatus;
     frame.destination = output.destination;

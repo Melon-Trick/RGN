@@ -142,6 +142,7 @@ struct NavigationService::Implementation {
         }
         result.request = agent->request;
         result.state = agent->state;
+        result.progress = agent->controller.progress();
         result.pathStatus = agent->pathStatus;
         result.destination = agent->destination;
         result.segmentIndex = agent->segmentIndex;

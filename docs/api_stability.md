@@ -55,6 +55,11 @@ ABI 1.13 appends native-owned Ground streaming settings, synchronization telemet
 entry points. Hosts submit geometry snapshots and policy; the kernel owns tiling, dirty detection,
 portal topology and progressive publication.
 
+ABI 1.14 appends native-owned route-progress settings, `BtsMovementProgress` and
+`movement_get_progress`. The movement controller now classifies generic progress and stalls from
+observed host state; bindings transport the snapshot without duplicating that state machine. Older
+movement-setting prefixes remain valid and receive generated progress defaults.
+
 ## Ownership and lifetime
 
 - Every non-null opaque handle returned by a create, capture, submit or build

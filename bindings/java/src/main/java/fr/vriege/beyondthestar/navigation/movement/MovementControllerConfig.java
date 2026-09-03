@@ -8,22 +8,59 @@ import fr.vriege.beyondthestar.internal.NavigationDefaults;
  * @param waypointTolerance distance at which a discrete waypoint is considered reached
  * @param lookAheadDistance distance ahead of current progress used to select a steering target
  * @param slowdownDistance remaining distance over which arrival braking begins
+ * @param minimumProgressDistance cumulative route-distance improvement accepted as progress
+ * @param stallTimeoutSeconds duration without accepted progress before reporting a stall
+ * @param maximumProgressSampleSeconds largest uninterrupted observation interval; longer host gaps
+ *     establish a fresh baseline
  */
-public record MovementControllerConfig(float waypointTolerance, float lookAheadDistance, float slowdownDistance) {
+public record MovementControllerConfig(
+        float waypointTolerance,
+        float lookAheadDistance,
+        float slowdownDistance,
+        float minimumProgressDistance,
+        float stallTimeoutSeconds,
+        float maximumProgressSampleSeconds) {
     /**
-     * Validates nonnegative follower distances.
+     * Validates follower distances and progress timing policy.
      *
-     * @throws IllegalArgumentException if a distance is negative
+     * @throws IllegalArgumentException if any value violates the controller contract
      */
     public MovementControllerConfig {
-        if (!Float.isFinite(waypointTolerance)
-                || !Float.isFinite(lookAheadDistance)
-                || !Float.isFinite(slowdownDistance)
-                || waypointTolerance < 0.0F
-                || lookAheadDistance < 0.0F
-                || slowdownDistance < 0.0F) {
-            throw new IllegalArgumentException("controller distances cannot be negative");
+        if (!Float.isFinite(waypointTolerance) || waypointTolerance < 0.0F) {
+            throw new IllegalArgumentException("waypointTolerance must not be negative");
         }
+        if (!Float.isFinite(lookAheadDistance) || lookAheadDistance < waypointTolerance) {
+            throw new IllegalArgumentException("lookAheadDistance must cover waypointTolerance");
+        }
+        if (!Float.isFinite(slowdownDistance) || !(slowdownDistance > 0.0F)) {
+            throw new IllegalArgumentException("slowdownDistance must be positive");
+        }
+        if (!Float.isFinite(minimumProgressDistance) || !(minimumProgressDistance > 0.0F)) {
+            throw new IllegalArgumentException("minimumProgressDistance must be positive");
+        }
+        if (!Float.isFinite(stallTimeoutSeconds) || !(stallTimeoutSeconds > 0.0F)) {
+            throw new IllegalArgumentException("stallTimeoutSeconds must be positive");
+        }
+        if (!Float.isFinite(maximumProgressSampleSeconds) || !(maximumProgressSampleSeconds > 0.0F)) {
+            throw new IllegalArgumentException("maximumProgressSampleSeconds must be positive");
+        }
+    }
+
+    /**
+     * Creates a controller with the canonical native route-progress policy.
+     *
+     * @param waypointTolerance distance at which a discrete waypoint is considered reached
+     * @param lookAheadDistance distance ahead of current progress used to select a steering target
+     * @param slowdownDistance remaining distance over which arrival braking begins
+     */
+    public MovementControllerConfig(float waypointTolerance, float lookAheadDistance, float slowdownDistance) {
+        this(
+                waypointTolerance,
+                lookAheadDistance,
+                slowdownDistance,
+                NavigationDefaults.Runtime.Controller.MINIMUM_PROGRESS_DISTANCE,
+                NavigationDefaults.Runtime.Controller.STALL_TIMEOUT_SECONDS,
+                NavigationDefaults.Runtime.Controller.MAXIMUM_PROGRESS_SAMPLE_SECONDS);
     }
 
     /**
@@ -35,6 +72,9 @@ public record MovementControllerConfig(float waypointTolerance, float lookAheadD
         return new MovementControllerConfig(
                 NavigationDefaults.Runtime.Controller.WAYPOINT_TOLERANCE,
                 NavigationDefaults.Runtime.Controller.LOOK_AHEAD_DISTANCE,
-                NavigationDefaults.Runtime.Controller.SLOWDOWN_DISTANCE);
+                NavigationDefaults.Runtime.Controller.SLOWDOWN_DISTANCE,
+                NavigationDefaults.Runtime.Controller.MINIMUM_PROGRESS_DISTANCE,
+                NavigationDefaults.Runtime.Controller.STALL_TIMEOUT_SECONDS,
+                NavigationDefaults.Runtime.Controller.MAXIMUM_PROGRESS_SAMPLE_SECONDS);
     }
 }

@@ -1,4 +1,5 @@
 #include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/navigation/pathfinding/following/navigation_progress_monitor.h>
 
 extern "C" {
 
@@ -168,6 +169,22 @@ bts_movement_controller_update(BtsMovementController* controller,
 void BTS_NATIVE_CALL bts_movement_controller_clear(BtsMovementController* controller) {
     if (controller && controller->value)
         controller->value->clear();
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL bts_movement_controller_get_progress(
+    const BtsMovementController* controller, BtsMovementProgress* outputProgress) {
+    using namespace beyond_the_stars;
+    using namespace beyond_the_stars::ffi_detail;
+    if (!controller || !controller->value || !validStructure(outputProgress, movementProgressSize))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid movement progress request");
+    const NavigationProgressSnapshot progress = controller->value->progress();
+    outputProgress->path_point_index = static_cast<uint64_t>(progress.pathPointIndex);
+    outputProgress->seconds_without_progress = progress.secondsWithoutProgress;
+    outputProgress->reference_remaining_distance = progress.referenceRemainingDistance;
+    outputProgress->status = progress.status == NavigationProgressStatus::stalled
+                                 ? BTS_NAVIGATION_STALLED
+                                 : BTS_NAVIGATION_PROGRESSING;
+    return BTS_NAVIGATION_SUCCESS;
 }
 
 } // extern "C"

@@ -60,6 +60,23 @@ val contractTest = tasks.register<JavaExec>("contractTest") {
     mainClass = "fr.vriege.beyondthestar.JavaBindingContractTest"
 }
 
+val verifyArchitecture = tasks.register("verifyArchitecture") {
+    group = "verification"
+    description = "Verifies that the engine-neutral binding does not depend on host platforms."
+    val javaSources = fileTree("src/main/java") { include("**/*.java") }
+    val bindingRoot = layout.projectDirectory.asFile
+    inputs.files(javaSources)
+    doLast {
+        val violations = javaSources.files.sortedBy(File::getPath).filter { source ->
+            source.readText().contains("import fr.vriege.beyondthestar.platform.")
+        }
+        check(violations.isEmpty()) {
+            "Java binding must remain host-neutral; platform imports found in: " +
+                violations.joinToString { it.relativeTo(bindingRoot).invariantSeparatorsPath }
+        }
+    }
+}
+
 val nativeTest = tasks.register<JavaExec>("nativeTest") {
     group = "verification"
     description = "Runs the Java binding against a built BeyondTheStars native library."
@@ -80,6 +97,7 @@ val nativeTest = tasks.register<JavaExec>("nativeTest") {
 tasks.check {
     dependsOn(tasks.javadoc)
     dependsOn(contractTest)
+    dependsOn(verifyArchitecture)
 }
 
 val verificationRepository = layout.buildDirectory.dir("repository")

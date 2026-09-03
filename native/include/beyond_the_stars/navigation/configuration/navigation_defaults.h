@@ -191,6 +191,9 @@ namespace runtime::controller {
 inline constexpr float waypointTolerance = BTS_CONFIG_RUNTIME_CONTROLLER_WAYPOINT_TOLERANCE;
 inline constexpr float lookAheadDistance = BTS_CONFIG_RUNTIME_CONTROLLER_LOOK_AHEAD_DISTANCE;
 inline constexpr float slowdownDistance = BTS_CONFIG_RUNTIME_CONTROLLER_SLOWDOWN_DISTANCE;
+inline constexpr float minimumProgressDistance = BTS_CONFIG_RUNTIME_CONTROLLER_MINIMUM_PROGRESS_DISTANCE;
+inline constexpr float stallTimeoutSeconds = BTS_CONFIG_RUNTIME_CONTROLLER_STALL_TIMEOUT_SECONDS;
+inline constexpr float maximumProgressSampleSeconds = BTS_CONFIG_RUNTIME_CONTROLLER_MAXIMUM_PROGRESS_SAMPLE_SECONDS;
 } // namespace runtime::controller
 
 namespace runtime::scheduler {

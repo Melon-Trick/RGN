@@ -42,6 +42,7 @@
 #include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/pathfinding/dynamic/navigation_dynamic_replanner.h>
 #include <beyond_the_stars/navigation/pathfinding/following/navigation_path_follower.h>
+#include <beyond_the_stars/navigation/pathfinding/following/navigation_progress_monitor.h>
 #include <beyond_the_stars/navigation/pathfinding/post_processing/navigation_path_post_processor.h>
 #include <beyond_the_stars/navigation/pathfinding/queries/navigation_reachability_query.h>
 #include <beyond_the_stars/navigation/pathfinding/search/navigation_path_heuristic_calculator.h>

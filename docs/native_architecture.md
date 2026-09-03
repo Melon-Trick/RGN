@@ -56,3 +56,21 @@ provider rather than importing hierarchy internals.
 
 This policy keeps internal implementation replaceable while the C ABI and supported C++ facade can
 evolve under their documented compatibility contracts.
+
+## Host integration boundary
+
+The language boundary does not move navigation policy out of the kernel:
+
+| Layer | Owns | Does not own |
+| --- | --- | --- |
+| Native kernel | world-independent navigation algorithms, routes, trajectories, movement-controller state, generic progress/stall classification and recovery diagnostics | host controls, camera, rendering or Minecraft block semantics |
+| C ABI | versioned plain-data transport, opaque handles, explicit lifetimes and error reporting | navigation decisions or duplicated state machines |
+| Java binding | typed marshalling, native resource ownership and immutable facade values | pathfinding/following policy or host-specific behavior |
+| Minecraft common modules | conversion to Minecraft-neutral contracts, executable movement primitives and checks that depend on Minecraft physics | generic route search or generic progress classification |
+| Fabric adapter | block/world capture, event hookup, key actuation, camera and rendering backends, composition root | reusable navigation policy |
+
+For example, failure to advance along a native route is detected by `NavigationProgressMonitor` in
+the kernel and exposed unchanged through the C ABI and Java binding. Leaving the corridor produced
+from Minecraft walk, jump and fall primitives remains a Minecraft responsibility because it depends
+on the host collision model. Both checks are debounced, but they measure different facts and must not
+be merged or independently reimplemented across layers.

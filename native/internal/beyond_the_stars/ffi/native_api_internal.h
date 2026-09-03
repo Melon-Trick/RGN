@@ -113,6 +113,8 @@ inline constexpr std::size_t movementSettingsSize =
     BTS_FFI_SIZE_THROUGH(BtsMovementControllerSettings, slowdown_distance);
 inline constexpr std::size_t movementStateSize = BTS_FFI_SIZE_THROUGH(BtsMovementState, up);
 inline constexpr std::size_t movementCommandSize = BTS_FFI_SIZE_THROUGH(BtsMovementCommand, valid);
+inline constexpr std::size_t movementProgressSize =
+    BTS_FFI_SIZE_THROUGH(BtsMovementProgress, status);
 inline constexpr std::size_t groundSettingsSize =
     BTS_FFI_SIZE_THROUGH(BtsGroundNavigationSettings, maximum_straight_path_points);
 inline constexpr std::size_t groundStreamingSettingsSize =

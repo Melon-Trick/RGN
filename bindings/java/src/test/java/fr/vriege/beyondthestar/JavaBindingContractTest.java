@@ -5,6 +5,7 @@ import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.SearchAlgorithm;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
+import fr.vriege.beyondthestar.navigation.movement.MovementProgressStatus;
 import fr.vriege.beyondthestar.navigation.query.AsyncPathQuery;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.query.QueryState;
@@ -72,6 +73,9 @@ public final class JavaBindingContractTest {
         require(
                 QueryState.fromNative(Integer.MAX_VALUE) == QueryState.UNKNOWN,
                 "unknown query state must remain forward compatible");
+        require(
+                MovementProgressStatus.fromNative(Integer.MAX_VALUE) == MovementProgressStatus.UNKNOWN,
+                "unknown movement progress status must remain forward compatible");
     }
 
     private static void expectThrows(Class<? extends Throwable> type, ThrowingRunnable operation) {

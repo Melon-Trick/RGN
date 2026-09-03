@@ -168,10 +168,22 @@ int main(int argumentCount, char** arguments) {
     BTS_EMIT_OFFSET(BtsNavigationTrajectorySample, normalized_distance);
     BTS_EMIT_OFFSET(BtsNavigationTrajectorySample, curvature);
     BTS_EMIT_OFFSET(BtsNavigationTrajectorySample, segment);
-    BTS_EMIT_SIZE(BtsMovementControllerSettings);
+    emit("BtsMovementControllerSettings.size",
+         abi17 ? offsetof(BtsMovementControllerSettings, minimum_progress_distance)
+               : sizeof(BtsMovementControllerSettings));
     BTS_EMIT_OFFSET(BtsMovementControllerSettings, waypoint_tolerance);
     BTS_EMIT_OFFSET(BtsMovementControllerSettings, look_ahead_distance);
     BTS_EMIT_OFFSET(BtsMovementControllerSettings, slowdown_distance);
+    if (!abi17) {
+        BTS_EMIT_OFFSET(BtsMovementControllerSettings, minimum_progress_distance);
+        BTS_EMIT_OFFSET(BtsMovementControllerSettings, stall_timeout_seconds);
+        BTS_EMIT_OFFSET(BtsMovementControllerSettings, maximum_progress_sample_seconds);
+        BTS_EMIT_SIZE(BtsMovementProgress);
+        BTS_EMIT_OFFSET(BtsMovementProgress, path_point_index);
+        BTS_EMIT_OFFSET(BtsMovementProgress, seconds_without_progress);
+        BTS_EMIT_OFFSET(BtsMovementProgress, reference_remaining_distance);
+        BTS_EMIT_OFFSET(BtsMovementProgress, status);
+    }
     BTS_EMIT_SIZE(BtsMovementState);
     BTS_EMIT_OFFSET(BtsMovementState, position);
     BTS_EMIT_OFFSET(BtsMovementState, velocity);
@@ -294,6 +306,7 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNavigationEngineFrame, segment_index);
         BTS_EMIT_OFFSET(BtsNavigationEngineFrame, segment_count);
         BTS_EMIT_OFFSET(BtsNavigationEngineFrame, has_transition);
+        BTS_EMIT_OFFSET(BtsNavigationEngineFrame, progress);
     }
 
     emit("BtsNativeApi.size", abi17 ? offsetof(BtsNativeApi, engine_create) : sizeof(BtsNativeApi));
@@ -371,5 +384,6 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, engine_connect_regions);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_build_ground_stream);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_synchronize_ground_stream);
+        BTS_EMIT_OFFSET(BtsNativeApi, movement_get_progress);
     }
 }

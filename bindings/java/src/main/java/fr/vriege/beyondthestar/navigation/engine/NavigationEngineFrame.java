@@ -2,6 +2,7 @@ package fr.vriege.beyondthestar.navigation.engine;
 
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.movement.MovementCommand;
+import fr.vriege.beyondthestar.navigation.movement.MovementProgress;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
 import java.util.Objects;
 
@@ -16,6 +17,7 @@ import java.util.Objects;
  * @param segmentIndex zero-based active route segment
  * @param segmentCount total route segments
  * @param traversingTransition whether a semantic traversal action is active
+ * @param progress native route-progress classification for the engine-owned controller
  */
 public record NavigationEngineFrame(
         long requestId,
@@ -25,12 +27,14 @@ public record NavigationEngineFrame(
         Vec3 destination,
         long segmentIndex,
         long segmentCount,
-        boolean traversingTransition) {
+        boolean traversingTransition,
+        MovementProgress progress) {
     /** Validates all required frame values. */
     public NavigationEngineFrame {
         Objects.requireNonNull(state, "state");
         Objects.requireNonNull(pathStatus, "pathStatus");
         Objects.requireNonNull(movement, "movement");
         Objects.requireNonNull(destination, "destination");
+        Objects.requireNonNull(progress, "progress");
     }
 }

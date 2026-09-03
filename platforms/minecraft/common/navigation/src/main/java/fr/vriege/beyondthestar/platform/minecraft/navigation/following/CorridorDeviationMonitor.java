@@ -1,6 +1,6 @@
 package fr.vriege.beyondthestar.platform.minecraft.navigation.following;
 
-/** Stateful debounce for sustained movement outside an executable route corridor. */
+/** Minecraft-specific debounce for sustained movement outside an executable primitive corridor. */
 final class CorridorDeviationMonitor {
     private final float timeoutSeconds;
     private float secondsOutside;
@@ -13,8 +13,15 @@ final class CorridorDeviationMonitor {
     }
 
     boolean observe(boolean outside, float deltaSeconds) {
+        if (!Float.isFinite(deltaSeconds) || !(deltaSeconds > 0.0F)) {
+            throw new IllegalArgumentException("deltaSeconds must be positive");
+        }
+        if (deltaSeconds >= timeoutSeconds) {
+            reset();
+            return false;
+        }
         if (!outside) {
-            secondsOutside = 0.0F;
+            reset();
             return false;
         }
         secondsOutside += deltaSeconds;

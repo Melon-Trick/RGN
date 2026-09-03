@@ -318,6 +318,18 @@ convertMovementSettings(const BtsMovementControllerSettings* settings) noexcept 
     converted.waypointTolerance = settings->waypoint_tolerance;
     converted.lookAheadDistance = settings->look_ahead_distance;
     converted.slowdownDistance = settings->slowdown_distance;
+    if (hasField(settings,
+                 offsetof(BtsMovementControllerSettings, minimum_progress_distance),
+                 sizeof(settings->minimum_progress_distance)))
+        converted.progress.minimumProgressDistance = settings->minimum_progress_distance;
+    if (hasField(settings,
+                 offsetof(BtsMovementControllerSettings, stall_timeout_seconds),
+                 sizeof(settings->stall_timeout_seconds)))
+        converted.progress.stallTimeoutSeconds = settings->stall_timeout_seconds;
+    if (hasField(settings,
+                 offsetof(BtsMovementControllerSettings, maximum_progress_sample_seconds),
+                 sizeof(settings->maximum_progress_sample_seconds)))
+        converted.progress.maximumSampleSeconds = settings->maximum_progress_sample_seconds;
     return converted.valid() ? std::optional{converted} : std::nullopt;
 }
 

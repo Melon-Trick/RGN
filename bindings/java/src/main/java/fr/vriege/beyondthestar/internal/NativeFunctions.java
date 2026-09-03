@@ -22,10 +22,10 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 
-/** Strongly typed downcalls for ABI 1.13. */
+/** Strongly typed downcalls for ABI 1.14. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 13;
+    private static final int REQUIRED_ABI_MINOR = 14;
 
     private final Path library;
     private final MethodHandle apiVersion;
@@ -99,6 +99,7 @@ public final class NativeFunctions {
     private final MethodHandle engineConnectRegions;
     private final MethodHandle engineBuildGroundStream;
     private final MethodHandle engineSynchronizeGroundStream;
+    private final MethodHandle movementGetProgress;
 
     public NativeFunctions(Path library) {
         this.library = library;
@@ -232,6 +233,7 @@ public final class NativeFunctions {
                 dispatch,
                 NativeAbi.Api.ENGINE_SYNCHRONIZE_GROUND_STREAM,
                 ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        movementGetProgress = bind(linker, dispatch, NativeAbi.Api.MOVEMENT_GET_PROGRESS, ofInt(ADDRESS, ADDRESS));
 
         NativeVersion loadedVersion = version();
         if (loadedVersion.abiMajor() != REQUIRED_ABI_MAJOR || loadedVersion.abiMinor() < REQUIRED_ABI_MINOR) {
@@ -450,6 +452,10 @@ public final class NativeFunctions {
 
     public void movementClear(MemorySegment controller) {
         voidCall(movementClear, controller);
+    }
+
+    public void movementProgress(MemorySegment controller, MemorySegment output) {
+        check(intCall(movementGetProgress, controller, output));
     }
 
     public MemorySegment groundCreate(

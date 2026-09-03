@@ -452,6 +452,7 @@ public final class NavigationEngine extends NativeResource {
                 NativeMemory.readVec3(value, NativeAbi.EngineFrame.DESTINATION),
                 value.get(JAVA_LONG, NativeAbi.EngineFrame.SEGMENT_INDEX),
                 value.get(JAVA_LONG, NativeAbi.EngineFrame.SEGMENT_COUNT),
-                value.get(JAVA_INT, NativeAbi.EngineFrame.HAS_TRANSITION) != 0);
+                value.get(JAVA_INT, NativeAbi.EngineFrame.HAS_TRANSITION) != 0,
+                NativeMemory.readMovementProgress(value, NativeAbi.EngineFrame.PROGRESS));
     }
 }

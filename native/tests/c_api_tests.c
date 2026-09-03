@@ -40,7 +40,7 @@ static int test_version_and_dispatch(void) {
         || api.volume_create == NULL // NOLINT(misc-include-cleaner): C NULL macro.
         || api.path_get_count == NULL || api.scheduler_submit == NULL || api.movement_update == NULL
         || api.engine_create == NULL || api.engine_build_volume == NULL
-        || api.engine_connect_regions == NULL
+        || api.engine_connect_regions == NULL || api.movement_get_progress == NULL
         || (version.capabilities & BTS_NATIVE_CAPABILITY_ENGINE) == 0)
         return 5;
     if (bts_native_get_api(BTS_NATIVE_ABI_VERSION_MAJOR + 1U, &api)
@@ -154,7 +154,7 @@ static int test_navigation_engine(void) {
     movement.position = start;
     if (bts_navigation_engine_update(engine, &agent, &movement, 0.1F, &frame)
             != BTS_NAVIGATION_SUCCESS
-        || frame.movement.valid == 0) {
+        || frame.movement.valid == 0 || frame.progress.status != BTS_NAVIGATION_PROGRESSING) {
         bts_navigation_path_destroy(route);
         bts_navigation_engine_destroy(engine);
         bts_navigation_volume_destroy(volume);
@@ -239,6 +239,11 @@ static int test_runtime(void) {
             != BTS_NAVIGATION_SUCCESS
         || command.valid == 0 || command.desired_speed < 0.0F)
         return 16;
+    BtsMovementProgress progress = BTS_MOVEMENT_PROGRESS_INIT;
+    if (bts_movement_controller_get_progress(controller, &progress) != BTS_NAVIGATION_SUCCESS
+        || progress.status != BTS_NAVIGATION_PROGRESSING
+        || progress.path_point_index != command.path_point_index)
+        return 112;
 
     BtsNavigationWorldCreateInfo world_info = BTS_NAVIGATION_WORLD_CREATE_INFO_INIT;
     BtsNavigationWorld* world = NULL;

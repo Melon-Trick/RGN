@@ -2,6 +2,7 @@
 
 #include <beyond_the_stars/navigation/foundation/generational_handle.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
+#include <beyond_the_stars/navigation/pathfinding/following/navigation_progress_monitor.h>
 #include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
 #include <beyond_the_stars/navigation/runtime/movement_controller.h>
 #include <beyond_the_stars/navigation/runtime/navigation_action_system.h>
@@ -70,6 +71,7 @@ struct NavigationEngineFrame {
     NavigationMoveRequestId request{};
     NavigationEngineAgentState state{NavigationEngineAgentState::unknown};
     MovementCommand movement{};
+    NavigationProgressSnapshot progress{};
     std::optional<TransitionTraversal> traversal;
     PathStatus pathStatus{PathStatus::invalidRequest};
     Vec3 destination{};

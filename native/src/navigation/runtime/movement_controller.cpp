@@ -2,6 +2,7 @@
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/pathfinding/following/navigation_path_follower.h>
+#include <beyond_the_stars/navigation/pathfinding/following/navigation_progress_monitor.h>
 #include <beyond_the_stars/navigation/runtime/agent_profile.h>
 #include <beyond_the_stars/navigation/runtime/movement_controller.h>
 #include <beyond_the_stars/navigation/trajectory/navigation_trajectory.h>
@@ -134,7 +135,7 @@ NavigationDesiredMotion followTrajectory(const NavigationTrajectory& trajectory,
 bool MovementControllerSettings::valid() const noexcept {
     return std::isfinite(waypointTolerance) && waypointTolerance >= 0.0F
            && std::isfinite(lookAheadDistance) && lookAheadDistance >= waypointTolerance
-           && std::isfinite(slowdownDistance) && slowdownDistance > 0.0F;
+           && std::isfinite(slowdownDistance) && slowdownDistance > 0.0F && progress.valid();
 }
 
 bool MovementState::valid() const noexcept {
@@ -148,7 +149,8 @@ MovementController::MovementController(NavigationAgentProfile agent,
                                                                 settings.lookAheadDistance,
                                                                 agent_.maximumSpeed,
                                                                 agent_.maximumAcceleration,
-                                                                settings.slowdownDistance}) {}
+                                                                settings.slowdownDistance}),
+      progressMonitor_(settings.progress) {}
 
 bool MovementController::valid() const noexcept {
     return agent_.valid() && settings_.valid();
@@ -159,6 +161,7 @@ bool MovementController::setPath(Path path) {
         return false;
     trajectory_.reset();
     trajectoryCursor_ = 0.0F;
+    progressMonitor_.reset();
     return true;
 }
 
@@ -168,6 +171,7 @@ bool MovementController::setTrajectory(NavigationTrajectory trajectory) {
     trajectory_ = std::move(trajectory);
     trajectoryCursor_ = 0.0F;
     trajectoryTracker_.reset();
+    progressMonitor_.reset();
     return true;
 }
 
@@ -176,8 +180,10 @@ NavigationTrajectoryBuildStatus MovementController::retargetTrajectory(const Vol
     if (!hasTrajectory())
         return NavigationTrajectoryBuildStatus::invalidPath;
     const auto status = trajectory_->retarget(volume, destination);
-    if (status == NavigationTrajectoryBuildStatus::success)
+    if (status == NavigationTrajectoryBuildStatus::success) {
         static_cast<void>(follower_.setPath(trajectory_->sourcePath()));
+        progressMonitor_.reset();
+    }
     return status;
 }
 
@@ -188,8 +194,10 @@ NavigationTrajectoryTrackingStatus MovementController::maintainTrajectory(const 
         return NavigationTrajectoryTrackingStatus::invalid;
     const auto status =
         trajectoryTracker_.update(*trajectory_, volume, agentPosition, targetPosition);
-    if (status == NavigationTrajectoryTrackingStatus::retargeted)
+    if (status == NavigationTrajectoryTrackingStatus::retargeted) {
         static_cast<void>(follower_.setPath(trajectory_->sourcePath()));
+        progressMonitor_.reset();
+    }
     return status;
 }
 
@@ -198,6 +206,7 @@ void MovementController::clear() noexcept {
     trajectory_.reset();
     trajectoryCursor_ = 0.0F;
     trajectoryTracker_.reset();
+    progressMonitor_.reset();
 }
 
 MovementCommand MovementController::update(const MovementState& state, float deltaTime) {
@@ -216,6 +225,11 @@ MovementCommand MovementController::update(const MovementState& state, float del
                         : follower_.follow(state.position, state.velocity, deltaTime);
     if (!pathMotion.valid)
         return result;
+    static_cast<void>(
+        progressMonitor_.observe(pathMotion.remainingDistance,
+                                 pathMotion.pathPointIndex,
+                                 deltaTime,
+                                 !pathMotion.reachedPathEnd && pathMotion.speed > 1.0e-6F));
 
     Vec3 requestedDirection = pathMotion.direction;
     if (requestedDirection.lengthSquared() < 1.0e-8F)

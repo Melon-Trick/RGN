@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 /** Generated cross-language navigation defaults. Do not edit directly. */
 public final class NavigationDefaults {
-    public static final int SCHEMA_VERSION = 1;
+    public static final int SCHEMA_VERSION = 2;
 
     private NavigationDefaults() {}
 
@@ -259,6 +259,9 @@ public final class NavigationDefaults {
             public static final float WAYPOINT_TOLERANCE = 0.25F;
             public static final float LOOK_AHEAD_DISTANCE = 2.0F;
             public static final float SLOWDOWN_DISTANCE = 2.0F;
+            public static final float MINIMUM_PROGRESS_DISTANCE = 0.1F;
+            public static final float STALL_TIMEOUT_SECONDS = 1.25F;
+            public static final float MAXIMUM_PROGRESS_SAMPLE_SECONDS = 0.25F;
 
             private Controller() {}
         }

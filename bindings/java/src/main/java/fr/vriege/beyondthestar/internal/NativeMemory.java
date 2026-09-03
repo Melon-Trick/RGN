@@ -16,6 +16,8 @@ import fr.vriege.beyondthestar.navigation.ground.GroundStreamingConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundStreamingUpdate;
 import fr.vriege.beyondthestar.navigation.movement.MovementCommand;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
+import fr.vriege.beyondthestar.navigation.movement.MovementProgress;
+import fr.vriege.beyondthestar.navigation.movement.MovementProgressStatus;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.query.AsyncPathQuery;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
@@ -27,7 +29,7 @@ import java.lang.foreign.MemorySegment;
 import java.time.Duration;
 import java.util.List;
 
-/** Exact ABI 1.13 structure layouts. This package is not part of the public Java API. */
+/** Exact ABI 1.14 structure layouts. This package is not part of the public Java API. */
 public final class NativeMemory {
     public static final int NATIVE_API_SIZE = NativeAbi.Size.NATIVE_API;
     public static final int VERSION_INFO_SIZE = NativeAbi.Size.VERSION_INFO;
@@ -46,6 +48,7 @@ public final class NativeMemory {
     public static final int TRAJECTORY_INFO_SIZE = NativeAbi.Size.TRAJECTORY_INFO;
     public static final int TRAJECTORY_SAMPLE_SIZE = NativeAbi.Size.TRAJECTORY_SAMPLE;
     public static final int CONTROLLER_CONFIG_SIZE = NativeAbi.Size.CONTROLLER_CONFIG;
+    public static final int MOVEMENT_PROGRESS_SIZE = NativeAbi.Size.MOVEMENT_PROGRESS;
     public static final int MOVEMENT_STATE_SIZE = NativeAbi.Size.MOVEMENT_STATE;
     public static final int MOVEMENT_COMMAND_SIZE = NativeAbi.Size.MOVEMENT_COMMAND;
     public static final int GROUND_SETTINGS_SIZE = NativeAbi.Size.GROUND_SETTINGS;
@@ -220,6 +223,12 @@ public final class NativeMemory {
         target.set(JAVA_FLOAT, NativeAbi.ControllerConfig.WAYPOINT_TOLERANCE, config.waypointTolerance());
         target.set(JAVA_FLOAT, NativeAbi.ControllerConfig.LOOK_AHEAD_DISTANCE, config.lookAheadDistance());
         target.set(JAVA_FLOAT, NativeAbi.ControllerConfig.SLOWDOWN_DISTANCE, config.slowdownDistance());
+        target.set(JAVA_FLOAT, NativeAbi.ControllerConfig.MINIMUM_PROGRESS_DISTANCE, config.minimumProgressDistance());
+        target.set(JAVA_FLOAT, NativeAbi.ControllerConfig.STALL_TIMEOUT_SECONDS, config.stallTimeoutSeconds());
+        target.set(
+                JAVA_FLOAT,
+                NativeAbi.ControllerConfig.MAXIMUM_PROGRESS_SAMPLE_SECONDS,
+                config.maximumProgressSampleSeconds());
     }
 
     public static void writeMovementState(MemorySegment target, MovementState state) {
@@ -312,6 +321,18 @@ public final class NativeMemory {
                 source.get(JAVA_LONG, offset + NativeAbi.MovementCommand.PATH_POINT_INDEX),
                 source.get(JAVA_INT, offset + NativeAbi.MovementCommand.REACHED_PATH_END) != 0,
                 source.get(JAVA_INT, offset + NativeAbi.MovementCommand.VALID) != 0);
+    }
+
+    public static MovementProgress readMovementProgress(MemorySegment source) {
+        return readMovementProgress(source, 0L);
+    }
+
+    public static MovementProgress readMovementProgress(MemorySegment source, long offset) {
+        return new MovementProgress(
+                MovementProgressStatus.fromNative(source.get(JAVA_INT, offset + NativeAbi.MovementProgress.STATUS)),
+                source.get(JAVA_LONG, offset + NativeAbi.MovementProgress.PATH_POINT_INDEX),
+                source.get(JAVA_FLOAT, offset + NativeAbi.MovementProgress.SECONDS_WITHOUT_PROGRESS),
+                source.get(JAVA_FLOAT, offset + NativeAbi.MovementProgress.REFERENCE_REMAINING_DISTANCE));
     }
 
     public static void writeGroundConfig(MemorySegment target, GroundNavigationConfig config) {

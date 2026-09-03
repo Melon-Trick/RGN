@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.13. */
+/** Canonical 64-bit memory contract for native ABI 1.14. */
 public final class NativeAbi {
     public static final int POINTER_SIZE = 8;
 
@@ -15,7 +15,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 600;
+        public static final int NATIVE_API = 608;
         public static final int VERSION_INFO = 48;
         public static final int ERROR_INFO = 268;
         public static final int VOLUME_CONFIG = 64;
@@ -31,7 +31,8 @@ public final class NativeAbi {
         public static final int TRAJECTORY_CONFIG = 40;
         public static final int TRAJECTORY_INFO = 40;
         public static final int TRAJECTORY_SAMPLE = 64;
-        public static final int CONTROLLER_CONFIG = 20;
+        public static final int CONTROLLER_CONFIG = 32;
+        public static final int MOVEMENT_PROGRESS = 32;
         public static final int MOVEMENT_STATE = 68;
         public static final int MOVEMENT_COMMAND = 120;
         public static final int GROUND_SETTINGS = 152;
@@ -47,7 +48,7 @@ public final class NativeAbi {
         public static final int SURFACE_SETTINGS = 40;
         public static final int ENGINE_REGION_INFO = 48;
         public static final int ENGINE_START_INFO = 24;
-        public static final int ENGINE_FRAME = 192;
+        public static final int ENGINE_FRAME = 224;
         public static final int NAVIGATION_CONNECTION = 152;
 
         private Size() {}
@@ -165,6 +166,7 @@ public final class NativeAbi {
         public static final long ENGINE_CONNECT_REGIONS = 576;
         public static final long ENGINE_BUILD_GROUND_STREAM = 584;
         public static final long ENGINE_SYNCHRONIZE_GROUND_STREAM = 592;
+        public static final long MOVEMENT_GET_PROGRESS = 600;
 
         private Api() {}
     }
@@ -354,8 +356,20 @@ public final class NativeAbi {
         public static final long WAYPOINT_TOLERANCE = 8;
         public static final long LOOK_AHEAD_DISTANCE = 12;
         public static final long SLOWDOWN_DISTANCE = 16;
+        public static final long MINIMUM_PROGRESS_DISTANCE = 20;
+        public static final long STALL_TIMEOUT_SECONDS = 24;
+        public static final long MAXIMUM_PROGRESS_SAMPLE_SECONDS = 28;
 
         private ControllerConfig() {}
+    }
+
+    public static final class MovementProgress {
+        public static final long PATH_POINT_INDEX = 8;
+        public static final long SECONDS_WITHOUT_PROGRESS = 16;
+        public static final long REFERENCE_REMAINING_DISTANCE = 20;
+        public static final long STATUS = 24;
+
+        private MovementProgress() {}
     }
 
     public static final class MovementState {
@@ -587,6 +601,7 @@ public final class NativeAbi {
         public static final long SEGMENT_INDEX = 168;
         public static final long SEGMENT_COUNT = 176;
         public static final long HAS_TRANSITION = 184;
+        public static final long PROGRESS = 192;
 
         private EngineFrame() {}
     }
@@ -657,6 +672,7 @@ public final class NativeAbi {
                 entry("BtsNavigationTrajectoryInfo.size", Size.TRAJECTORY_INFO),
                 entry("BtsNavigationTrajectorySample.size", Size.TRAJECTORY_SAMPLE),
                 entry("BtsMovementControllerSettings.size", Size.CONTROLLER_CONFIG),
+                entry("BtsMovementProgress.size", Size.MOVEMENT_PROGRESS),
                 entry("BtsMovementState.size", Size.MOVEMENT_STATE),
                 entry("BtsMovementCommand.size", Size.MOVEMENT_COMMAND),
                 entry("BtsGroundNavigationSettings.size", Size.GROUND_SETTINGS),
@@ -698,6 +714,7 @@ public final class NativeAbi {
                 entry("BtsNavigationConnection.size", Size.NAVIGATION_CONNECTION),
                 entry("BtsNavigationEngineStartInfo.size", Size.ENGINE_START_INFO),
                 entry("BtsNavigationEngineFrame.size", Size.ENGINE_FRAME),
+                entry("BtsNavigationEngineFrame.progress", EngineFrame.PROGRESS),
                 entry("BtsNativeApi.size", Size.NATIVE_API),
                 entry("BtsNativeApi.abi_major", Api.ABI_MAJOR),
                 entry("BtsNativeApi.abi_minor", Api.ABI_MINOR),
@@ -772,6 +789,7 @@ public final class NativeAbi {
                 entry("BtsNativeApi.engine_connect_regions", Api.ENGINE_CONNECT_REGIONS),
                 entry("BtsNativeApi.engine_build_ground_stream", Api.ENGINE_BUILD_GROUND_STREAM),
                 entry("BtsNativeApi.engine_synchronize_ground_stream", Api.ENGINE_SYNCHRONIZE_GROUND_STREAM),
+                entry("BtsNativeApi.movement_get_progress", Api.MOVEMENT_GET_PROGRESS),
                 entry("BtsNavigationEngineHandle.index", EngineHandle.INDEX),
                 entry("BtsNavigationEngineHandle.generation", EngineHandle.GENERATION),
                 entry(
@@ -922,6 +940,19 @@ public final class NativeAbi {
                 entry("BtsMovementControllerSettings.waypoint_tolerance", ControllerConfig.WAYPOINT_TOLERANCE),
                 entry("BtsMovementControllerSettings.look_ahead_distance", ControllerConfig.LOOK_AHEAD_DISTANCE),
                 entry("BtsMovementControllerSettings.slowdown_distance", ControllerConfig.SLOWDOWN_DISTANCE),
+                entry(
+                        "BtsMovementControllerSettings.minimum_progress_distance",
+                        ControllerConfig.MINIMUM_PROGRESS_DISTANCE),
+                entry("BtsMovementControllerSettings.stall_timeout_seconds", ControllerConfig.STALL_TIMEOUT_SECONDS),
+                entry(
+                        "BtsMovementControllerSettings.maximum_progress_sample_seconds",
+                        ControllerConfig.MAXIMUM_PROGRESS_SAMPLE_SECONDS),
+                entry("BtsMovementProgress.path_point_index", MovementProgress.PATH_POINT_INDEX),
+                entry("BtsMovementProgress.seconds_without_progress", MovementProgress.SECONDS_WITHOUT_PROGRESS),
+                entry(
+                        "BtsMovementProgress.reference_remaining_distance",
+                        MovementProgress.REFERENCE_REMAINING_DISTANCE),
+                entry("BtsMovementProgress.status", MovementProgress.STATUS),
                 entry("BtsMovementState.position", MovementState.POSITION),
                 entry("BtsMovementState.velocity", MovementState.VELOCITY),
                 entry("BtsMovementState.acceleration", MovementState.ACCELERATION),

@@ -15,4 +15,14 @@ final class CorridorDeviationMonitorTest {
         assertFalse(monitor.observe(true, 0.5F));
         assertTrue(monitor.observe(true, 0.25F));
     }
+
+    @Test
+    void hostTimeDiscontinuityDoesNotCreateAFalseDeviation() {
+        CorridorDeviationMonitor monitor = new CorridorDeviationMonitor(0.75F);
+
+        assertFalse(monitor.observe(true, 0.5F));
+        assertFalse(monitor.observe(true, 2.0F));
+        assertFalse(monitor.observe(true, 0.5F));
+        assertTrue(monitor.observe(true, 0.25F));
+    }
 }

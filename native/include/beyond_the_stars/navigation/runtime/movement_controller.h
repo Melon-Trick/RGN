@@ -2,6 +2,7 @@
 
 #include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/navigation/pathfinding/following/navigation_path_follower.h>
+#include <beyond_the_stars/navigation/pathfinding/following/navigation_progress_monitor.h>
 #include <beyond_the_stars/navigation/runtime/agent_profile.h>
 #include <beyond_the_stars/navigation/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/navigation/trajectory/navigation_trajectory_tracker.h>
@@ -15,6 +16,7 @@ struct MovementControllerSettings {
     float waypointTolerance{configuration::defaults::runtime::controller::waypointTolerance};
     float lookAheadDistance{configuration::defaults::runtime::controller::lookAheadDistance};
     float slowdownDistance{configuration::defaults::runtime::controller::slowdownDistance};
+    NavigationProgressMonitorSettings progress{};
 
     [[nodiscard]] bool valid() const noexcept;
 };
@@ -77,11 +79,15 @@ public:
         return agent_;
     }
     [[nodiscard]] MovementCommand update(const MovementState& state, float deltaTime);
+    [[nodiscard]] NavigationProgressSnapshot progress() const noexcept {
+        return progressMonitor_.snapshot();
+    }
 
 private:
     NavigationAgentProfile agent_;
     MovementControllerSettings settings_;
     NavigationPathFollower follower_;
+    NavigationProgressMonitor progressMonitor_;
     std::optional<NavigationTrajectory> trajectory_;
     float trajectoryCursor_{};
     NavigationTrajectoryTracker trajectoryTracker_;

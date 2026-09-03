@@ -80,7 +80,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 13,
+    BTS_NATIVE_ABI_VERSION_MINOR = 14,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -347,7 +347,25 @@ typedef struct BtsMovementControllerSettings {
     float waypoint_tolerance;
     float look_ahead_distance;
     float slowdown_distance;
+    float minimum_progress_distance;
+    float stall_timeout_seconds;
+    float maximum_progress_sample_seconds;
 } BtsMovementControllerSettings;
+
+typedef int32_t BtsNavigationProgressStatus;
+enum {
+    BTS_NAVIGATION_PROGRESSING = 0,
+    BTS_NAVIGATION_STALLED = 1
+};
+
+typedef struct BtsMovementProgress {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint64_t path_point_index;
+    float seconds_without_progress;
+    float reference_remaining_distance;
+    BtsNavigationProgressStatus status;
+} BtsMovementProgress;
 
 typedef struct BtsMovementState {
     uint32_t struct_size;
@@ -667,6 +685,7 @@ typedef struct BtsNavigationEngineFrame {
     uint64_t segment_count;
     uint32_t has_transition;
     uint32_t reserved;
+    BtsMovementProgress progress;
 } BtsNavigationEngineFrame;
 
 #define BTS_NATIVE_VERSION_INFO_INIT                                                               \
@@ -781,7 +800,12 @@ typedef struct BtsNavigationEngineFrame {
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
      BTS_CONFIG_RUNTIME_CONTROLLER_WAYPOINT_TOLERANCE,                                             \
      BTS_CONFIG_RUNTIME_CONTROLLER_LOOK_AHEAD_DISTANCE,                                            \
-     BTS_CONFIG_RUNTIME_CONTROLLER_SLOWDOWN_DISTANCE}
+     BTS_CONFIG_RUNTIME_CONTROLLER_SLOWDOWN_DISTANCE,                                              \
+     BTS_CONFIG_RUNTIME_CONTROLLER_MINIMUM_PROGRESS_DISTANCE,                                      \
+     BTS_CONFIG_RUNTIME_CONTROLLER_STALL_TIMEOUT_SECONDS,                                          \
+     BTS_CONFIG_RUNTIME_CONTROLLER_MAXIMUM_PROGRESS_SAMPLE_SECONDS}
+#define BTS_MOVEMENT_PROGRESS_INIT                                                                 \
+    {sizeof(BtsMovementProgress), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, BTS_NAVIGATION_PROGRESSING}
 #define BTS_MOVEMENT_STATE_INIT                                                                    \
     {sizeof(BtsMovementState),                                                                     \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
@@ -963,7 +987,8 @@ typedef struct BtsNavigationEngineFrame {
      0,                                                                                            \
      0,                                                                                            \
      0,                                                                                            \
-     0}
+     0,                                                                                            \
+     BTS_MOVEMENT_PROGRESS_INIT}
 
 /** @name Version discovery and diagnostics
  * @{ */
@@ -1105,6 +1130,8 @@ bts_movement_controller_update(BtsMovementController* controller,
                                BtsMovementCommand* output_command);
 BTS_NATIVE_API void BTS_NATIVE_CALL
 bts_movement_controller_clear(BtsMovementController* controller);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_movement_controller_get_progress(
+    const BtsMovementController* controller, BtsMovementProgress* output_progress);
 /** @} */
 
 /** @name Ground navigation mesh
@@ -1423,6 +1450,8 @@ typedef struct BtsNativeApi {
         const BtsGroundNavigationSettings*,
         const BtsGroundStreamingSettings*,
         BtsGroundStreamingUpdate*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* movement_get_progress)(const BtsMovementController*,
+                                                                BtsMovementProgress*);
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */

@@ -91,6 +91,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requestedAbiMajo
     api.engine_connect_regions = &bts_navigation_engine_connect_regions;
     api.engine_build_ground_stream = &bts_navigation_engine_build_ground_stream;
     api.engine_synchronize_ground_stream = &bts_navigation_engine_synchronize_ground_stream;
+    api.movement_get_progress = &bts_movement_controller_get_progress;
 
     const std::size_t outputSize = outputApi->struct_size;
     std::memcpy(outputApi, &api, std::min(outputSize, sizeof(api)));

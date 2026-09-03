@@ -3,10 +3,10 @@
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_stream.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_stream_build.h>
-#include <beyond_the_stars/navigation/ground/ground_query_trace_scope.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_stream_partition.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_stream_portals.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_stream_state.h>
+#include <beyond_the_stars/navigation/ground/ground_query_trace_scope.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
@@ -389,17 +389,16 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
             std::vector<std::shared_ptr<GroundNavigationProvider>> detailed(inputs.size());
             ground::streaming_detail::parallelForTiles(
                 inputs.size(), stopToken, [&](std::size_t index) {
-                try {
-                    detailed[index] =
-                        ground::streaming_detail::buildTile(inputs[index].tile, buildSettings);
-                } catch (...) {
-                    detailed[index].reset();
-                }
-            });
+                    try {
+                        detailed[index] =
+                            ground::streaming_detail::buildTile(inputs[index].tile, buildSettings);
+                    } catch (...) {
+                        detailed[index].reset();
+                    }
+                });
             for (std::size_t index = 0; index < inputs.size(); ++index) {
                 if (detailed[index])
-                    completed.push_back(
-                        {std::move(inputs[index]), std::move(detailed[index])});
+                    completed.push_back({std::move(inputs[index]), std::move(detailed[index])});
             }
             {
                 auto graphTransaction = state->planner.beginGraphTransaction();

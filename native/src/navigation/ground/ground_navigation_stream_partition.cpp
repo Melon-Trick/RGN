@@ -126,11 +126,10 @@ PartitionResult partition(const GeometryProvider& geometry,
         static_cast<std::int64_t>(authoritativeLastX) - authoritativeFirstX + 1);
     const auto authoritativeHeight = static_cast<std::uint64_t>(
         static_cast<std::int64_t>(authoritativeLastY) - authoritativeFirstY + 1);
-    const bool denseIndexAvailable = authoritativeHeight != 0
-                                     && authoritativeWidth <= settings.maximumTiles
-                                     && authoritativeHeight <= settings.maximumTiles
-                                     && authoritativeWidth
-                                            <= settings.maximumTiles / authoritativeHeight;
+    const bool denseIndexAvailable =
+        authoritativeHeight != 0 && authoritativeWidth <= settings.maximumTiles
+        && authoritativeHeight <= settings.maximumTiles
+        && authoritativeWidth <= settings.maximumTiles / authoritativeHeight;
     std::vector<TileInput> denseTiles;
     if (denseIndexAvailable)
         denseTiles.resize(static_cast<std::size_t>(authoritativeWidth * authoritativeHeight));
@@ -208,8 +207,8 @@ PartitionResult partition(const GeometryProvider& geometry,
                         static_cast<std::int64_t>(tileCoordinate.x) - authoritativeFirstX);
                     const auto denseY = static_cast<std::uint64_t>(
                         static_cast<std::int64_t>(tileCoordinate.y) - authoritativeFirstY);
-                    TileInput& tile = denseTiles[static_cast<std::size_t>(
-                        denseX * authoritativeHeight + denseY)];
+                    TileInput& tile =
+                        denseTiles[static_cast<std::size_t>(denseX * authoritativeHeight + denseY)];
                     inserted = tile.triangles.empty();
                     tilePointer = &tile;
                 } else {

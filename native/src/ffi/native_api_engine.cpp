@@ -3,6 +3,7 @@
 #include <beyond_the_stars/navigation/engine/navigation_engine_types.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
+#include <beyond_the_stars/navigation/pathfinding/following/navigation_progress_monitor.h>
 #include <beyond_the_stars/navigation/runtime/agent_profile.h>
 
 #include <cmath>
@@ -124,6 +125,16 @@ void copyFrame(const NavigationEngineFrame& frame, BtsNavigationEngineFrame& out
     output.segment_index = static_cast<uint64_t>(frame.segmentIndex);
     output.segment_count = static_cast<uint64_t>(frame.segmentCount);
     output.has_transition = frame.traversal ? 1U : 0U;
+    if (hasField(&output, offsetof(BtsNavigationEngineFrame, progress), sizeof(output.progress))) {
+        output.progress.struct_size = sizeof(BtsMovementProgress);
+        output.progress.struct_version = BTS_NATIVE_STRUCT_VERSION_1;
+        output.progress.path_point_index = static_cast<uint64_t>(frame.progress.pathPointIndex);
+        output.progress.seconds_without_progress = frame.progress.secondsWithoutProgress;
+        output.progress.reference_remaining_distance = frame.progress.referenceRemainingDistance;
+        output.progress.status = frame.progress.status == NavigationProgressStatus::stalled
+                                     ? BTS_NAVIGATION_STALLED
+                                     : BTS_NAVIGATION_PROGRESSING;
+    }
 }
 
 } // namespace

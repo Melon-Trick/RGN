@@ -47,5 +47,25 @@ int main() {
     ok &= require(direct.valid && direct.desiredForward.y > 0.99F
                       && std::abs(direct.desiredForward.x) < 0.01F,
                   "independent movement must use the path direction directly");
+
+    NavigationProgressMonitor monitor({0.1F, 0.5F, 0.25F});
+    ok &= require(
+        monitor.valid()
+            && monitor.observe(10.0F, 0, 0.1F, true).status == NavigationProgressStatus::progressing
+            && monitor.observe(9.95F, 0, 0.2F, true).status == NavigationProgressStatus::progressing
+            && monitor.observe(9.89F, 0, 0.2F, true).secondsWithoutProgress == 0.0F,
+        "sub-threshold distance improvements must accumulate into one progress checkpoint");
+    ok &= require(
+        monitor.observe(9.89F, 0, 0.25F, true).status == NavigationProgressStatus::progressing
+            && monitor.observe(9.89F, 0, 0.25F, true).status == NavigationProgressStatus::stalled,
+        "continuous lack of route progress must trip the native stall timeout");
+    ok &= require(
+        monitor.observe(9.89F, 0, 1.0F, true).status == NavigationProgressStatus::progressing
+            && monitor.snapshot().secondsWithoutProgress == 0.0F,
+        "long host scheduling gaps must establish a fresh baseline instead of false-stalling");
+    static_cast<void>(monitor.observe(9.89F, 0, 0.25F, true));
+    ok &= require(monitor.observe(9.89F, 0, 0.25F, false).status
+                      == NavigationProgressStatus::progressing,
+                  "updates that do not request motion must suspend native stall detection");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

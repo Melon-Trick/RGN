@@ -32,6 +32,8 @@ public final class MovementController extends NativeResource {
     @SuppressWarnings("unused")
     private NavigationVolume retainedVolume;
 
+    private MovementProgress latestProgress = initialProgress();
+
     /**
      * Infrastructure constructor used by the SDK facade.
      *
@@ -62,6 +64,7 @@ public final class MovementController extends NativeResource {
         nativeFunctions().movementSetPath(handle(), handleOf(path));
         retainedPath = path;
         retainedVolume = null;
+        latestProgress = initialProgress();
     }
 
     /**
@@ -91,6 +94,7 @@ public final class MovementController extends NativeResource {
             nativeFunctions().movementSetTrajectory(handle(), handleOf(path), handleOf(volume), nativeConfig);
             retainedPath = path;
             retainedVolume = volume;
+            latestProgress = initialProgress();
         }
     }
 
@@ -119,10 +123,28 @@ public final class MovementController extends NativeResource {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment nativeState = NativeMemory.structure(arena, NativeMemory.MOVEMENT_STATE_SIZE);
             MemorySegment command = NativeMemory.structure(arena, NativeMemory.MOVEMENT_COMMAND_SIZE);
+            MemorySegment progress = NativeMemory.structure(arena, NativeMemory.MOVEMENT_PROGRESS_SIZE);
             NativeMemory.writeMovementState(nativeState, state);
             nativeFunctions().movementUpdate(handle(), nativeState, deltaTime, command);
+            nativeFunctions().movementProgress(handle(), progress);
+            latestProgress = NativeMemory.readMovementProgress(progress);
             return NativeMemory.readMovementCommand(command, 0);
         }
+    }
+
+    /**
+     * Returns the native controller's latest route-progress classification.
+     *
+     * <p>The snapshot is updated by {@link #update(MovementState, float)}. It deliberately contains
+     * no Minecraft- or host-specific collision policy: integrations combine this generic signal
+     * with their own executable-corridor and actuator diagnostics.</p>
+     *
+     * @return latest immutable native progress snapshot
+     * @throws IllegalStateException if this controller is closed
+     */
+    public MovementProgress progress() {
+        handle();
+        return latestProgress;
     }
 
     /**
@@ -139,6 +161,7 @@ public final class MovementController extends NativeResource {
         nativeFunctions().movementClear(handle());
         retainedPath = null;
         retainedVolume = null;
+        latestProgress = initialProgress();
     }
 
     @Override
@@ -150,5 +173,10 @@ public final class MovementController extends NativeResource {
     protected void afterClose() {
         retainedPath = null;
         retainedVolume = null;
+        latestProgress = initialProgress();
+    }
+
+    private static MovementProgress initialProgress() {
+        return new MovementProgress(MovementProgressStatus.PROGRESSING, 0L, 0.0F, 0.0F);
     }
 }
