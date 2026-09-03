@@ -99,25 +99,25 @@ std::vector<Candidate> candidates(const PreparedTile& first,
             Vec3 closest = polygon.vertices[0];
             float closestDistance = std::abs((xSeam ? closest.x : closest.y) - seam);
             for (std::size_t index = 0; index < polygon.vertexCount; ++index) {
-                const Vec3 first = polygon.vertices[index];
-                const Vec3 second = polygon.vertices[(index + 1U) % polygon.vertexCount];
-                const float firstNormal = xSeam ? first.x : first.y;
-                const float secondNormal = xSeam ? second.x : second.y;
+                const Vec3 edgeStart = polygon.vertices[index];
+                const Vec3 edgeEnd = polygon.vertices[(index + 1U) % polygon.vertexCount];
+                const float firstNormal = xSeam ? edgeStart.x : edgeStart.y;
+                const float secondNormal = xSeam ? edgeEnd.x : edgeEnd.y;
                 const float firstDistance = std::abs(firstNormal - seam);
                 if (firstDistance < closestDistance) {
-                    closest = first;
+                    closest = edgeStart;
                     closestDistance = firstDistance;
                 }
                 const float normalDelta = secondNormal - firstNormal;
                 if (std::abs(normalDelta) <= seamEpsilon) {
                     if (firstDistance <= seamEpsilon)
-                        intersections.push_back(first);
+                        intersections.push_back(edgeStart);
                     continue;
                 }
                 const float alpha = (seam - firstNormal) / normalDelta;
                 if (alpha >= -seamEpsilon && alpha <= 1.0F + seamEpsilon)
-                    intersections.push_back(first
-                                            + (second - first) * std::clamp(alpha, 0.0F, 1.0F));
+                    intersections.push_back(
+                        edgeStart + (edgeEnd - edgeStart) * std::clamp(alpha, 0.0F, 1.0F));
             }
             if (!intersections.empty()) {
                 Vec3 midpoint;
