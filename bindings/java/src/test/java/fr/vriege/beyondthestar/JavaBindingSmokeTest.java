@@ -58,7 +58,7 @@ public final class JavaBindingSmokeTest {
     public static void run() {
         BeyondTheStars sdk = BeyondTheStars.loadDefault();
         require(sdk.version().abiMajor() == 1, "unexpected ABI major");
-        require(sdk.version().abiMinor() >= 11, "ABI 1.11 or newer is required");
+        require(sdk.version().abiMinor() >= 12, "ABI 1.12 or newer is required");
         require(
                 sdk.version().capabilities().contains(NativeVersion.Capability.ASYNC_QUERIES),
                 "asynchronous queries must be available");
@@ -239,13 +239,18 @@ public final class JavaBindingSmokeTest {
         }
 
         try (NavigationEngine engine = sdk.createNavigationEngine()) {
-            NavigationRegion region =
-                    engine.buildGround(groundGeometry, groundBounds, GroundNavigationConfig.defaults());
+            NavigationRegion region = engine.geometry().ground(groundGeometry, groundBounds);
             GroundNavigationInfo info = engine.groundInfo(region);
             require(info.polygonCount() > 0L, "engine ground region must expose build statistics");
             require(
                     !engine.captureGroundDebug(region).polygons().isEmpty(),
                     "engine ground region must expose renderable polygons");
+            long link = engine.links()
+                    .between(region, region)
+                    .at(new Vec3(-3.0F, -3.0F, 0.0F), new Vec3(3.0F, 3.0F, 0.0F))
+                    .action("test.transition")
+                    .add();
+            require(link > 0L, "engine link facade must expose the native transition identifier");
             engine.removeRegion(region);
         }
     }

@@ -52,7 +52,17 @@ public final class GroundNavigation extends NativeResource {
                     info.get(JAVA_LONG, NativeAbi.GroundInfo.WALKABLE_TRIANGLE_COUNT),
                     info.get(JAVA_LONG, NativeAbi.GroundInfo.SPAN_COUNT),
                     info.get(JAVA_LONG, NativeAbi.GroundInfo.POLYGON_COUNT),
-                    info.get(JAVA_LONG, NativeAbi.GroundInfo.GENERATED_LINK_COUNT));
+                    info.get(JAVA_LONG, NativeAbi.GroundInfo.GENERATED_LINK_COUNT),
+                    new GroundBuildTimings(
+                            info.get(JAVA_LONG, NativeAbi.GroundInfo.GEOMETRY_NANOSECONDS),
+                            info.get(JAVA_LONG, NativeAbi.GroundInfo.RASTERIZATION_NANOSECONDS),
+                            info.get(JAVA_LONG, NativeAbi.GroundInfo.REGIONS_NANOSECONDS),
+                            info.get(JAVA_LONG, NativeAbi.GroundInfo.CONTOURS_NANOSECONDS),
+                            info.get(JAVA_LONG, NativeAbi.GroundInfo.POLYGON_MESH_NANOSECONDS),
+                            info.get(JAVA_LONG, NativeAbi.GroundInfo.DETAIL_MESH_NANOSECONDS),
+                            info.get(JAVA_LONG, NativeAbi.GroundInfo.LINKS_NANOSECONDS),
+                            info.get(JAVA_LONG, NativeAbi.GroundInfo.NAVIGATION_DATA_NANOSECONDS),
+                            info.get(JAVA_LONG, NativeAbi.GroundInfo.TOTAL_NANOSECONDS)));
         }
     }
 

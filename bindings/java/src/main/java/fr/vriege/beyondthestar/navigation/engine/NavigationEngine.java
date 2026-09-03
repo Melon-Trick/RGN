@@ -11,6 +11,7 @@ import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeGroundDebug;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
+import fr.vriege.beyondthestar.navigation.ground.GroundBuildTimings;
 import fr.vriege.beyondthestar.navigation.ground.GroundDebugSnapshot;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationInfo;
@@ -29,6 +30,9 @@ import java.util.Objects;
 /** High-level owner for regions, agents, route following and native diagnostics. */
 @SuppressWarnings("exports")
 public final class NavigationEngine extends NativeResource {
+    private final NavigationGeometry geometry = new NavigationGeometry(this);
+    private final NavigationLinks links = new NavigationLinks(this);
+
     /**
      * Infrastructure constructor used by the SDK facade.
      *
@@ -38,6 +42,24 @@ public final class NavigationEngine extends NativeResource {
      */
     public NavigationEngine(NativeFunctions nativeFunctions, MemorySegment handle) {
         super(nativeFunctions, handle);
+    }
+
+    /**
+     * Returns the zero-configuration geometry ingestion facade.
+     *
+     * @return engine-owned reusable geometry facade
+     */
+    public NavigationGeometry geometry() {
+        return geometry;
+    }
+
+    /**
+     * Returns the automatic and explicit region-link facade.
+     *
+     * @return engine-owned reusable link facade
+     */
+    public NavigationLinks links() {
+        return links;
     }
 
     /**
@@ -133,6 +155,25 @@ public final class NavigationEngine extends NativeResource {
     }
 
     /**
+     * Adds one exceptional/manual connection; adjacent compatible regions connect automatically.
+     *
+     * @param link validated connection descriptor
+     * @return nonzero native transition identifier
+     */
+    public long connect(NavigationLink link) {
+        Objects.requireNonNull(link, "link");
+        requireOwned(link.from());
+        requireOwned(link.to());
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment connection = NativeMemory.structure(arena, NativeMemory.NAVIGATION_CONNECTION_SIZE);
+            MemorySegment output = arena.allocate(JAVA_LONG);
+            NativeMemory.writeNavigationLink(arena, connection, link);
+            nativeFunctions().engineConnectRegions(handle(), connection, output);
+            return output.get(JAVA_LONG, 0);
+        }
+    }
+
+    /**
      * Creates an engine-owned path-planning and following agent.
      *
      * @param agent physical limits and allowed domains/actions
@@ -194,7 +235,17 @@ public final class NavigationEngine extends NativeResource {
                     info.get(JAVA_LONG, NativeAbi.GroundInfo.WALKABLE_TRIANGLE_COUNT),
                     info.get(JAVA_LONG, NativeAbi.GroundInfo.SPAN_COUNT),
                     info.get(JAVA_LONG, NativeAbi.GroundInfo.POLYGON_COUNT),
-                    info.get(JAVA_LONG, NativeAbi.GroundInfo.GENERATED_LINK_COUNT));
+                    info.get(JAVA_LONG, NativeAbi.GroundInfo.GENERATED_LINK_COUNT),
+                    new GroundBuildTimings(
+                            info.get(JAVA_LONG, NativeAbi.GroundInfo.GEOMETRY_NANOSECONDS),
+                            info.get(JAVA_LONG, NativeAbi.GroundInfo.RASTERIZATION_NANOSECONDS),
+                            info.get(JAVA_LONG, NativeAbi.GroundInfo.REGIONS_NANOSECONDS),
+                            info.get(JAVA_LONG, NativeAbi.GroundInfo.CONTOURS_NANOSECONDS),
+                            info.get(JAVA_LONG, NativeAbi.GroundInfo.POLYGON_MESH_NANOSECONDS),
+                            info.get(JAVA_LONG, NativeAbi.GroundInfo.DETAIL_MESH_NANOSECONDS),
+                            info.get(JAVA_LONG, NativeAbi.GroundInfo.LINKS_NANOSECONDS),
+                            info.get(JAVA_LONG, NativeAbi.GroundInfo.NAVIGATION_DATA_NANOSECONDS),
+                            info.get(JAVA_LONG, NativeAbi.GroundInfo.TOTAL_NANOSECONDS)));
         }
     }
 
@@ -289,10 +340,14 @@ public final class NavigationEngine extends NativeResource {
     }
 
     private MemorySegment writeRegionHandle(Arena arena, NavigationRegion region) {
+        requireOwned(region);
+        return writeHandle(arena, region.index(), region.generation());
+    }
+
+    private void requireOwned(NavigationRegion region) {
         if (region.owner() != this) {
             throw new IllegalArgumentException("region belongs to a different navigation engine");
         }
-        return writeHandle(arena, region.index(), region.generation());
     }
 
     private NavigationRegion readRegion(MemorySegment value) {

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.navigation.ground.GroundBuildTimings;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationInfo;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationProjectionOutcome;
@@ -19,7 +20,15 @@ final class GroundNavigationEvidenceTest {
             0.0F, 0.0F, 0.0F, 0.0F, 1.0F, 0.0F, 0.0F, 1.0F, 1.0F
         };
         GroundNavigationInfo info = new GroundNavigationInfo(
-                new Bounds3(new Vec3(-4.0F, -4.0F, -1.0F), new Vec3(4.0F, 4.0F, 2.0F)), 10, 10, 2L, 1L, 4L, 3L, 0L);
+                new Bounds3(new Vec3(-4.0F, -4.0F, -1.0F), new Vec3(4.0F, 4.0F, 2.0F)),
+                10,
+                10,
+                2L,
+                1L,
+                4L,
+                3L,
+                0L,
+                new GroundBuildTimings(0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L));
         WorldVector start = new WorldVector(0.5, 0.0, 0.5);
 
         NavigationQueryDiagnostics diagnostics = GroundNavigationEvidence.collect(

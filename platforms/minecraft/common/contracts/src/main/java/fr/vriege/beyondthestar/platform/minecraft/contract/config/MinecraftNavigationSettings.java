@@ -11,8 +11,14 @@ import java.util.Map;
  * offline replay runner all consume the same immutable snapshot.</p>
  */
 public record MinecraftNavigationSettings(
-        Capture capture, GroundMesh groundMesh, Query query, Agent agent, Following following, Recovery recovery) {
-    public static final int SCHEMA_VERSION = 5;
+        Capture capture,
+        GroundMesh groundMesh,
+        Query query,
+        Agent agent,
+        Following following,
+        Streaming streaming,
+        Recovery recovery) {
+    public static final int SCHEMA_VERSION = 6;
 
     public MinecraftNavigationSettings {
         if (capture == null
@@ -20,6 +26,7 @@ public record MinecraftNavigationSettings(
                 || query == null
                 || agent == null
                 || following == null
+                || streaming == null
                 || recovery == null) {
             throw new NullPointerException("Minecraft navigation setting groups must not be null");
         }
@@ -35,6 +42,7 @@ public record MinecraftNavigationSettings(
                 Query.defaults(),
                 Agent.defaults(),
                 Following.defaults(),
+                Streaming.defaults(),
                 Recovery.defaults());
     }
 
@@ -47,6 +55,7 @@ public record MinecraftNavigationSettings(
         query.appendTo(values);
         agent.appendTo(values);
         following.appendTo(values);
+        streaming.appendTo(values);
         recovery.appendTo(values);
         return Map.copyOf(values);
     }
@@ -222,6 +231,20 @@ public record MinecraftNavigationSettings(
             values.put("following.waypoint-tolerance", Float.toString(waypointTolerance));
             values.put("following.look-ahead-distance", Float.toString(lookAheadDistance));
             values.put("following.slowdown-distance", Float.toString(slowdownDistance));
+        }
+    }
+
+    public record Streaming(int maximumCachedRegions) {
+        public Streaming {
+            requireRange(maximumCachedRegions, 1, 64, "streaming.maximum-cached-regions");
+        }
+
+        public static Streaming defaults() {
+            return new Streaming(8);
+        }
+
+        private void appendTo(Map<String, String> values) {
+            values.put("streaming.maximum-cached-regions", Integer.toString(maximumCachedRegions));
         }
     }
 

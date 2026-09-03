@@ -13,6 +13,7 @@ import fr.vriege.beyondthestar.geometry.Bounds3;
  * @param spanCount number of compact heightfield spans produced by rasterization
  * @param polygonCount number of navigation polygons available for queries
  * @param generatedLinkCount number of automatic point-to-point traversal links in the mesh
+ * @param timings native build-stage durations
  */
 public record GroundNavigationInfo(
         Bounds3 bounds,
@@ -22,4 +23,5 @@ public record GroundNavigationInfo(
         long walkableTriangleCount,
         long spanCount,
         long polygonCount,
-        long generatedLinkCount) {}
+        long generatedLinkCount,
+        GroundBuildTimings timings) {}

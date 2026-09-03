@@ -220,7 +220,12 @@ public record GroundNavigationConfig(
                 GroundRegionPartitioning.WATERSHED);
     }
 
-    /** Returns this policy with a different region construction strategy. */
+    /**
+     * Returns this policy with a different region construction strategy.
+     *
+     * @param partitioning selected region construction strategy
+     * @return copied policy with the selected strategy
+     */
     public GroundNavigationConfig withRegionPartitioning(GroundRegionPartitioning partitioning) {
         return new GroundNavigationConfig(
                 cellSize,

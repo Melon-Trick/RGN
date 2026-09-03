@@ -22,10 +22,10 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 
-/** Strongly typed downcalls for ABI 1.11. */
+/** Strongly typed downcalls for ABI 1.12. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 11;
+    private static final int REQUIRED_ABI_MINOR = 12;
 
     private final Path library;
     private final MethodHandle apiVersion;
@@ -96,6 +96,7 @@ public final class NativeFunctions {
     private final MethodHandle engineGetGroundInfo;
     private final MethodHandle engineNavigateQuery;
     private final MethodHandle engineBuildVolume;
+    private final MethodHandle engineConnectRegions;
 
     public NativeFunctions(Path library) {
         this.library = library;
@@ -217,6 +218,8 @@ public final class NativeFunctions {
                 dispatch,
                 NativeAbi.Api.ENGINE_BUILD_VOLUME,
                 ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS));
+        engineConnectRegions =
+                bind(linker, dispatch, NativeAbi.Api.ENGINE_CONNECT_REGIONS, ofInt(ADDRESS, ADDRESS, ADDRESS));
 
         NativeVersion loadedVersion = version();
         if (loadedVersion.abiMajor() != REQUIRED_ABI_MAJOR || loadedVersion.abiMinor() < REQUIRED_ABI_MINOR) {
@@ -520,6 +523,10 @@ public final class NativeFunctions {
 
     public void engineRemoveRegion(MemorySegment engine, MemorySegment region) {
         check(intCall(engineRemoveRegion, engine, region));
+    }
+
+    public void engineConnectRegions(MemorySegment engine, MemorySegment connection, MemorySegment outputLink) {
+        check(intCall(engineConnectRegions, engine, connection, outputLink));
     }
 
     public void engineAgentCreate(

@@ -205,7 +205,18 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsGroundNavigationSettings, maximum_rejected_link_diagnostics);
         BTS_EMIT_OFFSET(BtsGroundNavigationSettings, region_partitioning);
     }
-    BTS_EMIT_SIZE(BtsGroundNavigationInfo);
+    emit("BtsGroundNavigationInfo.size", abi17 ? 80U : sizeof(BtsGroundNavigationInfo));
+    if (!abi17) {
+        BTS_EMIT_OFFSET(BtsGroundNavigationInfo, geometry_nanoseconds);
+        BTS_EMIT_OFFSET(BtsGroundNavigationInfo, rasterization_nanoseconds);
+        BTS_EMIT_OFFSET(BtsGroundNavigationInfo, regions_nanoseconds);
+        BTS_EMIT_OFFSET(BtsGroundNavigationInfo, contours_nanoseconds);
+        BTS_EMIT_OFFSET(BtsGroundNavigationInfo, polygon_mesh_nanoseconds);
+        BTS_EMIT_OFFSET(BtsGroundNavigationInfo, detail_mesh_nanoseconds);
+        BTS_EMIT_OFFSET(BtsGroundNavigationInfo, links_nanoseconds);
+        BTS_EMIT_OFFSET(BtsGroundNavigationInfo, navigation_data_nanoseconds);
+        BTS_EMIT_OFFSET(BtsGroundNavigationInfo, total_nanoseconds);
+    }
     BTS_EMIT_OFFSET(BtsGroundNavigationInfo, bounds);
     BTS_EMIT_OFFSET(BtsGroundNavigationInfo, width);
     BTS_EMIT_OFFSET(BtsGroundNavigationInfo, polygon_count);
@@ -243,6 +254,26 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNavigationEngineRegionInfo, handle);
         BTS_EMIT_OFFSET(BtsNavigationEngineRegionInfo, domain);
         BTS_EMIT_OFFSET(BtsNavigationEngineRegionInfo, bounds);
+        BTS_EMIT_SIZE(BtsNavigationConnection);
+        BTS_EMIT_OFFSET(BtsNavigationConnection, from_region);
+        BTS_EMIT_OFFSET(BtsNavigationConnection, to_region);
+        BTS_EMIT_OFFSET(BtsNavigationConnection, entry);
+        BTS_EMIT_OFFSET(BtsNavigationConnection, exit);
+        BTS_EMIT_OFFSET(BtsNavigationConnection, action);
+        BTS_EMIT_OFFSET(BtsNavigationConnection, user_data);
+        BTS_EMIT_OFFSET(BtsNavigationConnection, traversal_cost);
+        BTS_EMIT_OFFSET(BtsNavigationConnection, bidirectional);
+        BTS_EMIT_OFFSET(BtsNavigationConnection, enabled);
+        BTS_EMIT_OFFSET(BtsNavigationConnection, motion);
+        BTS_EMIT_OFFSET(BtsNavigationConnection, entry_direction);
+        BTS_EMIT_OFFSET(BtsNavigationConnection, exit_direction);
+        BTS_EMIT_OFFSET(BtsNavigationConnection, direction_tolerance_radians);
+        BTS_EMIT_OFFSET(BtsNavigationConnection, minimum_speed);
+        BTS_EMIT_OFFSET(BtsNavigationConnection, maximum_speed);
+        BTS_EMIT_OFFSET(BtsNavigationConnection, duration);
+        BTS_EMIT_OFFSET(BtsNavigationConnection, gravity);
+        BTS_EMIT_OFFSET(BtsNavigationConnection, guide_points);
+        BTS_EMIT_OFFSET(BtsNavigationConnection, guide_point_count);
         BTS_EMIT_SIZE(BtsNavigationEngineStartInfo);
         BTS_EMIT_OFFSET(BtsNavigationEngineStartInfo, request_id);
         BTS_EMIT_OFFSET(BtsNavigationEngineStartInfo, path_status);
@@ -330,5 +361,6 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, engine_get_ground_info);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_navigate_query);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_build_volume);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_connect_regions);
     }
 }

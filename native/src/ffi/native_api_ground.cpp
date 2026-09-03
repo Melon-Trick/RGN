@@ -106,6 +106,33 @@ convertGroundSettings(const BtsGroundNavigationSettings* settings) noexcept {
     return converted.valid() ? std::optional{converted} : std::nullopt;
 }
 
+void writeGroundInfo(BtsGroundNavigationInfo& output, const GroundField& field) noexcept {
+    output.bounds = {convert(field.bounds.min), convert(field.bounds.max)};
+    output.width = field.width;
+    output.depth = field.depth;
+    output.triangle_count = field.triangleCount;
+    output.walkable_triangle_count = field.walkableTriangleCount;
+    output.span_count = field.spanCount;
+    output.polygon_count = field.polygonCount;
+    if (hasField(&output,
+                 offsetof(BtsGroundNavigationInfo, generated_link_count),
+                 sizeof(output.generated_link_count)))
+        output.generated_link_count = field.generatedLinkCount;
+    if (!hasField(&output,
+                  offsetof(BtsGroundNavigationInfo, total_nanoseconds),
+                  sizeof(output.total_nanoseconds)))
+        return;
+    output.geometry_nanoseconds = field.timings.geometryNanoseconds;
+    output.rasterization_nanoseconds = field.timings.rasterizationNanoseconds;
+    output.regions_nanoseconds = field.timings.regionsNanoseconds;
+    output.contours_nanoseconds = field.timings.contoursNanoseconds;
+    output.polygon_mesh_nanoseconds = field.timings.polygonMeshNanoseconds;
+    output.detail_mesh_nanoseconds = field.timings.detailMeshNanoseconds;
+    output.links_nanoseconds = field.timings.linksNanoseconds;
+    output.navigation_data_nanoseconds = field.timings.navigationDataNanoseconds;
+    output.total_nanoseconds = field.timings.totalNanoseconds;
+}
+
 namespace {
 
 BtsNavigationStatus groundBuildStatus(const GroundBuildResult& result) noexcept {
@@ -247,18 +274,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_ground_navigation_get_info(
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     if (!navigation || !navigation->value || !validStructure(outputInfo, groundInfoSize))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid ground navigation info request");
-    const auto& field = navigation->value->field();
-    outputInfo->bounds = {convert(field.bounds.min), convert(field.bounds.max)};
-    outputInfo->width = field.width;
-    outputInfo->depth = field.depth;
-    outputInfo->triangle_count = field.triangleCount;
-    outputInfo->walkable_triangle_count = field.walkableTriangleCount;
-    outputInfo->span_count = field.spanCount;
-    outputInfo->polygon_count = field.polygonCount;
-    if (hasField(outputInfo,
-                 offsetof(BtsGroundNavigationInfo, generated_link_count),
-                 sizeof(outputInfo->generated_link_count)))
-        outputInfo->generated_link_count = field.generatedLinkCount;
+    writeGroundInfo(*outputInfo, navigation->value->field());
     return BTS_NAVIGATION_SUCCESS;
 #else
     (void)navigation;

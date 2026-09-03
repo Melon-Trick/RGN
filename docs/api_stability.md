@@ -44,6 +44,13 @@ geometry-to-SVO-to-provider workflow as the C++ and Java Engine facades without 
 to construct and retain an intermediate volume handle. Existing ABI 1.x tables remain prefix
 compatible because the function pointer is appended at the tail.
 
+ABI 1.12 appends `BtsNavigationConnection` and `engine_connect_regions`. The descriptor carries
+generation-safe region handles, semantic action metadata and complete unconstrained, ballistic or
+guided traversal constraints. Java exposes it through `engine.links()` while `engine.geometry()`
+keeps the ordinary geometry-to-region workflow configuration-free. The extended
+`BtsGroundNavigationInfo` also exposes per-stage build timings; writes remain bounded by the
+caller's declared structure size.
+
 ## Ownership and lifetime
 
 - Every non-null opaque handle returned by a create, capture, submit or build

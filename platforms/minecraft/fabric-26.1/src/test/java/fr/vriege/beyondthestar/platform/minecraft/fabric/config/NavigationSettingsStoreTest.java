@@ -21,8 +21,10 @@ final class NavigationSettingsStoreTest {
         assertEquals(250_000, result.settings().capture().maximumTriangles());
         assertEquals(0.10F, result.settings().groundMesh().cellSize());
         assertEquals(2.5F, result.settings().following().lookAheadDistance());
+        assertEquals(8, result.settings().streaming().maximumCachedRegions());
         assertTrue(Files.readString(path).contains("ground.maximum-generated-links=8192"));
         assertTrue(Files.readString(path).contains("following.look-ahead-distance=2.5"));
+        assertTrue(Files.readString(path).contains("streaming.maximum-cached-regions=8"));
     }
 
     @Test
@@ -69,7 +71,7 @@ final class NavigationSettingsStoreTest {
         assertEquals(8_192L, result.settings().groundMesh().maximumGeneratedLinks());
         assertEquals(7, result.settings().query().smoothingIterations());
         assertTrue(result.warnings().stream().anyMatch(message -> message.contains("migrated")));
-        assertTrue(Files.readString(path).contains("schema-version=5"));
+        assertTrue(Files.readString(path).contains("schema-version=6"));
     }
 
     @Test
@@ -97,6 +99,6 @@ final class NavigationSettingsStoreTest {
         assertEquals(8_192L, result.settings().query().maximumPathPolygons());
         assertEquals(2_048L, result.settings().query().maximumStraightPathPoints());
         assertEquals(250_000L, result.settings().query().maximumExpandedNodes());
-        assertTrue(Files.readString(path).contains("schema-version=5"));
+        assertTrue(Files.readString(path).contains("schema-version=6"));
     }
 }

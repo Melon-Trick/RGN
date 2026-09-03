@@ -130,6 +130,8 @@ inline constexpr std::size_t surfaceSettingsSize =
     BTS_FFI_SIZE_THROUGH(BtsSurfaceNavigationSettings, maximum_edges);
 inline constexpr std::size_t engineRegionInfoSize =
     BTS_FFI_SIZE_THROUGH(BtsNavigationEngineRegionInfo, bounds);
+inline constexpr std::size_t navigationConnectionSize =
+    BTS_FFI_SIZE_THROUGH(BtsNavigationConnection, guide_point_count);
 inline constexpr std::size_t engineStartInfoSize =
     BTS_FFI_SIZE_THROUGH(BtsNavigationEngineStartInfo, path_status);
 inline constexpr std::size_t engineFrameSize =
@@ -187,6 +189,7 @@ convertMovementSettings(const BtsMovementControllerSettings* settings) noexcept;
 #if defined(BEYONDTHESTARS_HAS_GROUND)
 [[nodiscard]] std::optional<GroundBuildSettings>
 convertGroundSettings(const BtsGroundNavigationSettings* settings) noexcept;
+void writeGroundInfo(BtsGroundNavigationInfo& output, const GroundField& field) noexcept;
 #endif
 
 } // namespace beyond_the_stars::ffi_detail

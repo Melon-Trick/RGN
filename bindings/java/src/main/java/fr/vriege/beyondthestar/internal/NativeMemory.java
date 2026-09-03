@@ -8,6 +8,8 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
+import fr.vriege.beyondthestar.navigation.engine.NavigationLink;
+import fr.vriege.beyondthestar.navigation.engine.NavigationLinkConstraint;
 import fr.vriege.beyondthestar.navigation.engine.SurfaceNavigationConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementCommand;
@@ -23,7 +25,7 @@ import java.lang.foreign.MemorySegment;
 import java.time.Duration;
 import java.util.List;
 
-/** Exact ABI 1.11 structure layouts. This package is not part of the public Java API. */
+/** Exact ABI 1.12 structure layouts. This package is not part of the public Java API. */
 public final class NativeMemory {
     public static final int NATIVE_API_SIZE = NativeAbi.Size.NATIVE_API;
     public static final int VERSION_INFO_SIZE = NativeAbi.Size.VERSION_INFO;
@@ -56,6 +58,7 @@ public final class NativeMemory {
     public static final int ENGINE_REGION_INFO_SIZE = NativeAbi.Size.ENGINE_REGION_INFO;
     public static final int ENGINE_START_INFO_SIZE = NativeAbi.Size.ENGINE_START_INFO;
     public static final int ENGINE_FRAME_SIZE = NativeAbi.Size.ENGINE_FRAME;
+    public static final int NAVIGATION_CONNECTION_SIZE = NativeAbi.Size.NAVIGATION_CONNECTION;
 
     private static final int STRUCT_VERSION = 1;
 
@@ -226,6 +229,58 @@ public final class NativeMemory {
     public static void writeEngineHandle(MemorySegment target, long offset, int index, int generation) {
         target.set(JAVA_INT, offset + NativeAbi.EngineHandle.INDEX, index);
         target.set(JAVA_INT, offset + NativeAbi.EngineHandle.GENERATION, generation);
+    }
+
+    public static void writeNavigationLink(Arena arena, MemorySegment target, NavigationLink link) {
+        writeEngineHandle(
+                target,
+                NativeAbi.NavigationConnection.FROM_REGION,
+                link.from().index(),
+                link.from().generation());
+        writeEngineHandle(
+                target,
+                NativeAbi.NavigationConnection.TO_REGION,
+                link.to().index(),
+                link.to().generation());
+        writeVec3(target, NativeAbi.NavigationConnection.ENTRY, link.entry());
+        writeVec3(target, NativeAbi.NavigationConnection.EXIT, link.exit());
+        target.set(JAVA_LONG, NativeAbi.NavigationConnection.ACTION, link.action());
+        target.set(JAVA_LONG, NativeAbi.NavigationConnection.USER_DATA, link.userData());
+        target.set(JAVA_FLOAT, NativeAbi.NavigationConnection.TRAVERSAL_COST, link.traversalCost());
+        target.set(JAVA_INT, NativeAbi.NavigationConnection.BIDIRECTIONAL, link.bidirectional() ? 1 : 0);
+        target.set(JAVA_INT, NativeAbi.NavigationConnection.ENABLED, link.enabled() ? 1 : 0);
+
+        NavigationLinkConstraint constraint = link.constraint();
+        int motion =
+                switch (constraint.motion()) {
+                    case UNCONSTRAINED -> 0;
+                    case BALLISTIC -> 1;
+                    case GUIDED -> 2;
+                };
+        target.set(JAVA_INT, NativeAbi.NavigationConnection.MOTION, motion);
+        writeVec3(target, NativeAbi.NavigationConnection.ENTRY_DIRECTION, constraint.entryDirection());
+        writeVec3(target, NativeAbi.NavigationConnection.EXIT_DIRECTION, constraint.exitDirection());
+        target.set(
+                JAVA_FLOAT,
+                NativeAbi.NavigationConnection.DIRECTION_TOLERANCE_RADIANS,
+                constraint.directionToleranceRadians());
+        target.set(JAVA_FLOAT, NativeAbi.NavigationConnection.MINIMUM_SPEED, constraint.minimumSpeed());
+        target.set(JAVA_FLOAT, NativeAbi.NavigationConnection.MAXIMUM_SPEED, constraint.maximumSpeed());
+        target.set(JAVA_FLOAT, NativeAbi.NavigationConnection.DURATION, constraint.durationSeconds());
+        writeVec3(target, NativeAbi.NavigationConnection.GRAVITY, constraint.gravity());
+
+        List<Vec3> guidePoints = constraint.guidePoints();
+        if (guidePoints.isEmpty()) {
+            target.set(ADDRESS, NativeAbi.NavigationConnection.GUIDE_POINTS, MemorySegment.NULL);
+        } else {
+            MemorySegment nativeGuidePoints =
+                    arena.allocate((long) guidePoints.size() * NativeAbi.Size.VEC3, Float.BYTES);
+            for (int index = 0; index < guidePoints.size(); ++index) {
+                writeVec3(nativeGuidePoints, (long) index * NativeAbi.Size.VEC3, guidePoints.get(index));
+            }
+            target.set(ADDRESS, NativeAbi.NavigationConnection.GUIDE_POINTS, nativeGuidePoints);
+        }
+        target.set(JAVA_LONG, NativeAbi.NavigationConnection.GUIDE_POINT_COUNT, guidePoints.size());
     }
 
     public static void writeSurfaceConfig(MemorySegment target, SurfaceNavigationConfig config) {

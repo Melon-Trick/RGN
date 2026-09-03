@@ -15,8 +15,8 @@ independently as documented in `docs/api_stability.md`.
 - Versioned function-table discovery through `bts_native_get_api`.
 - ABI export baselines plus compatibility tests for an ABI 1.1 C consumer and
   an older ABI-1 plugin.
-- A Java 22+ FFM SDK in package/module `fr.vriege.beyondthestar`, covering the
-  complete C ABI 1.2 surface with deterministic handle ownership, Gradle
+- A Java 25+ FFM SDK in package/module `fr.vriege.beyondthestar`, covering the
+  complete C ABI surface with deterministic handle ownership, Gradle
   packaging, native integration runners and validated reference Javadoc.
 - ABI 1.7 ground settings expose a survivable fall distance and generate
   direction-preserving downward off-mesh links independently from jump links.
@@ -28,8 +28,16 @@ independently as documented in `docs/api_stability.md`.
   clearance, and rejects links whose final navmesh projection exceeds the traversal envelope.
 - Exact ABI 1.7 layout-prefix and current dispatch-signature regression tests.
 - A high-level Java `navigation.engine` package and stable built-in navigation-domain identifiers.
+- ABI 1.12 exposes explicit cross-region connections, including unconstrained, ballistic and
+  guided motion envelopes. Java adds zero-configuration `engine.geometry()` ingestion and an
+  advanced `engine.links()` builder while compatible adjacent regions remain automatic.
+- Ground build reports now separate geometry, rasterization, regions, contours, polygon mesh,
+  detail mesh, traversal links and native publication time.
 
 ### Changed
+
+- Minecraft retains a configurable access-ordered set of native Ground regions instead of
+  replacing the only region whenever the captured build identity changes.
 
 - The C foreign-function implementation is split into core, runtime, motion
   and dispatch modules; C++ internals remain hidden from the shared library.

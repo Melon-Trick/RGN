@@ -80,6 +80,19 @@ enum class GroundBuildStatus {
     navigationMeshFailure,
 };
 
+/// Per-stage construction durations retained with a built provider.
+struct GroundBuildTimings {
+    std::uint64_t geometryNanoseconds{};
+    std::uint64_t rasterizationNanoseconds{};
+    std::uint64_t regionsNanoseconds{};
+    std::uint64_t contoursNanoseconds{};
+    std::uint64_t polygonMeshNanoseconds{};
+    std::uint64_t detailMeshNanoseconds{};
+    std::uint64_t linksNanoseconds{};
+    std::uint64_t navigationDataNanoseconds{};
+    std::uint64_t totalNanoseconds{};
+};
+
 /// Observable rasterization and polygonization summary.
 struct GroundField {
     Aabb bounds{};
@@ -90,6 +103,7 @@ struct GroundField {
     std::size_t spanCount{};
     std::size_t polygonCount{};
     std::size_t generatedLinkCount{};
+    GroundBuildTimings timings;
 };
 
 /// Ground build outcome, field statistics and diagnostic message.

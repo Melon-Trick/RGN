@@ -105,14 +105,14 @@ int main() {
 
     constexpr NavAction takeOff = NavAction::fromName("test.take-off");
     const auto volume = service.registerProvider(std::make_shared<BoxProvider>(
-        Aabb{{4.0F, -2.0F, -2.0F}, {8.0F, 2.0F, 2.0F}}, navigation_domains::volume));
+        Aabb{{5.0F, -2.0F, -2.0F}, {9.0F, 2.0F, 2.0F}}, navigation_domains::volume));
     NavDomainTransition transition;
     if (second && volume) {
         transition.fromProvider = *second;
         transition.toProvider = *volume;
     }
     transition.entry = {3.5F, 0.0F, 0.0F};
-    transition.exit = {4.5F, 0.0F, 0.0F};
+    transition.exit = {5.5F, 0.0F, 0.0F};
     transition.action = takeOff;
     const auto transitionId = service.addTransition(transition);
     NavigationActionRegistration actionRegistration;
@@ -124,7 +124,7 @@ int main() {
     movement.position = {-3.0F, 0.0F, 0.0F};
     ok &= require(volume && transitionId && flyingAgent
                       && service.registerActionHandler(takeOff, std::move(actionRegistration))
-                      && service.navigate(*flyingAgent, movement.position, {7.0F, 0.0F, 0.0F})
+                      && service.navigate(*flyingAgent, movement.position, {8.0F, 0.0F, 0.0F})
                       && driveToTerminal(service, *flyingAgent, movement)
                       && service.status(*flyingAgent).state == NavigationServiceState::succeeded,
                   "service must pause for semantic actions and resume in the next domain");
@@ -132,7 +132,7 @@ int main() {
     const auto interruptedAgent = service.registerAgent(flyingProfile);
     movement.position = {-3.0F, 0.0F, 0.0F};
     ok &= require(interruptedAgent
-                      && service.navigate(*interruptedAgent, movement.position, {7.0F, 0.0F, 0.0F})
+                      && service.navigate(*interruptedAgent, movement.position, {8.0F, 0.0F, 0.0F})
                       && service.unregisterProvider(*volume)
                       && service.status(*interruptedAgent).state == NavigationServiceState::failed
                       && service.status(*interruptedAgent).pathStatus == PathStatus::staleVolume

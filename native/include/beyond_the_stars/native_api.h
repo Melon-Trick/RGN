@@ -80,7 +80,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 11,
+    BTS_NATIVE_ABI_VERSION_MINOR = 12,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -424,6 +424,15 @@ typedef struct BtsGroundNavigationInfo {
     uint64_t span_count;
     uint64_t polygon_count;
     uint64_t generated_link_count;
+    uint64_t geometry_nanoseconds;
+    uint64_t rasterization_nanoseconds;
+    uint64_t regions_nanoseconds;
+    uint64_t contours_nanoseconds;
+    uint64_t polygon_mesh_nanoseconds;
+    uint64_t detail_mesh_nanoseconds;
+    uint64_t links_nanoseconds;
+    uint64_t navigation_data_nanoseconds;
+    uint64_t total_nanoseconds;
 } BtsGroundNavigationInfo;
 
 typedef int32_t BtsGroundDebugQueryState;
@@ -570,6 +579,39 @@ typedef struct BtsNavigationEngineRegionInfo {
     uint64_t domain;
     BtsAabb bounds;
 } BtsNavigationEngineRegionInfo;
+
+/** Kinematic model used while traversing an explicit engine connection. */
+typedef int32_t BtsNavigationTransitionMotion;
+enum {
+    BTS_NAVIGATION_TRANSITION_UNCONSTRAINED = 0,
+    BTS_NAVIGATION_TRANSITION_BALLISTIC = 1,
+    BTS_NAVIGATION_TRANSITION_GUIDED = 2
+};
+
+/** Complete explicit connection between two engine-owned navigation regions. */
+typedef struct BtsNavigationConnection {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    BtsNavigationEngineHandle from_region;
+    BtsNavigationEngineHandle to_region;
+    BtsVec3 entry;
+    BtsVec3 exit;
+    uint64_t action;
+    uint64_t user_data;
+    float traversal_cost;
+    uint32_t bidirectional;
+    uint32_t enabled;
+    BtsNavigationTransitionMotion motion;
+    BtsVec3 entry_direction;
+    BtsVec3 exit_direction;
+    float direction_tolerance_radians;
+    float minimum_speed;
+    float maximum_speed;
+    float duration;
+    BtsVec3 gravity;
+    const BtsVec3* guide_points;
+    uint64_t guide_point_count;
+} BtsNavigationConnection;
 
 /** Accepted movement request metadata. */
 typedef struct BtsNavigationEngineStartInfo {
@@ -771,6 +813,15 @@ typedef struct BtsNavigationEngineFrame {
      0,                                                                                            \
      0,                                                                                            \
      0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
      0}
 #define BTS_GROUND_DEBUG_SNAPSHOT_INFO_INIT                                                        \
     {sizeof(BtsGroundDebugSnapshotInfo),                                                           \
@@ -829,6 +880,28 @@ typedef struct BtsNavigationEngineFrame {
             {0, 0, 0}, {0, 0, 0}                                                                   \
         }                                                                                          \
     }
+#define BTS_NAVIGATION_CONNECTION_INIT                                                             \
+    {sizeof(BtsNavigationConnection),                                                              \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_NAVIGATION_ENGINE_HANDLE_INVALID,                                                         \
+     BTS_NAVIGATION_ENGINE_HANDLE_INVALID,                                                         \
+     {0, 0, 0},                                                                                    \
+     {0, 0, 0},                                                                                    \
+     0,                                                                                            \
+     0,                                                                                            \
+     0.0F,                                                                                         \
+     1,                                                                                            \
+     1,                                                                                            \
+     BTS_NAVIGATION_TRANSITION_UNCONSTRAINED,                                                      \
+     {0, 0, 0},                                                                                    \
+     {0, 0, 0},                                                                                    \
+     3.14159265358979323846F,                                                                      \
+     0.0F,                                                                                         \
+     0.0F,                                                                                         \
+     0.0F,                                                                                         \
+     {0, 0, 0},                                                                                    \
+     NULL,                                                                                         \
+     0}
 #define BTS_NAVIGATION_ENGINE_START_INFO_INIT                                                      \
     {sizeof(BtsNavigationEngineStartInfo),                                                         \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
@@ -1054,6 +1127,8 @@ bts_navigation_engine_build_ground(BtsNavigationEngine* engine,
                                    BtsNavigationEngineRegionInfo* output_region);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_remove_region(
     BtsNavigationEngine* engine, const BtsNavigationEngineHandle* region);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_connect_regions(
+    BtsNavigationEngine* engine, const BtsNavigationConnection* connection, uint64_t* output_link);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_engine_agent_create(BtsNavigationEngine* engine,
                                    const BtsNavigationAgentProfile* agent,
@@ -1266,6 +1341,9 @@ typedef struct BtsNativeApi {
                                                               uint64_t,
                                                               const BtsNavigationVolumeCreateInfo*,
                                                               BtsNavigationEngineRegionInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_connect_regions)(BtsNavigationEngine*,
+                                                                 const BtsNavigationConnection*,
+                                                                 uint64_t*);
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */

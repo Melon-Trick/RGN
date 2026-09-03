@@ -15,7 +15,11 @@ public enum GroundRegionPartitioning {
         this.nativeValue = nativeValue;
     }
 
-    /** Returns the stable native ABI value. */
+    /**
+     * Returns the stable native ABI value.
+     *
+     * @return native region-partitioning identifier
+     */
     public int nativeValue() {
         return nativeValue;
     }

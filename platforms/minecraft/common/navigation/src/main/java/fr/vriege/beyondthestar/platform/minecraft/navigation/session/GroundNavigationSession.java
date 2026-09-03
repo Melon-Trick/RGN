@@ -13,20 +13,24 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.config.MinecraftNavig
 import fr.vriege.beyondthestar.platform.minecraft.contract.player.PlayerFrame;
 import fr.vriege.beyondthestar.platform.minecraft.navigation.config.MinecraftNavigationProfile;
 import fr.vriege.beyondthestar.platform.minecraft.world.coordinate.MinecraftNavigationCoordinates;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
 
 /**
- * Worker-confined owner of the active Minecraft Ground region.
+ * Worker-confined owner of persistent Minecraft Ground regions.
  *
- * <p>The session keeps native build state alive across target changes and bounded recovery attempts.
- * A fast fingerprint rejects different geometry, while an exact float comparison protects cache
- * hits from hash collisions. Query-only fields such as the planning target intentionally do not
- * participate in build identity.</p>
+ * <p>The access-ordered region cache keeps native build state alive across target changes and
+ * bounded recovery attempts. A fast fingerprint rejects different geometry, while an exact float
+ * comparison protects cache hits from hash collisions. Query-only fields such as the planning
+ * target intentionally do not participate in build identity.</p>
  */
 public final class GroundNavigationSession implements AutoCloseable {
     private final BeyondTheStars sdk;
+    private final LinkedHashMap<GroundNavigationBuildIdentity, CachedRegion> cachedRegions =
+            new LinkedHashMap<>(16, 0.75F, true);
     private NavigationEngine navigation;
-    private CachedRegion cachedRegion;
     private boolean closed;
 
     public GroundNavigationSession(BeyondTheStars sdk) {
@@ -44,20 +48,23 @@ public final class GroundNavigationSession implements AutoCloseable {
         Bounds3 bounds = new Bounds3(toVec3(geometry.minimum()), toVec3(geometry.maximum()));
         GroundNavigationConfig config = MinecraftNavigationProfile.ground(frame, settings);
         GroundNavigationBuildIdentity identity = GroundNavigationBuildIdentity.capture(worldTriangles, bounds, config);
-        if (cachedRegion != null && cachedRegion.matches(worldTriangles, identity)) {
-            return cachedRegion.prepared(navigation, worldTriangles, true);
+        CachedRegion cached = cachedRegions.get(identity);
+        if (cached != null && cached.matches(worldTriangles, identity)) {
+            return cached.prepared(navigation, worldTriangles, true);
         }
 
         NavigationEngine activeNavigation = navigation();
         float[] nativeTriangles = MinecraftNavigationCoordinates.toNavigationTriangleSoup(worldTriangles);
-        NavigationRegion replacement = activeNavigation.buildGround(new TriangleMesh(nativeTriangles), bounds, config);
+        NavigationRegion replacement =
+                activeNavigation.geometry().ground(new TriangleMesh(nativeTriangles), bounds, config);
         GroundNavigationInfo info = activeNavigation.groundInfo(replacement);
-        CachedRegion previous = cachedRegion;
-        cachedRegion = new CachedRegion(worldTriangles, identity, replacement, info);
+        CachedRegion current = new CachedRegion(worldTriangles, identity, replacement, info);
+        CachedRegion previous = cachedRegions.put(identity, current);
         if (previous != null) {
             activeNavigation.removeRegion(previous.region());
         }
-        return cachedRegion.prepared(activeNavigation, worldTriangles, false);
+        evictOverflow(activeNavigation, settings.streaming().maximumCachedRegions());
+        return current.prepared(activeNavigation, worldTriangles, false);
     }
 
     @Override
@@ -66,7 +73,7 @@ public final class GroundNavigationSession implements AutoCloseable {
             return;
         }
         closed = true;
-        cachedRegion = null;
+        cachedRegions.clear();
         if (navigation != null) {
             navigation.close();
             navigation = null;
@@ -83,6 +90,16 @@ public final class GroundNavigationSession implements AutoCloseable {
     private void requireOpen() {
         if (closed) {
             throw new IllegalStateException("ground navigation session is closed");
+        }
+    }
+
+    private void evictOverflow(NavigationEngine activeNavigation, int maximumCachedRegions) {
+        Iterator<Map.Entry<GroundNavigationBuildIdentity, CachedRegion>> entries =
+                cachedRegions.entrySet().iterator();
+        while (cachedRegions.size() > maximumCachedRegions && entries.hasNext()) {
+            CachedRegion evicted = entries.next().getValue();
+            entries.remove();
+            activeNavigation.removeRegion(evicted.region());
         }
     }
 

@@ -2,6 +2,7 @@ package fr.vriege.beyondthestar.platform.minecraft.navigation.session;
 
 import fr.vriege.beyondthestar.BeyondTheStars;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgent;
+import fr.vriege.beyondthestar.navigation.ground.GroundBuildTimings;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationInfo;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
@@ -217,7 +218,8 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                                                 captureNanos,
                                                 queryStarted - buildStarted,
                                                 System.nanoTime() - queryStarted,
-                                                prepared.cacheHit())
+                                                prepared.cacheHit(),
+                                                info.timings())
                                         + " · "
                                         + info.generatedLinkCount()
                                         + " links"));
@@ -243,7 +245,8 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                                             captureNanos,
                                             queryStarted - buildStarted,
                                             System.nanoTime() - queryStarted,
-                                            prepared.cacheHit())
+                                            prepared.cacheHit(),
+                                            info.timings())
                                     + " · "
                                     + info.generatedLinkCount()
                                     + " links"));
@@ -258,7 +261,7 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                         null,
                         null,
                         FailureDetails.from(failure),
-                        performance(captureNanos, System.nanoTime() - buildStarted, 0L, false)));
+                        performance(captureNanos, System.nanoTime() - buildStarted, 0L, false, null)));
             }
         }
     }
@@ -425,14 +428,36 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
         return String.format(Locale.ROOT, "(%.1f, %.1f, %.1f)", value.x(), value.y(), value.z());
     }
 
-    private static String performance(long captureNanos, long buildNanos, long queryNanos, boolean cacheHit) {
-        return String.format(
+    private static String performance(
+            long captureNanos, long buildNanos, long queryNanos, boolean cacheHit, GroundBuildTimings timings) {
+        String summary = String.format(
                 Locale.ROOT,
                 "capture %.0f ms · build %.0f ms (%s) · query %.0f ms",
                 captureNanos / 1_000_000.0,
                 buildNanos / 1_000_000.0,
                 cacheHit ? "cache hit" : "cache miss",
                 queryNanos / 1_000_000.0);
+        if (cacheHit || timings == null) {
+            return summary;
+        }
+        return summary
+                + String.format(
+                        Locale.ROOT,
+                        " · native %.1f ms [geometry %.1f · raster %.1f · regions %.1f · contours %.1f"
+                                + " · poly %.1f · detail %.1f · links %.1f · publish %.1f]",
+                        milliseconds(timings.total()),
+                        milliseconds(timings.geometry()),
+                        milliseconds(timings.rasterization()),
+                        milliseconds(timings.regions()),
+                        milliseconds(timings.contours()),
+                        milliseconds(timings.polygonMesh()),
+                        milliseconds(timings.detailMesh()),
+                        milliseconds(timings.links()),
+                        milliseconds(timings.navigationData()));
+    }
+
+    private static double milliseconds(long nanoseconds) {
+        return nanoseconds / 1_000_000.0;
     }
 
     private GroundNavigationSession groundSession() {

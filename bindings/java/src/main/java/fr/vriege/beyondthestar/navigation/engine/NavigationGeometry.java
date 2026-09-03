@@ -1,0 +1,83 @@
+package fr.vriege.beyondthestar.navigation.engine;
+
+import fr.vriege.beyondthestar.geometry.Bounds3;
+import fr.vriege.beyondthestar.geometry.TriangleMesh;
+import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
+import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
+import java.util.Objects;
+
+/** Minimal geometry-ingestion facade with product defaults and an explicit advanced path. */
+public final class NavigationGeometry {
+    private final NavigationEngine engine;
+
+    NavigationGeometry(NavigationEngine engine) {
+        this.engine = Objects.requireNonNull(engine, "engine");
+    }
+
+    /**
+     * Builds walkable ground with automatic step, jump, fall and adjacent-region connections.
+     *
+     * @param geometry triangle geometry
+     * @param bounds world-space rasterization bounds
+     * @return registered ground region
+     */
+    public NavigationRegion ground(TriangleMesh geometry, Bounds3 bounds) {
+        return engine.buildGround(geometry, bounds, GroundNavigationConfig.defaults());
+    }
+
+    /**
+     * Builds walkable ground with an explicit advanced configuration.
+     *
+     * @param geometry triangle geometry
+     * @param bounds world-space rasterization bounds
+     * @param config complete ground build policy
+     * @return registered ground region
+     */
+    public NavigationRegion ground(TriangleMesh geometry, Bounds3 bounds, GroundNavigationConfig config) {
+        return engine.buildGround(geometry, bounds, config);
+    }
+
+    /**
+     * Builds arbitrary-orientation surface navigation using balanced product defaults.
+     *
+     * @param geometry triangle geometry
+     * @return registered surface region
+     */
+    public NavigationRegion surface(TriangleMesh geometry) {
+        return engine.buildSurface(geometry, SurfaceNavigationConfig.defaults());
+    }
+
+    /**
+     * Builds arbitrary-orientation surface navigation with explicit policy.
+     *
+     * @param geometry triangle geometry
+     * @param config welding, orientation and budget policy
+     * @return registered surface region
+     */
+    public NavigationRegion surface(TriangleMesh geometry, SurfaceNavigationConfig config) {
+        return engine.buildSurface(geometry, config);
+    }
+
+    /**
+     * Builds sparse volumetric navigation at the requested resolution.
+     *
+     * @param geometry obstacle triangles
+     * @param bounds represented world-space extent
+     * @param voxelSize positive cell-edge length
+     * @return registered volume region
+     */
+    public NavigationRegion volume(TriangleMesh geometry, Bounds3 bounds, float voxelSize) {
+        return engine.buildVolume(geometry, VolumeConfig.defaults(bounds, voxelSize));
+    }
+
+    /**
+     * Builds sparse volumetric navigation with explicit limits.
+     *
+     * @param geometry obstacle triangles
+     * @param config bounds, resolution and defensive budgets
+     * @return registered volume region
+     */
+    public NavigationRegion volume(TriangleMesh geometry, VolumeConfig config) {
+        return engine.buildVolume(geometry, config);
+    }
+}

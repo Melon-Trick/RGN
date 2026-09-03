@@ -4,6 +4,7 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/geometry/triangle_soup.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
+#include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
 #include <beyond_the_stars/navigation/runtime/agent_profile.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
 #include <beyond_the_stars/navigation/volume/volume_build_settings.h>
@@ -120,6 +121,53 @@ convertSurfaceSettings(const BtsSurfaceNavigationSettings* settings) noexcept {
     converted.maximumTriangles = static_cast<std::size_t>(settings->maximum_triangles);
     converted.maximumEdges = static_cast<std::size_t>(settings->maximum_edges);
     return converted.valid() ? std::optional{converted} : std::nullopt;
+}
+
+std::optional<NavigationConnection> convertConnection(const BtsNavigationConnection* connection) {
+    if (!validStructure(connection, navigationConnectionSize)
+        || connection->guide_point_count > std::numeric_limits<std::size_t>::max()
+        || (connection->guide_point_count != 0 && !connection->guide_points))
+        return std::nullopt;
+
+    NavigationTransitionMotion motion = NavigationTransitionMotion::unconstrained;
+    switch (connection->motion) {
+        case BTS_NAVIGATION_TRANSITION_UNCONSTRAINED:
+            motion = NavigationTransitionMotion::unconstrained;
+            break;
+        case BTS_NAVIGATION_TRANSITION_BALLISTIC:
+            motion = NavigationTransitionMotion::ballistic;
+            break;
+        case BTS_NAVIGATION_TRANSITION_GUIDED:
+            motion = NavigationTransitionMotion::guided;
+            break;
+        default:
+            return std::nullopt;
+    }
+
+    NavigationConnection converted;
+    converted.from = regionHandle(connection->from_region);
+    converted.to = regionHandle(connection->to_region);
+    converted.entry = convert(connection->entry);
+    converted.exit = convert(connection->exit);
+    converted.action = NavAction::fromValue(connection->action);
+    converted.traversalCost = connection->traversal_cost;
+    converted.bidirectional = connection->bidirectional != 0;
+    converted.enabled = connection->enabled != 0;
+    converted.userData = connection->user_data;
+    converted.constraint.motion = motion;
+    converted.constraint.entryDirection = convert(connection->entry_direction);
+    converted.constraint.exitDirection = convert(connection->exit_direction);
+    converted.constraint.directionToleranceRadians = connection->direction_tolerance_radians;
+    converted.constraint.minimumSpeed = connection->minimum_speed;
+    converted.constraint.maximumSpeed = connection->maximum_speed;
+    converted.constraint.duration = connection->duration;
+    converted.constraint.gravity = convert(connection->gravity);
+    converted.constraint.guidePoints.reserve(
+        static_cast<std::size_t>(connection->guide_point_count));
+    for (std::size_t index = 0; index < static_cast<std::size_t>(connection->guide_point_count);
+         ++index)
+        converted.constraint.guidePoints.push_back(convert(connection->guide_points[index]));
+    return converted.valid() ? std::optional{std::move(converted)} : std::nullopt;
 }
 
 NavigationAgentSettings engineAgentSettings(const NavigationAgentProfile& profile,
@@ -320,6 +368,27 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_remove_region(
                : fail(BTS_NAVIGATION_INVALID_ARGUMENT, "unknown or stale engine region");
 }
 
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_connect_regions(
+    BtsNavigationEngine* engine, const BtsNavigationConnection* connection, uint64_t* outputLink) {
+    using namespace beyond_the_stars::ffi_detail;
+    if (!outputLink)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "output engine link is null");
+    *outputLink = 0;
+    if (!engine || !engine->value)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid navigation engine");
+    return protect([&]() -> BtsNavigationStatus {
+        const auto converted = convertConnection(connection);
+        if (!converted)
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid navigation connection");
+        const auto link = engine->value->connectRegions(*converted);
+        if (!link)
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT,
+                        "connection endpoints or engine regions were rejected");
+        *outputLink = *link;
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
+
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_engine_agent_create(BtsNavigationEngine* engine,
                                    const BtsNavigationAgentProfile* agent,
@@ -499,17 +568,7 @@ bts_navigation_engine_get_ground_info(const BtsNavigationEngine* engine,
     const auto field = engine->value->groundInfo(regionHandle(*region));
     if (!field)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "region is stale or is not ground navigation");
-    outputInfo->bounds = {convert(field->bounds.min), convert(field->bounds.max)};
-    outputInfo->width = field->width;
-    outputInfo->depth = field->depth;
-    outputInfo->triangle_count = field->triangleCount;
-    outputInfo->walkable_triangle_count = field->walkableTriangleCount;
-    outputInfo->span_count = field->spanCount;
-    outputInfo->polygon_count = field->polygonCount;
-    if (hasField(outputInfo,
-                 offsetof(BtsGroundNavigationInfo, generated_link_count),
-                 sizeof(outputInfo->generated_link_count)))
-        outputInfo->generated_link_count = field->generatedLinkCount;
+    writeGroundInfo(*outputInfo, *field);
     return BTS_NAVIGATION_SUCCESS;
 #else
     (void)engine;

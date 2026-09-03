@@ -5,8 +5,10 @@
 #include <beyond_the_stars/navigation/ground/traversal/ground_traversal_link_builder.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <ground_builder.h>
 #include <ground_query.h>
 #include <ground_query_allocation.h>
@@ -28,6 +30,13 @@ struct GeometryData {
     std::vector<float> vertices;
     std::vector<int> indices;
 };
+
+using BuildClock = std::chrono::steady_clock;
+
+[[nodiscard]] std::uint64_t elapsedNanoseconds(BuildClock::time_point started) noexcept {
+    return static_cast<std::uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(BuildClock::now() - started).count());
+}
 
 [[nodiscard]] GroundBuildResult fail(GroundBuildStatus status, std::string_view message) {
     return {status, {}, std::string(message)};
@@ -174,14 +183,20 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
         || bounds.size().z <= 0.0F || !settings.valid())
         return fail(GroundBuildStatus::invalidInput, "invalid ground build input");
 
+    const auto buildStarted = BuildClock::now();
+    GroundBuildTimings timings;
+    const auto geometryStarted = BuildClock::now();
     GroundBuildResult failure;
     auto geometryData = collectGeometry(geometry, settings, failure);
     if (!geometryData)
         return failure;
+    timings.geometryNanoseconds = elapsedNanoseconds(geometryStarted);
     int width{};
     int depth{};
     if (!gridWithinBudget(bounds, settings, width, depth))
         return fail(GroundBuildStatus::budgetExceeded, "ground grid exceeds explicit cell budget");
+
+    const auto rasterizationStarted = BuildClock::now();
 
     btsGroundBuildConfig config{};
     config.cs = settings.cellSize;
@@ -249,7 +264,9 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
             ++spans;
     const std::size_t walkable = static_cast<std::size_t>(
         std::count(areas.begin(), areas.end(), BTS_GROUND_BUILD_WALKABLE_AREA));
+    timings.rasterizationNanoseconds = elapsedNanoseconds(rasterizationStarted);
 
+    const auto candidateLinksStarted = BuildClock::now();
     const std::size_t candidateBudget =
         std::min(settings.maximumCandidateLinks,
                  settings.maximumGeneratedLinks
@@ -258,7 +275,9 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
                      : settings.maximumGeneratedLinks * settings.candidateLinkOversampling);
     ground::TraversalLinkBuffer generatedCandidates =
         ground::generateTraversalLinks(*heightfield, config, settings, candidateBudget);
+    timings.linksNanoseconds = elapsedNanoseconds(candidateLinksStarted);
 
+    const auto regionsStarted = BuildClock::now();
     btsGroundBuildFilterLowHangingWalkableObstacles(&context, config.walkableClimb, *heightfield);
     btsGroundBuildFilterLedgeSpans(
         &context, config.walkableHeight, config.walkableClimb, *heightfield);
@@ -295,18 +314,24 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
     if (!regionsBuilt)
         return fail(GroundBuildStatus::navigationMeshFailure,
                     "ground walkable-region build failed");
+    timings.regionsNanoseconds = elapsedNanoseconds(regionsStarted);
 
+    const auto contoursStarted = BuildClock::now();
     std::unique_ptr<btsGroundBuildContourSet, ContourSetDeleter> contours(
         btsGroundBuildAllocContourSet());
     if (!contours
         || !btsGroundBuildBuildContours(
             &context, *compact, config.maxSimplificationError, config.maxEdgeLen, *contours))
         return fail(GroundBuildStatus::navigationMeshFailure, "ground contour build failed");
+    timings.contoursNanoseconds = elapsedNanoseconds(contoursStarted);
+    const auto polygonMeshStarted = BuildClock::now();
     std::unique_ptr<btsGroundBuildPolyMesh, PolyMeshDeleter> polyMesh(
         btsGroundBuildAllocPolyMesh());
     if (!polyMesh
         || !btsGroundBuildBuildPolyMesh(&context, *contours, config.maxVertsPerPoly, *polyMesh))
         return fail(GroundBuildStatus::navigationMeshFailure, "ground polygon mesh build failed");
+    timings.polygonMeshNanoseconds = elapsedNanoseconds(polygonMeshStarted);
+    const auto detailMeshStarted = BuildClock::now();
     std::unique_ptr<btsGroundBuildPolyMeshDetail, PolyMeshDetailDeleter> detail(
         btsGroundBuildAllocPolyMeshDetail());
     if (!detail
@@ -317,6 +342,7 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
                                               config.detailSampleMaxError,
                                               *detail))
         return fail(GroundBuildStatus::navigationMeshFailure, "ground detail mesh build failed");
+    timings.detailMeshNanoseconds = elapsedNanoseconds(detailMeshStarted);
 
     for (int index = 0; index < polyMesh->npolys; ++index) {
         if (polyMesh->areas[index] == BTS_GROUND_BUILD_WALKABLE_AREA)
@@ -346,12 +372,14 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
     parameters.ch = config.ch;
     parameters.buildBvTree = true;
 
+    const auto attachedLinksStarted = BuildClock::now();
     auto selectedLinks =
         ground::selectAttachedTraversalLinks(generatedCandidates, parameters, settings);
     if (!selectedLinks)
         return fail(GroundBuildStatus::navigationMeshFailure,
                     "ground traversal-link validation failed");
     ground::TraversalLinkBuffer generatedLinks = std::move(selectedLinks->attached);
+    timings.linksNanoseconds += elapsedNanoseconds(attachedLinksStarted);
     parameters.offMeshConVerts = generatedLinks.vertices.data();
     parameters.offMeshConRad = generatedLinks.radii.data();
     parameters.offMeshConFlags = generatedLinks.flags.data();
@@ -360,6 +388,7 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
     parameters.offMeshConUserID = generatedLinks.identifiers.data();
     parameters.offMeshConCount = static_cast<int>(generatedLinks.size());
 
+    const auto navigationDataStarted = BuildClock::now();
     unsigned char* navigationData{};
     int navigationDataSize{};
     if (!btsGroundQueryCreateNavMeshData(&parameters, &navigationData, &navigationDataSize))
@@ -385,6 +414,8 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
     if (!candidate->query
         || btsGroundQueryStatusFailed(candidate->query->init(candidate->mesh, queryNodes)))
         return fail(GroundBuildStatus::allocationFailure, "ground query allocation failed");
+    timings.navigationDataNanoseconds = elapsedNanoseconds(navigationDataStarted);
+    timings.totalNanoseconds = elapsedNanoseconds(buildStarted);
 
     candidate->field = {bounds,
                         width,
@@ -393,7 +424,8 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
                         walkable,
                         spans,
                         static_cast<std::size_t>(polyMesh->npolys),
-                        generatedLinks.size()};
+                        generatedLinks.size(),
+                        timings};
     candidate->settings = settings;
     candidate->rejectedLinks = std::move(selectedLinks->rejected);
     const GroundField resultField = candidate->field;
