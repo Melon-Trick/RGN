@@ -46,13 +46,16 @@ struct ProjectedTraversalEndpoint {
 };
 
 struct TraversalClusterKey {
+    int startComponent{};
+    int endComponent{};
     int spatialX{};
     int spatialZ{};
     int startHeight{};
     int endHeight{};
 
     [[nodiscard]] bool operator==(const TraversalClusterKey& other) const noexcept {
-        return spatialX == other.spatialX && spatialZ == other.spatialZ
+        return startComponent == other.startComponent && endComponent == other.endComponent
+               && spatialX == other.spatialX && spatialZ == other.spatialZ
                && startHeight == other.startHeight && endHeight == other.endHeight;
     }
 };
@@ -64,6 +67,8 @@ struct TraversalClusterKeyHash {
             hash ^= static_cast<std::uint32_t>(value) + UINT64_C(0x9e3779b97f4a7c15)
                     + (hash << 6U) + (hash >> 2U);
         };
+        combine(key.startComponent);
+        combine(key.endComponent);
         combine(key.spatialX);
         combine(key.spatialZ);
         combine(key.startHeight);
@@ -71,6 +76,40 @@ struct TraversalClusterKeyHash {
         return static_cast<std::size_t>(hash ^ (hash >> 32U));
     }
 };
+
+[[nodiscard]] std::vector<int>
+polygonComponents(const btsGroundQueryNavMeshCreateParams& parameters) {
+    std::vector<int> components(static_cast<std::size_t>(parameters.polyCount), -1);
+    std::vector<int> pending;
+    pending.reserve(components.size());
+    int component{};
+    for (int seed = 0; seed < parameters.polyCount; ++seed) {
+        if (components[static_cast<std::size_t>(seed)] >= 0)
+            continue;
+        components[static_cast<std::size_t>(seed)] = component;
+        pending.push_back(seed);
+        while (!pending.empty()) {
+            const int polygon = pending.back();
+            pending.pop_back();
+            const std::size_t polygonOffset = static_cast<std::size_t>(polygon)
+                                              * static_cast<std::size_t>(parameters.nvp) * 2U;
+            const unsigned short* data =
+                parameters.polys + polygonOffset + static_cast<std::size_t>(parameters.nvp);
+            for (int edge = 0; edge < parameters.nvp; ++edge) {
+                const unsigned short neighbour = data[edge];
+                if (neighbour == std::numeric_limits<unsigned short>::max()
+                    || (neighbour & BTS_GROUND_QUERY_EXT_LINK) != 0
+                    || neighbour >= static_cast<unsigned short>(parameters.polyCount)
+                    || components[neighbour] >= 0)
+                    continue;
+                components[neighbour] = component;
+                pending.push_back(static_cast<int>(neighbour));
+            }
+        }
+        ++component;
+    }
+    return components;
+}
 
 struct ClusteredTraversalLink {
     std::size_t candidateIndex{};
@@ -171,6 +210,7 @@ selectAttachedTraversalLinks(const TraversalLinkBuffer& candidates,
         static_cast<int>(std::min<std::size_t>(settings.maximumPathPolygons, 65'535U));
     if (!query || btsGroundQueryStatusFailed(query->init(mesh.get(), queryNodes)))
         return std::nullopt;
+    const std::vector<int> components = polygonComponents(sourceParameters);
 
     btsGroundQueryQueryFilter filter;
     filter.setIncludeFlags(1);
@@ -258,6 +298,8 @@ selectAttachedTraversalLinks(const TraversalLinkBuffer& candidates,
         const float midpointX = (projectedStart->position[0] + projectedEnd->position[0]) * 0.5F;
         const float midpointZ = (projectedStart->position[2] + projectedEnd->position[2]) * 0.5F;
         const TraversalClusterKey key{
+            components[mesh->decodePolyIdPoly(projectedStart->polygon)],
+            components[mesh->decodePolyIdPoly(projectedEnd->polygon)],
             spatialCluster(midpointX, clusterSpacing),
             spatialCluster(midpointZ, clusterSpacing),
             spatialCluster(projectedStart->position[1], heightClusterSpacing),
