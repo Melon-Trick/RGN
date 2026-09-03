@@ -256,6 +256,57 @@ public record GroundNavigationConfig(
                 partitioning);
     }
 
+    /**
+     * Returns this policy with a different accepted traversal-link budget.
+     *
+     * <p>The candidate budget remains unchanged and therefore continues to bound generation memory.
+     * This copy helper is useful for controlled diagnostics and capacity tuning without rebuilding
+     * the complete record manually.</p>
+     *
+     * @param linkBudget accepted generated-link limit
+     * @return copied policy with the requested generated-link budget
+     */
+    public GroundNavigationConfig withMaximumGeneratedLinks(long linkBudget) {
+        return withTraversalBudgets(linkBudget, maximumCandidateLinks);
+    }
+
+    /**
+     * Returns this policy with explicit accepted and candidate traversal-link budgets.
+     *
+     * @param linkBudget accepted generated-link limit
+     * @param candidateBudget traversal candidates retained before navmesh attachment
+     * @return copied policy with the requested traversal budgets
+     */
+    public GroundNavigationConfig withTraversalBudgets(long linkBudget, long candidateBudget) {
+        return new GroundNavigationConfig(
+                cellSize,
+                cellHeight,
+                maximumWalkableSlopeDegrees,
+                agentHeight,
+                agentRadius,
+                maximumClimb,
+                maximumJumpRise,
+                maximumJumpDistance,
+                maximumFallDistance,
+                maximumEdgeLength,
+                maximumEdgeError,
+                minimumRegionSize,
+                mergedRegionSize,
+                maximumVerticesPerPolygon,
+                detailSampleDistance,
+                detailSampleMaximumError,
+                spanMergeThreshold,
+                maximumTriangles,
+                maximumCellCount,
+                maximumPathPolygons,
+                maximumStraightPathPoints,
+                linkBudget,
+                candidateLinkOversampling,
+                candidateBudget,
+                maximumRejectedLinkDiagnostics,
+                regionPartitioning);
+    }
+
     private static boolean finitePositive(float value) {
         return Float.isFinite(value) && value > 0.0F;
     }
