@@ -282,6 +282,12 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
         auto refine = [state = implementation_.get(),
                        inputs = std::move(refinements),
                        buildSettings](std::stop_token stopToken) mutable {
+            struct BuiltRefinement {
+                RefinementInput input;
+                std::shared_ptr<GroundNavigationProvider> provider;
+            };
+            std::vector<BuiltRefinement> completed;
+            completed.reserve(inputs.size());
             for (RefinementInput& input : inputs) {
                 if (stopToken.stop_requested())
                     break;
@@ -291,19 +297,31 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
                 } catch (...) {
                     detailed.reset();
                 }
-                std::scoped_lock lock(state->mutationMutex);
-                const auto existing = state->tiles.find(input.tile.coordinate);
-                if (detailed && existing != state->tiles.end()
-                    && existing->second.revision == input.revision
-                    && existing->second.geometryFingerprint == input.tile.fingerprint
-                    && existing->second.settingsFingerprint == input.settingsFingerprint
-                    && state->planner.replaceProvider(existing->second.providerId, detailed)) {
-                    existing->second.provider = std::move(detailed);
-                    existing->second.detailed = true;
-                    state->recomputeSummary();
-                }
-                state->pendingRefinements.fetch_sub(1, std::memory_order_acq_rel);
+                if (detailed)
+                    completed.push_back({std::move(input), std::move(detailed)});
             }
+            {
+                auto graphTransaction = state->planner.beginGraphTransaction();
+                std::scoped_lock lock(state->mutationMutex);
+                bool changed{};
+                for (BuiltRefinement& item : completed) {
+                    const auto existing = state->tiles.find(item.input.tile.coordinate);
+                    if (existing == state->tiles.end()
+                        || existing->second.revision != item.input.revision
+                        || existing->second.geometryFingerprint != item.input.tile.fingerprint
+                        || existing->second.settingsFingerprint
+                               != item.input.settingsFingerprint
+                        || !state->planner.replaceProvider(existing->second.providerId,
+                                                           item.provider))
+                        continue;
+                    existing->second.provider = std::move(item.provider);
+                    existing->second.detailed = true;
+                    changed = true;
+                }
+                if (changed)
+                    state->recomputeSummary();
+            }
+            state->pendingRefinements.store(0, std::memory_order_release);
         };
         implementation_->refinement = std::jthread(std::move(refine));
         if (!streamingSettings.asynchronousRefinement)

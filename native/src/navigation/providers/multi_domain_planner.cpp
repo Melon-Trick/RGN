@@ -52,7 +52,7 @@ struct MultiDomainPlanner::Implementation {
     std::unordered_set<NavTransitionId> generatedTransitions;
     NavigationTransitionGenerationReport lastGenerationReport;
     std::size_t transactionDepth{};
-    bool transitionsDirty{};
+    std::vector<NavProviderId> transitionDirtyProviders;
 };
 
 MultiDomainPlanner::MultiDomainPlanner()
@@ -107,14 +107,31 @@ void MultiDomainPlanner::beginTransaction() {
 
 void MultiDomainPlanner::commitTransaction() {
     if (--implementation_->transactionDepth == 0) {
-        if (implementation_->transitionsDirty && implementation_->automaticTransitions) {
-            implementation_->lastGenerationReport = NavigationTransitionGenerator::generate(
-                *this, *implementation_->automaticTransitions);
-            for (const NavTransitionId id :
-                 implementation_->lastGenerationReport.generatedTransitions)
+        if (!implementation_->transitionDirtyProviders.empty()
+            && implementation_->automaticTransitions) {
+            NavigationTransitionGenerationReport combined;
+            for (const NavProviderId provider : implementation_->transitionDirtyProviders) {
+                NavigationTransitionGenerationReport report =
+                    NavigationTransitionGenerator::generateForProvider(
+                        *this, provider, *implementation_->automaticTransitions);
+                combined.consideredProviderPairs += report.consideredProviderPairs;
+                combined.rejectedByDistance += report.rejectedByDistance;
+                combined.rejectedByValidation += report.rejectedByValidation;
+                combined.rejectedByDomain += report.rejectedByDomain;
+                combined.duplicateTransitions += report.duplicateTransitions;
+                combined.pairBudgetExhausted =
+                    combined.pairBudgetExhausted || report.pairBudgetExhausted;
+                combined.transitionBudgetExhausted =
+                    combined.transitionBudgetExhausted || report.transitionBudgetExhausted;
+                combined.generatedTransitions.insert(combined.generatedTransitions.end(),
+                                                     report.generatedTransitions.begin(),
+                                                     report.generatedTransitions.end());
+            }
+            implementation_->lastGenerationReport = std::move(combined);
+            for (const NavTransitionId id : implementation_->lastGenerationReport.generatedTransitions)
                 implementation_->generatedTransitions.insert(id);
         }
-        implementation_->transitionsDirty = false;
+        implementation_->transitionDirtyProviders.clear();
         activeGraphTransaction = nullptr;
         implementation_->store.commitTransaction();
     }
@@ -128,7 +145,9 @@ MultiDomainPlanner::registerProvider(std::shared_ptr<const INavigationProvider> 
     std::lock_guard lock(implementation_->mutationMutex);
     const auto id = implementation_->store.registerProvider(std::move(provider));
     if (id && implementation_->automaticTransitions && implementation_->transactionDepth != 0) {
-        implementation_->transitionsDirty = true;
+        if (std::ranges::find(implementation_->transitionDirtyProviders, *id)
+            == implementation_->transitionDirtyProviders.end())
+            implementation_->transitionDirtyProviders.push_back(*id);
     } else if (id && implementation_->automaticTransitions) {
         implementation_->lastGenerationReport = NavigationTransitionGenerator::generateForProvider(
             *this, *id, *implementation_->automaticTransitions);
@@ -157,7 +176,9 @@ bool MultiDomainPlanner::replaceProvider(NavProviderId id,
     if (!implementation_->store.replaceProvider(id, std::move(provider)))
         return false;
     if (implementation_->automaticTransitions && implementation_->transactionDepth != 0) {
-        implementation_->transitionsDirty = true;
+        if (std::ranges::find(implementation_->transitionDirtyProviders, id)
+            == implementation_->transitionDirtyProviders.end())
+            implementation_->transitionDirtyProviders.push_back(id);
     } else if (implementation_->automaticTransitions) {
         implementation_->lastGenerationReport = NavigationTransitionGenerator::generateForProvider(
             *this, id, *implementation_->automaticTransitions);

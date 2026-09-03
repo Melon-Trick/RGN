@@ -63,8 +63,10 @@ int main() {
     const auto coldStarted = Clock::now();
     const GroundStreamingUpdate cold = stream.synchronize(geometry, bounds, build, settings);
     const double coldMilliseconds = milliseconds(coldStarted);
-    if (!cold)
+    if (!cold) {
+        std::cerr << "cold synchronization failed: " << cold.message << '\n';
         return EXIT_FAILURE;
+    }
 
     const auto refinementStarted = Clock::now();
     stream.waitForRefinement();
@@ -73,23 +75,30 @@ int main() {
     const auto warmStarted = Clock::now();
     const GroundStreamingUpdate warm = stream.synchronize(geometry, bounds, build, settings);
     const double warmMilliseconds = milliseconds(warmStarted);
-    if (!warm || warm.rebuiltTileCount != 0)
+    if (!warm || warm.rebuiltTileCount != 0) {
+        std::cerr << "warm synchronization rebuilt " << warm.rebuiltTileCount << " tiles\n";
         return EXIT_FAILURE;
+    }
 
     triangles.front().a.z = 0.05F;
     TriangleSoup changed(std::move(triangles));
     const auto dirtyStarted = Clock::now();
     const GroundStreamingUpdate dirty = stream.synchronize(changed, bounds, build, settings);
     const double dirtyMilliseconds = milliseconds(dirtyStarted);
-    if (!dirty || dirty.rebuiltTileCount == 0 || dirty.rebuiltTileCount >= dirty.activeTileCount)
+    if (!dirty || dirty.rebuiltTileCount == 0 || dirty.rebuiltTileCount >= dirty.activeTileCount) {
+        std::cerr << "dirty synchronization rebuilt " << dirty.rebuiltTileCount << " of "
+                  << dirty.activeTileCount << " tiles\n";
         return EXIT_FAILURE;
+    }
     stream.waitForRefinement();
 
     const auto queryStarted = Clock::now();
     const PathResult path = stream.findPath({2.0F, 2.0F, 0.0F}, {498.0F, 248.0F, 0.0F});
     const double queryMilliseconds = milliseconds(queryStarted);
-    if (!path)
+    if (!path) {
+        std::cerr << "stream query failed: " << path.message << '\n';
         return EXIT_FAILURE;
+    }
 
     std::cout << "triangles=" << cold.inputTriangleCount << '\n'
               << "tiles=" << cold.activeTileCount << '\n'
