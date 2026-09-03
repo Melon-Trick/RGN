@@ -180,11 +180,32 @@ public final class NavigationReplayRunner {
                         .min(Comparator.comparingDouble(link -> linkDistance(link, frontierPoint)))
                         .map(link -> ", nearest-link=" + link)
                         .orElse("");
+        String nearestRejectedLink = frontierPoint == null
+                ? ""
+                : debug.links().stream()
+                        .filter(link -> !link.attachmentKnown() || !link.startAttached() || !link.endAttached())
+                        .min(Comparator.comparingDouble(link -> linkDistance(link, frontierPoint)))
+                        .map(link -> ", nearest-rejected-link=" + link)
+                        .orElse("");
         long nearbyUpLinks = frontierPoint == null
                 ? 0L
                 : debug.links().stream()
+                        .filter(link -> link.startAttached() && link.endAttached())
                         .filter(link -> squaredDistance(link.start(), frontierPoint) <= 4.0)
                         .filter(link -> link.end().z() > link.start().z() + 0.5F)
+                        .count();
+        long nearbyDownLinks = frontierPoint == null
+                ? 0L
+                : debug.links().stream()
+                        .filter(link -> link.startAttached() && link.endAttached())
+                        .filter(link -> squaredDistance(link.start(), frontierPoint) <= 4.0)
+                        .filter(link -> link.end().z() < link.start().z() - 0.5F)
+                        .count();
+        long nearbyRejectedLinks = frontierPoint == null
+                ? 0L
+                : debug.links().stream()
+                        .filter(link -> !link.attachmentKnown() || !link.startAttached() || !link.endAttached())
+                        .filter(link -> linkDistance(link, frontierPoint) <= 4.0)
                         .count();
         return " · state="
                 + debug.queryState()
@@ -196,8 +217,13 @@ public final class NavigationReplayRunner {
                 + attachedLinks
                 + frontier
                 + nearestLink
+                + nearestRejectedLink
                 + ", nearby-up-links="
-                + nearbyUpLinks;
+                + nearbyUpLinks
+                + ", nearby-down-links="
+                + nearbyDownLinks
+                + ", nearby-rejected-links="
+                + nearbyRejectedLinks;
     }
 
     private static double linkDistance(GroundDebugLink link, Vec3 point) {
