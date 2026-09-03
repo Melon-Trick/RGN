@@ -4,6 +4,7 @@
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_stream.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_stream_partition.h>
+#include <beyond_the_stars/navigation/ground/ground_navigation_stream_portals.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_stream_state.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
@@ -64,11 +65,43 @@ bool sameTiling(const GroundStreamingSettings& first,
     return first.tileSize == second.tileSize && first.tileBorder == second.tileBorder;
 }
 
+GroundDebugQueryState debugState(PathStatus status) noexcept {
+    switch (status) {
+        case PathStatus::success:
+            return GroundDebugQueryState::success;
+        case PathStatus::partial:
+            return GroundDebugQueryState::corridorPartial;
+        case PathStatus::budgetExceeded:
+            return GroundDebugQueryState::budgetExceeded;
+        case PathStatus::noPath:
+        case PathStatus::invalidRequest:
+        case PathStatus::staleVolume:
+        case PathStatus::cancelled:
+        case PathStatus::timedOut:
+            return GroundDebugQueryState::corridorFailed;
+    }
+    return GroundDebugQueryState::corridorFailed;
+}
+
 struct RefinementInput {
     TileInput tile;
     std::uint64_t settingsFingerprint{};
     std::uint64_t revision{};
 };
+
+template <typename State>
+std::vector<ground::streaming_detail::PortalTile> portalTiles(const State& state) {
+    std::vector<ground::streaming_detail::PortalTile> result;
+    result.reserve(state.tiles.size());
+    for (const auto& [coordinate, record] : state.tiles)
+        result.push_back({coordinate, record.coreBounds, record.providerId, record.provider});
+    std::ranges::sort(result, [](const auto& first, const auto& second) {
+        return first.coordinate.x < second.coordinate.x
+               || (first.coordinate.x == second.coordinate.x
+                   && first.coordinate.y < second.coordinate.y);
+    });
+    return result;
+}
 
 } // namespace
 
@@ -124,7 +157,9 @@ void GroundNavigationStream::Implementation::recomputeSummary() {
 }
 
 GroundNavigationStream::GroundNavigationStream()
-    : implementation_(std::make_unique<Implementation>()) {}
+    : implementation_(std::make_unique<Implementation>()) {
+    implementation_->planner.disableAutomaticTransitions();
+}
 GroundNavigationStream::~GroundNavigationStream() = default;
 GroundNavigationStream::GroundNavigationStream(GroundNavigationStream&&) noexcept = default;
 GroundNavigationStream&
@@ -267,6 +302,12 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
         }
         implementation_->detailedSettings = buildSettings;
         implementation_->streamingSettings = streamingSettings;
+        const auto portalTileViews = portalTiles(*implementation_);
+        implementation_->portalTransitions =
+            ground::streaming_detail::rebuildPortalTopology(implementation_->planner,
+                                                            portalTileViews,
+                                                            implementation_->portalTransitions,
+                                                            buildSettings);
         implementation_->publishedRevision.store(revision, std::memory_order_release);
         implementation_->pendingRefinements.store(refinements.size(), std::memory_order_release);
         implementation_->recomputeSummary();
@@ -309,8 +350,7 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
                     if (existing == state->tiles.end()
                         || existing->second.revision != item.input.revision
                         || existing->second.geometryFingerprint != item.input.tile.fingerprint
-                        || existing->second.settingsFingerprint
-                               != item.input.settingsFingerprint
+                        || existing->second.settingsFingerprint != item.input.settingsFingerprint
                         || !state->planner.replaceProvider(existing->second.providerId,
                                                            item.provider))
                         continue;
@@ -318,8 +358,12 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
                     existing->second.detailed = true;
                     changed = true;
                 }
-                if (changed)
+                if (changed) {
+                    const auto portalTileViews = portalTiles(*state);
+                    state->portalTransitions = ground::streaming_detail::rebuildPortalTopology(
+                        state->planner, portalTileViews, state->portalTransitions, buildSettings);
                     state->recomputeSummary();
+                }
             }
             state->pendingRefinements.store(0, std::memory_order_release);
         };
@@ -365,7 +409,24 @@ PathResult
 GroundNavigationStream::findPath(Vec3 start, Vec3 goal, const QueryOptions& options) const {
     if (!implementation_)
         return {PathStatus::invalidRequest, {}, "Ground stream is not initialized"};
-    return implementation_->planner.findPath(start, goal, options).query;
+    PathResult result = implementation_->planner.findPath(start, goal, options).query;
+    {
+        std::scoped_lock lock(implementation_->queryMutex);
+        auto& debug = implementation_->lastQuery;
+        debug = {};
+        debug.start = start;
+        debug.goal = goal;
+        debug.status = result.status;
+        debug.corridorPolygonCount = result.path.corridor.size();
+        debug.captured = true;
+        if (!result.path.points.empty()) {
+            debug.projectedStart = result.path.points.front().position;
+            debug.projectedGoal = result.path.points.back().position;
+            debug.hasProjectedStart = true;
+            debug.hasProjectedGoal = true;
+        }
+    }
+    return result;
 }
 
 GroundField GroundNavigationStream::field() const {
@@ -414,6 +475,21 @@ GroundDebugSnapshot GroundNavigationStream::debugSnapshot() const {
             combined.hasProjectedStart = snapshot.hasProjectedStart;
             combined.hasProjectedGoal = snapshot.hasProjectedGoal;
             combined.corridorPolygonCount += snapshot.corridorPolygonCount;
+        }
+    }
+    {
+        std::scoped_lock lock(implementation_->queryMutex);
+        const auto& debug = implementation_->lastQuery;
+        if (debug.captured) {
+            combined.queryState = debugState(debug.status);
+            combined.extractionFailure = GroundPathExtractionFailure::none;
+            combined.queryStart = debug.start;
+            combined.queryGoal = debug.goal;
+            combined.projectedStart = debug.projectedStart;
+            combined.projectedGoal = debug.projectedGoal;
+            combined.hasProjectedStart = debug.hasProjectedStart;
+            combined.hasProjectedGoal = debug.hasProjectedGoal;
+            combined.corridorPolygonCount = debug.corridorPolygonCount;
         }
     }
     return combined;

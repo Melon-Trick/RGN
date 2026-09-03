@@ -10,10 +10,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <memory>
 #include <mutex>
 #include <optional>
-#include <thread>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -128,7 +128,8 @@ void MultiDomainPlanner::commitTransaction() {
                                                      report.generatedTransitions.end());
             }
             implementation_->lastGenerationReport = std::move(combined);
-            for (const NavTransitionId id : implementation_->lastGenerationReport.generatedTransitions)
+            for (const NavTransitionId id :
+                 implementation_->lastGenerationReport.generatedTransitions)
                 implementation_->generatedTransitions.insert(id);
         }
         implementation_->transitionDirtyProviders.clear();

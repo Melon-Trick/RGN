@@ -77,6 +77,14 @@ int main() {
                   << " message=" << path.message << '\n';
     ok &= require(path && path.path.points.size() >= 2,
                   "the native portal graph must route across Ground tile boundaries");
+    const Vec3 failedStart{-20.0F, -20.0F, 0.0F};
+    const Vec3 failedGoal{60.0F, 60.0F, 0.0F};
+    const PathResult failed = stream.findPath(failedStart, failedGoal);
+    const GroundDebugSnapshot failedDebug = stream.debugSnapshot();
+    ok &=
+        require(!failed && failedDebug.queryState == GroundDebugQueryState::corridorFailed
+                    && failedDebug.queryStart == failedStart && failedDebug.queryGoal == failedGoal,
+                "stream diagnostics must describe the outer query instead of an arbitrary tile");
 
     const GroundStreamingUpdate warm = stream.synchronize(geometry, bounds, build, streaming);
     ok &= require(warm && warm.rebuiltTileCount == 0

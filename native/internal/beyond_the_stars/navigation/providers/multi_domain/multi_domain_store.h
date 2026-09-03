@@ -31,7 +31,8 @@ public:
     void clear();
 
     [[nodiscard]] std::shared_ptr<const MultiDomainGraph> snapshot() const noexcept;
-    [[nodiscard]] std::shared_ptr<const INavigationProvider> currentProvider(NavProviderId id) const;
+    [[nodiscard]] std::shared_ptr<const INavigationProvider>
+    currentProvider(NavProviderId id) const;
     [[nodiscard]] std::vector<NavProviderId> currentProviderIds() const;
     [[nodiscard]] std::vector<NavDomainTransition> currentTransitions() const;
 

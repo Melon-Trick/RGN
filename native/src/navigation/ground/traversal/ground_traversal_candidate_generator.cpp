@@ -230,9 +230,11 @@ buildAgentFootprint(float agentRadius, float cellSize, int fieldWidth) {
     const float inverseCellHeight = 1.0F / config.ch;
     const float agentHeightCells = settings.agentHeight * inverseCellHeight;
     const float heightChange = end[1] - start[1];
-    const float lift =
-        jumping ? std::max(config.ch, settings.maximumJumpRise - std::abs(heightChange) * 0.5F)
-                : std::min(0.25F, settings.maximumJumpRise * 0.25F);
+    // Prefer the lowest arc that clears the requested ledge. A maximum-height
+    // arc rejects ordinary Minecraft step-jumps under a two-block canopy even
+    // though the actor can land before its head reaches the ceiling.
+    const float lift = jumping ? std::max(config.ch, std::abs(heightChange) * 0.5F + config.ch)
+                               : std::min(0.25F, settings.maximumJumpRise * 0.25F);
     const float ledgeClearance =
         jumping ? 0.0F
                 : std::min(0.8F, (settings.agentRadius + config.cs * 0.5F) / horizontalDistance);
@@ -257,7 +259,11 @@ buildAgentFootprint(float agentRadius, float cellSize, int fieldWidth) {
         const float z = start[2] + deltaZ * progress;
         float feet{};
         if (jumping) {
-            feet = start[1] + heightChange * progress + 4.0F * lift * progress * (1.0F - progress);
+            const float verticalProgress =
+                heightChange > settings.maximumClimb ? std::min(1.0F, progress * 4.0F) : progress;
+            const float arcLift = heightChange > settings.maximumClimb ? config.ch : lift;
+            feet = start[1] + heightChange * verticalProgress
+                   + 4.0F * arcLift * progress * (1.0F - progress);
         } else {
             const float fallingProgress =
                 std::max(0.0F, progress - ledgeClearance) / (1.0F - ledgeClearance);
@@ -333,7 +339,8 @@ TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heig
                                     int z,
                                     const std::array<float, 3>& start,
                                     const std::array<float, 3>& end,
-                                    unsigned int kind) {
+                                    unsigned int kind,
+                                    bool bidirectional) {
         ++observedCandidates;
         const std::uint64_t hash = candidateHash(x, z, start, end, kind);
         const std::size_t slot = links.size() < maximumCandidates
@@ -346,7 +353,7 @@ TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heig
             links.radii.push_back(attachmentRadius);
             links.flags.push_back(1);
             links.areas.push_back(0);
-            links.directions.push_back(0);
+            links.directions.push_back(bidirectional ? 1 : 0);
             links.identifiers.push_back(static_cast<unsigned int>(slot + 1U));
         }
         const std::size_t offset = slot * 6U;
@@ -385,30 +392,31 @@ TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heig
             secondHeight,
             heightfield.bmin[2] + (static_cast<float>(targetZ) + 0.5F) * config.cs};
         const float heightChange = secondHeight - firstHeight;
-        bool accepted{};
-        if (heightChange <= maximumJumpRise && heightChange >= -maximumFallDistance
-            && trajectoryClear(heightfield,
-                               config,
-                               settings,
-                               agentFootprint,
-                               firstPoint,
-                               secondPoint,
-                               heightChange >= -settings.maximumClimb)) {
-            appendDirected(x, z, firstPoint, secondPoint, 0U);
-            accepted = true;
+        const bool forward = heightChange <= maximumJumpRise && heightChange >= -maximumFallDistance
+                             && trajectoryClear(heightfield,
+                                                config,
+                                                settings,
+                                                agentFootprint,
+                                                firstPoint,
+                                                secondPoint,
+                                                heightChange >= -settings.maximumClimb);
+        const bool reverse = -heightChange <= maximumJumpRise
+                             && -heightChange >= -maximumFallDistance
+                             && trajectoryClear(heightfield,
+                                                config,
+                                                settings,
+                                                agentFootprint,
+                                                secondPoint,
+                                                firstPoint,
+                                                -heightChange >= -settings.maximumClimb);
+        if (forward && reverse) {
+            appendDirected(x, z, firstPoint, secondPoint, 0U, true);
+        } else if (forward) {
+            appendDirected(x, z, firstPoint, secondPoint, 0U, false);
+        } else if (reverse) {
+            appendDirected(targetX, targetZ, secondPoint, firstPoint, 0U, false);
         }
-        if (-heightChange <= maximumJumpRise && -heightChange >= -maximumFallDistance
-            && trajectoryClear(heightfield,
-                               config,
-                               settings,
-                               agentFootprint,
-                               secondPoint,
-                               firstPoint,
-                               -heightChange >= -settings.maximumClimb)) {
-            appendDirected(targetX, targetZ, secondPoint, firstPoint, 0U);
-            accepted = true;
-        }
-        return accepted;
+        return forward || reverse;
     };
 
     for (int z = 0; z < heightfield.height; ++z) {

@@ -188,6 +188,19 @@ int main() {
     }
     ok &= require(preservesDiscreteJump,
                   "generated jump links must preserve one executable vertical discontinuity");
+
+    std::vector<Triangle> canopiedStepGeometry{steppedFloor.triangles().begin(),
+                                               steppedFloor.triangles().end()};
+    appendHorizontalQuad(canopiedStepGeometry, -4.0F, -4.0F, 4.0F, 4.0F, 3.1F, false);
+    GroundNavigationProvider canopiedStepProvider;
+    const auto canopiedStepBuild =
+        canopiedStepProvider.build(TriangleSoup(canopiedStepGeometry),
+                                   {{-4.0F, -4.0F, -1.0F}, {4.0F, 4.0F, 4.0F}},
+                                   steppedSettings);
+    const auto canopiedStepPath =
+        canopiedStepProvider.findPath({-3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 1.0F});
+    ok &= require(canopiedStepBuild && canopiedStepPath,
+                  "step jumps must use a low valid arc under a standable canopy");
     const GroundDebugSnapshot steppedDebug = steppedProvider.debugSnapshot();
     const std::size_t attachedStepLinks = static_cast<std::size_t>(
         std::ranges::count_if(steppedDebug.links, [](const GroundDebugLink& link) {

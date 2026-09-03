@@ -92,18 +92,18 @@ int main() {
     std::atomic_bool partialSnapshotVisible{};
     {
         auto transaction = transactionalPlanner.beginGraphTransaction();
-        const auto first = transactionalPlanner.registerProvider(std::make_shared<BoxProvider>(
-            navigation_domains::ground,
-            Aabb{{-4.0F, -2.0F, -2.0F}, {-1.0F, 2.0F, 2.0F}},
-            1,
-            1,
-            1.0F));
-        const auto second = transactionalPlanner.registerProvider(std::make_shared<BoxProvider>(
-            navigation_domains::ground,
-            Aabb{{1.0F, -2.0F, -2.0F}, {4.0F, 2.0F, 2.0F}},
-            2,
-            1,
-            1.0F));
+        const auto first = transactionalPlanner.registerProvider(
+            std::make_shared<BoxProvider>(navigation_domains::ground,
+                                          Aabb{{-4.0F, -2.0F, -2.0F}, {-1.0F, 2.0F, 2.0F}},
+                                          1,
+                                          1,
+                                          1.0F));
+        const auto second = transactionalPlanner.registerProvider(
+            std::make_shared<BoxProvider>(navigation_domains::ground,
+                                          Aabb{{1.0F, -2.0F, -2.0F}, {4.0F, 2.0F, 2.0F}},
+                                          2,
+                                          1,
+                                          1.0F));
         std::thread reader([&] {
             partialSnapshotVisible.store(!transactionalPlanner.providerIds().empty(),
                                          std::memory_order_release);

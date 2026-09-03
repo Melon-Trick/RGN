@@ -3,6 +3,7 @@ tiles=128
 cold_publish_ms=83.1251
 cold_partition_ms=21.4144
 cold_coarse_build_ms=42.3969
+cold_graph_publication_ms=6.5242
 refinement_ms=194.81
 warm_sync_ms=23.4342
 warm_rebuilt_tiles=0

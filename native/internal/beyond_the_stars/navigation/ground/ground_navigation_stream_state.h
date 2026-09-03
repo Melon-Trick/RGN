@@ -10,10 +10,23 @@
 #include <mutex>
 #include <thread>
 #include <unordered_map>
+#include <vector>
 
 namespace beyond_the_stars {
 
 struct GroundNavigationStream::Implementation {
+    struct QueryDebug {
+        Vec3 start{};
+        Vec3 goal{};
+        Vec3 projectedStart{};
+        Vec3 projectedGoal{};
+        PathStatus status{PathStatus::invalidRequest};
+        std::size_t corridorPolygonCount{};
+        bool hasProjectedStart{};
+        bool hasProjectedGoal{};
+        bool captured{};
+    };
+
     struct TileRecord {
         ground::streaming_detail::TileCoordinate coordinate;
         Aabb coreBounds{};
@@ -37,6 +50,7 @@ struct GroundNavigationStream::Implementation {
     void recomputeSummary();
 
     mutable std::mutex mutationMutex;
+    mutable std::mutex queryMutex;
     MultiDomainPlanner planner;
     std::unordered_map<ground::streaming_detail::TileCoordinate,
                        TileRecord,
@@ -49,6 +63,8 @@ struct GroundNavigationStream::Implementation {
     std::jthread refinement;
     std::atomic<std::uint64_t> publishedRevision{0U};
     std::atomic<std::size_t> pendingRefinements{0U};
+    std::vector<NavTransitionId> portalTransitions;
+    QueryDebug lastQuery{};
 };
 
 } // namespace beyond_the_stars
