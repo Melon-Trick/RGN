@@ -180,6 +180,7 @@ set(BEYONDTHESTARS_NATIVE_GROUND_SOURCES
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_builder.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_provider.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_stream.cpp"
+      "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_stream_build.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_stream_partition.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_stream_portals.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/traversal/ground_traversal_candidate_generator.cpp"

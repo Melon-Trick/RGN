@@ -1,8 +1,8 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/geometry/geometry_provider.h>
-#include <beyond_the_stars/navigation/geometry/triangle_soup.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_stream.h>
+#include <beyond_the_stars/navigation/ground/ground_navigation_stream_build.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_stream_partition.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_stream_portals.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_stream_state.h>
@@ -19,7 +19,6 @@
 #include <limits>
 #include <memory>
 #include <mutex>
-#include <span>
 #include <stop_token>
 #include <thread>
 #include <utility>
@@ -35,61 +34,6 @@ using TileInput = ground::streaming_detail::TileInput;
 std::uint64_t elapsed(Clock::time_point started) noexcept {
     return static_cast<std::uint64_t>(
         std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - started).count());
-}
-
-std::shared_ptr<GroundNavigationProvider> buildTile(const TileInput& tile,
-                                                    const GroundBuildSettings& settings) {
-    auto provider = std::make_shared<GroundNavigationProvider>();
-    if (!provider->build(TriangleSoup(tile.triangles), tile.buildBounds, settings))
-        return {};
-    return provider;
-}
-
-template <typename Function>
-void parallelForTiles(std::size_t count, std::stop_token stopToken, Function&& function) {
-    if (count == 0)
-        return;
-    const std::size_t hardwareWorkers =
-        std::max<std::size_t>(1U, std::thread::hardware_concurrency());
-    const std::size_t workerCount = std::min(count, hardwareWorkers);
-    std::atomic_size_t cursor{};
-    const auto consume = [&] {
-        while (!stopToken.stop_requested()) {
-            const std::size_t index = cursor.fetch_add(1U, std::memory_order_relaxed);
-            if (index >= count)
-                return;
-            function(index);
-        }
-    };
-    if (workerCount == 1U) {
-        consume();
-        return;
-    }
-    std::vector<std::jthread> workers;
-    workers.reserve(workerCount);
-    for (std::size_t worker = 0; worker < workerCount; ++worker)
-        workers.emplace_back(consume);
-    workers.clear();
-}
-
-std::vector<std::shared_ptr<GroundNavigationProvider>>
-buildTiles(std::span<const TileInput> tiles,
-           const GroundBuildSettings& initialSettings,
-           const GroundBuildSettings* fallbackSettings) {
-    std::vector<std::shared_ptr<GroundNavigationProvider>> providers(tiles.size());
-    if (tiles.empty())
-        return providers;
-    const auto buildAt = [&](std::size_t index) {
-        try {
-            providers[index] = buildTile(tiles[index], initialSettings);
-            if (!providers[index] && fallbackSettings)
-                providers[index] = buildTile(tiles[index], *fallbackSettings);
-        } catch (...) {
-            providers[index].reset();
-        }
-    };
-    parallelForTiles(tiles.size(), {}, buildAt);
-    return providers;
 }
 
 GroundBuildSettings coarseSettings(GroundBuildSettings settings, float scale) noexcept {
@@ -343,9 +287,8 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
     std::vector<BuiltTile> built;
     built.reserve(dirty.size());
     const auto buildStarted = Clock::now();
-    const auto providers = buildTiles(dirty,
-                                      initialSettings,
-                                      needsRefinement ? &buildSettings : nullptr);
+    const auto providers = ground::streaming_detail::buildTiles(
+        dirty, initialSettings, needsRefinement ? &buildSettings : nullptr);
     for (std::size_t index = 0; index < dirty.size(); ++index) {
         auto provider = providers[index];
         if (!provider) {
@@ -443,9 +386,11 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
             std::vector<BuiltRefinement> completed;
             completed.reserve(inputs.size());
             std::vector<std::shared_ptr<GroundNavigationProvider>> detailed(inputs.size());
-            parallelForTiles(inputs.size(), stopToken, [&](std::size_t index) {
+            ground::streaming_detail::parallelForTiles(
+                inputs.size(), stopToken, [&](std::size_t index) {
                 try {
-                    detailed[index] = buildTile(inputs[index].tile, buildSettings);
+                    detailed[index] =
+                        ground::streaming_detail::buildTile(inputs[index].tile, buildSettings);
                 } catch (...) {
                     detailed[index].reset();
                 }
