@@ -97,7 +97,6 @@ public final class BeyondTheStarsCommandCatalog {
     }
 
     private static int preview(double x, double y, double z) {
-        MinecraftNavigation.setDebugLevel(NavigationDebugLevel.HIGH);
         long request = MinecraftNavigation.previewTo(x, y, z);
         feedback("BeyondTheStars preview #" + request + " -> " + format(x, y, z) + " (visual only, movement disabled)");
         return 1;

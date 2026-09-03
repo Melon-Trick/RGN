@@ -19,6 +19,9 @@ public final class SmoothCameraController {
     private RotationSmoothingProfile pitchProfile;
     private RotationSmoothingStrategy yawStrategy;
     private RotationSmoothingStrategy pitchStrategy;
+    private double filteredTargetYawDegrees;
+    private double filteredTargetPitchDegrees;
+    private boolean targetInitialized;
 
     public SmoothCameraController() {
         this(CameraFollowConfig.defaults());
@@ -42,6 +45,7 @@ public final class SmoothCameraController {
         pitchProfile = Objects.requireNonNull(selectedPitch, "selectedPitch");
         yawStrategy = RotationSmoothingStrategies.create(yawProfile);
         pitchStrategy = RotationSmoothingStrategies.create(pitchProfile);
+        resetTarget();
     }
 
     public void setProfile(RotationSmoothingProfile profile) {
@@ -66,6 +70,7 @@ public final class SmoothCameraController {
                 : frame.yawDegrees();
         double targetPitch = -Math.toDegrees(Math.atan2(direction.y(), horizontalLength));
         targetPitch = Math.max(-90.0, Math.min(90.0, targetPitch));
+        stabilizeTarget(targetYaw, targetPitch, frame.yawDegrees(), frame.deltaSeconds(), intent.responseTimeSeconds());
 
         RotationConstraints yawConstraints = new RotationConstraints(
                 intent.responseTimeSeconds(),
@@ -77,11 +82,11 @@ public final class SmoothCameraController {
                 intent.maximumPitchSpeedDegrees(),
                 config.maximumPitchAccelerationDegrees(),
                 config.maximumPitchJerkDegrees());
-        double unwrappedTargetYaw = frame.yawDegrees() + wrapDegrees(targetYaw - frame.yawDegrees());
+        double unwrappedTargetYaw = frame.yawDegrees() + wrapDegrees(filteredTargetYawDegrees - frame.yawDegrees());
         RotationStep yaw =
                 yawStrategy.update(frame.yawDegrees(), unwrappedTargetYaw, frame.deltaSeconds(), yawConstraints);
-        RotationStep pitch =
-                pitchStrategy.update(frame.pitchDegrees(), targetPitch, frame.deltaSeconds(), pitchConstraints);
+        RotationStep pitch = pitchStrategy.update(
+                frame.pitchDegrees(), filteredTargetPitchDegrees, frame.deltaSeconds(), pitchConstraints);
         return new CameraActuation(
                 (float) yaw.angleDegrees(), (float) Math.clamp(pitch.angleDegrees(), -90.0, 90.0), true);
     }
@@ -89,6 +94,31 @@ public final class SmoothCameraController {
     public void reset() {
         yawStrategy.reset();
         pitchStrategy.reset();
+        resetTarget();
+    }
+
+    private void stabilizeTarget(
+            double yawDegrees,
+            double pitchDegrees,
+            double currentYawDegrees,
+            float deltaSeconds,
+            float responseTimeSeconds) {
+        if (!targetInitialized) {
+            filteredTargetYawDegrees = currentYawDegrees + wrapDegrees(yawDegrees - currentYawDegrees);
+            filteredTargetPitchDegrees = pitchDegrees;
+            targetInitialized = true;
+            return;
+        }
+        double continuousYaw = filteredTargetYawDegrees + wrapDegrees(yawDegrees - filteredTargetYawDegrees);
+        double blend = 1.0 - Math.exp(-deltaSeconds / responseTimeSeconds);
+        filteredTargetYawDegrees += (continuousYaw - filteredTargetYawDegrees) * blend;
+        filteredTargetPitchDegrees += (pitchDegrees - filteredTargetPitchDegrees) * blend;
+    }
+
+    private void resetTarget() {
+        filteredTargetYawDegrees = 0.0;
+        filteredTargetPitchDegrees = 0.0;
+        targetInitialized = false;
     }
 
     private static double wrapDegrees(double angle) {

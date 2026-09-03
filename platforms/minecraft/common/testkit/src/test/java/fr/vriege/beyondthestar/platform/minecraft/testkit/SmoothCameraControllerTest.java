@@ -84,4 +84,31 @@ final class SmoothCameraControllerTest {
         assertTrue(Math.abs(output.yawDegrees() - 73.0F) < 1.0E-4F);
         assertTrue(output.pitchDegrees() < 0.0F);
     }
+
+    @Test
+    void filtersAnAbruptLookAheadReversalBeforeItReachesTheRotationStrategy() {
+        CameraFollowConfig config = CameraFollowConfig.defaults()
+                .withProfiles(RotationSmoothingProfile.constantSpeed(), RotationSmoothingProfile.constantSpeed());
+        SmoothCameraController controller = new SmoothCameraController(config);
+        CameraIntent intent = new CameraIntent(new WorldVector(-1.0, 0.0, 0.0), 0.28F, 120.0F, 90.0F, true);
+        PlayerFrame firstFrame =
+                new PlayerFrame(0L, 0.05F, WorldVector.ZERO, WorldVector.ZERO, 0.0F, 0.0F, true, false, false);
+        CameraActuation first = controller.update(intent, firstFrame);
+        PlayerFrame secondFrame = new PlayerFrame(
+                1L,
+                0.05F,
+                WorldVector.ZERO,
+                WorldVector.ZERO,
+                first.yawDegrees(),
+                first.pitchDegrees(),
+                true,
+                false,
+                false);
+
+        CameraActuation second = controller.update(
+                new CameraIntent(new WorldVector(1.0, 0.0, 0.0), 0.28F, 120.0F, 90.0F, true), secondFrame);
+
+        assertTrue(second.yawDegrees() > first.yawDegrees());
+        assertTrue(second.yawDegrees() - first.yawDegrees() <= 6.0F);
+    }
 }
