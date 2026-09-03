@@ -46,26 +46,28 @@ struct ProjectedTraversalEndpoint {
 };
 
 struct TraversalClusterKey {
-    btsGroundQueryPolyRef startPolygon{};
-    btsGroundQueryPolyRef endPolygon{};
     int spatialX{};
     int spatialZ{};
+    int startHeight{};
+    int endHeight{};
 
     [[nodiscard]] bool operator==(const TraversalClusterKey& other) const noexcept {
-        return startPolygon == other.startPolygon && endPolygon == other.endPolygon
-               && spatialX == other.spatialX && spatialZ == other.spatialZ;
+        return spatialX == other.spatialX && spatialZ == other.spatialZ
+               && startHeight == other.startHeight && endHeight == other.endHeight;
     }
 };
 
 struct TraversalClusterKeyHash {
     [[nodiscard]] std::size_t operator()(const TraversalClusterKey& key) const noexcept {
-        std::uint64_t hash = static_cast<std::uint64_t>(key.startPolygon);
-        hash ^= static_cast<std::uint64_t>(key.endPolygon) + UINT64_C(0x9e3779b97f4a7c15)
-                + (hash << 6U) + (hash >> 2U);
-        hash ^= static_cast<std::uint32_t>(key.spatialX) + UINT64_C(0x9e3779b97f4a7c15)
-                + (hash << 6U) + (hash >> 2U);
-        hash ^= static_cast<std::uint32_t>(key.spatialZ) + UINT64_C(0x9e3779b97f4a7c15)
-                + (hash << 6U) + (hash >> 2U);
+        std::uint64_t hash = UINT64_C(0x9e3779b97f4a7c15);
+        const auto combine = [&](int value) {
+            hash ^= static_cast<std::uint32_t>(value) + UINT64_C(0x9e3779b97f4a7c15)
+                    + (hash << 6U) + (hash >> 2U);
+        };
+        combine(key.spatialX);
+        combine(key.spatialZ);
+        combine(key.startHeight);
+        combine(key.endHeight);
         return static_cast<std::size_t>(hash ^ (hash >> 32U));
     }
 };
@@ -220,7 +222,9 @@ selectAttachedTraversalLinks(const TraversalLinkBuffer& candidates,
     };
 
     const float clusterSpacing =
-        std::max({sourceParameters.cs * 4.0F, settings.agentRadius * 2.0F, 0.5F});
+        std::max(sourceParameters.cs * 4.0F, settings.agentRadius * 2.0F);
+    const float heightClusterSpacing =
+        std::max(sourceParameters.ch * 4.0F, settings.maximumClimb);
     std::unordered_map<TraversalClusterKey, ClusteredTraversalLink, TraversalClusterKeyHash>
         clusters;
     clusters.reserve(std::min(candidates.size(), settings.maximumGeneratedLinks * 2U));
@@ -253,10 +257,11 @@ selectAttachedTraversalLinks(const TraversalLinkBuffer& candidates,
 
         const float midpointX = (projectedStart->position[0] + projectedEnd->position[0]) * 0.5F;
         const float midpointZ = (projectedStart->position[2] + projectedEnd->position[2]) * 0.5F;
-        const TraversalClusterKey key{projectedStart->polygon,
-                                      projectedEnd->polygon,
-                                      spatialCluster(midpointX, clusterSpacing),
-                                      spatialCluster(midpointZ, clusterSpacing)};
+        const TraversalClusterKey key{
+            spatialCluster(midpointX, clusterSpacing),
+            spatialCluster(midpointZ, clusterSpacing),
+            spatialCluster(projectedStart->position[1], heightClusterSpacing),
+            spatialCluster(projectedEnd->position[1], heightClusterSpacing)};
         const std::uint64_t hash = traversalLinkHash(candidates, index);
         const float projectionError = projectedStart->errorSquared + projectedEnd->errorSquared;
         const ClusteredTraversalLink clustered{
