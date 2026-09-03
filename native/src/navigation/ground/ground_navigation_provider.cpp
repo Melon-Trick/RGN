@@ -285,24 +285,32 @@ GroundNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& op
                            surfaceHeight,
                            segmentStart[2] + differenceZ * alpha};
             float projected[3]{};
-            bool overSurface{};
-            if (segmentReference == 0
-                || btsGroundQueryStatusFailed(implementation_->query->closestPointOnPoly(
-                    segmentReference, probe, projected, &overSurface)))
-                return failExtraction(
-                    GroundPathExtractionFailure::surfaceProjection,
-                    PathStatus::noPath,
-                    "ground surface projection failed inside the polygon corridor");
-            const float nextHeight = projected[1];
+            float nextHeight{};
+            Vec3 position;
+            if (segmentReference != 0
+                && btsGroundQueryStatusSucceed(
+                    implementation_->query->getPolyHeight(segmentReference, probe, &nextHeight))) {
+                position = {probe[0], probe[2], nextHeight};
+            } else {
+                bool overSurface{};
+                if (segmentReference == 0
+                    || btsGroundQueryStatusFailed(implementation_->query->closestPointOnPoly(
+                        segmentReference, probe, projected, &overSurface)))
+                    return failExtraction(
+                        GroundPathExtractionFailure::surfaceProjection,
+                        PathStatus::noPath,
+                        "ground surface projection failed inside the polygon corridor");
+                nextHeight = projected[1];
+                position = {overSurface ? probe[0] : projected[0],
+                            overSurface ? probe[2] : projected[2],
+                            nextHeight};
+            }
             if (std::abs(nextHeight - surfaceHeight) > maximumHeightChange)
                 return failExtraction(
                     GroundPathExtractionFailure::verticalDiscontinuity,
                     PathStatus::noPath,
                     "ground surface path contains an unsupported vertical discontinuity");
             surfaceHeight = nextHeight;
-            const Vec3 position{overSurface ? probe[0] : projected[0],
-                                overSurface ? probe[2] : projected[2],
-                                surfaceHeight};
             if (distance(path.points.back().position, position)
                 > implementation_->settings.cellSize * 0.1F) {
                 if (path.points.size() >= straightBudget)
