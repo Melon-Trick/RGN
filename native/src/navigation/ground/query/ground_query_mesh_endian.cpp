@@ -140,8 +140,8 @@ bool btsGroundQueryNavMeshDataSwapEndian(unsigned char* data, const int dataSize
 	}
 	for (int index = 0; index < header->offMeshConCount; ++index)
 	{
-		for (int coordinate = 0; coordinate < 6; ++coordinate)
-			btsGroundQuerySwapEndian(&offMeshConnections[index].pos[coordinate]);
+		for (float& coordinate : offMeshConnections[index].pos)
+			btsGroundQuerySwapEndian(&coordinate);
 		btsGroundQuerySwapEndian(&offMeshConnections[index].rad);
 		btsGroundQuerySwapEndian(&offMeshConnections[index].poly);
 	}

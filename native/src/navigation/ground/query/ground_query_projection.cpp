@@ -17,16 +17,14 @@
 // 3. This notice may not be removed or altered from any source distribution.
 //
 #include <float.h>
-#include <string.h>
 #include "ground_query.h"
 #include "ground_query_mesh.h"
 #include "ground_query_node.h"
 #include "ground_query_node_relaxation.h"
 #include "ground_query_common.h"
 #include "ground_query_math.h"
-#include "ground_query_allocation.h"
 #include "ground_query_assertions.h"
-#include <new>
+#include "ground_query_status.h"
 
 btsGroundQueryStatus btsGroundQueryNavMeshQuery::findRandomPoint(const btsGroundQueryQueryFilter* filter, float (*frand)(),
 										 btsGroundQueryPolyRef* randomRef, float* randomPt) const
@@ -37,7 +35,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findRandomPoint(const btsGround
 		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
 
 	// Randomly pick one tile. Assume that all tiles cover roughly the same area.
-	const btsGroundQueryMeshTile* tile = 0;
+	const btsGroundQueryMeshTile* tile = nullptr;
 	float tsum = 0.0f;
 	for (int i = 0; i < m_nav->getMaxTiles(); i++)
 	{
@@ -55,7 +53,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findRandomPoint(const btsGround
 		return BTS_GROUND_QUERY_FAILURE;
 
 	// Randomly pick one polygon weighted by polygon area.
-	const btsGroundQueryPoly* poly = 0;
+	const btsGroundQueryPoly* poly = nullptr;
 	btsGroundQueryPolyRef polyRef = 0;
 	const btsGroundQueryPolyRef base = m_nav->getPolyRefBase(tile);
 
@@ -75,9 +73,9 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findRandomPoint(const btsGround
 		float polyArea = 0.0f;
 		for (int j = 2; j < p->vertCount; ++j)
 		{
-			const float* va = &tile->verts[p->verts[0]*3];
-			const float* vb = &tile->verts[p->verts[j-1]*3];
-			const float* vc = &tile->verts[p->verts[j]*3];
+			const float* va = btsGroundQueryTupleAt(tile->verts, p->verts[0], 3);
+			const float* vb = btsGroundQueryTupleAt(tile->verts, p->verts[j-1], 3);
+			const float* vc = btsGroundQueryTupleAt(tile->verts, p->verts[j], 3);
 			polyArea += btsGroundQueryTriArea2D(va,vb,vc);
 		}
 
@@ -95,23 +93,25 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findRandomPoint(const btsGround
 		return BTS_GROUND_QUERY_FAILURE;
 
 	// Randomly pick point on polygon.
-	const float* v = &tile->verts[poly->verts[0]*3];
-	float verts[3*BTS_GROUND_QUERY_VERTS_PER_POLYGON];
-	float areas[BTS_GROUND_QUERY_VERTS_PER_POLYGON];
-	btsGroundQueryVcopy(&verts[0*3],v);
+	const float* v = btsGroundQueryTupleAt(tile->verts, poly->verts[0], 3);
+	float verts[3*BTS_GROUND_QUERY_VERTS_PER_POLYGON]{};
+	float areas[BTS_GROUND_QUERY_VERTS_PER_POLYGON]{};
+	btsGroundQueryVcopy(verts,v);
 	for (int j = 1; j < poly->vertCount; ++j)
 	{
-		v = &tile->verts[poly->verts[j]*3];
-		btsGroundQueryVcopy(&verts[j*3],v);
+		v = btsGroundQueryTupleAt(tile->verts, poly->verts[j], 3);
+		btsGroundQueryVcopy(btsGroundQueryTupleAt(verts, j, 3),v);
 	}
 
 	const float s = frand();
 	const float t = frand();
 
-	float pt[3];
+	float pt[3]{};
 	btsGroundQueryRandomPointInConvexPoly(verts, poly->vertCount, areas, s, t, pt);
 
-	closestPointOnPoly(polyRef, pt, pt, NULL);
+	const btsGroundQueryStatus projectionStatus = closestPointOnPoly(polyRef, pt, pt, nullptr);
+	if (btsGroundQueryStatusFailed(projectionStatus))
+		return projectionStatus;
 
 	btsGroundQueryVcopy(randomPt, pt);
 	*randomRef = polyRef;
@@ -136,8 +136,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findRandomPointAroundCircle(bts
 		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
 	}
 
-	const btsGroundQueryMeshTile* startTile = 0;
-	const btsGroundQueryPoly* startPoly = 0;
+	const btsGroundQueryMeshTile* startTile = nullptr;
+	const btsGroundQueryPoly* startPoly = nullptr;
 	m_nav->getTileAndPolyByRefUnsafe(startRef, &startTile, &startPoly);
 	if (!filter->passFilter(startRef, startTile, startPoly))
 		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
@@ -146,10 +146,12 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findRandomPointAroundCircle(bts
 	m_openList->clear();
 
 	btsGroundQueryNode* startNode = m_nodePool->getNode(startRef);
+	if (!startNode)
+		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_OUT_OF_NODES;
 	btsGroundQueryVcopy(startNode->pos, centerPos);
 	startNode->pidx = 0;
-	startNode->cost = 0;
-	startNode->total = 0;
+	startNode->cost = 0.0f;
+	startNode->total = 0.0f;
 	startNode->id = startRef;
 	startNode->flags = BTS_GROUND_QUERY_NODE_OPEN;
 	m_openList->push(startNode);
@@ -159,8 +161,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findRandomPointAroundCircle(bts
 	const float radiusSqr = btsGroundQuerySqr(maxRadius);
 	float areaSum = 0.0f;
 
-	const btsGroundQueryMeshTile* randomTile = 0;
-	const btsGroundQueryPoly* randomPoly = 0;
+	const btsGroundQueryMeshTile* randomTile = nullptr;
+	const btsGroundQueryPoly* randomPoly = nullptr;
 	btsGroundQueryPolyRef randomPolyRef = 0;
 
 	while (!m_openList->empty())
@@ -172,8 +174,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findRandomPointAroundCircle(bts
 		// Get poly and tile.
 		// The API input has been checked already, skip checking internal data.
 		const btsGroundQueryPolyRef bestRef = bestNode->id;
-		const btsGroundQueryMeshTile* bestTile = 0;
-		const btsGroundQueryPoly* bestPoly = 0;
+		const btsGroundQueryMeshTile* bestTile = nullptr;
+		const btsGroundQueryPoly* bestPoly = nullptr;
 		m_nav->getTileAndPolyByRefUnsafe(bestRef, &bestTile, &bestPoly);
 
 		// Place random locations on on ground.
@@ -183,9 +185,9 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findRandomPointAroundCircle(bts
 			float polyArea = 0.0f;
 			for (int j = 2; j < bestPoly->vertCount; ++j)
 			{
-				const float* va = &bestTile->verts[bestPoly->verts[0]*3];
-				const float* vb = &bestTile->verts[bestPoly->verts[j-1]*3];
-				const float* vc = &bestTile->verts[bestPoly->verts[j]*3];
+				const float* va = btsGroundQueryTupleAt(bestTile->verts, bestPoly->verts[0], 3);
+				const float* vb = btsGroundQueryTupleAt(bestTile->verts, bestPoly->verts[j-1], 3);
+				const float* vc = btsGroundQueryTupleAt(bestTile->verts, bestPoly->verts[j], 3);
 				polyArea += btsGroundQueryTriArea2D(va,vb,vc);
 			}
 			// Choose random polygon weighted by area, using reservoir sampling.
@@ -202,12 +204,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findRandomPointAroundCircle(bts
 
 		// Get parent poly and tile.
 		btsGroundQueryPolyRef parentRef = 0;
-		const btsGroundQueryMeshTile* parentTile = 0;
-		const btsGroundQueryPoly* parentPoly = 0;
 		if (bestNode->pidx)
 			parentRef = m_nodePool->getNodeRefAtIdx(bestNode->pidx);
-		if (parentRef)
-			m_nav->getTileAndPolyByRefUnsafe(parentRef, &parentTile, &parentPoly);
 
 		for (unsigned int i = bestPoly->firstLink; i != BTS_GROUND_QUERY_NULL_LINK; i = bestTile->links[i].next)
 		{
@@ -218,8 +216,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findRandomPointAroundCircle(bts
 				continue;
 
 			// Expand to neighbour
-			const btsGroundQueryMeshTile* neighbourTile = 0;
-			const btsGroundQueryPoly* neighbourPoly = 0;
+			const btsGroundQueryMeshTile* neighbourTile = nullptr;
+			const btsGroundQueryPoly* neighbourPoly = nullptr;
 			m_nav->getTileAndPolyByRefUnsafe(neighbourRef, &neighbourTile, &neighbourPoly);
 
 			// Do not advance if the polygon is excluded by the filter.
@@ -227,12 +225,13 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findRandomPointAroundCircle(bts
 				continue;
 
 			// Find edge and calc distance to the edge.
-			float va[3], vb[3];
+			float va[3]{};
+			float vb[3]{};
 			if (!getPortalPoints(bestRef, bestPoly, bestTile, neighbourRef, neighbourPoly, neighbourTile, va, vb))
 				continue;
 
 			// If the circle is not touching the next polygon, skip it.
-			float tseg;
+			float tseg = 0.0f;
 			float distSqr = btsGroundQueryDistancePtSegSqr2D(centerPos, va, vb, tseg);
 			if (distSqr > radiusSqr)
 				continue;
@@ -266,23 +265,25 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findRandomPointAroundCircle(bts
 		return BTS_GROUND_QUERY_FAILURE;
 
 	// Randomly pick point on polygon.
-	const float* v = &randomTile->verts[randomPoly->verts[0]*3];
-	float verts[3*BTS_GROUND_QUERY_VERTS_PER_POLYGON];
-	float areas[BTS_GROUND_QUERY_VERTS_PER_POLYGON];
-	btsGroundQueryVcopy(&verts[0*3],v);
+	const float* v = btsGroundQueryTupleAt(randomTile->verts, randomPoly->verts[0], 3);
+	float verts[3*BTS_GROUND_QUERY_VERTS_PER_POLYGON]{};
+	float areas[BTS_GROUND_QUERY_VERTS_PER_POLYGON]{};
+	btsGroundQueryVcopy(verts,v);
 	for (int j = 1; j < randomPoly->vertCount; ++j)
 	{
-		v = &randomTile->verts[randomPoly->verts[j]*3];
-		btsGroundQueryVcopy(&verts[j*3],v);
+		v = btsGroundQueryTupleAt(randomTile->verts, randomPoly->verts[j], 3);
+		btsGroundQueryVcopy(btsGroundQueryTupleAt(verts, j, 3),v);
 	}
 
 	const float s = frand();
 	const float t = frand();
 
-	float pt[3];
+	float pt[3]{};
 	btsGroundQueryRandomPointInConvexPoly(verts, randomPoly->vertCount, areas, s, t, pt);
 
-	closestPointOnPoly(randomPolyRef, pt, pt, NULL);
+	const btsGroundQueryStatus projectionStatus = closestPointOnPoly(randomPolyRef, pt, pt, nullptr);
+	if (btsGroundQueryStatusFailed(projectionStatus))
+		return projectionStatus;
 
 	btsGroundQueryVcopy(randomPt, pt);
 	*randomRef = randomPolyRef;
@@ -330,8 +331,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::closestPointOnPolyBoundary(btsG
 {
 	btsGroundQueryAssert(m_nav);
 
-	const btsGroundQueryMeshTile* tile = 0;
-	const btsGroundQueryPoly* poly = 0;
+	const btsGroundQueryMeshTile* tile = nullptr;
+	const btsGroundQueryPoly* poly = nullptr;
 	if (btsGroundQueryStatusFailed(m_nav->getTileAndPolyByRef(ref, &tile, &poly)))
 		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
 
@@ -339,13 +340,14 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::closestPointOnPolyBoundary(btsG
 		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
 
 	// Collect vertices.
-	float verts[BTS_GROUND_QUERY_VERTS_PER_POLYGON*3];
-	float edged[BTS_GROUND_QUERY_VERTS_PER_POLYGON];
-	float edget[BTS_GROUND_QUERY_VERTS_PER_POLYGON];
+	float verts[BTS_GROUND_QUERY_VERTS_PER_POLYGON*3]{};
+	float edged[BTS_GROUND_QUERY_VERTS_PER_POLYGON]{};
+	float edget[BTS_GROUND_QUERY_VERTS_PER_POLYGON]{};
 	int nv = 0;
 	for (int i = 0; i < static_cast<int>(poly->vertCount); ++i)
 	{
-		btsGroundQueryVcopy(&verts[nv*3], &tile->verts[poly->verts[i]*3]);
+		btsGroundQueryVcopy(btsGroundQueryTupleAt(verts, nv, 3),
+			btsGroundQueryTupleAt(tile->verts, poly->verts[i], 3));
 		nv++;
 	}
 
@@ -368,8 +370,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::closestPointOnPolyBoundary(btsG
 				imin = i;
 			}
 		}
-		const float* va = &verts[imin*3];
-		const float* vb = &verts[((imin+1)%nv)*3];
+		const float* va = btsGroundQueryTupleAt(verts, imin, 3);
+		const float* vb = btsGroundQueryTupleAt(verts, (imin+1)%nv, 3);
 		btsGroundQueryVlerp(closest, va, vb, edget[imin]);
 	}
 
@@ -385,8 +387,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::getPolyHeight(btsGroundQueryPol
 {
 	btsGroundQueryAssert(m_nav);
 
-	const btsGroundQueryMeshTile* tile = 0;
-	const btsGroundQueryPoly* poly = 0;
+	const btsGroundQueryMeshTile* tile = nullptr;
+	const btsGroundQueryPoly* poly = nullptr;
 	if (btsGroundQueryStatusFailed(m_nav->getTileAndPolyByRef(ref, &tile, &poly)))
 		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
 
@@ -398,9 +400,9 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::getPolyHeight(btsGroundQueryPol
 	// case it here.
 	if (poly->getType() == BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION)
 	{
-		const float* v0 = &tile->verts[poly->verts[0]*3];
-		const float* v1 = &tile->verts[poly->verts[1]*3];
-		float t;
+		const float* v0 = btsGroundQueryTupleAt(tile->verts, poly->verts[0], 3);
+		const float* v1 = btsGroundQueryTupleAt(tile->verts, poly->verts[1], 3);
+		float t = 0.0f;
 		btsGroundQueryDistancePtSegSqr2D(pos, v0, v1, t);
 		if (height)
 			*height = v0[1] + (v1[1] - v0[1])*t;
@@ -413,39 +415,48 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::getPolyHeight(btsGroundQueryPol
 		: BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
 }
 
-class btsGroundQueryFindNearestPolyQuery : public btsGroundQueryPolyQuery
+namespace
+{
+class btsGroundQueryFindNearestPolyQuery final : public btsGroundQueryPolyQuery
 {
 	const btsGroundQueryNavMeshQuery* m_query;
 	const float* m_center;
-	float m_nearestDistanceSqr;
-	btsGroundQueryPolyRef m_nearestRef;
-	float m_nearestPoint[3];
-	bool m_overPoly;
+	float m_nearestDistanceSqr{FLT_MAX};
+	btsGroundQueryPolyRef m_nearestRef{0};
+	float m_nearestPoint[3]{};
+	bool m_overPoly{false};
 
 public:
 	btsGroundQueryFindNearestPolyQuery(const btsGroundQueryNavMeshQuery* query, const float* center)
-		: m_query(query), m_center(center), m_nearestDistanceSqr(FLT_MAX), m_nearestRef(0), m_nearestPoint(), m_overPoly(false)
+		: m_query(query), m_center(center)
 	{
 	}
 
-	virtual ~btsGroundQueryFindNearestPolyQuery();
+	~btsGroundQueryFindNearestPolyQuery() override = default;
+	btsGroundQueryFindNearestPolyQuery(const btsGroundQueryFindNearestPolyQuery&) = delete;
+	btsGroundQueryFindNearestPolyQuery& operator=(const btsGroundQueryFindNearestPolyQuery&) = delete;
+	btsGroundQueryFindNearestPolyQuery(btsGroundQueryFindNearestPolyQuery&&) = delete;
+	btsGroundQueryFindNearestPolyQuery& operator=(btsGroundQueryFindNearestPolyQuery&&) = delete;
 
 	btsGroundQueryPolyRef nearestRef() const { return m_nearestRef; }
 	const float* nearestPoint() const { return m_nearestPoint; }
 	bool isOverPoly() const { return m_overPoly; }
 
-	void process(const btsGroundQueryMeshTile* tile, btsGroundQueryPoly** polys, btsGroundQueryPolyRef* refs, int count)
+	void process(const btsGroundQueryMeshTile* tile, btsGroundQueryPoly** polys,
+		btsGroundQueryPolyRef* refs, int count) override
 	{
 		btsGroundQueryIgnoreUnused(polys);
 
 		for (int i = 0; i < count; ++i)
 		{
 			btsGroundQueryPolyRef ref = refs[i];
-			float closestPtPoly[3];
-			float diff[3];
+			float closestPtPoly[3]{};
+			float diff[3]{};
 			bool posOverPoly = false;
-			float d;
-			m_query->closestPointOnPoly(ref, m_center, closestPtPoly, &posOverPoly);
+			float d = 0.0f;
+			if (btsGroundQueryStatusFailed(
+					m_query->closestPointOnPoly(ref, m_center, closestPtPoly, &posOverPoly)))
+				continue;
 
 			// If a point is directly over a polygon and closer than
 			// climb height, favor that instead of straight line nearest point.
@@ -471,10 +482,6 @@ public:
 		}
 	}
 };
-
-btsGroundQueryFindNearestPolyQuery::~btsGroundQueryFindNearestPolyQuery()
-{
-	// Defined out of line to fix the weak v-tables warning
 }
 
 /// @par
@@ -487,7 +494,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findNearestPoly(const float* ce
 										 const btsGroundQueryQueryFilter* filter,
 										 btsGroundQueryPolyRef* nearestRef, float* nearestPt) const
 {
-	return findNearestPoly(center, halfExtents, filter, nearestRef, nearestPt, NULL);
+	return findNearestPoly(center, halfExtents, filter, nearestRef, nearestPt, nullptr);
 }
 
 // If center and nearestPt point to an equal position, isOverPoly will be true;

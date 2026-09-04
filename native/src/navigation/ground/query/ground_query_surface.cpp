@@ -17,15 +17,12 @@
 // 3. This notice may not be removed or altered from any source distribution.
 //
 #include <float.h>
-#include <string.h>
 #include "ground_query.h"
 #include "ground_query_mesh.h"
 #include "ground_query_node.h"
 #include "ground_query_common.h"
-#include "ground_query_math.h"
-#include "ground_query_allocation.h"
 #include "ground_query_assertions.h"
-#include <new>
+#include "ground_query_status.h"
 
 /// @par
 ///
@@ -70,31 +67,34 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::moveAlongSurface(btsGroundQuery
 
 	btsGroundQueryStatus status = BTS_GROUND_QUERY_SUCCESS;
 
-	static const int MAX_STACK = 48;
-	btsGroundQueryNode* stack[MAX_STACK];
+	static constexpr int MAX_STACK = 48;
+	btsGroundQueryNode* stack[MAX_STACK]{};
 	int nstack = 0;
 
 	m_tinyNodePool->clear();
 
 	btsGroundQueryNode* startNode = m_tinyNodePool->getNode(startRef);
+	if (!startNode)
+		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_OUT_OF_NODES;
 	startNode->pidx = 0;
-	startNode->cost = 0;
-	startNode->total = 0;
+	startNode->cost = 0.0f;
+	startNode->total = 0.0f;
 	startNode->id = startRef;
 	startNode->flags = BTS_GROUND_QUERY_NODE_CLOSED;
 	stack[nstack++] = startNode;
 
-	float bestPos[3];
+	float bestPos[3]{};
 	float bestDist = FLT_MAX;
-	btsGroundQueryNode* bestNode = 0;
+	btsGroundQueryNode* bestNode = nullptr;
 	btsGroundQueryVcopy(bestPos, startPos);
 
 	// Search constraints
-	float searchPos[3], searchRadSqr;
+	float searchPos[3]{};
+	float searchRadSqr = 0.0f;
 	btsGroundQueryVlerp(searchPos, startPos, endPos, 0.5f);
 	searchRadSqr = btsGroundQuerySqr(btsGroundQueryVdist(startPos, endPos)/2.0f + 0.001f);
 
-	float verts[BTS_GROUND_QUERY_VERTS_PER_POLYGON*3];
+	float verts[BTS_GROUND_QUERY_VERTS_PER_POLYGON*3]{};
 
 	while (nstack)
 	{
@@ -107,14 +107,15 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::moveAlongSurface(btsGroundQuery
 		// Get poly and tile.
 		// The API input has been checked already, skip checking internal data.
 		const btsGroundQueryPolyRef curRef = curNode->id;
-		const btsGroundQueryMeshTile* curTile = 0;
-		const btsGroundQueryPoly* curPoly = 0;
+		const btsGroundQueryMeshTile* curTile = nullptr;
+		const btsGroundQueryPoly* curPoly = nullptr;
 		m_nav->getTileAndPolyByRefUnsafe(curRef, &curTile, &curPoly);
 
 		// Collect vertices.
 		const int nverts = curPoly->vertCount;
 		for (int i = 0; i < nverts; ++i)
-			btsGroundQueryVcopy(&verts[i*3], &curTile->verts[curPoly->verts[i]*3]);
+			btsGroundQueryVcopy(btsGroundQueryTupleAt(verts, i, 3),
+				btsGroundQueryTupleAt(curTile->verts, curPoly->verts[i], 3));
 
 		// If target is inside the poly, stop search.
 		if (btsGroundQueryPointInPolygon(endPos, verts, nverts))
@@ -129,9 +130,9 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::moveAlongSurface(btsGroundQuery
 		{
 			const bool externalEdge = (curPoly->neis[j] & BTS_GROUND_QUERY_EXT_LINK) != 0;
 			// Find links to neighbours.
-			static const int MAX_NEIS = 8;
+			static constexpr int MAX_NEIS = 8;
 			int nneis = 0;
-			btsGroundQueryPolyRef neis[MAX_NEIS];
+			btsGroundQueryPolyRef neis[MAX_NEIS]{};
 
 			if (externalEdge)
 			{
@@ -143,8 +144,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::moveAlongSurface(btsGroundQuery
 					{
 						if (link->ref != 0)
 						{
-							const btsGroundQueryMeshTile* neiTile = 0;
-							const btsGroundQueryPoly* neiPoly = 0;
+							const btsGroundQueryMeshTile* neiTile = nullptr;
+							const btsGroundQueryPoly* neiPoly = nullptr;
 							m_nav->getTileAndPolyByRefUnsafe(link->ref, &neiTile, &neiPoly);
 							if (filter->passFilter(link->ref, neiTile, neiPoly))
 							{
@@ -169,9 +170,9 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::moveAlongSurface(btsGroundQuery
 			if (!nneis)
 			{
 				// Wall edge, calc distance.
-				const float* vj = &verts[j*3];
-				const float* vi = &verts[i*3];
-				float tseg;
+				const float* vj = btsGroundQueryTupleAt(verts, j, 3);
+				const float* vi = btsGroundQueryTupleAt(verts, i, 3);
+				float tseg = 0.0f;
 				const float distSqr = btsGroundQueryDistancePtSegSqr2D(endPos, vj, vi, tseg);
 				if (distSqr < bestDist)
 				{
@@ -196,21 +197,21 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::moveAlongSurface(btsGroundQuery
 					// Internal neighbours share the complete polygon edge. External links may expose
 					// only a clipped tile-border portal, so using the complete edge can admit a
 					// disconnected neighbour outside the movement search constraint.
-					const float* portalStart = &verts[j*3];
-					const float* portalEnd = &verts[i*3];
-					float left[3];
-					float right[3];
+					const float* portalStart = btsGroundQueryTupleAt(verts, j, 3);
+					const float* portalEnd = btsGroundQueryTupleAt(verts, i, 3);
+					float left[3]{};
+					float right[3]{};
 					if (externalEdge)
 					{
-						unsigned char fromType;
-						unsigned char toType;
+						unsigned char fromType = 0;
+						unsigned char toType = 0;
 						if (btsGroundQueryStatusFailed(
 								getPortalPoints(curRef, neis[k], left, right, fromType, toType)))
 							continue;
 						portalStart = left;
 						portalEnd = right;
 					}
-					float tseg;
+					float tseg = 0.0f;
 					float distSqr = btsGroundQueryDistancePtSegSqr2D(
 						searchPos, portalStart, portalEnd, tseg);
 					if (distSqr > searchRadSqr)
@@ -232,7 +233,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::moveAlongSurface(btsGroundQuery
 	if (bestNode)
 	{
 		// Reverse the path.
-		btsGroundQueryNode* prev = 0;
+		btsGroundQueryNode* prev = nullptr;
 		btsGroundQueryNode* node = bestNode;
 		do
 		{
@@ -271,14 +272,14 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::getPortalPoints(btsGroundQueryP
 {
 	btsGroundQueryAssert(m_nav);
 
-	const btsGroundQueryMeshTile* fromTile = 0;
-	const btsGroundQueryPoly* fromPoly = 0;
+	const btsGroundQueryMeshTile* fromTile = nullptr;
+	const btsGroundQueryPoly* fromPoly = nullptr;
 	if (btsGroundQueryStatusFailed(m_nav->getTileAndPolyByRef(from, &fromTile, &fromPoly)))
 		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
 	fromType = fromPoly->getType();
 
-	const btsGroundQueryMeshTile* toTile = 0;
-	const btsGroundQueryPoly* toPoly = 0;
+	const btsGroundQueryMeshTile* toTile = nullptr;
+	const btsGroundQueryPoly* toPoly = nullptr;
 	if (btsGroundQueryStatusFailed(m_nav->getTileAndPolyByRef(to, &toTile, &toPoly)))
 		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
 	toType = toPoly->getType();
@@ -292,7 +293,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::getPortalPoints(btsGroundQueryP
 										 float* left, float* right) const
 {
 	// Find the link that points to the 'to' polygon.
-	const btsGroundQueryLink* link = 0;
+	const btsGroundQueryLink* link = nullptr;
 	for (unsigned int i = fromPoly->firstLink; i != BTS_GROUND_QUERY_NULL_LINK; i = fromTile->links[i].next)
 	{
 		if (fromTile->links[i].ref == to)
@@ -313,8 +314,9 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::getPortalPoints(btsGroundQueryP
 			if (fromTile->links[i].ref == to)
 			{
 				const int v = fromTile->links[i].edge;
-				btsGroundQueryVcopy(left, &fromTile->verts[fromPoly->verts[v]*3]);
-				btsGroundQueryVcopy(right, &fromTile->verts[fromPoly->verts[v]*3]);
+				const float* vertex = btsGroundQueryTupleAt(fromTile->verts, fromPoly->verts[v], 3);
+				btsGroundQueryVcopy(left, vertex);
+				btsGroundQueryVcopy(right, vertex);
 				return BTS_GROUND_QUERY_SUCCESS;
 			}
 		}
@@ -328,8 +330,9 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::getPortalPoints(btsGroundQueryP
 			if (toTile->links[i].ref == from)
 			{
 				const int v = toTile->links[i].edge;
-				btsGroundQueryVcopy(left, &toTile->verts[toPoly->verts[v]*3]);
-				btsGroundQueryVcopy(right, &toTile->verts[toPoly->verts[v]*3]);
+				const float* vertex = btsGroundQueryTupleAt(toTile->verts, toPoly->verts[v], 3);
+				btsGroundQueryVcopy(left, vertex);
+				btsGroundQueryVcopy(right, vertex);
 				return BTS_GROUND_QUERY_SUCCESS;
 			}
 		}
@@ -339,8 +342,10 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::getPortalPoints(btsGroundQueryP
 	// Find portal vertices.
 	const int v0 = fromPoly->verts[link->edge];
 	const int v1 = fromPoly->verts[(link->edge+1) % static_cast<int>(fromPoly->vertCount)];
-	btsGroundQueryVcopy(left, &fromTile->verts[v0*3]);
-	btsGroundQueryVcopy(right, &fromTile->verts[v1*3]);
+	const float* portalStart = btsGroundQueryTupleAt(fromTile->verts, v0, 3);
+	const float* portalEnd = btsGroundQueryTupleAt(fromTile->verts, v1, 3);
+	btsGroundQueryVcopy(left, portalStart);
+	btsGroundQueryVcopy(right, portalEnd);
 
 	// If the link is at tile boundary, btsGroundQueryClamp the vertices to
 	// the link width.
@@ -350,10 +355,10 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::getPortalPoints(btsGroundQueryP
 		if (link->bmin != 0 || link->bmax != 255)
 		{
 			const float s = 1.0f/255.0f;
-			const float tmin = link->bmin*s;
-			const float tmax = link->bmax*s;
-			btsGroundQueryVlerp(left, &fromTile->verts[v0*3], &fromTile->verts[v1*3], tmin);
-			btsGroundQueryVlerp(right, &fromTile->verts[v0*3], &fromTile->verts[v1*3], tmax);
+			const float tmin = static_cast<float>(link->bmin)*s;
+			const float tmax = static_cast<float>(link->bmax)*s;
+			btsGroundQueryVlerp(left, portalStart, portalEnd, tmin);
+			btsGroundQueryVlerp(right, portalStart, portalEnd, tmax);
 		}
 	}
 
@@ -363,8 +368,10 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::getPortalPoints(btsGroundQueryP
 // Returns edge mid point between two polygons.
 btsGroundQueryStatus btsGroundQueryNavMeshQuery::getEdgeMidPoint(btsGroundQueryPolyRef from, btsGroundQueryPolyRef to, float* mid) const
 {
-	float left[3], right[3];
-	unsigned char fromType, toType;
+	float left[3]{};
+	float right[3]{};
+	unsigned char fromType = 0;
+	unsigned char toType = 0;
 	if (btsGroundQueryStatusFailed(getPortalPoints(from, to, left,right, fromType, toType)))
 		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
 	mid[0] = (left[0]+right[0])*0.5f;
@@ -377,7 +384,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::getEdgeMidPoint(btsGroundQueryP
 										 btsGroundQueryPolyRef to, const btsGroundQueryPoly* toPoly, const btsGroundQueryMeshTile* toTile,
 										 float* mid) const
 {
-	float left[3], right[3];
+	float left[3]{};
+	float right[3]{};
 	if (btsGroundQueryStatusFailed(getPortalPoints(from, fromPoly, fromTile, to, toPoly, toTile, left, right)))
 		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
 	mid[0] = (left[0]+right[0])*0.5f;

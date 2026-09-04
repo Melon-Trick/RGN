@@ -1,5 +1,8 @@
 #include <beyond_the_stars/navigation/navigation.h>
 
+#include "ground_query_allocation.h"
+#include "ground_query_mesh_builder.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -12,6 +15,55 @@ bool require(bool condition, const char* message) {
     if (!condition)
         std::cerr << message << '\n';
     return condition;
+}
+
+void* rejectTemporaryAllocation(std::size_t size, btsGroundQueryAllocHint hint) {
+    // NOLINTNEXTLINE(cppcoreguidelines-no-malloc): callback must match the kernel allocator ABI.
+    return hint == BTS_GROUND_QUERY_ALLOC_TEMP ? nullptr : std::malloc(size);
+}
+
+void releaseTestAllocation(void* memory) {
+    // NOLINTNEXTLINE(cppcoreguidelines-no-malloc): callback releases memory from the matching ABI.
+    std::free(memory);
+}
+
+bool rejectsBoundingVolumeAllocationFailure() {
+    const unsigned short vertices[] = {0, 0, 0, 4, 0, 0, 0, 0, 4};
+    const unsigned short polygons[] = {0, 1, 2, 0, 0, 0};
+    const unsigned short flags[] = {1};
+    const unsigned char areas[] = {0};
+    btsGroundQueryNavMeshCreateParams parameters{};
+    parameters.verts = vertices;
+    parameters.vertCount = 3;
+    parameters.polys = polygons;
+    parameters.polyFlags = flags;
+    parameters.polyAreas = areas;
+    parameters.polyCount = 1;
+    parameters.nvp = 3;
+    parameters.bmin[0] = 0.0F;
+    parameters.bmin[1] = 0.0F;
+    parameters.bmin[2] = 0.0F;
+    parameters.bmax[0] = 4.0F;
+    parameters.bmax[1] = 1.0F;
+    parameters.bmax[2] = 4.0F;
+    parameters.walkableHeight = 2.0F;
+    parameters.walkableRadius = 0.5F;
+    parameters.walkableClimb = 0.5F;
+    parameters.cs = 1.0F;
+    parameters.ch = 1.0F;
+    parameters.buildBvTree = true;
+
+    unsigned char sentinel = 0;
+    unsigned char* data = &sentinel;
+    int dataSize = -1;
+    btsGroundQueryAllocSetCustom(rejectTemporaryAllocation, releaseTestAllocation);
+    const btsGroundQueryNavMeshDataStatus status =
+        btsGroundQueryCreateNavMeshData(&parameters, &data, &dataSize);
+    btsGroundQueryAllocSetCustom(nullptr, nullptr);
+    if (data && data != &sentinel)
+        btsGroundQueryFree(data);
+    return status == BTS_GROUND_QUERY_NAVMESH_DATA_ALLOCATION_FAILURE
+        && data == nullptr && dataSize == 0;
 }
 
 void appendHorizontalQuad(std::vector<beyond_the_stars::Triangle>& triangles,
@@ -40,6 +92,8 @@ void appendHorizontalQuad(std::vector<beyond_the_stars::Triangle>& triangles,
 int main() {
     using namespace beyond_the_stars;
     bool ok = true;
+    ok &= require(rejectsBoundingVolumeAllocationFailure(),
+                  "Ground tile serialization must report a rejected BV-tree allocation");
     TriangleSoup floor({
         {{-4.0F, -4.0F, 0.0F}, {4.0F, 4.0F, 0.0F}, {-4.0F, 4.0F, 0.0F}},
         {{-4.0F, -4.0F, 0.0F}, {4.0F, -4.0F, 0.0F}, {4.0F, 4.0F, 0.0F}},

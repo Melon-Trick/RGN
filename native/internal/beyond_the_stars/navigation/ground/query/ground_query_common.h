@@ -44,6 +44,15 @@ template<class T> void btsGroundQueryIgnoreUnused(const T&) { }
 ///  @param[in,out]	b	Value B
 template<class T> inline void btsGroundQuerySwap(T& a, T& b) { T t = a; a = b; b = t; }
 
+/// Returns the first element of a fixed-width tuple in a validated flat array.
+/// Indices and widths must be non-negative; public entry points validate them
+/// before the numerical kernel uses this helper.
+template<class T, class Index, class Width>
+inline T* btsGroundQueryTupleAt(T* values, const Index index, const Width width)
+{
+	return values + static_cast<size_t>(index) * static_cast<size_t>(width);
+}
+
 /// Returns the minimum of two values.
 ///  @param[in]		a	Value A
 ///  @param[in]		b	Value B

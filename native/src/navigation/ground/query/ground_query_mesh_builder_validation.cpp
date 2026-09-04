@@ -51,7 +51,7 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryValidateNavMeshCreateParams(
 {
 	if (!outData || !outDataSize)
 		return BTS_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER;
-	*outData = 0;
+	*outData = nullptr;
 	*outDataSize = 0;
 	if (!params)
 		return BTS_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER;
@@ -99,7 +99,9 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryValidateNavMeshCreateParams(
 	size_t uniqueDetailVertexCount = 0;
 	for (int polygonIndex = 0; polygonIndex < params->polyCount; ++polygonIndex)
 	{
-		const unsigned short* polygon = &params->polys[polygonIndex * params->nvp * 2];
+		const size_t polygonOffset = static_cast<size_t>(polygonIndex)
+			* static_cast<size_t>(params->nvp) * 2u;
+		const unsigned short* polygon = &params->polys[polygonOffset];
 		int polygonVertexCount = 0;
 		for (int vertexIndex = 0; vertexIndex < params->nvp; ++vertexIndex)
 		{
@@ -114,10 +116,11 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryValidateNavMeshCreateParams(
 		if (!params->detailMeshes)
 			continue;
 
-		const size_t detailVertexBase = params->detailMeshes[polygonIndex * 4];
-		const size_t detailVertexCount = params->detailMeshes[polygonIndex * 4 + 1];
-		const size_t detailTriangleBase = params->detailMeshes[polygonIndex * 4 + 2];
-		const size_t detailTriangleCount = params->detailMeshes[polygonIndex * 4 + 3];
+		const size_t detailOffset = static_cast<size_t>(polygonIndex) * 4u;
+		const size_t detailVertexBase = params->detailMeshes[detailOffset];
+		const size_t detailVertexCount = params->detailMeshes[detailOffset + 1u];
+		const size_t detailTriangleBase = params->detailMeshes[detailOffset + 2u];
+		const size_t detailTriangleCount = params->detailMeshes[detailOffset + 3u];
 		if (detailVertexCount < static_cast<size_t>(polygonVertexCount)
 			|| detailVertexBase + detailVertexCount > static_cast<size_t>(params->detailVertsCount)
 			|| detailTriangleBase + detailTriangleCount > static_cast<size_t>(params->detailTriCount))
@@ -129,7 +132,8 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryValidateNavMeshCreateParams(
 
 	for (int connectionIndex = 0; connectionIndex < params->offMeshConCount; ++connectionIndex)
 	{
-		const float* endpoints = &params->offMeshConVerts[connectionIndex * 6];
+		const float* endpoints =
+			&params->offMeshConVerts[static_cast<size_t>(connectionIndex) * 6u];
 		if (!finiteVector3(endpoints) || !finiteVector3(endpoints + 3)
 			|| !std::isfinite(params->offMeshConRad[connectionIndex])
 			|| params->offMeshConRad[connectionIndex] < 0.0f)
