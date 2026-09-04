@@ -22,6 +22,11 @@ if(PROJECT_IS_TOP_LEVEL)
                 "${CMAKE_CURRENT_SOURCE_DIR}/tools/config/audit_numeric_defaults.py")
         set_tests_properties(beyond-the-stars.numeric-default-baseline PROPERTIES
             LABELS "architecture;configuration")
+        add_test(NAME beyond-the-stars.production-debt-contract
+            COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tools/lint/check_production_debt.py")
+        set_tests_properties(beyond-the-stars.production-debt-contract PROPERTIES
+            LABELS "architecture;quality")
     endif()
 endif()
 set(BEYONDTHESTARS_NATIVE_STANDALONE ${PROJECT_IS_TOP_LEVEL})

@@ -13,6 +13,9 @@
 /platforms/minecraft/**/logs/
 /test/artifacts/
 /tools/rerun/bin/
+/tools/profiling/.cache/
+__pycache__/
+*.py[cod]
 /test/benchmarks/results/
 
 # CMake user state

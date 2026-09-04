@@ -1,0 +1,9 @@
+# name|repository|ref|commit
+FlameGraph|https://github.com/brendangregg/FlameGraph.git|d9fcc272b6a08c3e3e5b7919040f0ab5f8952d65|d9fcc272b6a08c3e3e5b7919040f0ab5f8952d65
+Tracy|https://github.com/wolfpld/tracy.git|v0.13.1|05cceee0df3b8d7c6fa87e9638af311dbabc63cb
+heaptrack|https://github.com/KDE/heaptrack.git|v1.3.0|994301d7388960148b2dd2227b62b5a78945d7a7
+Bloaty|https://github.com/google/bloaty.git|v1.1|87082741b1cc0a97cd84bd17cd4ee41d70a42fc6
+include-what-you-use|https://github.com/include-what-you-use/include-what-you-use.git|0.26|01a091d16b3dedb808db21f32ed3e761737a3691
+GoogleBenchmark|https://github.com/google/benchmark.git|v1.9.5|192ef10025eb2c4cdd392bc502f0c852196baa48
+Samply|https://github.com/mstange/samply.git|samply-v0.13.1|da75c28f367454c621e690eeb4e44ec2ebb29a78
+Hotspot|https://github.com/KDAB/hotspot.git|v1.6.0|b0b3c64725abacb1a1966afe5fabe18fd0f84a1b
