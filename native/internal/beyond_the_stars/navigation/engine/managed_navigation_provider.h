@@ -38,8 +38,19 @@ public:
     [[nodiscard]] const NavigationRegionPolicy& policy() const noexcept;
 
 private:
-    struct CacheKey;
-    struct CacheEntry;
+    struct CacheKey {
+        Vec3 start{};
+        Vec3 goal{};
+        QueryPathPolicy policy;
+
+        bool operator==(const CacheKey&) const noexcept = default;
+    };
+
+    struct CacheEntry {
+        CacheKey key;
+        Aabb queryBounds{};
+        PathResult result;
+    };
 
     [[nodiscard]] bool compatible(const QueryOptions& options) const noexcept;
     [[nodiscard]] bool cacheable(const QueryOptions& options) const noexcept;

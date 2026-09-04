@@ -40,20 +40,6 @@ Aabb pathBounds(const Path& path, Vec3 start, Vec3 goal) noexcept {
 
 } // namespace
 
-struct ManagedNavigationProvider::CacheKey {
-    Vec3 start{};
-    Vec3 goal{};
-    QueryPathPolicy policy;
-
-    bool operator==(const CacheKey&) const noexcept = default;
-};
-
-struct ManagedNavigationProvider::CacheEntry {
-    CacheKey key;
-    Aabb queryBounds{};
-    PathResult result;
-};
-
 ManagedNavigationProvider::~ManagedNavigationProvider() = default;
 
 ManagedNavigationProvider::ManagedNavigationProvider(
