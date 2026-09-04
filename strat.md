@@ -414,8 +414,10 @@ corridor ; une violation durable remonte au replanificateur.
 ### Refaire derrière les contrats existants
 
 1. **Ground streaming** : portails de couture N-vers-N, références stables et oracle d'équivalence
-   streamé/monolithique. La limite locale `maximumPortalsPerSeam = 2` doit disparaître ou être justifiée
-   mathématiquement et configurable.
+   streamé/monolithique. Le plafond de deux portails est supprimé : les intersections de polygones
+   avec la frontière commune déterminent désormais les passages, sans raccordement par proximité.
+   Restent les références stables après édition locale et les portails continus pour éviter les
+   détours imposés par leurs points médians ; l'équivalence de longueur n'est pas acquise.
 2. **Corridor Ground** : objet canonique `polygons + ordered portals + clearance + actions`, validé
    avant tout funnel ou lissage.
 3. **Motion** : `TrajectoryConstraint` et `MotionPlan` multi-domain, enveloppe de vitesse, actions et
@@ -533,6 +535,30 @@ raccordement des trous et publication transactionnelle. Son contrat est porté p
 `ground_builder_contours_internal.h` et `btsGroundBuildBuildContours`; les régressions dédiées sont
 dans `ground_contour_tests.cpp`. Ce lot concerne la correction et la gestion des allocations; il
 ne démontre aucun gain de latence ni l'achèvement des étapes produit ci-dessous.
+
+Le lot coutures remplace le plafond de deux raccords et le fallback de proximité par des intervalles
+de largeur positive sur la frontière commune. La condition de hauteur est
+`|zA(t) - zB(t)| <= maximumClimb`, avec interpolation linéaire sur chaque intervalle et vérification
+des projections sur les deux providers. Les contacts ponctuels et les trous sans surface ne créent
+pas de raccord. Les voisins sont recherchés par coordonnées triées (O(T log T)), puis les
+intersections compatibles sont conservées sans quota arbitraire par couture.
+
+Les régressions `ground_streaming_tests.cpp` comparent la connectivité au build monolithique : trois
+passages séparés, couture Y en coordonnées négatives, trois étages superposés, trou d'un bloc, dans
+les deux sens, et absence de connexion entre passages/étages indépendants. L'ancien code perdait le
+passage central des trois premières scènes et traversait à tort le trou de la dernière. Une
+synchronisation identique conserve maintenant le graphe, la révision et le chemin sans publication.
+Elle partitionne encore la géométrie : ce n'est pas encore le rejet O(1) par révision hôte.
+
+Ce lot ne termine pas le corridor canonique : les raccords restent ponctuels, le snapshot de debug
+sert encore à extraire les polygones, et une édition locale reconstruit encore toute la topologie
+des portails. La stabilité des références lors des remplacements/affinages et l'équivalence de
+qualité streamé/monolithique restent à prouver. Aucun gain de temps n'est revendiqué ici.
+
+Validation du lot sous WSL : suites Ground, streaming, contours et contrat de dette réussies ;
+clang-tidy 18 sans diagnostic utilisateur sur les trois unités modifiées ; format clang-format 22
+vérifié. Valgrind sur `ground-streaming` : zéro erreur, zéro octet restant, 12 409 allocations et
+libérations. Ce périmètre ne remplace ni une validation Minecraft en jeu ni un passage Windows/CI.
 
 `TrajectoryConstraint`, `MotionPlan` exposé de bout en bout et la migration physique vers les cinq
 packages restent à réaliser. Les huit sources d'outils du manifeste

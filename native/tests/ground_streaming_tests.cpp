@@ -38,11 +38,100 @@ std::vector<beyond_the_stars::Triangle> floorGeometry() {
     return triangles;
 }
 
+bool seamMatchesMonolithic(bool rotated, float offset, bool stacked, bool gap) {
+    using namespace beyond_the_stars;
+    std::vector<Triangle> triangles;
+    const int passageCount = gap ? 1 : 3;
+    for (int passage = 0; passage < passageCount; ++passage) {
+        const float height = stacked ? static_cast<float>(passage * 4) : 0.0F;
+        const int begin = stacked ? 2 : passage * 5 + 1;
+        for (int x = 0; x < 32; ++x) {
+            if (gap && x == 15)
+                continue;
+            for (int y = begin; y < begin + 3; ++y) {
+                appendQuad(triangles,
+                           offset + static_cast<float>(rotated ? y : x),
+                           offset + static_cast<float>(rotated ? x : y),
+                           height);
+            }
+        }
+    }
+    TriangleSoup geometry(triangles);
+    GroundBuildSettings build;
+    build.cellSize = 0.25F;
+    build.cellHeight = 0.2F;
+    build.agentRadius = 0.25F;
+    build.minimumRegionSize = 1;
+    build.mergedRegionSize = 4;
+    build.maximumGeneratedLinks = 0;
+    GroundStreamingSettings settings;
+    settings.tileSize = 16.0F;
+    settings.tileBorder = 1.0F;
+    settings.coarseCellScale = 1.0F;
+    settings.asynchronousRefinement = false;
+    const Aabb bounds{
+        {offset, offset, -1.0F},
+        {offset + (rotated ? 16.0F : 32.0F), offset + (rotated ? 32.0F : 16.0F), 12.0F}};
+    GroundNavigationProvider monolithic;
+    GroundNavigationStream stream;
+    if (!monolithic.build(geometry, bounds, build)
+        || !stream.synchronize(geometry, bounds, build, settings))
+        return false;
+    bool ok = true;
+    for (int passage = 0; passage < passageCount; ++passage) {
+        const float tangent = stacked ? 3.5F : static_cast<float>(passage * 5) + 2.5F;
+        const float height = stacked ? static_cast<float>(passage * 4) : 0.0F;
+        const Vec3 start{
+            offset + (rotated ? tangent : 2.0F), offset + (rotated ? 2.0F : tangent), height};
+        const Vec3 goal{
+            offset + (rotated ? tangent : 30.0F), offset + (rotated ? 30.0F : tangent), height};
+        for (int reverse = 0; reverse < 2; ++reverse) {
+            const auto reference =
+                monolithic.findPath(reverse == 0 ? start : goal, reverse == 0 ? goal : start);
+            const auto actual =
+                stream.findPath(reverse == 0 ? start : goal, reverse == 0 ? goal : start);
+            const bool referenceReached = reference.status == PathStatus::success;
+            const bool reached = actual.status == PathStatus::success;
+            const bool matches = referenceReached == !gap && reached == referenceReached;
+            if (!matches)
+                std::cerr << "Seam mismatch passage=" << passage << " rotated=" << rotated
+                          << " stacked=" << stacked << " gap=" << gap << " reverse=" << reverse
+                          << " reference=" << static_cast<int>(reference.status)
+                          << " streamed=" << static_cast<int>(actual.status) << '\n';
+            ok &= matches;
+        }
+        for (int other = 0; other < passageCount; ++other) {
+            if (other == passage)
+                continue;
+            Vec3 disconnectedGoal = goal;
+            if (stacked) {
+                disconnectedGoal.z = static_cast<float>(other * 4);
+            } else {
+                auto& coordinate = rotated ? disconnectedGoal.x : disconnectedGoal.y;
+                coordinate = offset + static_cast<float>(other * 5) + 2.5F;
+            }
+            ok &= require(monolithic.findPath(start, disconnectedGoal).status != PathStatus::success
+                              && stream.findPath(start, disconnectedGoal).status
+                                     != PathStatus::success,
+                          "a seam must not connect independent passages or stacked floors");
+        }
+    }
+    return ok;
+}
+
 } // namespace
 
 int main() {
     using namespace beyond_the_stars;
     bool ok = true;
+    ok &= require(seamMatchesMonolithic(false, 0.0F, false, false),
+                  "X seam must retain all passages");
+    ok &= require(seamMatchesMonolithic(true, -32.0F, false, false),
+                  "Y seam must retain all passages at negative coordinates");
+    ok &= require(seamMatchesMonolithic(false, 0.0F, true, false),
+                  "Seam must retain every stacked floor");
+    ok &= require(seamMatchesMonolithic(false, 0.0F, false, true),
+                  "Seam must not bridge absent walkable geometry");
     auto triangles = floorGeometry();
     TriangleSoup geometry(triangles);
 
@@ -101,8 +190,17 @@ int main() {
 
     const GroundStreamingUpdate warm = stream.synchronize(geometry, bounds, build, streaming);
     ok &= require(warm && warm.rebuiltTileCount == 0
-                      && warm.unchangedTileCount == cold.activeTileCount,
+                      && warm.unchangedTileCount == cold.activeTileCount
+                      && warm.revision == cold.revision && warm.publicationNanoseconds == 0,
                   "an identical snapshot must reuse every native tile");
+    const PathResult warmPath = stream.findPath({1.0F, 1.0F, 0.0F}, {31.0F, 31.0F, 0.0F});
+    ok &= require(warmPath
+                      && std::ranges::equal(path.path.points,
+                                            warmPath.path.points,
+                                            [](const auto& first, const auto& second) {
+                                                return first.position == second.position;
+                                            }),
+                  "an unchanged snapshot must preserve the executable path");
 
     triangles.front().a.z = 0.05F;
     TriangleSoup changed(std::move(triangles));

@@ -275,6 +275,21 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
                 dirty.push_back(std::move(tile));
             }
         }
+        if (dirty.empty() && removals.empty()
+            && implementation_->publishedRevision.load(std::memory_order_acquire) != 0U) {
+            // Geometry/settings identities already match. Preserve the graph and route revision;
+            // reissuing portal IDs here would invalidate consumers without any navigation change.
+            implementation_->streamingSettings = streamingSettings;
+            update.activeTileCount = static_cast<std::size_t>(
+                std::ranges::count_if(implementation_->tiles, [](const auto& entry) {
+                    return static_cast<bool>(entry.second.provider);
+                }));
+            update.revision = implementation_->publishedRevision.load(std::memory_order_acquire);
+            update.status = GroundStreamingStatus::success;
+            update.message = "Ground streaming snapshot unchanged";
+            update.totalNanoseconds = elapsed(started);
+            return update;
+        }
     }
 
     const bool needsRefinement = streamingSettings.coarseCellScale > 1.0F;
