@@ -526,6 +526,24 @@ uniquement si elle retire un calcul redondant, jamais une capacité.
 
 ## Ordre d'exécution
 
+### État vérifié au 5 septembre 2026
+
+Le durcissement des kernels Ground est en cours. Le lot contours sépare traçage, simplification,
+raccordement des trous et publication transactionnelle. Son contrat est porté par
+`ground_builder_contours_internal.h` et `btsGroundBuildBuildContours`; les régressions dédiées sont
+dans `ground_contour_tests.cpp`. Ce lot concerne la correction et la gestion des allocations; il
+ne démontre aucun gain de latence ni l'achèvement des étapes produit ci-dessous.
+
+`TrajectoryConstraint`, `MotionPlan` exposé de bout en bout et la migration physique vers les cinq
+packages restent à réaliser. Les huit sources d'outils du manifeste
+`tools/profiling/analysis-tools.lock` sont présentes dans `tools/profiling/.cache/sources`.
+Clang-tidy, perf, Valgrind, heaptrack et Hotspot ont été localisés dans WSL. La récupération des
+sources de Tracy, Bloaty, Samply, IWYU et Google Benchmark ne vaut pas validation de leur compilation,
+de leur intégration ni de leur utilisation effective. Le passage à une stratégie optimisée reste
+conditionné aux preuves fonctionnelles et aux mesures décrites plus haut.
+
+### Séquence produit
+
 1. Corriger le raccordement Ground streamé encore divergent du build monolithique.
 2. Introduire `TrajectoryConstraint` et valider les courbes Ground contre leur corridor.
 3. Créer `MotionPlan` avec spans continus et transitions explicites, puis l'exposer en C++/C ABI/Java.

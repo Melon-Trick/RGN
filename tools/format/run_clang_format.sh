@@ -49,7 +49,8 @@ mapfile -t sources < <(
             '*.c' '*.cc' '*.cpp' '*.h' '*.hpp' |
         awk '
             /^(native\/|test\/lab\/|test\/benchmarks\/|tools\/rerun\/src\/)/ &&
-            !/^native\/.*\/navigation\/(avoidance\/reciprocal|ground\/(build|query))\// &&
+            (!/^native\/.*\/navigation\/(avoidance\/reciprocal|ground\/(build|query))\// ||
+             /\/navigation\/ground\/build\/ground_builder_contours[^/]*\.(cpp|h)$/) &&
             !/^native\/include\/beyond_the_stars\/(configuration_defaults|navigation\/configuration\/navigation_defaults)\.h$/
         ' |
         sed "s#^#${repository_root}/#" |

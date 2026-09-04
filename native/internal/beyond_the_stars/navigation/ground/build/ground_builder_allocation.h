@@ -102,8 +102,8 @@ class btsGroundBuildVectorBase
 	btsGroundBuildSizeType m_cap;
 	T* m_data;
 	// Constructs a T at the give address with either the copy constructor or the default.
-	static void construct(T* p, const T& v) { ::new(btsGroundBuildNewTag(), (void*)p) T(v); }
-	static void construct(T* p) { ::new(btsGroundBuildNewTag(), (void*)p) T; }
+	static void construct(T* p, const T& v) { ::new(btsGroundBuildNewTag(), static_cast<void*>(p)) T(v); }
+	static void construct(T* p) { ::new(btsGroundBuildNewTag(), static_cast<void*>(p)) T; }
 	static void construct_range(T* begin, T* end);
 	static void construct_range(T* begin, T* end, const T& value);
 	static void copy_range(T* dst, const T* begin, const T* end);
@@ -117,15 +117,17 @@ class btsGroundBuildVectorBase
 	typedef btsGroundBuildSizeType size_type;
 	typedef T value_type;
 
-	btsGroundBuildVectorBase() : m_size(0), m_cap(0), m_data(0) {}
+	btsGroundBuildVectorBase() : m_size(0), m_cap(0), m_data(nullptr) {}
 	btsGroundBuildVectorBase(const btsGroundBuildVectorBase<T, H>& other) : m_size(0), m_cap(0), m_data(0) { assign(other.begin(), other.end()); }
 	explicit btsGroundBuildVectorBase(btsGroundBuildSizeType count) : m_size(0), m_cap(0), m_data(0) { resize(count); }
 	btsGroundBuildVectorBase(btsGroundBuildSizeType count, const T& value) : m_size(0), m_cap(0), m_data(0) { resize(count, value); }
 	btsGroundBuildVectorBase(const T* begin, const T* end) : m_size(0), m_cap(0), m_data(0) { assign(begin, end); }
 	~btsGroundBuildVectorBase() { destroy_range(0, m_size); btsGroundBuildFree(m_data); }
+	btsGroundBuildVectorBase(btsGroundBuildVectorBase&&) = delete;
+	btsGroundBuildVectorBase& operator=(btsGroundBuildVectorBase&&) = delete;
 
 	// Unlike in std::vector, we return a bool to indicate whether the alloc was successful.
-	bool reserve(btsGroundBuildSizeType size);
+	bool reserve(btsGroundBuildSizeType count);
 
 	void assign(btsGroundBuildSizeType count, const T& value) { clear(); resize(count, value); }
 	void assign(const T* begin, const T* end);
@@ -142,8 +144,8 @@ class btsGroundBuildVectorBase
 	btsGroundBuildSizeType capacity() const { return m_cap; }
 	bool empty() const { return size() == 0; }
 
-	const T& operator[](btsGroundBuildSizeType i) const { btsGroundBuildAssert(i >= 0 && i < m_size); return m_data[i]; }
-	T& operator[](btsGroundBuildSizeType i) { btsGroundBuildAssert(i >= 0 && i < m_size); return m_data[i]; }
+	const T& operator[](btsGroundBuildSizeType i) const { const bool valid = i >= 0 && i < m_size; btsGroundBuildAssert(valid); return m_data[i]; }
+	T& operator[](btsGroundBuildSizeType i) { const bool valid = i >= 0 && i < m_size; btsGroundBuildAssert(valid); return m_data[i]; }
 
 	const T& front() const { btsGroundBuildAssert(m_size); return m_data[0]; }
 	T& front() { btsGroundBuildAssert(m_size); return m_data[0]; }
@@ -157,10 +159,10 @@ class btsGroundBuildVectorBase
 	const T* begin() const { return m_data; }
 	const T* end() const { return m_data + m_size; }
 
-	void swap(btsGroundBuildVectorBase<T, H>& other);
+	void swap(btsGroundBuildVectorBase<T, H>& other) noexcept;
 
 	// Explicitly deleted.
-	btsGroundBuildVectorBase& operator=(const btsGroundBuildVectorBase<T, H>& other);
+	btsGroundBuildVectorBase& operator=(const btsGroundBuildVectorBase<T, H>& other) = delete;
 };
 
 template<typename T, btsGroundBuildAllocHint H>
@@ -187,8 +189,9 @@ bool btsGroundBuildVectorBase<T, H>::reserve(btsGroundBuildSizeType count)
 template <typename T, btsGroundBuildAllocHint H>
 T* btsGroundBuildVectorBase<T, H>::allocate_and_copy(btsGroundBuildSizeType size)
 {
-	btsGroundBuildAssert(BTS_GROUND_BUILD_SIZE_MAX / static_cast<btsGroundBuildSizeType>(sizeof(T)) >= size);
-	T* new_data = static_cast<T*>(btsGroundBuildAlloc(sizeof(T) * size, H));
+	if (size < 0 || size > BTS_GROUND_BUILD_SIZE_MAX / static_cast<btsGroundBuildSizeType>(sizeof(T)))
+		return nullptr;
+	T* new_data = static_cast<T*>(btsGroundBuildAlloc(sizeof(T) * static_cast<size_t>(size), H));
 	if (new_data)
 	{
 		copy_range(new_data, m_data, m_data + m_size);
@@ -285,7 +288,7 @@ void btsGroundBuildVectorBase<T, H>::resize_impl(btsGroundBuildSizeType size, co
 }
 
 template <typename T, btsGroundBuildAllocHint H>
-void btsGroundBuildVectorBase<T, H>::swap(btsGroundBuildVectorBase<T, H>& other)
+void btsGroundBuildVectorBase<T, H>::swap(btsGroundBuildVectorBase<T, H>& other) noexcept
 {
 	using std::swap;
 	swap(m_cap, other.m_cap);
@@ -342,6 +345,10 @@ public:
 	btsGroundBuildTempVector(btsGroundBuildSizeType size, const T& value) : Base(size, value) {}
 	btsGroundBuildTempVector(const btsGroundBuildTempVector<T>& other) : Base(other) {}
 	btsGroundBuildTempVector(const T* begin, const T* end) : Base(begin, end) {}
+	~btsGroundBuildTempVector() = default;
+	btsGroundBuildTempVector& operator=(const btsGroundBuildTempVector&) = delete;
+	btsGroundBuildTempVector(btsGroundBuildTempVector&&) = delete;
+	btsGroundBuildTempVector& operator=(btsGroundBuildTempVector&&) = delete;
 };
 
 template <typename T>
@@ -354,6 +361,10 @@ public:
 	btsGroundBuildPermVector(btsGroundBuildSizeType size, const T& value) : Base(size, value) {}
 	btsGroundBuildPermVector(const btsGroundBuildPermVector<T>& other) : Base(other) {}
 	btsGroundBuildPermVector(const T* begin, const T* end) : Base(begin, end) {}
+	~btsGroundBuildPermVector() = default;
+	btsGroundBuildPermVector& operator=(const btsGroundBuildPermVector&) = delete;
+	btsGroundBuildPermVector(btsGroundBuildPermVector&&) = delete;
+	btsGroundBuildPermVector& operator=(btsGroundBuildPermVector&&) = delete;
 };
 
 /// A simple helper class used to delete an array when it goes out of scope.

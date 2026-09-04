@@ -1,0 +1,2 @@
+# Only the migrated contour contract currently uses the owned formatting contract.
+!ground_builder_contours_internal.h

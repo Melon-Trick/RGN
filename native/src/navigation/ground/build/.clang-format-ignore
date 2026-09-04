@@ -1,0 +1,2 @@
+# Only migrated contour stages currently use the owned formatting contract.
+!ground_builder_contours*.cpp

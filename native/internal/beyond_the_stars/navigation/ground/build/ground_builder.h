@@ -1241,8 +1241,8 @@ inline void btsGroundBuildSetCon(btsGroundBuildCompactSpan& span, int direction,
 {
 	const unsigned int shift = static_cast<unsigned int>(direction) * 6U;
 	const unsigned int con = span.con;
-	span.con = (con & ~(0x3FU << shift))
-		| ((static_cast<unsigned int>(neighborIndex) & 0x3FU) << shift);
+	span.con = ((con & ~(0x3FU << shift))
+		| ((static_cast<unsigned int>(neighborIndex) & 0x3FU) << shift)) & 0x00FFFFFFU;
 }
 
 /// Gets neighbor connection data for the specified direction.
@@ -1310,9 +1310,12 @@ bool btsGroundBuildBuildHeightfieldLayers(btsGroundBuildContext* ctx, const btsG
 /// 							the original raw contour. [Limit: >=0] [Units: wu]
 /// @param[in]		maxEdgeLen	The maximum allowed length for contour edges along the border of the mesh. 
 /// 							[Limit: >=0] [Units: vx]
-/// @param[out]		cset		The resulting contour set. (Must be pre-allocated.)
+/// @param[out]		cset		The resulting contour set. Must initially own no contours.
 /// @param[in]		buildFlags	The build flags. (See: #btsGroundBuildBuildContoursFlags)
 /// @returns True if the operation completed successfully.
+/// Failure leaves cset unchanged and releases all partial allocations. A broken trace, a failed
+/// hole bridge, or allocation exhaustion returns false; no incomplete contour set is published.
+/// The caller must provide exclusive access to the field, context and destination during the build.
 bool btsGroundBuildBuildContours(btsGroundBuildContext* ctx, const btsGroundBuildCompactHeightfield& chf,
 					 float maxError, int maxEdgeLen,
 					 btsGroundBuildContourSet& cset, int buildFlags = BTS_GROUND_BUILD_CONTOUR_TESS_WALL_EDGES);

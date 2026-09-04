@@ -151,6 +151,9 @@ if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
     target_include_directories(beyond-the-stars.ground PRIVATE
         "${PROJECT_SOURCE_DIR}/native/internal/beyond_the_stars/navigation/ground/query")
     beyond_the_stars_native_test(beyond-the-stars.ground-streaming ground_streaming_tests.cpp)
+    beyond_the_stars_native_test(beyond-the-stars.ground-contours ground_contour_tests.cpp)
+    target_include_directories(beyond-the-stars.ground-contours PRIVATE
+        "${PROJECT_SOURCE_DIR}/native/internal/beyond_the_stars/navigation/ground/build")
 endif()
 
 bts_enable_directory_owned_warnings()
