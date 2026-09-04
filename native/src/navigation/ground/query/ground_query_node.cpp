@@ -153,12 +153,12 @@ btsGroundQueryNode* btsGroundQueryNodePool::getNode(btsGroundQueryPolyRef id, un
 
 	// Init node
 	node = &m_nodes[i];
-	node->pidx = 0;
+	node->setParentIndex(0);
 	node->cost = 0.0f;
 	node->total = 0.0f;
 	node->id = id;
 	node->state = static_cast<unsigned int>(state) & 0x03u;
-	node->flags = 0;
+	node->setFlags(0);
 
 	m_next[i] = m_first[bucket];
 	m_first[bucket] = i;

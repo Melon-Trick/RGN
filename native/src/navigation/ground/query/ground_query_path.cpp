@@ -77,11 +77,11 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPath(btsGroundQueryPolyRef 
 
 	btsGroundQueryNode* startNode = m_nodePool->getNode(startRef);
 	btsGroundQueryVcopy(startNode->pos, startPos);
-	startNode->pidx = 0;
+	startNode->setParentIndex(0);
 	startNode->cost = 0;
 	startNode->total = btsGroundQueryVdist(startPos, endPos) * heuristicScale;
 	startNode->id = startRef;
-	startNode->flags = BTS_GROUND_QUERY_NODE_OPEN;
+	startNode->setFlags(BTS_GROUND_QUERY_NODE_OPEN);
 	m_openList->push(startNode);
 
 	btsGroundQueryNode* lastBestNode = startNode;
@@ -98,8 +98,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPath(btsGroundQueryPolyRef 
 
 		// Remove node from open list and put it in closed list.
 		btsGroundQueryNode* bestNode = m_openList->pop();
-		bestNode->flags &= ~BTS_GROUND_QUERY_NODE_OPEN;
-		bestNode->flags |= BTS_GROUND_QUERY_NODE_CLOSED;
+		bestNode->clearFlags(BTS_GROUND_QUERY_NODE_OPEN);
+		bestNode->addFlags(BTS_GROUND_QUERY_NODE_CLOSED);
 
 		// Reached the goal, stop searching.
 		if (bestNode->id == endRef)
@@ -203,9 +203,9 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPath(btsGroundQueryPolyRef 
 				continue;
 
 			// Add or update the node.
-			neighbourNode->pidx = m_nodePool->getNodeIdx(bestNode);
+			neighbourNode->setParentIndex(m_nodePool->getNodeIdx(bestNode));
 			neighbourNode->id = neighbourRef;
-			neighbourNode->flags = (neighbourNode->flags & ~BTS_GROUND_QUERY_NODE_CLOSED);
+			neighbourNode->clearFlags(BTS_GROUND_QUERY_NODE_CLOSED);
 			neighbourNode->cost = cost;
 			neighbourNode->total = total;
 
@@ -217,7 +217,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPath(btsGroundQueryPolyRef 
 			else
 			{
 				// Put the node in open list.
-				neighbourNode->flags |= BTS_GROUND_QUERY_NODE_OPEN;
+				neighbourNode->addFlags(BTS_GROUND_QUERY_NODE_OPEN);
 				m_openList->push(neighbourNode);
 			}
 

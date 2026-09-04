@@ -55,9 +55,9 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findLocalNeighbourhood(btsGroun
 	m_tinyNodePool->clear();
 
 	btsGroundQueryNode* startNode = m_tinyNodePool->getNode(startRef);
-	startNode->pidx = 0;
+	startNode->setParentIndex(0);
 	startNode->id = startRef;
-	startNode->flags = BTS_GROUND_QUERY_NODE_CLOSED;
+	startNode->setFlags(BTS_GROUND_QUERY_NODE_CLOSED);
 	stack[nstack++] = startNode;
 
 	const float radiusSqr = btsGroundQuerySqr(radius);
@@ -137,8 +137,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findLocalNeighbourhood(btsGroun
 
 			// Mark node visited, this is done before the overlap test so that
 			// we will not visit the poly again if the test fails.
-			neighbourNode->flags |= BTS_GROUND_QUERY_NODE_CLOSED;
-			neighbourNode->pidx = m_tinyNodePool->getNodeIdx(curNode);
+			neighbourNode->addFlags(BTS_GROUND_QUERY_NODE_CLOSED);
+			neighbourNode->setParentIndex(m_tinyNodePool->getNodeIdx(curNode));
 
 			// Check that the polygon does not collide with existing polygons.
 
@@ -230,7 +230,8 @@ static void insertInterval(btsGroundQuerySegInterval* ints, int& nints, const in
 	}
 	// Move current results.
 	if (nints-idx)
-		memmove(ints+idx+1, ints+idx, sizeof(btsGroundQuerySegInterval)*(nints-idx));
+		memmove(ints+idx+1, ints+idx,
+			sizeof(btsGroundQuerySegInterval) * static_cast<size_t>(nints-idx));
 	// Store
 	ints[idx].ref = ref;
 	ints[idx].tmin = tmin;
@@ -371,8 +372,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::getPolyWallSegments(btsGroundQu
 			const int imax = ints[k].tmin;
 			if (imin != imax)
 			{
-				const float tmin = imin/255.0f;
-				const float tmax = imax/255.0f;
+				const float tmin = static_cast<float>(imin)/255.0f;
+				const float tmax = static_cast<float>(imax)/255.0f;
 				if (n < maxSegments)
 				{
 					float* seg = &segmentVerts[n*6];

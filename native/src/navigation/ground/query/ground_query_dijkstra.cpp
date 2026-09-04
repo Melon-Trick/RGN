@@ -53,11 +53,11 @@ btsGroundQueryStatus btsGroundQueryRunDijkstra(const btsGroundQueryNavMesh* nav,
 	openList->clear();
 	btsGroundQueryNode* startNode = nodePool->getNode(startRef);
 	btsGroundQueryVcopy(startNode->pos, center);
-	startNode->pidx = 0;
+	startNode->setParentIndex(0);
 	startNode->cost = 0;
 	startNode->total = 0;
 	startNode->id = startRef;
-	startNode->flags = BTS_GROUND_QUERY_NODE_OPEN;
+	startNode->setFlags(BTS_GROUND_QUERY_NODE_OPEN);
 	openList->push(startNode);
 
 	btsGroundQueryStatus status = BTS_GROUND_QUERY_SUCCESS;
@@ -65,8 +65,8 @@ btsGroundQueryStatus btsGroundQueryRunDijkstra(const btsGroundQueryNavMesh* nav,
 	while (!openList->empty())
 	{
 		btsGroundQueryNode* bestNode = openList->pop();
-		bestNode->flags &= ~BTS_GROUND_QUERY_NODE_OPEN;
-		bestNode->flags |= BTS_GROUND_QUERY_NODE_CLOSED;
+		bestNode->clearFlags(BTS_GROUND_QUERY_NODE_OPEN);
+		bestNode->addFlags(BTS_GROUND_QUERY_NODE_CLOSED);
 		const btsGroundQueryPolyRef bestRef = bestNode->id;
 		const btsGroundQueryMeshTile* bestTile = 0;
 		const btsGroundQueryPoly* bestPoly = 0;
@@ -133,13 +133,13 @@ btsGroundQueryStatus btsGroundQueryRunDijkstra(const btsGroundQueryNavMesh* nav,
 				&& total >= neighbourNode->total)
 				continue;
 			neighbourNode->id = neighbourRef;
-			neighbourNode->pidx = nodePool->getNodeIdx(bestNode);
+			neighbourNode->setParentIndex(nodePool->getNodeIdx(bestNode));
 			neighbourNode->total = total;
 			if (neighbourNode->flags & BTS_GROUND_QUERY_NODE_OPEN)
 				openList->modify(neighbourNode);
 			else
 			{
-				neighbourNode->flags = BTS_GROUND_QUERY_NODE_OPEN;
+				neighbourNode->setFlags(BTS_GROUND_QUERY_NODE_OPEN);
 				openList->push(neighbourNode);
 			}
 		}
@@ -239,7 +239,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPolysAroundShape(btsGroundQ
 	float centerPos[3] = {0,0,0};
 	for (int i = 0; i < nverts; ++i)
 		btsGroundQueryVadd(centerPos,centerPos,&verts[i*3]);
-	btsGroundQueryVscale(centerPos,centerPos,1.0f/nverts);
+	btsGroundQueryVscale(centerPos,centerPos,1.0f/static_cast<float>(nverts));
 	return btsGroundQueryRunDijkstra(
 		m_nav, m_nodePool, m_openList, startRef, centerPos, filter,
 		{resultRef, resultParent, resultCost, maxResult}, resultCount,

@@ -76,11 +76,11 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::moveAlongSurface(btsGroundQuery
 	btsGroundQueryNode* startNode = m_tinyNodePool->getNode(startRef);
 	if (!startNode)
 		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_OUT_OF_NODES;
-	startNode->pidx = 0;
+	startNode->setParentIndex(0);
 	startNode->cost = 0.0f;
 	startNode->total = 0.0f;
 	startNode->id = startRef;
-	startNode->flags = BTS_GROUND_QUERY_NODE_CLOSED;
+	startNode->setFlags(BTS_GROUND_QUERY_NODE_CLOSED);
 	stack[nstack++] = startNode;
 
 	float bestPos[3]{};
@@ -220,8 +220,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::moveAlongSurface(btsGroundQuery
 					// Mark as the node as visited and push to queue.
 					if (nstack < MAX_STACK)
 					{
-						neighbourNode->pidx = m_tinyNodePool->getNodeIdx(curNode);
-						neighbourNode->flags |= BTS_GROUND_QUERY_NODE_CLOSED;
+						neighbourNode->setParentIndex(m_tinyNodePool->getNodeIdx(curNode));
+						neighbourNode->addFlags(BTS_GROUND_QUERY_NODE_CLOSED);
 						stack[nstack++] = neighbourNode;
 					}
 				}
@@ -238,7 +238,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::moveAlongSurface(btsGroundQuery
 		do
 		{
 			btsGroundQueryNode* next = m_tinyNodePool->getNodeAtIdx(node->pidx);
-			node->pidx = m_tinyNodePool->getNodeIdx(prev);
+			node->setParentIndex(m_tinyNodePool->getNodeIdx(prev));
 			prev = node;
 			node = next;
 		}

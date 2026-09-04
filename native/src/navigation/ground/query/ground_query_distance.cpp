@@ -50,11 +50,11 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findDistanceToWall(btsGroundQue
 
 	btsGroundQueryNode* startNode = m_nodePool->getNode(startRef);
 	btsGroundQueryVcopy(startNode->pos, centerPos);
-	startNode->pidx = 0;
+	startNode->setParentIndex(0);
 	startNode->cost = 0;
 	startNode->total = 0;
 	startNode->id = startRef;
-	startNode->flags = BTS_GROUND_QUERY_NODE_OPEN;
+	startNode->setFlags(BTS_GROUND_QUERY_NODE_OPEN);
 	m_openList->push(startNode);
 
 	float radiusSqr = btsGroundQuerySqr(maxRadius);
@@ -64,8 +64,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findDistanceToWall(btsGroundQue
 	while (!m_openList->empty())
 	{
 		btsGroundQueryNode* bestNode = m_openList->pop();
-		bestNode->flags &= ~BTS_GROUND_QUERY_NODE_OPEN;
-		bestNode->flags |= BTS_GROUND_QUERY_NODE_CLOSED;
+		bestNode->clearFlags(BTS_GROUND_QUERY_NODE_OPEN);
+		bestNode->addFlags(BTS_GROUND_QUERY_NODE_CLOSED);
 
 		// Get poly and tile.
 		// The API input has been checked already, skip checking internal data.
@@ -226,10 +226,11 @@ bool btsGroundQueryNavMeshQuery::isInClosedList(btsGroundQueryPolyRef ref) const
 {
 	if (!m_nodePool) return false;
 
-	btsGroundQueryNode* nodes[BTS_GROUND_QUERY_MAX_STATES_PER_NODE];
-	int n= m_nodePool->findNodes(ref, nodes, BTS_GROUND_QUERY_MAX_STATES_PER_NODE);
+	btsGroundQueryNode* nodes[BTS_GROUND_QUERY_MAX_STATES_PER_NODE]{};
+	const unsigned int n = m_nodePool->findNodes(
+		ref, nodes, BTS_GROUND_QUERY_MAX_STATES_PER_NODE);
 
-	for (int i=0; i<n; i++)
+	for (unsigned int i = 0; i < n; ++i)
 	{
 		if (nodes[i]->flags & BTS_GROUND_QUERY_NODE_CLOSED)
 			return true;

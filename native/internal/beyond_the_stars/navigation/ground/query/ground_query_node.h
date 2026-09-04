@@ -21,7 +21,7 @@
 
 #include "ground_query_mesh.h"
 
-enum btsGroundQueryNodeFlags
+enum btsGroundQueryNodeFlags : unsigned int
 {
 	BTS_GROUND_QUERY_NODE_OPEN = 0x01,
 	BTS_GROUND_QUERY_NODE_CLOSED = 0x02,
@@ -34,6 +34,7 @@ static constexpr btsGroundQueryNodeIndex BTS_GROUND_QUERY_NULL_IDX =
 
 static constexpr int BTS_GROUND_QUERY_NODE_PARENT_BITS = 24;
 static constexpr int BTS_GROUND_QUERY_NODE_STATE_BITS = 2;
+static constexpr int BTS_GROUND_QUERY_NODE_FLAG_BITS = 3;
 struct btsGroundQueryNode
 {
 	float pos[3];								///< Position of the node.
@@ -41,8 +42,32 @@ struct btsGroundQueryNode
 	float total;								///< Cost up to the node.
 	unsigned int pidx : BTS_GROUND_QUERY_NODE_PARENT_BITS;	///< Index to parent node.
 	unsigned int state : BTS_GROUND_QUERY_NODE_STATE_BITS;	///< extra state information. A polyRef can have multiple nodes with different extra info. see BTS_GROUND_QUERY_MAX_STATES_PER_NODE
-	unsigned int flags : 3;						///< Node flags. A combination of btsGroundQueryNodeFlags.
+	unsigned int flags : BTS_GROUND_QUERY_NODE_FLAG_BITS;	///< Node flags. A combination of btsGroundQueryNodeFlags.
 	btsGroundQueryPolyRef id;								///< Polygon ref the node corresponds to.
+
+	/// Stores a pool-owned parent index without leaking bitfield conversions into query kernels.
+	void setParentIndex(const unsigned int index)
+	{
+		constexpr unsigned int mask = (1u << BTS_GROUND_QUERY_NODE_PARENT_BITS) - 1u;
+		pidx = index & mask;
+	}
+
+	/// Replaces all node state flags, constrained to the serialized bitfield width.
+	void setFlags(const unsigned int value)
+	{
+		constexpr unsigned int mask = (1u << BTS_GROUND_QUERY_NODE_FLAG_BITS) - 1u;
+		flags = value & mask;
+	}
+
+	/// Adds one or more node state flags.
+	void addFlags(const unsigned int value) { setFlags(flags | value); }
+
+	/// Removes one or more node state flags.
+	void clearFlags(const unsigned int value)
+	{
+		constexpr unsigned int mask = (1u << BTS_GROUND_QUERY_NODE_FLAG_BITS) - 1u;
+		setFlags(flags & (mask ^ (value & mask)));
+	}
 };
 
 static constexpr int BTS_GROUND_QUERY_MAX_STATES_PER_NODE = 1 << BTS_GROUND_QUERY_NODE_STATE_BITS;	// number of extra states per node. See btsGroundQueryNode::state

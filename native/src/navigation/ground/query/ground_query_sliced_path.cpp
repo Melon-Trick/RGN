@@ -89,11 +89,11 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::initSlicedFindPath(btsGroundQue
 
 	btsGroundQueryNode* startNode = m_nodePool->getNode(startRef);
 	btsGroundQueryVcopy(startNode->pos, startPos);
-	startNode->pidx = 0;
+	startNode->setParentIndex(0);
 	startNode->cost = 0;
 	startNode->total = btsGroundQueryVdist(startPos, endPos) * heuristicScale;
 	startNode->id = startRef;
-	startNode->flags = BTS_GROUND_QUERY_NODE_OPEN;
+	startNode->setFlags(BTS_GROUND_QUERY_NODE_OPEN);
 	m_openList->push(startNode);
 
 	m_query.status = BTS_GROUND_QUERY_IN_PROGRESS;
@@ -125,8 +125,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::updateSlicedFindPath(const int 
 
 		// Remove node from open list and put it in closed list.
 		btsGroundQueryNode* bestNode = m_openList->pop();
-		bestNode->flags &= ~BTS_GROUND_QUERY_NODE_OPEN;
-		bestNode->flags |= BTS_GROUND_QUERY_NODE_CLOSED;
+		bestNode->clearFlags(BTS_GROUND_QUERY_NODE_OPEN);
+		bestNode->addFlags(BTS_GROUND_QUERY_NODE_CLOSED);
 
 		// Reached the goal, stop searching.
 		if (bestNode->id == m_query.endRef)
@@ -277,13 +277,15 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::updateSlicedFindPath(const int 
 				continue;
 
 			// Add or update the node.
-			neighbourNode->pidx = foundShortCut ? bestNode->pidx : m_nodePool->getNodeIdx(bestNode);
+			neighbourNode->setParentIndex(
+				foundShortCut ? bestNode->pidx : m_nodePool->getNodeIdx(bestNode));
 			neighbourNode->id = neighbourRef;
-			neighbourNode->flags = (neighbourNode->flags & ~(BTS_GROUND_QUERY_NODE_CLOSED | BTS_GROUND_QUERY_NODE_PARENT_DETACHED));
+			neighbourNode->clearFlags(
+				BTS_GROUND_QUERY_NODE_CLOSED | BTS_GROUND_QUERY_NODE_PARENT_DETACHED);
 			neighbourNode->cost = cost;
 			neighbourNode->total = total;
 			if (foundShortCut)
-				neighbourNode->flags = (neighbourNode->flags | BTS_GROUND_QUERY_NODE_PARENT_DETACHED);
+				neighbourNode->addFlags(BTS_GROUND_QUERY_NODE_PARENT_DETACHED);
 
 			if (neighbourNode->flags & BTS_GROUND_QUERY_NODE_OPEN)
 			{
@@ -293,7 +295,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::updateSlicedFindPath(const int 
 			else
 			{
 				// Put the node in open list.
-				neighbourNode->flags |= BTS_GROUND_QUERY_NODE_OPEN;
+				neighbourNode->addFlags(BTS_GROUND_QUERY_NODE_OPEN);
 				m_openList->push(neighbourNode);
 			}
 
@@ -321,16 +323,17 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::updateSlicedFindPath(const int 
 
 int btsGroundQueryNavMeshQuery::storeSlicedPath(btsGroundQueryNode* endNode, btsGroundQueryPolyRef* path, const int maxPath)
 {
-	btsGroundQueryNode* prev = 0;
+	btsGroundQueryNode* prev = nullptr;
 	btsGroundQueryNode* node = endNode;
-	int prevRay = 0;
+	unsigned int prevRay = 0;
 	do
 	{
 		btsGroundQueryNode* next = m_nodePool->getNodeAtIdx(node->pidx);
-		node->pidx = m_nodePool->getNodeIdx(prev);
+		node->setParentIndex(m_nodePool->getNodeIdx(prev));
 		prev = node;
-		const int nextRay = node->flags & BTS_GROUND_QUERY_NODE_PARENT_DETACHED;
-		node->flags = (node->flags & ~BTS_GROUND_QUERY_NODE_PARENT_DETACHED) | prevRay;
+		const unsigned int nextRay = node->flags & BTS_GROUND_QUERY_NODE_PARENT_DETACHED;
+		node->clearFlags(BTS_GROUND_QUERY_NODE_PARENT_DETACHED);
+		node->addFlags(prevRay);
 		prevRay = nextRay;
 		node = next;
 	}

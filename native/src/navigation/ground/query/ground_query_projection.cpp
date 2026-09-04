@@ -149,11 +149,11 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findRandomPointAroundCircle(bts
 	if (!startNode)
 		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_OUT_OF_NODES;
 	btsGroundQueryVcopy(startNode->pos, centerPos);
-	startNode->pidx = 0;
+	startNode->setParentIndex(0);
 	startNode->cost = 0.0f;
 	startNode->total = 0.0f;
 	startNode->id = startRef;
-	startNode->flags = BTS_GROUND_QUERY_NODE_OPEN;
+	startNode->setFlags(BTS_GROUND_QUERY_NODE_OPEN);
 	m_openList->push(startNode);
 
 	btsGroundQueryStatus status = BTS_GROUND_QUERY_SUCCESS;
@@ -168,8 +168,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findRandomPointAroundCircle(bts
 	while (!m_openList->empty())
 	{
 		btsGroundQueryNode* bestNode = m_openList->pop();
-		bestNode->flags &= ~BTS_GROUND_QUERY_NODE_OPEN;
-		bestNode->flags |= BTS_GROUND_QUERY_NODE_CLOSED;
+		bestNode->clearFlags(BTS_GROUND_QUERY_NODE_OPEN);
+		bestNode->addFlags(BTS_GROUND_QUERY_NODE_CLOSED);
 
 		// Get poly and tile.
 		// The API input has been checked already, skip checking internal data.

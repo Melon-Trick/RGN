@@ -15,8 +15,8 @@ inline void btsGroundQueryRelaxNode(btsGroundQueryNodePool& nodePool,
 {
 	const bool alreadyOpen = (node.flags & BTS_GROUND_QUERY_NODE_OPEN) != 0;
 	node.id = reference;
-	node.flags &= ~BTS_GROUND_QUERY_NODE_CLOSED;
-	node.pidx = nodePool.getNodeIdx(&parent);
+	node.clearFlags(BTS_GROUND_QUERY_NODE_CLOSED);
+	node.setParentIndex(nodePool.getNodeIdx(&parent));
 	node.total = total;
 	if (alreadyOpen)
 	{
@@ -24,7 +24,7 @@ inline void btsGroundQueryRelaxNode(btsGroundQueryNodePool& nodePool,
 	}
 	else
 	{
-		node.flags |= BTS_GROUND_QUERY_NODE_OPEN;
+		node.addFlags(BTS_GROUND_QUERY_NODE_OPEN);
 		openList.push(&node);
 	}
 }
