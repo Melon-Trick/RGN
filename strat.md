@@ -54,6 +54,23 @@ Les échantillons de rasterisation et les croisements de chaque polygone sont de
 doivent piloter ni le joueur ni le rendu `medium`. Cette séparation reproduit le principe visible
 dans Mercuna : la recherche trouve un chemin, puis une courbe lissée est produite et suivie.
 
+## Invariant produit : mouvement toujours naturel
+
+Un chemin techniquement valide mais visuellement robotique est un échec. Toute route publiée pour
+exécution doit sembler fluide, intentionnelle et prévisible pour un observateur : pas de zigzag issu
+de la tessellation, pas de mini-boucle, pas de demi-tour sans gain réel, pas de rotation brutale vers
+un point trop proche et pas d'arrêt à chaque waypoint.
+
+Les portions continues visent au minimum une continuité de tangente `C1`; les profils qui le
+nécessitent visent une courbure continue `C2` et un jerk borné. Les discontinuités ne sont admises
+qu'aux actions physiques explicites (`jump`, `fall`, changement de domaine), avec anticipation avant
+l'action et reprise progressive après l'atterrissage. Le chemin le plus court n'est choisi que parmi
+les solutions exécutables et naturelles selon la fonction de coût multi-critère.
+
+La caméra suit une cible de look-ahead continue, filtrée dans le temps et distincte de la cible de
+déplacement. Elle peut anticiper un virage, mais ne doit ni osciller avec les points du mesh ni
+modifier les touches nécessaires au suivi physique.
+
 ## Stratégies algorithmiques
 
 ### World : traiter moins de géométrie
@@ -365,7 +382,12 @@ Une ressemblance visuelle avec Mercuna ne suffit pas.
 - 100 % des reports rejouables deviennent des tests déterministes ;
 - aucun saut, step, fall ou changement de domaine ne peut être ignoré par le curseur ;
 - zéro cycle de coût nul et zéro sortie du corridor validé ;
-- réduction mesurée de variation d'angle, courbure maximale, jerk et nombre d'actions ;
+- continuité `C1` sur tous les spans ordinaires, avec courbure/jerk bornés selon le profil ;
+- réduction mesurée de variation d'angle, courbure maximale, jerk, marche arrière, arrêts et
+  nombre d'actions ;
+- aucun zigzag, mini-boucle ou changement de direction causé uniquement par la tessellation ;
+- comparaison visuelle automatisée et replay temps réel pour détecter une route valide mais
+  perceptuellement mauvaise ;
 - scénarios dédiés : plaine, virage étroit, escalier, jump diagonal, drop, canopée, frontières de
   tuiles, LOD, obstacle ajouté et destination mobile.
 
