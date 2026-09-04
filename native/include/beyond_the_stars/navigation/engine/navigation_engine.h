@@ -1,5 +1,6 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/engine/navigation_engine_runtime.h>
 #include <beyond_the_stars/navigation/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/navigation/engine/navigation_engine_types.h>
 #if defined(BEYONDTHESTARS_HAS_GROUND)
@@ -13,6 +14,7 @@
 
 #include <memory>
 #include <optional>
+#include <span>
 #include <vector>
 
 namespace beyond_the_stars {
@@ -40,6 +42,9 @@ public:
     /// Registers a custom backend. Ordinary integrations should use the build helpers below.
     [[nodiscard]] NavigationRegionResult
     registerProvider(std::shared_ptr<const INavigationProvider> provider);
+    [[nodiscard]] NavigationRegionResult
+    registerProvider(std::shared_ptr<const INavigationProvider> provider,
+                     const NavigationRegionPolicy& policy);
     [[nodiscard]] NavigationRegionResult addVolume(std::shared_ptr<const Volume> volume);
     /// Voxelizes geometry into an SVO-backed volume and registers it as one engine region.
     [[nodiscard]] NavigationRegionResult buildVolume(const GeometryProvider& geometry,
@@ -60,6 +65,18 @@ public:
                       const GroundBuildSettings& buildSettings = {},
                       const GroundStreamingSettings& streamingSettings = {},
                       GroundStreamingUpdate* outputUpdate = nullptr);
+    [[nodiscard]] NavigationRegionResult
+    buildGroundStream(const GeometryProvider& geometry,
+                      Aabb bounds,
+                      const GroundBuildSettings& buildSettings,
+                      const GroundStreamingSettings& streamingSettings,
+                      const NavigationRegionPolicy& policy,
+                      GroundStreamingUpdate* outputUpdate = nullptr);
+    /// Builds an overlapping spatial LOD stack as independently cached persistent regions.
+    [[nodiscard]] std::vector<NavigationRegionResult>
+    buildGroundLod(const GeometryProvider& geometry,
+                   Aabb bounds,
+                   std::span<const NavigationGroundLodLevel> levels);
     /// Synchronizes geometry into a persistent Ground world without replacing its region handle.
     [[nodiscard]] GroundStreamingUpdate
     synchronizeGroundStream(NavigationRegionHandle region,
@@ -93,6 +110,24 @@ public:
                                                  Vec3 currentPosition,
                                                  Vec3 destination,
                                                  const NavigationRequestSettings& settings);
+    /// Queues planning on the Engine scheduler. Higher priority work runs first.
+    [[nodiscard]] NavigationEngineRequest
+    navigateAsync(NavigationEngineAgentHandle agent,
+                  Vec3 currentPosition,
+                  Vec3 destination,
+                  const NavigationRequestSettings& settings = {});
+    /// Starts an ordered route whose waypoints are planned lazily as the agent advances.
+    [[nodiscard]] NavigationStartResult
+    navigateThrough(NavigationEngineAgentHandle agent,
+                    Vec3 currentPosition,
+                    std::span<const Vec3> destinations,
+                    const NavigationRequestSettings& settings = {});
+    [[nodiscard]] NavigationEngineRequest
+    navigateThroughAsync(NavigationEngineAgentHandle agent,
+                         Vec3 currentPosition,
+                         std::span<const Vec3> destinations,
+                         const NavigationRequestSettings& settings = {});
+    bool appendDestination(NavigationEngineAgentHandle agent, Vec3 destination);
     bool cancel(NavigationEngineAgentHandle agent);
     void cancelAll();
 
@@ -100,6 +135,18 @@ public:
     update(NavigationEngineAgentHandle agent, const MovementState& state, float deltaTime);
     [[nodiscard]] NavigationEngineFrame status(NavigationEngineAgentHandle agent) const;
     [[nodiscard]] std::optional<NavigationRouteView> route(NavigationEngineAgentHandle agent) const;
+
+    /// Invalidates cached queries intersecting changed world geometry and schedules affected
+    /// active routes for automatic replanning from their next observed position.
+    void notifyNavigationChanged(Aabb changedBounds);
+    [[nodiscard]] NavigationEngineCacheStats cacheStats() const noexcept;
+    [[nodiscard]] NavigationEngineRuntimeStats runtimeStats() const noexcept;
+
+    /// Promotes a stationary obstacle into local Ground/Volume navigation and removes it when it
+    /// moves again. Ground streams rebuild only changed cached tiles.
+    [[nodiscard]] NavigationTemporaryObstacleState
+    observeTemporaryObstacle(const NavigationTemporaryObstacleObservation& observation);
+    bool removeTemporaryObstacle(NavigationTemporaryObstacleId obstacle);
 
     [[nodiscard]] std::size_t regionCount() const noexcept;
     [[nodiscard]] std::size_t agentCount() const noexcept;

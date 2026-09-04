@@ -114,6 +114,13 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `runtime.scheduler.workerCount` | uint64 | `2` | 1 .. 65536 | workers | soft_limit | Default query worker count. |
 | `runtime.scheduler.maximumQueuedQueries` | uint64 | `1024` | 1 .. 1000000000 | queries | soft_limit | Queued-query capacity. |
 | `runtime.engine.maximumDiagnosticRecords` | uint64 | `4096` | 1 .. 1000000000 | records | soft_limit | Engine diagnostic retention budget. |
+| `runtime.engine.maximumCachedPaths` | uint64 | `256` | 0 .. 1000000000 | paths/provider | soft_limit | Default exact-query LRU capacity for each Engine-managed provider. |
+| `runtime.engine.localRebuildPriority` | int32 | `100` | -1000000 .. 1000000 | priority | setting | Base priority assigned to local world rebuild jobs. |
+| `runtime.engine.nearAgentPriorityBoost` | int32 | `100` | 0 .. 1000000 | priority | setting | Additional rebuild priority when changed geometry is close to an active agent. |
+| `runtime.engine.nearAgentDistance` | float | `32.0` | 1e-06 .. 1000000.0 | world | setting | Distance over which local rebuild priority falls from its full agent boost to zero. |
+| `runtime.engine.stationaryObstacleSpeed` | float | `0.05` | 0.0 .. 1000000.0 | world/s | setting | Maximum observed obstacle speed considered stationary. |
+| `runtime.engine.stationaryObstacleSeconds` | float | `0.75` | 1e-06 .. 1000000.0 | seconds | setting | Continuous stationary duration before temporary navigation integration. |
+| `runtime.engine.temporaryObstaclePadding` | float | `0.05` | 0.0 .. 1000000.0 | world | setting | Safety padding around promoted temporary obstacles. |
 | `runtime.transition.maximumGap` | float | `0.0` | 0.0 .. 1000000.0 | world | setting | Default automatic provider transition gap. |
 | `runtime.transition.endpointInset` | float | `0.05` | 0.0 .. 1000000.0 | world | setting | Transition endpoint inset. |
 | `runtime.transition.costPerUnit` | float | `1.0` | 0.0 .. 1000000.0 | cost/world | setting | Distance-based transition cost. |

@@ -30,6 +30,27 @@ namespace beyond_the_stars {
 namespace {
 std::atomic<VolumeId> nextVolumeId{1};
 
+template <typename Occupancy, typename BoundsOf, typename DesiredState>
+void collectOccupancyChanges(const Occupancy& occupied,
+                             Int3 first,
+                             Int3 last,
+                             const Aabb& area,
+                             BoundsOf&& boundsOf,
+                             DesiredState&& desiredState,
+                             detail::OccupancyDelta& delta) {
+    for (std::int32_t z = first.z; z <= last.z; ++z)
+        for (std::int32_t y = first.y; y <= last.y; ++y)
+            for (std::int32_t x = first.x; x <= last.x; ++x) {
+                const Int3 coordinate{x, y, z};
+                if (!boundsOf(coordinate).intersects(area))
+                    continue;
+                const bool desired = desiredState(coordinate);
+                if (occupied.contains(coordinate) == desired)
+                    continue;
+                delta.staticChanges.push_back({coordinate, desired});
+            }
+}
+
 } // namespace
 
 void Volume::reserveId(VolumeId id) noexcept {
@@ -237,16 +258,14 @@ std::size_t Volume::setOccupied(const Aabb& area, bool value) {
         return 0;
     std::unique_lock lock(mutex_);
     detail::OccupancyDelta delta;
-    for (std::int32_t z = first->z; z <= last->z; ++z)
-        for (std::int32_t y = first->y; y <= last->y; ++y)
-            for (std::int32_t x = first->x; x <= last->x; ++x) {
-                const Int3 coordinate{x, y, z};
-                if (!voxelBounds(coordinate).intersects(area))
-                    continue;
-                if (state_->occupied.contains(coordinate) == value)
-                    continue;
-                delta.staticChanges.push_back({coordinate, value});
-            }
+    collectOccupancyChanges(
+        state_->occupied,
+        *first,
+        *last,
+        area,
+        [this](Int3 coordinate) { return voxelBounds(coordinate); },
+        [value](Int3) { return value; },
+        delta);
     return detail::VolumeMutation::apply(state_, dimensions_, delta);
 }
 
@@ -267,18 +286,14 @@ std::size_t Volume::replaceOccupied(const Aabb& area, std::span<const Int3> occu
 
     std::unique_lock lock(mutex_);
     detail::OccupancyDelta delta;
-    for (std::int32_t z = first->z; z <= last->z; ++z)
-        for (std::int32_t y = first->y; y <= last->y; ++y)
-            for (std::int32_t x = first->x; x <= last->x; ++x) {
-                const Int3 coordinate{x, y, z};
-                if (!voxelBounds(coordinate).intersects(area))
-                    continue;
-                const bool desired = replacement.contains(coordinate);
-                const bool staticOccupied = state_->occupied.contains(coordinate);
-                if (desired == staticOccupied)
-                    continue;
-                delta.staticChanges.push_back({coordinate, desired});
-            }
+    collectOccupancyChanges(
+        state_->occupied,
+        *first,
+        *last,
+        area,
+        [this](Int3 coordinate) { return voxelBounds(coordinate); },
+        [&replacement](Int3 coordinate) { return replacement.contains(coordinate); },
+        delta);
     return detail::VolumeMutation::apply(state_, dimensions_, delta);
 }
 

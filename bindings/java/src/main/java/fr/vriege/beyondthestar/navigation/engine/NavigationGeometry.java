@@ -5,6 +5,8 @@ import fr.vriege.beyondthestar.geometry.TriangleMesh;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundStreamingConfig;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /** Minimal geometry-ingestion facade with product defaults and an explicit advanced path. */
@@ -65,6 +67,35 @@ public final class NavigationGeometry {
             GroundNavigationConfig groundConfig,
             GroundStreamingConfig streamingConfig) {
         return engine.buildGroundStream(geometry, bounds, groundConfig, streamingConfig);
+    }
+
+    /**
+     * Builds overlapping persistent Ground resolutions selected automatically for each agent.
+     * Already-created regions are rolled back if any later level fails.
+     *
+     * @param geometry complete initial Ground geometry
+     * @param bounds authoritative world-space extent shared by the levels
+     * @param levels non-empty ordered LOD contracts
+     * @return immutable list of persistent Ground levels
+     */
+    public List<GroundStream> groundLod(TriangleMesh geometry, Bounds3 bounds, List<GroundLodLevel> levels) {
+        Objects.requireNonNull(levels, "levels");
+        if (levels.isEmpty() || levels.stream().anyMatch(Objects::isNull)) {
+            throw new IllegalArgumentException("levels must be non-empty and contain no null");
+        }
+        List<GroundStream> built = new ArrayList<>(levels.size());
+        try {
+            for (GroundLodLevel level : levels) {
+                built.add(
+                        engine.buildGroundStream(geometry, bounds, level.ground(), level.streaming(), level.policy()));
+            }
+            return List.copyOf(built);
+        } catch (RuntimeException failure) {
+            for (GroundStream stream : built) {
+                engine.removeRegion(stream.region());
+            }
+            throw failure;
+        }
     }
 
     /**

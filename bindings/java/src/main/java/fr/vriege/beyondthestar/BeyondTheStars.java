@@ -116,6 +116,42 @@ public final class BeyondTheStars {
                     java.lang.foreign.ValueLayout.JAVA_LONG,
                     NativeAbi.EngineCreateInfo.MAXIMUM_DIAGNOSTIC_RECORDS,
                     config.maximumDiagnosticRecords());
+            nativeConfig.set(
+                    java.lang.foreign.ValueLayout.JAVA_LONG,
+                    NativeAbi.EngineCreateInfo.WORKER_COUNT,
+                    config.workerCount());
+            nativeConfig.set(
+                    java.lang.foreign.ValueLayout.JAVA_LONG,
+                    NativeAbi.EngineCreateInfo.MAXIMUM_QUEUED_JOBS,
+                    config.maximumQueuedJobs());
+            nativeConfig.set(
+                    java.lang.foreign.ValueLayout.JAVA_LONG,
+                    NativeAbi.EngineCreateInfo.MAXIMUM_CACHED_PATHS,
+                    config.maximumCachedPaths());
+            nativeConfig.set(
+                    java.lang.foreign.ValueLayout.JAVA_INT,
+                    NativeAbi.EngineCreateInfo.LOCAL_REBUILD_PRIORITY,
+                    config.localRebuildPriority());
+            nativeConfig.set(
+                    java.lang.foreign.ValueLayout.JAVA_INT,
+                    NativeAbi.EngineCreateInfo.NEAR_AGENT_PRIORITY_BOOST,
+                    config.nearAgentPriorityBoost());
+            nativeConfig.set(
+                    java.lang.foreign.ValueLayout.JAVA_FLOAT,
+                    NativeAbi.EngineCreateInfo.NEAR_AGENT_DISTANCE,
+                    config.nearAgentDistance());
+            nativeConfig.set(
+                    java.lang.foreign.ValueLayout.JAVA_FLOAT,
+                    NativeAbi.EngineCreateInfo.STATIONARY_OBSTACLE_SPEED,
+                    config.stationaryObstacleSpeed());
+            nativeConfig.set(
+                    java.lang.foreign.ValueLayout.JAVA_FLOAT,
+                    NativeAbi.EngineCreateInfo.STATIONARY_OBSTACLE_SECONDS,
+                    config.stationaryObstacleSeconds());
+            nativeConfig.set(
+                    java.lang.foreign.ValueLayout.JAVA_FLOAT,
+                    NativeAbi.EngineCreateInfo.TEMPORARY_OBSTACLE_PADDING,
+                    config.temporaryObstaclePadding());
             return new NavigationEngine(nativeFunctions, nativeFunctions.engineCreate(nativeConfig, arena));
         }
     }

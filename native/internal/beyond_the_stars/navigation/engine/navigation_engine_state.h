@@ -1,30 +1,99 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/engine/navigation_engine_types.h>
+#include <beyond_the_stars/navigation/engine/managed_navigation_provider.h>
+#include <beyond_the_stars/navigation/engine/navigation_engine_scheduler.h>
+#include <beyond_the_stars/navigation/engine/navigation_engine_settings.h>
+#include <beyond_the_stars/navigation/geometry/triangle_soup.h>
 #include <beyond_the_stars/navigation/registry/slot_registry.h>
+#include <beyond_the_stars/navigation/runtime/destination_queue.h>
+#include <beyond_the_stars/navigation/runtime/navigation_dynamic_occlusion.h>
 #include <beyond_the_stars/navigation/runtime/navigation_service.h>
 
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    #include <beyond_the_stars/navigation/ground/ground_navigation_stream.h>
+#endif
+
+#include <atomic>
 #include <memory>
+#include <mutex>
+#include <optional>
+#include <unordered_map>
 #include <utility>
+#include <vector>
 
 namespace beyond_the_stars::engine_detail {
+
+inline NavigationServiceSettings serviceSettingsFrom(const NavigationEngineSettings& settings) {
+    NavigationServiceSettings result;
+    result.automaticTransitions = settings.automaticTransitions;
+    result.maximumDiagnosticRecords = settings.maximumDiagnosticRecords;
+    return result;
+}
 
 struct RegionBinding {
     NavProviderId provider{};
     std::shared_ptr<const INavigationProvider> implementation;
+    std::shared_ptr<ManagedNavigationProvider> managed;
+    std::shared_ptr<Volume> mutableVolume;
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    std::shared_ptr<TriangleSoup> groundGeometry;
+    std::optional<GroundBuildSettings> groundBuildSettings;
+    std::optional<GroundStreamingSettings> groundStreamingSettings;
+#endif
+    Aabb authoritativeBounds{};
+};
+
+struct AgentRuntime {
+    NavigationAgentSettings settings;
+    MovementControllerSettings movementSettings;
+    NavigationRequestSettings requestSettings;
+    runtime_detail::DestinationQueue destinations;
+    Vec3 lastPosition{};
+    std::atomic<std::shared_ptr<AsyncRequestState>> asyncRequest;
+    bool pendingRepath{};
 };
 
 struct AgentBinding {
     NavigationAgentHandle serviceAgent;
+    std::shared_ptr<AgentRuntime> runtime;
+};
+
+struct TemporaryObstacleRecord {
+    Aabb bounds{};
+    float stationaryTime{};
+    bool integrated{};
+    std::vector<std::pair<NavigationRegionHandle, std::unique_ptr<NavigationDynamicOcclusion>>>
+        volumeOcclusions;
 };
 
 struct NavigationEngineState {
-    explicit NavigationEngineState(NavigationServiceSettings settings)
-        : service(std::move(settings)) {}
+    explicit NavigationEngineState(NavigationEngineSettings engineSettings)
+        : settings(std::move(engineSettings)), service(serviceSettingsFrom(settings)),
+          scheduler(settings.workerCount, settings.maximumQueuedJobs) {}
 
+    NavigationEngineSettings settings;
+    mutable std::mutex operationMutex;
     NavigationService service;
     registry_detail::SlotRegistry<RegionBinding, NavigationRegionHandle> regions;
     registry_detail::SlotRegistry<AgentBinding, NavigationEngineAgentHandle> agents;
+    std::vector<NavigationRegionHandle> liveRegions;
+    std::vector<NavigationEngineAgentHandle> liveAgents;
+    std::unordered_map<NavigationTemporaryObstacleId, TemporaryObstacleRecord> obstacles;
+    std::optional<Aabb> pendingGroundRebuildBounds;
+    bool groundRebuildScheduled{};
+    std::atomic_uint64_t automaticRepaths;
+    std::atomic_uint64_t localInvalidations;
+    // Declared last so it is destroyed first and joins every job before Engine state disappears.
+    NavigationEngineScheduler scheduler;
 };
 
 } // namespace beyond_the_stars::engine_detail
+
+namespace beyond_the_stars {
+
+struct NavigationEngine::Implementation : engine_detail::NavigationEngineState {
+    explicit Implementation(NavigationEngineSettings engineSettings)
+        : NavigationEngineState(std::move(engineSettings)) {}
+};
+
+} // namespace beyond_the_stars

@@ -220,6 +220,11 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsGroundStreamingSettings, tile_size);
         BTS_EMIT_OFFSET(BtsGroundStreamingSettings, maximum_tiles);
         BTS_EMIT_OFFSET(BtsGroundStreamingSettings, asynchronous_refinement);
+        BTS_EMIT_OFFSET(BtsGroundStreamingSettings, minimum_agent_radius);
+        BTS_EMIT_OFFSET(BtsGroundStreamingSettings, maximum_agent_radius);
+        BTS_EMIT_OFFSET(BtsGroundStreamingSettings, traversal_cost_scale);
+        BTS_EMIT_OFFSET(BtsGroundStreamingSettings, detail_level);
+        BTS_EMIT_OFFSET(BtsGroundStreamingSettings, maximum_cached_paths);
         BTS_EMIT_SIZE(BtsGroundStreamingUpdate);
         BTS_EMIT_OFFSET(BtsGroundStreamingUpdate, revision);
         BTS_EMIT_OFFSET(BtsGroundStreamingUpdate, total_nanoseconds);
@@ -265,6 +270,15 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNavigationEngineHandle, generation);
         BTS_EMIT_SIZE(BtsNavigationEngineCreateInfo);
         BTS_EMIT_OFFSET(BtsNavigationEngineCreateInfo, maximum_diagnostic_records);
+        BTS_EMIT_OFFSET(BtsNavigationEngineCreateInfo, worker_count);
+        BTS_EMIT_OFFSET(BtsNavigationEngineCreateInfo, maximum_queued_jobs);
+        BTS_EMIT_OFFSET(BtsNavigationEngineCreateInfo, maximum_cached_paths);
+        BTS_EMIT_OFFSET(BtsNavigationEngineCreateInfo, local_rebuild_priority);
+        BTS_EMIT_OFFSET(BtsNavigationEngineCreateInfo, near_agent_priority_boost);
+        BTS_EMIT_OFFSET(BtsNavigationEngineCreateInfo, near_agent_distance);
+        BTS_EMIT_OFFSET(BtsNavigationEngineCreateInfo, stationary_obstacle_speed);
+        BTS_EMIT_OFFSET(BtsNavigationEngineCreateInfo, stationary_obstacle_seconds);
+        BTS_EMIT_OFFSET(BtsNavigationEngineCreateInfo, temporary_obstacle_padding);
         BTS_EMIT_SIZE(BtsSurfaceNavigationSettings);
         BTS_EMIT_OFFSET(BtsSurfaceNavigationSettings, maximum_projection_distance);
         BTS_EMIT_OFFSET(BtsSurfaceNavigationSettings, maximum_triangles);
@@ -307,6 +321,25 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNavigationEngineFrame, segment_count);
         BTS_EMIT_OFFSET(BtsNavigationEngineFrame, has_transition);
         BTS_EMIT_OFFSET(BtsNavigationEngineFrame, progress);
+        BTS_EMIT_SIZE(BtsNavigationEngineRuntimeStats);
+        BTS_EMIT_OFFSET(BtsNavigationEngineRuntimeStats, queued_jobs);
+        BTS_EMIT_OFFSET(BtsNavigationEngineRuntimeStats, running_jobs);
+        BTS_EMIT_OFFSET(BtsNavigationEngineRuntimeStats, submitted_jobs);
+        BTS_EMIT_OFFSET(BtsNavigationEngineRuntimeStats, completed_jobs);
+        BTS_EMIT_OFFSET(BtsNavigationEngineRuntimeStats, cancelled_jobs);
+        BTS_EMIT_OFFSET(BtsNavigationEngineRuntimeStats, automatic_repaths);
+        BTS_EMIT_OFFSET(BtsNavigationEngineRuntimeStats, local_invalidations);
+        BTS_EMIT_OFFSET(BtsNavigationEngineRuntimeStats, cached_paths);
+        BTS_EMIT_OFFSET(BtsNavigationEngineRuntimeStats, cache_hits);
+        BTS_EMIT_OFFSET(BtsNavigationEngineRuntimeStats, cache_misses);
+        BTS_EMIT_OFFSET(BtsNavigationEngineRuntimeStats, cache_evictions);
+        BTS_EMIT_OFFSET(BtsNavigationEngineRuntimeStats, cache_invalidations);
+        BTS_EMIT_SIZE(BtsNavigationTemporaryObstacleObservation);
+        BTS_EMIT_OFFSET(BtsNavigationTemporaryObstacleObservation, id);
+        BTS_EMIT_OFFSET(BtsNavigationTemporaryObstacleObservation, bounds);
+        BTS_EMIT_OFFSET(BtsNavigationTemporaryObstacleObservation, speed);
+        BTS_EMIT_OFFSET(BtsNavigationTemporaryObstacleObservation, delta_seconds);
+        BTS_EMIT_OFFSET(BtsNavigationTemporaryObstacleObservation, enabled);
     }
 
     emit("BtsNativeApi.size", abi17 ? offsetof(BtsNativeApi, engine_create) : sizeof(BtsNativeApi));
@@ -385,5 +418,18 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, engine_build_ground_stream);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_synchronize_ground_stream);
         BTS_EMIT_OFFSET(BtsNativeApi, movement_get_progress);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_navigate_async);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_navigate_through);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_append_destination);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_request_destroy);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_request_id);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_request_state);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_request_cancel);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_request_wait);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_request_get_result);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_notify_changed);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_get_runtime_stats);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_observe_temporary_obstacle);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_remove_temporary_obstacle);
     }
 }

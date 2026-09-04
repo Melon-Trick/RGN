@@ -8,6 +8,7 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
+import fr.vriege.beyondthestar.navigation.engine.GroundLodPolicy;
 import fr.vriege.beyondthestar.navigation.engine.NavigationLink;
 import fr.vriege.beyondthestar.navigation.engine.NavigationLinkConstraint;
 import fr.vriege.beyondthestar.navigation.engine.SurfaceNavigationConfig;
@@ -29,7 +30,7 @@ import java.lang.foreign.MemorySegment;
 import java.time.Duration;
 import java.util.List;
 
-/** Exact ABI 1.14 structure layouts. This package is not part of the public Java API. */
+/** Exact ABI 1.15 structure layouts. This package is not part of the public Java API. */
 public final class NativeMemory {
     public static final int NATIVE_API_SIZE = NativeAbi.Size.NATIVE_API;
     public static final int VERSION_INFO_SIZE = NativeAbi.Size.VERSION_INFO;
@@ -66,6 +67,8 @@ public final class NativeMemory {
     public static final int ENGINE_START_INFO_SIZE = NativeAbi.Size.ENGINE_START_INFO;
     public static final int ENGINE_FRAME_SIZE = NativeAbi.Size.ENGINE_FRAME;
     public static final int NAVIGATION_CONNECTION_SIZE = NativeAbi.Size.NAVIGATION_CONNECTION;
+    public static final int ENGINE_RUNTIME_STATS_SIZE = NativeAbi.Size.ENGINE_RUNTIME_STATS;
+    public static final int TEMPORARY_OBSTACLE_OBSERVATION_SIZE = NativeAbi.Size.TEMPORARY_OBSTACLE_OBSERVATION;
 
     private static final int STRUCT_VERSION = 1;
 
@@ -372,6 +375,11 @@ public final class NativeMemory {
     }
 
     public static void writeGroundStreamingConfig(MemorySegment target, GroundStreamingConfig config) {
+        writeGroundStreamingConfig(target, config, GroundLodPolicy.defaults());
+    }
+
+    public static void writeGroundStreamingConfig(
+            MemorySegment target, GroundStreamingConfig config, GroundLodPolicy policy) {
         target.set(JAVA_FLOAT, NativeAbi.GroundStreamingSettings.TILE_SIZE, config.tileSize());
         target.set(JAVA_FLOAT, NativeAbi.GroundStreamingSettings.TILE_BORDER, config.tileBorder());
         target.set(JAVA_FLOAT, NativeAbi.GroundStreamingSettings.COARSE_CELL_SCALE, config.coarseCellScale());
@@ -386,6 +394,11 @@ public final class NativeMemory {
                 JAVA_INT,
                 NativeAbi.GroundStreamingSettings.ASYNCHRONOUS_REFINEMENT,
                 config.asynchronousRefinement() ? 1 : 0);
+        target.set(JAVA_FLOAT, NativeAbi.GroundStreamingSettings.MINIMUM_AGENT_RADIUS, policy.minimumAgentRadius());
+        target.set(JAVA_FLOAT, NativeAbi.GroundStreamingSettings.MAXIMUM_AGENT_RADIUS, policy.maximumAgentRadius());
+        target.set(JAVA_FLOAT, NativeAbi.GroundStreamingSettings.TRAVERSAL_COST_SCALE, policy.traversalCostScale());
+        target.set(JAVA_INT, NativeAbi.GroundStreamingSettings.DETAIL_LEVEL, policy.detailLevel());
+        target.set(JAVA_LONG, NativeAbi.GroundStreamingSettings.MAXIMUM_CACHED_PATHS, policy.maximumCachedPaths());
     }
 
     public static GroundStreamingUpdate readGroundStreamingUpdate(MemorySegment source) {

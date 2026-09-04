@@ -17,6 +17,7 @@
 
 #include <beyond_the_stars/configuration_defaults.h>
 
+#include <float.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -58,6 +59,7 @@ typedef struct BtsMovementController BtsMovementController;
 typedef struct BtsGroundNavigation BtsGroundNavigation;
 typedef struct BtsGroundDebugSnapshot BtsGroundDebugSnapshot;
 typedef struct BtsNavigationEngine BtsNavigationEngine;
+typedef struct BtsNavigationEngineRequest BtsNavigationEngineRequest;
 
 typedef int32_t BtsNavigationStatus;
 enum {
@@ -80,7 +82,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 14,
+    BTS_NATIVE_ABI_VERSION_MINOR = 15,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -443,6 +445,12 @@ typedef struct BtsGroundStreamingSettings {
     uint64_t maximum_input_triangles;
     uint64_t maximum_triangle_references;
     uint32_t asynchronous_refinement;
+    float minimum_agent_radius;
+    float maximum_agent_radius;
+    float traversal_cost_scale;
+    uint32_t detail_level;
+    uint32_t reserved;
+    uint64_t maximum_cached_paths;
 } BtsGroundStreamingSettings;
 
 /** Observable result of synchronizing one authoritative geometry snapshot. */
@@ -598,7 +606,25 @@ enum {
     BTS_NAVIGATION_ENGINE_AGENT_TRAVERSING = 3,
     BTS_NAVIGATION_ENGINE_AGENT_SUCCEEDED = 4,
     BTS_NAVIGATION_ENGINE_AGENT_FAILED = 5,
-    BTS_NAVIGATION_ENGINE_AGENT_CANCELLED = 6
+    BTS_NAVIGATION_ENGINE_AGENT_CANCELLED = 6,
+    BTS_NAVIGATION_ENGINE_AGENT_AWAITING_PATH = 7
+};
+
+typedef int32_t BtsNavigationEngineRequestState;
+enum {
+    BTS_NAVIGATION_ENGINE_REQUEST_INVALID = 0,
+    BTS_NAVIGATION_ENGINE_REQUEST_QUEUED = 1,
+    BTS_NAVIGATION_ENGINE_REQUEST_RUNNING = 2,
+    BTS_NAVIGATION_ENGINE_REQUEST_SUCCEEDED = 3,
+    BTS_NAVIGATION_ENGINE_REQUEST_FAILED = 4,
+    BTS_NAVIGATION_ENGINE_REQUEST_CANCELLED = 5
+};
+
+typedef int32_t BtsNavigationTemporaryObstacleState;
+enum {
+    BTS_NAVIGATION_TEMPORARY_OBSTACLE_ABSENT = 0,
+    BTS_NAVIGATION_TEMPORARY_OBSTACLE_OBSERVING = 1,
+    BTS_NAVIGATION_TEMPORARY_OBSTACLE_INTEGRATED = 2
 };
 
 /** Product-level engine policy. */
@@ -606,6 +632,15 @@ typedef struct BtsNavigationEngineCreateInfo {
     uint32_t struct_size;
     uint32_t struct_version;
     uint64_t maximum_diagnostic_records;
+    uint64_t worker_count;
+    uint64_t maximum_queued_jobs;
+    uint64_t maximum_cached_paths;
+    int32_t local_rebuild_priority;
+    int32_t near_agent_priority_boost;
+    float near_agent_distance;
+    float stationary_obstacle_speed;
+    float stationary_obstacle_seconds;
+    float temporary_obstacle_padding;
 } BtsNavigationEngineCreateInfo;
 
 /** Geometry welding, slope and work budgets for a surface provider. */
@@ -687,6 +722,36 @@ typedef struct BtsNavigationEngineFrame {
     uint32_t reserved;
     BtsMovementProgress progress;
 } BtsNavigationEngineFrame;
+
+/** Engine-wide scheduler, automatic-repath and managed-cache counters. */
+typedef struct BtsNavigationEngineRuntimeStats {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint64_t queued_jobs;
+    uint64_t running_jobs;
+    uint64_t submitted_jobs;
+    uint64_t completed_jobs;
+    uint64_t cancelled_jobs;
+    uint64_t automatic_repaths;
+    uint64_t local_invalidations;
+    uint64_t cached_paths;
+    uint64_t cache_hits;
+    uint64_t cache_misses;
+    uint64_t cache_evictions;
+    uint64_t cache_invalidations;
+} BtsNavigationEngineRuntimeStats;
+
+/** One host-side observation used by automatic stationary-obstacle promotion. */
+typedef struct BtsNavigationTemporaryObstacleObservation {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint64_t id;
+    BtsAabb bounds;
+    float speed;
+    float delta_seconds;
+    uint32_t enabled;
+    uint32_t reserved;
+} BtsNavigationTemporaryObstacleObservation;
 
 #define BTS_NATIVE_VERSION_INFO_INIT                                                               \
     {sizeof(BtsNativeVersionInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0}
@@ -867,7 +932,13 @@ typedef struct BtsNavigationEngineFrame {
      BTS_CONFIG_GROUND_STREAMING_MAXIMUM_TILES,                                                    \
      BTS_CONFIG_GROUND_STREAMING_MAXIMUM_INPUT_TRIANGLES,                                          \
      BTS_CONFIG_GROUND_STREAMING_MAXIMUM_TRIANGLE_REFERENCES,                                      \
-     1}
+     1,                                                                                            \
+     0.0F,                                                                                         \
+     FLT_MAX,                                                                                      \
+     1.0F,                                                                                         \
+     0,                                                                                            \
+     0,                                                                                            \
+     BTS_CONFIG_RUNTIME_ENGINE_MAXIMUM_CACHED_PATHS}
 #define BTS_GROUND_STREAMING_UPDATE_INIT                                                           \
     {sizeof(BtsGroundStreamingUpdate), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
 #define BTS_GROUND_NAVIGATION_INFO_INIT                                                            \
@@ -930,7 +1001,16 @@ typedef struct BtsNavigationEngineFrame {
 #define BTS_NAVIGATION_ENGINE_CREATE_INFO_INIT                                                     \
     {sizeof(BtsNavigationEngineCreateInfo),                                                        \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
-     BTS_CONFIG_RUNTIME_ENGINE_MAXIMUM_DIAGNOSTIC_RECORDS}
+     BTS_CONFIG_RUNTIME_ENGINE_MAXIMUM_DIAGNOSTIC_RECORDS,                                         \
+     BTS_CONFIG_RUNTIME_SCHEDULER_WORKER_COUNT,                                                    \
+     BTS_CONFIG_RUNTIME_SCHEDULER_MAXIMUM_QUEUED_QUERIES,                                          \
+     BTS_CONFIG_RUNTIME_ENGINE_MAXIMUM_CACHED_PATHS,                                               \
+     BTS_CONFIG_RUNTIME_ENGINE_LOCAL_REBUILD_PRIORITY,                                             \
+     BTS_CONFIG_RUNTIME_ENGINE_NEAR_AGENT_PRIORITY_BOOST,                                          \
+     BTS_CONFIG_RUNTIME_ENGINE_NEAR_AGENT_DISTANCE,                                                \
+     BTS_CONFIG_RUNTIME_ENGINE_STATIONARY_OBSTACLE_SPEED,                                          \
+     BTS_CONFIG_RUNTIME_ENGINE_STATIONARY_OBSTACLE_SECONDS,                                        \
+     BTS_CONFIG_RUNTIME_ENGINE_TEMPORARY_OBSTACLE_PADDING}
 #define BTS_SURFACE_NAVIGATION_SETTINGS_INIT                                                       \
     {sizeof(BtsSurfaceNavigationSettings),                                                         \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
@@ -989,6 +1069,30 @@ typedef struct BtsNavigationEngineFrame {
      0,                                                                                            \
      0,                                                                                            \
      BTS_MOVEMENT_PROGRESS_INIT}
+#define BTS_NAVIGATION_ENGINE_RUNTIME_STATS_INIT                                                   \
+    {sizeof(BtsNavigationEngineRuntimeStats),                                                      \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0}
+#define BTS_NAVIGATION_TEMPORARY_OBSTACLE_OBSERVATION_INIT                                         \
+    {sizeof(BtsNavigationTemporaryObstacleObservation),                                            \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     0,                                                                                            \
+     {{0, 0, 0}, {0, 0, 0}},                                                                       \
+     0.0F,                                                                                         \
+     0.0F,                                                                                         \
+     1,                                                                                            \
+     0}
 
 /** @name Version discovery and diagnostics
  * @{ */
@@ -1259,6 +1363,45 @@ bts_navigation_engine_navigate_query(BtsNavigationEngine* engine,
                                      const BtsNavigationEngineHandle* agent,
                                      const BtsNavigationPathQuery* query,
                                      BtsNavigationEngineStartInfo* output_start);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_navigate_async(BtsNavigationEngine* engine,
+                                     const BtsNavigationEngineHandle* agent,
+                                     const BtsVec3* current_position,
+                                     const BtsVec3* destination,
+                                     BtsNavigationEngineRequest** output_request);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_navigate_through(BtsNavigationEngine* engine,
+                                       const BtsNavigationEngineHandle* agent,
+                                       const BtsVec3* current_position,
+                                       const BtsVec3* destinations,
+                                       uint64_t destination_count,
+                                       BtsNavigationEngineStartInfo* output_start);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_append_destination(BtsNavigationEngine* engine,
+                                         const BtsNavigationEngineHandle* agent,
+                                         const BtsVec3* destination);
+BTS_NATIVE_API void BTS_NATIVE_CALL
+bts_navigation_engine_request_destroy(BtsNavigationEngineRequest* request);
+BTS_NATIVE_API uint64_t BTS_NATIVE_CALL
+bts_navigation_engine_request_id(const BtsNavigationEngineRequest* request);
+BTS_NATIVE_API BtsNavigationEngineRequestState BTS_NATIVE_CALL
+bts_navigation_engine_request_state(const BtsNavigationEngineRequest* request);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_request_cancel(BtsNavigationEngineRequest* request);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_request_wait(
+    const BtsNavigationEngineRequest* request, uint64_t timeout_milliseconds);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_request_get_result(
+    const BtsNavigationEngineRequest* request, BtsNavigationEngineStartInfo* output_start);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_notify_changed(BtsNavigationEngine* engine, const BtsAabb* changed_bounds);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_get_runtime_stats(
+    const BtsNavigationEngine* engine, BtsNavigationEngineRuntimeStats* output_stats);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_observe_temporary_obstacle(
+    BtsNavigationEngine* engine,
+    const BtsNavigationTemporaryObstacleObservation* observation,
+    BtsNavigationTemporaryObstacleState* output_state);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_remove_temporary_obstacle(BtsNavigationEngine* engine, uint64_t obstacle_id);
 /** @} */
 
 /** Versioned function table returned by bts_native_get_api(). */
@@ -1452,6 +1595,38 @@ typedef struct BtsNativeApi {
         BtsGroundStreamingUpdate*);
     BtsNavigationStatus(BTS_NATIVE_CALL* movement_get_progress)(const BtsMovementController*,
                                                                 BtsMovementProgress*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_navigate_async)(BtsNavigationEngine*,
+                                                                const BtsNavigationEngineHandle*,
+                                                                const BtsVec3*,
+                                                                const BtsVec3*,
+                                                                BtsNavigationEngineRequest**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_navigate_through)(BtsNavigationEngine*,
+                                                                  const BtsNavigationEngineHandle*,
+                                                                  const BtsVec3*,
+                                                                  const BtsVec3*,
+                                                                  uint64_t,
+                                                                  BtsNavigationEngineStartInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_append_destination)(
+        BtsNavigationEngine*, const BtsNavigationEngineHandle*, const BtsVec3*);
+    void(BTS_NATIVE_CALL* engine_request_destroy)(BtsNavigationEngineRequest*);
+    uint64_t(BTS_NATIVE_CALL* engine_request_id)(const BtsNavigationEngineRequest*);
+    BtsNavigationEngineRequestState(BTS_NATIVE_CALL* engine_request_state)(
+        const BtsNavigationEngineRequest*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_request_cancel)(BtsNavigationEngineRequest*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_request_wait)(const BtsNavigationEngineRequest*,
+                                                              uint64_t);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_request_get_result)(
+        const BtsNavigationEngineRequest*, BtsNavigationEngineStartInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_notify_changed)(BtsNavigationEngine*,
+                                                                const BtsAabb*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_get_runtime_stats)(
+        const BtsNavigationEngine*, BtsNavigationEngineRuntimeStats*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_observe_temporary_obstacle)(
+        BtsNavigationEngine*,
+        const BtsNavigationTemporaryObstacleObservation*,
+        BtsNavigationTemporaryObstacleState*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_remove_temporary_obstacle)(BtsNavigationEngine*,
+                                                                           uint64_t);
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */

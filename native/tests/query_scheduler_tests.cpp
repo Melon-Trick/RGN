@@ -124,15 +124,15 @@ int main() {
     liveCallerCancellationQuery.options.execution.cancellationFlag = liveCallerCancellation;
     liveCallerCancellationQuery.options.execution.observer = callerCancellationBlocker;
     const auto cancelledWhileRunning = scheduler.submit(std::move(liveCallerCancellationQuery));
-    ok &= require(
-        cancelledWhileRunning.valid()
-            && callerCancellationBlocker->waitUntilEntered(std::chrono::seconds{2}),
-        "caller-cancellation fixture must enter the running query");
+    ok &= require(cancelledWhileRunning.valid()
+                      && callerCancellationBlocker->waitUntilEntered(std::chrono::seconds{2}),
+                  "caller-cancellation fixture must enter the running query");
     liveCallerCancellation->store(true, std::memory_order_relaxed);
     callerCancellationBlocker->release();
-    ok &= require(cancelledWhileRunning.waitFor(std::chrono::seconds{3})
-                      && cancelledWhileRunning.state() == NavigationQueryState::cancelled,
-                  "caller cancellation raised during execution must remain composed with the scheduler");
+    ok &= require(
+        cancelledWhileRunning.waitFor(std::chrono::seconds{3})
+            && cancelledWhileRunning.state() == NavigationQueryState::cancelled,
+        "caller cancellation raised during execution must remain composed with the scheduler");
     static_cast<void>(events->drain());
 
     auto blocker = std::make_shared<BlockingObserver>();

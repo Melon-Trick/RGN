@@ -1,6 +1,7 @@
 #pragma once
 
 #include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
+#include <beyond_the_stars/navigation/engine/navigation_engine_runtime.h>
 #include <beyond_the_stars/navigation/foundation/math_constants.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
@@ -12,8 +13,10 @@
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+    #include <beyond_the_stars/navigation/ground/ground_navigation_stream.h>
 #endif
 
+#include <chrono>
 #include <cstddef>
 
 namespace beyond_the_stars {
@@ -66,6 +69,7 @@ struct NavigationAgentSettings {
 struct NavigationRequestSettings {
     QueryOptions pathfinding;
     MultiDomainSettings routing;
+    int priority{};
 
     [[nodiscard]] bool valid() const noexcept {
         return pathfinding.valid() && routing.valid();
@@ -94,6 +98,18 @@ struct NavigationGroundSettings {
     [[nodiscard]] bool valid() const noexcept;
     [[nodiscard]] GroundBuildSettings buildSettings() const;
 };
+
+/// One overlapping Ground LOD. Lower traversalCostScale wins when multiple compatible levels
+/// cover the same route; radius bounds select levels appropriate for each agent class.
+struct NavigationGroundLodLevel {
+    NavigationGroundSettings ground;
+    GroundStreamingSettings streaming;
+    NavigationRegionPolicy region;
+
+    [[nodiscard]] bool valid() const noexcept {
+        return ground.valid() && streaming.valid() && region.valid();
+    }
+};
 #endif
 
 /// Composition-root policy. Defaults connect touching providers of the same domain only.
@@ -101,6 +117,14 @@ struct NavigationEngineSettings {
     NavigationTransitionGenerationSettings automaticTransitions;
     std::size_t maximumDiagnosticRecords{
         configuration::defaults::runtime::engine::maximumDiagnosticRecords};
+    std::size_t workerCount{configuration::defaults::runtime::scheduler::workerCount};
+    std::size_t maximumQueuedJobs{
+        configuration::defaults::runtime::scheduler::maximumQueuedQueries};
+    std::size_t maximumCachedPaths{configuration::defaults::runtime::engine::maximumCachedPaths};
+    int localRebuildPriority{configuration::defaults::runtime::engine::localRebuildPriority};
+    int nearAgentPriorityBoost{configuration::defaults::runtime::engine::nearAgentPriorityBoost};
+    float nearAgentDistance{configuration::defaults::runtime::engine::nearAgentDistance};
+    NavigationTemporaryObstacleSettings temporaryObstacles;
 
     NavigationEngineSettings() = default;
     [[nodiscard]] bool valid() const noexcept;

@@ -17,13 +17,4 @@ struct ScheduledNavigationQuery {
     std::chrono::steady_clock::time_point queuedAt;
 };
 
-struct ScheduledNavigationQueryOrder {
-    [[nodiscard]] bool operator()(const ScheduledNavigationQuery& lhs,
-                                  const ScheduledNavigationQuery& rhs) const noexcept {
-        if (lhs.priority != rhs.priority)
-            return lhs.priority < rhs.priority;
-        return lhs.sequence > rhs.sequence;
-    }
-};
-
 } // namespace beyond_the_stars::runtime_detail

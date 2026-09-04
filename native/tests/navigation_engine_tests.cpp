@@ -1,4 +1,5 @@
 #include <beyond_the_stars/navigation/engine/navigation_engine.h>
+#include <beyond_the_stars/navigation/engine/navigation_engine_runtime.h>
 #include <beyond_the_stars/navigation/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/navigation/engine/navigation_engine_types.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
@@ -10,10 +11,15 @@
 #include <beyond_the_stars/navigation/runtime/movement_controller.h>
 #include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 
+#include <atomic>
+#include <chrono>
+#include <cstdint>
 #include <cstdlib>
 #include <iostream>
 #include <memory>
+#include <thread>
 #include <utility>
+#include <vector>
 
 namespace {
 
@@ -52,6 +58,71 @@ public:
 
 private:
     beyond_the_stars::Aabb bounds_;
+};
+
+class ObservableProvider final : public beyond_the_stars::INavigationProvider {
+public:
+    ObservableProvider(beyond_the_stars::Aabb bounds, beyond_the_stars::Vec3 marker, float cost)
+        : bounds_(bounds), marker_(marker), cost_(cost) {}
+
+    [[nodiscard]] beyond_the_stars::NavDomain domain() const noexcept override {
+        return beyond_the_stars::navigation_domains::ground;
+    }
+    [[nodiscard]] bool valid() const noexcept override {
+        return bounds_.valid();
+    }
+    [[nodiscard]] beyond_the_stars::Aabb bounds() const noexcept override {
+        return bounds_;
+    }
+    [[nodiscard]] beyond_the_stars::PathResult
+    findPath(beyond_the_stars::Vec3 start,
+             beyond_the_stars::Vec3 goal,
+             const beyond_the_stars::QueryOptions&) const override {
+        using namespace beyond_the_stars;
+        calls_.fetch_add(1, std::memory_order_relaxed);
+        Path path;
+        path.points = {{start}, {marker_}, {goal}};
+        path.length = distance(start, marker_) + distance(marker_, goal);
+        path.cost = cost_;
+        return {PathStatus::success, std::move(path), {}};
+    }
+    [[nodiscard]] std::uint64_t calls() const noexcept {
+        return calls_.load(std::memory_order_relaxed);
+    }
+
+private:
+    beyond_the_stars::Aabb bounds_;
+    beyond_the_stars::Vec3 marker_;
+    float cost_{};
+    mutable std::atomic_uint64_t calls_;
+};
+
+class CancellableProvider final : public beyond_the_stars::INavigationProvider {
+public:
+    [[nodiscard]] beyond_the_stars::NavDomain domain() const noexcept override {
+        return beyond_the_stars::navigation_domains::ground;
+    }
+    [[nodiscard]] bool valid() const noexcept override {
+        return true;
+    }
+    [[nodiscard]] beyond_the_stars::Aabb bounds() const noexcept override {
+        return {{-8.0F, -8.0F, -8.0F}, {8.0F, 8.0F, 8.0F}};
+    }
+    [[nodiscard]] beyond_the_stars::PathResult
+    findPath(beyond_the_stars::Vec3,
+             beyond_the_stars::Vec3,
+             const beyond_the_stars::QueryOptions& options) const override {
+        started_.store(true, std::memory_order_release);
+        while (!options.execution.cancellationRequested())
+            std::this_thread::sleep_for(std::chrono::milliseconds{1});
+        return {beyond_the_stars::PathStatus::cancelled, {}, "cancelled by Engine"};
+    }
+    [[nodiscard]] bool started() const noexcept {
+        return started_.load(std::memory_order_acquire);
+    }
+
+private:
+    mutable std::atomic_bool started_;
 };
 
 bool driveToGoal(beyond_the_stars::NavigationEngine& engine,
@@ -115,6 +186,106 @@ int main() {
         ok &= require(engine.destroyAgent(staleAgent) && !engine.destroyAgent(staleAgent)
                           && engine.status(staleAgent).state == NavigationEngineAgentState::unknown,
                       "engine agent handles must reject stale slots");
+    }
+
+    NavigationEngine lifecycleEngine;
+    const auto observable = std::make_shared<ObservableProvider>(
+        Aabb{{-8.0F, -8.0F, -8.0F}, {8.0F, 8.0F, 8.0F}}, Vec3{0.0F, 0.5F, 0.0F}, 4.0F);
+    const NavigationRegionResult observableRegion = lifecycleEngine.registerProvider(observable);
+    const auto lifecycleAgent = lifecycleEngine.createAgent();
+    if (observableRegion && lifecycleAgent) {
+        const Vec3 start{-2.0F, 0.0F, 0.0F};
+        const Vec3 goal{2.0F, 0.0F, 0.0F};
+        NavigationEngineRequest async = lifecycleEngine.navigateAsync(*lifecycleAgent, start, goal);
+        ok &= require(async.valid() && async.waitFor(std::chrono::seconds(2)) && async.result()
+                          && static_cast<bool>(*async.result()),
+                      "Engine asynchronous requests must complete natively");
+        const std::uint64_t afterColdQuery = observable->calls();
+        ok &= require(lifecycleEngine.navigate(*lifecycleAgent, start, goal)
+                          && observable->calls() == afterColdQuery
+                          && lifecycleEngine.cacheStats().hits > 0,
+                      "Engine-managed providers must reuse exact compatible paths");
+        lifecycleEngine.notifyNavigationChanged({{-0.25F, -0.25F, -0.25F}, {0.25F, 0.25F, 0.25F}});
+        MovementState changedState;
+        changedState.position = start;
+        static_cast<void>(lifecycleEngine.update(*lifecycleAgent, changedState, 0.1F));
+        ok &= require(
+            observable->calls() > afterColdQuery
+                && lifecycleEngine.runtimeStats().automaticRepaths > 0,
+            "A local world change must invalidate and automatically replan an active route");
+
+        NavigationTemporaryObstacleObservation obstacle;
+        obstacle.id = 7;
+        obstacle.bounds = {{-0.5F, -0.5F, -0.5F}, {0.5F, 0.5F, 0.5F}};
+        obstacle.deltaSeconds = 1.0F;
+        ok &= require(lifecycleEngine.observeTemporaryObstacle(obstacle)
+                          == NavigationTemporaryObstacleState::integrated,
+                      "Stationary obstacles must be promoted by the Engine policy");
+        obstacle.speed = 1.0F;
+        ok &= require(lifecycleEngine.observeTemporaryObstacle(obstacle)
+                          == NavigationTemporaryObstacleState::observing,
+                      "A promoted obstacle must leave navigation as soon as it moves");
+    }
+
+    NavigationEngine waypointEngine;
+    const auto waypointRegion = waypointEngine.registerProvider(
+        std::make_shared<BoxProvider>(Aabb{{-8.0F, -8.0F, -8.0F}, {8.0F, 8.0F, 8.0F}}));
+    const auto waypointAgent = waypointEngine.createAgent();
+    const std::vector<Vec3> destinations{
+        {-1.0F, 0.0F, 0.0F}, {1.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 0.0F}};
+    MovementState waypointMovement;
+    waypointMovement.position = {-2.0F, 0.0F, 0.0F};
+    if (waypointRegion && waypointAgent) {
+        ok &= require(static_cast<bool>(waypointEngine.navigateThrough(
+                          *waypointAgent, waypointMovement.position, destinations)),
+                      "Engine multi-waypoint routes must be accepted by the public facade");
+        ok &= require(driveToGoal(waypointEngine, *waypointAgent, waypointMovement)
+                          && distance(waypointMovement.position, destinations.back()) < 0.01F,
+                      "Engine multi-waypoint routes must advance lazily through every destination");
+    }
+
+    NavigationEngine cancellationEngine;
+    const auto cancellable = std::make_shared<CancellableProvider>();
+    const auto cancellationRegion = cancellationEngine.registerProvider(cancellable);
+    const auto cancellationAgent = cancellationEngine.createAgent();
+    if (cancellationRegion && cancellationAgent) {
+        NavigationEngineRequest request = cancellationEngine.navigateAsync(
+            *cancellationAgent, {-1.0F, 0.0F, 0.0F}, {1.0F, 0.0F, 0.0F});
+        const auto startDeadline = std::chrono::steady_clock::now() + std::chrono::seconds{2};
+        while (!cancellable->started() && std::chrono::steady_clock::now() < startDeadline)
+            std::this_thread::yield();
+        ok &= require(cancellable->started() && cancellationEngine.cancel(*cancellationAgent)
+                          && request.waitFor(std::chrono::seconds{2})
+                          && request.state() == NavigationEngineRequestState::cancelled,
+                      "Engine cancellation must stay cooperative while a worker owns planning");
+    }
+
+    NavigationEngine lodEngine;
+    const auto fine = std::make_shared<ObservableProvider>(
+        Aabb{{-8.0F, -8.0F, -8.0F}, {8.0F, 8.0F, 8.0F}}, Vec3{0.0F, 1.0F, 0.0F}, 10.0F);
+    const auto coarse = std::make_shared<ObservableProvider>(
+        Aabb{{-8.0F, -8.0F, -8.0F}, {8.0F, 8.0F, 8.0F}}, Vec3{0.0F, 2.0F, 0.0F}, 10.0F);
+    NavigationRegionPolicy finePolicy;
+    finePolicy.maximumAgentRadius = 0.5F;
+    finePolicy.traversalCostScale = 0.5F;
+    finePolicy.detailLevel = 2;
+    NavigationRegionPolicy coarsePolicy;
+    coarsePolicy.minimumAgentRadius = 0.5F;
+    coarsePolicy.traversalCostScale = 2.0F;
+    coarsePolicy.detailLevel = 1;
+    const auto fineRegion = lodEngine.registerProvider(fine, finePolicy);
+    const auto coarseRegion = lodEngine.registerProvider(coarse, coarsePolicy);
+    NavigationAgentSettings smallAgentSettings;
+    smallAgentSettings.body.radius = 0.25F;
+    const auto smallAgent = lodEngine.createAgent(smallAgentSettings);
+    if (fineRegion && coarseRegion && smallAgent) {
+        ok &= require(static_cast<bool>(
+                          lodEngine.navigate(*smallAgent, {-2.0F, 0.0F, 0.0F}, {2.0F, 0.0F, 0.0F})),
+                      "Overlapping navigation LODs must produce a route");
+        const auto selected = lodEngine.route(*smallAgent);
+        ok &= require(selected && selected->path.points.size() >= 3
+                          && selected->path.points[1].position.y == 1.0F,
+                      "Agent radius and cost policy must select the compatible best LOD");
     }
 
     const NavigationRegionHandle staleRegion = left.region;

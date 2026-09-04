@@ -67,7 +67,8 @@ bool NavigatorStateMachine::beginRequest(Vec3 currentPosition,
 
     static_cast<void>(cancel());
     events_.clear();
-    destinations_.assign(destinations.begin(), destinations.end());
+    if (!destinations_.reset(destinations))
+        return false;
     settings_ = std::move(settings);
     tracking_ = tracking;
     targetDirty_ = false;
@@ -84,7 +85,8 @@ bool NavigatorStateMachine::beginRequest(Vec3 currentPosition,
 }
 
 bool NavigatorStateMachine::submit(Vec3 currentPosition, NavigationMoveEventType eventType) {
-    if (destinations_.empty())
+    const Vec3* destination = destinations_.current();
+    if (!destination)
         return false;
     if (query_.valid() && !query_.ready())
         static_cast<void>(query_.cancel());
@@ -97,8 +99,7 @@ bool NavigatorStateMachine::submit(Vec3 currentPosition, NavigationMoveEventType
     parameters.agentRadius = controller_.agent().radius;
     parameters.priority = settings_.queryPriority;
     parameters.maximumRuntime = settings_.maximumQueryRuntime;
-    auto submission =
-        queryPipeline_.submit(currentPosition, destinations_.front(), std::move(parameters));
+    auto submission = queryPipeline_.submit(currentPosition, *destination, std::move(parameters));
     if (!submission)
         return false;
 
@@ -113,10 +114,11 @@ bool NavigatorStateMachine::submit(Vec3 currentPosition, NavigationMoveEventType
 }
 
 bool NavigatorStateMachine::updateTrackedTarget(Vec3 target) {
-    if (!tracking_ || destinations_.empty() || !target.finite())
+    const Vec3* destination = destinations_.current();
+    if (!tracking_ || !destination || !target.finite())
         return false;
-    if (distance(target, destinations_.front()) >= settings_.trackedTargetRepathDistance) {
-        destinations_.front() = target;
+    if (distance(target, *destination) >= settings_.trackedTargetRepathDistance) {
+        static_cast<void>(destinations_.retarget(target));
         targetDirty_ = true;
     }
     return true;
@@ -126,8 +128,7 @@ bool NavigatorStateMachine::appendDestination(Vec3 destination) {
     if (!destination.finite() || requestId_ == 0 || tracking_
         || (state_ != NavigationMoveState::awaitingPath && state_ != NavigationMoveState::moving))
         return false;
-    destinations_.push_back(destination);
-    return true;
+    return destinations_.append(destination);
 }
 
 bool NavigatorStateMachine::setLookTarget(std::optional<Vec3> target) {
@@ -206,7 +207,7 @@ void NavigatorStateMachine::updateHolding(const MovementState& movementState) {
         return;
     if (!targetDirty_
         && (destinations_.empty()
-            || distance(movementState.position, destinations_.front())
+            || distance(movementState.position, *destinations_.current())
                    <= settings_.arrivalDistance))
         return;
 
@@ -246,7 +247,7 @@ MovementCommand NavigatorStateMachine::updateMoving(const MovementState& movemen
 
     const bool arrived =
         !destinations_.empty()
-        && distance(movementState.position, destinations_.front()) <= settings_.arrivalDistance;
+        && distance(movementState.position, *destinations_.current()) <= settings_.arrivalDistance;
     if (!arrived && !movement.reachedPathEnd)
         return movement;
 
@@ -260,7 +261,7 @@ MovementCommand NavigatorStateMachine::updateMoving(const MovementState& movemen
 
     emit(NavigationMoveEventType::destinationReached, PathStatus::success);
     if (!tracking_)
-        destinations_.pop_front();
+        static_cast<void>(destinations_.advance());
     if (tracking_) {
         controller_.clear();
         state_ = NavigationMoveState::holding;
@@ -279,7 +280,7 @@ NavigationNavigatorOutput NavigatorStateMachine::output(MovementCommand movement
     result.state = state_;
     result.request = requestId_;
     result.movement = std::move(movement);
-    result.destination = destinations_.empty() ? Vec3{} : destinations_.front();
+    result.destination = destinations_.empty() ? Vec3{} : *destinations_.current();
     result.destinationsRemaining = destinations_.size();
     result.replanCount = replanCount_;
     return result;
@@ -307,7 +308,7 @@ void NavigatorStateMachine::emit(NavigationMoveEventType type,
     events_.push_back({type,
                        requestId_,
                        status,
-                       destinations_.empty() ? Vec3{} : destinations_.front(),
+                       destinations_.empty() ? Vec3{} : *destinations_.current(),
                        std::move(message)});
 }
 

@@ -1,9 +1,9 @@
 #pragma once
 
 #include <beyond_the_stars/navigation/runtime/query_scheduler/scheduled_navigation_query.h>
+#include <beyond_the_stars/navigation/runtime/scheduling/priority_work_queue.h>
 
 #include <cstddef>
-#include <queue>
 #include <unordered_map>
 #include <vector>
 
@@ -22,10 +22,7 @@ public:
     void erase(NavigationQueryId id) noexcept;
 
 private:
-    std::priority_queue<ScheduledNavigationQuery,
-                        std::vector<ScheduledNavigationQuery>,
-                        ScheduledNavigationQueryOrder>
-        pending_;
+    PriorityWorkQueue<ScheduledNavigationQuery> pending_;
     std::unordered_map<NavigationQueryId, std::shared_ptr<NavigationQueryControlBlock>> active_;
 };
 

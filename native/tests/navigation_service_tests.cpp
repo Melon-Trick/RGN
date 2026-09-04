@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <thread>
 #include <utility>
 
@@ -95,7 +96,7 @@ public:
     }
 
 private:
-    mutable std::atomic_bool entered_{};
+    mutable std::atomic_bool entered_;
 };
 
 bool driveToTerminal(beyond_the_stars::NavigationService& service,
@@ -188,8 +189,8 @@ int main() {
     const auto cancellableAgent = cancellableService.registerAgent(groundProfile);
     std::optional<NavigationMoveRequestId> cancelledRequest;
     std::thread planning([&] {
-        cancelledRequest = cancellableService.navigate(
-            *cancellableAgent, {-1.0F, 0.0F, 0.0F}, {1.0F, 0.0F, 0.0F});
+        cancelledRequest =
+            cancellableService.navigate(*cancellableAgent, {-1.0F, 0.0F, 0.0F}, {1.0F, 0.0F, 0.0F});
     });
     const bool entered = cancellableProvider->waitUntilEntered(std::chrono::seconds{2});
     const bool cancellationAccepted = entered && cancellableService.cancel(*cancellableAgent);

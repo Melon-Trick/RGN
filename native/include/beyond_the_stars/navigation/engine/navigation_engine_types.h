@@ -59,6 +59,7 @@ struct NavigationStartResult {
 enum class NavigationEngineAgentState {
     unknown,
     idle,
+    awaitingPath,
     moving,
     traversing,
     succeeded,

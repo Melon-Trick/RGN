@@ -4,6 +4,7 @@ import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Stale-safe agent owned by one {@link NavigationEngine}. */
@@ -29,6 +30,40 @@ public final class NavigationEngineAgent implements AutoCloseable {
     public NavigationEngineStart navigate(Vec3 currentPosition, Vec3 destination) {
         requireOpen();
         return engine.navigate(index, generation, currentPosition, destination);
+    }
+
+    /**
+     * Plans on the native Engine worker pool without blocking the calling thread.
+     *
+     * @param currentPosition observed host position
+     * @param destination requested destination
+     * @return owned asynchronous request
+     */
+    public NavigationEngineRequest navigateAsync(Vec3 currentPosition, Vec3 destination) {
+        requireOpen();
+        return engine.navigateAsync(index, generation, currentPosition, destination);
+    }
+
+    /**
+     * Starts a lazily planned ordered route through every supplied destination.
+     *
+     * @param currentPosition observed host position
+     * @param destinations non-empty ordered destination list
+     * @return accepted first-segment request metadata
+     */
+    public NavigationEngineStart navigateThrough(Vec3 currentPosition, List<Vec3> destinations) {
+        requireOpen();
+        return engine.navigateThrough(index, generation, currentPosition, destinations);
+    }
+
+    /**
+     * Appends a destination to the active ordered route.
+     *
+     * @param destination additional final destination
+     */
+    public void appendDestination(Vec3 destination) {
+        requireOpen();
+        engine.appendDestination(index, generation, destination);
     }
 
     /**

@@ -1,0 +1,218 @@
+#include <beyond_the_stars/navigation/engine/navigation_engine_runtime.h>
+#include <beyond_the_stars/navigation/engine/navigation_engine_scheduler.h>
+#include <beyond_the_stars/navigation/engine/navigation_engine_types.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
+
+#include <atomic>
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <exception>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <stop_token>
+#include <thread>
+#include <utility>
+
+namespace beyond_the_stars::engine_detail {
+
+NavigationEngineRequestState AsyncRequestState::state() const noexcept {
+    return state_.load(std::memory_order_acquire);
+}
+
+bool AsyncRequestState::ready() const noexcept {
+    const auto current = state();
+    return current == NavigationEngineRequestState::succeeded
+           || current == NavigationEngineRequestState::failed
+           || current == NavigationEngineRequestState::cancelled;
+}
+
+bool AsyncRequestState::cancelled() const noexcept {
+    return cancellation_->load(std::memory_order_relaxed);
+}
+
+bool AsyncRequestState::cancel() noexcept {
+    cancellation_->store(true, std::memory_order_relaxed);
+    auto current = state_.load(std::memory_order_acquire);
+    while (current == NavigationEngineRequestState::queued
+           && !state_.compare_exchange_weak(
+               current, NavigationEngineRequestState::cancelled, std::memory_order_acq_rel)) {}
+    condition_.notify_all();
+    return current == NavigationEngineRequestState::queued
+           || current == NavigationEngineRequestState::running;
+}
+
+bool AsyncRequestState::markRunning() noexcept {
+    auto expected = NavigationEngineRequestState::queued;
+    return state_.compare_exchange_strong(
+        expected, NavigationEngineRequestState::running, std::memory_order_acq_rel);
+}
+
+void AsyncRequestState::complete(NavigationStartResult result) {
+    const bool succeeded = static_cast<bool>(result);
+    {
+        std::scoped_lock lock(mutex_);
+        result_ = std::move(result);
+    }
+    state_.store(succeeded ? NavigationEngineRequestState::succeeded
+                           : NavigationEngineRequestState::failed,
+                 std::memory_order_release);
+    condition_.notify_all();
+}
+
+void AsyncRequestState::reject(NavigationStartResult result) {
+    {
+        std::scoped_lock lock(mutex_);
+        result_ = std::move(result);
+    }
+    state_.store(cancelled() ? NavigationEngineRequestState::cancelled
+                             : NavigationEngineRequestState::failed,
+                 std::memory_order_release);
+    condition_.notify_all();
+}
+
+bool AsyncRequestState::waitFor(std::chrono::milliseconds timeout) const {
+    std::unique_lock lock(mutex_);
+    return condition_.wait_for(lock, timeout, [&] {
+        const auto current = state();
+        return current == NavigationEngineRequestState::succeeded
+               || current == NavigationEngineRequestState::failed
+               || current == NavigationEngineRequestState::cancelled;
+    });
+}
+
+void AsyncRequestState::wait() const {
+    std::unique_lock lock(mutex_);
+    condition_.wait(lock, [&] { return ready(); });
+}
+
+std::optional<NavigationStartResult> AsyncRequestState::result() const {
+    std::scoped_lock lock(mutex_);
+    return result_;
+}
+
+std::shared_ptr<const std::atomic_bool> AsyncRequestState::cancellationFlag() const noexcept {
+    return cancellation_;
+}
+
+NavigationEngineScheduler::NavigationEngineScheduler(std::size_t workerCount,
+                                                     std::size_t maximumQueuedJobs)
+    : maximumQueuedJobs_(maximumQueuedJobs) {
+    workers_.reserve(workerCount);
+    for (std::size_t index = 0; index < workerCount; ++index) {
+        static_cast<void>(index);
+        workers_.emplace_back([this](std::stop_token stopToken) { worker(stopToken); });
+    }
+}
+
+NavigationEngineScheduler::~NavigationEngineScheduler() {
+    cancelAll();
+    for (auto& workerThread : workers_)
+        workerThread.request_stop();
+    condition_.notify_all();
+}
+
+std::shared_ptr<AsyncRequestState> NavigationEngineScheduler::submit(
+    int priority, std::function<void(const std::shared_ptr<AsyncRequestState>&)> task) {
+    if (!task)
+        return {};
+    std::scoped_lock lock(mutex_);
+    if (jobs_.atCapacity(maximumQueuedJobs_)
+        || nextId_ == std::numeric_limits<std::uint64_t>::max())
+        return {};
+    auto request = std::make_shared<AsyncRequestState>(nextId_++);
+    jobs_.push({priority, nextSequence_++, request, std::move(task), {}});
+    activeRequests_.emplace(request->id(), request);
+    submitted_.fetch_add(1, std::memory_order_relaxed);
+    condition_.notify_one();
+    return request;
+}
+
+bool NavigationEngineScheduler::submitDetached(int priority, std::function<void()> task) {
+    if (!task)
+        return false;
+    std::scoped_lock lock(mutex_);
+    if (jobs_.atCapacity(maximumQueuedJobs_))
+        return false;
+    jobs_.push({priority, nextSequence_++, {}, {}, std::move(task)});
+    submitted_.fetch_add(1, std::memory_order_relaxed);
+    condition_.notify_one();
+    return true;
+}
+
+void NavigationEngineScheduler::cancelAll() noexcept {
+    std::scoped_lock lock(mutex_);
+    while (!jobs_.empty()) {
+        const auto request = jobs_.pop().request;
+        if (!request || request->cancel())
+            cancelled_.fetch_add(1, std::memory_order_relaxed);
+    }
+    for (const auto& [id, weakRequest] : activeRequests_) {
+        static_cast<void>(id);
+        if (const auto request = weakRequest.lock(); request && !request->ready())
+            static_cast<void>(request->cancel());
+    }
+    activeRequests_.clear();
+}
+
+EngineSchedulerStats NavigationEngineScheduler::stats() const noexcept {
+    std::scoped_lock lock(mutex_);
+    return {jobs_.size(),
+            running_.load(std::memory_order_relaxed),
+            submitted_.load(std::memory_order_relaxed),
+            completed_.load(std::memory_order_relaxed),
+            cancelled_.load(std::memory_order_relaxed)};
+}
+
+void NavigationEngineScheduler::worker(std::stop_token stopToken) {
+    while (!stopToken.stop_requested()) {
+        Job job;
+        {
+            std::unique_lock lock(mutex_);
+            condition_.wait(lock, stopToken, [&] { return !jobs_.empty(); });
+            if (stopToken.stop_requested())
+                return;
+            job = jobs_.pop();
+        }
+        if (job.request && !job.request->markRunning()) {
+            cancelled_.fetch_add(1, std::memory_order_relaxed);
+            retireRequest(job.request->id());
+            continue;
+        }
+        running_.fetch_add(1, std::memory_order_relaxed);
+        try {
+            if (job.request)
+                job.task(job.request);
+            else
+                job.detachedTask();
+        } catch (const std::exception& failure) {
+            if (job.request)
+                job.request->reject({NavigationEngineStatus::noRoute,
+                                     0,
+                                     PathStatus::invalidRequest,
+                                     failure.what()});
+        } catch (...) {
+            if (job.request)
+                job.request->reject({NavigationEngineStatus::noRoute,
+                                     0,
+                                     PathStatus::invalidRequest,
+                                     "unhandled asynchronous navigation failure"});
+        }
+        running_.fetch_sub(1, std::memory_order_relaxed);
+        completed_.fetch_add(1, std::memory_order_relaxed);
+        if (job.request && job.request->state() == NavigationEngineRequestState::cancelled)
+            cancelled_.fetch_add(1, std::memory_order_relaxed);
+        if (job.request)
+            retireRequest(job.request->id());
+    }
+}
+
+void NavigationEngineScheduler::retireRequest(std::uint64_t id) noexcept {
+    std::scoped_lock lock(mutex_);
+    activeRequests_.erase(id);
+}
+
+} // namespace beyond_the_stars::engine_detail

@@ -639,7 +639,8 @@ private:
 	void unconnectLinks(btsGroundQueryMeshTile* tile, btsGroundQueryMeshTile* target);
 	
 
-	// TODO: These methods are duplicates from btsGroundQueryNavMeshQuery, but are needed for off-mesh connection finding.
+	// Private bootstrap queries used while off-mesh connections are being attached. The shared
+	// tile visitor keeps their spatial traversal identical to public query traversal.
 	
 	/// Queries polygons within a tile.
 	int queryPolygonsInTile(const btsGroundQueryMeshTile* tile, const float* qmin, const float* qmax,
@@ -652,10 +653,7 @@ private:
 	/// Returns closest point on polygon.
 	void closestPointOnPoly(btsGroundQueryPolyRef ref, const float* pos, float* closest, bool* posOverPoly) const;
 	
-	btsGroundQueryNavMeshParams m_params;			///< Current initialization params. TODO: do not store this info twice.
-	float m_orig[3];					///< Origin of the tile (0,0)
-	float m_tileWidth, m_tileHeight;	///< Dimensions of each tile.
-	int m_maxTiles;						///< Max number of tiles.
+	btsGroundQueryNavMeshParams m_params;			///< Canonical initialization parameters.
 	int m_tileLutSize;					///< Tile hash lookup size (must be pot).
 	int m_tileLutMask;					///< Tile hash lookup mask.
 

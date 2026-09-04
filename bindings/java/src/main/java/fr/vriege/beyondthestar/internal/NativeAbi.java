@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.14. */
+/** Canonical 64-bit memory contract for native ABI 1.15. */
 public final class NativeAbi {
     public static final int POINTER_SIZE = 8;
 
@@ -15,7 +15,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 608;
+        public static final int NATIVE_API = 712;
         public static final int VERSION_INFO = 48;
         public static final int ERROR_INFO = 268;
         public static final int VOLUME_CONFIG = 64;
@@ -36,7 +36,7 @@ public final class NativeAbi {
         public static final int MOVEMENT_STATE = 68;
         public static final int MOVEMENT_COMMAND = 120;
         public static final int GROUND_SETTINGS = 152;
-        public static final int GROUND_STREAMING_SETTINGS = 56;
+        public static final int GROUND_STREAMING_SETTINGS = 80;
         public static final int GROUND_STREAMING_UPDATE = 96;
         public static final int GROUND_INFO = 152;
         public static final int GROUND_DEBUG_INFO = 104;
@@ -44,12 +44,14 @@ public final class NativeAbi {
         public static final int GROUND_DEBUG_POLYGON = 104;
         public static final int GROUND_DEBUG_LINK = 48;
         public static final int ENGINE_HANDLE = 8;
-        public static final int ENGINE_CREATE_INFO = 16;
+        public static final int ENGINE_CREATE_INFO = 64;
         public static final int SURFACE_SETTINGS = 40;
         public static final int ENGINE_REGION_INFO = 48;
         public static final int ENGINE_START_INFO = 24;
         public static final int ENGINE_FRAME = 224;
         public static final int NAVIGATION_CONNECTION = 152;
+        public static final int ENGINE_RUNTIME_STATS = 104;
+        public static final int TEMPORARY_OBSTACLE_OBSERVATION = 56;
 
         private Size() {}
     }
@@ -167,6 +169,19 @@ public final class NativeAbi {
         public static final long ENGINE_BUILD_GROUND_STREAM = 584;
         public static final long ENGINE_SYNCHRONIZE_GROUND_STREAM = 592;
         public static final long MOVEMENT_GET_PROGRESS = 600;
+        public static final long ENGINE_NAVIGATE_ASYNC = 608;
+        public static final long ENGINE_NAVIGATE_THROUGH = 616;
+        public static final long ENGINE_APPEND_DESTINATION = 624;
+        public static final long ENGINE_REQUEST_DESTROY = 632;
+        public static final long ENGINE_REQUEST_ID = 640;
+        public static final long ENGINE_REQUEST_STATE = 648;
+        public static final long ENGINE_REQUEST_CANCEL = 656;
+        public static final long ENGINE_REQUEST_WAIT = 664;
+        public static final long ENGINE_REQUEST_GET_RESULT = 672;
+        public static final long ENGINE_NOTIFY_CHANGED = 680;
+        public static final long ENGINE_GET_RUNTIME_STATS = 688;
+        public static final long ENGINE_OBSERVE_TEMPORARY_OBSTACLE = 696;
+        public static final long ENGINE_REMOVE_TEMPORARY_OBSTACLE = 704;
 
         private Api() {}
     }
@@ -438,6 +453,11 @@ public final class NativeAbi {
         public static final long MAXIMUM_INPUT_TRIANGLES = 32;
         public static final long MAXIMUM_TRIANGLE_REFERENCES = 40;
         public static final long ASYNCHRONOUS_REFINEMENT = 48;
+        public static final long MINIMUM_AGENT_RADIUS = 52;
+        public static final long MAXIMUM_AGENT_RADIUS = 56;
+        public static final long TRAVERSAL_COST_SCALE = 60;
+        public static final long DETAIL_LEVEL = 64;
+        public static final long MAXIMUM_CACHED_PATHS = 72;
 
         private GroundStreamingSettings() {}
     }
@@ -537,6 +557,15 @@ public final class NativeAbi {
 
     public static final class EngineCreateInfo {
         public static final long MAXIMUM_DIAGNOSTIC_RECORDS = 8;
+        public static final long WORKER_COUNT = 16;
+        public static final long MAXIMUM_QUEUED_JOBS = 24;
+        public static final long MAXIMUM_CACHED_PATHS = 32;
+        public static final long LOCAL_REBUILD_PRIORITY = 40;
+        public static final long NEAR_AGENT_PRIORITY_BOOST = 44;
+        public static final long NEAR_AGENT_DISTANCE = 48;
+        public static final long STATIONARY_OBSTACLE_SPEED = 52;
+        public static final long STATIONARY_OBSTACLE_SECONDS = 56;
+        public static final long TEMPORARY_OBSTACLE_PADDING = 60;
 
         private EngineCreateInfo() {}
     }
@@ -604,6 +633,33 @@ public final class NativeAbi {
         public static final long PROGRESS = 192;
 
         private EngineFrame() {}
+    }
+
+    public static final class EngineRuntimeStats {
+        public static final long QUEUED_JOBS = 8;
+        public static final long RUNNING_JOBS = 16;
+        public static final long SUBMITTED_JOBS = 24;
+        public static final long COMPLETED_JOBS = 32;
+        public static final long CANCELLED_JOBS = 40;
+        public static final long AUTOMATIC_REPATHS = 48;
+        public static final long LOCAL_INVALIDATIONS = 56;
+        public static final long CACHED_PATHS = 64;
+        public static final long CACHE_HITS = 72;
+        public static final long CACHE_MISSES = 80;
+        public static final long CACHE_EVICTIONS = 88;
+        public static final long CACHE_INVALIDATIONS = 96;
+
+        private EngineRuntimeStats() {}
+    }
+
+    public static final class TemporaryObstacleObservation {
+        public static final long ID = 8;
+        public static final long BOUNDS = 16;
+        public static final long SPEED = 40;
+        public static final long DELTA_SECONDS = 44;
+        public static final long ENABLED = 48;
+
+        private TemporaryObstacleObservation() {}
     }
 
     /** Returns every native layout value directly consumed by the Java binding. */
@@ -690,6 +746,11 @@ public final class NativeAbi {
                 entry(
                         "BtsGroundStreamingSettings.asynchronous_refinement",
                         GroundStreamingSettings.ASYNCHRONOUS_REFINEMENT),
+                entry("BtsGroundStreamingSettings.minimum_agent_radius", GroundStreamingSettings.MINIMUM_AGENT_RADIUS),
+                entry("BtsGroundStreamingSettings.maximum_agent_radius", GroundStreamingSettings.MAXIMUM_AGENT_RADIUS),
+                entry("BtsGroundStreamingSettings.traversal_cost_scale", GroundStreamingSettings.TRAVERSAL_COST_SCALE),
+                entry("BtsGroundStreamingSettings.detail_level", GroundStreamingSettings.DETAIL_LEVEL),
+                entry("BtsGroundStreamingSettings.maximum_cached_paths", GroundStreamingSettings.MAXIMUM_CACHED_PATHS),
                 entry("BtsGroundStreamingUpdate.size", Size.GROUND_STREAMING_UPDATE),
                 entry("BtsGroundStreamingUpdate.revision", GroundStreamingUpdate.REVISION),
                 entry("BtsGroundStreamingUpdate.total_nanoseconds", GroundStreamingUpdate.TOTAL_NANOSECONDS),
@@ -715,6 +776,27 @@ public final class NativeAbi {
                 entry("BtsNavigationEngineStartInfo.size", Size.ENGINE_START_INFO),
                 entry("BtsNavigationEngineFrame.size", Size.ENGINE_FRAME),
                 entry("BtsNavigationEngineFrame.progress", EngineFrame.PROGRESS),
+                entry("BtsNavigationEngineRuntimeStats.size", Size.ENGINE_RUNTIME_STATS),
+                entry("BtsNavigationEngineRuntimeStats.queued_jobs", EngineRuntimeStats.QUEUED_JOBS),
+                entry("BtsNavigationEngineRuntimeStats.running_jobs", EngineRuntimeStats.RUNNING_JOBS),
+                entry("BtsNavigationEngineRuntimeStats.submitted_jobs", EngineRuntimeStats.SUBMITTED_JOBS),
+                entry("BtsNavigationEngineRuntimeStats.completed_jobs", EngineRuntimeStats.COMPLETED_JOBS),
+                entry("BtsNavigationEngineRuntimeStats.cancelled_jobs", EngineRuntimeStats.CANCELLED_JOBS),
+                entry("BtsNavigationEngineRuntimeStats.automatic_repaths", EngineRuntimeStats.AUTOMATIC_REPATHS),
+                entry("BtsNavigationEngineRuntimeStats.local_invalidations", EngineRuntimeStats.LOCAL_INVALIDATIONS),
+                entry("BtsNavigationEngineRuntimeStats.cached_paths", EngineRuntimeStats.CACHED_PATHS),
+                entry("BtsNavigationEngineRuntimeStats.cache_hits", EngineRuntimeStats.CACHE_HITS),
+                entry("BtsNavigationEngineRuntimeStats.cache_misses", EngineRuntimeStats.CACHE_MISSES),
+                entry("BtsNavigationEngineRuntimeStats.cache_evictions", EngineRuntimeStats.CACHE_EVICTIONS),
+                entry("BtsNavigationEngineRuntimeStats.cache_invalidations", EngineRuntimeStats.CACHE_INVALIDATIONS),
+                entry("BtsNavigationTemporaryObstacleObservation.size", Size.TEMPORARY_OBSTACLE_OBSERVATION),
+                entry("BtsNavigationTemporaryObstacleObservation.id", TemporaryObstacleObservation.ID),
+                entry("BtsNavigationTemporaryObstacleObservation.bounds", TemporaryObstacleObservation.BOUNDS),
+                entry("BtsNavigationTemporaryObstacleObservation.speed", TemporaryObstacleObservation.SPEED),
+                entry(
+                        "BtsNavigationTemporaryObstacleObservation.delta_seconds",
+                        TemporaryObstacleObservation.DELTA_SECONDS),
+                entry("BtsNavigationTemporaryObstacleObservation.enabled", TemporaryObstacleObservation.ENABLED),
                 entry("BtsNativeApi.size", Size.NATIVE_API),
                 entry("BtsNativeApi.abi_major", Api.ABI_MAJOR),
                 entry("BtsNativeApi.abi_minor", Api.ABI_MINOR),
@@ -790,11 +872,41 @@ public final class NativeAbi {
                 entry("BtsNativeApi.engine_build_ground_stream", Api.ENGINE_BUILD_GROUND_STREAM),
                 entry("BtsNativeApi.engine_synchronize_ground_stream", Api.ENGINE_SYNCHRONIZE_GROUND_STREAM),
                 entry("BtsNativeApi.movement_get_progress", Api.MOVEMENT_GET_PROGRESS),
+                entry("BtsNativeApi.engine_navigate_async", Api.ENGINE_NAVIGATE_ASYNC),
+                entry("BtsNativeApi.engine_navigate_through", Api.ENGINE_NAVIGATE_THROUGH),
+                entry("BtsNativeApi.engine_append_destination", Api.ENGINE_APPEND_DESTINATION),
+                entry("BtsNativeApi.engine_request_destroy", Api.ENGINE_REQUEST_DESTROY),
+                entry("BtsNativeApi.engine_request_id", Api.ENGINE_REQUEST_ID),
+                entry("BtsNativeApi.engine_request_state", Api.ENGINE_REQUEST_STATE),
+                entry("BtsNativeApi.engine_request_cancel", Api.ENGINE_REQUEST_CANCEL),
+                entry("BtsNativeApi.engine_request_wait", Api.ENGINE_REQUEST_WAIT),
+                entry("BtsNativeApi.engine_request_get_result", Api.ENGINE_REQUEST_GET_RESULT),
+                entry("BtsNativeApi.engine_notify_changed", Api.ENGINE_NOTIFY_CHANGED),
+                entry("BtsNativeApi.engine_get_runtime_stats", Api.ENGINE_GET_RUNTIME_STATS),
+                entry("BtsNativeApi.engine_observe_temporary_obstacle", Api.ENGINE_OBSERVE_TEMPORARY_OBSTACLE),
+                entry("BtsNativeApi.engine_remove_temporary_obstacle", Api.ENGINE_REMOVE_TEMPORARY_OBSTACLE),
                 entry("BtsNavigationEngineHandle.index", EngineHandle.INDEX),
                 entry("BtsNavigationEngineHandle.generation", EngineHandle.GENERATION),
                 entry(
                         "BtsNavigationEngineCreateInfo.maximum_diagnostic_records",
                         EngineCreateInfo.MAXIMUM_DIAGNOSTIC_RECORDS),
+                entry("BtsNavigationEngineCreateInfo.worker_count", EngineCreateInfo.WORKER_COUNT),
+                entry("BtsNavigationEngineCreateInfo.maximum_queued_jobs", EngineCreateInfo.MAXIMUM_QUEUED_JOBS),
+                entry("BtsNavigationEngineCreateInfo.maximum_cached_paths", EngineCreateInfo.MAXIMUM_CACHED_PATHS),
+                entry("BtsNavigationEngineCreateInfo.local_rebuild_priority", EngineCreateInfo.LOCAL_REBUILD_PRIORITY),
+                entry(
+                        "BtsNavigationEngineCreateInfo.near_agent_priority_boost",
+                        EngineCreateInfo.NEAR_AGENT_PRIORITY_BOOST),
+                entry("BtsNavigationEngineCreateInfo.near_agent_distance", EngineCreateInfo.NEAR_AGENT_DISTANCE),
+                entry(
+                        "BtsNavigationEngineCreateInfo.stationary_obstacle_speed",
+                        EngineCreateInfo.STATIONARY_OBSTACLE_SPEED),
+                entry(
+                        "BtsNavigationEngineCreateInfo.stationary_obstacle_seconds",
+                        EngineCreateInfo.STATIONARY_OBSTACLE_SECONDS),
+                entry(
+                        "BtsNavigationEngineCreateInfo.temporary_obstacle_padding",
+                        EngineCreateInfo.TEMPORARY_OBSTACLE_PADDING),
                 entry(
                         "BtsSurfaceNavigationSettings.maximum_projection_distance",
                         SurfaceSettings.MAXIMUM_PROJECTION_DISTANCE),

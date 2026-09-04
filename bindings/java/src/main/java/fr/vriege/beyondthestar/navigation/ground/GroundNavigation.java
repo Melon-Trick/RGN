@@ -1,11 +1,8 @@
 package fr.vriege.beyondthestar.navigation.ground;
 
-import static java.lang.foreign.ValueLayout.JAVA_INT;
-import static java.lang.foreign.ValueLayout.JAVA_LONG;
-
-import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeGroundDebug;
+import fr.vriege.beyondthestar.internal.NativeGroundInfo;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
@@ -44,25 +41,7 @@ public final class GroundNavigation extends NativeResource {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment info = NativeMemory.structure(arena, NativeMemory.GROUND_INFO_SIZE);
             nativeFunctions().groundInfo(handle(), info);
-            return new GroundNavigationInfo(
-                    NativeMemory.readBounds(info, NativeAbi.GroundInfo.BOUNDS),
-                    info.get(JAVA_INT, NativeAbi.GroundInfo.WIDTH),
-                    info.get(JAVA_INT, NativeAbi.GroundInfo.DEPTH),
-                    info.get(JAVA_LONG, NativeAbi.GroundInfo.TRIANGLE_COUNT),
-                    info.get(JAVA_LONG, NativeAbi.GroundInfo.WALKABLE_TRIANGLE_COUNT),
-                    info.get(JAVA_LONG, NativeAbi.GroundInfo.SPAN_COUNT),
-                    info.get(JAVA_LONG, NativeAbi.GroundInfo.POLYGON_COUNT),
-                    info.get(JAVA_LONG, NativeAbi.GroundInfo.GENERATED_LINK_COUNT),
-                    new GroundBuildTimings(
-                            info.get(JAVA_LONG, NativeAbi.GroundInfo.GEOMETRY_NANOSECONDS),
-                            info.get(JAVA_LONG, NativeAbi.GroundInfo.RASTERIZATION_NANOSECONDS),
-                            info.get(JAVA_LONG, NativeAbi.GroundInfo.REGIONS_NANOSECONDS),
-                            info.get(JAVA_LONG, NativeAbi.GroundInfo.CONTOURS_NANOSECONDS),
-                            info.get(JAVA_LONG, NativeAbi.GroundInfo.POLYGON_MESH_NANOSECONDS),
-                            info.get(JAVA_LONG, NativeAbi.GroundInfo.DETAIL_MESH_NANOSECONDS),
-                            info.get(JAVA_LONG, NativeAbi.GroundInfo.LINKS_NANOSECONDS),
-                            info.get(JAVA_LONG, NativeAbi.GroundInfo.NAVIGATION_DATA_NANOSECONDS),
-                            info.get(JAVA_LONG, NativeAbi.GroundInfo.TOTAL_NANOSECONDS)));
+            return NativeGroundInfo.read(info);
         }
     }
 

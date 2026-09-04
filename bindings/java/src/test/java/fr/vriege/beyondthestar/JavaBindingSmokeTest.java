@@ -10,8 +10,12 @@ import fr.vriege.beyondthestar.navigation.SearchAlgorithm;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgent;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineFrame;
+import fr.vriege.beyondthestar.navigation.engine.NavigationEngineRequest;
+import fr.vriege.beyondthestar.navigation.engine.NavigationEngineRequestState;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineStart;
 import fr.vriege.beyondthestar.navigation.engine.NavigationRegion;
+import fr.vriege.beyondthestar.navigation.engine.TemporaryObstacleObservation;
+import fr.vriege.beyondthestar.navigation.engine.TemporaryObstacleState;
 import fr.vriege.beyondthestar.navigation.ground.GroundDebugPolygon;
 import fr.vriege.beyondthestar.navigation.ground.GroundDebugQueryState;
 import fr.vriege.beyondthestar.navigation.ground.GroundDebugSnapshot;
@@ -60,7 +64,7 @@ public final class JavaBindingSmokeTest {
     public static void run() {
         BeyondTheStars sdk = BeyondTheStars.loadDefault();
         require(sdk.version().abiMajor() == 1, "unexpected ABI major");
-        require(sdk.version().abiMinor() >= 14, "ABI 1.14 or newer is required");
+        require(sdk.version().abiMinor() >= 15, "ABI 1.15 or newer is required");
         require(
                 sdk.version().capabilities().contains(NativeVersion.Capability.ASYNC_QUERIES),
                 "asynchronous queries must be available");
@@ -129,6 +133,30 @@ public final class JavaBindingSmokeTest {
                 require(
                         engineFrame.progress().status() == MovementProgressStatus.PROGRESSING,
                         "engine frame must expose its controller's native progress");
+                try (NavigationEngineRequest asynchronous =
+                        engineAgent.navigateAsync(request.start(), request.goal())) {
+                    require(asynchronous.await(Duration.ofSeconds(2)), "Engine async request must complete");
+                    require(
+                            asynchronous.state() == NavigationEngineRequestState.SUCCEEDED
+                                    && asynchronous.result().requestId() != 0L,
+                            "Engine async result must remain observable through the ABI");
+                }
+                require(
+                        engineAgent
+                                        .navigateThrough(
+                                                request.start(), List.of(new Vec3(1.5F, 1.5F, 1.5F), request.goal()))
+                                        .requestId()
+                                != 0L,
+                        "Engine ordered waypoints must be public in Java");
+                engineAgent.appendDestination(new Vec3(3.0F, 3.0F, 3.0F));
+                engine.notifyChanged(bounds);
+                require(engine.runtimeStats().localInvalidations() > 0L, "Engine invalidation must be observable");
+                TemporaryObstacleObservation obstacle = new TemporaryObstacleObservation(
+                        1L, new Bounds3(new Vec3(1.0F, 1.0F, 1.0F), new Vec3(2.0F, 2.0F, 2.0F)), 0.0F, 1.0F, true);
+                require(
+                        engine.observeTemporaryObstacle(obstacle) == TemporaryObstacleState.INTEGRATED,
+                        "stationary obstacles must be integrated by native policy");
+                engine.removeTemporaryObstacle(obstacle.id());
             }
             engine.removeRegion(engineRegion);
             engine.removeRegion(builtVolumeRegion);

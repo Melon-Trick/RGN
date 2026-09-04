@@ -1,5 +1,6 @@
 package fr.vriege.beyondthestar.navigation.engine;
 
+import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
@@ -9,9 +10,9 @@ import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeGroundDebug;
+import fr.vriege.beyondthestar.internal.NativeGroundInfo;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
-import fr.vriege.beyondthestar.navigation.ground.GroundBuildTimings;
 import fr.vriege.beyondthestar.navigation.ground.GroundDebugSnapshot;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationInfo;
@@ -27,6 +28,7 @@ import fr.vriege.beyondthestar.runtime.NativeResource;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
+import java.util.List;
 import java.util.Objects;
 
 /** High-level owner for regions, agents, route following and native diagnostics. */
@@ -62,6 +64,82 @@ public final class NavigationEngine extends NativeResource {
      */
     public NavigationLinks links() {
         return links;
+    }
+
+    /**
+     * Invalidates cached paths touching host geometry that changed in these bounds.
+     *
+     * @param changedBounds authoritative world-space changed area
+     */
+    public void notifyChanged(Bounds3 changedBounds) {
+        Objects.requireNonNull(changedBounds, "changedBounds");
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment bounds = arena.allocate(NativeAbi.Size.AABB, Float.BYTES);
+            NativeMemory.writeBounds(bounds, 0, changedBounds);
+            nativeFunctions().engineNotifyChanged(handle(), bounds);
+        }
+    }
+
+    /**
+     * Returns scheduling, automatic-repath and managed-cache counters.
+     *
+     * @return immutable native runtime counters
+     */
+    public NavigationEngineRuntimeStats runtimeStats() {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment stats = NativeMemory.structure(arena, NativeMemory.ENGINE_RUNTIME_STATS_SIZE);
+            nativeFunctions().engineRuntimeStats(handle(), stats);
+            return new NavigationEngineRuntimeStats(
+                    stats.get(JAVA_LONG, NativeAbi.EngineRuntimeStats.QUEUED_JOBS),
+                    stats.get(JAVA_LONG, NativeAbi.EngineRuntimeStats.RUNNING_JOBS),
+                    stats.get(JAVA_LONG, NativeAbi.EngineRuntimeStats.SUBMITTED_JOBS),
+                    stats.get(JAVA_LONG, NativeAbi.EngineRuntimeStats.COMPLETED_JOBS),
+                    stats.get(JAVA_LONG, NativeAbi.EngineRuntimeStats.CANCELLED_JOBS),
+                    stats.get(JAVA_LONG, NativeAbi.EngineRuntimeStats.AUTOMATIC_REPATHS),
+                    stats.get(JAVA_LONG, NativeAbi.EngineRuntimeStats.LOCAL_INVALIDATIONS),
+                    stats.get(JAVA_LONG, NativeAbi.EngineRuntimeStats.CACHED_PATHS),
+                    stats.get(JAVA_LONG, NativeAbi.EngineRuntimeStats.CACHE_HITS),
+                    stats.get(JAVA_LONG, NativeAbi.EngineRuntimeStats.CACHE_MISSES),
+                    stats.get(JAVA_LONG, NativeAbi.EngineRuntimeStats.CACHE_EVICTIONS),
+                    stats.get(JAVA_LONG, NativeAbi.EngineRuntimeStats.CACHE_INVALIDATIONS));
+        }
+    }
+
+    /**
+     * Feeds one moving-object observation to native stationary-obstacle promotion.
+     *
+     * @param observation authoritative host observation
+     * @return current promotion lifecycle state
+     */
+    public TemporaryObstacleState observeTemporaryObstacle(TemporaryObstacleObservation observation) {
+        Objects.requireNonNull(observation, "observation");
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment nativeObservation =
+                    NativeMemory.structure(arena, NativeMemory.TEMPORARY_OBSTACLE_OBSERVATION_SIZE);
+            nativeObservation.set(JAVA_LONG, NativeAbi.TemporaryObstacleObservation.ID, observation.id());
+            NativeMemory.writeBounds(
+                    nativeObservation, NativeAbi.TemporaryObstacleObservation.BOUNDS, observation.bounds());
+            nativeObservation.set(JAVA_FLOAT, NativeAbi.TemporaryObstacleObservation.SPEED, observation.speed());
+            nativeObservation.set(
+                    JAVA_FLOAT, NativeAbi.TemporaryObstacleObservation.DELTA_SECONDS, observation.deltaSeconds());
+            nativeObservation.set(
+                    JAVA_INT, NativeAbi.TemporaryObstacleObservation.ENABLED, observation.enabled() ? 1 : 0);
+            MemorySegment output = arena.allocate(JAVA_INT);
+            return TemporaryObstacleState.fromNative(
+                    nativeFunctions().engineObserveTemporaryObstacle(handle(), nativeObservation, output));
+        }
+    }
+
+    /**
+     * Removes a previously observed temporary obstacle.
+     *
+     * @param obstacleId stable nonzero host identity
+     */
+    public void removeTemporaryObstacle(long obstacleId) {
+        if (obstacleId == 0L) {
+            throw new IllegalArgumentException("obstacleId must be non-zero");
+        }
+        nativeFunctions().engineRemoveTemporaryObstacle(handle(), obstacleId);
     }
 
     /**
@@ -158,10 +236,20 @@ public final class NavigationEngine extends NativeResource {
             Bounds3 bounds,
             GroundNavigationConfig groundConfig,
             GroundStreamingConfig streamingConfig) {
+        return buildGroundStream(geometry, bounds, groundConfig, streamingConfig, GroundLodPolicy.defaults());
+    }
+
+    GroundStream buildGroundStream(
+            TriangleMesh geometry,
+            Bounds3 bounds,
+            GroundNavigationConfig groundConfig,
+            GroundStreamingConfig streamingConfig,
+            GroundLodPolicy lodPolicy) {
         Objects.requireNonNull(geometry, "geometry");
         Objects.requireNonNull(bounds, "bounds");
         Objects.requireNonNull(groundConfig, "groundConfig");
         Objects.requireNonNull(streamingConfig, "streamingConfig");
+        Objects.requireNonNull(lodPolicy, "lodPolicy");
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment triangles = writeTriangles(arena, geometry);
             MemorySegment nativeBounds = arena.allocate(NativeAbi.Size.AABB, Float.BYTES);
@@ -172,7 +260,7 @@ public final class NavigationEngine extends NativeResource {
             MemorySegment outputUpdate = NativeMemory.structure(arena, NativeMemory.GROUND_STREAMING_UPDATE_SIZE);
             NativeMemory.writeBounds(nativeBounds, 0, bounds);
             NativeMemory.writeGroundConfig(groundSettings, groundConfig);
-            NativeMemory.writeGroundStreamingConfig(streamingSettings, streamingConfig);
+            NativeMemory.writeGroundStreamingConfig(streamingSettings, streamingConfig, lodPolicy);
             nativeFunctions()
                     .engineBuildGroundStream(
                             handle(),
@@ -311,25 +399,7 @@ public final class NavigationEngine extends NativeResource {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment info = NativeMemory.structure(arena, NativeMemory.GROUND_INFO_SIZE);
             nativeFunctions().engineGroundInfo(handle(), writeRegionHandle(arena, region), info);
-            return new GroundNavigationInfo(
-                    NativeMemory.readBounds(info, NativeAbi.GroundInfo.BOUNDS),
-                    info.get(JAVA_INT, NativeAbi.GroundInfo.WIDTH),
-                    info.get(JAVA_INT, NativeAbi.GroundInfo.DEPTH),
-                    info.get(JAVA_LONG, NativeAbi.GroundInfo.TRIANGLE_COUNT),
-                    info.get(JAVA_LONG, NativeAbi.GroundInfo.WALKABLE_TRIANGLE_COUNT),
-                    info.get(JAVA_LONG, NativeAbi.GroundInfo.SPAN_COUNT),
-                    info.get(JAVA_LONG, NativeAbi.GroundInfo.POLYGON_COUNT),
-                    info.get(JAVA_LONG, NativeAbi.GroundInfo.GENERATED_LINK_COUNT),
-                    new GroundBuildTimings(
-                            info.get(JAVA_LONG, NativeAbi.GroundInfo.GEOMETRY_NANOSECONDS),
-                            info.get(JAVA_LONG, NativeAbi.GroundInfo.RASTERIZATION_NANOSECONDS),
-                            info.get(JAVA_LONG, NativeAbi.GroundInfo.REGIONS_NANOSECONDS),
-                            info.get(JAVA_LONG, NativeAbi.GroundInfo.CONTOURS_NANOSECONDS),
-                            info.get(JAVA_LONG, NativeAbi.GroundInfo.POLYGON_MESH_NANOSECONDS),
-                            info.get(JAVA_LONG, NativeAbi.GroundInfo.DETAIL_MESH_NANOSECONDS),
-                            info.get(JAVA_LONG, NativeAbi.GroundInfo.LINKS_NANOSECONDS),
-                            info.get(JAVA_LONG, NativeAbi.GroundInfo.NAVIGATION_DATA_NANOSECONDS),
-                            info.get(JAVA_LONG, NativeAbi.GroundInfo.TOTAL_NANOSECONDS)));
+            return NativeGroundInfo.read(info);
         }
     }
 
@@ -346,6 +416,62 @@ public final class NavigationEngine extends NativeResource {
             return new NavigationEngineStart(
                     result.get(JAVA_LONG, NativeAbi.EngineStartInfo.REQUEST_ID),
                     NativeStatus.fromNative(result.get(JAVA_INT, NativeAbi.EngineStartInfo.PATH_STATUS)));
+        }
+    }
+
+    NavigationEngineRequest navigateAsync(int index, int generation, Vec3 currentPosition, Vec3 destination) {
+        Objects.requireNonNull(currentPosition, "currentPosition");
+        Objects.requireNonNull(destination, "destination");
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment current = arena.allocate(NativeAbi.Size.VEC3, Float.BYTES);
+            MemorySegment goal = arena.allocate(NativeAbi.Size.VEC3, Float.BYTES);
+            NativeMemory.writeVec3(current, 0, currentPosition);
+            NativeMemory.writeVec3(goal, 0, destination);
+            return new NavigationEngineRequest(
+                    nativeFunctions(),
+                    nativeFunctions()
+                            .engineNavigateAsync(
+                                    handle(), writeHandle(arena, index, generation), current, goal, arena));
+        }
+    }
+
+    NavigationEngineStart navigateThrough(int index, int generation, Vec3 currentPosition, List<Vec3> destinations) {
+        Objects.requireNonNull(currentPosition, "currentPosition");
+        Objects.requireNonNull(destinations, "destinations");
+        if (destinations.isEmpty() || destinations.stream().anyMatch(Objects::isNull)) {
+            throw new IllegalArgumentException("destinations must be non-empty and contain no null");
+        }
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment current = arena.allocate(NativeAbi.Size.VEC3, Float.BYTES);
+            MemorySegment nativeDestinations =
+                    arena.allocate((long) destinations.size() * NativeAbi.Size.VEC3, Float.BYTES);
+            MemorySegment result = NativeMemory.structure(arena, NativeMemory.ENGINE_START_INFO_SIZE);
+            NativeMemory.writeVec3(current, 0, currentPosition);
+            for (int indexValue = 0; indexValue < destinations.size(); ++indexValue) {
+                NativeMemory.writeVec3(
+                        nativeDestinations, (long) indexValue * NativeAbi.Size.VEC3, destinations.get(indexValue));
+            }
+            nativeFunctions()
+                    .engineNavigateThrough(
+                            handle(),
+                            writeHandle(arena, index, generation),
+                            current,
+                            nativeDestinations,
+                            destinations.size(),
+                            result);
+            return new NavigationEngineStart(
+                    result.get(JAVA_LONG, NativeAbi.EngineStartInfo.REQUEST_ID),
+                    NativeStatus.fromNative(result.get(JAVA_INT, NativeAbi.EngineStartInfo.PATH_STATUS)));
+        }
+    }
+
+    void appendDestination(int index, int generation, Vec3 destination) {
+        Objects.requireNonNull(destination, "destination");
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment nativeDestination = arena.allocate(NativeAbi.Size.VEC3, Float.BYTES);
+            NativeMemory.writeVec3(nativeDestination, 0, destination);
+            nativeFunctions()
+                    .engineAppendDestination(handle(), writeHandle(arena, index, generation), nativeDestination);
         }
     }
 

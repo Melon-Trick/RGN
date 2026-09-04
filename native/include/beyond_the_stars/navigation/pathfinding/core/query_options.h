@@ -8,6 +8,8 @@
 #include <chrono>
 #include <cstddef>
 #include <memory>
+#include <utility>
+#include <vector>
 
 namespace beyond_the_stars {
 
@@ -56,6 +58,7 @@ struct SearchPolicy {
 
     /// Validates algorithm-specific numeric ranges and supported connectivity.
     [[nodiscard]] bool valid() const noexcept;
+    bool operator==(const SearchPolicy&) const noexcept = default;
 };
 
 /// Agent clearance and per-step traversal-cost preferences.
@@ -71,6 +74,7 @@ struct TraversalPolicy {
 
     /// Validates finite non-negative distances and costs.
     [[nodiscard]] bool valid() const noexcept;
+    bool operator==(const TraversalPolicy&) const noexcept = default;
 };
 
 /// Constraint-preserving shortcut, smoothing and corridor extraction options.
@@ -89,6 +93,7 @@ struct PostProcessPolicy {
 
     /// Validates finite non-negative processing parameters.
     [[nodiscard]] bool valid() const noexcept;
+    bool operator==(const PostProcessPolicy&) const noexcept = default;
 };
 
 /// Speed envelope derived from path curvature.
@@ -101,6 +106,7 @@ struct TrajectoryPolicy {
 
     /// Validates positive finite motion limits.
     [[nodiscard]] bool valid() const noexcept;
+    bool operator==(const TrajectoryPolicy&) const noexcept = default;
 };
 
 /// Coarse-to-fine hierarchy guidance and fallback budget.
@@ -116,6 +122,7 @@ struct HierarchyPolicy {
 
     /// Validates nonzero hierarchy thresholds when enabled.
     [[nodiscard]] bool valid() const noexcept;
+    bool operator==(const HierarchyPolicy&) const noexcept = default;
 };
 
 /// Heading, turning, pitch and reverse constraints for kinematic A*.
@@ -149,26 +156,52 @@ struct KinematicLimits {
 
     /// Validates finite directions, angular ranges and cost multipliers.
     [[nodiscard]] bool valid() const noexcept;
+    bool operator==(const KinematicLimits&) const noexcept = default;
+};
+
+/// Value-semantic part of a query that can change the produced path.
+///
+/// Execution controls and plugin objects are deliberately excluded. Caches can therefore compare
+/// one complete contract instead of mirroring every individual QueryOptions field.
+struct QueryPathPolicy {
+    SearchPolicy search;
+    TraversalPolicy traversal;
+    PostProcessPolicy postProcessing;
+    TrajectoryPolicy trajectory;
+    HierarchyPolicy hierarchy;
+    KinematicLimits kinematic;
+
+    bool operator==(const QueryPathPolicy&) const noexcept = default;
 };
 
 /// Cooperative cancellation, deadline and optional per-query observation hooks.
 struct QueryControl {
     /// Caller-owned flag polled by the search; true requests cooperative cancellation.
     std::shared_ptr<const std::atomic_bool> cancellationFlag;
-    /// Runtime-owned flag composed with the caller flag by schedulers and navigation services.
-    ///
-    /// Keeping the two sources separate prevents an owning runtime from silently replacing the
-    /// cancellation contract supplied by its caller.
-    std::shared_ptr<const std::atomic_bool> runtimeCancellationFlag;
+    /// Runtime-owned flags composed by every nested scheduler/service layer.
+    std::vector<std::shared_ptr<const std::atomic_bool>> runtimeCancellationFlags;
     /// Absolute monotonic deadline; max() disables deadline cancellation.
     std::chrono::steady_clock::time_point deadline{std::chrono::steady_clock::time_point::max()};
     /// Optional observer receiving bounded query diagnostics; may be called on worker threads.
     std::shared_ptr<NavigationQueryObserver> observer;
 
+    /// Adds one owning-runtime signal without replacing signals installed by an outer layer.
+    void addRuntimeCancellationFlag(std::shared_ptr<const std::atomic_bool> flag) {
+        if (!flag)
+            return;
+        for (const auto& existing : runtimeCancellationFlags)
+            if (existing == flag)
+                return;
+        runtimeCancellationFlags.push_back(std::move(flag));
+    }
+
     [[nodiscard]] bool cancellationRequested() const noexcept {
-        return (cancellationFlag && cancellationFlag->load(std::memory_order_relaxed))
-               || (runtimeCancellationFlag
-                   && runtimeCancellationFlag->load(std::memory_order_relaxed));
+        if (cancellationFlag && cancellationFlag->load(std::memory_order_relaxed))
+            return true;
+        for (const auto& flag : runtimeCancellationFlags)
+            if (flag && flag->load(std::memory_order_relaxed))
+                return true;
+        return false;
     }
 };
 
@@ -203,6 +236,11 @@ struct QueryOptions {
 
     /// Validates every numeric policy. Shared pointers may be null.
     [[nodiscard]] bool valid() const noexcept;
+
+    /// Returns the complete value-semantic path contract used by deterministic caches.
+    [[nodiscard]] QueryPathPolicy pathPolicy() const noexcept {
+        return {search, traversal, postProcessing, trajectory, hierarchy, kinematic};
+    }
 };
 
 } // namespace beyond_the_stars

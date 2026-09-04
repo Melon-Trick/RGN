@@ -1,0 +1,12 @@
+{
+  "threshold": 0,
+  "minLines": 12,
+  "minTokens": 100,
+  "reporters": ["console"],
+  "output": "build/duplication-audit",
+  "ignore": [
+    "**/build/**",
+    "**/run/**",
+    "**/.gradle/**"
+  ]
+}

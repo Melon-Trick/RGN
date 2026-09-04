@@ -173,6 +173,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::raycast(btsGroundQueryPolyRef s
 	while (curRef)
 	{
 		// Cast ray against current polygon.
+		if (poly->vertCount == 0 || poly->vertCount > BTS_GROUND_QUERY_VERTS_PER_POLYGON)
+			return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
 
 		// Collect vertices.
 		int nv = 0;
@@ -190,6 +192,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::raycast(btsGroundQueryPolyRef s
 			hit->pathCount = n;
 			return status;
 		}
+		if (segMax < -1 || segMax >= nv)
+			return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
 
 		hit->hitEdgeIndex = segMax;
 

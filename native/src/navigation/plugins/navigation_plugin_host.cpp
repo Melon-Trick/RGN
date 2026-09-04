@@ -270,9 +270,7 @@ BtsPluginQueryOptions convert(const QueryOptions& options) noexcept {
 
 int32_t pluginQueryCancelled(void* context) {
     const auto* options = static_cast<const QueryOptions*>(context);
-    return options && options->execution.cancellationRequested()
-               ? 1
-               : 0;
+    return options && options->execution.cancellationRequested() ? 1 : 0;
 }
 
 std::uint64_t remainingTime(const QueryOptions& options) noexcept {

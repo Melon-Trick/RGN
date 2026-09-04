@@ -76,6 +76,10 @@ struct BtsNavigationEngine {
     std::unique_ptr<beyond_the_stars::NavigationEngine> value;
 };
 
+struct BtsNavigationEngineRequest {
+    beyond_the_stars::NavigationEngineRequest value;
+};
+
 namespace beyond_the_stars::ffi_detail {
 
 inline constexpr std::size_t legacyVersionInfoSize = offsetof(BtsNativeVersionInfo, product_major);
@@ -142,6 +146,10 @@ inline constexpr std::size_t engineStartInfoSize =
     BTS_FFI_SIZE_THROUGH(BtsNavigationEngineStartInfo, path_status);
 inline constexpr std::size_t engineFrameSize =
     BTS_FFI_SIZE_THROUGH(BtsNavigationEngineFrame, has_transition);
+inline constexpr std::size_t engineRuntimeStatsSize =
+    BTS_FFI_SIZE_THROUGH(BtsNavigationEngineRuntimeStats, cache_invalidations);
+inline constexpr std::size_t temporaryObstacleObservationSize =
+    BTS_FFI_SIZE_THROUGH(BtsNavigationTemporaryObstacleObservation, enabled);
 
 #undef BTS_FFI_SIZE_THROUGH
 

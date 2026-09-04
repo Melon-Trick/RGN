@@ -232,41 +232,37 @@ bool btsGroundQueryClosestHeightPointTriangle(const float* p, const float* a, co
 	return false;
 }
 
+static bool btsGroundQueryClassifyPolygonEdges(const float* pt, const float* verts,
+											  const int nverts, float* ed, float* et)
+{
+	// TODO: Replace pnpoly with triArea2D tests?
+	int i, j;
+	bool c = false;
+	for (i = 0, j = nverts-1; i < nverts; j = i++)
+	{
+		const float* vi = &verts[i*3];
+		const float* vj = &verts[j*3];
+		if (((vi[2] > pt[2]) != (vj[2] > pt[2])) &&
+			(pt[0] < (vj[0]-vi[0]) * (pt[2]-vi[2]) / (vj[2]-vi[2]) + vi[0]) )
+			c = !c;
+		if (ed && et)
+			ed[j] = btsGroundQueryDistancePtSegSqr2D(pt, vj, vi, et[j]);
+	}
+	return c;
+}
+
 /// @par
 ///
 /// All points are projected onto the xz-plane, so the y-values are ignored.
 bool btsGroundQueryPointInPolygon(const float* pt, const float* verts, const int nverts)
 {
-	// TODO: Replace pnpoly with triArea2D tests?
-	int i, j;
-	bool c = false;
-	for (i = 0, j = nverts-1; i < nverts; j = i++)
-	{
-		const float* vi = &verts[i*3];
-		const float* vj = &verts[j*3];
-		if (((vi[2] > pt[2]) != (vj[2] > pt[2])) &&
-			(pt[0] < (vj[0]-vi[0]) * (pt[2]-vi[2]) / (vj[2]-vi[2]) + vi[0]) )
-			c = !c;
-	}
-	return c;
+	return btsGroundQueryClassifyPolygonEdges(pt, verts, nverts, 0, 0);
 }
 
 bool btsGroundQueryDistancePtPolyEdgesSqr(const float* pt, const float* verts, const int nverts,
 							  float* ed, float* et)
 {
-	// TODO: Replace pnpoly with triArea2D tests?
-	int i, j;
-	bool c = false;
-	for (i = 0, j = nverts-1; i < nverts; j = i++)
-	{
-		const float* vi = &verts[i*3];
-		const float* vj = &verts[j*3];
-		if (((vi[2] > pt[2]) != (vj[2] > pt[2])) &&
-			(pt[0] < (vj[0]-vi[0]) * (pt[2]-vi[2]) / (vj[2]-vi[2]) + vi[0]) )
-			c = !c;
-		ed[j] = btsGroundQueryDistancePtSegSqr2D(pt, vj, vi, et[j]);
-	}
-	return c;
+	return btsGroundQueryClassifyPolygonEdges(pt, verts, nverts, ed, et);
 }
 
 static void projectPoly(const float* axis, const float* poly, const int npoly,

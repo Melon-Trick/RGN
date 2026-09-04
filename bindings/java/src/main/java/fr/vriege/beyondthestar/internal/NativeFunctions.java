@@ -22,10 +22,10 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 
-/** Strongly typed downcalls for ABI 1.14. */
+/** Strongly typed downcalls for ABI 1.15. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 14;
+    private static final int REQUIRED_ABI_MINOR = 15;
 
     private final Path library;
     private final MethodHandle apiVersion;
@@ -100,6 +100,19 @@ public final class NativeFunctions {
     private final MethodHandle engineBuildGroundStream;
     private final MethodHandle engineSynchronizeGroundStream;
     private final MethodHandle movementGetProgress;
+    private final MethodHandle engineNavigateAsync;
+    private final MethodHandle engineNavigateThrough;
+    private final MethodHandle engineAppendDestination;
+    private final MethodHandle engineRequestDestroy;
+    private final MethodHandle engineRequestId;
+    private final MethodHandle engineRequestState;
+    private final MethodHandle engineRequestCancel;
+    private final MethodHandle engineRequestWait;
+    private final MethodHandle engineRequestGetResult;
+    private final MethodHandle engineNotifyChanged;
+    private final MethodHandle engineGetRuntimeStats;
+    private final MethodHandle engineObserveTemporaryObstacle;
+    private final MethodHandle engineRemoveTemporaryObstacle;
 
     public NativeFunctions(Path library) {
         this.library = library;
@@ -234,6 +247,31 @@ public final class NativeFunctions {
                 NativeAbi.Api.ENGINE_SYNCHRONIZE_GROUND_STREAM,
                 ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
         movementGetProgress = bind(linker, dispatch, NativeAbi.Api.MOVEMENT_GET_PROGRESS, ofInt(ADDRESS, ADDRESS));
+        engineNavigateAsync = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_NAVIGATE_ASYNC,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+        engineNavigateThrough = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_NAVIGATE_THROUGH,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
+        engineAppendDestination =
+                bind(linker, dispatch, NativeAbi.Api.ENGINE_APPEND_DESTINATION, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        engineRequestDestroy = bind(linker, dispatch, NativeAbi.Api.ENGINE_REQUEST_DESTROY, ofVoid(ADDRESS));
+        engineRequestId = bind(linker, dispatch, NativeAbi.Api.ENGINE_REQUEST_ID, ofLong(ADDRESS));
+        engineRequestState = bind(linker, dispatch, NativeAbi.Api.ENGINE_REQUEST_STATE, ofInt(ADDRESS));
+        engineRequestCancel = bind(linker, dispatch, NativeAbi.Api.ENGINE_REQUEST_CANCEL, ofInt(ADDRESS));
+        engineRequestWait = bind(linker, dispatch, NativeAbi.Api.ENGINE_REQUEST_WAIT, ofInt(ADDRESS, JAVA_LONG));
+        engineRequestGetResult =
+                bind(linker, dispatch, NativeAbi.Api.ENGINE_REQUEST_GET_RESULT, ofInt(ADDRESS, ADDRESS));
+        engineNotifyChanged = bind(linker, dispatch, NativeAbi.Api.ENGINE_NOTIFY_CHANGED, ofInt(ADDRESS, ADDRESS));
+        engineGetRuntimeStats = bind(linker, dispatch, NativeAbi.Api.ENGINE_GET_RUNTIME_STATS, ofInt(ADDRESS, ADDRESS));
+        engineObserveTemporaryObstacle = bind(
+                linker, dispatch, NativeAbi.Api.ENGINE_OBSERVE_TEMPORARY_OBSTACLE, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        engineRemoveTemporaryObstacle =
+                bind(linker, dispatch, NativeAbi.Api.ENGINE_REMOVE_TEMPORARY_OBSTACLE, ofInt(ADDRESS, JAVA_LONG));
 
         NativeVersion loadedVersion = version();
         if (loadedVersion.abiMajor() != REQUIRED_ABI_MAJOR || loadedVersion.abiMinor() < REQUIRED_ABI_MINOR) {
@@ -639,6 +677,73 @@ public final class NativeFunctions {
     public void engineNavigateQuery(
             MemorySegment engine, MemorySegment agent, MemorySegment query, MemorySegment outputStart) {
         check(intCall(engineNavigateQuery, engine, agent, query, outputStart));
+    }
+
+    public MemorySegment engineNavigateAsync(
+            MemorySegment engine,
+            MemorySegment agent,
+            MemorySegment currentPosition,
+            MemorySegment destination,
+            Arena arena) {
+        return outputHandle(engineNavigateAsync, "Engine request", arena, engine, agent, currentPosition, destination);
+    }
+
+    public void engineNavigateThrough(
+            MemorySegment engine,
+            MemorySegment agent,
+            MemorySegment currentPosition,
+            MemorySegment destinations,
+            long destinationCount,
+            MemorySegment outputStart) {
+        check(intCall(
+                engineNavigateThrough, engine, agent, currentPosition, destinations, destinationCount, outputStart));
+    }
+
+    public void engineAppendDestination(MemorySegment engine, MemorySegment agent, MemorySegment destination) {
+        check(intCall(engineAppendDestination, engine, agent, destination));
+    }
+
+    public void engineRequestDestroy(MemorySegment request) {
+        voidCall(engineRequestDestroy, request);
+    }
+
+    public long engineRequestId(MemorySegment request) {
+        return longCall(engineRequestId, request);
+    }
+
+    public int engineRequestState(MemorySegment request) {
+        return intCall(engineRequestState, request);
+    }
+
+    public int engineRequestCancel(MemorySegment request) {
+        return intCall(engineRequestCancel, request);
+    }
+
+    public int engineRequestWait(MemorySegment request, long timeoutMilliseconds) {
+        return intCall(engineRequestWait, request, timeoutMilliseconds);
+    }
+
+    public void engineRequestResult(MemorySegment request, MemorySegment outputStart) {
+        check(intCall(engineRequestGetResult, request, outputStart));
+    }
+
+    public void engineNotifyChanged(MemorySegment engine, MemorySegment changedBounds) {
+        check(intCall(engineNotifyChanged, engine, changedBounds));
+    }
+
+    public void engineRuntimeStats(MemorySegment engine, MemorySegment outputStats) {
+        check(intCall(engineGetRuntimeStats, engine, outputStats));
+    }
+
+    public int engineObserveTemporaryObstacle(
+            MemorySegment engine, MemorySegment observation, MemorySegment outputState) {
+        int status = intCall(engineObserveTemporaryObstacle, engine, observation, outputState);
+        check(status);
+        return outputState.get(JAVA_INT, 0);
+    }
+
+    public void engineRemoveTemporaryObstacle(MemorySegment engine, long obstacleId) {
+        check(intCall(engineRemoveTemporaryObstacle, engine, obstacleId));
     }
 
     public void check(int statusValue) {

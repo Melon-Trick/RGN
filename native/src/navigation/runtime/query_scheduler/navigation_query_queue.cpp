@@ -10,7 +10,7 @@
 namespace beyond_the_stars::runtime_detail {
 
 bool NavigationQueryQueue::atCapacity(std::size_t capacity) const noexcept {
-    return pending_.size() >= capacity;
+    return pending_.atCapacity(capacity);
 }
 
 bool NavigationQueryQueue::empty() const noexcept {
@@ -27,18 +27,14 @@ void NavigationQueryQueue::push(ScheduledNavigationQuery query) {
 }
 
 ScheduledNavigationQuery NavigationQueryQueue::pop() {
-    ScheduledNavigationQuery query = pending_.top();
-    pending_.pop();
-    return query;
+    return pending_.pop();
 }
 
 std::vector<std::shared_ptr<NavigationQueryControlBlock>> NavigationQueryQueue::drainPending() {
     std::vector<std::shared_ptr<NavigationQueryControlBlock>> drained;
     drained.reserve(pending_.size());
-    while (!pending_.empty()) {
-        drained.push_back(pending_.top().control);
-        pending_.pop();
-    }
+    while (!pending_.empty())
+        drained.push_back(pending_.pop().control);
     return drained;
 }
 

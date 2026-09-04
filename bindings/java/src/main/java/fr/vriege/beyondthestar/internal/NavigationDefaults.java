@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 /** Generated cross-language navigation defaults. Do not edit directly. */
 public final class NavigationDefaults {
-    public static final int SCHEMA_VERSION = 2;
+    public static final int SCHEMA_VERSION = 3;
 
     private NavigationDefaults() {}
 
@@ -275,6 +275,13 @@ public final class NavigationDefaults {
 
         public static final class Engine {
             public static final long MAXIMUM_DIAGNOSTIC_RECORDS = 4_096L;
+            public static final long MAXIMUM_CACHED_PATHS = 256L;
+            public static final int LOCAL_REBUILD_PRIORITY = 100;
+            public static final int NEAR_AGENT_PRIORITY_BOOST = 100;
+            public static final float NEAR_AGENT_DISTANCE = 32.0F;
+            public static final float STATIONARY_OBSTACLE_SPEED = 0.05F;
+            public static final float STATIONARY_OBSTACLE_SECONDS = 0.75F;
+            public static final float TEMPORARY_OBSTACLE_PADDING = 0.05F;
 
             private Engine() {}
         }

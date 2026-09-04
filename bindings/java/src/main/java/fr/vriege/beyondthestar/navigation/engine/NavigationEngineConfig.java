@@ -6,12 +6,44 @@ import fr.vriege.beyondthestar.internal.NavigationDefaults;
  * Bounded process-local policy for one high-level navigation engine.
  *
  * @param maximumDiagnosticRecords maximum native diagnostic records retained by the engine
+ * @param workerCount shared Engine build/query worker count
+ * @param maximumQueuedJobs shared Engine queue capacity
+ * @param maximumCachedPaths exact-query cache capacity per provider
+ * @param localRebuildPriority base priority for local world rebuilds
+ * @param nearAgentPriorityBoost rebuild priority added beside active agents
+ * @param nearAgentDistance distance over which the rebuild boost falls to zero
+ * @param stationaryObstacleSpeed maximum speed considered stationary
+ * @param stationaryObstacleSeconds time before a stationary obstacle is integrated
+ * @param temporaryObstaclePadding safety padding around integrated obstacles
  */
-public record NavigationEngineConfig(long maximumDiagnosticRecords) {
+public record NavigationEngineConfig(
+        long maximumDiagnosticRecords,
+        long workerCount,
+        long maximumQueuedJobs,
+        long maximumCachedPaths,
+        int localRebuildPriority,
+        int nearAgentPriorityBoost,
+        float nearAgentDistance,
+        float stationaryObstacleSpeed,
+        float stationaryObstacleSeconds,
+        float temporaryObstaclePadding) {
     /** Validates the diagnostic retention bound. */
     public NavigationEngineConfig {
-        if (maximumDiagnosticRecords <= 0) {
-            throw new IllegalArgumentException("maximumDiagnosticRecords must be positive");
+        if (maximumDiagnosticRecords <= 0 || workerCount <= 0 || maximumQueuedJobs <= 0) {
+            throw new IllegalArgumentException("Engine resource limits must be positive");
+        }
+        if (maximumCachedPaths < 0 || nearAgentPriorityBoost < 0) {
+            throw new IllegalArgumentException("Engine cache and priority boost cannot be negative");
+        }
+        if (!Float.isFinite(nearAgentDistance)
+                || nearAgentDistance <= 0.0F
+                || !Float.isFinite(stationaryObstacleSpeed)
+                || stationaryObstacleSpeed < 0.0F
+                || !Float.isFinite(stationaryObstacleSeconds)
+                || stationaryObstacleSeconds <= 0.0F
+                || !Float.isFinite(temporaryObstaclePadding)
+                || temporaryObstaclePadding < 0.0F) {
+            throw new IllegalArgumentException("Engine distances and obstacle policy are invalid");
         }
     }
 
@@ -21,6 +53,16 @@ public record NavigationEngineConfig(long maximumDiagnosticRecords) {
      * @return configuration retaining at most 4096 records
      */
     public static NavigationEngineConfig defaults() {
-        return new NavigationEngineConfig(NavigationDefaults.Runtime.Engine.MAXIMUM_DIAGNOSTIC_RECORDS);
+        return new NavigationEngineConfig(
+                NavigationDefaults.Runtime.Engine.MAXIMUM_DIAGNOSTIC_RECORDS,
+                NavigationDefaults.Runtime.Scheduler.WORKER_COUNT,
+                NavigationDefaults.Runtime.Scheduler.MAXIMUM_QUEUED_QUERIES,
+                NavigationDefaults.Runtime.Engine.MAXIMUM_CACHED_PATHS,
+                NavigationDefaults.Runtime.Engine.LOCAL_REBUILD_PRIORITY,
+                NavigationDefaults.Runtime.Engine.NEAR_AGENT_PRIORITY_BOOST,
+                NavigationDefaults.Runtime.Engine.NEAR_AGENT_DISTANCE,
+                NavigationDefaults.Runtime.Engine.STATIONARY_OBSTACLE_SPEED,
+                NavigationDefaults.Runtime.Engine.STATIONARY_OBSTACLE_SECONDS,
+                NavigationDefaults.Runtime.Engine.TEMPORARY_OBSTACLE_PADDING);
     }
 }

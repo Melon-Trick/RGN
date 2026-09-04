@@ -573,6 +573,8 @@ private:
 
 	// Gets the path leading to the specified end node.
 	btsGroundQueryStatus getPathToNode(struct btsGroundQueryNode* endNode, btsGroundQueryPolyRef* path, int* pathCount, int maxPath) const;
+	// Reverses and serializes one completed sliced-search node chain.
+	int storeSlicedPath(struct btsGroundQueryNode* endNode, btsGroundQueryPolyRef* path, int maxPath);
 	
 	const btsGroundQueryNavMesh* m_nav;				///< Pointer to navmesh data.
 

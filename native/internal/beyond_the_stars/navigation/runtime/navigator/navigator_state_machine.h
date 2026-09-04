@@ -1,9 +1,9 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/runtime/destination_queue.h>
 #include <beyond_the_stars/navigation/runtime/navigation_navigator.h>
 #include <beyond_the_stars/navigation/runtime/navigator/navigator_query_pipeline.h>
 
-#include <deque>
 #include <memory>
 #include <optional>
 #include <span>
@@ -61,7 +61,7 @@ private:
     NavigationMoveSettings settings_{};
     NavigationQueryHandle query_;
     std::shared_ptr<const NavigationSnapshot> snapshot_;
-    std::deque<Vec3> destinations_;
+    DestinationQueue destinations_;
     std::vector<NavigationMoveEvent> events_;
     std::optional<Vec3> lookTarget_;
     NavigationMoveState state_{NavigationMoveState::idle};

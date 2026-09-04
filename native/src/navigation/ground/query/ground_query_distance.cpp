@@ -21,6 +21,7 @@
 #include "ground_query.h"
 #include "ground_query_mesh.h"
 #include "ground_query_node.h"
+#include "ground_query_node_relaxation.h"
 #include "ground_query_common.h"
 #include "ground_query_math.h"
 #include "ground_query_allocation.h"
@@ -188,20 +189,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findDistanceToWall(btsGroundQue
 			if ((neighbourNode->flags & BTS_GROUND_QUERY_NODE_OPEN) && total >= neighbourNode->total)
 				continue;
 
-			neighbourNode->id = neighbourRef;
-			neighbourNode->flags = (neighbourNode->flags & ~BTS_GROUND_QUERY_NODE_CLOSED);
-			neighbourNode->pidx = m_nodePool->getNodeIdx(bestNode);
-			neighbourNode->total = total;
-
-			if (neighbourNode->flags & BTS_GROUND_QUERY_NODE_OPEN)
-			{
-				m_openList->modify(neighbourNode);
-			}
-			else
-			{
-				neighbourNode->flags |= BTS_GROUND_QUERY_NODE_OPEN;
-				m_openList->push(neighbourNode);
-			}
+			btsGroundQueryRelaxNode(*m_nodePool, *m_openList, *neighbourNode,
+									neighbourRef, *bestNode, total);
 		}
 	}
 

@@ -72,9 +72,14 @@ public final class GroundStream {
             Bounds3 bounds,
             GroundNavigationConfig newGroundConfig,
             GroundStreamingConfig newStreamingConfig) {
-        groundConfig = Objects.requireNonNull(newGroundConfig, "newGroundConfig");
-        streamingConfig = Objects.requireNonNull(newStreamingConfig, "newStreamingConfig");
-        lastUpdate = engine.synchronizeGroundStream(region, geometry, bounds, groundConfig, streamingConfig);
-        return lastUpdate;
+        GroundNavigationConfig requestedGroundConfig = Objects.requireNonNull(newGroundConfig, "newGroundConfig");
+        GroundStreamingConfig requestedStreamingConfig =
+                Objects.requireNonNull(newStreamingConfig, "newStreamingConfig");
+        GroundStreamingUpdate update = engine.synchronizeGroundStream(
+                region, geometry, bounds, requestedGroundConfig, requestedStreamingConfig);
+        groundConfig = requestedGroundConfig;
+        streamingConfig = requestedStreamingConfig;
+        lastUpdate = update;
+        return update;
     }
 }

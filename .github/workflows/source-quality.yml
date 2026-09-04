@@ -1,0 +1,42 @@
+name: Source quality
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "native/include/**"
+      - "native/internal/**"
+      - "native/src/**"
+      - "bindings/java/src/main/java/**"
+      - "platforms/minecraft/common/**"
+      - "platforms/minecraft/fabric-26.1/**"
+      - ".jscpd.json"
+      - "tools/lint/run_duplication_audit.sh"
+      - ".github/workflows/source-quality.yml"
+  pull_request:
+    paths:
+      - "native/include/**"
+      - "native/internal/**"
+      - "native/src/**"
+      - "bindings/java/src/main/java/**"
+      - "platforms/minecraft/common/**"
+      - "platforms/minecraft/fabric-26.1/**"
+      - ".jscpd.json"
+      - "tools/lint/run_duplication_audit.sh"
+      - ".github/workflows/source-quality.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  duplication:
+    name: No duplicated source contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Audit first-party source duplication
+        run: bash tools/lint/run_duplication_audit.sh

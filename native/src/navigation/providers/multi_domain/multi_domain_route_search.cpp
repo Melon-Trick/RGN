@@ -6,7 +6,6 @@
 #include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
 
 #include <algorithm>
-#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstddef>

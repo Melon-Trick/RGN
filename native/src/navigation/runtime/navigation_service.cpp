@@ -341,7 +341,7 @@ NavigationService::navigate(NavigationAgentHandle agent,
     query.goal = destination;
     query.agent = std::move(profile);
     query.pathfinding = std::move(settings.pathfinding);
-    query.pathfinding.execution.runtimeCancellationFlag = cancellation;
+    query.pathfinding.execution.addRuntimeCancellationFlag(cancellation);
     query.routing = std::move(settings.routing);
     MultiDomainPathResult route = AgentRoutePlanner(implementation_->planner).findPath(query);
 

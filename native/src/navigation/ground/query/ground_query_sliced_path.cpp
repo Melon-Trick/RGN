@@ -319,6 +319,57 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::updateSlicedFindPath(const int 
 	return m_query.status;
 }
 
+int btsGroundQueryNavMeshQuery::storeSlicedPath(btsGroundQueryNode* endNode, btsGroundQueryPolyRef* path, const int maxPath)
+{
+	btsGroundQueryNode* prev = 0;
+	btsGroundQueryNode* node = endNode;
+	int prevRay = 0;
+	do
+	{
+		btsGroundQueryNode* next = m_nodePool->getNodeAtIdx(node->pidx);
+		node->pidx = m_nodePool->getNodeIdx(prev);
+		prev = node;
+		const int nextRay = node->flags & BTS_GROUND_QUERY_NODE_PARENT_DETACHED;
+		node->flags = (node->flags & ~BTS_GROUND_QUERY_NODE_PARENT_DETACHED) | prevRay;
+		prevRay = nextRay;
+		node = next;
+	}
+	while (node);
+
+	int count = 0;
+	node = prev;
+	do
+	{
+		btsGroundQueryNode* next = m_nodePool->getNodeAtIdx(node->pidx);
+		btsGroundQueryStatus status = 0;
+		if (node->flags & BTS_GROUND_QUERY_NODE_PARENT_DETACHED)
+		{
+			float t, normal[3];
+			int rayCount;
+			status = raycast(node->id, node->pos, next->pos, m_query.filter, &t, normal,
+						 path + count, &rayCount, maxPath - count);
+			count += rayCount;
+			if (count > 0 && path[count - 1] == next->id)
+				--count;
+		}
+		else
+		{
+			path[count++] = node->id;
+			if (count >= maxPath)
+				status = BTS_GROUND_QUERY_BUFFER_TOO_SMALL;
+		}
+
+		if (status & BTS_GROUND_QUERY_STATUS_DETAIL_MASK)
+		{
+			m_query.status |= status & BTS_GROUND_QUERY_STATUS_DETAIL_MASK;
+			break;
+		}
+		node = next;
+	}
+	while (node);
+	return count;
+}
+
 btsGroundQueryStatus btsGroundQueryNavMeshQuery::finalizeSlicedFindPath(btsGroundQueryPolyRef* path, int* pathCount, const int maxPath)
 {
 	if (!pathCount)
@@ -345,58 +396,11 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::finalizeSlicedFindPath(btsGroun
 	}
 	else
 	{
-		// Reverse the path.
 		btsGroundQueryAssert(m_query.lastBestNode);
 
 		if (m_query.lastBestNode->id != m_query.endRef)
 			m_query.status |= BTS_GROUND_QUERY_PARTIAL_RESULT;
-
-		btsGroundQueryNode* prev = 0;
-		btsGroundQueryNode* node = m_query.lastBestNode;
-		int prevRay = 0;
-		do
-		{
-			btsGroundQueryNode* next = m_nodePool->getNodeAtIdx(node->pidx);
-			node->pidx = m_nodePool->getNodeIdx(prev);
-			prev = node;
-			int nextRay = node->flags & BTS_GROUND_QUERY_NODE_PARENT_DETACHED; // keep track of whether parent is not adjacent (i.e. due to raycast shortcut)
-			node->flags = (node->flags & ~BTS_GROUND_QUERY_NODE_PARENT_DETACHED) | prevRay; // and store it in the reversed path's node
-			prevRay = nextRay;
-			node = next;
-		}
-		while (node);
-
-		// Store path
-		node = prev;
-		do
-		{
-			btsGroundQueryNode* next = m_nodePool->getNodeAtIdx(node->pidx);
-			btsGroundQueryStatus status = 0;
-			if (node->flags & BTS_GROUND_QUERY_NODE_PARENT_DETACHED)
-			{
-				float t, normal[3];
-				int m;
-				status = raycast(node->id, node->pos, next->pos, m_query.filter, &t, normal, path+n, &m, maxPath-n);
-				n += m;
-				// raycast ends on poly boundary and the path might include the next poly boundary.
-				if (path[n-1] == next->id)
-					n--; // remove to avoid duplicates
-			}
-			else
-			{
-				path[n++] = node->id;
-				if (n >= maxPath)
-					status = BTS_GROUND_QUERY_BUFFER_TOO_SMALL;
-			}
-
-			if (status & BTS_GROUND_QUERY_STATUS_DETAIL_MASK)
-			{
-				m_query.status |= status & BTS_GROUND_QUERY_STATUS_DETAIL_MASK;
-				break;
-			}
-			node = next;
-		}
-		while (node);
+		n = storeSlicedPath(m_query.lastBestNode, path, maxPath);
 	}
 
 	const btsGroundQueryStatus details = m_query.status & BTS_GROUND_QUERY_STATUS_DETAIL_MASK;
@@ -437,7 +441,6 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::finalizeSlicedFindPathPartial(c
 	else
 	{
 		// Find furthest existing node that was visited.
-		btsGroundQueryNode* prev = 0;
 		btsGroundQueryNode* node = 0;
 		for (int i = existingSize-1; i >= 0; --i)
 		{
@@ -453,51 +456,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::finalizeSlicedFindPathPartial(c
 			node = m_query.lastBestNode;
 		}
 
-		// Reverse the path.
-		int prevRay = 0;
-		do
-		{
-			btsGroundQueryNode* next = m_nodePool->getNodeAtIdx(node->pidx);
-			node->pidx = m_nodePool->getNodeIdx(prev);
-			prev = node;
-			int nextRay = node->flags & BTS_GROUND_QUERY_NODE_PARENT_DETACHED; // keep track of whether parent is not adjacent (i.e. due to raycast shortcut)
-			node->flags = (node->flags & ~BTS_GROUND_QUERY_NODE_PARENT_DETACHED) | prevRay; // and store it in the reversed path's node
-			prevRay = nextRay;
-			node = next;
-		}
-		while (node);
-
-		// Store path
-		node = prev;
-		do
-		{
-			btsGroundQueryNode* next = m_nodePool->getNodeAtIdx(node->pidx);
-			btsGroundQueryStatus status = 0;
-			if (node->flags & BTS_GROUND_QUERY_NODE_PARENT_DETACHED)
-			{
-				float t, normal[3];
-				int m;
-				status = raycast(node->id, node->pos, next->pos, m_query.filter, &t, normal, path+n, &m, maxPath-n);
-				n += m;
-				// raycast ends on poly boundary and the path might include the next poly boundary.
-				if (path[n-1] == next->id)
-					n--; // remove to avoid duplicates
-			}
-			else
-			{
-				path[n++] = node->id;
-				if (n >= maxPath)
-					status = BTS_GROUND_QUERY_BUFFER_TOO_SMALL;
-			}
-
-			if (status & BTS_GROUND_QUERY_STATUS_DETAIL_MASK)
-			{
-				m_query.status |= status & BTS_GROUND_QUERY_STATUS_DETAIL_MASK;
-				break;
-			}
-			node = next;
-		}
-		while (node);
+		n = storeSlicedPath(node, path, maxPath);
 	}
 
 	const btsGroundQueryStatus details = m_query.status & BTS_GROUND_QUERY_STATUS_DETAIL_MASK;

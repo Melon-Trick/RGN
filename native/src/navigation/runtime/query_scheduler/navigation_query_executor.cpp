@@ -48,7 +48,7 @@ NavigationQueryExecutor::preflight(const ScheduledNavigationQuery& scheduled,
 NavigationQueryExecutionResult
 NavigationQueryExecutor::execute(const ScheduledNavigationQuery& scheduled) {
     QueryOptions options = scheduled.query.options;
-    options.execution.runtimeCancellationFlag = scheduled.control->cancellationFlag();
+    options.execution.addRuntimeCancellationFlag(scheduled.control->cancellationFlag());
     if (scheduled.query.maximumRuntime.count() > 0) {
         const auto schedulerDeadline =
             std::chrono::steady_clock::now() + scheduled.query.maximumRuntime;

@@ -48,30 +48,32 @@ doit jamais faire disparaître silencieusement une autre famille :
 | Diagnostics geometry → heightfield → regions → contours → polymesh → detail → links → query | `ground`, ABI Java | `ground-navigation`, `ground-streaming` |
 | Mémoire compacte, snapshots COW et chemins légers thread-safe | `world-state`, `snapshot-cow` | `snapshot-cow`, `production-runtime` |
 
-## Écarts produit encore ouverts
+## Orchestration désormais portée par Engine
 
-La présence d'une brique dans le noyau ne signifie pas encore que la façade Engine l'orchestre au
-niveau d'un middleware fini. L'audit du 4 septembre distingue donc explicitement les écarts
-restants :
+La présence d'une brique dans le noyau ne suffit pas : la façade Engine doit en posséder le
+lifecycle. Le patch du 4 septembre ferme les sept contrats d'orchestration prioritaires sans les
+réimplémenter dans Java ou dans Minecraft :
 
 | Capacité Mercuna publique | État BeyondTheStars | Écart concret à fermer |
 |---|---|---|
-| Requêtes toujours asynchrones avec objet de chemin mis à jour | Partiel | Le scheduler natif est asynchrone et annulable, mais `NavigationEngine::navigate` reste synchrone. Il faut un handle de requête Engine unique pour Ground, Surface et Volume, avec événements et publication atomique. |
-| Recalcul automatique des chemins touchés par un rebuild ou une cible mobile | Partiel | `NavigationNavigator` le fait pour les snapshots Volume ; le lifecycle Engine multi-provider/Ground ne souscrit pas encore aux révisions des régions. |
-| Jobs de build/query priorisés et time-slicés | Insuffisant | Ground affine en arrière-plan et les queries Volume ont une file prioritaire, mais il manque un ordonnanceur commun avec budgets de frame, dépendances et priorités agent/corridor. |
+| Requêtes Engine asynchrones et annulables | Fermé | `NavigationEngineRequest` est un handle natif copiable, observable et annulable. Les requêtes mono- et multi-waypoints existent en synchrone et asynchrone ; l'ABI C et Java exposent le lifecycle nécessaire aux intégrations. |
+| Recalcul automatique des chemins touchés | Fermé avec contrat hôte explicite | L'Engine invalide les caches qui intersectent les bounds modifiés, marque les routes concernées puis les recalcule depuis la prochaine position observée. L'hôte reste responsable de fournir le nouveau snapshot géométrique : le noyau ne peut pas deviner un changement Minecraft. |
+| Ordonnancement commun build/query priorisé autour des agents | Fermé pour le lifecycle Engine | Les requêtes et reconstructions locales Ground partagent la même file stable et bornée. La distance aux agents augmente la priorité des zones locales. Le raffinement interne coarse-to-fine d'un stream reste un détail d'implémentation du provider, pas une seconde API publique. |
 | Quadtree détaillé + polymesh Ground | Différent | Ground utilise aujourd'hui polymesh, BV-tree et tuiles/portails. Il n'a pas encore l'équivalent du quadtree Mercuna pour compacter la représentation détaillée et les requêtes spatiales. |
-| Sélection automatique du meilleur graphe selon la taille de l'agent | Partiel | Les providers valident la clearance, mais l'Engine ne classe pas encore plusieurs régions compatibles pour sélectionner automatiquement la meilleure résolution. |
-| LOD spatial superposé | Partiel | Les builds coarse/full et les résolutions multiples existent, sans politique Engine où une petite région haute résolution surcharge automatiquement une grande région basse résolution. |
-| Obstacles arrêtés temporairement intégrés au graphe | Partiel | Occlusion dynamique, modifiers et avoidance existent séparément ; il manque le service de promotion `obstacle immobile -> delta local -> repath`, puis de retrait quand il repart. |
-| Multi-waypoints continus au niveau Engine/ABI | Partiel | `NavigationNavigator::moveThrough/appendDestination` existe en C++, mais n'est pas encore exposé par la façade Engine et les bindings Java. |
+| Sélection automatique du meilleur graphe selon l'agent | Fermé | `NavigationRegionPolicy` borne les rayons compatibles, associe un niveau de détail et un facteur de coût ; le provider managé classe automatiquement les régions superposées pour chaque requête. |
+| LOD spatial superposé | Fermé | `buildGroundLod` construit plusieurs streams persistants sous des politiques distinctes. La façade Java propose le même contrat avec `GroundLodLevel` et `GroundLodPolicy`. |
+| Obstacles arrêtés temporairement intégrés au graphe | Fermé | Les observations stables sont promues en occlusions Volume et en géométrie Ground locale ; un déplacement ou retrait annule la promotion, invalide le cache et déclenche le repath. |
+| Multi-waypoints continus au niveau Engine/ABI | Fermé | `navigateThrough` et `appendDestination` utilisent une `DestinationQueue` partagée par Engine et Navigator. Ils sont exposés en C++, ABI C et Java ; C++ fournit aussi l'appel multi-waypoints asynchrone direct. |
 | Grande distance sans perte de précision | Partiel | Les repères mobiles/rebasables existent, mais Ground et l'ABI exposent encore des coordonnées `float`; l'intégration doit construire en coordonnées locales et publier un repère d'origine explicite. |
 | Archives et deltas directement pilotés par Engine | Partiel | `NavigationWorldArchive` sait sérialiser chunks et deltas, mais cette capacité n'est pas encore un workflow unifié de la façade multi-domaine. |
 | Outil de test interactif générique | Partiel | Minecraft possède preview, debug draw et rapports rejouables ; il manque encore un outil engine-agnostic équivalent aux testing actors, capable de déplacer les extrémités et d'afficher les mises à jour en direct. |
 
-Les trois priorités structurantes sont donc : (1) rendre la requête asynchrone native de première
-classe dans Engine/ABI, (2) unifier build, invalidation et repath sous un ordonnanceur de jobs, puis
-(3) ajouter la sélection automatique résolution/provider/LOD. Les autres écarts deviennent alors
-des politiques branchées sur ce lifecycle au lieu de nouveaux systèmes parallèles.
+Les écarts qui restent ne sont donc plus ces sept lifecycles. Ils concernent surtout le passage
+à l'échelle extrême : coordonnées Ground locales avec origine rebasable, archives/deltas pilotés
+directement par Engine, véritable hiérarchie de LOD à plus de deux niveaux et banc visuel générique.
+Les opérations d'Engine sont volontairement sérialisées lors de leur publication afin de conserver
+un snapshot atomique ; l'asynchronisme retire le travail du thread hôte mais n'autorise pas deux
+mutations concurrentes du même monde.
 
 Les fichiers de baseline acceptent désormais des invariants exécutables (`==`,
 `<=`, `>=`). Une simple mesure historique reste une télémétrie ; elle ne peut

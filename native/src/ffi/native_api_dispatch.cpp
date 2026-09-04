@@ -92,6 +92,19 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requestedAbiMajo
     api.engine_build_ground_stream = &bts_navigation_engine_build_ground_stream;
     api.engine_synchronize_ground_stream = &bts_navigation_engine_synchronize_ground_stream;
     api.movement_get_progress = &bts_movement_controller_get_progress;
+    api.engine_navigate_async = &bts_navigation_engine_navigate_async;
+    api.engine_navigate_through = &bts_navigation_engine_navigate_through;
+    api.engine_append_destination = &bts_navigation_engine_append_destination;
+    api.engine_request_destroy = &bts_navigation_engine_request_destroy;
+    api.engine_request_id = &bts_navigation_engine_request_id;
+    api.engine_request_state = &bts_navigation_engine_request_state;
+    api.engine_request_cancel = &bts_navigation_engine_request_cancel;
+    api.engine_request_wait = &bts_navigation_engine_request_wait;
+    api.engine_request_get_result = &bts_navigation_engine_request_get_result;
+    api.engine_notify_changed = &bts_navigation_engine_notify_changed;
+    api.engine_get_runtime_stats = &bts_navigation_engine_get_runtime_stats;
+    api.engine_observe_temporary_obstacle = &bts_navigation_engine_observe_temporary_obstacle;
+    api.engine_remove_temporary_obstacle = &bts_navigation_engine_remove_temporary_obstacle;
 
     const std::size_t outputSize = outputApi->struct_size;
     std::memcpy(outputApi, &api, std::min(outputSize, sizeof(api)));

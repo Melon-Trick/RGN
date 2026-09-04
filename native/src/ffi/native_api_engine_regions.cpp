@@ -1,4 +1,6 @@
+#include <beyond_the_stars/ffi/native_api_engine_shared.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/navigation/engine/navigation_engine_runtime.h>
 #include <beyond_the_stars/navigation/engine/navigation_engine_types.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/geometry/triangle_soup.h>
@@ -13,34 +15,6 @@
 
 namespace beyond_the_stars::ffi_detail {
 namespace {
-
-NavigationRegionHandle regionHandle(BtsNavigationEngineHandle handle) noexcept {
-    return {handle.index, handle.generation};
-}
-
-template <typename Handle>
-BtsNavigationEngineHandle convertHandle(Handle handle) noexcept {
-    return {handle.index(), handle.generation()};
-}
-
-BtsNavigationStatus convertEngineStatus(NavigationEngineStatus status) noexcept {
-    switch (status) {
-        case NavigationEngineStatus::success:
-            return BTS_NAVIGATION_SUCCESS;
-        case NavigationEngineStatus::invalidInput:
-        case NavigationEngineStatus::notFound:
-            return BTS_NAVIGATION_INVALID_ARGUMENT;
-        case NavigationEngineStatus::buildFailed:
-            return BTS_NAVIGATION_BUILD_FAILED;
-        case NavigationEngineStatus::registrationFailed:
-            return BTS_NAVIGATION_INTERNAL_ERROR;
-        case NavigationEngineStatus::noRoute:
-            return BTS_NAVIGATION_NO_PATH;
-        case NavigationEngineStatus::cancelled:
-            return BTS_NAVIGATION_CANCELLED;
-    }
-    return BTS_NAVIGATION_INTERNAL_ERROR;
-}
 
 std::optional<std::vector<Triangle>> convertTriangles(const BtsTriangle* triangles,
                                                       uint64_t triangleCount) {
@@ -94,6 +68,25 @@ convertStreamingSettings(const BtsGroundStreamingSettings* settings) noexcept {
     converted.maximumTriangleReferences =
         static_cast<std::size_t>(settings->maximum_triangle_references);
     converted.asynchronousRefinement = settings->asynchronous_refinement != 0;
+    return converted.valid() ? std::optional{converted} : std::nullopt;
+}
+
+std::optional<NavigationRegionPolicy>
+convertRegionPolicy(const BtsGroundStreamingSettings* settings) noexcept {
+    NavigationRegionPolicy converted;
+    if (!settings)
+        return std::nullopt;
+    if (hasField(settings,
+                 offsetof(BtsGroundStreamingSettings, maximum_cached_paths),
+                 sizeof(settings->maximum_cached_paths))) {
+        if (settings->maximum_cached_paths > std::numeric_limits<std::size_t>::max())
+            return std::nullopt;
+        converted.minimumAgentRadius = settings->minimum_agent_radius;
+        converted.maximumAgentRadius = settings->maximum_agent_radius;
+        converted.traversalCostScale = settings->traversal_cost_scale;
+        converted.detailLevel = settings->detail_level;
+        converted.maximumCachedPaths = static_cast<std::size_t>(settings->maximum_cached_paths);
+    }
     return converted.valid() ? std::optional{converted} : std::nullopt;
 }
 
@@ -310,15 +303,20 @@ bts_navigation_engine_build_ground_stream(BtsNavigationEngine* engine,
         auto convertedTriangles = convertTriangles(triangles, triangleCount);
         const auto convertedGround = convertGroundSettings(groundSettings);
         const auto convertedStreaming = convertStreamingSettings(streamingSettings);
+        const auto convertedPolicy = convertRegionPolicy(streamingSettings);
         const Aabb convertedBounds{convert(bounds->min), convert(bounds->max)};
-        if (!convertedTriangles || !convertedGround || !convertedStreaming
+        if (!convertedTriangles || !convertedGround || !convertedStreaming || !convertedPolicy
             || !convertedBounds.valid())
             return fail(BTS_NAVIGATION_INVALID_ARGUMENT,
                         "invalid Ground stream geometry or settings");
         TriangleSoup geometry(std::move(*convertedTriangles));
         GroundStreamingUpdate update;
-        const NavigationRegionResult result = engine->value->buildGroundStream(
-            geometry, convertedBounds, *convertedGround, *convertedStreaming, &update);
+        const NavigationRegionResult result = engine->value->buildGroundStream(geometry,
+                                                                               convertedBounds,
+                                                                               *convertedGround,
+                                                                               *convertedStreaming,
+                                                                               *convertedPolicy,
+                                                                               &update);
         writeStreamingUpdate(update, *outputUpdate);
         if (!result)
             return fail(streamingStatus(update.status),

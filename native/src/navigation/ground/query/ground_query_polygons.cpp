@@ -25,6 +25,8 @@
 #include "ground_query_math.h"
 #include "ground_query_allocation.h"
 #include "ground_query_assertions.h"
+#include "ground_query_bounds.h"
+#include "ground_query_tile_polygons.h"
 #include <new>
 
 void btsGroundQueryNavMeshQuery::queryPolygonsInTile(const btsGroundQueryMeshTile* tile, const float* qmin, const float* qmax,
@@ -35,109 +37,20 @@ void btsGroundQueryNavMeshQuery::queryPolygonsInTile(const btsGroundQueryMeshTil
 	btsGroundQueryPolyRef polyRefs[batchSize];
 	btsGroundQueryPoly* polys[batchSize];
 	int n = 0;
-
-	if (tile->bvTree)
+	auto collect = [&](btsGroundQueryPolyRef reference, btsGroundQueryPoly* polygon)
 	{
-		const btsGroundQueryBVNode* node = &tile->bvTree[0];
-		const btsGroundQueryBVNode* end = &tile->bvTree[tile->header->bvNodeCount];
-		const float* tbmin = tile->header->bmin;
-		const float* tbmax = tile->header->bmax;
-		const float qfac = tile->header->bvQuantFactor;
-
-		// Calculate quantized box
-		unsigned short bmin[3], bmax[3];
-		// btsGroundQueryClamp query box to world box.
-		float minx = btsGroundQueryClamp(qmin[0], tbmin[0], tbmax[0]) - tbmin[0];
-		float miny = btsGroundQueryClamp(qmin[1], tbmin[1], tbmax[1]) - tbmin[1];
-		float minz = btsGroundQueryClamp(qmin[2], tbmin[2], tbmax[2]) - tbmin[2];
-		float maxx = btsGroundQueryClamp(qmax[0], tbmin[0], tbmax[0]) - tbmin[0];
-		float maxy = btsGroundQueryClamp(qmax[1], tbmin[1], tbmax[1]) - tbmin[1];
-		float maxz = btsGroundQueryClamp(qmax[2], tbmin[2], tbmax[2]) - tbmin[2];
-		// Quantize
-		bmin[0] = static_cast<unsigned short>(qfac * minx) & 0xfffe;
-		bmin[1] = static_cast<unsigned short>(qfac * miny) & 0xfffe;
-		bmin[2] = static_cast<unsigned short>(qfac * minz) & 0xfffe;
-		bmax[0] = static_cast<unsigned short>(qfac * maxx + 1) | 1;
-		bmax[1] = static_cast<unsigned short>(qfac * maxy + 1) | 1;
-		bmax[2] = static_cast<unsigned short>(qfac * maxz + 1) | 1;
-
-		// Traverse tree
-		const btsGroundQueryPolyRef base = m_nav->getPolyRefBase(tile);
-		while (node < end)
+		if (!filter->passFilter(reference, tile, polygon))
+			return true;
+		polyRefs[n] = reference;
+		polys[n++] = polygon;
+		if (n == batchSize)
 		{
-			const bool overlap = btsGroundQueryOverlapQuantBounds(bmin, bmax, node->bmin, node->bmax);
-			const bool isLeafNode = node->i >= 0;
-
-			if (isLeafNode && overlap)
-			{
-				btsGroundQueryPolyRef ref = base | static_cast<btsGroundQueryPolyRef>(node->i);
-				if (filter->passFilter(ref, tile, &tile->polys[node->i]))
-				{
-					polyRefs[n] = ref;
-					polys[n] = &tile->polys[node->i];
-
-					if (n == batchSize - 1)
-					{
-						query->process(tile, polys, polyRefs, batchSize);
-						n = 0;
-					}
-					else
-					{
-						n++;
-					}
-				}
-			}
-
-			if (overlap || isLeafNode)
-				node++;
-			else
-			{
-				const int escapeIndex = -node->i;
-				node += escapeIndex;
-			}
+			query->process(tile, polys, polyRefs, batchSize);
+			n = 0;
 		}
-	}
-	else
-	{
-		float bmin[3], bmax[3];
-		const btsGroundQueryPolyRef base = m_nav->getPolyRefBase(tile);
-		for (int i = 0; i < tile->header->polyCount; ++i)
-		{
-			btsGroundQueryPoly* p = &tile->polys[i];
-			// Do not return off-mesh connection polygons.
-			if (p->getType() == BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION)
-				continue;
-			// Must pass filter
-			const btsGroundQueryPolyRef ref = base | static_cast<btsGroundQueryPolyRef>(i);
-			if (!filter->passFilter(ref, tile, p))
-				continue;
-			// Calc polygon bounds.
-			const float* v = &tile->verts[p->verts[0]*3];
-			btsGroundQueryVcopy(bmin, v);
-			btsGroundQueryVcopy(bmax, v);
-			for (int j = 1; j < p->vertCount; ++j)
-			{
-				v = &tile->verts[p->verts[j]*3];
-				btsGroundQueryVmin(bmin, v);
-				btsGroundQueryVmax(bmax, v);
-			}
-			if (btsGroundQueryOverlapBounds(qmin, qmax, bmin, bmax))
-			{
-				polyRefs[n] = ref;
-				polys[n] = p;
-
-				if (n == batchSize - 1)
-				{
-					query->process(tile, polys, polyRefs, batchSize);
-					n = 0;
-				}
-				else
-				{
-					n++;
-				}
-			}
-		}
-	}
+		return true;
+	};
+	btsGroundQueryVisitTilePolygons(tile, m_nav->getPolyRefBase(tile), qmin, qmax, collect);
 
 	// Process the last polygons that didn't make a full batch.
 	if (n > 0)

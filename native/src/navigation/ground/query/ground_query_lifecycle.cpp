@@ -70,7 +70,6 @@ btsGroundQueryQueryFilter::btsGroundQueryQueryFilter() :
 		m_areaCost[i] = 1.0f;
 }
 
-#ifdef BTS_GROUND_QUERY_VIRTUAL_QUERYFILTER
 bool btsGroundQueryQueryFilter::passFilter(const btsGroundQueryPolyRef /*ref*/,
 							   const btsGroundQueryMeshTile* /*tile*/,
 							   const btsGroundQueryPoly* poly) const
@@ -85,22 +84,6 @@ float btsGroundQueryQueryFilter::getCost(const float* pa, const float* pb,
 {
 	return btsGroundQueryVdist(pa, pb) * m_areaCost[curPoly->getArea()];
 }
-#else
-bool btsGroundQueryQueryFilter::passFilter(const btsGroundQueryPolyRef /*ref*/,
-									  const btsGroundQueryMeshTile* /*tile*/,
-									  const btsGroundQueryPoly* poly) const
-{
-	return (poly->flags & m_includeFlags) != 0 && (poly->flags & m_excludeFlags) == 0;
-}
-
-float btsGroundQueryQueryFilter::getCost(const float* pa, const float* pb,
-									const btsGroundQueryPolyRef /*prevRef*/, const btsGroundQueryMeshTile* /*prevTile*/, const btsGroundQueryPoly* /*prevPoly*/,
-									const btsGroundQueryPolyRef /*curRef*/, const btsGroundQueryMeshTile* /*curTile*/, const btsGroundQueryPoly* curPoly,
-									const btsGroundQueryPolyRef /*nextRef*/, const btsGroundQueryMeshTile* /*nextTile*/, const btsGroundQueryPoly* /*nextPoly*/) const
-{
-	return btsGroundQueryVdist(pa, pb) * m_areaCost[curPoly->getArea()];
-}
-#endif
 
 
 

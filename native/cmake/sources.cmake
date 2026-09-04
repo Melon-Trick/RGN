@@ -10,7 +10,8 @@ file(GLOB_RECURSE BEYONDTHESTARS_NATIVE_INTERNAL_HEADERS CONFIGURE_DEPENDS
 set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_core.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_dispatch.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_engine.cpp"
+      "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_engine.cpp"
+      "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_engine_runtime.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_engine_regions.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_ground.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_motion.cpp"
@@ -117,7 +118,12 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/tactical/navigation_tactical_reasoning.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/trajectory/navigation_trajectory.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/trajectory/navigation_trajectory_tracker.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/engine/navigation_engine.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/engine/navigation_engine.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/engine/navigation_engine_agents.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/engine/navigation_engine_runtime.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/engine/navigation_engine_scheduler.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/engine/navigation_engine_world_updates.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/engine/managed_navigation_provider.cpp")
 
 # Keep one explicit manifest, then classify every owned source exactly once.
 # An unclassified source is an architecture error rather than an implicit
