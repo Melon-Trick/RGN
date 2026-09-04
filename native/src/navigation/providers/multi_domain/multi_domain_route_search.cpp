@@ -52,8 +52,7 @@ struct QueueGreater {
 };
 
 std::optional<PathStatus> interrupted(const QueryOptions& options) {
-    if (options.execution.cancellationFlag
-        && options.execution.cancellationFlag->load(std::memory_order_relaxed))
+    if (options.execution.cancellationRequested())
         return PathStatus::cancelled;
     if (std::chrono::steady_clock::now() >= options.execution.deadline)
         return PathStatus::timedOut;

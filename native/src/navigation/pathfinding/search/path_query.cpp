@@ -13,7 +13,7 @@ bool validPathQuery(Vec3 start, Vec3 goal, const QueryOptions& options) noexcept
 }
 
 std::optional<PathResult> queryInterruption(const QueryOptions& options) {
-    if (options.execution.cancellationFlag && options.execution.cancellationFlag->load())
+    if (options.execution.cancellationRequested())
         return PathResult{PathStatus::cancelled, {}, "path query cancelled"};
     if (std::chrono::steady_clock::now() >= options.execution.deadline)
         return PathResult{PathStatus::timedOut, {}, "path query deadline exceeded"};

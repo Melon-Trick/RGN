@@ -46,6 +46,7 @@ import fr.vriege.beyondthestar.platform.minecraft.runtime.EventRouter;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformModule;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 
@@ -57,12 +58,15 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
     private final BooleanSupplier debugSnapshotRequested;
     private final LatestTaskExecutor worker = new LatestTaskExecutor("bts-minecraft-navigation");
     private final AtomicReference<Result> completed = new AtomicReference<>();
+    private final AtomicReference<NavigationEngineAgent> activePlanningAgent = new AtomicReference<>();
     private GroundNavigationSession groundSession;
     private volatile NavigationStatus status = NavigationStatus.idle();
     private PlayerFrame latestFrame;
-    private long activeRequest;
+    private volatile long activeRequest;
     private long requestStartedNanos;
-    private long nativeOperationStartedNanos;
+    private volatile long nativeOperationQueuedNanos;
+    private volatile long nativeOperationStartedNanos;
+    private volatile NativeOperationStage nativeOperationStage = NativeOperationStage.IDLE;
     private long activeTriangleCount;
     private WorldGeometry pendingGroundGeometry;
     private long pendingGroundCaptureNanos;
@@ -132,8 +136,10 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
         activeRequest = event.sequence();
         requestStartedNanos = System.nanoTime();
         nativeOperationStartedNanos = 0L;
+        nativeOperationQueuedNanos = 0L;
         activeTriangleCount = 0L;
         nativeOperationTimedOut = false;
+        nativeOperationStage = NativeOperationStage.IDLE;
         target = event.target();
         arrivalTolerance = event.arrivalTolerance();
         requestMode = event.mode();
@@ -198,8 +204,14 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
             WorldGeometry geometry,
             long captureNanos,
             boolean captureDebugSnapshot) {
-        nativeOperationStartedNanos = System.nanoTime();
-        update(publisher, sequence, NavigationPhase.BUILDING_NAVIGATION, geometry.triangleCount() + " triangles");
+        nativeOperationQueuedNanos = System.nanoTime();
+        nativeOperationStartedNanos = 0L;
+        nativeOperationStage = NativeOperationStage.QUEUED;
+        update(
+                publisher,
+                sequence,
+                NavigationPhase.BUILDING_NAVIGATION,
+                geometry.triangleCount() + " triangles · queued");
         worker.replace(() -> buildAndQuery(request, start, geometry, captureNanos, captureDebugSnapshot));
     }
 
@@ -208,6 +220,8 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
         if (Thread.currentThread().isInterrupted() || request != activeRequest) {
             return;
         }
+        nativeOperationStartedNanos = System.nanoTime();
+        nativeOperationStage = NativeOperationStage.PREPARING_GROUND;
         long buildStarted = System.nanoTime();
         try {
             GroundNavigationSession.PreparedGroundRegion prepared =
@@ -223,6 +237,7 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                 RuntimeException queryFailure = null;
                 for (int attempt = 0; attempt < 2; ++attempt) {
                     try {
+                        nativeOperationStage = NativeOperationStage.QUERYING;
                         path = navigate(prepared, query, config);
                         queryFailure = null;
                         break;
@@ -231,6 +246,7 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                         if (attempt != 0 || prepared.streaming().pendingRefinementCount() == 0L) {
                             break;
                         }
+                        nativeOperationStage = NativeOperationStage.REFINING_GROUND;
                         prepared = groundSession().prepare(geometry, start, settings);
                         config = prepared.config();
                         info = prepared.info();
@@ -317,6 +333,12 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                         FailureDetails.from(failure),
                         performance(captureNanos, System.nanoTime() - buildStarted, 0L, false, null)));
             }
+        } finally {
+            if (request == activeRequest) {
+                nativeOperationStartedNanos = 0L;
+                nativeOperationQueuedNanos = 0L;
+                nativeOperationStage = NativeOperationStage.IDLE;
+            }
         }
     }
 
@@ -402,8 +424,10 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
         target = null;
         recoveryAttempts = 0;
         nativeOperationStartedNanos = 0L;
+        nativeOperationQueuedNanos = 0L;
         activeTriangleCount = 0L;
         nativeOperationTimedOut = false;
+        nativeOperationStage = NativeOperationStage.IDLE;
         requestMode = NavigationRequestMode.EXECUTE;
         update(publisher, event.sequence(), NavigationPhase.CANCELLED, "stopped");
     }
@@ -424,11 +448,13 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
 
     private void checkNativeOperationTimeout(PlayerFrameEvent event, EventPublisher publisher) {
         if (nativeOperationTimedOut
-                || nativeOperationStartedNanos == 0L
+                || (nativeOperationStartedNanos == 0L && nativeOperationQueuedNanos == 0L)
                 || status.phase() != NavigationPhase.BUILDING_NAVIGATION) {
             return;
         }
-        long elapsedNanos = System.nanoTime() - nativeOperationStartedNanos;
+        long timingOrigin =
+                nativeOperationStartedNanos != 0L ? nativeOperationStartedNanos : nativeOperationQueuedNanos;
+        long elapsedNanos = System.nanoTime() - timingOrigin;
         long timeoutNanos = (long) (settings.recovery().nativeOperationTimeoutSeconds() * 1_000_000_000.0);
         if (elapsedNanos <= timeoutNanos) {
             return;
@@ -440,7 +466,8 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                 "native-operation-timeout",
                 String.format(
                         Locale.ROOT,
-                        "native build did not return within %.1f s for %d captured triangles",
+                        "native %s did not return within %.1f s for %d captured triangles",
+                        nativeOperationStage.label,
                         settings.recovery().nativeOperationTimeoutSeconds(),
                         activeTriangleCount)));
     }
@@ -451,6 +478,14 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
     }
 
     private void cancelPending() {
+        NavigationEngineAgent planningAgent = activePlanningAgent.get();
+        if (planningAgent != null) {
+            try {
+                planningAgent.cancel();
+            } catch (IllegalStateException ignored) {
+                // The worker completed and closed the agent between get() and cancel().
+            }
+        }
         worker.cancel();
         pendingGroundGeometry = null;
         pendingGroundCaptureNanos = 0L;
@@ -463,10 +498,20 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
 
     private NavigationPath navigate(
             GroundNavigationSession.PreparedGroundRegion prepared, PathQuery query, GroundNavigationConfig config) {
-        try (NavigationEngineAgent agent = prepared.navigation()
-                .createAgent(MinecraftNavigationProfile.agent(config, settings), MovementControllerConfig.defaults())) {
+        NavigationEngineAgent agent = prepared.navigation()
+                .createAgent(MinecraftNavigationProfile.agent(config, settings), MovementControllerConfig.defaults());
+        if (!activePlanningAgent.compareAndSet(null, agent)) {
+            agent.close();
+            throw new IllegalStateException("another native navigation plan is still active");
+        }
+        try (agent) {
+            if (Thread.currentThread().isInterrupted()) {
+                throw new CancellationException("navigation request superseded before native planning");
+            }
             agent.navigate(query);
             return agent.route();
+        } finally {
+            activePlanningAgent.compareAndSet(agent, null);
         }
     }
 
@@ -595,6 +640,20 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
             if (path != null) {
                 path.close();
             }
+        }
+    }
+
+    private enum NativeOperationStage {
+        IDLE("operation"),
+        QUEUED("queue wait"),
+        PREPARING_GROUND("ground preparation"),
+        REFINING_GROUND("ground refinement"),
+        QUERYING("path query");
+
+        private final String label;
+
+        NativeOperationStage(String label) {
+            this.label = label;
         }
     }
 }

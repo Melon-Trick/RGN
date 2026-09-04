@@ -1,8 +1,11 @@
 #include <beyond_the_stars/navigation/navigation.h>
 
+#include <atomic>
+#include <chrono>
 #include <cstdlib>
 #include <iostream>
 #include <memory>
+#include <thread>
 #include <utility>
 
 namespace {
@@ -60,6 +63,39 @@ public:
 
 private:
     bool begun_{};
+};
+
+class CancellableProvider final : public beyond_the_stars::INavigationProvider {
+public:
+    beyond_the_stars::NavDomain domain() const noexcept override {
+        return beyond_the_stars::navigation_domains::ground;
+    }
+    bool valid() const noexcept override {
+        return true;
+    }
+    beyond_the_stars::Aabb bounds() const noexcept override {
+        return {{-2.0F, -2.0F, -2.0F}, {2.0F, 2.0F, 2.0F}};
+    }
+    beyond_the_stars::PathResult
+    findPath(beyond_the_stars::Vec3,
+             beyond_the_stars::Vec3,
+             const beyond_the_stars::QueryOptions& options) const override {
+        entered_.store(true, std::memory_order_release);
+        while (!options.execution.cancellationRequested())
+            std::this_thread::yield();
+        return {beyond_the_stars::PathStatus::cancelled, {}, "fixture query cancelled"};
+    }
+
+    [[nodiscard]] bool waitUntilEntered(std::chrono::milliseconds timeout) const {
+        const auto deadline = std::chrono::steady_clock::now() + timeout;
+        while (!entered_.load(std::memory_order_acquire)
+               && std::chrono::steady_clock::now() < deadline)
+            std::this_thread::yield();
+        return entered_.load(std::memory_order_acquire);
+    }
+
+private:
+    mutable std::atomic_bool entered_{};
 };
 
 bool driveToTerminal(beyond_the_stars::NavigationService& service,
@@ -145,5 +181,23 @@ int main() {
                   "service agent handles must reject stale slots");
     ok &= require(!service.diagnostics().empty(),
                   "service must centralize route lifecycle diagnostics");
+
+    NavigationService cancellableService;
+    auto cancellableProvider = std::make_shared<CancellableProvider>();
+    const auto cancellableProviderId = cancellableService.registerProvider(cancellableProvider);
+    const auto cancellableAgent = cancellableService.registerAgent(groundProfile);
+    std::optional<NavigationMoveRequestId> cancelledRequest;
+    std::thread planning([&] {
+        cancelledRequest = cancellableService.navigate(
+            *cancellableAgent, {-1.0F, 0.0F, 0.0F}, {1.0F, 0.0F, 0.0F});
+    });
+    const bool entered = cancellableProvider->waitUntilEntered(std::chrono::seconds{2});
+    const bool cancellationAccepted = entered && cancellableService.cancel(*cancellableAgent);
+    planning.join();
+    const NavigationServiceOutput cancelled = cancellableService.status(*cancellableAgent);
+    ok &= require(cancellableProviderId && cancellableAgent && entered && cancellationAccepted
+                      && cancelledRequest && cancelled.state == NavigationServiceState::cancelled
+                      && cancelled.pathStatus == PathStatus::cancelled,
+                  "service cancellation must stop a plan already executing on another thread");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -32,11 +32,16 @@
 
 /// Defines polygon filtering and traversal costs for navigation mesh query operations.
 /// @ingroup bts_ground_query
+typedef bool (*btsGroundQueryAbortCallback)(const void* context);
+
 class btsGroundQueryQueryFilter
 {
+
 	float m_areaCost[BTS_GROUND_QUERY_MAX_AREAS];		///< Cost per area type. (Used by default implementation.)
 	unsigned short m_includeFlags;		///< Flags for polygons that can be visited. (Used by default implementation.)
 	unsigned short m_excludeFlags;		///< Flags for polygons that should not be visited. (Used by default implementation.)
+	btsGroundQueryAbortCallback m_abortCallback;
+	const void* m_abortContext;
 	
 public:
 	btsGroundQueryQueryFilter();
@@ -113,7 +118,19 @@ public:
 
 	/// Sets the exclude flags for the filter.
 	/// @param[in]		flags		The new flags.
-	inline void setExcludeFlags(const unsigned short flags) { m_excludeFlags = flags; }	
+	inline void setExcludeFlags(const unsigned short flags) { m_excludeFlags = flags; }
+
+	/// Installs a lightweight host interruption hook checked by long-running graph searches.
+	inline void setAbortCallback(btsGroundQueryAbortCallback callback, const void* context)
+	{
+		m_abortCallback = callback;
+		m_abortContext = context;
+	}
+
+	inline bool shouldAbort() const
+	{
+		return m_abortCallback && m_abortCallback(m_abortContext);
+	}
 
 	///@}
 

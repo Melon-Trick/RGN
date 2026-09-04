@@ -117,6 +117,22 @@ int main() {
     ok &= require(callerDeadline.waitFor(std::chrono::seconds{3})
                       && callerDeadline.state() == NavigationQueryState::timedOut,
                   "the scheduler runtime budget must not overwrite an earlier caller deadline");
+
+    auto liveCallerCancellation = std::make_shared<std::atomic_bool>(false);
+    auto callerCancellationBlocker = std::make_shared<BlockingObserver>();
+    auto liveCallerCancellationQuery = makeQuery(snapshot);
+    liveCallerCancellationQuery.options.execution.cancellationFlag = liveCallerCancellation;
+    liveCallerCancellationQuery.options.execution.observer = callerCancellationBlocker;
+    const auto cancelledWhileRunning = scheduler.submit(std::move(liveCallerCancellationQuery));
+    ok &= require(
+        cancelledWhileRunning.valid()
+            && callerCancellationBlocker->waitUntilEntered(std::chrono::seconds{2}),
+        "caller-cancellation fixture must enter the running query");
+    liveCallerCancellation->store(true, std::memory_order_relaxed);
+    callerCancellationBlocker->release();
+    ok &= require(cancelledWhileRunning.waitFor(std::chrono::seconds{3})
+                      && cancelledWhileRunning.state() == NavigationQueryState::cancelled,
+                  "caller cancellation raised during execution must remain composed with the scheduler");
     static_cast<void>(events->drain());
 
     auto blocker = std::make_shared<BlockingObserver>();
@@ -165,8 +181,8 @@ int main() {
         "queries must expire before execution when their queue budget is spent");
 
     const auto finalStats = scheduler.stats();
-    ok &= require(finalStats.queued == 0 && finalStats.running == 0 && finalStats.submitted == 8
-                      && finalStats.completed == 8 && finalStats.cancelled == 1
+    ok &= require(finalStats.queued == 0 && finalStats.running == 0 && finalStats.submitted == 9
+                      && finalStats.completed == 9 && finalStats.cancelled == 2
                       && finalStats.timedOut == 2 && finalStats.rejected == 2
                       && finalStats.queueHighWatermark == 3,
                   "scheduler metrics must consistently cover every lifecycle outcome");

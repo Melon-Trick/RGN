@@ -14,11 +14,13 @@
 #include <beyond_the_stars/navigation/volume/volume.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <utility>
@@ -58,6 +60,10 @@ struct NavigationService::Implementation {
             : profile(std::move(selectedProfile)), controller(profile, movementSettings) {}
 
         NavigationAgentProfile profile;
+        /// Serializes request publication against the one operation explicitly allowed from a
+        /// second thread: cooperative cancellation of an in-flight plan.
+        std::mutex requestMutex;
+        std::shared_ptr<std::atomic_bool> planningCancellation;
         MovementController controller;
         NavigationServiceState state{NavigationServiceState::idle};
         NavigationMoveRequestId request{};
@@ -318,16 +324,38 @@ NavigationService::navigate(NavigationAgentHandle agent,
         || implementation_->nextRequest == std::numeric_limits<NavigationMoveRequestId>::max())
         return std::nullopt;
 
-    implementation_->resetRequest(*selected);
-    selected->request = implementation_->nextRequest++;
-    selected->destination = destination;
+    const auto cancellation = std::make_shared<std::atomic_bool>(false);
+    NavigationMoveRequestId request{};
+    NavigationAgentProfile profile;
+    {
+        std::scoped_lock lock(selected->requestMutex);
+        implementation_->resetRequest(*selected);
+        selected->request = implementation_->nextRequest++;
+        selected->destination = destination;
+        selected->planningCancellation = cancellation;
+        request = selected->request;
+        profile = selected->profile;
+    }
     AgentRouteQuery query;
     query.start = currentPosition;
     query.goal = destination;
-    query.agent = selected->profile;
+    query.agent = std::move(profile);
     query.pathfinding = std::move(settings.pathfinding);
+    query.pathfinding.execution.runtimeCancellationFlag = cancellation;
     query.routing = std::move(settings.routing);
-    selected->route = AgentRoutePlanner(implementation_->planner).findPath(query);
+    MultiDomainPathResult route = AgentRoutePlanner(implementation_->planner).findPath(query);
+
+    std::scoped_lock lock(selected->requestMutex);
+    selected->planningCancellation.reset();
+    if (cancellation->load(std::memory_order_relaxed)
+        || route.query.status == PathStatus::cancelled) {
+        selected->route = {};
+        selected->pathStatus = PathStatus::cancelled;
+        selected->state = NavigationServiceState::cancelled;
+        selected->message = "navigation request cancelled during planning";
+        return request;
+    }
+    selected->route = std::move(route);
     selected->pathStatus = selected->route.query.status;
     if (!selected->route) {
         implementation_->fail(*selected,
@@ -335,16 +363,16 @@ NavigationService::navigate(NavigationAgentHandle agent,
                               selected->route.query.message.empty()
                                   ? "navigation route failed"
                                   : selected->route.query.message);
-        return selected->request;
+        return request;
     }
     if (selected->route.segments.empty() || !implementation_->activateSegment(*selected, 0)) {
         implementation_->fail(
             *selected, PathStatus::invalidRequest, "route contains no executable provider segment");
-        return selected->request;
+        return request;
     }
     selected->message.clear();
     implementation_->log(NavigationLogLevel::information, "navigation route accepted");
-    return selected->request;
+    return request;
 }
 
 bool NavigationService::cancel(NavigationAgentHandle agent) {
@@ -353,6 +381,12 @@ bool NavigationService::cancel(NavigationAgentHandle agent) {
     auto* selected = implementation_->resolve(agent);
     if (!selected)
         return false;
+    std::scoped_lock lock(selected->requestMutex);
+    if (selected->planningCancellation) {
+        selected->planningCancellation->store(true, std::memory_order_relaxed);
+        selected->message = "navigation cancellation requested";
+        return true;
+    }
     implementation_->stopAction(*selected);
     selected->controller.clear();
     selected->state = NavigationServiceState::cancelled;

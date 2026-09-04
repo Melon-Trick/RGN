@@ -39,6 +39,8 @@ BtsNavigationStatus convertEngineStatus(NavigationEngineStatus status) noexcept 
             return BTS_NAVIGATION_INTERNAL_ERROR;
         case NavigationEngineStatus::noRoute:
             return BTS_NAVIGATION_NO_PATH;
+        case NavigationEngineStatus::cancelled:
+            return BTS_NAVIGATION_CANCELLED;
     }
     return BTS_NAVIGATION_INTERNAL_ERROR;
 }

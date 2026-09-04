@@ -428,6 +428,8 @@ NavigationStartResult NavigationEngine::navigate(NavigationEngineAgentHandle age
     const NavigationServiceOutput output = implementation_->service.status(binding->serviceAgent);
     if (output.state == NavigationServiceState::failed)
         return {NavigationEngineStatus::noRoute, *request, output.pathStatus, output.message};
+    if (output.state == NavigationServiceState::cancelled)
+        return {NavigationEngineStatus::cancelled, *request, output.pathStatus, output.message};
     return {NavigationEngineStatus::success, *request, output.pathStatus, output.message};
 }
 

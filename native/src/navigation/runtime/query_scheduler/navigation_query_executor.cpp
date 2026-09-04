@@ -26,9 +26,8 @@ std::optional<NavigationQueryExecutionResult>
 NavigationQueryExecutor::preflight(const ScheduledNavigationQuery& scheduled,
                                    std::uint64_t queueWaitNanoseconds) {
     const auto& query = scheduled.query;
-    const auto callerCancellation = query.options.execution.cancellationFlag;
     if (scheduled.control->cancellationRequested()
-        || (callerCancellation && callerCancellation->load())) {
+        || query.options.execution.cancellationRequested()) {
         return NavigationQueryExecutionResult{
             NavigationQueryState::cancelled,
             {PathStatus::cancelled, {}, "query cancelled before execution"},
@@ -49,7 +48,7 @@ NavigationQueryExecutor::preflight(const ScheduledNavigationQuery& scheduled,
 NavigationQueryExecutionResult
 NavigationQueryExecutor::execute(const ScheduledNavigationQuery& scheduled) {
     QueryOptions options = scheduled.query.options;
-    options.execution.cancellationFlag = scheduled.control->cancellationFlag();
+    options.execution.runtimeCancellationFlag = scheduled.control->cancellationFlag();
     if (scheduled.query.maximumRuntime.count() > 0) {
         const auto schedulerDeadline =
             std::chrono::steady_clock::now() + scheduled.query.maximumRuntime;

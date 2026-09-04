@@ -88,9 +88,14 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPath(btsGroundQueryPolyRef 
 	float lastBestNodeCost = startNode->total;
 
 	bool outOfNodes = false;
+	unsigned int interruptionCounter = 0;
 
 	while (!m_openList->empty())
 	{
+		// Keep the hot loop cheap while bounding cancellation/deadline latency.
+		if ((interruptionCounter++ & 63u) == 0u && filter->shouldAbort())
+			return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_QUERY_ABORTED;
+
 		// Remove node from open list and put it in closed list.
 		btsGroundQueryNode* bestNode = m_openList->pop();
 		bestNode->flags &= ~BTS_GROUND_QUERY_NODE_OPEN;

@@ -153,12 +153,23 @@ struct KinematicLimits {
 
 /// Cooperative cancellation, deadline and optional per-query observation hooks.
 struct QueryControl {
-    /// Shared flag polled by the search; true requests cooperative cancellation.
+    /// Caller-owned flag polled by the search; true requests cooperative cancellation.
     std::shared_ptr<const std::atomic_bool> cancellationFlag;
+    /// Runtime-owned flag composed with the caller flag by schedulers and navigation services.
+    ///
+    /// Keeping the two sources separate prevents an owning runtime from silently replacing the
+    /// cancellation contract supplied by its caller.
+    std::shared_ptr<const std::atomic_bool> runtimeCancellationFlag;
     /// Absolute monotonic deadline; max() disables deadline cancellation.
     std::chrono::steady_clock::time_point deadline{std::chrono::steady_clock::time_point::max()};
     /// Optional observer receiving bounded query diagnostics; may be called on worker threads.
     std::shared_ptr<NavigationQueryObserver> observer;
+
+    [[nodiscard]] bool cancellationRequested() const noexcept {
+        return (cancellationFlag && cancellationFlag->load(std::memory_order_relaxed))
+               || (runtimeCancellationFlag
+                   && runtimeCancellationFlag->load(std::memory_order_relaxed));
+    }
 };
 
 /// Immutable custom policy implementations compiled/selected by registries.

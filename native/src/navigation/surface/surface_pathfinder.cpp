@@ -47,7 +47,7 @@ bool validRequest(Vec3 start, Vec3 goal, const QueryOptions& options) noexcept {
 }
 
 std::optional<PathResult> interrupted(const QueryOptions& options) {
-    if (options.execution.cancellationFlag && options.execution.cancellationFlag->load()) {
+    if (options.execution.cancellationRequested()) {
         return PathResult{PathStatus::cancelled, {}, "surface query cancelled"};
     }
     if (std::chrono::steady_clock::now() >= options.execution.deadline) {

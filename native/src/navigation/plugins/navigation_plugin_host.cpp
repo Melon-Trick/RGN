@@ -270,8 +270,7 @@ BtsPluginQueryOptions convert(const QueryOptions& options) noexcept {
 
 int32_t pluginQueryCancelled(void* context) {
     const auto* options = static_cast<const QueryOptions*>(context);
-    return options && options->execution.cancellationFlag
-                   && options->execution.cancellationFlag->load(std::memory_order_relaxed)
+    return options && options->execution.cancellationRequested()
                ? 1
                : 0;
 }

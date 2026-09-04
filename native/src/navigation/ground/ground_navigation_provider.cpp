@@ -8,6 +8,7 @@
 #include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <ground_query.h>
@@ -24,6 +25,20 @@
 
 namespace beyond_the_stars {
 namespace {
+
+[[nodiscard]] bool groundQueryShouldAbort(const void* context) {
+    const auto& options = *static_cast<const QueryOptions*>(context);
+    return options.execution.cancellationRequested()
+           || std::chrono::steady_clock::now() >= options.execution.deadline;
+}
+
+[[nodiscard]] std::optional<PathResult> interruptedQuery(const QueryOptions& options) {
+    if (options.execution.cancellationRequested())
+        return PathResult{PathStatus::cancelled, {}, "ground query cancelled"};
+    if (std::chrono::steady_clock::now() >= options.execution.deadline)
+        return PathResult{PathStatus::timedOut, {}, "ground query deadline exceeded"};
+    return std::nullopt;
+}
 
 [[nodiscard]] std::size_t estimatedSurfacePointCapacity(const std::vector<float>& straight,
                                                         const std::vector<unsigned char>& flags,
@@ -90,6 +105,8 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
         return {PathStatus::invalidRequest,
                 {},
                 "query agent radius exceeds the baked ground-navigation radius"};
+    if (auto interruption = interruptedQuery(options))
+        return *interruption;
 
     Implementation::QueryTrace trace;
     trace.start = start;
@@ -124,6 +141,7 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
     btsGroundQueryQueryFilter filter;
     filter.setIncludeFlags(1);
     filter.setExcludeFlags(0);
+    filter.setAbortCallback(&groundQueryShouldAbort, &options);
     btsGroundQueryPolyRef startReference{};
     btsGroundQueryPolyRef goalReference{};
     float nearestStart[3]{};
@@ -162,6 +180,11 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
                                          corridor.data(),
                                          &corridorCount,
                                          static_cast<int>(corridor.size()));
+    if (btsGroundQueryStatusDetail(corridorStatus, BTS_GROUND_QUERY_QUERY_ABORTED)) {
+        if (auto interruption = interruptedQuery(options))
+            return *interruption;
+        return {PathStatus::cancelled, {}, "ground query aborted"};
+    }
     const btsGroundQueryNodePool* exploredNodes = implementation_->query->getNodePool();
     if (collectQueryTrace && exploredNodes) {
         trace.explored.reserve(static_cast<std::size_t>(exploredNodes->getNodeCount()));

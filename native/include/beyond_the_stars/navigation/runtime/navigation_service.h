@@ -71,9 +71,11 @@ struct NavigationServiceOutput {
 /// Owning composition root for providers, multi-domain routes, agents, actions and diagnostics.
 ///
 /// NavigationService is intentionally single-owner: call mutation, navigate() and update() from
-/// one gameplay thread. Providers remain immutable/query-safe and may perform their own concurrent
-/// work internally. The host only supplies world providers and semantic action handlers; topology,
-/// capability filtering, path following and transition sequencing are assembled by the service.
+/// one gameplay thread. cancel() is the sole operation that may also be called from a second thread
+/// while navigate() is planning; the agent and service must remain alive until navigate() returns.
+/// Providers remain immutable/query-safe and may perform their own concurrent work internally. The
+/// host only supplies world providers and semantic action handlers; topology, capability filtering,
+/// path following and transition sequencing are assembled by the service.
 class NavigationService final {
 public:
     explicit NavigationService(NavigationServiceSettings settings = {});

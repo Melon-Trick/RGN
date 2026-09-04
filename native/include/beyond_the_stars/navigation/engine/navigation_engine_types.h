@@ -27,6 +27,7 @@ enum class NavigationEngineStatus {
     buildFailed,
     registrationFailed,
     noRoute,
+    cancelled,
 };
 
 /// Registered provider region without exposing its low-level provider identifier.

@@ -36,6 +36,7 @@ static const unsigned int BTS_GROUND_QUERY_BUFFER_TOO_SMALL = 1 << 4;	// Result 
 static const unsigned int BTS_GROUND_QUERY_OUT_OF_NODES = 1 << 5;		// Query ran out of nodes during search.
 static const unsigned int BTS_GROUND_QUERY_PARTIAL_RESULT = 1 << 6;	// Query did not reach the end location, returning best guess.
 static const unsigned int BTS_GROUND_QUERY_ALREADY_OCCUPIED = 1 << 7;	// A tile has already been assigned to the given x,y coordinate
+static const unsigned int BTS_GROUND_QUERY_QUERY_ABORTED = 1 << 8;		// The host requested that the active query stop.
 
 
 // Returns true of status is success.
