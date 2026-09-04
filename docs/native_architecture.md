@@ -1,5 +1,10 @@
 # Native architecture
 
+The target five-package pipeline and the migration rules for high-quality routes are specified in
+[`navigation_quality_pipeline.md`](navigation_quality_pipeline.md). The compiled modules below are
+the current physical dependency graph; they will converge toward those five ownership boundaries
+without a flag-day rewrite.
+
 The native library is a modular monolith: consumers link one product, while implementation
 boundaries remain independently compiled and mechanically enforced. The architecture is declared
 once in `native/cmake/modules.cmake`; configuration generates `native_module_graph.dot` from those
