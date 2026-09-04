@@ -1,7 +1,10 @@
 #include <beyond_the_stars/navigation/navigation.h>
 
 #include "ground_query_allocation.h"
+#include "ground_query.h"
+#include "ground_query_mesh.h"
 #include "ground_query_mesh_builder.h"
+#include "ground_query_status.h"
 
 #include <algorithm>
 #include <cmath>
@@ -25,6 +28,27 @@ void* rejectTemporaryAllocation(std::size_t size, btsGroundQueryAllocHint hint) 
 void releaseTestAllocation(void* memory) {
     // NOLINTNEXTLINE(cppcoreguidelines-no-malloc): callback releases memory from the matching ABI.
     std::free(memory);
+}
+
+int queryAllocationBudget = 0;
+
+void* allocateWithinBudget(std::size_t size, btsGroundQueryAllocHint) {
+    if (queryAllocationBudget <= 0)
+        return nullptr;
+    --queryAllocationBudget;
+    // NOLINTNEXTLINE(cppcoreguidelines-no-malloc): callback must match the kernel allocator ABI.
+    return std::malloc(size);
+}
+
+bool reportsQueryStateAllocationFailure() {
+    btsGroundQueryNavMesh mesh;
+    btsGroundQueryNavMeshQuery query;
+    queryAllocationBudget = 1;
+    btsGroundQueryAllocSetCustom(allocateWithinBudget, releaseTestAllocation);
+    const btsGroundQueryStatus status = query.init(&mesh, 128);
+    btsGroundQueryAllocSetCustom(nullptr, nullptr);
+    return btsGroundQueryStatusFailed(status)
+        && btsGroundQueryStatusDetail(status, BTS_GROUND_QUERY_OUT_OF_MEMORY);
 }
 
 bool rejectsBoundingVolumeAllocationFailure() {
@@ -94,6 +118,8 @@ int main() {
     bool ok = true;
     ok &= require(rejectsBoundingVolumeAllocationFailure(),
                   "Ground tile serialization must report a rejected BV-tree allocation");
+    ok &= require(reportsQueryStateAllocationFailure(),
+                  "Ground query initialization must report rejected internal allocations");
     TriangleSoup floor({
         {{-4.0F, -4.0F, 0.0F}, {4.0F, 4.0F, 0.0F}, {-4.0F, 4.0F, 0.0F}},
         {{-4.0F, -4.0F, 0.0F}, {4.0F, -4.0F, 0.0F}, {4.0F, 4.0F, 0.0F}},

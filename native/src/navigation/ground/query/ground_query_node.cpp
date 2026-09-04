@@ -20,8 +20,11 @@
 #include "ground_query_allocation.h"
 #include "ground_query_assertions.h"
 #include "ground_query_common.h"
+#include "ground_query_mesh.h"
 #include <string.h>
 
+namespace
+{
 #ifdef BTS_GROUND_QUERY_POLYREF64
 // From Thomas Wang, https://gist.github.com/badboy/6267743
 inline unsigned int btsGroundQueryHashRef(btsGroundQueryPolyRef a)
@@ -32,7 +35,7 @@ inline unsigned int btsGroundQueryHashRef(btsGroundQueryPolyRef a)
 	a = a ^ (a >> 11);
 	a = a + (a << 6);
 	a = a ^ (a >> 22);
-	return (unsigned int)a;
+	return static_cast<unsigned int>(a);
 }
 #else
 inline unsigned int btsGroundQueryHashRef(btsGroundQueryPolyRef a)
@@ -46,31 +49,35 @@ inline unsigned int btsGroundQueryHashRef(btsGroundQueryPolyRef a)
 	return static_cast<unsigned int>(a);
 }
 #endif
+}
 
 //////////////////////////////////////////////////////////////////////////////////////////
 btsGroundQueryNodePool::btsGroundQueryNodePool(int maxNodes, int hashSize) :
-	m_nodes(0),
-	m_first(0),
-	m_next(0),
+	m_nodes(nullptr),
+	m_first(nullptr),
+	m_next(nullptr),
 	m_maxNodes(maxNodes),
 	m_hashSize(hashSize),
 	m_nodeCount(0)
 {
-	btsGroundQueryAssert(btsGroundQueryNextPow2(m_hashSize) == (unsigned int)m_hashSize);
+	btsGroundQueryAssert(btsGroundQueryNextPow2(static_cast<unsigned int>(m_hashSize))
+		== static_cast<unsigned int>(m_hashSize));
 	// pidx is special as 0 means "none" and 1 is the first node. For that reason
 	// we have 1 fewer nodes available than the number of values it can contain.
 	btsGroundQueryAssert(m_maxNodes > 0 && m_maxNodes <= BTS_GROUND_QUERY_NULL_IDX && m_maxNodes <= (1 << BTS_GROUND_QUERY_NODE_PARENT_BITS) - 1);
 
-	m_nodes = static_cast<btsGroundQueryNode*>(btsGroundQueryAlloc(sizeof(btsGroundQueryNode)*m_maxNodes, BTS_GROUND_QUERY_ALLOC_PERM));
-	m_next = static_cast<btsGroundQueryNodeIndex*>(btsGroundQueryAlloc(sizeof(btsGroundQueryNodeIndex)*m_maxNodes, BTS_GROUND_QUERY_ALLOC_PERM));
-	m_first = static_cast<btsGroundQueryNodeIndex*>(btsGroundQueryAlloc(sizeof(btsGroundQueryNodeIndex)*hashSize, BTS_GROUND_QUERY_ALLOC_PERM));
+	m_nodes = static_cast<btsGroundQueryNode*>(btsGroundQueryAlloc(
+		sizeof(btsGroundQueryNode) * static_cast<size_t>(m_maxNodes), BTS_GROUND_QUERY_ALLOC_PERM));
+	m_next = static_cast<btsGroundQueryNodeIndex*>(btsGroundQueryAlloc(
+		sizeof(btsGroundQueryNodeIndex) * static_cast<size_t>(m_maxNodes), BTS_GROUND_QUERY_ALLOC_PERM));
+	m_first = static_cast<btsGroundQueryNodeIndex*>(btsGroundQueryAlloc(
+		sizeof(btsGroundQueryNodeIndex) * static_cast<size_t>(hashSize), BTS_GROUND_QUERY_ALLOC_PERM));
 
-	btsGroundQueryAssert(m_nodes);
-	btsGroundQueryAssert(m_next);
-	btsGroundQueryAssert(m_first);
-
-	memset(m_first, 0xff, sizeof(btsGroundQueryNodeIndex)*m_hashSize);
-	memset(m_next, 0xff, sizeof(btsGroundQueryNodeIndex)*m_maxNodes);
+	if (valid())
+	{
+		memset(m_first, 0xff, sizeof(btsGroundQueryNodeIndex) * static_cast<size_t>(m_hashSize));
+		memset(m_next, 0xff, sizeof(btsGroundQueryNodeIndex) * static_cast<size_t>(m_maxNodes));
+	}
 }
 
 btsGroundQueryNodePool::~btsGroundQueryNodePool()
@@ -82,20 +89,22 @@ btsGroundQueryNodePool::~btsGroundQueryNodePool()
 
 void btsGroundQueryNodePool::clear()
 {
-	memset(m_first, 0xff, sizeof(btsGroundQueryNodeIndex)*m_hashSize);
+	btsGroundQueryAssert(valid());
+	memset(m_first, 0xff, sizeof(btsGroundQueryNodeIndex) * static_cast<size_t>(m_hashSize));
 	m_nodeCount = 0;
 }
 
 unsigned int btsGroundQueryNodePool::findNodes(btsGroundQueryPolyRef id, btsGroundQueryNode** nodes, const int maxNodes)
 {
-	int n = 0;
-	unsigned int bucket = btsGroundQueryHashRef(id) & (m_hashSize-1);
+	unsigned int n = 0;
+	const unsigned int bucket = btsGroundQueryHashRef(id)
+		& static_cast<unsigned int>(m_hashSize - 1);
 	btsGroundQueryNodeIndex i = m_first[bucket];
 	while (i != BTS_GROUND_QUERY_NULL_IDX)
 	{
 		if (m_nodes[i].id == id)
 		{
-			if (n >= maxNodes)
+			if (n >= static_cast<unsigned int>(maxNodes))
 				return n;
 			nodes[n++] = &m_nodes[i];
 		}
@@ -107,7 +116,10 @@ unsigned int btsGroundQueryNodePool::findNodes(btsGroundQueryPolyRef id, btsGrou
 
 btsGroundQueryNode* btsGroundQueryNodePool::findNode(btsGroundQueryPolyRef id, unsigned char state)
 {
-	unsigned int bucket = btsGroundQueryHashRef(id) & (m_hashSize-1);
+	if (state >= BTS_GROUND_QUERY_MAX_STATES_PER_NODE)
+		return nullptr;
+	const unsigned int bucket = btsGroundQueryHashRef(id)
+		& static_cast<unsigned int>(m_hashSize - 1);
 	btsGroundQueryNodeIndex i = m_first[bucket];
 	while (i != BTS_GROUND_QUERY_NULL_IDX)
 	{
@@ -115,14 +127,17 @@ btsGroundQueryNode* btsGroundQueryNodePool::findNode(btsGroundQueryPolyRef id, u
 			return &m_nodes[i];
 		i = m_next[i];
 	}
-	return 0;
+	return nullptr;
 }
 
 btsGroundQueryNode* btsGroundQueryNodePool::getNode(btsGroundQueryPolyRef id, unsigned char state)
 {
-	unsigned int bucket = btsGroundQueryHashRef(id) & (m_hashSize-1);
+	if (state >= BTS_GROUND_QUERY_MAX_STATES_PER_NODE)
+		return nullptr;
+	const unsigned int bucket = btsGroundQueryHashRef(id)
+		& static_cast<unsigned int>(m_hashSize - 1);
 	btsGroundQueryNodeIndex i = m_first[bucket];
-	btsGroundQueryNode* node = 0;
+	btsGroundQueryNode* node = nullptr;
 	while (i != BTS_GROUND_QUERY_NULL_IDX)
 	{
 		if (m_nodes[i].id == id && m_nodes[i].state == state)
@@ -131,7 +146,7 @@ btsGroundQueryNode* btsGroundQueryNodePool::getNode(btsGroundQueryPolyRef id, un
 	}
 
 	if (m_nodeCount >= m_maxNodes)
-		return 0;
+		return nullptr;
 
 	i = static_cast<btsGroundQueryNodeIndex>(m_nodeCount);
 	m_nodeCount++;
@@ -139,10 +154,10 @@ btsGroundQueryNode* btsGroundQueryNodePool::getNode(btsGroundQueryPolyRef id, un
 	// Init node
 	node = &m_nodes[i];
 	node->pidx = 0;
-	node->cost = 0;
-	node->total = 0;
+	node->cost = 0.0f;
+	node->total = 0.0f;
 	node->id = id;
-	node->state = state;
+	node->state = static_cast<unsigned int>(state) & 0x03u;
 	node->flags = 0;
 
 	m_next[i] = m_first[bucket];
@@ -154,19 +169,20 @@ btsGroundQueryNode* btsGroundQueryNodePool::getNode(btsGroundQueryPolyRef id, un
 
 //////////////////////////////////////////////////////////////////////////////////////////
 btsGroundQueryNodeQueue::btsGroundQueryNodeQueue(int n) :
-	m_heap(0),
+	m_heap(nullptr),
 	m_capacity(n),
 	m_size(0)
 {
 	btsGroundQueryAssert(m_capacity > 0);
 
-	m_heap = static_cast<btsGroundQueryNode**>(btsGroundQueryAlloc(sizeof(btsGroundQueryNode*)*(m_capacity+1), BTS_GROUND_QUERY_ALLOC_PERM));
-	btsGroundQueryAssert(m_heap);
+	m_heap = static_cast<btsGroundQueryNode**>(btsGroundQueryAlloc(
+		sizeof(btsGroundQueryNode*) * static_cast<size_t>(m_capacity + 1),
+		BTS_GROUND_QUERY_ALLOC_PERM));
 }
 
 btsGroundQueryNodeQueue::~btsGroundQueryNodeQueue()
 {
-	btsGroundQueryFree(m_heap);
+	btsGroundQueryFree(static_cast<void*>(m_heap));
 }
 
 void btsGroundQueryNodeQueue::bubbleUp(int i, btsGroundQueryNode* node)

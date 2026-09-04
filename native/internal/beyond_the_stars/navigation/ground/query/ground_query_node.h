@@ -29,10 +29,11 @@ enum btsGroundQueryNodeFlags
 };
 
 typedef unsigned short btsGroundQueryNodeIndex;
-static const btsGroundQueryNodeIndex BTS_GROUND_QUERY_NULL_IDX = (btsGroundQueryNodeIndex)~0;
+static constexpr btsGroundQueryNodeIndex BTS_GROUND_QUERY_NULL_IDX =
+	static_cast<btsGroundQueryNodeIndex>(~0u);
 
-static const int BTS_GROUND_QUERY_NODE_PARENT_BITS = 24;
-static const int BTS_GROUND_QUERY_NODE_STATE_BITS = 2;
+static constexpr int BTS_GROUND_QUERY_NODE_PARENT_BITS = 24;
+static constexpr int BTS_GROUND_QUERY_NODE_STATE_BITS = 2;
 struct btsGroundQueryNode
 {
 	float pos[3];								///< Position of the node.
@@ -44,7 +45,7 @@ struct btsGroundQueryNode
 	btsGroundQueryPolyRef id;								///< Polygon ref the node corresponds to.
 };
 
-static const int BTS_GROUND_QUERY_MAX_STATES_PER_NODE = 1 << BTS_GROUND_QUERY_NODE_STATE_BITS;	// number of extra states per node. See btsGroundQueryNode::state
+static constexpr int BTS_GROUND_QUERY_MAX_STATES_PER_NODE = 1 << BTS_GROUND_QUERY_NODE_STATE_BITS;	// number of extra states per node. See btsGroundQueryNode::state
 
 class btsGroundQueryNodePool
 {
@@ -62,18 +63,18 @@ public:
 	inline unsigned int getNodeIdx(const btsGroundQueryNode* node) const
 	{
 		if (!node) return 0;
-		return (unsigned int)(node - m_nodes) + 1;
+		return static_cast<unsigned int>(node - m_nodes) + 1u;
 	}
 
 	inline btsGroundQueryNode* getNodeAtIdx(unsigned int idx)
 	{
-		if (!idx) return 0;
+		if (!idx) return nullptr;
 		return &m_nodes[idx - 1];
 	}
 
 	inline const btsGroundQueryNode* getNodeAtIdx(unsigned int idx) const
 	{
-		if (!idx) return 0;
+		if (!idx) return nullptr;
 		return &m_nodes[idx - 1];
 	}
 
@@ -92,6 +93,7 @@ public:
 	}
 	
 	inline int getMaxNodes() const { return m_maxNodes; }
+	inline bool valid() const { return m_nodes && m_first && m_next; }
 	
 	inline int getHashSize() const { return m_hashSize; }
 	inline btsGroundQueryNodeIndex getFirst(int bucket) const { return m_first[bucket]; }
@@ -100,8 +102,8 @@ public:
 	
 private:
 	// Explicitly disabled copy constructor and copy assignment operator.
-	btsGroundQueryNodePool(const btsGroundQueryNodePool&);
-	btsGroundQueryNodePool& operator=(const btsGroundQueryNodePool&);
+	btsGroundQueryNodePool(const btsGroundQueryNodePool&) = delete;
+	btsGroundQueryNodePool& operator=(const btsGroundQueryNodePool&) = delete;
 	
 	btsGroundQueryNode* m_nodes;
 	btsGroundQueryNodeIndex* m_first;
@@ -156,11 +158,12 @@ public:
 	}
 	
 	inline int getCapacity() const { return m_capacity; }
+	inline bool valid() const { return m_heap != nullptr; }
 	
 private:
 	// Explicitly disabled copy constructor and copy assignment operator.
-	btsGroundQueryNodeQueue(const btsGroundQueryNodeQueue&);
-	btsGroundQueryNodeQueue& operator=(const btsGroundQueryNodeQueue&);
+	btsGroundQueryNodeQueue(const btsGroundQueryNodeQueue&) = delete;
+	btsGroundQueryNodeQueue& operator=(const btsGroundQueryNodeQueue&) = delete;
 
 	void bubbleUp(int i, btsGroundQueryNode* node);
 	void trickleDown(int i, btsGroundQueryNode* node);

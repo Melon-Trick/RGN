@@ -17,15 +17,41 @@
 // 3. This notice may not be removed or altered from any source distribution.
 //
 #include <float.h>
-#include <string.h>
 #include "ground_query.h"
 #include "ground_query_mesh.h"
 #include "ground_query_node.h"
 #include "ground_query_common.h"
-#include "ground_query_math.h"
 #include "ground_query_allocation.h"
-#include "ground_query_assertions.h"
+#include "ground_query_status.h"
 #include <new>
+#include <utility>
+
+namespace
+{
+template<class T, class... Args>
+T* allocateQueryState(Args&&... args)
+{
+	void* storage = btsGroundQueryAlloc(sizeof(T), BTS_GROUND_QUERY_ALLOC_PERM);
+	if (!storage)
+		return nullptr;
+	T* object = new (storage) T(std::forward<Args>(args)...);
+	if (object->valid())
+		return object;
+	object->~T();
+	btsGroundQueryFree(storage);
+	return nullptr;
+}
+
+template<class T>
+void destroyQueryState(T*& object)
+{
+	if (!object)
+		return;
+	object->~T();
+	btsGroundQueryFree(static_cast<void*>(object));
+	object = nullptr;
+}
+}
 
 /// @class btsGroundQueryQueryFilter
 ///
@@ -63,11 +89,11 @@
 btsGroundQueryQueryFilter::btsGroundQueryQueryFilter() :
 	m_includeFlags(0xffff),
 	m_excludeFlags(0),
-	m_abortCallback(0),
-	m_abortContext(0)
+	m_abortCallback(nullptr),
+	m_abortContext(nullptr)
 {
-	for (int i = 0; i < BTS_GROUND_QUERY_MAX_AREAS; ++i)
-		m_areaCost[i] = 1.0f;
+	for (float& areaCost : m_areaCost)
+		areaCost = 1.0f;
 }
 
 bool btsGroundQueryQueryFilter::passFilter(const btsGroundQueryPolyRef /*ref*/,
@@ -90,21 +116,18 @@ float btsGroundQueryQueryFilter::getCost(const float* pa, const float* pb,
 btsGroundQueryNavMeshQuery* btsGroundQueryAllocNavMeshQuery()
 {
 	void* mem = btsGroundQueryAlloc(sizeof(btsGroundQueryNavMeshQuery), BTS_GROUND_QUERY_ALLOC_PERM);
-	if (!mem) return 0;
+	if (!mem) return nullptr;
 	return new(mem) btsGroundQueryNavMeshQuery;
 }
 
-void btsGroundQueryFreeNavMeshQuery(btsGroundQueryNavMeshQuery* navmesh)
+void btsGroundQueryFreeNavMeshQuery(btsGroundQueryNavMeshQuery* query)
 {
-	if (!navmesh) return;
-	navmesh->~btsGroundQueryNavMeshQuery();
-	btsGroundQueryFree(navmesh);
+	if (!query) return;
+	query->~btsGroundQueryNavMeshQuery();
+	btsGroundQueryFree(query);
 }
 
-btsGroundQueryPolyQuery::~btsGroundQueryPolyQuery()
-{
-	// Defined out of line to fix the weak v-tables warning
-}
+btsGroundQueryPolyQuery::~btsGroundQueryPolyQuery() = default;
 
 //////////////////////////////////////////////////////////////////////////////////////////
 
@@ -125,25 +148,19 @@ btsGroundQueryPolyQuery::~btsGroundQueryPolyQuery()
 /// @see btsGroundQueryNavMesh, btsGroundQueryQueryFilter, #btsGroundQueryAllocNavMeshQuery(), #btsGroundQueryAllocNavMeshQuery()
 
 btsGroundQueryNavMeshQuery::btsGroundQueryNavMeshQuery() :
-	m_nav(0),
-	m_tinyNodePool(0),
-	m_nodePool(0),
-	m_openList(0)
+	m_nav(nullptr),
+	m_query{},
+	m_tinyNodePool(nullptr),
+	m_nodePool(nullptr),
+	m_openList(nullptr)
 {
-	memset(&m_query, 0, sizeof(btsGroundQueryQueryData));
 }
 
 btsGroundQueryNavMeshQuery::~btsGroundQueryNavMeshQuery()
 {
-	if (m_tinyNodePool)
-		m_tinyNodePool->~btsGroundQueryNodePool();
-	if (m_nodePool)
-		m_nodePool->~btsGroundQueryNodePool();
-	if (m_openList)
-		m_openList->~btsGroundQueryNodeQueue();
-	btsGroundQueryFree(m_tinyNodePool);
-	btsGroundQueryFree(m_nodePool);
-	btsGroundQueryFree(m_openList);
+	destroyQueryState(m_tinyNodePool);
+	destroyQueryState(m_nodePool);
+	destroyQueryState(m_openList);
 }
 
 /// @par
@@ -154,55 +171,58 @@ btsGroundQueryNavMeshQuery::~btsGroundQueryNavMeshQuery()
 /// This function can be used multiple times.
 btsGroundQueryStatus btsGroundQueryNavMeshQuery::init(const btsGroundQueryNavMesh* nav, const int maxNodes)
 {
-	if (maxNodes > BTS_GROUND_QUERY_NULL_IDX || maxNodes > (1 << BTS_GROUND_QUERY_NODE_PARENT_BITS) - 1)
+	if (!nav || maxNodes <= 0 || maxNodes > BTS_GROUND_QUERY_NULL_IDX
+		|| maxNodes > (1 << BTS_GROUND_QUERY_NODE_PARENT_BITS) - 1)
 		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
 
+	btsGroundQueryNodePool* replacementNodePool = nullptr;
+	btsGroundQueryNodePool* replacementTinyNodePool = nullptr;
+	btsGroundQueryNodeQueue* replacementOpenList = nullptr;
+	const bool needsNodePool = !m_nodePool || m_nodePool->getMaxNodes() < maxNodes;
+	const bool needsTinyNodePool = !m_tinyNodePool;
+	const bool needsOpenList = !m_openList || m_openList->getCapacity() < maxNodes;
+	if (needsNodePool)
+	{
+		const unsigned int bucketBase = static_cast<unsigned int>(maxNodes) / 4u;
+		const unsigned int bucketCount = btsGroundQueryNextPow2(bucketBase > 0u ? bucketBase : 1u);
+		replacementNodePool = allocateQueryState<btsGroundQueryNodePool>(
+			maxNodes, static_cast<int>(bucketCount));
+	}
+	if (needsTinyNodePool)
+		replacementTinyNodePool = allocateQueryState<btsGroundQueryNodePool>(64, 32);
+	if (needsOpenList)
+		replacementOpenList = allocateQueryState<btsGroundQueryNodeQueue>(maxNodes);
+
+	if ((needsNodePool && !replacementNodePool)
+		|| (needsTinyNodePool && !replacementTinyNodePool)
+		|| (needsOpenList && !replacementOpenList))
+	{
+		destroyQueryState(replacementNodePool);
+		destroyQueryState(replacementTinyNodePool);
+		destroyQueryState(replacementOpenList);
+		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_OUT_OF_MEMORY;
+	}
+
+	if (replacementNodePool)
+	{
+		destroyQueryState(m_nodePool);
+		m_nodePool = replacementNodePool;
+	}
+	if (replacementTinyNodePool)
+	{
+		destroyQueryState(m_tinyNodePool);
+		m_tinyNodePool = replacementTinyNodePool;
+	}
+	if (replacementOpenList)
+	{
+		destroyQueryState(m_openList);
+		m_openList = replacementOpenList;
+	}
+
+	m_nodePool->clear();
+	m_tinyNodePool->clear();
+	m_openList->clear();
 	m_nav = nav;
-
-	if (!m_nodePool || m_nodePool->getMaxNodes() < maxNodes)
-	{
-		if (m_nodePool)
-		{
-			m_nodePool->~btsGroundQueryNodePool();
-			btsGroundQueryFree(m_nodePool);
-			m_nodePool = 0;
-		}
-		m_nodePool = new (btsGroundQueryAlloc(sizeof(btsGroundQueryNodePool), BTS_GROUND_QUERY_ALLOC_PERM)) btsGroundQueryNodePool(maxNodes, btsGroundQueryNextPow2(maxNodes/4));
-		if (!m_nodePool)
-			return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_OUT_OF_MEMORY;
-	}
-	else
-	{
-		m_nodePool->clear();
-	}
-
-	if (!m_tinyNodePool)
-	{
-		m_tinyNodePool = new (btsGroundQueryAlloc(sizeof(btsGroundQueryNodePool), BTS_GROUND_QUERY_ALLOC_PERM)) btsGroundQueryNodePool(64, 32);
-		if (!m_tinyNodePool)
-			return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_OUT_OF_MEMORY;
-	}
-	else
-	{
-		m_tinyNodePool->clear();
-	}
-
-	if (!m_openList || m_openList->getCapacity() < maxNodes)
-	{
-		if (m_openList)
-		{
-			m_openList->~btsGroundQueryNodeQueue();
-			btsGroundQueryFree(m_openList);
-			m_openList = 0;
-		}
-		m_openList = new (btsGroundQueryAlloc(sizeof(btsGroundQueryNodeQueue), BTS_GROUND_QUERY_ALLOC_PERM)) btsGroundQueryNodeQueue(maxNodes);
-		if (!m_openList)
-			return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_OUT_OF_MEMORY;
-	}
-	else
-	{
-		m_openList->clear();
-	}
 
 	return BTS_GROUND_QUERY_SUCCESS;
 }

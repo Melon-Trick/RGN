@@ -520,9 +520,13 @@ public:
 	inline btsGroundQueryPolyRef encodePolyId(unsigned int salt, unsigned int it, unsigned int ip) const
 	{
 #ifdef BTS_GROUND_QUERY_POLYREF64
-		return ((btsGroundQueryPolyRef)salt << (BTS_GROUND_QUERY_POLY_BITS+BTS_GROUND_QUERY_TILE_BITS)) | ((btsGroundQueryPolyRef)it << BTS_GROUND_QUERY_POLY_BITS) | (btsGroundQueryPolyRef)ip;
+		return (static_cast<btsGroundQueryPolyRef>(salt) << (BTS_GROUND_QUERY_POLY_BITS+BTS_GROUND_QUERY_TILE_BITS))
+			| (static_cast<btsGroundQueryPolyRef>(it) << BTS_GROUND_QUERY_POLY_BITS)
+			| static_cast<btsGroundQueryPolyRef>(ip);
 #else
-		return ((btsGroundQueryPolyRef)salt << (m_polyBits+m_tileBits)) | ((btsGroundQueryPolyRef)it << m_polyBits) | (btsGroundQueryPolyRef)ip;
+		return (static_cast<btsGroundQueryPolyRef>(salt) << (m_polyBits+m_tileBits))
+			| (static_cast<btsGroundQueryPolyRef>(it) << m_polyBits)
+			| static_cast<btsGroundQueryPolyRef>(ip);
 #endif
 	}
 	
@@ -536,19 +540,19 @@ public:
 	inline void decodePolyId(btsGroundQueryPolyRef ref, unsigned int& salt, unsigned int& it, unsigned int& ip) const
 	{
 #ifdef BTS_GROUND_QUERY_POLYREF64
-		const btsGroundQueryPolyRef saltMask = ((btsGroundQueryPolyRef)1<<BTS_GROUND_QUERY_SALT_BITS)-1;
-		const btsGroundQueryPolyRef tileMask = ((btsGroundQueryPolyRef)1<<BTS_GROUND_QUERY_TILE_BITS)-1;
-		const btsGroundQueryPolyRef polyMask = ((btsGroundQueryPolyRef)1<<BTS_GROUND_QUERY_POLY_BITS)-1;
-		salt = (unsigned int)((ref >> (BTS_GROUND_QUERY_POLY_BITS+BTS_GROUND_QUERY_TILE_BITS)) & saltMask);
-		it = (unsigned int)((ref >> BTS_GROUND_QUERY_POLY_BITS) & tileMask);
-		ip = (unsigned int)(ref & polyMask);
+		const btsGroundQueryPolyRef saltMask = (btsGroundQueryPolyRef{1}<<BTS_GROUND_QUERY_SALT_BITS)-1;
+		const btsGroundQueryPolyRef tileMask = (btsGroundQueryPolyRef{1}<<BTS_GROUND_QUERY_TILE_BITS)-1;
+		const btsGroundQueryPolyRef polyMask = (btsGroundQueryPolyRef{1}<<BTS_GROUND_QUERY_POLY_BITS)-1;
+		salt = static_cast<unsigned int>((ref >> (BTS_GROUND_QUERY_POLY_BITS+BTS_GROUND_QUERY_TILE_BITS)) & saltMask);
+		it = static_cast<unsigned int>((ref >> BTS_GROUND_QUERY_POLY_BITS) & tileMask);
+		ip = static_cast<unsigned int>(ref & polyMask);
 #else
-		const btsGroundQueryPolyRef saltMask = ((btsGroundQueryPolyRef)1<<m_saltBits)-1;
-		const btsGroundQueryPolyRef tileMask = ((btsGroundQueryPolyRef)1<<m_tileBits)-1;
-		const btsGroundQueryPolyRef polyMask = ((btsGroundQueryPolyRef)1<<m_polyBits)-1;
-		salt = (unsigned int)((ref >> (m_polyBits+m_tileBits)) & saltMask);
-		it = (unsigned int)((ref >> m_polyBits) & tileMask);
-		ip = (unsigned int)(ref & polyMask);
+		const btsGroundQueryPolyRef saltMask = (btsGroundQueryPolyRef{1}<<m_saltBits)-1;
+		const btsGroundQueryPolyRef tileMask = (btsGroundQueryPolyRef{1}<<m_tileBits)-1;
+		const btsGroundQueryPolyRef polyMask = (btsGroundQueryPolyRef{1}<<m_polyBits)-1;
+		salt = static_cast<unsigned int>((ref >> (m_polyBits+m_tileBits)) & saltMask);
+		it = static_cast<unsigned int>((ref >> m_polyBits) & tileMask);
+		ip = static_cast<unsigned int>(ref & polyMask);
 #endif
 	}
 
@@ -559,11 +563,11 @@ public:
 	inline unsigned int decodePolyIdSalt(btsGroundQueryPolyRef ref) const
 	{
 #ifdef BTS_GROUND_QUERY_POLYREF64
-		const btsGroundQueryPolyRef saltMask = ((btsGroundQueryPolyRef)1<<BTS_GROUND_QUERY_SALT_BITS)-1;
-		return (unsigned int)((ref >> (BTS_GROUND_QUERY_POLY_BITS+BTS_GROUND_QUERY_TILE_BITS)) & saltMask);
+		const btsGroundQueryPolyRef saltMask = (btsGroundQueryPolyRef{1}<<BTS_GROUND_QUERY_SALT_BITS)-1;
+		return static_cast<unsigned int>((ref >> (BTS_GROUND_QUERY_POLY_BITS+BTS_GROUND_QUERY_TILE_BITS)) & saltMask);
 #else
-		const btsGroundQueryPolyRef saltMask = ((btsGroundQueryPolyRef)1<<m_saltBits)-1;
-		return (unsigned int)((ref >> (m_polyBits+m_tileBits)) & saltMask);
+		const btsGroundQueryPolyRef saltMask = (btsGroundQueryPolyRef{1}<<m_saltBits)-1;
+		return static_cast<unsigned int>((ref >> (m_polyBits+m_tileBits)) & saltMask);
 #endif
 	}
 	
@@ -574,11 +578,11 @@ public:
 	inline unsigned int decodePolyIdTile(btsGroundQueryPolyRef ref) const
 	{
 #ifdef BTS_GROUND_QUERY_POLYREF64
-		const btsGroundQueryPolyRef tileMask = ((btsGroundQueryPolyRef)1<<BTS_GROUND_QUERY_TILE_BITS)-1;
-		return (unsigned int)((ref >> BTS_GROUND_QUERY_POLY_BITS) & tileMask);
+		const btsGroundQueryPolyRef tileMask = (btsGroundQueryPolyRef{1}<<BTS_GROUND_QUERY_TILE_BITS)-1;
+		return static_cast<unsigned int>((ref >> BTS_GROUND_QUERY_POLY_BITS) & tileMask);
 #else
-		const btsGroundQueryPolyRef tileMask = ((btsGroundQueryPolyRef)1<<m_tileBits)-1;
-		return (unsigned int)((ref >> m_polyBits) & tileMask);
+		const btsGroundQueryPolyRef tileMask = (btsGroundQueryPolyRef{1}<<m_tileBits)-1;
+		return static_cast<unsigned int>((ref >> m_polyBits) & tileMask);
 #endif
 	}
 	
@@ -589,11 +593,11 @@ public:
 	inline unsigned int decodePolyIdPoly(btsGroundQueryPolyRef ref) const
 	{
 #ifdef BTS_GROUND_QUERY_POLYREF64
-		const btsGroundQueryPolyRef polyMask = ((btsGroundQueryPolyRef)1<<BTS_GROUND_QUERY_POLY_BITS)-1;
-		return (unsigned int)(ref & polyMask);
+		const btsGroundQueryPolyRef polyMask = (btsGroundQueryPolyRef{1}<<BTS_GROUND_QUERY_POLY_BITS)-1;
+		return static_cast<unsigned int>(ref & polyMask);
 #else
-		const btsGroundQueryPolyRef polyMask = ((btsGroundQueryPolyRef)1<<m_polyBits)-1;
-		return (unsigned int)(ref & polyMask);
+		const btsGroundQueryPolyRef polyMask = (btsGroundQueryPolyRef{1}<<m_polyBits)-1;
+		return static_cast<unsigned int>(ref & polyMask);
 #endif
 	}
 
@@ -601,8 +605,8 @@ public:
 	
 private:
 	// Explicitly disabled copy constructor and copy assignment operator.
-	btsGroundQueryNavMesh(const btsGroundQueryNavMesh&);
-	btsGroundQueryNavMesh& operator=(const btsGroundQueryNavMesh&);
+	btsGroundQueryNavMesh(const btsGroundQueryNavMesh&) = delete;
+	btsGroundQueryNavMesh& operator=(const btsGroundQueryNavMesh&) = delete;
 
 	/// Returns pointer to tile in the tile array.
 	btsGroundQueryMeshTile* getTile(int i);
