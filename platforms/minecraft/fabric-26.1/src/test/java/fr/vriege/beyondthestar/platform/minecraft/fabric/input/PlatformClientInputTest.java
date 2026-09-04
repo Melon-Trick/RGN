@@ -17,19 +17,36 @@ import org.junit.jupiter.api.Test;
 
 final class PlatformClientInputTest {
     @Test
-    void usesContinuousActuationWhileReportingTheSelectedKeyboardChord() {
+    void usesTheSelectedKeyboardChordAsTheOnlyMovementAuthority() {
         FabricMovementActuator actuator =
-                actuatorWith(new MovementActuation(0.75F, 0.5F, true, true, false, true), new MovementKeyChord(1, 1));
+                actuatorWith(new MovementActuation(-0.25F, 0.5F, true, true, false, true), new MovementKeyChord(1, 1));
         PlatformClientInput input = new PlatformClientInput(new StubInput(), actuator);
 
         input.tick();
 
-        assertEquals(-0.5F, input.getMoveVector().x, 1.0E-6F);
-        assertEquals(0.75F, input.getMoveVector().y, 1.0E-6F);
+        float diagonalAxis = (float) (1.0 / Math.sqrt(2.0));
+        assertEquals(-diagonalAxis, input.getMoveVector().x, 1.0E-6F);
+        assertEquals(diagonalAxis, input.getMoveVector().y, 1.0E-6F);
         assertTrue(input.keyPresses.forward());
         assertTrue(input.keyPresses.right());
         assertTrue(input.keyPresses.jump());
         assertTrue(input.keyPresses.sprint());
+    }
+
+    @Test
+    void neverMovesWhenTheDigitalChordIsIdle() {
+        FabricMovementActuator actuator =
+                actuatorWith(new MovementActuation(1.0F, -1.0F, false, false, false, true), MovementKeyChord.idle());
+        PlatformClientInput input = new PlatformClientInput(new StubInput(), actuator);
+
+        input.tick();
+
+        assertEquals(0.0F, input.getMoveVector().x, 1.0E-6F);
+        assertEquals(0.0F, input.getMoveVector().y, 1.0E-6F);
+        assertFalse(input.keyPresses.forward());
+        assertFalse(input.keyPresses.backward());
+        assertFalse(input.keyPresses.left());
+        assertFalse(input.keyPresses.right());
     }
 
     @Test

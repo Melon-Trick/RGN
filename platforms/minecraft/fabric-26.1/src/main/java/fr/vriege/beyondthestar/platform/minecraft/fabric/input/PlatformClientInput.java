@@ -27,7 +27,11 @@ public final class PlatformClientInput extends ClientInput {
         }
 
         MovementKeyChord chord = actuator.latestChord();
-        Vec2 requestedDirection = new Vec2(-command.strafe(), command.forward());
+        // Minecraft's digital key chord is the sole movement authority.  The continuous
+        // actuation axes describe native guidance and are intentionally not injected into
+        // vanilla physics: doing so would make the HUD report ZQSD while the player actually
+        // moved through a weaker, camera-relative analogue vector.
+        Vec2 requestedDirection = new Vec2(-chord.strafe(), chord.forward());
         moveVector = requestedDirection.lengthSquared() > 1.0F ? requestedDirection.normalized() : requestedDirection;
         keyPresses = new Input(
                 chord.forward() > 0,

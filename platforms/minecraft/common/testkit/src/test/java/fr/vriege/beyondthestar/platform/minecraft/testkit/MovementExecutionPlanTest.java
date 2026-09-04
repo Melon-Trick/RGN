@@ -108,7 +108,34 @@ final class MovementExecutionPlanTest {
 
         MovementExecutionPlan.Guidance guidance = plan.guide(new WorldVector(0.2, 0.0, 0.0), 1L);
 
-        assertEquals(new WorldVector(0.5, 0.0, 0.0), guidance.target());
+        assertEquals(new WorldVector(1.0, 0.0, 0.0), guidance.target());
+    }
+
+    @Test
+    void removesAWalkOnlyTriangularHookInsideAWideNativeCorridor() {
+        MovementExecutionPlan plan = MovementExecutionPlan.compileRoute(
+                List.of(corridorPoint(0.0, 0.0, 2.0), corridorPoint(1.0, 1.0, 2.0), corridorPoint(2.0, 0.0, 2.0)),
+                REGISTRY,
+                CONTEXT);
+
+        assertEquals(1, plan.segments().size());
+        assertEquals(new WorldVector(2.0, 0.0, 0.0), plan.segments().getFirst().to());
+    }
+
+    @Test
+    void neverSimplifiesAcrossAJumpTransition() {
+        MovementExecutionPlan plan = MovementExecutionPlan.compileRoute(
+                List.of(
+                        richPoint(0.0, 0.0, 2.0),
+                        richPoint(1.0, 0.0, 2.0),
+                        richPoint(2.0, 1.0, 2.0),
+                        richPoint(3.0, 1.0, 2.0)),
+                REGISTRY,
+                CONTEXT);
+
+        assertEquals(
+                List.of(MovementMode.WALK, MovementMode.JUMP, MovementMode.WALK),
+                plan.segments().stream().map(segment -> segment.mode()).toList());
     }
 
     @Test

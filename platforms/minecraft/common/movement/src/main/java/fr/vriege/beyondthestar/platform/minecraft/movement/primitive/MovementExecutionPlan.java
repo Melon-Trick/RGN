@@ -57,6 +57,7 @@ public final class MovementExecutionPlan {
         Objects.requireNonNull(context, "context");
 
         List<MovementRoutePoint> routePoints = removeConsecutiveDuplicates(route);
+        routePoints = simplifyWalkCorridors(routePoints, registry, context);
         List<WorldVector> points =
                 routePoints.stream().map(MovementRoutePoint::position).toList();
         if (points.size() < 2) {
@@ -163,17 +164,25 @@ public final class MovementExecutionPlan {
     }
 
     private boolean chordInsideCorridor(WorldVector start, WorldVector end) {
+        return chordInsideCorridor(
+                routePoints,
+                start,
+                end,
+                Math.max(0, cursor - 1),
+                Math.min(routePoints.size() - 2, cursor + MAXIMUM_PROJECTION_LOOKAHEAD));
+    }
+
+    private static boolean chordInsideCorridor(
+            List<MovementRoutePoint> corridor, WorldVector start, WorldVector end, int firstSegment, int lastSegment) {
         double length = Math.sqrt(end.subtract(start).lengthSquared());
         int sampleCount = Math.max(1, (int) Math.ceil(length / CORRIDOR_VALIDATION_SPACING));
         for (int sample = 0; sample <= sampleCount; ++sample) {
             double fraction = (double) sample / (double) sampleCount;
             WorldVector point = start.add(end.subtract(start).multiply(fraction));
             boolean covered = false;
-            int first = Math.max(0, cursor - 1);
-            int last = Math.min(routePoints.size() - 2, cursor + MAXIMUM_PROJECTION_LOOKAHEAD);
-            for (int index = first; index <= last; ++index) {
-                MovementRoutePoint from = routePoints.get(index);
-                MovementRoutePoint to = routePoints.get(index + 1);
+            for (int index = firstSegment; index <= lastSegment; ++index) {
+                MovementRoutePoint from = corridor.get(index);
+                MovementRoutePoint to = corridor.get(index + 1);
                 double radius = Math.min(from.availableRadius(), to.availableRadius()) - CORRIDOR_SAFETY_MARGIN;
                 if (radius > 0.0
                         && horizontalDistanceSquaredToSegment(point, from.position(), to.position())
@@ -183,6 +192,67 @@ public final class MovementExecutionPlan {
                 }
             }
             if (!covered) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Removes dense walk-only hooks before execution when the replacement chord remains inside
+     * the clearance envelope supplied by the native route. Discrete steps, jumps and falls are
+     * immutable barriers: Minecraft must still execute every semantic transition explicitly.
+     */
+    private static List<MovementRoutePoint> simplifyWalkCorridors(
+            List<MovementRoutePoint> route, MovementPrimitiveRegistry registry, MovementContext context) {
+        if (route.size() < 3) {
+            return route;
+        }
+
+        List<MovementEvaluation> originalEvaluations = classify(route, registry, context);
+        List<MovementRoutePoint> simplified = new ArrayList<>(route.size());
+        int anchor = 0;
+        simplified.add(route.getFirst());
+        while (anchor + 1 < route.size()) {
+            int selected = anchor + 1;
+            int candidateLimit = Math.min(route.size() - 1, anchor + MAXIMUM_PROJECTION_LOOKAHEAD);
+            for (int candidate = candidateLimit; candidate >= anchor + 2; --candidate) {
+                if (!walkOnly(originalEvaluations, anchor, candidate)) {
+                    continue;
+                }
+                MovementSegment direct = new MovementSegment(
+                        anchor,
+                        route.get(anchor).position(),
+                        route.get(candidate).position());
+                boolean walkable = registry.evaluate(context, direct)
+                        .map(evaluation -> evaluation.mode() == MovementMode.WALK)
+                        .orElse(false);
+                if (walkable && chordInsideCorridor(route, direct.from(), direct.to(), anchor, candidate - 1)) {
+                    selected = candidate;
+                    break;
+                }
+            }
+            simplified.add(route.get(selected));
+            anchor = selected;
+        }
+        return removeConsecutiveDuplicates(simplified);
+    }
+
+    private static List<MovementEvaluation> classify(
+            List<MovementRoutePoint> route, MovementPrimitiveRegistry registry, MovementContext context) {
+        List<MovementEvaluation> result = new ArrayList<>(route.size() - 1);
+        for (int index = 0; index + 1 < route.size(); ++index) {
+            MovementSegment segment = new MovementSegment(
+                    index, route.get(index).position(), route.get(index + 1).position());
+            result.add(registry.evaluate(context, segment)
+                    .orElseThrow(() -> unsupportedSegment(segment, context.physics())));
+        }
+        return result;
+    }
+
+    private static boolean walkOnly(List<MovementEvaluation> evaluations, int first, int pointAfterLast) {
+        for (int index = first; index < pointAfterLast; ++index) {
+            if (evaluations.get(index).mode() != MovementMode.WALK) {
                 return false;
             }
         }
