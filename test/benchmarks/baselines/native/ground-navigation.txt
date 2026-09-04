@@ -16,5 +16,6 @@ minecraft_250k_polygons=38
 minecraft_250k_generated_links=101
 minecraft_250k_build_ms=81.7435
 minecraft_250k_query_success=1
+minecraft_250k_query_average_ms<=20
 minecraft_250k_path_points=771
 checksum=9007900
