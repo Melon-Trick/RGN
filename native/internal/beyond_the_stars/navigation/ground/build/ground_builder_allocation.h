@@ -358,27 +358,35 @@ public:
 
 /// A simple helper class used to delete an array when it goes out of scope.
 /// @note This class is rarely if ever used by the end user.
-template<class T> class btsGroundBuildScopedDelete
+template<class T> class btsGroundBuildScopedDelete final
 {
-	T* ptr;
 public:
-
 	/// Constructs an instance with a null pointer.
-	inline btsGroundBuildScopedDelete() : ptr(0) {}
+	btsGroundBuildScopedDelete() = default;
 
 	/// Constructs an instance with the specified pointer.
 	///  @param[in]		p	An pointer to an allocated array.
-	inline btsGroundBuildScopedDelete(T* p) : ptr(p) {}
-	inline ~btsGroundBuildScopedDelete() { btsGroundBuildFree(ptr); }
+	explicit btsGroundBuildScopedDelete(T* p) noexcept : ptr(p) {}
+	~btsGroundBuildScopedDelete() { btsGroundBuildFree(ptr); }
+	btsGroundBuildScopedDelete(const btsGroundBuildScopedDelete&) = delete;
+	btsGroundBuildScopedDelete& operator=(const btsGroundBuildScopedDelete&) = delete;
+	btsGroundBuildScopedDelete(btsGroundBuildScopedDelete&&) = delete;
+	btsGroundBuildScopedDelete& operator=(btsGroundBuildScopedDelete&&) = delete;
 
 	/// The root array pointer.
 	///  @return The root array pointer.
-	inline operator T*() { return ptr; }
+	operator T*() const noexcept { return ptr; }
+
+	/// Transfers ownership of the allocation to the caller.
+	[[nodiscard]] T* release() noexcept
+	{
+		T* const released = ptr;
+		ptr = nullptr;
+		return released;
+	}
 
 private:
-	// Explicitly disabled copy constructor and copy assignment operator.
-	btsGroundBuildScopedDelete(const btsGroundBuildScopedDelete&);
-	btsGroundBuildScopedDelete& operator=(const btsGroundBuildScopedDelete&);
+	T* ptr{};
 };
 
 #endif

@@ -16,199 +16,61 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
-#include <float.h>
-#include <math.h>
-#include <string.h>
-#include <stdlib.h>
-#include <stdio.h>
 #include "ground_builder.h"
 #include "ground_builder_allocation.h"
 #include "ground_builder_assertions.h"
+#include "ground_builder_mesh_detail_geometry.h"
 #include "ground_builder_mesh_internal.h"
 
-static const unsigned BTS_GROUND_BUILD_UNSET_HEIGHT = 0xffff;
+#include <cfloat>
+#include <cmath>
+#include <cstdint>
+#include <cstring>
 
-struct btsGroundBuildHeightPatch
+namespace
 {
-	inline btsGroundBuildHeightPatch() : data(0), xmin(0), ymin(0), width(0), height(0) {}
-	inline ~btsGroundBuildHeightPatch() { btsGroundBuildFree(data); }
-	unsigned short* data;
-	int xmin, ymin, width, height;
+
+using btsGroundBuildMeshInternal::bufferAt;
+using btsGroundBuildMeshInternal::bufferBytes;
+using btsGroundBuildDetailGeometry::circumcircle;
+using btsGroundBuildDetailGeometry::cross2;
+using btsGroundBuildDetailGeometry::distance2;
+using btsGroundBuildDetailGeometry::pointSegmentDistanceSquared;
+using btsGroundBuildDetailGeometry::pointSegmentDistanceSquared2d;
+using btsGroundBuildDetailGeometry::pointTriangleMeshDistance;
+using btsGroundBuildDetailGeometry::signedPointPolygonDistanceSquared;
+
+constexpr std::uint16_t UNSET_HEIGHT = 0xffffU;
+constexpr int DETAIL_VERTEX_COMPONENT_COUNT = 3;
+constexpr int DETAIL_TRIANGLE_COMPONENT_COUNT = 4;
+
+struct btsGroundBuildHeightPatch final
+{
+	btsGroundBuildHeightPatch() = default;
+	~btsGroundBuildHeightPatch() { btsGroundBuildFree(data); }
+	btsGroundBuildHeightPatch(const btsGroundBuildHeightPatch&) = delete;
+	btsGroundBuildHeightPatch& operator=(const btsGroundBuildHeightPatch&) = delete;
+	btsGroundBuildHeightPatch(btsGroundBuildHeightPatch&&) = delete;
+	btsGroundBuildHeightPatch& operator=(btsGroundBuildHeightPatch&&) = delete;
+
+	std::uint16_t* data{};
+	int xmin{};
+	int ymin{};
+	int width{};
+	int height{};
 };
 
 
-inline float vdot2(const float* a, const float* b)
-{
-	return a[0]*b[0] + a[2]*b[2];
-}
-
-inline float vdistSq2(const float* p, const float* q)
-{
-	const float dx = q[0] - p[0];
-	const float dy = q[2] - p[2];
-	return dx*dx + dy*dy;
-}
-
-inline float vdist2(const float* p, const float* q)
-{
-	return sqrtf(vdistSq2(p,q));
-}
-
-inline float vcross2(const float* p1, const float* p2, const float* p3)
-{
-	const float u1 = p2[0] - p1[0];
-	const float v1 = p2[2] - p1[2];
-	const float u2 = p3[0] - p1[0];
-	const float v2 = p3[2] - p1[2];
-	return u1 * v2 - v1 * u2;
-}
-
-static bool circumCircle(const float* p1, const float* p2, const float* p3,
-						 float* c, float& r)
-{
-	static const float EPS = 1e-6f;
-	// Calculate the circle relative to p1, to avoid some precision issues.
-	const float v1[3] = {0,0,0};
-	float v2[3], v3[3];
-	btsGroundBuildVsub(v2, p2,p1);
-	btsGroundBuildVsub(v3, p3,p1);
-	
-	const float cp = vcross2(v1, v2, v3);
-	if (fabsf(cp) > EPS)
-	{
-		const float v1Sq = vdot2(v1,v1);
-		const float v2Sq = vdot2(v2,v2);
-		const float v3Sq = vdot2(v3,v3);
-		c[0] = (v1Sq*(v2[2]-v3[2]) + v2Sq*(v3[2]-v1[2]) + v3Sq*(v1[2]-v2[2])) / (2*cp);
-		c[1] = 0;
-		c[2] = (v1Sq*(v3[0]-v2[0]) + v2Sq*(v1[0]-v3[0]) + v3Sq*(v2[0]-v1[0])) / (2*cp);
-		r = vdist2(c, v1);
-		btsGroundBuildVadd(c, c, p1);
-		return true;
-	}
-	
-	btsGroundBuildVcopy(c, p1);
-	r = 0;
-	return false;
-}
-
-static float distPtTri(const float* p, const float* a, const float* b, const float* c)
-{
-	float v0[3], v1[3], v2[3];
-	btsGroundBuildVsub(v0, c,a);
-	btsGroundBuildVsub(v1, b,a);
-	btsGroundBuildVsub(v2, p,a);
-	
-	const float dot00 = vdot2(v0, v0);
-	const float dot01 = vdot2(v0, v1);
-	const float dot02 = vdot2(v0, v2);
-	const float dot11 = vdot2(v1, v1);
-	const float dot12 = vdot2(v1, v2);
-	
-	// Compute barycentric coordinates
-	const float invDenom = 1.0f / (dot00 * dot11 - dot01 * dot01);
-	const float u = (dot11 * dot02 - dot01 * dot12) * invDenom;
-	float v = (dot00 * dot12 - dot01 * dot02) * invDenom;
-	
-	// If point lies inside the triangle, return interpolated y-coord.
-	static const float EPS = 1e-4f;
-	if (u >= -EPS && v >= -EPS && (u+v) <= 1+EPS)
-	{
-		const float y = a[1] + v0[1]*u + v1[1]*v;
-		return fabsf(y-p[1]);
-	}
-	return FLT_MAX;
-}
-
-static float distancePtSeg(const float* pt, const float* p, const float* q)
-{
-	float pqx = q[0] - p[0];
-	float pqy = q[1] - p[1];
-	float pqz = q[2] - p[2];
-	float dx = pt[0] - p[0];
-	float dy = pt[1] - p[1];
-	float dz = pt[2] - p[2];
-	float d = pqx*pqx + pqy*pqy + pqz*pqz;
-	float t = pqx*dx + pqy*dy + pqz*dz;
-	if (d > 0)
-		t /= d;
-	if (t < 0)
-		t = 0;
-	else if (t > 1)
-		t = 1;
-	
-	dx = p[0] + t*pqx - pt[0];
-	dy = p[1] + t*pqy - pt[1];
-	dz = p[2] + t*pqz - pt[2];
-	
-	return dx*dx + dy*dy + dz*dz;
-}
-
-static float distancePtSeg2d(const float* pt, const float* p, const float* q)
-{
-	float pqx = q[0] - p[0];
-	float pqz = q[2] - p[2];
-	float dx = pt[0] - p[0];
-	float dz = pt[2] - p[2];
-	float d = pqx*pqx + pqz*pqz;
-	float t = pqx*dx + pqz*dz;
-	if (d > 0)
-		t /= d;
-	if (t < 0)
-		t = 0;
-	else if (t > 1)
-		t = 1;
-	
-	dx = p[0] + t*pqx - pt[0];
-	dz = p[2] + t*pqz - pt[2];
-	
-	return dx*dx + dz*dz;
-}
-
-static float distToTriMesh(const float* p, const float* verts, const int /*nverts*/, const int* tris, const int ntris)
-{
-	float dmin = FLT_MAX;
-	for (int i = 0; i < ntris; ++i)
-	{
-		const float* va = &verts[tris[i*4+0]*3];
-		const float* vb = &verts[tris[i*4+1]*3];
-		const float* vc = &verts[tris[i*4+2]*3];
-		float d = distPtTri(p, va,vb,vc);
-		if (d < dmin)
-			dmin = d;
-	}
-	if (dmin == FLT_MAX) return -1;
-	return dmin;
-}
-
-static float distToPoly(int nvert, const float* verts, const float* p)
-{
-	
-	float dmin = FLT_MAX;
-	int i, j, c = 0;
-	for (i = 0, j = nvert-1; i < nvert; j = i++)
-	{
-		const float* vi = &verts[i*3];
-		const float* vj = &verts[j*3];
-		if (((vi[2] > p[2]) != (vj[2] > p[2])) &&
-			(p[0] < (vj[0]-vi[0]) * (p[2]-vi[2]) / (vj[2]-vi[2]) + vi[0]) )
-			c = !c;
-		dmin = btsGroundBuildMin(dmin, distancePtSeg2d(p, vj, vi));
-	}
-	return c ? -dmin : dmin;
-}
-
-
-static unsigned short getHeight(const float fx, const float fy, const float fz,
+std::uint16_t getHeight(const float fx, const float fy, const float fz,
 								const float /*cs*/, const float ics, const float ch,
 								const int radius, const btsGroundBuildHeightPatch& hp)
 {
-	int ix = static_cast<int>(floorf(fx*ics + 0.01f));
-	int iz = static_cast<int>(floorf(fz*ics + 0.01f));
+	int ix = static_cast<int>(std::floor(fx*ics + 0.01f));
+	int iz = static_cast<int>(std::floor(fz*ics + 0.01f));
 	ix = btsGroundBuildClamp(ix-hp.xmin, 0, hp.width - 1);
 	iz = btsGroundBuildClamp(iz-hp.ymin, 0, hp.height - 1);
-	unsigned short h = hp.data[ix+iz*hp.width];
-	if (h == BTS_GROUND_BUILD_UNSET_HEIGHT)
+	std::uint16_t h = hp.data[ix+iz*hp.width];
+	if (h == UNSET_HEIGHT)
 	{
 		// Special case when data might be bad.
 		// Walk adjacent cells in a spiral up to 'radius', and look
@@ -228,10 +90,10 @@ static unsigned short getHeight(const float fx, const float fy, const float fz,
 
 			if (nx >= 0 && nz >= 0 && nx < hp.width && nz < hp.height)
 			{
-				const unsigned short nh = hp.data[nx + nz*hp.width];
-				if (nh != BTS_GROUND_BUILD_UNSET_HEIGHT)
+				const std::uint16_t nh = hp.data[nx + nz*hp.width];
+				if (nh != UNSET_HEIGHT)
 				{
-					const float d = fabsf(nh*ch - fy);
+					const float d = std::abs(static_cast<float>(nh)*ch - fy);
 					if (d < dmin)
 					{
 						h = nh;
@@ -259,7 +121,7 @@ static unsigned short getHeight(const float fx, const float fy, const float fz,
 			// a height, we abort the search.
 			if (i + 1 == nextRingIterStart)
 			{
-				if (h != BTS_GROUND_BUILD_UNSET_HEIGHT)
+				if (h != UNSET_HEIGHT)
 					break;
 
 				nextRingIterStart += nextRingIters;
@@ -286,18 +148,18 @@ enum EdgeValues
 	EV_HULL = -2
 };
 
-static int findEdge(const int* edges, int nedges, int s, int t)
+int findEdge(const int* edges, int nedges, int s, int t)
 {
 	for (int i = 0; i < nedges; i++)
 	{
-		const int* e = &edges[i*4];
+		const int* e = bufferAt(edges, i, DETAIL_TRIANGLE_COMPONENT_COUNT);
 		if ((e[0] == s && e[1] == t) || (e[0] == t && e[1] == s))
 			return i;
 	}
 	return EV_UNDEF;
 }
 
-static int addEdge(btsGroundBuildContext* ctx, int* edges, int& nedges, const int maxEdges, int s, int t, int l, int r)
+int addEdge(btsGroundBuildContext* ctx, int* edges, int& nedges, const int maxEdges, int s, int t, int l, int r)
 {
 	if (nedges >= maxEdges)
 	{
@@ -309,7 +171,7 @@ static int addEdge(btsGroundBuildContext* ctx, int* edges, int& nedges, const in
 	int e = findEdge(edges, nedges, s, t);
 	if (e == EV_UNDEF)
 	{
-		int* edge = &edges[nedges*4];
+		int* edge = bufferAt(edges, nedges, DETAIL_TRIANGLE_COMPONENT_COUNT);
 		edge[0] = s;
 		edge[1] = t;
 		edge[2] = l;
@@ -322,7 +184,7 @@ static int addEdge(btsGroundBuildContext* ctx, int* edges, int& nedges, const in
 	}
 }
 
-static void updateLeftFace(int* e, int s, int t, int f)
+void updateLeftFace(int* e, int s, int t, int f)
 {
 	if (e[0] == s && e[1] == t && e[2] == EV_UNDEF)
 		e[2] = f;
@@ -330,13 +192,13 @@ static void updateLeftFace(int* e, int s, int t, int f)
 		e[3] = f;
 }
 
-static int overlapSegSeg2d(const float* a, const float* b, const float* c, const float* d)
+int overlapSegSeg2d(const float* a, const float* b, const float* c, const float* d)
 {
-	const float a1 = vcross2(a, b, d);
-	const float a2 = vcross2(a, b, c);
+	const float a1 = cross2(a, b, d);
+	const float a2 = cross2(a, b, c);
 	if (a1*a2 < 0.0f)
 	{
-		float a3 = vcross2(c, d, a);
+		float a3 = cross2(c, d, a);
 		float a4 = a3 + a2 - a1;
 		if (a3 * a4 < 0.0f)
 			return 1;
@@ -344,29 +206,34 @@ static int overlapSegSeg2d(const float* a, const float* b, const float* c, const
 	return 0;
 }
 
-static bool overlapEdges(const float* pts, const int* edges, int nedges, int s1, int t1)
+bool overlapEdges(const float* pts, const int* edges, int nedges, int s1, int t1)
 {
 	for (int i = 0; i < nedges; ++i)
 	{
-		const int s0 = edges[i*4+0];
-		const int t0 = edges[i*4+1];
+		const int* const edge = bufferAt(edges, i, DETAIL_TRIANGLE_COMPONENT_COUNT);
+		const int s0 = edge[0];
+		const int t0 = edge[1];
 		// Same or connected edges do not overlap.
 		if (s0 == s1 || s0 == t1 || t0 == s1 || t0 == t1)
 			continue;
-		if (overlapSegSeg2d(&pts[s0*3],&pts[t0*3], &pts[s1*3],&pts[t1*3]))
+		if (overlapSegSeg2d(bufferAt(pts, s0, DETAIL_VERTEX_COMPONENT_COUNT),
+				bufferAt(pts, t0, DETAIL_VERTEX_COMPONENT_COUNT),
+				bufferAt(pts, s1, DETAIL_VERTEX_COMPONENT_COUNT),
+				bufferAt(pts, t1, DETAIL_VERTEX_COMPONENT_COUNT)))
 			return true;
 	}
 	return false;
 }
 
-static void completeFacet(btsGroundBuildContext* ctx, const float* pts, int npts, int* edges, int& nedges, const int maxEdges, int& nfaces, int e)
+void completeFacet(btsGroundBuildContext* ctx, const float* pts, int npts, int* edges, int& nedges, const int maxEdges, int& nfaces, int e)
 {
 	static const float EPS = 1e-5f;
 	
-	int* edge = &edges[e*4];
+	int* edge = bufferAt(edges, e, DETAIL_TRIANGLE_COMPONENT_COUNT);
 	
 	// Cache s and t.
-	int s,t;
+	int s = 0;
+	int t = 0;
 	if (edge[2] == EV_UNDEF)
 	{
 		s = edge[0];
@@ -379,8 +246,8 @@ static void completeFacet(btsGroundBuildContext* ctx, const float* pts, int npts
 	}
 	else
 	{
-	    // Edge already completed.
-	    return;
+		// Edge already completed.
+		return;
 	}
     
 	// Find best point on left of edge.
@@ -390,16 +257,20 @@ static void completeFacet(btsGroundBuildContext* ctx, const float* pts, int npts
 	for (int u = 0; u < npts; ++u)
 	{
 		if (u == s || u == t) continue;
-		if (vcross2(&pts[s*3], &pts[t*3], &pts[u*3]) > EPS)
+		if (cross2(bufferAt(pts, s, DETAIL_VERTEX_COMPONENT_COUNT),
+				bufferAt(pts, t, DETAIL_VERTEX_COMPONENT_COUNT),
+				bufferAt(pts, u, DETAIL_VERTEX_COMPONENT_COUNT)) > EPS)
 		{
 			if (r < 0)
 			{
 				// The circle is not updated yet, do it now.
 				pt = u;
-				circumCircle(&pts[s*3], &pts[t*3], &pts[u*3], c, r);
+				circumcircle(bufferAt(pts, s, DETAIL_VERTEX_COMPONENT_COUNT),
+					bufferAt(pts, t, DETAIL_VERTEX_COMPONENT_COUNT),
+					bufferAt(pts, u, DETAIL_VERTEX_COMPONENT_COUNT), c, r);
 				continue;
 			}
-			const float d = vdist2(c, &pts[u*3]);
+			const float d = distance2(c, bufferAt(pts, u, DETAIL_VERTEX_COMPONENT_COUNT));
 			const float tol = 0.001f;
 			if (d > r*(1+tol))
 			{
@@ -410,7 +281,9 @@ static void completeFacet(btsGroundBuildContext* ctx, const float* pts, int npts
 			{
 				// Inside safe circumcircle, update circle.
 				pt = u;
-				circumCircle(&pts[s*3], &pts[t*3], &pts[u*3], c, r);
+				circumcircle(bufferAt(pts, s, DETAIL_VERTEX_COMPONENT_COUNT),
+					bufferAt(pts, t, DETAIL_VERTEX_COMPONENT_COUNT),
+					bufferAt(pts, u, DETAIL_VERTEX_COMPONENT_COUNT), c, r);
 			}
 			else
 			{
@@ -422,7 +295,9 @@ static void completeFacet(btsGroundBuildContext* ctx, const float* pts, int npts
 					continue;
 				// Edge is valid.
 				pt = u;
-				circumCircle(&pts[s*3], &pts[t*3], &pts[u*3], c, r);
+				circumcircle(bufferAt(pts, s, DETAIL_VERTEX_COMPONENT_COUNT),
+					bufferAt(pts, t, DETAIL_VERTEX_COMPONENT_COUNT),
+					bufferAt(pts, u, DETAIL_VERTEX_COMPONENT_COUNT), c, r);
 			}
 		}
 	}
@@ -431,64 +306,65 @@ static void completeFacet(btsGroundBuildContext* ctx, const float* pts, int npts
 	if (pt < npts)
 	{
 		// Update face information of edge being completed.
-		updateLeftFace(&edges[e*4], s, t, nfaces);
+		updateLeftFace(bufferAt(edges, e, DETAIL_TRIANGLE_COMPONENT_COUNT), s, t, nfaces);
 		
 		// Add new edge or update face info of old edge.
 		e = findEdge(edges, nedges, pt, s);
 		if (e == EV_UNDEF)
 		    addEdge(ctx, edges, nedges, maxEdges, pt, s, nfaces, EV_UNDEF);
 		else
-		    updateLeftFace(&edges[e*4], pt, s, nfaces);
+		    updateLeftFace(bufferAt(edges, e, DETAIL_TRIANGLE_COMPONENT_COUNT), pt, s, nfaces);
 		
 		// Add new edge or update face info of old edge.
 		e = findEdge(edges, nedges, t, pt);
 		if (e == EV_UNDEF)
 		    addEdge(ctx, edges, nedges, maxEdges, t, pt, nfaces, EV_UNDEF);
 		else
-		    updateLeftFace(&edges[e*4], t, pt, nfaces);
+		    updateLeftFace(bufferAt(edges, e, DETAIL_TRIANGLE_COMPONENT_COUNT), t, pt, nfaces);
 		
 		nfaces++;
 	}
 	else
 	{
-		updateLeftFace(&edges[e*4], s, t, EV_HULL);
+		updateLeftFace(bufferAt(edges, e, DETAIL_TRIANGLE_COMPONENT_COUNT), s, t, EV_HULL);
 	}
 }
 
-static void delaunayHull(btsGroundBuildContext* ctx, const int npts, const float* pts,
+void delaunayHull(btsGroundBuildContext* ctx, const int npts, const float* pts,
 						 const int nhull, const int* hull,
 						 btsGroundBuildTempVector<int>& tris, btsGroundBuildTempVector<int>& edges)
 {
 	int nfaces = 0;
 	int nedges = 0;
 	const int maxEdges = npts*10;
-	edges.resize(maxEdges*4);
+	edges.resize(static_cast<btsGroundBuildSizeType>(maxEdges) * DETAIL_TRIANGLE_COMPONENT_COUNT);
 	
 	for (int i = 0, j = nhull-1; i < nhull; j=i++)
-		addEdge(ctx, &edges[0], nedges, maxEdges, hull[j],hull[i], EV_HULL, EV_UNDEF);
+		addEdge(ctx, edges.data(), nedges, maxEdges, hull[j],hull[i], EV_HULL, EV_UNDEF);
 	
 	int currentEdge = 0;
 	while (currentEdge < nedges)
 	{
-		if (edges[currentEdge*4+2] == EV_UNDEF)
-			completeFacet(ctx, pts, npts, &edges[0], nedges, maxEdges, nfaces, currentEdge);
-		if (edges[currentEdge*4+3] == EV_UNDEF)
-			completeFacet(ctx, pts, npts, &edges[0], nedges, maxEdges, nfaces, currentEdge);
+		const int* const edge = bufferAt(edges.data(), currentEdge, DETAIL_TRIANGLE_COMPONENT_COUNT);
+		if (edge[2] == EV_UNDEF)
+			completeFacet(ctx, pts, npts, edges.data(), nedges, maxEdges, nfaces, currentEdge);
+		if (edge[3] == EV_UNDEF)
+			completeFacet(ctx, pts, npts, edges.data(), nedges, maxEdges, nfaces, currentEdge);
 		currentEdge++;
 	}
 	
 	// Create tris
-	tris.resize(nfaces*4);
-	for (int i = 0; i < nfaces*4; ++i)
-		tris[i] = -1;
+	tris.resize(static_cast<btsGroundBuildSizeType>(nfaces) * DETAIL_TRIANGLE_COMPONENT_COUNT);
+	for (int& triangleValue : tris)
+		triangleValue = -1;
 	
 	for (int i = 0; i < nedges; ++i)
 	{
-		const int* e = &edges[i*4];
+		const int* e = bufferAt(edges.data(), i, DETAIL_TRIANGLE_COMPONENT_COUNT);
 		if (e[3] >= 0)
 		{
 			// Left face
-			int* t = &tris[e[3]*4];
+			int* t = bufferAt(tris.data(), e[3], DETAIL_TRIANGLE_COMPONENT_COUNT);
 			if (t[0] == -1)
 			{
 				t[0] = e[0];
@@ -502,7 +378,7 @@ static void delaunayHull(btsGroundBuildContext* ctx, const int npts, const float
 		if (e[2] >= 0)
 		{
 			// Right
-			int* t = &tris[e[2]*4];
+			int* t = bufferAt(tris.data(), e[2], DETAIL_TRIANGLE_COMPONENT_COUNT);
 			if (t[0] == -1)
 			{
 				t[0] = e[1];
@@ -517,7 +393,7 @@ static void delaunayHull(btsGroundBuildContext* ctx, const int npts, const float
 	
 	for (int i = 0; i < tris.size()/4; ++i)
 	{
-		int* t = &tris[i*4];
+		int* t = bufferAt(tris.data(), i, DETAIL_TRIANGLE_COMPONENT_COUNT);
 		if (t[0] == -1 || t[1] == -1 || t[2] == -1)
 		{
 			ctx->log(BTS_GROUND_BUILD_LOG_WARNING, "delaunayHull: Removing dangling face %d [%d,%d,%d].", i, t[0],t[1],t[2]);
@@ -532,19 +408,20 @@ static void delaunayHull(btsGroundBuildContext* ctx, const int npts, const float
 }
 
 // Calculate minimum extend of the polygon.
-static float polyMinExtent(const float* verts, const int nverts)
+float polyMinExtent(const float* verts, const int nverts)
 {
 	float minDist = FLT_MAX;
 	for (int i = 0; i < nverts; i++)
 	{
 		const int ni = (i+1) % nverts;
-		const float* p1 = &verts[i*3];
-		const float* p2 = &verts[ni*3];
+		const float* p1 = bufferAt(verts, i, DETAIL_VERTEX_COMPONENT_COUNT);
+		const float* p2 = bufferAt(verts, ni, DETAIL_VERTEX_COMPONENT_COUNT);
 		float maxEdgeDist = 0;
 		for (int j = 0; j < nverts; j++)
 		{
 			if (j == i || j == ni) continue;
-			float d = distancePtSeg2d(&verts[j*3], p1,p2);
+			float d = pointSegmentDistanceSquared2d(
+				bufferAt(verts, j, DETAIL_VERTEX_COMPONENT_COUNT), p1,p2);
 			maxEdgeDist = btsGroundBuildMax(maxEdgeDist, d);
 		}
 		minDist = btsGroundBuildMin(minDist, maxEdgeDist);
@@ -555,7 +432,7 @@ static float polyMinExtent(const float* verts, const int nverts)
 using btsGroundBuildMeshInternal::next;
 using btsGroundBuildMeshInternal::prev;
 
-static void triangulateHull(const int /*nverts*/, const float* verts, const int nhull, const int* hull, const int nin, btsGroundBuildTempVector<int>& tris)
+void triangulateHull(const int /*nverts*/, const float* verts, const int nhull, const int* hull, const int nin, btsGroundBuildTempVector<int>& tris)
 {
 	int start = 0, left = 1, right = nhull-1;
 	
@@ -567,10 +444,10 @@ static void triangulateHull(const int /*nverts*/, const float* verts, const int 
 		if (hull[i] >= nin) continue; // Ears are triangles with original vertices as middle vertex while others are actually line segments on edges
 		int pi = prev(i, nhull);
 		int ni = next(i, nhull);
-		const float* pv = &verts[hull[pi]*3];
-		const float* cv = &verts[hull[i]*3];
-		const float* nv = &verts[hull[ni]*3];
-		const float d = vdist2(pv,cv) + vdist2(cv,nv) + vdist2(nv,pv);
+		const float* pv = bufferAt(verts, hull[pi], DETAIL_VERTEX_COMPONENT_COUNT);
+		const float* cv = bufferAt(verts, hull[i], DETAIL_VERTEX_COMPONENT_COUNT);
+		const float* nv = bufferAt(verts, hull[ni], DETAIL_VERTEX_COMPONENT_COUNT);
+		const float d = distance2(pv,cv) + distance2(cv,nv) + distance2(nv,pv);
 		if (d < dmin)
 		{
 			start = i;
@@ -596,12 +473,12 @@ static void triangulateHull(const int /*nverts*/, const float* verts, const int 
 		int nleft = next(left, nhull);
 		int nright = prev(right, nhull);
 		
-		const float* cvleft = &verts[hull[left]*3];
-		const float* nvleft = &verts[hull[nleft]*3];
-		const float* cvright = &verts[hull[right]*3];
-		const float* nvright = &verts[hull[nright]*3];
-		const float dleft = vdist2(cvleft, nvleft) + vdist2(nvleft, cvright);
-		const float dright = vdist2(cvright, nvright) + vdist2(cvleft, nvright);
+		const float* cvleft = bufferAt(verts, hull[left], DETAIL_VERTEX_COMPONENT_COUNT);
+		const float* nvleft = bufferAt(verts, hull[nleft], DETAIL_VERTEX_COMPONENT_COUNT);
+		const float* cvright = bufferAt(verts, hull[right], DETAIL_VERTEX_COMPONENT_COUNT);
+		const float* nvright = bufferAt(verts, hull[nright], DETAIL_VERTEX_COMPONENT_COUNT);
+		const float dleft = distance2(cvleft, nvleft) + distance2(nvleft, cvright);
+		const float dright = distance2(cvright, nvright) + distance2(cvleft, nvright);
 		
 		if (dleft < dright)
 		{
@@ -623,17 +500,25 @@ static void triangulateHull(const int /*nverts*/, const float* verts, const int 
 }
 
 
-inline float getJitterX(const int i)
+float getJitterX(const int i)
 {
-	return (((i * 0x8da6b343) & 0xffff) / 65535.0f * 2.0f) - 1.0f;
+	constexpr std::uint32_t HASH_MULTIPLIER = 0x8da6b343U;
+	constexpr std::uint32_t HASH_MASK = 0xffffU;
+	constexpr float HASH_SCALE = 65535.0f;
+	const auto hash = (static_cast<std::uint32_t>(i) * HASH_MULTIPLIER) & HASH_MASK;
+	return (static_cast<float>(hash) / HASH_SCALE * 2.0f) - 1.0f;
 }
 
-inline float getJitterY(const int i)
+float getJitterY(const int i)
 {
-	return (((i * 0xd8163841) & 0xffff) / 65535.0f * 2.0f) - 1.0f;
+	constexpr std::uint32_t HASH_MULTIPLIER = 0xd8163841U;
+	constexpr std::uint32_t HASH_MASK = 0xffffU;
+	constexpr float HASH_SCALE = 65535.0f;
+	const auto hash = (static_cast<std::uint32_t>(i) * HASH_MULTIPLIER) & HASH_MASK;
+	return (static_cast<float>(hash) / HASH_SCALE * 2.0f) - 1.0f;
 }
 
-static bool onHull(int a, int b, int nhull, int* hull)
+bool onHull(int a, int b, int nhull, int* hull)
 {
 	// All internal sampled points come after the hull so we can early out for those.
 	if (a >= nhull || b >= nhull)
@@ -649,25 +534,25 @@ static bool onHull(int a, int b, int nhull, int* hull)
 }
 
 // Find edges that lie on hull and mark them as such.
-static void setTriFlags(btsGroundBuildTempVector<int>& tris, int nhull, int* hull)
+void setTriFlags(btsGroundBuildTempVector<int>& tris, int nhull, int* hull)
 {
 	// Matches BTS_GROUND_QUERY_DETAIL_EDGE_BOUNDARY
-	const int DETAIL_EDGE_BOUNDARY = 0x1;
+	constexpr unsigned int DETAIL_EDGE_BOUNDARY = 0x1U;
 
 	for (int i = 0; i < tris.size(); i += 4)
 	{
 		int a = tris[i + 0];
 		int b = tris[i + 1];
 		int c = tris[i + 2];
-		unsigned short flags = 0;
-		flags |= (onHull(a, b, nhull, hull) ? DETAIL_EDGE_BOUNDARY : 0) << 0;
-		flags |= (onHull(b, c, nhull, hull) ? DETAIL_EDGE_BOUNDARY : 0) << 2;
-		flags |= (onHull(c, a, nhull, hull) ? DETAIL_EDGE_BOUNDARY : 0) << 4;
+		unsigned int flags = 0U;
+		flags |= (onHull(a, b, nhull, hull) ? DETAIL_EDGE_BOUNDARY : 0U) << 0U;
+		flags |= (onHull(b, c, nhull, hull) ? DETAIL_EDGE_BOUNDARY : 0U) << 2U;
+		flags |= (onHull(c, a, nhull, hull) ? DETAIL_EDGE_BOUNDARY : 0U) << 4U;
 		tris[i + 3] = static_cast<int>(flags);
 	}
 }
 
-static bool buildPolyDetail(btsGroundBuildContext* ctx, const float* in, const int nin,
+bool buildPolyDetail(btsGroundBuildContext* ctx, const float* in, const int nin,
 							const float sampleDist, const float sampleMaxError,
 							const int heightSearchRadius, const btsGroundBuildCompactHeightfield& chf,
 							const btsGroundBuildHeightPatch& hp, float* verts, int& nverts,
@@ -683,7 +568,8 @@ static bool buildPolyDetail(btsGroundBuildContext* ctx, const float* in, const i
 	nverts = nin;
 	
 	for (int i = 0; i < nin; ++i)
-		btsGroundBuildVcopy(&verts[i*3], &in[i*3]);
+		btsGroundBuildVcopy(bufferAt(verts, i, DETAIL_VERTEX_COMPONENT_COUNT),
+			bufferAt(in, i, DETAIL_VERTEX_COMPONENT_COUNT));
 	
 	edges.clear();
 	tris.clear();
@@ -701,12 +587,12 @@ static bool buildPolyDetail(btsGroundBuildContext* ctx, const float* in, const i
 	{
 		for (int i = 0, j = nin-1; i < nin; j=i++)
 		{
-			const float* vj = &in[j*3];
-			const float* vi = &in[i*3];
+			const float* vj = bufferAt(in, j, DETAIL_VERTEX_COMPONENT_COUNT);
+			const float* vi = bufferAt(in, i, DETAIL_VERTEX_COMPONENT_COUNT);
 			bool swapped = false;
 			// Make sure the segments are always handled in same order
 			// using lexological sort or else there will be seams.
-			if (fabsf(vj[0]-vi[0]) < 1e-6f)
+			if (std::abs(vj[0]-vi[0]) < 1e-6f)
 			{
 				if (vj[2] > vi[2])
 				{
@@ -726,8 +612,8 @@ static bool buildPolyDetail(btsGroundBuildContext* ctx, const float* in, const i
 			float dx = vi[0] - vj[0];
 			float dy = vi[1] - vj[1];
 			float dz = vi[2] - vj[2];
-			float d = sqrtf(dx*dx + dz*dz);
-			int nn = 1 + static_cast<int>(floorf(d/sampleDist));
+			float d = std::sqrt(dx*dx + dz*dz);
+			int nn = 1 + static_cast<int>(std::floor(d/sampleDist));
 			if (nn >= MAX_VERTS_PER_EDGE) nn = MAX_VERTS_PER_EDGE-1;
 			if (nverts+nn >= MAX_VERTS)
 				nn = MAX_VERTS-1-nverts;
@@ -735,11 +621,12 @@ static bool buildPolyDetail(btsGroundBuildContext* ctx, const float* in, const i
 			for (int k = 0; k <= nn; ++k)
 			{
 				float u = static_cast<float>(k)/static_cast<float>(nn);
-				float* pos = &edge[k*3];
+				float* pos = bufferAt(edge, k, DETAIL_VERTEX_COMPONENT_COUNT);
 				pos[0] = vj[0] + dx*u;
 				pos[1] = vj[1] + dy*u;
 				pos[2] = vj[2] + dz*u;
-				pos[1] = getHeight(pos[0],pos[1],pos[2], cs, ics, chf.ch, heightSearchRadius, hp)*chf.ch;
+				pos[1] = static_cast<float>(
+					getHeight(pos[0],pos[1],pos[2], cs, ics, chf.ch, heightSearchRadius, hp))*chf.ch;
 			}
 			// Simplify samples.
 			int idx[MAX_VERTS_PER_EDGE] = {0,nn};
@@ -748,14 +635,15 @@ static bool buildPolyDetail(btsGroundBuildContext* ctx, const float* in, const i
 			{
 				const int a = idx[k];
 				const int b = idx[k+1];
-				const float* va = &edge[a*3];
-				const float* vb = &edge[b*3];
+				const float* va = bufferAt(edge, a, DETAIL_VERTEX_COMPONENT_COUNT);
+				const float* vb = bufferAt(edge, b, DETAIL_VERTEX_COMPONENT_COUNT);
 				// Find maximum deviation along the segment.
 				float maxd = 0;
 				int maxi = -1;
 				for (int m = a+1; m < b; ++m)
 				{
-					float dev = distancePtSeg(&edge[m*3],va,vb);
+					float dev = pointSegmentDistanceSquared(
+						bufferAt(edge, m, DETAIL_VERTEX_COMPONENT_COUNT),va,vb);
 					if (dev > maxd)
 					{
 						maxd = dev;
@@ -783,7 +671,8 @@ static bool buildPolyDetail(btsGroundBuildContext* ctx, const float* in, const i
 			{
 				for (int k = nidx-2; k > 0; --k)
 				{
-					btsGroundBuildVcopy(&verts[nverts*3], &edge[idx[k]*3]);
+					btsGroundBuildVcopy(bufferAt(verts, nverts, DETAIL_VERTEX_COMPONENT_COUNT),
+						bufferAt(edge, idx[k], DETAIL_VERTEX_COMPONENT_COUNT));
 					hull[nhull++] = nverts;
 					nverts++;
 				}
@@ -792,7 +681,8 @@ static bool buildPolyDetail(btsGroundBuildContext* ctx, const float* in, const i
 			{
 				for (int k = 1; k < nidx-1; ++k)
 				{
-					btsGroundBuildVcopy(&verts[nverts*3], &edge[idx[k]*3]);
+					btsGroundBuildVcopy(bufferAt(verts, nverts, DETAIL_VERTEX_COMPONENT_COUNT),
+						bufferAt(edge, idx[k], DETAIL_VERTEX_COMPONENT_COUNT));
 					hull[nhull++] = nverts;
 					nverts++;
 				}
@@ -801,7 +691,7 @@ static bool buildPolyDetail(btsGroundBuildContext* ctx, const float* in, const i
 	}
 	
 	// If the polygon minimum extent is small (sliver or small triangle), do not try to add internal points.
-	if (minExtent < sampleDist*2)
+	if (minExtent < sampleDist*2.0f)
 	{
 		triangulateHull(nverts, verts, nhull, hull, nin, tris);
 		setTriFlags(tris, nhull, hull);
@@ -829,24 +719,24 @@ static bool buildPolyDetail(btsGroundBuildContext* ctx, const float* in, const i
 		btsGroundBuildVcopy(bmax, in);
 		for (int i = 1; i < nin; ++i)
 		{
-			btsGroundBuildVmin(bmin, &in[i*3]);
-			btsGroundBuildVmax(bmax, &in[i*3]);
+			btsGroundBuildVmin(bmin, bufferAt(in, i, DETAIL_VERTEX_COMPONENT_COUNT));
+			btsGroundBuildVmax(bmax, bufferAt(in, i, DETAIL_VERTEX_COMPONENT_COUNT));
 		}
-		int x0 = static_cast<int>(floorf(bmin[0]/sampleDist));
-		int x1 = static_cast<int>(ceilf(bmax[0]/sampleDist));
-		int z0 = static_cast<int>(floorf(bmin[2]/sampleDist));
-		int z1 = static_cast<int>(ceilf(bmax[2]/sampleDist));
+		int x0 = static_cast<int>(std::floor(bmin[0]/sampleDist));
+		int x1 = static_cast<int>(std::ceil(bmax[0]/sampleDist));
+		int z0 = static_cast<int>(std::floor(bmin[2]/sampleDist));
+		int z1 = static_cast<int>(std::ceil(bmax[2]/sampleDist));
 		samples.clear();
 		for (int z = z0; z < z1; ++z)
 		{
 			for (int x = x0; x < x1; ++x)
 			{
 				float pt[3];
-				pt[0] = x*sampleDist;
+				pt[0] = static_cast<float>(x)*sampleDist;
 				pt[1] = (bmax[1]+bmin[1])*0.5f;
-				pt[2] = z*sampleDist;
+				pt[2] = static_cast<float>(z)*sampleDist;
 				// Make sure the samples are not too close to the edges.
-				if (distToPoly(nin,in,pt) > -sampleDist/2) continue;
+				if (signedPointPolygonDistanceSquared(nin,in,pt) > -sampleDist/2) continue;
 				samples.push_back(x);
 				samples.push_back(getHeight(pt[0], pt[1], pt[2], cs, ics, chf.ch, heightSearchRadius, hp));
 				samples.push_back(z);
@@ -869,16 +759,17 @@ static bool buildPolyDetail(btsGroundBuildContext* ctx, const float* in, const i
 			int besti = -1;
 			for (int i = 0; i < nsamples; ++i)
 			{
-				const int* s = &samples[i*4];
+				const int* s = bufferAt(samples.data(), i, DETAIL_TRIANGLE_COMPONENT_COUNT);
 				if (s[3]) continue; // skip added.
 				float pt[3];
 				// The sample location is jittered to get rid of some bad triangulations
 				// which are cause by symmetrical data from the grid structure.
-				pt[0] = s[0]*sampleDist + getJitterX(i)*cs*0.1f;
-				pt[1] = s[1]*chf.ch;
-				pt[2] = s[2]*sampleDist + getJitterY(i)*cs*0.1f;
+				pt[0] = static_cast<float>(s[0])*sampleDist + getJitterX(i)*cs*0.1f;
+				pt[1] = static_cast<float>(s[1])*chf.ch;
+				pt[2] = static_cast<float>(s[2])*sampleDist + getJitterY(i)*cs*0.1f;
 				if (tris.size() == 0) continue;
-				float d = distToTriMesh(pt, verts, nverts, &tris[0], static_cast<int>(tris.size()) / 4);
+				float d = pointTriangleMeshDistance(
+					pt, verts, tris.data(), static_cast<int>(tris.size()) / 4);
 				if (d < 0) continue; // did not hit the mesh.
 				if (d > bestd)
 				{
@@ -891,9 +782,9 @@ static bool buildPolyDetail(btsGroundBuildContext* ctx, const float* in, const i
 			if (bestd <= sampleMaxError || besti == -1)
 				break;
 			// Mark sample as added.
-			samples[besti*4+3] = 1;
+			bufferAt(samples.data(), besti, DETAIL_TRIANGLE_COMPONENT_COUNT)[3] = 1;
 			// Add the new sample point.
-			btsGroundBuildVcopy(&verts[nverts*3],bestpt);
+			btsGroundBuildVcopy(bufferAt(verts, nverts, DETAIL_VERTEX_COMPONENT_COUNT),bestpt);
 			nverts++;
 			
 			// Rebuild the bounded local triangulation to preserve the global Delaunay invariant.
@@ -908,7 +799,8 @@ static bool buildPolyDetail(btsGroundBuildContext* ctx, const float* in, const i
 	const int ntris = static_cast<int>(tris.size()) / 4;
 	if (ntris > MAX_TRIS)
 	{
-		tris.resize(MAX_TRIS*4);
+		tris.resize(static_cast<btsGroundBuildSizeType>(MAX_TRIS)
+			* DETAIL_TRIANGLE_COMPONENT_COUNT);
 		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMeshDetail: Shrinking triangle count from %d to max %d.", ntris, MAX_TRIS);
 	}
 
@@ -917,7 +809,7 @@ static bool buildPolyDetail(btsGroundBuildContext* ctx, const float* in, const i
 	return true;
 }
 
-static void seedArrayWithPolyCenter(btsGroundBuildContext* ctx, const btsGroundBuildCompactHeightfield& chf,
+void seedArrayWithPolyCenter(btsGroundBuildContext* ctx, const btsGroundBuildCompactHeightfield& chf,
 									const unsigned short* poly, const int npoly,
 									const unsigned short* verts, const int bs,
 									btsGroundBuildHeightPatch& hp, btsGroundBuildTempVector<int>& array)
@@ -932,7 +824,7 @@ static void seedArrayWithPolyCenter(btsGroundBuildContext* ctx, const btsGroundB
 	
 	// Find cell closest to a poly vertex
 	int startCellX = 0, startCellY = 0, startSpanIndex = -1;
-	int dmin = BTS_GROUND_BUILD_UNSET_HEIGHT;
+	int dmin = UNSET_HEIGHT;
 	for (int j = 0; j < npoly && dmin > 0; ++j)
 	{
 		for (int k = 0; k < 9 && dmin > 0; ++k)
@@ -978,7 +870,7 @@ static void seedArrayWithPolyCenter(btsGroundBuildContext* ctx, const btsGroundB
 	array.push_back(startSpanIndex);
 
 	int dirs[] = { 0, 1, 2, 3 };
-	memset(hp.data, 0, sizeof(unsigned short)*hp.width*hp.height);
+	std::memset(hp.data, 0, bufferBytes<std::uint16_t>(hp.width, hp.height));
 	// DFS to move to the center. Note that we need a DFS here and can not just move
 	// directly towards the center without recording intermediate nodes, even though the polygons
 	// are convex. In very rare we can get stuck due to contour simplification if we do not
@@ -1002,7 +894,7 @@ static void seedArrayWithPolyCenter(btsGroundBuildContext* ctx, const btsGroundB
 		// If we are already at the correct X-position, prefer direction
 		// directly towards the center in the Y-axis; otherwise prefer
 		// direction in the X-axis
-		int directDir;
+		int directDir = 0;
 		if (cx == pcx)
 			directDir = btsGroundBuildGetDirForOffset(0, pcy > cy ? 1 : -1);
 		else
@@ -1012,9 +904,8 @@ static void seedArrayWithPolyCenter(btsGroundBuildContext* ctx, const btsGroundB
 		btsGroundBuildSwap(dirs[directDir], dirs[3]);
 
 		const btsGroundBuildCompactSpan& cs = chf.spans[ci];
-		for (int i = 0; i < 4; i++)
+		for (int dir : dirs)
 		{
-			int dir = dirs[i];
 			if (btsGroundBuildGetCon(cs, dir) == BTS_GROUND_BUILD_NOT_CONNECTED)
 				continue;
 
@@ -1033,9 +924,9 @@ static void seedArrayWithPolyCenter(btsGroundBuildContext* ctx, const btsGroundB
 			array.push_back(newX);
 			array.push_back(newY);
 			array.push_back(static_cast<int>(chf.cells[(newX+bs)+(newY+bs)*chf.width].index) + btsGroundBuildGetCon(cs, dir));
-		}
+        }
 
-		btsGroundBuildSwap(dirs[directDir], dirs[3]);
+        btsGroundBuildSwap(dirs[directDir], dirs[3]);
 	}
 
 	array.clear();
@@ -1044,13 +935,13 @@ static void seedArrayWithPolyCenter(btsGroundBuildContext* ctx, const btsGroundB
 	array.push_back(cy+bs);
 	array.push_back(ci);
 
-	memset(hp.data, 0xff, sizeof(unsigned short)*hp.width*hp.height);
+	std::memset(hp.data, 0xff, bufferBytes<std::uint16_t>(hp.width, hp.height));
 	const btsGroundBuildCompactSpan& cs = chf.spans[ci];
 	hp.data[cx-hp.xmin+(cy-hp.ymin)*hp.width] = cs.y;
 }
 
 
-static void push3(btsGroundBuildTempVector<int>& queue, int v1, int v2, int v3)
+void push3(btsGroundBuildTempVector<int>& queue, int v1, int v2, int v3)
 {
 	queue.resize(queue.size() + 3);
 	queue[queue.size() - 3] = v1;
@@ -1058,7 +949,7 @@ static void push3(btsGroundBuildTempVector<int>& queue, int v1, int v2, int v3)
 	queue[queue.size() - 1] = v3;
 }
 
-static void getHeightData(btsGroundBuildContext* ctx, const btsGroundBuildCompactHeightfield& chf,
+void getHeightData(btsGroundBuildContext* ctx, const btsGroundBuildCompactHeightfield& chf,
 						  const unsigned short* poly, const int npoly,
 						  const unsigned short* verts, const int bs,
 						  btsGroundBuildHeightPatch& hp, btsGroundBuildTempVector<int>& queue,
@@ -1068,8 +959,8 @@ static void getHeightData(btsGroundBuildContext* ctx, const btsGroundBuildCompac
 	// since border size offset is already removed from the polymesh vertices.
 	
 	queue.clear();
-	// Set all heights to BTS_GROUND_BUILD_UNSET_HEIGHT.
-	memset(hp.data, 0xff, sizeof(unsigned short)*hp.width*hp.height);
+	// Mark the full patch as initially unresolved.
+	std::memset(hp.data, 0xff, bufferBytes<std::uint16_t>(hp.width, hp.height));
 
 	bool empty = true;
 	
@@ -1135,18 +1026,24 @@ static void getHeightData(btsGroundBuildContext* ctx, const btsGroundBuildCompac
 	// We assume the seed is centered in the polygon, so a BFS to collect
 	// height data will ensure we do not move onto overlapping polygons and
 	// sample wrong heights.
-	while (head*3 < queue.size())
+	while (head < queue.size() / 3)
 	{
-		int cx = queue[head*3+0];
-		int cy = queue[head*3+1];
-		int ci = queue[head*3+2];
+		const int* const queuedCell = bufferAt(queue.data(), head, 3);
+		int cx = queuedCell[0];
+		int cy = queuedCell[1];
+		int ci = queuedCell[2];
 		head++;
 		if (head >= RETRACT_SIZE)
 		{
 			head = 0;
-			if (queue.size() > RETRACT_SIZE*3)
-				memmove(&queue[0], &queue[RETRACT_SIZE*3], sizeof(int)*(queue.size()-RETRACT_SIZE*3));
-			queue.resize(queue.size()-RETRACT_SIZE*3);
+			const auto retractedValueCount = static_cast<btsGroundBuildSizeType>(RETRACT_SIZE) * 3;
+			if (queue.size() > retractedValueCount)
+			{
+				const auto remainingValues = queue.size() - retractedValueCount;
+				std::memmove(queue.data(), bufferAt(queue.data(), RETRACT_SIZE, 3),
+					bufferBytes<int>(remainingValues));
+			}
+			queue.resize(queue.size()-retractedValueCount);
 		}
 		
 		const btsGroundBuildCompactSpan& cs = chf.spans[ci];
@@ -1162,7 +1059,7 @@ static void getHeightData(btsGroundBuildContext* ctx, const btsGroundBuildCompac
 			if (static_cast<unsigned int>(hx) >= static_cast<unsigned int>(hp.width) || static_cast<unsigned int>(hy) >= static_cast<unsigned int>(hp.height))
 				continue;
 			
-			if (hp.data[hx + hy*hp.width] != BTS_GROUND_BUILD_UNSET_HEIGHT)
+			if (hp.data[hx + hy*hp.width] != UNSET_HEIGHT)
 				continue;
 			
 			const int ai = static_cast<int>(chf.cells[ax + ay*chf.width].index) + btsGroundBuildGetCon(cs, dir);
@@ -1174,6 +1071,10 @@ static void getHeightData(btsGroundBuildContext* ctx, const btsGroundBuildCompac
 		}
 	}
 }
+
+} // namespace
+
+using btsGroundBuildMeshInternal::bufferBytes;
 
 /// @par
 ///
@@ -1196,7 +1097,7 @@ bool btsGroundBuildBuildPolyMeshDetail(btsGroundBuildContext* ctx, const btsGrou
 	const float ch = mesh.ch;
 	const float* orig = mesh.bmin;
 	const int borderSize = mesh.borderSize;
-	const int heightSearchRadius = btsGroundBuildMax(1, static_cast<int>(ceilf(mesh.maxEdgeError)));
+	const int heightSearchRadius = btsGroundBuildMax(1, static_cast<int>(std::ceil(mesh.maxEdgeError)));
 	
 	btsGroundBuildTempVector<int> edges(64);
 	btsGroundBuildTempVector<int> tris(512);
@@ -1207,15 +1108,15 @@ bool btsGroundBuildBuildPolyMeshDetail(btsGroundBuildContext* ctx, const btsGrou
 	int nPolyVerts = 0;
 	int maxhw = 0, maxhh = 0;
 
-    btsGroundBuildScopedDelete<int> bounds(
-        static_cast<int*>(btsGroundBuildAlloc(sizeof(int) * mesh.npolys * 4, BTS_GROUND_BUILD_ALLOC_TEMP)));
+    btsGroundBuildScopedDelete<int> bounds(static_cast<int*>(
+		btsGroundBuildAlloc(bufferBytes<int>(mesh.npolys, 4), BTS_GROUND_BUILD_ALLOC_TEMP)));
     if (!bounds)
 	{
 		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMeshDetail: Out of memory 'bounds' (%d).", mesh.npolys*4);
 		return false;
 	}
-    btsGroundBuildScopedDelete<float> poly(
-        static_cast<float*>(btsGroundBuildAlloc(sizeof(float) * nvp * 3, BTS_GROUND_BUILD_ALLOC_TEMP)));
+    btsGroundBuildScopedDelete<float> poly(static_cast<float*>(
+		btsGroundBuildAlloc(bufferBytes<float>(nvp, DETAIL_VERTEX_COMPONENT_COUNT), BTS_GROUND_BUILD_ALLOC_TEMP)));
     if (!poly)
 	{
 		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMeshDetail: Out of memory 'poly' (%d).", nvp*3);
@@ -1225,11 +1126,12 @@ bool btsGroundBuildBuildPolyMeshDetail(btsGroundBuildContext* ctx, const btsGrou
 	// Find max size for a polygon area.
 	for (int i = 0; i < mesh.npolys; ++i)
 	{
-		const unsigned short* p = &mesh.polys[i*nvp*2];
-		int& xmin = bounds[i*4+0];
-		int& xmax = bounds[i*4+1];
-		int& ymin = bounds[i*4+2];
-		int& ymax = bounds[i*4+3];
+		const unsigned short* p = bufferAt(mesh.polys, i, nvp*2);
+		int* const polygonBounds = bufferAt(static_cast<int*>(bounds), i, 4);
+		int& xmin = polygonBounds[0];
+		int& xmax = polygonBounds[1];
+		int& ymin = polygonBounds[2];
+		int& ymax = polygonBounds[3];
 		xmin = chf.width;
 		xmax = 0;
 		ymin = chf.height;
@@ -1237,7 +1139,7 @@ bool btsGroundBuildBuildPolyMeshDetail(btsGroundBuildContext* ctx, const btsGrou
 		for (int j = 0; j < nvp; ++j)
 		{
 			if(p[j] == BTS_GROUND_BUILD_MESH_NULL_IDX) break;
-			const unsigned short* v = &mesh.verts[p[j]*3];
+			const unsigned short* v = bufferAt(mesh.verts, p[j], DETAIL_VERTEX_COMPONENT_COUNT);
 			xmin = btsGroundBuildMin(xmin, static_cast<int>(v[0]));
 			xmax = btsGroundBuildMax(xmax, static_cast<int>(v[0]));
 			ymin = btsGroundBuildMin(ymin, static_cast<int>(v[2]));
@@ -1253,7 +1155,8 @@ bool btsGroundBuildBuildPolyMeshDetail(btsGroundBuildContext* ctx, const btsGrou
 		maxhh = btsGroundBuildMax(maxhh, ymax-ymin);
 	}
 	
-	hp.data = static_cast<unsigned short*>(btsGroundBuildAlloc(sizeof(unsigned short)*maxhw*maxhh, BTS_GROUND_BUILD_ALLOC_TEMP));
+	hp.data = static_cast<std::uint16_t*>(
+		btsGroundBuildAlloc(bufferBytes<std::uint16_t>(maxhw, maxhh), BTS_GROUND_BUILD_ALLOC_TEMP));
 	if (!hp.data)
 	{
 		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMeshDetail: Out of memory 'hp.data' (%d).", maxhw*maxhh);
@@ -1263,7 +1166,8 @@ bool btsGroundBuildBuildPolyMeshDetail(btsGroundBuildContext* ctx, const btsGrou
 	dmesh.nmeshes = mesh.npolys;
 	dmesh.nverts = 0;
 	dmesh.ntris = 0;
-	dmesh.meshes = static_cast<unsigned int*>(btsGroundBuildAlloc(sizeof(unsigned int)*dmesh.nmeshes*4, BTS_GROUND_BUILD_ALLOC_PERM));
+	dmesh.meshes = static_cast<unsigned int*>(btsGroundBuildAlloc(
+		bufferBytes<unsigned int>(dmesh.nmeshes, DETAIL_TRIANGLE_COMPONENT_COUNT), BTS_GROUND_BUILD_ALLOC_PERM));
 	if (!dmesh.meshes)
 	{
 		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMeshDetail: Out of memory 'dmesh.meshes' (%d).", dmesh.nmeshes*4);
@@ -1274,14 +1178,16 @@ bool btsGroundBuildBuildPolyMeshDetail(btsGroundBuildContext* ctx, const btsGrou
 	int tcap = vcap*2;
 	
 	dmesh.nverts = 0;
-	dmesh.verts = static_cast<float*>(btsGroundBuildAlloc(sizeof(float)*vcap*3, BTS_GROUND_BUILD_ALLOC_PERM));
+	dmesh.verts = static_cast<float*>(btsGroundBuildAlloc(
+		bufferBytes<float>(vcap, DETAIL_VERTEX_COMPONENT_COUNT), BTS_GROUND_BUILD_ALLOC_PERM));
 	if (!dmesh.verts)
 	{
 		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMeshDetail: Out of memory 'dmesh.verts' (%d).", vcap*3);
 		return false;
 	}
 	dmesh.ntris = 0;
-	dmesh.tris = static_cast<unsigned char*>(btsGroundBuildAlloc(sizeof(unsigned char)*tcap*4, BTS_GROUND_BUILD_ALLOC_PERM));
+	dmesh.tris = static_cast<unsigned char*>(btsGroundBuildAlloc(
+		bufferBytes<unsigned char>(tcap, DETAIL_TRIANGLE_COMPONENT_COUNT), BTS_GROUND_BUILD_ALLOC_PERM));
 	if (!dmesh.tris)
 	{
 		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMeshDetail: Out of memory 'dmesh.tris' (%d).", tcap*4);
@@ -1290,25 +1196,28 @@ bool btsGroundBuildBuildPolyMeshDetail(btsGroundBuildContext* ctx, const btsGrou
 	
 	for (int i = 0; i < mesh.npolys; ++i)
 	{
-		const unsigned short* p = &mesh.polys[i*nvp*2];
+		const unsigned short* p = bufferAt(mesh.polys, i, nvp*2);
 		
 		// Store polygon vertices for processing.
 		int npoly = 0;
 		for (int j = 0; j < nvp; ++j)
 		{
 			if(p[j] == BTS_GROUND_BUILD_MESH_NULL_IDX) break;
-			const unsigned short* v = &mesh.verts[p[j]*3];
-			poly[j*3+0] = v[0]*cs;
-			poly[j*3+1] = v[1]*ch;
-			poly[j*3+2] = v[2]*cs;
+			const unsigned short* v = bufferAt(mesh.verts, p[j], DETAIL_VERTEX_COMPONENT_COUNT);
+			float* const polygonVertex = bufferAt(
+				static_cast<float*>(poly), j, DETAIL_VERTEX_COMPONENT_COUNT);
+			polygonVertex[0] = static_cast<float>(v[0])*cs;
+			polygonVertex[1] = static_cast<float>(v[1])*ch;
+			polygonVertex[2] = static_cast<float>(v[2])*cs;
 			npoly++;
 		}
 		
 		// Get the height data from the area of the polygon.
-		hp.xmin = bounds[i*4+0];
-		hp.ymin = bounds[i*4+2];
-		hp.width = bounds[i*4+1]-bounds[i*4+0];
-		hp.height = bounds[i*4+3]-bounds[i*4+2];
+		const int* const polygonBounds = bufferAt(static_cast<int*>(bounds), i, 4);
+		hp.xmin = polygonBounds[0];
+		hp.ymin = polygonBounds[2];
+		hp.width = polygonBounds[1]-polygonBounds[0];
+		hp.height = polygonBounds[3]-polygonBounds[2];
 		getHeightData(ctx, chf, p, npoly, mesh.verts, borderSize, hp, arr, mesh.regs[i]);
 		
 		// Build detail mesh.
@@ -1325,25 +1234,30 @@ bool btsGroundBuildBuildPolyMeshDetail(btsGroundBuildContext* ctx, const btsGrou
 		// Move detail verts to world space.
 		for (int j = 0; j < nverts; ++j)
 		{
-			verts[j*3+0] += orig[0];
-			verts[j*3+1] += orig[1] + chf.ch; // Is this offset necessary?
-			verts[j*3+2] += orig[2];
+			float* const vertex = bufferAt(verts, j, DETAIL_VERTEX_COMPONENT_COUNT);
+			vertex[0] += orig[0];
+			vertex[1] += orig[1] + chf.ch; // Is this offset necessary?
+			vertex[2] += orig[2];
 		}
 		// Offset poly too, will be used to flag checking.
 		for (int j = 0; j < npoly; ++j)
 		{
-			poly[j*3+0] += orig[0];
-			poly[j*3+1] += orig[1];
-			poly[j*3+2] += orig[2];
+			float* const polygonVertex = bufferAt(
+				static_cast<float*>(poly), j, DETAIL_VERTEX_COMPONENT_COUNT);
+			polygonVertex[0] += orig[0];
+			polygonVertex[1] += orig[1];
+			polygonVertex[2] += orig[2];
 		}
 		
 		// Store detail submesh.
 		const int ntris = static_cast<int>(tris.size()) / 4;
 		
-		dmesh.meshes[i*4+0] = static_cast<unsigned int>(dmesh.nverts);
-		dmesh.meshes[i*4+1] = static_cast<unsigned int>(nverts);
-		dmesh.meshes[i*4+2] = static_cast<unsigned int>(dmesh.ntris);
-		dmesh.meshes[i*4+3] = static_cast<unsigned int>(ntris);
+		unsigned int* const detailRecord = bufferAt(
+			dmesh.meshes, i, DETAIL_TRIANGLE_COMPONENT_COUNT);
+		detailRecord[0] = static_cast<unsigned int>(dmesh.nverts);
+		detailRecord[1] = static_cast<unsigned int>(nverts);
+		detailRecord[2] = static_cast<unsigned int>(dmesh.ntris);
+		detailRecord[3] = static_cast<unsigned int>(ntris);
 		
 		// Store vertices, allocate more memory if necessary.
 		if (dmesh.nverts+nverts > vcap)
@@ -1351,22 +1265,24 @@ bool btsGroundBuildBuildPolyMeshDetail(btsGroundBuildContext* ctx, const btsGrou
 			while (dmesh.nverts+nverts > vcap)
 				vcap += 256;
 			
-			float* newv = static_cast<float*>(btsGroundBuildAlloc(sizeof(float)*vcap*3, BTS_GROUND_BUILD_ALLOC_PERM));
+			float* newv = static_cast<float*>(btsGroundBuildAlloc(
+				bufferBytes<float>(vcap, DETAIL_VERTEX_COMPONENT_COUNT), BTS_GROUND_BUILD_ALLOC_PERM));
 			if (!newv)
 			{
 				ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMeshDetail: Out of memory 'newv' (%d).", vcap*3);
 				return false;
 			}
 			if (dmesh.nverts)
-				memcpy(newv, dmesh.verts, sizeof(float)*3*dmesh.nverts);
+				std::memcpy(newv, dmesh.verts,
+					bufferBytes<float>(dmesh.nverts, DETAIL_VERTEX_COMPONENT_COUNT));
 			btsGroundBuildFree(dmesh.verts);
 			dmesh.verts = newv;
 		}
 		for (int j = 0; j < nverts; ++j)
 		{
-			dmesh.verts[dmesh.nverts*3+0] = verts[j*3+0];
-			dmesh.verts[dmesh.nverts*3+1] = verts[j*3+1];
-			dmesh.verts[dmesh.nverts*3+2] = verts[j*3+2];
+			btsGroundBuildVcopy(
+				bufferAt(dmesh.verts, dmesh.nverts, DETAIL_VERTEX_COMPONENT_COUNT),
+				bufferAt(verts, j, DETAIL_VERTEX_COMPONENT_COUNT));
 			dmesh.nverts++;
 		}
 		
@@ -1375,102 +1291,29 @@ bool btsGroundBuildBuildPolyMeshDetail(btsGroundBuildContext* ctx, const btsGrou
 		{
 			while (dmesh.ntris+ntris > tcap)
 				tcap += 256;
-			unsigned char* newt = static_cast<unsigned char*>(btsGroundBuildAlloc(sizeof(unsigned char)*tcap*4, BTS_GROUND_BUILD_ALLOC_PERM));
+			unsigned char* newt = static_cast<unsigned char*>(btsGroundBuildAlloc(
+				bufferBytes<unsigned char>(tcap, DETAIL_TRIANGLE_COMPONENT_COUNT), BTS_GROUND_BUILD_ALLOC_PERM));
 			if (!newt)
 			{
 				ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMeshDetail: Out of memory 'newt' (%d).", tcap*4);
 				return false;
 			}
 			if (dmesh.ntris)
-				memcpy(newt, dmesh.tris, sizeof(unsigned char)*4*dmesh.ntris);
+				std::memcpy(newt, dmesh.tris,
+					bufferBytes<unsigned char>(dmesh.ntris, DETAIL_TRIANGLE_COMPONENT_COUNT));
 			btsGroundBuildFree(dmesh.tris);
 			dmesh.tris = newt;
 		}
 		for (int j = 0; j < ntris; ++j)
 		{
-			const int* t = &tris[j*4];
-			dmesh.tris[dmesh.ntris*4+0] = static_cast<unsigned char>(t[0]);
-			dmesh.tris[dmesh.ntris*4+1] = static_cast<unsigned char>(t[1]);
-			dmesh.tris[dmesh.ntris*4+2] = static_cast<unsigned char>(t[2]);
-			dmesh.tris[dmesh.ntris*4+3] = static_cast<unsigned char>(t[3]);
+			const int* t = bufferAt(tris.data(), j, DETAIL_TRIANGLE_COMPONENT_COUNT);
+			unsigned char* const triangle = bufferAt(
+				dmesh.tris, dmesh.ntris, DETAIL_TRIANGLE_COMPONENT_COUNT);
+			triangle[0] = static_cast<unsigned char>(t[0]);
+			triangle[1] = static_cast<unsigned char>(t[1]);
+			triangle[2] = static_cast<unsigned char>(t[2]);
+			triangle[3] = static_cast<unsigned char>(t[3]);
 			dmesh.ntris++;
-		}
-	}
-	
-	return true;
-}
-
-/// @see btsGroundBuildAllocPolyMeshDetail, btsGroundBuildPolyMeshDetail
-bool btsGroundBuildMergePolyMeshDetails(btsGroundBuildContext* ctx, btsGroundBuildPolyMeshDetail** meshes, const int nmeshes, btsGroundBuildPolyMeshDetail& mesh)
-{
-	btsGroundBuildAssert(ctx);
-	
-	btsGroundBuildScopedTimer timer(ctx, BTS_GROUND_BUILD_TIMER_MERGE_POLYMESHDETAIL);
-	
-	int maxVerts = 0;
-	int maxTris = 0;
-	int maxMeshes = 0;
-	
-	for (int i = 0; i < nmeshes; ++i)
-	{
-		if (!meshes[i]) continue;
-		maxVerts += meshes[i]->nverts;
-		maxTris += meshes[i]->ntris;
-		maxMeshes += meshes[i]->nmeshes;
-	}
-	
-	mesh.nmeshes = 0;
-	mesh.meshes = static_cast<unsigned int*>(btsGroundBuildAlloc(sizeof(unsigned int)*maxMeshes*4, BTS_GROUND_BUILD_ALLOC_PERM));
-	if (!mesh.meshes)
-	{
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMeshDetail: Out of memory 'pmdtl.meshes' (%d).", maxMeshes*4);
-		return false;
-	}
-	
-	mesh.ntris = 0;
-	mesh.tris = static_cast<unsigned char*>(btsGroundBuildAlloc(sizeof(unsigned char)*maxTris*4, BTS_GROUND_BUILD_ALLOC_PERM));
-	if (!mesh.tris)
-	{
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMeshDetail: Out of memory 'dmesh.tris' (%d).", maxTris*4);
-		return false;
-	}
-	
-	mesh.nverts = 0;
-	mesh.verts = static_cast<float*>(btsGroundBuildAlloc(sizeof(float)*maxVerts*3, BTS_GROUND_BUILD_ALLOC_PERM));
-	if (!mesh.verts)
-	{
-		ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildPolyMeshDetail: Out of memory 'dmesh.verts' (%d).", maxVerts*3);
-		return false;
-	}
-	
-	// Merge datas.
-	for (int i = 0; i < nmeshes; ++i)
-	{
-		btsGroundBuildPolyMeshDetail* dm = meshes[i];
-		if (!dm) continue;
-		for (int j = 0; j < dm->nmeshes; ++j)
-		{
-			unsigned int* dst = &mesh.meshes[mesh.nmeshes*4];
-			unsigned int* src = &dm->meshes[j*4];
-			dst[0] = static_cast<unsigned int>(mesh.nverts)+src[0];
-			dst[1] = src[1];
-			dst[2] = static_cast<unsigned int>(mesh.ntris)+src[2];
-			dst[3] = src[3];
-			mesh.nmeshes++;
-		}
-		
-		for (int k = 0; k < dm->nverts; ++k)
-		{
-			btsGroundBuildVcopy(&mesh.verts[mesh.nverts*3], &dm->verts[k*3]);
-			mesh.nverts++;
-		}
-		for (int k = 0; k < dm->ntris; ++k)
-		{
-			mesh.tris[mesh.ntris*4+0] = dm->tris[k*4+0];
-			mesh.tris[mesh.ntris*4+1] = dm->tris[k*4+1];
-			mesh.tris[mesh.ntris*4+2] = dm->tris[k*4+2];
-			mesh.tris[mesh.ntris*4+3] = dm->tris[k*4+3];
-			mesh.ntris++;
 		}
 	}
 	

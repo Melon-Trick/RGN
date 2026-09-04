@@ -17,9 +17,9 @@
 // 3. This notice may not be removed or altered from any source distribution.
 //
 #include "ground_builder.h"
-#include "ground_builder_allocation.h"
 #include "ground_builder_axis_aligned_rasterization.h"
 #include "ground_builder_assertions.h"
+#include "ground_builder_span.h"
 
 #include <cmath>
 
@@ -46,209 +46,7 @@ bool overlapBounds(const float* aMin, const float* aMax, const float* bMin, cons
 		aMin[2] <= bMax[2] && aMax[2] >= bMin[2];
 }
 
-/// Allocates a new span in the heightfield.
-/// Use a memory pool and free list to minimize actual allocations.
-/// 
-/// @param[in]	heightfield		The heightfield
-/// @returns A pointer to the allocated or re-used span memory. 
-btsGroundBuildSpan* allocSpan(btsGroundBuildHeightfield& heightfield)
-{
-	// If necessary, allocate new page and update the freelist.
-	if (heightfield.freelist == nullptr || heightfield.freelist->next == nullptr)
-	{
-		// Create new page.
-		// Allocate memory for the new pool.
-		btsGroundBuildSpanPool* spanPool = static_cast<btsGroundBuildSpanPool*>(btsGroundBuildAlloc(sizeof(btsGroundBuildSpanPool), BTS_GROUND_BUILD_ALLOC_PERM));
-		if (spanPool == nullptr)
-		{
-			return nullptr;
-		}
-
-		// Add the pool into the list of pools.
-		spanPool->next = heightfield.pools;
-		heightfield.pools = spanPool;
-		
-		// Add new spans to the free list.
-		btsGroundBuildSpan* freeList = heightfield.freelist;
-		btsGroundBuildSpan* head = &spanPool->items[0];
-		btsGroundBuildSpan* it = &spanPool->items[BTS_GROUND_BUILD_SPANS_PER_POOL];
-		do
-		{
-			--it;
-			it->next = freeList;
-			freeList = it;
-		}
-		while (it != head);
-		heightfield.freelist = it;
-	}
-
-	// Pop item from the front of the free list.
-	btsGroundBuildSpan* newSpan = heightfield.freelist;
-	heightfield.freelist = heightfield.freelist->next;
-	return newSpan;
-}
-
-/// Releases the memory used by the span back to the heightfield, so it can be re-used for new spans.
-/// @param[in]	heightfield		The heightfield.
-/// @param[in]	span	A pointer to the span to free
-void freeSpan(btsGroundBuildHeightfield& heightfield, btsGroundBuildSpan* span)
-{
-	if (span == nullptr)
-	{
-		return;
-	}
-	// Add the span to the front of the free list.
-	span->next = heightfield.freelist;
-	heightfield.freelist = span;
-}
-
-/// Adds a span to the heightfield.  If the new span overlaps existing spans,
-/// it will merge the new span with the existing ones.
-///
-/// @param[in]	heightfield					Heightfield to add spans to
-/// @param[in]	x					The new span's column cell x index
-/// @param[in]	z					The new span's column cell z index
-/// @param[in]	min					The new span's minimum cell index
-/// @param[in]	max					The new span's maximum cell index
-/// @param[in]	areaID				The new span's area type ID
-/// @param[in]	flagMergeThreshold	How close two spans maximum extents need to be to merge area type IDs
-bool addSpan(btsGroundBuildHeightfield& heightfield,
-                    const int x, const int z,
-                    const unsigned short min, const unsigned short max,
-                    const unsigned char areaID, const int flagMergeThreshold)
-{
-	const int columnIndex = x + z * heightfield.width;
-	btsGroundBuildSpan* const onlySpan = heightfield.spans[columnIndex];
-	if (onlySpan != nullptr && onlySpan->next == nullptr
-		&& onlySpan->smin <= max && onlySpan->smax >= min)
-	{
-		const unsigned short oldMin = static_cast<unsigned short>(onlySpan->smin);
-		const unsigned short oldMax = static_cast<unsigned short>(onlySpan->smax);
-		const unsigned char oldArea = static_cast<unsigned char>(onlySpan->area);
-		const unsigned short mergedMax = btsGroundBuildMax(oldMax, max);
-		unsigned char mergedArea = areaID;
-		if (btsGroundBuildAbs(static_cast<int>(mergedMax) - static_cast<int>(oldMax)) <= flagMergeThreshold)
-			mergedArea = btsGroundBuildMax(mergedArea, oldArea);
-		onlySpan->smin = btsGroundBuildMin(oldMin, min);
-		onlySpan->smax = mergedMax;
-		onlySpan->area = mergedArea;
-		return true;
-	}
-
-	// Create the new span.
-	btsGroundBuildSpan* newSpan = allocSpan(heightfield);
-	if (newSpan == nullptr)
-	{
-		return false;
-	}
-	newSpan->smin = min;
-	newSpan->smax = max;
-	newSpan->area = areaID;
-	newSpan->next = nullptr;
-	
-	btsGroundBuildSpan* previousSpan = nullptr;
-	btsGroundBuildSpan* currentSpan = heightfield.spans[columnIndex];
-	
-	// Insert the new span, possibly merging it with existing spans.
-	while (currentSpan != nullptr)
-	{
-		if (currentSpan->smin > newSpan->smax)
-		{
-			// Current span is completely after the new span, break.
-			break;
-		}
-		
-		if (currentSpan->smax < newSpan->smin)
-		{
-			// Current span is completely before the new span.  Keep going.
-			previousSpan = currentSpan;
-			currentSpan = currentSpan->next;
-		}
-		else
-		{
-			// The new span overlaps with an existing span.  Merge them.
-			if (currentSpan->smin < newSpan->smin)
-			{
-				newSpan->smin = currentSpan->smin;
-			}
-			if (currentSpan->smax > newSpan->smax)
-			{
-				newSpan->smax = currentSpan->smax;
-			}
-			
-			// Merge flags.
-			if (btsGroundBuildAbs(static_cast<int>(newSpan->smax) - static_cast<int>(currentSpan->smax)) <= flagMergeThreshold)
-			{
-				// Higher area ID numbers indicate higher resolution priority.
-				newSpan->area = btsGroundBuildMax(newSpan->area, currentSpan->area);
-			}
-			
-			// Remove the current span since it's now merged with newSpan.
-			// Keep going because there might be other overlapping spans that also need to be merged.
-			btsGroundBuildSpan* next = currentSpan->next;
-			freeSpan(heightfield, currentSpan);
-			if (previousSpan)
-			{
-				previousSpan->next = next;
-			}
-			else
-			{
-				heightfield.spans[columnIndex] = next;
-			}
-			currentSpan = next;
-		}
-	}
-	
-	// Insert new span after prev
-	if (previousSpan != nullptr)
-	{
-		newSpan->next = previousSpan->next;
-		previousSpan->next = newSpan;
-	}
-	else
-	{
-		// This span should go before the others in the list
-		newSpan->next = heightfield.spans[columnIndex];
-		heightfield.spans[columnIndex] = newSpan;
-	}
-
-	return true;
-}
 } // namespace
-
-bool btsGroundBuildAddSpanRectangleUnchecked(btsGroundBuildHeightfield& heightfield,
-	int minimumX, int maximumX, int minimumZ, int maximumZ,
-	unsigned short minimumHeight, unsigned short maximumHeight,
-	unsigned char area, int mergeThreshold)
-{
-	for (int z = minimumZ; z <= maximumZ; ++z)
-		for (int x = minimumX; x <= maximumX; ++x)
-			if (!addSpan(heightfield, x, z, minimumHeight, maximumHeight, area, mergeThreshold))
-				return false;
-	return true;
-}
-bool btsGroundBuildAddSpan(btsGroundBuildContext* context, btsGroundBuildHeightfield& heightfield,
-               const int x, const int z,
-               const unsigned short spanMin, const unsigned short spanMax,
-               const unsigned char areaID, const int flagMergeThreshold)
-{
-	btsGroundBuildAssert(context);
-
-	// Span is zero size or inverted size. Ignore.
-	if (spanMin >= spanMax)
-	{
-		context->log(BTS_GROUND_BUILD_LOG_WARNING, "btsGroundBuildAddSpan: Adding a span with zero or negative size. Ignored.");
-		return true;
-	}
-
-	if (!addSpan(heightfield, x, z, spanMin, spanMax, areaID, flagMergeThreshold))
-	{
-		context->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildAddSpan: Out of memory.");
-		return false;
-	}
-
-	return true;
-}
 
 enum btsGroundBuildAxis
 {
@@ -500,7 +298,8 @@ bool rasterizeTri(const float* v0, const float* v1, const float* v2,
 			const unsigned short spanMinCellIndex = static_cast<unsigned short>(btsGroundBuildClamp(static_cast<int>(std::floor(spanMin * inverseCellHeight)), 0, BTS_GROUND_BUILD_SPAN_MAX_HEIGHT));
 			const unsigned short spanMaxCellIndex = static_cast<unsigned short>(btsGroundBuildClamp(static_cast<int>(std::ceil(spanMax * inverseCellHeight)), static_cast<int>(spanMinCellIndex) + 1, BTS_GROUND_BUILD_SPAN_MAX_HEIGHT));
 
-			if (!addSpan(heightfield, x, z, spanMinCellIndex, spanMaxCellIndex, areaID, flagMergeThreshold))
+			if (!btsGroundBuildAddSpanUnchecked(
+					heightfield, x, z, spanMinCellIndex, spanMaxCellIndex, areaID, flagMergeThreshold))
 			{
 				return false;
 			}

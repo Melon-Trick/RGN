@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <limits>
 
 #include "ground_builder.h"
 
@@ -70,23 +71,53 @@ inline bool vequal(const int* a, const int* b) noexcept
 	return a[0] == b[0] && a[2] == b[2];
 }
 
-constexpr std::size_t bufferCount(int count) noexcept
+constexpr std::size_t checkedProduct(std::size_t first, std::size_t second) noexcept
 {
-	return static_cast<std::size_t>(count);
+	if (first == 0U || second == 0U)
+		return 0U;
+	if (first > std::numeric_limits<std::size_t>::max() / second)
+		return std::numeric_limits<std::size_t>::max();
+	return first * second;
 }
 
-constexpr std::size_t bufferCount(int first, int second) noexcept
+template <typename Count>
+constexpr std::size_t bufferCount(Count count) noexcept
 {
-	return bufferCount(first) * bufferCount(second);
+	return count > 0 ? static_cast<std::size_t>(count) : 0U;
 }
 
-constexpr std::size_t bufferCount(int first, int second, int third) noexcept
+template <typename First, typename Second>
+constexpr std::size_t bufferCount(First first, Second second) noexcept
 {
-	return bufferCount(first, second) * bufferCount(third);
+	return checkedProduct(bufferCount(first), bufferCount(second));
 }
 
-template <typename Value>
-Value* bufferAt(Value* buffer, int index, int stride = 1) noexcept
+template <typename First, typename Second, typename Third>
+constexpr std::size_t bufferCount(First first, Second second, Third third) noexcept
+{
+	return checkedProduct(bufferCount(first, second), bufferCount(third));
+}
+
+template <typename Value, typename Count>
+constexpr std::size_t bufferBytes(Count count) noexcept
+{
+	return checkedProduct(sizeof(Value), bufferCount(count));
+}
+
+template <typename Value, typename First, typename Second>
+constexpr std::size_t bufferBytes(First first, Second second) noexcept
+{
+	return checkedProduct(sizeof(Value), bufferCount(first, second));
+}
+
+template <typename Value, typename First, typename Second, typename Third>
+constexpr std::size_t bufferBytes(First first, Second second, Third third) noexcept
+{
+	return checkedProduct(sizeof(Value), bufferCount(first, second, third));
+}
+
+template <typename Value, typename Index>
+Value* bufferAt(Value* buffer, Index index, int stride = 1) noexcept
 {
 	return buffer + static_cast<std::ptrdiff_t>(index) * static_cast<std::ptrdiff_t>(stride);
 }
