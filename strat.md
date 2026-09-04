@@ -1,0 +1,450 @@
+# Stratégie BeyondTheStars
+
+## Ambition
+
+BeyondTheStars doit fournir une navigation plus simple à intégrer que les middlewares spécialisés,
+sans sacrifier la qualité des chemins, la diversité des domaines ni le passage à l'échelle. Le
+produit cible n'est pas « Detour avec davantage d'options » : c'est un kernel qui transforme une
+description du monde et d'un agent en un mouvement continu, explicable et directement exécutable.
+
+La comparaison avec Mercuna sert de référence fonctionnelle, pas de preuve automatique de qualité.
+Mercuna documente publiquement un Ground hybride quadtree/polymesh, le streaming par invokers, les
+reconstructions locales, le pathfinding hiérarchique, les chemins asynchrones, les courbes
+polynomiales, le look-ahead, l'évitement et les mises à jour de chemins. Leurs algorithmes internes,
+leurs budgets exacts et leur pipeline de QA ne sont pas publics. Nous devons donc mesurer nos propres
+résultats au lieu de prétendre à une parité invérifiable.
+
+## Décision structurante : cinq pipelines propriétaires
+
+| Package | Transformation | Responsabilités exclusives |
+|---|---|---|
+| `world` | données hôte → snapshot spatial | géométrie normalisée, chunks, index spatiaux, obstacles, révisions, zones sales |
+| `navigation` | snapshot + forme d'agent → données navigables | Ground, Surface, SVO, régions, tuiles, LOD, portails, links automatiques |
+| `planning` | données navigables + politique → corridor | recherche, hiérarchie, coûts, filtres, funnel/string-pulling, multi-domain |
+| `motion` | corridor + capacités → plan de mouvement | splines, vitesse, courbure, look-ahead, transitions, steering, avoidance, recovery |
+| `engine` | requête produit → lifecycle atomique | sessions, jobs, cache, streaming, publication, diagnostics, façade et ABI |
+
+Les forks Recast/Detour et les stockages SVO sont des backends de `navigation`, pas des couches du
+produit. `bindings/java` transporte les contrats et possède les ressources natives.
+`platforms/minecraft` capture le monde, fournit la physique, applique ZQSD/jump et rend les snapshots.
+Java et Minecraft ne doivent jamais réimplémenter une recherche, une trajectoire générique ou un
+état de progression déjà connu du kernel.
+
+La dépendance autorisée suit strictement le flux :
+
+```text
+world -> navigation -> planning -> motion -> engine -> ABI/bindings/platform
+```
+
+Une interface partagée descend dans le package qui possède son sens. Aucun `common`, `utils` ou
+`internal` global ne peut devenir une frontière implicite. Les utilitaires numériques restent près
+de leur algorithme, sauf lorsqu'au moins deux pipelines partagent réellement le même contrat.
+
+## Les quatre représentations d'une route
+
+Les problèmes visuels et les erreurs de suivi actuels viennent principalement de représentations
+confondues. Le kernel publiera quatre objets distincts :
+
+1. `NavigationCorridor` : polygones, portails, clearance, domaines et transitions ordonnés.
+2. `GeometricPath` : coins issus du funnel/string-pulling, toujours contenu dans le corridor.
+3. `MotionPlan` : courbes continues, enveloppe de vitesse et actions physiques explicites.
+4. `MotionCommand` : direction, facing, vitesse et action à appliquer pendant la frame courante.
+
+Les échantillons de rasterisation et les croisements de chaque polygone sont des diagnostics. Ils ne
+doivent piloter ni le joueur ni le rendu `medium`. Cette séparation reproduit le principe visible
+dans Mercuna : la recherche trouve un chemin, puis une courbe lissée est produite et suivie.
+
+## Stratégies algorithmiques
+
+### World : traiter moins de géométrie
+
+- snapshots immuables et révisions monotones ;
+- partition spatiale indépendante des chunks Minecraft ;
+- hash de géométrie et de configuration par tuile ;
+- invalidation des seules tuiles touchées et de leur bordure de raccordement ;
+- capture priorisée autour des agents et du corridor prévisionnel ;
+- publication coarse-to-fine atomique ;
+- stockage compact et coordonnées locales rebasables pour les mondes immenses.
+
+Cette stratégie correspond aux avantages documentés des nav invokers et des reconstructions locales
+de Mercuna. Elle permet le facteur de vitesse le plus important : un monde inchangé ne doit provoquer
+aucune reconstruction.
+
+### Navigation : une représentation adaptée à chaque domaine
+
+- Ground : polymesh pour la recherche globale, index hiérarchique compact pour les requêtes spatiales
+  détaillées, tuiles raccordées par portails stables ;
+- Volume : SVO/octree sparse multi-résolution, sans « fly links » entre cellules voisines ;
+- Surface : graphe orienté par normales et transitions de domaine explicites ;
+- LOD superposés choisis automatiquement selon l'agent et la distance ;
+- links Ground générés depuis la géométrie, projetés sur le navmesh final, regroupés et dédupliqués ;
+- transitions spéciales conservées comme actions, jamais absorbées par le lissage.
+
+Mercuna documente un Ground hybride quadtree/polymesh et un octree sparse pour la 3D. Nous adoptons
+la même séparation de responsabilités, sans imposer la même structure interne lorsque nos mesures
+montrent qu'un BV-tree, un quadtree ou une autre hiérarchie est préférable.
+
+### Planning : produire un corridor propre avant de lisser
+
+- A* standard, recherche hiérarchique et recherche cinématique sélectionnées par politique ;
+- funnel/string-pulling déterministe par portion continue ;
+- suppression des doublons et cycles de coût nul ;
+- coûts de hauteur, clearance, transitions et changement de direction configurables ;
+- filtres composables, sans constantes métier dispersées ;
+- chemins partiels terminés sur le véritable frontier ;
+- réparation locale du suffixe après une modification au lieu d'un recalcul global.
+
+Le corridor est l'oracle : une optimisation ou une spline ne peut jamais sortir de son enveloppe.
+Une route plus courte n'est pas meilleure si elle ajoute une transition fragile, une rotation inutile
+ou une clearance insuffisante.
+
+### Motion : obtenir la qualité visible dans les captures Mercuna
+
+`NavigationTrajectory` devient indépendante du stockage Volume grâce à un contrat
+`TrajectoryConstraint`. Les implémentations sont la clearance du corridor Ground, les raycasts SVO,
+la projection Surface et, si nécessaire, une combinaison de contraintes.
+
+Les stratégies de courbe sont sélectionnées selon l'agent :
+
+- piéton : Hermite/Bézier corridor-aware avec vitesse limitée par la courbure ;
+- animal : tangentes plus longues et virages amples, avec réduction locale près des passages serrés ;
+- véhicule : courbe bornée par le rayon de braquage, accélération, freinage et marche arrière ;
+- vol : courbe 3D avec pitch, roll anticipation et accélération ;
+- jump/fall/transition : segment balistique ou action dédiée entre takeoff et landing exacts.
+
+La validation est adaptative : subdivision selon longueur de corde et erreur de courbe, puis réduction
+locale des tangentes si une contrainte est violée. Si le lissage échoue, seul le span concerné revient
+à une ligne droite valide ; le chemin complet n'est pas détruit.
+
+La progression utilise la longueur d'arc du `MotionPlan`. Les index du chemin brut, du corridor et du
+plan restent séparés. Un jump ne devient terminé que lorsque l'état et la position d'atterrissage le
+confirment. Le look-ahead de déplacement et celui de caméra sont exprimés en distance ou en temps,
+jamais en « nombre de nodes » dépendant de la densité du mesh.
+
+### Engine : presque rien à faire côté utilisateur
+
+Le workflow public cible est :
+
+```text
+engine.world().submit(geometry/change)
+engine.createAgent(profile)
+engine.navigate(agent, destination)
+engine.update(agent, state, dt) -> MotionCommand
+```
+
+`navigate` orchestre automatiquement sélection du domaine/LOD, corridor, trajectoire et cache. Les
+requêtes sont asynchrones et annulables. La publication est atomique : un ancien plan valide reste
+actif jusqu'à ce que son remplacement soit complet. Le C ABI expose des handles opaques et des accès
+bulk ; le binding Java ne reconstruit pas les objets point par point lorsque cela peut être évité.
+
+## Comparaison vérifiable avec Mercuna
+
+| Capacité publiquement documentée | BeyondTheStars actuel | Stratégie retenue |
+|---|---|---|
+| Ground quadtree + polymesh | polymesh, BV-tree, streaming Ground | mesurer BV-tree/quadtree puis garder l'index le plus compact et rapide |
+| courbes polynomiales lisses | trajectoire cubique native limitée au Volume ; simplification Minecraft transitoire | `TrajectoryConstraint` puis `MotionPlan` commun à Ground/Surface/Volume |
+| look-ahead temporel | look-ahead natif et hôte partiellement séparés | progression en longueur d'arc, anticipation mouvement/caméra configurables |
+| recherche asynchrone | disponible dans Engine | unifier build/query/repair dans le scheduler Engine |
+| hiérarchie grande distance | disponible, streaming encore à fiabiliser | portails stables, LOD superposés, réparation de suffixe |
+| invokers et rebuild local | Ground stream persistant et zones sales | capture prédictive, priorité agent/corridor, zéro rebuild sur cache hit |
+| mise à jour automatique des chemins | invalidation et repath présents | validation de spans puis petit ajustement ou repath borné |
+| obstacles stationnaires intégrés | promotion temporaire disponible | lifecycle Engine unique et invalidation locale |
+| multi-waypoints | exposé dans Engine/ABI | continuité de trajectoire et append sans arrêt de l'agent |
+| ORCA/context steering | les deux existent | composer avoidance et trajectoire dans `motion`, sans modifier le corridor global |
+| debug spécialisé | snapshots complets mais trop bruyants | rendu sémantique `low/medium/high` décrit ci-dessous |
+
+Mercuna reconnaît aussi publiquement certaines limites de Surface Navigation, notamment les escaliers,
+les liens automatiques et les invokers. Notre architecture multi-domain peut dépasser cette limite si
+les transitions restent des contrats communs et si Minecraft fournit correctement sa physique. Cela
+reste un objectif à prouver, pas une victoire acquise.
+
+## Audit du kernel actuel
+
+Cet inventaire est fondé sur le code présent dans le dépôt, pas sur l'architecture souhaitée.
+
+| Brique existante | Preuve | Verdict |
+|---|---|---|
+| politiques de recherche typées, validées et comparables par valeur | [`query_options.h`](native/include/beyond_the_stars/navigation/pathfinding/core/query_options.h) regroupe A*, Theta*, Lazy Theta*, A* cinématique, clearance, post-process, hiérarchie, annulation et deadline | **conserver** : c'est une bonne base de contrat et de cache |
+| configuration centralisée | [`navigation_defaults.h`](native/include/beyond_the_stars/navigation/configuration/navigation_defaults.h) alimente déjà une grande partie des budgets et presets | **renforcer** : finir la migration des tunables encore locaux |
+| hiérarchie Volume sparse et mises à jour incrémentales | [`volume_hierarchy.cpp`](native/src/navigation/hierarchy/volume_hierarchy.cpp) stocke masks de feuilles/enfants et répare les ancêtres modifiés | **conserver l'incrémental**, **refaire le full build** pour éviter les `unordered_set` répétés par niveau |
+| snapshots immuables, révisions et clearance mise en cache | [`volume.h`](native/include/beyond_the_stars/navigation/volume/volume.h) expose snapshot stable, révision, archive, hiérarchie et statistiques | **conserver** : fondation saine pour jobs asynchrones |
+| Ground persistant, tuilé et synchronisable | [`navigation_engine.h`](native/include/beyond_the_stars/navigation/engine/navigation_engine.h) expose stream, LOD, synchronisation et remplacement stable | **renforcer** : l'assemblage aux coutures doit devenir identique au build monolithique |
+| Engine asynchrone, prioritaire, annulable et caché | [`navigation_engine_scheduler.cpp`](native/src/navigation/engine/navigation_engine_scheduler.cpp) et [`managed_navigation_provider.cpp`](native/src/navigation/engine/managed_navigation_provider.cpp) | **conserver** : bonne couche d'orchestration, à couvrir par tests de charge |
+| invalidation locale, repath, obstacles temporaires et multi-waypoints | [`navigation_engine_world_updates.cpp`](native/src/navigation/engine/navigation_engine_world_updates.cpp) et [`navigation_engine.h`](native/include/beyond_the_stars/navigation/engine/navigation_engine.h) | **conserver le contrat**, **durcir les invariants** et les replays |
+| trajectoire Hermite adaptative, collision-checkée, longueur d'arc et courbure | [`navigation_trajectory.cpp`](native/src/navigation/trajectory/navigation_trajectory.cpp) | **généraliser** : les mathématiques sont bonnes, la dépendance exclusive à `Volume` ne l'est pas |
+| réparation locale bornée avec fallback global | [`navigation_dynamic_replanner.cpp`](native/src/navigation/pathfinding/dynamic/navigation_dynamic_replanner.cpp) | **remplacer l'algorithme interne** par une vraie recherche incrémentale si les benchmarks D* Lite/LPA* gagnent ; garder le contrat d'escalade |
+| ORCA et context steering | [`local_avoidance.cpp`](native/src/navigation/avoidance/local_avoidance.cpp) et [`context_steering.cpp`](native/src/navigation/avoidance/context_steering.cpp) | **conserver**, puis composer avec `MotionPlan` au lieu de corriger le corridor global |
+| suite de benchmarks multi-domain | [`native/benchmarks`](native/benchmarks) couvre Ground, Volume, trajectoire, streaming, Engine, avoidance et scalabilité | **refaire les scènes et seuils**, pas l'infrastructure : ajouter corpus réel, cold/warm/dirty et contrôles de résultat |
+
+Le kernel a donc une base avancée. Sa dette principale est une dette de **composition** : plusieurs
+briques correctes ne partagent pas encore le même corridor, le même plan de mouvement et les mêmes
+oracles. Ce diagnostic est préférable à une réécriture globale qui jetterait des composants valides.
+
+## Fondations mathématiques
+
+### Une fonction objectif explicite
+
+La qualité ne sera plus confondue avec la seule distance. Pour une trajectoire `r(s)` et une suite de
+transitions `a`, le planificateur minimise une fonction normalisée du type :
+
+```text
+J = wL L + wT T + wC ∫ φ(clearance(s)) ds
+  + wK ∫ κ(s)² ds + wJ ∫ ||d³r/dt³||² dt
+  + Σ transitionPenalty(a) + Σ riskPenalty(a)
+```
+
+avec contraintes dures : position dans le corridor, clearance de l'agent, collisions, pente,
+rayon de braquage, accélération et validité des actions. Les poids sont dimensionnés et regroupés
+dans un profil d'agent ; aucun poids métier ne doit rester caché dans un `.cpp`. Cela empêche un
+petit gain de distance de justifier un saut fragile, un demi-tour ou un passage sans marge.
+
+### Recherche et optimalité
+
+- A* ordonne par `f(n) = g(n) + w h(n)`. Avec `w = 1` et une heuristique admissible/consistante, la
+  recherche conserve l'optimalité sur le graphe. `w > 1` est un mode explicitement sous-optimal,
+  réservé aux profils qui acceptent ce compromis.
+- Theta* et Lazy Theta* sont pertinents dans le Volume : ils retirent la contrainte artificielle des
+  directions de la grille par des tests de ligne de vue. Lazy Theta* reporte ces tests, avantageux en
+  3D où ils sont nombreux. Ces implémentations existent déjà et doivent rester.
+- Le Ground cherche d'abord une bande de polygones adjacents. Le funnel maintient les deux chaînes
+  gauche/droite des portails et n'émet un coin que lorsque l'entonnoir s'inverse. Chaque point produit
+  doit donc appartenir à la fermeture du corridor : c'est un invariant testable, pas un effet visuel.
+- Polyanya calcule un plus court chemin euclidien optimal en ligne sur un navmesh de polygones
+  convexes. Il doit devenir un **benchmark de référence Ground** face à A* + funnel avant toute
+  adoption ; il ne remplace pas automatiquement les coûts sémantiques ni les transitions.
+- La hiérarchie réduit l'espace exploré : les portails inter-régions donnent un corridor grossier,
+  puis la recherche fine est bornée à ce corridor. HPA* publie un gain pouvant atteindre 10× dans
+  ses scènes pour des chemins à moins de 1 % de l'optimal ; ce chiffre est une piste, pas notre budget.
+- Pour un monde modifié localement, D* Lite/LPA* réutilise les valeurs de la recherche précédente.
+  Notre replanificateur actuel réutilise des points, mais pas encore l'état de recherche : il faut
+  comparer les deux sur les replays `dirty-tile`.
+
+### Corridor, courbe et commande
+
+Une courbe cubique Hermite existante suit :
+
+```text
+r(t) = (2t³-3t²+1)p0 + (t³-2t²+t)m0
+     + (-2t³+3t²)p1 + (t³-t²)m1,  t ∈ [0,1]
+```
+
+Sa courbure est `κ = ||r' × r''|| / ||r'||³`. Une enveloppe physique simple impose
+`v(s) ≤ sqrt(a_lat_max / max(κ(s), ε))`, puis une passe avant/arrière applique accélération et
+freinage. Le code calcule déjà Hermite, longueur d'arc et courbure ; il manque le contrat Ground et
+une optimisation explicite du jerk aux raccords. Une quintique minimum-jerk sera benchmarkée pour
+les agents/caméras qui en bénéficient, sans la forcer sur les transitions balistiques.
+
+Le look-ahead est continu : `s_target = clamp(s + max(d_min, v τ), 0, L)`. Le mouvement et la caméra
+ont des horizons `τ` différents, filtrés en temps et bornés par les prochains virages/actions. Il ne
+dépend jamais d'un nombre de points, puisque leur densité est un détail de tessellation.
+
+### SVO/octree et grands volumes
+
+- La mémoire doit être proportionnelle aux nœuds matérialisés, pas au volume englobant. Les masks
+  `64-bit` des feuilles et `8-bit` des enfants existants vont dans ce sens.
+- Codes de Morton + tri radix permettent de construire les feuilles et niveaux parents par plages
+  contiguës. Le full build actuel par `unordered_set` à chaque niveau est correct mais devient la cible
+  principale à remplacer par une construction triée, compacte et parallèle.
+- Les nœuds uniformes stockent une valeur de tuile et permettent de sauter les grands espaces vides
+  ou pleins. OpenVDB valide industriellement cette séparation topologie/valeur et les accessors
+  locaux cachés ; on emprunte ces principes sans importer toute la bibliothèque.
+- NanoVDB/LBVH GPU restent des expériences isolées. Les transferts, la topologie dynamique et la
+  portabilité peuvent annuler leur gain ; aucune dépendance GPU n'entre dans le kernel sans benchmark.
+
+### Triangles, terrain et robustesse numérique
+
+Pour `T` triangles et `K` tuiles, balayer chaque triangle pour chaque tuile coûte `O(TK)`. Un binning
+par AABB calcule une fois les tuiles recouvertes et vise `O(T + Σ overlaps)`, puis chaque job rasterise
+un span contigu de références. Les triangles axis-aligned de Minecraft gardent leur chemin rapide ;
+les formes générales passent par le test triangle/boîte.
+
+Les trois partitionnements du fork Ground restent des politiques mesurées : `layers` pour les petites
+tuiles dynamiques, `watershed` pour une qualité précalculée, `monotone` pour une preview très rapide.
+Recast avertit que monotone produit parfois des polygones longs et fins et donc des détours : il ne
+doit pas devenir le preset haute qualité.
+
+Les décisions topologiques critiques (orientation, croisement, triangulation, fusion de contours)
+doivent utiliser un filtre flottant rapide puis un prédicat adaptatif exact seulement près de zéro.
+Les travaux de Shewchuk montrent pourquoi un simple epsilon peut inverser une orientation et casser
+un mesh. Cette stratégie cible directement les triangles solitaires, coutures et dégénérescences sans
+faire payer l'arithmétique exacte au cas général.
+
+### Avoidance
+
+ORCA transforme chaque interaction proche en demi-plan de vitesses admissibles et choisit la vitesse
+la plus proche de la vitesse préférée par un petit programme linéaire. Le module existant est donc une
+bonne fondation locale. L'avoidance peut déformer temporairement la commande, jamais réécrire le
+corridor ; une violation durable remonte au replanificateur.
+
+## Conserver, refaire, supprimer
+
+### Conserver et consolider
+
+- `QueryOptions`/`QueryPathPolicy`, les providers, handles générationnels et snapshots immuables ;
+- A*, Theta*, Lazy Theta*, A* cinématique et la hiérarchie coarse-to-fine ;
+- Ground raster/contours/polymesh, mais derrière des stages et contrats BTS stables ;
+- masks SVO, mise à jour incrémentale, clearance cache et archive ;
+- scheduler, requêtes asynchrones, annulation, cache, LOD, multi-waypoints et obstacles temporaires ;
+- Hermite adaptatif, longueur d'arc, courbure, ORCA et context steering ;
+- ABI versionnée et accès bulk.
+
+### Refaire derrière les contrats existants
+
+1. **Ground streaming** : portails de couture N-vers-N, références stables et oracle d'équivalence
+   streamé/monolithique. La limite locale `maximumPortalsPerSeam = 2` doit disparaître ou être justifiée
+   mathématiquement et configurable.
+2. **Corridor Ground** : objet canonique `polygons + ordered portals + clearance + actions`, validé
+   avant tout funnel ou lissage.
+3. **Motion** : `TrajectoryConstraint` et `MotionPlan` multi-domain, enveloppe de vitesse, actions et
+   progression en longueur d'arc.
+4. **Replanification** : état incrémental réutilisable, invalidation par révision et preuve que le
+   suffixe conservé reste dans un corridor valide.
+5. **Full build SVO** : construction Morton/radix compacte ; garder la réparation incrémentale.
+6. **Build Ground** : binning de triangles par tuiles, buffers de travail réutilisés, tâches par
+   stage, hash stable de géométrie/configuration et publication transactionnelle.
+7. **Prédicats géométriques** : remplacer les tests topologiques sensibles à epsilon par le schéma
+   rapide + adaptatif exact.
+8. **Configuration** : migrer `maximumSubdivisionDepth`, budgets de réparation, limites de coutures,
+   batch sizes et tolerances qui influencent le produit. Garder locaux uniquement constantes
+   mathématiques, formats binaires et tailles imposées par la représentation.
+9. **Benchmarks** : scènes million-triangles, longues distances, tuiles sales, canopée, diagonales,
+   goulets, LOD et foules ; chaque run vérifie aussi la validité du résultat.
+
+### Supprimer, mais seulement après remplacement et test de non-régression
+
+- le lissage, la progression, la détection de déviation et le choix de look-ahead génériques dans
+  Minecraft lorsqu'ils seront fournis par `MotionPlan` ; Minecraft conserve uniquement actuation,
+  physique propre au jeu et présentation de caméra ;
+- toute conversion directe d'un `pathPointIndex` brut vers un index du plan simplifié ;
+- les chemins de production qui reconstruisent un Engine ou un navmesh complet par requête ; le
+  build monolithique reste toutefois comme **oracle de test**, pas comme hot path ;
+- les variantes de smoothing et de cache dupliquées entre providers après migration vers les
+  contrats communs ;
+- les packages poubelles `common`, `utils` ou `internal` transversaux. Un helper reste local ou
+  monte dans le pipeline propriétaire seulement après deux usages sémantiquement identiques ;
+- les limites arbitraires silencieuses et les fallback qui changent la qualité sans diagnostic.
+
+Rien n'est supprimé parce que son origine est externe ou parce que son fichier est ancien. On retire
+uniquement une implémentation dominée après preuve fonctionnelle, benchmark et migration de ses appels.
+Les avis de licence requis ne sont pas une dette d'architecture et ne font pas partie de ce nettoyage.
+
+## Contrat visuel
+
+| Niveau | Contenu |
+|---|---|
+| `none` | rien |
+| `low` | trajectoire finale, objectif, action active |
+| `medium` | low + corridor translucide, arcs de transition, vitesse/courbure, look-ahead |
+| `high` | medium + polymesh, portails, raw path, links acceptés/rejetés et étapes de build |
+
+Le corridor sera un ruban translucide ou l'empreinte balayée de l'agent. Les jumps seront des arcs
+physiques. Les milliers de candidats de links, triangles bruts et cellules ne seront jamais rendus en
+`medium`.
+
+## Pourquoi cette stratégie convient au projet
+
+1. Elle place chaque décision dans le kernel tout en laissant à Minecraft uniquement les faits qu'il
+   est seul à connaître : blocs, attributs physiques, touches et caméra.
+2. Elle fonctionne pour Ground, Surface et Volume sans tripler la trajectoire, le cache ou le suivi.
+3. Elle rend les optimisations sûres : chaque pipeline possède un input, un output et des oracles de
+   non-régression indépendants.
+4. Elle permet les grands mondes par suppression de travail, streaming et hiérarchie, plutôt que par
+   micro-optimisation d'un rebuild global.
+5. Elle explique les erreurs : le report peut dire si l'échec vient du snapshot, du navmesh, du
+   corridor, de la courbe, de l'action ou de l'actuation.
+6. Elle évite la dette d'intégration : ABI et Java transportent les mêmes concepts que le C++, au lieu
+   d'inventer une deuxième navigation côté hôte.
+
+La stratégie n'est considérée « parfaite pour nous » que si les preuves suivantes restent vertes.
+Une ressemblance visuelle avec Mercuna ne suffit pas.
+
+## Preuves et budgets d'acceptation
+
+### Qualité
+
+- 100 % des reports rejouables deviennent des tests déterministes ;
+- aucun saut, step, fall ou changement de domaine ne peut être ignoré par le curseur ;
+- zéro cycle de coût nul et zéro sortie du corridor validé ;
+- réduction mesurée de variation d'angle, courbure maximale, jerk et nombre d'actions ;
+- scénarios dédiés : plaine, virage étroit, escalier, jump diagonal, drop, canopée, frontières de
+  tuiles, LOD, obstacle ajouté et destination mobile.
+
+### Performance
+
+- distinguer capture, normalisation, rasterisation, régions, contours, polymesh, detail mesh, links,
+  query, corridor et motion plan ;
+- cible chaude : monde inchangé = zéro rebuild ;
+- cible dirty-tile : publication locale sous 20 ms au p95 sur la machine de référence ;
+- cible query locale : sous 2 ms au p95 ;
+- cible `MotionPlan` : sous 1 ms au p95 ;
+- la cible 250 000 triangles sous 20 ms est un objectif de pipeline mesuré, pas une promesse de cold
+  build tant que capture et construction ne sont pas séparées dans les résultats ;
+- mémoire, allocations et débit sont mesurés sur des scènes de millions de triangles streamées, pas
+  sur un unique mesh monolithique irréaliste.
+
+Chaque optimisation issue d'un flamegraph doit conserver les oracles fonctionnels et produire un
+commit `perf(flamegraph): <amélioration> <gain> and why`. Une suppression de travail est valide
+uniquement si elle retire un calcul redondant, jamais une capacité.
+
+## Ordre d'exécution
+
+1. Corriger le raccordement Ground streamé encore divergent du build monolithique.
+2. Introduire `TrajectoryConstraint` et valider les courbes Ground contre leur corridor.
+3. Créer `MotionPlan` avec spans continus et transitions explicites, puis l'exposer en C++/C ABI/Java.
+4. Faire posséder automatiquement le plan par Engine et supprimer le lissage générique de Minecraft.
+5. Ajouter progression en longueur d'arc, look-ahead temporel et validation d'atterrissage.
+6. Implémenter le corridor-ribbon et les vues sémantiques de debug.
+7. Migrer physiquement les modules vers les cinq packages, une frontière et un commit à la fois.
+8. Reprendre les flamegraphs et optimiser chaque pipeline jusqu'aux budgets mesurés.
+
+## Corpus de référence
+
+Ce corpus privilégie les documentations des produits et les publications originales. Une technique
+n'entre pas dans BeyondTheStars parce qu'elle est connue : elle entre si elle gagne sur nos scènes,
+respecte nos invariants et reste portable.
+
+### Middlewares et moteurs
+
+- Mercuna : [Ground Navigation Features](https://mercuna.com/ground-navigation/features/),
+  [Ground UE User Guide](https://mercuna.com/documentation/ground-nav-ue4-user-guide/),
+  [3D UE User Guide](https://mercuna.com/documentation/unreal-user-guide/),
+  [Any Surface UE User Guide](https://mercuna.com/documentation/any-surface-navigation-ue-user-guide/),
+  [3D Navigation Features](https://mercuna.com/3d-navigation/features/).
+- Recast/Detour : [architecture, corridor et string-pulling](https://recastnav.com/md_Docs_2__1__Introduction.html),
+  [navmeshes tuilés](https://recastnav.com/),
+  [comparaison watershed/monotone/layers dans le code officiel](https://github.com/recastnavigation/recastnavigation/blob/main/RecastDemo/Source/Sample_SoloMesh.cpp).
+- Unity : [mise à jour asynchrone, hash des sources et rebuild incrémental](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/AI.NavMeshBuilder.UpdateNavMeshDataAsync.html).
+- Unreal Engine : [Navigation System](https://dev.epicgames.com/documentation/en-us/unreal-engine/navigation-system-in-unreal-engine).
+
+### Recherche de chemin et réparation
+
+- Hart, Nilsson, Raphael : [A Formal Basis for the Heuristic Determination of Minimum Cost Paths](https://ai.stanford.edu/~nilsson/OnlinePubs-Nils/PublishedPapers/astar.pdf).
+- Nash, Daniel, Koenig, Felner : [Theta*: Any-Angle Path Planning on Grids](https://ocs.aaai.org/Library/AAAI/2007/aaai07-187.php).
+- Nash, Koenig, Tovey : [Lazy Theta* en 3D](https://ojs.aaai.org/index.php/SOCS/article/view/18152).
+- Botea, Müller, Schaeffer : [Near Optimal Hierarchical Path-Finding](https://webdocs.cs.ualberta.ca/~mmueller/ps/2004/hpastar.pdf).
+- Koenig, Likhachev : [D* Lite](https://aaai.org/papers/00476-aaai02-072-d-lite/).
+- Cui, Harabor, Grastien : [Polyanya, chemin euclidien optimal sur navmesh](https://www.ijcai.org/proceedings/2017/70).
+
+### Volumes, index spatiaux et millions de triangles
+
+- Laine, Karras : [Efficient Sparse Voxel Octrees](https://research.nvidia.com/publication/2010-02_efficient-sparse-voxel-octrees)
+  et [rapport technique étendu](https://research.nvidia.com/sites/default/files/pubs/2010-02_Efficient-Sparse-Voxel/laine2010tr1_paper.pdf).
+- Karras : [construction parallèle de BVH, octrees et k-d trees](https://research.nvidia.com/publication/2012-06_maximizing-parallelism-construction-bvhs-octrees-and-k-d-trees).
+- OpenVDB : [structure sparse hiérarchique](https://www.openvdb.org/about/) et
+  [topologie, tiles, voxels et accessors](https://www.openvdb.org/documentation/doxygen/overview.html).
+- Intel Embree : [kernels géométriques CPU](https://www.embree.org/), utilisés uniquement comme
+  candidat/référence de benchmark avant toute dépendance.
+- NVIDIA OptiX : [build, update et compaction des structures d'accélération](https://raytracing-docs.nvidia.com/optix9/api/group__optix__host__api__acceleration__structures.html),
+  candidat GPU volontairement différé.
+
+### Géométrie, mouvement et avoidance
+
+- Shewchuk : [prédicats géométriques adaptatifs robustes](https://people.eecs.berkeley.edu/~jrs/papers/robust-predicates.pdf).
+- Flash, Hogan : [minimum jerk](https://pubmed.ncbi.nlm.nih.gov/4020415/).
+- van den Berg et al. : [Optimal Reciprocal Collision Avoidance](https://gamma-web.iacs.umd.edu/ORCA/).
+
+## Règle de mise à jour de ce document
+
+Chaque changement de stratégie doit renseigner : source ou hypothèse, invariant protégé, scène de
+benchmark, baseline, mesure après changement et décision `adopter/rejeter`. Les chiffres Mercuna non
+publiés ne peuvent jamais servir de baseline ; seules nos mesures reproductibles le peuvent.

@@ -1,7 +1,7 @@
 # Native architecture
 
 The target five-package pipeline and the migration rules for high-quality routes are specified in
-[`navigation_quality_pipeline.md`](navigation_quality_pipeline.md). The compiled modules below are
+[`strat.md`](../strat.md). The compiled modules below are
 the current physical dependency graph; they will converge toward those five ownership boundaries
 without a flag-day rewrite.
 
