@@ -139,6 +139,27 @@ int main() {
     ok &= require(transactionalPlanner.providerIds().size() == 2,
                   "a graph transaction must atomically publish all enclosed mutations");
 
+    NavigationTransitionGenerationSettings boundedGeneration;
+    boundedGeneration.maximumGap = 100.0F;
+    boundedGeneration.maximumProviderPairs = 2;
+    boundedGeneration.validateEndpoints = false;
+    MultiDomainPlanner boundedPlanner(boundedGeneration);
+    {
+        auto transaction = boundedPlanner.beginGraphTransaction();
+        for (std::uint64_t index = 0; index < 4; ++index) {
+            const float origin = static_cast<float>(index) * 2.0F;
+            static_cast<void>(boundedPlanner.registerProvider(std::make_shared<BoxProvider>(
+                navigation_domains::ground,
+                Aabb{{origin, 0.0F, 0.0F}, {origin + 1.0F, 1.0F, 1.0F}},
+                index + 10,
+                1,
+                1.0F)));
+        }
+    }
+    const auto boundedReport = boundedPlanner.lastAutomaticTransitionReport();
+    ok &= require(boundedReport.consideredProviderPairs == 2 && boundedReport.pairBudgetExhausted,
+                  "one graph transaction must consume one global automatic-transition budget");
+
     MultiDomainPlanner planner;
     const auto ground = planner.registerProvider(
         std::make_shared<BoxProvider>(navigation_domains::ground,

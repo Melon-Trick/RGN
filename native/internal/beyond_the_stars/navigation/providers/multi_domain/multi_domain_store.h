@@ -6,6 +6,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <unordered_map>
 #include <vector>
 
 namespace beyond_the_stars::multi_domain_detail {
@@ -45,6 +46,7 @@ private:
 
     mutable std::mutex mutex_;
     std::vector<ProviderEntry> providers_;
+    std::unordered_map<NavProviderId, std::size_t> providerIndex_;
     std::vector<NavDomainTransition> transitions_;
     foundation_detail::AtomicSharedPtr<const MultiDomainGraph> graph_;
     NavProviderId nextProviderId_{1};

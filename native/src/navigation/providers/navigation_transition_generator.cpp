@@ -7,7 +7,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-#include <optional>
+#include <span>
+#include <unordered_set>
 #include <vector>
 
 namespace beyond_the_stars {
@@ -48,21 +49,27 @@ NavigationTransitionGenerationReport
 generateTransitions(MultiDomainPlanner& planner,
                     const NavigationTransitionGenerationSettings& settings,
                     const QueryOptions& validationOptions,
-                    std::optional<NavProviderId> requiredProvider) {
+                    std::span<const NavProviderId> requiredProviders) {
     NavigationTransitionGenerationReport report;
     if (!settings.valid() || !validationOptions.valid())
         return report;
 
     const auto ids = planner.providerIds();
-    if (requiredProvider && std::ranges::find(ids, *requiredProvider) == ids.end()) {
-        ++report.rejectedByValidation;
-        return report;
+    std::unordered_set<NavProviderId> required;
+    required.reserve(requiredProviders.size());
+    for (const NavProviderId provider : requiredProviders) {
+        if (std::ranges::find(ids, provider) == ids.end()) {
+            ++report.rejectedByValidation;
+            return report;
+        }
+        required.insert(provider);
     }
+    const bool filterProviders = !required.empty() && required.size() != ids.size();
     auto knownTransitions = planner.transitions();
     for (std::size_t firstIndex = 0; firstIndex < ids.size(); ++firstIndex) {
         for (std::size_t secondIndex = firstIndex + 1; secondIndex < ids.size(); ++secondIndex) {
-            if (requiredProvider && ids[firstIndex] != *requiredProvider
-                && ids[secondIndex] != *requiredProvider)
+            if (filterProviders && !required.contains(ids[firstIndex])
+                && !required.contains(ids[secondIndex]))
                 continue;
             if (report.consideredProviderPairs >= settings.maximumProviderPairs) {
                 report.pairBudgetExhausted = true;
@@ -154,7 +161,7 @@ NavigationTransitionGenerationReport
 NavigationTransitionGenerator::generate(MultiDomainPlanner& planner,
                                         const NavigationTransitionGenerationSettings& settings,
                                         const QueryOptions& validationOptions) {
-    return generateTransitions(planner, settings, validationOptions, std::nullopt);
+    return generateTransitions(planner, settings, validationOptions, {});
 }
 
 NavigationTransitionGenerationReport NavigationTransitionGenerator::generateForProvider(
@@ -162,7 +169,15 @@ NavigationTransitionGenerationReport NavigationTransitionGenerator::generateForP
     NavProviderId provider,
     const NavigationTransitionGenerationSettings& settings,
     const QueryOptions& validationOptions) {
-    return generateTransitions(planner, settings, validationOptions, provider);
+    return generateTransitions(planner, settings, validationOptions, std::span{&provider, 1U});
+}
+
+NavigationTransitionGenerationReport NavigationTransitionGenerator::generateForProviders(
+    MultiDomainPlanner& planner,
+    std::span<const NavProviderId> providers,
+    const NavigationTransitionGenerationSettings& settings,
+    const QueryOptions& validationOptions) {
+    return generateTransitions(planner, settings, validationOptions, providers);
 }
 
 } // namespace beyond_the_stars

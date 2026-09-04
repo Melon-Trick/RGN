@@ -42,6 +42,7 @@ MultiDomainStore::registerProvider(std::shared_ptr<const INavigationProvider> pr
         return std::nullopt;
     const NavProviderId id = nextProviderId_++;
     providers_.push_back({id, std::move(providerValue)});
+    providerIndex_.emplace(id, providers_.size() - 1U);
     publishOrDefer();
     return id;
 }
@@ -52,12 +53,11 @@ bool MultiDomainStore::replaceProvider(NavProviderId id,
         || !providerValue->bounds().valid())
         return false;
     std::lock_guard lock(mutex_);
-    const auto found = std::find_if(providers_.begin(),
-                                    providers_.end(),
-                                    [id](const ProviderEntry& entry) { return entry.id == id; });
-    if (found == providers_.end() || found->provider->domain() != providerValue->domain())
+    const auto indexed = providerIndex_.find(id);
+    if (indexed == providerIndex_.end()
+        || providers_[indexed->second].provider->domain() != providerValue->domain())
         return false;
-    found->provider = std::move(providerValue);
+    providers_[indexed->second].provider = std::move(providerValue);
     std::erase_if(transitions_, [&](const NavDomainTransition& transition) {
         return (transition.fromProvider == id || transition.toProvider == id)
                && !transitionEndpointsValid(transition);
@@ -68,10 +68,14 @@ bool MultiDomainStore::replaceProvider(NavProviderId id,
 
 bool MultiDomainStore::unregisterProvider(NavProviderId id) {
     std::lock_guard lock(mutex_);
-    const std::size_t previous = providers_.size();
-    std::erase_if(providers_, [id](const ProviderEntry& entry) { return entry.id == id; });
-    if (providers_.size() == previous)
+    const auto indexed = providerIndex_.find(id);
+    if (indexed == providerIndex_.end())
         return false;
+    const std::size_t removedIndex = indexed->second;
+    providers_.erase(providers_.begin() + static_cast<std::ptrdiff_t>(removedIndex));
+    providerIndex_.erase(indexed);
+    for (std::size_t index = removedIndex; index < providers_.size(); ++index)
+        providerIndex_[providers_[index].id] = index;
     std::erase_if(transitions_, [id](const NavDomainTransition& transition) {
         return transition.fromProvider == id || transition.toProvider == id;
     });
@@ -104,10 +108,8 @@ std::vector<NavProviderId> MultiDomainStore::currentProviderIds() const {
 
 std::shared_ptr<const INavigationProvider>
 MultiDomainStore::providerUnlocked(NavProviderId id) const {
-    const auto found = std::find_if(providers_.begin(),
-                                    providers_.end(),
-                                    [id](const ProviderEntry& entry) { return entry.id == id; });
-    return found == providers_.end() ? nullptr : found->provider;
+    const auto found = providerIndex_.find(id);
+    return found == providerIndex_.end() ? nullptr : providers_[found->second].provider;
 }
 
 bool MultiDomainStore::transitionEndpointsValid(const NavDomainTransition& transition) const {
@@ -167,6 +169,7 @@ std::vector<NavDomainTransition> MultiDomainStore::currentTransitions() const {
 void MultiDomainStore::clear() {
     std::lock_guard lock(mutex_);
     providers_.clear();
+    providerIndex_.clear();
     transitions_.clear();
     publishOrDefer();
 }

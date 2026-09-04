@@ -109,25 +109,11 @@ void MultiDomainPlanner::commitTransaction() {
     if (--implementation_->transactionDepth == 0) {
         if (!implementation_->transitionDirtyProviders.empty()
             && implementation_->automaticTransitions) {
-            NavigationTransitionGenerationReport combined;
-            for (const NavProviderId provider : implementation_->transitionDirtyProviders) {
-                NavigationTransitionGenerationReport report =
-                    NavigationTransitionGenerator::generateForProvider(
-                        *this, provider, *implementation_->automaticTransitions);
-                combined.consideredProviderPairs += report.consideredProviderPairs;
-                combined.rejectedByDistance += report.rejectedByDistance;
-                combined.rejectedByValidation += report.rejectedByValidation;
-                combined.rejectedByDomain += report.rejectedByDomain;
-                combined.duplicateTransitions += report.duplicateTransitions;
-                combined.pairBudgetExhausted =
-                    combined.pairBudgetExhausted || report.pairBudgetExhausted;
-                combined.transitionBudgetExhausted =
-                    combined.transitionBudgetExhausted || report.transitionBudgetExhausted;
-                combined.generatedTransitions.insert(combined.generatedTransitions.end(),
-                                                     report.generatedTransitions.begin(),
-                                                     report.generatedTransitions.end());
-            }
-            implementation_->lastGenerationReport = std::move(combined);
+            implementation_->lastGenerationReport =
+                NavigationTransitionGenerator::generateForProviders(
+                    *this,
+                    implementation_->transitionDirtyProviders,
+                    *implementation_->automaticTransitions);
             for (const NavTransitionId id :
                  implementation_->lastGenerationReport.generatedTransitions)
                 implementation_->generatedTransitions.insert(id);

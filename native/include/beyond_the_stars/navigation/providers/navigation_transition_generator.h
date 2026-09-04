@@ -4,6 +4,7 @@
 #include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
 
 #include <cstddef>
+#include <span>
 #include <vector>
 
 namespace beyond_the_stars {
@@ -55,6 +56,13 @@ public:
                         NavProviderId provider,
                         const NavigationTransitionGenerationSettings& settings = {},
                         const QueryOptions& validationOptions = {});
+
+    /// Generates every connection incident to at least one provider in a single global budget.
+    [[nodiscard]] static NavigationTransitionGenerationReport
+    generateForProviders(MultiDomainPlanner& planner,
+                         std::span<const NavProviderId> providers,
+                         const NavigationTransitionGenerationSettings& settings = {},
+                         const QueryOptions& validationOptions = {});
 };
 
 } // namespace beyond_the_stars
