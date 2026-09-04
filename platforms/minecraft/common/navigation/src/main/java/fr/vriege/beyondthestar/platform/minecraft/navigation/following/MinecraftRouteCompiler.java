@@ -30,11 +30,19 @@ public final class MinecraftRouteCompiler {
         Objects.requireNonNull(points, "points");
         Objects.requireNonNull(capabilities, "capabilities");
         List<MovementRoutePoint> route = toMovementRoute(points, agentRadius);
-        MovementExecutionPlan plan = MovementExecutionPlan.compileRoute(
+        MovementExecutionPlan plan = compileRoute(route, capabilities);
+        return new CompiledRoute(route, plan);
+    }
+
+    /** Compiles an already converted host route through the canonical Minecraft primitives. */
+    public static MovementExecutionPlan compileRoute(
+            List<MovementRoutePoint> route, PlayerMovementCapabilities capabilities) {
+        Objects.requireNonNull(route, "route");
+        Objects.requireNonNull(capabilities, "capabilities");
+        return MovementExecutionPlan.compileRoute(
                 route,
                 MovementPrimitiveRegistry.vanillaGround(),
                 new MovementContext(MovementPhysics.from(capabilities)));
-        return new CompiledRoute(route, plan);
     }
 
     /** Converts a native route to the host coordinate system without changing its topology. */

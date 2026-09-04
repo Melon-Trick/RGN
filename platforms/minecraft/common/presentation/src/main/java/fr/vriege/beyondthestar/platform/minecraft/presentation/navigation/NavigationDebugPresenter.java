@@ -213,13 +213,18 @@ public final class NavigationDebugPresenter implements PlatformModule {
         if (status.target() != null) {
             scene.marker(status.target(), GOAL_COLOR, 0.55F, 2.5F, WorldRenderDepth.ALWAYS_ON_TOP);
         }
-        scene.polyline(route, PATH_COLOR, 3.0F, WorldRenderDepth.DEPTH_TESTED);
+        if (!level.includes(NavigationDebugLevel.MEDIUM) || executionSegments.isEmpty()) {
+            scene.polyline(route, PATH_COLOR, 3.0F, WorldRenderDepth.DEPTH_TESTED);
+        }
         if (level.includes(NavigationDebugLevel.MEDIUM)) {
             for (MovementPlanSegment segment : executionSegments) {
                 appendExecutionSegment(scene, segment);
             }
             appendMovementGuidance(scene);
             appendQueryDiagnostics(scene, level == NavigationDebugLevel.HIGH);
+            if (level == NavigationDebugLevel.HIGH) {
+                scene.polyline(route, PATH_COLOR, 1.0F, WorldRenderDepth.DEPTH_TESTED);
+            }
         }
         return cache(scene.build());
     }

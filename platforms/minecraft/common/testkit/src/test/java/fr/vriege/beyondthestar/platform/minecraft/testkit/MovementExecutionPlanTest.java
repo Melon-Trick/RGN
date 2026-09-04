@@ -60,13 +60,13 @@ final class MovementExecutionPlanTest {
     void projectsBackToTheRouteBeforeSelectingTheNextSegment() {
         MovementExecutionPlan plan = compile(List.of(point(0.0, 0.0), point(1.0, 0.0), point(2.0, 0.0)));
 
-        MovementExecutionPlan.Guidance first = plan.guide(new WorldVector(0.2, 0.0, 0.4), 1L);
+        MovementExecutionPlan.Guidance first = plan.guide(new WorldVector(0.2, 0.0, 0.4));
         assertEquals(0, first.segmentIndex());
         assertEquals(new WorldVector(1.0, 0.0, 0.0), first.target());
         assertEquals(new WorldVector(0.2, 0.0, 0.0), first.projection());
         assertEquals(0.4, first.crossTrackError(), 1.0E-9);
 
-        MovementExecutionPlan.Guidance second = plan.guide(new WorldVector(0.9, 0.0, 0.1), 2L);
+        MovementExecutionPlan.Guidance second = plan.guide(new WorldVector(0.9, 0.0, 0.1));
         assertEquals(1, second.segmentIndex());
         assertEquals(new WorldVector(2.0, 0.0, 0.0), second.target());
     }
@@ -78,7 +78,7 @@ final class MovementExecutionPlanTest {
                 REGISTRY,
                 CONTEXT);
 
-        MovementExecutionPlan.Guidance guidance = plan.guide(new WorldVector(0.2, 0.0, 0.0), 1L);
+        MovementExecutionPlan.Guidance guidance = plan.guide(new WorldVector(0.2, 0.0, 0.0));
 
         assertEquals(new WorldVector(1.45, 0.0, 0.0), guidance.target());
     }
@@ -90,7 +90,7 @@ final class MovementExecutionPlanTest {
                 REGISTRY,
                 CONTEXT);
 
-        MovementExecutionPlan.Guidance guidance = plan.guide(new WorldVector(0.2, 0.0, 0.0), 1L);
+        MovementExecutionPlan.Guidance guidance = plan.guide(new WorldVector(0.2, 0.0, 0.0));
 
         assertEquals(new WorldVector(1.0, 0.0, 0.0), guidance.target());
     }
@@ -106,7 +106,7 @@ final class MovementExecutionPlanTest {
                 REGISTRY,
                 CONTEXT);
 
-        MovementExecutionPlan.Guidance guidance = plan.guide(new WorldVector(0.2, 0.0, 0.0), 1L);
+        MovementExecutionPlan.Guidance guidance = plan.guide(new WorldVector(0.2, 0.0, 0.0));
 
         assertEquals(new WorldVector(1.0, 0.0, 0.0), guidance.target());
     }
@@ -148,7 +148,7 @@ final class MovementExecutionPlanTest {
                 REGISTRY,
                 CONTEXT);
 
-        MovementExecutionPlan.Guidance guidance = plan.guide(new WorldVector(0.1, 0.0, 0.0), 1L);
+        MovementExecutionPlan.Guidance guidance = plan.guide(new WorldVector(0.1, 0.0, 0.0));
 
         assertEquals(MovementMode.JUMP, guidance.evaluation().mode());
         assertEquals(new WorldVector(1.0, 1.0, 0.0), guidance.target());
@@ -165,10 +165,47 @@ final class MovementExecutionPlanTest {
                 REGISTRY,
                 CONTEXT);
 
-        MovementExecutionPlan.Guidance guidance = plan.guide(new WorldVector(0.9, 0.0, 0.0), 2L);
+        MovementExecutionPlan.Guidance guidance = plan.guide(new WorldVector(0.9, 0.0, 0.0));
 
         assertEquals(MovementMode.JUMP, guidance.evaluation().mode());
         assertEquals(new WorldVector(2.0, 1.0, 0.0), guidance.target());
+    }
+
+    @Test
+    void removesAClosedWalkLoopBeforeCompilingSegments() {
+        MovementExecutionPlan plan = MovementExecutionPlan.compileRoute(
+                List.of(
+                        corridorPoint(0.0, 0.0, 2.0),
+                        corridorPoint(1.0, 0.0, 2.0),
+                        corridorPoint(2.0, 0.0, 2.0),
+                        corridorPoint(3.0, 0.0, 2.0),
+                        corridorPoint(2.0, 0.0, 2.0),
+                        corridorPoint(1.0, 0.0, 2.0),
+                        corridorPoint(0.0, 0.0, 2.0),
+                        corridorPoint(4.0, 0.0, 2.0)),
+                REGISTRY,
+                CONTEXT);
+
+        assertEquals(1, plan.segments().size());
+        assertEquals(new WorldVector(4.0, 0.0, 0.0), plan.segments().getFirst().to());
+    }
+
+    @Test
+    void localProjectionCannotSkipAnUnreachedJump() {
+        MovementExecutionPlan plan = MovementExecutionPlan.compileRoute(
+                List.of(
+                        richPoint(0.0, 0.0, 2.0),
+                        richPoint(1.0, 0.0, 2.0),
+                        richPoint(2.0, 1.0, 2.0),
+                        richPoint(3.0, 1.0, 2.0),
+                        richPoint(4.0, 2.0, 2.0)),
+                REGISTRY,
+                CONTEXT);
+
+        MovementExecutionPlan.Guidance guidance = plan.guide(new WorldVector(0.5, 0.0, 0.0));
+
+        assertEquals(MovementMode.WALK, guidance.evaluation().mode());
+        assertEquals(0, guidance.segmentIndex());
     }
 
     private static MovementExecutionPlan compile(List<WorldVector> route) {

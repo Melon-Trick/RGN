@@ -5,23 +5,21 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementPlan
 import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementRoutePoint;
 import fr.vriege.beyondthestar.platform.minecraft.contract.world.WorldVector;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /** Stateful projection and primitive selection for one immutable host route. */
 public final class MovementExecutionPlan {
-    private static final int MAXIMUM_PROJECTION_LOOKAHEAD = 8;
-    private static final double SEGMENT_ADVANCE_FRACTION = 0.8;
     private static final double DUPLICATE_EPSILON_SQUARED = 1.0E-10;
-    private static final double CONTINUOUS_LOOKAHEAD = 1.25;
-    private static final double CORRIDOR_VALIDATION_SPACING = 0.1;
-    private static final double CORRIDOR_SAFETY_MARGIN = 0.1;
 
     private final List<WorldVector> points;
     private final List<MovementRoutePoint> routePoints;
     private final List<MovementEvaluation> evaluations;
     private final List<MovementPlanSegment> segments;
     private final double corridorTolerance;
+    private final MovementExecutionPolicy policy;
     private int cursor;
 
     private MovementExecutionPlan(
@@ -29,35 +27,57 @@ public final class MovementExecutionPlan {
             List<MovementRoutePoint> routePoints,
             List<MovementEvaluation> evaluations,
             List<MovementPlanSegment> segments,
-            double corridorTolerance) {
+            double corridorTolerance,
+            MovementExecutionPolicy policy) {
         this.points = points;
         this.routePoints = routePoints;
         this.evaluations = evaluations;
         this.segments = segments;
         this.corridorTolerance = corridorTolerance;
+        this.policy = policy;
     }
 
     /** Compiles every directed edge through the supplied primitive registry. */
     public static MovementExecutionPlan compile(
             List<WorldVector> route, MovementPrimitiveRegistry registry, MovementContext context) {
+        return compile(route, registry, context, MovementExecutionPolicy.defaults());
+    }
+
+    /** Compiles a geometric route with an explicit execution policy. */
+    public static MovementExecutionPlan compile(
+            List<WorldVector> route,
+            MovementPrimitiveRegistry registry,
+            MovementContext context,
+            MovementExecutionPolicy policy) {
         Objects.requireNonNull(route, "route");
         return compileRoute(
                 route.stream()
                         .map(point -> new MovementRoutePoint(point, 0.0, 0.0))
                         .toList(),
                 registry,
-                context);
+                context,
+                policy);
     }
 
     /** Compiles native route metadata and every directed edge through the primitive registry. */
     public static MovementExecutionPlan compileRoute(
             List<MovementRoutePoint> route, MovementPrimitiveRegistry registry, MovementContext context) {
+        return compileRoute(route, registry, context, MovementExecutionPolicy.defaults());
+    }
+
+    /** Compiles native route metadata with an explicit execution policy. */
+    public static MovementExecutionPlan compileRoute(
+            List<MovementRoutePoint> route,
+            MovementPrimitiveRegistry registry,
+            MovementContext context,
+            MovementExecutionPolicy policy) {
         Objects.requireNonNull(route, "route");
         Objects.requireNonNull(registry, "registry");
         Objects.requireNonNull(context, "context");
+        Objects.requireNonNull(policy, "policy");
 
-        List<MovementRoutePoint> routePoints = removeConsecutiveDuplicates(route);
-        routePoints = simplifyWalkCorridors(routePoints, registry, context);
+        List<MovementRoutePoint> routePoints = removeClosedLoops(route);
+        routePoints = simplifyWalkCorridors(routePoints, registry, context, policy);
         List<WorldVector> points =
                 routePoints.stream().map(MovementRoutePoint::position).toList();
         if (points.size() < 2) {
@@ -77,7 +97,8 @@ public final class MovementExecutionPlan {
                 List.copyOf(routePoints),
                 List.copyOf(evaluations),
                 List.copyOf(segments),
-                context.physics().corridorTolerance());
+                context.physics().corridorTolerance(),
+                policy);
     }
 
     public List<MovementPlanSegment> segments() {
@@ -85,16 +106,11 @@ public final class MovementExecutionPlan {
     }
 
     /** Projects the player onto a monotonic local route window and selects its immediate target. */
-    public Guidance guide(WorldVector position, long hintedPathPointIndex) {
+    public Guidance guide(WorldVector position) {
         Objects.requireNonNull(position, "position");
-        if (hintedPathPointIndex < 0L) {
-            throw new IllegalArgumentException("hintedPathPointIndex must not be negative");
-        }
         int finalSegment = evaluations.size() - 1;
         int searchStart = Math.max(0, cursor - 1);
-        int hintedSegment = (int) Math.min((long) finalSegment, hintedPathPointIndex);
-        int boundedHint = Math.min(cursor + MAXIMUM_PROJECTION_LOOKAHEAD, hintedSegment);
-        int searchEnd = Math.min(finalSegment, Math.max(cursor + 2, boundedHint));
+        int searchEnd = projectionSearchEnd(finalSegment);
 
         SegmentProjection closest = null;
         for (int index = searchStart; index <= searchEnd; ++index) {
@@ -108,7 +124,7 @@ public final class MovementExecutionPlan {
         }
         cursor = Math.max(cursor, closest.segmentIndex());
         SegmentProjection projection = project(position, cursor);
-        if (projection.fraction() >= SEGMENT_ADVANCE_FRACTION && cursor < finalSegment) {
+        if (projection.fraction() >= policy.segmentAdvanceFraction() && cursor < finalSegment) {
             ++cursor;
             projection = project(position, cursor);
         }
@@ -143,7 +159,7 @@ public final class MovementExecutionPlan {
             return points.get(cursor + 1);
         }
         WorldVector candidate = projection.position();
-        double remaining = CONTINUOUS_LOOKAHEAD;
+        double remaining = policy.continuousLookAheadDistance();
         int segment = cursor;
         double fraction = projection.fraction();
         while (segment < evaluations.size() && evaluations.get(segment).mode() == MovementMode.WALK) {
@@ -165,17 +181,18 @@ public final class MovementExecutionPlan {
 
     private boolean chordInsideCorridor(WorldVector start, WorldVector end) {
         return chordInsideCorridor(
-                routePoints,
-                start,
-                end,
-                Math.max(0, cursor - 1),
-                Math.min(routePoints.size() - 2, cursor + MAXIMUM_PROJECTION_LOOKAHEAD));
+                routePoints, start, end, Math.max(0, cursor - 1), projectionSearchEnd(evaluations.size() - 1), policy);
     }
 
     private static boolean chordInsideCorridor(
-            List<MovementRoutePoint> corridor, WorldVector start, WorldVector end, int firstSegment, int lastSegment) {
+            List<MovementRoutePoint> corridor,
+            WorldVector start,
+            WorldVector end,
+            int firstSegment,
+            int lastSegment,
+            MovementExecutionPolicy policy) {
         double length = Math.sqrt(end.subtract(start).lengthSquared());
-        int sampleCount = Math.max(1, (int) Math.ceil(length / CORRIDOR_VALIDATION_SPACING));
+        int sampleCount = Math.max(1, (int) Math.ceil(length / policy.corridorValidationSpacing()));
         for (int sample = 0; sample <= sampleCount; ++sample) {
             double fraction = (double) sample / (double) sampleCount;
             WorldVector point = start.add(end.subtract(start).multiply(fraction));
@@ -183,7 +200,7 @@ public final class MovementExecutionPlan {
             for (int index = firstSegment; index <= lastSegment; ++index) {
                 MovementRoutePoint from = corridor.get(index);
                 MovementRoutePoint to = corridor.get(index + 1);
-                double radius = Math.min(from.availableRadius(), to.availableRadius()) - CORRIDOR_SAFETY_MARGIN;
+                double radius = Math.min(from.availableRadius(), to.availableRadius()) - policy.corridorSafetyMargin();
                 if (radius > 0.0
                         && horizontalDistanceSquaredToSegment(point, from.position(), to.position())
                                 <= radius * radius) {
@@ -204,7 +221,10 @@ public final class MovementExecutionPlan {
      * immutable barriers: Minecraft must still execute every semantic transition explicitly.
      */
     private static List<MovementRoutePoint> simplifyWalkCorridors(
-            List<MovementRoutePoint> route, MovementPrimitiveRegistry registry, MovementContext context) {
+            List<MovementRoutePoint> route,
+            MovementPrimitiveRegistry registry,
+            MovementContext context,
+            MovementExecutionPolicy policy) {
         if (route.size() < 3) {
             return route;
         }
@@ -215,19 +235,25 @@ public final class MovementExecutionPlan {
         simplified.add(route.getFirst());
         while (anchor + 1 < route.size()) {
             int selected = anchor + 1;
-            int candidateLimit = Math.min(route.size() - 1, anchor + MAXIMUM_PROJECTION_LOOKAHEAD);
+            int candidateLimit = anchor + 1;
+            while (candidateLimit < route.size() - 1
+                    && originalEvaluations.get(candidateLimit).mode() == MovementMode.WALK) {
+                ++candidateLimit;
+            }
             for (int candidate = candidateLimit; candidate >= anchor + 2; --candidate) {
                 if (!walkOnly(originalEvaluations, anchor, candidate)) {
                     continue;
                 }
-                MovementSegment direct = new MovementSegment(
-                        anchor,
-                        route.get(anchor).position(),
-                        route.get(candidate).position());
+                WorldVector from = route.get(anchor).position();
+                WorldVector to = route.get(candidate).position();
+                if (to.subtract(from).lengthSquared() <= DUPLICATE_EPSILON_SQUARED) {
+                    continue;
+                }
+                MovementSegment direct = new MovementSegment(anchor, from, to);
                 boolean walkable = registry.evaluate(context, direct)
                         .map(evaluation -> evaluation.mode() == MovementMode.WALK)
                         .orElse(false);
-                if (walkable && chordInsideCorridor(route, direct.from(), direct.to(), anchor, candidate - 1)) {
+                if (walkable && chordInsideCorridor(route, direct.from(), direct.to(), anchor, candidate - 1, policy)) {
                     selected = candidate;
                     break;
                 }
@@ -235,7 +261,7 @@ public final class MovementExecutionPlan {
             simplified.add(route.get(selected));
             anchor = selected;
         }
-        return removeConsecutiveDuplicates(simplified);
+        return removeClosedLoops(simplified);
     }
 
     private static List<MovementEvaluation> classify(
@@ -300,15 +326,42 @@ public final class MovementExecutionPlan {
                 segmentIndex, fraction, projected, position.subtract(projected).lengthSquared());
     }
 
-    private static List<MovementRoutePoint> removeConsecutiveDuplicates(List<MovementRoutePoint> route) {
+    private int projectionSearchEnd(int finalSegment) {
+        int searchEnd = cursor;
+        double traversed = 0.0;
+        while (searchEnd < finalSegment
+                && evaluations.get(searchEnd).mode() == MovementMode.WALK
+                && evaluations.get(searchEnd + 1).mode() == MovementMode.WALK) {
+            traversed += Math.sqrt(
+                    points.get(searchEnd + 1).subtract(points.get(searchEnd)).lengthSquared());
+            if (traversed > policy.projectionLookAheadDistance()) {
+                break;
+            }
+            ++searchEnd;
+        }
+        return searchEnd;
+    }
+
+    /** Removes zero-net cycles before segment classification and transition-aware smoothing. */
+    private static List<MovementRoutePoint> removeClosedLoops(List<MovementRoutePoint> route) {
         List<MovementRoutePoint> result = new ArrayList<>(route.size());
+        Map<WorldVector, Integer> positions = new HashMap<>(route.size());
         for (MovementRoutePoint point : route) {
             Objects.requireNonNull(point, "route point");
-            if (result.isEmpty()
-                    || point.position().subtract(result.getLast().position()).lengthSquared()
-                            > DUPLICATE_EPSILON_SQUARED) {
-                result.add(point);
+            if (!result.isEmpty()
+                    && point.position().subtract(result.getLast().position()).lengthSquared()
+                            <= DUPLICATE_EPSILON_SQUARED) {
+                continue;
             }
+            Integer loopStart = positions.get(point.position());
+            if (loopStart != null) {
+                while (result.size() > loopStart + 1) {
+                    positions.remove(result.removeLast().position());
+                }
+                continue;
+            }
+            positions.put(point.position(), result.size());
+            result.add(point);
         }
         return result;
     }

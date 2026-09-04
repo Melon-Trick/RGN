@@ -393,6 +393,10 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                     movementRoute.stream().map(MovementRoutePoint::position).toList();
             publisher.publish(new NavigationRouteEvent(event.sequence(), activeRequest, route, activeSegmentFinal));
             if (requestMode == NavigationRequestMode.PREVIEW) {
+                List<MovementPlanSegment> previewSegments = MinecraftRouteCompiler.compileRoute(
+                                movementRoute, latestFrame.movementCapabilities())
+                        .segments();
+                publisher.publish(new NavigationExecutionPlanEvent(event.sequence(), activeRequest, previewSegments));
                 movement.clear();
                 update(
                         publisher,

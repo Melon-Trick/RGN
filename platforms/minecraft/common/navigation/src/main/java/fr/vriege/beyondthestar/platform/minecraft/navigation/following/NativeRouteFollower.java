@@ -176,7 +176,7 @@ public final class NativeRouteFollower implements PlatformModule, AutoCloseable 
             MovementCommand command = controller.update(toMovementState(frame), frame.deltaSeconds());
             MovementExecutionPlan.Guidance guidance =
                     command.valid() && !command.reachedPathEnd() && executionPlan != null
-                            ? executionPlan.guide(frame.position(), command.pathPointIndex())
+                            ? executionPlan.guide(frame.position())
                             : null;
             MovementIntent intent = command.valid() && !command.reachedPathEnd()
                     ? toIntent(command, frame, guidance)
