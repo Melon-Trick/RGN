@@ -23,6 +23,7 @@
 
 #include <stdlib.h>
 #include <stdint.h>
+#include <utility>
 
 /// Provides hint values to the memory allocator on how long the
 /// memory is expected to be used.
@@ -286,18 +287,10 @@ void btsGroundBuildVectorBase<T, H>::resize_impl(btsGroundBuildSizeType size, co
 template <typename T, btsGroundBuildAllocHint H>
 void btsGroundBuildVectorBase<T, H>::swap(btsGroundBuildVectorBase<T, H>& other)
 {
-	// TODO: Reorganize headers so we can use btsGroundBuildSwap here.
-	btsGroundBuildSizeType tmp_cap = other.m_cap;
-	btsGroundBuildSizeType tmp_size = other.m_size;
-	T* tmp_data = other.m_data;
-
-	other.m_cap = m_cap;
-	other.m_size = m_size;
-	other.m_data = m_data;
-
-	m_cap = tmp_cap;
-	m_size = tmp_size;
-	m_data = tmp_data;
+	using std::swap;
+	swap(m_cap, other.m_cap);
+	swap(m_size, other.m_size);
+	swap(m_data, other.m_data);
 }
 
 // static

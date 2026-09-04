@@ -190,7 +190,8 @@ selectAttachedTraversalLinks(const TraversalLinkBuffer& candidates,
     baseParameters.offMeshConCount = 0;
     unsigned char* baseData{};
     int baseDataSize{};
-    if (!btsGroundQueryCreateNavMeshData(&baseParameters, &baseData, &baseDataSize))
+    if (btsGroundQueryCreateNavMeshData(&baseParameters, &baseData, &baseDataSize)
+        != BTS_GROUND_QUERY_NAVMESH_DATA_SUCCESS)
         return std::nullopt;
 
     std::unique_ptr<btsGroundQueryNavMesh, decltype(&btsGroundQueryFreeNavMesh)> mesh(

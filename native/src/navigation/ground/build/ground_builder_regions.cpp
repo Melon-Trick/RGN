@@ -148,7 +148,7 @@ bool btsGroundBuildBuildRegionsMonotone(btsGroundBuildContext* ctx, btsGroundBui
 				if (btsGroundBuildGetCon(s, 0) != BTS_GROUND_BUILD_NOT_CONNECTED)
 				{
 					const int ax = x + btsGroundBuildGetDirOffsetX(0);
-					const int ay = y + btsGroundBuildGetDirOffsetY(0);
+					const int ay = y + btsGroundBuildGetDirOffsetZ(0);
 					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, 0);
 					if ((srcReg[ai] & BTS_GROUND_BUILD_BORDER_REG) == 0 && chf.areas[i] == chf.areas[ai])
 						previd = srcReg[ai];
@@ -166,7 +166,7 @@ bool btsGroundBuildBuildRegionsMonotone(btsGroundBuildContext* ctx, btsGroundBui
 				if (btsGroundBuildGetCon(s,3) != BTS_GROUND_BUILD_NOT_CONNECTED)
 				{
 					const int ax = x + btsGroundBuildGetDirOffsetX(3);
-					const int ay = y + btsGroundBuildGetDirOffsetY(3);
+					const int ay = y + btsGroundBuildGetDirOffsetZ(3);
 					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, 3);
 					if (srcReg[ai] && (srcReg[ai] & BTS_GROUND_BUILD_BORDER_REG) == 0 && chf.areas[i] == chf.areas[ai])
 					{
@@ -305,7 +305,7 @@ bool btsGroundBuildBuildLayerRegions(btsGroundBuildContext* ctx, btsGroundBuildC
 				if (btsGroundBuildGetCon(s, 0) != BTS_GROUND_BUILD_NOT_CONNECTED)
 				{
 					const int ax = x + btsGroundBuildGetDirOffsetX(0);
-					const int ay = y + btsGroundBuildGetDirOffsetY(0);
+					const int ay = y + btsGroundBuildGetDirOffsetZ(0);
 					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, 0);
 					if ((srcReg[ai] & BTS_GROUND_BUILD_BORDER_REG) == 0 && chf.areas[i] == chf.areas[ai])
 						previd = srcReg[ai];
@@ -323,7 +323,7 @@ bool btsGroundBuildBuildLayerRegions(btsGroundBuildContext* ctx, btsGroundBuildC
 				if (btsGroundBuildGetCon(s,3) != BTS_GROUND_BUILD_NOT_CONNECTED)
 				{
 					const int ax = x + btsGroundBuildGetDirOffsetX(3);
-					const int ay = y + btsGroundBuildGetDirOffsetY(3);
+					const int ay = y + btsGroundBuildGetDirOffsetZ(3);
 					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, 3);
 					if (srcReg[ai] && (srcReg[ai] & BTS_GROUND_BUILD_BORDER_REG) == 0 && chf.areas[i] == chf.areas[ai])
 					{

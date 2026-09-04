@@ -177,8 +177,9 @@ inline morton m3D_e_for_ET(const coord x, const coord y, const coord z) {
     return answer;
 }
 
-// HELPER METHOD for LUT decoding
-// todo: wouldn't this be better with 8-bit aligned decode LUT?
+// Decode three coordinate bits per 9-bit Morton group. The 512-entry table is intentional:
+// an 8-bit table would split one interleaved xyz group across consecutive loads and require
+// extra carry/reassembly work. Keep alternative decoders benchmarked through the public selector.
 template <typename morton, typename coord>
 inline coord morton3D_DecodeCoord_LUT256(const morton m,
                                          const uint_fast8_t* LUT,

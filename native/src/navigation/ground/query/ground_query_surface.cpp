@@ -127,12 +127,13 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::moveAlongSurface(btsGroundQuery
 		// Find wall edges and find nearest point inside the walls.
 		for (int i = 0, j = static_cast<int>(curPoly->vertCount)-1; i < static_cast<int>(curPoly->vertCount); j = i++)
 		{
+			const bool externalEdge = (curPoly->neis[j] & BTS_GROUND_QUERY_EXT_LINK) != 0;
 			// Find links to neighbours.
 			static const int MAX_NEIS = 8;
 			int nneis = 0;
 			btsGroundQueryPolyRef neis[MAX_NEIS];
 
-			if (curPoly->neis[j] & BTS_GROUND_QUERY_EXT_LINK)
+			if (externalEdge)
 			{
 				// Tile border.
 				for (unsigned int k = curPoly->firstLink; k != BTS_GROUND_QUERY_NULL_LINK; k = curTile->links[k].next)
@@ -192,12 +193,26 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::moveAlongSurface(btsGroundQuery
 					if (neighbourNode->flags & BTS_GROUND_QUERY_NODE_CLOSED)
 						continue;
 
-					// Skip the link if it is too far from search constraint.
-					// TODO: Maybe should use getPortalPoints(), but this one is way faster.
-					const float* vj = &verts[j*3];
-					const float* vi = &verts[i*3];
+					// Internal neighbours share the complete polygon edge. External links may expose
+					// only a clipped tile-border portal, so using the complete edge can admit a
+					// disconnected neighbour outside the movement search constraint.
+					const float* portalStart = &verts[j*3];
+					const float* portalEnd = &verts[i*3];
+					float left[3];
+					float right[3];
+					if (externalEdge)
+					{
+						unsigned char fromType;
+						unsigned char toType;
+						if (btsGroundQueryStatusFailed(
+								getPortalPoints(curRef, neis[k], left, right, fromType, toType)))
+							continue;
+						portalStart = left;
+						portalEnd = right;
+					}
 					float tseg;
-					float distSqr = btsGroundQueryDistancePtSegSqr2D(searchPos, vj, vi, tseg);
+					float distSqr = btsGroundQueryDistancePtSegSqr2D(
+						searchPos, portalStart, portalEnd, tseg);
 					if (distSqr > searchRadSqr)
 						continue;
 

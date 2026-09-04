@@ -26,12 +26,7 @@
 // Note: tiles build using 32bit refs are not compatible with 64bit refs!
 //#define BTS_GROUND_QUERY_POLYREF64 1
 
-#ifdef BTS_GROUND_QUERY_POLYREF64
-// TODO: figure out a multiplatform version of uint64_t
-// - maybe: https://code.google.com/p/msinttypes/
-// - or: http://www.azillionmonkeys.com/qed/pstdint.h
 #include <stdint.h>
-#endif
 
 // Note: If you want to use 64-bit refs, change the types of both btsGroundQueryPolyRef & btsGroundQueryTileRef.
 // It is also recommended that you change btsGroundQueryHashRef() to a proper 64-bit hash.

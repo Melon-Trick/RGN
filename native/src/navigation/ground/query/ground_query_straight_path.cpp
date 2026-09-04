@@ -153,7 +153,9 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findStraightPath(const float* s
 
 	btsGroundQueryStatus stat = 0;
 
-	// TODO: Should this be callers responsibility?
+	// Clamp both endpoints to their corridor boundary here. The straight-path contract accepts
+	// positions near the first/last polygon, and centralizing the clamp prevents every caller from
+	// applying a subtly different tolerance before funnel construction.
 	float closestStartPos[3];
 	if (btsGroundQueryStatusFailed(closestPointOnPolyBoundary(path[0], startPos, closestStartPos)))
 		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;

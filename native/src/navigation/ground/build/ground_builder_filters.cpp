@@ -21,11 +21,6 @@
 
 #include <stdlib.h>
 
-namespace
-{
-	const int MAX_HEIGHTFIELD_HEIGHT = 0xffff; // TODO (graham): Move this to a more visible constant and update usages.
-}
-
 void btsGroundBuildFilterLowHangingWalkableObstacles(btsGroundBuildContext* context, const int walkableClimb, btsGroundBuildHeightfield& heightfield)
 {
 	btsGroundBuildAssert(context);
@@ -87,12 +82,12 @@ void btsGroundBuildFilterLedgeSpans(btsGroundBuildContext* context, const int wa
 				}
 
 				const int floor = static_cast<int>(span->smax);
-				const int ceiling = span->next ? static_cast<int>(span->next->smin) : MAX_HEIGHTFIELD_HEIGHT;
+				const int ceiling = span->next ? static_cast<int>(span->next->smin) : BTS_GROUND_BUILD_SPAN_MAX_HEIGHT;
 
 				// The difference between this walkable area and the lowest neighbor walkable area.
 				// This is the difference between the current span and all neighbor spans that have
 				// enough space for an agent to move between, but not accounting at all for surface slope.
-				int lowestNeighborFloorDifference = MAX_HEIGHTFIELD_HEIGHT;
+				int lowestNeighborFloorDifference = BTS_GROUND_BUILD_SPAN_MAX_HEIGHT;
 
 				// Min and max height of accessible neighbours.
 				int lowestTraversableNeighborFloor = span->smax;
@@ -101,7 +96,7 @@ void btsGroundBuildFilterLedgeSpans(btsGroundBuildContext* context, const int wa
 				for (int direction = 0; direction < 4; ++direction)
 				{
 					const int neighborX = x + btsGroundBuildGetDirOffsetX(direction);
-					const int neighborZ = z + btsGroundBuildGetDirOffsetY(direction);
+					const int neighborZ = z + btsGroundBuildGetDirOffsetZ(direction);
 
 					// Skip neighbours which are out of bounds.
 					if (neighborX < 0 || neighborZ < 0 || neighborX >= xSize || neighborZ >= zSize)
@@ -114,7 +109,7 @@ void btsGroundBuildFilterLedgeSpans(btsGroundBuildContext* context, const int wa
 
 					// The most we can step down to the neighbor is the walkableClimb distance.
 					// Start with the area under the neighbor span
-					int neighborCeiling = neighborSpan ? static_cast<int>(neighborSpan->smin) : MAX_HEIGHTFIELD_HEIGHT;
+					int neighborCeiling = neighborSpan ? static_cast<int>(neighborSpan->smin) : BTS_GROUND_BUILD_SPAN_MAX_HEIGHT;
 
 					// Skip neighbour if the gap between the spans is too small.
 					if (btsGroundBuildMin(ceiling, neighborCeiling) - floor >= walkableHeight)
@@ -127,7 +122,7 @@ void btsGroundBuildFilterLedgeSpans(btsGroundBuildContext* context, const int wa
 					for (; neighborSpan != NULL; neighborSpan = neighborSpan->next)
 					{
 						const int neighborFloor = static_cast<int>(neighborSpan->smax);
-						neighborCeiling = neighborSpan->next ? static_cast<int>(neighborSpan->next->smin) : MAX_HEIGHTFIELD_HEIGHT;
+						neighborCeiling = neighborSpan->next ? static_cast<int>(neighborSpan->next->smin) : BTS_GROUND_BUILD_SPAN_MAX_HEIGHT;
 
 						// Only consider neighboring areas that have enough overlap to be potentially traversable.
 						if (btsGroundBuildMin(ceiling, neighborCeiling) - btsGroundBuildMax(floor, neighborFloor) < walkableHeight)
@@ -190,7 +185,7 @@ void btsGroundBuildFilterWalkableLowHeightSpans(btsGroundBuildContext* context, 
 			for (btsGroundBuildSpan* span = heightfield.spans[x + z*xSize]; span; span = span->next)
 			{
 				const int floor = static_cast<int>(span->smax);
-				const int ceiling = span->next ? static_cast<int>(span->next->smin) : MAX_HEIGHTFIELD_HEIGHT;
+				const int ceiling = span->next ? static_cast<int>(span->next->smin) : BTS_GROUND_BUILD_SPAN_MAX_HEIGHT;
 				if (ceiling - floor < walkableHeight)
 				{
 					span->area = BTS_GROUND_BUILD_NULL_AREA;

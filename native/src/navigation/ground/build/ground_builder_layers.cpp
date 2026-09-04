@@ -153,7 +153,7 @@ bool btsGroundBuildBuildHeightfieldLayers(btsGroundBuildContext* ctx, const btsG
 				if (btsGroundBuildGetCon(s, 0) != BTS_GROUND_BUILD_NOT_CONNECTED)
 				{
 					const int ax = x + btsGroundBuildGetDirOffsetX(0);
-					const int ay = y + btsGroundBuildGetDirOffsetY(0);
+					const int ay = y + btsGroundBuildGetDirOffsetZ(0);
 					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, 0);
 					if (chf.areas[ai] != BTS_GROUND_BUILD_NULL_AREA && srcReg[ai] != 0xff)
 						sid = srcReg[ai];
@@ -170,7 +170,7 @@ bool btsGroundBuildBuildHeightfieldLayers(btsGroundBuildContext* ctx, const btsG
 				if (btsGroundBuildGetCon(s,3) != BTS_GROUND_BUILD_NOT_CONNECTED)
 				{
 					const int ax = x + btsGroundBuildGetDirOffsetX(3);
-					const int ay = y + btsGroundBuildGetDirOffsetY(3);
+					const int ay = y + btsGroundBuildGetDirOffsetZ(3);
 					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, 3);
 					const unsigned char nr = srcReg[ai];
 					if (nr != 0xff)
@@ -275,7 +275,7 @@ bool btsGroundBuildBuildHeightfieldLayers(btsGroundBuildContext* ctx, const btsG
 					if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
 					{
 						const int ax = x + btsGroundBuildGetDirOffsetX(dir);
-						const int ay = y + btsGroundBuildGetDirOffsetY(dir);
+						const int ay = y + btsGroundBuildGetDirOffsetZ(dir);
 						const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, dir);
 						const unsigned char rai = srcReg[ai];
 						if (rai != 0xff && rai != ri)
@@ -618,7 +618,7 @@ bool btsGroundBuildBuildHeightfieldLayers(btsGroundBuildContext* ctx, const btsG
 						if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
 						{
 							const int ax = cx + btsGroundBuildGetDirOffsetX(dir);
-							const int ay = cy + btsGroundBuildGetDirOffsetY(dir);
+							const int ay = cy + btsGroundBuildGetDirOffsetZ(dir);
 							const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, dir);
 							unsigned char alid = srcReg[ai] != 0xff ? regs[srcReg[ai]].layerId : 0xff;
 							// Portal mask

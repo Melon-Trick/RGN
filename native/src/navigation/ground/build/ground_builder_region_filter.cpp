@@ -186,7 +186,7 @@ bool isSolidEdge(btsGroundBuildCompactHeightfield& chf, const unsigned short* sr
 	if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
 	{
 		const int ax = x + btsGroundBuildGetDirOffsetX(dir);
-		const int ay = y + btsGroundBuildGetDirOffsetY(dir);
+		const int ay = y + btsGroundBuildGetDirOffsetZ(dir);
 		const int ai = static_cast<int>(chf.cells[ax+ay*chf.width].index) + btsGroundBuildGetCon(s, dir);
 		r = srcReg[ai];
 	}
@@ -208,7 +208,7 @@ void walkContour(int x, int y, int i, int dir,
 	if (btsGroundBuildGetCon(ss, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
 	{
 		const int ax = x + btsGroundBuildGetDirOffsetX(dir);
-		const int ay = y + btsGroundBuildGetDirOffsetY(dir);
+		const int ay = y + btsGroundBuildGetDirOffsetZ(dir);
 		const int ai = static_cast<int>(chf.cells[ax+ay*chf.width].index) + btsGroundBuildGetCon(ss, dir);
 		curReg = srcReg[ai];
 	}
@@ -226,7 +226,7 @@ void walkContour(int x, int y, int i, int dir,
 			if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
 			{
 				const int ax = x + btsGroundBuildGetDirOffsetX(dir);
-				const int ay = y + btsGroundBuildGetDirOffsetY(dir);
+				const int ay = y + btsGroundBuildGetDirOffsetZ(dir);
 				const int ai = static_cast<int>(chf.cells[ax+ay*chf.width].index) + btsGroundBuildGetCon(s, dir);
 				r = srcReg[ai];
 			}
@@ -242,7 +242,7 @@ void walkContour(int x, int y, int i, int dir,
 		{
 			int ni = -1;
 			const int nx = x + btsGroundBuildGetDirOffsetX(dir);
-			const int ny = y + btsGroundBuildGetDirOffsetY(dir);
+			const int ny = y + btsGroundBuildGetDirOffsetZ(dir);
 			if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
 			{
 				const btsGroundBuildCompactCell& nc = chf.cells[nx+ny*chf.width];

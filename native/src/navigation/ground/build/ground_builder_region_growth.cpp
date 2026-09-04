@@ -25,6 +25,11 @@
 
 namespace
 {
+// Eight propagation steps bound watershed greediness independently of agent size. This keeps region
+// topology deterministic across agent LODs; changing it requires the diagonal-corridor and tile-seam
+// regression oracles to remain identical.
+constexpr int watershedExpansionIterations = 8;
+
 struct LevelStackEntry
 {
 	LevelStackEntry(int x_, int y_, int index_) : x(x_), y(y_), index(index_) {}
@@ -70,7 +75,7 @@ bool floodRegion(int x, int y, int i,
 			if (btsGroundBuildGetCon(cs, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
 			{
 				const int ax = cx + btsGroundBuildGetDirOffsetX(dir);
-				const int ay = cy + btsGroundBuildGetDirOffsetY(dir);
+				const int ay = cy + btsGroundBuildGetDirOffsetZ(dir);
 				const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(cs, dir);
 				if (chf.areas[ai] != area)
 					continue;
@@ -89,7 +94,7 @@ bool floodRegion(int x, int y, int i,
 				if (btsGroundBuildGetCon(as, dir2) != BTS_GROUND_BUILD_NOT_CONNECTED)
 				{
 					const int ax2 = ax + btsGroundBuildGetDirOffsetX(dir2);
-					const int ay2 = ay + btsGroundBuildGetDirOffsetY(dir2);
+					const int ay2 = ay + btsGroundBuildGetDirOffsetZ(dir2);
 					const int ai2 = static_cast<int>(chf.cells[ax2+ay2*w].index) + btsGroundBuildGetCon(as, dir2);
 					if (chf.areas[ai2] != area)
 						continue;
@@ -116,7 +121,7 @@ bool floodRegion(int x, int y, int i,
 			if (btsGroundBuildGetCon(cs, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
 			{
 				const int ax = cx + btsGroundBuildGetDirOffsetX(dir);
-				const int ay = cy + btsGroundBuildGetDirOffsetY(dir);
+				const int ay = cy + btsGroundBuildGetDirOffsetZ(dir);
 				const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(cs, dir);
 				if (chf.areas[ai] != area)
 					continue;
@@ -207,7 +212,7 @@ void expandRegions(int maxIter, unsigned short level,
 			{
 				if (btsGroundBuildGetCon(s, dir) == BTS_GROUND_BUILD_NOT_CONNECTED) continue;
 				const int ax = x + btsGroundBuildGetDirOffsetX(dir);
-				const int ay = y + btsGroundBuildGetDirOffsetY(dir);
+				const int ay = y + btsGroundBuildGetDirOffsetZ(dir);
 				const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, dir);
 				if (chf.areas[ai] != area) continue;
 				if (srcReg[ai] > 0 && (srcReg[ai] & BTS_GROUND_BUILD_BORDER_REG) == 0)
@@ -380,11 +385,7 @@ bool btsGroundBuildBuildRegions(btsGroundBuildContext* ctx, btsGroundBuildCompac
 	unsigned short regionId = 1;
 	unsigned short level = (chf.maxDistance+1) & ~1;
 
-	// TODO: Figure better formula, expandIters defines how much the
-	// watershed "overflows" and simplifies the regions. Tying it to
-	// agent radius was usually good indication how greedy it could be.
-//	const int expandIters = 4 + walkableRadius * 2;
-	const int expandIters = 8;
+	const int expandIters = watershedExpansionIterations;
 
 	if (borderSize > 0)
 	{

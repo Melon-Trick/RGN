@@ -510,7 +510,7 @@ bool btsGroundBuildRasterizeTriangle(btsGroundBuildContext* context,
 }
 
 bool btsGroundBuildRasterizeTriangles(btsGroundBuildContext* context,
-                          const float* verts, const int /*nv*/,
+                          const float* verts,
                           const int* tris, const unsigned char* triAreaIDs, const int numTris,
                           btsGroundBuildHeightfield& heightfield, const int flagMergeThreshold)
 {
@@ -547,7 +547,7 @@ bool btsGroundBuildRasterizeTriangles(btsGroundBuildContext* context,
 }
 
 bool btsGroundBuildRasterizeTriangles(btsGroundBuildContext* context,
-                          const float* verts, const int /*nv*/,
+                          const float* verts,
                           const unsigned short* tris, const unsigned char* triAreaIDs, const int numTris,
                           btsGroundBuildHeightfield& heightfield, const int flagMergeThreshold)
 {

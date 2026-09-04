@@ -248,7 +248,6 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
                                         areas.data());
     if (!btsGroundBuildRasterizeTriangles(&context,
                                           geometryData->vertices.data(),
-                                          static_cast<int>(geometryData->vertices.size() / 3U),
                                           geometryData->indices.data(),
                                           areas.data(),
                                           triangleCount,
@@ -406,10 +405,13 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
     const auto navigationDataStarted = BuildClock::now();
     unsigned char* navigationData{};
     int navigationDataSize{};
-    if (!btsGroundQueryCreateNavMeshData(&parameters, &navigationData, &navigationDataSize))
+    const btsGroundQueryNavMeshDataStatus navigationDataStatus =
+        btsGroundQueryCreateNavMeshData(&parameters, &navigationData, &navigationDataSize);
+    if (navigationDataStatus != BTS_GROUND_QUERY_NAVMESH_DATA_SUCCESS)
         return fail(GroundBuildStatus::navigationMeshFailure,
-                    "ground navigation data build failed: polygons="
-                        + std::to_string(parameters.polyCount)
+                    "ground navigation data build failed: reason="
+                        + std::string(btsGroundQueryNavMeshDataStatusName(navigationDataStatus))
+                        + ", polygons=" + std::to_string(parameters.polyCount)
                         + ", vertices=" + std::to_string(parameters.vertCount)
                         + ", detail-triangles=" + std::to_string(parameters.detailTriCount)
                         + ", links=" + std::to_string(parameters.offMeshConCount));

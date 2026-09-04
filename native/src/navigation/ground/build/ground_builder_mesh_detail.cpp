@@ -24,7 +24,7 @@
 #include "ground_builder.h"
 #include "ground_builder_allocation.h"
 #include "ground_builder_assertions.h"
-
+#include "ground_builder_mesh_internal.h"
 
 static const unsigned BTS_GROUND_BUILD_UNSET_HEIGHT = 0xffff;
 
@@ -552,9 +552,8 @@ static float polyMinExtent(const float* verts, const int nverts)
 	return btsGroundBuildSqrt(minDist);
 }
 
-// Last time I checked the if version got compiled using cmov, which was a lot faster than module (with idiv).
-inline int prev(int i, int n) { return i-1 >= 0 ? i-1 : n-1; }
-inline int next(int i, int n) { return i+1 < n ? i+1 : 0; }
+using btsGroundBuildMeshInternal::next;
+using btsGroundBuildMeshInternal::prev;
 
 static void triangulateHull(const int /*nverts*/, const float* verts, const int nhull, const int* hull, const int nin, btsGroundBuildTempVector<int>& tris)
 {
@@ -897,8 +896,9 @@ static bool buildPolyDetail(btsGroundBuildContext* ctx, const float* in, const i
 			btsGroundBuildVcopy(&verts[nverts*3],bestpt);
 			nverts++;
 			
-			// Create new triangulation.
-			// TODO: Incremental add instead of full rebuild.
+			// Rebuild the bounded local triangulation to preserve the global Delaunay invariant.
+			// MAX_VERTS caps this scratch work; a local insertion may replace this only when it
+			// reproduces identical detail heights and triangle flags for every regression fixture.
 			edges.clear();
 			tris.clear();
 			delaunayHull(ctx, nverts, verts, nhull, hull, tris, edges);
@@ -1019,7 +1019,7 @@ static void seedArrayWithPolyCenter(btsGroundBuildContext* ctx, const btsGroundB
 				continue;
 
 			int newX = cx + btsGroundBuildGetDirOffsetX(dir);
-			int newY = cy + btsGroundBuildGetDirOffsetY(dir);
+			int newY = cy + btsGroundBuildGetDirOffsetZ(dir);
 
 			int hpx = newX - hp.xmin;
 			int hpy = newY - hp.ymin;
@@ -1104,7 +1104,7 @@ static void getHeightData(btsGroundBuildContext* ctx, const btsGroundBuildCompac
 							if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
 							{
 								const int ax = x + btsGroundBuildGetDirOffsetX(dir);
-								const int ay = y + btsGroundBuildGetDirOffsetY(dir);
+								const int ay = y + btsGroundBuildGetDirOffsetZ(dir);
 								const int ai = static_cast<int>(chf.cells[ax + ay*chf.width].index) + btsGroundBuildGetCon(s, dir);
 								const btsGroundBuildCompactSpan& as = chf.spans[ai];
 								if (as.reg != region)
@@ -1155,7 +1155,7 @@ static void getHeightData(btsGroundBuildContext* ctx, const btsGroundBuildCompac
 			if (btsGroundBuildGetCon(cs, dir) == BTS_GROUND_BUILD_NOT_CONNECTED) continue;
 			
 			const int ax = cx + btsGroundBuildGetDirOffsetX(dir);
-			const int ay = cy + btsGroundBuildGetDirOffsetY(dir);
+			const int ay = cy + btsGroundBuildGetDirOffsetZ(dir);
 			const int hx = ax - hp.xmin - bs;
 			const int hy = ay - hp.ymin - bs;
 			

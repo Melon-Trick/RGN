@@ -235,7 +235,9 @@ bool btsGroundQueryClosestHeightPointTriangle(const float* p, const float* a, co
 static bool btsGroundQueryClassifyPolygonEdges(const float* pt, const float* verts,
 											  const int nverts, float* ed, float* et)
 {
-	// TODO: Replace pnpoly with triArea2D tests?
+	// Keep the orientation-independent crossing test. Ground polygons are normally convex, but
+	// imported/query fixtures are not required to share one winding; a tri-area half-space test
+	// would silently change that contract. Edge distances are accumulated in the same pass.
 	int i, j;
 	bool c = false;
 	for (i = 0, j = nverts-1; i < nverts; j = i++)

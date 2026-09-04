@@ -498,7 +498,7 @@ bool btsGroundBuildBuildCompactHeightfield(btsGroundBuildContext* context, const
 				{
 					btsGroundBuildSetCon(span, dir, BTS_GROUND_BUILD_NOT_CONNECTED);
 					const int neighborX = x + btsGroundBuildGetDirOffsetX(dir);
-					const int neighborZ = z + btsGroundBuildGetDirOffsetY(dir);
+					const int neighborZ = z + btsGroundBuildGetDirOffsetZ(dir);
 					// First check that the neighbour cell is in bounds.
 					if (neighborX < 0 || neighborZ < 0 || neighborX >= xSize || neighborZ >= zSize)
 					{

@@ -21,6 +21,8 @@
 
 #include "ground_query_allocation.h"
 
+#include <stddef.h>
+
 /// Represents the source data used to build an navigation mesh tile.
 /// @ingroup bts_ground_query
 struct btsGroundQueryNavMeshCreateParams
@@ -70,7 +72,7 @@ struct btsGroundQueryNavMeshCreateParams
 	/// 0 = Travel only from endpoint A to endpoint B.<br/>
 	/// #BTS_GROUND_QUERY_OFFMESH_CON_BIDIR = Bidirectional travel.
 	const unsigned char* offMeshConDir;	
-	/// The user defined ids of the off-mesh connection. [Size: #offMeshConCount]
+	/// Optional user-defined ids of the off-mesh connections. [Size: #offMeshConCount]
 	const unsigned int* offMeshConUserID;
 	/// The number of off-mesh connections. [Limit: >= 0]
 	int offMeshConCount;
@@ -104,13 +106,53 @@ struct btsGroundQueryNavMeshCreateParams
 	/// @}
 };
 
+/// Detailed outcome of serializing one Ground navigation-mesh tile.
+enum btsGroundQueryNavMeshDataStatus
+{
+	BTS_GROUND_QUERY_NAVMESH_DATA_SUCCESS,
+	BTS_GROUND_QUERY_NAVMESH_DATA_INVALID_PARAMETER,
+	BTS_GROUND_QUERY_NAVMESH_DATA_POLYGON_VERTEX_LIMIT,
+	BTS_GROUND_QUERY_NAVMESH_DATA_TILE_VERTEX_LIMIT,
+	BTS_GROUND_QUERY_NAVMESH_DATA_SIZE_LIMIT,
+	BTS_GROUND_QUERY_NAVMESH_DATA_ALLOCATION_FAILURE
+};
+
+/// Byte layout of a serialized Ground navigation-mesh tile.
+struct btsGroundQueryNavMeshDataLayout
+{
+	size_t headerSize;
+	size_t verticesSize;
+	size_t polygonsSize;
+	size_t linksSize;
+	size_t detailMeshesSize;
+	size_t detailVerticesSize;
+	size_t detailTrianglesSize;
+	size_t boundingVolumeTreeSize;
+	size_t offMeshConnectionsSize;
+	int dataSize;
+};
+
+/// Returns a stable diagnostic name for a tile serialization outcome.
+const char* btsGroundQueryNavMeshDataStatusName(btsGroundQueryNavMeshDataStatus status);
+
+/// Validates tile serialization inputs and initializes output storage to an empty result.
+btsGroundQueryNavMeshDataStatus btsGroundQueryValidateNavMeshCreateParams(
+	const btsGroundQueryNavMeshCreateParams* params, unsigned char** outData, int* outDataSize);
+
+/// Computes a checked byte layout after the tile's stored element counts are known.
+btsGroundQueryNavMeshDataStatus btsGroundQueryCalculateNavMeshDataLayout(
+	int totalVertexCount, int totalPolygonCount, int maximumLinkCount, int polygonCount,
+	int uniqueDetailVertexCount, int detailTriangleCount, int storedOffMeshConnectionCount,
+	int boundingVolumeNodeCount, btsGroundQueryNavMeshDataLayout& layout);
+
 /// Builds navigation mesh tile data from the provided tile creation data.
 /// @ingroup bts_ground_query
 ///  @param[in]		params		Tile creation data.
 ///  @param[out]	outData		The resulting tile data.
 ///  @param[out]	outDataSize	The size of the tile data array.
-/// @return True if the tile data was successfully created.
-bool btsGroundQueryCreateNavMeshData(btsGroundQueryNavMeshCreateParams* params, unsigned char** outData, int* outDataSize);
+/// @return A detailed status; output pointers are reset when serialization fails.
+btsGroundQueryNavMeshDataStatus btsGroundQueryCreateNavMeshData(
+	btsGroundQueryNavMeshCreateParams* params, unsigned char** outData, int* outDataSize);
 
 /// Swaps the endianness of the tile data's header (#btsGroundQueryMeshHeader).
 ///  @param[in,out]	data		The tile data array.

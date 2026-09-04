@@ -946,7 +946,6 @@ bool btsGroundBuildRasterizeTriangle(btsGroundBuildContext* context,
 /// @ingroup bts_ground_build
 /// @param[in,out]	context				The build context to use during the operation.
 /// @param[in]		verts				The vertices. [(x, y, z) * @p nv]
-/// @param[in]		numVerts			The number of vertices. (unused) TODO (graham): Remove in next major release
 /// @param[in]		tris				The triangle indices. [(vertA, vertB, vertC) * @p nt]
 /// @param[in]		triAreaIDs			The area id's of the triangles. [Limit: <= #BTS_GROUND_BUILD_WALKABLE_AREA] [Size: @p nt]
 /// @param[in]		numTris				The number of triangles.
@@ -955,7 +954,7 @@ bool btsGroundBuildRasterizeTriangle(btsGroundBuildContext* context,
 ///										[Limit: >= 0] [Units: vx]
 /// @returns True if the operation completed successfully.
 bool btsGroundBuildRasterizeTriangles(btsGroundBuildContext* context,
-                          const float* verts, int numVerts,
+                          const float* verts,
                           const int* tris, const unsigned char* triAreaIDs, int numTris,
                           btsGroundBuildHeightfield& heightfield, int flagMergeThreshold = 1);
 
@@ -967,7 +966,6 @@ bool btsGroundBuildRasterizeTriangles(btsGroundBuildContext* context,
 /// @ingroup bts_ground_build
 /// @param[in,out]	context				The build context to use during the operation.
 /// @param[in]		verts				The vertices. [(x, y, z) * @p nv]
-/// @param[in]		numVerts			The number of vertices. (unused) TODO (graham): Remove in next major release
 /// @param[in]		tris				The triangle indices. [(vertA, vertB, vertC) * @p nt]
 /// @param[in]		triAreaIDs			The area id's of the triangles. [Limit: <= #BTS_GROUND_BUILD_WALKABLE_AREA] [Size: @p nt]
 /// @param[in]		numTris				The number of triangles.
@@ -976,7 +974,7 @@ bool btsGroundBuildRasterizeTriangles(btsGroundBuildContext* context,
 /// 									[Limit: >= 0] [Units: vx]
 /// @returns True if the operation completed successfully.
 bool btsGroundBuildRasterizeTriangles(btsGroundBuildContext* context,
-                          const float* verts, int numVerts,
+                          const float* verts,
                           const unsigned short* tris, const unsigned char* triAreaIDs, int numTris,
                           btsGroundBuildHeightfield& heightfield, int flagMergeThreshold = 1);
 
@@ -1256,11 +1254,10 @@ inline int btsGroundBuildGetDirOffsetX(int direction)
 	return offset[direction & 0x03];
 }
 
-// TODO (graham): Rename this to btsGroundBuildGetDirOffsetZ
 /// Gets the standard height (z-axis) offset for the specified direction.
 /// @param[in]		direction		The direction. [Limits: 0 <= value < 4]
 /// @return The height offset to apply to the current cell position to move in the direction.
-inline int btsGroundBuildGetDirOffsetY(int direction)
+inline int btsGroundBuildGetDirOffsetZ(int direction)
 {
 	static const int offset[4] = { 0, 1, 0, -1 };
 	return offset[direction & 0x03];

@@ -110,7 +110,7 @@ bool btsGroundBuildRegionsInternal::mergeAndFilterLayerRegions(
 					if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
 					{
 						const int ax = x + btsGroundBuildGetDirOffsetX(dir);
-						const int ay = y + btsGroundBuildGetDirOffsetY(dir);
+						const int ay = y + btsGroundBuildGetDirOffsetZ(dir);
 						const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, dir);
 						const unsigned short rai = srcReg[ai];
 						if (rai > 0 && rai < nreg && rai != ri)

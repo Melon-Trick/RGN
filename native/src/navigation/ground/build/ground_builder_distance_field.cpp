@@ -50,7 +50,7 @@ void calculateDistanceField(btsGroundBuildCompactHeightfield& chf, unsigned shor
 					if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
 					{
 						const int ax = x + btsGroundBuildGetDirOffsetX(dir);
-						const int ay = y + btsGroundBuildGetDirOffsetY(dir);
+						const int ay = y + btsGroundBuildGetDirOffsetZ(dir);
 						const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, dir);
 						if (area == chf.areas[ai])
 							nc++;
@@ -77,7 +77,7 @@ void calculateDistanceField(btsGroundBuildCompactHeightfield& chf, unsigned shor
 				{
 					// (-1,0)
 					const int ax = x + btsGroundBuildGetDirOffsetX(0);
-					const int ay = y + btsGroundBuildGetDirOffsetY(0);
+					const int ay = y + btsGroundBuildGetDirOffsetZ(0);
 					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, 0);
 					const btsGroundBuildCompactSpan& as = chf.spans[ai];
 					if (src[ai]+2 < src[i])
@@ -87,7 +87,7 @@ void calculateDistanceField(btsGroundBuildCompactHeightfield& chf, unsigned shor
 					if (btsGroundBuildGetCon(as, 3) != BTS_GROUND_BUILD_NOT_CONNECTED)
 					{
 						const int aax = ax + btsGroundBuildGetDirOffsetX(3);
-						const int aay = ay + btsGroundBuildGetDirOffsetY(3);
+						const int aay = ay + btsGroundBuildGetDirOffsetZ(3);
 						const int aai = static_cast<int>(chf.cells[aax+aay*w].index) + btsGroundBuildGetCon(as, 3);
 						if (src[aai]+3 < src[i])
 							src[i] = src[aai]+3;
@@ -97,7 +97,7 @@ void calculateDistanceField(btsGroundBuildCompactHeightfield& chf, unsigned shor
 				{
 					// (0,-1)
 					const int ax = x + btsGroundBuildGetDirOffsetX(3);
-					const int ay = y + btsGroundBuildGetDirOffsetY(3);
+					const int ay = y + btsGroundBuildGetDirOffsetZ(3);
 					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, 3);
 					const btsGroundBuildCompactSpan& as = chf.spans[ai];
 					if (src[ai]+2 < src[i])
@@ -107,7 +107,7 @@ void calculateDistanceField(btsGroundBuildCompactHeightfield& chf, unsigned shor
 					if (btsGroundBuildGetCon(as, 2) != BTS_GROUND_BUILD_NOT_CONNECTED)
 					{
 						const int aax = ax + btsGroundBuildGetDirOffsetX(2);
-						const int aay = ay + btsGroundBuildGetDirOffsetY(2);
+						const int aay = ay + btsGroundBuildGetDirOffsetZ(2);
 						const int aai = static_cast<int>(chf.cells[aax+aay*w].index) + btsGroundBuildGetCon(as, 2);
 						if (src[aai]+3 < src[i])
 							src[i] = src[aai]+3;
@@ -131,7 +131,7 @@ void calculateDistanceField(btsGroundBuildCompactHeightfield& chf, unsigned shor
 				{
 					// (1,0)
 					const int ax = x + btsGroundBuildGetDirOffsetX(2);
-					const int ay = y + btsGroundBuildGetDirOffsetY(2);
+					const int ay = y + btsGroundBuildGetDirOffsetZ(2);
 					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, 2);
 					const btsGroundBuildCompactSpan& as = chf.spans[ai];
 					if (src[ai]+2 < src[i])
@@ -141,7 +141,7 @@ void calculateDistanceField(btsGroundBuildCompactHeightfield& chf, unsigned shor
 					if (btsGroundBuildGetCon(as, 1) != BTS_GROUND_BUILD_NOT_CONNECTED)
 					{
 						const int aax = ax + btsGroundBuildGetDirOffsetX(1);
-						const int aay = ay + btsGroundBuildGetDirOffsetY(1);
+						const int aay = ay + btsGroundBuildGetDirOffsetZ(1);
 						const int aai = static_cast<int>(chf.cells[aax+aay*w].index) + btsGroundBuildGetCon(as, 1);
 						if (src[aai]+3 < src[i])
 							src[i] = src[aai]+3;
@@ -151,7 +151,7 @@ void calculateDistanceField(btsGroundBuildCompactHeightfield& chf, unsigned shor
 				{
 					// (0,1)
 					const int ax = x + btsGroundBuildGetDirOffsetX(1);
-					const int ay = y + btsGroundBuildGetDirOffsetY(1);
+					const int ay = y + btsGroundBuildGetDirOffsetZ(1);
 					const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, 1);
 					const btsGroundBuildCompactSpan& as = chf.spans[ai];
 					if (src[ai]+2 < src[i])
@@ -161,7 +161,7 @@ void calculateDistanceField(btsGroundBuildCompactHeightfield& chf, unsigned shor
 					if (btsGroundBuildGetCon(as, 0) != BTS_GROUND_BUILD_NOT_CONNECTED)
 					{
 						const int aax = ax + btsGroundBuildGetDirOffsetX(0);
-						const int aay = ay + btsGroundBuildGetDirOffsetY(0);
+						const int aay = ay + btsGroundBuildGetDirOffsetZ(0);
 						const int aai = static_cast<int>(chf.cells[aax+aay*w].index) + btsGroundBuildGetCon(as, 0);
 						if (src[aai]+3 < src[i])
 							src[i] = src[aai]+3;
@@ -206,7 +206,7 @@ unsigned short* boxBlur(btsGroundBuildCompactHeightfield& chf, int thr,
 					if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
 					{
 						const int ax = x + btsGroundBuildGetDirOffsetX(dir);
-						const int ay = y + btsGroundBuildGetDirOffsetY(dir);
+						const int ay = y + btsGroundBuildGetDirOffsetZ(dir);
 						const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, dir);
 						d += static_cast<int>(src[ai]);
 
@@ -215,7 +215,7 @@ unsigned short* boxBlur(btsGroundBuildCompactHeightfield& chf, int thr,
 						if (btsGroundBuildGetCon(as, dir2) != BTS_GROUND_BUILD_NOT_CONNECTED)
 						{
 							const int ax2 = ax + btsGroundBuildGetDirOffsetX(dir2);
-							const int ay2 = ay + btsGroundBuildGetDirOffsetY(dir2);
+							const int ay2 = ay + btsGroundBuildGetDirOffsetZ(dir2);
 							const int ai2 = static_cast<int>(chf.cells[ax2+ay2*w].index) + btsGroundBuildGetCon(as, dir2);
 							d += static_cast<int>(src[ai2]);
 						}

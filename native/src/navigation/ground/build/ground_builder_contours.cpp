@@ -23,6 +23,7 @@
 #include "ground_builder.h"
 #include "ground_builder_allocation.h"
 #include "ground_builder_assertions.h"
+#include "ground_builder_mesh_internal.h"
 
 
 static int getCornerHeight(int x, int y, int i, int dir,
@@ -42,7 +43,7 @@ static int getCornerHeight(int x, int y, int i, int dir,
 	if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
 	{
 		const int ax = x + btsGroundBuildGetDirOffsetX(dir);
-		const int ay = y + btsGroundBuildGetDirOffsetY(dir);
+		const int ay = y + btsGroundBuildGetDirOffsetZ(dir);
 		const int ai = static_cast<int>(chf.cells[ax+ay*chf.width].index) + btsGroundBuildGetCon(s, dir);
 		const btsGroundBuildCompactSpan& as = chf.spans[ai];
 		ch = btsGroundBuildMax(ch, static_cast<int>(as.y));
@@ -50,7 +51,7 @@ static int getCornerHeight(int x, int y, int i, int dir,
 		if (btsGroundBuildGetCon(as, dirp) != BTS_GROUND_BUILD_NOT_CONNECTED)
 		{
 			const int ax2 = ax + btsGroundBuildGetDirOffsetX(dirp);
-			const int ay2 = ay + btsGroundBuildGetDirOffsetY(dirp);
+			const int ay2 = ay + btsGroundBuildGetDirOffsetZ(dirp);
 			const int ai2 = static_cast<int>(chf.cells[ax2+ay2*chf.width].index) + btsGroundBuildGetCon(as, dirp);
 			const btsGroundBuildCompactSpan& as2 = chf.spans[ai2];
 			ch = btsGroundBuildMax(ch, static_cast<int>(as2.y));
@@ -60,7 +61,7 @@ static int getCornerHeight(int x, int y, int i, int dir,
 	if (btsGroundBuildGetCon(s, dirp) != BTS_GROUND_BUILD_NOT_CONNECTED)
 	{
 		const int ax = x + btsGroundBuildGetDirOffsetX(dirp);
-		const int ay = y + btsGroundBuildGetDirOffsetY(dirp);
+		const int ay = y + btsGroundBuildGetDirOffsetZ(dirp);
 		const int ai = static_cast<int>(chf.cells[ax+ay*chf.width].index) + btsGroundBuildGetCon(s, dirp);
 		const btsGroundBuildCompactSpan& as = chf.spans[ai];
 		ch = btsGroundBuildMax(ch, static_cast<int>(as.y));
@@ -68,7 +69,7 @@ static int getCornerHeight(int x, int y, int i, int dir,
 		if (btsGroundBuildGetCon(as, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
 		{
 			const int ax2 = ax + btsGroundBuildGetDirOffsetX(dir);
-			const int ay2 = ay + btsGroundBuildGetDirOffsetY(dir);
+			const int ay2 = ay + btsGroundBuildGetDirOffsetZ(dir);
 			const int ai2 = static_cast<int>(chf.cells[ax2+ay2*chf.width].index) + btsGroundBuildGetCon(as, dir);
 			const btsGroundBuildCompactSpan& as2 = chf.spans[ai2];
 			ch = btsGroundBuildMax(ch, static_cast<int>(as2.y));
@@ -136,7 +137,7 @@ static void walkContour(int x, int y, int i,
 			if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
 			{
 				const int ax = x + btsGroundBuildGetDirOffsetX(dir);
-				const int ay = y + btsGroundBuildGetDirOffsetY(dir);
+				const int ay = y + btsGroundBuildGetDirOffsetZ(dir);
 				const int ai = static_cast<int>(chf.cells[ax+ay*chf.width].index) + btsGroundBuildGetCon(s, dir);
 				r = static_cast<int>(chf.spans[ai].reg);
 				if (area != chf.areas[ai])
@@ -158,7 +159,7 @@ static void walkContour(int x, int y, int i,
 		{
 			int ni = -1;
 			const int nx = x + btsGroundBuildGetDirOffsetX(dir);
-			const int ny = y + btsGroundBuildGetDirOffsetY(dir);
+			const int ny = y + btsGroundBuildGetDirOffsetZ(dir);
 			const btsGroundBuildCompactSpan& s = chf.spans[i];
 			if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
 			{
@@ -462,75 +463,15 @@ static int calcAreaOfPolygon2D(const int* verts, const int nverts)
 	return (area+1) / 2;
 }
 
-// TODO: these are the same as in BTS Ground BuilderMesh.cpp, consider using the same.
-// Last time I checked the if version got compiled using cmov, which was a lot faster than module (with idiv).
-inline int prev(int i, int n) { return i-1 >= 0 ? i-1 : n-1; }
-inline int next(int i, int n) { return i+1 < n ? i+1 : 0; }
-
-inline int area2(const int* a, const int* b, const int* c)
-{
-	return (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2]);
-}
-
-// Returns true iff c is strictly to the left of the directed
-// line through a to b.
-inline bool left(const int* a, const int* b, const int* c)
-{
-	return area2(a, b, c) < 0;
-}
-
-inline bool leftOn(const int* a, const int* b, const int* c)
-{
-	return area2(a, b, c) <= 0;
-}
-
-inline bool collinear(const int* a, const int* b, const int* c)
-{
-	return area2(a, b, c) == 0;
-}
-
-//	Returns true iff ab properly intersects cd: they share
-//	a point interior to both segments.  The properness of the
-//	intersection is ensured by using strict leftness.
-static bool intersectProp(const int* a, const int* b, const int* c, const int* d)
-{
-	// Eliminate improper cases.
-	if (collinear(a,b,c) || collinear(a,b,d) ||
-		collinear(c,d,a) || collinear(c,d,b))
-		return false;
-	
-	return (left(a,b,c) ^ left(a,b,d)) && (left(c,d,a) ^ left(c,d,b));
-}
-
-// Returns T iff (a,b,c) are collinear and point c lies
-// on the closed segment ab.
-static bool between(const int* a, const int* b, const int* c)
-{
-	if (!collinear(a, b, c))
-		return false;
-	// If ab not vertical, check betweenness on x; else on y.
-	if (a[0] != b[0])
-		return	((a[0] <= c[0]) && (c[0] <= b[0])) || ((a[0] >= c[0]) && (c[0] >= b[0]));
-	else
-		return	((a[2] <= c[2]) && (c[2] <= b[2])) || ((a[2] >= c[2]) && (c[2] >= b[2]));
-}
-
-// Returns true iff segments ab and cd intersect, properly or improperly.
-static bool intersect(const int* a, const int* b, const int* c, const int* d)
-{
-	if (intersectProp(a, b, c, d))
-		return true;
-	else if (between(a, b, c) || between(a, b, d) ||
-			 between(c, d, a) || between(c, d, b))
-		return true;
-	else
-		return false;
-}
-
-static bool vequal(const int* a, const int* b)
-{
-	return a[0] == b[0] && a[2] == b[2];
-}
+using btsGroundBuildMeshInternal::area2;
+using btsGroundBuildMeshInternal::between;
+using btsGroundBuildMeshInternal::collinear;
+using btsGroundBuildMeshInternal::intersect;
+using btsGroundBuildMeshInternal::left;
+using btsGroundBuildMeshInternal::leftOn;
+using btsGroundBuildMeshInternal::next;
+using btsGroundBuildMeshInternal::prev;
+using btsGroundBuildMeshInternal::vequal;
 
 static bool intersectSegContour(const int* d0, const int* d1, int i, int n, const int* verts)
 {
@@ -879,7 +820,7 @@ bool btsGroundBuildBuildContours(btsGroundBuildContext* ctx, const btsGroundBuil
 					if (btsGroundBuildGetCon(s, dir) != BTS_GROUND_BUILD_NOT_CONNECTED)
 					{
 						const int ax = x + btsGroundBuildGetDirOffsetX(dir);
-						const int ay = y + btsGroundBuildGetDirOffsetY(dir);
+						const int ay = y + btsGroundBuildGetDirOffsetZ(dir);
 						const int ai = static_cast<int>(chf.cells[ax+ay*w].index) + btsGroundBuildGetCon(s, dir);
 						r = chf.spans[ai].reg;
 					}
