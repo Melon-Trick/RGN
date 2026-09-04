@@ -504,7 +504,8 @@ public:
 	///  @param[in]	data			The new state. (Obtained from #storeTileState.)
 	///  @param[in]	maxDataSize		The size of the state within the data buffer.
 	/// @return The status flags for the operation.
-	btsGroundQueryStatus restoreTileState(btsGroundQueryMeshTile* tile, const unsigned char* data, const int maxDataSize);
+	btsGroundQueryStatus restoreTileState(
+		btsGroundQueryMeshTile* tile, const unsigned char* data, int maxDataSize) const;
 	
 	/// @}
 
@@ -610,6 +611,8 @@ private:
 
 	/// Returns pointer to tile in the tile array.
 	btsGroundQueryMeshTile* getTile(int i);
+	btsGroundQueryStatus getMutableTileAndPolyByRef(
+		btsGroundQueryPolyRef ref, btsGroundQueryMeshTile** tile, btsGroundQueryPoly** poly);
 
 	/// Returns neighbour tile based on side.
 	int getTilesAt(const int x, const int y,
@@ -625,7 +628,7 @@ private:
 							btsGroundQueryPolyRef* con, float* conarea, int maxcon) const;
 	
 	/// Builds internal polygons links for a tile.
-	void connectIntLinks(btsGroundQueryMeshTile* tile);
+	void connectIntLinks(btsGroundQueryMeshTile* tile) const;
 	/// Builds internal polygons links for a tile.
 	void baseOffMeshLinks(btsGroundQueryMeshTile* tile);
 
@@ -635,7 +638,7 @@ private:
 	void connectExtOffMeshLinks(btsGroundQueryMeshTile* tile, btsGroundQueryMeshTile* target, int side);
 	
 	/// Removes external links at specified side.
-	void unconnectLinks(btsGroundQueryMeshTile* tile, btsGroundQueryMeshTile* target);
+	void unconnectLinks(btsGroundQueryMeshTile* tile, btsGroundQueryMeshTile* target) const;
 	
 
 	// Private bootstrap queries used while off-mesh connections are being attached. The shared

@@ -1,17 +1,17 @@
 #include <beyond_the_stars/navigation/navigation.h>
 
-#include "ground_query_allocation.h"
-#include "ground_query.h"
-#include "ground_query_mesh.h"
-#include "ground_query_mesh_builder.h"
-#include "ground_query_status.h"
-
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
 #include <memory>
 #include <vector>
+
+#include "ground_query.h"
+#include "ground_query_allocation.h"
+#include "ground_query_mesh.h"
+#include "ground_query_mesh_builder.h"
+#include "ground_query_status.h"
 
 namespace {
 bool require(bool condition, const char* message) {
@@ -48,10 +48,11 @@ bool reportsQueryStateAllocationFailure() {
     const btsGroundQueryStatus status = query.init(&mesh, 128);
     btsGroundQueryAllocSetCustom(nullptr, nullptr);
     return btsGroundQueryStatusFailed(status)
-        && btsGroundQueryStatusDetail(status, BTS_GROUND_QUERY_OUT_OF_MEMORY);
+           && btsGroundQueryStatusDetail(status, BTS_GROUND_QUERY_OUT_OF_MEMORY);
 }
 
-bool rejectsBoundingVolumeAllocationFailure() {
+btsGroundQueryNavMeshDataStatus
+createSimpleTileData(unsigned char** data, int* dataSize, const bool buildBoundingVolumeTree) {
     const unsigned short vertices[] = {0, 0, 0, 4, 0, 0, 0, 0, 4};
     const unsigned short polygons[] = {0, 1, 2, 0, 0, 0};
     const unsigned short flags[] = {1};
@@ -75,19 +76,35 @@ bool rejectsBoundingVolumeAllocationFailure() {
     parameters.walkableClimb = 0.5F;
     parameters.cs = 1.0F;
     parameters.ch = 1.0F;
-    parameters.buildBvTree = true;
+    parameters.buildBvTree = buildBoundingVolumeTree;
+    return btsGroundQueryCreateNavMeshData(&parameters, data, dataSize);
+}
 
+bool rejectsBoundingVolumeAllocationFailure() {
     unsigned char sentinel = 0;
     unsigned char* data = &sentinel;
     int dataSize = -1;
     btsGroundQueryAllocSetCustom(rejectTemporaryAllocation, releaseTestAllocation);
-    const btsGroundQueryNavMeshDataStatus status =
-        btsGroundQueryCreateNavMeshData(&parameters, &data, &dataSize);
+    const btsGroundQueryNavMeshDataStatus status = createSimpleTileData(&data, &dataSize, true);
     btsGroundQueryAllocSetCustom(nullptr, nullptr);
     if (data && data != &sentinel)
         btsGroundQueryFree(data);
-    return status == BTS_GROUND_QUERY_NAVMESH_DATA_ALLOCATION_FAILURE
-        && data == nullptr && dataSize == 0;
+    return status == BTS_GROUND_QUERY_NAVMESH_DATA_ALLOCATION_FAILURE && data == nullptr
+           && dataSize == 0;
+}
+
+bool rejectsTruncatedTileData() {
+    unsigned char* data = nullptr;
+    int dataSize = 0;
+    if (createSimpleTileData(&data, &dataSize, false) != BTS_GROUND_QUERY_NAVMESH_DATA_SUCCESS) {
+        return false;
+    }
+
+    btsGroundQueryNavMesh mesh;
+    const btsGroundQueryStatus status = mesh.init(data, dataSize - 1, 0);
+    btsGroundQueryFree(data);
+    return btsGroundQueryStatusFailed(status)
+           && btsGroundQueryStatusDetail(status, BTS_GROUND_QUERY_INVALID_PARAM);
 }
 
 void appendHorizontalQuad(std::vector<beyond_the_stars::Triangle>& triangles,
@@ -120,6 +137,8 @@ int main() {
                   "Ground tile serialization must report a rejected BV-tree allocation");
     ok &= require(reportsQueryStateAllocationFailure(),
                   "Ground query initialization must report rejected internal allocations");
+    ok &= require(rejectsTruncatedTileData(),
+                  "Ground tile loading must reject truncated serialized data");
     TriangleSoup floor({
         {{-4.0F, -4.0F, 0.0F}, {4.0F, 4.0F, 0.0F}, {-4.0F, 4.0F, 0.0F}},
         {{-4.0F, -4.0F, 0.0F}, {4.0F, -4.0F, 0.0F}, {4.0F, 4.0F, 0.0F}},

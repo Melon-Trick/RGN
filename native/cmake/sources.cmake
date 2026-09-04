@@ -201,6 +201,7 @@ set(BEYONDTHESTARS_NATIVE_GROUND_INTERNAL_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query_common.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query_mesh.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query_mesh_connectivity.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query_mesh_state.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query_mesh_builder.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query_mesh_endian.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query_mesh_builder_validation.cpp"
