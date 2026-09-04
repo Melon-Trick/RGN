@@ -16,16 +16,13 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
-#include <float.h>
-#include <string.h>
+#include <cfloat>
+
 #include "ground_query.h"
 #include "ground_query_mesh.h"
-#include "ground_query_node.h"
 #include "ground_query_common.h"
-#include "ground_query_math.h"
-#include "ground_query_allocation.h"
 #include "ground_query_assertions.h"
-#include <new>
+#include "ground_query_status.h"
 
 /// @par
 ///
@@ -69,7 +66,11 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::raycast(btsGroundQueryPolyRef s
 								 const btsGroundQueryQueryFilter* filter,
 								 float* t, float* hitNormal, btsGroundQueryPolyRef* path, int* pathCount, const int maxPath) const
 {
-	btsGroundQueryRaycastHit hit;
+	if (!t)
+		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
+
+	btsGroundQueryRaycastHit hit{};
+	hit.hitEdgeIndex = -1;
 	hit.path = path;
 	hit.maxPath = maxPath;
 
@@ -132,38 +133,43 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::raycast(btsGroundQueryPolyRef s
 	if (!hit)
 		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
 
-	hit->t = 0;
+	hit->t = 0.0F;
+	hit->hitEdgeIndex = -1;
+	btsGroundQueryVset(hit->hitNormal, 0.0F, 0.0F, 0.0F);
 	hit->pathCount = 0;
-	hit->pathCost = 0;
+	hit->pathCost = 0.0F;
 
 	// Validate input
 	if (!m_nav->isValidPolyRef(startRef) ||
 		!startPos || !btsGroundQueryVisfinite(startPos) ||
 		!endPos || !btsGroundQueryVisfinite(endPos) ||
 		!filter ||
+		hit->maxPath < 0 ||
+		(hit->maxPath > 0 && !hit->path) ||
 		(prevRef && !m_nav->isValidPolyRef(prevRef)))
 	{
 		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
 	}
 
-	float dir[3], curPos[3], lastPos[3];
-	float verts[BTS_GROUND_QUERY_VERTS_PER_POLYGON*3+3];
+	float dir[3]{};
+	float curPos[3]{};
+	float lastPos[3]{};
+	float verts[BTS_GROUND_QUERY_VERTS_PER_POLYGON * 3 + 3]{};
 	int n = 0;
 
 	btsGroundQueryVcopy(curPos, startPos);
 	btsGroundQueryVsub(dir, endPos, startPos);
-	btsGroundQueryVset(hit->hitNormal, 0, 0, 0);
-
 	btsGroundQueryStatus status = BTS_GROUND_QUERY_SUCCESS;
 
-	const btsGroundQueryMeshTile* prevTile, *tile, *nextTile;
-	const btsGroundQueryPoly* prevPoly, *poly, *nextPoly;
-	btsGroundQueryPolyRef curRef;
+	const btsGroundQueryMeshTile* prevTile = nullptr;
+	const btsGroundQueryMeshTile* tile = nullptr;
+	const btsGroundQueryMeshTile* nextTile = nullptr;
+	const btsGroundQueryPoly* prevPoly = nullptr;
+	const btsGroundQueryPoly* poly = nullptr;
+	const btsGroundQueryPoly* nextPoly = nullptr;
+	btsGroundQueryPolyRef curRef = startRef;
 
 	// The API input has been checked already, skip checking internal data.
-	curRef = startRef;
-	tile = 0;
-	poly = 0;
 	m_nav->getTileAndPolyByRefUnsafe(curRef, &tile, &poly);
 	nextTile = prevTile = tile;
 	nextPoly = prevPoly = poly;
@@ -180,12 +186,14 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::raycast(btsGroundQueryPolyRef s
 		int nv = 0;
 		for (int i = 0; i < static_cast<int>(poly->vertCount); ++i)
 		{
-			btsGroundQueryVcopy(&verts[nv*3], &tile->verts[poly->verts[i]*3]);
+			btsGroundQueryVcopy(btsGroundQueryTupleAt(verts, nv, 3), btsGroundQueryTupleAt(tile->verts, poly->verts[i], 3));
 			nv++;
 		}
 
-		float tmin, tmax;
-		int segMin, segMax;
+		float tmin = 0.0F;
+		float tmax = 0.0F;
+		int segMin = 0;
+		int segMax = 0;
 		if (!btsGroundQueryIntersectSegmentPoly2D(startPos, endPos, verts, nv, tmin, tmax, segMin, segMax))
 		{
 			// Could not hit the polygon, keep the old t and report hit.
@@ -231,8 +239,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::raycast(btsGroundQueryPolyRef s
 				continue;
 
 			// Get pointer to the next polygon.
-			nextTile = 0;
-			nextPoly = 0;
+			nextTile = nullptr;
+			nextPoly = nullptr;
 			m_nav->getTileAndPolyByRefUnsafe(link->ref, &nextTile, &nextPoly);
 
 			// Skip off-mesh connections.
@@ -262,20 +270,20 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::raycast(btsGroundQueryPolyRef s
 			// Check for partial edge links.
 			const int v0 = poly->verts[link->edge];
 			const int v1 = poly->verts[(link->edge+1) % poly->vertCount];
-			const float* left = &tile->verts[v0*3];
-			const float* right = &tile->verts[v1*3];
+			const float* left = btsGroundQueryTupleAt(tile->verts, v0, 3);
+			const float* right = btsGroundQueryTupleAt(tile->verts, v1, 3);
 
 			// Check that the intersection lies inside the link portal.
 			if (link->side == 0 || link->side == 4)
 			{
 				// Calculate link size.
 				const float s = 1.0f/255.0f;
-				float lmin = left[2] + (right[2] - left[2])*(link->bmin*s);
-				float lmax = left[2] + (right[2] - left[2])*(link->bmax*s);
+				float lmin = left[2] + (right[2] - left[2]) * (static_cast<float>(link->bmin) * s);
+				float lmax = left[2] + (right[2] - left[2]) * (static_cast<float>(link->bmax) * s);
 				if (lmin > lmax) btsGroundQuerySwap(lmin, lmax);
 
 				// Find Z intersection.
-				float z = startPos[2] + (endPos[2]-startPos[2])*tmax;
+				const float z = startPos[2] + (endPos[2] - startPos[2]) * tmax;
 				if (z >= lmin && z <= lmax)
 				{
 					nextRef = link->ref;
@@ -286,12 +294,12 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::raycast(btsGroundQueryPolyRef s
 			{
 				// Calculate link size.
 				const float s = 1.0f/255.0f;
-				float lmin = left[0] + (right[0] - left[0])*(link->bmin*s);
-				float lmax = left[0] + (right[0] - left[0])*(link->bmax*s);
+				float lmin = left[0] + (right[0] - left[0]) * (static_cast<float>(link->bmin) * s);
+				float lmax = left[0] + (right[0] - left[0]) * (static_cast<float>(link->bmax) * s);
 				if (lmin > lmax) btsGroundQuerySwap(lmin, lmax);
 
 				// Find X intersection.
-				float x = startPos[0] + (endPos[0]-startPos[0])*tmax;
+				const float x = startPos[0] + (endPos[0] - startPos[0]) * tmax;
 				if (x >= lmin && x <= lmax)
 				{
 					nextRef = link->ref;
@@ -307,12 +315,15 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::raycast(btsGroundQueryPolyRef s
 			// and correct the height (since the raycast moves in 2d)
 			btsGroundQueryVcopy(lastPos, curPos);
 			btsGroundQueryVmad(curPos, startPos, dir, hit->t);
-			float* e1 = &verts[segMax*3];
-			float* e2 = &verts[((segMax+1)%nv)*3];
-			float eDir[3], diff[3];
+			float* e1 = btsGroundQueryTupleAt(verts, segMax, 3);
+			float* e2 = btsGroundQueryTupleAt(verts, (segMax + 1) % nv, 3);
+			float eDir[3]{};
+			float diff[3]{};
 			btsGroundQueryVsub(eDir, e2, e1);
 			btsGroundQueryVsub(diff, curPos, e1);
-			float s = btsGroundQuerySqr(eDir[0]) > btsGroundQuerySqr(eDir[2]) ? diff[0] / eDir[0] : diff[2] / eDir[2];
+			const float denominator = btsGroundQueryAbs(eDir[0]) > btsGroundQueryAbs(eDir[2]) ? eDir[0] : eDir[2];
+			const float numerator = btsGroundQueryAbs(eDir[0]) > btsGroundQueryAbs(eDir[2]) ? diff[0] : diff[2];
+			const float s = denominator != 0.0F ? numerator / denominator : 0.0F;
 			curPos[1] = e1[1] + eDir[1] * s;
 
 			hit->pathCost += filter->getCost(lastPos, curPos, prevRef, prevTile, prevPoly, curRef, tile, poly, nextRef, nextTile, nextPoly);
@@ -325,8 +336,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::raycast(btsGroundQueryPolyRef s
 			// Calculate hit normal.
 			const int a = segMax;
 			const int b = segMax+1 < nv ? segMax+1 : 0;
-			const float* va = &verts[a*3];
-			const float* vb = &verts[b*3];
+			const float* va = btsGroundQueryTupleAt(verts, a, 3);
+			const float* vb = btsGroundQueryTupleAt(verts, b, 3);
 			const float dx = vb[0] - va[0];
 			const float dz = vb[2] - va[2];
 			hit->hitNormal[0] = dz;

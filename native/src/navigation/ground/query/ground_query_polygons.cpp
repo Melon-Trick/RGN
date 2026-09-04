@@ -16,18 +16,14 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
-#include <float.h>
-#include <string.h>
+#include <cstring>
+
 #include "ground_query.h"
 #include "ground_query_mesh.h"
-#include "ground_query_node.h"
-#include "ground_query_common.h"
-#include "ground_query_math.h"
-#include "ground_query_allocation.h"
 #include "ground_query_assertions.h"
-#include "ground_query_bounds.h"
+#include "ground_query_common.h"
+#include "ground_query_status.h"
 #include "ground_query_tile_polygons.h"
-#include <new>
 
 void btsGroundQueryNavMeshQuery::queryPolygonsInTile(const btsGroundQueryMeshTile* tile, const float* qmin, const float* qmax,
 										 const btsGroundQueryQueryFilter* filter, btsGroundQueryPolyQuery* query) const
@@ -57,28 +53,32 @@ void btsGroundQueryNavMeshQuery::queryPolygonsInTile(const btsGroundQueryMeshTil
 		query->process(tile, polys, polyRefs, n);
 }
 
-class btsGroundQueryCollectPolysQuery : public btsGroundQueryPolyQuery
+class btsGroundQueryCollectPolysQuery final : public btsGroundQueryPolyQuery
 {
 	btsGroundQueryPolyRef* m_polys;
 	const int m_maxPolys;
-	int m_numCollected;
-	bool m_overflow;
+	int m_numCollected{0};
+	bool m_overflow{false};
 
 public:
 	btsGroundQueryCollectPolysQuery(btsGroundQueryPolyRef* polys, const int maxPolys)
-		: m_polys(polys), m_maxPolys(maxPolys), m_numCollected(0), m_overflow(false)
+		: m_polys(polys), m_maxPolys(maxPolys)
 	{
 	}
 
-	virtual ~btsGroundQueryCollectPolysQuery();
+	~btsGroundQueryCollectPolysQuery() override = default;
+	btsGroundQueryCollectPolysQuery(const btsGroundQueryCollectPolysQuery&) = delete;
+	btsGroundQueryCollectPolysQuery& operator=(const btsGroundQueryCollectPolysQuery&) = delete;
+	btsGroundQueryCollectPolysQuery(btsGroundQueryCollectPolysQuery&&) = delete;
+	btsGroundQueryCollectPolysQuery& operator=(btsGroundQueryCollectPolysQuery&&) = delete;
 
 	int numCollected() const { return m_numCollected; }
 	bool overflowed() const { return m_overflow; }
 
-	void process(const btsGroundQueryMeshTile* tile, btsGroundQueryPoly** polys, btsGroundQueryPolyRef* refs, int count)
+	void process(const btsGroundQueryMeshTile* tile, btsGroundQueryPoly** polys, btsGroundQueryPolyRef* refs, int count) override
 	{
-		btsGroundQueryIgnoreUnused(tile);
-		btsGroundQueryIgnoreUnused(polys);
+		(void)tile;
+		(void)polys;
 
 		int numLeft = m_maxPolys - m_numCollected;
 		int toCopy = count;
@@ -88,15 +88,10 @@ public:
 			toCopy = numLeft;
 		}
 
-		memcpy(m_polys + m_numCollected, refs, static_cast<size_t>(toCopy) * sizeof(btsGroundQueryPolyRef));
+		std::memcpy(m_polys + m_numCollected, refs, static_cast<std::size_t>(toCopy) * sizeof(btsGroundQueryPolyRef));
 		m_numCollected += toCopy;
 	}
 };
-
-btsGroundQueryCollectPolysQuery::~btsGroundQueryCollectPolysQuery()
-{
-	// Defined out of line to fix the weak v-tables warning
-}
 
 /// @par
 ///
@@ -148,7 +143,10 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::queryPolygons(const float* cent
 	btsGroundQueryVadd(bmax, center, halfExtents);
 
 	// Find tiles the query touches.
-	int minx, miny, maxx, maxy;
+	int minx = 0;
+	int miny = 0;
+	int maxx = 0;
+	int maxy = 0;
 	m_nav->calcTileLoc(bmin, &minx, &miny);
 	m_nav->calcTileLoc(bmax, &maxx, &maxy);
 

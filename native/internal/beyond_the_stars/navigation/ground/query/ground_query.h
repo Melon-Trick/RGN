@@ -55,11 +55,11 @@ public:
 	///  @param[in]		tile	The tile containing the polygon.
 	///  @param[in]		poly  The polygon to test.
 #ifdef BTS_GROUND_QUERY_VIRTUAL_QUERYFILTER
-	virtual bool passFilter(const btsGroundQueryPolyRef ref,
+	virtual bool passFilter(btsGroundQueryPolyRef ref,
 							const btsGroundQueryMeshTile* tile,
 							const btsGroundQueryPoly* poly) const;
 #else
-	bool passFilter(const btsGroundQueryPolyRef ref,
+	bool passFilter(btsGroundQueryPolyRef ref,
 					const btsGroundQueryMeshTile* tile,
 					const btsGroundQueryPoly* poly) const;
 #endif
@@ -79,14 +79,14 @@ public:
 	///  @param[in]		nextPoly	The next polygon. [opt]
 #ifdef BTS_GROUND_QUERY_VIRTUAL_QUERYFILTER
 	virtual float getCost(const float* pa, const float* pb,
-						  const btsGroundQueryPolyRef prevRef, const btsGroundQueryMeshTile* prevTile, const btsGroundQueryPoly* prevPoly,
-						  const btsGroundQueryPolyRef curRef, const btsGroundQueryMeshTile* curTile, const btsGroundQueryPoly* curPoly,
-						  const btsGroundQueryPolyRef nextRef, const btsGroundQueryMeshTile* nextTile, const btsGroundQueryPoly* nextPoly) const;
+						  btsGroundQueryPolyRef prevRef, const btsGroundQueryMeshTile* prevTile, const btsGroundQueryPoly* prevPoly,
+						  btsGroundQueryPolyRef curRef, const btsGroundQueryMeshTile* curTile, const btsGroundQueryPoly* curPoly,
+						  btsGroundQueryPolyRef nextRef, const btsGroundQueryMeshTile* nextTile, const btsGroundQueryPoly* nextPoly) const;
 #else
 	float getCost(const float* pa, const float* pb,
-				  const btsGroundQueryPolyRef prevRef, const btsGroundQueryMeshTile* prevTile, const btsGroundQueryPoly* prevPoly,
-				  const btsGroundQueryPolyRef curRef, const btsGroundQueryMeshTile* curTile, const btsGroundQueryPoly* curPoly,
-				  const btsGroundQueryPolyRef nextRef, const btsGroundQueryMeshTile* nextTile, const btsGroundQueryPoly* nextPoly) const;
+				  btsGroundQueryPolyRef prevRef, const btsGroundQueryMeshTile* prevTile, const btsGroundQueryPoly* prevPoly,
+				  btsGroundQueryPolyRef curRef, const btsGroundQueryMeshTile* curTile, const btsGroundQueryPoly* curPoly,
+				  btsGroundQueryPolyRef nextRef, const btsGroundQueryMeshTile* nextTile, const btsGroundQueryPoly* nextPoly) const;
 #endif
 
 	/// @name Getters and setters for the default implementation data.
@@ -170,6 +170,11 @@ class btsGroundQueryPolyQuery
 {
 public:
 	virtual ~btsGroundQueryPolyQuery();
+	btsGroundQueryPolyQuery() = default;
+	btsGroundQueryPolyQuery(const btsGroundQueryPolyQuery&) = delete;
+	btsGroundQueryPolyQuery& operator=(const btsGroundQueryPolyQuery&) = delete;
+	btsGroundQueryPolyQuery(btsGroundQueryPolyQuery&&) = delete;
+	btsGroundQueryPolyQuery& operator=(btsGroundQueryPolyQuery&&) = delete;
 
 	/// Called for each batch of unique polygons touched by the search area in btsGroundQueryNavMeshQuery::queryPolygons.
 	/// This can be called multiple times for a single query.
@@ -184,12 +189,16 @@ class btsGroundQueryNavMeshQuery
 public:
 	btsGroundQueryNavMeshQuery();
 	~btsGroundQueryNavMeshQuery();
+	btsGroundQueryNavMeshQuery(const btsGroundQueryNavMeshQuery&) = delete;
+	btsGroundQueryNavMeshQuery& operator=(const btsGroundQueryNavMeshQuery&) = delete;
+	btsGroundQueryNavMeshQuery(btsGroundQueryNavMeshQuery&&) = delete;
+	btsGroundQueryNavMeshQuery& operator=(btsGroundQueryNavMeshQuery&&) = delete;
 	
 	/// Initializes the query object.
 	///  @param[in]		nav			Pointer to the btsGroundQueryNavMesh object to use for all queries.
 	///  @param[in]		maxNodes	Maximum number of search nodes. [Limits: 0 < value <= 65535]
 	/// @returns The status flags for the query.
-	btsGroundQueryStatus init(const btsGroundQueryNavMesh* nav, const int maxNodes);
+	btsGroundQueryStatus init(const btsGroundQueryNavMesh* nav, int maxNodes);
 	
 	/// @name Standard Pathfinding Functions
 	/// @{
@@ -207,7 +216,7 @@ public:
 	btsGroundQueryStatus findPath(btsGroundQueryPolyRef startRef, btsGroundQueryPolyRef endRef,
 					  const float* startPos, const float* endPos,
 					  const btsGroundQueryQueryFilter* filter,
-					  btsGroundQueryPolyRef* path, int* pathCount, const int maxPath) const;
+					  btsGroundQueryPolyRef* path, int* pathCount, int maxPath) const;
 
 	/// Finds the straight path from the start to the end position within the polygon corridor.
 	///  @param[in]		startPos			Path start position. [(x, y, z)]
@@ -222,9 +231,9 @@ public:
 	///  @param[in]		options				Query options. (see: #btsGroundQueryStraightPathOptions)
 	/// @returns The status flags for the query.
 	btsGroundQueryStatus findStraightPath(const float* startPos, const float* endPos,
-							  const btsGroundQueryPolyRef* path, const int pathSize,
+							  const btsGroundQueryPolyRef* path, int pathSize,
 							  float* straightPath, unsigned char* straightPathFlags, btsGroundQueryPolyRef* straightPathRefs,
-							  int* straightPathCount, const int maxStraightPath, const int options = 0) const;
+							  int* straightPathCount, int maxStraightPath, int options = 0) const;
 
 	///@}
 	/// @name Sliced Pathfinding Functions
@@ -244,13 +253,13 @@ public:
 	/// @returns The status flags for the query.
 	btsGroundQueryStatus initSlicedFindPath(btsGroundQueryPolyRef startRef, btsGroundQueryPolyRef endRef,
 								const float* startPos, const float* endPos,
-								const btsGroundQueryQueryFilter* filter, const unsigned int options = 0);
+								const btsGroundQueryQueryFilter* filter, unsigned int options = 0);
 
 	/// Updates an in-progress sliced path query.
 	///  @param[in]		maxIter		The maximum number of iterations to perform.
 	///  @param[out]	doneIters	The actual number of iterations completed. [opt]
 	/// @returns The status flags for the query.
-	btsGroundQueryStatus updateSlicedFindPath(const int maxIter, int* doneIters);
+	btsGroundQueryStatus updateSlicedFindPath(int maxIter, int* doneIters);
 
 	/// Finalizes and returns the results of a sliced path query.
 	///  @param[out]	path		An ordered list of polygon references representing the path. (Start to end.) 
@@ -258,7 +267,7 @@ public:
 	///  @param[out]	pathCount	The number of polygons returned in the @p path array.
 	///  @param[in]		maxPath		The max number of polygons the path array can hold. [Limit: >= 1]
 	/// @returns The status flags for the query.
-	btsGroundQueryStatus finalizeSlicedFindPath(btsGroundQueryPolyRef* path, int* pathCount, const int maxPath);
+	btsGroundQueryStatus finalizeSlicedFindPath(btsGroundQueryPolyRef* path, int* pathCount, int maxPath);
 	
 	/// Finalizes and returns the results of an incomplete sliced path query, returning the path to the furthest
 	/// polygon on the existing path that was visited during the search.
@@ -269,8 +278,8 @@ public:
 	///  @param[out]	pathCount		The number of polygons returned in the @p path array.
 	///  @param[in]		maxPath			The max number of polygons the @p path array can hold. [Limit: >= 1]
 	/// @returns The status flags for the query.
-	btsGroundQueryStatus finalizeSlicedFindPathPartial(const btsGroundQueryPolyRef* existing, const int existingSize,
-										   btsGroundQueryPolyRef* path, int* pathCount, const int maxPath);
+	btsGroundQueryStatus finalizeSlicedFindPathPartial(const btsGroundQueryPolyRef* existing, int existingSize,
+										   btsGroundQueryPolyRef* path, int* pathCount, int maxPath);
 
 	///@}
 	/// @name Dijkstra Search Functions
@@ -288,10 +297,10 @@ public:
 	///  @param[out]	resultCount		The number of polygons found. [opt]
 	///  @param[in]		maxResult		The maximum number of polygons the result arrays can hold.
 	/// @returns The status flags for the query.
-	btsGroundQueryStatus findPolysAroundCircle(btsGroundQueryPolyRef startRef, const float* centerPos, const float radius,
+	btsGroundQueryStatus findPolysAroundCircle(btsGroundQueryPolyRef startRef, const float* centerPos, float radius,
 								   const btsGroundQueryQueryFilter* filter,
 								   btsGroundQueryPolyRef* resultRef, btsGroundQueryPolyRef* resultParent, float* resultCost,
-								   int* resultCount, const int maxResult) const;
+								   int* resultCount, int maxResult) const;
 	
 	/// Finds the polygons along the naviation graph that touch the specified convex polygon.
 	///  @param[in]		startRef		The reference id of the polygon where the search starts.
@@ -306,10 +315,10 @@ public:
 	///  @param[out]	resultCount		The number of polygons found.
 	///  @param[in]		maxResult		The maximum number of polygons the result arrays can hold.
 	/// @returns The status flags for the query.
-	btsGroundQueryStatus findPolysAroundShape(btsGroundQueryPolyRef startRef, const float* verts, const int nverts,
+	btsGroundQueryStatus findPolysAroundShape(btsGroundQueryPolyRef startRef, const float* verts, int nverts,
 								  const btsGroundQueryQueryFilter* filter,
 								  btsGroundQueryPolyRef* resultRef, btsGroundQueryPolyRef* resultParent, float* resultCost,
-								  int* resultCount, const int maxResult) const;
+								  int* resultCount, int maxResult) const;
 	
 	/// Gets a path from the explored nodes in the previous search.
 	///  @param[in]		endRef		The reference id of the end polygon.
@@ -366,7 +375,7 @@ public:
 	/// @returns The status flags for the query.
 	btsGroundQueryStatus queryPolygons(const float* center, const float* halfExtents,
 						   const btsGroundQueryQueryFilter* filter,
-						   btsGroundQueryPolyRef* polys, int* polyCount, const int maxPolys) const;
+						   btsGroundQueryPolyRef* polys, int* polyCount, int maxPolys) const;
 
 	/// Finds polygons that overlap the search box.
 	///  @param[in]		center		The center of the search box. [(x, y, z)]
@@ -387,10 +396,10 @@ public:
 	///  @param[out]	resultCount		The number of polygons found.
 	///  @param[in]		maxResult		The maximum number of polygons the result arrays can hold.
 	/// @returns The status flags for the query.
-	btsGroundQueryStatus findLocalNeighbourhood(btsGroundQueryPolyRef startRef, const float* centerPos, const float radius,
+	btsGroundQueryStatus findLocalNeighbourhood(btsGroundQueryPolyRef startRef, const float* centerPos, float radius,
 									const btsGroundQueryQueryFilter* filter,
 									btsGroundQueryPolyRef* resultRef, btsGroundQueryPolyRef* resultParent,
-									int* resultCount, const int maxResult) const;
+									int* resultCount, int maxResult) const;
 
 	/// Moves from the start to the end position constrained to the navigation mesh.
 	///  @param[in]		startRef		The reference id of the start polygon.
@@ -404,7 +413,7 @@ public:
 	/// @returns The status flags for the query.
 	btsGroundQueryStatus moveAlongSurface(btsGroundQueryPolyRef startRef, const float* startPos, const float* endPos,
 							  const btsGroundQueryQueryFilter* filter,
-							  float* resultPos, btsGroundQueryPolyRef* visited, int* visitedCount, const int maxVisitedSize) const;
+							  float* resultPos, btsGroundQueryPolyRef* visited, int* visitedCount, int maxVisitedSize) const;
 	
 	/// Casts a 'walkability' ray along the surface of the navigation mesh from 
 	/// the start position toward the end position.
@@ -422,7 +431,7 @@ public:
 	/// @returns The status flags for the query.
 	btsGroundQueryStatus raycast(btsGroundQueryPolyRef startRef, const float* startPos, const float* endPos,
 					 const btsGroundQueryQueryFilter* filter,
-					 float* t, float* hitNormal, btsGroundQueryPolyRef* path, int* pathCount, const int maxPath) const;
+					 float* t, float* hitNormal, btsGroundQueryPolyRef* path, int* pathCount, int maxPath) const;
 	
 	/// Casts a 'walkability' ray along the surface of the navigation mesh from 
 	/// the start position toward the end position.
@@ -436,7 +445,7 @@ public:
 	///  @param[in]		prevRef		parent of start ref. Used during for cost calculation [opt]
 	/// @returns The status flags for the query.
 	btsGroundQueryStatus raycast(btsGroundQueryPolyRef startRef, const float* startPos, const float* endPos,
-					 const btsGroundQueryQueryFilter* filter, const unsigned int options,
+					 const btsGroundQueryQueryFilter* filter, unsigned int options,
 					 btsGroundQueryRaycastHit* hit, btsGroundQueryPolyRef prevRef = 0) const;
 
 
@@ -450,7 +459,7 @@ public:
 	///  @param[out]	hitNormal		The normalized ray formed from the wall point to the 
 	///  								source point. [(x, y, z)]
 	/// @returns The status flags for the query.
-	btsGroundQueryStatus findDistanceToWall(btsGroundQueryPolyRef startRef, const float* centerPos, const float maxRadius,
+	btsGroundQueryStatus findDistanceToWall(btsGroundQueryPolyRef startRef, const float* centerPos, float maxRadius,
 								const btsGroundQueryQueryFilter* filter,
 								float* hitDist, float* hitPos, float* hitNormal) const;
 	
@@ -465,7 +474,7 @@ public:
 	/// @returns The status flags for the query.
 	btsGroundQueryStatus getPolyWallSegments(btsGroundQueryPolyRef ref, const btsGroundQueryQueryFilter* filter,
 								 float* segmentVerts, btsGroundQueryPolyRef* segmentRefs, int* segmentCount,
-								 const int maxSegments) const;
+								 int maxSegments) const;
 
 	/// Returns random location on navmesh.
 	/// Polygons are chosen weighted by area. The search runs in linear related to number of polygon.
@@ -488,7 +497,7 @@ public:
 	///  @param[out]	randomRef		The reference id of the random location.
 	///  @param[out]	randomPt		The random location. [(x, y, z)]
 	/// @returns The status flags for the query.
-	btsGroundQueryStatus findRandomPointAroundCircle(btsGroundQueryPolyRef startRef, const float* centerPos, const float maxRadius,
+	btsGroundQueryStatus findRandomPointAroundCircle(btsGroundQueryPolyRef startRef, const float* centerPos, float maxRadius,
 										 const btsGroundQueryQueryFilter* filter, float (*frand)(),
 										 btsGroundQueryPolyRef* randomRef, float* randomPt) const;
 	
@@ -540,10 +549,6 @@ public:
 	/// @}
 	
 private:
-	// Explicitly disabled copy constructor and copy assignment operator
-	btsGroundQueryNavMeshQuery(const btsGroundQueryNavMeshQuery&);
-	btsGroundQueryNavMeshQuery& operator=(const btsGroundQueryNavMeshQuery&);
-	
 	/// Queries polygons within a tile.
 	void queryPolygonsInTile(const btsGroundQueryMeshTile* tile, const float* qmin, const float* qmax,
 							 const btsGroundQueryQueryFilter* filter, btsGroundQueryPolyQuery* query) const;
@@ -562,14 +567,14 @@ private:
 							 float* mid) const;
 	
 	// Appends vertex to a straight path
-	btsGroundQueryStatus appendVertex(const float* pos, const unsigned char flags, const btsGroundQueryPolyRef ref,
+	btsGroundQueryStatus appendVertex(const float* pos, unsigned char flags, btsGroundQueryPolyRef ref,
 						  float* straightPath, unsigned char* straightPathFlags, btsGroundQueryPolyRef* straightPathRefs,
-						  int* straightPathCount, const int maxStraightPath) const;
+						  int* straightPathCount, int maxStraightPath) const;
 
 	// Appends intermediate portal points to a straight path.
-	btsGroundQueryStatus appendPortals(const int startIdx, const int endIdx, const float* endPos, const btsGroundQueryPolyRef* path,
+	btsGroundQueryStatus appendPortals(int startIdx, int endIdx, const float* endPos, const btsGroundQueryPolyRef* path,
 						   float* straightPath, unsigned char* straightPathFlags, btsGroundQueryPolyRef* straightPathRefs,
-						   int* straightPathCount, const int maxStraightPath, const int options) const;
+						   int* straightPathCount, int maxStraightPath, int options) const;
 
 	// Gets the path leading to the specified end node.
 	btsGroundQueryStatus getPathToNode(struct btsGroundQueryNode* endNode, btsGroundQueryPolyRef* path, int* pathCount, int maxPath) const;

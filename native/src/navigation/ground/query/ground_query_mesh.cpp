@@ -190,7 +190,7 @@ btsGroundQueryStatus btsGroundQueryNavMesh::addTile(unsigned char* data, int dat
 	tile->linksFreeList = 0;
 	tile->links[header->maxLinkCount-1].next = BTS_GROUND_QUERY_NULL_LINK;
 	for (int i = 0; i < header->maxLinkCount-1; ++i)
-		tile->links[i].next = i+1;
+		tile->links[i].next = static_cast<unsigned int>(i + 1);
 
 	// Init tile.
 	tile->header = header;

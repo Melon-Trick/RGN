@@ -16,22 +16,17 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
-#include <float.h>
-#include <string.h>
 #include "ground_query.h"
 #include "ground_query_mesh.h"
-#include "ground_query_node.h"
-#include "ground_query_common.h"
-#include "ground_query_math.h"
-#include "ground_query_allocation.h"
 #include "ground_query_assertions.h"
-#include <new>
+#include "ground_query_common.h"
+#include "ground_query_status.h"
 
 btsGroundQueryStatus btsGroundQueryNavMeshQuery::appendVertex(const float* pos, const unsigned char flags, const btsGroundQueryPolyRef ref,
 									  float* straightPath, unsigned char* straightPathFlags, btsGroundQueryPolyRef* straightPathRefs,
 									  int* straightPathCount, const int maxStraightPath) const
 {
-	if ((*straightPathCount) > 0 && btsGroundQueryVequal(&straightPath[((*straightPathCount)-1)*3], pos))
+	if ((*straightPathCount) > 0 && btsGroundQueryVequal(btsGroundQueryTupleAt(straightPath, (*straightPathCount) - 1, 3), pos))
 	{
 		// The vertices are equal, update flags and poly.
 		if (straightPathFlags)
@@ -42,7 +37,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::appendVertex(const float* pos, 
 	else
 	{
 		// Append new vertex.
-		btsGroundQueryVcopy(&straightPath[(*straightPathCount)*3], pos);
+		btsGroundQueryVcopy(btsGroundQueryTupleAt(straightPath, *straightPathCount, 3), pos);
 		if (straightPathFlags)
 			straightPathFlags[(*straightPathCount)] = flags;
 		if (straightPathRefs)
@@ -68,21 +63,21 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::appendPortals(const int startId
 									  float* straightPath, unsigned char* straightPathFlags, btsGroundQueryPolyRef* straightPathRefs,
 									  int* straightPathCount, const int maxStraightPath, const int options) const
 {
-	const float* startPos = &straightPath[(*straightPathCount-1)*3];
+	const float* startPos = btsGroundQueryTupleAt(straightPath, *straightPathCount - 1, 3);
 	// Append or update last vertex
 	btsGroundQueryStatus stat = 0;
 	for (int i = startIdx; i < endIdx; i++)
 	{
 		// Calculate portal
 		const btsGroundQueryPolyRef from = path[i];
-		const btsGroundQueryMeshTile* fromTile = 0;
-		const btsGroundQueryPoly* fromPoly = 0;
+		const btsGroundQueryMeshTile* fromTile = nullptr;
+		const btsGroundQueryPoly* fromPoly = nullptr;
 		if (btsGroundQueryStatusFailed(m_nav->getTileAndPolyByRef(from, &fromTile, &fromPoly)))
 			return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
 
 		const btsGroundQueryPolyRef to = path[i+1];
-		const btsGroundQueryMeshTile* toTile = 0;
-		const btsGroundQueryPoly* toPoly = 0;
+		const btsGroundQueryMeshTile* toTile = nullptr;
+		const btsGroundQueryPoly* toPoly = nullptr;
 		if (btsGroundQueryStatusFailed(m_nav->getTileAndPolyByRef(to, &toTile, &toPoly)))
 			return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
 
@@ -98,7 +93,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::appendPortals(const int startId
 		}
 
 		// Append intersection
-		float s,t;
+		float s = 0.0F;
+		float t = 0.0F;
 		if (btsGroundQueryIntersectSegSeg2D(startPos, endPos, left, right, s, t))
 		{
 			float pt[3];
@@ -145,7 +141,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findStraightPath(const float* s
 
 	if (!startPos || !btsGroundQueryVisfinite(startPos) ||
 		!endPos || !btsGroundQueryVisfinite(endPos) ||
-		!path || pathSize <= 0 || !path[0] ||
+		!path || pathSize <= 0 || !path[0] || !straightPath ||
 		maxStraightPath <= 0)
 	{
 		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
@@ -190,11 +186,11 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findStraightPath(const float* s
 		for (int i = 0; i < pathSize; ++i)
 		{
 			float left[3], right[3];
-			unsigned char toType;
+			unsigned char toType = 0;
 
 			if (i+1 < pathSize)
 			{
-				unsigned char fromType; // fromType is ignored.
+				unsigned char fromType = 0; // fromType is ignored.
 
 				// Next portal.
 				if (btsGroundQueryStatusFailed(getPortalPoints(path[i], path[i+1], left, right, fromType, toType)))
@@ -228,7 +224,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findStraightPath(const float* s
 				// If starting really close the portal, advance.
 				if (i == 0)
 				{
-					float t;
+					float t = 0.0F;
 					if (btsGroundQueryDistancePtSegSqr2D(portalApex, left, right, t) < btsGroundQuerySqr(0.001f))
 						continue;
 				}

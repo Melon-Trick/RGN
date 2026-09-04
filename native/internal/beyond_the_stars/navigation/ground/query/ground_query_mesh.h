@@ -331,6 +331,10 @@ class btsGroundQueryNavMesh
 public:
 	btsGroundQueryNavMesh();
 	~btsGroundQueryNavMesh();
+	btsGroundQueryNavMesh(const btsGroundQueryNavMesh&) = delete;
+	btsGroundQueryNavMesh& operator=(const btsGroundQueryNavMesh&) = delete;
+	btsGroundQueryNavMesh(btsGroundQueryNavMesh&&) = delete;
+	btsGroundQueryNavMesh& operator=(btsGroundQueryNavMesh&&) = delete;
 
 	/// @{
 	/// @name Initialization and Tile Management
@@ -346,7 +350,7 @@ public:
 	///  @param[in]	flags		The tile flags. (See: #btsGroundQueryTileFlags)
 	/// @return The status flags for the operation.
 	///  @see btsGroundQueryCreateNavMeshData
-	btsGroundQueryStatus init(unsigned char* data, const int dataSize, const int flags);
+	btsGroundQueryStatus init(unsigned char* data, int dataSize, int flags);
 	
 	/// The navigation mesh initialization params.
 	const btsGroundQueryNavMeshParams* getParams() const;
@@ -383,7 +387,7 @@ public:
 	///  @param[in]	y		The tile's y-location. (x, y, layer)
 	///  @param[in]	layer	The tile's layer. (x, y, layer)
 	/// @return The tile, or null if the tile does not exist.
-	const btsGroundQueryMeshTile* getTileAt(const int x, const int y, const int layer) const;
+	const btsGroundQueryMeshTile* getTileAt(int x, int y, int layer) const;
 
 	/// Gets all tiles at the specified grid location. (All layers.)
 	///  @param[in]		x			The tile's x-location. (x, y)
@@ -391,8 +395,8 @@ public:
 	///  @param[out]	tiles		A pointer to an array of tiles that will hold the result.
 	///  @param[in]		maxTiles	The maximum tiles the tiles parameter can hold.
 	/// @return The number of tiles returned in the tiles array.
-	int getTilesAt(const int x, const int y,
-				   btsGroundQueryMeshTile const** tiles, const int maxTiles) const;
+	int getTilesAt(int x, int y,
+				   btsGroundQueryMeshTile const** tiles, int maxTiles) const;
 	
 	/// Gets the tile reference for the tile at specified grid location.
 	///  @param[in]	x		The tile's x-location. (x, y, layer)
@@ -426,13 +430,13 @@ public:
 	///  @param[out]	tile	The tile containing the polygon.
 	///  @param[out]	poly	The polygon.
 	/// @return The status flags for the operation.
-	btsGroundQueryStatus getTileAndPolyByRef(const btsGroundQueryPolyRef ref, const btsGroundQueryMeshTile** tile, const btsGroundQueryPoly** poly) const;
+	btsGroundQueryStatus getTileAndPolyByRef(btsGroundQueryPolyRef ref, const btsGroundQueryMeshTile** tile, const btsGroundQueryPoly** poly) const;
 	
 	/// Returns the tile and polygon for the specified polygon reference.
 	///  @param[in]		ref		A known valid reference for a polygon.
 	///  @param[out]	tile	The tile containing the polygon.
 	///  @param[out]	poly	The polygon.
-	void getTileAndPolyByRefUnsafe(const btsGroundQueryPolyRef ref, const btsGroundQueryMeshTile** tile, const btsGroundQueryPoly** poly) const;
+	void getTileAndPolyByRefUnsafe(btsGroundQueryPolyRef ref, const btsGroundQueryMeshTile** tile, const btsGroundQueryPoly** poly) const;
 
 	/// Checks the validity of a polygon reference.
 	///  @param[in]	ref		The polygon reference to check.
@@ -497,7 +501,7 @@ public:
 	///  @param[out]	data			The buffer to store the tile's state in.
 	///  @param[in]		maxDataSize		The size of the data buffer. [Limit: >= #getTileStateSize]
 	/// @return The status flags for the operation.
-	btsGroundQueryStatus storeTileState(const btsGroundQueryMeshTile* tile, unsigned char* data, const int maxDataSize) const;
+	btsGroundQueryStatus storeTileState(const btsGroundQueryMeshTile* tile, unsigned char* data, int maxDataSize) const;
 	
 	/// Restores the state of the tile.
 	///  @param[in]	tile			The tile.
@@ -605,22 +609,18 @@ public:
 	/// @}
 	
 private:
-	// Explicitly disabled copy constructor and copy assignment operator.
-	btsGroundQueryNavMesh(const btsGroundQueryNavMesh&) = delete;
-	btsGroundQueryNavMesh& operator=(const btsGroundQueryNavMesh&) = delete;
-
 	/// Returns pointer to tile in the tile array.
 	btsGroundQueryMeshTile* getTile(int i);
 	btsGroundQueryStatus getMutableTileAndPolyByRef(
 		btsGroundQueryPolyRef ref, btsGroundQueryMeshTile** tile, btsGroundQueryPoly** poly);
 
 	/// Returns neighbour tile based on side.
-	int getTilesAt(const int x, const int y,
-				   btsGroundQueryMeshTile** tiles, const int maxTiles) const;
+	int getTilesAt(int x, int y,
+				   btsGroundQueryMeshTile** tiles, int maxTiles) const;
 
 	/// Returns neighbour tile based on side.
-	int getNeighbourTilesAt(const int x, const int y, const int side,
-							btsGroundQueryMeshTile** tiles, const int maxTiles) const;
+	int getNeighbourTilesAt(int x, int y, int side,
+							btsGroundQueryMeshTile** tiles, int maxTiles) const;
 	
 	/// Returns all polygons in neighbour tile based on portal defined by the segment.
 	int findConnectingPolys(const float* va, const float* vb,
@@ -646,7 +646,7 @@ private:
 	
 	/// Queries polygons within a tile.
 	int queryPolygonsInTile(const btsGroundQueryMeshTile* tile, const float* qmin, const float* qmax,
-							btsGroundQueryPolyRef* polys, const int maxPolys) const;
+							btsGroundQueryPolyRef* polys, int maxPolys) const;
 	/// Find nearest polygon within a tile.
 	btsGroundQueryPolyRef findNearestPolyInTile(const btsGroundQueryMeshTile* tile, const float* center,
 									const float* halfExtents, float* nearestPt) const;

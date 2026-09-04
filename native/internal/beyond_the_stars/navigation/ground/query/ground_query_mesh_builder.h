@@ -157,12 +157,12 @@ btsGroundQueryNavMeshDataStatus btsGroundQueryCreateNavMeshData(
 /// Swaps the endianness of the tile data's header (#btsGroundQueryMeshHeader).
 ///  @param[in,out]	data		The tile data array.
 ///  @param[in]		dataSize	The size of the data array.
-bool btsGroundQueryNavMeshHeaderSwapEndian(unsigned char* data, const int dataSize);
+bool btsGroundQueryNavMeshHeaderSwapEndian(unsigned char* data, int dataSize);
 
 /// Swaps endianness of the tile data.
 ///  @param[in,out]	data		The tile data array.
 ///  @param[in]		dataSize	The size of the data array.
-bool btsGroundQueryNavMeshDataSwapEndian(unsigned char* data, const int dataSize);
+bool btsGroundQueryNavMeshDataSwapEndian(unsigned char* data, int dataSize);
 
 #endif // BTS_GROUND_QUERY_MESH_BUILDER_H
 
