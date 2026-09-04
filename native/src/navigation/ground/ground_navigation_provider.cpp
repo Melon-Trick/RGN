@@ -247,6 +247,28 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
                               PathStatus::noPath,
                               "ground straight-path query produced no points");
 
+    const bool containsTraversalLink =
+        std::ranges::any_of(flags.begin(), flags.begin() + straightCount, [](unsigned char flag) {
+            return (flag & BTS_GROUND_QUERY_STRAIGHTPATH_OFFMESH_CONNECTION) != 0;
+        });
+    if (!materialize && !containsTraversalLink) {
+        Path estimate;
+        estimate.expandedNodes = static_cast<std::size_t>(corridorCount);
+        estimate.points.reserve(static_cast<std::size_t>(straightCount));
+        for (int index = 0; index < straightCount; ++index) {
+            const std::size_t offset = static_cast<std::size_t>(index) * 3U;
+            const Vec3 position{straight[offset], straight[offset + 2U], straight[offset + 1U]};
+            if (estimate.points.empty()
+                || distanceSquared(estimate.points.back().position, position) > 1.0e-8F)
+                estimate.points.push_back({position, 0, {}});
+        }
+        estimate.length = pathLength(estimate);
+        estimate.cost = estimate.length;
+        return {partialCorridor ? PathStatus::partial : PathStatus::success,
+                std::move(estimate),
+                partialCorridor ? "partial ground path to the nearest reachable frontier" : ""};
+    }
+
     Path path;
     path.expandedNodes = static_cast<std::size_t>(corridorCount);
     path.points.reserve(estimatedSurfacePointCapacity(

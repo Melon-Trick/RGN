@@ -10,7 +10,7 @@ warm_rebuilt_tiles==0
 dirty_sync_ms=22.838
 dirty_rebuilt_tiles>=1
 query_repetitions==32
-query_total_ms=92.0127
-query_average_ms=2.8754
+query_total_ms<=320
+query_average_ms<=10
 path_points>=2
 query_checksum>=1
