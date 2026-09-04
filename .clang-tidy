@@ -60,14 +60,11 @@ Checks: >
   -misc-const-correctness,
   -misc-non-private-member-variables-in-classes,
   -misc-no-recursion,
-  -misc-use-internal-linkage,
   -performance-enum-size,
   -readability-convert-member-functions-to-static,
-  -readability-use-anyofallof,
-  -portability-avoid-pragma-once
+  -readability-use-anyofallof
 WarningsAsErrors: '*'
 HeaderFilterRegex: '.*[\\/](native|test[\\/]lab|test[\\/]benchmarks|tools[\\/]rerun)[\\/](include|internal|src|tests|benchmarks|tools)[\\/].*'
-ExcludeHeaderFilterRegex: '.*[\\/](integrations|sdk)[\\/].*'
 FormatStyle: file
 SystemHeaders: false
 CheckOptions:
