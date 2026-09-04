@@ -173,6 +173,11 @@ function(bts_assert_snake_case_tree root)
     file(GLOB_RECURSE entries CONFIGURE_DEPENDS LIST_DIRECTORIES true
         "${root}/*")
     foreach(entry IN LISTS entries)
+        get_filename_component(entry_name "${entry}" NAME)
+        # Tool-mandated filenames are not C++ module identifiers.
+        if(entry_name STREQUAL ".clang-format-ignore" AND NOT IS_DIRECTORY "${entry}")
+            continue()
+        endif()
         file(RELATIVE_PATH relative "${root}" "${entry}")
         string(REPLACE "/" ";" components "${relative}")
         foreach(component IN LISTS components)
