@@ -286,6 +286,48 @@ Les travaux de Shewchuk montrent pourquoi un simple epsilon peut inverser une or
 un mesh. Cette stratégie cible directement les triangles solitaires, coutures et dégénérescences sans
 faire payer l'arithmétique exacte au cas général.
 
+### Millions de triangles sans explosion mémoire
+
+Mercuna ne publie ni son nombre de triangles par seconde, ni le layout exact de ses allocations.
+Les faits publics sont toutefois suffisants pour identifier son modèle : le Ground conserve le
+détail dans un quadtree compact et utilise un polymesh comme accélérateur de pathfinding ; les nav
+invokers ne gardent que des patches autour des agents ; les patches inutiles sont retirés derrière
+eux ; les octrees 3D sont chunkés, streamés et purgés au déchargement ; les grands espaces homogènes
+sont compressés ; un LOD grossier peut être construit avant le plein détail ; un même octree gère
+plusieurs tailles d'agent. Leur vitesse apparente vient donc surtout de la réduction du **working
+set**, pas d'une conservation permanente des triangles sources.
+
+BeyondTheStars adopte le lifecycle borné suivant :
+
+```text
+geometry source
+  -> batch transient borné
+  -> binning AABB vers les seules tuiles recouvertes
+  -> raster/voxel compact local
+  -> contours + polymesh/quadtree/SVO persistant
+  -> libération immédiate des triangles et buffers intermédiaires
+```
+
+La mémoire de pointe doit respecter `Mpeak = Mpersistent + J×Mscratch + Mpending`, où `J` est le
+nombre de jobs simultanés. Les trois termes ont des budgets explicites. Les arenas scratch sont
+réutilisées, les références de triangles sont des indices compacts, les sommets identiques sont
+partagés localement et aucun `TriangleSoup` global n'est recopié pour chaque tuile ou LOD.
+
+Pour ne jamais abîmer un chemin actif, une tuile n'est pas modifiée en place :
+
+1. capturer le snapshot/révision actuellement utilisé par les routes ;
+2. construire la nouvelle tuile dans un buffer privé ;
+3. valider topologie, portails, clearance et corridors actifs affectés ;
+4. publier par remplacement atomique de snapshot ;
+5. réparer uniquement les suffixes touchés et conserver les autres routes ;
+6. libérer l'ancienne tuile lorsque plus aucune requête ou route ne la référence.
+
+Mercuna documente les rebuilds locaux et le recalcul des chemins proches après publication, mais pas
+son protocole atomique interne. Le protocole ci-dessus est donc notre conception, fondée sur des
+snapshots immuables/ownership partagé déjà présents dans le kernel. Son oracle est strict : une route
+non intersectée reste bit-identique ; une route intersectée garde son préfixe exécuté et reçoit un
+suffixe valide sans frame intermédiaire vide.
+
 ### Avoidance
 
 ORCA transforme chaque interaction proche en demi-plan de vitesses admissibles et choisit la vitesse
@@ -318,7 +360,8 @@ corridor ; une violation durable remonte au replanificateur.
    suffixe conservé reste dans un corridor valide.
 5. **Full build SVO** : construction Morton/radix compacte ; garder la réparation incrémentale.
 6. **Build Ground** : binning de triangles par tuiles, buffers de travail réutilisés, tâches par
-   stage, hash stable de géométrie/configuration et publication transactionnelle.
+   stage, hash stable de géométrie/configuration, budgets mémoire du working set et publication
+   transactionnelle avec conservation du snapshot actif.
 7. **Prédicats géométriques** : remplacer les tests topologiques sensibles à epsilon par le schéma
    rapide + adaptatif exact.
 8. **Configuration** : migrer `maximumSubdivisionDepth`, budgets de réparation, limites de coutures,
