@@ -16,11 +16,20 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
-#include <math.h>
 #include "ground_builder.h"
 #include "ground_builder_allocation.h"
 #include "ground_builder_axis_aligned_rasterization.h"
 #include "ground_builder_assertions.h"
+
+#include <cmath>
+
+namespace
+{
+constexpr int COMPONENTS_PER_VERTEX = 3;
+constexpr int MAX_INPUT_POLYGON_VERTICES = 12;
+constexpr int MAX_CLIPPED_POLYGON_VERTICES = 7;
+constexpr int CLIPPING_BUFFER_COUNT = 4;
+
 
 /// Check whether two bounding boxes overlap
 ///
@@ -29,7 +38,7 @@
 /// @param[in]	bMin	Min axis extents of bounding box B
 /// @param[in]	bMax	Max axis extents of bounding box B
 /// @returns true if the two bounding boxes overlap.  False otherwise.
-static bool overlapBounds(const float* aMin, const float* aMax, const float* bMin, const float* bMax)
+bool overlapBounds(const float* aMin, const float* aMax, const float* bMin, const float* bMax)
 {
 	return
 		aMin[0] <= bMax[0] && aMax[0] >= bMin[0] &&
@@ -42,17 +51,17 @@ static bool overlapBounds(const float* aMin, const float* aMax, const float* bMi
 /// 
 /// @param[in]	heightfield		The heightfield
 /// @returns A pointer to the allocated or re-used span memory. 
-static btsGroundBuildSpan* allocSpan(btsGroundBuildHeightfield& heightfield)
+btsGroundBuildSpan* allocSpan(btsGroundBuildHeightfield& heightfield)
 {
 	// If necessary, allocate new page and update the freelist.
-	if (heightfield.freelist == NULL || heightfield.freelist->next == NULL)
+	if (heightfield.freelist == nullptr || heightfield.freelist->next == nullptr)
 	{
 		// Create new page.
 		// Allocate memory for the new pool.
 		btsGroundBuildSpanPool* spanPool = static_cast<btsGroundBuildSpanPool*>(btsGroundBuildAlloc(sizeof(btsGroundBuildSpanPool), BTS_GROUND_BUILD_ALLOC_PERM));
-		if (spanPool == NULL)
+		if (spanPool == nullptr)
 		{
-			return NULL;
+			return nullptr;
 		}
 
 		// Add the pool into the list of pools.
@@ -82,9 +91,9 @@ static btsGroundBuildSpan* allocSpan(btsGroundBuildHeightfield& heightfield)
 /// Releases the memory used by the span back to the heightfield, so it can be re-used for new spans.
 /// @param[in]	heightfield		The heightfield.
 /// @param[in]	span	A pointer to the span to free
-static void freeSpan(btsGroundBuildHeightfield& heightfield, btsGroundBuildSpan* span)
+void freeSpan(btsGroundBuildHeightfield& heightfield, btsGroundBuildSpan* span)
 {
-	if (span == NULL)
+	if (span == nullptr)
 	{
 		return;
 	}
@@ -103,14 +112,14 @@ static void freeSpan(btsGroundBuildHeightfield& heightfield, btsGroundBuildSpan*
 /// @param[in]	max					The new span's maximum cell index
 /// @param[in]	areaID				The new span's area type ID
 /// @param[in]	flagMergeThreshold	How close two spans maximum extents need to be to merge area type IDs
-static bool addSpan(btsGroundBuildHeightfield& heightfield,
+bool addSpan(btsGroundBuildHeightfield& heightfield,
                     const int x, const int z,
                     const unsigned short min, const unsigned short max,
                     const unsigned char areaID, const int flagMergeThreshold)
 {
 	const int columnIndex = x + z * heightfield.width;
 	btsGroundBuildSpan* const onlySpan = heightfield.spans[columnIndex];
-	if (onlySpan != NULL && onlySpan->next == NULL
+	if (onlySpan != nullptr && onlySpan->next == nullptr
 		&& onlySpan->smin <= max && onlySpan->smax >= min)
 	{
 		const unsigned short oldMin = static_cast<unsigned short>(onlySpan->smin);
@@ -128,20 +137,20 @@ static bool addSpan(btsGroundBuildHeightfield& heightfield,
 
 	// Create the new span.
 	btsGroundBuildSpan* newSpan = allocSpan(heightfield);
-	if (newSpan == NULL)
+	if (newSpan == nullptr)
 	{
 		return false;
 	}
 	newSpan->smin = min;
 	newSpan->smax = max;
 	newSpan->area = areaID;
-	newSpan->next = NULL;
+	newSpan->next = nullptr;
 	
-	btsGroundBuildSpan* previousSpan = NULL;
+	btsGroundBuildSpan* previousSpan = nullptr;
 	btsGroundBuildSpan* currentSpan = heightfield.spans[columnIndex];
 	
 	// Insert the new span, possibly merging it with existing spans.
-	while (currentSpan != NULL)
+	while (currentSpan != nullptr)
 	{
 		if (currentSpan->smin > newSpan->smax)
 		{
@@ -191,7 +200,7 @@ static bool addSpan(btsGroundBuildHeightfield& heightfield,
 	}
 	
 	// Insert new span after prev
-	if (previousSpan != NULL)
+	if (previousSpan != nullptr)
 	{
 		newSpan->next = previousSpan->next;
 		previousSpan->next = newSpan;
@@ -205,14 +214,16 @@ static bool addSpan(btsGroundBuildHeightfield& heightfield,
 
 	return true;
 }
+} // namespace
 
-bool btsGroundBuildAddSpanRectangleUnchecked(btsGroundBuildHeightfield& field,
-	int x0, int x1, int z0, int z1, unsigned short h0, unsigned short h1,
-	unsigned char area, int merge)
+bool btsGroundBuildAddSpanRectangleUnchecked(btsGroundBuildHeightfield& heightfield,
+	int minimumX, int maximumX, int minimumZ, int maximumZ,
+	unsigned short minimumHeight, unsigned short maximumHeight,
+	unsigned char area, int mergeThreshold)
 {
-	for (int z = z0; z <= z1; ++z)
-		for (int x = x0; x <= x1; ++x)
-			if (!addSpan(field, x, z, h0, h1, area, merge))
+	for (int z = minimumZ; z <= maximumZ; ++z)
+		for (int x = minimumX; x <= maximumX; ++x)
+			if (!addSpan(heightfield, x, z, minimumHeight, maximumHeight, area, mergeThreshold))
 				return false;
 	return true;
 }
@@ -246,6 +257,9 @@ enum btsGroundBuildAxis
 	BTS_GROUND_BUILD_AXIS_Z = 2
 };
 
+namespace
+{
+
 /// Divides a convex polygon of max 12 vertices into two convex polygons
 /// across a separating axis.
 /// 
@@ -257,34 +271,38 @@ enum btsGroundBuildAxis
 /// @param[out]	outVerts2Count	The number of resulting polygon 2 vertices
 /// @param[in]	axisOffset		THe offset along the specified axis
 /// @param[in]	axis			The separating axis
-static void dividePoly(const float* inVerts, int inVertsCount,
+void dividePoly(const float* inVerts, int inVertsCount,
                        float* outVerts1, int* outVerts1Count,
                        float* outVerts2, int* outVerts2Count,
                        float axisOffset, btsGroundBuildAxis axis)
 {
-	btsGroundBuildAssert(inVertsCount <= 12);
+	btsGroundBuildAssert(inVertsCount <= MAX_INPUT_POLYGON_VERTICES);
 	
 	// How far positive or negative away from the separating axis is each vertex.
-	float inVertAxisDelta[12];
+	float inVertAxisDelta[MAX_INPUT_POLYGON_VERTICES]{};
 	for (int inVert = 0; inVert < inVertsCount; ++inVert)
 	{
-		inVertAxisDelta[inVert] = axisOffset - inVerts[inVert * 3 + axis];
+		inVertAxisDelta[inVert] = axisOffset
+			- btsGroundBuildTupleAt(inVerts, inVert, COMPONENTS_PER_VERTEX)[axis];
 	}
 
 	int poly1Vert = 0;
 	int poly2Vert = 0;
 	for (int inVertA = 0, inVertB = inVertsCount - 1; inVertA < inVertsCount; inVertB = inVertA, ++inVertA)
 	{
+		const float* vertexA = btsGroundBuildTupleAt(inVerts, inVertA, COMPONENTS_PER_VERTEX);
+		const float* vertexB = btsGroundBuildTupleAt(inVerts, inVertB, COMPONENTS_PER_VERTEX);
 		// If the two vertices are on the same side of the separating axis
 		bool sameSide = (inVertAxisDelta[inVertA] >= 0) == (inVertAxisDelta[inVertB] >= 0);
 
 		if (!sameSide)
 		{
 			float s = inVertAxisDelta[inVertB] / (inVertAxisDelta[inVertB] - inVertAxisDelta[inVertA]);
-			outVerts1[poly1Vert * 3 + 0] = inVerts[inVertB * 3 + 0] + (inVerts[inVertA * 3 + 0] - inVerts[inVertB * 3 + 0]) * s;
-			outVerts1[poly1Vert * 3 + 1] = inVerts[inVertB * 3 + 1] + (inVerts[inVertA * 3 + 1] - inVerts[inVertB * 3 + 1]) * s;
-			outVerts1[poly1Vert * 3 + 2] = inVerts[inVertB * 3 + 2] + (inVerts[inVertA * 3 + 2] - inVerts[inVertB * 3 + 2]) * s;
-			btsGroundBuildVcopy(&outVerts2[poly2Vert * 3], &outVerts1[poly1Vert * 3]);
+			float* intersection = btsGroundBuildTupleAt(outVerts1, poly1Vert, COMPONENTS_PER_VERTEX);
+			intersection[0] = vertexB[0] + (vertexA[0] - vertexB[0]) * s;
+			intersection[1] = vertexB[1] + (vertexA[1] - vertexB[1]) * s;
+			intersection[2] = vertexB[2] + (vertexA[2] - vertexB[2]) * s;
+			btsGroundBuildVcopy(btsGroundBuildTupleAt(outVerts2, poly2Vert, COMPONENTS_PER_VERTEX), intersection);
 			poly1Vert++;
 			poly2Vert++;
 			
@@ -292,12 +310,12 @@ static void dividePoly(const float* inVerts, int inVertsCount,
 			// since these were already added above
 			if (inVertAxisDelta[inVertA] > 0)
 			{
-				btsGroundBuildVcopy(&outVerts1[poly1Vert * 3], &inVerts[inVertA * 3]);
+				btsGroundBuildVcopy(btsGroundBuildTupleAt(outVerts1, poly1Vert, COMPONENTS_PER_VERTEX), vertexA);
 				poly1Vert++;
 			}
 			else if (inVertAxisDelta[inVertA] < 0)
 			{
-				btsGroundBuildVcopy(&outVerts2[poly2Vert * 3], &inVerts[inVertA * 3]);
+				btsGroundBuildVcopy(btsGroundBuildTupleAt(outVerts2, poly2Vert, COMPONENTS_PER_VERTEX), vertexA);
 				poly2Vert++;
 			}
 		}
@@ -306,14 +324,14 @@ static void dividePoly(const float* inVerts, int inVertsCount,
 			// add the inVertA point to the right polygon. Addition is done even for points on the dividing line
 			if (inVertAxisDelta[inVertA] >= 0)
 			{
-				btsGroundBuildVcopy(&outVerts1[poly1Vert * 3], &inVerts[inVertA * 3]);
+				btsGroundBuildVcopy(btsGroundBuildTupleAt(outVerts1, poly1Vert, COMPONENTS_PER_VERTEX), vertexA);
 				poly1Vert++;
 				if (inVertAxisDelta[inVertA] != 0)
 				{
 					continue;
 				}
 			}
-			btsGroundBuildVcopy(&outVerts2[poly2Vert * 3], &inVerts[inVertA * 3]);
+			btsGroundBuildVcopy(btsGroundBuildTupleAt(outVerts2, poly2Vert, COMPONENTS_PER_VERTEX), vertexA);
 			poly2Vert++;
 		}
 	}
@@ -338,7 +356,7 @@ static void dividePoly(const float* inVerts, int inVertsCount,
 /// @param[in] 	inverseCellHeight	1 / cellHeight
 /// @param[in] 	flagMergeThreshold	The threshold in which area flags will be merged 
 /// @returns true if the operation completes successfully.  false if there was an error adding spans to the heightfield.
-static bool rasterizeTri(const float* v0, const float* v1, const float* v2,
+bool rasterizeTri(const float* v0, const float* v1, const float* v2,
                          const unsigned char areaID, btsGroundBuildHeightfield& heightfield,
                          const float* heightfieldBBMin, const float* heightfieldBBMax,
                          const float cellSize, const float inverseCellSize, const float inverseCellHeight,
@@ -374,16 +392,17 @@ static bool rasterizeTri(const float* v0, const float* v1, const float* v2,
 	z1 = btsGroundBuildClamp(z1, 0, h - 1);
 
 	// Clip the triangle into all grid cells it touches.
-	float buf[7 * 3 * 4];
-	float* in = buf;
-	float* inRow = buf + 7 * 3;
-	float* p1 = inRow + 7 * 3;
-	float* p2 = p1 + 7 * 3;
+	constexpr int CLIPPING_BUFFER_WIDTH = MAX_CLIPPED_POLYGON_VERTICES * COMPONENTS_PER_VERTEX;
+	float buf[CLIPPING_BUFFER_WIDTH * CLIPPING_BUFFER_COUNT]{};
+	float* in = btsGroundBuildTupleAt(buf, 0, CLIPPING_BUFFER_WIDTH);
+	float* inRow = btsGroundBuildTupleAt(buf, 1, CLIPPING_BUFFER_WIDTH);
+	float* p1 = btsGroundBuildTupleAt(buf, 2, CLIPPING_BUFFER_WIDTH);
+	float* p2 = btsGroundBuildTupleAt(buf, 3, CLIPPING_BUFFER_WIDTH);
 
-	btsGroundBuildVcopy(&in[0], v0);
-	btsGroundBuildVcopy(&in[1 * 3], v1);
-	btsGroundBuildVcopy(&in[2 * 3], v2);
-	int nvRow;
+	btsGroundBuildVcopy(btsGroundBuildTupleAt(in, 0, COMPONENTS_PER_VERTEX), v0);
+	btsGroundBuildVcopy(btsGroundBuildTupleAt(in, 1, COMPONENTS_PER_VERTEX), v1);
+	btsGroundBuildVcopy(btsGroundBuildTupleAt(in, 2, COMPONENTS_PER_VERTEX), v2);
+	int nvRow = 0;
 	int nvIn = 3;
 
 	for (int z = z0; z <= z1; ++z)
@@ -407,13 +426,14 @@ static bool rasterizeTri(const float* v0, const float* v1, const float* v2,
 		float maxX = inRow[0];
 		for (int vert = 1; vert < nvRow; ++vert)
 		{
-			if (minX > inRow[vert * 3])
+			const float xCoordinate = btsGroundBuildTupleAt(inRow, vert, COMPONENTS_PER_VERTEX)[0];
+			if (minX > xCoordinate)
 			{
-				minX = inRow[vert * 3];
+				minX = xCoordinate;
 			}
-			if (maxX < inRow[vert * 3])
+			if (maxX < xCoordinate)
 			{
-				maxX = inRow[vert * 3];
+				maxX = xCoordinate;
 			}
 		}
 		int x0 = static_cast<int>((minX - heightfieldBBMin[0]) * inverseCellSize);
@@ -425,7 +445,7 @@ static bool rasterizeTri(const float* v0, const float* v1, const float* v2,
 		x0 = btsGroundBuildClamp(x0, -1, w - 1);
 		x1 = btsGroundBuildClamp(x1, 0, w - 1);
 
-		int nv;
+		int nv = 0;
 		int nv2 = nvRow;
 
 		for (int x = x0; x <= x1; ++x)
@@ -449,8 +469,9 @@ static bool rasterizeTri(const float* v0, const float* v1, const float* v2,
 			float spanMax = p1[1];
 			for (int vert = 1; vert < nv; ++vert)
 			{
-				spanMin = btsGroundBuildMin(spanMin, p1[vert * 3 + 1]);
-				spanMax = btsGroundBuildMax(spanMax, p1[vert * 3 + 1]);
+				const float height = btsGroundBuildTupleAt(p1, vert, COMPONENTS_PER_VERTEX)[1];
+				spanMin = btsGroundBuildMin(spanMin, height);
+				spanMax = btsGroundBuildMax(spanMax, height);
 			}
 			spanMin -= heightfieldBBMin[1];
 			spanMax -= heightfieldBBMin[1];
@@ -476,8 +497,8 @@ static bool rasterizeTri(const float* v0, const float* v1, const float* v2,
 			}
 
 			// Snap the span to the heightfield height grid.
-			unsigned short spanMinCellIndex = static_cast<unsigned short>(btsGroundBuildClamp(static_cast<int>(floorf(spanMin * inverseCellHeight)), 0, BTS_GROUND_BUILD_SPAN_MAX_HEIGHT));
-			unsigned short spanMaxCellIndex = static_cast<unsigned short>(btsGroundBuildClamp(static_cast<int>(ceilf(spanMax * inverseCellHeight)), static_cast<int>(spanMinCellIndex) + 1, BTS_GROUND_BUILD_SPAN_MAX_HEIGHT));
+			const unsigned short spanMinCellIndex = static_cast<unsigned short>(btsGroundBuildClamp(static_cast<int>(std::floor(spanMin * inverseCellHeight)), 0, BTS_GROUND_BUILD_SPAN_MAX_HEIGHT));
+			const unsigned short spanMaxCellIndex = static_cast<unsigned short>(btsGroundBuildClamp(static_cast<int>(std::ceil(spanMax * inverseCellHeight)), static_cast<int>(spanMinCellIndex) + 1, BTS_GROUND_BUILD_SPAN_MAX_HEIGHT));
 
 			if (!addSpan(heightfield, x, z, spanMinCellIndex, spanMaxCellIndex, areaID, flagMergeThreshold))
 			{
@@ -488,12 +509,13 @@ static bool rasterizeTri(const float* v0, const float* v1, const float* v2,
 
 	return true;
 }
+} // namespace
 
 bool btsGroundBuildRasterizeTriangle(btsGroundBuildContext* context,
                          const float* v0, const float* v1, const float* v2,
                          const unsigned char areaID, btsGroundBuildHeightfield& heightfield, const int flagMergeThreshold)
 {
-	btsGroundBuildAssert(context != NULL);
+	btsGroundBuildAssert(context != nullptr);
 
 	btsGroundBuildScopedTimer timer(context, BTS_GROUND_BUILD_TIMER_RASTERIZE_TRIANGLES);
 
@@ -514,7 +536,7 @@ bool btsGroundBuildRasterizeTriangles(btsGroundBuildContext* context,
                           const int* tris, const unsigned char* triAreaIDs, const int numTris,
                           btsGroundBuildHeightfield& heightfield, const int flagMergeThreshold)
 {
-	btsGroundBuildAssert(context != NULL);
+	btsGroundBuildAssert(context != nullptr);
 
 	btsGroundBuildScopedTimer timer(context, BTS_GROUND_BUILD_TIMER_RASTERIZE_TRIANGLES);
 	
@@ -523,11 +545,12 @@ bool btsGroundBuildRasterizeTriangles(btsGroundBuildContext* context,
 	const float inverseCellHeight = 1.0f / heightfield.ch;
 	for (int triIndex = 0; triIndex < numTris; ++triIndex)
 	{
-		const float* v0 = &verts[tris[triIndex * 3 + 0] * 3];
-		const float* v1 = &verts[tris[triIndex * 3 + 1] * 3];
-		const float* v2 = &verts[tris[triIndex * 3 + 2] * 3];
+		const int* triangle = btsGroundBuildTupleAt(tris, triIndex, 3);
+		const float* v0 = btsGroundBuildTupleAt(verts, triangle[0], 3);
+		const float* v1 = btsGroundBuildTupleAt(verts, triangle[1], 3);
+		const float* v2 = btsGroundBuildTupleAt(verts, triangle[2], 3);
 		const int rasterized = btsGroundBuildRasterizeAxisAlignedGeometry(*context,
-			verts, &tris[triIndex * 3], &triAreaIDs[triIndex], numTris - triIndex,
+			verts, triangle, &triAreaIDs[triIndex], numTris - triIndex,
 			heightfield, inverseCellSize, inverseCellHeight, flagMergeThreshold);
 		if (rasterized < 0)
 			return false;
@@ -551,7 +574,7 @@ bool btsGroundBuildRasterizeTriangles(btsGroundBuildContext* context,
                           const unsigned short* tris, const unsigned char* triAreaIDs, const int numTris,
                           btsGroundBuildHeightfield& heightfield, const int flagMergeThreshold)
 {
-	btsGroundBuildAssert(context != NULL);
+	btsGroundBuildAssert(context != nullptr);
 
 	btsGroundBuildScopedTimer timer(context, BTS_GROUND_BUILD_TIMER_RASTERIZE_TRIANGLES);
 
@@ -560,9 +583,10 @@ bool btsGroundBuildRasterizeTriangles(btsGroundBuildContext* context,
 	const float inverseCellHeight = 1.0f / heightfield.ch;
 	for (int triIndex = 0; triIndex < numTris; ++triIndex)
 	{
-		const float* v0 = &verts[tris[triIndex * 3 + 0] * 3];
-		const float* v1 = &verts[tris[triIndex * 3 + 1] * 3];
-		const float* v2 = &verts[tris[triIndex * 3 + 2] * 3];
+		const unsigned short* triangle = btsGroundBuildTupleAt(tris, triIndex, 3);
+		const float* v0 = btsGroundBuildTupleAt(verts, triangle[0], 3);
+		const float* v1 = btsGroundBuildTupleAt(verts, triangle[1], 3);
+		const float* v2 = btsGroundBuildTupleAt(verts, triangle[2], 3);
 		if (!rasterizeTri(v0, v1, v2, triAreaIDs[triIndex], heightfield, heightfield.bmin, heightfield.bmax, heightfield.cs, inverseCellSize, inverseCellHeight, flagMergeThreshold))
 		{
 			context->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildRasterizeTriangles: Out of memory.");
@@ -577,7 +601,7 @@ bool btsGroundBuildRasterizeTriangles(btsGroundBuildContext* context,
                           const float* verts, const unsigned char* triAreaIDs, const int numTris,
                           btsGroundBuildHeightfield& heightfield, const int flagMergeThreshold)
 {
-	btsGroundBuildAssert(context != NULL);
+	btsGroundBuildAssert(context != nullptr);
 
 	btsGroundBuildScopedTimer timer(context, BTS_GROUND_BUILD_TIMER_RASTERIZE_TRIANGLES);
 	
@@ -586,9 +610,10 @@ bool btsGroundBuildRasterizeTriangles(btsGroundBuildContext* context,
 	const float inverseCellHeight = 1.0f / heightfield.ch;
 	for (int triIndex = 0; triIndex < numTris; ++triIndex)
 	{
-		const float* v0 = &verts[(triIndex * 3 + 0) * 3];
-		const float* v1 = &verts[(triIndex * 3 + 1) * 3];
-		const float* v2 = &verts[(triIndex * 3 + 2) * 3];
+		const float* triangle = btsGroundBuildTupleAt(verts, triIndex, 9);
+		const float* v0 = btsGroundBuildTupleAt(triangle, 0, 3);
+		const float* v1 = btsGroundBuildTupleAt(triangle, 1, 3);
+		const float* v2 = btsGroundBuildTupleAt(triangle, 2, 3);
 		if (!rasterizeTri(v0, v1, v2, triAreaIDs[triIndex], heightfield, heightfield.bmin, heightfield.bmax, heightfield.cs, inverseCellSize, inverseCellHeight, flagMergeThreshold))
 		{
 			context->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildRasterizeTriangles: Out of memory.");

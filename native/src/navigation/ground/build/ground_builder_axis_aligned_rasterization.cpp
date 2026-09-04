@@ -122,16 +122,16 @@ btsGroundBuildRasterizeAxisAlignedQuad(const float* const* vertices,
         return btsGroundBuildAxisAlignedQuadResult::notMatched;
 
     unsigned int cornerMask{};
-    for (int index = 0; index < 4; ++index) {
-        if ((unique[index][firstAxis] != minimum[firstAxis]
-             && unique[index][firstAxis] != maximum[firstAxis])
-            || (unique[index][secondAxis] != minimum[secondAxis]
-                && unique[index][secondAxis] != maximum[secondAxis]))
+    for (const float* vertex : unique) {
+        if ((vertex[firstAxis] != minimum[firstAxis]
+             && vertex[firstAxis] != maximum[firstAxis])
+            || (vertex[secondAxis] != minimum[secondAxis]
+                && vertex[secondAxis] != maximum[secondAxis]))
             return btsGroundBuildAxisAlignedQuadResult::notMatched;
         const unsigned int firstBit =
-            unique[index][firstAxis] == maximum[firstAxis] ? 1U : 0U;
+            vertex[firstAxis] == maximum[firstAxis] ? 1U : 0U;
         const unsigned int secondBit =
-            unique[index][secondAxis] == maximum[secondAxis] ? 2U : 0U;
+            vertex[secondAxis] == maximum[secondAxis] ? 2U : 0U;
         cornerMask |= 1U << (firstBit | secondBit);
     }
     if (cornerMask != 0x0fU)
@@ -157,7 +157,7 @@ btsGroundBuildRasterizeAxisAlignedBox(const float* vertices,
     const float* unique[8];
     int uniqueCount{};
     for (int index = 0; index < 36; ++index) {
-        const float* vertex = &vertices[triangleIndices[index] * 3];
+        const float* vertex = btsGroundBuildTupleAt(vertices, triangleIndices[index], 3);
         bool known{};
         for (int candidate = 0; candidate < uniqueCount; ++candidate) {
             if (sameVertex(vertex, unique[candidate])) {
@@ -185,10 +185,10 @@ btsGroundBuildRasterizeAxisAlignedBox(const float* vertices,
     if (minimum[0] == maximum[0] || minimum[1] == maximum[1]
         || minimum[2] == maximum[2])
         return btsGroundBuildAxisAlignedBoxResult::notMatched;
-    for (int index = 0; index < 8; ++index) {
+    for (const float* vertex : unique) {
         for (int axis = 0; axis < 3; ++axis) {
-            if (unique[index][axis] != minimum[axis]
-                && unique[index][axis] != maximum[axis])
+            if (vertex[axis] != minimum[axis]
+                && vertex[axis] != maximum[axis])
                 return btsGroundBuildAxisAlignedBoxResult::notMatched;
         }
     }
@@ -197,10 +197,11 @@ btsGroundBuildRasterizeAxisAlignedBox(const float* vertices,
     unsigned char faceCornerMasks[6]{};
     unsigned char faceAreas[6]{};
     for (int triangle = 0; triangle < 12; ++triangle) {
+        const int* vertexIndices = btsGroundBuildTupleAt(triangleIndices, triangle, 3);
         const float* triangleVertices[3]{
-            &vertices[triangleIndices[triangle * 3] * 3],
-            &vertices[triangleIndices[triangle * 3 + 1] * 3],
-            &vertices[triangleIndices[triangle * 3 + 2] * 3],
+            btsGroundBuildTupleAt(vertices, vertexIndices[0], 3),
+            btsGroundBuildTupleAt(vertices, vertexIndices[1], 3),
+            btsGroundBuildTupleAt(vertices, vertexIndices[2], 3),
         };
         int face{-1};
         for (int axis = 0; axis < 3 && face == -1; ++axis) {
@@ -277,12 +278,12 @@ int btsGroundBuildRasterizeAxisAlignedGeometry(btsGroundBuildContext& context,
     if (remainingTriangles < 2 || triangleAreas[0] != triangleAreas[1])
         return 0;
     const float* quadVertices[6]{
-        &vertices[triangleIndices[0] * 3],
-        &vertices[triangleIndices[1] * 3],
-        &vertices[triangleIndices[2] * 3],
-        &vertices[triangleIndices[3] * 3],
-        &vertices[triangleIndices[4] * 3],
-        &vertices[triangleIndices[5] * 3],
+        btsGroundBuildTupleAt(vertices, triangleIndices[0], 3),
+        btsGroundBuildTupleAt(vertices, triangleIndices[1], 3),
+        btsGroundBuildTupleAt(vertices, triangleIndices[2], 3),
+        btsGroundBuildTupleAt(vertices, triangleIndices[3], 3),
+        btsGroundBuildTupleAt(vertices, triangleIndices[4], 3),
+        btsGroundBuildTupleAt(vertices, triangleIndices[5], 3),
     };
     const btsGroundBuildAxisAlignedQuadResult quad = btsGroundBuildRasterizeAxisAlignedQuad(
         quadVertices,

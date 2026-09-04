@@ -19,11 +19,21 @@
 #ifndef BTS_GROUND_BUILDER_H
 #define BTS_GROUND_BUILDER_H
 
+#include <cstddef>
+#include <cstdint>
+
 /// The value of PI used by BTS Ground Builder.
 static const float BTS_GROUND_BUILD_PI = 3.14159265f;
 
 /// Used to ignore unused function parameters and silence any compiler warnings.
 template<class T> void btsGroundBuildIgnoreUnused(const T&) { }
+
+/// Returns the first component of a fixed-width tuple in a validated flat array.
+template<class T, class Index, class Width>
+inline T* btsGroundBuildTupleAt(T* values, Index index, Width width)
+{
+	return values + static_cast<std::size_t>(index) * static_cast<std::size_t>(width);
+}
 
 /// BTS Ground Builder log categories.
 /// @see btsGroundBuildContext
@@ -117,7 +127,11 @@ public:
 	/// Constructor.
 	///  @param[in]		state	TRUE if the logging and performance timers should be enabled.  [Default: true]
 	inline btsGroundBuildContext(bool state = true) : m_logEnabled(state), m_timerEnabled(state) {}
-	virtual ~btsGroundBuildContext() {}
+	virtual ~btsGroundBuildContext() = default;
+	btsGroundBuildContext(const btsGroundBuildContext&) = delete;
+	btsGroundBuildContext& operator=(const btsGroundBuildContext&) = delete;
+	btsGroundBuildContext(btsGroundBuildContext&&) = delete;
+	btsGroundBuildContext& operator=(btsGroundBuildContext&&) = delete;
 
 	/// Enables or disables logging.
 	///  @param[in]		state	TRUE if logging should be enabled.
@@ -136,7 +150,7 @@ public:
 	/// 
 	/// @param[in]		category	The category of the message.
 	/// @param[in]		format		The message.
-	void log(const btsGroundBuildLogCategory category, const char* format, ...);
+	void log(btsGroundBuildLogCategory category, const char* format, ...);
 
 	/// Enables or disables the performance timers.
 	///  @param[in]		state	TRUE if timers should be enabled.
@@ -193,7 +207,7 @@ protected:
 
 /// A helper to first start a timer and then stop it when this helper goes out of scope.
 /// @see btsGroundBuildContext
-class btsGroundBuildScopedTimer
+class btsGroundBuildScopedTimer final
 {
 public:
 	/// Constructs an instance and starts the timer.
@@ -201,12 +215,12 @@ public:
 	///  @param[in]		label	The category of the timer.
 	inline btsGroundBuildScopedTimer(btsGroundBuildContext* ctx, const btsGroundBuildTimerLabel label) : m_ctx(ctx), m_label(label) { m_ctx->startTimer(m_label); }
 	inline ~btsGroundBuildScopedTimer() { m_ctx->stopTimer(m_label); }
+	btsGroundBuildScopedTimer(const btsGroundBuildScopedTimer&) = delete;
+	btsGroundBuildScopedTimer& operator=(const btsGroundBuildScopedTimer&) = delete;
+	btsGroundBuildScopedTimer(btsGroundBuildScopedTimer&&) = delete;
+	btsGroundBuildScopedTimer& operator=(btsGroundBuildScopedTimer&&) = delete;
 
 private:
-	// Explicitly disabled copy constructor and copy assignment operator.
-	btsGroundBuildScopedTimer(const btsGroundBuildScopedTimer&);
-	btsGroundBuildScopedTimer& operator=(const btsGroundBuildScopedTimer&);
-	
 	btsGroundBuildContext* const m_ctx;
 	const btsGroundBuildTimerLabel m_label;
 };
@@ -293,10 +307,10 @@ static const int BTS_GROUND_BUILD_SPANS_PER_POOL = 2048;
 /// @see btsGroundBuildHeightfield
 struct btsGroundBuildSpan
 {
-	unsigned int smin : BTS_GROUND_BUILD_SPAN_HEIGHT_BITS; ///< The lower limit of the span. (Inclusive) [Limit: < #smax]
-	unsigned int smax : BTS_GROUND_BUILD_SPAN_HEIGHT_BITS; ///< The upper limit of the span. (Exclusive) [Limit: <= #BTS_GROUND_BUILD_SPAN_MAX_HEIGHT]
-	unsigned int area : 6;                   ///< The area id assigned to the span.
-	btsGroundBuildSpan* next;                            ///< The next span higher up in column.
+	std::uint16_t smin{}; ///< The lower limit of the span. (Inclusive) [Limit: < #smax]
+	std::uint16_t smax{}; ///< The upper limit of the span. (Exclusive) [Limit: <= #BTS_GROUND_BUILD_SPAN_MAX_HEIGHT]
+	std::uint8_t area{}; ///< The area id assigned to the span. [Limit: <= 63]
+	btsGroundBuildSpan* next{}; ///< The next span higher up in column.
 };
 
 /// A memory pool used for quick allocation of spans within a heightfield.
@@ -325,11 +339,10 @@ struct btsGroundBuildHeightfield
 	// memory pool for btsGroundBuildSpan instances.
 	btsGroundBuildSpanPool* pools;	///< Linked list of span pools.
 	btsGroundBuildSpan* freelist;	///< The next free span.
-
-private:
-	// Explicitly-disabled copy constructor and copy assignment operator.
-	btsGroundBuildHeightfield(const btsGroundBuildHeightfield&);
-	btsGroundBuildHeightfield& operator=(const btsGroundBuildHeightfield&);
+	btsGroundBuildHeightfield(const btsGroundBuildHeightfield&) = delete;
+	btsGroundBuildHeightfield& operator=(const btsGroundBuildHeightfield&) = delete;
+	btsGroundBuildHeightfield(btsGroundBuildHeightfield&&) = delete;
+	btsGroundBuildHeightfield& operator=(btsGroundBuildHeightfield&&) = delete;
 };
 
 /// Provides information on the content of a cell column in a compact heightfield. 
@@ -371,11 +384,10 @@ struct btsGroundBuildCompactHeightfield
 	btsGroundBuildCompactSpan* spans;		///< Array of spans. [Size: #spanCount]
 	unsigned short* dist;		///< Array containing border distance data. [Size: #spanCount]
 	unsigned char* areas;		///< Array containing area id data. [Size: #spanCount]
-	
-private:
-	// Explicitly-disabled copy constructor and copy assignment operator.
-	btsGroundBuildCompactHeightfield(const btsGroundBuildCompactHeightfield&);
-	btsGroundBuildCompactHeightfield& operator=(const btsGroundBuildCompactHeightfield&);
+	btsGroundBuildCompactHeightfield(const btsGroundBuildCompactHeightfield&) = delete;
+	btsGroundBuildCompactHeightfield& operator=(const btsGroundBuildCompactHeightfield&) = delete;
+	btsGroundBuildCompactHeightfield(btsGroundBuildCompactHeightfield&&) = delete;
+	btsGroundBuildCompactHeightfield& operator=(btsGroundBuildCompactHeightfield&&) = delete;
 };
 
 /// Represents a heightfield layer within a layer set.
@@ -409,11 +421,10 @@ struct btsGroundBuildHeightfieldLayerSet
 	
 	btsGroundBuildHeightfieldLayer* layers;			///< The layers in the set. [Size: #nlayers]
 	int nlayers;						///< The number of layers in the set.
-	
-private:
-	// Explicitly-disabled copy constructor and copy assignment operator.
-	btsGroundBuildHeightfieldLayerSet(const btsGroundBuildHeightfieldLayerSet&);
-	btsGroundBuildHeightfieldLayerSet& operator=(const btsGroundBuildHeightfieldLayerSet&);
+	btsGroundBuildHeightfieldLayerSet(const btsGroundBuildHeightfieldLayerSet&) = delete;
+	btsGroundBuildHeightfieldLayerSet& operator=(const btsGroundBuildHeightfieldLayerSet&) = delete;
+	btsGroundBuildHeightfieldLayerSet(btsGroundBuildHeightfieldLayerSet&&) = delete;
+	btsGroundBuildHeightfieldLayerSet& operator=(btsGroundBuildHeightfieldLayerSet&&) = delete;
 };
 
 /// Represents a simple, non-overlapping contour in field space.
@@ -444,11 +455,10 @@ struct btsGroundBuildContourSet
 	int height;			///< The height of the set. (Along the z-axis in cell units.) 
 	int borderSize;		///< The AABB border size used to generate the source data from which the contours were derived.
 	float maxError;		///< The max edge error that this contour set was simplified with.
-	
-private:
-	// Explicitly-disabled copy constructor and copy assignment operator.
-	btsGroundBuildContourSet(const btsGroundBuildContourSet&);
-	btsGroundBuildContourSet& operator=(const btsGroundBuildContourSet&);
+	btsGroundBuildContourSet(const btsGroundBuildContourSet&) = delete;
+	btsGroundBuildContourSet& operator=(const btsGroundBuildContourSet&) = delete;
+	btsGroundBuildContourSet(btsGroundBuildContourSet&&) = delete;
+	btsGroundBuildContourSet& operator=(btsGroundBuildContourSet&&) = delete;
 };
 
 /// Represents a polygon mesh suitable for use in building a navigation mesh. 
@@ -473,11 +483,10 @@ struct btsGroundBuildPolyMesh
 	float ch;				///< The height of each cell. (The minimum increment along the y-axis.)
 	int borderSize;			///< The AABB border size used to generate the source data from which the mesh was derived.
 	float maxEdgeError;		///< The max error of the polygon edges in the mesh.
-	
-private:
-	// Explicitly-disabled copy constructor and copy assignment operator.
-	btsGroundBuildPolyMesh(const btsGroundBuildPolyMesh&);
-	btsGroundBuildPolyMesh& operator=(const btsGroundBuildPolyMesh&);
+	btsGroundBuildPolyMesh(const btsGroundBuildPolyMesh&) = delete;
+	btsGroundBuildPolyMesh& operator=(const btsGroundBuildPolyMesh&) = delete;
+	btsGroundBuildPolyMesh(btsGroundBuildPolyMesh&&) = delete;
+	btsGroundBuildPolyMesh& operator=(btsGroundBuildPolyMesh&&) = delete;
 };
 
 /// Contains triangle meshes that represent detailed height data associated 
@@ -486,6 +495,7 @@ private:
 struct btsGroundBuildPolyMeshDetail
 {
 	btsGroundBuildPolyMeshDetail();
+	~btsGroundBuildPolyMeshDetail() = default;
 	
 	unsigned int* meshes;	///< The sub-mesh data. [Size: 4*#nmeshes] 
 	float* verts;			///< The mesh vertices. [Size: 3*#nverts] 
@@ -493,11 +503,10 @@ struct btsGroundBuildPolyMeshDetail
 	int nmeshes;			///< The number of sub-meshes defined by #meshes.
 	int nverts;				///< The number of vertices in #verts.
 	int ntris;				///< The number of triangles in #tris.
-	
-private:
-	// Explicitly-disabled copy constructor and copy assignment operator.
-	btsGroundBuildPolyMeshDetail(const btsGroundBuildPolyMeshDetail&);
-	btsGroundBuildPolyMeshDetail& operator=(const btsGroundBuildPolyMeshDetail&);
+	btsGroundBuildPolyMeshDetail(const btsGroundBuildPolyMeshDetail&) = delete;
+	btsGroundBuildPolyMeshDetail& operator=(const btsGroundBuildPolyMeshDetail&) = delete;
+	btsGroundBuildPolyMeshDetail(btsGroundBuildPolyMeshDetail&&) = delete;
+	btsGroundBuildPolyMeshDetail& operator=(btsGroundBuildPolyMeshDetail&&) = delete;
 };
 
 /// @name Allocation Functions
@@ -1230,9 +1239,10 @@ bool btsGroundBuildBuildRegionsMonotone(btsGroundBuildContext* ctx, btsGroundBui
 /// @param[in]		neighborIndex	The index of the neighbor span.
 inline void btsGroundBuildSetCon(btsGroundBuildCompactSpan& span, int direction, int neighborIndex)
 {
-	const unsigned int shift = (unsigned int)direction * 6;
+	const unsigned int shift = static_cast<unsigned int>(direction) * 6U;
 	const unsigned int con = span.con;
-	span.con = (con & ~(0x3f << shift)) | (((unsigned int)neighborIndex & 0x3f) << shift);
+	span.con = (con & ~(0x3FU << shift))
+		| ((static_cast<unsigned int>(neighborIndex) & 0x3FU) << shift);
 }
 
 /// Gets neighbor connection data for the specified direction.
@@ -1241,8 +1251,8 @@ inline void btsGroundBuildSetCon(btsGroundBuildCompactSpan& span, int direction,
 /// @return The neighbor connection data for the specified direction, or #BTS_GROUND_BUILD_NOT_CONNECTED if there is no connection.
 inline int btsGroundBuildGetCon(const btsGroundBuildCompactSpan& span, int direction)
 {
-	const unsigned int shift = (unsigned int)direction * 6;
-	return (span.con >> shift) & 0x3f;
+	const unsigned int shift = static_cast<unsigned int>(direction) * 6U;
+	return static_cast<int>((span.con >> shift) & 0x3FU);
 }
 
 /// Gets the standard width (x-axis) offset for the specified direction.
@@ -1315,7 +1325,7 @@ bool btsGroundBuildBuildContours(btsGroundBuildContext* ctx, const btsGroundBuil
 /// 						contour to polygon conversion process. [Limit: >= 3] 
 /// @param[out]		mesh	The resulting polygon mesh. (Must be re-allocated.)
 /// @returns True if the operation completed successfully.
-bool btsGroundBuildBuildPolyMesh(btsGroundBuildContext* ctx, const btsGroundBuildContourSet& cset, const int nvp, btsGroundBuildPolyMesh& mesh);
+bool btsGroundBuildBuildPolyMesh(btsGroundBuildContext* ctx, const btsGroundBuildContourSet& cset, int nvp, btsGroundBuildPolyMesh& mesh);
 
 /// Merges multiple polygon meshes into a single mesh.
 ///  @ingroup bts_ground_build
@@ -1324,7 +1334,7 @@ bool btsGroundBuildBuildPolyMesh(btsGroundBuildContext* ctx, const btsGroundBuil
 ///  @param[in]		nmeshes	The number of polygon meshes in the meshes array.
 ///  @param[in]		mesh	The resulting polygon mesh. (Must be pre-allocated.)
 ///  @returns True if the operation completed successfully.
-bool btsGroundBuildMergePolyMeshes(btsGroundBuildContext* ctx, btsGroundBuildPolyMesh** meshes, const int nmeshes, btsGroundBuildPolyMesh& mesh);
+bool btsGroundBuildMergePolyMeshes(btsGroundBuildContext* ctx, btsGroundBuildPolyMesh** meshes, int nmeshes, btsGroundBuildPolyMesh& mesh);
 
 /// Builds a detail mesh from the provided polygon mesh.
 /// @ingroup bts_ground_build
@@ -1355,7 +1365,7 @@ bool btsGroundBuildCopyPolyMesh(btsGroundBuildContext* ctx, const btsGroundBuild
 /// @param[in]		nmeshes	The number of detail meshes in the meshes array.
 /// @param[out]		mesh	The resulting detail mesh. (Must be pre-allocated.)
 /// @returns True if the operation completed successfully.
-bool btsGroundBuildMergePolyMeshDetails(btsGroundBuildContext* ctx, btsGroundBuildPolyMeshDetail** meshes, const int nmeshes, btsGroundBuildPolyMeshDetail& mesh);
+bool btsGroundBuildMergePolyMeshDetails(btsGroundBuildContext* ctx, btsGroundBuildPolyMeshDetail** meshes, int nmeshes, btsGroundBuildPolyMeshDetail& mesh);
 
 /// @}
 

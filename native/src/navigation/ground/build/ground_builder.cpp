@@ -20,10 +20,11 @@
 #include "ground_builder_allocation.h"
 #include "ground_builder_assertions.h"
 
-#include <math.h>
-#include <string.h>
-#include <stdio.h>
-#include <stdarg.h>
+#include <algorithm>
+#include <cmath>
+#include <cstdarg>
+#include <cstdio>
+#include <cstring>
 
 namespace
 {
@@ -33,6 +34,8 @@ template<typename T>
 T* btsGroundBuildNew(const btsGroundBuildAllocHint allocLifetime)
 {
 	T* ptr = static_cast<T*>(btsGroundBuildAlloc(sizeof(T), allocLifetime));
+	if (!ptr)
+		return nullptr;
 	::new(btsGroundBuildNewTag(), static_cast<void*>(ptr)) T();
 	return ptr;
 }
@@ -48,11 +51,24 @@ void btsGroundBuildDelete(T* ptr)
 		btsGroundBuildFree(static_cast<void*>(ptr));
 	}
 }
+
+void calcTriNormal(const float* v0, const float* v1, const float* v2, float* faceNormal)
+{
+	float e0[3]{};
+	float e1[3]{};
+	btsGroundBuildVsub(e0, v1, v0);
+	btsGroundBuildVsub(e1, v2, v0);
+	btsGroundBuildVcross(faceNormal, e0, e1);
+	if (btsGroundBuildVdot(faceNormal, faceNormal) > 0.0F)
+		btsGroundBuildVnormalize(faceNormal);
+	else
+		faceNormal[0] = faceNormal[1] = faceNormal[2] = 0.0F;
+}
 } // anonymous namespace
 
 float btsGroundBuildSqrt(float x)
 {
-	return sqrtf(x);
+	return std::sqrt(x);
 }
 
 void btsGroundBuildContext::log(const btsGroundBuildLogCategory category, const char* format, ...)
@@ -65,14 +81,14 @@ void btsGroundBuildContext::log(const btsGroundBuildLogCategory category, const 
 	char msg[MSG_SIZE];
 	va_list argList;
 	va_start(argList, format);
-	int len = vsnprintf(msg, MSG_SIZE, format, argList);
+	int len = std::vsnprintf(msg, MSG_SIZE, format, argList);
 	if (len >= MSG_SIZE)
 	{
 		len = MSG_SIZE - 1;
 		msg[MSG_SIZE - 1] = '\0';
 
 		const char* errorMessage = "Log message was truncated";
-		doLog(BTS_GROUND_BUILD_LOG_ERROR, errorMessage, static_cast<int>(strlen(errorMessage)));
+		doLog(BTS_GROUND_BUILD_LOG_ERROR, errorMessage, static_cast<int>(std::strlen(errorMessage)));
 	}
 	va_end(argList);
 	doLog(category, msg, len);
@@ -109,7 +125,7 @@ btsGroundBuildHeightfield::btsGroundBuildHeightfield()
 btsGroundBuildHeightfield::~btsGroundBuildHeightfield()
 {
 	// Delete span array.
-	btsGroundBuildFree(spans);
+	btsGroundBuildFree(static_cast<void*>(spans));
 	// Delete span pools.
 	while (pools)
 	{
@@ -264,7 +280,7 @@ btsGroundBuildPolyMeshDetail* btsGroundBuildAllocPolyMeshDetail()
 
 void btsGroundBuildFreePolyMeshDetail(btsGroundBuildPolyMeshDetail* detailMesh)
 {
-	if (detailMesh == NULL)
+	if (detailMesh == nullptr)
 	{
 		return;
 	}
@@ -291,7 +307,7 @@ void btsGroundBuildCalcBounds(const float* verts, int numVerts, float* minBounds
 	btsGroundBuildVcopy(maxBounds, verts);
 	for (int i = 1; i < numVerts; ++i)
 	{
-		const float* v = &verts[i * 3];
+		const float* v = btsGroundBuildTupleAt(verts, i, 3);
 		btsGroundBuildVmin(minBounds, v);
 		btsGroundBuildVmax(maxBounds, v);
 	}
@@ -299,8 +315,8 @@ void btsGroundBuildCalcBounds(const float* verts, int numVerts, float* minBounds
 
 void btsGroundBuildCalcGridSize(const float* minBounds, const float* maxBounds, const float cellSize, int* sizeX, int* sizeZ)
 {
-	*sizeX = static_cast<int>((maxBounds[0] - minBounds[0]) / cellSize + 0.5f);
-	*sizeZ = static_cast<int>((maxBounds[2] - minBounds[2]) / cellSize + 0.5f);
+	*sizeX = static_cast<int>(std::lround((maxBounds[0] - minBounds[0]) / cellSize));
+	*sizeZ = static_cast<int>(std::lround((maxBounds[2] - minBounds[2]) / cellSize));
 }
 
 bool btsGroundBuildCreateHeightfield(btsGroundBuildContext* context, btsGroundBuildHeightfield& heightfield, int sizeX, int sizeZ,
@@ -315,22 +331,15 @@ bool btsGroundBuildCreateHeightfield(btsGroundBuildContext* context, btsGroundBu
 	btsGroundBuildVcopy(heightfield.bmax, maxBounds);
 	heightfield.cs = cellSize;
 	heightfield.ch = cellHeight;
-	heightfield.spans = static_cast<btsGroundBuildSpan**>(btsGroundBuildAlloc(sizeof(btsGroundBuildSpan*) * heightfield.width * heightfield.height, BTS_GROUND_BUILD_ALLOC_PERM));
+	const std::size_t cellCount = static_cast<std::size_t>(heightfield.width)
+		* static_cast<std::size_t>(heightfield.height);
+	heightfield.spans = static_cast<btsGroundBuildSpan**>(btsGroundBuildAlloc(sizeof(btsGroundBuildSpan*) * cellCount, BTS_GROUND_BUILD_ALLOC_PERM));
 	if (!heightfield.spans)
 	{
 		return false;
 	}
-	memset(heightfield.spans, 0, sizeof(btsGroundBuildSpan*) * heightfield.width * heightfield.height);
+	std::fill_n(heightfield.spans, cellCount, nullptr);
 	return true;
-}
-
-static void calcTriNormal(const float* v0, const float* v1, const float* v2, float* faceNormal)
-{
-	float e0[3], e1[3];
-	btsGroundBuildVsub(e0, v1, v0);
-	btsGroundBuildVsub(e1, v2, v0);
-	btsGroundBuildVcross(faceNormal, e0, e1);
-	btsGroundBuildVnormalize(faceNormal);
 }
 
 void btsGroundBuildMarkWalkableTriangles(btsGroundBuildContext* context, const float walkableSlopeAngle,
@@ -341,14 +350,16 @@ void btsGroundBuildMarkWalkableTriangles(btsGroundBuildContext* context, const f
 	btsGroundBuildIgnoreUnused(context);
 	btsGroundBuildIgnoreUnused(numVerts);
 
-	const float walkableThr = cosf(walkableSlopeAngle / 180.0f * BTS_GROUND_BUILD_PI);
+	const float walkableThr = std::cos(walkableSlopeAngle / 180.0F * BTS_GROUND_BUILD_PI);
 
-	float norm[3];
+	float norm[3]{};
 
 	for (int i = 0; i < numTris; ++i)
 	{
-		const int* tri = &tris[i * 3];
-		calcTriNormal(&verts[tri[0] * 3], &verts[tri[1] * 3], &verts[tri[2] * 3], norm);
+		const int* tri = btsGroundBuildTupleAt(tris, i, 3);
+		calcTriNormal(btsGroundBuildTupleAt(verts, tri[0], 3),
+			btsGroundBuildTupleAt(verts, tri[1], 3),
+			btsGroundBuildTupleAt(verts, tri[2], 3), norm);
 		// Check if the face is walkable.
 		if (norm[1] > walkableThr)
 		{
@@ -366,13 +377,15 @@ void btsGroundBuildClearUnwalkableTriangles(btsGroundBuildContext* context, cons
 	btsGroundBuildIgnoreUnused(numVerts);
 
 	// The minimum Y value for a face normal of a triangle with a walkable slope.
-	const float walkableLimitY = cosf(walkableSlopeAngle / 180.0f * BTS_GROUND_BUILD_PI);
+	const float walkableLimitY = std::cos(walkableSlopeAngle / 180.0F * BTS_GROUND_BUILD_PI);
 
-	float faceNormal[3];
+	float faceNormal[3]{};
 	for (int i = 0; i < numTris; ++i)
 	{
-		const int* tri = &tris[i * 3];
-		calcTriNormal(&verts[tri[0] * 3], &verts[tri[1] * 3], &verts[tri[2] * 3], faceNormal);
+		const int* tri = btsGroundBuildTupleAt(tris, i, 3);
+		calcTriNormal(btsGroundBuildTupleAt(verts, tri[0], 3),
+			btsGroundBuildTupleAt(verts, tri[1], 3),
+			btsGroundBuildTupleAt(verts, tri[2], 3), faceNormal);
 		// Check if the face is walkable.
 		if (faceNormal[1] <= walkableLimitY)
 		{
@@ -389,7 +402,7 @@ int btsGroundBuildGetHeightFieldSpanCount(btsGroundBuildContext* context, const 
 	int spanCount = 0;
 	for (int columnIndex = 0; columnIndex < numCols; ++columnIndex)
 	{
-		for (btsGroundBuildSpan* span = heightfield.spans[columnIndex]; span != NULL; span = span->next)
+		for (btsGroundBuildSpan* span = heightfield.spans[columnIndex]; span != nullptr; span = span->next)
 		{
 			if (span->area != BTS_GROUND_BUILD_NULL_AREA)
 			{
@@ -420,7 +433,7 @@ bool btsGroundBuildBuildCompactHeightfield(btsGroundBuildContext* context, const
 	compactHeightfield.maxRegions = 0;
 	btsGroundBuildVcopy(compactHeightfield.bmin, heightfield.bmin);
 	btsGroundBuildVcopy(compactHeightfield.bmax, heightfield.bmax);
-	compactHeightfield.bmax[1] += walkableHeight * heightfield.ch;
+	compactHeightfield.bmax[1] += static_cast<float>(walkableHeight) * heightfield.ch;
 	compactHeightfield.cs = heightfield.cs;
 	compactHeightfield.ch = heightfield.ch;
 	compactHeightfield.cells = static_cast<btsGroundBuildCompactCell*>(btsGroundBuildAlloc(sizeof(btsGroundBuildCompactCell) * xSize * zSize, BTS_GROUND_BUILD_ALLOC_PERM));
@@ -455,7 +468,7 @@ bool btsGroundBuildBuildCompactHeightfield(btsGroundBuildContext* context, const
 		const btsGroundBuildSpan* span = heightfield.spans[columnIndex];
 			
 		// If there are no spans at this cell, just leave the data to index=0, count=0.
-		if (span == NULL)
+		if (span == nullptr)
 		{
 			continue;
 		}
@@ -464,7 +477,7 @@ bool btsGroundBuildBuildCompactHeightfield(btsGroundBuildContext* context, const
 		cell.index = currentCellIndex;
 		cell.count = 0;
 
-		for (; span != NULL; span = span->next)
+		for (; span != nullptr; span = span->next)
 		{
 			if (span->area != BTS_GROUND_BUILD_NULL_AREA)
 			{
