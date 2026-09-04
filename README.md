@@ -14,9 +14,9 @@ laboratory is isolated under `test` and records replayable native Rerun scenes.
 
 Runtime defaults and operational budgets have one cross-language source of truth in
 [`config/navigation.schema.json`](config/navigation.schema.json). The ownership rules and current
-migration inventory are documented in
-[`docs/configuration_architecture.md`](docs/configuration_architecture.md) and
-[`docs/configuration_audit.md`](docs/configuration_audit.md).
+migration rules are documented in
+[`docs/configuration_architecture.md`](docs/configuration_architecture.md). The complete navigation
+strategy, verified capability inventory and debt-exit criteria live in [`strat.md`](strat.md).
 
 ## Native package
 

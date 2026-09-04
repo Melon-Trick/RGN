@@ -51,6 +51,18 @@ enum class NavigationTrajectoryBuildStatus {
 ///
 /// The curve is parameterized by arc length. A trajectory retains its source Path and the volume
 /// revision used for validation, allowing callers to reject stale motion before execution.
+///
+/// @par Strategy and natural-motion invariant
+/// Cubic Hermite spans are adaptively sampled and collision-checked. Ordinary connected spans must
+/// preserve tangent continuity and must not introduce tessellation zigzags, loops or abrupt facing
+/// changes. Discontinuities belong to explicit traversal actions rather than curve fitting.
+///
+/// @par Resource and failure policy
+/// maximumSamples and maximumRepairIterations bound memory/work. Invalid tangents are reduced
+/// locally; failure returns a NavigationTrajectoryBuildStatus and never publishes a partially
+/// validated curve. Samples are addressed by arc length so look-ahead is independent of mesh point
+/// density. A future TrajectoryConstraint generalizes validation beyond Volume without duplicating
+/// the fitting algorithm.
 class NavigationTrajectory final {
 public:
     NavigationTrajectory();

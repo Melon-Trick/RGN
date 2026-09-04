@@ -28,6 +28,17 @@ class Volume;
 /// product defaults. It is the recommended application boundary. NavigationService and individual
 /// providers remain available as specialized APIs for integrations requiring complete policy
 /// control. Like NavigationService, mutate and update one engine from a single gameplay thread.
+///
+/// @par Strategy and lifecycle
+/// The Engine is the product composition root: it owns providers, agents, async jobs, cache
+/// invalidation and atomic route publication. Hosts provide geometry/physics and consume frames;
+/// they do not reinterpret path topology or implement generic smoothing/progress algorithms.
+///
+/// @par Resource and failure policy
+/// NavigationEngineSettings bounds queues, caches and diagnostics. Existing valid routes remain
+/// usable while replacement data is prepared; cancellation or build failure cannot expose a
+/// half-published region. Const provider queries may run on workers, while mutation/publication is
+/// serialized by the owning gameplay thread.
 class NavigationEngine final {
 public:
     explicit NavigationEngine(NavigationEngineSettings settings = {});

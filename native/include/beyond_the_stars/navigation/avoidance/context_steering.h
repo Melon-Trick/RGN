@@ -67,6 +67,16 @@ struct ContextSteeringAgentState {
 };
 
 /// Context-map steering with walls, social groups and deterministic stuck recovery.
+///
+/// @par Strategy and invariants
+/// Candidate velocities combine path intent, continuity, wall clearance and pair-specific social
+/// costs. Steering changes only the local command; it cannot mutate the global path. Recovery is a
+/// bounded state with observable entry/exit rather than a host-side progress heuristic.
+///
+/// @par Resource and failure policy
+/// maximumNeighbours bounds local evaluation. Prediction/recovery horizons and all weights are
+/// policy values that must be centralized in configuration profiles before this strategy is marked
+/// debt-free.
 class ContextSteeringSystem final {
 public:
     /// Constructs an empty system with owned settings.

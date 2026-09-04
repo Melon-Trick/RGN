@@ -140,6 +140,17 @@ struct BuildResult {
 /// immutableSnapshot() creates a revision-stable shared-state view for asynchronous work.
 /// Coordinates passed as Int3 are local voxel indices; Vec3 values are in the host world frame
 /// defined by volumeBounds().
+///
+/// @par Strategy and memory invariant
+/// Occupancy and hierarchy materialize sparse pages/masks only for represented space. Mutations
+/// repair affected ancestors and invalidate local clearance data instead of rebuilding the complete
+/// volume. Memory must scale with materialized nodes, not the enclosing dense voxel count.
+///
+/// @par Publication and replacement
+/// Readers retain immutable shared state while a mutation prepares a new revision. No query
+/// observes partially updated occupancy/hierarchy. Full-build storage may be replaced by a
+/// Morton/radix layout only after archive, query, incremental-update and bytes-per-active-node
+/// oracles remain green.
 class Volume final {
 public:
     /// Voxelizes triangles from @p geometry inside @p volumeBounds.

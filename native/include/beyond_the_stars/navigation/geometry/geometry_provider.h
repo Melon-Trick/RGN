@@ -12,6 +12,17 @@ namespace beyond_the_stars {
 ///
 /// Implementations may stream or generate triangles during the call; the visitor and referenced
 /// Triangle values are borrowed only for each invocation. Providers must not retain the visitor.
+///
+/// @par Strategy and invariants
+/// Geometry ingestion is pull-based so builders can bound their working set. contiguousTriangles()
+/// is the zero-indirection fast path; the callback remains the streaming fallback. Neither path
+/// transfers ownership or permits the builder/provider to retain borrowed data. Builds must produce
+/// identical navigation for equivalent streamed and contiguous snapshots.
+///
+/// @par Complexity and replacement
+/// Memory outside the provider is O(1) before the selected builder bins/materializes a bounded
+/// batch. Profile triangle visits, copied bytes and peak scratch memory before adding another input
+/// representation; compact primitive batches are the planned replacement described in strat.md.
 class GeometryProvider {
 public:
     GeometryProvider() = default;

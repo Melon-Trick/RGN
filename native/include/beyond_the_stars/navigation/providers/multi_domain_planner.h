@@ -109,6 +109,16 @@ struct MultiDomainPathResult {
 ///
 /// The planner owns registrations and transition metadata, while providers retain their own
 /// immutable/query-safe data. Mutations are serialized internally; const queries may run together.
+///
+/// @par Strategy and invariants
+/// A high-level search chooses provider segments and explicit transitions, then delegates each
+/// segment to its owning provider. Composition preserves segment order, transition actions and
+/// provider-local corridors. A geometric proximity never changes locomotion domain implicitly.
+///
+/// @par Publication and budgets
+/// GraphTransaction batches mutations into one reader snapshot. MultiDomainSettings bounds the
+/// coarse search and transition graph; exhaustion returns an observable partial/failure result and
+/// cannot expose half of a provider replacement.
 class MultiDomainPlanner final {
 public:
     /// Scoped writer transaction publishing one immutable graph after all enclosed mutations.

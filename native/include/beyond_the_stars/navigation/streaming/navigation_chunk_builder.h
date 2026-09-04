@@ -59,6 +59,15 @@ struct NavigationChunkBuildResult {
 
 /// Offline composition boundary between volume generation and runtime streaming.
 /// All work happens on copies: failed builds never modify their inputs.
+///
+/// @par Strategy and invariants
+/// Preparation computes only boundary candidates and publishes shared immutable chunks. Incremental
+/// preparation rebuilds replacements plus their old/new neighbours; all unrelated chunks retain
+/// identity and ownership. Boundary connections are deterministic for an identical input order.
+///
+/// @par Resource and failure policy
+/// Worker, boundary and neighbour limits bound peak scratch memory and candidate work. Workers use
+/// local state followed by a deterministic merge. Failure returns no partially prepared generation.
 class NavigationChunkBuilder final {
 public:
     /// Converts partitioned volume build output into one multi-volume chunk.

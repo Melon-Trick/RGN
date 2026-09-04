@@ -216,6 +216,17 @@ struct QueryPolicySet {
 };
 
 /// Complete value-semantic configuration for one navigation query.
+///
+/// @par Strategy and invariants
+/// Algorithm, traversal, post-process, trajectory, hierarchy and kinematic choices form one
+/// immutable path policy. pathPolicy() is the canonical cache identity: adding any option that can
+/// alter a route also requires adding it to QueryPathPolicy, equality tests and ABI configuration.
+/// Cancellation, deadlines and observers affect execution only and are deliberately excluded.
+///
+/// @par Quality contract
+/// Ordinary A* uses heuristicWeight == 1 for graph optimality under an admissible heuristic.
+/// Weighted search is an explicit quality/performance trade-off. Post-processing may shorten a
+/// route only while preserving traversal constraints, semantic actions and the valid corridor.
 struct QueryOptions {
     /// Global search and budget settings.
     SearchPolicy search;

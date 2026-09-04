@@ -42,6 +42,17 @@ struct NavigationTransitionGenerationReport {
 };
 
 /// Discovers short, topology-preserving links between provider boundaries.
+///
+/// @par Strategy and invariants
+/// Generation broadphases provider bounds, validates endpoint navigability and deduplicates stable
+/// directed connections. Same-domain matching is the safe default; domain changes require an
+/// explicit action/constraint. Generated links augment topology and are never ordinary fly-cell
+/// adjacency or substitutes for a continuous corridor.
+///
+/// @par Resource and failure policy
+/// Pair and transition limits bound work and memory. Exhaustion is reported in
+/// NavigationTransitionGenerationReport; callers may refine the spatial scope but must not publish
+/// an unreported truncated graph.
 class NavigationTransitionGenerator final {
 public:
     /// Generates transitions and appends them to @p planner.

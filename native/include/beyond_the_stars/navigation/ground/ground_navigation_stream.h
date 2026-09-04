@@ -60,6 +60,16 @@ struct GroundStreamingUpdate {
 ///
 /// The host supplies authoritative geometry snapshots only. The stream owns tile partitioning,
 /// border duplication, content hashing, dirty detection, portal topology and background refinement.
+///
+/// @par Strategy and invariants
+/// synchronize() hashes and rebuilds only changed tiles, prepares replacements privately and
+/// publishes a coherent provider revision. Unchanged tiles and routes must remain stable. Every
+/// published seam must have valid reciprocal portal connectivity before it becomes queryable.
+///
+/// @par Resource and failure policy
+/// GroundStreamingSettings bounds tiles, source triangles and triangle references. Budget failure
+/// is explicit and cannot publish a partial topology. Coarse data may be published before optional
+/// refinement, but readers must always observe a complete revision.
 class GroundNavigationStream final : public INavigationProvider {
 public:
     GroundNavigationStream();

@@ -328,6 +328,70 @@ snapshots immuables/ownership partagé déjà présents dans le kernel. Son orac
 non intersectée reste bit-identique ; une route intersectée garde son préfixe exécuté et reçoit un
 suffixe valide sans frame intermédiaire vide.
 
+### Low-memory dans chaque pipeline
+
+Le low-memory est un invariant du produit, pas une optimisation tardive. Chaque type persistant doit
+documenter sa taille, son propriétaire, sa révision, sa condition d'éviction et son maximum. Chaque
+allocation temporaire appartient à une arena bornée par job ou par thread.
+
+| Pipeline | Stratégie mémoire obligatoire |
+|---|---|
+| `world` | ingestion par batches, meshes indexés, coordonnées locales quantifiables, déduplication des sommets et aucun miroir global de la géométrie hôte |
+| `navigation` | arrays contigus/SoA, bitsets et masks pour occupancy, tuiles indépendantes, detail mesh optionnel, LOD fins uniquement dans le working set actif |
+| `planning` | arena réutilisable par worker, records de recherche sparse, generation stamps plutôt que remise à zéro de grands tableaux, corridor compact sans copie des polygones |
+| `motion` | segments et coefficients de courbe conservés, samples denses produits à la demande, table de longueur d'arc adaptative et bornée |
+| `engine` | snapshots copy-on-write, anciennes versions libérées après les lecteurs, caches limités en **octets** et non seulement en nombre d'entrées |
+| C ABI/Java | handles opaques, remplissage de buffers bulk fournis par l'appelant ou vues natives à durée contrôlée ; aucune reconstruction objet-par-objet inutile |
+| Minecraft | capture bornée et streamée, seulement les chunks/révisions demandés ; aucune seconde copie durable du navmesh, corridor ou plan natif |
+| observabilité | compteurs toujours disponibles, primitives lourdes seulement si demandées, ring buffers bornés et zéro allocation de debug lorsque le niveau est désactivé |
+
+L'éviction suit une politique pondérée : routes et tuiles actives sont épinglées, puis sont
+évincés d'abord diagnostics, résultats de query, detail meshes lointains et LOD fins inactifs. Une
+pression mémoire ne peut jamais supprimer une donnée encore référencée ni invalider silencieusement
+un chemin ; elle provoque une dégradation explicite de LOD ou un statut `budgetExceeded`.
+
+### Scanner très vite sans sacrifier la géométrie
+
+Le contrat géométrique natif doit accepter plusieurs formes de source dans un même `GeometryBatch` :
+
+- `AabbPrimitive` pour les blocs pleins et obstacles orthogonaux ;
+- `VoxelColumnRun` pour une suite verticale ou horizontale homogène ;
+- `IndexedTriangleMesh` pour les formes arbitraires sans répéter les sommets ;
+- `HeightPatch` pour les terrains représentables comme champ de hauteur ;
+- attributs sémantiques séparés de la position afin de ne pas dupliquer la géométrie par agent.
+
+Minecraft fournit la primitive la plus compacte correspondant à la collision réelle. Le kernel
+choisit automatiquement le rasterizer spécialisé ; la triangulation générale reste le fallback exact.
+Ainsi, un cube plein n'est plus obligatoirement matérialisé en douze triangles, sans perdre les
+escaliers, dalles, coins de blocs ni collision particulière.
+
+La chaîne rapide est :
+
+```text
+revision/hash reject
+  -> broadphase AABB hiérarchique
+  -> binning Morton/radix par tuile
+  -> classification de primitives en batches homogènes
+  -> kernels axis-aligned/SIMD ou fallback triangle
+  -> merge déterministe des sorties locales
+```
+
+Les accélérations prioritaires sont :
+
+1. **zéro travail inchangé** grâce aux hashes de sources, révisions et settings ;
+2. **culling spatial avant lecture détaillée** par AABB de chunk/source/meshlet ;
+3. **suppression des faces internes** entre voxels/blocs adjacents avant toute triangulation ;
+4. **batches homogènes** pour éviter branchement virtuel et dispatch triangle-par-triangle ;
+5. **données contiguës** et ordre Morton pour localité cache ;
+6. **workers locaux sans contention**, chacun avec scratch arena, puis merge stable ;
+7. **calcul coarse-to-fine**, le LOD grossier ouvrant rapidement la navigation tandis que le détail
+   se construit uniquement là où il apporte une nouvelle traversabilité ;
+8. **débit adaptatif**, limité par temps de frame et pression mémoire sans publier un demi-résultat.
+
+Une optimisation de scan n'est acceptée que si la soupe de référence et les primitives compactes
+produisent la même occupancy, les mêmes contours, les mêmes portails et le même corridor à tolérance
+définie. Le chemin naturel final reste l'oracle principal.
+
 ### Avoidance
 
 ORCA transforme chaque interaction proche en demi-plan de vitesses admissibles et choisit la vitesse
@@ -438,7 +502,12 @@ Une ressemblance visuelle avec Mercuna ne suffit pas.
 
 - distinguer capture, normalisation, rasterisation, régions, contours, polymesh, detail mesh, links,
   query, corridor et motion plan ;
+- publier pour chaque stage temps, débit, octets persistants, pic scratch, allocations et octets
+  copiés ;
 - cible chaude : monde inchangé = zéro rebuild ;
+- cible scan inchangé : rejet par révision/hash sans parcourir triangles ou blocs ;
+- cible scan modifié : travail proportionnel aux primitives recouvrant les tuiles sales, jamais à
+  la taille totale du monde chargé ;
 - cible dirty-tile : publication locale sous 20 ms au p95 sur la machine de référence ;
 - cible query locale : sous 2 ms au p95 ;
 - cible `MotionPlan` : sous 1 ms au p95 ;
@@ -446,6 +515,10 @@ Une ressemblance visuelle avec Mercuna ne suffit pas.
   build tant que capture et construction ne sont pas séparées dans les résultats ;
 - mémoire, allocations et débit sont mesurés sur des scènes de millions de triangles streamées, pas
   sur un unique mesh monolithique irréaliste.
+- chaque cache possède un budget en octets, un taux de hit, un coût d'éviction et une preuve qu'une
+  entrée active reste épinglée ;
+- le benchmark publie octets par mètre carré navigable pour Ground, octets par nœud actif pour SVO,
+  octets par route et pic total du working set.
 
 Chaque optimisation issue d'un flamegraph doit conserver les oracles fonctionnels et produire un
 commit `perf(flamegraph): <amélioration> <gain> and why`. Une suppression de travail est valide
@@ -513,3 +586,40 @@ respecte nos invariants et reste portable.
 Chaque changement de stratégie doit renseigner : source ou hypothèse, invariant protégé, scène de
 benchmark, baseline, mesure après changement et décision `adopter/rejeter`. Les chiffres Mercuna non
 publiés ne peuvent jamais servir de baseline ; seules nos mesures reproductibles le peuvent.
+
+## Documentation code-first et extinction de la dette
+
+`strat.md` définit les décisions transversales et leur ordre. Dès qu'une stratégie est implémentée,
+son contrat normatif vit au plus près du code qui la possède, dans le header public C++ ou le contrat
+interne de module lorsqu'elle n'est pas exposée. La documentation Doxygen de chaque stratégie doit
+indiquer obligatoirement :
+
+1. entrées, sortie et propriétaire du lifecycle ;
+2. invariants de correction et de qualité naturelle ;
+3. complexité temps/mémoire attendue et budgets configurables ;
+4. comportement en annulation, budget dépassé, rebuild et fallback ;
+5. tests/oracles et benchmark qui autorisent son remplacement.
+
+La règle de cohérence est `stratégie -> contrat de code -> test -> mesure`. Une capacité sans l'un
+de ces quatre maillons reste `expérimentale` et ne peut pas être annoncée comme terminée. Les docs API
+sont générées depuis ces contrats. Les anciennes matrices manuelles Mercuna, audits actifs et listes
+de fonctionnalités sont remplacées par ce document ; les audits datés restent des archives historiques
+et portent explicitement leur statut non normatif.
+
+La dette est considérée éteinte uniquement lorsque les conditions suivantes sont simultanément vraies :
+
+- aucun `TODO`, `FIXME`, `HACK` ou fallback silencieux dans le code de production ;
+- zéro warning sur **tous** les kernels propriétaires, Ground inclus, sans lane advisory ;
+- zéro paramètre produit caché hors schéma/configuration ;
+- zéro responsabilité algorithmique dupliquée entre kernel, ABI, Java et Minecraft ;
+- aucun chemin chaud monolithique lorsqu'une révision locale suffit ;
+- aucune allocation non bornée par une politique de ressource ;
+- aucune documentation active contredisant le code ou `strat.md` ;
+- chaque public API possède ownership, thread-safety, erreurs et version ABI documentés ;
+- format, lint, sanitizers, replays, tests multi-domain, ABI, Java et Minecraft sont verts ;
+- les benchmarks vérifient leur résultat et possèdent des seuils de régression temps **et** mémoire.
+
+Supprimer un commentaire, un test ou un rapport ne rembourse jamais une dette. La dette disparaît
+quand la cause est remplacée, tous les consommateurs migrés et l'ancien chemin retiré. Chaque lot de
+migration reste petit, compilable et réversible par Git ; une réécriture globale non mesurable est
+interdite.

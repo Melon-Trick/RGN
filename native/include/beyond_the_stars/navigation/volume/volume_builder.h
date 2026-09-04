@@ -59,6 +59,12 @@ struct PartitionedVolumeBuildResult {
 ///
 /// Builder methods do not retain geometry providers or settings. Result volumes own all navigation
 /// data and may be published independently after the call returns.
+///
+/// @par Strategy and resource policy
+/// Direct, staged and partitioned entry points share one voxelization contract. Staged construction
+/// produces a complete coarse result before full detail; partitioned construction bounds each job's
+/// working set. Input geometry and scratch buffers are transient and must not be duplicated per LOD
+/// beyond limits declared by the corresponding settings.
 class VolumeBuilder final {
 public:
     /// Voxelizes @p geometry inside @p bounds at the requested resolution/budgets.

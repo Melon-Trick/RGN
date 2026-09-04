@@ -1,5 +1,8 @@
 # Audit d'architecture — BeyondTheStars Native
 
+> Archive historique non normative. L'architecture cible, l'état courant vérifié et les critères
+> de sortie de dette sont maintenus dans [`strat.md`](../../strat.md).
+
 Date : 28 août 2026  
 Périmètre : `native/include`, `native/internal`, `native/src`, `native/backends`, CMake, tests, benchmarks, provenance et licences.  
 Nature : audit statique d'architecture et de duplication. Ce document n'est pas un avis juridique ni un audit de sécurité offensif.
@@ -735,5 +738,5 @@ différentes. Le runtime surface charge et décharge des tuiles par invokers,
 reconstruit une tuile par publication atomique et régénère ses transitions.
 L'occlusion dynamique rasterise les formes génériques. Le backend ORCA emploie
 désormais les supports directionnels des capsules et boîtes plutôt que leur
-seule sphère englobante. La matrice de couverture détaillée est maintenue dans
-`docs/mercuna_gap_closure.md`.
+seule sphère englobante. La matrice de couverture active est maintenant maintenue dans
+[`strat.md`](../../strat.md).

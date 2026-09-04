@@ -64,6 +64,16 @@ public:
 };
 
 /// Deterministic reciprocal velocity-obstacle simulation in three dimensions.
+///
+/// @par Strategy and invariants
+/// Each step selects a collision-avoiding velocity near the preferred motion velocity. Avoidance is
+/// a local command constraint: it must not rewrite the global corridor. Persistent inability to
+/// follow the corridor is escalated to route repair by the owning runtime.
+///
+/// @par Complexity and budgets
+/// NeighbourDistance and maximumNeighbours bound per-agent constraint generation; spatial lookup
+/// avoids all-pairs work. Agent shape, horizon and maximum speed are part of the simulation policy
+/// and must be measured with dense-crowd correctness and memory benchmarks.
 class LocalAvoidanceSystem final : public ILocalAvoidance {
 public:
     /// Constructs an empty simulation with @p settings.

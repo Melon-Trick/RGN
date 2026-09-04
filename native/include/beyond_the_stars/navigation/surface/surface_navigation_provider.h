@@ -68,6 +68,16 @@ struct SurfaceProjectionResult {
 /// Runtime-buildable triangle-surface navigation graph.
 ///
 /// Builds are transactional: invalid input or exhausted budgets preserve the previous generation.
+///
+/// @par Strategy and invariants
+/// Input triangles become welded, directed surface patches whose normals constrain traversal.
+/// Projection and path queries share one immutable generation; patch activation publishes a new
+/// revision. Welding must never connect edges outside the configured positional/normal tolerances.
+///
+/// @par Resource and failure policy
+/// SurfaceBuildSettings bounds triangles and edges. A failed or budgeted build preserves the last
+/// valid generation. Normal-change cost and future curve constraints belong to the agent/query
+/// policy rather than host-side path rewriting.
 class SurfaceNavigationProvider final : public INavigationProvider {
 public:
     SurfaceNavigationProvider();
