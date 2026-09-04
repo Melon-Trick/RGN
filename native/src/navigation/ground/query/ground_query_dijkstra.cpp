@@ -16,16 +16,13 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
-#include <float.h>
-#include <string.h>
 #include "ground_query.h"
 #include "ground_query_mesh.h"
 #include "ground_query_node.h"
 #include "ground_query_common.h"
 #include "ground_query_math.h"
-#include "ground_query_allocation.h"
 #include "ground_query_assertions.h"
-#include <new>
+#include "ground_query_status.h"
 
 namespace
 {
@@ -52,10 +49,16 @@ btsGroundQueryStatus btsGroundQueryRunDijkstra(const btsGroundQueryNavMesh* nav,
 	nodePool->clear();
 	openList->clear();
 	btsGroundQueryNode* startNode = nodePool->getNode(startRef);
+	if (!startNode)
+	{
+		*resultCount = 0;
+		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_OUT_OF_NODES;
+	}
+
 	btsGroundQueryVcopy(startNode->pos, center);
 	startNode->setParentIndex(0);
-	startNode->cost = 0;
-	startNode->total = 0;
+	startNode->cost = 0.0F;
+	startNode->total = 0.0F;
 	startNode->id = startRef;
 	startNode->setFlags(BTS_GROUND_QUERY_NODE_OPEN);
 	openList->push(startNode);
@@ -68,13 +71,13 @@ btsGroundQueryStatus btsGroundQueryRunDijkstra(const btsGroundQueryNavMesh* nav,
 		bestNode->clearFlags(BTS_GROUND_QUERY_NODE_OPEN);
 		bestNode->addFlags(BTS_GROUND_QUERY_NODE_CLOSED);
 		const btsGroundQueryPolyRef bestRef = bestNode->id;
-		const btsGroundQueryMeshTile* bestTile = 0;
-		const btsGroundQueryPoly* bestPoly = 0;
+		const btsGroundQueryMeshTile* bestTile = nullptr;
+		const btsGroundQueryPoly* bestPoly = nullptr;
 		nav->getTileAndPolyByRefUnsafe(bestRef, &bestTile, &bestPoly);
 
 		btsGroundQueryPolyRef parentRef = 0;
-		const btsGroundQueryMeshTile* parentTile = 0;
-		const btsGroundQueryPoly* parentPoly = 0;
+		const btsGroundQueryMeshTile* parentTile = nullptr;
+		const btsGroundQueryPoly* parentPoly = nullptr;
 		if (bestNode->pidx)
 			parentRef = nodePool->getNodeRefAtIdx(bestNode->pidx);
 		if (parentRef)
@@ -102,12 +105,13 @@ btsGroundQueryStatus btsGroundQueryRunDijkstra(const btsGroundQueryNavMesh* nav,
 			const btsGroundQueryPolyRef neighbourRef = bestTile->links[index].ref;
 			if (!neighbourRef || neighbourRef == parentRef)
 				continue;
-			const btsGroundQueryMeshTile* neighbourTile = 0;
-			const btsGroundQueryPoly* neighbourPoly = 0;
+			const btsGroundQueryMeshTile* neighbourTile = nullptr;
+			const btsGroundQueryPoly* neighbourPoly = nullptr;
 			nav->getTileAndPolyByRefUnsafe(neighbourRef, &neighbourTile, &neighbourPoly);
 			if (!filter->passFilter(neighbourRef, neighbourTile, neighbourPoly))
 				continue;
-			float portalStart[3], portalEnd[3];
+			float portalStart[3]{};
+			float portalEnd[3]{};
 			if (!resolvePortal(bestRef, bestPoly, bestTile, neighbourRef, neighbourPoly,
 							 neighbourTile, portalStart, portalEnd)
 				|| !acceptPortal(portalStart, portalEnd))
@@ -166,7 +170,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPolysAroundCircle(btsGround
 	if (!m_nav->isValidPolyRef(startRef) ||
 		!centerPos || !btsGroundQueryVisfinite(centerPos) ||
 		radius < 0 || !btsGroundQueryMathIsfinite(radius) ||
-		!filter || maxResult < 0)
+		!filter || maxResult < 0 || (!resultRef && !resultParent && !resultCost))
 	{
 		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
 	}
@@ -183,7 +187,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPolysAroundCircle(btsGround
 							   start, end);
 		},
 		[centerPos, radiusSqr](const float* start, const float* end) {
-			float segment;
+			float segment = 0.0F;
 			return btsGroundQueryDistancePtSegSqr2D(centerPos, start, end, segment)
 				   <= radiusSqr;
 		});
@@ -227,18 +231,14 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPolysAroundShape(btsGroundQ
 
 	if (!m_nav->isValidPolyRef(startRef) ||
 		!verts || nverts < 3 ||
-		!filter || maxResult < 0)
+		!filter || maxResult < 0 || (!resultRef && !resultParent && !resultCost))
 	{
 		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
 	}
 
-	// Validate input
-	if (!startRef || !m_nav->isValidPolyRef(startRef))
-		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;
-
-	float centerPos[3] = {0,0,0};
+	float centerPos[3]{};
 	for (int i = 0; i < nverts; ++i)
-		btsGroundQueryVadd(centerPos,centerPos,&verts[i*3]);
+		btsGroundQueryVadd(centerPos, centerPos, btsGroundQueryTupleAt(verts, i, 3));
 	btsGroundQueryVscale(centerPos,centerPos,1.0f/static_cast<float>(nverts));
 	return btsGroundQueryRunDijkstra(
 		m_nav, m_nodePool, m_openList, startRef, centerPos, filter,
@@ -251,8 +251,10 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPolysAroundShape(btsGroundQ
 							   start, end);
 		},
 		[verts, nverts](const float* start, const float* end) {
-			float minimum, maximum;
-			int minimumSegment, maximumSegment;
+			float minimum = 0.0F;
+			float maximum = 0.0F;
+			int minimumSegment = 0;
+			int maximumSegment = 0;
 			return btsGroundQueryIntersectSegmentPoly2D(
 					   start, end, verts, nverts, minimum, maximum, minimumSegment,
 					   maximumSegment)
@@ -267,7 +269,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::getPathFromDijkstraSearch(btsGr
 
 	*pathCount = 0;
 
-	btsGroundQueryNode* endNode;
+	btsGroundQueryNode* endNode = nullptr;
 	if (m_nodePool->findNodes(endRef, &endNode, 1) != 1 ||
 		(endNode->flags & BTS_GROUND_QUERY_NODE_CLOSED) == 0)
 		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_INVALID_PARAM;

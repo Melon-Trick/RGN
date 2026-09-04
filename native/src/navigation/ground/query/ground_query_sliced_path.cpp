@@ -22,10 +22,8 @@
 #include "ground_query_mesh.h"
 #include "ground_query_node.h"
 #include "ground_query_common.h"
-#include "ground_query_math.h"
-#include "ground_query_allocation.h"
 #include "ground_query_assertions.h"
-#include <new>
+#include "ground_query_status.h"
 
 namespace {
 constexpr float heuristicScale = 0.999F;
@@ -88,9 +86,15 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::initSlicedFindPath(btsGroundQue
 	m_openList->clear();
 
 	btsGroundQueryNode* startNode = m_nodePool->getNode(startRef);
+	if (!startNode)
+	{
+		m_query.status = BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_OUT_OF_NODES;
+		return m_query.status;
+	}
+
 	btsGroundQueryVcopy(startNode->pos, startPos);
 	startNode->setParentIndex(0);
-	startNode->cost = 0;
+	startNode->cost = 0.0F;
 	startNode->total = btsGroundQueryVdist(startPos, endPos) * heuristicScale;
 	startNode->id = startRef;
 	startNode->setFlags(BTS_GROUND_QUERY_NODE_OPEN);
@@ -115,7 +119,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::updateSlicedFindPath(const int 
 		return BTS_GROUND_QUERY_FAILURE;
 	}
 
-	btsGroundQueryRaycastHit rayHit;
+	btsGroundQueryRaycastHit rayHit{};
 	rayHit.maxPath = 0;
 
 	int iter = 0;
@@ -142,8 +146,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::updateSlicedFindPath(const int 
 		// Get current poly and tile.
 		// The API input has been checked already, skip checking internal data.
 		const btsGroundQueryPolyRef bestRef = bestNode->id;
-		const btsGroundQueryMeshTile* bestTile = 0;
-		const btsGroundQueryPoly* bestPoly = 0;
+		const btsGroundQueryMeshTile* bestTile = nullptr;
+		const btsGroundQueryPoly* bestPoly = nullptr;
 		if (btsGroundQueryStatusFailed(m_nav->getTileAndPolyByRef(bestRef, &bestTile, &bestPoly)))
 		{
 			// The polygon has disappeared during the sliced query, fail.
@@ -155,12 +159,19 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::updateSlicedFindPath(const int 
 
 		// Get parent and grand parent poly and tile.
 		btsGroundQueryPolyRef parentRef = 0, grandpaRef = 0;
-		const btsGroundQueryMeshTile* parentTile = 0;
-		const btsGroundQueryPoly* parentPoly = 0;
-		btsGroundQueryNode* parentNode = 0;
+		const btsGroundQueryMeshTile* parentTile = nullptr;
+		const btsGroundQueryPoly* parentPoly = nullptr;
+		btsGroundQueryNode* parentNode = nullptr;
 		if (bestNode->pidx)
 		{
 			parentNode = m_nodePool->getNodeAtIdx(bestNode->pidx);
+			if (!parentNode)
+			{
+				m_query.status = BTS_GROUND_QUERY_FAILURE;
+				if (doneIters)
+					*doneIters = iter;
+				return m_query.status;
+			}
 			parentRef = parentNode != nullptr ? parentNode->id : 0;
 			grandpaRef = parentNode != nullptr ? m_nodePool->getNodeRefAtIdx(parentNode->pidx) : 0;
 		}
@@ -195,8 +206,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::updateSlicedFindPath(const int 
 
 			// Get neighbour poly and tile.
 			// The API input has been checked already, skip checking internal data.
-			const btsGroundQueryMeshTile* neighbourTile = 0;
-			const btsGroundQueryPoly* neighbourPoly = 0;
+			const btsGroundQueryMeshTile* neighbourTile = nullptr;
+			const btsGroundQueryPoly* neighbourPoly = nullptr;
 			m_nav->getTileAndPolyByRefUnsafe(neighbourRef, &neighbourTile, &neighbourPoly);
 
 			if (!m_query.filter->passFilter(neighbourRef, neighbourTile, neighbourPoly))
@@ -223,12 +234,12 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::updateSlicedFindPath(const int 
 			}
 
 			// Calculate cost and heuristic.
-			float cost = 0;
-			float heuristic = 0;
+			float cost = 0.0F;
+			float heuristic = 0.0F;
 
 			// raycast parent
 			bool foundShortCut = false;
-			rayHit.pathCost = rayHit.t = 0;
+			rayHit.pathCost = rayHit.t = 0.0F;
 			if (tryLOS)
 			{
 				raycast(parentRef, parentNode->pos, neighbourNode->pos, m_query.filter, BTS_GROUND_QUERY_RAYCAST_USE_COSTS, &rayHit, grandpaRef);
@@ -255,12 +266,12 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::updateSlicedFindPath(const int 
 			if (neighbourRef == m_query.endRef)
 			{
 				const float endCost = m_query.filter->getCost(neighbourNode->pos, m_query.endPos,
-															  bestRef, bestTile, bestPoly,
-															  neighbourRef, neighbourTile, neighbourPoly,
-															  0, 0, 0);
+														  bestRef, bestTile, bestPoly,
+														  neighbourRef, neighbourTile, neighbourPoly,
+														  0, nullptr, nullptr);
 
 				cost = cost + endCost;
-				heuristic = 0;
+				heuristic = 0.0F;
 			}
 			else
 			{
@@ -347,8 +358,9 @@ int btsGroundQueryNavMeshQuery::storeSlicedPath(btsGroundQueryNode* endNode, bts
 		btsGroundQueryStatus status = 0;
 		if (node->flags & BTS_GROUND_QUERY_NODE_PARENT_DETACHED)
 		{
-			float t, normal[3];
-			int rayCount;
+			float t = 0.0F;
+			float normal[3]{};
+			int rayCount = 0;
 			status = raycast(node->id, node->pos, next->pos, m_query.filter, &t, normal,
 						 path + count, &rayCount, maxPath - count);
 			count += rayCount;
@@ -444,7 +456,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::finalizeSlicedFindPathPartial(c
 	else
 	{
 		// Find furthest existing node that was visited.
-		btsGroundQueryNode* node = 0;
+		btsGroundQueryNode* node = nullptr;
 		for (int i = existingSize-1; i >= 0; --i)
 		{
 			m_nodePool->findNodes(existing[i], &node, 1);

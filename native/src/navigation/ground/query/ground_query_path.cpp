@@ -17,15 +17,12 @@
 // 3. This notice may not be removed or altered from any source distribution.
 //
 #include <float.h>
-#include <string.h>
 #include "ground_query.h"
 #include "ground_query_mesh.h"
 #include "ground_query_node.h"
 #include "ground_query_common.h"
-#include "ground_query_math.h"
-#include "ground_query_allocation.h"
 #include "ground_query_assertions.h"
-#include <new>
+#include "ground_query_status.h"
 
 namespace {
 constexpr float heuristicScale = 0.999F;
@@ -76,9 +73,12 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPath(btsGroundQueryPolyRef 
 	m_openList->clear();
 
 	btsGroundQueryNode* startNode = m_nodePool->getNode(startRef);
+	if (!startNode)
+		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_OUT_OF_NODES;
+
 	btsGroundQueryVcopy(startNode->pos, startPos);
 	startNode->setParentIndex(0);
-	startNode->cost = 0;
+	startNode->cost = 0.0F;
 	startNode->total = btsGroundQueryVdist(startPos, endPos) * heuristicScale;
 	startNode->id = startRef;
 	startNode->setFlags(BTS_GROUND_QUERY_NODE_OPEN);
@@ -111,14 +111,14 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPath(btsGroundQueryPolyRef 
 		// Get current poly and tile.
 		// The API input has been checked already, skip checking internal data.
 		const btsGroundQueryPolyRef bestRef = bestNode->id;
-		const btsGroundQueryMeshTile* bestTile = 0;
-		const btsGroundQueryPoly* bestPoly = 0;
+		const btsGroundQueryMeshTile* bestTile = nullptr;
+		const btsGroundQueryPoly* bestPoly = nullptr;
 		m_nav->getTileAndPolyByRefUnsafe(bestRef, &bestTile, &bestPoly);
 
 		// Get parent poly and tile.
 		btsGroundQueryPolyRef parentRef = 0;
-		const btsGroundQueryMeshTile* parentTile = 0;
-		const btsGroundQueryPoly* parentPoly = 0;
+		const btsGroundQueryMeshTile* parentTile = nullptr;
+		const btsGroundQueryPoly* parentPoly = nullptr;
 		if (bestNode->pidx)
 			parentRef = m_nodePool->getNodeRefAtIdx(bestNode->pidx);
 		if (parentRef)
@@ -134,8 +134,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPath(btsGroundQueryPolyRef 
 
 			// Get neighbour poly and tile.
 			// The API input has been checked already, skip checking internal data.
-			const btsGroundQueryMeshTile* neighbourTile = 0;
-			const btsGroundQueryPoly* neighbourPoly = 0;
+			const btsGroundQueryMeshTile* neighbourTile = nullptr;
+			const btsGroundQueryPoly* neighbourPoly = nullptr;
 			m_nav->getTileAndPolyByRefUnsafe(neighbourRef, &neighbourTile, &neighbourPoly);
 
 			if (!filter->passFilter(neighbourRef, neighbourTile, neighbourPoly))
@@ -163,8 +163,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPath(btsGroundQueryPolyRef 
 			}
 
 			// Calculate cost and heuristic.
-			float cost = 0;
-			float heuristic = 0;
+			float cost = 0.0F;
+			float heuristic = 0.0F;
 
 			// Special case for last node.
 			if (neighbourRef == endRef)
@@ -175,12 +175,12 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findPath(btsGroundQueryPolyRef 
 													  bestRef, bestTile, bestPoly,
 													  neighbourRef, neighbourTile, neighbourPoly);
 				const float endCost = filter->getCost(neighbourNode->pos, endPos,
-													  bestRef, bestTile, bestPoly,
-													  neighbourRef, neighbourTile, neighbourPoly,
-													  0, 0, 0);
+												  bestRef, bestTile, bestPoly,
+												  neighbourRef, neighbourTile, neighbourPoly,
+												  0, nullptr, nullptr);
 
 				cost = bestNode->cost + curCost + endCost;
-				heuristic = 0;
+				heuristic = 0.0F;
 			}
 			else
 			{
@@ -254,8 +254,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::getPathToNode(btsGroundQueryNod
 
 	// If the path cannot be fully stored then advance to the last node we will be able to store.
 	curNode = endNode;
-	int writeCount;
-	for (writeCount = length; writeCount > maxPath; writeCount--)
+	int writeCount = length;
+	for (; writeCount > maxPath; writeCount--)
 	{
 		btsGroundQueryAssert(curNode);
 

@@ -16,17 +16,14 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
-#include <float.h>
-#include <string.h>
 #include "ground_query.h"
 #include "ground_query_mesh.h"
 #include "ground_query_node.h"
 #include "ground_query_node_relaxation.h"
 #include "ground_query_common.h"
 #include "ground_query_math.h"
-#include "ground_query_allocation.h"
 #include "ground_query_assertions.h"
-#include <new>
+#include "ground_query_status.h"
 
 btsGroundQueryStatus btsGroundQueryNavMeshQuery::findDistanceToWall(btsGroundQueryPolyRef startRef, const float* centerPos, const float maxRadius,
 											const btsGroundQueryQueryFilter* filter,
@@ -49,15 +46,20 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findDistanceToWall(btsGroundQue
 	m_openList->clear();
 
 	btsGroundQueryNode* startNode = m_nodePool->getNode(startRef);
+	if (!startNode)
+		return BTS_GROUND_QUERY_FAILURE | BTS_GROUND_QUERY_OUT_OF_NODES;
+
 	btsGroundQueryVcopy(startNode->pos, centerPos);
 	startNode->setParentIndex(0);
-	startNode->cost = 0;
-	startNode->total = 0;
+	startNode->cost = 0.0F;
+	startNode->total = 0.0F;
 	startNode->id = startRef;
 	startNode->setFlags(BTS_GROUND_QUERY_NODE_OPEN);
 	m_openList->push(startNode);
 
 	float radiusSqr = btsGroundQuerySqr(maxRadius);
+	btsGroundQueryVcopy(hitPos, centerPos);
+	btsGroundQueryVset(hitNormal, 0.0F, 0.0F, 0.0F);
 
 	btsGroundQueryStatus status = BTS_GROUND_QUERY_SUCCESS;
 
@@ -70,14 +72,14 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findDistanceToWall(btsGroundQue
 		// Get poly and tile.
 		// The API input has been checked already, skip checking internal data.
 		const btsGroundQueryPolyRef bestRef = bestNode->id;
-		const btsGroundQueryMeshTile* bestTile = 0;
-		const btsGroundQueryPoly* bestPoly = 0;
+		const btsGroundQueryMeshTile* bestTile = nullptr;
+		const btsGroundQueryPoly* bestPoly = nullptr;
 		m_nav->getTileAndPolyByRefUnsafe(bestRef, &bestTile, &bestPoly);
 
 		// Get parent poly and tile.
 		btsGroundQueryPolyRef parentRef = 0;
-		const btsGroundQueryMeshTile* parentTile = 0;
-		const btsGroundQueryPoly* parentPoly = 0;
+		const btsGroundQueryMeshTile* parentTile = nullptr;
+		const btsGroundQueryPoly* parentPoly = nullptr;
 		if (bestNode->pidx)
 			parentRef = m_nodePool->getNodeRefAtIdx(bestNode->pidx);
 		if (parentRef)
@@ -98,8 +100,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findDistanceToWall(btsGroundQue
 					{
 						if (link->ref != 0)
 						{
-							const btsGroundQueryMeshTile* neiTile = 0;
-							const btsGroundQueryPoly* neiPoly = 0;
+							const btsGroundQueryMeshTile* neiTile = nullptr;
+							const btsGroundQueryPoly* neiPoly = nullptr;
 							m_nav->getTileAndPolyByRefUnsafe(link->ref, &neiTile, &neiPoly);
 							if (filter->passFilter(link->ref, neiTile, neiPoly))
 								solid = false;
@@ -119,9 +121,9 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findDistanceToWall(btsGroundQue
 			}
 
 			// Calc distance to the edge.
-			const float* vj = &bestTile->verts[bestPoly->verts[j]*3];
-			const float* vi = &bestTile->verts[bestPoly->verts[i]*3];
-			float tseg;
+			const float* vj = btsGroundQueryTupleAt(bestTile->verts, bestPoly->verts[j], 3);
+			const float* vi = btsGroundQueryTupleAt(bestTile->verts, bestPoly->verts[i], 3);
+			float tseg = 0.0F;
 			float distSqr = btsGroundQueryDistancePtSegSqr2D(centerPos, vj, vi, tseg);
 
 			// Edge is too far, skip.
@@ -145,8 +147,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findDistanceToWall(btsGroundQue
 				continue;
 
 			// Expand to neighbour.
-			const btsGroundQueryMeshTile* neighbourTile = 0;
-			const btsGroundQueryPoly* neighbourPoly = 0;
+			const btsGroundQueryMeshTile* neighbourTile = nullptr;
+			const btsGroundQueryPoly* neighbourPoly = nullptr;
 			m_nav->getTileAndPolyByRefUnsafe(neighbourRef, &neighbourTile, &neighbourPoly);
 
 			// Skip off-mesh connections.
@@ -154,9 +156,10 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findDistanceToWall(btsGroundQue
 				continue;
 
 			// Calc distance to the edge.
-			const float* va = &bestTile->verts[bestPoly->verts[link->edge]*3];
-			const float* vb = &bestTile->verts[bestPoly->verts[(link->edge+1) % bestPoly->vertCount]*3];
-			float tseg;
+			const float* va = btsGroundQueryTupleAt(bestTile->verts, bestPoly->verts[link->edge], 3);
+			const float* vb = btsGroundQueryTupleAt(
+				bestTile->verts, bestPoly->verts[(link->edge + 1U) % bestPoly->vertCount], 3);
+			float tseg = 0.0F;
 			float distSqr = btsGroundQueryDistancePtSegSqr2D(centerPos, va, vb, tseg);
 
 			// If the circle is not touching the next polygon, skip it.
@@ -205,8 +208,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findDistanceToWall(btsGroundQue
 
 bool btsGroundQueryNavMeshQuery::isValidPolyRef(btsGroundQueryPolyRef ref, const btsGroundQueryQueryFilter* filter) const
 {
-	const btsGroundQueryMeshTile* tile = 0;
-	const btsGroundQueryPoly* poly = 0;
+	const btsGroundQueryMeshTile* tile = nullptr;
+	const btsGroundQueryPoly* poly = nullptr;
 	btsGroundQueryStatus status = m_nav->getTileAndPolyByRef(ref, &tile, &poly);
 	// If cannot get polygon, assume it does not exists and boundary is invalid.
 	if (btsGroundQueryStatusFailed(status))
