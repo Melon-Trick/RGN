@@ -38,7 +38,7 @@ d'indices a également fermé un accès hors limites possible dans le raycast Gr
 ## Preuve automatique et limite de la preuve
 
 Le job `source-quality` exécute JSCPD sur C++, headers, Java, Kotlin et JSON. Avec un seuil de 12
-lignes et 100 tokens, l'état contrôlé contient 609 fichiers et 62 044 lignes pour **zéro clone
+lignes et 100 tokens, l'état contrôlé contient 609 fichiers et plus de 62 000 lignes pour **zéro clone
 détecté**. Ce résultat empêche la réintroduction des gros copier-coller, mais ne prouve pas
 mathématiquement l'absence de duplication sémantique : deux algorithmes écrits différemment peuvent
 encore porter la même responsabilité. La revue des frontières et les flamegraphs restent donc
