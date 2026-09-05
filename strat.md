@@ -793,10 +793,32 @@ après destruction du provider et après une autre requête/debug. Preuves local
 Complexité : validation O(cellules + triangles + sommets) à la capture, partage O(1) du payload,
 lecture O(taille de page) sans allocation native. Ces coûts ne sont pas un benchmark de performance.
 
-Reste à livrer pour l'alignement complet : scission des actions **internes** à un provider Ground,
-consommation et visualisation des corridors sélectionnés dans Minecraft. Le budget mémoire global
-et la migration physique restent ouverts ; ces lots n'établissent
-ni zéro dette des bindings ni une validation Windows/en jeu ni un gain de performance mesuré.
+Minecraft consomme maintenant ces captures sur son worker via `SelectedCorridorMapper`, puis un
+événement indépendant des snapshots debug publie des buffers plats immuables. Les coordonnées
+subissent seulement l'échange Z-up/Y-up. En medium, le rendu affiche les contours sélectionnés ;
+en high, les arêtes des **vrais** triangles de détail. Les anciens éventails centre-vers-sommets
+ont été supprimés. Une transition reste une discontinuité, pas un polygone ni une courbe de saut
+physiquement certifiée. Lorsqu'une route sélectionnée est disponible, les flags de la dernière
+requête debug ne peuvent plus choisir ses polygones ou ses links visuels.
+
+Les primitives sélectionnées sont construites paresseusement et réutilisées lors des frames
+suivantes ; quitter high libère son cache de détails. Changer de cible remplace les captures,
+et les événements d'anciennes requêtes sont ignorés. La déduplication d'arêtes par indices empêche
+de dessiner deux fois l'arête partagée de deux triangles du même snapshot. Les autres primitives
+debug dynamiques ne sont pas toutes optimisées, et aucun gain FPS n'est annoncé sans mesure.
+
+Validation Windows : DLL MSVC de `minecraft-runtime`, outil de layout MSVC et compilation Fabric
+26.1 réussis. Suite Java complète contre cette DLL, contrats, layout, format et Javadoc réussis.
+Tests des modules Minecraft navigation, presentation, runtime et diagnostics, formats et contrôle
+d'architecture réussis. Les tests du nouveau rendu couvrent géométrie immutable, vraie diagonale,
+transition sans polygone, données sans debug, événements périmés et réutilisation des primitives.
+Preuves locales : `build/corridor-java-windows-native.log`, `build/corridor-windows-native-build.log`,
+`build/minecraft-corridor-windows-tests.log` et `build/minecraft-corridor-fabric-compile.log`.
+Une vérification visuelle **en jeu** reste nécessaire ; une compilation Fabric ne la remplace pas.
+
+Reste à livrer : scission des actions **internes** à un provider Ground et migration du suivi/lissage
+Minecraft vers le MotionPlan natif. Le budget mémoire global et la migration physique restent ouverts.
+Ces lots n'établissent ni zéro dette des bindings ni un gain de performance mesuré.
 
 Les huit sources d'outils du manifeste
 `tools/profiling/analysis-tools.lock` sont présentes dans `tools/profiling/.cache/sources`.

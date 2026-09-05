@@ -12,6 +12,7 @@ import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.platform.minecraft.contract.capture.WorldGeometry;
 import fr.vriege.beyondthestar.platform.minecraft.contract.config.MinecraftNavigationSettings;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.FailureDetails;
+import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationCorridorMesh;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshDebugSnapshot;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationProjectionOutcome;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationQueryDiagnostics;
@@ -25,6 +26,7 @@ import fr.vriege.beyondthestar.platform.minecraft.event.EventPublisher;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationBlockedEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationCaptureProgressEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationCompletedEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationCorridorEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationExecutionPlanEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationFailureEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationGeometryEvent;
@@ -40,6 +42,7 @@ import fr.vriege.beyondthestar.platform.minecraft.navigation.concurrent.LatestTa
 import fr.vriege.beyondthestar.platform.minecraft.navigation.config.MinecraftNavigationProfile;
 import fr.vriege.beyondthestar.platform.minecraft.navigation.diagnostics.GroundDebugSnapshotMapper;
 import fr.vriege.beyondthestar.platform.minecraft.navigation.diagnostics.GroundNavigationEvidence;
+import fr.vriege.beyondthestar.platform.minecraft.navigation.diagnostics.SelectedCorridorMapper;
 import fr.vriege.beyondthestar.platform.minecraft.navigation.following.MinecraftRouteCompiler;
 import fr.vriege.beyondthestar.platform.minecraft.navigation.following.NativeRouteFollower;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.EventRouter;
@@ -276,6 +279,7 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                         publishResult(new Result(
                                 request,
                                 null,
+                                List.of(),
                                 true,
                                 diagnostics,
                                 captureDebugSnapshot
@@ -296,9 +300,17 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                 if (Thread.currentThread().isInterrupted() || request != activeRequest) {
                     path.close();
                 } else {
+                    List<NavigationCorridorMesh> corridors;
+                    try {
+                        corridors = SelectedCorridorMapper.capture(path);
+                    } catch (RuntimeException | Error failure) {
+                        path.close();
+                        throw failure;
+                    }
                     publishResult(new Result(
                             request,
                             path,
+                            corridors,
                             geometry.finalTarget(),
                             diagnostics,
                             captureDebugSnapshot
@@ -327,6 +339,7 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                 publishResult(new Result(
                         request,
                         null,
+                        List.of(),
                         true,
                         null,
                         null,
@@ -384,6 +397,7 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
             return;
         }
         long pointCount = result.path.pointCount();
+        publisher.publish(new NavigationCorridorEvent(event.sequence(), result.requestId, result.corridors));
         activeSegmentFinal = result.finalTarget;
         try (NavigationPath path = result.path) {
             List<MovementRoutePoint> movementRoute = MinecraftRouteCompiler.toMovementRoute(
@@ -635,6 +649,7 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
     private record Result(
             long requestId,
             NavigationPath path,
+            List<NavigationCorridorMesh> corridors,
             boolean finalTarget,
             NavigationQueryDiagnostics diagnostics,
             NavigationMeshDebugSnapshot debugSnapshot,

@@ -33,20 +33,27 @@ final class NavigationMeshSceneComposer {
     private NavigationMeshSceneComposer() {}
 
     static void append(
-            WorldScene.Builder scene, NavigationMeshDebugSnapshot mesh, boolean detailed, List<WorldVector> route) {
-        if (mesh == null) {
+            WorldScene.Builder scene,
+            NavigationMeshDebugSnapshot mesh,
+            boolean detailed,
+            List<WorldVector> route,
+            boolean hasSelectedCorridors) {
+        if (mesh == null || (hasSelectedCorridors && !detailed)) {
             return;
         }
         List<WorldVector> focus = NavigationRenderFocus.path(route, mesh);
         appendTiles(scene, mesh.tiles(), focus);
         for (NavigationMeshPolygon polygon : mesh.polygons()) {
+            if (hasSelectedCorridors && polygon.corridor()) {
+                continue;
+            }
             double radiusSquared = detailed ? HIGH_POLYGON_RADIUS_SQUARED : MEDIUM_POLYGON_RADIUS_SQUARED;
             if (NavigationRenderFocus.polygonDistanceSquared(polygon, focus) > radiusSquared) {
                 continue;
             }
             appendPolygon(scene, polygon, detailed);
         }
-        appendLinks(scene, mesh, detailed, focus);
+        appendLinks(scene, mesh, detailed, focus, hasSelectedCorridors);
         appendProjectionAnchors(scene, mesh);
     }
 
@@ -75,12 +82,6 @@ final class NavigationMeshSceneComposer {
                 ? WorldRenderDepth.ALWAYS_ON_TOP
                 : WorldRenderDepth.DEPTH_TESTED;
         scene.polyline(boundary, color, width, depth);
-        if (polygon.corridor()) {
-            WorldVector center = center(polygon).add(new WorldVector(0.0, 0.075, 0.0));
-            for (WorldVector vertex : polygon.vertices()) {
-                scene.line(center, lift(vertex, 0.075), CORRIDOR_COLOR, 1.0F, depth);
-            }
-        }
         if (polygon.start() || polygon.goal()) {
             scene.marker(
                     center(polygon),
@@ -102,7 +103,11 @@ final class NavigationMeshSceneComposer {
     }
 
     private static void appendLinks(
-            WorldScene.Builder scene, NavigationMeshDebugSnapshot mesh, boolean detailed, List<WorldVector> focus) {
+            WorldScene.Builder scene,
+            NavigationMeshDebugSnapshot mesh,
+            boolean detailed,
+            List<WorldVector> focus,
+            boolean hasSelectedCorridors) {
         List<NavigationMeshLink> links = mesh.links();
         if (!detailed) {
             links.stream()
@@ -111,8 +116,10 @@ final class NavigationMeshSceneComposer {
                     .forEach(link -> appendLink(scene, link, true));
             return;
         }
-        List<NavigationMeshLink> relevantLinks =
-                links.stream().filter(link -> isRelevantToRoute(link, focus)).toList();
+        List<NavigationMeshLink> relevantLinks = links.stream()
+                .filter(link -> !hasSelectedCorridors || !link.corridor())
+                .filter(link -> isRelevantToRoute(link, focus))
+                .toList();
         int regularCount = (int) relevantLinks.stream()
                 .filter(link -> !link.corridor() && (!link.attachmentKnown() || link.fullyAttached()))
                 .count();

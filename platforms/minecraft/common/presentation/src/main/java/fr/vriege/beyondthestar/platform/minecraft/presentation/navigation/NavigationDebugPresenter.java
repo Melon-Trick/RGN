@@ -2,6 +2,7 @@ package fr.vriege.beyondthestar.platform.minecraft.presentation.navigation;
 
 import fr.vriege.beyondthestar.platform.minecraft.contract.capture.WorldCaptureChunk;
 import fr.vriege.beyondthestar.platform.minecraft.contract.capture.WorldGeometry;
+import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationCorridorMesh;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshDebugSnapshot;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshLink;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshPolygon;
@@ -22,6 +23,7 @@ import fr.vriege.beyondthestar.platform.minecraft.event.movement.MovementGuidanc
 import fr.vriege.beyondthestar.platform.minecraft.event.movement.MovementKeyChordEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationCaptureChunksEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationCaptureProgressEvent;
+import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationCorridorEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationExecutionPlanEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationFailureReportPublishedEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationGeometryEvent;
@@ -85,6 +87,10 @@ public final class NavigationDebugPresenter implements PlatformModule {
     private WorldVector planningTarget;
     private NavigationQueryDiagnostics diagnostics;
     private NavigationMeshDebugSnapshot navigationMesh;
+    private List<NavigationCorridorMesh> selectedCorridors = List.of();
+    private boolean hasSelectedCorridors;
+    private WorldScene corridorBoundaries;
+    private WorldScene corridorDetails;
     private MovementGuidance guidance;
     private MovementActuation actuation = MovementActuation.idle();
     private MovementKeyChord keyChord = MovementKeyChord.idle();
@@ -102,6 +108,7 @@ public final class NavigationDebugPresenter implements PlatformModule {
         router.subscribe(NavigationCaptureChunksEvent.class, PRIORITY, this::onCaptureChunks);
         router.subscribe(NavigationGeometryEvent.class, PRIORITY, this::onGeometry);
         router.subscribe(NavigationMeshDebugEvent.class, PRIORITY, this::onNavigationMesh);
+        router.subscribe(NavigationCorridorEvent.class, PRIORITY, this::onCorridors);
         router.subscribe(NavigationQueryDiagnosticsEvent.class, PRIORITY, this::onDiagnostics);
         router.subscribe(NavigationExecutionPlanEvent.class, PRIORITY, this::onExecutionPlan);
         router.subscribe(NavigationFailureReportPublishedEvent.class, PRIORITY, this::onFailureReport);
@@ -139,6 +146,9 @@ public final class NavigationDebugPresenter implements PlatformModule {
         }
         if (level != requested) {
             level = requested;
+            if (level != NavigationDebugLevel.HIGH) {
+                corridorDetails = null;
+            }
             sceneDirty = true;
         }
         return level;
@@ -191,7 +201,18 @@ public final class NavigationDebugPresenter implements PlatformModule {
             return cache(scene.build());
         }
         if (level.includes(NavigationDebugLevel.MEDIUM)) {
-            NavigationMeshSceneComposer.append(scene, navigationMesh, level == NavigationDebugLevel.HIGH, route);
+            NavigationMeshSceneComposer.append(
+                    scene, navigationMesh, level == NavigationDebugLevel.HIGH, route, hasSelectedCorridors);
+            if (corridorBoundaries == null) {
+                corridorBoundaries = NavigationCorridorSceneComposer.boundaries(selectedCorridors);
+            }
+            corridorBoundaries.primitives().forEach(scene::primitive);
+            if (level == NavigationDebugLevel.HIGH) {
+                if (corridorDetails == null) {
+                    corridorDetails = NavigationCorridorSceneComposer.detail(selectedCorridors);
+                }
+                corridorDetails.primitives().forEach(scene::primitive);
+            }
         }
         if (level == NavigationDebugLevel.HIGH) {
             appendCapturedGeometry(scene);
@@ -267,6 +288,7 @@ public final class NavigationDebugPresenter implements PlatformModule {
         diagnostics = null;
         navigationMesh = null;
         diagnosticTriangles = List.of();
+        clearCorridors();
         guidance = null;
         actuation = MovementActuation.idle();
         keyChord = MovementKeyChord.idle();
@@ -349,6 +371,23 @@ public final class NavigationDebugPresenter implements PlatformModule {
             navigationMesh = event.snapshot();
             sceneDirty = true;
         }
+    }
+
+    private void onCorridors(NavigationCorridorEvent event, EventPublisher publisher) {
+        if (event.requestId() == activeRequestId) {
+            selectedCorridors = event.corridors();
+            hasSelectedCorridors = true;
+            corridorBoundaries = null;
+            corridorDetails = null;
+            sceneDirty = true;
+        }
+    }
+
+    private void clearCorridors() {
+        selectedCorridors = List.of();
+        hasSelectedCorridors = false;
+        corridorBoundaries = null;
+        corridorDetails = null;
     }
 
     private void onFrame(PlayerFrameEvent event, EventPublisher publisher) {
@@ -616,6 +655,7 @@ public final class NavigationDebugPresenter implements PlatformModule {
         diagnostics = null;
         navigationMesh = null;
         guidance = null;
+        clearCorridors();
         actuation = MovementActuation.idle();
         keyChord = MovementKeyChord.idle();
         failureReport = null;
