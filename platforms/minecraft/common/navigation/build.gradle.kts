@@ -14,6 +14,11 @@ tasks.register<Test>("nativeIntegrationTest") {
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath
     useJUnitPlatform { includeTags("native") }
+    // The JVM property tracks the path, not the bytes loaded at that path. Rebuilt native code
+    // must invalidate the test result even when Java classes and the library filename are unchanged.
+    inputs.file(providers.gradleProperty("nativeLibrary"))
+        .withPropertyName("nativeLibraryBinary")
+        .withPathSensitivity(PathSensitivity.NONE)
     jvmArgs("--enable-native-access=ALL-UNNAMED")
     jvmArgumentProviders.add(objects.newInstance(NativeLibraryJvmArgument::class.java).apply {
         getLibraryPath().set(providers.gradleProperty("nativeLibrary"))
