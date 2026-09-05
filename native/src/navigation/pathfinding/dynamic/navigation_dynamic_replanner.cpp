@@ -76,6 +76,12 @@ NavigationDynamicReplanner::repair(const Volume& volume,
         result.query = {PathStatus::invalidRequest, {}, "invalid dynamic replan request"};
         return result;
     }
+    if (!currentPath.discontinuities.empty() || !currentPath.topology.empty()) {
+        result.query = {PathStatus::invalidRequest,
+                        {},
+                        "single-volume repair cannot rewrite provider corridors or actions"};
+        return result;
+    }
     for (const PathPoint& point : currentPath.points)
         if (!point.position.finite()) {
             result.query = {PathStatus::invalidRequest, {}, "current path is non-finite"};

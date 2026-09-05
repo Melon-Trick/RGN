@@ -54,6 +54,8 @@ struct NavigationReplanResult {
 class NavigationDynamicReplanner final {
 public:
     /// Validates the remaining route, attempts bounded rejoin and falls back to a full search.
+    /// Single-Volume routes only. Provider corridor snapshots and local actions require their
+    /// original provider/Engine to replan; they are rejected before any repair work.
     [[nodiscard]] NavigationReplanResult
     repair(const Volume& volume,
            const Path& currentPath,

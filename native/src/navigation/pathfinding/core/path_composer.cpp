@@ -88,7 +88,7 @@ void appendDiagnostics(Path& destination, const Path& segment) {
 } // namespace
 
 AppendedPathRange PathComposer::appendSegment(Path& destination, const Path& segment) {
-    if (segment.points.empty())
+    if (segment.points.empty() || !validPathDiscontinuities(segment))
         return {};
 
     const float segmentLength = segment.length > 0.0F ? segment.length : pathLength(segment);
@@ -116,6 +116,11 @@ AppendedPathRange PathComposer::appendSegment(Path& destination, const Path& seg
             && span.lastPathPoint < segment.points.size())
             destination.topology.push_back(
                 {first + span.firstPathPoint, first + span.lastPathPoint, span.geometry});
+    for (auto traversal : segment.discontinuities) {
+        traversal.entryPathPoint += first;
+        traversal.exitPathPoint += first;
+        destination.discontinuities.push_back(traversal);
+    }
     destination.points.insert(destination.points.end(),
                               segment.points.begin() + static_cast<std::ptrdiff_t>(sourceIndex),
                               segment.points.end());

@@ -21,6 +21,31 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 
+bool hasSelectedLinkOccurrences(const beyond_the_stars::Path& path) {
+    using namespace beyond_the_stars;
+    if (path.topology.size() != 1 || path.discontinuities.empty()
+        || !validPathDiscontinuities(path))
+        return false;
+    const auto& view = path.topology.front().geometry;
+    std::size_t occurrence{};
+    for (const auto& cell : view.cells()) {
+        if (!cell.transition)
+            continue;
+        if (occurrence >= path.discontinuities.size())
+            return false;
+        const auto& link = path.discontinuities[occurrence++];
+        if (link.source != view.snapshot->source || link.reference != cell.reference)
+            return false;
+        const auto entry = path.points[link.entryPathPoint].position;
+        const auto exit = path.points[link.exitPathPoint].position;
+        const auto a = view.snapshot->vertices[cell.firstVertex];
+        const auto b = view.snapshot->vertices[cell.firstVertex + 1];
+        if (!((entry == a && exit == b) || (entry == b && exit == a)))
+            return false;
+    }
+    return occurrence == path.discontinuities.size();
+}
+
 void* rejectTemporaryAllocation(std::size_t size, btsGroundQueryAllocHint hint) {
     // NOLINTNEXTLINE(cppcoreguidelines-no-malloc): callback must match the kernel allocator ABI.
     return hint == BTS_GROUND_QUERY_ALLOC_TEMP ? nullptr : std::malloc(size);
@@ -321,6 +346,8 @@ int main() {
     }
     ok &= require(preservesDiscreteJump,
                   "generated jump links must preserve one executable vertical discontinuity");
+    ok &= require(hasSelectedLinkOccurrences(steppedPath.path),
+                  "step jumps must retain selected-cell identity and exact ordered endpoints");
 
     std::vector<Triangle> canopiedStepGeometry{steppedFloor.triangles().begin(),
                                                steppedFloor.triangles().end()};
@@ -511,6 +538,10 @@ int main() {
                   << '\n';
     ok &= require(gapBuild && gapPath && gapBuild.field.generatedLinkCount > 0,
                   "automatic traversal links must bridge reachable horizontal gaps");
+    ok &= require(hasSelectedLinkOccurrences(gapPath.path)
+                      && hasSelectedLinkOccurrences(descendingPath.path)
+                      && hasSelectedLinkOccurrences(diagonalDescentPath.path),
+                  "gap, fall and diagonal links must survive as explicit selected occurrences");
     ok &= require(!gapPath.path.topology.empty()
                       && std::ranges::any_of(gapPath.path.topology.front().geometry.snapshot->cells,
                                              [](const NavigationCorridorCell& cell) {

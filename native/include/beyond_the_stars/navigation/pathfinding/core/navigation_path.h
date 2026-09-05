@@ -8,6 +8,10 @@ namespace beyond_the_stars {
 /// @note This recomputes length and does not trust the cached Path::length field.
 [[nodiscard]] float pathLength(const Path& path) noexcept;
 
+/// Checks identity, adjacent endpoint indices and non-overlapping query order. Does not prove
+/// corridor attachment or physical executability. Empty occurrence lists are structurally valid.
+[[nodiscard]] bool validPathDiscontinuities(const Path& path) noexcept;
+
 /// Extracts an inclusive execution range, preserving revisions, query statistics and topology.
 /// Query cost/statistics remain those of the source query; only geometric length is recomputed.
 /// Point-aligned clearance samples are sliced; otherwise query-wide samples are retained rather

@@ -41,6 +41,23 @@ int main() {
     ok &= require(unchanged && unchanged.level == NavigationReplanLevel::localAvoidance,
                   "an unobstructed route must stay at the local-avoidance level");
 
+    Path semantic = routed;
+    semantic.discontinuities = {{17, 27, 1, 2}};
+    const auto refused = replanner.repair(*built.volume,
+                                          semantic,
+                                          semantic.points.front().position,
+                                          semantic.points.back().position,
+                                          options);
+    ok &= require(!refused && refused.query.status == PathStatus::invalidRequest
+                      && refused.validatedSegments == 0 && refused.searchedNodes == 0,
+                  "single-volume repair must not discard provider-local action semantics");
+    ok &= require(!NavigationPathPostProcessor::process(semantic, *built.volume, options)
+                      && semantic.points.size() == routed.points.size()
+                      && semantic.points[1].position == routed.points[1].position
+                      && semantic.discontinuities.front().entryPathPoint == 1
+                      && semantic.discontinuities.front().exitPathPoint == 2,
+                  "volume optimization must reject semantic routes without mutating their indices");
+
     NavigationDynamicOcclusion movingWall(built.volume);
     std::vector<Int3> wall;
     for (int z = 6; z <= 9; ++z)

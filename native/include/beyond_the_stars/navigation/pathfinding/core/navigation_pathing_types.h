@@ -83,6 +83,22 @@ struct PathPortalTraversal {
     std::size_t pathPointIndex{};
 };
 
+/// Explicit provider-local discontinuity, not a registered inter-provider transition ID.
+/// The source build and cell reference identify the chosen immutable corridor link. Its two
+/// adjacent points are the ordered physical endpoints; no walkable support is implied between
+/// them. This is link provenance, not a simulation or an action-execution certificate.
+struct NavigationPathDiscontinuity {
+    std::uint64_t source{};
+    std::uint64_t reference{};
+    std::size_t entryPathPoint{};
+    std::size_t exitPathPoint{};
+
+    [[nodiscard]] bool valid(std::size_t pointCount) const noexcept {
+        return source != 0 && reference != 0 && entryPathPoint < exitPathPoint
+               && exitPathPoint < pointCount && exitPathPoint - entryPathPoint == 1;
+    }
+};
+
 /// Complete discrete route and all metadata needed to validate or execute it.
 struct Path {
     std::vector<PathPoint> points;
@@ -102,6 +118,8 @@ struct Path {
     float minimumClearance{};
     /// Immutable provider-local cells and surface detail, scoped to their route ranges.
     std::vector<NavigationCorridorSpan> topology;
+    /// Ordered link occurrences retained across composition and execution-range extraction.
+    std::vector<NavigationPathDiscontinuity> discontinuities;
     [[nodiscard]] bool empty() const noexcept {
         return points.empty();
     }

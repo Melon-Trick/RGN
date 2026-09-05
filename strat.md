@@ -843,6 +843,32 @@ Preuves : `build/corridor-view-tests-final.log`, `build/corridor-view-java-nativ
 `build/corridor-view-windows-build.log`. Les bornes de complexité ci-dessus ne sont pas des gains
 chronométrés et ne concluent pas le chantier du budget mémoire global.
 
+Le producteur Ground conserve désormais `Path::discontinuities` : source du build, référence de
+la cellule-link sélectionnée et deux indices adjacents d'entrée/sortie dans l'ordre d'exécution.
+Les endpoints physiques exacts ne sont plus déplacés par la déduplication des samples du sol.
+Le contrat commun `validPathDiscontinuities` contrôle identités, indices et ordre sans chevauchement.
+Composition, extraction inclusive et comptabilité de stockage préservent ces occurrences ; une
+portion qui touche seulement l'entrée ou la sortie ne réexécute pas l'action. Les plages invalides
+sont rejetées avant mutation et le fitter continu signale explicitement `requiresActionSplit`.
+
+La simplification et le réparateur **mono-volume** refusent les corridors providers et les actions
+au lieu de perdre leurs métadonnées. Cela ne désactive pas le replanificateur Engine : ces outils
+n'ont pas le contrat nécessaire pour prouver un saut Ground. Leurs routes Volume sans ces données
+restent couvertes par les tests de simplification et de réparation partielle.
+
+Il s'agit de provenance géométrique, **pas encore** d'une commande physique ou d'un `NavTransitionId`
+enregistré : les identités locales de polygones ne doivent jamais entrer en collision avec les
+transitions inter-providers. Restent la construction des feuilles/actions à partir de ces occurrences,
+leur exposition complète dans MotionPlan C/Java et leur exécution par l'Engine/Minecraft.
+
+Validation des occurrences : **51/51 tests natifs** (gaps, steps, descentes, diagonales,
+composition/extraction, rejet atomique des plages invalides et des optimiseurs non compatibles),
+Clang 22 ciblé, Memcheck Ground sans erreur/fuite, suite Java réelle WSL et compilation DLL MSVC.
+Preuves : `build/path-discontinuity-tests-final.log`, `build/path-discontinuity-tidy.log`,
+`build/path-discontinuity-valgrind.log`, `build/path-discontinuity-java-native.log`,
+`build/path-discontinuity-windows-build.log`. La suite Java passe aussi contre cette DLL Windows
+(`build/path-discontinuity-java-windows.log`). Aucun gain de temps ni résultat en jeu n'est inféré.
+
 Les huit sources d'outils du manifeste
 `tools/profiling/analysis-tools.lock` sont présentes dans `tools/profiling/.cache/sources`.
 Clang-tidy, perf, Valgrind, heaptrack et Hotspot ont été localisés dans WSL. La récupération des

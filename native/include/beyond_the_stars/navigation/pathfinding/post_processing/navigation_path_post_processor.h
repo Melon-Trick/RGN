@@ -18,6 +18,8 @@ struct NavigationPathSegmentEvaluation {
 class NavigationPathPostProcessor final {
 public:
     /// Applies the post-processing stages enabled by @p options in place.
+    /// Single-Volume paths only. Provider topology/discontinuities are rejected without mutation;
+    /// their fitting belongs to MotionPlan, which preserves explicit execution boundaries.
     [[nodiscard]] static bool
     process(Path& path, const Volume& volume, const QueryOptions& options);
 

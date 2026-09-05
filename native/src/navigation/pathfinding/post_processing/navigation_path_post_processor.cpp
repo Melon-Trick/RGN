@@ -28,7 +28,9 @@ bool NavigationPathPostProcessor::validate(const Path& path,
 bool NavigationPathPostProcessor::process(Path& path,
                                           const Volume& volume,
                                           const QueryOptions& options) {
-    if (path.points.empty())
+    // This optimizer proves occupancy in one Volume, not provider-local Ground support
+    // or action execution. Leave semantic paths intact for the MotionPlan pipeline.
+    if (path.points.empty() || !path.discontinuities.empty() || !path.topology.empty())
         return false;
     const std::vector<PathPoint> raw = path.points;
     path.postProcess = {};

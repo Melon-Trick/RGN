@@ -342,8 +342,9 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
                     "ground off-mesh connection exceeds the configured traversal envelope");
 
             const Vec3 takeoff{takeoffPosition[0], takeoffPosition[2], takeoffPosition[1]};
-            if (distance(path.points.back().position, takeoff)
-                > implementation_->settings.cellSize * 0.1F) {
+            // Keep the exact ordered link endpoint, even when a nearby surface sample exists.
+            // A geometric deduplication epsilon must not move a physical action's takeoff.
+            if (path.points.back().position != takeoff) {
                 if (path.points.size() >= straightBudget)
                     return failExtraction(GroundPathExtractionFailure::outputPointBudget,
                                           PathStatus::budgetExceeded,
@@ -351,21 +352,23 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
                 path.points.push_back({takeoff, 0, {}});
                 pointReferences.push_back(previousReference);
             }
+            const std::size_t takeoffPoint = path.points.size() - 1;
 
             const auto landingPolygon = connection + 1;
             const btsGroundQueryPolyRef landingReference =
                 landingPolygon != corridor.end() ? *landingPolygon : goalReference;
             segmentReference = landingReference;
             const Vec3 landing{landingPosition[0], landingPosition[2], landingPosition[1]};
-            if (distance(path.points.back().position, landing)
-                > implementation_->settings.cellSize * 0.1F) {
-                if (path.points.size() >= straightBudget)
-                    return failExtraction(GroundPathExtractionFailure::outputPointBudget,
-                                          PathStatus::budgetExceeded,
-                                          "ground surface-path point budget exhausted");
-                path.points.push_back({landing, 0, {}});
-                pointReferences.push_back(landingReference);
-            }
+            if (path.points.size() >= straightBudget)
+                return failExtraction(GroundPathExtractionFailure::outputPointBudget,
+                                      PathStatus::budgetExceeded,
+                                      "ground surface-path point budget exhausted");
+            path.points.push_back({landing, 0, {}});
+            pointReferences.push_back(landingReference);
+            path.discontinuities.push_back({implementation_->source,
+                                            connectionReference,
+                                            takeoffPoint,
+                                            path.points.size() - 1});
             surfaceHeight = landingPosition[1];
             std::copy(landingPosition, landingPosition + 3, segmentStart);
             corridorCursor =

@@ -9,8 +9,18 @@
 
 namespace beyond_the_stars {
 
+bool validPathDiscontinuities(const Path& path) noexcept {
+    std::size_t previousExit{};
+    for (const auto& traversal : path.discontinuities) {
+        if (!traversal.valid(path.points.size()) || traversal.entryPathPoint < previousExit)
+            return false;
+        previousExit = traversal.exitPathPoint;
+    }
+    return true;
+}
+
 Path extractPathRange(const Path& source, std::size_t first, std::size_t last) {
-    if (first > last || last >= source.points.size())
+    if (first > last || last >= source.points.size() || !validPathDiscontinuities(source))
         return {};
     if (first == 0 && last + 1 == source.points.size())
         return source;
@@ -52,6 +62,13 @@ Path extractPathRange(const Path& source, std::size_t first, std::size_t last) {
                                    std::min(span.lastPathPoint, last) - first,
                                    span.geometry});
     }
+    for (auto traversal : source.discontinuities) {
+        if (traversal.entryPathPoint < first || traversal.exitPathPoint > last)
+            continue;
+        traversal.entryPathPoint -= first;
+        traversal.exitPathPoint -= first;
+        result.discontinuities.push_back(traversal);
+    }
     result.length = pathLength(result);
     return result;
 }
@@ -79,6 +96,7 @@ std::size_t pathDynamicStorageBytes(const Path& path) noexcept {
     append(path.volumeRevisions);
     append(path.referenceFrameRevisions);
     append(path.portalTraversals);
+    append(path.discontinuities);
     return bytes;
 }
 

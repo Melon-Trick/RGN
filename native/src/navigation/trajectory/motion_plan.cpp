@@ -45,13 +45,18 @@ MotionPlan MotionPlan::buildGround(Path path,
     if (path.empty() || !settings.valid() || !std::isfinite(agentRadius) || agentRadius < 0.0F
         || !std::isfinite(agentHeight) || agentHeight < 0.0F
         || std::ranges::any_of(
-            path.points, [](const auto& point) { return !point.position.finite(); }))
+            path.points, [](const auto& point) { return !point.position.finite(); })
+        || !validPathDiscontinuities(path))
         return result;
     auto data = std::make_shared<Implementation>();
     data->discrete = std::move(path);
     data->status = MotionPlanStatus::missingCorridor;
     result.implementation_ = data;
     const Path& source = data->discrete;
+    if (!source.discontinuities.empty()) {
+        data->status = MotionPlanStatus::requiresActionSplit;
+        return result;
+    }
     if (source.points.size() < 2 || source.topology.size() != 1)
         return result;
     const auto& span = source.topology.front();

@@ -3,6 +3,7 @@
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_path.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/path_composer.h>
+#include <beyond_the_stars/navigation/trajectory/motion_plan.h>
 
 #include <cstdlib>
 #include <iostream>
@@ -77,5 +78,37 @@ int main() {
     combined.topology.clear();
     ok &= require(before - pathDynamicStorageBytes(combined) == snapshot->storageBytes() * 2,
                   "cache memory accounting must conservatively charge each retained snapshot");
+
+    Path linked;
+    linked.points = {{{1, 0, 0}}, {{2, 0, 0}}, {{3, 0, 1}}, {{4, 0, 1}}};
+    linked.discontinuities = {{17, 27, 1, 2}};
+    Path composed = first;
+    static_cast<void>(detail::PathComposer::appendSegment(composed, linked));
+    ok &= require(validPathDiscontinuities(composed) && composed.discontinuities.size() == 1
+                      && composed.discontinuities.front().source == 17
+                      && composed.discontinuities.front().reference == 27
+                      && composed.discontinuities.front().entryPathPoint == 2
+                      && composed.discontinuities.front().exitPathPoint == 3,
+                  "composition must preserve link identity and rebase explicit endpoint indices");
+    const auto linkSlice = extractPathRange(composed, 2, 3);
+    ok &= require(linkSlice.discontinuities.size() == 1
+                      && linkSlice.discontinuities.front().entryPathPoint == 0
+                      && linkSlice.discontinuities.front().exitPathPoint == 1
+                      && extractPathRange(composed, 0, 2).discontinuities.empty()
+                      && extractPathRange(composed, 3, 4).discontinuities.empty(),
+                  "slicing must retain the complete action, not re-execute it on adjacent floors");
+    ok &= require(MotionPlan::buildGround(linkSlice, 0.3F, 1.8F).status()
+                      == MotionPlanStatus::requiresActionSplit,
+                  "explicit links must never be treated as ordinary walkable points");
+    linked.discontinuities.front().exitPathPoint = std::numeric_limits<std::size_t>::max();
+    const auto unchangedSize = composed.points.size();
+    static_cast<void>(detail::PathComposer::appendSegment(composed, linked));
+    ok &= require(composed.points.size() == unchangedSize && extractPathRange(linked, 0, 1).empty()
+                      && MotionPlan::buildGround(linked, 0.3F, 1.8F).status()
+                             == MotionPlanStatus::invalid,
+                  "malformed action ranges must reject composition/extraction/fitting atomically");
+    linked.discontinuities = {{17, 27, 1, 2}, {17, 28, 1, 2}};
+    ok &= require(!validPathDiscontinuities(linked),
+                  "overlapping or unordered action occurrences must be rejected");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }
