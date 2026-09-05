@@ -571,8 +571,15 @@ d'une route plane décalée disparaît, sans prétendre à un optimum global ni 
 Contrat et complexité : `multi_domain_portal_refinement.h`. Les passages non améliorés conservent
 leur route validée ; le funnel n'est pas utilisé comme preuve de collision.
 
-`TrajectoryConstraint` est en cours de validation ; `MotionPlan` exposé de bout en bout et la
-migration physique vers les cinq packages restent à réaliser. Les huit sources d'outils du manifeste
+`TrajectoryConstraint` fournit maintenant l'oracle commun de validation des segments balayés,
+avec un adaptateur Volume et un stamp de snapshot vérifié avant publication. Le fitter borne
+la déviation de toute la courbe via les points de contrôle Bézier, y compris les courbes en S
+dont le milieu seul ne détectait pas les excursions. Ses six paramètres viennent du schéma
+partagé C++/C/Java. Validation : 44/44 tests natifs, suite Java contre ABI native, lint ciblé
+et Valgrind sur trajectory-shape (0 erreur, 226 allocations/libérations). Ces tests ne prouvent
+pas encore la qualité des courbes sur les corridors Ground réels : leur oracle reste à intégrer.
+`MotionPlan` exposé de bout en bout et la migration physique vers les cinq packages restent
+à réaliser. Les huit sources d'outils du manifeste
 `tools/profiling/analysis-tools.lock` sont présentes dans `tools/profiling/.cache/sources`.
 Clang-tidy, perf, Valgrind, heaptrack et Hotspot ont été localisés dans WSL. La récupération des
 sources de Tracy, Bloaty, Samply, IWYU et Google Benchmark ne vaut pas validation de leur compilation,

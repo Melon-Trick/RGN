@@ -4,6 +4,12 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 
 | Key | Type | Default | Range | Unit | Class | Description |
 |---|---:|---:|---:|---|---|---|
+| `trajectory.fitting.agentRadius` | float | `0` | 0 .. 1000000 | world | setting | Clearance radius for continuous curve validation. |
+| `trajectory.fitting.tangentScale` | float | `1` | 0 .. 2 | ratio | setting | Scale of fitted shared tangents. |
+| `trajectory.fitting.maximumChordLength` | float | `0.5` | 1e-06 .. 1000000 | world | setting | Maximum validated trajectory chord length. |
+| `trajectory.fitting.maximumCurveDeviation` | float | `0.025` | 1e-06 .. 1000000 | world | setting | Maximum certified curve-to-chord deviation. |
+| `trajectory.fitting.maximumSamples` | uint64 | `65536` | 2 .. 1000000000 | samples | soft_limit | Trajectory sample allocation budget. |
+| `trajectory.fitting.maximumRepairIterations` | uint64 | `12` | 1 .. 1000000 | iterations | soft_limit | Maximum local tangent repairs. |
 | `pathfinding.search.algorithm` | int32 | `3` | 1 .. 4 | enum | setting | Default global search algorithm (Lazy Theta*). |
 | `pathfinding.search.heuristic` | int32 | `1` | 1 .. 2 | enum | setting | Default built-in distance heuristic (Euclidean). |
 | `pathfinding.search.heuristicWeight` | float | `1.0` | 0.0 .. 64.0 | ratio | setting | Multiplier applied to the distance estimate. |

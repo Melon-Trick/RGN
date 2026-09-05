@@ -11,6 +11,15 @@ namespace beyond_the_stars::configuration::defaults {
 
 inline constexpr std::uint32_t schemaVersion = BTS_CONFIG_SCHEMA_VERSION;
 
+namespace trajectory::fitting {
+inline constexpr float agentRadius = BTS_CONFIG_TRAJECTORY_FITTING_AGENT_RADIUS;
+inline constexpr float tangentScale = BTS_CONFIG_TRAJECTORY_FITTING_TANGENT_SCALE;
+inline constexpr float maximumChordLength = BTS_CONFIG_TRAJECTORY_FITTING_MAXIMUM_CHORD_LENGTH;
+inline constexpr float maximumCurveDeviation = BTS_CONFIG_TRAJECTORY_FITTING_MAXIMUM_CURVE_DEVIATION;
+inline constexpr std::uint64_t maximumSamples = BTS_CONFIG_TRAJECTORY_FITTING_MAXIMUM_SAMPLES;
+inline constexpr std::uint64_t maximumRepairIterations = BTS_CONFIG_TRAJECTORY_FITTING_MAXIMUM_REPAIR_ITERATIONS;
+} // namespace trajectory::fitting
+
 namespace pathfinding::search {
 inline constexpr int algorithm = BTS_CONFIG_PATHFINDING_SEARCH_ALGORITHM;
 inline constexpr int heuristic = BTS_CONFIG_PATHFINDING_SEARCH_HEURISTIC;

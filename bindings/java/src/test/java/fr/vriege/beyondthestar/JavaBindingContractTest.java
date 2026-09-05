@@ -46,6 +46,10 @@ public final class JavaBindingContractTest {
                 IllegalArgumentException.class,
                 () -> PathQuery.between(Vec3.ZERO, Vec3.FORWARD).withAgentRadius(-0.1F));
         expectThrows(IllegalArgumentException.class, () -> new TrajectoryConfig(0.0F, 1.0F, 0.0F, 0.0F, 1, 0));
+        expectThrows(IllegalArgumentException.class, () -> new TrajectoryConfig(0.0F, 3.0F, 0.5F, 0.025F, 64, 12));
+        expectThrows(IllegalArgumentException.class, () -> new TrajectoryConfig(0.0F, 1.0F, 0.5F, 0.0F, 64, 12));
+        expectThrows(IllegalArgumentException.class, () -> new TrajectoryConfig(0.0F, 1.0F, 0.5F, 0.025F, 1, 12));
+        expectThrows(IllegalArgumentException.class, () -> new TrajectoryConfig(0.0F, 1.0F, 0.5F, 0.025F, 64, 0));
         expectThrows(IllegalArgumentException.class, () -> new MovementControllerConfig(-1.0F, 0.0F, 0.0F));
         expectThrows(
                 IllegalArgumentException.class,

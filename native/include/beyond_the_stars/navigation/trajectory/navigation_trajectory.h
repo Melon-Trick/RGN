@@ -1,6 +1,8 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
+#include <beyond_the_stars/navigation/trajectory/trajectory_constraint.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -15,12 +17,14 @@ struct NavigationTrajectoryBuildResult;
 
 /// Curve fitting, clearance and adaptive-sampling policy.
 struct NavigationTrajectorySettings {
-    float agentRadius{};
-    float tangentScale{1.0F};
-    float maximumChordLength{0.5F};
-    float maximumCurveDeviation{0.025F};
-    std::size_t maximumSamples{65'536};
-    std::size_t maximumRepairIterations{12};
+    float agentRadius{configuration::defaults::trajectory::fitting::agentRadius};
+    float tangentScale{configuration::defaults::trajectory::fitting::tangentScale};
+    float maximumChordLength{configuration::defaults::trajectory::fitting::maximumChordLength};
+    float maximumCurveDeviation{
+        configuration::defaults::trajectory::fitting::maximumCurveDeviation};
+    std::size_t maximumSamples{configuration::defaults::trajectory::fitting::maximumSamples};
+    std::size_t maximumRepairIterations{
+        configuration::defaults::trajectory::fitting::maximumRepairIterations};
 
     [[nodiscard]] bool valid() const noexcept;
 };
@@ -49,8 +53,8 @@ enum class NavigationTrajectoryBuildStatus {
 
 /// Immutable-topology, continuous collision-checked route representation.
 ///
-/// The curve is parameterized by arc length. A trajectory retains its source Path and the volume
-/// revision used for validation, allowing callers to reject stale motion before execution.
+/// The curve is addressed by an adaptive chord-length approximation to arc length. A trajectory
+/// retains its source Path and constraint stamp, allowing callers to reject stale motion.
 ///
 /// @par Strategy and natural-motion invariant
 /// Cubic Hermite spans are adaptively sampled and collision-checked. Ordinary connected spans must
@@ -61,8 +65,8 @@ enum class NavigationTrajectoryBuildStatus {
 /// maximumSamples and maximumRepairIterations bound memory/work. Invalid tangents are reduced
 /// locally; failure returns a NavigationTrajectoryBuildStatus and never publishes a partially
 /// validated curve. Samples are addressed by arc length so look-ahead is independent of mesh point
-/// density. A future TrajectoryConstraint generalizes validation beyond Volume without duplicating
-/// the fitting algorithm.
+/// density. TrajectoryConstraint supplies the swept-chord oracle for each domain without
+/// duplicating the fitting algorithm. Its snapshot stamp is checked before publication.
 class NavigationTrajectory final {
 public:
     NavigationTrajectory();
@@ -74,9 +78,14 @@ public:
 
     [[nodiscard]] static NavigationTrajectoryBuildResult
     build(const Path& path, const Volume& volume, NavigationTrajectorySettings settings = {});
+    [[nodiscard]] static NavigationTrajectoryBuildResult
+    build(const Path& path,
+          const TrajectoryConstraint& constraint,
+          NavigationTrajectorySettings settings = {});
 
     [[nodiscard]] bool valid() const noexcept;
     [[nodiscard]] bool validFor(const Volume& volume) const noexcept;
+    [[nodiscard]] bool validFor(const TrajectoryConstraint& constraint) const;
     [[nodiscard]] float length() const noexcept;
     [[nodiscard]] std::size_t segmentCount() const noexcept;
     [[nodiscard]] std::size_t sampleCount() const noexcept;
@@ -89,6 +98,8 @@ public:
     /// Rebuilds only the continuous curve over retained topology toward @p destination.
     /// It never performs a new graph search and commits atomically on success.
     [[nodiscard]] NavigationTrajectoryBuildStatus retarget(const Volume& volume, Vec3 destination);
+    [[nodiscard]] NavigationTrajectoryBuildStatus retarget(const TrajectoryConstraint& constraint,
+                                                           Vec3 destination);
 
 private:
     struct Implementation;

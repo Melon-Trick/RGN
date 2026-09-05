@@ -6,6 +6,21 @@ public final class NavigationDefaults {
 
     private NavigationDefaults() {}
 
+    public static final class Trajectory {
+        private Trajectory() {}
+
+        public static final class Fitting {
+            public static final float AGENT_RADIUS = 0.0F;
+            public static final float TANGENT_SCALE = 1.0F;
+            public static final float MAXIMUM_CHORD_LENGTH = 0.5F;
+            public static final float MAXIMUM_CURVE_DEVIATION = 0.025F;
+            public static final long MAXIMUM_SAMPLES = 65_536L;
+            public static final long MAXIMUM_REPAIR_ITERATIONS = 12L;
+
+            private Fitting() {}
+        }
+    }
+
     public static final class Pathfinding {
         private Pathfinding() {}
 

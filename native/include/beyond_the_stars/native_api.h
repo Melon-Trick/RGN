@@ -842,12 +842,12 @@ typedef struct BtsNavigationTemporaryObstacleObservation {
 #define BTS_NAVIGATION_TRAJECTORY_SETTINGS_INIT                                                    \
     {sizeof(BtsNavigationTrajectorySettings),                                                      \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
-     0.0F,                                                                                         \
-     1.0F,                                                                                         \
-     0.5F,                                                                                         \
-     0.025F,                                                                                       \
-     65536,                                                                                        \
-     12}
+     BTS_CONFIG_TRAJECTORY_FITTING_AGENT_RADIUS,                                                   \
+     BTS_CONFIG_TRAJECTORY_FITTING_TANGENT_SCALE,                                                  \
+     BTS_CONFIG_TRAJECTORY_FITTING_MAXIMUM_CHORD_LENGTH,                                           \
+     BTS_CONFIG_TRAJECTORY_FITTING_MAXIMUM_CURVE_DEVIATION,                                        \
+     BTS_CONFIG_TRAJECTORY_FITTING_MAXIMUM_SAMPLES,                                                \
+     BTS_CONFIG_TRAJECTORY_FITTING_MAXIMUM_REPAIR_ITERATIONS}
 #define BTS_NAVIGATION_TRAJECTORY_INFO_INIT                                                        \
     {sizeof(BtsNavigationTrajectoryInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0}
 #define BTS_NAVIGATION_TRAJECTORY_SAMPLE_INIT                                                      \

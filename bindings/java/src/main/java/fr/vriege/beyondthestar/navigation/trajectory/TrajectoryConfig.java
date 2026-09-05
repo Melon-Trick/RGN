@@ -1,5 +1,7 @@
 package fr.vriege.beyondthestar.navigation.trajectory;
 
+import fr.vriege.beyondthestar.internal.NavigationDefaults;
+
 /**
  * Controls conversion of a discrete path into a continuous, collision-validated trajectory.
  *
@@ -29,10 +31,11 @@ public record TrajectoryConfig(
                 || !Float.isFinite(maximumCurveDeviation)
                 || agentRadius < 0.0F
                 || tangentScale < 0.0F
+                || tangentScale > 2.0F
                 || maximumChordLength <= 0.0F
-                || maximumCurveDeviation < 0.0F
-                || maximumSamples <= 0
-                || maximumRepairIterations < 0) {
+                || maximumCurveDeviation <= 0.0F
+                || maximumSamples < 2
+                || maximumRepairIterations <= 0) {
             throw new IllegalArgumentException("invalid trajectory limits");
         }
     }
@@ -44,6 +47,12 @@ public record TrajectoryConfig(
      *     repair-iteration limits
      */
     public static TrajectoryConfig defaults() {
-        return new TrajectoryConfig(0.0F, 1.0F, 0.5F, 0.025F, 65_536L, 12L);
+        return new TrajectoryConfig(
+                NavigationDefaults.Trajectory.Fitting.AGENT_RADIUS,
+                NavigationDefaults.Trajectory.Fitting.TANGENT_SCALE,
+                NavigationDefaults.Trajectory.Fitting.MAXIMUM_CHORD_LENGTH,
+                NavigationDefaults.Trajectory.Fitting.MAXIMUM_CURVE_DEVIATION,
+                NavigationDefaults.Trajectory.Fitting.MAXIMUM_SAMPLES,
+                NavigationDefaults.Trajectory.Fitting.MAXIMUM_REPAIR_ITERATIONS);
     }
 }

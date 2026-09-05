@@ -1,7 +1,9 @@
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/raycasting/navigation_raycaster.h>
 #include <beyond_the_stars/navigation/trajectory/navigation_trajectory.h>
+#include <beyond_the_stars/navigation/trajectory/trajectory_constraint.h>
 #include <beyond_the_stars/navigation/volume/volume.h>
 
 #include <algorithm>
@@ -18,7 +20,6 @@ namespace beyond_the_stars {
 namespace {
 
 constexpr float trajectoryEpsilon = 1.0e-6F;
-constexpr std::size_t maximumSubdivisionDepth = 20;
 
 struct CurveSegment {
     Vec3 start{};
@@ -72,20 +73,30 @@ bool appendFlattened(const CurveSegment& segment,
                      float t1,
                      Vec3 p1,
                      const NavigationTrajectorySettings& settings,
-                     std::size_t depth,
                      std::vector<std::pair<float, Vec3>>& output) {
     if (output.size() >= settings.maximumSamples)
         return false;
     const float middleT = (t0 + t1) * 0.5F;
     const Vec3 middle = evaluate(segment, middleT);
-    const bool flatEnough = pointSegmentDistance(middle, p0, p1) <= settings.maximumCurveDeviation
-                            && distance(p0, p1) <= settings.maximumChordLength;
-    if (flatEnough || depth >= maximumSubdivisionDepth) {
+    // Restricted cubic Bezier controls bound the entire curve by their convex hull. Testing
+    // only its midpoint misses S-curves whose opposite excursions cancel at t=0.5.
+    const float tangentInterval = (t1 - t0) / 3.0F;
+    const Vec3 control0 = p0 + derivative(segment, t0) * tangentInterval;
+    const Vec3 control1 = p1 - derivative(segment, t1) * tangentInterval;
+    const bool flatEnough =
+        pointSegmentDistance(control0, p0, p1) <= settings.maximumCurveDeviation
+        && pointSegmentDistance(control1, p0, p1) <= settings.maximumCurveDeviation
+        && distance(p0, p1) <= settings.maximumChordLength;
+    if (flatEnough) {
         output.emplace_back(t1, p1);
         return true;
     }
-    return appendFlattened(segment, t0, p0, middleT, middle, settings, depth + 1, output)
-           && appendFlattened(segment, middleT, middle, t1, p1, settings, depth + 1, output);
+    // There is no arbitrary depth at which precision silently degrades. Exhaustion of either
+    // the caller's sample budget or representable parameter intervals is an explicit failure.
+    if (middleT <= t0 || middleT >= t1)
+        return false;
+    return appendFlattened(segment, t0, p0, middleT, middle, settings, output)
+           && appendFlattened(segment, middleT, middle, t1, p1, settings, output);
 }
 
 std::vector<Vec3> baseTangents(const Path& path, float tangentScale) {
@@ -112,21 +123,17 @@ CurveSegment makeSegment(const Path& path,
 }
 
 NavigationTrajectoryBuildStatus validateAndFlatten(const CurveSegment& segment,
-                                                   const Volume& volume,
+                                                   const TrajectoryConstraint& constraint,
                                                    const NavigationTrajectorySettings& settings,
                                                    std::vector<std::pair<float, Vec3>>& flattened) {
     flattened.clear();
     flattened.emplace_back(0.0F, segment.start);
-    if (!appendFlattened(segment, 0.0F, segment.start, 1.0F, segment.end, settings, 0, flattened))
+    if (!appendFlattened(segment, 0.0F, segment.start, 1.0F, segment.end, settings, flattened))
         return NavigationTrajectoryBuildStatus::sampleBudgetExceeded;
     const float conservativeRadius = settings.agentRadius + settings.maximumCurveDeviation;
     for (std::size_t index = 1; index < flattened.size(); ++index) {
-        if (NavigationRaycaster::trace(volume,
-                                       flattened[index - 1].second,
-                                       flattened[index].second,
-                                       conservativeRadius,
-                                       false)
-                .blocked)
+        if (!constraint.permitsSegment(
+                flattened[index - 1].second, flattened[index].second, conservativeRadius))
             return NavigationTrajectoryBuildStatus::noCollisionFreeCurve;
     }
     return NavigationTrajectoryBuildStatus::success;
@@ -140,8 +147,7 @@ struct NavigationTrajectory::Implementation {
     std::vector<CurveSegment> segments;
     std::vector<ArcSample> samples;
     float length{};
-    VolumeId volume{};
-    std::uint64_t revision{};
+    TrajectoryConstraintStamp stamp;
 };
 
 bool NavigationTrajectorySettings::valid() const noexcept {
@@ -169,6 +175,12 @@ NavigationTrajectory::NavigationTrajectory(std::unique_ptr<Implementation> imple
 NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
                                                             const Volume& volume,
                                                             NavigationTrajectorySettings settings) {
+    return build(path, VolumeTrajectoryConstraint(volume), settings);
+}
+
+NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
+                                                            const TrajectoryConstraint& constraint,
+                                                            NavigationTrajectorySettings settings) {
     if (!settings.valid())
         return {
             {}, NavigationTrajectoryBuildStatus::invalidSettings, "invalid trajectory settings"};
@@ -176,17 +188,20 @@ NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
         return {{},
                 NavigationTrajectoryBuildStatus::invalidPath,
                 "a trajectory requires at least two path points"};
+    if (path.points.size() > settings.maximumSamples)
+        return {{},
+                NavigationTrajectoryBuildStatus::sampleBudgetExceeded,
+                "trajectory source exceeds the sample budget"};
     for (const PathPoint& point : path.points)
-        if (!point.position.finite() || !volume.contains(point.position))
+        if (!point.position.finite() || !constraint.contains(point.position))
             return {{},
                     NavigationTrajectoryBuildStatus::invalidPath,
-                    "path point lies outside the selected volume"};
+                    "path point lies outside the trajectory constraint"};
 
     auto implementation = std::make_unique<Implementation>();
     implementation->settings = settings;
     implementation->source = path;
-    implementation->volume = volume.id();
-    implementation->revision = volume.revision();
+    implementation->stamp = constraint.stamp();
     const std::vector<Vec3> tangents = baseTangents(path, settings.tangentScale);
     std::vector<float> tangentFactors(path.points.size(), 1.0F);
     std::vector<std::pair<float, Vec3>> flattened;
@@ -201,7 +216,7 @@ NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
         implementation->samples.push_back({path.points.front().position, 0.0F, 0.0F, 0});
         for (std::size_t index = 0; index + 1 < path.points.size(); ++index) {
             const CurveSegment segment = makeSegment(path, tangents, tangentFactors, index);
-            const auto status = validateAndFlatten(segment, volume, settings, flattened);
+            const auto status = validateAndFlatten(segment, constraint, settings, flattened);
             if (status != NavigationTrajectoryBuildStatus::success) {
                 allValid = false;
                 failure = status;
@@ -225,6 +240,10 @@ NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
             }
         }
         if (allValid && implementation->segments.size() + 1 == path.points.size()) {
+            if (constraint.stamp() != implementation->stamp)
+                return {{},
+                        NavigationTrajectoryBuildStatus::invalidPath,
+                        "trajectory constraint changed during validation"};
             NavigationTrajectory trajectory{std::move(implementation)};
             return {std::optional<NavigationTrajectory>{std::move(trajectory)},
                     NavigationTrajectoryBuildStatus::success,
@@ -247,8 +266,11 @@ bool NavigationTrajectory::valid() const noexcept {
 }
 
 bool NavigationTrajectory::validFor(const Volume& volume) const noexcept {
-    return valid() && implementation_->volume == volume.id()
-           && implementation_->revision == volume.revision();
+    return validFor(VolumeTrajectoryConstraint(volume));
+}
+
+bool NavigationTrajectory::validFor(const TrajectoryConstraint& constraint) const {
+    return valid() && implementation_->stamp == constraint.stamp();
 }
 
 float NavigationTrajectory::length() const noexcept {
@@ -264,7 +286,7 @@ std::size_t NavigationTrajectory::sampleCount() const noexcept {
 }
 
 std::uint64_t NavigationTrajectory::volumeRevision() const noexcept {
-    return valid() ? implementation_->revision : 0;
+    return valid() ? implementation_->stamp.revision : 0;
 }
 
 const Path& NavigationTrajectory::sourcePath() const noexcept {
@@ -327,15 +349,32 @@ NavigationTrajectory::sampleNormalized(float normalizedDistance) const noexcept 
 
 NavigationTrajectoryBuildStatus NavigationTrajectory::retarget(const Volume& volume,
                                                                Vec3 destination) {
+    return retarget(VolumeTrajectoryConstraint(volume), destination);
+}
+
+NavigationTrajectoryBuildStatus
+NavigationTrajectory::retarget(const TrajectoryConstraint& constraint, Vec3 destination) {
     if (!valid() || !destination.finite())
         return NavigationTrajectoryBuildStatus::invalidPath;
     Path candidate = implementation_->source;
     candidate.points.back().position = destination;
-    auto rebuilt = build(candidate, volume, implementation_->settings);
+    auto rebuilt = build(candidate, constraint, implementation_->settings);
     if (!rebuilt)
         return rebuilt.status;
     *this = std::move(*rebuilt.trajectory);
     return NavigationTrajectoryBuildStatus::success;
+}
+
+TrajectoryConstraintStamp VolumeTrajectoryConstraint::stamp() const {
+    return {navigation_domains::volume, volume_->id(), volume_->revision()};
+}
+
+bool VolumeTrajectoryConstraint::contains(Vec3 point) const {
+    return point.finite() && volume_->contains(point);
+}
+
+bool VolumeTrajectoryConstraint::permitsSegment(Vec3 start, Vec3 end, float radius) const {
+    return NavigationRaycaster::lineOfSight(*volume_, start, end, radius);
 }
 
 } // namespace beyond_the_stars

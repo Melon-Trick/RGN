@@ -1,7 +1,9 @@
 #include <beyond_the_stars/navigation/navigation.h>
+#include <beyond_the_stars/navigation/trajectory/trajectory_constraint.h>
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <iostream>
 #include <utility>
@@ -14,11 +16,66 @@ bool require(bool condition, const char* message) {
     return condition;
 }
 
+class NarrowBandConstraint final : public beyond_the_stars::TrajectoryConstraint {
+public:
+    beyond_the_stars::TrajectoryConstraintStamp stamp() const override {
+        return {beyond_the_stars::navigation_domains::ground, 1, revision};
+    }
+    bool contains(beyond_the_stars::Vec3 point) const override {
+        return point.finite();
+    }
+    bool permitsSegment(beyond_the_stars::Vec3 start,
+                        beyond_the_stars::Vec3 end,
+                        float radius) const override {
+        if (changeDuringValidation)
+            ++revision;
+        // Analytic strip intersection: inside 1 <= x <= 2, the whole chord must remain
+        // in |y-1| + radius <= 0.02. Outside the strip this test scene is unconstrained.
+        if (start.x > end.x)
+            std::swap(start, end);
+        if (end.x < 1.0F || start.x > 2.0F)
+            return true;
+        const float span = end.x - start.x;
+        const float first = span > 0.0F ? std::clamp((1.0F - start.x) / span, 0.0F, 1.0F) : 0.0F;
+        const float last = span > 0.0F ? std::clamp((2.0F - start.x) / span, 0.0F, 1.0F) : 1.0F;
+        const float firstY = start.y + (end.y - start.y) * first;
+        const float lastY = start.y + (end.y - start.y) * last;
+        return std::max(std::abs(firstY - 1.0F), std::abs(lastY - 1.0F)) + radius <= 0.02F;
+    }
+    mutable std::uint64_t revision{1};
+    bool changeDuringValidation{};
+};
+
 } // namespace
 
 int main() {
     using namespace beyond_the_stars;
     bool ok = true;
+
+    NarrowBandConstraint band;
+    Path inflection;
+    inflection.points = {{{0, 0, 0}}, {{1, 1, 0}}, {{2, 1, 0}}, {{3, 2, 0}}};
+    NavigationTrajectorySettings constrainedSettings;
+    constrainedSettings.maximumChordLength = 10.0F;
+    constrainedSettings.maximumCurveDeviation = 0.001F;
+    auto constrained = NavigationTrajectory::build(inflection, band, constrainedSettings);
+    ok &= require(constrained && constrained.trajectory->validFor(band),
+                  "the common fitter must accept a non-Volume constraint");
+    if (constrained) {
+        for (int index = 0; index <= 1'000; ++index) {
+            const auto sample =
+                constrained.trajectory->sampleNormalized(static_cast<float>(index) / 1'000.0F);
+            if (sample && sample->position.x >= 1.0F && sample->position.x <= 2.0F)
+                ok &= require(std::abs(sample->position.y - 1.0F) <= 0.02F,
+                              "opposite S-curve excursions must not escape a narrow constraint");
+        }
+        ++band.revision;
+        ok &= require(!constrained.trajectory->validFor(band),
+                      "generic constraint revisions must invalidate trajectories");
+    }
+    band.changeDuringValidation = true;
+    ok &= require(!NavigationTrajectory::build(inflection, band, constrainedSettings),
+                  "a changing constraint must never publish a validated trajectory");
 
     const NavigationShape sphere = NavigationShape::sphere(2.0F);
     const NavigationShape capsule = NavigationShape::capsule(1.0F, 2.0F);
