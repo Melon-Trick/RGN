@@ -820,6 +820,29 @@ Reste à livrer : scission des actions **internes** à un provider Ground et mig
 Minecraft vers le MotionPlan natif. Le budget mémoire global et la migration physique restent ouverts.
 Ces lots n'établissent ni zéro dette des bindings ni un gain de performance mesuré.
 
+Préalable à cette scission : `NavigationCorridorView` borne une suite contiguë de cellules sans
+recopier le snapshot. Chaque portion continue peut ainsi exclure les cellules de saut et les sols
+des portions voisines de son certificat. La validation et le budget du fitter portent seulement
+sur les cellules/sommets/triangles sélectionnés, pas sur tout le snapshot partagé. Les contrôles
+de structure des vues et du snapshot complet réutilisent le même contrat interne.
+La capture C rebase les indices de triangles et de cellules vers les buffers locaux, sans changer
+l'ABI 1.21 ; son coût mémoire annoncé reste celui du backing conservé. Le stamp Ground incorpore
+la sélection des cellules et la tolérance : c'est une provenance hashée, pas un identifiant de
+sécurité. La preuve repose sur la géométrie immuable effectivement retenue.
+
+Les régressions `corridor-view` couvrent deux sols séparés par un link, le partage sans copie,
+la certification indépendante, les indices C d'une vue ne commençant pas à zéro, la durée de vie
+autonome et les plages/indices invalides. Cette infrastructure ne génère pas encore les portions
+d'action automatiquement et ne remplace pas l'exécution physique Minecraft.
+
+Validation du lot vues : **51/51 tests natifs**, suite Java contre la bibliothèque WSL, Clang 22
+ciblé et Memcheck (`corridor-view`, zéro erreur et zéro fuite). La DLL MSVC compile également,
+et la suite Java passe contre cette DLL (`build/corridor-view-java-windows.log`).
+Preuves : `build/corridor-view-tests-final.log`, `build/corridor-view-java-native.log`,
+`build/corridor-view-tidy.log`, `build/corridor-view-valgrind.log`,
+`build/corridor-view-windows-build.log`. Les bornes de complexité ci-dessus ne sont pas des gains
+chronométrés et ne concluent pas le chantier du budget mémoire global.
+
 Les huit sources d'outils du manifeste
 `tools/profiling/analysis-tools.lock` sont présentes dans `tools/profiling/.cache/sources`.
 Clang-tidy, perf, Valgrind, heaptrack et Hotspot ont été localisés dans WSL. La récupération des

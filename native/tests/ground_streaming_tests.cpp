@@ -165,8 +165,7 @@ int main() {
     ok &= require(path.path.topology.size() > 1,
                   "streamed routes must retain independent provider-local corridor snapshots");
     for (const auto& span : path.path.topology)
-        ok &= require(span.snapshot && span.snapshot->valid()
-                          && span.firstPathPoint <= span.lastPathPoint
+        ok &= require(span.geometry.valid() && span.firstPathPoint <= span.lastPathPoint
                           && span.lastPathPoint < path.path.points.size(),
                       "suppressed debug traces must not suppress executable corridor evidence");
     const auto offsetRoute = stream.findPath({1.0F, 2.0F, 0.0F}, {31.0F, 2.0F, 0.0F});

@@ -112,10 +112,10 @@ AppendedPathRange PathComposer::appendSegment(Path& destination, const Path& seg
             destination.portalTraversals.push_back(
                 {traversal.portal, first + traversal.pathPointIndex});
     for (const auto& span : segment.topology)
-        if (span.snapshot && span.firstPathPoint <= span.lastPathPoint
+        if (span.geometry.snapshot && span.firstPathPoint <= span.lastPathPoint
             && span.lastPathPoint < segment.points.size())
             destination.topology.push_back(
-                {first + span.firstPathPoint, first + span.lastPathPoint, span.snapshot});
+                {first + span.firstPathPoint, first + span.lastPathPoint, span.geometry});
     destination.points.insert(destination.points.end(),
                               segment.points.begin() + static_cast<std::ptrdiff_t>(sourceIndex),
                               segment.points.end());

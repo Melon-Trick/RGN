@@ -120,6 +120,14 @@ Cell transition flags and actual detail triangles are preserved. Source identity
 the capture does not promise current-world validity or a swept-body certificate. Java requires 1.21
 and exposes these readers in `navigation.query.corridor`, with explicit closeable ownership.
 
+Corridor captures also support bounded views over contiguous cells of a shared snapshot. Counts
+and copied cell/triangle indices are local to the capture, including when its first backing vertex
+is nonzero. `storage_bytes` remains the retained backing payload, not just the selected slice;
+several handles may share that payload. This does not change the ABI 1.21 layouts or signatures.
+Ground constraint revisions incorporate the selected cell references and support policy. They are
+diagnostic provenance hashes, not collision-free IDs or evidence of current-world validity; the
+certificate retains and checks the actual immutable geometry.
+
 ## Ownership and lifetime
 
 - Every non-null opaque handle returned by a create, capture, submit or build

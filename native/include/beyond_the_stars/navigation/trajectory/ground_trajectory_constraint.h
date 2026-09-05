@@ -24,6 +24,10 @@ namespace beyond_the_stars {
 /// change a certificate.
 class GroundTrajectoryConstraint final : public TrajectoryConstraint {
 public:
+    /// Fits only the selected cells while retaining shared storage for the complete snapshot.
+    GroundTrajectoryConstraint(const NavigationCorridorView& view,
+                               float maximumSurfaceDeviation,
+                               std::size_t maximumTriangles);
     GroundTrajectoryConstraint(std::shared_ptr<const NavigationCorridorSnapshot> snapshot,
                                float maximumSurfaceDeviation,
                                std::size_t maximumTriangles);

@@ -1,3 +1,4 @@
+#include <beyond_the_stars/navigation/foundation/hash_mix.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_corridor.h>
@@ -97,7 +98,7 @@ struct GroundTrajectoryConstraint::Implementation {
     std::shared_ptr<const NavigationCorridorSnapshot> snapshot;
     std::vector<SurfaceTriangle> triangles;
     std::vector<BoundaryEdge> boundary;
-    float configuredDeviation{};
+    std::uint64_t policyRevision{};
     double maximumDeviation{};
     double heightErrorScale{1.0};
 
@@ -155,27 +156,38 @@ struct GroundTrajectoryConstraint::Implementation {
 GroundTrajectoryConstraint::GroundTrajectoryConstraint(
     std::shared_ptr<const NavigationCorridorSnapshot> snapshot,
     float maximumSurfaceDeviation,
-    std::size_t maximumTriangles) {
-    if (!snapshot || snapshot->domain != navigation_domains::ground || snapshot->triangles.empty()
-        || snapshot->triangles.size() > maximumTriangles || !snapshot->valid()
+    std::size_t maximumTriangles)
+    : GroundTrajectoryConstraint(
+          NavigationCorridorView{std::move(snapshot)}, maximumSurfaceDeviation, maximumTriangles) {}
+
+GroundTrajectoryConstraint::GroundTrajectoryConstraint(const NavigationCorridorView& view,
+                                                       float maximumSurfaceDeviation,
+                                                       std::size_t maximumTriangles) {
+    if (!view.valid() || view.snapshot->domain != navigation_domains::ground
+        || view.triangles().empty() || view.triangles().size() > maximumTriangles
         || !std::isfinite(maximumSurfaceDeviation) || maximumSurfaceDeviation < 0.0F
-        || std::ranges::any_of(snapshot->cells, [](const auto& cell) { return cell.transition; }))
+        || std::ranges::any_of(view.cells(), [](const auto& cell) { return cell.transition; }))
         return;
     auto data = std::make_unique<Implementation>();
-    data->snapshot = std::move(snapshot);
-    data->configuredDeviation = maximumSurfaceDeviation;
+    data->snapshot = view.snapshot;
+    data->policyRevision = std::bit_cast<std::uint32_t>(maximumSurfaceDeviation);
+    // Different selected surfaces from one provider must not share the same policy identity.
+    // The certificate itself retains the immutable geometry; this hash is diagnostic provenance.
+    for (const auto& cell : view.cells())
+        data->policyRevision = foundation_detail::mixHash64(
+            data->policyRevision ^ foundation_detail::mixHash64(cell.reference));
     // The observed foot is on the physical surface, whereas the rasterized detail can sit
     // one vertical cell above it. Retain that build provenance instead of a host-specific
     // epsilon or snapping the observation to an unrelated floor. The configured allowance
     // is additional to this raster band; this remains a surface-envelope certificate.
     data->maximumDeviation = static_cast<double>(maximumSurfaceDeviation)
                              + static_cast<double>(data->snapshot->bakedVerticalResolution);
-    data->triangles.reserve(data->snapshot->triangles.size());
+    data->triangles.reserve(view.triangles().size());
     std::vector<BoundaryEdge> edges;
-    if (data->snapshot->triangles.size() > edges.max_size() / 3)
+    if (view.triangles().size() > edges.max_size() / 3)
         return;
-    edges.reserve(data->snapshot->triangles.size() * 3);
-    for (const auto& indices : data->snapshot->triangles) {
+    edges.reserve(view.triangles().size() * 3);
+    for (const auto& indices : view.triangles()) {
         SurfaceTriangle triangle{{data->snapshot->vertices[indices[0]],
                                   data->snapshot->vertices[indices[1]],
                                   data->snapshot->vertices[indices[2]]}};
@@ -245,8 +257,7 @@ bool GroundTrajectoryConstraint::valid() const noexcept {
 TrajectoryConstraintStamp GroundTrajectoryConstraint::stamp() const {
     return {navigation_domains::ground,
             implementation_ ? implementation_->snapshot->source : 0,
-            implementation_ ? std::bit_cast<std::uint32_t>(implementation_->configuredDeviation)
-                            : 0};
+            implementation_ ? implementation_->policyRevision : 0};
 }
 
 bool GroundTrajectoryConstraint::contains(Vec3 point) const {

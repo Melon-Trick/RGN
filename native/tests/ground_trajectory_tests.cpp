@@ -142,7 +142,7 @@ int main() {
     path.topology.push_back({0, 3, surface});
     const auto plan = MotionPlan::buildGround(path, 0.3F, 1.8F);
     ok &= require(plan.status() == MotionPlanStatus::certifiedGround && plan.trajectory()
-                      && plan.path().topology.front().snapshot == surface,
+                      && plan.path().topology.front().geometry.snapshot == surface,
                   "MotionPlan must retain a certified curve and its actual shared source corridor");
     const auto tooLarge = MotionPlan::buildGround(path, 0.4F, 1.8F);
     ok &= require(plan.fittingStatus() == NavigationTrajectoryBuildStatus::success
@@ -249,7 +249,7 @@ int main() {
     ok &= require(!GroundTrajectoryConstraint(transition, 0.1F, 4).valid(),
                   "off-mesh actions must be split before fitting");
     Path jump = path;
-    jump.topology.front().snapshot = transition;
+    jump.topology.front().geometry.snapshot = transition;
     ok &= require(MotionPlan::buildGround(jump, 0.3F, 1.8F).status()
                       == MotionPlanStatus::requiresActionSplit,
                   "MotionPlan must never disguise an off-mesh action as a curve");
@@ -274,7 +274,7 @@ int main() {
     ok &= require(query && query.path.topology.size() == 1,
                   "actual Ground queries must supply their selected topology");
     if (query && query.path.topology.size() == 1) {
-        GroundTrajectoryConstraint actual(query.path.topology.front().snapshot, 0.1F, 128);
+        GroundTrajectoryConstraint actual(query.path.topology.front().geometry.snapshot, 0.1F, 128);
         ok &= require(actual.contains({-3, -3, 0}) && !actual.contains({-3, -3, 1}),
                       "the recorded raster band must admit physical feet, not arbitrary heights");
         auto curve = NavigationTrajectory::build(query.path, actual);

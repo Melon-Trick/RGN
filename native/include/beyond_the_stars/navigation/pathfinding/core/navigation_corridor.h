@@ -6,7 +6,10 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <memory>
+#include <span>
+#include <utility>
 #include <vector>
 
 namespace beyond_the_stars {
@@ -48,11 +51,39 @@ struct NavigationCorridorSnapshot {
     [[nodiscard]] std::size_t storageBytes() const noexcept;
 };
 
-/// Inclusive point range backed by one immutable corridor; connectors have no inferred coverage.
+/// Bounded view over a contiguous sequence of query cells, sharing immutable snapshot storage.
+/// Indices in cells/triangles remain snapshot-global; ABI readers explicitly rebase their copies.
+/// Selecting cells never copies geometry. allCells selects the remaining cells after firstCell.
+struct NavigationCorridorView {
+    static constexpr std::size_t allCells = std::numeric_limits<std::size_t>::max();
+    std::shared_ptr<const NavigationCorridorSnapshot> snapshot;
+    std::size_t firstCell{};
+    std::size_t cellCount{allCells};
+
+    /// Validates header and selected geometry in O(selected size), not the unrelated cells.
+    /// The range must be nonempty. This does not certify geometric coverage.
+    [[nodiscard]] bool valid() const noexcept;
+    /// Bounded buffer views; malformed ranges return empty spans without out-of-bounds access.
+    [[nodiscard]] std::span<const NavigationCorridorCell> cells() const noexcept;
+    [[nodiscard]] std::span<const Vec3> vertices() const noexcept;
+    [[nodiscard]] std::span<const std::array<std::size_t, 3>> triangles() const noexcept;
+    [[nodiscard]] std::size_t firstVertex() const noexcept;
+    [[nodiscard]] std::size_t firstTriangle() const noexcept;
+};
+
+/// Inclusive point range backed by an immutable cell view; connectors have no inferred coverage.
 struct NavigationCorridorSpan {
     std::size_t firstPathPoint{};
     std::size_t lastPathPoint{};
-    std::shared_ptr<const NavigationCorridorSnapshot> snapshot;
+    NavigationCorridorView geometry;
+
+    NavigationCorridorSpan() = default;
+    NavigationCorridorSpan(std::size_t first,
+                           std::size_t last,
+                           std::shared_ptr<const NavigationCorridorSnapshot> snapshot)
+        : NavigationCorridorSpan(first, last, NavigationCorridorView{std::move(snapshot)}) {}
+    NavigationCorridorSpan(std::size_t first, std::size_t last, NavigationCorridorView view)
+        : firstPathPoint(first), lastPathPoint(last), geometry(std::move(view)) {}
 };
 
 } // namespace beyond_the_stars

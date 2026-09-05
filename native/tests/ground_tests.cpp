@@ -193,24 +193,24 @@ int main() {
     ok &= require(static_cast<bool>(projected),
                   "ground queries must project endpoints across raster erosion and block edges");
 
-    ok &= require(path.path.topology.size() == 1 && path.path.topology.front().snapshot
-                      && path.path.topology.front().snapshot->valid()
+    ok &= require(path.path.topology.size() == 1 && path.path.topology.front().geometry.snapshot
+                      && path.path.topology.front().geometry.snapshot->valid()
                       && path.path.topology.front().firstPathPoint == 0
                       && path.path.topology.front().lastPathPoint + 1 == path.path.points.size()
-                      && path.path.topology.front().snapshot->cells.size()
+                      && path.path.topology.front().geometry.snapshot->cells.size()
                              == successfulDebug.corridorPolygonCount,
                   "each Ground query must retain its own selected cells and detail triangles");
     if (!path.path.topology.empty()) {
-        const auto retained = path.path.topology.front().snapshot;
+        const auto retained = path.path.topology.front().geometry.snapshot;
         const auto before = retained->vertices;
         ok &=
             require(static_cast<bool>(provider->build(floor, bounds)), "snapshot rebuild fixture");
         const auto rebuilt = provider->findPath({-3, -3, 0}, {3, 3, 0});
-        ok &=
-            require(rebuilt && !rebuilt.path.topology.empty()
-                        && rebuilt.path.topology.front().snapshot->source != retained->source
-                        && retained->vertices == before && retained->valid(),
-                    "rebuilds must not overwrite retained corridor geometry or reuse its identity");
+        ok &= require(
+            rebuilt && !rebuilt.path.topology.empty()
+                && rebuilt.path.topology.front().geometry.snapshot->source != retained->source
+                && retained->vertices == before && retained->valid(),
+            "rebuilds must not overwrite retained corridor geometry or reuse its identity");
     }
 
     TriangleSoup singleBlock({
@@ -512,7 +512,7 @@ int main() {
     ok &= require(gapBuild && gapPath && gapBuild.field.generatedLinkCount > 0,
                   "automatic traversal links must bridge reachable horizontal gaps");
     ok &= require(!gapPath.path.topology.empty()
-                      && std::ranges::any_of(gapPath.path.topology.front().snapshot->cells,
+                      && std::ranges::any_of(gapPath.path.topology.front().geometry.snapshot->cells,
                                              [](const NavigationCorridorCell& cell) {
                                                  return cell.transition && cell.triangleCount == 0;
                                              }),
@@ -524,7 +524,7 @@ int main() {
         if (temporary.build(floor, bounds)) {
             const auto temporaryPath = temporary.findPath({-3, -3, 0}, {3, 3, 0});
             if (temporaryPath && !temporaryPath.path.topology.empty())
-                orphaned = temporaryPath.path.topology.front().snapshot;
+                orphaned = temporaryPath.path.topology.front().geometry.snapshot;
         }
     }
     ok &= require(orphaned && orphaned->valid(),

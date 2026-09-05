@@ -54,11 +54,11 @@ int main() {
     ok &= require(combined.points.size() == 3 && combined.corridor.size() == 3
                       && combined.corridor[1].availableRadius == 0.2F,
                   "distinct Ground samples with null voxel IDs must survive composition");
-    ok &= require(combined.topology.size() == 2 && combined.topology[0].snapshot == snapshot
-                      && combined.topology[1].snapshot == snapshot
-                      && combined.topology[1].firstPathPoint == 1
-                      && combined.topology[1].lastPathPoint == 2,
-                  "shared endpoints must rebase topology spans without copying snapshot buffers");
+    ok &= require(
+        combined.topology.size() == 2 && combined.topology[0].geometry.snapshot == snapshot
+            && combined.topology[1].geometry.snapshot == snapshot
+            && combined.topology[1].firstPathPoint == 1 && combined.topology[1].lastPathPoint == 2,
+        "shared endpoints must rebase topology spans without copying snapshot buffers");
     combined.volumeRevision = 12;
     combined.cost = 42;
     combined.expandedNodes = 9;

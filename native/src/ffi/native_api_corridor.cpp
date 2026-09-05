@@ -48,7 +48,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_path_capture_corridor(
     if (!path || index >= path->value.topology.size())
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid path corridor index");
     const auto& span = path->value.topology[static_cast<std::size_t>(index)];
-    if (!span.snapshot || !span.snapshot->valid() || span.firstPathPoint > span.lastPathPoint
+    if (!span.geometry.valid() || span.firstPathPoint > span.lastPathPoint
         || span.lastPathPoint >= path->value.points.size())
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid selected corridor data");
     return protect([&]() -> BtsNavigationStatus {
@@ -68,14 +68,15 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_corridor_get_info(
     using namespace beyond_the_stars::ffi_detail;
     if (!corridor || !validStructure(output, sizeof(*output)))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid corridor info request");
-    const auto& snapshot = *corridor->span.snapshot;
+    const auto& view = corridor->span.geometry;
+    const auto& snapshot = *view.snapshot;
     output->domain = snapshot.domain.value();
     output->source = snapshot.source;
     output->first_path_point = static_cast<uint64_t>(corridor->span.firstPathPoint);
     output->last_path_point = static_cast<uint64_t>(corridor->span.lastPathPoint);
-    output->vertex_count = static_cast<uint64_t>(snapshot.vertices.size());
-    output->triangle_count = static_cast<uint64_t>(snapshot.triangles.size());
-    output->cell_count = static_cast<uint64_t>(snapshot.cells.size());
+    output->vertex_count = static_cast<uint64_t>(view.vertices().size());
+    output->triangle_count = static_cast<uint64_t>(view.triangles().size());
+    output->cell_count = static_cast<uint64_t>(view.cells().size());
     output->storage_bytes = static_cast<uint64_t>(snapshot.storageBytes());
     output->baked_agent_radius = snapshot.bakedAgentRadius;
     output->baked_agent_height = snapshot.bakedAgentHeight;
@@ -90,7 +91,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_corridor_copy_vertices(
     if (!corridor)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "corridor is null");
     return copyRange(
-        std::span(corridor->span.snapshot->vertices), first, count, output, [](const auto& value) {
+        corridor->span.geometry.vertices(), first, count, output, [](const auto& value) {
             return convert(value);
         });
 }
@@ -103,11 +104,12 @@ bts_navigation_corridor_copy_triangles(const BtsNavigationCorridor* corridor,
     using namespace beyond_the_stars::ffi_detail;
     if (!corridor)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "corridor is null");
+    const auto& view = corridor->span.geometry;
     return copyRange(
-        std::span(corridor->span.snapshot->triangles), first, count, output, [](const auto& value) {
-            return BtsNavigationCorridorTriangle{{static_cast<uint64_t>(value[0]),
-                                                  static_cast<uint64_t>(value[1]),
-                                                  static_cast<uint64_t>(value[2])}};
+        view.triangles(), first, count, output, [base = view.firstVertex()](const auto& value) {
+            return BtsNavigationCorridorTriangle{{static_cast<uint64_t>(value[0] - base),
+                                                  static_cast<uint64_t>(value[1] - base),
+                                                  static_cast<uint64_t>(value[2] - base)}};
         });
 }
 
@@ -119,13 +121,18 @@ bts_navigation_corridor_copy_cells(const BtsNavigationCorridor* corridor,
     using namespace beyond_the_stars::ffi_detail;
     if (!corridor)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "corridor is null");
+    const auto& view = corridor->span.geometry;
     return copyRange(
-        std::span(corridor->span.snapshot->cells), first, count, output, [](const auto& value) {
+        view.cells(),
+        first,
+        count,
+        output,
+        [vertex = view.firstVertex(), triangle = view.firstTriangle()](const auto& value) {
             return BtsNavigationCorridorCell{value.reference,
-                                             static_cast<uint64_t>(value.firstVertex),
+                                             static_cast<uint64_t>(value.firstVertex - vertex),
                                              static_cast<uint64_t>(value.boundaryVertexCount),
                                              static_cast<uint64_t>(value.vertexCount),
-                                             static_cast<uint64_t>(value.firstTriangle),
+                                             static_cast<uint64_t>(value.firstTriangle - triangle),
                                              static_cast<uint64_t>(value.triangleCount),
                                              value.transition ? 1U : 0U,
                                              0};

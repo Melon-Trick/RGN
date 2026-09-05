@@ -50,7 +50,7 @@ Path extractPathRange(const Path& source, std::size_t first, std::size_t last) {
             continue; // A neighboring provider touching one endpoint does not own this interval.
         result.topology.push_back({std::max(span.firstPathPoint, first) - first,
                                    std::min(span.lastPathPoint, last) - first,
-                                   span.snapshot});
+                                   span.geometry});
     }
     result.length = pathLength(result);
     return result;
@@ -69,9 +69,9 @@ std::size_t pathDynamicStorageBytes(const Path& path) noexcept {
     append(path.topology);
     // Conservative per-span charge: shared snapshots may be charged more than once, never less.
     for (const auto& span : path.topology) {
-        if (!span.snapshot)
+        if (!span.geometry.snapshot)
             continue;
-        const auto retained = span.snapshot->storageBytes();
+        const auto retained = span.geometry.snapshot->storageBytes();
         constexpr auto maximum = std::numeric_limits<std::size_t>::max();
         bytes = retained > maximum - bytes ? maximum : bytes + retained;
     }

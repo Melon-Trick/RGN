@@ -55,9 +55,14 @@ MotionPlan MotionPlan::buildGround(Path path,
     if (source.points.size() < 2 || source.topology.size() != 1)
         return result;
     const auto& span = source.topology.front();
-    if (!span.snapshot || span.firstPathPoint != 0 || span.lastPathPoint != source.points.size() - 1
-        || span.snapshot->domain != navigation_domains::ground)
+    const auto& view = span.geometry;
+    if (!view.snapshot || span.firstPathPoint != 0 || span.lastPathPoint != source.points.size() - 1
+        || view.snapshot->domain != navigation_domains::ground)
         return result;
+    if (!view.valid()) {
+        data->status = MotionPlanStatus::invalidCorridor;
+        return result;
+    }
     if (!source.referenceFrameRevisions.empty()
         || std::ranges::any_of(source.points,
                                [](const auto& point) { return point.referenceFrame != 0; })) {
@@ -65,18 +70,17 @@ MotionPlan MotionPlan::buildGround(Path path,
         return result;
     }
     if (!source.portalTraversals.empty()
-        || std::ranges::any_of(span.snapshot->cells,
-                               [](const auto& cell) { return cell.transition; })) {
+        || std::ranges::any_of(view.cells(), [](const auto& cell) { return cell.transition; })) {
         data->status = MotionPlanStatus::requiresActionSplit;
         return result;
     }
-    if (span.snapshot->bakedAgentHeight <= 0.0F || agentRadius > span.snapshot->bakedAgentRadius
-        || agentHeight > span.snapshot->bakedAgentHeight) {
+    if (view.snapshot->bakedAgentHeight <= 0.0F || agentRadius > view.snapshot->bakedAgentRadius
+        || agentHeight > view.snapshot->bakedAgentHeight) {
         data->status = MotionPlanStatus::incompatibleBody;
         return result;
     }
     auto constraint = std::make_shared<GroundTrajectoryConstraint>(
-        span.snapshot, settings.maximumSurfaceDeviation, settings.maximumCorridorTriangles);
+        view, settings.maximumSurfaceDeviation, settings.maximumCorridorTriangles);
     if (!constraint->valid()) {
         data->status = MotionPlanStatus::invalidCorridor;
         return result;
