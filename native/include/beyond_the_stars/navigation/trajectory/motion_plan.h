@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <memory>
+#include <optional>
 
 namespace beyond_the_stars {
 
@@ -46,7 +47,11 @@ public:
     [[nodiscard]] const Path& path() const noexcept;
     [[nodiscard]] const NavigationTrajectory* trajectory() const noexcept;
     [[nodiscard]] const TrajectoryConstraint* constraint() const noexcept;
-    [[nodiscard]] NavigationTrajectoryBuildStatus fittingStatus() const noexcept;
+    /// Empty if fitting was never attempted (for example an incompatible body or missing corridor).
+    [[nodiscard]] std::optional<NavigationTrajectoryBuildStatus> fittingStatus() const noexcept;
+    /// Constraint actually submitted to fitting, retained even when fitting fails.
+    /// Identifies a snapshot/policy, not necessarily a live-world revision.
+    [[nodiscard]] std::optional<TrajectoryConstraintStamp> constraintStamp() const noexcept;
 
 private:
     struct Implementation;

@@ -1,6 +1,6 @@
 # BeyondTheStars Java SDK
 
-The Java package is a typed Java 25+ facade requiring native ABI 1.18. It uses the
+The Java package is a typed Java 25+ facade requiring native ABI 1.19. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `bts_native_get_api`; it has no JNI glue and exposes no
 native pointer.
@@ -19,9 +19,10 @@ The SDK exposes the high-level `NavigationEngine`, generation-safe
 regions, agents and links, zero-configuration Ground/Surface/Volume ingestion, synchronous paths, worlds,
 immutable snapshots, bounded asynchronous scheduling, cancellation, trajectory fitting/sampling
 and movement-command/progress generation. It also exposes immutable active-segment `MotionPlan`
-captures and their native fitting/corridor/steering policies. This is not yet a complete
-multi-span/action motion plan; detailed fitter diagnostics and selected-corridor rendering data
-remain to be exposed. No blanket claim of complete C++ feature parity is made.
+captures and their native fitting/corridor/steering policies. `MotionPlan.diagnostics()` exposes
+the fitting outcome and an optional domain/source/revision constraint identity, even for failed fits.
+This is not yet a complete multi-span/action motion plan; selected-corridor rendering data remain
+to be exposed. No blanket claim of complete C++ feature parity is made.
 
 Configure the native plan when creating an agent (all other follower settings are preserved):
 
@@ -32,6 +33,7 @@ try (var agent = engine.createAgent(AgentProfile.defaults(), movement)) {
     agent.navigate(start, goal);
     try (var plan = agent.motionPlan()) {
         var info = plan.info();
+        var diagnostics = plan.diagnostics(); // NOT_ATTEMPTED, SUCCESS, or precise fitter failure
         if (info.status() == MotionPlanStatus.CERTIFIED_GROUND) {
             var sample = plan.sample(0);
         }

@@ -44,6 +44,7 @@ import fr.vriege.beyondthestar.navigation.trajectory.MotionPlanConfig;
 import fr.vriege.beyondthestar.navigation.trajectory.MotionPlanStatus;
 import fr.vriege.beyondthestar.navigation.trajectory.NavigationTrajectory;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConfig;
+import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryFittingStatus;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryInfo;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectorySample;
 import fr.vriege.beyondthestar.navigation.world.NavigationSnapshot;
@@ -345,6 +346,16 @@ public final class JavaBindingSmokeTest {
                                 plan.info().status() == expected[index],
                                 "Java motion limits must affect native certification, not just Java records");
                         require(source.pointCount() >= 2, "a certification budget must not erase the route");
+                        var diagnostics = plan.diagnostics();
+                        require(
+                                diagnostics.fittingStatus()
+                                        == (index == 0
+                                                ? TrajectoryFittingStatus.NOT_ATTEMPTED
+                                                : TrajectoryFittingStatus.SAMPLE_BUDGET_EXCEEDED),
+                                "binding must distinguish a prerequisite rejection from an actual fitter failure");
+                        require(
+                                diagnostics.constraintStamp().isPresent() == (index == 1),
+                                "only an attempted fit may expose a constraint identity");
                         NativeException fallback = expectNativeFailure(() -> plan.sample(0));
                         require(fallback.status() == NativeStatus.NOT_READY, "fallback must not expose a fake curve");
                     }
@@ -364,7 +375,19 @@ public final class JavaBindingSmokeTest {
                                     == fr.vriege.beyondthestar.navigation.trajectory.MotionPlanStatus.CERTIFIED_GROUND,
                             "Java must expose the Engine's actual certified Ground curve");
                     require(Float.isFinite(plan.sample(0).position().z()), "certified plan must expose valid samples");
+                    var diagnostics = plan.diagnostics();
+                    require(
+                            diagnostics.fittingStatus() == TrajectoryFittingStatus.SUCCESS
+                                    && diagnostics
+                                                    .constraintStamp()
+                                                    .orElseThrow()
+                                                    .domain()
+                                            == fr.vriege.beyondthestar.navigation.NavigationDomains.GROUND,
+                            "a certified Ground curve must expose its real domain-neutral constraint identity");
                     walking.cancel();
+                    require(
+                            plan.diagnostics().equals(diagnostics),
+                            "captured diagnostics must survive cancellation unchanged");
                     require(
                             Float.isFinite(plan.sample(plan.info().curve().length())
                                     .position()
@@ -375,6 +398,7 @@ public final class JavaBindingSmokeTest {
                     }
                 }
                 expectFailure(IllegalStateException.class, plan::info);
+                expectFailure(IllegalStateException.class, plan::diagnostics);
                 expectFailure(IllegalStateException.class, () -> plan.sample(0));
                 expectFailure(IllegalStateException.class, plan::sourcePath);
                 plan.close();
@@ -403,6 +427,9 @@ public final class JavaBindingSmokeTest {
         try (detached;
                 NavigationPath original = detached.sourcePath()) {
             require(original.pointCount() >= 2, "captured source path must survive Engine destruction");
+            require(
+                    detached.diagnostics().fittingStatus() == TrajectoryFittingStatus.SUCCESS,
+                    "captured diagnostics must survive Engine and provider destruction");
             require(
                     Float.isFinite(detached.sample(0).position().z()),
                     "captured curve must survive Engine and provider destruction");

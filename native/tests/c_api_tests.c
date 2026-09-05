@@ -2,6 +2,8 @@
 
 #include <stddef.h> // IWYU pragma: keep
 #include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
 
 typedef struct ExtendedVersionInfo {
     BtsNativeVersionInfo base;
@@ -42,7 +44,7 @@ static int test_version_and_dispatch(void) {
         || api.engine_create == NULL || api.engine_build_volume == NULL
         || api.engine_connect_regions == NULL || api.movement_get_progress == NULL
         || api.engine_navigate_async == NULL || api.engine_navigate_through == NULL
-        || api.engine_get_runtime_stats == NULL
+        || api.engine_get_runtime_stats == NULL || api.motion_plan_get_diagnostics == NULL
         || (version.capabilities & BTS_NATIVE_CAPABILITY_ENGINE) == 0)
         return 5;
     if (bts_native_get_api(BTS_NATIVE_ABI_VERSION_MAJOR + 1U, &api)
@@ -59,6 +61,46 @@ static uint64_t stable_identifier(const char* name) {
         ++name;
     }
     return value == 0 ? 1 : value;
+}
+
+static int test_motion_diagnostics(BtsNavigationEngine* engine,
+                                   const BtsNavigationEngineHandle* agent) {
+    BtsMotionPlan* plan = NULL;
+    if (bts_navigation_engine_get_motion_plan(engine, agent, &plan) != BTS_NAVIGATION_SUCCESS)
+        return 0;
+    BtsMotionPlanDiagnostics info = BTS_MOTION_PLAN_DIAGNOSTICS_INIT;
+    info.has_constraint_stamp = 1;
+    info.constraint_domain = UINT64_MAX;
+    info.constraint_source = UINT64_MAX;
+    info.constraint_revision = UINT64_MAX;
+    int ok = bts_motion_plan_get_diagnostics(plan, &info) == BTS_NAVIGATION_SUCCESS
+             && info.fitting_status == BTS_TRAJECTORY_FITTING_NOT_ATTEMPTED
+             && info.has_constraint_stamp == 0 && info.constraint_domain == 0
+             && info.constraint_source == 0 && info.constraint_revision == 0;
+    ok &= bts_motion_plan_get_diagnostics(NULL, &info) == BTS_NAVIGATION_INVALID_ARGUMENT;
+    ok &= bts_motion_plan_get_diagnostics(plan, NULL) == BTS_NAVIGATION_INVALID_ARGUMENT;
+    info.struct_version = UINT32_MAX;
+    ok &= bts_motion_plan_get_diagnostics(plan, &info) == BTS_NAVIGATION_INVALID_ARGUMENT;
+    // A real short allocation verifies rejection before touching absent output fields.
+    const size_t prefix_size = offsetof(BtsMotionPlanDiagnostics, fitting_status);
+    BtsMotionPlanDiagnostics* short_info = malloc(prefix_size);
+    if (short_info) {
+        short_info->struct_size = (uint32_t)prefix_size;
+        short_info->struct_version = BTS_NATIVE_STRUCT_VERSION_1;
+        ok &= bts_motion_plan_get_diagnostics(plan, short_info) == BTS_NAVIGATION_INVALID_ARGUMENT;
+        free(short_info);
+    } else {
+        ok = 0;
+    }
+    struct ExtendedDiagnostics {
+        BtsMotionPlanDiagnostics base;
+        uint64_t sentinel;
+    } extended = {BTS_MOTION_PLAN_DIAGNOSTICS_INIT, UINT64_MAX};
+    extended.base.struct_size = sizeof(extended);
+    ok &= bts_motion_plan_get_diagnostics(plan, &extended.base) == BTS_NAVIGATION_SUCCESS
+          && extended.sentinel == UINT64_MAX;
+    bts_motion_plan_destroy(plan);
+    return ok;
 }
 
 static int test_navigation_engine(void) {
@@ -141,6 +183,11 @@ static int test_navigation_engine(void) {
         return 44;
     }
 
+    if (!test_motion_diagnostics(engine, &agent)) {
+        bts_navigation_engine_destroy(engine);
+        bts_navigation_volume_destroy(volume);
+        return 51;
+    }
     BtsNavigationPath* route = NULL;
     BtsNavigationEngineFrame frame = BTS_NAVIGATION_ENGINE_FRAME_INIT;
     if (bts_navigation_engine_get_route(engine, &agent, &route) != BTS_NAVIGATION_SUCCESS
@@ -337,24 +384,39 @@ static int test_runtime(void) {
         return 21;
     BtsNavigationAsyncQuery async_query = BTS_NAVIGATION_ASYNC_QUERY_INIT;
     async_query.path = query;
-    async_query.maximum_queue_wait_milliseconds = 1000;
-    async_query.maximum_runtime_milliseconds = 1000;
+    // This checks ABI lifecycle, not performance. Keep it viable under memory instrumentation.
+    const uint64_t async_test_budget_milliseconds = 30000;
+    async_query.maximum_queue_wait_milliseconds = async_test_budget_milliseconds;
+    async_query.maximum_runtime_milliseconds = async_test_budget_milliseconds;
     BtsNavigationQuery* async_handle = NULL;
+    BtsNavigationPath* async_path = NULL;
+    int result = 0;
     if (bts_navigation_scheduler_submit(scheduler, snapshot, &async_query, &async_handle)
             != BTS_NAVIGATION_SUCCESS
         || async_handle == NULL || bts_navigation_query_id(async_handle) == 0
-        || bts_navigation_query_wait(async_handle, 2000) != BTS_NAVIGATION_SUCCESS)
-        return 22;
-    BtsNavigationPath* async_path = NULL;
+        || bts_navigation_query_wait(async_handle, 2 * async_test_budget_milliseconds)
+               != BTS_NAVIGATION_SUCCESS) {
+        fputs("C API async submission/wait failed\n", stderr);
+        result = 22;
+        goto cleanup_async;
+    }
     if (bts_navigation_query_get_result(async_handle, &async_path) != BTS_NAVIGATION_SUCCESS
         || async_path == NULL
-        || bts_navigation_query_state(async_handle) != BTS_NAVIGATION_QUERY_SUCCEEDED)
-        return 23;
+        || bts_navigation_query_state(async_handle) != BTS_NAVIGATION_QUERY_SUCCEEDED) {
+        fputs("C API async result/state failed\n", stderr);
+        if (bts_navigation_query_state(async_handle) == BTS_NAVIGATION_QUERY_TIMED_OUT)
+            fputs("C API async query exceeded its test deadline\n", stderr);
+        result = 23;
+        goto cleanup_async;
+    }
     BtsNavigationSchedulerStats scheduler_stats = BTS_NAVIGATION_SCHEDULER_STATS_INIT;
     if (bts_navigation_scheduler_get_stats(scheduler, &scheduler_stats) != BTS_NAVIGATION_SUCCESS
-        || scheduler_stats.submitted != 1 || scheduler_stats.completed != 1)
-        return 24;
+        || scheduler_stats.submitted != 1 || scheduler_stats.completed != 1) {
+        result = 24;
+        goto cleanup_async;
+    }
 
+cleanup_async:
     bts_navigation_path_destroy(async_path);
     bts_navigation_query_destroy(async_handle);
     bts_navigation_scheduler_destroy(scheduler);
@@ -365,7 +427,7 @@ static int test_runtime(void) {
     bts_navigation_trajectory_destroy(trajectory);
     bts_navigation_path_destroy(path);
     bts_navigation_volume_destroy(volume);
-    return 0;
+    return result;
 }
 
 static int test_legacy_entry_points(void) {

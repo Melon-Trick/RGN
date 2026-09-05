@@ -1,7 +1,45 @@
 #include <beyond_the_stars/ffi/native_api_engine_shared.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
 
+namespace {
+
+uint32_t fittingStatus(const beyond_the_stars::MotionPlan& plan) noexcept {
+    using beyond_the_stars::NavigationTrajectoryBuildStatus;
+    const auto status = plan.fittingStatus();
+    if (!status)
+        return BTS_TRAJECTORY_FITTING_NOT_ATTEMPTED;
+    switch (*status) {
+        case NavigationTrajectoryBuildStatus::success:
+            return BTS_TRAJECTORY_FITTING_SUCCESS;
+        case NavigationTrajectoryBuildStatus::invalidSettings:
+            return BTS_TRAJECTORY_FITTING_INVALID_SETTINGS;
+        case NavigationTrajectoryBuildStatus::invalidPath:
+            return BTS_TRAJECTORY_FITTING_INVALID_PATH;
+        case NavigationTrajectoryBuildStatus::noCollisionFreeCurve:
+            return BTS_TRAJECTORY_FITTING_NO_COLLISION_FREE_CURVE;
+        case NavigationTrajectoryBuildStatus::sampleBudgetExceeded:
+            return BTS_TRAJECTORY_FITTING_SAMPLE_BUDGET_EXCEEDED;
+    }
+    return BTS_TRAJECTORY_FITTING_INVALID_PATH;
+}
+
+} // namespace
+
 extern "C" {
+
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_motion_plan_get_diagnostics(const BtsMotionPlan* plan, BtsMotionPlanDiagnostics* output) {
+    using namespace beyond_the_stars::ffi_detail;
+    if (!plan || !validStructure(output, sizeof(BtsMotionPlanDiagnostics)))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid motion plan diagnostics request");
+    const auto stamp = plan->value.constraintStamp();
+    output->fitting_status = fittingStatus(plan->value);
+    output->has_constraint_stamp = stamp.has_value() ? 1U : 0U;
+    output->constraint_domain = stamp ? stamp->domain.value() : 0;
+    output->constraint_source = stamp ? stamp->source : 0;
+    output->constraint_revision = stamp ? stamp->revision : 0;
+    return BTS_NAVIGATION_SUCCESS;
+}
 
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_engine_get_motion_plan(const BtsNavigationEngine* engine,

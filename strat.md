@@ -686,7 +686,7 @@ Artefacts locaux : `build/motion-plan-release-repeated.svg`,
 construire la cible `beyond-the-stars.trajectory-benchmark` en Release puis exécuter le binaire ;
 le scénario et ses vérifications sont versionnés dans `native/benchmarks/trajectory_benchmark.cpp`.
 
-Restent : MotionPlan multi-spans/actions et diagnostics C/Java complets, raccordement au rendu
+Restent : MotionPlan multi-spans/actions, raccordement au rendu
 Minecraft fidèle et suppression de son lissage transitoire, migration physique vers cinq packages,
 budget mémoire global (providers + caches + jobs + plans), puis profils et optimisations comparées.
 La validation en jeu, Windows et CI n'est pas remplacée par les tests WSL.
@@ -727,8 +727,31 @@ Le lint ciblé de ces conversions et des tests associés passe sans diagnostic f
 Les logs sont `build/motion-policy-native-tests.log`, `build/motion-policy-java-native.log`,
 `build/motion-policy-java-quality.log` et `build/motion-policy-valgrind.log`.
 
-Reste à livrer pour l'alignement complet : diagnostic détaillé du fitter et stamp multi-domaine explicite, plans multi-spans
-avec actions, corridors sélectionnés exposés sans dépendance aux traces debug, puis migration des
+Le lot ABI 1.19 ajoute `MotionPlan.diagnostics()` : état du fitter explicitement distinct du statut
+de repli, avec `NOT_ATTEMPTED` lorsque les prérequis échouent, et identité domain/source/revision
+de la contrainte effectivement soumise. Le C++ utilise un résultat optionnel : ne pas avoir tenté
+un lissage n'est plus assimilé à `invalidPath`. La petite identité reste disponible après échec sans
+retenir l'index spatial temporaire. Sa présence n'est jamais une preuve de certification, et la
+révision Ground décrit une politique, pas une révision du monde Minecraft. Les valeurs Java sont
+immuables, sans lecture différée dans la mémoire native. La table C est étendue sans changer ses
+anciens préfixes ni les structures de sortie déjà publiées.
+
+Validation ABI 1.19 : 48/48 tests natifs et suite Java contre la bibliothèque compilée réussis,
+avec contrôle des tailles/offsets, contrats, format et Javadoc. Le lint ciblé Clang 22 passe ; sa
+nouvelle règle interdisant `#pragma once` est explicitement exclue car ce choix d'en-têtes est
+supporté par nos trois compilateurs cibles (Clang/GCC/MSVC), sans retirer les autres contrôles de
+portabilité. Les scénarios distinguent absence de tentative, budget de samples épuisé, points hors
+corridor et chord traversant un trou. Le test C vérifie les sorties nulles, versions invalides,
+allocation de préfixe réellement courte, extension sentinelle et absence de stamp résiduel.
+Valgrind du test C complet termine avec zéro erreur et zéro fuite. Il avait révélé un délai de test
+asynchrone trop court sous instrumentation ainsi qu'un nettoyage manquant sur ses sorties d'échec :
+seul le budget du test a été adapté, pas les limites de production.
+Preuves : `build/motion-diagnostics-tests.log`, `build/motion-diagnostics-java-native.log`,
+`build/motion-diagnostics-java-quality.log`, `build/motion-diagnostics-tidy22-final.log` et
+`build/motion-diagnostics-valgrind-final.log`. Windows et Minecraft en jeu restent non validés ici.
+
+Reste à livrer pour l'alignement complet : plans multi-spans avec actions,
+corridors sélectionnés exposés sans dépendance aux traces debug, puis migration des
 consommateurs Minecraft. Ce nettoyage local n'est pas un audit concluant à zéro dette de tous les bindings.
 
 Les huit sources d'outils du manifeste

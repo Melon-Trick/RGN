@@ -83,7 +83,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 18,
+    BTS_NATIVE_ABI_VERSION_MINOR = 19,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -1433,7 +1433,6 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_engine_remove_temporary_obstacle(BtsNavigationEngine* engine, uint64_t obstacle_id);
 /** @} */
 
-/** Versioned function table returned by bts_native_get_api(). */
 /** Motion plans refer to the active provider segment, not the complete multi-domain route. */
 enum {
     BTS_MOTION_PLAN_INVALID = 0,
@@ -1444,6 +1443,40 @@ enum {
     BTS_MOTION_PLAN_INVALID_CORRIDOR = 5,
     BTS_MOTION_PLAN_FITTING_FAILED = 6
 };
+
+/** Stable fitter outcomes, independent of C++ enumeration ordinals. */
+enum {
+    BTS_TRAJECTORY_FITTING_NOT_ATTEMPTED = 0,
+    BTS_TRAJECTORY_FITTING_SUCCESS = 1,
+    BTS_TRAJECTORY_FITTING_INVALID_SETTINGS = 2,
+    BTS_TRAJECTORY_FITTING_INVALID_PATH = 3,
+    BTS_TRAJECTORY_FITTING_NO_COLLISION_FREE_CURVE = 4,
+    BTS_TRAJECTORY_FITTING_SAMPLE_BUDGET_EXCEEDED = 5
+};
+
+/** Immutable fitting outcome and domain-neutral identity of the constraint used for fitting.
+ * A stamp on a failed fit is diagnostic information, NOT a certificate. When no constraint was
+ * submitted, has_constraint_stamp and all identity fields are zero. Ground revision identifies
+ * the surface-deviation policy; it is not the revision of the live Minecraft world.
+ */
+typedef struct BtsMotionPlanDiagnostics {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint32_t fitting_status;
+    uint32_t has_constraint_stamp;
+    uint64_t constraint_domain;
+    uint64_t constraint_source;
+    uint64_t constraint_revision;
+} BtsMotionPlanDiagnostics;
+
+#define BTS_MOTION_PLAN_DIAGNOSTICS_INIT                                                           \
+    {sizeof(BtsMotionPlanDiagnostics),                                                             \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_TRAJECTORY_FITTING_NOT_ATTEMPTED,                                                         \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0}
 
 /** Captures an independently owned immutable active-segment plan; caller destroys it. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
@@ -1462,6 +1495,11 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_motion_plan_sample(
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_motion_plan_get_path(const BtsMotionPlan* plan, BtsNavigationPath** output_path);
 
+/** Reads diagnostics without materializing samples or copying corridor geometry. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_motion_plan_get_diagnostics(
+    const BtsMotionPlan* plan, BtsMotionPlanDiagnostics* output_diagnostics);
+
+/** Versioned function table returned by bts_native_get_api(). */
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -1696,6 +1734,9 @@ typedef struct BtsNativeApi {
                                                              BtsNavigationTrajectorySample*);
     BtsNavigationStatus(BTS_NATIVE_CALL* motion_plan_get_path)(const BtsMotionPlan*,
                                                                BtsNavigationPath**);
+    /** ABI 1.19 tail. */
+    BtsNavigationStatus(BTS_NATIVE_CALL* motion_plan_get_diagnostics)(const BtsMotionPlan*,
+                                                                      BtsMotionPlanDiagnostics*);
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */

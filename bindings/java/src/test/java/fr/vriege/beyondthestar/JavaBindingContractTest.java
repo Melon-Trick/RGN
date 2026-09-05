@@ -11,8 +11,10 @@ import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.query.QueryState;
 import fr.vriege.beyondthestar.navigation.scheduler.SchedulerConfig;
 import fr.vriege.beyondthestar.navigation.trajectory.MotionPlanConfig;
+import fr.vriege.beyondthestar.navigation.trajectory.MotionPlanDiagnostics;
 import fr.vriege.beyondthestar.navigation.trajectory.MotionPlanStatus;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConfig;
+import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryFittingStatus;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
 import java.nio.file.Path;
@@ -58,6 +60,25 @@ public final class JavaBindingContractTest {
             MotionPlanStatus.INCOMPATIBLE_BODY, MotionPlanStatus.INVALID_CORRIDOR,
             MotionPlanStatus.FITTING_FAILED
         };
+        TrajectoryFittingStatus[] fittingStatuses = {
+            TrajectoryFittingStatus.NOT_ATTEMPTED, TrajectoryFittingStatus.SUCCESS,
+            TrajectoryFittingStatus.INVALID_SETTINGS, TrajectoryFittingStatus.INVALID_PATH,
+            TrajectoryFittingStatus.NO_COLLISION_FREE_CURVE, TrajectoryFittingStatus.SAMPLE_BUDGET_EXCEEDED
+        };
+        for (int value = 0; value < fittingStatuses.length; value++) {
+            require(
+                    TrajectoryFittingStatus.fromNative(value) == fittingStatuses[value],
+                    "fitting status must follow explicit C values");
+        }
+        require(
+                TrajectoryFittingStatus.fromNative(-1) == TrajectoryFittingStatus.UNKNOWN
+                        && TrajectoryFittingStatus.fromNative(6) == TrajectoryFittingStatus.UNKNOWN
+                        && TrajectoryFittingStatus.fromNative(Integer.MAX_VALUE) == TrajectoryFittingStatus.UNKNOWN,
+                "an unknown fitter result must never claim success");
+        expectThrows(NullPointerException.class, () -> new MotionPlanDiagnostics(null, java.util.Optional.empty()));
+        expectThrows(
+                NullPointerException.class,
+                () -> new MotionPlanDiagnostics(TrajectoryFittingStatus.NOT_ATTEMPTED, null));
         for (int value = 0; value < motionStatuses.length; value++) {
             require(
                     MotionPlanStatus.fromNative(value) == motionStatuses[value],

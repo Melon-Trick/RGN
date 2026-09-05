@@ -1,4 +1,6 @@
 ---
+# All supported toolchains (Clang, GCC, MSVC) support the project's #pragma once header policy.
+# LLVM 22 added a portability rule for compilers we do not target; retain all other portability checks.
 Checks: >
   -*,
   clang-analyzer-*,
@@ -61,6 +63,7 @@ Checks: >
   -misc-non-private-member-variables-in-classes,
   -misc-no-recursion,
   -performance-enum-size,
+  -portability-avoid-pragma-once,
   -readability-convert-member-functions-to-static,
   -readability-use-anyofallof
 WarningsAsErrors: '*'

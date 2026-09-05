@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.18. */
+/** Canonical 64-bit memory contract for native ABI 1.19. */
 public final class NativeAbi {
     public static final int POINTER_SIZE = 8;
 
@@ -15,7 +15,8 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 752;
+        public static final int NATIVE_API = 760;
+        public static final int MOTION_PLAN_DIAGNOSTICS = 40;
         public static final int VERSION_INFO = 48;
         public static final int ERROR_INFO = 268;
         public static final int VOLUME_CONFIG = 64;
@@ -188,6 +189,7 @@ public final class NativeAbi {
         public static final long MOTION_PLAN_GET_INFO = 728;
         public static final long MOTION_PLAN_SAMPLE = 736;
         public static final long MOTION_PLAN_GET_PATH = 744;
+        public static final long MOTION_PLAN_GET_DIAGNOSTICS = 752;
 
         private Api() {}
     }
@@ -350,6 +352,16 @@ public final class NativeAbi {
         public static final long MAXIMUM_REPAIR_ITERATIONS = 32;
 
         private TrajectoryConfig() {}
+    }
+
+    public static final class MotionPlanDiagnostics {
+        public static final long FITTING_STATUS = 8;
+        public static final long HAS_CONSTRAINT_STAMP = 12;
+        public static final long CONSTRAINT_DOMAIN = 16;
+        public static final long CONSTRAINT_SOURCE = 24;
+        public static final long CONSTRAINT_REVISION = 32;
+
+        private MotionPlanDiagnostics() {}
     }
 
     public static final class TrajectoryInfo {
@@ -747,6 +759,12 @@ public final class NativeAbi {
                 entry("BtsNavigationTrajectorySample.size", Size.TRAJECTORY_SAMPLE),
                 entry("BtsMovementControllerSettings.size", Size.CONTROLLER_CONFIG),
                 entry("BtsMotionPlanSettings.size", Size.MOTION_PLAN_CONFIG),
+                entry("BtsMotionPlanDiagnostics.size", Size.MOTION_PLAN_DIAGNOSTICS),
+                entry("BtsMotionPlanDiagnostics.fitting_status", MotionPlanDiagnostics.FITTING_STATUS),
+                entry("BtsMotionPlanDiagnostics.has_constraint_stamp", MotionPlanDiagnostics.HAS_CONSTRAINT_STAMP),
+                entry("BtsMotionPlanDiagnostics.constraint_domain", MotionPlanDiagnostics.CONSTRAINT_DOMAIN),
+                entry("BtsMotionPlanDiagnostics.constraint_source", MotionPlanDiagnostics.CONSTRAINT_SOURCE),
+                entry("BtsMotionPlanDiagnostics.constraint_revision", MotionPlanDiagnostics.CONSTRAINT_REVISION),
                 entry("BtsMotionPlanSettings.fitting", MotionPlanConfig.FITTING),
                 entry(
                         "BtsMotionPlanSettings.maximum_steering_refinements",
@@ -917,6 +935,7 @@ public final class NativeAbi {
                 entry("BtsNativeApi.motion_plan_get_info", Api.MOTION_PLAN_GET_INFO),
                 entry("BtsNativeApi.motion_plan_sample", Api.MOTION_PLAN_SAMPLE),
                 entry("BtsNativeApi.motion_plan_get_path", Api.MOTION_PLAN_GET_PATH),
+                entry("BtsNativeApi.motion_plan_get_diagnostics", Api.MOTION_PLAN_GET_DIAGNOSTICS),
                 entry("BtsNavigationEngineHandle.index", EngineHandle.INDEX),
                 entry("BtsNavigationEngineHandle.generation", EngineHandle.GENERATION),
                 entry(

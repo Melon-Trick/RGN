@@ -86,6 +86,14 @@ For Ground, fitting radius is additional clearance beyond the baked agent dimens
 vertical allowance is additional to the recorded raster resolution. Exceeding a certification
 budget preserves an explicit discrete fallback instead of discarding the route.
 
+ABI 1.19 appends `motion_plan_get_diagnostics` at offset 752 (64-bit dispatch size 760).
+Its 40-byte `BtsMotionPlanDiagnostics` distinguishes unattempted fitting from success,
+invalid settings/path, collision-constraint rejection and sample-budget exhaustion. The optional
+constraint identity carries domain/source/revision explicitly, including on a failed fit; its
+presence does not certify a curve. Ground revision is a policy stamp, not a live-world revision.
+No earlier function signature or output structure changes. The Java SDK now requires 1.19 and
+exposes `MotionPlan.diagnostics()` with immutable values that outlive their native capture.
+
 ## Ownership and lifetime
 
 - Every non-null opaque handle returned by a create, capture, submit or build

@@ -1,11 +1,13 @@
 package fr.vriege.beyondthestar.navigation.trajectory;
 
 import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
+import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import java.lang.foreign.MemorySegment;
+import java.util.Optional;
 
 /** Shared ABI decoding and sampling preconditions for fitted trajectories and captured plans. */
 final class TrajectoryCodec {
@@ -23,6 +25,19 @@ final class TrajectoryCodec {
                 info.get(JAVA_LONG, NativeAbi.TrajectoryInfo.SEGMENT_COUNT),
                 info.get(JAVA_LONG, NativeAbi.TrajectoryInfo.SAMPLE_COUNT),
                 info.get(JAVA_LONG, NativeAbi.TrajectoryInfo.VOLUME_REVISION));
+    }
+
+    static MotionPlanDiagnostics readDiagnostics(MemorySegment info) {
+        Optional<TrajectoryConstraintStamp> stamp =
+                info.get(JAVA_INT, NativeAbi.MotionPlanDiagnostics.HAS_CONSTRAINT_STAMP) == 0
+                        ? Optional.empty()
+                        : Optional.of(new TrajectoryConstraintStamp(
+                                info.get(JAVA_LONG, NativeAbi.MotionPlanDiagnostics.CONSTRAINT_DOMAIN),
+                                info.get(JAVA_LONG, NativeAbi.MotionPlanDiagnostics.CONSTRAINT_SOURCE),
+                                info.get(JAVA_LONG, NativeAbi.MotionPlanDiagnostics.CONSTRAINT_REVISION)));
+        return new MotionPlanDiagnostics(
+                TrajectoryFittingStatus.fromNative(info.get(JAVA_INT, NativeAbi.MotionPlanDiagnostics.FITTING_STATUS)),
+                stamp);
     }
 
     static TrajectorySample readSample(MemorySegment sample) {

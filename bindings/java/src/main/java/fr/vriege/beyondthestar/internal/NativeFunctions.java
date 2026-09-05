@@ -22,10 +22,10 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 
-/** Strongly typed downcalls for ABI 1.18. */
+/** Strongly typed downcalls for ABI 1.19. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 18;
+    private static final int REQUIRED_ABI_MINOR = 19;
 
     private final Path library;
     private final MethodHandle apiVersion;
@@ -118,6 +118,7 @@ public final class NativeFunctions {
     private final MethodHandle motionPlanGetInfo;
     private final MethodHandle motionPlanSample;
     private final MethodHandle motionPlanGetPath;
+    private final MethodHandle motionPlanGetDiagnostics;
 
     public NativeFunctions(Path library) {
         this.library = library;
@@ -146,6 +147,8 @@ public final class NativeFunctions {
         motionPlanSample =
                 bind(linker, dispatch, NativeAbi.Api.MOTION_PLAN_SAMPLE, ofInt(ADDRESS, JAVA_FLOAT, ADDRESS));
         motionPlanGetPath = bind(linker, dispatch, NativeAbi.Api.MOTION_PLAN_GET_PATH, ofInt(ADDRESS, ADDRESS));
+        motionPlanGetDiagnostics =
+                bind(linker, dispatch, NativeAbi.Api.MOTION_PLAN_GET_DIAGNOSTICS, ofInt(ADDRESS, ADDRESS));
         getVersion = bind(linker, dispatch, NativeAbi.Api.GET_VERSION, ofInt(ADDRESS));
         getLastError = bind(linker, dispatch, NativeAbi.Api.GET_LAST_ERROR, ofInt(ADDRESS));
         volumeCreate = bind(linker, dispatch, NativeAbi.Api.VOLUME_CREATE, ofInt(ADDRESS, ADDRESS));
@@ -689,6 +692,10 @@ public final class NativeFunctions {
 
     public void motionPlanInfo(MemorySegment plan, MemorySegment status, MemorySegment curve) {
         check(intCall(motionPlanGetInfo, plan, status, curve));
+    }
+
+    public void motionPlanDiagnostics(MemorySegment plan, MemorySegment output) {
+        check(intCall(motionPlanGetDiagnostics, plan, output));
     }
 
     public void motionPlanSample(MemorySegment plan, float distance, MemorySegment output) {

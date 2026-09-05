@@ -18,7 +18,8 @@ struct MotionPlan::Implementation {
     std::optional<NavigationTrajectory> curve;
     std::shared_ptr<const GroundTrajectoryConstraint> constraint;
     MotionPlanStatus status{MotionPlanStatus::invalid};
-    NavigationTrajectoryBuildStatus fittingStatus{NavigationTrajectoryBuildStatus::invalidPath};
+    std::optional<NavigationTrajectoryBuildStatus> fittingStatus;
+    std::optional<TrajectoryConstraintStamp> constraintStamp;
 };
 
 bool MotionPlanSettings::valid() const noexcept {
@@ -73,6 +74,7 @@ MotionPlan MotionPlan::buildGround(Path path,
     }
     // Body clearance/headroom was already baked. fitting.agentRadius is EXTRA inset for
     // the center curve, not a second erosion by the physical body radius.
+    data->constraintStamp = constraint->stamp();
     auto built = NavigationTrajectory::build(source, *constraint, settings.fitting);
     data->fittingStatus = built.status;
     if (!built || !built.trajectory->valid()) {
@@ -109,9 +111,12 @@ const TrajectoryConstraint* MotionPlan::constraint() const noexcept {
     return implementation_ ? implementation_->constraint.get() : nullptr;
 }
 
-NavigationTrajectoryBuildStatus MotionPlan::fittingStatus() const noexcept {
-    return implementation_ ? implementation_->fittingStatus
-                           : NavigationTrajectoryBuildStatus::invalidPath;
+std::optional<NavigationTrajectoryBuildStatus> MotionPlan::fittingStatus() const noexcept {
+    return implementation_ ? implementation_->fittingStatus : std::nullopt;
+}
+
+std::optional<TrajectoryConstraintStamp> MotionPlan::constraintStamp() const noexcept {
+    return implementation_ ? implementation_->constraintStamp : std::nullopt;
 }
 
 } // namespace beyond_the_stars

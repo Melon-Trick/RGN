@@ -145,6 +145,27 @@ int main() {
                       && plan.path().topology.front().snapshot == surface,
                   "MotionPlan must retain a certified curve and its actual shared source corridor");
     const auto tooLarge = MotionPlan::buildGround(path, 0.4F, 1.8F);
+    ok &= require(plan.fittingStatus() == NavigationTrajectoryBuildStatus::success
+                      && plan.constraintStamp() == ground.stamp(),
+                  "diagnostics must expose the actual successful fitter and full constraint stamp");
+    ok &= require(!tooLarge.fittingStatus() && !tooLarge.constraintStamp()
+                      && !MotionPlan{}.fittingStatus() && !MotionPlan{}.constraintStamp(),
+                  "unattempted fitting must not masquerade as an invalid path or a certificate");
+    MotionPlanSettings limited;
+    limited.fitting.maximumSamples = 2;
+    const auto exhausted = MotionPlan::buildGround(path, 0.3F, 1.8F, limited);
+    ok &= require(
+        exhausted.status() == MotionPlanStatus::fittingFailed
+            && exhausted.fittingStatus() == NavigationTrajectoryBuildStatus::sampleBudgetExceeded
+            && exhausted.constraintStamp() == ground.stamp() && !exhausted.constraint(),
+        "failed fitting must retain its exact reason/stamp without retaining the oracle index");
+    auto unsupported = path;
+    for (auto& point : unsupported.points)
+        point.position.z += 1.0F;
+    const auto refused = MotionPlan::buildGround(unsupported, 0.3F, 1.8F);
+    ok &= require(refused.status() == MotionPlanStatus::fittingFailed
+                      && refused.fittingStatus() == NavigationTrajectoryBuildStatus::invalidPath,
+                  "unsupported input points must be distinguished from sampling budget exhaustion");
     ok &= require(tooLarge.status() == MotionPlanStatus::incompatibleBody && !tooLarge.trajectory()
                       && tooLarge.path().points.size() == path.points.size(),
                   "body mismatch must preserve an explicit unchanged discrete fallback");
@@ -175,7 +196,16 @@ int main() {
     addQuad(*hole, 4, 0, 6, 6);
     addQuad(*hole, 2, 0, 4, 2);
     addQuad(*hole, 2, 4, 4, 6);
+    hole->bakedAgentRadius = 0.3F;
+    hole->bakedAgentHeight = 2.0F;
     GroundTrajectoryConstraint holed(hole, 0.1F, 8);
+    Path crossesHole;
+    crossesHole.points = {{{1, 3, 0}}, {{5, 3, 0}}};
+    crossesHole.topology.push_back({0, 1, hole});
+    const auto obstructed = MotionPlan::buildGround(crossesHole, 0.3F, 1.8F);
+    ok &=
+        require(obstructed.fittingStatus() == NavigationTrajectoryBuildStatus::noCollisionFreeCurve,
+                "supported endpoints with an obstructed chord must report constraint rejection");
     ok &= require(holed.valid() && !holed.permitsSegment({1, 3, 0}, {5, 3, 0}, 0),
                   "valid endpoints must not hide a hole between them");
     auto crack = corridor();

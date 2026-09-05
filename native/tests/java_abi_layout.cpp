@@ -176,6 +176,12 @@ int main(int argumentCount, char** arguments) {
     BTS_EMIT_OFFSET(BtsMovementControllerSettings, slowdown_distance);
     if (!abi17) {
         BTS_EMIT_SIZE(BtsMotionPlanSettings);
+        BTS_EMIT_SIZE(BtsMotionPlanDiagnostics);
+        BTS_EMIT_OFFSET(BtsMotionPlanDiagnostics, fitting_status);
+        BTS_EMIT_OFFSET(BtsMotionPlanDiagnostics, has_constraint_stamp);
+        BTS_EMIT_OFFSET(BtsMotionPlanDiagnostics, constraint_domain);
+        BTS_EMIT_OFFSET(BtsMotionPlanDiagnostics, constraint_source);
+        BTS_EMIT_OFFSET(BtsMotionPlanDiagnostics, constraint_revision);
         BTS_EMIT_OFFSET(BtsMotionPlanSettings, fitting);
         BTS_EMIT_OFFSET(BtsMotionPlanSettings, maximum_steering_refinements);
         BTS_EMIT_OFFSET(BtsMotionPlanSettings, maximum_surface_deviation);
@@ -442,6 +448,7 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, engine_get_motion_plan);
         BTS_EMIT_OFFSET(BtsNativeApi, motion_plan_destroy);
         BTS_EMIT_OFFSET(BtsNativeApi, motion_plan_get_info);
+        BTS_EMIT_OFFSET(BtsNativeApi, motion_plan_get_diagnostics);
         BTS_EMIT_OFFSET(BtsNativeApi, motion_plan_sample);
         BTS_EMIT_OFFSET(BtsNativeApi, motion_plan_get_path);
     }

@@ -2,6 +2,7 @@ package fr.vriege.beyondthestar.navigation.trajectory;
 
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
+import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
@@ -38,6 +39,18 @@ public final class MotionPlan extends NativeResource {
             nativeFunctions().motionPlanInfo(handle(), status, curve);
             return new MotionPlanInfo(
                     MotionPlanStatus.fromNative(status.get(JAVA_INT, 0)), TrajectoryCodec.readInfo(curve));
+        }
+    }
+
+    /**
+     * Reads the fitter outcome and constraint identity, including failed attempts.
+     * @return immutable diagnostics independent of the plan's subsequent closure
+     */
+    public MotionPlanDiagnostics diagnostics() {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment output = NativeMemory.structure(arena, NativeAbi.Size.MOTION_PLAN_DIAGNOSTICS);
+            nativeFunctions().motionPlanDiagnostics(handle(), output);
+            return TrajectoryCodec.readDiagnostics(output);
         }
     }
 
