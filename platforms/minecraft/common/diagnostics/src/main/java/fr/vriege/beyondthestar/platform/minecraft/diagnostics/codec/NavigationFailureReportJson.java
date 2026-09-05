@@ -307,13 +307,13 @@ public final class NavigationFailureReportJson {
         Map<String, Object> result = object();
         result.put("nativeTarget", vector(guidance.nativeTarget()));
         result.put("executionTarget", vector(guidance.executionTarget()));
-        result.put("routeProjection", vector(guidance.routeProjection()));
-        result.put("crossTrackError", guidance.crossTrackError());
+        result.put("routeProjection", guidance.projectionKnown() ? vector(guidance.routeProjection()) : null);
+        result.put("crossTrackError", guidance.projectionKnown() ? guidance.crossTrackError() : null);
         result.put("pathPointIndex", guidance.pathPointIndex());
         result.put("segmentIndex", guidance.segmentIndex());
         result.put("mode", guidance.mode().name());
         result.put("jump", guidance.jump());
-        result.put("corridorExceeded", guidance.corridorExceeded());
+        result.put("corridorExceeded", guidance.projectionKnown() ? guidance.corridorExceeded() : null);
         return result;
     }
 

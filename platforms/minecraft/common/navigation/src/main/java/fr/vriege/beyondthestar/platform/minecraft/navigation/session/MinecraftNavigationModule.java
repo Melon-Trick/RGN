@@ -6,9 +6,8 @@ import fr.vriege.beyondthestar.navigation.ground.GroundBuildTimings;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationInfo;
 import fr.vriege.beyondthestar.navigation.ground.GroundStreamingUpdate;
-import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
-import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
+import fr.vriege.beyondthestar.navigation.trajectory.MotionPlan;
 import fr.vriege.beyondthestar.platform.minecraft.contract.capture.WorldGeometry;
 import fr.vriege.beyondthestar.platform.minecraft.contract.config.MinecraftNavigationSettings;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.FailureDetails;
@@ -17,7 +16,6 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.Navigatio
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationProjectionOutcome;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationQueryDiagnostics;
 import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementPlanSegment;
-import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementRoutePoint;
 import fr.vriege.beyondthestar.platform.minecraft.contract.navigation.NavigationPhase;
 import fr.vriege.beyondthestar.platform.minecraft.contract.navigation.NavigationStatus;
 import fr.vriege.beyondthestar.platform.minecraft.contract.player.PlayerFrame;
@@ -43,8 +41,9 @@ import fr.vriege.beyondthestar.platform.minecraft.navigation.config.MinecraftNav
 import fr.vriege.beyondthestar.platform.minecraft.navigation.diagnostics.GroundDebugSnapshotMapper;
 import fr.vriege.beyondthestar.platform.minecraft.navigation.diagnostics.GroundNavigationEvidence;
 import fr.vriege.beyondthestar.platform.minecraft.navigation.diagnostics.SelectedCorridorMapper;
-import fr.vriege.beyondthestar.platform.minecraft.navigation.following.MinecraftRouteCompiler;
+import fr.vriege.beyondthestar.platform.minecraft.navigation.following.MinecraftMotionPlanMapper;
 import fr.vriege.beyondthestar.platform.minecraft.navigation.following.NativeRouteFollower;
+import fr.vriege.beyondthestar.platform.minecraft.navigation.following.PlannedNavigation;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.EventRouter;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformModule;
 import java.util.List;
@@ -66,6 +65,7 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
     private volatile NavigationStatus status = NavigationStatus.idle();
     private PlayerFrame latestFrame;
     private volatile long activeRequest;
+    private volatile long operationEpoch;
     private long requestStartedNanos;
     private volatile long nativeOperationQueuedNanos;
     private volatile long nativeOperationStartedNanos;
@@ -177,6 +177,7 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
             return;
         }
         cancelPending();
+        movement.clear();
         PlayerFrame start = latestFrame;
         long request = activeRequest;
         long captureNanos = System.nanoTime() - requestStartedNanos;
@@ -215,12 +216,18 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                 sequence,
                 NavigationPhase.BUILDING_NAVIGATION,
                 geometry.triangleCount() + " triangles · queued");
-        worker.replace(() -> buildAndQuery(request, start, geometry, captureNanos, captureDebugSnapshot));
+        long epoch = operationEpoch;
+        worker.replace(() -> buildAndQuery(request, start, geometry, captureNanos, captureDebugSnapshot, epoch));
     }
 
     private void buildAndQuery(
-            long request, PlayerFrame start, WorldGeometry geometry, long captureNanos, boolean captureDebugSnapshot) {
-        if (Thread.currentThread().isInterrupted() || request != activeRequest) {
+            long request,
+            PlayerFrame start,
+            WorldGeometry geometry,
+            long captureNanos,
+            boolean captureDebugSnapshot,
+            long epoch) {
+        if (epoch != operationEpoch || Thread.currentThread().isInterrupted() || request != activeRequest) {
             return;
         }
         nativeOperationStartedNanos = System.nanoTime();
@@ -236,12 +243,12 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                         GroundNavigationEvidence.collect(prepared.worldTriangles(), start.position(), config, info);
                 long queryStarted = System.nanoTime();
                 PathQuery query = MinecraftNavigationProfile.query(start, geometry, config, settings);
-                NavigationPath path = null;
+                PlannedNavigation planned = null;
                 RuntimeException queryFailure = null;
                 for (int attempt = 0; attempt < 2; ++attempt) {
                     try {
                         nativeOperationStage = NativeOperationStage.QUERYING;
-                        path = navigate(prepared, query, config);
+                        planned = navigate(prepared, query, config);
                         queryFailure = null;
                         break;
                     } catch (RuntimeException failure) {
@@ -276,78 +283,89 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                                                 queryFailure, info, start.position(), geometry.planningTarget())
                                         + " · "
                                         + performance);
-                        publishResult(new Result(
-                                request,
-                                null,
-                                List.of(),
-                                true,
-                                diagnostics,
-                                captureDebugSnapshot
-                                        ? GroundDebugSnapshotMapper.capture(
-                                                prepared.navigation(),
-                                                prepared.region(),
-                                                info,
-                                                config,
-                                                prepared.streaming())
-                                        : null,
-                                details,
-                                performance));
+                        publishResult(
+                                new Result(
+                                        request,
+                                        null,
+                                        List.of(),
+                                        true,
+                                        diagnostics,
+                                        captureDebugSnapshot
+                                                ? GroundDebugSnapshotMapper.capture(
+                                                        prepared.navigation(),
+                                                        prepared.region(),
+                                                        info,
+                                                        config,
+                                                        prepared.streaming())
+                                                : null,
+                                        details,
+                                        performance),
+                                epoch);
                     }
                     return;
                 }
                 NavigationQueryDiagnostics diagnostics = evidence.diagnostics(
                         request, start.position(), geometry.planningTarget(), NavigationProjectionOutcome.SUCCESS);
                 if (Thread.currentThread().isInterrupted() || request != activeRequest) {
-                    path.close();
+                    planned.close();
                 } else {
                     List<NavigationCorridorMesh> corridors;
                     try {
-                        corridors = SelectedCorridorMapper.capture(path);
+                        corridors = SelectedCorridorMapper.capture(planned.path());
                     } catch (RuntimeException | Error failure) {
-                        path.close();
+                        planned.close();
                         throw failure;
                     }
-                    publishResult(new Result(
-                            request,
-                            path,
-                            corridors,
-                            geometry.finalTarget(),
-                            diagnostics,
-                            captureDebugSnapshot
-                                    ? GroundDebugSnapshotMapper.capture(
-                                            prepared.navigation(),
-                                            prepared.region(),
-                                            info,
-                                            config,
-                                            prepared.streaming())
-                                    : null,
-                            null,
-                            performance(
-                                            captureNanos,
-                                            queryStarted - buildStarted,
-                                            System.nanoTime() - queryStarted,
-                                            prepared.cacheHit(),
-                                            info.timings(),
-                                            prepared.streaming())
-                                    + " · "
-                                    + info.generatedLinkCount()
-                                    + " links"));
+                    try {
+                        publishResult(
+                                new Result(
+                                        request,
+                                        planned,
+                                        corridors,
+                                        geometry.finalTarget(),
+                                        diagnostics,
+                                        captureDebugSnapshot
+                                                ? GroundDebugSnapshotMapper.capture(
+                                                        prepared.navigation(),
+                                                        prepared.region(),
+                                                        info,
+                                                        config,
+                                                        prepared.streaming())
+                                                : null,
+                                        null,
+                                        performance(
+                                                        captureNanos,
+                                                        queryStarted - buildStarted,
+                                                        System.nanoTime() - queryStarted,
+                                                        prepared.cacheHit(),
+                                                        info.timings(),
+                                                        prepared.streaming())
+                                                + " · "
+                                                + info.generatedLinkCount()
+                                                + " links"),
+                                epoch);
+                    } catch (RuntimeException | Error failure) {
+                        planned.close();
+                        throw failure;
+                    }
                 }
             }
         } catch (RuntimeException | LinkageError failure) {
             if (!Thread.currentThread().isInterrupted() && request == activeRequest) {
-                publishResult(new Result(
-                        request,
-                        null,
-                        List.of(),
-                        true,
-                        null,
-                        null,
-                        FailureDetails.from(failure),
-                        performance(captureNanos, System.nanoTime() - buildStarted, 0L, false, null)));
+                publishResult(
+                        new Result(
+                                request,
+                                null,
+                                List.of(),
+                                true,
+                                null,
+                                null,
+                                FailureDetails.from(failure),
+                                performance(captureNanos, System.nanoTime() - buildStarted, 0L, false, null)),
+                        epoch);
             }
         } finally {
-            if (request == activeRequest) {
+            if (request == activeRequest && epoch == operationEpoch) {
                 nativeOperationStartedNanos = 0L;
                 nativeOperationQueuedNanos = 0L;
                 nativeOperationStage = NativeOperationStage.IDLE;
@@ -379,11 +397,11 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
             return;
         }
         if (nativeOperationTimedOut) {
-            result.closePath();
+            result.close();
             return;
         }
         if (result.requestId != activeRequest) {
-            result.closePath();
+            result.close();
             return;
         }
         if (result.debugSnapshot != null) {
@@ -396,21 +414,17 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
             publisher.publish(new NavigationFailureEvent(event.sequence(), "path-query", result.failure));
             return;
         }
-        long pointCount = result.path.pointCount();
+        long pointCount = result.planned.path().pointCount();
         publisher.publish(new NavigationCorridorEvent(event.sequence(), result.requestId, result.corridors));
         activeSegmentFinal = result.finalTarget;
-        try (NavigationPath path = result.path) {
-            List<MovementRoutePoint> movementRoute = MinecraftRouteCompiler.toMovementRoute(
-                    path,
-                    MinecraftNavigationProfile.ground(latestFrame, settings).agentRadius());
-            List<WorldVector> route =
-                    movementRoute.stream().map(MovementRoutePoint::position).toList();
+        try (PlannedNavigation planned = result.planned;
+                MotionPlan plan = planned.agent().motionPlan()) {
+            List<WorldVector> route = MinecraftMotionPlanMapper.route(planned.path());
+            List<MovementPlanSegment> executionSegments =
+                    MinecraftMotionPlanMapper.segments(plan, latestFrame.movementCapabilities());
             publisher.publish(new NavigationRouteEvent(event.sequence(), activeRequest, route, activeSegmentFinal));
+            publisher.publish(new NavigationExecutionPlanEvent(event.sequence(), activeRequest, executionSegments));
             if (requestMode == NavigationRequestMode.PREVIEW) {
-                List<MovementPlanSegment> previewSegments = MinecraftRouteCompiler.compileRoute(
-                                movementRoute, latestFrame.movementCapabilities())
-                        .segments();
-                publisher.publish(new NavigationExecutionPlanEvent(event.sequence(), activeRequest, previewSegments));
                 movement.clear();
                 update(
                         publisher,
@@ -420,9 +434,18 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                 target = null;
                 return;
             }
-            List<MovementPlanSegment> executionSegments =
-                    movement.setPath(path, activeRequest, movementRoute, latestFrame.movementCapabilities());
-            publisher.publish(new NavigationExecutionPlanEvent(event.sequence(), activeRequest, executionSegments));
+            NavigationEngineAgent followingAgent = planned.takeAgent();
+            try {
+                movement.follow(
+                        followingAgent,
+                        activeRequest,
+                        settings.agent().maximumSpeed(),
+                        settings.following().waypointTolerance(),
+                        settings.groundMesh().cellHeight());
+            } catch (RuntimeException | Error failure) {
+                followingAgent.close();
+                throw failure;
+            }
         } catch (RuntimeException failure) {
             movement.clear();
             publisher.publish(NavigationFailureEvent.fromThrowable(event.sequence(), "movement-plan", failure));
@@ -496,6 +519,11 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
     }
 
     private void cancelPending() {
+        Result abandoned;
+        synchronized (completed) {
+            ++operationEpoch;
+            abandoned = completed.getAndSet(null);
+        }
         NavigationEngineAgent planningAgent = activePlanningAgent.get();
         if (planningAgent != null) {
             try {
@@ -508,35 +536,45 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
         pendingGroundGeometry = null;
         pendingGroundCaptureNanos = 0L;
         pendingGroundDebugSnapshot = false;
-        Result abandoned = completed.getAndSet(null);
         if (abandoned != null) {
-            abandoned.closePath();
+            abandoned.close();
         }
     }
 
-    private NavigationPath navigate(
+    private PlannedNavigation navigate(
             GroundNavigationSession.PreparedGroundRegion prepared, PathQuery query, GroundNavigationConfig config) {
         NavigationEngineAgent agent = prepared.navigation()
-                .createAgent(MinecraftNavigationProfile.agent(config, settings), MovementControllerConfig.defaults());
+                .createAgent(
+                        MinecraftNavigationProfile.agent(config, settings),
+                        MinecraftNavigationProfile.controller(settings.following()));
         if (!activePlanningAgent.compareAndSet(null, agent)) {
             agent.close();
             throw new IllegalStateException("another native navigation plan is still active");
         }
-        try (agent) {
+        try {
             if (Thread.currentThread().isInterrupted()) {
                 throw new CancellationException("navigation request superseded before native planning");
             }
             agent.navigate(query);
-            return agent.route();
+            return new PlannedNavigation(agent, agent.route());
+        } catch (RuntimeException | Error failure) {
+            agent.close();
+            throw failure;
         } finally {
             activePlanningAgent.compareAndSet(agent, null);
         }
     }
 
-    private void publishResult(Result result) {
-        Result replaced = completed.getAndSet(result);
-        if (replaced != null) {
-            replaced.closePath();
+    private void publishResult(Result result, long epoch) {
+        Result discarded;
+        synchronized (completed) {
+            // Request IDs can be reused during recovery. The operation epoch also fences late
+            // publications from a cancelled worker, even when its native call ignored interruption.
+            discarded =
+                    epoch != operationEpoch || result.requestId != activeRequest ? result : completed.getAndSet(result);
+        }
+        if (discarded != null) {
+            discarded.close();
         }
     }
 
@@ -640,6 +678,11 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
     public void close() {
         cancelPending();
         worker.close();
+        movement.clear();
+        Result late = completed.getAndSet(null);
+        if (late != null) {
+            late.close();
+        }
         if (groundSession != null) {
             groundSession.close();
             groundSession = null;
@@ -648,16 +691,16 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
 
     private record Result(
             long requestId,
-            NavigationPath path,
+            PlannedNavigation planned,
             List<NavigationCorridorMesh> corridors,
             boolean finalTarget,
             NavigationQueryDiagnostics diagnostics,
             NavigationMeshDebugSnapshot debugSnapshot,
             FailureDetails failure,
             String performance) {
-        private void closePath() {
-            if (path != null) {
-                path.close();
+        private void close() {
+            if (planned != null) {
+                planned.close();
             }
         }
     }

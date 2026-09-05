@@ -13,7 +13,32 @@ public record MovementGuidance(
         int segmentIndex,
         MovementMode mode,
         boolean jump,
-        boolean corridorExceeded) {
+        boolean corridorExceeded,
+        boolean projectionKnown) {
+    /** Legacy observations with an actual measured projection. Unknown projections are never drawn. */
+    public MovementGuidance(
+            WorldVector nativeTarget,
+            WorldVector executionTarget,
+            WorldVector routeProjection,
+            double crossTrackError,
+            long pathPointIndex,
+            int segmentIndex,
+            MovementMode mode,
+            boolean jump,
+            boolean corridorExceeded) {
+        this(
+                nativeTarget,
+                executionTarget,
+                routeProjection,
+                crossTrackError,
+                pathPointIndex,
+                segmentIndex,
+                mode,
+                jump,
+                corridorExceeded,
+                true);
+    }
+
     public MovementGuidance {
         Objects.requireNonNull(nativeTarget, "nativeTarget");
         Objects.requireNonNull(executionTarget, "executionTarget");

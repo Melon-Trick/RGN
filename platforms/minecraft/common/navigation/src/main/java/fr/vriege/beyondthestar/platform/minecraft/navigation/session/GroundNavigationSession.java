@@ -4,9 +4,12 @@ import fr.vriege.beyondthestar.BeyondTheStars;
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.TriangleMesh;
 import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.engine.GroundStream;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
 import fr.vriege.beyondthestar.navigation.engine.NavigationRegion;
+import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionPolicy;
+import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionTarget;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationInfo;
 import fr.vriege.beyondthestar.navigation.ground.GroundStreamingConfig;
@@ -19,10 +22,12 @@ import fr.vriege.beyondthestar.platform.minecraft.world.coordinate.MinecraftNavi
 import java.util.Objects;
 
 /**
- * Worker-confined adapter for one persistent native-owned Minecraft Ground world.
+ * Worker-confined geometry adapter for one persistent native-owned Minecraft Ground world.
  *
  * <p>Minecraft supplies coordinate-converted geometry and policy only. Native code owns tiling,
- * hashes, dirty borders, portal topology and progressive publication.</p>
+ * hashes, dirty borders, portal topology and progressive publication. A prepared agent may be
+ * transferred to the game thread for following. The client clears that follower before submitting
+ * another geometry build, and closes all transferred agents before closing this session.</p>
  */
 public final class GroundNavigationSession implements AutoCloseable {
     private final BeyondTheStars sdk;
@@ -91,6 +96,9 @@ public final class GroundNavigationSession implements AutoCloseable {
     private NavigationEngine navigation() {
         if (navigation == null) {
             navigation = sdk.createNavigationEngine();
+            navigation
+                    .actions()
+                    .register(NavigationActionTarget.DOMAIN, NavigationDomains.GROUND, NavigationActionPolicy.DEFAULT);
         }
         return navigation;
     }

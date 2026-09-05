@@ -18,7 +18,6 @@ import fr.vriege.beyondthestar.platform.minecraft.fabric.player.FabricPlayerFram
 import fr.vriege.beyondthestar.platform.minecraft.fabric.render.FabricNavigationDebugRenderer;
 import fr.vriege.beyondthestar.platform.minecraft.movement.control.MovementControlModule;
 import fr.vriege.beyondthestar.platform.minecraft.navigation.bootstrap.NativeLibraryBootstrap;
-import fr.vriege.beyondthestar.platform.minecraft.navigation.config.MinecraftPlayerProfile;
 import fr.vriege.beyondthestar.platform.minecraft.navigation.config.RouteFollowerConfig;
 import fr.vriege.beyondthestar.platform.minecraft.navigation.following.NativeRouteFollower;
 import fr.vriege.beyondthestar.platform.minecraft.navigation.session.MinecraftNavigationModule;
@@ -164,11 +163,7 @@ public final class BeyondTheStarsMinecraftClient implements ClientModInitializer
         try {
             BeyondTheStars sdk = NativeLibraryBootstrap.load();
             LOGGER.info("Loaded BeyondTheStars native navigation {} from {}", sdk.version(), sdk.nativeLibrary());
-            NativeRouteFollower movement = new NativeRouteFollower(
-                    sdk,
-                    MinecraftPlayerProfile.standard(),
-                    MinecraftPlayerProfile.controller(settings.following()),
-                    RouteFollowerConfig.defaults());
+            NativeRouteFollower movement = new NativeRouteFollower(RouteFollowerConfig.defaults());
             return new NativeComponents(
                     sdk,
                     movement,

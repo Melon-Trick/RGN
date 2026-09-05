@@ -1,5 +1,23 @@
+import fr.vriege.beyondthestar.buildlogic.NativeLibraryJvmArgument
+
 plugins {
     `java-library`
+}
+
+tasks.named<Test>("test") {
+    useJUnitPlatform { excludeTags("native") }
+}
+
+tasks.register<Test>("nativeIntegrationTest") {
+    group = "verification"
+    description = "Exercises the Minecraft Engine follower against a real native library with simulated observations."
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags("native") }
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+    jvmArgumentProviders.add(objects.newInstance(NativeLibraryJvmArgument::class.java).apply {
+        getLibraryPath().set(providers.gradleProperty("nativeLibrary"))
+    })
 }
 
 dependencies {

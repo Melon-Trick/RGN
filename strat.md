@@ -159,7 +159,7 @@ bulk ; le binding Java ne reconstruit pas les objets point par point lorsque cel
 | Capacité publiquement documentée | BeyondTheStars actuel | Stratégie retenue |
 |---|---|---|
 | Ground quadtree + polymesh | polymesh, BV-tree, streaming Ground | mesurer BV-tree/quadtree puis garder l'index le plus compact et rapide |
-| courbes polynomiales lisses | trajectoire Volume et Ground continu certifié ; MotionPlan multi-spans/actions exposé C/Java ; simplification Minecraft transitoire | migrer le suivi et la présentation Minecraft, puis vérifier le naturel sur les scènes réelles |
+| courbes polynomiales lisses | trajectoire Volume et Ground continu certifié ; MotionPlan multi-spans/actions exposé C/Java ; suivi Minecraft raccordé à l'agent Engine | vérifier le naturel en jeu et compléter la présentation des courbes |
 | look-ahead temporel | look-ahead natif et hôte partiellement séparés | progression en longueur d'arc, anticipation mouvement/caméra configurables |
 | recherche asynchrone | disponible dans Engine | unifier build/query/repair dans le scheduler Engine |
 | hiérarchie grande distance | disponible, streaming encore à fiabiliser | portails stables, LOD superposés, réparation de suffixe |
@@ -1007,6 +1007,55 @@ Clang-tidy, perf, Valgrind, heaptrack et Hotspot ont été localisés dans WSL. 
 sources de Tracy, Bloaty, Samply, IWYU et Google Benchmark ne vaut pas validation de leur compilation,
 de leur intégration ni de leur utilisation effective. Le passage à une stratégie optimisée reste
 conditionné aux preuves fonctionnelles et aux mesures décrites plus haut.
+
+### Raccordement Minecraft au plan natif — 5 septembre 2026
+
+Le résultat de calcul transfère désormais l'agent Engine au suivi Minecraft, au lieu de le détruire
+puis de reconstruire une route Java. Le mode preview lit le plan sans l'avancer. L'annulation et les
+résultats abandonnés libèrent l'agent ; une génération d'opération distingue aussi les recalculs qui
+réutilisent le même identifiant de requête. Le follower est arrêté avant une nouvelle mutation de
+géométrie et avant la destruction de la session.
+
+Minecraft déclare la capacité Ground-link et son exécution externe. Il convertit les commandes
+natives en intentions consommées par les touches ordinaires du jeu. Pour une action choisie, il
+observe décollage et contact au sol près de l'arrivée ; sa tolérance verticale inclut la résolution
+du mesh, distincte de la hauteur de collision exacte. L'Engine garde les identités, délais et
+validation du corridor après acquittement. Il n'y a ni téléportation ni simulation physique ajoutée
+au client. Un saut à plat reste un saut : la classification des seules actions explicites ne doit
+pas assimiler un gap à un segment de marche.
+
+`MovementExecutionPlan`, son lissage/projection, `MinecraftRouteCompiler` et les anciens moniteurs
+locaux devenus inutilisés sont retirés avec leurs tests spécifiques à ce chemin abandonné. Les
+régressions de remplacement couvrent les actions explicites, le mauvais étage, la quantification
+verticale, le transfert de propriété et l'exécution via la vraie ABI. Le rejeu utilise le même
+mapping du MotionPlan que le client, sans reclasser tous les segments ordinaires.
+
+Le rapport `BTS-20260904-150823.822-3236-3` a révélé un refus natif supplémentaire : un provider
+streamé renvoyait deux snapshots couvrant `0..67` puis `67..211`, alors que le découpage exigeait
+un snapshot unique. Le kernel conserve maintenant chaque source séparément et crée une jonction
+sans action au waypoint partagé. Une lacune, un recouvrement ambigu ou une provenance de link
+incohérente reste un rejet. Travail O(cellules + liens + snapshots), stockage des descripteurs
+O(liens + snapshots), sans fusion ni copie des triangles. La régression native emploie volontairement
+la même référence de link dans deux sources différentes.
+
+Le rejeu réel trouve une route après affinage ; son premier essai sur la version grossière échoue
+encore. Le client possède déjà une relance bornée lorsque l'affinage reste en attente ; le rejeu
+actuel expose chaque tentative séparément. Ne pas présenter le succès du processus de rejeu comme
+un succès de navigation : lire son champ `succeeded`. Aucun facteur d'accélération n'est revendiqué
+en comparant ces tentatives, dont les chemins d'erreur incluent un diagnostic monolithique.
+
+Les observations des tests d'intégration sont simulées : elles ne prouvent pas la qualité physique,
+la fluidité caméra ou le taux de réussite en jeu. Restent également la migration physique des cinq
+packages, le budget mémoire global, les travaux Motion Volume/Surface et les mesures de performance
+du périmètre complet. La dette sémantique `SEM-001` est suivie dans [`debt.md`](debt.md).
+
+Validation du lot : **52/52 tests natifs**, Clang 22 sur le découpage modifié, Memcheck sans
+erreur ni fuite ; `check` Minecraft, compilation Fabric et deux tests d'intégration contre la
+DLL MSVC passent. Les tests unitaires d'actions couvrent également la hauteur rasterisée et les
+faux contacts d'arrivée. Preuves : `build/minecraft-streamed-motion-full-tests.log`,
+`build/minecraft-streamed-motion-tidy.log`, `build/minecraft-streamed-motion-valgrind.log`,
+`build/minecraft-streamed-motion-windows-final.log`, `build/minecraft-engine-following-release.log`
+et `build/minecraft-layout-fix-replay-2.log` (le premier résultat de navigation y reste négatif).
 
 ### Séquence produit
 

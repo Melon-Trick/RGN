@@ -4,9 +4,12 @@ import fr.vriege.beyondthestar.BeyondTheStars;
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.TriangleMesh;
 import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgent;
 import fr.vriege.beyondthestar.navigation.engine.NavigationRegion;
+import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionPolicy;
+import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionTarget;
 import fr.vriege.beyondthestar.navigation.ground.GroundDebugLink;
 import fr.vriege.beyondthestar.navigation.ground.GroundDebugPolygon;
 import fr.vriege.beyondthestar.navigation.ground.GroundDebugSnapshot;
@@ -14,10 +17,11 @@ import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationInfo;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
+import fr.vriege.beyondthestar.navigation.trajectory.MotionPlan;
 import fr.vriege.beyondthestar.platform.minecraft.contract.capture.WorldGeometry;
 import fr.vriege.beyondthestar.platform.minecraft.diagnostics.model.NavigationReplayCase;
 import fr.vriege.beyondthestar.platform.minecraft.navigation.config.MinecraftNavigationProfile;
-import fr.vriege.beyondthestar.platform.minecraft.navigation.following.MinecraftRouteCompiler;
+import fr.vriege.beyondthestar.platform.minecraft.navigation.following.MinecraftMotionPlanMapper;
 import fr.vriege.beyondthestar.platform.minecraft.navigation.session.GroundNavigationSession;
 import fr.vriege.beyondthestar.platform.minecraft.world.coordinate.MinecraftNavigationCoordinates;
 import java.util.ArrayList;
@@ -68,14 +72,14 @@ public final class NavigationReplayRunner {
                 try (NavigationEngineAgent agent = prepared.navigation()
                         .createAgent(
                                 MinecraftNavigationProfile.agent(config, replayCase.settings()),
-                                MovementControllerConfig.defaults())) {
+                                MinecraftNavigationProfile.controller(
+                                        replayCase.settings().following()))) {
                     agent.navigate(MinecraftNavigationProfile.query(
                             replayCase.playerFrame(), geometry, config, replayCase.settings()));
-                    try (NavigationPath path = agent.route()) {
-                        MinecraftRouteCompiler.CompiledRoute compiled = MinecraftRouteCompiler.compile(
-                                path,
-                                config.agentRadius(),
-                                replayCase.playerFrame().movementCapabilities());
+                    try (NavigationPath path = agent.route();
+                            MotionPlan plan = agent.motionPlan()) {
+                        var segments = MinecraftMotionPlanMapper.segments(
+                                plan, replayCase.playerFrame().movementCapabilities());
                         return new NavigationReplayResult(
                                 true,
                                 "SUCCESS",
@@ -84,7 +88,7 @@ public final class NavigationReplayRunner {
                                 info.polygonCount(),
                                 info.generatedLinkCount(),
                                 path.pointCount(),
-                                compiled.executionPlan().segments().size(),
+                                segments.size(),
                                 prepared.cacheHit(),
                                 buildMilliseconds,
                                 elapsedMilliseconds(queryStarted));
@@ -113,6 +117,8 @@ public final class NavigationReplayRunner {
         float[] triangles = MinecraftNavigationCoordinates.toNavigationTriangleSoup(geometry.triangles());
         Bounds3 bounds = new Bounds3(nativePoint(geometry.minimum()), nativePoint(geometry.maximum()));
         try (NavigationEngine engine = sdk.createNavigationEngine()) {
+            engine.actions()
+                    .register(NavigationActionTarget.DOMAIN, NavigationDomains.GROUND, NavigationActionPolicy.DEFAULT);
             NavigationRegion region = engine.geometry().ground(new TriangleMesh(triangles), bounds, config);
             try {
                 try (NavigationEngineAgent agent = engine.createAgent(

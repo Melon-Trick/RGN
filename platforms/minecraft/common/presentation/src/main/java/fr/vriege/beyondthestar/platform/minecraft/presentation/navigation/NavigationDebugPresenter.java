@@ -440,6 +440,10 @@ public final class NavigationDebugPresenter implements PlatformModule {
     }
 
     private String guidanceLabel() {
+        if (!guidance.projectionKnown()) {
+            return guidance.mode() + " · segment " + guidance.segmentIndex() + " · native point "
+                    + guidance.pathPointIndex();
+        }
         return String.format(
                 Locale.ROOT,
                 "%s · segment %d · native point %d · cross-track %.2f",
@@ -489,14 +493,26 @@ public final class NavigationDebugPresenter implements PlatformModule {
         int crossTrackColor = guidance.corridorExceeded() ? CROSS_TRACK_FAILURE_COLOR : ROUTE_PROJECTION_COLOR;
         scene.marker(guidance.nativeTarget(), NATIVE_TARGET_COLOR, 0.16F, 2.0F, WorldRenderDepth.ALWAYS_ON_TOP)
                 .marker(guidance.executionTarget(), EXECUTION_TARGET_COLOR, 0.22F, 2.5F, WorldRenderDepth.ALWAYS_ON_TOP)
-                .marker(guidance.routeProjection(), ROUTE_PROJECTION_COLOR, 0.14F, 2.0F, WorldRenderDepth.ALWAYS_ON_TOP)
-                .line(playerPosition, guidance.routeProjection(), crossTrackColor, 2.0F, WorldRenderDepth.ALWAYS_ON_TOP)
                 .arrow(
                         playerPosition,
                         guidance.executionTarget(),
                         EXECUTION_TARGET_COLOR,
                         2.5F,
                         WorldRenderDepth.ALWAYS_ON_TOP);
+        if (guidance.projectionKnown()) {
+            scene.marker(
+                            guidance.routeProjection(),
+                            ROUTE_PROJECTION_COLOR,
+                            0.14F,
+                            2.0F,
+                            WorldRenderDepth.ALWAYS_ON_TOP)
+                    .line(
+                            playerPosition,
+                            guidance.routeProjection(),
+                            crossTrackColor,
+                            2.0F,
+                            WorldRenderDepth.ALWAYS_ON_TOP);
+        }
     }
 
     private String projectionLabel() {

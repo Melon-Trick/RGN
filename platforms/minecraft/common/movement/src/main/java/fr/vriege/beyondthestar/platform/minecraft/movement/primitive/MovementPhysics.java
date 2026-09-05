@@ -2,21 +2,19 @@ package fr.vriege.beyondthestar.platform.minecraft.movement.primitive;
 
 import fr.vriege.beyondthestar.platform.minecraft.contract.movement.PlayerMovementCapabilities;
 
-/** Host-physics limits used to compile geometric route edges into executable primitives. */
+/** Live host-physics limits supplied to native building and selected-action execution. */
 public record MovementPhysics(
         double maximumStepHeight,
         double maximumJumpRise,
         double maximumJumpDistance,
         double maximumFallDistance,
-        double verticalTolerance,
-        double corridorTolerance) {
+        double verticalTolerance) {
     public MovementPhysics {
         requireNonnegative(maximumStepHeight, "maximumStepHeight");
         requireNonnegative(maximumJumpRise, "maximumJumpRise");
         requireNonnegative(maximumJumpDistance, "maximumJumpDistance");
         requireNonnegative(maximumFallDistance, "maximumFallDistance");
         requireNonnegative(verticalTolerance, "verticalTolerance");
-        requireNonnegative(corridorTolerance, "corridorTolerance");
         if (maximumJumpRise < maximumStepHeight) {
             throw new IllegalArgumentException("maximumJumpRise must cover maximumStepHeight");
         }
@@ -33,7 +31,7 @@ public record MovementPhysics(
                 capabilities.stepHeight(), simulatedJumpRise(capabilities.jumpVelocity(), capabilities.gravity()));
         double jumpDistance = capabilities.movementSpeed() * 42.0;
         return new MovementPhysics(
-                capabilities.stepHeight(), jumpRise, jumpDistance, capabilities.safeFallDistance(), 0.08, 0.65);
+                capabilities.stepHeight(), jumpRise, jumpDistance, capabilities.safeFallDistance(), 0.08);
     }
 
     private static double simulatedJumpRise(double initialVelocity, double gravity) {

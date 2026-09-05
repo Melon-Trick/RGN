@@ -1,21 +1,17 @@
 package fr.vriege.beyondthestar.platform.minecraft.navigation.following;
 
-import fr.vriege.beyondthestar.BeyondTheStars;
 import fr.vriege.beyondthestar.geometry.Vec3;
-import fr.vriege.beyondthestar.navigation.AgentProfile;
+import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgent;
+import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgentState;
+import fr.vriege.beyondthestar.navigation.engine.NavigationEngineFrame;
+import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionOutcome;
+import fr.vriege.beyondthestar.navigation.engine.actions.PendingNavigationAction;
 import fr.vriege.beyondthestar.navigation.movement.MovementCommand;
-import fr.vriege.beyondthestar.navigation.movement.MovementController;
-import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementProgressStatus;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
-import fr.vriege.beyondthestar.navigation.query.NavigationPath;
-import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConfig;
-import fr.vriege.beyondthestar.navigation.world.NavigationVolume;
 import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementGuidance;
 import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementIntent;
-import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementPlanSegment;
-import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementRoutePoint;
-import fr.vriege.beyondthestar.platform.minecraft.contract.movement.PlayerMovementCapabilities;
+import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementMode;
 import fr.vriege.beyondthestar.platform.minecraft.contract.navigation.NavigationBlockageCause;
 import fr.vriege.beyondthestar.platform.minecraft.contract.player.PlayerFrame;
 import fr.vriege.beyondthestar.platform.minecraft.contract.world.WorldVector;
@@ -26,134 +22,78 @@ import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationBlo
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationCompletedEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.navigation.NavigationFailureEvent;
 import fr.vriege.beyondthestar.platform.minecraft.event.player.PlayerFrameEvent;
-import fr.vriege.beyondthestar.platform.minecraft.movement.primitive.MovementContext;
-import fr.vriege.beyondthestar.platform.minecraft.movement.primitive.MovementExecutionPlan;
 import fr.vriege.beyondthestar.platform.minecraft.movement.primitive.MovementPhysics;
-import fr.vriege.beyondthestar.platform.minecraft.movement.primitive.MovementPrimitiveRegistry;
 import fr.vriege.beyondthestar.platform.minecraft.navigation.config.RouteFollowerConfig;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.EventRouter;
 import fr.vriege.beyondthestar.platform.minecraft.runtime.PlatformModule;
 import fr.vriege.beyondthestar.platform.minecraft.world.coordinate.MinecraftNavigationCoordinates;
 import fr.vriege.beyondthestar.platform.minecraft.world.coordinate.NavigationVector;
-import java.util.List;
 import java.util.Objects;
 
+/**
+ * Game-thread adapter for the persistent Engine agent. Native owns the MotionPlan, look-ahead,
+ * progress and action lifecycle. Minecraft applies intents through its ordinary input keys.
+ * Planning results transfer exclusive agent ownership here; clear/close cancels and releases it.
+ */
 public final class NativeRouteFollower implements PlatformModule, AutoCloseable {
     private static final int PRIORITY = 200;
-
-    private final MovementController controller;
-    private final AgentProfile agent;
     private final RouteFollowerConfig config;
-    private final CorridorDeviationMonitor corridorDeviation;
-    private final MovementPrimitiveRegistry primitiveRegistry;
-    private final MovementContext movementContext;
-    private final JumpCommandLatch jumpLatch = new JumpCommandLatch();
+    private NavigationEngineAgent agent;
+    private float maximumSpeed;
+    private double landingRadius;
+    private double verticalResolution;
     private PlayerFrame previousFrame;
-    private MovementExecutionPlan executionPlan;
-    private boolean routeAssigned;
     private boolean stopPending;
     private long routeRequestId;
+    private PendingNavigationAction pendingAction;
+    private GroundLinkExecution actionExecution;
+    private boolean actionAcknowledged;
 
-    public NativeRouteFollower(
-            BeyondTheStars sdk,
-            AgentProfile agent,
-            MovementControllerConfig controllerConfig,
-            RouteFollowerConfig config) {
-        this(
-                sdk,
-                agent,
-                controllerConfig,
-                config,
-                MovementPrimitiveRegistry.vanillaGround(),
-                new MovementContext(MovementPhysics.vanillaPlayer()));
-    }
-
-    public NativeRouteFollower(
-            BeyondTheStars sdk,
-            AgentProfile agent,
-            MovementControllerConfig controllerConfig,
-            RouteFollowerConfig config,
-            MovementPrimitiveRegistry primitiveRegistry,
-            MovementContext movementContext) {
-        Objects.requireNonNull(sdk, "sdk");
-        this.agent = Objects.requireNonNull(agent, "agent");
+    public NativeRouteFollower(RouteFollowerConfig config) {
         this.config = Objects.requireNonNull(config, "config");
-        this.primitiveRegistry = Objects.requireNonNull(primitiveRegistry, "primitiveRegistry");
-        this.movementContext = Objects.requireNonNull(movementContext, "movementContext");
-        corridorDeviation = new CorridorDeviationMonitor(config.corridorExitTimeoutSeconds());
-        controller = sdk.createMovementController(agent, Objects.requireNonNull(controllerConfig, "controllerConfig"));
     }
 
-    public void setPath(NavigationPath path) {
-        setPath(path, 0L);
-    }
-
-    public void setPath(NavigationPath path, long requestId) {
-        if (requestId < 0L) {
-            throw new IllegalArgumentException("requestId must not be negative");
-        }
-        controller.setPath(path);
-        executionPlan = null;
-        routeRequestId = requestId;
-        routeAssigned = true;
-        stopPending = false;
-        corridorDeviation.reset();
-        jumpLatch.reset();
-    }
-
-    public List<MovementPlanSegment> setPath(NavigationPath path, long requestId, List<MovementRoutePoint> route) {
-        return setPath(path, requestId, route, movementContext.physics());
-    }
-
-    public List<MovementPlanSegment> setPath(
-            NavigationPath path,
+    /** Takes ownership of a prepared agent; its Engine must remain alive until clear(). */
+    public void follow(
+            NavigationEngineAgent preparedAgent,
             long requestId,
-            List<MovementRoutePoint> route,
-            PlayerMovementCapabilities capabilities) {
-        Objects.requireNonNull(capabilities, "capabilities");
-        return setPath(path, requestId, route, MovementPhysics.from(capabilities));
-    }
-
-    private List<MovementPlanSegment> setPath(
-            NavigationPath path, long requestId, List<MovementRoutePoint> route, MovementPhysics physics) {
-        if (requestId < 0L) {
-            throw new IllegalArgumentException("requestId must not be negative");
+            float speed,
+            double arrivalRadius,
+            double rasterHeight) {
+        Objects.requireNonNull(preparedAgent, "preparedAgent");
+        if (requestId < 0
+                || !Float.isFinite(speed)
+                || speed <= 0
+                || !Double.isFinite(arrivalRadius)
+                || arrivalRadius <= 0
+                || !Double.isFinite(rasterHeight)
+                || rasterHeight <= 0) {
+            throw new IllegalArgumentException("invalid host following parameters");
         }
-        if (route.size() < 2) {
-            setPath(path, requestId);
-            return List.of();
-        }
-        MovementExecutionPlan compiled =
-                MovementExecutionPlan.compileRoute(route, primitiveRegistry, new MovementContext(physics));
-        controller.setPath(path);
-        executionPlan = compiled;
+        clear();
+        agent = preparedAgent;
         routeRequestId = requestId;
-        routeAssigned = true;
+        maximumSpeed = speed;
+        landingRadius = arrivalRadius;
+        verticalResolution = rasterHeight;
         stopPending = false;
-        corridorDeviation.reset();
-        jumpLatch.reset();
-        return compiled.segments();
-    }
-
-    public void setTrajectory(NavigationPath path, NavigationVolume volume, TrajectoryConfig trajectoryConfig) {
-        controller.setTrajectory(path, volume, trajectoryConfig);
-        executionPlan = null;
-        routeRequestId = 0L;
-        routeAssigned = true;
-        stopPending = false;
-        corridorDeviation.reset();
-        jumpLatch.reset();
     }
 
     public void clear() {
-        stopPending = routeAssigned;
-        controller.clear();
-        executionPlan = null;
-        routeAssigned = false;
-        routeRequestId = 0L;
+        stopPending |= agent != null;
+        if (agent != null) {
+            agent.close();
+            agent = null;
+        }
+        routeRequestId = 0;
         previousFrame = null;
-        corridorDeviation.reset();
-        jumpLatch.reset();
+        resetAction();
+    }
+
+    private void resetAction() {
+        pendingAction = null;
+        actionExecution = null;
+        actionAcknowledged = false;
     }
 
     @Override
@@ -163,7 +103,7 @@ public final class NativeRouteFollower implements PlatformModule, AutoCloseable 
 
     private void onFrame(PlayerFrameEvent event, EventPublisher publisher) {
         PlayerFrame frame = event.frame();
-        if (!routeAssigned) {
+        if (agent == null) {
             if (stopPending) {
                 publisher.publish(new MovementIntentEvent(event.sequence(), MovementIntent.idle()));
                 stopPending = false;
@@ -171,78 +111,94 @@ public final class NativeRouteFollower implements PlatformModule, AutoCloseable 
             previousFrame = frame;
             return;
         }
-
         try {
-            MovementCommand command = controller.update(toMovementState(frame), frame.deltaSeconds());
-            MovementExecutionPlan.Guidance guidance =
-                    command.valid() && !command.reachedPathEnd() && executionPlan != null
-                            ? executionPlan.guide(frame.position())
-                            : null;
-            MovementIntent intent = command.valid() && !command.reachedPathEnd()
-                    ? toIntent(command, frame, guidance)
-                    : MovementIntent.idle();
-            publisher.publish(new MovementIntentEvent(event.sequence(), intent));
-            if (guidance != null) {
-                publisher.publish(new MovementGuidanceEvent(event.sequence(), toGuidance(command, guidance)));
-            }
-            if (command.reachedPathEnd()) {
-                controller.clear();
-                executionPlan = null;
-                routeAssigned = false;
-                routeRequestId = 0L;
-                corridorDeviation.reset();
-                jumpLatch.reset();
+            NavigationEngineFrame nativeFrame = agent.update(toMovementState(frame), frame.deltaSeconds());
+            if (nativeFrame.state() == NavigationEngineAgentState.SUCCEEDED) {
+                clear();
+                publisher.publish(new MovementIntentEvent(event.sequence(), MovementIntent.idle()));
                 publisher.publish(new NavigationCompletedEvent(event.sequence()));
-            } else {
-                boolean leftCorridor = corridorDeviation.observe(
-                        guidance != null && guidance.corridorExceeded(), frame.deltaSeconds());
-                boolean stoppedProgress = command.valid()
-                        && intent.active()
-                        && controller.progress().status() == MovementProgressStatus.STALLED;
-                if (leftCorridor || stoppedProgress) {
-                    block(
-                            event,
-                            publisher,
-                            frame,
-                            command,
-                            leftCorridor ? NavigationBlockageCause.LEFT_CORRIDOR : NavigationBlockageCause.NO_PROGRESS);
+                return;
+            }
+            if (nativeFrame.state() == NavigationEngineAgentState.FAILED
+                    || nativeFrame.state() == NavigationEngineAgentState.CANCELLED) {
+                throw new IllegalStateException("native navigation " + nativeFrame.state() + " at segment "
+                        + nativeFrame.segmentIndex() + " (" + nativeFrame.pathStatus() + ")");
+            }
+            MovementCommand command = nativeFrame.movement();
+            MovementIntent intent;
+            WorldVector executionTarget = point(command.target());
+            MovementMode mode = MovementMode.WALK;
+            if (nativeFrame.traversingTransition()) {
+                if (pendingAction == null) {
+                    pendingAction = agent.pendingAction()
+                            .orElseThrow(
+                                    () -> new IllegalStateException("native traversal has no external action request"));
+                    actionExecution = new GroundLinkExecution(
+                            pendingAction.traversal(),
+                            MovementPhysics.from(frame.movementCapabilities()),
+                            landingRadius,
+                            verticalResolution);
                 }
+                GroundLinkExecution.Observation action = actionExecution.observe(frame);
+                executionTarget = action.target();
+                mode = action.mode();
+                if (action.landed() && !actionAcknowledged) {
+                    agent.completeAction(pendingAction, NavigationActionOutcome.SUCCEEDED);
+                    actionAcknowledged = true;
+                }
+                // The acknowledgement is consumed by the NEXT update with its fresh host observation.
+                intent = actionAcknowledged
+                        ? MovementIntent.idle()
+                        : new MovementIntent(
+                                action.direction(),
+                                action.target().subtract(frame.position()).normalized(),
+                                1.0F,
+                                action.jump(),
+                                true,
+                                false,
+                                true);
+            } else {
+                resetAction();
+                intent = ordinaryIntent(command, frame);
+            }
+            publisher.publish(new MovementIntentEvent(event.sequence(), intent));
+            if (command.valid() || nativeFrame.traversingTransition()) {
+                publisher.publish(new MovementGuidanceEvent(
+                        event.sequence(),
+                        new MovementGuidance(
+                                command.valid() ? point(command.target()) : executionTarget,
+                                executionTarget,
+                                WorldVector.ZERO,
+                                0.0,
+                                nativeFrame.traversingTransition()
+                                        ? pendingAction.traversal().pathPointIndex()
+                                        : command.pathPointIndex(),
+                                Math.toIntExact(nativeFrame.segmentIndex()),
+                                mode,
+                                intent.jump(),
+                                false,
+                                false)));
+            }
+            if (!nativeFrame.traversingTransition()
+                    && nativeFrame.progress().status() == MovementProgressStatus.STALLED) {
+                long blockedRequest = routeRequestId;
+                clear();
+                publisher.publish(new MovementIntentEvent(event.sequence(), MovementIntent.idle()));
+                publisher.publish(new NavigationBlockedEvent(
+                        event.sequence(),
+                        blockedRequest,
+                        frame.position(),
+                        command.remainingDistance(),
+                        command.pathPointIndex(),
+                        NavigationBlockageCause.NO_PROGRESS));
             }
         } catch (RuntimeException failure) {
-            controller.clear();
-            executionPlan = null;
-            routeAssigned = false;
-            routeRequestId = 0L;
-            corridorDeviation.reset();
-            jumpLatch.reset();
+            clear();
             publisher.publish(NavigationFailureEvent.fromThrowable(event.sequence(), "movement-update", failure));
             publisher.publish(new MovementIntentEvent(event.sequence(), MovementIntent.idle()));
         } finally {
             previousFrame = frame;
         }
-    }
-
-    private void block(
-            PlayerFrameEvent event,
-            EventPublisher publisher,
-            PlayerFrame frame,
-            MovementCommand command,
-            NavigationBlockageCause cause) {
-        controller.clear();
-        executionPlan = null;
-        routeAssigned = false;
-        long blockedRequestId = routeRequestId;
-        routeRequestId = 0L;
-        publisher.publish(new MovementIntentEvent(event.sequence(), MovementIntent.idle()));
-        publisher.publish(new NavigationBlockedEvent(
-                event.sequence(),
-                blockedRequestId,
-                frame.position(),
-                command.remainingDistance(),
-                command.pathPointIndex(),
-                cause));
-        corridorDeviation.reset();
-        jumpLatch.reset();
     }
 
     private MovementState toMovementState(PlayerFrame frame) {
@@ -261,73 +217,28 @@ public final class NativeRouteFollower implements PlatformModule, AutoCloseable 
                 new Vec3(0.0F, 0.0F, 1.0F));
     }
 
-    private MovementIntent toIntent(
-            MovementCommand command, PlayerFrame frame, MovementExecutionPlan.Guidance guidance) {
-        WorldVector direction;
-        float maximumSpeed = agent.maximumSpeed();
-        float primitiveMultiplier =
-                guidance == null ? 1.0F : guidance.evaluation().speedMultiplier();
-        float speed =
-                MovementActuationPolicy.normalizedSpeed(command.desiredSpeed(), maximumSpeed, primitiveMultiplier);
-        boolean jump;
-        boolean crouch;
-        if (guidance != null) {
-            direction = guidance.target().subtract(frame.position()).normalizedHorizontal();
-            boolean jumpRequested = MovementActuationPolicy.requestsJump(
-                    guidance.evaluation(), frame.onGround(), frame.horizontalCollision());
-            jump = jumpLatch.update(jumpRequested, frame.onGround(), frame.deltaSeconds());
-            crouch = guidance.evaluation().crouch();
-        } else {
-            NavigationVector navigationDirection = new NavigationVector(
-                    command.desiredDirection().x(),
-                    command.desiredDirection().y(),
-                    command.desiredDirection().z());
-            direction = MinecraftNavigationCoordinates.toMinecraft(navigationDirection)
-                    .normalizedHorizontal();
-            jump = jumpLatch.update(false, frame.onGround(), frame.deltaSeconds());
-            crouch = false;
+    private MovementIntent ordinaryIntent(MovementCommand command, PlayerFrame frame) {
+        if (!command.valid() || command.reachedPathEnd()) {
+            return MovementIntent.idle();
         }
-        WorldVector cameraDirection = cameraDirection(command, frame, guidance);
-        boolean active = speed > 0.0F && (!direction.equals(WorldVector.ZERO) || jump || crouch);
+        WorldVector direction = point(command.desiredDirection()).normalizedHorizontal();
+        WorldVector camera = point(command.target()).subtract(frame.position()).normalized();
+        if (camera.equals(WorldVector.ZERO)) {
+            camera = point(command.desiredForward()).normalized();
+        }
+        float speed = MovementActuationPolicy.normalizedSpeed(command.desiredSpeed(), maximumSpeed, 1.0F);
         return new MovementIntent(
-                direction, cameraDirection, speed, jump, speed >= config.sprintThreshold(), crouch, active);
+                direction,
+                camera,
+                speed,
+                false,
+                speed >= config.sprintThreshold(),
+                false,
+                speed > 0 && !direction.equals(WorldVector.ZERO));
     }
 
-    private static WorldVector cameraDirection(
-            MovementCommand command, PlayerFrame frame, MovementExecutionPlan.Guidance guidance) {
-        WorldVector lookAheadTarget = MinecraftNavigationCoordinates.toMinecraft(new NavigationVector(
-                command.target().x(), command.target().y(), command.target().z()));
-        WorldVector towardLookAhead = lookAheadTarget.subtract(frame.position()).normalized();
-        if (!towardLookAhead.equals(WorldVector.ZERO)) {
-            return towardLookAhead;
-        }
-        if (guidance != null) {
-            WorldVector towardExecutionTarget =
-                    guidance.target().subtract(frame.position()).normalized();
-            if (!towardExecutionTarget.equals(WorldVector.ZERO)) {
-                return towardExecutionTarget;
-            }
-        }
-        NavigationVector navigationFacing = new NavigationVector(
-                command.desiredForward().x(),
-                command.desiredForward().y(),
-                command.desiredForward().z());
-        return MinecraftNavigationCoordinates.toMinecraft(navigationFacing).normalized();
-    }
-
-    private static MovementGuidance toGuidance(MovementCommand command, MovementExecutionPlan.Guidance guidance) {
-        NavigationVector target = new NavigationVector(
-                command.target().x(), command.target().y(), command.target().z());
-        return new MovementGuidance(
-                MinecraftNavigationCoordinates.toMinecraft(target),
-                guidance.target(),
-                guidance.projection(),
-                guidance.crossTrackError(),
-                command.pathPointIndex(),
-                guidance.segmentIndex(),
-                guidance.evaluation().mode(),
-                guidance.evaluation().jump(),
-                guidance.corridorExceeded());
+    private static WorldVector point(Vec3 value) {
+        return new WorldVector(value.x(), value.z(), value.y());
     }
 
     private static Vec3 toVec3(WorldVector minecraft) {
@@ -337,6 +248,6 @@ public final class NativeRouteFollower implements PlatformModule, AutoCloseable 
 
     @Override
     public void close() {
-        controller.close();
+        clear();
     }
 }

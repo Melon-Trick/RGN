@@ -1,9 +1,11 @@
 package fr.vriege.beyondthestar.platform.minecraft.navigation.config;
 
 import fr.vriege.beyondthestar.navigation.AgentProfile;
+import fr.vriege.beyondthestar.navigation.NavigationActions;
 import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundRegionPartitioning;
+import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.platform.minecraft.contract.capture.WorldGeometry;
 import fr.vriege.beyondthestar.platform.minecraft.contract.config.MinecraftNavigationSettings;
@@ -16,6 +18,12 @@ import java.util.List;
 /** Maps the live Minecraft player envelope and physics onto native navigation profiles. */
 public final class MinecraftNavigationProfile {
     private MinecraftNavigationProfile() {}
+
+    /** Uses the same configured native following tolerances in live sessions and replays. */
+    public static MovementControllerConfig controller(MinecraftNavigationSettings.Following settings) {
+        return new MovementControllerConfig(
+                settings.waypointTolerance(), settings.lookAheadDistance(), settings.slowdownDistance());
+    }
 
     public static GroundNavigationConfig ground(PlayerFrame frame) {
         return ground(frame, MinecraftNavigationSettings.defaults());
@@ -60,7 +68,7 @@ public final class MinecraftNavigationProfile {
         MinecraftNavigationSettings.Agent agent = settings.agent();
         return new AgentProfile(
                 List.of(NavigationDomains.GROUND),
-                List.of(),
+                List.of(NavigationActions.GROUND_LINK),
                 config.agentRadius(),
                 config.agentHeight(),
                 agent.maximumSpeed(),
