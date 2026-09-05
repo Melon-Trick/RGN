@@ -3,8 +3,8 @@
 #include <beyond_the_stars/navigation/pathfinding/search/hierarchy_corridor.h>
 #include <beyond_the_stars/navigation/pathfinding/search/path_query.h>
 #include <beyond_the_stars/navigation/pathfinding/search/search_cost.h>
-#include <beyond_the_stars/navigation/spatial/spatial_math.h>
 #include <beyond_the_stars/navigation/volume/volume.h>
+#include <beyond_the_stars/world/spatial/spatial_math.h>
 
 #include <algorithm>
 #include <array>

@@ -2,8 +2,21 @@
 
 The target five-package pipeline and the migration rules for high-quality routes are specified in
 [`strat.md`](../strat.md). The compiled modules below are
-the current physical dependency graph; they will converge toward those five ownership boundaries
+the current compilation dependency graph; they will converge toward those five ownership boundaries
 without a flag-day rewrite.
+
+### Physical migration status
+
+Geometry ingestion and spatial primitives now live in `world/geometry` and `world/spatial`, across
+public headers, private headers and implementation files. These packages remain compiled by
+`bts_world`; their algorithm and C ABI contracts are unchanged. C++ consumers must use the new
+include paths: the old paths have no forwarding headers. Other packages still use the transitional
+`navigation/*` layout. This first boundary migration does not complete the five-pipeline migration.
+
+The `beyond-the-stars.package-ownership` CTest runs positive and negative configurations through
+the production validator. The standalone `native/tests/cmake/world_sdk_consumer` project exercises
+the installed public geometry/spatial API: configure it with `CMAKE_PREFIX_PATH` pointing to a fresh
+SDK installation, build it and run its CTest. It deliberately has no repository include directories.
 
 The native library is a modular monolith: consumers link one product, while implementation
 boundaries remain independently compiled and mechanically enforced. The architecture is declared
@@ -37,8 +50,10 @@ provider rather than importing hierarchy internals.
 
 ## Boundary rules
 
-- Every first-level namespace below `include`, `internal` and `src/navigation` has exactly one
-  owner. Adding an unowned package fails CMake configuration.
+- Every physical package below `include/beyond_the_stars`, `internal/beyond_the_stars` and `src`
+  resolves to an explicit module owner. Ownership uses complete relative package paths and their
+  nearest declared ancestor, not a hardcoded `navigation/*` prefix. Adding an unowned package fails
+  CMake configuration; the two public navigation umbrella headers are exact exceptions.
 - Every direct native include must target the same module or a declared lower module.
 - The declared dependency graph must remain acyclic.
 - Object targets link their declared dependencies, so the IDE, analyzer and build graph agree.
@@ -71,11 +86,12 @@ The language boundary does not move navigation policy out of the kernel:
 | Native kernel | world-independent navigation algorithms, routes, trajectories, movement-controller state, generic progress/stall classification and recovery diagnostics | host controls, camera, rendering or Minecraft block semantics |
 | C ABI | versioned plain-data transport, opaque handles, explicit lifetimes and error reporting | navigation decisions or duplicated state machines |
 | Java binding | typed marshalling, native resource ownership and immutable facade values | pathfinding/following policy or host-specific behavior |
-| Minecraft common modules | conversion to Minecraft-neutral contracts, executable movement primitives and checks that depend on Minecraft physics | generic route search or generic progress classification |
+| Minecraft common modules | world/physics conversion, native-agent ownership handoff, physical action acknowledgements and movement intents | generic route search, route rewriting or generic progress classification |
 | Fabric adapter | block/world capture, event hookup, key actuation, camera and rendering backends, composition root | reusable navigation policy |
 
 For example, failure to advance along a native route is detected by `NavigationProgressMonitor` in
-the kernel and exposed unchanged through the C ABI and Java binding. Leaving the corridor produced
-from Minecraft walk, jump and fall primitives remains a Minecraft responsibility because it depends
-on the host collision model. Both checks are debounced, but they measure different facts and must not
-be merged or independently reimplemented across layers.
+the kernel and exposed unchanged through the C ABI and Java binding. Minecraft now follows the
+prepared Engine agent directly rather than compiling another corridor and owning another generic
+movement controller. Its Ground action executor observes real takeoff and landing and requests
+Minecraft keys; the native action system owns timeout and validates the completion against fresh
+agent state. Headless action tests do not establish in-game physics or camera quality.

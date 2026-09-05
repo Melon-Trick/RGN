@@ -1,6 +1,6 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/geometry/geometry_provider.h>
+#include <beyond_the_stars/world/geometry/geometry_provider.h>
 
 #include <utility>
 #include <vector>

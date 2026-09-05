@@ -1,7 +1,7 @@
-#include <beyond_the_stars/navigation/geometry/triangle_soup.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_stream_build.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_stream_partition.h>
+#include <beyond_the_stars/world/geometry/triangle_soup.h>
 
 #include <cstddef>
 #include <exception>

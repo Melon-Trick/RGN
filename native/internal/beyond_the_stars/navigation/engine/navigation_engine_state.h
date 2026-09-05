@@ -3,11 +3,11 @@
 #include <beyond_the_stars/navigation/engine/managed_navigation_provider.h>
 #include <beyond_the_stars/navigation/engine/navigation_engine_scheduler.h>
 #include <beyond_the_stars/navigation/engine/navigation_engine_settings.h>
-#include <beyond_the_stars/navigation/geometry/triangle_soup.h>
 #include <beyond_the_stars/navigation/registry/slot_registry.h>
 #include <beyond_the_stars/navigation/runtime/destination_queue.h>
 #include <beyond_the_stars/navigation/runtime/navigation_dynamic_occlusion.h>
 #include <beyond_the_stars/navigation/runtime/navigation_service.h>
+#include <beyond_the_stars/world/geometry/triangle_soup.h>
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     #include <beyond_the_stars/navigation/ground/ground_navigation_stream.h>

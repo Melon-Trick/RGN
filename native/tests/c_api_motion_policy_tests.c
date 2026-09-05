@@ -6,6 +6,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "c_api_test_buffer.h"
+
 static int accepts(const BtsMovementControllerSettings* settings, int expected) {
     BtsNavigationAgentProfile agent = BTS_NAVIGATION_AGENT_PROFILE_INIT;
     BtsMovementController* controller = NULL;
@@ -50,17 +52,12 @@ int main(void) {
 
     // A genuinely shorter allocation catches accidental reads of the omitted tail under Memcheck.
     const size_t prefix_size = offsetof(BtsMovementControllerSettings, motion_plan);
-    BtsMovementControllerSettings* legacy = malloc(prefix_size);
+    settings = defaults;
+    settings.struct_size = (uint32_t)prefix_size;
+    BtsMovementControllerSettings* legacy =
+        bts_test_copy_prefix(&settings, sizeof(settings), prefix_size);
     if (!legacy)
         return EXIT_FAILURE;
-    legacy->struct_size = (uint32_t)prefix_size;
-    legacy->struct_version = defaults.struct_version;
-    legacy->waypoint_tolerance = defaults.waypoint_tolerance;
-    legacy->look_ahead_distance = defaults.look_ahead_distance;
-    legacy->slowdown_distance = defaults.slowdown_distance;
-    legacy->minimum_progress_distance = defaults.minimum_progress_distance;
-    legacy->stall_timeout_seconds = defaults.stall_timeout_seconds;
-    legacy->maximum_progress_sample_seconds = defaults.maximum_progress_sample_seconds;
     ok &= accepts(legacy, 1);
     free(legacy);
 

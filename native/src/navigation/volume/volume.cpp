@@ -1,12 +1,12 @@
 #include <beyond_the_stars/navigation/clearance/volume_clearance_field.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/geometry/voxel_grid_geometry.h>
 #include <beyond_the_stars/navigation/persistence/volume_archive_codec.h>
 #include <beyond_the_stars/navigation/query/volume_reachability.h>
 #include <beyond_the_stars/navigation/query/volume_traversal_query.h>
 #include <beyond_the_stars/navigation/volume/volume.h>
 #include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 #include <beyond_the_stars/navigation/volume/volume_mutation.h>
+#include <beyond_the_stars/world/geometry/voxel_grid_geometry.h>
 // NOLINTNEXTLINE(misc-include-cleaner): completes the private Volume::State used below.
 #include <beyond_the_stars/navigation/volume/volume_state.h>
 

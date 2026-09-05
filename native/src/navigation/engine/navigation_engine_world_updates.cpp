@@ -5,19 +5,20 @@
 #include <beyond_the_stars/navigation/foundation/navigation_shape.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/geometry/triangle_soup.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/runtime/navigation_dynamic_occlusion.h>
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     #include <beyond_the_stars/navigation/ground/ground_navigation_stream.h>
+    #include <beyond_the_stars/world/geometry/triangle_soup.h>
+
+    #include <limits>
 #endif
 
 #include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <cstddef>
-#include <limits>
 #include <memory>
 #include <mutex>
 #include <utility>
@@ -50,6 +51,7 @@ Aabb padded(Aabb bounds, float amount) noexcept {
     return {bounds.min - padding, bounds.max + padding};
 }
 
+#if defined(BEYONDTHESTARS_HAS_GROUND)
 Aabb merged(Aabb first, Aabb second) noexcept {
     return {{std::min(first.min.x, second.min.x),
              std::min(first.min.y, second.min.y),
@@ -108,7 +110,6 @@ void appendBox(std::vector<Triangle>& triangles, Aabb bounds) {
     face(p100, p101, p111, p110);
 }
 
-#if defined(BEYONDTHESTARS_HAS_GROUND)
 void rebuildAffectedGround(engine_detail::NavigationEngineState& state, Aabb changedBounds) {
     for (const NavigationRegionHandle handle : state.liveRegions) {
         auto binding = state.regions.resolve(handle);

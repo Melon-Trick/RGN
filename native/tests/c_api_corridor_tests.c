@@ -5,6 +5,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "c_api_test_buffer.h"
+
 static int check_capture(const BtsNavigationCorridor* corridor) {
     BtsNavigationCorridorInfo info = BTS_NAVIGATION_CORRIDOR_INFO_INIT;
     int ok = bts_navigation_corridor_get_info(corridor, &info) == BTS_NAVIGATION_SUCCESS
@@ -43,10 +45,11 @@ static int check_capture(const BtsNavigationCorridor* corridor) {
     ok &= bts_navigation_corridor_get_info(NULL, &info) == BTS_NAVIGATION_INVALID_ARGUMENT;
     ok &= bts_navigation_corridor_get_info(corridor, NULL) == BTS_NAVIGATION_INVALID_ARGUMENT;
     const size_t prefix_size = offsetof(BtsNavigationCorridorInfo, domain);
-    BtsNavigationCorridorInfo* short_info = malloc(prefix_size);
+    BtsNavigationCorridorInfo prefix_source = BTS_NAVIGATION_CORRIDOR_INFO_INIT;
+    prefix_source.struct_size = (uint32_t)prefix_size;
+    BtsNavigationCorridorInfo* short_info =
+        bts_test_copy_prefix(&prefix_source, sizeof(prefix_source), prefix_size);
     if (short_info) {
-        short_info->struct_size = (uint32_t)prefix_size;
-        short_info->struct_version = BTS_NATIVE_STRUCT_VERSION_1;
         ok &= bts_navigation_corridor_get_info(corridor, short_info)
               == BTS_NAVIGATION_INVALID_ARGUMENT;
         free(short_info);

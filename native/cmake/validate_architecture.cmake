@@ -1,4 +1,5 @@
 include_guard(GLOBAL)
+include("${CMAKE_CURRENT_LIST_DIR}/package_ownership.cmake")
 
 function(bts_assert_declared_module_dependencies)
     get_property(boundaries GLOBAL PROPERTY BTS_NATIVE_BOUNDARIES)
@@ -14,11 +15,11 @@ function(bts_assert_declared_module_dependencies)
         get_target_property(sources ${target} SOURCES)
         foreach(source IN LISTS sources)
             string(REPLACE "\\" "/" normalized_source "${source}")
-            if(NOT normalized_source MATCHES "/src/navigation/([^/]+)/")
+            if(NOT normalized_source MATCHES "/src/(.+)/[^/]+$")
                 continue()
             endif()
             set(namespace "${CMAKE_MATCH_1}")
-            get_property(owner GLOBAL PROPERTY "BTS_NATIVE_NAMESPACE_${namespace}")
+            bts_native_package_owner(owner "${namespace}")
             if(NOT owner STREQUAL boundary)
                 message(FATAL_ERROR
                     "Native source ${source} is compiled by ${boundary} but belongs to ${owner}")
@@ -26,22 +27,29 @@ function(bts_assert_declared_module_dependencies)
         endforeach()
     endforeach()
 
-    # Every first-level navigation package has exactly one architectural owner. New folders cannot
-    # silently bypass the graph by being omitted from a hand-maintained forbidden-dependency list.
+    # Every nested physical package must have an owner, including newly migrated pipelines.
+    # Inspect files, not empty directories left by source moves.
     foreach(root IN ITEMS
-            "${CMAKE_CURRENT_SOURCE_DIR}/include/beyond_the_stars/navigation"
-            "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/navigation"
-            "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation")
-        file(GLOB children CONFIGURE_DEPENDS LIST_DIRECTORIES true "${root}/*")
-        foreach(child IN LISTS children)
-            if(NOT IS_DIRECTORY "${child}")
+            "${CMAKE_CURRENT_SOURCE_DIR}/include/beyond_the_stars"
+            "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src")
+        file(GLOB_RECURSE package_files CONFIGURE_DEPENDS "${root}/*.h" "${root}/*.cpp")
+        foreach(source IN LISTS package_files)
+            file(RELATIVE_PATH relative "${root}" "${source}")
+            get_filename_component(package "${relative}" DIRECTORY)
+            # These are product umbrella headers, not implementation packages. Keep exemptions
+            # exact so a new file directly under navigation cannot evade ownership checks.
+            if(root STREQUAL "${CMAKE_CURRENT_SOURCE_DIR}/include/beyond_the_stars"
+                    AND relative MATCHES "^navigation/(core|navigation)\\.h$")
                 continue()
             endif()
-            get_filename_component(namespace "${child}" NAME)
-            get_property(owner GLOBAL PROPERTY "BTS_NATIVE_NAMESPACE_${namespace}")
+            if(package STREQUAL "")
+                continue()
+            endif()
+            bts_native_package_owner(owner "${package}")
             if(NOT owner)
                 message(FATAL_ERROR
-                    "Navigation package ${namespace} has no owner in the native module registry")
+                    "Native package ${package} has no owner in the native module registry")
             endif()
         endforeach()
     endforeach()
@@ -59,9 +67,9 @@ function(bts_assert_declared_module_dependencies)
         set(roots ${additional_roots})
         foreach(namespace IN LISTS owned_namespaces)
             list(APPEND roots
-                "${CMAKE_CURRENT_SOURCE_DIR}/include/beyond_the_stars/navigation/${namespace}"
-                "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/navigation/${namespace}"
-                "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/${namespace}")
+                "${CMAKE_CURRENT_SOURCE_DIR}/include/beyond_the_stars/${namespace}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/${namespace}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/src/${namespace}")
         endforeach()
 
         set(files)
@@ -78,7 +86,7 @@ function(bts_assert_declared_module_dependencies)
         foreach(source IN LISTS files)
             file(READ "${source}" contents)
             string(REGEX MATCHALL
-                "#[ \\t]*include[ \\t]*<beyond_the_stars/navigation/[^>]+>"
+                "#[ \\t]*include[ \\t]*[<\"]beyond_the_stars/[^>\"]+[>\"]"
                 includes "${contents}")
             string(FIND "${contents}" "BTS_MODULE_COMPATIBILITY_FORWARD"
                 compatibility_forward)
@@ -99,11 +107,13 @@ function(bts_assert_declared_module_dependencies)
             endif()
 
             foreach(include_directive IN LISTS includes)
-                string(REGEX REPLACE
-                    ".*navigation/([^/]+)/.*" "\\1"
-                    namespace "${include_directive}")
-                get_property(dependency GLOBAL PROPERTY
-                    "BTS_NATIVE_NAMESPACE_${namespace}")
+                string(REGEX REPLACE ".*[<\"]beyond_the_stars/([^>\"]+)[>\"].*" "\\1"
+                    dependency_path "${include_directive}")
+                get_filename_component(namespace "${dependency_path}" DIRECTORY)
+                if(namespace STREQUAL "")
+                    continue()
+                endif()
+                bts_native_package_owner(dependency "${namespace}")
                 if(NOT dependency)
                     message(FATAL_ERROR
                         "Native include namespace ${namespace} in ${source} has no module owner")
@@ -240,7 +250,7 @@ bts_assert_declared_module_dependencies()
 
 # Public headers must never make consumers aware of private implementation paths.
 file(GLOB_RECURSE bts_public_navigation_headers CONFIGURE_DEPENDS
-    "${bts_navigation_include_root}/*.h")
+    "${CMAKE_CURRENT_SOURCE_DIR}/include/beyond_the_stars/*.h")
 foreach(header IN LISTS bts_public_navigation_headers)
     file(READ "${header}" contents)
     string(FIND "${contents}" "beyond_the_stars/navigation/internal/" internal_match)
@@ -248,10 +258,10 @@ foreach(header IN LISTS bts_public_navigation_headers)
         message(FATAL_ERROR "Public API leaks an internal header in ${header}")
     endif()
     string(REGEX MATCHALL
-        "#[ \t]*include[ \t]*<beyond_the_stars/[^>]+>"
+        "#[ \t]*include[ \t]*[<\"]beyond_the_stars/[^>\"]+[>\"]"
         bts_native_includes "${contents}")
     foreach(include_directive IN LISTS bts_native_includes)
-        string(REGEX REPLACE ".*<([^>]+)>.*" "\\1"
+        string(REGEX REPLACE ".*[<\"]([^>\"]+)[>\"].*" "\\1"
             dependency_path "${include_directive}")
         if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/internal/${dependency_path}"
                 AND NOT EXISTS

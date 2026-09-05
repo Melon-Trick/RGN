@@ -29,7 +29,7 @@ set(strategy_contract_headers
     "navigation/avoidance/context_steering.h"
     "navigation/avoidance/local_avoidance.h"
     "navigation/engine/navigation_engine.h"
-    "navigation/geometry/geometry_provider.h"
+    "world/geometry/geometry_provider.h"
     "navigation/ground/ground_navigation_stream.h"
     "navigation/pathfinding/core/query_options.h"
     "navigation/pathfinding/dynamic/navigation_dynamic_replanner.h"

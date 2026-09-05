@@ -1,5 +1,5 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/spatial/spatial_math.h>
+#include <beyond_the_stars/world/spatial/spatial_math.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -14,7 +14,7 @@
         #pragma GCC diagnostic ignored "-Wimplicit-int-float-conversion"
     #endif
 #endif
-#include <beyond_the_stars/navigation/spatial/spatial_index.h>
+#include <beyond_the_stars/world/spatial/spatial_index.h>
 #if defined(__GNUC__) || defined(__clang__)
     #pragma GCC diagnostic pop
 #endif

@@ -1,10 +1,10 @@
 #include <beyond_the_stars/navigation/foundation/hash_mix.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/spatial/spatial_math.h>
 #include <beyond_the_stars/navigation/streaming/chunk_boundary_geometry.h>
 #include <beyond_the_stars/navigation/streaming/navigation_chunk.h>
 #include <beyond_the_stars/navigation/streaming/navigation_chunk_builder.h>
 #include <beyond_the_stars/navigation/volume/volume_builder.h>
+#include <beyond_the_stars/world/spatial/spatial_math.h>
 
 #include <algorithm>
 #include <array>

@@ -5,6 +5,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "c_api_test_buffer.h"
+
 typedef struct ExtendedVersionInfo {
     BtsNativeVersionInfo base;
     uint64_t future_field;
@@ -120,10 +122,11 @@ static int test_motion_diagnostics(BtsNavigationEngine* engine,
     ok &= bts_motion_plan_get_diagnostics(plan, &info) == BTS_NAVIGATION_INVALID_ARGUMENT;
     // A real short allocation verifies rejection before touching absent output fields.
     const size_t prefix_size = offsetof(BtsMotionPlanDiagnostics, fitting_status);
-    BtsMotionPlanDiagnostics* short_info = malloc(prefix_size);
+    BtsMotionPlanDiagnostics prefix_source = BTS_MOTION_PLAN_DIAGNOSTICS_INIT;
+    prefix_source.struct_size = (uint32_t)prefix_size;
+    BtsMotionPlanDiagnostics* short_info =
+        bts_test_copy_prefix(&prefix_source, sizeof(prefix_source), prefix_size);
     if (short_info) {
-        short_info->struct_size = (uint32_t)prefix_size;
-        short_info->struct_version = BTS_NATIVE_STRUCT_VERSION_1;
         ok &= bts_motion_plan_get_diagnostics(plan, short_info) == BTS_NAVIGATION_INVALID_ARGUMENT;
         free(short_info);
     } else {

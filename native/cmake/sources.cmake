@@ -21,7 +21,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_corridor.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_runtime.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/events/navigation_event_stream.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/geometry/triangle_soup.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/world/geometry/triangle_soup.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/clearance/distance_propagation.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/clearance/volume_clearance_field.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/hierarchy/volume_hierarchy.cpp"
@@ -39,13 +39,13 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/foundation/navigation_types.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/foundation/navigation_shape.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/foundation/navigation_transform.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/spatial/spatial_math.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/world/spatial/spatial_math.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/volume/volume_mutation.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/persistence/volume_archive_codec.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/query/volume_reachability.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/query/navigation_spatial_query.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/query/volume_traversal_query.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/geometry/triangle_box_intersection.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/world/geometry/triangle_box_intersection.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/topology/volume_region_matrix.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/topology/navigation_connectivity_graph.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/agent_profile.cpp"
@@ -154,7 +154,8 @@ foreach(source IN LISTS BEYONDTHESTARS_NATIVE_CORE_SOURCES)
         list(APPEND BEYONDTHESTARS_NATIVE_ENGINE_SOURCES "${source}")
     elseif(source MATCHES "/src/navigation/foundation/")
         list(APPEND BEYONDTHESTARS_NATIVE_FOUNDATION_SOURCES "${source}")
-    elseif(source MATCHES "/src/navigation/(clearance|geometry|hierarchy|persistence|query|raycasting|spatial|streaming|topology|volume)/")
+    elseif(source MATCHES "/src/world/(geometry|spatial)/"
+            OR source MATCHES "/src/navigation/(clearance|hierarchy|persistence|query|raycasting|streaming|topology|volume)/")
         list(APPEND BEYONDTHESTARS_NATIVE_WORLD_SOURCES "${source}")
     elseif(source MATCHES "/src/navigation/(pathfinding|semantic|tactical|trajectory)/")
         list(APPEND BEYONDTHESTARS_NATIVE_PLANNING_SOURCES "${source}")

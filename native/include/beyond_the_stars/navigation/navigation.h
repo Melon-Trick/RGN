@@ -32,8 +32,6 @@
 #include <beyond_the_stars/navigation/foundation/navigation_topology.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/geometry/geometry_provider.h>
-#include <beyond_the_stars/navigation/geometry/triangle_soup.h>
 #include <beyond_the_stars/navigation/observability/navigation_diagnostics.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_path.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
@@ -81,7 +79,6 @@
 #include <beyond_the_stars/navigation/runtime/surface_navigation_runtime.h>
 #include <beyond_the_stars/navigation/runtime/volume_registry.h>
 #include <beyond_the_stars/navigation/semantic/navigation_semantic.h>
-#include <beyond_the_stars/navigation/spatial/spatial_math.h>
 #include <beyond_the_stars/navigation/streaming/navigation_chunk.h>
 #include <beyond_the_stars/navigation/streaming/navigation_chunk_builder.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
@@ -95,5 +92,8 @@
 #include <beyond_the_stars/navigation/volume/volume_build_region.h>
 #include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 #include <beyond_the_stars/navigation/volume/volume_builder.h>
+#include <beyond_the_stars/world/geometry/geometry_provider.h>
+#include <beyond_the_stars/world/geometry/triangle_soup.h>
+#include <beyond_the_stars/world/spatial/spatial_math.h>
 
 // IWYU pragma: end_exports

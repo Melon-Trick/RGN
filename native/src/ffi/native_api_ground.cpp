@@ -2,8 +2,8 @@
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-    #include <beyond_the_stars/navigation/geometry/triangle_soup.h>
     #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+    #include <beyond_the_stars/world/geometry/triangle_soup.h>
 #endif
 
 #include <limits>

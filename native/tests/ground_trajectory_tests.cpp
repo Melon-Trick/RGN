@@ -7,13 +7,13 @@
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     #include <beyond_the_stars/navigation/foundation/navigation_action.h>
-    #include <beyond_the_stars/navigation/geometry/triangle_soup.h>
     #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
     #include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
     #include <beyond_the_stars/navigation/runtime/agent_profile.h>
     #include <beyond_the_stars/navigation/runtime/movement_controller.h>
     #include <beyond_the_stars/navigation/runtime/navigation_action_system.h>
     #include <beyond_the_stars/navigation/runtime/navigation_service.h>
+    #include <beyond_the_stars/world/geometry/triangle_soup.h>
 #endif
 
 #include <cstdlib>

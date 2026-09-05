@@ -3,11 +3,14 @@
 #include <beyond_the_stars/navigation/engine/navigation_engine_runtime.h>
 #include <beyond_the_stars/navigation/engine/navigation_engine_types.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/geometry/triangle_soup.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_stream.h>
 #include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
 #include <beyond_the_stars/navigation/volume/volume_build_settings.h>
+#include <beyond_the_stars/world/geometry/triangle_soup.h>
+
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    #include <beyond_the_stars/navigation/ground/ground_navigation_stream.h>
+#endif
 
 #include <limits>
 #include <memory>
@@ -52,6 +55,7 @@ convertSurfaceSettings(const BtsSurfaceNavigationSettings* settings) noexcept {
     return converted.valid() ? std::optional{converted} : std::nullopt;
 }
 
+#if defined(BEYONDTHESTARS_HAS_GROUND)
 std::optional<GroundStreamingSettings>
 convertStreamingSettings(const BtsGroundStreamingSettings* settings) noexcept {
     if (!validStructure(settings, groundStreamingSettingsSize)
@@ -120,6 +124,8 @@ BtsNavigationStatus streamingStatus(GroundStreamingStatus status) noexcept {
     }
     return BTS_NAVIGATION_INTERNAL_ERROR;
 }
+
+#endif
 
 std::optional<NavigationConnection> convertConnection(const BtsNavigationConnection* connection) {
     if (!validStructure(connection, navigationConnectionSize)

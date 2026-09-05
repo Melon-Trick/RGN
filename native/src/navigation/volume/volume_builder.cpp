@@ -1,11 +1,11 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/geometry/geometry_provider.h>
-#include <beyond_the_stars/navigation/geometry/triangle_box_intersection.h>
-#include <beyond_the_stars/navigation/geometry/voxel_grid_geometry.h>
 #include <beyond_the_stars/navigation/volume/volume.h>
 #include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 #include <beyond_the_stars/navigation/volume/volume_builder.h>
 #include <beyond_the_stars/navigation/volume/volume_mutation.h>
+#include <beyond_the_stars/world/geometry/geometry_provider.h>
+#include <beyond_the_stars/world/geometry/triangle_box_intersection.h>
+#include <beyond_the_stars/world/geometry/voxel_grid_geometry.h>
 // NOLINTNEXTLINE(misc-include-cleaner): completes Volume::State for direct occupied-set access.
 #include <beyond_the_stars/navigation/volume/volume_state.h>
 

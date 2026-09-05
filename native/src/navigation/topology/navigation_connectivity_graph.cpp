@@ -1,7 +1,7 @@
 #include <beyond_the_stars/navigation/foundation/navigation_topology.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/spatial/spatial_math.h>
 #include <beyond_the_stars/navigation/topology/navigation_connectivity_graph.h>
+#include <beyond_the_stars/world/spatial/spatial_math.h>
 
 #include <algorithm>
 #include <cmath>

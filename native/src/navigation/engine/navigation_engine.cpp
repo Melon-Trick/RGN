@@ -6,7 +6,6 @@
 #include <beyond_the_stars/navigation/engine/navigation_engine_types.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/geometry/triangle_soup.h>
 #include <beyond_the_stars/navigation/observability/navigation_diagnostics.h>
 #include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
 #include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
@@ -23,15 +22,17 @@
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
     #include <beyond_the_stars/navigation/ground/ground_navigation_stream.h>
+    #include <beyond_the_stars/world/geometry/triangle_soup.h>
+
+    #include <algorithm>
+    #include <span>
 #endif
 
-#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <memory>
 #include <mutex>
 #include <optional>
-#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -39,6 +40,7 @@
 namespace beyond_the_stars {
 namespace {
 
+#if defined(BEYONDTHESTARS_HAS_GROUND)
 std::shared_ptr<TriangleSoup> snapshotGeometry(const GeometryProvider& geometry) {
     std::vector<Triangle> triangles;
     const auto contiguous = geometry.contiguousTriangles();
@@ -48,6 +50,7 @@ std::shared_ptr<TriangleSoup> snapshotGeometry(const GeometryProvider& geometry)
         geometry.forEachTriangle([&](const Triangle& triangle) { triangles.push_back(triangle); });
     return std::make_shared<TriangleSoup>(std::move(triangles));
 }
+#endif
 
 NavigationRegionResult failedRegion(NavigationEngineStatus status, std::string message) {
     NavigationRegionResult result;

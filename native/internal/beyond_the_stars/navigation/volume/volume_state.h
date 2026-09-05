@@ -3,9 +3,9 @@
 #include <beyond_the_stars/navigation/clearance/volume_clearance_field.h>
 #include <beyond_the_stars/navigation/hierarchy/volume_hierarchy.h>
 #include <beyond_the_stars/navigation/occupancy/volume_occupancy_view.h>
-#include <beyond_the_stars/navigation/spatial/paged_voxel_counter.h>
-#include <beyond_the_stars/navigation/spatial/paged_voxel_set.h>
 #include <beyond_the_stars/navigation/volume/volume.h>
+#include <beyond_the_stars/world/spatial/paged_voxel_counter.h>
+#include <beyond_the_stars/world/spatial/paged_voxel_set.h>
 
 namespace beyond_the_stars {
 

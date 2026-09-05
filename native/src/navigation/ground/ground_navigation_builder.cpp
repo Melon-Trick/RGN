@@ -1,8 +1,8 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/geometry/geometry_provider.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_state.h>
 #include <beyond_the_stars/navigation/ground/traversal/ground_traversal_link_builder.h>
+#include <beyond_the_stars/world/geometry/geometry_provider.h>
 
 #include <algorithm>
 #include <chrono>

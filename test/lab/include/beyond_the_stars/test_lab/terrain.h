@@ -1,7 +1,7 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/geometry/triangle_soup.h>
 #include <beyond_the_stars/test_lab/scenario.h>
+#include <beyond_the_stars/world/geometry/triangle_soup.h>
 
 #include <cstddef>
 #include <vector>

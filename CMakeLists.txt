@@ -9,6 +9,13 @@ if(PROJECT_IS_TOP_LEVEL)
     include(CTest)
     enable_testing()
 
+    add_test(NAME beyond-the-stars.package-ownership
+        COMMAND "${CMAKE_COMMAND}"
+            "-DBTS_SOURCE_ROOT=${CMAKE_CURRENT_SOURCE_DIR}"
+            "-DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/package_ownership_tests"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/native/tests/cmake/package_ownership_test.cmake")
+    set_tests_properties(beyond-the-stars.package-ownership PROPERTIES LABELS architecture)
+
     find_package(Python3 QUIET COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)
         add_test(NAME beyond-the-stars.configuration-contract

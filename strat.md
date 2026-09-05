@@ -1057,6 +1057,37 @@ faux contacts d'arrivée. Preuves : `build/minecraft-streamed-motion-full-tests.
 `build/minecraft-streamed-motion-windows-final.log`, `build/minecraft-engine-following-release.log`
 et `build/minecraft-layout-fix-replay-2.log` (le premier résultat de navigation y reste négatif).
 
+### Migration physique en cours — World, 5 septembre 2026
+
+Premier lot : les 20 fichiers de géométrie d'entrée et de primitives spatiales sont déplacés dans
+`world/geometry` et `world/spatial`, symétriquement dans les headers publics, privés et les sources.
+Les consommateurs C++, tests, benchmark Engine et laboratoire utilisent les nouveaux includes ;
+aucun header de compatibilité n'est ajouté. Les algorithmes, identités C++ et contrats C/Java ne
+changent pas. Il s'agit d'une migration de propriété physique, pas d'une optimisation mesurée.
+
+Le registre CMake déclare désormais des chemins de packages complets. Son validateur résout le
+propriétaire par ancêtre déclaré, contrôle les nouvelles racines et vérifie aussi les includes entre
+guillemets. Des configurations de régression isolées prouvent le rejet d'un package inconnu, d'une
+mauvaise cible de compilation, d'une dépendance inverse et d'une fuite de header privé, avec et sans
+guillemets. Les headers parapluies publics sont des exceptions nommées, pas une exemption générale.
+Le reste de la migration vers cinq pipelines et le budget mémoire global restent ouverts.
+
+Validation de ce lot : suites natives complète 53/53 et minimale 49/49 ; DLL Windows reconstruite ;
+suite Java 25 et deux tests d'intégration Minecraft réussis ; consommateur C++ du SDK installé
+compilé et exécuté sans headers internes. La variante minimale a révélé des helpers Engine/ABI
+Ground compilés à tort sans ce backend : ils sont maintenant conditionnés avec leurs consommateurs.
+Les tests ABI à allocations courtes partagent une copie de préfixe bornée, sans agrandir les
+allocations testées. Memcheck ne relève aucune erreur ni fuite sur ces trois tests.
+
+Preuves locales : `build/world-package-final-tests.log`, `build/world-package-minimal-tests.log`,
+`build/world-package-java.log`, `build/world-package-consumer.log` et
+`build/world-package-minecraft-final.log`. Ce dernier confirme également que la modification du
+contenu de la DLL, au même chemin, invalide maintenant le résultat Gradle du test natif.
+Clang vérifie les unités déplacées et les variantes avec/sans Ground ; les tests ABI ont une
+suppression locale documentée pour la copie C standard, dont les tailles source/destination sont
+contrôlées. Cette validation ciblée ne constitue ni un audit Clang de tout le dépôt ni une preuve
+de gain de performances.
+
 ### Séquence produit
 
 1. Corriger le raccordement Ground streamé encore divergent du build monolithique.

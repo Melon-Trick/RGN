@@ -1,8 +1,8 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/geometry/geometry_provider.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/volume/volume_build_settings.h>
+#include <beyond_the_stars/world/geometry/geometry_provider.h>
 
 #include <cstdint>
 #include <memory>

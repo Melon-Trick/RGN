@@ -1,8 +1,8 @@
 #pragma once
 
 #include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
-#include <beyond_the_stars/navigation/geometry/geometry_provider.h>
 #include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
+#include <beyond_the_stars/world/geometry/geometry_provider.h>
 
 #include <array>
 #include <cstddef>

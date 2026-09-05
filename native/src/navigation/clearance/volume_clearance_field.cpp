@@ -1,9 +1,9 @@
 #include <beyond_the_stars/navigation/clearance/distance_propagation.h>
 #include <beyond_the_stars/navigation/clearance/volume_clearance_field.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/geometry/voxel_grid_geometry.h>
 #include <beyond_the_stars/navigation/occupancy/volume_occupancy_view.h>
 #include <beyond_the_stars/navigation/volume/volume.h>
+#include <beyond_the_stars/world/geometry/voxel_grid_geometry.h>
 
 #include <algorithm>
 #include <cmath>

@@ -1,8 +1,8 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/geometry/voxel_grid_geometry.h>
 #include <beyond_the_stars/navigation/query/volume_reachability.h>
 #include <beyond_the_stars/navigation/query/volume_traversal_query.h>
 #include <beyond_the_stars/navigation/volume/volume.h>
+#include <beyond_the_stars/world/geometry/voxel_grid_geometry.h>
 
 #include <cmath>
 #include <cstddef>
