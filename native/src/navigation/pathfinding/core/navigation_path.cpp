@@ -3,8 +3,27 @@
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 
 #include <cstddef>
+#include <limits>
+#include <vector>
 
 namespace beyond_the_stars {
+
+std::size_t pathDynamicStorageBytes(const Path& path) noexcept {
+    std::size_t bytes{};
+    const auto append = [&]<typename T>(const std::vector<T>& values) {
+        constexpr auto maximum = std::numeric_limits<std::size_t>::max();
+        if (values.capacity() > (maximum - bytes) / sizeof(T))
+            bytes = maximum;
+        else
+            bytes += values.capacity() * sizeof(T);
+    };
+    append(path.points);
+    append(path.corridor);
+    append(path.volumeRevisions);
+    append(path.referenceFrameRevisions);
+    append(path.portalTraversals);
+    return bytes;
+}
 
 float pathLength(const Path& path) noexcept {
     float total{};

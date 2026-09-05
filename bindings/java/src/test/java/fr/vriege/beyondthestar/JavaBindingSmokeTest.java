@@ -9,6 +9,7 @@ import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.SearchAlgorithm;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgent;
+import fr.vriege.beyondthestar.navigation.engine.NavigationEngineConfig;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineFrame;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineRequest;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineRequestState;
@@ -64,7 +65,7 @@ public final class JavaBindingSmokeTest {
     public static void run() {
         BeyondTheStars sdk = BeyondTheStars.loadDefault();
         require(sdk.version().abiMajor() == 1, "unexpected ABI major");
-        require(sdk.version().abiMinor() >= 15, "ABI 1.15 or newer is required");
+        require(sdk.version().abiMinor() >= 16, "ABI 1.16 or newer is required");
         require(
                 sdk.version().capabilities().contains(NativeVersion.Capability.ASYNC_QUERIES),
                 "asynchronous queries must be available");
@@ -120,6 +121,30 @@ public final class JavaBindingSmokeTest {
                     builtVolumeRegion.domain() == NavigationDomains.VOLUME,
                     "engine volume builder must expose an SVO provider region");
             AgentProfile volumeAgent = AgentProfile.defaults().withDomains(List.of(NavigationDomains.VOLUME));
+            NavigationEngineConfig defaults = NavigationEngineConfig.defaults();
+            NavigationEngineConfig noCache = new NavigationEngineConfig(
+                    defaults.maximumDiagnosticRecords(),
+                    defaults.workerCount(),
+                    defaults.maximumQueuedJobs(),
+                    defaults.maximumCachedPaths(),
+                    0L,
+                    defaults.localRebuildPriority(),
+                    defaults.nearAgentPriorityBoost(),
+                    defaults.nearAgentDistance(),
+                    defaults.stationaryObstacleSpeed(),
+                    defaults.stationaryObstacleSeconds(),
+                    defaults.temporaryObstaclePadding());
+            try (NavigationEngine uncached = sdk.createNavigationEngine(noCache)) {
+                uncached.addVolume(volume);
+                try (NavigationEngineAgent uncachedAgent =
+                        uncached.createAgent(volumeAgent, MovementControllerConfig.defaults())) {
+                    uncachedAgent.navigate(request.start(), request.goal());
+                    require(
+                            uncached.runtimeStats().cachedPaths() == 0L
+                                    && uncached.runtimeStats().cacheRetainedBytes() == 0L,
+                            "Java zero-byte cache policy must disable native retention");
+                }
+            }
             try (NavigationEngineAgent engineAgent =
                     engine.createAgent(volumeAgent, MovementControllerConfig.defaults())) {
                 NavigationEngineStart engineStart = engineAgent.navigate(request.start(), request.goal());
@@ -149,6 +174,9 @@ public final class JavaBindingSmokeTest {
                                 != 0L,
                         "Engine ordered waypoints must be public in Java");
                 engineAgent.appendDestination(new Vec3(3.0F, 3.0F, 3.0F));
+                require(
+                        engine.runtimeStats().cacheRetainedBytes() > 0L,
+                        "retained cache byte accounting must be exposed through the native ABI");
                 engine.notifyChanged(bounds);
                 require(engine.runtimeStats().localInvalidations() > 0L, "Engine invalidation must be observable");
                 TemporaryObstacleObservation obstacle = new TemporaryObstacleObservation(

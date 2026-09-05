@@ -33,6 +33,8 @@ struct NavigationEngineCacheStats {
     std::uint64_t misses{};
     std::uint64_t evictions{};
     std::uint64_t invalidations{};
+    /// Retained entry and dynamic-buffer capacity, excluding allocator metadata.
+    std::size_t retainedBytes{};
 };
 
 /// Lifecycle of an Engine-owned asynchronous operation.

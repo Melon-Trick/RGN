@@ -198,6 +198,10 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_get_runtime_stats(
     outputStats->cache_misses = stats.cache.misses;
     outputStats->cache_evictions = stats.cache.evictions;
     outputStats->cache_invalidations = stats.cache.invalidations;
+    if (hasField(outputStats,
+                 offsetof(BtsNavigationEngineRuntimeStats, cache_retained_bytes),
+                 sizeof(outputStats->cache_retained_bytes)))
+        outputStats->cache_retained_bytes = stats.cache.retainedBytes;
     return BTS_NAVIGATION_SUCCESS;
 }
 

@@ -241,6 +241,7 @@ NavigationEngineCacheStats NavigationEngine::cacheStats() const noexcept {
         result.misses += child.misses;
         result.evictions += child.evictions;
         result.invalidations += child.invalidations;
+        result.retainedBytes += child.retainedBytes;
     }
     return result;
 }

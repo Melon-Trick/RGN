@@ -215,6 +215,17 @@ static int test_navigation_engine(void) {
         return 53;
     }
 
+    /* An older caller's output allocation ends before the appended byte counter. */
+    runtime_stats.struct_size =
+        (uint32_t)offsetof(BtsNavigationEngineRuntimeStats, cache_retained_bytes);
+    runtime_stats.cache_retained_bytes = UINT64_MAX;
+    if (bts_navigation_engine_get_runtime_stats(engine, &runtime_stats) != BTS_NAVIGATION_SUCCESS
+        || runtime_stats.cache_retained_bytes != UINT64_MAX) {
+        bts_navigation_engine_destroy(engine);
+        bts_navigation_volume_destroy(volume);
+        return 54;
+    }
+
     if (bts_navigation_engine_agent_destroy(engine, &agent) != BTS_NAVIGATION_SUCCESS
         || bts_navigation_engine_remove_region(engine, &region.handle) != BTS_NAVIGATION_SUCCESS) {
         bts_navigation_engine_destroy(engine);

@@ -82,7 +82,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 15,
+    BTS_NATIVE_ABI_VERSION_MINOR = 16,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -641,6 +641,8 @@ typedef struct BtsNavigationEngineCreateInfo {
     float stationary_obstacle_speed;
     float stationary_obstacle_seconds;
     float temporary_obstacle_padding;
+    /** Retained cache payload bytes per provider; zero disables caching. */
+    uint64_t maximum_cached_path_bytes;
 } BtsNavigationEngineCreateInfo;
 
 /** Geometry welding, slope and work budgets for a surface provider. */
@@ -739,6 +741,8 @@ typedef struct BtsNavigationEngineRuntimeStats {
     uint64_t cache_misses;
     uint64_t cache_evictions;
     uint64_t cache_invalidations;
+    /** Retained entry/buffer capacities, not allocator metadata or process RSS. */
+    uint64_t cache_retained_bytes;
 } BtsNavigationEngineRuntimeStats;
 
 /** One host-side observation used by automatic stationary-obstacle promotion. */
@@ -1010,7 +1014,8 @@ typedef struct BtsNavigationTemporaryObstacleObservation {
      BTS_CONFIG_RUNTIME_ENGINE_NEAR_AGENT_DISTANCE,                                                \
      BTS_CONFIG_RUNTIME_ENGINE_STATIONARY_OBSTACLE_SPEED,                                          \
      BTS_CONFIG_RUNTIME_ENGINE_STATIONARY_OBSTACLE_SECONDS,                                        \
-     BTS_CONFIG_RUNTIME_ENGINE_TEMPORARY_OBSTACLE_PADDING}
+     BTS_CONFIG_RUNTIME_ENGINE_TEMPORARY_OBSTACLE_PADDING,                                         \
+     BTS_CONFIG_RUNTIME_ENGINE_MAXIMUM_CACHED_PATH_BYTES}
 #define BTS_SURFACE_NAVIGATION_SETTINGS_INIT                                                       \
     {sizeof(BtsSurfaceNavigationSettings),                                                         \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
@@ -1072,6 +1077,7 @@ typedef struct BtsNavigationTemporaryObstacleObservation {
 #define BTS_NAVIGATION_ENGINE_RUNTIME_STATS_INIT                                                   \
     {sizeof(BtsNavigationEngineRuntimeStats),                                                      \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     0,                                                                                            \
      0,                                                                                            \
      0,                                                                                            \
      0,                                                                                            \

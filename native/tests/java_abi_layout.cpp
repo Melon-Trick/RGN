@@ -273,6 +273,7 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNavigationEngineCreateInfo, worker_count);
         BTS_EMIT_OFFSET(BtsNavigationEngineCreateInfo, maximum_queued_jobs);
         BTS_EMIT_OFFSET(BtsNavigationEngineCreateInfo, maximum_cached_paths);
+        BTS_EMIT_OFFSET(BtsNavigationEngineCreateInfo, maximum_cached_path_bytes);
         BTS_EMIT_OFFSET(BtsNavigationEngineCreateInfo, local_rebuild_priority);
         BTS_EMIT_OFFSET(BtsNavigationEngineCreateInfo, near_agent_priority_boost);
         BTS_EMIT_OFFSET(BtsNavigationEngineCreateInfo, near_agent_distance);
@@ -330,6 +331,7 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNavigationEngineRuntimeStats, automatic_repaths);
         BTS_EMIT_OFFSET(BtsNavigationEngineRuntimeStats, local_invalidations);
         BTS_EMIT_OFFSET(BtsNavigationEngineRuntimeStats, cached_paths);
+        BTS_EMIT_OFFSET(BtsNavigationEngineRuntimeStats, cache_retained_bytes);
         BTS_EMIT_OFFSET(BtsNavigationEngineRuntimeStats, cache_hits);
         BTS_EMIT_OFFSET(BtsNavigationEngineRuntimeStats, cache_misses);
         BTS_EMIT_OFFSET(BtsNavigationEngineRuntimeStats, cache_evictions);

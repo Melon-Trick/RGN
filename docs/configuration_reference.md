@@ -121,6 +121,7 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `runtime.scheduler.maximumQueuedQueries` | uint64 | `1024` | 1 .. 1000000000 | queries | soft_limit | Queued-query capacity. |
 | `runtime.engine.maximumDiagnosticRecords` | uint64 | `4096` | 1 .. 1000000000 | records | soft_limit | Engine diagnostic retention budget. |
 | `runtime.engine.maximumCachedPaths` | uint64 | `256` | 0 .. 1000000000 | paths/provider | soft_limit | Default exact-query LRU capacity for each Engine-managed provider. |
+| `runtime.engine.maximumCachedPathBytes` | uint64 | `8388608` | 0 .. 1000000000000 | bytes/provider | soft_limit | Retained exact-query cache payload budget per provider; zero disables caching. Excludes allocator metadata and caller-owned query results. |
 | `runtime.engine.localRebuildPriority` | int32 | `100` | -1000000 .. 1000000 | priority | setting | Base priority assigned to local world rebuild jobs. |
 | `runtime.engine.nearAgentPriorityBoost` | int32 | `100` | 0 .. 1000000 | priority | setting | Additional rebuild priority when changed geometry is close to an active agent. |
 | `runtime.engine.nearAgentDistance` | float | `32.0` | 1e-06 .. 1000000.0 | world | setting | Distance over which local rebuild priority falls from its full agent boost to zero. |

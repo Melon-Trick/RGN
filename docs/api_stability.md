@@ -60,6 +60,14 @@ ABI 1.14 appends native-owned route-progress settings, `BtsMovementProgress` and
 observed host state; bindings transport the snapshot without duplicating that state machine. Older
 movement-setting prefixes remain valid and receive generated progress defaults.
 
+ABI 1.16 appends `maximum_cached_path_bytes` to Engine creation settings and
+`cache_retained_bytes` to runtime statistics. Both tails are size-checked: older C prefixes
+receive the generated default budget and are never written past their declared size.
+Java requires 1.16 so its byte-budget policy cannot be silently ignored by an older library.
+The limit is **per managed provider**, in addition to its entry-count limit; it covers retained
+entry/buffer capacities, not process RSS, allocator metadata or in-flight/caller-owned results.
+Zero disables caching. A result too large to retain is still returned normally.
+
 ## Ownership and lifetime
 
 - Every non-null opaque handle returned by a create, capture, submit or build

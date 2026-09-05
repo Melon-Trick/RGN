@@ -578,6 +578,23 @@ dont le milieu seul ne détectait pas les excursions. Ses six paramètres vienne
 partagé C++/C/Java. Validation : 44/44 tests natifs, suite Java contre ABI native, lint ciblé
 et Valgrind sur trajectory-shape (0 erreur, 226 allocations/libérations). Ces tests ne prouvent
 pas encore la qualité des courbes sur les corridors Ground réels : leur oracle reste à intégrer.
+Le cache exact Engine a désormais deux limites simultanées : nombre d'entrées et payload
+retenu en octets (`runtime.engine.maximumCachedPathBytes`, 8 Mio par provider par défaut,
+zéro = désactivé). Ce n'est pas un plafond global RSS : l'allocateur, les snapshots providers
+et les résultats appartenant aux appelants sont exclus. Les buffers de `Path` sont comptés
+par capacité, pas seulement par taille ; un résultat trop gros reste retourné mais non conservé.
+Un epoch empêche une requête en vol de repeupler un cache invalidé, et deux misses identiques
+ne conservent qu'une entrée. En l'absence d'un certificat complet des dépendances de recherche,
+une modification invalide tous les chemins du provider touché : se limiter à l'AABB de l'ancien
+trajet manque les ouvertures de raccourcis. Les autres providers restent inchangés.
+Contrat : `managed_navigation_provider.h` ; tests : `managed-cache` ; budget et compteur
+exposés en C++/ABI 1.16/Java. Validation : 45/45 tests natifs, suite Java contre ABI native
+(dont budget zéro et compteur en octets), lint ciblé et Valgrind managed-cache
+(0 erreur, 640 allocations/libérations). Les benchmarks Engine et trajectoire réussissent
+leurs oracles fonctionnels ; aucune comparaison temporelle avant/après n'a été effectuée pour
+ce lot, donc aucun gain de vitesse annoncé. Le plafond global de mémoire des snapshots,
+jobs en vol et caches de tous les providers reste à construire.
+
 `MotionPlan` exposé de bout en bout et la migration physique vers les cinq packages restent
 à réaliser. Les huit sources d'outils du manifeste
 `tools/profiling/analysis-tools.lock` sont présentes dans `tools/profiling/.cache/sources`.

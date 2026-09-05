@@ -9,6 +9,7 @@ import fr.vriege.beyondthestar.internal.NavigationDefaults;
  * @param workerCount shared Engine build/query worker count
  * @param maximumQueuedJobs shared Engine queue capacity
  * @param maximumCachedPaths exact-query cache capacity per provider
+ * @param maximumCachedPathBytes retained cache payload bytes per provider; zero disables caching
  * @param localRebuildPriority base priority for local world rebuilds
  * @param nearAgentPriorityBoost rebuild priority added beside active agents
  * @param nearAgentDistance distance over which the rebuild boost falls to zero
@@ -21,6 +22,7 @@ public record NavigationEngineConfig(
         long workerCount,
         long maximumQueuedJobs,
         long maximumCachedPaths,
+        long maximumCachedPathBytes,
         int localRebuildPriority,
         int nearAgentPriorityBoost,
         float nearAgentDistance,
@@ -32,7 +34,7 @@ public record NavigationEngineConfig(
         if (maximumDiagnosticRecords <= 0 || workerCount <= 0 || maximumQueuedJobs <= 0) {
             throw new IllegalArgumentException("Engine resource limits must be positive");
         }
-        if (maximumCachedPaths < 0 || nearAgentPriorityBoost < 0) {
+        if (maximumCachedPaths < 0 || maximumCachedPathBytes < 0 || nearAgentPriorityBoost < 0) {
             throw new IllegalArgumentException("Engine cache and priority boost cannot be negative");
         }
         if (!Float.isFinite(nearAgentDistance)
@@ -58,6 +60,7 @@ public record NavigationEngineConfig(
                 NavigationDefaults.Runtime.Scheduler.WORKER_COUNT,
                 NavigationDefaults.Runtime.Scheduler.MAXIMUM_QUEUED_QUERIES,
                 NavigationDefaults.Runtime.Engine.MAXIMUM_CACHED_PATHS,
+                NavigationDefaults.Runtime.Engine.MAXIMUM_CACHED_PATH_BYTES,
                 NavigationDefaults.Runtime.Engine.LOCAL_REBUILD_PRIORITY,
                 NavigationDefaults.Runtime.Engine.NEAR_AGENT_PRIORITY_BOOST,
                 NavigationDefaults.Runtime.Engine.NEAR_AGENT_DISTANCE,

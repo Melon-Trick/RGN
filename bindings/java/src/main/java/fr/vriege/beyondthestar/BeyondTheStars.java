@@ -129,6 +129,10 @@ public final class BeyondTheStars {
                     NativeAbi.EngineCreateInfo.MAXIMUM_CACHED_PATHS,
                     config.maximumCachedPaths());
             nativeConfig.set(
+                    java.lang.foreign.ValueLayout.JAVA_LONG,
+                    NativeAbi.EngineCreateInfo.MAXIMUM_CACHED_PATH_BYTES,
+                    config.maximumCachedPathBytes());
+            nativeConfig.set(
                     java.lang.foreign.ValueLayout.JAVA_INT,
                     NativeAbi.EngineCreateInfo.LOCAL_REBUILD_PRIORITY,
                     config.localRebuildPriority());

@@ -213,6 +213,7 @@ inline constexpr std::uint64_t maximumQueuedQueries = BTS_CONFIG_RUNTIME_SCHEDUL
 namespace runtime::engine {
 inline constexpr std::uint64_t maximumDiagnosticRecords = BTS_CONFIG_RUNTIME_ENGINE_MAXIMUM_DIAGNOSTIC_RECORDS;
 inline constexpr std::uint64_t maximumCachedPaths = BTS_CONFIG_RUNTIME_ENGINE_MAXIMUM_CACHED_PATHS;
+inline constexpr std::uint64_t maximumCachedPathBytes = BTS_CONFIG_RUNTIME_ENGINE_MAXIMUM_CACHED_PATH_BYTES;
 inline constexpr int localRebuildPriority = BTS_CONFIG_RUNTIME_ENGINE_LOCAL_REBUILD_PRIORITY;
 inline constexpr int nearAgentPriorityBoost = BTS_CONFIG_RUNTIME_ENGINE_NEAR_AGENT_PRIORITY_BOOST;
 inline constexpr float nearAgentDistance = BTS_CONFIG_RUNTIME_ENGINE_NEAR_AGENT_DISTANCE;

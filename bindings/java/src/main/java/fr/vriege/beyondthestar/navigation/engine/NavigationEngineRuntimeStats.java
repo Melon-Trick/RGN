@@ -15,6 +15,7 @@ package fr.vriege.beyondthestar.navigation.engine;
  * @param cacheMisses exact-query cache misses
  * @param cacheEvictions paths evicted by capacity policy
  * @param cacheInvalidations paths removed after world changes
+ * @param cacheRetainedBytes retained cache payload, excluding allocator metadata and caller results
  */
 public record NavigationEngineRuntimeStats(
         long queuedJobs,
@@ -28,4 +29,5 @@ public record NavigationEngineRuntimeStats(
         long cacheHits,
         long cacheMisses,
         long cacheEvictions,
-        long cacheInvalidations) {}
+        long cacheInvalidations,
+        long cacheRetainedBytes) {}
