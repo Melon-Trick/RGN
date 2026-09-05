@@ -57,6 +57,47 @@ MultiDomainPathResult routeFor(Path path) {
     return result;
 }
 
+bool streamedSnapshots() {
+    auto path = fixture();
+    const auto first = path.topology.front().geometry.snapshot;
+    auto second = std::make_shared<NavigationCorridorSnapshot>(*first);
+    second->source = 31;
+    second->cells[3].reference = 2;
+    path.topology = {{0, 3, NavigationCorridorView{first, 0, 3}},
+                     {3, 5, NavigationCorridorView{second, 2, 3}}};
+    path.discontinuities.back().source = 31;
+    path.discontinuities.back().reference = 2;
+    const auto plan = MotionPlan::buildRoute(routeFor(path), 0.3F, 1.8F);
+    bool ok = require(plan.segmentCount() == 4,
+                      "one streamed provider must split links across multiple build snapshots");
+    if (plan.segmentCount() != 4)
+        return false;
+    const auto* linkA = plan.departure(0);
+    const auto* seam = plan.departure(1);
+    const auto* linkB = plan.departure(2);
+    ok &= require(linkA && linkA->providerLink && linkA->providerLink->source == 17 && linkB
+                      && linkB->providerLink && linkB->providerLink->source == 31
+                      && linkA->providerLink->reference == linkB->providerLink->reference,
+                  "streamed link identities remain scoped to their own snapshot");
+    ok &= require(seam && !seam->action.valid() && !seam->providerLink && seam->pathPointIndex == 3
+                      && seam->fromProvider == seam->toProvider,
+                  "shared snapshot boundaries are seamless, not invented physical links");
+    for (std::size_t index = 0; index < plan.segmentCount(); ++index) {
+        const auto leaf = plan.segment(index);
+        ok &= require(leaf && leaf->constraint(),
+                      "each streamed execution leaf retains its own Ground support evidence");
+    }
+    path.topology.back().firstPathPoint = 4;
+    ok &= require(MotionPlan::buildRoute(routeFor(path), 0.3F, 1.8F).status()
+                      == MotionPlanStatus::invalid,
+                  "uncovered intervals between snapshots cannot be bridged implicitly");
+    path.topology.back().firstPathPoint = 2;
+    ok &= require(MotionPlan::buildRoute(routeFor(path), 0.3F, 1.8F).status()
+                      == MotionPlanStatus::invalid,
+                  "overlapping snapshot intervals are ambiguous and must be rejected");
+    return ok;
+}
+
 class LinkProvider final : public INavigationProvider {
 public:
     NavDomain domain() const noexcept override {
@@ -388,6 +429,8 @@ bool checksExternalEngine() {
 } // namespace
 
 int main() {
+    if (!streamedSnapshots())
+        return EXIT_FAILURE;
     bool ok = true;
     auto route = routeFor(fixture());
     const auto backing = route.query.path.topology.front().geometry.snapshot;
