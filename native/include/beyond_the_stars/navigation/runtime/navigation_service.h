@@ -123,7 +123,7 @@ public:
     update(NavigationAgentHandle agent, const MovementState& state, float deltaTime);
     [[nodiscard]] NavigationServiceOutput status(NavigationAgentHandle agent) const;
     /// External action awaiting host execution. Repeated polls do not advance it.
-    [[nodiscard]] std::optional<NavigationActionExecution>
+    [[nodiscard]] std::optional<NavigationPendingAction>
     pendingAction(NavigationAgentHandle agent) const;
     /// Acknowledges exactly one execution of this agent/request. Landing is checked next update.
     bool completeAction(NavigationAgentHandle agent,

@@ -477,6 +477,17 @@ bool NavigationEngine::unregisterTraversalAction(NavAction action) {
     return implementation_ && implementation_->service.unregisterActionHandler(action);
 }
 
+bool NavigationEngine::registerTransitionHandler(NavTransitionId transition,
+                                                 NavigationActionRegistration registration) {
+    return implementation_
+           && implementation_->service.registerTransitionHandler(transition,
+                                                                 std::move(registration));
+}
+
+bool NavigationEngine::unregisterTransitionHandler(NavTransitionId transition) {
+    return implementation_ && implementation_->service.unregisterTransitionHandler(transition);
+}
+
 bool NavigationEngine::registerProviderLinkHandler(NavDomain domain,
                                                    NavigationActionRegistration registration) {
     return implementation_

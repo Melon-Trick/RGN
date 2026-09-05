@@ -127,19 +127,27 @@ bool executes(bool handler, bool capability, bool wrongLanding, bool external = 
                 return false;
             if (external) {
                 const auto action = service.pendingAction(*agent);
-                if (!action || action->request != output.request
-                    || service.pendingAction(*agent)->id != action->id
-                    || service.completeAction(
-                        {}, action->id, action->request, NavigationActionStatus::succeeded)
-                    || service.completeAction(
-                        *agent, action->id, action->request + 1, NavigationActionStatus::succeeded)
-                    || !service.completeAction(
-                        *agent, action->id, action->request, NavigationActionStatus::succeeded)
-                    || service.completeAction(
-                        *agent, action->id, action->request, NavigationActionStatus::succeeded)
+                if (!action || action->execution.request != output.request
+                    || service.pendingAction(*agent)->execution.id != action->execution.id
+                    || service.completeAction({},
+                                              action->execution.id,
+                                              action->execution.request,
+                                              NavigationActionStatus::succeeded)
+                    || service.completeAction(*agent,
+                                              action->execution.id,
+                                              action->execution.request + 1,
+                                              NavigationActionStatus::succeeded)
+                    || !service.completeAction(*agent,
+                                               action->execution.id,
+                                               action->execution.request,
+                                               NavigationActionStatus::succeeded)
+                    || service.completeAction(*agent,
+                                              action->execution.id,
+                                              action->execution.request,
+                                              NavigationActionStatus::succeeded)
                     || service.status(*agent).state != NavigationServiceState::executingTransition)
                     return false;
-                calls->push_back(*action->traversal.providerLink);
+                calls->push_back(*action->execution.traversal.providerLink);
             } else if (service.pendingAction(*agent)) {
                 return false;
             }
@@ -253,6 +261,84 @@ bool checksExternalLifecycle(const MotionPlan& plan) {
            && actions.unregisterProviderLinkHandler(navigation_domains::ground);
 }
 
+bool checksActionAbi() {
+    BtsNavigationEngine engine;
+    engine.value = std::make_unique<NavigationEngine>();
+    if (!engine.value->registerProvider(std::make_shared<LinkProvider>()))
+        return false;
+    BtsNavigationActionPolicy policy = BTS_NAVIGATION_ACTION_POLICY_INIT;
+    const auto domain = navigation_domains::ground.value();
+    if (bts_navigation_engine_register_external_action(
+            &engine, BTS_ACTION_TARGET_DOMAIN, domain, &policy)
+        != BTS_NAVIGATION_SUCCESS)
+        return false;
+    policy.capacity = 0;
+    if (bts_navigation_engine_register_external_action(
+            &engine, BTS_ACTION_TARGET_ACTION, 99, &policy)
+        != BTS_NAVIGATION_INVALID_ARGUMENT)
+        return false;
+    NavigationAgentSettings settings;
+    settings.body.radius = 0.3F;
+    settings.body.height = 1.8F;
+    static_cast<void>(settings.actions.allow(navigation_actions::groundLink));
+    const auto agent = engine.value->createAgent(settings);
+    if (!agent)
+        return false;
+    BtsNavigationEngineHandle handle{agent->index(), agent->generation()};
+    MovementState state;
+    state.position = {1, 1, 0};
+    if (!engine.value->navigate(*agent, state.position, {15, 1, 0}))
+        return false;
+    std::unique_ptr<BtsNavigationAction, decltype(&bts_navigation_action_destroy)> retained(
+        nullptr, &bts_navigation_action_destroy);
+    std::size_t executed{};
+    for (int iteration = 0; iteration < 100; ++iteration) {
+        const auto frame = engine.value->update(*agent, state, 0.1F);
+        BtsNavigationAction* captured{};
+        const auto status =
+            bts_navigation_engine_capture_pending_action(&engine, &handle, &captured);
+        if (status == BTS_NAVIGATION_SUCCESS) {
+            retained.reset(captured);
+            BtsNavigationActionInfo info = BTS_NAVIGATION_ACTION_INFO_INIT;
+            BtsMotionPlanActionInfo traversal = BTS_MOTION_PLAN_ACTION_INFO_INIT;
+            if (bts_navigation_action_get_info(retained.get(), &info, &traversal)
+                    != BTS_NAVIGATION_SUCCESS
+                || info.request_id != frame.request || traversal.provider_source != 17
+                || traversal.provider_reference != 2 + executed * 2
+                || bts_navigation_action_copy_guide_points(retained.get(), 0, 0, nullptr)
+                       != BTS_NAVIGATION_SUCCESS
+                || bts_navigation_action_copy_guide_points(retained.get(), UINT64_MAX, 1, nullptr)
+                       != BTS_NAVIGATION_INVALID_ARGUMENT
+                || bts_navigation_engine_complete_action(&engine,
+                                                         &handle,
+                                                         info.execution_id,
+                                                         info.request_id + 1,
+                                                         BTS_ACTION_SUCCEEDED)
+                       != BTS_NAVIGATION_INVALID_ARGUMENT
+                || bts_navigation_engine_complete_action(
+                       &engine, &handle, info.execution_id, info.request_id, BTS_ACTION_SUCCEEDED)
+                       != BTS_NAVIGATION_SUCCESS
+                || bts_navigation_engine_complete_action(
+                       &engine, &handle, info.execution_id, info.request_id, BTS_ACTION_SUCCEEDED)
+                       != BTS_NAVIGATION_INVALID_ARGUMENT)
+                return false;
+            state.position = {traversal.landing.x, traversal.landing.y, traversal.landing.z};
+            ++executed;
+        } else if (frame.state == NavigationEngineAgentState::succeeded) {
+            engine.value.reset();
+            BtsNavigationActionInfo info = BTS_NAVIGATION_ACTION_INFO_INIT;
+            BtsMotionPlanActionInfo traversal = BTS_MOTION_PLAN_ACTION_INFO_INIT;
+            return executed == 2 && status == BTS_NAVIGATION_NOT_READY && captured == nullptr
+                   && bts_navigation_action_get_info(retained.get(), &info, &traversal)
+                          == BTS_NAVIGATION_SUCCESS
+                   && traversal.provider_reference == 4 && traversal.landing.x == 13;
+        } else if (frame.movement.valid) {
+            state.position = frame.movement.target;
+        }
+    }
+    return false;
+}
+
 bool checksExternalEngine() {
     NavigationEngine engine;
     const auto region = engine.registerProvider(std::make_shared<LinkProvider>());
@@ -273,19 +359,25 @@ bool checksExternalEngine() {
     for (int iteration = 0; iteration < 100; ++iteration) {
         const auto output = engine.update(*agent, state, 0.1F);
         if (const auto pending = engine.pendingAction(*agent)) {
-            if (engine.completeAction(
-                    *other, pending->id, pending->request, NavigationActionStatus::succeeded)
+            if (engine.completeAction(*other,
+                                      pending->execution.id,
+                                      pending->execution.request,
+                                      NavigationActionStatus::succeeded)
                 || !engine.cancel(*agent) || engine.pendingAction(*agent)
-                || engine.completeAction(
-                    *agent, pending->id, pending->request, NavigationActionStatus::succeeded))
+                || engine.completeAction(*agent,
+                                         pending->execution.id,
+                                         pending->execution.request,
+                                         NavigationActionStatus::succeeded))
                 return false;
             // Generation changes must also reject a late acknowledgement after agent removal.
             if (!engine.destroyAgent(*agent))
                 return false;
             const auto replacement = engine.createAgent(settings);
             return replacement && !engine.pendingAction(*agent)
-                   && !engine.completeAction(
-                       *agent, pending->id, pending->request, NavigationActionStatus::succeeded)
+                   && !engine.completeAction(*agent,
+                                             pending->execution.id,
+                                             pending->execution.request,
+                                             NavigationActionStatus::succeeded)
                    && engine.unregisterProviderLinkHandler(navigation_domains::ground);
         }
         if (output.movement.valid)
@@ -329,6 +421,8 @@ int main() {
         "external acknowledgement must respect identity, capacity, timeout and cancellation");
     ok &= require(checksExternalEngine(),
                   "Engine must reject acknowledgements for another, cancelled or destroyed agent");
+    ok &= require(checksActionAbi(),
+                  "C action protocol must preserve ownership, identity and exact endpoints");
     auto mixed = routeFor(fixture());
     mixed.query.path.points.push_back({{19, 1, 0}});
     mixed.query.path.points.push_back({{23, 1, 0}});

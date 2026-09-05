@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.21. */
+/** Canonical 64-bit memory contract for native ABI 1.23. */
 public final class NativeAbi {
     public static final int POINTER_SIZE = 8;
 
@@ -15,11 +15,13 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 848;
+        public static final int NATIVE_API = 904;
         public static final int CORRIDOR_INFO = 88;
         public static final int CORRIDOR_CELL = 56;
         public static final int CORRIDOR_TRIANGLE = 24;
         public static final int MOTION_PLAN_SEGMENT_INFO = 48;
+        public static final int ACTION_POLICY = 24;
+        public static final int ACTION_INFO = 40;
         public static final int MOTION_PLAN_ACTION_INFO = 176;
         public static final int MOTION_PLAN_DIAGNOSTICS = 40;
         public static final int VERSION_INFO = 48;
@@ -206,6 +208,13 @@ public final class NativeAbi {
         public static final long CORRIDOR_COPY_VERTICES = 824;
         public static final long CORRIDOR_COPY_TRIANGLES = 832;
         public static final long CORRIDOR_COPY_CELLS = 840;
+        public static final long ENGINE_REGISTER_EXTERNAL_ACTION = 848;
+        public static final long ENGINE_UNREGISTER_EXTERNAL_ACTION = 856;
+        public static final long ENGINE_CAPTURE_PENDING_ACTION = 864;
+        public static final long ACTION_DESTROY = 872;
+        public static final long ACTION_GET_INFO = 880;
+        public static final long ACTION_COPY_GUIDE_POINTS = 888;
+        public static final long ENGINE_COMPLETE_ACTION = 896;
 
         private Api() {}
     }
@@ -412,6 +421,24 @@ public final class NativeAbi {
         public static final long HAS_DEPARTURE = 40;
 
         private MotionPlanSegmentInfo() {}
+    }
+
+    public static final class ActionPolicy {
+        public static final long CAPACITY = 8;
+        public static final long TIMEOUT_SECONDS = 16;
+        public static final long RESERVED = 20;
+
+        private ActionPolicy() {}
+    }
+
+    public static final class ActionInfo {
+        public static final long EXECUTION_ID = 8;
+        public static final long REQUEST_ID = 16;
+        public static final long ELAPSED_SECONDS = 24;
+        public static final long TIMEOUT_SECONDS = 28;
+        public static final long SEGMENT_INDEX = 32;
+
+        private ActionInfo() {}
     }
 
     public static final class MotionPlanActionInfo {
@@ -1061,6 +1088,23 @@ public final class NativeAbi {
                 entry("BtsNativeApi.corridor_copy_vertices", Api.CORRIDOR_COPY_VERTICES),
                 entry("BtsNativeApi.corridor_copy_triangles", Api.CORRIDOR_COPY_TRIANGLES),
                 entry("BtsNativeApi.corridor_copy_cells", Api.CORRIDOR_COPY_CELLS),
+                entry("BtsNativeApi.engine_register_external_action", Api.ENGINE_REGISTER_EXTERNAL_ACTION),
+                entry("BtsNativeApi.engine_unregister_external_action", Api.ENGINE_UNREGISTER_EXTERNAL_ACTION),
+                entry("BtsNativeApi.engine_capture_pending_action", Api.ENGINE_CAPTURE_PENDING_ACTION),
+                entry("BtsNativeApi.action_destroy", Api.ACTION_DESTROY),
+                entry("BtsNativeApi.action_get_info", Api.ACTION_GET_INFO),
+                entry("BtsNativeApi.action_copy_guide_points", Api.ACTION_COPY_GUIDE_POINTS),
+                entry("BtsNativeApi.engine_complete_action", Api.ENGINE_COMPLETE_ACTION),
+                entry("BtsNavigationActionPolicy.size", Size.ACTION_POLICY),
+                entry("BtsNavigationActionPolicy.capacity", ActionPolicy.CAPACITY),
+                entry("BtsNavigationActionPolicy.timeout_seconds", ActionPolicy.TIMEOUT_SECONDS),
+                entry("BtsNavigationActionPolicy.reserved", ActionPolicy.RESERVED),
+                entry("BtsNavigationActionInfo.size", Size.ACTION_INFO),
+                entry("BtsNavigationActionInfo.execution_id", ActionInfo.EXECUTION_ID),
+                entry("BtsNavigationActionInfo.request_id", ActionInfo.REQUEST_ID),
+                entry("BtsNavigationActionInfo.elapsed_seconds", ActionInfo.ELAPSED_SECONDS),
+                entry("BtsNavigationActionInfo.timeout_seconds", ActionInfo.TIMEOUT_SECONDS),
+                entry("BtsNavigationActionInfo.segment_index", ActionInfo.SEGMENT_INDEX),
                 entry("BtsNavigationCorridorInfo.size", Size.CORRIDOR_INFO),
                 entry("BtsNavigationCorridorInfo.domain", CorridorInfo.DOMAIN),
                 entry("BtsNavigationCorridorInfo.source", CorridorInfo.SOURCE),

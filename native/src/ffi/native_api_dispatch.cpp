@@ -123,6 +123,14 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requestedAbiMajo
     api.corridor_copy_triangles = &bts_navigation_corridor_copy_triangles;
     api.corridor_copy_cells = &bts_navigation_corridor_copy_cells;
 
+    api.engine_register_external_action = &bts_navigation_engine_register_external_action;
+    api.engine_unregister_external_action = &bts_navigation_engine_unregister_external_action;
+    api.engine_capture_pending_action = &bts_navigation_engine_capture_pending_action;
+    api.action_destroy = &bts_navigation_action_destroy;
+    api.action_get_info = &bts_navigation_action_get_info;
+    api.action_copy_guide_points = &bts_navigation_action_copy_guide_points;
+    api.engine_complete_action = &bts_navigation_engine_complete_action;
+
     const std::size_t outputSize = outputApi->struct_size;
     std::memcpy(outputApi, &api, std::min(outputSize, sizeof(api)));
     return BTS_NAVIGATION_SUCCESS;

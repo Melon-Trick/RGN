@@ -1,0 +1,100 @@
+package fr.vriege.beyondthestar;
+
+import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
+import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgent;
+import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgentState;
+import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionOutcome;
+import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionPolicy;
+import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionTarget;
+import fr.vriege.beyondthestar.navigation.engine.actions.PendingNavigationAction;
+import fr.vriege.beyondthestar.navigation.movement.MovementState;
+import fr.vriege.beyondthestar.runtime.NativeException;
+import fr.vriege.beyondthestar.runtime.NativeStatus;
+
+/** Simulated host observations, not Minecraft movement. Exercises the actual native protocol. */
+final class JavaActionTest {
+    private JavaActionTest() {}
+
+    static void exercise(
+            NavigationEngine engine,
+            NavigationEngineAgent agent,
+            NavigationActionTarget target,
+            long identity,
+            Vec3 start) {
+        engine.actions().register(target, identity, new NavigationActionPolicy(1, 3));
+        rejected(() -> engine.actions().register(target, identity, NavigationActionPolicy.DEFAULT));
+        require(agent.pendingAction().isEmpty(), "poll before action entry must be empty");
+        Vec3 position = start;
+        PendingNavigationAction retained = null;
+        for (int iteration = 0; iteration < 100; ++iteration) {
+            var frame = agent.update(MovementState.stationaryAt(position), 0.1F);
+            var pending = agent.pendingAction();
+            if (pending.isPresent()) {
+                var action = pending.orElseThrow();
+                retained = action;
+                try (var plan = agent.motionPlan()) {
+                    require(
+                            action.traversal()
+                                    .equals(plan.departure(action.segmentIndex())
+                                            .orElseThrow()),
+                            "active request must equal the complete planned departure, including guide points");
+                }
+                require(
+                        action.requestId() == frame.requestId() && action.timeoutSeconds() == 3,
+                        "request identity and registration policy must survive the ABI");
+                require(agent.pendingAction().orElseThrow().equals(action), "poll must not advance time");
+                try (var foreignEngine = BeyondTheStars.loadDefault().createNavigationEngine();
+                        var foreignAgent = foreignEngine.createAgent(
+                                fr.vriege.beyondthestar.navigation.AgentProfile.defaults(),
+                                fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig.defaults())) {
+                    try {
+                        foreignAgent.completeAction(action, NavigationActionOutcome.SUCCEEDED);
+                        throw new AssertionError("cross-engine action accepted");
+                    } catch (IllegalArgumentException expected) {
+                        require(action.agent() == agent, "request must retain its originating Java owner");
+                    }
+                }
+                rejected(() -> engine.actions().unregister(target, identity));
+                var forged = new PendingNavigationAction(
+                        agent,
+                        action.executionId(),
+                        action.requestId() + 1,
+                        action.segmentIndex(),
+                        action.elapsedSeconds(),
+                        action.timeoutSeconds(),
+                        action.traversal());
+                rejected(() -> agent.completeAction(forged, NavigationActionOutcome.SUCCEEDED));
+                agent.completeAction(action, NavigationActionOutcome.SUCCEEDED);
+                rejected(() -> agent.completeAction(action, NavigationActionOutcome.SUCCEEDED));
+                require(
+                        agent.status().state() == NavigationEngineAgentState.TRAVERSING,
+                        "acknowledgement must not consume a stale observation or advance the follower");
+                position = action.traversal().landing();
+            } else if (frame.state() == NavigationEngineAgentState.SUCCEEDED) {
+                require(retained != null, "route must actually execute an action");
+                var stale = retained;
+                rejected(() -> agent.completeAction(stale, NavigationActionOutcome.SUCCEEDED));
+                engine.actions().unregister(target, identity);
+                return;
+            } else {
+                require(frame.state() != NavigationEngineAgentState.FAILED, "native action route failed");
+                if (frame.movement().valid()) position = frame.movement().target();
+            }
+        }
+        throw new AssertionError("native action route did not terminate");
+    }
+
+    private static void rejected(Runnable operation) {
+        try {
+            operation.run();
+            throw new AssertionError("invalid action operation accepted");
+        } catch (NativeException expected) {
+            require(expected.status() == NativeStatus.INVALID_ARGUMENT, "explicit rejection status");
+        }
+    }
+
+    private static void require(boolean condition, String message) {
+        if (!condition) throw new AssertionError(message);
+    }
+}

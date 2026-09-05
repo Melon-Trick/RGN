@@ -9,6 +9,7 @@ import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
 import fr.vriege.beyondthestar.navigation.engine.NavigationLinkConstraint;
 import fr.vriege.beyondthestar.navigation.engine.NavigationTransitionMotion;
+import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionTarget;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.trajectory.MotionPlanSegment;
@@ -118,6 +119,17 @@ final class JavaMotionPlanTest {
                         }
                     }
                     require(retained.plan().segmentCount() == 1, "leaf must outlive parent capture");
+                    engine.actions()
+                            .register(
+                                    NavigationActionTarget.ACTION,
+                                    actionId,
+                                    new fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionPolicy(1, 9));
+                    JavaActionTest.exercise(
+                            engine, agent, NavigationActionTarget.TRANSITION, link, new Vec3(0.5F, 1.5F, 1.5F));
+                    engine.actions().unregister(NavigationActionTarget.ACTION, actionId);
+                    agent.navigate(new Vec3(0.5F, 1.5F, 1.5F), new Vec3(11.5F, 1.5F, 1.5F));
+                    JavaActionTest.exercise(
+                            engine, agent, NavigationActionTarget.ACTION, actionId, new Vec3(0.5F, 1.5F, 1.5F));
                 }
             }
             try (var path = retained.plan().sourcePath()) {
@@ -192,6 +204,8 @@ final class JavaMotionPlanTest {
                                 "execution leaves must capture only continuous selected cells");
                     }
                 }
+                JavaActionTest.exercise(
+                        engine, agent, NavigationActionTarget.DOMAIN, NavigationDomains.GROUND, new Vec3(-2, 0, 0));
             }
         }
     }

@@ -1,0 +1,98 @@
+package fr.vriege.beyondthestar.internal;
+
+import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
+import static java.lang.foreign.ValueLayout.JAVA_INT;
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
+
+import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgent;
+import fr.vriege.beyondthestar.navigation.engine.NavigationLinkConstraint;
+import fr.vriege.beyondthestar.navigation.engine.NavigationTransitionMotion;
+import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionPolicy;
+import fr.vriege.beyondthestar.navigation.engine.actions.PendingNavigationAction;
+import fr.vriege.beyondthestar.navigation.trajectory.MotionPlanAction;
+import fr.vriege.beyondthestar.navigation.trajectory.MotionPlanProviderLink;
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/** Shared action envelope codec for prepared plans and active immutable requests. No host policy. */
+public final class NativeActionCodec {
+    private NativeActionCodec() {}
+
+    public static MemorySegment writePolicy(Arena arena, NavigationActionPolicy policy) {
+        MemorySegment output = NativeMemory.structure(arena, NativeAbi.Size.ACTION_POLICY);
+        output.set(JAVA_LONG, NativeAbi.ActionPolicy.CAPACITY, policy.capacity());
+        output.set(JAVA_FLOAT, NativeAbi.ActionPolicy.TIMEOUT_SECONDS, policy.timeoutSeconds());
+        return output;
+    }
+
+    public static Optional<PendingNavigationAction> capture(
+            NativeFunctions functions,
+            MemorySegment engine,
+            MemorySegment agent,
+            NavigationEngineAgent owner,
+            Arena arena) {
+        MemorySegment action = functions.engineCapturePendingAction(engine, agent, arena);
+        if (action.equals(MemorySegment.NULL)) return Optional.empty();
+        try {
+            MemorySegment info = NativeMemory.structure(arena, NativeAbi.Size.ACTION_INFO);
+            MemorySegment traversal = NativeMemory.structure(arena, NativeAbi.Size.MOTION_PLAN_ACTION_INFO);
+            functions.actionInfo(action, info, traversal);
+            int count = Math.toIntExact(traversal.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.GUIDE_POINT_COUNT));
+            MemorySegment points = arena.allocate(Math.multiplyExact((long) count, NativeAbi.Size.VEC3), Float.BYTES);
+            functions.actionCopyGuidePoints(action, 0, count, points);
+            List<Vec3> guide = new ArrayList<>(count);
+            for (int i = 0; i < count; ++i) guide.add(NativeMemory.readVec3(points, (long) i * NativeAbi.Size.VEC3));
+            return Optional.of(new PendingNavigationAction(
+                    owner,
+                    info.get(JAVA_LONG, NativeAbi.ActionInfo.EXECUTION_ID),
+                    info.get(JAVA_LONG, NativeAbi.ActionInfo.REQUEST_ID),
+                    info.get(JAVA_LONG, NativeAbi.ActionInfo.SEGMENT_INDEX),
+                    info.get(JAVA_FLOAT, NativeAbi.ActionInfo.ELAPSED_SECONDS),
+                    info.get(JAVA_FLOAT, NativeAbi.ActionInfo.TIMEOUT_SECONDS),
+                    readAction(traversal, guide)));
+        } finally {
+            functions.actionDestroy(action);
+        }
+    }
+
+    public static MotionPlanAction readAction(MemorySegment info, List<Vec3> guide) {
+        NavigationTransitionMotion motion =
+                switch (info.get(JAVA_INT, NativeAbi.MotionPlanActionInfo.MOTION)) {
+                    case 0 -> NavigationTransitionMotion.UNCONSTRAINED;
+                    case 1 -> NavigationTransitionMotion.BALLISTIC;
+                    case 2 -> NavigationTransitionMotion.GUIDED;
+                    default -> throw new IllegalStateException("unsupported native transition motion");
+                };
+        NavigationLinkConstraint constraint = new NavigationLinkConstraint(
+                motion,
+                NativeMemory.readVec3(info, NativeAbi.MotionPlanActionInfo.ENTRY_DIRECTION),
+                NativeMemory.readVec3(info, NativeAbi.MotionPlanActionInfo.EXIT_DIRECTION),
+                info.get(JAVA_FLOAT, NativeAbi.MotionPlanActionInfo.DIRECTION_TOLERANCE),
+                info.get(JAVA_FLOAT, NativeAbi.MotionPlanActionInfo.MINIMUM_SPEED),
+                info.get(JAVA_FLOAT, NativeAbi.MotionPlanActionInfo.MAXIMUM_SPEED),
+                info.get(JAVA_FLOAT, NativeAbi.MotionPlanActionInfo.DURATION),
+                NativeMemory.readVec3(info, NativeAbi.MotionPlanActionInfo.GRAVITY),
+                guide);
+        return new MotionPlanAction(
+                info.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.TRANSITION),
+                info.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.FROM_PROVIDER),
+                info.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.TO_PROVIDER),
+                info.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.ACTION),
+                info.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.USER_DATA),
+                info.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.PATH_POINT_INDEX),
+                info.get(JAVA_FLOAT, NativeAbi.MotionPlanActionInfo.TRAVERSAL_COST),
+                NativeMemory.readVec3(info, NativeAbi.MotionPlanActionInfo.TAKEOFF),
+                NativeMemory.readVec3(info, NativeAbi.MotionPlanActionInfo.LANDING),
+                constraint,
+                info.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.PROVIDER_SOURCE) == 0
+                        ? Optional.empty()
+                        : Optional.of(new MotionPlanProviderLink(
+                                info.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.PROVIDER_DOMAIN),
+                                info.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.PROVIDER_SOURCE),
+                                info.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.PROVIDER_REFERENCE))));
+    }
+}

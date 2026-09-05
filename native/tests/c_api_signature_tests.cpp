@@ -25,6 +25,16 @@ BTS_ASSERT_API_SIGNATURE(bts_navigation_corridor_get_info, corridor_get_info);
 BTS_ASSERT_API_SIGNATURE(bts_navigation_corridor_copy_vertices, corridor_copy_vertices);
 BTS_ASSERT_API_SIGNATURE(bts_navigation_corridor_copy_triangles, corridor_copy_triangles);
 BTS_ASSERT_API_SIGNATURE(bts_navigation_corridor_copy_cells, corridor_copy_cells);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_register_external_action,
+                         engine_register_external_action);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_unregister_external_action,
+                         engine_unregister_external_action);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_capture_pending_action,
+                         engine_capture_pending_action);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_action_destroy, action_destroy);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_action_get_info, action_get_info);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_action_copy_guide_points, action_copy_guide_points);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_complete_action, engine_complete_action);
 BTS_ASSERT_API_SIGNATURE(bts_navigation_world_create, world_create);
 BTS_ASSERT_API_SIGNATURE(bts_navigation_world_destroy, world_destroy);
 BTS_ASSERT_API_SIGNATURE(bts_navigation_world_add_volume, world_add_volume);

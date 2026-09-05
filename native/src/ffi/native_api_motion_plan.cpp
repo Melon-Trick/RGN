@@ -1,3 +1,4 @@
+#include <beyond_the_stars/ffi/native_api_action_shared.h>
 #include <beyond_the_stars/ffi/native_api_engine_shared.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
 
@@ -165,32 +166,10 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_motion_plan_get_departure(const BtsMotio
         return fail(BTS_NAVIGATION_NOT_READY, "motion segment has no departure");
     const auto range = plan->value.segmentRange(selected);
     const auto next = plan->value.segmentRange(selected + 1);
-    const auto& constraint = departure->constraint;
-    output->transition = departure->transition;
-    output->from_provider = departure->fromProvider;
-    output->to_provider = departure->toProvider;
-    output->action = departure->action.value();
-    output->user_data = departure->userData;
-    output->path_point_index = static_cast<uint64_t>(departure->pathPointIndex);
-    output->traversal_cost = departure->traversalCost;
-    output->motion = static_cast<BtsNavigationTransitionMotion>(constraint.motion);
-    output->entry_direction = convert(constraint.entryDirection);
-    output->exit_direction = convert(constraint.exitDirection);
-    output->direction_tolerance_radians = constraint.directionToleranceRadians;
-    output->minimum_speed = constraint.minimumSpeed;
-    output->maximum_speed = constraint.maximumSpeed;
-    output->duration = constraint.duration;
-    output->gravity = convert(constraint.gravity);
-    output->takeoff = convert(plan->value.path().points[range->lastPathPoint].position);
-    output->landing = convert(plan->value.path().points[next->firstPathPoint].position);
-    output->guide_point_count = static_cast<uint64_t>(constraint.guidePoints.size());
-    if (output->struct_size >= sizeof(*output)) {
-        output->provider_domain =
-            departure->providerLink ? departure->providerLink->domain.value() : 0;
-        output->provider_source = departure->providerLink ? departure->providerLink->source : 0;
-        output->provider_reference =
-            departure->providerLink ? departure->providerLink->reference : 0;
-    }
+    writeActionInfo(*output,
+                    *departure,
+                    plan->value.path().points[range->lastPathPoint].position,
+                    plan->value.path().points[next->firstPathPoint].position);
     return BTS_NAVIGATION_SUCCESS;
 }
 

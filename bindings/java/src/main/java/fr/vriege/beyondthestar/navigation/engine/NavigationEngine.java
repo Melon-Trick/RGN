@@ -8,11 +8,16 @@ import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.TriangleMesh;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
+import fr.vriege.beyondthestar.internal.NativeActionCodec;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeGroundDebug;
 import fr.vriege.beyondthestar.internal.NativeGroundInfo;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
+import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionOutcome;
+import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionPolicy;
+import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionTarget;
+import fr.vriege.beyondthestar.navigation.engine.actions.PendingNavigationAction;
 import fr.vriege.beyondthestar.navigation.ground.GroundDebugSnapshot;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationInfo;
@@ -31,12 +36,21 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /** High-level owner for regions, agents, route following and native diagnostics. */
 @SuppressWarnings("exports")
 public final class NavigationEngine extends NativeResource {
     private final NavigationGeometry geometry = new NavigationGeometry(this);
     private final NavigationLinks links = new NavigationLinks(this);
+    private final NavigationActionControls actions = new NavigationActionControls(this);
+
+    /** Returns controls for host-executed native actions.
+     * @return external action registration facade owned by this engine
+     */
+    public NavigationActionControls actions() {
+        return actions;
+    }
 
     /**
      * Infrastructure constructor used by the SDK facade.
@@ -515,6 +529,39 @@ public final class NavigationEngine extends NativeResource {
             return new NavigationPath(
                     nativeFunctions(),
                     nativeFunctions().engineRoute(handle(), writeHandle(arena, index, generation), arena));
+        }
+    }
+
+    void registerExternalAction(NavigationActionTarget target, long identity, NavigationActionPolicy policy) {
+        try (Arena arena = Arena.ofConfined()) {
+            nativeFunctions()
+                    .engineRegisterExternalAction(
+                            handle(), target.nativeValue(), identity, NativeActionCodec.writePolicy(arena, policy));
+        }
+    }
+
+    void unregisterExternalAction(NavigationActionTarget target, long identity) {
+        nativeFunctions().engineUnregisterExternalAction(handle(), target.nativeValue(), identity);
+    }
+
+    Optional<PendingNavigationAction> pendingAction(NavigationEngineAgent owner, int index, int generation) {
+        try (Arena arena = Arena.ofConfined()) {
+            return NativeActionCodec.capture(
+                    nativeFunctions(), handle(), writeHandle(arena, index, generation), owner, arena);
+        }
+    }
+
+    void completeAction(int index, int generation, PendingNavigationAction action, NavigationActionOutcome outcome) {
+        Objects.requireNonNull(action, "action");
+        Objects.requireNonNull(outcome, "outcome");
+        try (Arena arena = Arena.ofConfined()) {
+            nativeFunctions()
+                    .engineCompleteAction(
+                            handle(),
+                            writeHandle(arena, index, generation),
+                            action.executionId(),
+                            action.requestId(),
+                            outcome.nativeValue());
         }
     }
 

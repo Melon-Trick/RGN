@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 22,
+    BTS_NATIVE_ABI_VERSION_MINOR = 23,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -1677,6 +1677,83 @@ bts_navigation_corridor_copy_cells(const BtsNavigationCorridor* corridor,
                                    uint64_t count,
                                    BtsNavigationCorridorCell* output);
 
+/** Explicit registration target: semantic action, provider-local domain, or global transition. */
+typedef uint32_t BtsNavigationActionTarget;
+enum {
+    BTS_ACTION_TARGET_ACTION = 0,
+    BTS_ACTION_TARGET_DOMAIN = 1,
+    BTS_ACTION_TARGET_TRANSITION = 2
+};
+/** Only these outcomes may be acknowledged. Cancellation and timeout remain native-owned. */
+typedef uint32_t BtsNavigationActionOutcome;
+enum {
+    BTS_ACTION_SUCCEEDED = 0,
+    BTS_ACTION_FAILED = 1
+};
+/** External execution policy. Positive capacity and finite positive timeout are required. */
+typedef struct BtsNavigationActionPolicy {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint64_t capacity;
+    float timeout_seconds;
+    uint32_t reserved;
+} BtsNavigationActionPolicy;
+#define BTS_NAVIGATION_ACTION_POLICY_INIT                                                          \
+    {sizeof(BtsNavigationActionPolicy),                                                            \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     1,                                                                                            \
+     BTS_CONFIG_RUNTIME_ACTION_TIMEOUT_SECONDS,                                                    \
+     0}
+/** Identity and timing of an immutable pending action capture. Polling never advances time. */
+typedef struct BtsNavigationActionInfo {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint64_t execution_id;
+    uint64_t request_id;
+    float elapsed_seconds;
+    float timeout_seconds;
+    uint64_t segment_index;
+} BtsNavigationActionInfo;
+#define BTS_NAVIGATION_ACTION_INFO_INIT                                                            \
+    {sizeof(BtsNavigationActionInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0}
+/** Independently owned immutable action snapshot; survives cancellation, replanning and Engine
+ * destruction. */
+typedef struct BtsNavigationAction BtsNavigationAction;
+/** Mutate on the Engine owner thread. Existing registrations are not replaced, and active ones
+ * cannot be removed. Registration does not grant an agent the action capability. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_register_external_action(BtsNavigationEngine* engine,
+                                               BtsNavigationActionTarget target,
+                                               uint64_t identity,
+                                               const BtsNavigationActionPolicy* policy);
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_unregister_external_action(
+    BtsNavigationEngine* engine, BtsNavigationActionTarget target, uint64_t identity);
+/** Captures metadata and exact plan endpoints atomically. NOT_READY means no pending external
+ * action (including an unknown/stale agent). Output is null on failure. Caller must destroy it. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_capture_pending_action(const BtsNavigationEngine* engine,
+                                             const BtsNavigationEngineHandle* agent,
+                                             BtsNavigationAction** output);
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_navigation_action_destroy(BtsNavigationAction* action);
+/** Reads immutable data, including the full shared motion-envelope contract. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_action_get_info(const BtsNavigationAction* action,
+                               BtsNavigationActionInfo* info,
+                               BtsMotionPlanActionInfo* traversal);
+/** Paged copy; first/count must fit the captured guide. Null output is allowed only for zero count.
+ */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_action_copy_guide_points(
+    const BtsNavigationAction* action, uint64_t first, uint64_t count, BtsVec3* output);
+/** Queues one result for the exact agent/request/execution; rejected acknowledgements return
+ * INVALID_ARGUMENT. Next Engine update consumes it with fresh position; timeout and cancellation
+ * have priority, and host success never bypasses Ground landing validation. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_complete_action(BtsNavigationEngine* engine,
+                                      const BtsNavigationEngineHandle* agent,
+                                      uint64_t execution,
+                                      uint64_t request,
+                                      BtsNavigationActionOutcome outcome);
+
 /** Size-negotiated dispatch table. Append new entries without reordering existing fields. */
 typedef struct BtsNativeApi {
     uint32_t struct_size;
@@ -1948,6 +2025,29 @@ typedef struct BtsNativeApi {
                                                               uint64_t,
                                                               uint64_t,
                                                               BtsNavigationCorridorCell*);
+    /** ABI 1.23 tail: external action protocol. */
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_register_external_action)(
+        BtsNavigationEngine*,
+        BtsNavigationActionTarget,
+        uint64_t,
+        const BtsNavigationActionPolicy*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_unregister_external_action)(
+        BtsNavigationEngine*, BtsNavigationActionTarget, uint64_t);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_capture_pending_action)(
+        const BtsNavigationEngine*, const BtsNavigationEngineHandle*, BtsNavigationAction**);
+    void(BTS_NATIVE_CALL* action_destroy)(BtsNavigationAction*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* action_get_info)(const BtsNavigationAction*,
+                                                          BtsNavigationActionInfo*,
+                                                          BtsMotionPlanActionInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* action_copy_guide_points)(const BtsNavigationAction*,
+                                                                   uint64_t,
+                                                                   uint64_t,
+                                                                   BtsVec3*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_complete_action)(BtsNavigationEngine*,
+                                                                 const BtsNavigationEngineHandle*,
+                                                                 uint64_t,
+                                                                 uint64_t,
+                                                                 BtsNavigationActionOutcome);
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */

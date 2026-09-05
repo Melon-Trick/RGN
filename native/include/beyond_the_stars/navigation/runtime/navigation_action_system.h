@@ -97,6 +97,15 @@ struct NavigationActionExecution {
     NavigationActionExecutionMode mode{NavigationActionExecutionMode::callback};
 };
 
+/// Immutable host request captured with the active plan's exact endpoints, including registered
+/// inter-provider actions whose traversal descriptor does not carry provider-local endpoints.
+struct NavigationPendingAction {
+    NavigationActionExecution execution;
+    Vec3 takeoff{};
+    Vec3 landing{};
+    std::size_t segmentIndex{};
+};
+
 /// Capacity-aware registry and executor for application-defined transition actions.
 ///
 /// Transition-specific handlers take precedence over action-wide handlers. User callbacks are

@@ -159,7 +159,7 @@ bulk ; le binding Java ne reconstruit pas les objets point par point lorsque cel
 | Capacité publiquement documentée | BeyondTheStars actuel | Stratégie retenue |
 |---|---|---|
 | Ground quadtree + polymesh | polymesh, BV-tree, streaming Ground | mesurer BV-tree/quadtree puis garder l'index le plus compact et rapide |
-| courbes polynomiales lisses | trajectoire Volume et Ground continu certifié ; MotionPlan du segment actif exposé C/Java ; simplification Minecraft transitoire | étendre MotionPlan aux spans/actions multi-domain, puis migrer la présentation Minecraft |
+| courbes polynomiales lisses | trajectoire Volume et Ground continu certifié ; MotionPlan multi-spans/actions exposé C/Java ; simplification Minecraft transitoire | migrer le suivi et la présentation Minecraft, puis vérifier le naturel sur les scènes réelles |
 | look-ahead temporel | look-ahead natif et hôte partiellement séparés | progression en longueur d'arc, anticipation mouvement/caméra configurables |
 | recherche asynchrone | disponible dans Engine | unifier build/query/repair dans le scheduler Engine |
 | hiérarchie grande distance | disponible, streaming encore à fiabiliser | portails stables, LOD superposés, réparation de suffixe |
@@ -886,9 +886,9 @@ handler, le service vérifie l'observation d'atterrissage contre le support de l
 
 L'ABI 1.22 et Java transportent cette origine optionnelle dans les départs MotionPlan. Le préfixe
 C historique reste accepté, les nouvelles données ne sont écrites que si la structure les contient.
-L'API C++ permet l'enregistrement du handler physique. Le protocole de demande/acquittement des
-actions côté C/Java et la consommation par Minecraft restent à livrer : exposer des données n'est
-pas encore exécuter les touches du jeu. Les tests de simulation du service n'ont pas cette prétention.
+L'API C++ permet l'enregistrement du handler physique. À la fin du lot 1.22, le protocole de
+demande/acquittement C/Java restait à livrer ; le lot 1.23 ci-dessous le complète. La consommation
+Minecraft reste ouverte : exposer des données n'est pas encore exécuter les touches du jeu.
 
 Le support conservé après un échec de fitting prolonge la durée de vie de l'index O(T) de la portion,
 borné par `maximumCorridorTriangles`. C'est nécessaire à l'admission d'atterrissage ; ce coût devra
@@ -939,8 +939,8 @@ La capacité de registration borne les actions simultanément actives ; les éta
 système bas niveau exigent `release`, que le service effectue automatiquement. Cette capacité
 ne remplace pas le budget mémoire global restant à implémenter.
 
-Ce lot prépare le contrat C++/Engine. Son transport C/Java et son branchement aux vraies touches
-Minecraft restent ouverts. Les régressions simulent des observations et ne constituent pas une
+Ce lot prépare le contrat C++/Engine, transporté depuis le lot 1.23 ci-dessous. Son branchement aux
+vraies touches Minecraft reste ouvert. Les régressions simulent des observations et ne constituent pas une
 validation en jeu ; aucune accélération mesurée n'est revendiquée pour cette évolution de contrat.
 
 Validation : **52/52 tests natifs**, régressions du service et de l'Engine pour les réponses en
@@ -954,6 +954,52 @@ Preuves : `build/external-actions-tests-final.log`, `build/external-actions-valg
 `build/external-actions-java-native.log`, `build/external-actions-java-windows.log`,
 `build/external-actions-java-quality.log`, `build/external-actions-config-check.log`,
 `build/external-actions-numeric-audit.log`.
+
+#### ABI 1.23 : demandes d'actions complètes jusqu'à Java
+
+Le natif capture maintenant atomiquement l'exécution active et les endpoints exacts des portions
+du MotionPlan. Cela couvre les links locaux et les transitions entre providers : le client n'a pas
+à deviner les endpoints d'une transition guidée. `NavigationPendingAction` est un snapshot, pas une
+nouvelle machine d'état. Les registres action/domaine/transition restent distincts ; une registration
+spécifique de transition prime sur son fallback d'action. Les identités C sont scoped à l'Engine.
+
+Le contrat C expose enregistrement, retrait, capture possédée, métadonnées, copie paginée des guides,
+destruction et acquittement. Les captures survivent à l'Engine, mais leurs confirmations périmées
+sont refusées. Les checks de version/taille, plages sans overflow et sorties nulles sur échec
+suivent les autres contrats ABI. Le préfixe court de `BtsMotionPlanActionInfo` reste utilisable.
+Son encodeur est partagé entre les départs de plan et les actions actives, sans divergence de format.
+
+Côté Java, `engine.actions().register(target, identity, policy)` configure l'exécution externe.
+`agent.pendingAction()` retourne un snapshot entièrement Java et détruit sa capture C temporaire,
+même en cas d'erreur de décodage. Les guides sont transférés en bloc, sans un downcall par point.
+`agent.completeAction(request, outcome)` garde les identités natives et refuse aussi une demande
+appartenant à un autre objet agent/Engine Java. Le codec d'enveloppe est commun à MotionPlan et aux
+demandes actives ; aucun lissage, timer de navigation ou décision d'atterrissage n'est ajouté à Java.
+
+L'hôte doit reconnaître une demande répétée par son `executionId`, et ne démarrer son action physique
+qu'une fois. Il acquitte uniquement après avoir observé la réussite ou l'échec physique, jamais
+immédiatement à la capture. L'update suivante apporte l'état récent utilisé par le natif. L'actuation
+Minecraft doit employer les touches du jeu ; les déplacements instantanés des tests sont des
+observations simulées, pas une implémentation proposée pour le jeu.
+
+Coût : capture O(G) pour G guides et métadonnées, copie paginée O(nombre de points demandés),
+acquittement moyen O(1). Aucune géométrie de corridor ni courbe n'est dupliquée par cette interface.
+L'appelant C possède la durée de vie de ses captures et doit les détruire ; ce contrat ne remplace
+pas le ledger mémoire global restant. Ce lot ne revendique ni gain mesuré de vitesse ni parité
+Mercuna, et ne termine pas la migration du suivi Minecraft.
+
+Validation du lot : **52/52 tests natifs**, Memcheck sans erreur ni fuite, signatures et layouts
+C/Java vérifiés, suites Java contre les bibliothèques Linux et Windows, contrats/format/Javadoc
+Java verts. Les scénarios couvrent les deux links Ground successifs, les transitions guidées,
+la priorité d'une registration de transition sur son fallback, les captures conservées après
+destruction de l'Engine, les doubles confirmations, les mauvaises requêtes et l'appartenance
+Java à un autre agent/Engine. Les six unités natives modifiées passent Clang 22.
+Minecraft : tests navigation et compilation Fabric verts ; aucune validation en jeu dans ce lot.
+Preuves : `build/action-abi-tests-final.log`, `build/action-abi-valgrind.log`,
+`build/action-abi-tidy-release.log`, `build/action-abi-java-native-release.log`,
+`build/action-abi-java-windows.log`, `build/action-abi-java-quality-release.log`,
+`build/action-abi-windows-build.log`, `build/action-abi-windows-layout.log`,
+`build/action-abi-minecraft-check.log`.
 
 Les huit sources d'outils du manifeste
 `tools/profiling/analysis-tools.lock` sont présentes dans `tools/profiling/.cache/sources`.

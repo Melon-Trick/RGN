@@ -5,6 +5,7 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
+import fr.vriege.beyondthestar.internal.NativeActionCodec;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
@@ -112,7 +113,7 @@ public final class MotionPlan extends NativeResource {
                 nativeFunctions().motionPlanDepartureGuidePoint(handle(), index, i, point);
                 guide.add(NativeMemory.readVec3(point, 0));
             }
-            return Optional.of(TrajectoryCodec.readAction(info, guide));
+            return Optional.of(NativeActionCodec.readAction(info, guide));
         }
     }
 

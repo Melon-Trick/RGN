@@ -61,6 +61,10 @@ struct BtsMotionPlan {
     beyond_the_stars::MotionPlan value;
 };
 
+struct BtsNavigationAction {
+    beyond_the_stars::NavigationPendingAction value;
+};
+
 struct BtsMovementController {
     std::unique_ptr<beyond_the_stars::MovementController> value;
 };

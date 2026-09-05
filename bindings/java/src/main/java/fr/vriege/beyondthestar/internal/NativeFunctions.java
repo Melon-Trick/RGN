@@ -22,10 +22,10 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 
-/** Strongly typed downcalls for ABI 1.21. */
+/** Strongly typed downcalls for ABI 1.23. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 22;
+    private static final int REQUIRED_ABI_MINOR = 23;
 
     private final Path library;
     private final MethodHandle apiVersion;
@@ -130,6 +130,13 @@ public final class NativeFunctions {
     private final MethodHandle corridorCopyVertices;
     private final MethodHandle corridorCopyTriangles;
     private final MethodHandle corridorCopyCells;
+    private final MethodHandle engineRegisterExternalAction;
+    private final MethodHandle engineUnregisterExternalAction;
+    private final MethodHandle engineCapturePendingAction;
+    private final MethodHandle actionDestroy;
+    private final MethodHandle actionGetInfo;
+    private final MethodHandle actionCopyGuidePoints;
+    private final MethodHandle engineCompleteAction;
 
     public NativeFunctions(Path library) {
         this.library = library;
@@ -159,6 +166,27 @@ public final class NativeFunctions {
                 linker, dispatch, NativeAbi.Api.CORRIDOR_COPY_VERTICES, ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS));
         corridorCopyTriangles = bind(
                 linker, dispatch, NativeAbi.Api.CORRIDOR_COPY_TRIANGLES, ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS));
+        engineRegisterExternalAction = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_REGISTER_EXTERNAL_ACTION,
+                ofInt(ADDRESS, JAVA_INT, JAVA_LONG, ADDRESS));
+        engineUnregisterExternalAction = bind(
+                linker, dispatch, NativeAbi.Api.ENGINE_UNREGISTER_EXTERNAL_ACTION, ofInt(ADDRESS, JAVA_INT, JAVA_LONG));
+        engineCapturePendingAction =
+                bind(linker, dispatch, NativeAbi.Api.ENGINE_CAPTURE_PENDING_ACTION, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        actionDestroy = bind(linker, dispatch, NativeAbi.Api.ACTION_DESTROY, FunctionDescriptor.ofVoid(ADDRESS));
+        actionGetInfo = bind(linker, dispatch, NativeAbi.Api.ACTION_GET_INFO, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        actionCopyGuidePoints = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ACTION_COPY_GUIDE_POINTS,
+                ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS));
+        engineCompleteAction = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_COMPLETE_ACTION,
+                ofInt(ADDRESS, ADDRESS, JAVA_LONG, JAVA_LONG, JAVA_INT));
         corridorCopyCells = bind(
                 linker, dispatch, NativeAbi.Api.CORRIDOR_COPY_CELLS, ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS));
         engineGetMotionPlan =
@@ -771,6 +799,39 @@ public final class NativeFunctions {
 
     public void corridorCopyCells(MemorySegment corridor, long first, long count, MemorySegment output) {
         check(intCall(corridorCopyCells, corridor, first, count, output));
+    }
+
+    public void engineRegisterExternalAction(MemorySegment engine, int target, long identity, MemorySegment policy) {
+        check(intCall(engineRegisterExternalAction, engine, target, identity, policy));
+    }
+
+    public void engineUnregisterExternalAction(MemorySegment engine, int target, long identity) {
+        check(intCall(engineUnregisterExternalAction, engine, target, identity));
+    }
+
+    public MemorySegment engineCapturePendingAction(MemorySegment engine, MemorySegment agent, Arena arena) {
+        MemorySegment output = arena.allocate(ADDRESS);
+        int status = intCall(engineCapturePendingAction, engine, agent, output);
+        if (status == NativeStatus.NOT_READY.nativeValue()) return MemorySegment.NULL;
+        check(status);
+        return output.get(ADDRESS, 0);
+    }
+
+    public void actionDestroy(MemorySegment action) {
+        voidCall(actionDestroy, action);
+    }
+
+    public void actionInfo(MemorySegment action, MemorySegment info, MemorySegment traversal) {
+        check(intCall(actionGetInfo, action, info, traversal));
+    }
+
+    public void actionCopyGuidePoints(MemorySegment action, long first, long count, MemorySegment output) {
+        check(intCall(actionCopyGuidePoints, action, first, count, output));
+    }
+
+    public void engineCompleteAction(
+            MemorySegment engine, MemorySegment agent, long execution, long request, int outcome) {
+        check(intCall(engineCompleteAction, engine, agent, execution, request, outcome));
     }
 
     public boolean motionPlanDeparture(MemorySegment plan, long index, MemorySegment output) {

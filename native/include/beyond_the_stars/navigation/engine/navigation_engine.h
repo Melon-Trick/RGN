@@ -110,6 +110,10 @@ public:
     connectRegions(const NavigationConnection& connection);
     bool registerTraversalAction(NavAction action, NavigationActionRegistration registration);
     bool unregisterTraversalAction(NavAction action);
+    /// Overrides the action-wide registration for one registered inter-provider transition.
+    bool registerTransitionHandler(NavTransitionId transition,
+                                   NavigationActionRegistration registration);
+    bool unregisterTransitionHandler(NavTransitionId transition);
     /// Supplies physical execution for automatically selected links within a provider domain.
     bool registerProviderLinkHandler(NavDomain domain, NavigationActionRegistration registration);
     bool unregisterProviderLinkHandler(NavDomain domain);
@@ -149,7 +153,7 @@ public:
     update(NavigationEngineAgentHandle agent, const MovementState& state, float deltaTime);
     [[nodiscard]] NavigationEngineFrame status(NavigationEngineAgentHandle agent) const;
     /// Host-polled action. Polling does not advance timers or execute movement.
-    [[nodiscard]] std::optional<NavigationActionExecution>
+    [[nodiscard]] std::optional<NavigationPendingAction>
     pendingAction(NavigationEngineAgentHandle agent) const;
     /// Queues success/failure; the next update validates the observed landing before resuming.
     bool completeAction(NavigationEngineAgentHandle agent,

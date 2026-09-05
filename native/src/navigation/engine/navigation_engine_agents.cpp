@@ -409,7 +409,7 @@ std::optional<MotionPlan> NavigationEngine::motionPlan(NavigationEngineAgentHand
     return binding ? implementation_->service.motionPlan(binding->serviceAgent) : std::nullopt;
 }
 
-std::optional<NavigationActionExecution>
+std::optional<NavigationPendingAction>
 NavigationEngine::pendingAction(NavigationEngineAgentHandle agent) const {
     if (!implementation_)
         return std::nullopt;

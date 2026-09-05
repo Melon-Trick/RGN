@@ -1,11 +1,14 @@
 package fr.vriege.beyondthestar.navigation.engine;
 
 import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionOutcome;
+import fr.vriege.beyondthestar.navigation.engine.actions.PendingNavigationAction;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.trajectory.MotionPlan;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Stale-safe agent owned by one {@link NavigationEngine}. */
@@ -118,6 +121,29 @@ public final class NavigationEngineAgent implements AutoCloseable {
     public MotionPlan motionPlan() {
         requireOpen();
         return engine.motionPlan(index, generation);
+    }
+
+    /**
+     * Captures exact native action data without advancing execution or time.
+     * @return empty unless this agent is awaiting external physical execution
+     */
+    public Optional<PendingNavigationAction> pendingAction() {
+        requireOpen();
+        return engine.pendingAction(this, index, generation);
+    }
+
+    /**
+     * Queues one physical result. Next update validates the fresh landing observation.
+     * Stale, duplicate and foreign acknowledgements are rejected by the native runtime.
+     * @param action request previously captured for this agent
+     * @param outcome observed physical result
+     */
+    public void completeAction(PendingNavigationAction action, NavigationActionOutcome outcome) {
+        requireOpen();
+        if (java.util.Objects.requireNonNull(action, "action").agent() != this) {
+            throw new IllegalArgumentException("action belongs to a different navigation agent");
+        }
+        engine.completeAction(index, generation, action, outcome);
     }
 
     /** Cancels the active request. */

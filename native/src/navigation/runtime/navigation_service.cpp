@@ -528,17 +528,25 @@ std::optional<MultiDomainPathResult> NavigationService::route(NavigationAgentHan
     return selected && selected->route ? std::optional{selected->route} : std::nullopt;
 }
 
-std::optional<NavigationActionExecution>
+std::optional<NavigationPendingAction>
 NavigationService::pendingAction(NavigationAgentHandle agent) const {
     const auto* selected = implementation_ ? implementation_->resolve(agent) : nullptr;
     if (!selected || selected->state != NavigationServiceState::executingTransition
-        || !selected->actionExecution)
+        || !selected->actionExecution || !selected->plan)
         return std::nullopt;
     auto execution = implementation_->actions.execution(*selected->actionExecution);
-    return execution && execution->mode == NavigationActionExecutionMode::external
-                   && execution->status == NavigationActionStatus::running
-               ? execution
-               : std::nullopt;
+    if (!execution || execution->mode != NavigationActionExecutionMode::external
+        || execution->status != NavigationActionStatus::running)
+        return std::nullopt;
+    const auto source = selected->plan->segmentRange(selected->segmentIndex);
+    const auto destination = selected->plan->segmentRange(selected->segmentIndex + 1);
+    if (!source || !destination)
+        return std::nullopt;
+    const auto& points = selected->plan->path().points;
+    return NavigationPendingAction{std::move(*execution),
+                                   points[source->lastPathPoint].position,
+                                   points[destination->firstPathPoint].position,
+                                   selected->segmentIndex};
 }
 
 bool NavigationService::completeAction(NavigationAgentHandle agent,
