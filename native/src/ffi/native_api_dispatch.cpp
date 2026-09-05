@@ -115,6 +115,13 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requestedAbiMajo
     api.motion_plan_get_segment = &bts_motion_plan_get_segment;
     api.motion_plan_get_departure = &bts_motion_plan_get_departure;
     api.motion_plan_get_departure_guide_point = &bts_motion_plan_get_departure_guide_point;
+    api.path_get_corridor_count = &bts_navigation_path_get_corridor_count;
+    api.path_capture_corridor = &bts_navigation_path_capture_corridor;
+    api.corridor_destroy = &bts_navigation_corridor_destroy;
+    api.corridor_get_info = &bts_navigation_corridor_get_info;
+    api.corridor_copy_vertices = &bts_navigation_corridor_copy_vertices;
+    api.corridor_copy_triangles = &bts_navigation_corridor_copy_triangles;
+    api.corridor_copy_cells = &bts_navigation_corridor_copy_cells;
 
     const std::size_t outputSize = outputApi->struct_size;
     std::memcpy(outputApi, &api, std::min(outputSize, sizeof(api)));

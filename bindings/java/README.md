@@ -1,6 +1,6 @@
 # BeyondTheStars Java SDK
 
-The Java package is a typed Java 25+ facade requiring native ABI 1.20. It uses the
+The Java package is a typed Java 25+ facade requiring native ABI 1.21. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `bts_native_get_api`; it has no JNI glue and exposes no
 native pointer.
@@ -25,8 +25,15 @@ the fitting outcome and an optional domain/source/revision constraint identity, 
 route ranges and explicit action envelopes (directions, speeds, gravity and guidance points).
 Every closeable segment capture survives the parent plan and Engine. Composite plans deliberately
 have no single walkable curve through their actions. Splitting Ground off-mesh actions within a
-provider and exposing selected-corridor rendering data remain to be done.
+provider remains to be done.
 No blanket claim of complete C++ feature parity is made.
+
+`NavigationPath.corridorCount()` and `corridor(index)` retain query-selected topology independently
+of mutable debug captures. `NavigationCorridor` exposes source/span/baked-body metadata, ordered
+cells (including discontinuities), vertices and actual detail triangles. Paged reads take a first
+index and count, use one native call per buffer and return flat arrays for vertices/indices.
+Captures share native payloads and survive the path and provider. They describe geometry at query
+time, not a live-world guarantee or a swept-agent certificate. Close every native capture explicitly.
 
 Configure the native plan when creating an agent (all other follower settings are preserved):
 

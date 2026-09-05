@@ -50,6 +50,7 @@ extern "C" {
 
 typedef struct BtsNavigationVolume BtsNavigationVolume;
 typedef struct BtsNavigationPath BtsNavigationPath;
+typedef struct BtsNavigationCorridor BtsNavigationCorridor;
 typedef struct BtsNavigationWorld BtsNavigationWorld;
 typedef struct BtsNavigationSnapshot BtsNavigationSnapshot;
 typedef struct BtsNavigationScheduler BtsNavigationScheduler;
@@ -83,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 20,
+    BTS_NATIVE_ABI_VERSION_MINOR = 21,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -1578,7 +1579,96 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_motion_plan_get_departure
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_motion_plan_get_diagnostics(
     const BtsMotionPlan* plan, BtsMotionPlanDiagnostics* output_diagnostics);
 
-/** Versioned function table returned by bts_native_get_api(). */
+/** Immutable selected topology metadata. Path indices address the capturing path, not debug traces.
+ * storage_bytes reports native payload capacity, excluding handles and allocator metadata.
+ * A corridor describes geometry at query time; its presence does not certify a swept-agent curve.
+ */
+typedef struct BtsNavigationCorridorInfo {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint64_t domain;
+    uint64_t source;
+    uint64_t first_path_point;
+    uint64_t last_path_point;
+    uint64_t vertex_count;
+    uint64_t triangle_count;
+    uint64_t cell_count;
+    uint64_t storage_bytes;
+    float baked_agent_radius;
+    float baked_agent_height;
+    float baked_vertical_resolution;
+    uint32_t reserved;
+} BtsNavigationCorridorInfo;
+
+#define BTS_NAVIGATION_CORRIDOR_INFO_INIT                                                          \
+    {sizeof(BtsNavigationCorridorInfo),                                                            \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0}
+
+/** Packed bulk-copy cell. Boundary vertices precede detail vertices; indices address the snapshot.
+ */
+typedef struct BtsNavigationCorridorCell {
+    uint64_t reference;
+    uint64_t first_vertex;
+    uint64_t boundary_vertex_count;
+    uint64_t vertex_count;
+    uint64_t first_triangle;
+    uint64_t triangle_count;
+    uint32_t transition;
+    uint32_t reserved;
+} BtsNavigationCorridorCell;
+
+/** Three indices into the corridor vertex buffer, not into the source world's geometry. */
+typedef struct BtsNavigationCorridorTriangle {
+    uint64_t vertices[3];
+} BtsNavigationCorridorTriangle;
+
+/** Number of topology spans captured by a path. Zero means no topology evidence is available. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_path_get_corridor_count(const BtsNavigationPath* path, uint64_t* output);
+/** Retains one immutable query snapshot without copying its buffers; caller destroys the handle.
+ * Capture survives path/provider/Engine destruction and can be read concurrently, but must not
+ * be destroyed concurrently with readers. Invalid ranges/data are rejected before publication. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_path_capture_corridor(
+    const BtsNavigationPath* path, uint64_t index, BtsNavigationCorridor** output);
+/** Releases a corridor capture; null is permitted. */
+BTS_NATIVE_API void BTS_NATIVE_CALL
+bts_navigation_corridor_destroy(BtsNavigationCorridor* corridor);
+/** Reads immutable metadata into an initialized output structure. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_corridor_get_info(
+    const BtsNavigationCorridor* corridor, BtsNavigationCorridorInfo* output);
+/** Copies exactly count vertices starting at first. Caller supplies count elements of storage.
+ * Invalid ranges are rejected before writing anything; count zero permits a null output.
+ * This contract also applies to copy_triangles and copy_cells. Work O(count), no native allocation.
+ */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_corridor_copy_vertices(
+    const BtsNavigationCorridor* corridor, uint64_t first, uint64_t count, BtsVec3* output);
+/** Bulk copies triangle indices; see copy_vertices for bounds, lifetime and output requirements. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_corridor_copy_triangles(const BtsNavigationCorridor* corridor,
+                                       uint64_t first,
+                                       uint64_t count,
+                                       BtsNavigationCorridorTriangle* output);
+/** Bulk copies ordered cells, including explicit transition flags; same contract as copy_vertices.
+ */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_corridor_copy_cells(const BtsNavigationCorridor* corridor,
+                                   uint64_t first,
+                                   uint64_t count,
+                                   BtsNavigationCorridorCell* output);
+
+/** Size-negotiated dispatch table. Append new entries without reordering existing fields. */
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -1828,6 +1918,27 @@ typedef struct BtsNativeApi {
                                                                     BtsMotionPlanActionInfo*);
     BtsNavigationStatus(BTS_NATIVE_CALL* motion_plan_get_departure_guide_point)(
         const BtsMotionPlan*, uint64_t, uint64_t, BtsVec3*);
+    /** ABI 1.21 tail. */
+    BtsNavigationStatus(BTS_NATIVE_CALL* path_get_corridor_count)(const BtsNavigationPath*,
+                                                                  uint64_t*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* path_capture_corridor)(const BtsNavigationPath*,
+                                                                uint64_t,
+                                                                BtsNavigationCorridor**);
+    void(BTS_NATIVE_CALL* corridor_destroy)(BtsNavigationCorridor*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* corridor_get_info)(const BtsNavigationCorridor*,
+                                                            BtsNavigationCorridorInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* corridor_copy_vertices)(const BtsNavigationCorridor*,
+                                                                 uint64_t,
+                                                                 uint64_t,
+                                                                 BtsVec3*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* corridor_copy_triangles)(const BtsNavigationCorridor*,
+                                                                  uint64_t,
+                                                                  uint64_t,
+                                                                  BtsNavigationCorridorTriangle*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* corridor_copy_cells)(const BtsNavigationCorridor*,
+                                                              uint64_t,
+                                                              uint64_t,
+                                                              BtsNavigationCorridorCell*);
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */

@@ -100,13 +100,25 @@ owned leaves, never interpolate an action as ordinary locomotion. A single-provi
 retains its former leaf behavior. The four appended dispatch slots at 760/768/776/784 expose
 segment count, segment capture/range, departure envelope and guide-point access (64-bit size 792).
 `BtsMotionPlanSegmentInfo` is 48 bytes; `BtsMotionPlanActionInfo` is 152 bytes. Previous output
-layouts and dispatch prefixes are unchanged. Java now requires 1.20. Departure data include
+layouts and dispatch prefixes are unchanged. Java at that revision requires 1.20. Departure data include
 identity, original route index, cost, motion constraints, takeoff, landing and copied guide points.
 The exit connector index can precede the next provider's first point at the same position when
 their volume metadata differ. A leaf owns its local path but its accompanying segment range
 addresses the parent's original path. The last segment has no departure (`NOT_READY`/empty).
 Provider-internal Ground off-mesh splitting remains an explicit `REQUIRES_ACTION_SPLIT` fallback;
 this revision does not claim certification across those actions or a single curve across domains.
+
+ABI 1.21 exposes query-selected corridors through seven appended dispatch entries at offsets
+792 through 840 (64-bit table size 848). A path reports its topology-span count and captures
+independently owned corridor handles. Captures retain shared immutable buffers, not full navmeshes
+or mutable last-query debug data. Metadata is size/version guarded (`BtsNavigationCorridorInfo`,
+88 bytes); bulk cells are 56 bytes and triangle index triples 24 bytes. Bulk readers copy a
+caller-selected range with no native allocation, reject invalid/overflowing ranges before writing,
+and permit null output for a zero-element range. Buffer capacity is the caller's responsibility.
+Indices always address the complete captured snapshot, including when a partial page is read.
+Cell transition flags and actual detail triangles are preserved. Source identity is process-local;
+the capture does not promise current-world validity or a swept-body certificate. Java requires 1.21
+and exposes these readers in `navigation.query.corridor`, with explicit closeable ownership.
 
 ## Ownership and lifetime
 

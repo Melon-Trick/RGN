@@ -22,10 +22,10 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 
-/** Strongly typed downcalls for ABI 1.20. */
+/** Strongly typed downcalls for ABI 1.21. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 20;
+    private static final int REQUIRED_ABI_MINOR = 21;
 
     private final Path library;
     private final MethodHandle apiVersion;
@@ -123,6 +123,13 @@ public final class NativeFunctions {
     private final MethodHandle motionPlanGetSegment;
     private final MethodHandle motionPlanGetDeparture;
     private final MethodHandle motionPlanGetDepartureGuidePoint;
+    private final MethodHandle pathGetCorridorCount;
+    private final MethodHandle pathCaptureCorridor;
+    private final MethodHandle corridorDestroy;
+    private final MethodHandle corridorGetInfo;
+    private final MethodHandle corridorCopyVertices;
+    private final MethodHandle corridorCopyTriangles;
+    private final MethodHandle corridorCopyCells;
 
     public NativeFunctions(Path library) {
         this.library = library;
@@ -143,6 +150,17 @@ public final class NativeFunctions {
         }
 
         apiVersion = bind(linker, dispatch, NativeAbi.Api.API_VERSION, ofInt());
+        pathGetCorridorCount = bind(linker, dispatch, NativeAbi.Api.PATH_GET_CORRIDOR_COUNT, ofInt(ADDRESS, ADDRESS));
+        pathCaptureCorridor =
+                bind(linker, dispatch, NativeAbi.Api.PATH_CAPTURE_CORRIDOR, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        corridorDestroy = bind(linker, dispatch, NativeAbi.Api.CORRIDOR_DESTROY, ofVoid(ADDRESS));
+        corridorGetInfo = bind(linker, dispatch, NativeAbi.Api.CORRIDOR_GET_INFO, ofInt(ADDRESS, ADDRESS));
+        corridorCopyVertices = bind(
+                linker, dispatch, NativeAbi.Api.CORRIDOR_COPY_VERTICES, ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS));
+        corridorCopyTriangles = bind(
+                linker, dispatch, NativeAbi.Api.CORRIDOR_COPY_TRIANGLES, ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS));
+        corridorCopyCells = bind(
+                linker, dispatch, NativeAbi.Api.CORRIDOR_COPY_CELLS, ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS));
         engineGetMotionPlan =
                 bind(linker, dispatch, NativeAbi.Api.ENGINE_GET_MOTION_PLAN, ofInt(ADDRESS, ADDRESS, ADDRESS));
         motionPlanDestroy = bind(linker, dispatch, NativeAbi.Api.MOTION_PLAN_DESTROY, ofVoid(ADDRESS));
@@ -714,13 +732,45 @@ public final class NativeFunctions {
     }
 
     public long motionPlanSegmentCount(MemorySegment plan, Arena arena) {
+        return readCount(motionPlanGetSegmentCount, plan, arena);
+    }
+
+    public long pathCorridorCount(MemorySegment path, Arena arena) {
+        return readCount(pathGetCorridorCount, path, arena);
+    }
+
+    private long readCount(MethodHandle getter, MemorySegment resource, Arena arena) {
         MemorySegment count = arena.allocate(JAVA_LONG);
-        check(intCall(motionPlanGetSegmentCount, plan, count));
+        check(intCall(getter, resource, count));
         return count.get(JAVA_LONG, 0);
     }
 
     public MemorySegment motionPlanSegment(MemorySegment plan, long index, MemorySegment info, Arena arena) {
         return outputHandle(motionPlanGetSegment, "motion segment", arena, plan, index, info);
+    }
+
+    public MemorySegment pathCaptureCorridor(MemorySegment path, long index, Arena arena) {
+        return outputHandle(pathCaptureCorridor, "selected corridor", arena, path, index);
+    }
+
+    public void corridorDestroy(MemorySegment corridor) {
+        voidCall(corridorDestroy, corridor);
+    }
+
+    public void corridorInfo(MemorySegment corridor, MemorySegment info) {
+        check(intCall(corridorGetInfo, corridor, info));
+    }
+
+    public void corridorCopyVertices(MemorySegment corridor, long first, long count, MemorySegment output) {
+        check(intCall(corridorCopyVertices, corridor, first, count, output));
+    }
+
+    public void corridorCopyTriangles(MemorySegment corridor, long first, long count, MemorySegment output) {
+        check(intCall(corridorCopyTriangles, corridor, first, count, output));
+    }
+
+    public void corridorCopyCells(MemorySegment corridor, long first, long count, MemorySegment output) {
+        check(intCall(corridorCopyCells, corridor, first, count, output));
     }
 
     public boolean motionPlanDeparture(MemorySegment plan, long index, MemorySegment output) {

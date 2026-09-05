@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.20. */
+/** Canonical 64-bit memory contract for native ABI 1.21. */
 public final class NativeAbi {
     public static final int POINTER_SIZE = 8;
 
@@ -15,7 +15,10 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 792;
+        public static final int NATIVE_API = 848;
+        public static final int CORRIDOR_INFO = 88;
+        public static final int CORRIDOR_CELL = 56;
+        public static final int CORRIDOR_TRIANGLE = 24;
         public static final int MOTION_PLAN_SEGMENT_INFO = 48;
         public static final int MOTION_PLAN_ACTION_INFO = 152;
         public static final int MOTION_PLAN_DIAGNOSTICS = 40;
@@ -196,6 +199,13 @@ public final class NativeAbi {
         public static final long MOTION_PLAN_GET_SEGMENT = 768;
         public static final long MOTION_PLAN_GET_DEPARTURE = 776;
         public static final long MOTION_PLAN_GET_DEPARTURE_GUIDE_POINT = 784;
+        public static final long PATH_GET_CORRIDOR_COUNT = 792;
+        public static final long PATH_CAPTURE_CORRIDOR = 800;
+        public static final long CORRIDOR_DESTROY = 808;
+        public static final long CORRIDOR_GET_INFO = 816;
+        public static final long CORRIDOR_COPY_VERTICES = 824;
+        public static final long CORRIDOR_COPY_TRIANGLES = 832;
+        public static final long CORRIDOR_COPY_CELLS = 840;
 
         private Api() {}
     }
@@ -358,6 +368,40 @@ public final class NativeAbi {
         public static final long MAXIMUM_REPAIR_ITERATIONS = 32;
 
         private TrajectoryConfig() {}
+    }
+
+    public static final class CorridorInfo {
+        public static final long DOMAIN = 8;
+        public static final long SOURCE = 16;
+        public static final long FIRST_PATH_POINT = 24;
+        public static final long LAST_PATH_POINT = 32;
+        public static final long VERTEX_COUNT = 40;
+        public static final long TRIANGLE_COUNT = 48;
+        public static final long CELL_COUNT = 56;
+        public static final long STORAGE_BYTES = 64;
+        public static final long BAKED_AGENT_RADIUS = 72;
+        public static final long BAKED_AGENT_HEIGHT = 76;
+        public static final long BAKED_VERTICAL_RESOLUTION = 80;
+
+        private CorridorInfo() {}
+    }
+
+    public static final class CorridorCell {
+        public static final long REFERENCE = 0;
+        public static final long FIRST_VERTEX = 8;
+        public static final long BOUNDARY_VERTEX_COUNT = 16;
+        public static final long VERTEX_COUNT = 24;
+        public static final long FIRST_TRIANGLE = 32;
+        public static final long TRIANGLE_COUNT = 40;
+        public static final long TRANSITION = 48;
+
+        private CorridorCell() {}
+    }
+
+    public static final class CorridorTriangle {
+        public static final long VERTICES = 0;
+
+        private CorridorTriangle() {}
     }
 
     public static final class MotionPlanSegmentInfo {
@@ -1004,6 +1048,35 @@ public final class NativeAbi {
                 entry("BtsNativeApi.motion_plan_get_segment", Api.MOTION_PLAN_GET_SEGMENT),
                 entry("BtsNativeApi.motion_plan_get_departure", Api.MOTION_PLAN_GET_DEPARTURE),
                 entry("BtsNativeApi.motion_plan_get_departure_guide_point", Api.MOTION_PLAN_GET_DEPARTURE_GUIDE_POINT),
+                entry("BtsNativeApi.path_get_corridor_count", Api.PATH_GET_CORRIDOR_COUNT),
+                entry("BtsNativeApi.path_capture_corridor", Api.PATH_CAPTURE_CORRIDOR),
+                entry("BtsNativeApi.corridor_destroy", Api.CORRIDOR_DESTROY),
+                entry("BtsNativeApi.corridor_get_info", Api.CORRIDOR_GET_INFO),
+                entry("BtsNativeApi.corridor_copy_vertices", Api.CORRIDOR_COPY_VERTICES),
+                entry("BtsNativeApi.corridor_copy_triangles", Api.CORRIDOR_COPY_TRIANGLES),
+                entry("BtsNativeApi.corridor_copy_cells", Api.CORRIDOR_COPY_CELLS),
+                entry("BtsNavigationCorridorInfo.size", Size.CORRIDOR_INFO),
+                entry("BtsNavigationCorridorInfo.domain", CorridorInfo.DOMAIN),
+                entry("BtsNavigationCorridorInfo.source", CorridorInfo.SOURCE),
+                entry("BtsNavigationCorridorInfo.first_path_point", CorridorInfo.FIRST_PATH_POINT),
+                entry("BtsNavigationCorridorInfo.last_path_point", CorridorInfo.LAST_PATH_POINT),
+                entry("BtsNavigationCorridorInfo.vertex_count", CorridorInfo.VERTEX_COUNT),
+                entry("BtsNavigationCorridorInfo.triangle_count", CorridorInfo.TRIANGLE_COUNT),
+                entry("BtsNavigationCorridorInfo.cell_count", CorridorInfo.CELL_COUNT),
+                entry("BtsNavigationCorridorInfo.storage_bytes", CorridorInfo.STORAGE_BYTES),
+                entry("BtsNavigationCorridorInfo.baked_agent_radius", CorridorInfo.BAKED_AGENT_RADIUS),
+                entry("BtsNavigationCorridorInfo.baked_agent_height", CorridorInfo.BAKED_AGENT_HEIGHT),
+                entry("BtsNavigationCorridorInfo.baked_vertical_resolution", CorridorInfo.BAKED_VERTICAL_RESOLUTION),
+                entry("BtsNavigationCorridorCell.size", Size.CORRIDOR_CELL),
+                entry("BtsNavigationCorridorCell.reference", CorridorCell.REFERENCE),
+                entry("BtsNavigationCorridorCell.first_vertex", CorridorCell.FIRST_VERTEX),
+                entry("BtsNavigationCorridorCell.boundary_vertex_count", CorridorCell.BOUNDARY_VERTEX_COUNT),
+                entry("BtsNavigationCorridorCell.vertex_count", CorridorCell.VERTEX_COUNT),
+                entry("BtsNavigationCorridorCell.first_triangle", CorridorCell.FIRST_TRIANGLE),
+                entry("BtsNavigationCorridorCell.triangle_count", CorridorCell.TRIANGLE_COUNT),
+                entry("BtsNavigationCorridorCell.transition", CorridorCell.TRANSITION),
+                entry("BtsNavigationCorridorTriangle.size", Size.CORRIDOR_TRIANGLE),
+                entry("BtsNavigationCorridorTriangle.vertices", CorridorTriangle.VERTICES),
                 entry("BtsNavigationEngineHandle.index", EngineHandle.INDEX),
                 entry("BtsNavigationEngineHandle.generation", EngineHandle.GENERATION),
                 entry(

@@ -6,6 +6,7 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.navigation.query.corridor.NavigationCorridor;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeResource;
 import java.lang.foreign.Arena;
@@ -47,6 +48,31 @@ public final class NavigationPath extends NativeResource {
     public long pointCount() {
         try (Arena arena = Arena.ofConfined()) {
             return nativeFunctions().pathCount(handle(), arena);
+        }
+    }
+
+    /**
+     * Returns the number of selected topology snapshots, independent of debug rendering settings.
+     * @return zero when this provider supplied no topology evidence
+     */
+    public long corridorCount() {
+        try (Arena arena = Arena.ofConfined()) {
+            return nativeFunctions().pathCorridorCount(handle(), arena);
+        }
+    }
+
+    /**
+     * Retains the exact selected topology of one path span without copying native geometry.
+     * @param index zero-based topology span index
+     * @return independently owned capture; close it when no longer needed
+     */
+    public NavigationCorridor corridor(long index) {
+        if (index < 0) {
+            throw new IndexOutOfBoundsException("corridor index cannot be negative");
+        }
+        try (Arena arena = Arena.ofConfined()) {
+            return new NavigationCorridor(
+                    nativeFunctions(), nativeFunctions().pathCaptureCorridor(handle(), index, arena));
         }
     }
 

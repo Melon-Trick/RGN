@@ -777,9 +777,25 @@ le test C et le plan multi-provider : zéro erreur et zéro fuite. Preuves local
 `build/motion-route-java-quality.log`, `build/motion-route-tidy-final.log`,
 `build/motion-route-valgrind-c.log` et `build/motion-route-valgrind-plan.log`.
 
+Le lot ABI 1.21 expose les snapshots de corridor sélectionnés par la requête jusqu'à Java,
+indépendamment des dernières traces debug. La capture partage le payload natif sans recopier le
+navmesh ; les lecteurs bulk paginés transfèrent sommets, vrais triangles de détail et cellules
+ordonnées, avec discontinuités explicites. Indices, source, plage de points et dimensions du bake
+restent disponibles. La validation refuse une plage invalide avant toute écriture. Les buffers
+Java plats limitent les objets par primitive ; leur taille reste choisie par l'appelant.
+
+Validation ABI 1.21 : **50/50 tests natifs**, suite Java réelle, layouts, contrats, format,
+Javadoc et lint ciblé réussis ; Memcheck du test C corridor sans erreur ni fuite. Régressions :
+pages partielles, dépassements/overflow, préfixe C réellement court, extension sentinelle, capture
+après destruction du provider et après une autre requête/debug. Preuves locales :
+`build/corridor-abi-tests.log`, `build/corridor-java-native.log`,
+`build/corridor-java-quality.log`, `build/corridor-abi-tidy.log`, `build/corridor-abi-valgrind.log`.
+Complexité : validation O(cellules + triangles + sommets) à la capture, partage O(1) du payload,
+lecture O(taille de page) sans allocation native. Ces coûts ne sont pas un benchmark de performance.
+
 Reste à livrer pour l'alignement complet : scission des actions **internes** à un provider Ground,
-corridors sélectionnés exposés sans dépendance aux traces debug, puis migration des consommateurs
-Minecraft. Le budget mémoire global et la migration physique restent ouverts ; ce lot n'établit
+consommation et visualisation des corridors sélectionnés dans Minecraft. Le budget mémoire global
+et la migration physique restent ouverts ; ces lots n'établissent
 ni zéro dette des bindings ni une validation Windows/en jeu ni un gain de performance mesuré.
 
 Les huit sources d'outils du manifeste

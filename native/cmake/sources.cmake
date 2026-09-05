@@ -17,6 +17,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_ground.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_motion.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_motion_plan.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_corridor.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_runtime.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/events/navigation_event_stream.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/geometry/triangle_soup.cpp"
