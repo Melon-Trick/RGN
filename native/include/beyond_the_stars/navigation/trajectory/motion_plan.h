@@ -64,6 +64,8 @@ public:
     [[nodiscard]] MotionPlanStatus status() const noexcept;
     [[nodiscard]] const Path& path() const noexcept;
     [[nodiscard]] const NavigationTrajectory* trajectory() const noexcept;
+    /// Retained support evidence, also available after a failed fit or for a one-point landing.
+    /// Its presence certifies neither a curve nor the physical action that reaches this support.
     [[nodiscard]] const TrajectoryConstraint* constraint() const noexcept;
     /// Empty if fitting was never attempted (for example an incompatible body or missing corridor).
     [[nodiscard]] std::optional<NavigationTrajectoryBuildStatus> fittingStatus() const noexcept;

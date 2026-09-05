@@ -1,4 +1,5 @@
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
 #include <beyond_the_stars/navigation/runtime/navigation_action_system.h>
@@ -36,6 +37,24 @@ bool NavigationActionSystem::unregisterHandler(NavAction action) {
     return unregisterHandlers(std::span<const NavAction>{&action, 1});
 }
 
+bool NavigationActionSystem::registerProviderLinkHandler(
+    NavDomain domain, NavigationActionRegistration registration) {
+    if (!domain.valid() || !registration.valid())
+        return false;
+    std::lock_guard lock(mutex_);
+    return providerLinkHandlers_.emplace(domain, RegisteredHandler{std::move(registration), 0})
+        .second;
+}
+
+bool NavigationActionSystem::unregisterProviderLinkHandler(NavDomain domain) {
+    std::lock_guard lock(mutex_);
+    const auto found = providerLinkHandlers_.find(domain);
+    if (found == providerLinkHandlers_.end() || found->second.active != 0)
+        return false;
+    providerLinkHandlers_.erase(found);
+    return true;
+}
+
 bool NavigationActionSystem::unregisterHandlers(std::span<const NavAction> actions) {
     std::lock_guard lock(mutex_);
     for (std::size_t index = 0; index < actions.size(); ++index) {
@@ -67,8 +86,13 @@ NavigationActionSystem::begin(NavigationMoveRequestId request,
                               TransitionTraversal traversal,
                               Vec3 agentPosition,
                               float timeoutSeconds) {
-    if (request == 0 || traversal.transition == 0 || !traversal.action.valid()
-        || !agentPosition.finite() || !std::isfinite(timeoutSeconds) || timeoutSeconds <= 0.0F)
+    const bool validIdentity = traversal.providerLink
+                                   ? traversal.providerLink->valid() && traversal.transition == 0
+                                         && traversal.fromProvider != 0
+                                         && traversal.fromProvider == traversal.toProvider
+                                   : traversal.transition != 0 && traversal.action.valid();
+    if (request == 0 || !validIdentity || !traversal.action.valid() || !agentPosition.finite()
+        || !std::isfinite(timeoutSeconds) || timeoutSeconds <= 0.0F)
         return std::nullopt;
     RegisteredHandler* selected{};
     NavigationActionHandlerFactory factory;
@@ -200,6 +224,10 @@ std::size_t NavigationActionSystem::activeCount() const noexcept {
 
 NavigationActionSystem::RegisteredHandler*
 NavigationActionSystem::select(const TransitionTraversal& traversal) {
+    if (traversal.providerLink) {
+        const auto found = providerLinkHandlers_.find(traversal.providerLink->domain);
+        return found == providerLinkHandlers_.end() ? nullptr : &found->second;
+    }
     if (const auto found = transitionHandlers_.find(traversal.transition);
         found != transitionHandlers_.end())
         return &found->second;

@@ -14,4 +14,9 @@ using NavAction = NavigationIdentifier<NavActionTag>;
 /// Allow-list of transition actions an agent or query may execute.
 using NavigationActionSet = NavigationIdentifierSet<NavAction>;
 
+namespace navigation_actions {
+/// Opt-in capability for generated Ground jumps/drops. The host still supplies physical execution.
+inline constexpr NavAction groundLink = NavAction::fromName("beyond-the-stars.ground-link");
+} // namespace navigation_actions
+
 } // namespace beyond_the_stars

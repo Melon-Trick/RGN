@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 21,
+    BTS_NATIVE_ABI_VERSION_MINOR = 22,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -1533,6 +1533,11 @@ typedef struct BtsMotionPlanActionInfo {
     BtsVec3 takeoff;
     BtsVec3 landing;
     uint64_t guide_point_count;
+    /** ABI 1.22 tail: zero for a registered transition; otherwise provider-local link provenance.
+     * transition is zero for these links. The reference is NOT a global transition identifier. */
+    uint64_t provider_domain;
+    uint64_t provider_source;
+    uint64_t provider_reference;
 } BtsMotionPlanActionInfo;
 
 #define BTS_MOTION_PLAN_SEGMENT_INFO_INIT                                                          \
@@ -1557,6 +1562,9 @@ typedef struct BtsMotionPlanActionInfo {
      {0, 0, 0},                                                                                    \
      {0, 0, 0},                                                                                    \
      {0, 0, 0},                                                                                    \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
      0}
 
 /** Number of provider-local segments; a standalone leaf has one segment. */
@@ -1568,7 +1576,8 @@ bts_motion_plan_get_segment(const BtsMotionPlan* plan,
                             uint64_t index,
                             BtsMotionPlanSegmentInfo* output_info,
                             BtsMotionPlan** output_segment);
-/** Returns NOT_READY for a segment with no departure. */
+/** Returns NOT_READY for a segment with no departure. Accepts the ABI 1.20 prefix (152 bytes);
+ * provider provenance is written only when the full ABI 1.22 tail fits in struct_size. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_motion_plan_get_departure(
     const BtsMotionPlan* plan, uint64_t index, BtsMotionPlanActionInfo* output_action);
 /** Reads one immutable guide point, bounded by departure.guide_point_count. */

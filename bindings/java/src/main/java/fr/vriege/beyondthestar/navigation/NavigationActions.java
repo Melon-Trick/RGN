@@ -6,6 +6,8 @@ public final class NavigationActions {
     public static final long JUMP = identifier("beyond-the-stars.jump");
     /** Built-in explicitly guided traversal action. */
     public static final long GUIDED = identifier("beyond-the-stars.guided");
+    /** Opt-in capability for selected Ground jump/drop links; requires host physical execution. */
+    public static final long GROUND_LINK = identifier("beyond-the-stars.ground-link");
 
     private NavigationActions() {}
 

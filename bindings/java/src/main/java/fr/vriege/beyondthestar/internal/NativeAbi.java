@@ -20,7 +20,7 @@ public final class NativeAbi {
         public static final int CORRIDOR_CELL = 56;
         public static final int CORRIDOR_TRIANGLE = 24;
         public static final int MOTION_PLAN_SEGMENT_INFO = 48;
-        public static final int MOTION_PLAN_ACTION_INFO = 152;
+        public static final int MOTION_PLAN_ACTION_INFO = 176;
         public static final int MOTION_PLAN_DIAGNOSTICS = 40;
         public static final int VERSION_INFO = 48;
         public static final int ERROR_INFO = 268;
@@ -433,6 +433,9 @@ public final class NativeAbi {
         public static final long TAKEOFF = 116;
         public static final long LANDING = 128;
         public static final long GUIDE_POINT_COUNT = 144;
+        public static final long PROVIDER_DOMAIN = 152;
+        public static final long PROVIDER_SOURCE = 160;
+        public static final long PROVIDER_REFERENCE = 168;
 
         private MotionPlanActionInfo() {}
     }
@@ -868,6 +871,9 @@ public final class NativeAbi {
                 entry("BtsMotionPlanActionInfo.takeoff", MotionPlanActionInfo.TAKEOFF),
                 entry("BtsMotionPlanActionInfo.landing", MotionPlanActionInfo.LANDING),
                 entry("BtsMotionPlanActionInfo.guide_point_count", MotionPlanActionInfo.GUIDE_POINT_COUNT),
+                entry("BtsMotionPlanActionInfo.provider_domain", MotionPlanActionInfo.PROVIDER_DOMAIN),
+                entry("BtsMotionPlanActionInfo.provider_source", MotionPlanActionInfo.PROVIDER_SOURCE),
+                entry("BtsMotionPlanActionInfo.provider_reference", MotionPlanActionInfo.PROVIDER_REFERENCE),
                 entry("BtsMotionPlanDiagnostics.fitting_status", MotionPlanDiagnostics.FITTING_STATUS),
                 entry("BtsMotionPlanDiagnostics.has_constraint_stamp", MotionPlanDiagnostics.HAS_CONSTRAINT_STAMP),
                 entry("BtsMotionPlanDiagnostics.constraint_domain", MotionPlanDiagnostics.CONSTRAINT_DOMAIN),

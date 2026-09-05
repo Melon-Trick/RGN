@@ -68,7 +68,13 @@ final class TrajectoryCodec {
                 info.get(JAVA_FLOAT, NativeAbi.MotionPlanActionInfo.TRAVERSAL_COST),
                 NativeMemory.readVec3(info, NativeAbi.MotionPlanActionInfo.TAKEOFF),
                 NativeMemory.readVec3(info, NativeAbi.MotionPlanActionInfo.LANDING),
-                constraint);
+                constraint,
+                info.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.PROVIDER_SOURCE) == 0
+                        ? Optional.empty()
+                        : Optional.of(new MotionPlanProviderLink(
+                                info.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.PROVIDER_DOMAIN),
+                                info.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.PROVIDER_SOURCE),
+                                info.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.PROVIDER_REFERENCE))));
     }
 
     static MotionPlanDiagnostics readDiagnostics(MemorySegment info) {

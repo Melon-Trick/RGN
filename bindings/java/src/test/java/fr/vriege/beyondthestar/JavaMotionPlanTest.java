@@ -9,6 +9,7 @@ import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
 import fr.vriege.beyondthestar.navigation.engine.NavigationLinkConstraint;
 import fr.vriege.beyondthestar.navigation.engine.NavigationTransitionMotion;
+import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.trajectory.MotionPlanSegment;
 import fr.vriege.beyondthestar.navigation.trajectory.MotionPlanStatus;
@@ -82,6 +83,9 @@ final class JavaMotionPlanTest {
                                         && departure.landing().equals(landing)
                                         && departure.constraint().equals(constraint),
                                 "the complete native action envelope must survive C/Java marshalling");
+                        require(
+                                departure.providerLink().isEmpty(),
+                                "registered transitions have no provider-local identity");
                         require(plan.departure(1).isEmpty(), "the final segment must have no invented action");
                         retained = plan.segment(0);
                         try (var last = plan.segment(1)) {
@@ -124,6 +128,104 @@ final class JavaMotionPlanTest {
                 retained.close();
             }
         }
+        selectedGroundLinks(sdk);
+    }
+
+    private static void selectedGroundLinks(BeyondTheStars sdk) {
+        var geometry = new TriangleMesh(new float[] {
+            -3, -2, 0, -0.5F, 2, 0, -3, 2, 0, -3, -2, 0, -0.5F, -2, 0, -0.5F, 2, 0, 0.5F, -2, 0, 3, 2, 0, 0.5F, 2, 0,
+            0.5F, -2, 0, 3, -2, 0, 3, 2, 0
+        });
+        try (var engine = sdk.createNavigationEngine()) {
+            engine.buildGround(geometry, new Bounds3(new Vec3(-3, -2, -1), new Vec3(3, 2, 3)), groundFixtureConfig());
+            var base = AgentProfile.defaults();
+            var profile = new AgentProfile(
+                    List.of(NavigationDomains.GROUND),
+                    List.of(NavigationActions.GROUND_LINK),
+                    base.radius(),
+                    base.height(),
+                    base.maximumSpeed(),
+                    base.maximumAcceleration(),
+                    base.maximumDeceleration(),
+                    base.maximumJerk(),
+                    base.maximumTurnRateRadians(),
+                    base.moveOnlyInFacingDirection());
+            try (var agent = engine.createAgent(profile, MovementControllerConfig.defaults())) {
+                agent.navigate(new Vec3(-2, 0, 0), new Vec3(2, 0, 0));
+                try (var plan = agent.motionPlan()) {
+                    require(plan.segmentCount() == 2, "one generated Ground gap must split the native execution plan");
+                    var action = plan.departure(0).orElseThrow();
+                    var link = action.providerLink().orElseThrow();
+                    require(
+                            action.transition() == 0
+                                    && action.fromProvider() == action.toProvider()
+                                    && action.action() == NavigationActions.GROUND_LINK
+                                    && link.domain() == NavigationDomains.GROUND
+                                    && link.source() != 0
+                                    && link.reference() != 0,
+                            "Ground cell identity must survive the ABI without impersonating a registered transition");
+                    try (var first = plan.segment(0);
+                            var last = plan.segment(1);
+                            var firstPath = first.plan().sourcePath();
+                            var lastPath = last.plan().sourcePath();
+                            var firstCorridor = firstPath.corridor(0);
+                            var lastCorridor = lastPath.corridor(0)) {
+                        require(
+                                firstCorridor.info().source() == link.source()
+                                        && lastCorridor.info().source() == link.source()
+                                        && firstCorridor
+                                                .cells(
+                                                        0,
+                                                        Math.toIntExact(firstCorridor
+                                                                .info()
+                                                                .cellCount()))
+                                                .stream()
+                                                .noneMatch(cell -> cell.transition())
+                                        && lastCorridor
+                                                .cells(
+                                                        0,
+                                                        Math.toIntExact(lastCorridor
+                                                                .info()
+                                                                .cellCount()))
+                                                .stream()
+                                                .noneMatch(cell -> cell.transition()),
+                                "execution leaves must capture only continuous selected cells");
+                    }
+                }
+            }
+        }
+    }
+
+    private static GroundNavigationConfig groundFixtureConfig() {
+        var base = GroundNavigationConfig.defaults();
+        // Deliberately small disconnected platforms: retain islands and explicitly enable links.
+        return new GroundNavigationConfig(
+                0.25F,
+                0.1F,
+                base.maximumWalkableSlopeDegrees(),
+                1.8F,
+                0.2F,
+                0.25F,
+                1.25F,
+                3,
+                2,
+                base.maximumEdgeLength(),
+                base.maximumEdgeError(),
+                0,
+                0,
+                base.maximumVerticesPerPolygon(),
+                base.detailSampleDistance(),
+                base.detailSampleMaximumError(),
+                base.spanMergeThreshold(),
+                base.maximumTriangles(),
+                base.maximumCellCount(),
+                base.maximumPathPolygons(),
+                base.maximumStraightPathPoints(),
+                64,
+                base.candidateLinkOversampling(),
+                base.maximumCandidateLinks(),
+                base.maximumRejectedLinkDiagnostics(),
+                base.regionPartitioning());
     }
 
     private static void require(boolean condition, String message) {

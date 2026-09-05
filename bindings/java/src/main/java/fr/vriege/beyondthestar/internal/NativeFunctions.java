@@ -25,7 +25,7 @@ import java.util.Objects;
 /** Strongly typed downcalls for ABI 1.21. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 21;
+    private static final int REQUIRED_ABI_MINOR = 22;
 
     private final Path library;
     private final MethodHandle apiVersion;

@@ -5,6 +5,7 @@
 #include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/trajectory/ground_trajectory_constraint.h>
 #include <beyond_the_stars/navigation/trajectory/motion_plan.h>
+#include <beyond_the_stars/navigation/trajectory/motion_route_layout.h>
 #include <beyond_the_stars/navigation/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/navigation/trajectory/trajectory_constraint.h>
 
@@ -57,7 +58,7 @@ MotionPlan MotionPlan::buildGround(Path path,
         data->status = MotionPlanStatus::requiresActionSplit;
         return result;
     }
-    if (source.points.size() < 2 || source.topology.size() != 1)
+    if (source.topology.size() != 1)
         return result;
     const auto& span = source.topology.front();
     const auto& view = span.geometry;
@@ -93,6 +94,9 @@ MotionPlan MotionPlan::buildGround(Path path,
     // Body clearance/headroom was already baked. fitting.agentRadius is EXTRA inset for
     // the center curve, not a second erosion by the physical body radius.
     data->constraintStamp = constraint->stamp();
+    // Keep support evidence even for a discrete fallback (including a one-point landing).
+    // Fitting failure does not turn a host success into permission to resume on another floor.
+    data->constraint = constraint;
     auto built = NavigationTrajectory::build(source, *constraint, settings.fitting);
     data->fittingStatus = built.status;
     if (!built || !built.trajectory->valid()) {
@@ -102,7 +106,6 @@ MotionPlan MotionPlan::buildGround(Path path,
         return result;
     }
     data->curve = std::move(built.trajectory);
-    data->constraint = std::move(constraint);
     data->status = MotionPlanStatus::certifiedGround;
     // The curve already owns an exact copy, including every revision and topology span.
     data->discrete = {};
@@ -178,32 +181,46 @@ MotionPlan MotionPlan::buildRoute(const MultiDomainPathResult& route,
             continue;
         const auto& next = route.segments[index + 1];
         const auto& action = route.transitions[index];
-        if (action.fromProvider != span.provider || action.toProvider != next.provider
-            || action.pathPointIndex < span.lastPathPoint
+        if (action.providerLink || action.fromProvider != span.provider
+            || action.toProvider != next.provider || action.pathPointIndex < span.lastPathPoint
             || action.pathPointIndex > next.firstPathPoint || !action.constraint.valid()
             || !std::isfinite(action.traversalCost) || action.traversalCost < 0.0F)
             return {};
     }
     auto data = std::make_shared<Implementation>();
     data->segments.reserve(route.segments.size());
-    for (const auto& span : route.segments) {
+    for (std::size_t providerIndex = 0; providerIndex < route.segments.size(); ++providerIndex) {
         if (interrupted())
             return {};
-        auto leaf =
-            buildGround(extractPathRange(route.query.path, span.firstPathPoint, span.lastPathPoint),
-                        agentRadius,
-                        agentHeight,
-                        settings);
-        if (leaf.status() == MotionPlanStatus::invalid)
+        const auto& span = route.segments[providerIndex];
+        const auto localPath =
+            extractPathRange(route.query.path, span.firstPathPoint, span.lastPathPoint);
+        auto layout = motion_detail::providerExecutionSpans(localPath, span);
+        if (!layout)
             return {};
-        data->segments.push_back(std::move(leaf));
+        if (providerIndex < route.transitions.size())
+            layout->back().departure = route.transitions[providerIndex];
+        for (auto& execution : *layout) {
+            if (interrupted())
+                return {};
+            auto path = extractPathRange(localPath,
+                                         execution.range.firstPathPoint - span.firstPathPoint,
+                                         execution.range.lastPathPoint - span.firstPathPoint);
+            if (execution.corridor)
+                path.topology = {{0, path.points.size() - 1, *execution.corridor}};
+            auto leaf = buildGround(std::move(path), agentRadius, agentHeight, settings);
+            if (leaf.status() == MotionPlanStatus::invalid)
+                return {};
+            data->segments.push_back(std::move(leaf));
+            data->ranges.push_back(execution.range);
+            if (execution.departure)
+                data->departures.push_back(std::move(*execution.departure));
+        }
     }
     if (interrupted())
         return {};
     if (data->segments.size() > 1)
         data->discrete = route.query.path;
-    data->ranges = route.segments;
-    data->departures = route.transitions;
     data->status = MotionPlanStatus::composite;
     MotionPlan result;
     result.implementation_ = std::move(data);

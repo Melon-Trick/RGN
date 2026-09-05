@@ -730,8 +730,9 @@ Les logs sont `build/motion-policy-native-tests.log`, `build/motion-policy-java-
 Le lot ABI 1.19 ajoute `MotionPlan.diagnostics()` : état du fitter explicitement distinct du statut
 de repli, avec `NOT_ATTEMPTED` lorsque les prérequis échouent, et identité domain/source/revision
 de la contrainte effectivement soumise. Le C++ utilise un résultat optionnel : ne pas avoir tenté
-un lissage n'est plus assimilé à `invalidPath`. La petite identité reste disponible après échec sans
-retenir l'index spatial temporaire. Sa présence n'est jamais une preuve de certification, et la
+un lissage n'est plus assimilé à `invalidPath`. Ce lot conservait seulement la petite identité après
+échec. Depuis la scission des actions décrite plus bas, le support est également retenu pour valider
+l'atterrissage, même sans courbe. La présence du stamp n'est jamais une preuve de certification, et la
 révision Ground décrit une politique, pas une révision du monde Minecraft. Les valeurs Java sont
 immuables, sans lecture différée dans la mémoire native. La table C est étendue sans changer ses
 anciens préfixes ni les structures de sortie déjà publiées.
@@ -868,6 +869,47 @@ Preuves : `build/path-discontinuity-tests-final.log`, `build/path-discontinuity-
 `build/path-discontinuity-valgrind.log`, `build/path-discontinuity-java-native.log`,
 `build/path-discontinuity-windows-build.log`. La suite Java passe aussi contre cette DLL Windows
 (`build/path-discontinuity-java-windows.log`). Aucun gain de temps ni résultat en jeu n'est inféré.
+
+La scission automatique utilise désormais ces occurrences pour produire le plan d'exécution :
+`motion_route_layout` associe chaque link choisi à sa cellule, vérifie ses endpoints ordonnés,
+puis crée des portions marchables à géométrie partagée. La provenance absente ou contradictoire
+est un échec explicite, pas une inférence par proximité. Toutes les portions sont préparées avant
+publication ; aucun fitting n'est déplacé dans `update`. Une arrivée réduite à un point conserve
+son support Ground sans inventer une courbe. Une courbe ratée n'efface plus la contrainte de support.
+
+Le service suit le découpage du MotionPlan, et non le nombre initial de providers. Une action locale
+possède un `NavigationProviderLink` (domaine/source/référence/endpoints), jamais un faux identifiant
+de transition globale. Elle exige la capacité `navigation_actions::groundLink` et un handler physique
+enregistré pour le domaine Ground. L'absence de handler ou de capacité échoue explicitement ; le
+contrôleur isolé refuse de marcher sur un plan qui exige encore une scission. Après le succès du
+handler, le service vérifie l'observation d'atterrissage contre le support de la prochaine portion.
+
+L'ABI 1.22 et Java transportent cette origine optionnelle dans les départs MotionPlan. Le préfixe
+C historique reste accepté, les nouvelles données ne sont écrites que si la structure les contient.
+L'API C++ permet l'enregistrement du handler physique. Le protocole de demande/acquittement des
+actions côté C/Java et la consommation par Minecraft restent à livrer : exposer des données n'est
+pas encore exécuter les touches du jeu. Les tests de simulation du service n'ont pas cette prétention.
+
+Le support conservé après un échec de fitting prolonge la durée de vie de l'index O(T) de la portion,
+borné par `maximumCorridorTriangles`. C'est nécessaire à l'admission d'atterrissage ; ce coût devra
+être porté au ledger mémoire global, qui reste ouvert. La géométrie des corridors n'est pas copiée
+par la scission. Le coût géométrique du saut reste dans la route Ground d'origine et n'est pas
+facturé une deuxième fois comme pénalité de départ.
+
+Validation du lot actions locales / ABI 1.22 : **52/52 tests natifs**. Les régressions couvrent deux
+links successifs dans un provider, leur composition avec une transition inter-provider, les
+identités/endpoints falsifiés, une arrivée à un point, la durée de vie des feuilles, les capacités,
+les handlers absents, la protection des handlers actifs, les collisions de namespaces et le rejet
+d'un mauvais atterrissage.
+Le préfixe C court est testé avec une allocation réelle de 152 octets sous Memcheck (zéro erreur,
+zéro fuite). Clang 22 ciblé, suites Java natives Linux/Windows, layouts, contrats, format et Javadoc
+passent. Les tests Minecraft navigation/presentation, sa compilation Fabric et son contrôle
+d'architecture passent également ; cela ne valide pas encore le comportement visuel en jeu.
+Preuves : `build/provider-actions-tests-release.log`, `build/provider-actions-valgrind-release.log`,
+`build/provider-actions-tidy-final.log`, `build/provider-actions-tidy-motion-final.log`,
+`build/provider-actions-tidy-layout-release.log`, `build/provider-actions-java-quality-final.log`,
+`build/provider-actions-java-native-final.log`, `build/provider-actions-java-windows-verified.log`,
+`build/provider-actions-windows-build-verified.log`, `build/provider-actions-minecraft-check.log`.
 
 Les huit sources d'outils du manifeste
 `tools/profiling/analysis-tools.lock` sont présentes dans `tools/profiling/.cache/sources`.

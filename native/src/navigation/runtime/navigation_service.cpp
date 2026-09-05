@@ -1,4 +1,5 @@
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/observability/navigation_diagnostics.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_domain_route.h>
@@ -136,11 +137,11 @@ struct NavigationService::Implementation {
         result.pathStatus = agent->pathStatus;
         result.destination = agent->destination;
         result.segmentIndex = agent->segmentIndex;
-        result.segmentCount = agent->route.segments.size();
+        result.segmentCount = agent->plan ? agent->plan->segmentCount() : 0;
         result.message = agent->message;
-        if (agent->state == NavigationServiceState::executingTransition
-            && agent->segmentIndex < agent->route.transitions.size())
-            result.transition = agent->route.transitions[agent->segmentIndex];
+        if (agent->state == NavigationServiceState::executingTransition && agent->plan)
+            if (const auto* departure = agent->plan->departure(agent->segmentIndex))
+                result.transition = *departure;
         return result;
     }
 
@@ -296,6 +297,16 @@ bool NavigationService::unregisterTransitionHandler(NavTransitionId transition) 
     return implementation_ && implementation_->actions.unregisterTransitionHandler(transition);
 }
 
+bool NavigationService::registerProviderLinkHandler(NavDomain domain,
+                                                    NavigationActionRegistration registration) {
+    return implementation_
+           && implementation_->actions.registerProviderLinkHandler(domain, std::move(registration));
+}
+
+bool NavigationService::unregisterProviderLinkHandler(NavDomain domain) {
+    return implementation_ && implementation_->actions.unregisterProviderLinkHandler(domain);
+}
+
 std::optional<NavigationMoveRequestId>
 NavigationService::navigate(NavigationAgentHandle agent,
                             Vec3 currentPosition,
@@ -422,8 +433,8 @@ NavigationServiceOutput NavigationService::update(NavigationAgentHandle agent,
     }
 
     if (selected->state == NavigationServiceState::executingTransition) {
-        if (!selected->actionExecution
-            || selected->segmentIndex >= selected->route.transitions.size()) {
+        if (!selected->actionExecution || !selected->plan
+            || !selected->plan->departure(selected->segmentIndex)) {
             implementation_->fail(*selected,
                                   PathStatus::invalidRequest,
                                   "transition execution state is inconsistent");
@@ -467,14 +478,16 @@ NavigationServiceOutput NavigationService::update(NavigationAgentHandle agent,
         return implementation_->output(agent, selected, std::move(movement));
 
     selected->controller.clear();
-    if (selected->segmentIndex >= selected->route.transitions.size()) {
+    const auto* departure =
+        selected->plan ? selected->plan->departure(selected->segmentIndex) : nullptr;
+    if (!departure) {
         selected->state = NavigationServiceState::succeeded;
         selected->message = "destination reached";
         return implementation_->output(agent, selected, std::move(movement));
     }
 
-    const TransitionTraversal& transition = selected->route.transitions[selected->segmentIndex];
-    if (!transition.action.valid()) {
+    const TransitionTraversal& transition = *departure;
+    if (!transition.action.valid() && !transition.providerLink) {
         if (transition.constraint.motion != NavigationTransitionMotion::unconstrained) {
             implementation_->fail(*selected,
                                   PathStatus::invalidRequest,
@@ -486,6 +499,12 @@ NavigationServiceOutput NavigationService::update(NavigationAgentHandle agent,
         return implementation_->output(agent, selected);
     }
 
+    if (!selected->profile.supports(transition.action)) {
+        implementation_->fail(*selected,
+                              PathStatus::invalidRequest,
+                              "agent does not support the selected traversal action");
+        return implementation_->output(agent, selected);
+    }
     selected->actionExecution =
         implementation_->actions.begin(selected->request, transition, state.position);
     if (!selected->actionExecution) {

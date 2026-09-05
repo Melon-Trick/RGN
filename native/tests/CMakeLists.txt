@@ -34,6 +34,11 @@ beyond_the_stars_native_test(beyond-the-stars.query-scheduler query_scheduler_te
 beyond_the_stars_native_test(beyond-the-stars.navigator navigator_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.navigation-service navigation_service_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.motion-route motion_route_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.provider-link-motion provider_link_motion_tests.cpp)
+target_include_directories(beyond-the-stars.provider-link-motion PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_link_libraries(beyond-the-stars.provider-link-motion PRIVATE BeyondTheStars::CAPI)
+set_tests_properties(beyond-the-stars.provider-link-motion PROPERTIES ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
 beyond_the_stars_native_test(beyond-the-stars.corridor-view corridor_view_tests.cpp)
 target_include_directories(beyond-the-stars.corridor-view PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 target_link_libraries(beyond-the-stars.corridor-view PRIVATE BeyondTheStars::CAPI)

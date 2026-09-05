@@ -477,6 +477,16 @@ bool NavigationEngine::unregisterTraversalAction(NavAction action) {
     return implementation_ && implementation_->service.unregisterActionHandler(action);
 }
 
+bool NavigationEngine::registerProviderLinkHandler(NavDomain domain,
+                                                   NavigationActionRegistration registration) {
+    return implementation_
+           && implementation_->service.registerProviderLinkHandler(domain, std::move(registration));
+}
+
+bool NavigationEngine::unregisterProviderLinkHandler(NavDomain domain) {
+    return implementation_ && implementation_->service.unregisterProviderLinkHandler(domain);
+}
+
 std::size_t NavigationEngine::regionCount() const noexcept {
     return implementation_ ? implementation_->regions.size() : 0;
 }

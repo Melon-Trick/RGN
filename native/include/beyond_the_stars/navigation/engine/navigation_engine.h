@@ -110,6 +110,9 @@ public:
     connectRegions(const NavigationConnection& connection);
     bool registerTraversalAction(NavAction action, NavigationActionRegistration registration);
     bool unregisterTraversalAction(NavAction action);
+    /// Supplies physical execution for automatically selected links within a provider domain.
+    bool registerProviderLinkHandler(NavDomain domain, NavigationActionRegistration registration);
+    bool unregisterProviderLinkHandler(NavDomain domain);
 
     [[nodiscard]] std::optional<NavigationEngineAgentHandle>
     createAgent(const NavigationAgentSettings& settings = {});

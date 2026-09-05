@@ -86,6 +86,9 @@ public:
     bool registerHandler(NavAction action, NavigationActionRegistration registration);
     bool registerTransitionHandler(NavTransitionId transition,
                                    NavigationActionRegistration registration);
+    /// Handles selected links inside a provider domain. Independent of global transition IDs.
+    bool registerProviderLinkHandler(NavDomain domain, NavigationActionRegistration registration);
+    bool unregisterProviderLinkHandler(NavDomain domain);
     bool unregisterHandler(NavAction action);
     bool unregisterHandlers(std::span<const NavAction> actions);
     bool unregisterTransitionHandler(NavTransitionId transition);
@@ -121,6 +124,7 @@ private:
     mutable std::mutex mutex_;
     std::map<NavAction, RegisteredHandler> actionHandlers_;
     std::map<NavTransitionId, RegisteredHandler> transitionHandlers_;
+    std::map<NavDomain, RegisteredHandler> providerLinkHandlers_;
     std::unordered_map<NavigationActionExecutionId, std::shared_ptr<ActiveExecution>> active_;
     NavigationActionExecutionId nextExecutionId_{1};
 };

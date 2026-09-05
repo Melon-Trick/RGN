@@ -124,6 +124,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/tactical/navigation_tactical_reasoning.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/trajectory/ground_trajectory_constraint.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/trajectory/motion_plan.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/trajectory/motion_route_layout.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/trajectory/navigation_trajectory.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/trajectory/navigation_trajectory_tracker.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/engine/navigation_engine.cpp"

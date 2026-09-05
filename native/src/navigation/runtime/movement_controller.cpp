@@ -196,7 +196,8 @@ bool MovementController::setTrajectory(NavigationTrajectory trajectory) {
 }
 
 bool MovementController::setMotionPlan(MotionPlan plan) {
-    if (plan.status() == MotionPlanStatus::invalid || plan.segmentCount() != 1
+    if (plan.status() == MotionPlanStatus::invalid
+        || plan.status() == MotionPlanStatus::requiresActionSplit || plan.segmentCount() != 1
         || !setPath(plan.path()))
         return false;
     motionPlan_ = std::move(plan);

@@ -202,6 +202,9 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsMotionPlanActionInfo, takeoff);
         BTS_EMIT_OFFSET(BtsMotionPlanActionInfo, landing);
         BTS_EMIT_OFFSET(BtsMotionPlanActionInfo, guide_point_count);
+        BTS_EMIT_OFFSET(BtsMotionPlanActionInfo, provider_domain);
+        BTS_EMIT_OFFSET(BtsMotionPlanActionInfo, provider_source);
+        BTS_EMIT_OFFSET(BtsMotionPlanActionInfo, provider_reference);
         BTS_EMIT_OFFSET(BtsMotionPlanDiagnostics, fitting_status);
         BTS_EMIT_OFFSET(BtsMotionPlanDiagnostics, has_constraint_stamp);
         BTS_EMIT_OFFSET(BtsMotionPlanDiagnostics, constraint_domain);

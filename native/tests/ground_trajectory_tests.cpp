@@ -154,11 +154,13 @@ int main() {
     MotionPlanSettings limited;
     limited.fitting.maximumSamples = 2;
     const auto exhausted = MotionPlan::buildGround(path, 0.3F, 1.8F, limited);
-    ok &= require(
-        exhausted.status() == MotionPlanStatus::fittingFailed
-            && exhausted.fittingStatus() == NavigationTrajectoryBuildStatus::sampleBudgetExceeded
-            && exhausted.constraintStamp() == ground.stamp() && !exhausted.constraint(),
-        "failed fitting must retain its exact reason/stamp without retaining the oracle index");
+    ok &= require(exhausted.status() == MotionPlanStatus::fittingFailed
+                      && exhausted.fittingStatus()
+                             == NavigationTrajectoryBuildStatus::sampleBudgetExceeded
+                      && exhausted.constraintStamp() == ground.stamp() && exhausted.constraint()
+                      && !exhausted.trajectory() && exhausted.constraint()->contains({1, 1, 0}),
+                  "failed fitting must retain support for landing checks, but must not claim a "
+                  "certified curve");
     auto unsupported = path;
     for (auto& point : unsupported.points)
         point.position.z += 1.0F;

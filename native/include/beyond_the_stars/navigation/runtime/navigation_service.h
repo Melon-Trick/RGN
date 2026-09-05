@@ -106,6 +106,8 @@ public:
                                    NavigationActionRegistration registration);
     bool unregisterActionHandler(NavAction action);
     bool unregisterTransitionHandler(NavTransitionId transition);
+    bool registerProviderLinkHandler(NavDomain domain, NavigationActionRegistration registration);
+    bool unregisterProviderLinkHandler(NavDomain domain);
 
     /// Plans immediately and installs the first provider segment for path following.
     [[nodiscard]] std::optional<NavigationMoveRequestId>

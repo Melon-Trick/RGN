@@ -156,7 +156,8 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_motion_plan_get_departure(const BtsMotio
                                                                   uint64_t index,
                                                                   BtsMotionPlanActionInfo* output) {
     using namespace beyond_the_stars::ffi_detail;
-    if (!plan || index >= plan->value.segmentCount() || !validStructure(output, sizeof(*output)))
+    if (!plan || index >= plan->value.segmentCount()
+        || !validStructure(output, offsetof(BtsMotionPlanActionInfo, provider_domain)))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid motion departure request");
     const auto selected = static_cast<std::size_t>(index);
     const auto* departure = plan->value.departure(selected);
@@ -183,6 +184,13 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_motion_plan_get_departure(const BtsMotio
     output->takeoff = convert(plan->value.path().points[range->lastPathPoint].position);
     output->landing = convert(plan->value.path().points[next->firstPathPoint].position);
     output->guide_point_count = static_cast<uint64_t>(constraint.guidePoints.size());
+    if (output->struct_size >= sizeof(*output)) {
+        output->provider_domain =
+            departure->providerLink ? departure->providerLink->domain.value() : 0;
+        output->provider_source = departure->providerLink ? departure->providerLink->source : 0;
+        output->provider_reference =
+            departure->providerLink ? departure->providerLink->reference : 0;
+    }
     return BTS_NAVIGATION_SUCCESS;
 }
 

@@ -6,6 +6,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 namespace beyond_the_stars {
@@ -44,6 +45,20 @@ struct DomainSegment {
     std::size_t lastPathPoint{};
 };
 
+/// A selected link inside one provider. Its reference belongs to source, never to the global
+/// transition registry. Exact ordered endpoints are supplied to the host action executor.
+struct NavigationProviderLink {
+    NavDomain domain;
+    std::uint64_t source{};
+    std::uint64_t reference{};
+    Vec3 takeoff{};
+    Vec3 landing{};
+    [[nodiscard]] bool valid() const noexcept {
+        return domain.valid() && source != 0 && reference != 0 && takeoff.finite()
+               && landing.finite();
+    }
+};
+
 /// Resolved transition occurrence in the original route; not inferred from geometric proximity.
 struct TransitionTraversal {
     NavTransitionId transition{};
@@ -56,6 +71,9 @@ struct TransitionTraversal {
     float traversalCost{};
     std::uint64_t userData{};
     NavigationTransitionConstraint constraint{};
+    /// Present for provider-local actions. transition must then be zero; dispatch uses the domain
+    /// handler, not a registry entry that happens to have the same numeric reference.
+    std::optional<NavigationProviderLink> providerLink{std::nullopt};
 };
 
 /// Unified route plus provider ranges and explicit departures, independent of planner ownership.

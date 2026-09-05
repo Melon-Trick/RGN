@@ -128,6 +128,15 @@ Ground constraint revisions incorporate the selected cell references and support
 diagnostic provenance hashes, not collision-free IDs or evidence of current-world validity; the
 certificate retains and checks the actual immutable geometry.
 
+ABI 1.22 appends provider-local provenance to `BtsMotionPlanActionInfo` at offsets 152, 160 and
+168 (domain, source build and cell reference; total size 176). The 152-byte ABI 1.20 prefix is still
+accepted and the extension is written only when it fits. No dispatch offset or function signature
+changes. Java now requires 1.22 and exposes this optional identity as `MotionPlanProviderLink`.
+For local links `transition` is zero: cell references must never be used as global transition IDs.
+The native Ground action capability is `beyond-the-stars.ground-link` (`NavigationActions.GROUND_LINK`
+in Java); an empty action allow-list does not authorize it. The C++ Engine accepts a per-domain
+physical handler. This revision exposes action data in C/Java, not yet a C/Java completion handshake.
+
 ## Ownership and lifetime
 
 - Every non-null opaque handle returned by a create, capture, submit or build

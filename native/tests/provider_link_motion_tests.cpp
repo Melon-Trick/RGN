@@ -1,0 +1,274 @@
+#include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/navigation/navigation.h>
+
+#include <cstdlib>
+#include <iostream>
+#include <memory>
+#include <utility>
+#include <vector>
+
+namespace {
+using namespace beyond_the_stars;
+
+bool require(bool condition, const char* message) {
+    if (!condition)
+        std::cerr << message << '\n';
+    return condition;
+}
+
+Path fixture() {
+    auto geometry = std::make_shared<NavigationCorridorSnapshot>();
+    geometry->domain = navigation_domains::ground;
+    geometry->source = 17;
+    geometry->bakedAgentRadius = 0.3F;
+    geometry->bakedAgentHeight = 2;
+    for (std::size_t floor = 0; floor < 3; ++floor) {
+        const float x = static_cast<float>(floor) * 6;
+        const auto vertex = geometry->vertices.size();
+        const auto triangle = geometry->triangles.size();
+        geometry->vertices.insert(geometry->vertices.end(),
+                                  {{x, 0, 0}, {x + 4, 0, 0}, {x + 4, 4, 0}, {x, 4, 0}});
+        geometry->triangles.push_back({vertex, vertex + 1, vertex + 2});
+        geometry->triangles.push_back({vertex, vertex + 2, vertex + 3});
+        geometry->cells.push_back({floor * 2 + 1, vertex, 4, 4, triangle, 2, false});
+        if (floor != 2) {
+            geometry->cells.push_back({floor * 2 + 2,
+                                       geometry->vertices.size(),
+                                       2,
+                                       2,
+                                       geometry->triangles.size(),
+                                       0,
+                                       true});
+            geometry->vertices.insert(geometry->vertices.end(), {{x + 3, 1, 0}, {x + 7, 1, 0}});
+        }
+    }
+    Path path;
+    path.points = {{{1, 1, 0}}, {{3, 1, 0}}, {{7, 1, 0}}, {{9, 1, 0}}, {{13, 1, 0}}, {{15, 1, 0}}};
+    path.topology = {{0, 5, geometry}};
+    path.discontinuities = {{17, 2, 1, 2}, {17, 4, 3, 4}};
+    return path;
+}
+
+MultiDomainPathResult routeFor(Path path) {
+    MultiDomainPathResult result;
+    result.query = {PathStatus::success, std::move(path), {}};
+    result.segments = {{1, navigation_domains::ground, 0, result.query.path.points.size() - 1}};
+    return result;
+}
+
+class LinkProvider final : public INavigationProvider {
+public:
+    NavDomain domain() const noexcept override {
+        return navigation_domains::ground;
+    }
+    bool valid() const noexcept override {
+        return true;
+    }
+    Aabb bounds() const noexcept override {
+        return {{0, 0, -1}, {16, 4, 1}};
+    }
+    PathResult findPath(Vec3, Vec3, const QueryOptions&) const override {
+        return {PathStatus::success, fixture(), {}};
+    }
+};
+
+class RecordingAction final : public INavigationActionHandler {
+public:
+    explicit RecordingAction(std::shared_ptr<std::vector<NavigationProviderLink>> calls)
+        : calls_(std::move(calls)) {}
+    bool begin(const NavigationActionContext& context) noexcept override {
+        if (!context.traversal.providerLink || context.traversal.transition != 0)
+            return false;
+        calls_->push_back(*context.traversal.providerLink);
+        return true;
+    }
+    NavigationActionStatus update(const NavigationActionContext&, float) noexcept override {
+        return NavigationActionStatus::succeeded;
+    }
+    void cancel(const NavigationActionContext&) noexcept override {}
+
+private:
+    std::shared_ptr<std::vector<NavigationProviderLink>> calls_;
+};
+
+bool executes(bool handler, bool capability, bool wrongLanding) {
+    NavigationService service;
+    if (!service.registerProvider(std::make_shared<LinkProvider>()))
+        return false;
+    auto calls = std::make_shared<std::vector<NavigationProviderLink>>();
+    if (handler
+        && !service.registerProviderLinkHandler(
+            navigation_domains::ground,
+            {[calls] { return std::make_unique<RecordingAction>(calls); }, 1}))
+        return false;
+    NavigationAgentProfile profile;
+    profile.radius = 0.3F;
+    profile.height = 1.8F;
+    if (capability)
+        static_cast<void>(profile.actions.allow(navigation_actions::groundLink));
+    const auto agent = service.registerAgent(profile);
+    MovementState state;
+    state.position = {1, 1, 0};
+    if (!agent || !service.navigate(*agent, state.position, {15, 1, 0}))
+        return false;
+    const auto plan = service.motionPlan(*agent);
+    if (!plan || plan->segmentCount() != 3)
+        return false;
+    for (int iteration = 0; iteration < 100; ++iteration) {
+        const auto output = service.update(*agent, state, 0.1F);
+        if (output.segmentCount != 3)
+            return false;
+        if (output.state == NavigationServiceState::executingTransition) {
+            if (!output.transition || !output.transition->providerLink
+                || service.unregisterProviderLinkHandler(navigation_domains::ground))
+                return false;
+            // Simulate a host observation, not movement code: the success callback does not
+            // itself alter the agent position. Wrong-floor observations must fail admission.
+            state.position = output.transition->providerLink->landing;
+            if (wrongLanding)
+                state.position.z += 2;
+        } else if (output.state == NavigationServiceState::failed) {
+            return (!handler || !capability || wrongLanding)
+                   && calls->size() == (handler && capability ? 1U : 0U);
+        } else if (output.state == NavigationServiceState::succeeded) {
+            return handler && capability && !wrongLanding && calls->size() == 2
+                   && (*calls)[0].reference == 2 && (*calls)[1].reference == 4
+                   && service.unregisterProviderLinkHandler(navigation_domains::ground);
+        } else if (output.movement.valid) {
+            state.position = output.movement.target;
+            state.velocity = {};
+            state.acceleration = {};
+        }
+    }
+    return false;
+}
+
+bool checksAbi(const MotionPlan& plan) {
+    BtsMotionPlan nativePlan;
+    nativePlan.value = plan;
+    BtsMotionPlanActionInfo info = BTS_MOTION_PLAN_ACTION_INFO_INIT;
+    bool ok = bts_motion_plan_get_departure(&nativePlan, 0, &info) == BTS_NAVIGATION_SUCCESS
+              && info.transition == 0 && info.provider_domain == navigation_domains::ground.value()
+              && info.provider_source == 17 && info.provider_reference == 2 && info.takeoff.x == 3
+              && info.landing.x == 7;
+    // An actual short allocation catches a write into the ABI 1.22 tail under Memcheck.
+    constexpr std::size_t legacySize = 152;
+    auto* legacy = static_cast<BtsMotionPlanActionInfo*>(std::malloc(legacySize));
+    if (!legacy)
+        return false;
+    legacy->struct_size = legacySize;
+    legacy->struct_version = BTS_NATIVE_STRUCT_VERSION_1;
+    ok &= bts_motion_plan_get_departure(&nativePlan, 0, legacy) == BTS_NAVIGATION_SUCCESS
+          && legacy->transition == 0 && legacy->takeoff.x == 3 && legacy->guide_point_count == 0;
+    legacy->struct_size = legacySize - 1;
+    ok &= bts_motion_plan_get_departure(&nativePlan, 0, legacy) == BTS_NAVIGATION_INVALID_ARGUMENT;
+    std::free(legacy);
+    return ok;
+}
+
+bool checksDispatch(const MotionPlan& plan) {
+    NavigationActionSystem actions;
+    auto local = std::make_shared<std::vector<NavigationProviderLink>>();
+    auto global = std::make_shared<std::vector<NavigationProviderLink>>();
+    if (!actions.registerProviderLinkHandler(
+            navigation_domains::ground,
+            {[local] { return std::make_unique<RecordingAction>(local); }, 1})
+        || !actions.registerTransitionHandler(
+            2, {[global] { return std::make_unique<RecordingAction>(global); }, 1}))
+        return false;
+    const auto execution = actions.begin(1, *plan.departure(0), {3, 1, 0});
+    if (!execution || local->size() != 1 || !global->empty())
+        return false;
+    auto forged = *plan.departure(0);
+    forged.transition = 2;
+    return !actions.begin(1, forged, {3, 1, 0})
+           && !actions.unregisterProviderLinkHandler(navigation_domains::ground)
+           && actions.update(*execution, {7, 1, 0}, 0.1F) == NavigationActionStatus::succeeded
+           && actions.release(*execution)
+           && actions.unregisterProviderLinkHandler(navigation_domains::ground);
+}
+} // namespace
+
+int main() {
+    bool ok = true;
+    auto route = routeFor(fixture());
+    const auto backing = route.query.path.topology.front().geometry.snapshot;
+    auto plan = MotionPlan::buildRoute(route, 0.3F, 1.8F);
+    ok &= require(plan.status() == MotionPlanStatus::composite && plan.segmentCount() == 3,
+                  "two selected links in one provider must create three execution portions");
+    if (plan.segmentCount() != 3)
+        return EXIT_FAILURE;
+    for (std::size_t index = 0; index < 3; ++index) {
+        const auto leaf = plan.segment(index);
+        const auto range = plan.segmentRange(index);
+        ok &= require(leaf && leaf->status() == MotionPlanStatus::certifiedGround
+                          && leaf->path().discontinuities.empty()
+                          && leaf->path().topology.front().geometry.snapshot == backing
+                          && leaf->path().topology.front().geometry.cellCount == 1
+                          && range->firstPathPoint == index * 2
+                          && range->lastPathPoint == index * 2 + 1,
+                      "all continuous floors must be fitted using disjoint shared cell views");
+    }
+    ok &= require(plan.departure(0)->transition == 0 && plan.departure(0)->providerLink
+                      && plan.departure(0)->providerLink->reference == 2
+                      && plan.departure(0)->traversalCost == 0
+                      && plan.departure(1)->providerLink->reference == 4 && !plan.departure(2),
+                  "local cell references must not impersonate registered transition IDs");
+    ok &= require(checksAbi(plan),
+                  "ABI action provenance must preserve the legacy short-output contract");
+    ok &= require(checksDispatch(plan),
+                  "provider-local references must never dispatch a global transition handler");
+    auto mixed = routeFor(fixture());
+    mixed.query.path.points.push_back({{19, 1, 0}});
+    mixed.query.path.points.push_back({{23, 1, 0}});
+    mixed.segments.push_back({2, navigation_domains::volume, 6, 7});
+    TransitionTraversal external;
+    external.transition = 99;
+    external.fromProvider = 1;
+    external.toProvider = 2;
+    external.action = NavAction::fromName("test.portal");
+    external.pathPointIndex = 6;
+    mixed.transitions = {external};
+    const auto mixedPlan = MotionPlan::buildRoute(mixed, 0.3F, 1.8F);
+    ok &= require(
+        mixedPlan.segmentCount() == 4 && mixedPlan.departure(0)->providerLink
+            && mixedPlan.departure(1)->providerLink && mixedPlan.departure(2)->transition == 99
+            && !mixedPlan.departure(2)->providerLink && !mixedPlan.departure(3)
+            && mixedPlan.segmentRange(3)->firstPathPoint == 6,
+        "local actions and registered inter-provider transitions must compose in execution order");
+    mixed.transitions.front().providerLink = plan.departure(0)->providerLink;
+    ok &= require(MotionPlan::buildRoute(mixed, 0.3F, 1.8F).status() == MotionPlanStatus::invalid,
+                  "an inter-provider route descriptor must not forge a local-link identity");
+    const auto detached = MotionPlan::buildRoute(routeFor(fixture()), 0.3F, 1.8F).segment(1);
+    ok &= require(
+        detached && detached->trajectory() && detached->constraint()->contains({8, 1, 0}),
+        "a split leaf must retain its geometry after temporary parent and route destruction");
+    auto terminalLanding = fixture();
+    terminalLanding.points.pop_back();
+    terminalLanding.topology.front().lastPathPoint = 4;
+    auto terminalPlan = MotionPlan::buildRoute(routeFor(std::move(terminalLanding)), 0.3F, 1.8F);
+    const auto last = terminalPlan.segment(2);
+    ok &= require(last && last->path().points.size() == 1 && last->constraint()
+                      && last->constraint()->contains({13, 1, 0})
+                      && !last->constraint()->contains({13, 1, 2}),
+                  "a one-point terminal landing must retain support evidence without a fake curve");
+    route.query.path.discontinuities.front().reference = 99;
+    ok &= require(MotionPlan::buildRoute(route, 0.3F, 1.8F).status() == MotionPlanStatus::invalid,
+                  "mismatched link evidence must reject the entire plan");
+    route = routeFor(fixture());
+    route.query.path.points[1].position.x += 0.01F;
+    ok &= require(MotionPlan::buildRoute(route, 0.3F, 1.8F).status() == MotionPlanStatus::invalid,
+                  "a relocated endpoint must not silently preserve an action certificate");
+    MovementController controller;
+    ok &= require(!controller.setMotionPlan(MotionPlan::buildGround(fixture(), 0.3F, 1.8F)),
+                  "a standalone controller must reject an unsplit link path");
+    ok &= require(executes(true, true, false),
+                  "service must execute both local links and resume each floor");
+    ok &= require(executes(true, true, true),
+                  "host success on the wrong floor must fail landing admission");
+    ok &= require(executes(false, true, false),
+                  "a missing physical handler must not walk across the gap");
+    ok &= require(executes(true, false, false),
+                  "an agent without the action capability must not execute links");
+    return ok ? EXIT_SUCCESS : EXIT_FAILURE;
+}
