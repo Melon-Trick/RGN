@@ -211,6 +211,10 @@ inline constexpr float stallTimeoutSeconds = BTS_CONFIG_RUNTIME_CONTROLLER_STALL
 inline constexpr float maximumProgressSampleSeconds = BTS_CONFIG_RUNTIME_CONTROLLER_MAXIMUM_PROGRESS_SAMPLE_SECONDS;
 } // namespace runtime::controller
 
+namespace runtime::action {
+inline constexpr float timeoutSeconds = BTS_CONFIG_RUNTIME_ACTION_TIMEOUT_SECONDS;
+} // namespace runtime::action
+
 namespace runtime::scheduler {
 inline constexpr std::uint64_t workerCount = BTS_CONFIG_RUNTIME_SCHEDULER_WORKER_COUNT;
 inline constexpr std::uint64_t maximumQueuedQueries = BTS_CONFIG_RUNTIME_SCHEDULER_MAXIMUM_QUEUED_QUERIES;

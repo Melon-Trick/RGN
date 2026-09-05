@@ -289,6 +289,12 @@ public final class NavigationDefaults {
             private Controller() {}
         }
 
+        public static final class Action {
+            public static final float TIMEOUT_SECONDS = 10.0F;
+
+            private Action() {}
+        }
+
         public static final class Scheduler {
             public static final long WORKER_COUNT = 2L;
             public static final long MAXIMUM_QUEUED_QUERIES = 1_024L;

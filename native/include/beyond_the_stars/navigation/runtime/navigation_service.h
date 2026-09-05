@@ -122,6 +122,14 @@ public:
     [[nodiscard]] NavigationServiceOutput
     update(NavigationAgentHandle agent, const MovementState& state, float deltaTime);
     [[nodiscard]] NavigationServiceOutput status(NavigationAgentHandle agent) const;
+    /// External action awaiting host execution. Repeated polls do not advance it.
+    [[nodiscard]] std::optional<NavigationActionExecution>
+    pendingAction(NavigationAgentHandle agent) const;
+    /// Acknowledges exactly one execution of this agent/request. Landing is checked next update.
+    bool completeAction(NavigationAgentHandle agent,
+                        NavigationActionExecutionId execution,
+                        NavigationMoveRequestId request,
+                        NavigationActionStatus outcome);
     [[nodiscard]] std::optional<MultiDomainPathResult> route(NavigationAgentHandle agent) const;
     /// Shared immutable plan of the complete provider route; segment certificates remain explicit.
     [[nodiscard]] std::optional<MotionPlan> motionPlan(NavigationAgentHandle agent) const;

@@ -528,6 +528,29 @@ std::optional<MultiDomainPathResult> NavigationService::route(NavigationAgentHan
     return selected && selected->route ? std::optional{selected->route} : std::nullopt;
 }
 
+std::optional<NavigationActionExecution>
+NavigationService::pendingAction(NavigationAgentHandle agent) const {
+    const auto* selected = implementation_ ? implementation_->resolve(agent) : nullptr;
+    if (!selected || selected->state != NavigationServiceState::executingTransition
+        || !selected->actionExecution)
+        return std::nullopt;
+    auto execution = implementation_->actions.execution(*selected->actionExecution);
+    return execution && execution->mode == NavigationActionExecutionMode::external
+                   && execution->status == NavigationActionStatus::running
+               ? execution
+               : std::nullopt;
+}
+
+bool NavigationService::completeAction(NavigationAgentHandle agent,
+                                       NavigationActionExecutionId execution,
+                                       NavigationMoveRequestId request,
+                                       NavigationActionStatus outcome) {
+    const auto* selected = implementation_ ? implementation_->resolve(agent) : nullptr;
+    return selected && selected->state == NavigationServiceState::executingTransition
+           && selected->actionExecution == execution && selected->request == request
+           && implementation_->actions.completeExternal(execution, request, outcome);
+}
+
 std::size_t NavigationService::providerCount() const {
     return implementation_ ? implementation_->planner.providerIds().size() : 0;
 }

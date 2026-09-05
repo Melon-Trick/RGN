@@ -7,7 +7,9 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/runtime/movement_controller.h>
+#include <beyond_the_stars/navigation/runtime/navigation_action_system.h>
 #include <beyond_the_stars/navigation/runtime/navigation_service.h>
+#include <beyond_the_stars/navigation/trajectory/motion_plan.h>
 
 #include <algorithm>
 #include <atomic>
@@ -407,5 +409,26 @@ std::optional<MotionPlan> NavigationEngine::motionPlan(NavigationEngineAgentHand
     return binding ? implementation_->service.motionPlan(binding->serviceAgent) : std::nullopt;
 }
 
+std::optional<NavigationActionExecution>
+NavigationEngine::pendingAction(NavigationEngineAgentHandle agent) const {
+    if (!implementation_)
+        return std::nullopt;
+    std::scoped_lock operationLock(implementation_->operationMutex);
+    const auto binding = implementation_->agents.resolve(agent);
+    return binding ? implementation_->service.pendingAction(binding->serviceAgent) : std::nullopt;
+}
+
+bool NavigationEngine::completeAction(NavigationEngineAgentHandle agent,
+                                      NavigationActionExecutionId execution,
+                                      NavigationMoveRequestId request,
+                                      NavigationActionStatus outcome) {
+    if (!implementation_)
+        return false;
+    std::scoped_lock operationLock(implementation_->operationMutex);
+    const auto binding = implementation_->agents.resolve(agent);
+    return binding
+           && implementation_->service.completeAction(
+               binding->serviceAgent, execution, request, outcome);
+}
+
 } // namespace beyond_the_stars
-#include <beyond_the_stars/navigation/trajectory/motion_plan.h>

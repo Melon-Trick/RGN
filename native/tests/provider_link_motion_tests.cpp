@@ -3,6 +3,7 @@
 
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -91,7 +92,7 @@ private:
     std::shared_ptr<std::vector<NavigationProviderLink>> calls_;
 };
 
-bool executes(bool handler, bool capability, bool wrongLanding) {
+bool executes(bool handler, bool capability, bool wrongLanding, bool external = false) {
     NavigationService service;
     if (!service.registerProvider(std::make_shared<LinkProvider>()))
         return false;
@@ -99,7 +100,9 @@ bool executes(bool handler, bool capability, bool wrongLanding) {
     if (handler
         && !service.registerProviderLinkHandler(
             navigation_domains::ground,
-            {[calls] { return std::make_unique<RecordingAction>(calls); }, 1}))
+            external ? NavigationActionRegistration::external()
+                     : NavigationActionRegistration{
+                           [calls] { return std::make_unique<RecordingAction>(calls); }, 1}))
         return false;
     NavigationAgentProfile profile;
     profile.radius = 0.3F;
@@ -122,6 +125,24 @@ bool executes(bool handler, bool capability, bool wrongLanding) {
             if (!output.transition || !output.transition->providerLink
                 || service.unregisterProviderLinkHandler(navigation_domains::ground))
                 return false;
+            if (external) {
+                const auto action = service.pendingAction(*agent);
+                if (!action || action->request != output.request
+                    || service.pendingAction(*agent)->id != action->id
+                    || service.completeAction(
+                        {}, action->id, action->request, NavigationActionStatus::succeeded)
+                    || service.completeAction(
+                        *agent, action->id, action->request + 1, NavigationActionStatus::succeeded)
+                    || !service.completeAction(
+                        *agent, action->id, action->request, NavigationActionStatus::succeeded)
+                    || service.completeAction(
+                        *agent, action->id, action->request, NavigationActionStatus::succeeded)
+                    || service.status(*agent).state != NavigationServiceState::executingTransition)
+                    return false;
+                calls->push_back(*action->traversal.providerLink);
+            } else if (service.pendingAction(*agent)) {
+                return false;
+            }
             // Simulate a host observation, not movement code: the success callback does not
             // itself alter the agent position. Wrong-floor observations must fail admission.
             state.position = output.transition->providerLink->landing;
@@ -182,10 +203,95 @@ bool checksDispatch(const MotionPlan& plan) {
     auto forged = *plan.departure(0);
     forged.transition = 2;
     return !actions.begin(1, forged, {3, 1, 0})
+           && !actions.completeExternal(*execution, 1, NavigationActionStatus::succeeded)
            && !actions.unregisterProviderLinkHandler(navigation_domains::ground)
            && actions.update(*execution, {7, 1, 0}, 0.1F) == NavigationActionStatus::succeeded
            && actions.release(*execution)
            && actions.unregisterProviderLinkHandler(navigation_domains::ground);
+}
+
+bool checksExternalLifecycle(const MotionPlan& plan) {
+    NavigationActionSystem actions;
+    const auto policy = NavigationActionRegistration::external(1, 0.5F);
+    if (!policy.valid() || NavigationActionRegistration::external(0).valid()
+        || NavigationActionRegistration::external(1, 0).valid()
+        || NavigationActionRegistration::external(1, std::numeric_limits<float>::infinity()).valid()
+        || !actions.registerProviderLinkHandler(navigation_domains::ground, policy))
+        return false;
+    const auto traversal = *plan.departure(0);
+    const auto first = actions.begin(10, traversal, {3, 1, 0});
+    if (!first || actions.execution(*first)->timeoutSeconds != 0.5F
+        || actions.execution(*first)->mode != NavigationActionExecutionMode::external
+        || actions.begin(11, traversal, {3, 1, 0})
+        || actions.completeExternal(*first, 11, NavigationActionStatus::succeeded)
+        || actions.completeExternal(*first, 10, NavigationActionStatus::running)
+        || actions.completeExternal(*first, 10, NavigationActionStatus::timedOut)
+        || actions.completeExternal(*first, 10, NavigationActionStatus::cancelled)
+        || !actions.completeExternal(*first, 10, NavigationActionStatus::succeeded)
+        || actions.completeExternal(*first, 10, NavigationActionStatus::failed)
+        || actions.execution(*first)->status != NavigationActionStatus::running
+        || actions.release(*first)
+        || actions.unregisterProviderLinkHandler(navigation_domains::ground)
+        || actions.update(*first, {7, 1, 0}, 0.5F) != NavigationActionStatus::timedOut
+        || actions.completeExternal(*first, 10, NavigationActionStatus::succeeded)
+        || !actions.release(*first) || actions.activeCount() != 0)
+        return false;
+    const auto second = actions.begin(11, traversal, {3, 1, 0}, 2.0F);
+    if (!second || *second == *first || actions.execution(*second)->timeoutSeconds != 2.0F
+        || actions.completeExternal(*first, 10, NavigationActionStatus::succeeded)
+        || actions.update(*second, {3, 1, 0}, 0.5F) != NavigationActionStatus::running
+        || !actions.completeExternal(*second, 11, NavigationActionStatus::failed)
+        || actions.update(*second, {3, 1, 0}, 0.1F) != NavigationActionStatus::failed
+        || !actions.release(*second))
+        return false;
+    const auto third = actions.begin(12, traversal, {3, 1, 0});
+    return third && actions.completeExternal(*third, 12, NavigationActionStatus::succeeded)
+           && actions.cancel(*third)
+           && actions.update(*third, {7, 1, 0}, 0.1F) == NavigationActionStatus::cancelled
+           && !actions.completeExternal(*third, 12, NavigationActionStatus::succeeded)
+           && actions.release(*third) && actions.activeCount() == 0
+           && actions.unregisterProviderLinkHandler(navigation_domains::ground);
+}
+
+bool checksExternalEngine() {
+    NavigationEngine engine;
+    const auto region = engine.registerProvider(std::make_shared<LinkProvider>());
+    NavigationAgentSettings settings;
+    settings.body.radius = 0.3F;
+    settings.body.height = 1.8F;
+    static_cast<void>(settings.actions.allow(navigation_actions::groundLink));
+    const auto agent = engine.createAgent(settings);
+    const auto other = engine.createAgent(settings);
+    if (!region || !agent || !other
+        || !engine.registerProviderLinkHandler(navigation_domains::ground,
+                                               NavigationActionRegistration::external()))
+        return false;
+    MovementState state;
+    state.position = {1, 1, 0};
+    if (!engine.navigate(*agent, state.position, {15, 1, 0}))
+        return false;
+    for (int iteration = 0; iteration < 100; ++iteration) {
+        const auto output = engine.update(*agent, state, 0.1F);
+        if (const auto pending = engine.pendingAction(*agent)) {
+            if (engine.completeAction(
+                    *other, pending->id, pending->request, NavigationActionStatus::succeeded)
+                || !engine.cancel(*agent) || engine.pendingAction(*agent)
+                || engine.completeAction(
+                    *agent, pending->id, pending->request, NavigationActionStatus::succeeded))
+                return false;
+            // Generation changes must also reject a late acknowledgement after agent removal.
+            if (!engine.destroyAgent(*agent))
+                return false;
+            const auto replacement = engine.createAgent(settings);
+            return replacement && !engine.pendingAction(*agent)
+                   && !engine.completeAction(
+                       *agent, pending->id, pending->request, NavigationActionStatus::succeeded)
+                   && engine.unregisterProviderLinkHandler(navigation_domains::ground);
+        }
+        if (output.movement.valid)
+            state.position = output.movement.target;
+    }
+    return false;
 }
 } // namespace
 
@@ -218,6 +324,11 @@ int main() {
                   "ABI action provenance must preserve the legacy short-output contract");
     ok &= require(checksDispatch(plan),
                   "provider-local references must never dispatch a global transition handler");
+    ok &= require(
+        checksExternalLifecycle(plan),
+        "external acknowledgement must respect identity, capacity, timeout and cancellation");
+    ok &= require(checksExternalEngine(),
+                  "Engine must reject acknowledgements for another, cancelled or destroyed agent");
     auto mixed = routeFor(fixture());
     mixed.query.path.points.push_back({{19, 1, 0}});
     mixed.query.path.points.push_back({{23, 1, 0}});
@@ -266,6 +377,11 @@ int main() {
                   "service must execute both local links and resume each floor");
     ok &= require(executes(true, true, true),
                   "host success on the wrong floor must fail landing admission");
+    ok &= require(
+        executes(true, true, false, true),
+        "external execution must acknowledge both links and resume from fresh observations");
+    ok &= require(executes(true, true, true, true),
+                  "external success must not bypass native landing admission");
     ok &= require(executes(false, true, false),
                   "a missing physical handler must not walk across the gap");
     ok &= require(executes(true, false, false),

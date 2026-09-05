@@ -120,6 +120,7 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `runtime.controller.minimumProgressDistance` | float | `0.1` | 1e-06 .. 1000000.0 | world | setting | Minimum cumulative route-distance improvement that resets the stall timer. |
 | `runtime.controller.stallTimeoutSeconds` | float | `1.25` | 1e-06 .. 1000000.0 | seconds | setting | Continuous lack-of-progress duration before a route is reported stalled. |
 | `runtime.controller.maximumProgressSampleSeconds` | float | `0.25` | 1e-06 .. 1000000.0 | seconds | setting | Largest uninterrupted observation interval accepted by the progress monitor; longer host pauses reset it. |
+| `runtime.action.timeoutSeconds` | float | `10.0` | 1e-06 .. 1000000.0 | seconds | setting | Action execution timeout, overridable per handler registration; consumed by native update time. |
 | `runtime.scheduler.workerCount` | uint64 | `2` | 1 .. 65536 | workers | soft_limit | Default query worker count. |
 | `runtime.scheduler.maximumQueuedQueries` | uint64 | `1024` | 1 .. 1000000000 | queries | soft_limit | Queued-query capacity. |
 | `runtime.engine.maximumDiagnosticRecords` | uint64 | `4096` | 1 .. 1000000000 | records | soft_limit | Engine diagnostic retention budget. |

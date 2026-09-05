@@ -1,7 +1,9 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
 
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -56,13 +58,31 @@ public:
 /// Factory producing isolated handler state for each action execution.
 using NavigationActionHandlerFactory = std::function<std::unique_ptr<INavigationActionHandler>()>;
 
-/// Handler factory and concurrency capacity for one registration.
+/// Selects native callbacks or a host-polled action with explicit completion acknowledgement.
+enum class NavigationActionExecutionMode {
+    callback,
+    external
+};
+
+/// Execution policy and concurrency capacity for one registration.
 struct NavigationActionRegistration {
     NavigationActionHandlerFactory factory;
     std::size_t capacity{1};
+    NavigationActionExecutionMode mode{NavigationActionExecutionMode::callback};
+    float timeoutSeconds{configuration::defaults::runtime::action::timeoutSeconds};
+
+    /// External execution allocates no callback object. The host polls and acknowledges it.
+    [[nodiscard]] static NavigationActionRegistration
+    external(std::size_t capacity = 1,
+             float timeoutSeconds = configuration::defaults::runtime::action::timeoutSeconds) {
+        return {{}, capacity, NavigationActionExecutionMode::external, timeoutSeconds};
+    }
 
     [[nodiscard]] bool valid() const noexcept {
-        return static_cast<bool>(factory) && capacity > 0;
+        const bool validMode = mode == NavigationActionExecutionMode::callback
+                                   ? static_cast<bool>(factory)
+                                   : mode == NavigationActionExecutionMode::external && !factory;
+        return validMode && capacity > 0 && std::isfinite(timeoutSeconds) && timeoutSeconds > 0.0F;
     }
 };
 
@@ -73,16 +93,22 @@ struct NavigationActionExecution {
     TransitionTraversal traversal{};
     NavigationActionStatus status{NavigationActionStatus::running};
     float elapsedSeconds{};
-    float timeoutSeconds{10.0F};
+    float timeoutSeconds{configuration::defaults::runtime::action::timeoutSeconds};
+    NavigationActionExecutionMode mode{NavigationActionExecutionMode::callback};
 };
 
 /// Capacity-aware registry and executor for application-defined transition actions.
 ///
 /// Transition-specific handlers take precedence over action-wide handlers. User callbacks are
 /// serialized per execution and never invoked while the system's registry lock is held.
+/// External registrations use the same lifecycle without allocating a handler: completeExternal()
+/// queues an outcome, update() consumes it, and cancel() invalidates queued outcomes immediately.
+/// Capacity bounds active executions; terminal snapshots remain owned until release().
+/// Updates consume host-supplied simulation time, not wall time. Polls do not advance deadlines.
+/// Identity lookups and acknowledgements are average O(1); snapshots copy O(G) guide points.
 class NavigationActionSystem final {
 public:
-    /// Registers/replaces the fallback handler for @p action.
+    /// Registers the fallback handler for @p action. Existing registrations are not replaced.
     bool registerHandler(NavAction action, NavigationActionRegistration registration);
     bool registerTransitionHandler(NavTransitionId transition,
                                    NavigationActionRegistration registration);
@@ -93,12 +119,19 @@ public:
     bool unregisterHandlers(std::span<const NavAction> actions);
     bool unregisterTransitionHandler(NavTransitionId transition);
 
-    [[nodiscard]] std::optional<NavigationActionExecutionId> begin(NavigationMoveRequestId request,
-                                                                   TransitionTraversal traversal,
-                                                                   Vec3 agentPosition,
-                                                                   float timeoutSeconds = 10.0F);
+    [[nodiscard]] std::optional<NavigationActionExecutionId>
+    begin(NavigationMoveRequestId request,
+          TransitionTraversal traversal,
+          Vec3 agentPosition,
+          std::optional<float> timeoutSeconds = std::nullopt);
     [[nodiscard]] NavigationActionStatus
     update(NavigationActionExecutionId execution, Vec3 agentPosition, float deltaTime);
+    /// Queues success/failure for an external execution owned by exactly this request.
+    /// Consumed once by the next update, using its fresh position; timeout takes precedence.
+    /// Callback executions, stale identities and duplicate acknowledgements are rejected.
+    bool completeExternal(NavigationActionExecutionId execution,
+                          NavigationMoveRequestId request,
+                          NavigationActionStatus outcome);
     bool cancel(NavigationActionExecutionId execution);
     bool release(NavigationActionExecutionId execution);
     [[nodiscard]] std::optional<NavigationActionExecution>
@@ -116,6 +149,7 @@ private:
         RegisteredHandler* registration{};
         Vec3 lastPosition{};
         bool callbackInProgress{};
+        std::optional<NavigationActionStatus> pendingOutcome{std::nullopt};
     };
 
     [[nodiscard]] RegisteredHandler* select(const TransitionTraversal& traversal);

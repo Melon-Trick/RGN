@@ -911,6 +911,50 @@ Preuves : `build/provider-actions-tests-release.log`, `build/provider-actions-va
 `build/provider-actions-java-native-final.log`, `build/provider-actions-java-windows-verified.log`,
 `build/provider-actions-windows-build-verified.log`, `build/provider-actions-minecraft-check.log`.
 
+#### Actions externes : ownership et acquittement natifs
+
+Le mode `NavigationActionRegistration::external(capacity, timeoutSeconds)` permet à un hôte
+de consommer une demande d'action sans fabriquer un objet callback C++. Il réutilise le même
+registre et le même lifecycle que les handlers natifs : aucune machine d'état de navigation
+supplémentaire côté Java. Une registration reste explicite, et les capacités de l'agent restent
+obligatoires. Le timeout est défini dans le schéma partagé (`runtime.action.timeoutSeconds`),
+surchargeable par registration ; le système bas niveau accepte aussi une surcharge par exécution.
+
+`NavigationEngine::pendingAction(agent)` retourne une copie de l'action active, identifiée par
+agent générationnel, requête et exécution. Lire n'avance ni l'action ni son horloge.
+`completeAction(agent, execution, request, succeeded/failed)` met en attente un seul résultat.
+Il refuse les callbacks classiques, les doubles réponses et les identités périmées ou étrangères.
+Une annulation invalide également une confirmation déjà en attente.
+
+L'unique point de consommation reste `update` : le timeout natif a priorité sur une confirmation
+tardive, puis la nouvelle observation de position doit appartenir au support Ground d'arrivée.
+« L'hôte dit réussi » ne signifie donc ni « téléporter l'agent », ni « ignorer le corridor ».
+Le temps utilisé est celui des updates valides, pas une horloge murale ; un hôte qui suspend les
+updates suspend aussi cette horloge. La physique et les touches restent la responsabilité du jeu.
+
+L'acquittement utilise une recherche moyenne O(1), sans copie de géométrie ni fitting. Le mode
+externe n'alloue aucun handler ; il conserve un état par exécution comme le mode callback.
+Un poll copie les métadonnées de transition, donc O(G) si celle-ci contient G points guides.
+La capacité de registration borne les actions simultanément actives ; les états terminaux du
+système bas niveau exigent `release`, que le service effectue automatiquement. Cette capacité
+ne remplace pas le budget mémoire global restant à implémenter.
+
+Ce lot prépare le contrat C++/Engine. Son transport C/Java et son branchement aux vraies touches
+Minecraft restent ouverts. Les régressions simulent des observations et ne constituent pas une
+validation en jeu ; aucune accélération mesurée n'est revendiquée pour cette évolution de contrat.
+
+Validation : **52/52 tests natifs**, régressions du service et de l'Engine pour les réponses en
+double, la mauvaise requête/le mauvais agent, l'agent détruit, l'expiration prioritaire, l'annulation
+et les deux links consécutifs avec admission d'atterrissage. Memcheck : zéro erreur, zéro fuite.
+Les trois unités de production modifiées passent Clang 22 ; le build MSVC et les suites Java
+contre les bibliothèques natives Linux/Windows passent. Configuration générée, audit numérique,
+contrats Java, format Java et Javadoc passent. Les scénarios Minecraft en jeu restent non validés.
+Preuves : `build/external-actions-tests-final.log`, `build/external-actions-valgrind.log`,
+`build/external-actions-tidy-final.log`, `build/external-actions-windows-build.log`,
+`build/external-actions-java-native.log`, `build/external-actions-java-windows.log`,
+`build/external-actions-java-quality.log`, `build/external-actions-config-check.log`,
+`build/external-actions-numeric-audit.log`.
+
 Les huit sources d'outils du manifeste
 `tools/profiling/analysis-tools.lock` sont présentes dans `tools/profiling/.cache/sources`.
 Clang-tidy, perf, Valgrind, heaptrack et Hotspot ont été localisés dans WSL. La récupération des

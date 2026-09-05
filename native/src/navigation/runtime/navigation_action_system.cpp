@@ -85,18 +85,20 @@ std::optional<NavigationActionExecutionId>
 NavigationActionSystem::begin(NavigationMoveRequestId request,
                               TransitionTraversal traversal,
                               Vec3 agentPosition,
-                              float timeoutSeconds) {
+                              std::optional<float> timeoutSeconds) {
     const bool validIdentity = traversal.providerLink
                                    ? traversal.providerLink->valid() && traversal.transition == 0
                                          && traversal.fromProvider != 0
                                          && traversal.fromProvider == traversal.toProvider
                                    : traversal.transition != 0 && traversal.action.valid();
     if (request == 0 || !validIdentity || !traversal.action.valid() || !agentPosition.finite()
-        || !std::isfinite(timeoutSeconds) || timeoutSeconds <= 0.0F)
+        || (timeoutSeconds && (!std::isfinite(*timeoutSeconds) || *timeoutSeconds <= 0.0F)))
         return std::nullopt;
     RegisteredHandler* selected{};
     NavigationActionHandlerFactory factory;
     NavigationActionExecutionId id{};
+    NavigationActionExecutionMode mode{};
+    float executionTimeout{};
     {
         std::lock_guard lock(mutex_);
         selected = select(traversal);
@@ -104,18 +106,20 @@ NavigationActionSystem::begin(NavigationMoveRequestId request,
             || nextExecutionId_ == std::numeric_limits<NavigationActionExecutionId>::max())
             return std::nullopt;
         factory = selected->registration.factory;
+        mode = selected->registration.mode;
+        executionTimeout = timeoutSeconds.value_or(selected->registration.timeoutSeconds);
         ++selected->active;
         id = nextExecutionId_++;
     }
-    auto handler = factory();
+    auto handler = factory ? factory() : nullptr;
     NavigationActionContext context{id, request, traversal, agentPosition, 0.0F};
-    if (!handler || !handler->begin(context)) {
+    if (mode == NavigationActionExecutionMode::callback && (!handler || !handler->begin(context))) {
         std::lock_guard lock(mutex_);
         --selected->active;
         return std::nullopt;
     }
     auto active = std::make_shared<ActiveExecution>(ActiveExecution{
-        {id, request, traversal, NavigationActionStatus::running, 0.0F, timeoutSeconds},
+        {id, request, traversal, NavigationActionStatus::running, 0.0F, executionTimeout, mode},
         std::move(handler),
         selected,
         agentPosition,
@@ -145,8 +149,17 @@ NavigationActionStatus NavigationActionSystem::update(NavigationActionExecutionI
             return active->state.status;
         active->state.elapsedSeconds += deltaTime;
         active->lastPosition = agentPosition;
-        active->callbackInProgress = true;
         timedOut = active->state.elapsedSeconds >= active->state.timeoutSeconds;
+        if (active->state.mode == NavigationActionExecutionMode::external) {
+            // Completion never changes lifecycle state outside update(). In particular a late
+            // success cannot bypass the native timeout, and landing uses this frame's position.
+            if (timedOut)
+                finish(*active, NavigationActionStatus::timedOut);
+            else if (active->pendingOutcome)
+                finish(*active, *active->pendingOutcome);
+            return active->state.status;
+        }
+        active->callbackInProgress = true;
         context = {active->state.id,
                    active->state.request,
                    active->state.traversal,
@@ -168,6 +181,24 @@ NavigationActionStatus NavigationActionSystem::update(NavigationActionExecutionI
     return active->state.status;
 }
 
+bool NavigationActionSystem::completeExternal(NavigationActionExecutionId execution,
+                                              NavigationMoveRequestId request,
+                                              NavigationActionStatus outcome) {
+    if (outcome != NavigationActionStatus::succeeded && outcome != NavigationActionStatus::failed)
+        return false;
+    std::lock_guard lock(mutex_);
+    const auto found = active_.find(execution);
+    if (found == active_.end())
+        return false;
+    auto& active = *found->second;
+    if (active.state.request != request
+        || active.state.mode != NavigationActionExecutionMode::external
+        || active.state.status != NavigationActionStatus::running || active.pendingOutcome)
+        return false;
+    active.pendingOutcome = outcome;
+    return true;
+}
+
 bool NavigationActionSystem::cancel(NavigationActionExecutionId execution) {
     std::shared_ptr<ActiveExecution> active;
     NavigationActionContext context;
@@ -178,6 +209,10 @@ bool NavigationActionSystem::cancel(NavigationActionExecutionId execution) {
             || found->second->callbackInProgress)
             return false;
         active = found->second;
+        if (active->state.mode == NavigationActionExecutionMode::external) {
+            finish(*active, NavigationActionStatus::cancelled);
+            return true;
+        }
         active->callbackInProgress = true;
         context = {active->state.id,
                    active->state.request,

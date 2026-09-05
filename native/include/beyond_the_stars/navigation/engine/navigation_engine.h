@@ -148,6 +148,14 @@ public:
     [[nodiscard]] NavigationEngineFrame
     update(NavigationEngineAgentHandle agent, const MovementState& state, float deltaTime);
     [[nodiscard]] NavigationEngineFrame status(NavigationEngineAgentHandle agent) const;
+    /// Host-polled action. Polling does not advance timers or execute movement.
+    [[nodiscard]] std::optional<NavigationActionExecution>
+    pendingAction(NavigationEngineAgentHandle agent) const;
+    /// Queues success/failure; the next update validates the observed landing before resuming.
+    bool completeAction(NavigationEngineAgentHandle agent,
+                        NavigationActionExecutionId execution,
+                        NavigationMoveRequestId request,
+                        NavigationActionStatus outcome);
     [[nodiscard]] std::optional<NavigationRouteView> route(NavigationEngineAgentHandle agent) const;
     /// Complete provider route and departures. Copies retain immutable geometry after replanning.
     [[nodiscard]] std::optional<MotionPlan> motionPlan(NavigationEngineAgentHandle agent) const;
