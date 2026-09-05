@@ -1,7 +1,7 @@
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/observability/navigation_diagnostics.h>
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_path.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_domain_route.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
 #include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -28,51 +29,6 @@
 #include <vector>
 
 namespace beyond_the_stars {
-namespace {
-Path extractSegment(const MultiDomainPathResult& route, std::size_t segmentIndex) {
-    Path path;
-    if (segmentIndex >= route.segments.size())
-        return path;
-    const DomainSegment& segment = route.segments[segmentIndex];
-    if (segment.firstPathPoint > segment.lastPathPoint
-        || segment.lastPathPoint >= route.query.path.points.size())
-        return path;
-    if (segment.firstPathPoint == 0 && segment.lastPathPoint + 1 == route.query.path.points.size())
-        return route.query.path;
-    const auto first =
-        route.query.path.points.begin() + static_cast<std::ptrdiff_t>(segment.firstPathPoint);
-    const auto last =
-        route.query.path.points.begin() + static_cast<std::ptrdiff_t>(segment.lastPathPoint + 1);
-    path.points.assign(first, last);
-    path.volumeRevisions = route.query.path.volumeRevisions;
-    path.referenceFrameRevisions = route.query.path.referenceFrameRevisions;
-    path.volumeRevision = route.query.path.volumeRevision;
-    for (const auto& traversal : route.query.path.portalTraversals) {
-        if (traversal.pathPointIndex >= segment.firstPathPoint
-            && traversal.pathPointIndex <= segment.lastPathPoint) {
-            auto clipped = traversal;
-            clipped.pathPointIndex -= segment.firstPathPoint;
-            path.portalTraversals.push_back(clipped);
-        }
-    }
-    for (const auto& span : route.query.path.topology) {
-        if (!span.snapshot || span.firstPathPoint > span.lastPathPoint
-            || span.lastPathPoint < segment.firstPathPoint
-            || span.firstPathPoint > segment.lastPathPoint)
-            continue;
-        path.topology.push_back(
-            {std::max(span.firstPathPoint, segment.firstPathPoint) - segment.firstPathPoint,
-             std::min(span.lastPathPoint, segment.lastPathPoint) - segment.firstPathPoint,
-             span.snapshot});
-    }
-    path.length = pathLength(path);
-    path.cost = path.length;
-    path.postProcess.rawPointCount = path.points.size();
-    path.postProcess.finalPointCount = path.points.size();
-    return path;
-}
-
-} // namespace
 
 bool NavigationServiceSettings::valid() const noexcept {
     return automaticTransitions.valid() && maximumDiagnosticRecords > 0;
@@ -96,6 +52,7 @@ struct NavigationService::Implementation {
         Vec3 destination{};
         PathStatus pathStatus{PathStatus::invalidRequest};
         MultiDomainPathResult route;
+        std::optional<MotionPlan> plan;
         std::size_t segmentIndex{};
         std::optional<NavigationActionExecutionId> actionExecution;
         std::string message;
@@ -140,19 +97,14 @@ struct NavigationService::Implementation {
         stopAction(agent);
         agent.controller.clear();
         agent.route = {};
+        agent.plan.reset();
         agent.segmentIndex = 0;
         agent.message.clear();
     }
 
-    bool activateSegment(Agent& agent,
-                         std::size_t index,
-                         std::optional<MotionPlan> prepared = std::nullopt) {
-        MotionPlan plan = prepared ? std::move(*prepared)
-                                   : MotionPlan::buildGround(extractSegment(agent.route, index),
-                                                             agent.profile.radius,
-                                                             agent.profile.height,
-                                                             agent.motionSettings);
-        if (!agent.controller.setMotionPlan(std::move(plan)))
+    bool activateSegment(Agent& agent, std::size_t index) {
+        auto segment = agent.plan ? agent.plan->segment(index) : std::nullopt;
+        if (!segment || !agent.controller.setMotionPlan(std::move(*segment)))
             return false;
         agent.segmentIndex = index;
         agent.state = NavigationServiceState::followingPath;
@@ -381,14 +333,15 @@ NavigationService::navigate(NavigationAgentHandle agent,
     // preparing a plan, and the cancellation check below prevents publishing abandoned work.
     std::optional<MotionPlan> prepared;
     if (route && !route.segments.empty() && !cancellation->load(std::memory_order_relaxed))
-        prepared = MotionPlan::buildGround(extractSegment(route, 0),
-                                           selected->profile.radius,
-                                           selected->profile.height,
-                                           selected->motionSettings);
+        prepared = MotionPlan::buildRoute(route,
+                                          selected->profile.radius,
+                                          selected->profile.height,
+                                          selected->motionSettings,
+                                          query.pathfinding.execution);
 
     std::scoped_lock lock(selected->requestMutex);
     selected->planningCancellation.reset();
-    if (cancellation->load(std::memory_order_relaxed)
+    if (query.pathfinding.execution.cancellationRequested()
         || route.query.status == PathStatus::cancelled) {
         selected->route = {};
         selected->pathStatus = PathStatus::cancelled;
@@ -396,7 +349,14 @@ NavigationService::navigate(NavigationAgentHandle agent,
         selected->message = "navigation request cancelled during planning";
         return request;
     }
+    if (std::chrono::steady_clock::now() >= query.pathfinding.execution.deadline) {
+        implementation_->fail(*selected,
+                              PathStatus::timedOut,
+                              "navigation deadline expired during motion preparation");
+        return request;
+    }
     selected->route = std::move(route);
+    selected->plan = std::move(prepared);
     selected->pathStatus = selected->route.query.status;
     if (!selected->route) {
         implementation_->fail(*selected,
@@ -406,8 +366,7 @@ NavigationService::navigate(NavigationAgentHandle agent,
                                   : selected->route.query.message);
         return request;
     }
-    if (selected->route.segments.empty()
-        || !implementation_->activateSegment(*selected, 0, std::move(prepared))) {
+    if (selected->route.segments.empty() || !implementation_->activateSegment(*selected, 0)) {
         implementation_->fail(
             *selected, PathStatus::invalidRequest, "route contains no executable provider segment");
         return request;
@@ -431,6 +390,7 @@ bool NavigationService::cancel(NavigationAgentHandle agent) {
     }
     implementation_->stopAction(*selected);
     selected->controller.clear();
+    selected->plan.reset();
     selected->state = NavigationServiceState::cancelled;
     selected->message = "navigation request cancelled";
     return true;
@@ -555,8 +515,7 @@ std::size_t NavigationService::providerCount() const {
 
 std::optional<MotionPlan> NavigationService::motionPlan(NavigationAgentHandle agent) const {
     const auto* selected = implementation_ ? implementation_->resolve(agent) : nullptr;
-    const auto* plan = selected ? selected->controller.motionPlan() : nullptr;
-    return plan ? std::optional{*plan} : std::nullopt;
+    return selected ? selected->plan : std::nullopt;
 }
 
 std::size_t NavigationService::agentCount() const noexcept {

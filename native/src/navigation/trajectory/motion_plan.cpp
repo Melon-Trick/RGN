@@ -1,15 +1,21 @@
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_domain_route.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_path.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
+#include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/trajectory/ground_trajectory_constraint.h>
 #include <beyond_the_stars/navigation/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/navigation/trajectory/trajectory_constraint.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <memory>
 #include <optional>
 #include <utility>
+#include <vector>
 
 namespace beyond_the_stars {
 
@@ -20,6 +26,9 @@ struct MotionPlan::Implementation {
     MotionPlanStatus status{MotionPlanStatus::invalid};
     std::optional<NavigationTrajectoryBuildStatus> fittingStatus;
     std::optional<TrajectoryConstraintStamp> constraintStamp;
+    std::vector<MotionPlan> segments;
+    std::vector<DomainSegment> ranges;
+    std::vector<TransitionTraversal> departures;
 };
 
 bool MotionPlanSettings::valid() const noexcept {
@@ -92,6 +101,8 @@ MotionPlan MotionPlan::buildGround(Path path,
 }
 
 MotionPlanStatus MotionPlan::status() const noexcept {
+    if (implementation_ && implementation_->segments.size() == 1)
+        return implementation_->segments.front().status();
     return implementation_ ? implementation_->status : MotionPlanStatus::invalid;
 }
 
@@ -99,24 +110,117 @@ const Path& MotionPlan::path() const noexcept {
     static const Path empty;
     if (!implementation_)
         return empty;
+    if (implementation_->segments.size() == 1)
+        return implementation_->segments.front().path();
     return implementation_->curve ? implementation_->curve->sourcePath()
                                   : implementation_->discrete;
 }
 
 const NavigationTrajectory* MotionPlan::trajectory() const noexcept {
+    if (implementation_ && implementation_->segments.size() == 1)
+        return implementation_->segments.front().trajectory();
     return implementation_ && implementation_->curve ? &*implementation_->curve : nullptr;
 }
 
 const TrajectoryConstraint* MotionPlan::constraint() const noexcept {
+    if (implementation_ && implementation_->segments.size() == 1)
+        return implementation_->segments.front().constraint();
     return implementation_ ? implementation_->constraint.get() : nullptr;
 }
 
 std::optional<NavigationTrajectoryBuildStatus> MotionPlan::fittingStatus() const noexcept {
+    if (implementation_ && implementation_->segments.size() == 1)
+        return implementation_->segments.front().fittingStatus();
     return implementation_ ? implementation_->fittingStatus : std::nullopt;
 }
 
 std::optional<TrajectoryConstraintStamp> MotionPlan::constraintStamp() const noexcept {
+    if (implementation_ && implementation_->segments.size() == 1)
+        return implementation_->segments.front().constraintStamp();
     return implementation_ ? implementation_->constraintStamp : std::nullopt;
+}
+
+MotionPlan MotionPlan::buildRoute(const MultiDomainPathResult& route,
+                                  float agentRadius,
+                                  float agentHeight,
+                                  const MotionPlanSettings& settings,
+                                  const QueryControl& control) {
+    if (!route || route.segments.empty() || route.query.path.empty() || !settings.valid()
+        || route.transitions.size() != route.segments.size() - 1
+        || route.segments.front().firstPathPoint != 0
+        || route.segments.back().lastPathPoint != route.query.path.points.size() - 1
+        || std::ranges::any_of(route.query.path.points,
+                               [](const auto& point) { return !point.position.finite(); }))
+        return {};
+    const auto interrupted = [&] {
+        return control.cancellationRequested()
+               || std::chrono::steady_clock::now() >= control.deadline;
+    };
+    if (interrupted())
+        return {};
+    // Validate all route boundaries before allocating/fitting. Uncovered connectors may only
+    // exist between the two providers explicitly named by a transition, never by proximity.
+    for (std::size_t index = 0; index < route.segments.size(); ++index) {
+        const auto& span = route.segments[index];
+        if (span.provider == 0 || !span.domain.valid() || span.firstPathPoint > span.lastPathPoint
+            || span.lastPathPoint >= route.query.path.points.size())
+            return {};
+        if (index == route.transitions.size())
+            continue;
+        const auto& next = route.segments[index + 1];
+        const auto& action = route.transitions[index];
+        if (action.fromProvider != span.provider || action.toProvider != next.provider
+            || action.pathPointIndex < span.lastPathPoint
+            || action.pathPointIndex > next.firstPathPoint || !action.constraint.valid()
+            || !std::isfinite(action.traversalCost) || action.traversalCost < 0.0F)
+            return {};
+    }
+    auto data = std::make_shared<Implementation>();
+    data->segments.reserve(route.segments.size());
+    for (const auto& span : route.segments) {
+        if (interrupted())
+            return {};
+        auto leaf =
+            buildGround(extractPathRange(route.query.path, span.firstPathPoint, span.lastPathPoint),
+                        agentRadius,
+                        agentHeight,
+                        settings);
+        if (leaf.status() == MotionPlanStatus::invalid)
+            return {};
+        data->segments.push_back(std::move(leaf));
+    }
+    if (interrupted())
+        return {};
+    if (data->segments.size() > 1)
+        data->discrete = route.query.path;
+    data->ranges = route.segments;
+    data->departures = route.transitions;
+    data->status = MotionPlanStatus::composite;
+    MotionPlan result;
+    result.implementation_ = std::move(data);
+    return result;
+}
+
+std::size_t MotionPlan::segmentCount() const noexcept {
+    return !implementation_ ? 0 : std::max(std::size_t{1}, implementation_->segments.size());
+}
+
+std::optional<MotionPlan> MotionPlan::segment(std::size_t index) const noexcept {
+    if (index >= segmentCount())
+        return std::nullopt;
+    return implementation_->segments.empty() ? *this : implementation_->segments[index];
+}
+
+std::optional<DomainSegment> MotionPlan::segmentRange(std::size_t index) const noexcept {
+    if (!implementation_ || index >= implementation_->ranges.size())
+        return std::nullopt;
+    return implementation_->ranges[index];
+}
+
+const TransitionTraversal* MotionPlan::departure(std::size_t index) const noexcept {
+    return implementation_ && index < implementation_->departures.size()
+               ? &implementation_->departures[index]
+               : nullptr;
 }
 
 } // namespace beyond_the_stars

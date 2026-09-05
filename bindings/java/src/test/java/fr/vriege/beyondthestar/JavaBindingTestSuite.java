@@ -10,6 +10,7 @@ public final class JavaBindingTestSuite {
         JavaBindingContractTest.run();
         NativeAbiLayoutTest.run();
         JavaBindingSmokeTest.run();
+        JavaMotionPlanTest.run();
         System.out.println("BeyondTheStars Java binding test suite passed");
     }
 }

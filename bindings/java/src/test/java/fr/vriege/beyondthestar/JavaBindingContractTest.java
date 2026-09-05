@@ -58,7 +58,7 @@ public final class JavaBindingContractTest {
             MotionPlanStatus.INVALID, MotionPlanStatus.CERTIFIED_GROUND,
             MotionPlanStatus.MISSING_CORRIDOR, MotionPlanStatus.REQUIRES_ACTION_SPLIT,
             MotionPlanStatus.INCOMPATIBLE_BODY, MotionPlanStatus.INVALID_CORRIDOR,
-            MotionPlanStatus.FITTING_FAILED
+            MotionPlanStatus.FITTING_FAILED, MotionPlanStatus.COMPOSITE
         };
         TrajectoryFittingStatus[] fittingStatuses = {
             TrajectoryFittingStatus.NOT_ATTEMPTED, TrajectoryFittingStatus.SUCCESS,
@@ -86,7 +86,7 @@ public final class JavaBindingContractTest {
         }
         require(
                 MotionPlanStatus.fromNative(-1) == MotionPlanStatus.UNKNOWN
-                        && MotionPlanStatus.fromNative(7) == MotionPlanStatus.UNKNOWN
+                        && MotionPlanStatus.fromNative(8) == MotionPlanStatus.UNKNOWN
                         && MotionPlanStatus.fromNative(Integer.MAX_VALUE) == MotionPlanStatus.UNKNOWN,
                 "an unknown motion-plan status must never claim certification");
         expectThrows(IllegalArgumentException.class, () -> new Vec3(Float.NaN, 0.0F, 0.0F));

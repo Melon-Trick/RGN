@@ -1,7 +1,7 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/foundation/math_constants.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_domain_route.h> // IWYU pragma: export
 #include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
 #include <beyond_the_stars/navigation/providers/navigation_transition_portal.h>
 
@@ -15,36 +15,6 @@ namespace beyond_the_stars {
 
 struct NavigationTransitionGenerationReport;
 struct NavigationTransitionGenerationSettings;
-
-/// Stable identifier of a provider registered with MultiDomainPlanner.
-using NavProviderId = std::uint64_t;
-/// Stable identifier of an explicit transition between providers.
-using NavTransitionId = std::uint64_t;
-
-/// Kinematic model used while traversing a cross-provider transition.
-enum class NavigationTransitionMotion {
-    /// The host fully owns traversal motion.
-    unconstrained,
-    /// Motion must satisfy the supplied ballistic constraint.
-    ballistic,
-    /// Motion follows explicit guide points.
-    guided,
-};
-
-/// Optional motion envelope attached to a domain transition.
-struct NavigationTransitionConstraint {
-    NavigationTransitionMotion motion{NavigationTransitionMotion::unconstrained};
-    Vec3 entryDirection{};
-    Vec3 exitDirection{};
-    float directionToleranceRadians{math::pi};
-    float minimumSpeed{};
-    float maximumSpeed{};
-    float duration{};
-    Vec3 gravity{};
-    std::vector<Vec3> guidePoints;
-
-    [[nodiscard]] bool valid() const noexcept;
-};
 
 /// Directed connection between two independently queryable providers.
 struct NavDomainTransition {
@@ -67,26 +37,6 @@ struct NavDomainTransition {
     [[nodiscard]] bool valid() const noexcept;
 };
 
-/// Inclusive path-point range owned by one provider and domain.
-struct DomainSegment {
-    NavProviderId provider{};
-    NavDomain domain;
-    std::size_t firstPathPoint{};
-    std::size_t lastPathPoint{};
-};
-
-/// Resolved transition occurrence in a multi-domain result.
-struct TransitionTraversal {
-    NavTransitionId transition{};
-    NavProviderId fromProvider{};
-    NavProviderId toProvider{};
-    NavAction action;
-    std::size_t pathPointIndex{};
-    float traversalCost{};
-    std::uint64_t userData{};
-    NavigationTransitionConstraint constraint{};
-};
-
 /// Budgets and capability constraints for high-level provider search.
 struct MultiDomainSettings {
     std::size_t maximumHighLevelExpansions{1'024};
@@ -96,18 +46,6 @@ struct MultiDomainSettings {
 
     [[nodiscard]] bool valid() const noexcept {
         return maximumHighLevelExpansions > 0 && maximumTransitions > 0 && !allowedDomains.empty();
-    }
-};
-
-/// Unified route plus its provider segments and transition metadata.
-struct MultiDomainPathResult {
-    PathResult query{};
-    std::vector<DomainSegment> segments;
-    std::vector<TransitionTraversal> transitions;
-    std::size_t highLevelExpansions{};
-
-    [[nodiscard]] explicit operator bool() const noexcept {
-        return static_cast<bool>(query);
     }
 };
 

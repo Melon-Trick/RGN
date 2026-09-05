@@ -45,6 +45,9 @@ static int test_version_and_dispatch(void) {
         || api.engine_connect_regions == NULL || api.movement_get_progress == NULL
         || api.engine_navigate_async == NULL || api.engine_navigate_through == NULL
         || api.engine_get_runtime_stats == NULL || api.motion_plan_get_diagnostics == NULL
+        || api.motion_plan_get_segment_count == NULL || api.motion_plan_get_segment == NULL
+        || api.motion_plan_get_departure == NULL
+        || api.motion_plan_get_departure_guide_point == NULL
         || (version.capabilities & BTS_NATIVE_CAPABILITY_ENGINE) == 0)
         return 5;
     if (bts_native_get_api(BTS_NATIVE_ABI_VERSION_MAJOR + 1U, &api)
@@ -63,6 +66,39 @@ static uint64_t stable_identifier(const char* name) {
     return value == 0 ? 1 : value;
 }
 
+static int test_motion_segments(const BtsMotionPlan* plan) {
+    uint64_t count = 0;
+    BtsMotionPlan* leaf = NULL;
+    BtsMotionPlanSegmentInfo segment = BTS_MOTION_PLAN_SEGMENT_INFO_INIT;
+    BtsMotionPlanActionInfo action = BTS_MOTION_PLAN_ACTION_INFO_INIT;
+    BtsVec3 point = {0};
+    int ok =
+        bts_motion_plan_get_segment_count(plan, &count) == BTS_NAVIGATION_SUCCESS && count == 1;
+    ok &= bts_motion_plan_get_segment_count(NULL, &count) == BTS_NAVIGATION_INVALID_ARGUMENT;
+    ok &= bts_motion_plan_get_segment_count(plan, NULL) == BTS_NAVIGATION_INVALID_ARGUMENT;
+    ok &= bts_motion_plan_get_segment(plan, 0, &segment, &leaf) == BTS_NAVIGATION_SUCCESS
+          && leaf != NULL && segment.provider != 0 && segment.has_departure == 0;
+    bts_motion_plan_destroy(leaf);
+    leaf = NULL;
+    ok &= bts_motion_plan_get_segment(plan, UINT64_MAX, &segment, &leaf)
+              == BTS_NAVIGATION_INVALID_ARGUMENT
+          && leaf == NULL;
+    ok &= bts_motion_plan_get_segment(NULL, 0, &segment, &leaf) == BTS_NAVIGATION_INVALID_ARGUMENT;
+    ok &= bts_motion_plan_get_segment(plan, 0, NULL, &leaf) == BTS_NAVIGATION_INVALID_ARGUMENT;
+    ok &= bts_motion_plan_get_segment(plan, 0, &segment, NULL) == BTS_NAVIGATION_INVALID_ARGUMENT;
+    ok &= bts_motion_plan_get_departure(plan, 0, &action) == BTS_NAVIGATION_NOT_READY;
+    ok &= bts_motion_plan_get_departure(plan, 1, &action) == BTS_NAVIGATION_INVALID_ARGUMENT;
+    ok &= bts_motion_plan_get_departure(NULL, 0, &action) == BTS_NAVIGATION_INVALID_ARGUMENT;
+    ok &= bts_motion_plan_get_departure(plan, 0, NULL) == BTS_NAVIGATION_INVALID_ARGUMENT;
+    ok &= bts_motion_plan_get_departure_guide_point(plan, 0, 0, &point)
+          == BTS_NAVIGATION_INVALID_ARGUMENT;
+    segment.struct_size = sizeof(uint32_t);
+    action.struct_size = sizeof(uint32_t);
+    ok &= bts_motion_plan_get_segment(plan, 0, &segment, &leaf) == BTS_NAVIGATION_INVALID_ARGUMENT;
+    ok &= bts_motion_plan_get_departure(plan, 0, &action) == BTS_NAVIGATION_INVALID_ARGUMENT;
+    return ok;
+}
+
 static int test_motion_diagnostics(BtsNavigationEngine* engine,
                                    const BtsNavigationEngineHandle* agent) {
     BtsMotionPlan* plan = NULL;
@@ -73,7 +109,8 @@ static int test_motion_diagnostics(BtsNavigationEngine* engine,
     info.constraint_domain = UINT64_MAX;
     info.constraint_source = UINT64_MAX;
     info.constraint_revision = UINT64_MAX;
-    int ok = bts_motion_plan_get_diagnostics(plan, &info) == BTS_NAVIGATION_SUCCESS
+    int ok = test_motion_segments(plan)
+             && bts_motion_plan_get_diagnostics(plan, &info) == BTS_NAVIGATION_SUCCESS
              && info.fitting_status == BTS_TRAJECTORY_FITTING_NOT_ATTEMPTED
              && info.has_constraint_stamp == 0 && info.constraint_domain == 0
              && info.constraint_source == 0 && info.constraint_revision == 0;

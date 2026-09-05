@@ -177,6 +177,31 @@ int main(int argumentCount, char** arguments) {
     if (!abi17) {
         BTS_EMIT_SIZE(BtsMotionPlanSettings);
         BTS_EMIT_SIZE(BtsMotionPlanDiagnostics);
+        BTS_EMIT_SIZE(BtsMotionPlanSegmentInfo);
+        BTS_EMIT_OFFSET(BtsMotionPlanSegmentInfo, provider);
+        BTS_EMIT_OFFSET(BtsMotionPlanSegmentInfo, domain);
+        BTS_EMIT_OFFSET(BtsMotionPlanSegmentInfo, first_path_point);
+        BTS_EMIT_OFFSET(BtsMotionPlanSegmentInfo, last_path_point);
+        BTS_EMIT_OFFSET(BtsMotionPlanSegmentInfo, has_departure);
+        BTS_EMIT_SIZE(BtsMotionPlanActionInfo);
+        BTS_EMIT_OFFSET(BtsMotionPlanActionInfo, transition);
+        BTS_EMIT_OFFSET(BtsMotionPlanActionInfo, from_provider);
+        BTS_EMIT_OFFSET(BtsMotionPlanActionInfo, to_provider);
+        BTS_EMIT_OFFSET(BtsMotionPlanActionInfo, action);
+        BTS_EMIT_OFFSET(BtsMotionPlanActionInfo, user_data);
+        BTS_EMIT_OFFSET(BtsMotionPlanActionInfo, path_point_index);
+        BTS_EMIT_OFFSET(BtsMotionPlanActionInfo, traversal_cost);
+        BTS_EMIT_OFFSET(BtsMotionPlanActionInfo, motion);
+        BTS_EMIT_OFFSET(BtsMotionPlanActionInfo, entry_direction);
+        BTS_EMIT_OFFSET(BtsMotionPlanActionInfo, exit_direction);
+        BTS_EMIT_OFFSET(BtsMotionPlanActionInfo, direction_tolerance_radians);
+        BTS_EMIT_OFFSET(BtsMotionPlanActionInfo, minimum_speed);
+        BTS_EMIT_OFFSET(BtsMotionPlanActionInfo, maximum_speed);
+        BTS_EMIT_OFFSET(BtsMotionPlanActionInfo, duration);
+        BTS_EMIT_OFFSET(BtsMotionPlanActionInfo, gravity);
+        BTS_EMIT_OFFSET(BtsMotionPlanActionInfo, takeoff);
+        BTS_EMIT_OFFSET(BtsMotionPlanActionInfo, landing);
+        BTS_EMIT_OFFSET(BtsMotionPlanActionInfo, guide_point_count);
         BTS_EMIT_OFFSET(BtsMotionPlanDiagnostics, fitting_status);
         BTS_EMIT_OFFSET(BtsMotionPlanDiagnostics, has_constraint_stamp);
         BTS_EMIT_OFFSET(BtsMotionPlanDiagnostics, constraint_domain);
@@ -449,6 +474,10 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, motion_plan_destroy);
         BTS_EMIT_OFFSET(BtsNativeApi, motion_plan_get_info);
         BTS_EMIT_OFFSET(BtsNativeApi, motion_plan_get_diagnostics);
+        BTS_EMIT_OFFSET(BtsNativeApi, motion_plan_get_segment_count);
+        BTS_EMIT_OFFSET(BtsNativeApi, motion_plan_get_segment);
+        BTS_EMIT_OFFSET(BtsNativeApi, motion_plan_get_departure);
+        BTS_EMIT_OFFSET(BtsNativeApi, motion_plan_get_departure_guide_point);
         BTS_EMIT_OFFSET(BtsNativeApi, motion_plan_sample);
         BTS_EMIT_OFFSET(BtsNativeApi, motion_plan_get_path);
     }

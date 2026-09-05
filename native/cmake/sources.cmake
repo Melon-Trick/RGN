@@ -80,6 +80,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/multi_domain/multi_domain_route_search.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/multi_domain/multi_domain_store.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/core/navigation_path.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/core/navigation_domain_route.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/core/query_options.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/core/path_query_engine.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/core/path_composer.cpp"

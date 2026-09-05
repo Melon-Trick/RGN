@@ -16,6 +16,8 @@ public enum MotionPlanStatus {
     INVALID_CORRIDOR,
     /** Curve fitting failed; the discrete route is unchanged. */
     FITTING_FAILED,
+    /** Ordered provider segments and actions; inspect each segment's certification separately. */
+    COMPOSITE,
     /** A newer native runtime returned a status this binding does not interpret. Never certifies a curve. */
     UNKNOWN;
 
@@ -34,6 +36,7 @@ public enum MotionPlanStatus {
             case 4 -> INCOMPATIBLE_BODY;
             case 5 -> INVALID_CORRIDOR;
             case 6 -> FITTING_FAILED;
+            case 7 -> COMPOSITE;
             default -> UNKNOWN;
         };
     }

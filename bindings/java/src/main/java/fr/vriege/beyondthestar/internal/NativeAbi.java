@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.19. */
+/** Canonical 64-bit memory contract for native ABI 1.20. */
 public final class NativeAbi {
     public static final int POINTER_SIZE = 8;
 
@@ -15,7 +15,9 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 760;
+        public static final int NATIVE_API = 792;
+        public static final int MOTION_PLAN_SEGMENT_INFO = 48;
+        public static final int MOTION_PLAN_ACTION_INFO = 152;
         public static final int MOTION_PLAN_DIAGNOSTICS = 40;
         public static final int VERSION_INFO = 48;
         public static final int ERROR_INFO = 268;
@@ -190,6 +192,10 @@ public final class NativeAbi {
         public static final long MOTION_PLAN_SAMPLE = 736;
         public static final long MOTION_PLAN_GET_PATH = 744;
         public static final long MOTION_PLAN_GET_DIAGNOSTICS = 752;
+        public static final long MOTION_PLAN_GET_SEGMENT_COUNT = 760;
+        public static final long MOTION_PLAN_GET_SEGMENT = 768;
+        public static final long MOTION_PLAN_GET_DEPARTURE = 776;
+        public static final long MOTION_PLAN_GET_DEPARTURE_GUIDE_POINT = 784;
 
         private Api() {}
     }
@@ -352,6 +358,39 @@ public final class NativeAbi {
         public static final long MAXIMUM_REPAIR_ITERATIONS = 32;
 
         private TrajectoryConfig() {}
+    }
+
+    public static final class MotionPlanSegmentInfo {
+        public static final long PROVIDER = 8;
+        public static final long DOMAIN = 16;
+        public static final long FIRST_PATH_POINT = 24;
+        public static final long LAST_PATH_POINT = 32;
+        public static final long HAS_DEPARTURE = 40;
+
+        private MotionPlanSegmentInfo() {}
+    }
+
+    public static final class MotionPlanActionInfo {
+        public static final long TRANSITION = 8;
+        public static final long FROM_PROVIDER = 16;
+        public static final long TO_PROVIDER = 24;
+        public static final long ACTION = 32;
+        public static final long USER_DATA = 40;
+        public static final long PATH_POINT_INDEX = 48;
+        public static final long TRAVERSAL_COST = 56;
+        public static final long MOTION = 60;
+        public static final long ENTRY_DIRECTION = 64;
+        public static final long EXIT_DIRECTION = 76;
+        public static final long DIRECTION_TOLERANCE = 88;
+        public static final long MINIMUM_SPEED = 92;
+        public static final long MAXIMUM_SPEED = 96;
+        public static final long DURATION = 100;
+        public static final long GRAVITY = 104;
+        public static final long TAKEOFF = 116;
+        public static final long LANDING = 128;
+        public static final long GUIDE_POINT_COUNT = 144;
+
+        private MotionPlanActionInfo() {}
     }
 
     public static final class MotionPlanDiagnostics {
@@ -760,6 +799,31 @@ public final class NativeAbi {
                 entry("BtsMovementControllerSettings.size", Size.CONTROLLER_CONFIG),
                 entry("BtsMotionPlanSettings.size", Size.MOTION_PLAN_CONFIG),
                 entry("BtsMotionPlanDiagnostics.size", Size.MOTION_PLAN_DIAGNOSTICS),
+                entry("BtsMotionPlanSegmentInfo.size", Size.MOTION_PLAN_SEGMENT_INFO),
+                entry("BtsMotionPlanSegmentInfo.provider", MotionPlanSegmentInfo.PROVIDER),
+                entry("BtsMotionPlanSegmentInfo.domain", MotionPlanSegmentInfo.DOMAIN),
+                entry("BtsMotionPlanSegmentInfo.first_path_point", MotionPlanSegmentInfo.FIRST_PATH_POINT),
+                entry("BtsMotionPlanSegmentInfo.last_path_point", MotionPlanSegmentInfo.LAST_PATH_POINT),
+                entry("BtsMotionPlanSegmentInfo.has_departure", MotionPlanSegmentInfo.HAS_DEPARTURE),
+                entry("BtsMotionPlanActionInfo.size", Size.MOTION_PLAN_ACTION_INFO),
+                entry("BtsMotionPlanActionInfo.transition", MotionPlanActionInfo.TRANSITION),
+                entry("BtsMotionPlanActionInfo.from_provider", MotionPlanActionInfo.FROM_PROVIDER),
+                entry("BtsMotionPlanActionInfo.to_provider", MotionPlanActionInfo.TO_PROVIDER),
+                entry("BtsMotionPlanActionInfo.action", MotionPlanActionInfo.ACTION),
+                entry("BtsMotionPlanActionInfo.user_data", MotionPlanActionInfo.USER_DATA),
+                entry("BtsMotionPlanActionInfo.path_point_index", MotionPlanActionInfo.PATH_POINT_INDEX),
+                entry("BtsMotionPlanActionInfo.traversal_cost", MotionPlanActionInfo.TRAVERSAL_COST),
+                entry("BtsMotionPlanActionInfo.motion", MotionPlanActionInfo.MOTION),
+                entry("BtsMotionPlanActionInfo.entry_direction", MotionPlanActionInfo.ENTRY_DIRECTION),
+                entry("BtsMotionPlanActionInfo.exit_direction", MotionPlanActionInfo.EXIT_DIRECTION),
+                entry("BtsMotionPlanActionInfo.direction_tolerance_radians", MotionPlanActionInfo.DIRECTION_TOLERANCE),
+                entry("BtsMotionPlanActionInfo.minimum_speed", MotionPlanActionInfo.MINIMUM_SPEED),
+                entry("BtsMotionPlanActionInfo.maximum_speed", MotionPlanActionInfo.MAXIMUM_SPEED),
+                entry("BtsMotionPlanActionInfo.duration", MotionPlanActionInfo.DURATION),
+                entry("BtsMotionPlanActionInfo.gravity", MotionPlanActionInfo.GRAVITY),
+                entry("BtsMotionPlanActionInfo.takeoff", MotionPlanActionInfo.TAKEOFF),
+                entry("BtsMotionPlanActionInfo.landing", MotionPlanActionInfo.LANDING),
+                entry("BtsMotionPlanActionInfo.guide_point_count", MotionPlanActionInfo.GUIDE_POINT_COUNT),
                 entry("BtsMotionPlanDiagnostics.fitting_status", MotionPlanDiagnostics.FITTING_STATUS),
                 entry("BtsMotionPlanDiagnostics.has_constraint_stamp", MotionPlanDiagnostics.HAS_CONSTRAINT_STAMP),
                 entry("BtsMotionPlanDiagnostics.constraint_domain", MotionPlanDiagnostics.CONSTRAINT_DOMAIN),
@@ -936,6 +1000,10 @@ public final class NativeAbi {
                 entry("BtsNativeApi.motion_plan_sample", Api.MOTION_PLAN_SAMPLE),
                 entry("BtsNativeApi.motion_plan_get_path", Api.MOTION_PLAN_GET_PATH),
                 entry("BtsNativeApi.motion_plan_get_diagnostics", Api.MOTION_PLAN_GET_DIAGNOSTICS),
+                entry("BtsNativeApi.motion_plan_get_segment_count", Api.MOTION_PLAN_GET_SEGMENT_COUNT),
+                entry("BtsNativeApi.motion_plan_get_segment", Api.MOTION_PLAN_GET_SEGMENT),
+                entry("BtsNativeApi.motion_plan_get_departure", Api.MOTION_PLAN_GET_DEPARTURE),
+                entry("BtsNativeApi.motion_plan_get_departure_guide_point", Api.MOTION_PLAN_GET_DEPARTURE_GUIDE_POINT),
                 entry("BtsNavigationEngineHandle.index", EngineHandle.INDEX),
                 entry("BtsNavigationEngineHandle.generation", EngineHandle.GENERATION),
                 entry(

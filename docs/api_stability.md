@@ -69,7 +69,7 @@ entry/buffer capacities, not process RSS, allocator metadata or in-flight/caller
 Zero disables caching. A result too large to retain is still returned normally.
 
 ABI 1.17 appends five MotionPlan functions to the dispatch table. An Engine capture owns an
-immutable **active provider-segment** plan, not the complete multi-domain route. `get_info`
+immutable **active provider-segment** plan in 1.17 (expanded to the complete provider route in 1.20). `get_info`
 distinguishes a certified Ground curve from an unchanged discrete fallback; `sample` returns
 `NOT_READY` for a fallback. The original Path remains available independently. Plan handles survive
 Engine cancellation/destruction but describe the world at planning time, not subsequently edited
@@ -91,8 +91,22 @@ Its 40-byte `BtsMotionPlanDiagnostics` distinguishes unattempted fitting from su
 invalid settings/path, collision-constraint rejection and sample-budget exhaustion. The optional
 constraint identity carries domain/source/revision explicitly, including on a failed fit; its
 presence does not certify a curve. Ground revision is a policy stamp, not a live-world revision.
-No earlier function signature or output structure changes. The Java SDK now requires 1.19 and
+No earlier function signature or output structure changes. The Java SDK at this revision requires 1.19 and
 exposes `MotionPlan.diagnostics()` with immutable values that outlive their native capture.
+
+ABI 1.20 expands Engine MotionPlan captures to all provider segments, prepared atomically before
+route publication. `COMPOSITE` (7) has no aggregate curve/certificate: sample its independently
+owned leaves, never interpolate an action as ordinary locomotion. A single-provider capture
+retains its former leaf behavior. The four appended dispatch slots at 760/768/776/784 expose
+segment count, segment capture/range, departure envelope and guide-point access (64-bit size 792).
+`BtsMotionPlanSegmentInfo` is 48 bytes; `BtsMotionPlanActionInfo` is 152 bytes. Previous output
+layouts and dispatch prefixes are unchanged. Java now requires 1.20. Departure data include
+identity, original route index, cost, motion constraints, takeoff, landing and copied guide points.
+The exit connector index can precede the next provider's first point at the same position when
+their volume metadata differ. A leaf owns its local path but its accompanying segment range
+addresses the parent's original path. The last segment has no departure (`NOT_READY`/empty).
+Provider-internal Ground off-mesh splitting remains an explicit `REQUIRES_ACTION_SPLIT` fallback;
+this revision does not claim certification across those actions or a single curve across domains.
 
 ## Ownership and lifetime
 

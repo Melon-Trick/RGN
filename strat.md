@@ -750,9 +750,37 @@ Preuves : `build/motion-diagnostics-tests.log`, `build/motion-diagnostics-java-n
 `build/motion-diagnostics-java-quality.log`, `build/motion-diagnostics-tidy22-final.log` et
 `build/motion-diagnostics-valgrind-final.log`. Windows et Minecraft en jeu restent non validés ici.
 
-Reste à livrer pour l'alignement complet : plans multi-spans avec actions,
-corridors sélectionnés exposés sans dépendance aux traces debug, puis migration des
-consommateurs Minecraft. Ce nettoyage local n'est pas un audit concluant à zéro dette de tous les bindings.
+Le lot ABI 1.20 prépare maintenant **tous les segments de providers** avant publication du plan.
+Le suivi réutilise les feuilles déjà construites au changement de provider ; il ne refait plus
+le fitting dans `update()`. Chaque feuille garde son certificat ou son repli explicite. Le parent
+multi-provider porte `COMPOSITE`, sans courbe fictive à travers une action. Un trajet à un seul
+provider partage directement le Path de sa feuille, sans deuxième copie intégrale dans le parent.
+
+Les descriptions de routes, segments et contraintes physiques vivent dans le contrat de planning
+`navigation_domain_route.h`, sous le registre des providers : MotionPlan n'introduit pas de
+dépendance remontante vers le planner multi-domain. `extractPathRange` préserve les révisions,
+métadonnées, indices rebasés et snapshots partagés ; une topologie voisine qui touche seulement
+une extrémité n'est pas présentée comme une seconde surface traversée par la feuille.
+
+C et Java exposent les captures indépendantes des segments et leurs départs : identité, coût,
+positions, directions, vitesses, gravité et points de guidage. Le connecteur de sortie peut avoir
+un indice distinct du point d'atterrissage du provider quand leurs métadonnées de volume diffèrent.
+La préparation contrôle l'annulation et l'échéance entre les fits bornés ; aucun plan partiel
+n'est publié. Les coûts non finis et les associations de providers incohérentes sont refusés.
+
+Validation : **49/49 tests natifs**, suite Java contre la vraie ABI 1.20 et contrôle des layouts,
+contrats Java, format et Javadoc réussis. Le lint ciblé Clang 22 passe. Les tests couvrent deux
+surfaces Ground certifiées séparées par une action, les captures après destruction du parent,
+les indices hors limites et un trajet Volume guidé traversant entièrement C/Java. Memcheck sur
+le test C et le plan multi-provider : zéro erreur et zéro fuite. Preuves locales :
+`build/motion-route-tests.log`, `build/motion-route-java-native.log`,
+`build/motion-route-java-quality.log`, `build/motion-route-tidy-final.log`,
+`build/motion-route-valgrind-c.log` et `build/motion-route-valgrind-plan.log`.
+
+Reste à livrer pour l'alignement complet : scission des actions **internes** à un provider Ground,
+corridors sélectionnés exposés sans dépendance aux traces debug, puis migration des consommateurs
+Minecraft. Le budget mémoire global et la migration physique restent ouverts ; ce lot n'établit
+ni zéro dette des bindings ni une validation Windows/en jeu ni un gain de performance mesuré.
 
 Les huit sources d'outils du manifeste
 `tools/profiling/analysis-tools.lock` sont présentes dans `tools/profiling/.cache/sources`.

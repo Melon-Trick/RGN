@@ -1,6 +1,6 @@
 # BeyondTheStars Java SDK
 
-The Java package is a typed Java 25+ facade requiring native ABI 1.19. It uses the
+The Java package is a typed Java 25+ facade requiring native ABI 1.20. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `bts_native_get_api`; it has no JNI glue and exposes no
 native pointer.
@@ -18,11 +18,15 @@ native pointer.
 The SDK exposes the high-level `NavigationEngine`, generation-safe
 regions, agents and links, zero-configuration Ground/Surface/Volume ingestion, synchronous paths, worlds,
 immutable snapshots, bounded asynchronous scheduling, cancellation, trajectory fitting/sampling
-and movement-command/progress generation. It also exposes immutable active-segment `MotionPlan`
+and movement-command/progress generation. It also exposes immutable complete provider-route `MotionPlan`
 captures and their native fitting/corridor/steering policies. `MotionPlan.diagnostics()` exposes
 the fitting outcome and an optional domain/source/revision constraint identity, even for failed fits.
-This is not yet a complete multi-span/action motion plan; selected-corridor rendering data remain
-to be exposed. No blanket claim of complete C++ feature parity is made.
+`segmentCount()`, `segment(index)` and `departure(index)` expose provider-local plans, original
+route ranges and explicit action envelopes (directions, speeds, gravity and guidance points).
+Every closeable segment capture survives the parent plan and Engine. Composite plans deliberately
+have no single walkable curve through their actions. Splitting Ground off-mesh actions within a
+provider and exposing selected-corridor rendering data remain to be done.
+No blanket claim of complete C++ feature parity is made.
 
 Configure the native plan when creating an agent (all other follower settings are preserved):
 

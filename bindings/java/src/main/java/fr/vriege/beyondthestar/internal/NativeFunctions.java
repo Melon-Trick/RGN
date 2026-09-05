@@ -22,10 +22,10 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 
-/** Strongly typed downcalls for ABI 1.19. */
+/** Strongly typed downcalls for ABI 1.20. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 19;
+    private static final int REQUIRED_ABI_MINOR = 20;
 
     private final Path library;
     private final MethodHandle apiVersion;
@@ -119,6 +119,10 @@ public final class NativeFunctions {
     private final MethodHandle motionPlanSample;
     private final MethodHandle motionPlanGetPath;
     private final MethodHandle motionPlanGetDiagnostics;
+    private final MethodHandle motionPlanGetSegmentCount;
+    private final MethodHandle motionPlanGetSegment;
+    private final MethodHandle motionPlanGetDeparture;
+    private final MethodHandle motionPlanGetDepartureGuidePoint;
 
     public NativeFunctions(Path library) {
         this.library = library;
@@ -149,6 +153,17 @@ public final class NativeFunctions {
         motionPlanGetPath = bind(linker, dispatch, NativeAbi.Api.MOTION_PLAN_GET_PATH, ofInt(ADDRESS, ADDRESS));
         motionPlanGetDiagnostics =
                 bind(linker, dispatch, NativeAbi.Api.MOTION_PLAN_GET_DIAGNOSTICS, ofInt(ADDRESS, ADDRESS));
+        motionPlanGetSegmentCount =
+                bind(linker, dispatch, NativeAbi.Api.MOTION_PLAN_GET_SEGMENT_COUNT, ofInt(ADDRESS, ADDRESS));
+        motionPlanGetSegment = bind(
+                linker, dispatch, NativeAbi.Api.MOTION_PLAN_GET_SEGMENT, ofInt(ADDRESS, JAVA_LONG, ADDRESS, ADDRESS));
+        motionPlanGetDeparture =
+                bind(linker, dispatch, NativeAbi.Api.MOTION_PLAN_GET_DEPARTURE, ofInt(ADDRESS, JAVA_LONG, ADDRESS));
+        motionPlanGetDepartureGuidePoint = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.MOTION_PLAN_GET_DEPARTURE_GUIDE_POINT,
+                ofInt(ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS));
         getVersion = bind(linker, dispatch, NativeAbi.Api.GET_VERSION, ofInt(ADDRESS));
         getLastError = bind(linker, dispatch, NativeAbi.Api.GET_LAST_ERROR, ofInt(ADDRESS));
         volumeCreate = bind(linker, dispatch, NativeAbi.Api.VOLUME_CREATE, ofInt(ADDRESS, ADDRESS));
@@ -696,6 +711,29 @@ public final class NativeFunctions {
 
     public void motionPlanDiagnostics(MemorySegment plan, MemorySegment output) {
         check(intCall(motionPlanGetDiagnostics, plan, output));
+    }
+
+    public long motionPlanSegmentCount(MemorySegment plan, Arena arena) {
+        MemorySegment count = arena.allocate(JAVA_LONG);
+        check(intCall(motionPlanGetSegmentCount, plan, count));
+        return count.get(JAVA_LONG, 0);
+    }
+
+    public MemorySegment motionPlanSegment(MemorySegment plan, long index, MemorySegment info, Arena arena) {
+        return outputHandle(motionPlanGetSegment, "motion segment", arena, plan, index, info);
+    }
+
+    public boolean motionPlanDeparture(MemorySegment plan, long index, MemorySegment output) {
+        int status = intCall(motionPlanGetDeparture, plan, index, output);
+        if (status == NativeStatus.NOT_READY.nativeValue()) {
+            return false;
+        }
+        check(status);
+        return true;
+    }
+
+    public void motionPlanDepartureGuidePoint(MemorySegment plan, long segment, long point, MemorySegment output) {
+        check(intCall(motionPlanGetDepartureGuidePoint, plan, segment, point, output));
     }
 
     public void motionPlanSample(MemorySegment plan, float distance, MemorySegment output) {

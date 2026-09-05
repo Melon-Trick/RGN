@@ -54,7 +54,7 @@ bts_navigation_engine_get_motion_plan(const BtsNavigationEngine* engine,
     return protect([&]() -> BtsNavigationStatus {
         auto plan = engine->value->motionPlan(agentHandle(*agent));
         if (!plan)
-            return fail(BTS_NAVIGATION_NOT_READY, "no active provider-segment motion plan");
+            return fail(BTS_NAVIGATION_NOT_READY, "no prepared motion plan");
         auto result = std::make_unique<BtsMotionPlan>();
         result->value = std::move(*plan);
         *output = result.release();
@@ -112,6 +112,90 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_motion_plan_get_path(const BtsMotionPlan
         *output = path.release();
         return BTS_NAVIGATION_SUCCESS;
     });
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL bts_motion_plan_get_segment_count(const BtsMotionPlan* plan,
+                                                                      uint64_t* output) {
+    using namespace beyond_the_stars::ffi_detail;
+    if (!plan || !output)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid motion segment count request");
+    *output = static_cast<uint64_t>(plan->value.segmentCount());
+    return BTS_NAVIGATION_SUCCESS;
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL bts_motion_plan_get_segment(const BtsMotionPlan* plan,
+                                                                uint64_t index,
+                                                                BtsMotionPlanSegmentInfo* info,
+                                                                BtsMotionPlan** output) {
+    using namespace beyond_the_stars::ffi_detail;
+    if (!output)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "output motion segment is null");
+    *output = nullptr;
+    if (!plan || index >= plan->value.segmentCount() || !validStructure(info, sizeof(*info)))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid motion segment request");
+    return protect([&]() -> BtsNavigationStatus {
+        const auto selected = static_cast<std::size_t>(index);
+        const auto range = plan->value.segmentRange(selected);
+        auto leaf = plan->value.segment(selected);
+        auto captured = std::make_unique<BtsMotionPlan>();
+        captured->value = std::move(*leaf);
+        info->provider = range ? range->provider : 0;
+        info->domain = range ? range->domain.value() : 0;
+        info->first_path_point = range ? static_cast<uint64_t>(range->firstPathPoint) : 0;
+        info->last_path_point =
+            range ? static_cast<uint64_t>(range->lastPathPoint)
+                  : static_cast<uint64_t>(captured->value.path().points.size() - 1);
+        info->has_departure = plan->value.departure(selected) ? 1U : 0U;
+        info->reserved = 0;
+        *output = captured.release();
+        return BTS_NAVIGATION_SUCCESS;
+    });
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL bts_motion_plan_get_departure(const BtsMotionPlan* plan,
+                                                                  uint64_t index,
+                                                                  BtsMotionPlanActionInfo* output) {
+    using namespace beyond_the_stars::ffi_detail;
+    if (!plan || index >= plan->value.segmentCount() || !validStructure(output, sizeof(*output)))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid motion departure request");
+    const auto selected = static_cast<std::size_t>(index);
+    const auto* departure = plan->value.departure(selected);
+    if (!departure)
+        return fail(BTS_NAVIGATION_NOT_READY, "motion segment has no departure");
+    const auto range = plan->value.segmentRange(selected);
+    const auto next = plan->value.segmentRange(selected + 1);
+    const auto& constraint = departure->constraint;
+    output->transition = departure->transition;
+    output->from_provider = departure->fromProvider;
+    output->to_provider = departure->toProvider;
+    output->action = departure->action.value();
+    output->user_data = departure->userData;
+    output->path_point_index = static_cast<uint64_t>(departure->pathPointIndex);
+    output->traversal_cost = departure->traversalCost;
+    output->motion = static_cast<BtsNavigationTransitionMotion>(constraint.motion);
+    output->entry_direction = convert(constraint.entryDirection);
+    output->exit_direction = convert(constraint.exitDirection);
+    output->direction_tolerance_radians = constraint.directionToleranceRadians;
+    output->minimum_speed = constraint.minimumSpeed;
+    output->maximum_speed = constraint.maximumSpeed;
+    output->duration = constraint.duration;
+    output->gravity = convert(constraint.gravity);
+    output->takeoff = convert(plan->value.path().points[range->lastPathPoint].position);
+    output->landing = convert(plan->value.path().points[next->firstPathPoint].position);
+    output->guide_point_count = static_cast<uint64_t>(constraint.guidePoints.size());
+    return BTS_NAVIGATION_SUCCESS;
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL bts_motion_plan_get_departure_guide_point(
+    const BtsMotionPlan* plan, uint64_t segmentIndex, uint64_t pointIndex, BtsVec3* output) {
+    using namespace beyond_the_stars::ffi_detail;
+    if (!plan || !output || segmentIndex >= plan->value.segmentCount())
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid departure guide request");
+    const auto* action = plan->value.departure(static_cast<std::size_t>(segmentIndex));
+    if (!action || pointIndex >= action->constraint.guidePoints.size())
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "departure guide index is out of range");
+    *output = convert(action->constraint.guidePoints[static_cast<std::size_t>(pointIndex)]);
+    return BTS_NAVIGATION_SUCCESS;
 }
 
 } // extern "C"

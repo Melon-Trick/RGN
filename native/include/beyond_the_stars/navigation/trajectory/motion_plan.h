@@ -1,5 +1,6 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_domain_route.h>
 #include <beyond_the_stars/navigation/trajectory/navigation_trajectory.h>
 
 #include <cstddef>
@@ -29,9 +30,11 @@ enum class MotionPlanStatus {
     incompatibleBody,
     invalidCorridor,
     fittingFailed,
+    /// Ordered provider spans and explicit actions; inspect each segment for its certificate.
+    composite,
 };
 
-/// Immutable execution plan for the ACTIVE provider segment, shared by Engine, controller and UI.
+/// Immutable execution plan shared by Engine, controller and UI.
 /// An explicit status distinguishes certified curves from unchanged discrete fallbacks; a failed
 /// fit never deletes a route or labels an off-mesh jump as a walkable curve. Domain transitions
 /// remain owned by the service's action executor. Copies share both curve and corridor storage.
@@ -43,6 +46,21 @@ public:
                                                 float agentRadius,
                                                 float agentHeight,
                                                 const MotionPlanSettings& settings = {});
+    /// Prepares every provider span before publication. No fitting is deferred to update().
+    /// A composite is not a globally certified curve: actions remain explicit and each leaf has
+    /// its own status. Cancellation/deadlines are checked between bounded segment fits.
+    [[nodiscard]] static MotionPlan buildRoute(const MultiDomainPathResult& route,
+                                               float agentRadius,
+                                               float agentHeight,
+                                               const MotionPlanSettings& settings = {},
+                                               const QueryControl& control = {});
+    [[nodiscard]] std::size_t segmentCount() const noexcept;
+    /// Captures a provider-local leaf, independently owning its shared immutable payload.
+    [[nodiscard]] std::optional<MotionPlan> segment(std::size_t index) const noexcept;
+    /// Inclusive indices refer to path(), never to the local leaf's path.
+    [[nodiscard]] std::optional<DomainSegment> segmentRange(std::size_t index) const noexcept;
+    /// Transition after segment index. The final segment has no departure.
+    [[nodiscard]] const TransitionTraversal* departure(std::size_t index) const noexcept;
     [[nodiscard]] MotionPlanStatus status() const noexcept;
     [[nodiscard]] const Path& path() const noexcept;
     [[nodiscard]] const NavigationTrajectory* trajectory() const noexcept;

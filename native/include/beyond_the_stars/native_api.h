@@ -83,7 +83,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 19,
+    BTS_NATIVE_ABI_VERSION_MINOR = 20,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -1433,7 +1433,8 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_engine_remove_temporary_obstacle(BtsNavigationEngine* engine, uint64_t obstacle_id);
 /** @} */
 
-/** Motion plans refer to the active provider segment, not the complete multi-domain route. */
+/** A complete provider route owns leaf plans and explicit departures; composite plans have no
+ * single curve. */
 enum {
     BTS_MOTION_PLAN_INVALID = 0,
     BTS_MOTION_PLAN_CERTIFIED_GROUND = 1,
@@ -1441,7 +1442,8 @@ enum {
     BTS_MOTION_PLAN_REQUIRES_ACTION_SPLIT = 3,
     BTS_MOTION_PLAN_INCOMPATIBLE_BODY = 4,
     BTS_MOTION_PLAN_INVALID_CORRIDOR = 5,
-    BTS_MOTION_PLAN_FITTING_FAILED = 6
+    BTS_MOTION_PLAN_FITTING_FAILED = 6,
+    BTS_MOTION_PLAN_COMPOSITE = 7
 };
 
 /** Stable fitter outcomes, independent of C++ enumeration ordinals. */
@@ -1478,7 +1480,7 @@ typedef struct BtsMotionPlanDiagnostics {
      0,                                                                                            \
      0}
 
-/** Captures an independently owned immutable active-segment plan; caller destroys it. */
+/** Captures an independently owned immutable complete provider-route plan; caller destroys it. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_engine_get_motion_plan(const BtsNavigationEngine* engine,
                                       const BtsNavigationEngineHandle* agent,
@@ -1494,6 +1496,83 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_motion_plan_sample(
 /** Copies the original discrete path, preserving its metadata and query-owned corridor. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_motion_plan_get_path(const BtsMotionPlan* plan, BtsNavigationPath** output_path);
+
+/** Provider-local range within the captured plan's original path. */
+typedef struct BtsMotionPlanSegmentInfo {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint64_t provider;
+    uint64_t domain;
+    uint64_t first_path_point;
+    uint64_t last_path_point;
+    uint32_t has_departure;
+    uint32_t reserved;
+} BtsMotionPlanSegmentInfo;
+
+/** Explicit departure after a provider span; guidance and physics are never inferred from a curve.
+ */
+typedef struct BtsMotionPlanActionInfo {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint64_t transition;
+    uint64_t from_provider;
+    uint64_t to_provider;
+    uint64_t action;
+    uint64_t user_data;
+    uint64_t path_point_index;
+    float traversal_cost;
+    BtsNavigationTransitionMotion motion;
+    BtsVec3 entry_direction;
+    BtsVec3 exit_direction;
+    float direction_tolerance_radians;
+    float minimum_speed;
+    float maximum_speed;
+    float duration;
+    BtsVec3 gravity;
+    BtsVec3 takeoff;
+    BtsVec3 landing;
+    uint64_t guide_point_count;
+} BtsMotionPlanActionInfo;
+
+#define BTS_MOTION_PLAN_SEGMENT_INFO_INIT                                                          \
+    {sizeof(BtsMotionPlanSegmentInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0}
+#define BTS_MOTION_PLAN_ACTION_INFO_INIT                                                           \
+    {sizeof(BtsMotionPlanActionInfo),                                                              \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     BTS_NAVIGATION_TRANSITION_UNCONSTRAINED,                                                      \
+     {0, 0, 0},                                                                                    \
+     {0, 0, 0},                                                                                    \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     {0, 0, 0},                                                                                    \
+     {0, 0, 0},                                                                                    \
+     {0, 0, 0},                                                                                    \
+     0}
+
+/** Number of provider-local segments; a standalone leaf has one segment. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_motion_plan_get_segment_count(const BtsMotionPlan* plan, uint64_t* output_count);
+/** Returns range metadata and an independently owned leaf capture. Both outputs are required. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_motion_plan_get_segment(const BtsMotionPlan* plan,
+                            uint64_t index,
+                            BtsMotionPlanSegmentInfo* output_info,
+                            BtsMotionPlan** output_segment);
+/** Returns NOT_READY for a segment with no departure. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_motion_plan_get_departure(
+    const BtsMotionPlan* plan, uint64_t index, BtsMotionPlanActionInfo* output_action);
+/** Reads one immutable guide point, bounded by departure.guide_point_count. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_motion_plan_get_departure_guide_point(
+    const BtsMotionPlan* plan, uint64_t segment_index, uint64_t point_index, BtsVec3* output_point);
 
 /** Reads diagnostics without materializing samples or copying corridor geometry. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_motion_plan_get_diagnostics(
@@ -1737,6 +1816,18 @@ typedef struct BtsNativeApi {
     /** ABI 1.19 tail. */
     BtsNavigationStatus(BTS_NATIVE_CALL* motion_plan_get_diagnostics)(const BtsMotionPlan*,
                                                                       BtsMotionPlanDiagnostics*);
+    /** ABI 1.20 tail. */
+    BtsNavigationStatus(BTS_NATIVE_CALL* motion_plan_get_segment_count)(const BtsMotionPlan*,
+                                                                        uint64_t*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* motion_plan_get_segment)(const BtsMotionPlan*,
+                                                                  uint64_t,
+                                                                  BtsMotionPlanSegmentInfo*,
+                                                                  BtsMotionPlan**);
+    BtsNavigationStatus(BTS_NATIVE_CALL* motion_plan_get_departure)(const BtsMotionPlan*,
+                                                                    uint64_t,
+                                                                    BtsMotionPlanActionInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* motion_plan_get_departure_guide_point)(
+        const BtsMotionPlan*, uint64_t, uint64_t, BtsVec3*);
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */

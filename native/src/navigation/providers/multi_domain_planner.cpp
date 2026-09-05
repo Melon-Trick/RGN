@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/foundation/math_constants.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_domain_route.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
@@ -25,21 +25,6 @@ namespace {
 thread_local const MultiDomainPlanner* activeGraphTransaction;
 
 } // namespace
-
-bool NavigationTransitionConstraint::valid() const noexcept {
-    if (!entryDirection.finite() || !exitDirection.finite()
-        || !std::isfinite(directionToleranceRadians) || directionToleranceRadians < 0.0F
-        || directionToleranceRadians > math::pi || !std::isfinite(minimumSpeed)
-        || minimumSpeed < 0.0F || !std::isfinite(maximumSpeed) || maximumSpeed < minimumSpeed
-        || !std::isfinite(duration) || duration < 0.0F || !gravity.finite())
-        return false;
-    if (motion == NavigationTransitionMotion::ballistic)
-        return duration > 0.0F && maximumSpeed > 0.0F && entryDirection.lengthSquared() > 0.5F;
-    if (motion == NavigationTransitionMotion::guided)
-        return maximumSpeed > 0.0F && guidePoints.size() >= 2
-               && std::ranges::all_of(guidePoints, [](Vec3 point) { return point.finite(); });
-    return true;
-}
 
 bool NavDomainTransition::valid() const noexcept {
     return fromProvider != 0 && toProvider != 0 && entry.finite() && exit.finite()

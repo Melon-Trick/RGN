@@ -2,11 +2,59 @@
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_path.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <limits>
 #include <vector>
 
 namespace beyond_the_stars {
+
+Path extractPathRange(const Path& source, std::size_t first, std::size_t last) {
+    if (first > last || last >= source.points.size())
+        return {};
+    if (first == 0 && last + 1 == source.points.size())
+        return source;
+    Path result;
+    result.points.assign(source.points.begin() + static_cast<std::ptrdiff_t>(first),
+                         source.points.begin() + static_cast<std::ptrdiff_t>(last + 1));
+    if (source.corridor.size() == source.points.size()) {
+        result.corridor.assign(source.corridor.begin() + static_cast<std::ptrdiff_t>(first),
+                               source.corridor.begin() + static_cast<std::ptrdiff_t>(last + 1));
+    } else {
+        result.corridor = source.corridor;
+    }
+    result.volumeRevisions = source.volumeRevisions;
+    result.referenceFrameRevisions = source.referenceFrameRevisions;
+    result.postProcess = source.postProcess;
+    result.cost = source.cost;
+    result.expandedNodes = source.expandedNodes;
+    result.lineOfSightChecks = source.lineOfSightChecks;
+    result.volumeRevision = source.volumeRevision;
+    result.hierarchyLayer = source.hierarchyLayer;
+    result.hierarchyExpandedNodes = source.hierarchyExpandedNodes;
+    result.hierarchyFallback = source.hierarchyFallback;
+    result.minimumClearance = source.minimumClearance;
+    for (const auto& traversal : source.portalTraversals) {
+        if (traversal.pathPointIndex < first || traversal.pathPointIndex > last)
+            continue;
+        auto clipped = traversal;
+        clipped.pathPointIndex -= first;
+        result.portalTraversals.push_back(clipped);
+    }
+    for (const auto& span : source.topology) {
+        if (span.firstPathPoint > span.lastPathPoint || span.lastPathPoint < first
+            || span.firstPathPoint > last)
+            continue;
+        if (first != last
+            && std::max(span.firstPathPoint, first) == std::min(span.lastPathPoint, last))
+            continue; // A neighboring provider touching one endpoint does not own this interval.
+        result.topology.push_back({std::max(span.firstPathPoint, first) - first,
+                                   std::min(span.lastPathPoint, last) - first,
+                                   span.snapshot});
+    }
+    result.length = pathLength(result);
+    return result;
+}
 
 std::size_t pathDynamicStorageBytes(const Path& path) noexcept {
     std::size_t bytes{};

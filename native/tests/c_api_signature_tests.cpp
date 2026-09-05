@@ -83,6 +83,11 @@ BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_navigate_query, engine_navigate_q
 BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_get_motion_plan, engine_get_motion_plan);
 BTS_ASSERT_API_SIGNATURE(bts_motion_plan_destroy, motion_plan_destroy);
 BTS_ASSERT_API_SIGNATURE(bts_motion_plan_get_diagnostics, motion_plan_get_diagnostics);
+BTS_ASSERT_API_SIGNATURE(bts_motion_plan_get_segment_count, motion_plan_get_segment_count);
+BTS_ASSERT_API_SIGNATURE(bts_motion_plan_get_segment, motion_plan_get_segment);
+BTS_ASSERT_API_SIGNATURE(bts_motion_plan_get_departure, motion_plan_get_departure);
+BTS_ASSERT_API_SIGNATURE(bts_motion_plan_get_departure_guide_point,
+                         motion_plan_get_departure_guide_point);
 BTS_ASSERT_API_SIGNATURE(bts_motion_plan_get_info, motion_plan_get_info);
 BTS_ASSERT_API_SIGNATURE(bts_motion_plan_sample, motion_plan_sample);
 BTS_ASSERT_API_SIGNATURE(bts_motion_plan_get_path, motion_plan_get_path);

@@ -4,9 +4,13 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.navigation.engine.NavigationLinkConstraint;
+import fr.vriege.beyondthestar.navigation.engine.NavigationTransitionMotion;
 import java.lang.foreign.MemorySegment;
+import java.util.List;
 import java.util.Optional;
 
 /** Shared ABI decoding and sampling preconditions for fitted trajectories and captured plans. */
@@ -25,6 +29,46 @@ final class TrajectoryCodec {
                 info.get(JAVA_LONG, NativeAbi.TrajectoryInfo.SEGMENT_COUNT),
                 info.get(JAVA_LONG, NativeAbi.TrajectoryInfo.SAMPLE_COUNT),
                 info.get(JAVA_LONG, NativeAbi.TrajectoryInfo.VOLUME_REVISION));
+    }
+
+    static MotionPlanSegmentInfo readSegmentInfo(MemorySegment info) {
+        return new MotionPlanSegmentInfo(
+                info.get(JAVA_LONG, NativeAbi.MotionPlanSegmentInfo.PROVIDER),
+                info.get(JAVA_LONG, NativeAbi.MotionPlanSegmentInfo.DOMAIN),
+                info.get(JAVA_LONG, NativeAbi.MotionPlanSegmentInfo.FIRST_PATH_POINT),
+                info.get(JAVA_LONG, NativeAbi.MotionPlanSegmentInfo.LAST_PATH_POINT),
+                info.get(JAVA_INT, NativeAbi.MotionPlanSegmentInfo.HAS_DEPARTURE) != 0);
+    }
+
+    static MotionPlanAction readAction(MemorySegment info, List<Vec3> guide) {
+        NavigationTransitionMotion motion =
+                switch (info.get(JAVA_INT, NativeAbi.MotionPlanActionInfo.MOTION)) {
+                    case 0 -> NavigationTransitionMotion.UNCONSTRAINED;
+                    case 1 -> NavigationTransitionMotion.BALLISTIC;
+                    case 2 -> NavigationTransitionMotion.GUIDED;
+                    default -> throw new IllegalStateException("unsupported native transition motion");
+                };
+        NavigationLinkConstraint constraint = new NavigationLinkConstraint(
+                motion,
+                NativeMemory.readVec3(info, NativeAbi.MotionPlanActionInfo.ENTRY_DIRECTION),
+                NativeMemory.readVec3(info, NativeAbi.MotionPlanActionInfo.EXIT_DIRECTION),
+                info.get(JAVA_FLOAT, NativeAbi.MotionPlanActionInfo.DIRECTION_TOLERANCE),
+                info.get(JAVA_FLOAT, NativeAbi.MotionPlanActionInfo.MINIMUM_SPEED),
+                info.get(JAVA_FLOAT, NativeAbi.MotionPlanActionInfo.MAXIMUM_SPEED),
+                info.get(JAVA_FLOAT, NativeAbi.MotionPlanActionInfo.DURATION),
+                NativeMemory.readVec3(info, NativeAbi.MotionPlanActionInfo.GRAVITY),
+                guide);
+        return new MotionPlanAction(
+                info.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.TRANSITION),
+                info.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.FROM_PROVIDER),
+                info.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.TO_PROVIDER),
+                info.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.ACTION),
+                info.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.USER_DATA),
+                info.get(JAVA_LONG, NativeAbi.MotionPlanActionInfo.PATH_POINT_INDEX),
+                info.get(JAVA_FLOAT, NativeAbi.MotionPlanActionInfo.TRAVERSAL_COST),
+                NativeMemory.readVec3(info, NativeAbi.MotionPlanActionInfo.TAKEOFF),
+                NativeMemory.readVec3(info, NativeAbi.MotionPlanActionInfo.LANDING),
+                constraint);
     }
 
     static MotionPlanDiagnostics readDiagnostics(MemorySegment info) {

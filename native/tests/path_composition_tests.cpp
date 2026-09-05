@@ -59,6 +59,20 @@ int main() {
                       && combined.topology[1].firstPathPoint == 1
                       && combined.topology[1].lastPathPoint == 2,
                   "shared endpoints must rebase topology spans without copying snapshot buffers");
+    combined.volumeRevision = 12;
+    combined.cost = 42;
+    combined.expandedNodes = 9;
+    const auto sliced = extractPathRange(combined, 1, 2);
+    ok &= require(
+        sliced.points.size() == 2 && sliced.corridor.size() == 2
+            && sliced.corridor.front().availableRadius == 0.2F && sliced.topology.size() == 1
+            && sliced.topology.front().firstPathPoint == 0
+            && sliced.topology.front().lastPathPoint == 1 && sliced.volumeRevision == 12
+            && sliced.cost == 42 && sliced.expandedNodes == 9,
+        "execution slicing must preserve provenance and drop neighboring endpoint-only spans");
+    ok &= require(extractPathRange(combined, 2, 1).empty()
+                      && extractPathRange(combined, 0, combined.points.size()).empty(),
+                  "execution slices must reject reversed and out-of-range intervals");
     const auto before = pathDynamicStorageBytes(combined);
     combined.topology.clear();
     ok &= require(before - pathDynamicStorageBytes(combined) == snapshot->storageBytes() * 2,

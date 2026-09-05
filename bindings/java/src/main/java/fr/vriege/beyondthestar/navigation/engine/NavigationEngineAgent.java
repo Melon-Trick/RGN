@@ -111,9 +111,9 @@ public final class NavigationEngineAgent implements AutoCloseable {
     }
 
     /**
-     * Captures the immutable motion plan for this agent's active provider segment.
+     * Captures the immutable motion plan for this agent's complete provider route.
      *
-     * @return independently owned active-segment motion plan that the caller must close
+     * @return independently owned route plan that the caller must close
      */
     public MotionPlan motionPlan() {
         requireOpen();
