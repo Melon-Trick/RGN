@@ -18,6 +18,15 @@ std::size_t pathDynamicStorageBytes(const Path& path) noexcept {
             bytes += values.capacity() * sizeof(T);
     };
     append(path.points);
+    append(path.topology);
+    // Conservative per-span charge: shared snapshots may be charged more than once, never less.
+    for (const auto& span : path.topology) {
+        if (!span.snapshot)
+            continue;
+        const auto retained = span.snapshot->storageBytes();
+        constexpr auto maximum = std::numeric_limits<std::size_t>::max();
+        bytes = retained > maximum - bytes ? maximum : bytes + retained;
+    }
     append(path.corridor);
     append(path.volumeRevisions);
     append(path.referenceFrameRevisions);

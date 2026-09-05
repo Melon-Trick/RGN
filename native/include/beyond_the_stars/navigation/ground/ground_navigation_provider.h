@@ -226,6 +226,8 @@ public:
     }
     /// Finds a corridor and returns cell-scale samples projected onto its detailed ground surface.
     /// Explicit off-mesh traversals remain discrete so host adapters can execute them as actions.
+    /// Path::topology owns only the selected polygons and their exact detail triangulation;
+    /// a later query or provider rebuild cannot overwrite this evidence.
     [[nodiscard]] PathResult
     findPath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const override;
     [[nodiscard]] PathEstimate

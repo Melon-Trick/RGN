@@ -8,7 +8,8 @@ namespace beyond_the_stars {
 /// @note This recomputes length and does not trust the cached Path::length field.
 [[nodiscard]] float pathLength(const Path& path) noexcept;
 
-/// Retained dynamic buffer capacities, excluding sizeof(Path) and allocator metadata.
+/// Retained buffers and corridor snapshot payloads, excluding sizeof(Path) and allocator metadata.
+/// Shared snapshots are conservatively charged once per span, without a deduplication allocation.
 /// Saturates on overflow so resource admission never treats an oversized path as cheap.
 [[nodiscard]] std::size_t pathDynamicStorageBytes(const Path& path) noexcept;
 

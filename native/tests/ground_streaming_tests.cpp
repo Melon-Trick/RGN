@@ -162,6 +162,13 @@ int main() {
                   "cold synchronization must publish independently queryable Ground tiles");
 
     const PathResult path = stream.findPath({1.0F, 1.0F, 0.0F}, {31.0F, 31.0F, 0.0F});
+    ok &= require(path.path.topology.size() > 1,
+                  "streamed routes must retain independent provider-local corridor snapshots");
+    for (const auto& span : path.path.topology)
+        ok &= require(span.snapshot && span.snapshot->valid()
+                          && span.firstPathPoint <= span.lastPathPoint
+                          && span.lastPathPoint < path.path.points.size(),
+                      "suppressed debug traces must not suppress executable corridor evidence");
     const auto offsetRoute = stream.findPath({1.0F, 2.0F, 0.0F}, {31.0F, 2.0F, 0.0F});
     ok &= require(offsetRoute && offsetRoute.path.length <= 30.01F,
                   "continuous seams must not force a flat offset route through tile midpoints");

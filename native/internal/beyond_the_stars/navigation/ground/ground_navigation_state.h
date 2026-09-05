@@ -24,7 +24,7 @@ struct GroundNavigationProvider::Implementation {
         std::vector<btsGroundQueryPolyRef> explored;
     };
 
-    Implementation() = default;
+    Implementation();
     Implementation(const Implementation&) = delete;
     Implementation& operator=(const Implementation&) = delete;
     Implementation(Implementation&&) = delete;
@@ -32,6 +32,7 @@ struct GroundNavigationProvider::Implementation {
     ~Implementation();
 
     btsGroundQueryNavMesh* mesh{};
+    std::uint64_t source{};
     btsGroundQueryNavMeshQuery* query{};
     GroundField field{};
     GroundBuildSettings settings{};

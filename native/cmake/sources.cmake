@@ -81,6 +81,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/core/query_options.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/core/path_query_engine.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/core/path_composer.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/core/navigation_corridor.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/core/navigation_planner.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/queries/navigation_reachability_query.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/dynamic/navigation_dynamic_replanner.cpp"
@@ -187,6 +188,7 @@ set(BEYONDTHESTARS_NATIVE_RECIPROCAL_AVOIDANCE_SOURCES
 set(BEYONDTHESTARS_NATIVE_GROUND_SOURCES
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_builder.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_provider.cpp"
+      "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_corridor_capture.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_debug.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_stream.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_stream_build.cpp"

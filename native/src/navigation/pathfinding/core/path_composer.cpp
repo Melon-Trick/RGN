@@ -61,9 +61,14 @@ void appendCorridor(Path& destination, const Path& segment) {
     }
     for (const NavigationPathCorridorSample& sample : segment.corridor) {
         if (!destination.corridor.empty()) {
-            const auto& previous = destination.corridor.back();
-            if (previous.volume == sample.volume && previous.voxel == sample.voxel)
+            auto& previous = destination.corridor.back();
+            if (previous.volume == sample.volume && previous.voxel == sample.voxel
+                && previous.referenceFrame == sample.referenceFrame
+                && previous.center == sample.center) {
+                previous.availableRadius =
+                    std::min(previous.availableRadius, sample.availableRadius);
                 continue;
+            }
         }
         destination.corridor.push_back(sample);
     }
@@ -106,6 +111,11 @@ AppendedPathRange PathComposer::appendSegment(Path& destination, const Path& seg
         if (traversal.pathPointIndex < segment.points.size())
             destination.portalTraversals.push_back(
                 {traversal.portal, first + traversal.pathPointIndex});
+    for (const auto& span : segment.topology)
+        if (span.snapshot && span.firstPathPoint <= span.lastPathPoint
+            && span.lastPathPoint < segment.points.size())
+            destination.topology.push_back(
+                {first + span.firstPathPoint, first + span.lastPathPoint, span.snapshot});
     destination.points.insert(destination.points.end(),
                               segment.points.begin() + static_cast<std::ptrdiff_t>(sourceIndex),
                               segment.points.end());

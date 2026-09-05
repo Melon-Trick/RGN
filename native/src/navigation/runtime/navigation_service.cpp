@@ -41,6 +41,16 @@ Path extractSegment(const MultiDomainPathResult& route, std::size_t segmentIndex
     const auto last =
         route.query.path.points.begin() + static_cast<std::ptrdiff_t>(segment.lastPathPoint + 1);
     path.points.assign(first, last);
+    for (const auto& span : route.query.path.topology) {
+        if (!span.snapshot || span.firstPathPoint > span.lastPathPoint
+            || span.lastPathPoint < segment.firstPathPoint
+            || span.firstPathPoint > segment.lastPathPoint)
+            continue;
+        path.topology.push_back(
+            {std::max(span.firstPathPoint, segment.firstPathPoint) - segment.firstPathPoint,
+             std::min(span.lastPathPoint, segment.lastPathPoint) - segment.firstPathPoint,
+             span.snapshot});
+    }
     path.length = pathLength(path);
     path.cost = path.length;
     path.postProcess.rawPointCount = path.points.size();

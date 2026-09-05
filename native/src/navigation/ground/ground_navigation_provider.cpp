@@ -1,5 +1,6 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/geometry/geometry_provider.h>
+#include <beyond_the_stars/navigation/ground/ground_corridor_capture.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_state.h>
 #include <beyond_the_stars/navigation/ground/ground_query_trace_scope.h>
@@ -8,9 +9,11 @@
 #include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <ground_query.h>
 #include <ground_query_mesh.h>
 #include <ground_query_node.h>
@@ -20,11 +23,17 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <span>
 #include <utility>
 #include <vector>
 
 namespace beyond_the_stars {
 namespace {
+
+std::uint64_t nextGroundSource() {
+    static std::atomic_uint64_t nextSource{1};
+    return nextSource.fetch_add(1, std::memory_order_relaxed);
+}
 
 [[nodiscard]] bool groundQueryShouldAbort(const void* context) {
     const auto& options = *static_cast<const QueryOptions*>(context);
@@ -65,6 +74,8 @@ namespace {
 }
 
 } // namespace
+
+GroundNavigationProvider::Implementation::Implementation() : source(nextGroundSource()) {}
 
 GroundNavigationProvider::Implementation::~Implementation() {
     if (query)
@@ -416,6 +427,14 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
         return {partialCorridor ? PathStatus::partial : PathStatus::success,
                 std::move(path),
                 partialCorridor ? "partial ground path to the nearest reachable frontier" : ""};
+
+    auto topology = ground::detail::captureCorridor(
+        *implementation_->mesh,
+        implementation_->source,
+        std::span(corridor.data(), static_cast<std::size_t>(corridorCount)));
+    if (!topology)
+        return {PathStatus::noPath, {}, "ground corridor snapshot could not be captured"};
+    path.topology.push_back({0, path.points.size() - 1, std::move(topology)});
 
     const float clearanceHorizon = std::max({options.traversal.preferredClearance,
                                              options.traversal.agentRadius * 4.0F,

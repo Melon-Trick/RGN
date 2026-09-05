@@ -552,7 +552,7 @@ synchronisation identique conserve maintenant le graphe, la révision et le chem
 Elle partitionne encore la géométrie : ce n'est pas encore le rejet O(1) par révision hôte.
 
 Ce lot ne termine pas le corridor canonique : le snapshot de debug
-sert encore à extraire les polygones, et une édition locale reconstruit encore toute la topologie
+sert encore à extraire les polygones pour la découverte des portails, et une édition locale reconstruit encore toute la topologie
 des portails. La stabilité des références lors des remplacements/affinages et l'équivalence de
 qualité streamé/monolithique restent à prouver. Aucun gain de temps n'est revendiqué ici.
 
@@ -594,6 +594,31 @@ exposés en C++/ABI 1.16/Java. Validation : 45/45 tests natifs, suite Java contr
 leurs oracles fonctionnels ; aucune comparaison temporelle avant/après n'a été effectuée pour
 ce lot, donc aucun gain de vitesse annoncé. Le plafond global de mémoire des snapshots,
 jobs en vol et caches de tous les providers reste à construire.
+
+Le résultat C++ de chaque requête Ground matérialisée conserve désormais sa topologie propre
+(`NavigationCorridorSnapshot`, `Path::topology`) : polygones dans l'ordre du corridor, frontières,
+triangles détaillés et cellules de transition explicites. La capture lit directement les références
+de la requête, indépendamment du dernier debug et de sa désactivation dans le streaming.
+Elle copie uniquement les cellules sélectionnées dans deux buffers contigus préalloués, en
+O(cellules + sommets + triangles), sans retenir le mesh complet. Le snapshot immuable survit
+à une autre requête, à un rebuild et à la destruction du provider ; son identifiant source est
+local au processus et ne constitue pas une identité d'archive stable.
+
+L'assemblage rebase les plages de points et partage les snapshots ; le suivi natif conserve leurs
+plages lors de l'activation d'un segment. Le cache charge conservativement leur payload une fois
+par plage, sans allocation de déduplication. Une erreur indépendante de composition est corrigée :
+des échantillons Ground de positions différentes ne sont plus fusionnés parce que leurs identifiants
+voxel sont tous nuls. À position réellement identique, la clairance la plus restrictive est conservée.
+
+Contrats : `navigation_corridor.h`, `ground_corridor_capture.h` ; régressions : `path-composition`,
+`ground` et `ground-streaming`. Validation sous WSL : 46/46 tests natifs, suite Java contre la
+bibliothèque reconstruite et lint ciblé réussis. Valgrind : zéro erreur et zéro octet restant sur
+`path-composition`, `ground` et `ground-streaming` (respectivement 21, 4 054 et 15 481 allocations
+et libérations). Ces totaux d'allocations ne sont pas une mesure du pic mémoire ; aucun gain de
+latence ni validation Minecraft en jeu n'est revendiqué pour ce lot. Ce stockage n'est **pas** encore l'oracle
+de collision de `TrajectoryConstraint` : `valid()` vérifie uniquement les indices et données finies.
+La certification des courbes, les getters ABI/Java de topologie et le corridor-ribbon restent à
+implémenter. Le lissage automatique Ground n'est pas activé prématurément.
 
 `MotionPlan` exposé de bout en bout et la migration physique vers les cinq packages restent
 à réaliser. Les huit sources d'outils du manifeste

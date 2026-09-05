@@ -1,4 +1,5 @@
 #include <beyond_the_stars/navigation/navigation.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_corridor.h>
 
 #include <algorithm>
 #include <cmath>
@@ -191,6 +192,26 @@ int main() {
     const auto projected = provider->findPath({-4.2F, -3.0F, 0.0F}, {4.2F, 3.0F, 0.0F});
     ok &= require(static_cast<bool>(projected),
                   "ground queries must project endpoints across raster erosion and block edges");
+
+    ok &= require(path.path.topology.size() == 1 && path.path.topology.front().snapshot
+                      && path.path.topology.front().snapshot->valid()
+                      && path.path.topology.front().firstPathPoint == 0
+                      && path.path.topology.front().lastPathPoint + 1 == path.path.points.size()
+                      && path.path.topology.front().snapshot->cells.size()
+                             == successfulDebug.corridorPolygonCount,
+                  "each Ground query must retain its own selected cells and detail triangles");
+    if (!path.path.topology.empty()) {
+        const auto retained = path.path.topology.front().snapshot;
+        const auto before = retained->vertices;
+        ok &=
+            require(static_cast<bool>(provider->build(floor, bounds)), "snapshot rebuild fixture");
+        const auto rebuilt = provider->findPath({-3, -3, 0}, {3, 3, 0});
+        ok &=
+            require(rebuilt && !rebuilt.path.topology.empty()
+                        && rebuilt.path.topology.front().snapshot->source != retained->source
+                        && retained->vertices == before && retained->valid(),
+                    "rebuilds must not overwrite retained corridor geometry or reuse its identity");
+    }
 
     TriangleSoup singleBlock({
         {{-0.5F, -0.5F, 0.0F}, {0.5F, 0.5F, 0.0F}, {-0.5F, 0.5F, 0.0F}},
@@ -490,6 +511,24 @@ int main() {
                   << '\n';
     ok &= require(gapBuild && gapPath && gapBuild.field.generatedLinkCount > 0,
                   "automatic traversal links must bridge reachable horizontal gaps");
+    ok &= require(!gapPath.path.topology.empty()
+                      && std::ranges::any_of(gapPath.path.topology.front().snapshot->cells,
+                                             [](const NavigationCorridorCell& cell) {
+                                                 return cell.transition && cell.triangleCount == 0;
+                                             }),
+                  "jump links must remain explicit cells, never fabricated surface triangles");
+
+    std::shared_ptr<const NavigationCorridorSnapshot> orphaned;
+    {
+        GroundNavigationProvider temporary;
+        if (temporary.build(floor, bounds)) {
+            const auto temporaryPath = temporary.findPath({-3, -3, 0}, {3, 3, 0});
+            if (temporaryPath && !temporaryPath.path.topology.empty())
+                orphaned = temporaryPath.path.topology.front().snapshot;
+        }
+    }
+    ok &= require(orphaned && orphaned->valid(),
+                  "corridor geometry must outlive both the provider and its query result");
 
     std::vector<Triangle> obstructedGeometry = gapGeometry;
     appendHorizontalQuad(obstructedGeometry, -1.0F, -1.5F, 1.0F, 1.5F, 1.0F, false);

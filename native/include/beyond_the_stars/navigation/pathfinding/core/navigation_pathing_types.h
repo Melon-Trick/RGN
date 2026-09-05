@@ -2,6 +2,7 @@
 
 #include <beyond_the_stars/navigation/foundation/navigation_topology.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_corridor.h>
 #include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 
 #include <cstddef>
@@ -99,6 +100,8 @@ struct Path {
     bool hierarchyFallback{};
     float length{};
     float minimumClearance{};
+    /// Immutable provider-local cells and surface detail, scoped to their route ranges.
+    std::vector<NavigationCorridorSpan> topology;
     [[nodiscard]] bool empty() const noexcept {
         return points.empty();
     }
