@@ -9,6 +9,14 @@ public final class NavigationDefaults {
     public static final class Trajectory {
         private Trajectory() {}
 
+        public static final class Ground {
+            public static final long MAXIMUM_STEERING_REFINEMENTS = 8L;
+            public static final float MAXIMUM_SURFACE_DEVIATION = 0.1F;
+            public static final long MAXIMUM_CORRIDOR_TRIANGLES = 65_536L;
+
+            private Ground() {}
+        }
+
         public static final class Fitting {
             public static final float AGENT_RADIUS = 0.0F;
             public static final float TANGENT_SCALE = 1.0F;

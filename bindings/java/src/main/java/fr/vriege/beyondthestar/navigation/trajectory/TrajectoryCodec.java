@@ -1,0 +1,38 @@
+package fr.vriege.beyondthestar.navigation.trajectory;
+
+import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
+
+import fr.vriege.beyondthestar.internal.NativeAbi;
+import fr.vriege.beyondthestar.internal.NativeMemory;
+import java.lang.foreign.MemorySegment;
+
+/** Shared ABI decoding and sampling preconditions for fitted trajectories and captured plans. */
+final class TrajectoryCodec {
+    private TrajectoryCodec() {}
+
+    static void requireDistance(float distance) {
+        if (!Float.isFinite(distance) || distance < 0.0F) {
+            throw new IllegalArgumentException("distance must be finite and nonnegative");
+        }
+    }
+
+    static TrajectoryInfo readInfo(MemorySegment info) {
+        return new TrajectoryInfo(
+                info.get(JAVA_FLOAT, NativeAbi.TrajectoryInfo.LENGTH),
+                info.get(JAVA_LONG, NativeAbi.TrajectoryInfo.SEGMENT_COUNT),
+                info.get(JAVA_LONG, NativeAbi.TrajectoryInfo.SAMPLE_COUNT),
+                info.get(JAVA_LONG, NativeAbi.TrajectoryInfo.VOLUME_REVISION));
+    }
+
+    static TrajectorySample readSample(MemorySegment sample) {
+        return new TrajectorySample(
+                NativeMemory.readVec3(sample, NativeAbi.TrajectorySample.POSITION),
+                NativeMemory.readVec3(sample, NativeAbi.TrajectorySample.TANGENT),
+                NativeMemory.readVec3(sample, NativeAbi.TrajectorySample.FACING),
+                sample.get(JAVA_FLOAT, NativeAbi.TrajectorySample.DISTANCE),
+                sample.get(JAVA_FLOAT, NativeAbi.TrajectorySample.NORMALIZED_DISTANCE),
+                sample.get(JAVA_FLOAT, NativeAbi.TrajectorySample.CURVATURE),
+                sample.get(JAVA_LONG, NativeAbi.TrajectorySample.SEGMENT));
+    }
+}

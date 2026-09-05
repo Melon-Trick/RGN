@@ -22,10 +22,10 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 
-/** Strongly typed downcalls for ABI 1.16. */
+/** Strongly typed downcalls for ABI 1.18. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 16;
+    private static final int REQUIRED_ABI_MINOR = 18;
 
     private final Path library;
     private final MethodHandle apiVersion;
@@ -113,6 +113,11 @@ public final class NativeFunctions {
     private final MethodHandle engineGetRuntimeStats;
     private final MethodHandle engineObserveTemporaryObstacle;
     private final MethodHandle engineRemoveTemporaryObstacle;
+    private final MethodHandle engineGetMotionPlan;
+    private final MethodHandle motionPlanDestroy;
+    private final MethodHandle motionPlanGetInfo;
+    private final MethodHandle motionPlanSample;
+    private final MethodHandle motionPlanGetPath;
 
     public NativeFunctions(Path library) {
         this.library = library;
@@ -133,6 +138,14 @@ public final class NativeFunctions {
         }
 
         apiVersion = bind(linker, dispatch, NativeAbi.Api.API_VERSION, ofInt());
+        engineGetMotionPlan =
+                bind(linker, dispatch, NativeAbi.Api.ENGINE_GET_MOTION_PLAN, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        motionPlanDestroy = bind(linker, dispatch, NativeAbi.Api.MOTION_PLAN_DESTROY, ofVoid(ADDRESS));
+        motionPlanGetInfo =
+                bind(linker, dispatch, NativeAbi.Api.MOTION_PLAN_GET_INFO, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        motionPlanSample =
+                bind(linker, dispatch, NativeAbi.Api.MOTION_PLAN_SAMPLE, ofInt(ADDRESS, JAVA_FLOAT, ADDRESS));
+        motionPlanGetPath = bind(linker, dispatch, NativeAbi.Api.MOTION_PLAN_GET_PATH, ofInt(ADDRESS, ADDRESS));
         getVersion = bind(linker, dispatch, NativeAbi.Api.GET_VERSION, ofInt(ADDRESS));
         getLastError = bind(linker, dispatch, NativeAbi.Api.GET_LAST_ERROR, ofInt(ADDRESS));
         volumeCreate = bind(linker, dispatch, NativeAbi.Api.VOLUME_CREATE, ofInt(ADDRESS, ADDRESS));
@@ -664,6 +677,26 @@ public final class NativeFunctions {
 
     public MemorySegment engineRoute(MemorySegment engine, MemorySegment agent, Arena arena) {
         return outputHandle(engineGetRoute, "navigation engine route", arena, engine, agent);
+    }
+
+    public MemorySegment engineMotionPlan(MemorySegment engine, MemorySegment agent, Arena arena) {
+        return outputHandle(engineGetMotionPlan, "active motion plan", arena, engine, agent);
+    }
+
+    public void motionPlanDestroy(MemorySegment plan) {
+        voidCall(motionPlanDestroy, plan);
+    }
+
+    public void motionPlanInfo(MemorySegment plan, MemorySegment status, MemorySegment curve) {
+        check(intCall(motionPlanGetInfo, plan, status, curve));
+    }
+
+    public void motionPlanSample(MemorySegment plan, float distance, MemorySegment output) {
+        check(intCall(motionPlanSample, plan, distance, output));
+    }
+
+    public MemorySegment motionPlanPath(MemorySegment plan, Arena arena) {
+        return outputHandle(motionPlanGetPath, "motion plan source path", arena, plan);
     }
 
     public MemorySegment engineGroundDebug(MemorySegment engine, MemorySegment region, Arena arena) {

@@ -5,8 +5,10 @@
 #include <beyond_the_stars/navigation/pathfinding/following/navigation_progress_monitor.h>
 #include <beyond_the_stars/navigation/runtime/agent_profile.h>
 #include <beyond_the_stars/navigation/runtime/movement_controller.h>
+#include <beyond_the_stars/navigation/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/navigation/trajectory/navigation_trajectory_tracker.h>
+#include <beyond_the_stars/navigation/trajectory/trajectory_constraint.h>
 
 #include <algorithm>
 #include <cmath>
@@ -53,6 +55,7 @@ Vec3 stabilizedUp(Vec3 forward, Vec3 preferredUp) noexcept {
 }
 
 NavigationDesiredMotion followTrajectory(const NavigationTrajectory& trajectory,
+                                         const TrajectoryConstraint* constraint,
                                          float& cursor,
                                          const NavigationAgentProfile& agent,
                                          const MovementControllerSettings& settings,
@@ -98,10 +101,24 @@ NavigationDesiredMotion followTrajectory(const NavigationTrajectory& trajectory,
         return result;
     }
 
-    const float targetDistance = std::min(length, cursor + settings.lookAheadDistance);
-    const auto target = trajectory.sample(targetDistance);
+    float targetDistance = std::min(length, cursor + settings.lookAheadDistance);
+    auto target = trajectory.sample(targetDistance);
     if (!target)
         return result;
+    if (constraint && !constraint->permitsSegment(position, target->position, 0.0F)) {
+        // A certified curve does not certify the straight steering shortcut toward look-ahead.
+        // Reduce the shortcut without crossing a corridor wall; fail closed if even the current
+        // curve location is not reachable. Each reduction consumes the configured repair budget.
+        for (std::size_t repair = 0; repair < settings.motionPlan.maximumSteeringRefinements;
+             ++repair) {
+            targetDistance = (cursor + targetDistance) * 0.5F;
+            target = trajectory.sample(targetDistance);
+            if (target && constraint->permitsSegment(position, target->position, 0.0F))
+                break;
+        }
+        if (!target || !constraint->permitsSegment(position, target->position, 0.0F))
+            return result;
+    }
     Vec3 direction = (target->position - position).normalized();
     if (direction.lengthSquared() < 0.5F)
         direction = target->tangent;
@@ -135,7 +152,8 @@ NavigationDesiredMotion followTrajectory(const NavigationTrajectory& trajectory,
 bool MovementControllerSettings::valid() const noexcept {
     return std::isfinite(waypointTolerance) && waypointTolerance >= 0.0F
            && std::isfinite(lookAheadDistance) && lookAheadDistance >= waypointTolerance
-           && std::isfinite(slowdownDistance) && slowdownDistance > 0.0F && progress.valid();
+           && std::isfinite(slowdownDistance) && slowdownDistance > 0.0F && progress.valid()
+           && motionPlan.valid();
 }
 
 bool MovementState::valid() const noexcept {
@@ -160,6 +178,7 @@ bool MovementController::setPath(Path path) {
     if (!valid() || !follower_.setPath(std::move(path)))
         return false;
     trajectory_.reset();
+    motionPlan_.reset();
     trajectoryCursor_ = 0.0F;
     progressMonitor_.reset();
     return true;
@@ -169,15 +188,23 @@ bool MovementController::setTrajectory(NavigationTrajectory trajectory) {
     if (!valid() || !trajectory.valid() || !follower_.setPath(trajectory.sourcePath()))
         return false;
     trajectory_ = std::move(trajectory);
+    motionPlan_.reset();
     trajectoryCursor_ = 0.0F;
     trajectoryTracker_.reset();
     progressMonitor_.reset();
     return true;
 }
 
+bool MovementController::setMotionPlan(MotionPlan plan) {
+    if (plan.status() == MotionPlanStatus::invalid || !setPath(plan.path()))
+        return false;
+    motionPlan_ = std::move(plan);
+    return true;
+}
+
 NavigationTrajectoryBuildStatus MovementController::retargetTrajectory(const Volume& volume,
                                                                        Vec3 destination) {
-    if (!hasTrajectory())
+    if (!trajectory_)
         return NavigationTrajectoryBuildStatus::invalidPath;
     const auto status = trajectory_->retarget(volume, destination);
     if (status == NavigationTrajectoryBuildStatus::success) {
@@ -190,7 +217,7 @@ NavigationTrajectoryBuildStatus MovementController::retargetTrajectory(const Vol
 NavigationTrajectoryTrackingStatus MovementController::maintainTrajectory(const Volume& volume,
                                                                           Vec3 agentPosition,
                                                                           Vec3 targetPosition) {
-    if (!hasTrajectory())
+    if (!trajectory_)
         return NavigationTrajectoryTrackingStatus::invalid;
     const auto status =
         trajectoryTracker_.update(*trajectory_, volume, agentPosition, targetPosition);
@@ -204,6 +231,7 @@ NavigationTrajectoryTrackingStatus MovementController::maintainTrajectory(const 
 void MovementController::clear() noexcept {
     follower_.clear();
     trajectory_.reset();
+    motionPlan_.reset();
     trajectoryCursor_ = 0.0F;
     trajectoryTracker_.reset();
     progressMonitor_.reset();
@@ -215,7 +243,8 @@ MovementCommand MovementController::update(const MovementState& state, float del
         return result;
 
     const NavigationDesiredMotion pathMotion =
-        hasTrajectory() ? followTrajectory(*trajectory_,
+        hasTrajectory() ? followTrajectory(*trajectory(),
+                                           motionPlan_ ? motionPlan_->constraint() : nullptr,
                                            trajectoryCursor_,
                                            agent_,
                                            settings_,

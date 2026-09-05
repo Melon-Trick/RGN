@@ -14,6 +14,7 @@ namespace beyond_the_stars::ground::detail {
 [[nodiscard]] std::shared_ptr<const NavigationCorridorSnapshot>
 captureCorridor(const btsGroundQueryNavMesh& mesh,
                 std::uint64_t source,
+                float verticalResolution,
                 std::span<const btsGroundQueryPolyRef> references);
 
 } // namespace beyond_the_stars::ground::detail

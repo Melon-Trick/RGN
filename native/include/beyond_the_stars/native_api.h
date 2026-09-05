@@ -60,6 +60,7 @@ typedef struct BtsGroundNavigation BtsGroundNavigation;
 typedef struct BtsGroundDebugSnapshot BtsGroundDebugSnapshot;
 typedef struct BtsNavigationEngine BtsNavigationEngine;
 typedef struct BtsNavigationEngineRequest BtsNavigationEngineRequest;
+typedef struct BtsMotionPlan BtsMotionPlan;
 
 typedef int32_t BtsNavigationStatus;
 enum {
@@ -82,7 +83,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 16,
+    BTS_NATIVE_ABI_VERSION_MINOR = 18,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -343,6 +344,18 @@ typedef struct BtsNavigationTrajectorySample {
     uint64_t segment;
 } BtsNavigationTrajectorySample;
 
+/** Policy for an Engine's active Ground motion plan. Fitting radius is additional baked clearance.
+ */
+typedef struct BtsMotionPlanSettings {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    BtsNavigationTrajectorySettings fitting;
+    uint64_t maximum_steering_refinements;
+    /** Additional vertical allowance beyond the corridor's recorded raster resolution. */
+    float maximum_surface_deviation;
+    uint64_t maximum_corridor_triangles;
+} BtsMotionPlanSettings;
+
 typedef struct BtsMovementControllerSettings {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -352,6 +365,8 @@ typedef struct BtsMovementControllerSettings {
     float minimum_progress_distance;
     float stall_timeout_seconds;
     float maximum_progress_sample_seconds;
+    /** ABI 1.18 tail; omitted older prefixes receive the canonical native policy. */
+    BtsMotionPlanSettings motion_plan;
 } BtsMovementControllerSettings;
 
 typedef int32_t BtsNavigationProgressStatus;
@@ -864,6 +879,13 @@ typedef struct BtsNavigationTemporaryObstacleObservation {
      0,                                                                                            \
      0,                                                                                            \
      0}
+#define BTS_MOTION_PLAN_SETTINGS_INIT                                                              \
+    {sizeof(BtsMotionPlanSettings),                                                                \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_NAVIGATION_TRAJECTORY_SETTINGS_INIT,                                                      \
+     BTS_CONFIG_TRAJECTORY_GROUND_MAXIMUM_STEERING_REFINEMENTS,                                    \
+     BTS_CONFIG_TRAJECTORY_GROUND_MAXIMUM_SURFACE_DEVIATION,                                       \
+     BTS_CONFIG_TRAJECTORY_GROUND_MAXIMUM_CORRIDOR_TRIANGLES}
 #define BTS_MOVEMENT_CONTROLLER_SETTINGS_INIT                                                      \
     {sizeof(BtsMovementControllerSettings),                                                        \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
@@ -872,7 +894,8 @@ typedef struct BtsNavigationTemporaryObstacleObservation {
      BTS_CONFIG_RUNTIME_CONTROLLER_SLOWDOWN_DISTANCE,                                              \
      BTS_CONFIG_RUNTIME_CONTROLLER_MINIMUM_PROGRESS_DISTANCE,                                      \
      BTS_CONFIG_RUNTIME_CONTROLLER_STALL_TIMEOUT_SECONDS,                                          \
-     BTS_CONFIG_RUNTIME_CONTROLLER_MAXIMUM_PROGRESS_SAMPLE_SECONDS}
+     BTS_CONFIG_RUNTIME_CONTROLLER_MAXIMUM_PROGRESS_SAMPLE_SECONDS,                                \
+     BTS_MOTION_PLAN_SETTINGS_INIT}
 #define BTS_MOVEMENT_PROGRESS_INIT                                                                 \
     {sizeof(BtsMovementProgress), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, BTS_NAVIGATION_PROGRESSING}
 #define BTS_MOVEMENT_STATE_INIT                                                                    \
@@ -1411,6 +1434,34 @@ bts_navigation_engine_remove_temporary_obstacle(BtsNavigationEngine* engine, uin
 /** @} */
 
 /** Versioned function table returned by bts_native_get_api(). */
+/** Motion plans refer to the active provider segment, not the complete multi-domain route. */
+enum {
+    BTS_MOTION_PLAN_INVALID = 0,
+    BTS_MOTION_PLAN_CERTIFIED_GROUND = 1,
+    BTS_MOTION_PLAN_MISSING_CORRIDOR = 2,
+    BTS_MOTION_PLAN_REQUIRES_ACTION_SPLIT = 3,
+    BTS_MOTION_PLAN_INCOMPATIBLE_BODY = 4,
+    BTS_MOTION_PLAN_INVALID_CORRIDOR = 5,
+    BTS_MOTION_PLAN_FITTING_FAILED = 6
+};
+
+/** Captures an independently owned immutable active-segment plan; caller destroys it. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_get_motion_plan(const BtsNavigationEngine* engine,
+                                      const BtsNavigationEngineHandle* agent,
+                                      BtsMotionPlan** output_plan);
+/** Releases a captured plan, including its retained corridor. Null is accepted. */
+BTS_NATIVE_API void BTS_NATIVE_CALL bts_motion_plan_destroy(BtsMotionPlan* plan);
+/** Returns plan status and curve metadata. Discrete fallbacks have zero curve metadata. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_motion_plan_get_info(
+    const BtsMotionPlan* plan, uint32_t* output_status, BtsNavigationTrajectoryInfo* output_curve);
+/** Samples a certified curve; returns NOT_READY for a discrete fallback. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_motion_plan_sample(
+    const BtsMotionPlan* plan, float distance, BtsNavigationTrajectorySample* output_sample);
+/** Copies the original discrete path, preserving its metadata and query-owned corridor. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_motion_plan_get_path(const BtsMotionPlan* plan, BtsNavigationPath** output_path);
+
 typedef struct BtsNativeApi {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -1633,6 +1684,18 @@ typedef struct BtsNativeApi {
         BtsNavigationTemporaryObstacleState*);
     BtsNavigationStatus(BTS_NATIVE_CALL* engine_remove_temporary_obstacle)(BtsNavigationEngine*,
                                                                            uint64_t);
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_get_motion_plan)(const BtsNavigationEngine*,
+                                                                 const BtsNavigationEngineHandle*,
+                                                                 BtsMotionPlan**);
+    void(BTS_NATIVE_CALL* motion_plan_destroy)(BtsMotionPlan*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* motion_plan_get_info)(const BtsMotionPlan*,
+                                                               uint32_t*,
+                                                               BtsNavigationTrajectoryInfo*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* motion_plan_sample)(const BtsMotionPlan*,
+                                                             float,
+                                                             BtsNavigationTrajectorySample*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* motion_plan_get_path)(const BtsMotionPlan*,
+                                                               BtsNavigationPath**);
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */

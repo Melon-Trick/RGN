@@ -9,12 +9,14 @@ file(GLOB_RECURSE BEYONDTHESTARS_NATIVE_INTERNAL_HEADERS CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/internal/*.h")
 set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_core.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_movement_policy.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_dispatch.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_engine.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_engine_runtime.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_engine_regions.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_ground.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_motion.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_motion_plan.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_runtime.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/events/navigation_event_stream.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/geometry/triangle_soup.cpp"
@@ -118,6 +120,8 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/surface/surface_pathfinder.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/tactical/navigation_tactical_data_converter.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/tactical/navigation_tactical_reasoning.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/trajectory/ground_trajectory_constraint.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/trajectory/motion_plan.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/trajectory/navigation_trajectory.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/trajectory/navigation_trajectory_tracker.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/engine/navigation_engine.cpp"

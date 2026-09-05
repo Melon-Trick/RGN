@@ -105,6 +105,11 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requestedAbiMajo
     api.engine_get_runtime_stats = &bts_navigation_engine_get_runtime_stats;
     api.engine_observe_temporary_obstacle = &bts_navigation_engine_observe_temporary_obstacle;
     api.engine_remove_temporary_obstacle = &bts_navigation_engine_remove_temporary_obstacle;
+    api.engine_get_motion_plan = &bts_navigation_engine_get_motion_plan;
+    api.motion_plan_destroy = &bts_motion_plan_destroy;
+    api.motion_plan_get_info = &bts_motion_plan_get_info;
+    api.motion_plan_sample = &bts_motion_plan_sample;
+    api.motion_plan_get_path = &bts_motion_plan_get_path;
 
     const std::size_t outputSize = outputApi->struct_size;
     std::memcpy(outputApi, &api, std::min(outputSize, sizeof(api)));

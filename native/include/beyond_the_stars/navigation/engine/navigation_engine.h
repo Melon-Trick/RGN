@@ -146,6 +146,8 @@ public:
     update(NavigationEngineAgentHandle agent, const MovementState& state, float deltaTime);
     [[nodiscard]] NavigationEngineFrame status(NavigationEngineAgentHandle agent) const;
     [[nodiscard]] std::optional<NavigationRouteView> route(NavigationEngineAgentHandle agent) const;
+    /// Current provider-segment execution plan. Copies retain immutable geometry after replanning.
+    [[nodiscard]] std::optional<MotionPlan> motionPlan(NavigationEngineAgentHandle agent) const;
 
     /// Invalidates cached queries intersecting changed world geometry and schedules affected
     /// active routes for automatic replanning from their next observed position.

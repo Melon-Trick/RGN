@@ -159,7 +159,7 @@ bulk ; le binding Java ne reconstruit pas les objets point par point lorsque cel
 | Capacité publiquement documentée | BeyondTheStars actuel | Stratégie retenue |
 |---|---|---|
 | Ground quadtree + polymesh | polymesh, BV-tree, streaming Ground | mesurer BV-tree/quadtree puis garder l'index le plus compact et rapide |
-| courbes polynomiales lisses | trajectoire cubique native limitée au Volume ; simplification Minecraft transitoire | `TrajectoryConstraint` puis `MotionPlan` commun à Ground/Surface/Volume |
+| courbes polynomiales lisses | trajectoire Volume et Ground continu certifié ; MotionPlan du segment actif exposé C/Java ; simplification Minecraft transitoire | étendre MotionPlan aux spans/actions multi-domain, puis migrer la présentation Minecraft |
 | look-ahead temporel | look-ahead natif et hôte partiellement séparés | progression en longueur d'arc, anticipation mouvement/caméra configurables |
 | recherche asynchrone | disponible dans Engine | unifier build/query/repair dans le scheduler Engine |
 | hiérarchie grande distance | disponible, streaming encore à fiabiliser | portails stables, LOD superposés, réparation de suffixe |
@@ -577,7 +577,7 @@ la déviation de toute la courbe via les points de contrôle Bézier, y compris 
 dont le milieu seul ne détectait pas les excursions. Ses six paramètres viennent du schéma
 partagé C++/C/Java. Validation : 44/44 tests natifs, suite Java contre ABI native, lint ciblé
 et Valgrind sur trajectory-shape (0 erreur, 226 allocations/libérations). Ces tests ne prouvent
-pas encore la qualité des courbes sur les corridors Ground réels : leur oracle reste à intégrer.
+pas encore, à ce stade historique, la qualité des courbes sur les corridors Ground réels.
 Le cache exact Engine a désormais deux limites simultanées : nombre d'entrées et payload
 retenu en octets (`runtime.engine.maximumCachedPathBytes`, 8 Mio par provider par défaut,
 zéro = désactivé). Ce n'est pas un plafond global RSS : l'allocateur, les snapshots providers
@@ -615,13 +615,123 @@ Contrats : `navigation_corridor.h`, `ground_corridor_capture.h` ; régressions :
 bibliothèque reconstruite et lint ciblé réussis. Valgrind : zéro erreur et zéro octet restant sur
 `path-composition`, `ground` et `ground-streaming` (respectivement 21, 4 054 et 15 481 allocations
 et libérations). Ces totaux d'allocations ne sont pas une mesure du pic mémoire ; aucun gain de
-latence ni validation Minecraft en jeu n'est revendiqué pour ce lot. Ce stockage n'est **pas** encore l'oracle
-de collision de `TrajectoryConstraint` : `valid()` vérifie uniquement les indices et données finies.
-La certification des courbes, les getters ABI/Java de topologie et le corridor-ribbon restent à
-implémenter. Le lissage automatique Ground n'est pas activé prématurément.
+latence ni validation Minecraft en jeu n'est revendiqué pour ce lot. Ce stockage n'est **pas**, à lui
+seul, un oracle de collision : `valid()` vérifie les indices, la propriété exhaustive des buffers et
+les données finies. Les getters ABI/Java de topologie et le corridor-ribbon restent à implémenter.
 
-`MotionPlan` exposé de bout en bout et la migration physique vers les cinq packages restent
-à réaliser. Les huit sources d'outils du manifeste
+### Lot Ground continu / MotionPlan actif — 5 septembre 2026
+
+`GroundTrajectoryConstraint` travaille sur le détail du corridor retenu par la requête, sans trace
+debug ni pointeur emprunté au provider. Les triangles sont reliés par leurs arêtes 3D exactes ; une
+union d'intervalles XY ne suffit pas, car elle relierait des étages proches sans passage réel.
+La couverture de tout le segment est obtenue par clipping linéaire et parcours des adjacences.
+Les arêtes internes sont supprimées de la frontière ; la distance de toute la corde à cette
+frontière doit excéder le rayon demandé. Les fissures ne sont jamais refermées par un epsilon.
+
+Pour une surface de pente maximale `L`, la majoration de l'erreur verticale d'un tube de rayon `r`
+est `r * sqrt(1 + L²)` (Cauchy-Schwarz). Elle est retranchée de la tolérance de support avant de
+valider la corde. Avec la borne Bézier du fitter, cela certifie une **enveloppe du corridor**,
+pas une projection exacte sur le sol, une simulation de saut ou une nouvelle preuve de headroom.
+Les dimensions de l'agent doivent être couvertes par celles du bake. L'inset du fitter est
+supplémentaire : le rayon physique n'est pas appliqué une deuxième fois. Le stamp distingue à la
+fois le build et la tolérance de support ; une tolérance plus stricte invalide l'ancien certificat.
+Le snapshot conserve aussi la résolution verticale du bake. La bande verticale effective est cette
+résolution plus la tolérance configurée : sur le fixture réel, le sol physique est à z=0 alors que
+le détail rasterisé est à z=0,200000048. Ignorer cette provenance refusait un bon atterrissage et
+la première corde de suivi. Aucun seuil Minecraft ne corrige cet écart ; il est porté par le natif.
+Cette bande ne prétend pas borner toutes les autres erreurs de simplification géométrique.
+Prétraitement O(T log T), mémoire O(T), validation d'une corde O(T), budgets explicites.
+
+`MotionPlan` est maintenant construit par le service et consommé par le contrôleur de l'Engine.
+Le calcul initial ne tient pas le verrou de cancellation ; une annulation interdit sa publication.
+L'API C++ et l'ABI 1.17/Java exposent une capture immuable du **segment provider actif**, sa courbe,
+son statut et son chemin source. Il ne s'agit pas encore d'un plan multi-domain complet. Le suivi
+utilise la longueur d'arc et valide aussi la corde directe vers le look-ahead ; une cible qui coupe
+un virage est raccourcie, jamais acceptée parce que la courbe seule était valide. Après un succès
+d'action hôte, la reprise sur un segment Ground certifié exige une position dans sa surface de
+support. L'état physique d'atterrissage reste confirmé par l'hôte, pas inventé depuis une position.
+
+Les fallbacks sont explicites et conservent la route : snapshot absent/incomplet, body incompatible,
+surface non certifiable, échec du fitter ou nécessité de séparer les actions. Les T-junctions non
+raccordées restent conservatrices. Un parcours avec off-mesh links n'est **pas** encore découpé en
+spans lissés ; les transitions ne sont pas effacées. Surface/Volume conservent leur suivi antérieur
+dans l'Engine ; le fitter Volume spécialisé reste disponible. Les réglages sont issus du schéma
+et configurables en C++ ; leur personnalisation C/Java est raccordée depuis le lot ABI 1.18 ci-dessous.
+
+Régressions : Ground réel capturé, tessellation entre cellules, trous, fissures sous-échantillonnées,
+pentes, marches, étages superposés (y compris tolérances qui se chevauchent), bons et mauvais atterrissages,
+body incompatible, changements de stamp et conservation des captures après cancellation.
+Le benchmark `trajectory` ajoute une nappe plane de 128 triangles détaillés et 16 waypoints :
+il vérifie 20 plans certifiés et leurs échantillons, puis mesure séparément leur construction.
+C'est une mesure de motion, pas un replay Minecraft ni un benchmark de millions de triangles.
+Validation WSL Debug : 47/47 tests natifs, dont contrats de configuration, architecture, exports
+et signatures ABI. La suite Java 25 passe contre la vraie bibliothèque native ; les contrats,
+le format et la Javadoc stricte passent également. Clang-tidy ciblé sur les unités modifiées ne
+rapporte pas de diagnostic first-party ; cela ne remplace pas une nouvelle passe complète du dépôt.
+Memcheck sur `ground-trajectory` : zéro erreur et zéro bloc conservé à la sortie.
+
+Baseline Release (`-O3 -DNDEBUG`), même machine WSL, 30 exécutions sous `perf cpu-clock` : médiane
+des moyennes de construction de **2,25 ms**, plage **2,06–3,35 ms**. Chaque exécution construit
+20 plans ; ce n'est donc pas un p95 individuel. Après ajout de la résolution verticale du bake,
+une nouvelle exécution Release confirme **2,29 ms** par construction (moyenne de 20 plans).
+Le snapshot final de 128 triangles occupe **9 832 octets**,
+hors index du certificat, courbe et allocations temporaires. Le profil de 2 987 échantillons,
+sans perte, attribue 30,67 % du temps propre au contrôle `covers` et 10,78 % à `permitsSegment`
+sur le benchmark combiné Volume/Ground. Le clipping de triangles reste la prochaine cible mesurée ;
+aucun facteur de gain ni respect du budget p95 de 1 ms n'est présumé.
+
+Artefacts locaux : `build/motion-plan-release-repeated.svg`,
+`build/motion-plan-perf-repeated-report.log`, `build/motion-plan-complete-tests.log`,
+`build/motion-plan-valgrind.log` et `build/motion-plan-java-final.log`. Reproduction du scénario :
+construire la cible `beyond-the-stars.trajectory-benchmark` en Release puis exécuter le binaire ;
+le scénario et ses vérifications sont versionnés dans `native/benchmarks/trajectory_benchmark.cpp`.
+
+Restent : MotionPlan multi-spans/actions et diagnostics C/Java complets, raccordement au rendu
+Minecraft fidèle et suppression de son lissage transitoire, migration physique vers cinq packages,
+budget mémoire global (providers + caches + jobs + plans), puis profils et optimisations comparées.
+La validation en jeu, Windows et CI n'est pas remplacée par les tests WSL.
+
+### Alignement obligatoire des bindings Java
+
+Chaque contrat natif livré doit traverser l'ABI C puis Java sans réimplémentation de l'algorithme :
+configuration, unités, diagnostics, données de sortie, annulation et durée de vie des captures.
+Une simple méthode Java qui appelle le natif ne suffit pas à déclarer cette migration terminée.
+Les réglages ne doivent pas exister sous forme de configurations Java inutilisées ou de valeurs
+par défaut parallèles : le schéma reste leur source et un test doit vérifier leur effet natif.
+
+Premier nettoyage appliqué au lot MotionPlan : un codec de trajectoire privé au package décode les
+métadonnées/échantillons communs et valide les distances finies non négatives. Les records publics
+ne portent plus le décodage FFM. Les statuts MotionPlan sont décodés par valeurs ABI explicites,
+sans dépendance à l'ordinal Java ni allocation d'un tableau à chaque lecture ; une valeur inconnue
+reste `UNKNOWN`, jamais une certification implicite. La sémantique du champ hérité `volumeRevision`
+est documentée lorsqu'il transporte le stamp Ground, sans le présenter comme une révision du monde.
+
+Régressions Java : toutes les valeurs de statut connues et inconnues, distances négatives/NaN/infinies
+sur les deux API, accès après fermeture, fermeture idempotente, captures lisibles après destruction
+de l'Engine et de ses providers. Ces tests doivent passer contre la vraie ABI, en plus des contrats
+Java seuls, du vérificateur de layout et de la Javadoc stricte.
+
+Le lot ABI 1.18 expose les réglages MotionPlan C/Java à la création d'agent : `MotionPlanConfig`
+réutilise `TrajectoryConfig`, ajoute les trois limites du schéma, et s'insère avec
+`MovementControllerConfig.withMotionPlan(...)`. Les constructeurs courts délèguent aux mêmes
+valeurs générées. Le marshalling réutilise le writer de fitting et initialise les deux headers
+imbriqués ; tailles et offsets sont confrontés au compilateur natif. Deux scénarios Java exigent
+un effet natif observable : budget de corridor insuffisant -> `INVALID_CORRIDOR`, budget de samples
+insuffisant -> `FITTING_FAILED`, sans perdre le chemin d'origine. Les anciens préfixes C sont testés
+sur une allocation réellement plus petite ; un nouveau tail incomplet est refusé.
+Validation de ce lot : **48/48 tests natifs**, suite Java contre l'ABI 1.18, contrats Java,
+vérification du layout, format et Javadoc stricte réussis. Memcheck du test C de politique :
+zéro erreur, zéro fuite. Les conversions fitting/agent/mouvement ont été séparées du fichier
+central dans `native_api_movement_policy.cpp`, en conservant le contrôle de taille des sources.
+Le lint ciblé de ces conversions et des tests associés passe sans diagnostic first-party.
+Les logs sont `build/motion-policy-native-tests.log`, `build/motion-policy-java-native.log`,
+`build/motion-policy-java-quality.log` et `build/motion-policy-valgrind.log`.
+
+Reste à livrer pour l'alignement complet : diagnostic détaillé du fitter et stamp multi-domaine explicite, plans multi-spans
+avec actions, corridors sélectionnés exposés sans dépendance aux traces debug, puis migration des
+consommateurs Minecraft. Ce nettoyage local n'est pas un audit concluant à zéro dette de tous les bindings.
+
+Les huit sources d'outils du manifeste
 `tools/profiling/analysis-tools.lock` sont présentes dans `tools/profiling/.cache/sources`.
 Clang-tidy, perf, Valgrind, heaptrack et Hotspot ont été localisés dans WSL. La récupération des
 sources de Tracy, Bloaty, Samply, IWYU et Google Benchmark ne vaut pas validation de leur compilation,

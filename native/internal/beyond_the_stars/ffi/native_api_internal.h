@@ -11,6 +11,7 @@
 #include <beyond_the_stars/navigation/runtime/movement_controller.h>
 #include <beyond_the_stars/navigation/runtime/navigation_query_scheduler.h>
 #include <beyond_the_stars/navigation/runtime/volume_registry.h>
+#include <beyond_the_stars/navigation/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/navigation/volume/volume.h>
 
@@ -54,6 +55,10 @@ struct BtsNavigationQuery {
 
 struct BtsNavigationTrajectory {
     beyond_the_stars::NavigationTrajectory value;
+};
+
+struct BtsMotionPlan {
+    beyond_the_stars::MotionPlan value;
 };
 
 struct BtsMovementController {
@@ -185,6 +190,8 @@ BtsNavigationStatus protect(Callable&& callable) noexcept {
 [[nodiscard]] Vec3 convert(BtsVec3 value) noexcept;
 [[nodiscard]] BtsVec3 convert(Vec3 value) noexcept;
 [[nodiscard]] BtsPathPoint convert(const PathPoint& point) noexcept;
+void writeTrajectorySample(BtsNavigationTrajectorySample& output,
+                           const NavigationTrajectorySample& sample) noexcept;
 [[nodiscard]] std::optional<SearchAlgorithm>
 convertAlgorithm(BtsNavigationSearchAlgorithm algorithm) noexcept;
 [[nodiscard]] std::optional<QueryOptions>

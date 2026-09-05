@@ -4,6 +4,9 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 
 | Key | Type | Default | Range | Unit | Class | Description |
 |---|---:|---:|---:|---|---|---|
+| `trajectory.ground.maximumSteeringRefinements` | uint64 | `8` | 1 .. 1000000 | iterations | soft_limit | Maximum reductions of an unsafe direct look-ahead steering shortcut. |
+| `trajectory.ground.maximumSurfaceDeviation` | float | `0.1` | 0 .. 1000000 | world | setting | Maximum certified deviation from the detailed Ground support surface; not permission to bridge steps. |
+| `trajectory.ground.maximumCorridorTriangles` | uint64 | `65536` | 1 .. 1000000000 | triangles | soft_limit | Maximum selected detail triangles preprocessed by the Ground motion certificate. |
 | `trajectory.fitting.agentRadius` | float | `0` | 0 .. 1000000 | world | setting | Clearance radius for continuous curve validation. |
 | `trajectory.fitting.tangentScale` | float | `1` | 0 .. 2 | ratio | setting | Scale of fitted shared tangents. |
 | `trajectory.fitting.maximumChordLength` | float | `0.5` | 1e-06 .. 1000000 | world | setting | Maximum validated trajectory chord length. |

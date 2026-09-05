@@ -431,6 +431,7 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
     auto topology = ground::detail::captureCorridor(
         *implementation_->mesh,
         implementation_->source,
+        implementation_->settings.cellHeight,
         std::span(corridor.data(), static_cast<std::size_t>(corridorCount)));
     if (!topology)
         return {PathStatus::noPath, {}, "ground corridor snapshot could not be captured"};

@@ -10,6 +10,8 @@ import fr.vriege.beyondthestar.navigation.query.AsyncPathQuery;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.query.QueryState;
 import fr.vriege.beyondthestar.navigation.scheduler.SchedulerConfig;
+import fr.vriege.beyondthestar.navigation.trajectory.MotionPlanConfig;
+import fr.vriege.beyondthestar.navigation.trajectory.MotionPlanStatus;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConfig;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
@@ -29,6 +31,43 @@ public final class JavaBindingContractTest {
     }
 
     public static void run() {
+        MotionPlanConfig motion = MotionPlanConfig.defaults();
+        expectThrows(IllegalArgumentException.class, () -> motion.withMaximumCorridorTriangles(0));
+        expectThrows(IllegalArgumentException.class, () -> motion.withMaximumSteeringRefinements(-1));
+        expectThrows(IllegalArgumentException.class, () -> motion.withMaximumSurfaceDeviation(Float.NaN));
+        expectThrows(IllegalArgumentException.class, () -> motion.withMaximumSurfaceDeviation(Float.POSITIVE_INFINITY));
+        expectThrows(IllegalArgumentException.class, () -> motion.withMaximumSurfaceDeviation(-1));
+        expectThrows(NullPointerException.class, () -> motion.withFitting(null));
+        expectThrows(
+                NullPointerException.class,
+                () -> MovementControllerConfig.defaults().withMotionPlan(null));
+        MovementControllerConfig follower = new MovementControllerConfig(0.1F, 4, 3, 0.2F, 5, 0.5F);
+        MovementControllerConfig changed = follower.withMotionPlan(motion.withMaximumCorridorTriangles(1));
+        require(
+                changed.waypointTolerance() == follower.waypointTolerance()
+                        && changed.lookAheadDistance() == follower.lookAheadDistance()
+                        && changed.slowdownDistance() == follower.slowdownDistance()
+                        && changed.minimumProgressDistance() == follower.minimumProgressDistance()
+                        && changed.stallTimeoutSeconds() == follower.stallTimeoutSeconds()
+                        && changed.maximumProgressSampleSeconds() == follower.maximumProgressSampleSeconds()
+                        && follower.motionPlan().equals(motion),
+                "motion policy replacement must preserve every follower/progress field and the original value");
+        MotionPlanStatus[] motionStatuses = {
+            MotionPlanStatus.INVALID, MotionPlanStatus.CERTIFIED_GROUND,
+            MotionPlanStatus.MISSING_CORRIDOR, MotionPlanStatus.REQUIRES_ACTION_SPLIT,
+            MotionPlanStatus.INCOMPATIBLE_BODY, MotionPlanStatus.INVALID_CORRIDOR,
+            MotionPlanStatus.FITTING_FAILED
+        };
+        for (int value = 0; value < motionStatuses.length; value++) {
+            require(
+                    MotionPlanStatus.fromNative(value) == motionStatuses[value],
+                    "motion-plan status must follow the C ABI mapping");
+        }
+        require(
+                MotionPlanStatus.fromNative(-1) == MotionPlanStatus.UNKNOWN
+                        && MotionPlanStatus.fromNative(7) == MotionPlanStatus.UNKNOWN
+                        && MotionPlanStatus.fromNative(Integer.MAX_VALUE) == MotionPlanStatus.UNKNOWN,
+                "an unknown motion-plan status must never claim certification");
         expectThrows(IllegalArgumentException.class, () -> new Vec3(Float.NaN, 0.0F, 0.0F));
         expectThrows(IllegalArgumentException.class, () -> new Bounds3(Vec3.ZERO, Vec3.ZERO));
         expectThrows(

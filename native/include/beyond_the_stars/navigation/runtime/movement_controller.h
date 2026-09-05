@@ -4,6 +4,7 @@
 #include <beyond_the_stars/navigation/pathfinding/following/navigation_path_follower.h>
 #include <beyond_the_stars/navigation/pathfinding/following/navigation_progress_monitor.h>
 #include <beyond_the_stars/navigation/runtime/agent_profile.h>
+#include <beyond_the_stars/navigation/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/navigation/trajectory/navigation_trajectory_tracker.h>
 
@@ -17,6 +18,7 @@ struct MovementControllerSettings {
     float lookAheadDistance{configuration::defaults::runtime::controller::lookAheadDistance};
     float slowdownDistance{configuration::defaults::runtime::controller::slowdownDistance};
     NavigationProgressMonitorSettings progress{};
+    MotionPlanSettings motionPlan{};
 
     [[nodiscard]] bool valid() const noexcept;
 };
@@ -58,6 +60,10 @@ public:
     [[nodiscard]] bool valid() const noexcept;
     [[nodiscard]] bool setPath(Path path);
     [[nodiscard]] bool setTrajectory(NavigationTrajectory trajectory);
+    [[nodiscard]] bool setMotionPlan(MotionPlan plan);
+    [[nodiscard]] const MotionPlan* motionPlan() const noexcept {
+        return motionPlan_ ? &*motionPlan_ : nullptr;
+    }
     [[nodiscard]] NavigationTrajectoryBuildStatus retargetTrajectory(const Volume& volume,
                                                                      Vec3 destination);
     [[nodiscard]] NavigationTrajectoryTrackingStatus
@@ -67,10 +73,12 @@ public:
         return follower_.hasPath();
     }
     [[nodiscard]] bool hasTrajectory() const noexcept {
-        return trajectory_.has_value() && trajectory_->valid();
+        return trajectory() != nullptr;
     }
     [[nodiscard]] const NavigationTrajectory* trajectory() const noexcept {
-        return hasTrajectory() ? &*trajectory_ : nullptr;
+        if (motionPlan_)
+            return motionPlan_->trajectory();
+        return trajectory_ && trajectory_->valid() ? &*trajectory_ : nullptr;
     }
     [[nodiscard]] const Path& path() const noexcept {
         return follower_.path();
@@ -89,6 +97,7 @@ private:
     NavigationPathFollower follower_;
     NavigationProgressMonitor progressMonitor_;
     std::optional<NavigationTrajectory> trajectory_;
+    std::optional<MotionPlan> motionPlan_;
     float trajectoryCursor_{};
     NavigationTrajectoryTracker trajectoryTracker_;
 };

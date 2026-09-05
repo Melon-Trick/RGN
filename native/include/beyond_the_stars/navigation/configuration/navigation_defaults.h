@@ -11,6 +11,12 @@ namespace beyond_the_stars::configuration::defaults {
 
 inline constexpr std::uint32_t schemaVersion = BTS_CONFIG_SCHEMA_VERSION;
 
+namespace trajectory::ground {
+inline constexpr std::uint64_t maximumSteeringRefinements = BTS_CONFIG_TRAJECTORY_GROUND_MAXIMUM_STEERING_REFINEMENTS;
+inline constexpr float maximumSurfaceDeviation = BTS_CONFIG_TRAJECTORY_GROUND_MAXIMUM_SURFACE_DEVIATION;
+inline constexpr std::uint64_t maximumCorridorTriangles = BTS_CONFIG_TRAJECTORY_GROUND_MAXIMUM_CORRIDOR_TRIANGLES;
+} // namespace trajectory::ground
+
 namespace trajectory::fitting {
 inline constexpr float agentRadius = BTS_CONFIG_TRAJECTORY_FITTING_AGENT_RADIUS;
 inline constexpr float tangentScale = BTS_CONFIG_TRAJECTORY_FITTING_TANGENT_SCALE;

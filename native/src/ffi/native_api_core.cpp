@@ -1,10 +1,7 @@
 #include <beyond_the_stars/ffi/native_api_internal.h>
-#include <beyond_the_stars/navigation/foundation/navigation_action.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
-#include <beyond_the_stars/navigation/runtime/agent_profile.h>
 #include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 
 #include <algorithm>
@@ -261,76 +258,6 @@ BtsNavigationStatus createPath(PathResult result, BtsNavigationPath** outputPath
         *outputPath = path.release();
         return BTS_NAVIGATION_SUCCESS;
     });
-}
-
-std::optional<NavigationTrajectorySettings>
-convertTrajectorySettings(const BtsNavigationTrajectorySettings* settings) noexcept {
-    if (!validStructure(settings, trajectorySettingsSize)
-        || settings->maximum_samples > std::numeric_limits<std::size_t>::max()
-        || settings->maximum_repair_iterations > std::numeric_limits<std::size_t>::max())
-        return std::nullopt;
-    NavigationTrajectorySettings converted;
-    converted.agentRadius = settings->agent_radius;
-    converted.tangentScale = settings->tangent_scale;
-    converted.maximumChordLength = settings->maximum_chord_length;
-    converted.maximumCurveDeviation = settings->maximum_curve_deviation;
-    converted.maximumSamples = static_cast<std::size_t>(settings->maximum_samples);
-    converted.maximumRepairIterations =
-        static_cast<std::size_t>(settings->maximum_repair_iterations);
-    return converted.valid() ? std::optional{converted} : std::nullopt;
-}
-
-std::optional<NavigationAgentProfile>
-convertAgentProfile(const BtsNavigationAgentProfile* profile) {
-    if (!validStructure(profile, agentProfileSize)
-        || (profile->domain_count != 0 && !profile->domains)
-        || (profile->action_count != 0 && !profile->actions)
-        || profile->domain_count > std::numeric_limits<std::size_t>::max()
-        || profile->action_count > std::numeric_limits<std::size_t>::max())
-        return std::nullopt;
-    NavigationAgentProfile converted;
-    if (profile->domain_count != 0) {
-        converted.domains = NavigationDomainSet{};
-        const auto domainCount = static_cast<std::size_t>(profile->domain_count);
-        for (std::size_t index = 0; index < domainCount; ++index)
-            static_cast<void>(
-                converted.domains.allow(NavDomain::fromValue(profile->domains[index])));
-    }
-    const auto actionCount = static_cast<std::size_t>(profile->action_count);
-    for (std::size_t index = 0; index < actionCount; ++index)
-        static_cast<void>(converted.actions.allow(NavAction::fromValue(profile->actions[index])));
-    converted.radius = profile->radius;
-    converted.height = profile->height;
-    converted.maximumSpeed = profile->maximum_speed;
-    converted.maximumAcceleration = profile->maximum_acceleration;
-    converted.maximumDeceleration = profile->maximum_deceleration;
-    converted.maximumJerk = profile->maximum_jerk;
-    converted.maximumTurnRateRadians = profile->maximum_turn_rate_radians;
-    converted.moveOnlyInFacingDirection = profile->move_only_in_facing_direction != 0;
-    return converted.valid() ? std::optional{std::move(converted)} : std::nullopt;
-}
-
-std::optional<MovementControllerSettings>
-convertMovementSettings(const BtsMovementControllerSettings* settings) noexcept {
-    if (!validStructure(settings, movementSettingsSize))
-        return std::nullopt;
-    MovementControllerSettings converted;
-    converted.waypointTolerance = settings->waypoint_tolerance;
-    converted.lookAheadDistance = settings->look_ahead_distance;
-    converted.slowdownDistance = settings->slowdown_distance;
-    if (hasField(settings,
-                 offsetof(BtsMovementControllerSettings, minimum_progress_distance),
-                 sizeof(settings->minimum_progress_distance)))
-        converted.progress.minimumProgressDistance = settings->minimum_progress_distance;
-    if (hasField(settings,
-                 offsetof(BtsMovementControllerSettings, stall_timeout_seconds),
-                 sizeof(settings->stall_timeout_seconds)))
-        converted.progress.stallTimeoutSeconds = settings->stall_timeout_seconds;
-    if (hasField(settings,
-                 offsetof(BtsMovementControllerSettings, maximum_progress_sample_seconds),
-                 sizeof(settings->maximum_progress_sample_seconds)))
-        converted.progress.maximumSampleSeconds = settings->maximum_progress_sample_seconds;
-    return converted.valid() ? std::optional{converted} : std::nullopt;
 }
 
 BtsNavigationQueryState convertQueryState(NavigationQueryState state) noexcept {

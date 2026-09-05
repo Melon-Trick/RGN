@@ -9,6 +9,7 @@
 #include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
 #include <beyond_the_stars/navigation/runtime/movement_controller.h>
+#include <beyond_the_stars/navigation/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 
 #include <atomic>
@@ -329,6 +330,27 @@ int main() {
     ok &= require(ground && debug && !debug->polygons.empty()
                       && NavigationGroundSettings{}.buildSettings().maximumGeneratedLinks > 0,
                   "ground preset must build renderable data with traversal links enabled");
+    const auto walkingAgent = groundEngine.createAgent();
+    ok &= require(walkingAgent.has_value(), "Ground motion agent must be created");
+    if (walkingAgent) {
+        const auto started = groundEngine.navigate(*walkingAgent, {-3, -3, 0}, {3, 3, 0});
+        const auto plan = groundEngine.motionPlan(*walkingAgent);
+        ok &= require(
+            started && plan && plan->status() == MotionPlanStatus::certifiedGround,
+            "Engine must publish the certified Ground plan actually used by the controller");
+        if (plan && plan->trajectory()) {
+            MovementState observed;
+            observed.position = plan->path().points.front().position;
+            const auto frame = groundEngine.update(*walkingAgent, observed, 0.05F);
+            ok &= require(frame.movement.valid
+                              && plan->constraint()->permitsSegment(
+                                  observed.position, frame.movement.target, 0.0F),
+                          "Engine look-ahead steering must stay inside the certified corridor");
+            static_cast<void>(groundEngine.cancel(*walkingAgent));
+            ok &= require(plan->trajectory()->sample(0).has_value(),
+                          "captured plans must survive cancellation and controller destruction");
+        }
+    }
 #endif
 
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

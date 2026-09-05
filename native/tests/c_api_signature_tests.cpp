@@ -80,4 +80,10 @@ BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_capture_ground_debug, engine_capt
 BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_get_ground_info, engine_get_ground_info);
 BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_navigate_query, engine_navigate_query);
 
+BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_get_motion_plan, engine_get_motion_plan);
+BTS_ASSERT_API_SIGNATURE(bts_motion_plan_destroy, motion_plan_destroy);
+BTS_ASSERT_API_SIGNATURE(bts_motion_plan_get_info, motion_plan_get_info);
+BTS_ASSERT_API_SIGNATURE(bts_motion_plan_sample, motion_plan_sample);
+BTS_ASSERT_API_SIGNATURE(bts_motion_plan_get_path, motion_plan_get_path);
+
 int main() {}

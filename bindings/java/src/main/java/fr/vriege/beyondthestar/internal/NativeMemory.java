@@ -82,9 +82,13 @@ public final class NativeMemory {
 
     public static MemorySegment structure(Arena arena, int size) {
         MemorySegment result = arena.allocate(size, 8);
-        result.set(JAVA_INT, NativeAbi.StructureHeader.SIZE, size);
-        result.set(JAVA_INT, NativeAbi.StructureHeader.VERSION, STRUCT_VERSION);
+        initializeHeader(result, size);
         return result;
+    }
+
+    private static void initializeHeader(MemorySegment target, int size) {
+        target.set(JAVA_INT, NativeAbi.StructureHeader.SIZE, size);
+        target.set(JAVA_INT, NativeAbi.StructureHeader.VERSION, STRUCT_VERSION);
     }
 
     public static void writeVolumeConfig(MemorySegment target, VolumeConfig config) {
@@ -232,6 +236,24 @@ public final class NativeMemory {
                 JAVA_FLOAT,
                 NativeAbi.ControllerConfig.MAXIMUM_PROGRESS_SAMPLE_SECONDS,
                 config.maximumProgressSampleSeconds());
+        MemorySegment motion =
+                target.asSlice(NativeAbi.ControllerConfig.MOTION_PLAN, NativeAbi.Size.MOTION_PLAN_CONFIG);
+        initializeHeader(motion, NativeAbi.Size.MOTION_PLAN_CONFIG);
+        MemorySegment fitting = motion.asSlice(NativeAbi.MotionPlanConfig.FITTING, NativeAbi.Size.TRAJECTORY_CONFIG);
+        initializeHeader(fitting, NativeAbi.Size.TRAJECTORY_CONFIG);
+        writeTrajectoryConfig(fitting, config.motionPlan().fitting());
+        motion.set(
+                JAVA_LONG,
+                NativeAbi.MotionPlanConfig.MAXIMUM_STEERING_REFINEMENTS,
+                config.motionPlan().maximumSteeringRefinements());
+        motion.set(
+                JAVA_FLOAT,
+                NativeAbi.MotionPlanConfig.MAXIMUM_SURFACE_DEVIATION,
+                config.motionPlan().maximumSurfaceDeviation());
+        motion.set(
+                JAVA_LONG,
+                NativeAbi.MotionPlanConfig.MAXIMUM_CORRIDOR_TRIANGLES,
+                config.motionPlan().maximumCorridorTriangles());
     }
 
     public static void writeMovementState(MemorySegment target, MovementState state) {

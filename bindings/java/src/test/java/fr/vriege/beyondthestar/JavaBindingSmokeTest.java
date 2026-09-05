@@ -39,6 +39,9 @@ import fr.vriege.beyondthestar.navigation.query.policy.SearchPolicy;
 import fr.vriege.beyondthestar.navigation.scheduler.NavigationScheduler;
 import fr.vriege.beyondthestar.navigation.scheduler.SchedulerConfig;
 import fr.vriege.beyondthestar.navigation.scheduler.SchedulerStats;
+import fr.vriege.beyondthestar.navigation.trajectory.MotionPlan;
+import fr.vriege.beyondthestar.navigation.trajectory.MotionPlanConfig;
+import fr.vriege.beyondthestar.navigation.trajectory.MotionPlanStatus;
 import fr.vriege.beyondthestar.navigation.trajectory.NavigationTrajectory;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConfig;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryInfo;
@@ -152,6 +155,14 @@ public final class JavaBindingSmokeTest {
                 try (NavigationPath engineRoute = engineAgent.route()) {
                     require(engineRoute.pointCount() >= 2L, "engine must expose its assembled route");
                 }
+                try (var motion = engineAgent.motionPlan();
+                        var source = motion.sourcePath()) {
+                    require(
+                            motion.info().status()
+                                    == fr.vriege.beyondthestar.navigation.trajectory.MotionPlanStatus.MISSING_CORRIDOR,
+                            "Volume fallback must not be falsely labelled as certified Ground motion");
+                    require(source.pointCount() >= 2L, "a motion fallback must retain its original route");
+                }
                 NavigationEngineFrame engineFrame =
                         engineAgent.update(MovementState.stationaryAt(request.start()), 0.1F);
                 require(engineFrame.movement().valid(), "engine must emit a valid movement command");
@@ -207,6 +218,10 @@ public final class JavaBindingSmokeTest {
             }
 
             TrajectoryInfo trajectoryInfo = trajectory.info();
+            for (float invalidDistance :
+                    new float[] {-1.0F, Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY}) {
+                expectFailure(IllegalArgumentException.class, () -> trajectory.sample(invalidDistance));
+            }
             require(trajectoryInfo.length() > 0.0F, "trajectory length must be positive");
             TrajectorySample midpoint = trajectory.sample(trajectoryInfo.length() * 0.5F);
             require(midpoint.normalizedDistance() > 0.0F, "trajectory midpoint must advance");
@@ -307,6 +322,64 @@ public final class JavaBindingSmokeTest {
             NavigationRegion region = engine.geometry().ground(groundGeometry, groundBounds);
             GroundNavigationInfo info = engine.groundInfo(region);
             require(info.polygonCount() > 0L, "engine ground region must expose build statistics");
+            MotionPlanConfig limitedCorridor = MotionPlanConfig.defaults().withMaximumCorridorTriangles(1);
+            TrajectoryConfig fitting = TrajectoryConfig.defaults();
+            MotionPlanConfig limitedSamples = MotionPlanConfig.defaults()
+                    .withFitting(new TrajectoryConfig(
+                            fitting.agentRadius(),
+                            fitting.tangentScale(),
+                            fitting.maximumChordLength(),
+                            fitting.maximumCurveDeviation(),
+                            2,
+                            fitting.maximumRepairIterations()));
+            MotionPlanConfig[] policies = {limitedCorridor, limitedSamples};
+            MotionPlanStatus[] expected = {MotionPlanStatus.INVALID_CORRIDOR, MotionPlanStatus.FITTING_FAILED};
+            for (int index = 0; index < policies.length; index++) {
+                try (NavigationEngineAgent limited = engine.createAgent(
+                        AgentProfile.defaults(),
+                        MovementControllerConfig.defaults().withMotionPlan(policies[index]))) {
+                    limited.navigate(new Vec3(-3, -3, 0), new Vec3(3, 3, 0));
+                    try (MotionPlan plan = limited.motionPlan();
+                            NavigationPath source = plan.sourcePath()) {
+                        require(
+                                plan.info().status() == expected[index],
+                                "Java motion limits must affect native certification, not just Java records");
+                        require(source.pointCount() >= 2, "a certification budget must not erase the route");
+                        NativeException fallback = expectNativeFailure(() -> plan.sample(0));
+                        require(fallback.status() == NativeStatus.NOT_READY, "fallback must not expose a fake curve");
+                    }
+                }
+            }
+            try (NavigationEngineAgent walking =
+                    engine.createAgent(AgentProfile.defaults(), MovementControllerConfig.defaults())) {
+                walking.navigate(new Vec3(-3, -3, 0), new Vec3(3, 3, 0));
+                var plan = walking.motionPlan();
+                try (plan) {
+                    for (float invalidDistance :
+                            new float[] {-1.0F, Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY}) {
+                        expectFailure(IllegalArgumentException.class, () -> plan.sample(invalidDistance));
+                    }
+                    require(
+                            plan.info().status()
+                                    == fr.vriege.beyondthestar.navigation.trajectory.MotionPlanStatus.CERTIFIED_GROUND,
+                            "Java must expose the Engine's actual certified Ground curve");
+                    require(Float.isFinite(plan.sample(0).position().z()), "certified plan must expose valid samples");
+                    walking.cancel();
+                    require(
+                            Float.isFinite(plan.sample(plan.info().curve().length())
+                                    .position()
+                                    .z()),
+                            "captured plans must outlive native controller cancellation");
+                    try (NavigationPath original = plan.sourcePath()) {
+                        require(original.pointCount() >= 2, "captured plan must preserve its original route");
+                    }
+                }
+                expectFailure(IllegalStateException.class, plan::info);
+                expectFailure(IllegalStateException.class, () -> plan.sample(0));
+                expectFailure(IllegalStateException.class, plan::sourcePath);
+                plan.close();
+                require(plan.isClosed(), "closing a captured plan twice must remain safe");
+            }
             require(
                     !engine.captureGroundDebug(region).polygons().isEmpty(),
                     "engine ground region must expose renderable polygons");
@@ -317,6 +390,22 @@ public final class JavaBindingSmokeTest {
                     .add();
             require(link > 0L, "engine link facade must expose the native transition identifier");
             engine.removeRegion(region);
+        }
+
+        MotionPlan detached;
+        try (NavigationEngine engine = sdk.createNavigationEngine();
+                NavigationEngineAgent walking =
+                        engine.createAgent(AgentProfile.defaults(), MovementControllerConfig.defaults())) {
+            engine.geometry().ground(groundGeometry, groundBounds);
+            walking.navigate(new Vec3(-3, -3, 0), new Vec3(3, 3, 0));
+            detached = walking.motionPlan();
+        }
+        try (detached;
+                NavigationPath original = detached.sourcePath()) {
+            require(original.pointCount() >= 2, "captured source path must survive Engine destruction");
+            require(
+                    Float.isFinite(detached.sample(0).position().z()),
+                    "captured curve must survive Engine and provider destruction");
         }
     }
 

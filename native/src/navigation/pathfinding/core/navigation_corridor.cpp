@@ -1,17 +1,24 @@
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_corridor.h>
 
+#include <cmath>
 #include <cstddef>
 #include <limits>
 
 namespace beyond_the_stars {
 
 bool NavigationCorridorSnapshot::valid() const noexcept {
-    if (!domain.valid() || source == 0 || cells.empty())
+    if (!domain.valid() || source == 0 || cells.empty() || !std::isfinite(bakedAgentRadius)
+        || bakedAgentRadius < 0.0F || !std::isfinite(bakedAgentHeight) || bakedAgentHeight < 0.0F
+        || !std::isfinite(bakedVerticalResolution) || bakedVerticalResolution < 0.0F)
         return false;
     for (const auto point : vertices)
         if (!point.finite())
             return false;
+    std::size_t nextVertex{};
+    std::size_t nextTriangle{};
     for (const auto& cell : cells) {
+        if (cell.firstVertex != nextVertex || cell.firstTriangle != nextTriangle)
+            return false;
         if (cell.reference == 0 || cell.firstVertex > vertices.size()
             || cell.vertexCount > vertices.size() - cell.firstVertex
             || cell.boundaryVertexCount > cell.vertexCount || cell.firstTriangle > triangles.size()
@@ -24,8 +31,10 @@ bool NavigationCorridorSnapshot::valid() const noexcept {
             for (const auto vertex : triangles[cell.firstTriangle + index])
                 if (vertex < cell.firstVertex || vertex - cell.firstVertex >= cell.vertexCount)
                     return false;
+        nextVertex += cell.vertexCount;
+        nextTriangle += cell.triangleCount;
     }
-    return true;
+    return nextVertex == vertices.size() && nextTriangle == triangles.size();
 }
 
 std::size_t NavigationCorridorSnapshot::storageBytes() const noexcept {

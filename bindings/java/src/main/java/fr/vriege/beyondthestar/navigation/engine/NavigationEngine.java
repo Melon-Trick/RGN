@@ -22,6 +22,7 @@ import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
+import fr.vriege.beyondthestar.navigation.trajectory.MotionPlan;
 import fr.vriege.beyondthestar.navigation.world.NavigationVolume;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
 import fr.vriege.beyondthestar.runtime.NativeResource;
@@ -514,6 +515,14 @@ public final class NavigationEngine extends NativeResource {
             return new NavigationPath(
                     nativeFunctions(),
                     nativeFunctions().engineRoute(handle(), writeHandle(arena, index, generation), arena));
+        }
+    }
+
+    MotionPlan motionPlan(int index, int generation) {
+        try (Arena arena = Arena.ofConfined()) {
+            return new MotionPlan(
+                    nativeFunctions(),
+                    nativeFunctions().engineMotionPlan(handle(), writeHandle(arena, index, generation), arena));
         }
     }
 

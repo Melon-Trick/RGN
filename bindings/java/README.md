@@ -1,6 +1,6 @@
 # BeyondTheStars Java SDK
 
-The Java package is a typed Java 25+ facade over native ABI 1.14. It uses the
+The Java package is a typed Java 25+ facade requiring native ABI 1.18. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `bts_native_get_api`; it has no JNI glue and exposes no
 native pointer.
@@ -15,10 +15,35 @@ native pointer.
 - Artifact name: `navigation`
 - Current development version: `0.2.0-SNAPSHOT`
 
-The SDK covers the complete ABI 1.14 surface: the high-level `NavigationEngine`, generation-safe
+The SDK exposes the high-level `NavigationEngine`, generation-safe
 regions, agents and links, zero-configuration Ground/Surface/Volume ingestion, synchronous paths, worlds,
 immutable snapshots, bounded asynchronous scheduling, cancellation, trajectory fitting/sampling
-and movement-command/progress generation.
+and movement-command/progress generation. It also exposes immutable active-segment `MotionPlan`
+captures and their native fitting/corridor/steering policies. This is not yet a complete
+multi-span/action motion plan; detailed fitter diagnostics and selected-corridor rendering data
+remain to be exposed. No blanket claim of complete C++ feature parity is made.
+
+Configure the native plan when creating an agent (all other follower settings are preserved):
+
+```java
+var motion = MotionPlanConfig.defaults().withMaximumCorridorTriangles(32_768);
+var movement = MovementControllerConfig.defaults().withMotionPlan(motion);
+try (var agent = engine.createAgent(AgentProfile.defaults(), movement)) {
+    agent.navigate(start, goal);
+    try (var plan = agent.motionPlan()) {
+        var info = plan.info();
+        if (info.status() == MotionPlanStatus.CERTIFIED_GROUND) {
+            var sample = plan.sample(0);
+        }
+    }
+}
+```
+
+`MotionPlanConfig` lives in `navigation.trajectory` and `MovementControllerConfig` in
+`navigation.movement`. A low certification budget retains the original discrete route with an
+explicit fallback status; it does not remove the route. Fitting radius is **additional** clearance
+after Ground bake erosion, not the physical agent radius a second time. The vertical allowance
+is additional to the native snapshot's raster resolution. Sampling a fallback returns `NOT_READY`.
 
 ## Run the real integration test
 

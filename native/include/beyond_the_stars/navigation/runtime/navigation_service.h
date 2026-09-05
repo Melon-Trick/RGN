@@ -121,6 +121,8 @@ public:
     update(NavigationAgentHandle agent, const MovementState& state, float deltaTime);
     [[nodiscard]] NavigationServiceOutput status(NavigationAgentHandle agent) const;
     [[nodiscard]] std::optional<MultiDomainPathResult> route(NavigationAgentHandle agent) const;
+    /// Shared immutable plan of the active provider segment, not a copy of a mutable controller.
+    [[nodiscard]] std::optional<MotionPlan> motionPlan(NavigationAgentHandle agent) const;
 
     [[nodiscard]] std::size_t providerCount() const;
     [[nodiscard]] std::size_t agentCount() const noexcept;

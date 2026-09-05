@@ -1,6 +1,9 @@
 {
   "schemaVersion": 3,
   "values": [
+    {"key":"trajectory.ground.maximumSteeringRefinements","domain":"trajectory","group":"ground","name":"maximumSteeringRefinements","type":"uint64","default":8,"minimum":1,"maximum":1000000,"unit":"iterations","classification":"soft_limit","description":"Maximum reductions of an unsafe direct look-ahead steering shortcut."},
+    {"key":"trajectory.ground.maximumSurfaceDeviation","domain":"trajectory","group":"ground","name":"maximumSurfaceDeviation","type":"float","default":0.1,"minimum":0,"maximum":1000000,"unit":"world","classification":"setting","description":"Maximum certified deviation from the detailed Ground support surface; not permission to bridge steps."},
+    {"key":"trajectory.ground.maximumCorridorTriangles","domain":"trajectory","group":"ground","name":"maximumCorridorTriangles","type":"uint64","default":65536,"minimum":1,"maximum":1000000000,"unit":"triangles","classification":"soft_limit","description":"Maximum selected detail triangles preprocessed by the Ground motion certificate."},
     {"key":"trajectory.fitting.agentRadius","domain":"trajectory","group":"fitting","name":"agentRadius","type":"float","default":0,"minimum":0,"maximum":1000000,"unit":"world","classification":"setting","description":"Clearance radius for continuous curve validation."},
     {"key":"trajectory.fitting.tangentScale","domain":"trajectory","group":"fitting","name":"tangentScale","type":"float","default":1,"minimum":0,"maximum":2,"unit":"ratio","classification":"setting","description":"Scale of fitted shared tangents."},
     {"key":"trajectory.fitting.maximumChordLength","domain":"trajectory","group":"fitting","name":"maximumChordLength","type":"float","default":0.5,"minimum":0.000001,"maximum":1000000,"unit":"world","classification":"setting","description":"Maximum validated trajectory chord length."},

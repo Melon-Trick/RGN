@@ -4,6 +4,7 @@ import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
+import fr.vriege.beyondthestar.navigation.trajectory.MotionPlan;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -107,6 +108,16 @@ public final class NavigationEngineAgent implements AutoCloseable {
     public NavigationPath route() {
         requireOpen();
         return engine.route(index, generation);
+    }
+
+    /**
+     * Captures the immutable motion plan for this agent's active provider segment.
+     *
+     * @return independently owned active-segment motion plan that the caller must close
+     */
+    public MotionPlan motionPlan() {
+        requireOpen();
+        return engine.motionPlan(index, generation);
     }
 
     /** Cancels the active request. */

@@ -1,9 +1,5 @@
 package fr.vriege.beyondthestar.navigation.trajectory;
 
-import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
-import static java.lang.foreign.ValueLayout.JAVA_LONG;
-
-import fr.vriege.beyondthestar.internal.NativeAbi;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeMemory;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
@@ -62,11 +58,7 @@ public final class NavigationTrajectory extends NativeResource {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment info = NativeMemory.structure(arena, NativeMemory.TRAJECTORY_INFO_SIZE);
             nativeFunctions().trajectoryInfo(handle(), info);
-            return new TrajectoryInfo(
-                    info.get(JAVA_FLOAT, NativeAbi.TrajectoryInfo.LENGTH),
-                    info.get(JAVA_LONG, NativeAbi.TrajectoryInfo.SEGMENT_COUNT),
-                    info.get(JAVA_LONG, NativeAbi.TrajectoryInfo.SAMPLE_COUNT),
-                    info.get(JAVA_LONG, NativeAbi.TrajectoryInfo.VOLUME_REVISION));
+            return TrajectoryCodec.readInfo(info);
         }
     }
 
@@ -77,27 +69,18 @@ public final class NavigationTrajectory extends NativeResource {
      * beyond the fitted length follow native ABI validation/clamping semantics and should not be
      * relied upon by callers.</p>
      *
-     * @param distance nonnegative distance in world units from trajectory start
+     * @param distance finite nonnegative distance in world units from trajectory start
      * @return position, tangent, facing, normalized progress, curvature and segment index
-     * @throws IllegalArgumentException if {@code distance} is negative
+     * @throws IllegalArgumentException if {@code distance} is non-finite or negative
      * @throws IllegalStateException if this trajectory is closed
      * @throws NativeException if the distance cannot be sampled
      */
     public TrajectorySample sample(float distance) {
-        if (distance < 0.0F) {
-            throw new IllegalArgumentException("distance cannot be negative");
-        }
+        TrajectoryCodec.requireDistance(distance);
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment sample = NativeMemory.structure(arena, NativeMemory.TRAJECTORY_SAMPLE_SIZE);
             nativeFunctions().trajectorySample(handle(), distance, sample);
-            return new TrajectorySample(
-                    NativeMemory.readVec3(sample, NativeAbi.TrajectorySample.POSITION),
-                    NativeMemory.readVec3(sample, NativeAbi.TrajectorySample.TANGENT),
-                    NativeMemory.readVec3(sample, NativeAbi.TrajectorySample.FACING),
-                    sample.get(JAVA_FLOAT, NativeAbi.TrajectorySample.DISTANCE),
-                    sample.get(JAVA_FLOAT, NativeAbi.TrajectorySample.NORMALIZED_DISTANCE),
-                    sample.get(JAVA_FLOAT, NativeAbi.TrajectorySample.CURVATURE),
-                    sample.get(JAVA_LONG, NativeAbi.TrajectorySample.SEGMENT));
+            return TrajectoryCodec.readSample(sample);
         }
     }
 

@@ -36,6 +36,11 @@ struct NavigationCorridorSnapshot {
     std::vector<Vec3> vertices;
     std::vector<std::array<std::size_t, 3>> triangles;
     std::vector<NavigationCorridorCell> cells;
+    /// Dimensions already accounted for by the Ground bake. Zero height means unknown.
+    float bakedAgentRadius{};
+    float bakedAgentHeight{};
+    /// Vertical raster resolution. Zero denotes an exact/synthetic surface with no raster band.
+    float bakedVerticalResolution{};
 
     /// Checks finite data and range/index structure, not geometric coverage or agent clearance.
     [[nodiscard]] bool valid() const noexcept;

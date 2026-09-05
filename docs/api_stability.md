@@ -63,10 +63,28 @@ movement-setting prefixes remain valid and receive generated progress defaults.
 ABI 1.16 appends `maximum_cached_path_bytes` to Engine creation settings and
 `cache_retained_bytes` to runtime statistics. Both tails are size-checked: older C prefixes
 receive the generated default budget and are never written past their declared size.
-Java requires 1.16 so its byte-budget policy cannot be silently ignored by an older library.
-The limit is **per managed provider**, in addition to its entry-count limit; it covers retained
+Java requires 1.18, including the byte-budget policy added in 1.16.
+The cache limit is **per managed provider**, in addition to its entry-count limit; it covers retained
 entry/buffer capacities, not process RSS, allocator metadata or in-flight/caller-owned results.
 Zero disables caching. A result too large to retain is still returned normally.
+
+ABI 1.17 appends five MotionPlan functions to the dispatch table. An Engine capture owns an
+immutable **active provider-segment** plan, not the complete multi-domain route. `get_info`
+distinguishes a certified Ground curve from an unchanged discrete fallback; `sample` returns
+`NOT_READY` for a fallback. The original Path remains available independently. Plan handles survive
+Engine cancellation/destruction but describe the world at planning time, not subsequently edited
+geometry. `volume_revision` in the reused trajectory-info structure is the constraint policy stamp
+for Ground, not a Volume registry revision. Existing shorter dispatch tables remain size-guarded.
+ABI 1.18 appends `BtsMotionPlanSettings motion_plan` to movement-controller settings. It carries
+the existing trajectory-fitting policy, steering-refinement budget, additional surface-height
+allowance and corridor-triangle budget. Both nested structure headers are validated. An omitted
+legacy tail receives generated native defaults; a present but truncated or invalid tail is rejected.
+The 64-bit movement structure is now 104 bytes, with a 72-byte MotionPlan policy at offset 32.
+The dispatch table is unchanged. Java `MotionPlanConfig` is passed through
+`MovementControllerConfig.withMotionPlan(...)` to Engine agent creation; it is not Java-only state.
+For Ground, fitting radius is additional clearance beyond the baked agent dimensions, and the
+vertical allowance is additional to the recorded raster resolution. Exceeding a certification
+budget preserves an explicit discrete fallback instead of discarding the route.
 
 ## Ownership and lifetime
 

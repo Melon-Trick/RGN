@@ -1,6 +1,8 @@
 package fr.vriege.beyondthestar.navigation.movement;
 
 import fr.vriege.beyondthestar.internal.NavigationDefaults;
+import fr.vriege.beyondthestar.navigation.trajectory.MotionPlanConfig;
+import java.util.Objects;
 
 /**
  * Spatial tolerances and look-ahead policy for a movement controller.
@@ -12,6 +14,7 @@ import fr.vriege.beyondthestar.internal.NavigationDefaults;
  * @param stallTimeoutSeconds duration without accepted progress before reporting a stall
  * @param maximumProgressSampleSeconds largest uninterrupted observation interval; longer host gaps
  *     establish a fresh baseline
+ * @param motionPlan policy used by the Engine when building and following its active Ground plan
  */
 public record MovementControllerConfig(
         float waypointTolerance,
@@ -19,13 +22,15 @@ public record MovementControllerConfig(
         float slowdownDistance,
         float minimumProgressDistance,
         float stallTimeoutSeconds,
-        float maximumProgressSampleSeconds) {
+        float maximumProgressSampleSeconds,
+        MotionPlanConfig motionPlan) {
     /**
      * Validates follower distances and progress timing policy.
      *
      * @throws IllegalArgumentException if any value violates the controller contract
      */
     public MovementControllerConfig {
+        Objects.requireNonNull(motionPlan, "motionPlan");
         if (!Float.isFinite(waypointTolerance) || waypointTolerance < 0.0F) {
             throw new IllegalArgumentException("waypointTolerance must not be negative");
         }
@@ -44,6 +49,48 @@ public record MovementControllerConfig(
         if (!Float.isFinite(maximumProgressSampleSeconds) || !(maximumProgressSampleSeconds > 0.0F)) {
             throw new IllegalArgumentException("maximumProgressSampleSeconds must be positive");
         }
+    }
+
+    /**
+     * Creates a controller with the canonical native motion-plan policy.
+     * @param waypointTolerance waypoint arrival distance
+     * @param lookAheadDistance steering look-ahead distance
+     * @param slowdownDistance arrival braking distance
+     * @param minimumProgressDistance accepted cumulative progress
+     * @param stallTimeoutSeconds time without progress before a stall
+     * @param maximumProgressSampleSeconds largest uninterrupted observation interval
+     */
+    public MovementControllerConfig(
+            float waypointTolerance,
+            float lookAheadDistance,
+            float slowdownDistance,
+            float minimumProgressDistance,
+            float stallTimeoutSeconds,
+            float maximumProgressSampleSeconds) {
+        this(
+                waypointTolerance,
+                lookAheadDistance,
+                slowdownDistance,
+                minimumProgressDistance,
+                stallTimeoutSeconds,
+                maximumProgressSampleSeconds,
+                MotionPlanConfig.defaults());
+    }
+
+    /**
+     * Replaces native motion planning while preserving all follower and progress settings.
+     * @param value motion-plan policy
+     * @return modified immutable configuration
+     */
+    public MovementControllerConfig withMotionPlan(MotionPlanConfig value) {
+        return new MovementControllerConfig(
+                waypointTolerance,
+                lookAheadDistance,
+                slowdownDistance,
+                minimumProgressDistance,
+                stallTimeoutSeconds,
+                maximumProgressSampleSeconds,
+                value);
     }
 
     /**

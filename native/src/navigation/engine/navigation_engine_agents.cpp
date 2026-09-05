@@ -399,4 +399,13 @@ NavigationEngine::route(NavigationEngineAgentHandle agent) const {
     return view;
 }
 
+std::optional<MotionPlan> NavigationEngine::motionPlan(NavigationEngineAgentHandle agent) const {
+    if (!implementation_)
+        return std::nullopt;
+    std::scoped_lock operationLock(implementation_->operationMutex);
+    const auto binding = implementation_->agents.resolve(agent);
+    return binding ? implementation_->service.motionPlan(binding->serviceAgent) : std::nullopt;
+}
+
 } // namespace beyond_the_stars
+#include <beyond_the_stars/navigation/trajectory/motion_plan.h>

@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.16. */
+/** Canonical 64-bit memory contract for native ABI 1.18. */
 public final class NativeAbi {
     public static final int POINTER_SIZE = 8;
 
@@ -15,7 +15,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 712;
+        public static final int NATIVE_API = 752;
         public static final int VERSION_INFO = 48;
         public static final int ERROR_INFO = 268;
         public static final int VOLUME_CONFIG = 64;
@@ -31,7 +31,8 @@ public final class NativeAbi {
         public static final int TRAJECTORY_CONFIG = 40;
         public static final int TRAJECTORY_INFO = 40;
         public static final int TRAJECTORY_SAMPLE = 64;
-        public static final int CONTROLLER_CONFIG = 32;
+        public static final int MOTION_PLAN_CONFIG = 72;
+        public static final int CONTROLLER_CONFIG = 104;
         public static final int MOVEMENT_PROGRESS = 32;
         public static final int MOVEMENT_STATE = 68;
         public static final int MOVEMENT_COMMAND = 120;
@@ -182,6 +183,11 @@ public final class NativeAbi {
         public static final long ENGINE_GET_RUNTIME_STATS = 688;
         public static final long ENGINE_OBSERVE_TEMPORARY_OBSTACLE = 696;
         public static final long ENGINE_REMOVE_TEMPORARY_OBSTACLE = 704;
+        public static final long ENGINE_GET_MOTION_PLAN = 712;
+        public static final long MOTION_PLAN_DESTROY = 720;
+        public static final long MOTION_PLAN_GET_INFO = 728;
+        public static final long MOTION_PLAN_SAMPLE = 736;
+        public static final long MOTION_PLAN_GET_PATH = 744;
 
         private Api() {}
     }
@@ -367,6 +373,15 @@ public final class NativeAbi {
         private TrajectorySample() {}
     }
 
+    public static final class MotionPlanConfig {
+        public static final long FITTING = 8;
+        public static final long MAXIMUM_STEERING_REFINEMENTS = 48;
+        public static final long MAXIMUM_SURFACE_DEVIATION = 56;
+        public static final long MAXIMUM_CORRIDOR_TRIANGLES = 64;
+
+        private MotionPlanConfig() {}
+    }
+
     public static final class ControllerConfig {
         public static final long WAYPOINT_TOLERANCE = 8;
         public static final long LOOK_AHEAD_DISTANCE = 12;
@@ -374,6 +389,7 @@ public final class NativeAbi {
         public static final long MINIMUM_PROGRESS_DISTANCE = 20;
         public static final long STALL_TIMEOUT_SECONDS = 24;
         public static final long MAXIMUM_PROGRESS_SAMPLE_SECONDS = 28;
+        public static final long MOTION_PLAN = 32;
 
         private ControllerConfig() {}
     }
@@ -730,6 +746,14 @@ public final class NativeAbi {
                 entry("BtsNavigationTrajectoryInfo.size", Size.TRAJECTORY_INFO),
                 entry("BtsNavigationTrajectorySample.size", Size.TRAJECTORY_SAMPLE),
                 entry("BtsMovementControllerSettings.size", Size.CONTROLLER_CONFIG),
+                entry("BtsMotionPlanSettings.size", Size.MOTION_PLAN_CONFIG),
+                entry("BtsMotionPlanSettings.fitting", MotionPlanConfig.FITTING),
+                entry(
+                        "BtsMotionPlanSettings.maximum_steering_refinements",
+                        MotionPlanConfig.MAXIMUM_STEERING_REFINEMENTS),
+                entry("BtsMotionPlanSettings.maximum_surface_deviation", MotionPlanConfig.MAXIMUM_SURFACE_DEVIATION),
+                entry("BtsMotionPlanSettings.maximum_corridor_triangles", MotionPlanConfig.MAXIMUM_CORRIDOR_TRIANGLES),
+                entry("BtsMovementControllerSettings.motion_plan", ControllerConfig.MOTION_PLAN),
                 entry("BtsMovementProgress.size", Size.MOVEMENT_PROGRESS),
                 entry("BtsMovementState.size", Size.MOVEMENT_STATE),
                 entry("BtsMovementCommand.size", Size.MOVEMENT_COMMAND),
@@ -888,6 +912,11 @@ public final class NativeAbi {
                 entry("BtsNativeApi.engine_get_runtime_stats", Api.ENGINE_GET_RUNTIME_STATS),
                 entry("BtsNativeApi.engine_observe_temporary_obstacle", Api.ENGINE_OBSERVE_TEMPORARY_OBSTACLE),
                 entry("BtsNativeApi.engine_remove_temporary_obstacle", Api.ENGINE_REMOVE_TEMPORARY_OBSTACLE),
+                entry("BtsNativeApi.engine_get_motion_plan", Api.ENGINE_GET_MOTION_PLAN),
+                entry("BtsNativeApi.motion_plan_destroy", Api.MOTION_PLAN_DESTROY),
+                entry("BtsNativeApi.motion_plan_get_info", Api.MOTION_PLAN_GET_INFO),
+                entry("BtsNativeApi.motion_plan_sample", Api.MOTION_PLAN_SAMPLE),
+                entry("BtsNativeApi.motion_plan_get_path", Api.MOTION_PLAN_GET_PATH),
                 entry("BtsNavigationEngineHandle.index", EngineHandle.INDEX),
                 entry("BtsNavigationEngineHandle.generation", EngineHandle.GENERATION),
                 entry(

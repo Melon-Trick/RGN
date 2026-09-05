@@ -2,6 +2,7 @@
 #include <beyond_the_stars/navigation/ground/ground_corridor_capture.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_corridor.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <ground_query_mesh.h>
@@ -14,10 +15,12 @@ namespace beyond_the_stars::ground::detail {
 std::shared_ptr<const NavigationCorridorSnapshot>
 captureCorridor(const btsGroundQueryNavMesh& mesh,
                 std::uint64_t source,
+                float verticalResolution,
                 std::span<const btsGroundQueryPolyRef> references) {
     auto result = std::make_shared<NavigationCorridorSnapshot>();
     result->domain = navigation_domains::ground;
     result->source = source;
+    result->bakedVerticalResolution = verticalResolution;
     result->cells.reserve(references.size());
     std::size_t vertexCount{};
     std::size_t triangleCount{};
@@ -27,6 +30,15 @@ captureCorridor(const btsGroundQueryNavMesh& mesh,
         const btsGroundQueryPoly* polygon{};
         if (btsGroundQueryStatusFailed(mesh.getTileAndPolyByRef(reference, &tile, &polygon)))
             return {};
+        if (result->cells.empty()) {
+            result->bakedAgentRadius = tile->header->walkableRadius;
+            result->bakedAgentHeight = tile->header->walkableHeight;
+        } else {
+            result->bakedAgentRadius =
+                std::min(result->bakedAgentRadius, tile->header->walkableRadius);
+            result->bakedAgentHeight =
+                std::min(result->bakedAgentHeight, tile->header->walkableHeight);
+        }
         const bool transition = polygon->getType() == BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION;
         const auto index = static_cast<std::size_t>(polygon - tile->polys);
         if (!transition && index >= static_cast<std::size_t>(tile->header->detailMeshCount))

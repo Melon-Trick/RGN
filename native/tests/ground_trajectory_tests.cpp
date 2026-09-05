@@ -1,0 +1,257 @@
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_corridor.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
+#include <beyond_the_stars/navigation/trajectory/ground_trajectory_constraint.h>
+#include <beyond_the_stars/navigation/trajectory/motion_plan.h>
+#include <beyond_the_stars/navigation/trajectory/navigation_trajectory.h>
+
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    #include <beyond_the_stars/navigation/foundation/navigation_action.h>
+    #include <beyond_the_stars/navigation/geometry/triangle_soup.h>
+    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+    #include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
+    #include <beyond_the_stars/navigation/runtime/agent_profile.h>
+    #include <beyond_the_stars/navigation/runtime/movement_controller.h>
+    #include <beyond_the_stars/navigation/runtime/navigation_action_system.h>
+    #include <beyond_the_stars/navigation/runtime/navigation_service.h>
+#endif
+
+#include <cstdlib>
+#include <iostream>
+#include <limits>
+#include <memory>
+
+namespace {
+using namespace beyond_the_stars;
+
+bool require(bool condition, const char* message) {
+    if (!condition)
+        std::cerr << message << '\n';
+    return condition;
+}
+
+void addQuad(NavigationCorridorSnapshot& data,
+             float x0,
+             float y0,
+             float x1,
+             float y1,
+             float z0 = 0.0F,
+             float z1 = 0.0F) {
+    const auto vertex = data.vertices.size();
+    const auto triangle = data.triangles.size();
+    data.vertices.insert(data.vertices.end(),
+                         {{x0, y0, z0}, {x1, y0, z1}, {x1, y1, z1}, {x0, y1, z0}});
+    data.triangles.push_back({vertex, vertex + 1, vertex + 2});
+    data.triangles.push_back({vertex, vertex + 2, vertex + 3});
+    data.cells.push_back({data.cells.size() + 1, vertex, 4, 4, triangle, 2, false});
+}
+
+auto corridor() {
+    auto data = std::make_shared<NavigationCorridorSnapshot>();
+    data->domain = navigation_domains::ground;
+    data->source = 1;
+    return data;
+}
+
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+class PrematureSuccess final : public INavigationActionHandler {
+public:
+    bool begin(const NavigationActionContext&) noexcept override {
+        return true;
+    }
+    NavigationActionStatus update(const NavigationActionContext&, float) noexcept override {
+        return NavigationActionStatus::succeeded;
+    }
+    void cancel(const NavigationActionContext&) noexcept override {}
+};
+
+bool validatesLanding(bool misplaced) {
+    auto left = std::make_shared<GroundNavigationProvider>();
+    auto right = std::make_shared<GroundNavigationProvider>();
+    TriangleSoup geometry(
+        {{{-12, -6, 0}, {16, 6, 0}, {-12, 6, 0}}, {{-12, -6, 0}, {16, -6, 0}, {16, 6, 0}}});
+    // Each platform exceeds the production minimum-region filter; the gap remains unwalkable.
+    if (!left->build(geometry, {{-12, -6, -1}, {0, 6, 2}})
+        || !right->build(geometry, {{4, -6, -1}, {16, 6, 2}}))
+        return false;
+    NavigationService service;
+    const auto from = service.registerProvider(left);
+    const auto to = service.registerProvider(right);
+    if (!from || !to)
+        return false;
+    const auto action = NavAction::fromName("test.premature-landing");
+    NavDomainTransition transition;
+    transition.fromProvider = *from;
+    transition.toProvider = *to;
+    transition.entry = {-1, 0, 0};
+    transition.exit = {5, 0, 0};
+    transition.action = action;
+    if (!service.addTransition(transition)
+        || !service.registerActionHandler(action,
+                                          {[] { return std::make_unique<PrematureSuccess>(); }, 1}))
+        return false;
+    NavigationAgentProfile profile;
+    profile.actions = {action};
+    const auto agent = service.registerAgent(profile);
+    if (!agent || !service.navigate(*agent, {-3, 0, 0}, {7, 0, 0}))
+        return false;
+    MovementState observed;
+    observed.position = transition.entry;
+    const auto started = service.update(*agent, observed, 0.1F);
+    if (started.state != NavigationServiceState::executingTransition) {
+        std::cerr << "landing fixture did not start action: " << static_cast<int>(started.state)
+                  << " " << started.message << '\n';
+        return false;
+    }
+    if (!misplaced)
+        observed.position = transition.exit;
+    const auto result = service.update(*agent, observed, 0.1F);
+    if (!misplaced)
+        return result.state == NavigationServiceState::followingPath
+               && service.update(*agent, observed, 0.1F).movement.valid;
+    return result.state == NavigationServiceState::failed
+           && result.message == "action succeeded outside the destination Ground corridor";
+}
+#endif
+} // namespace
+
+int main() {
+    using namespace beyond_the_stars;
+    bool ok = true;
+    auto surface = corridor();
+    surface->bakedAgentRadius = 0.3F;
+    surface->bakedAgentHeight = 2.0F;
+    addQuad(*surface, 0, 0, 4, 4);
+    addQuad(*surface, 4, 0, 8, 4);
+    GroundTrajectoryConstraint ground(surface, 0.1F, 4);
+    ok &= require(ground.valid(), "adjacent selected cells must form a valid sheet");
+    ok &= require(ground.permitsSegment({1, 1, 0}, {7, 3, 0}, 0.025F),
+                  "triangle and polygon tessellation edges must not act as walls");
+    ok &= require(!ground.permitsSegment({1, 0.01F, 0}, {7, 0.01F, 0}, 0.025F),
+                  "an entire tube, not just its center, must remain inside the corridor");
+    ok &= require(!ground.contains({2, 2, 1}) && !ground.permitsSegment({2, 2, 0}, {6, 2, 1}, 0),
+                  "XY overlap must not admit a path above the actual surface");
+    ok &= require(!GroundTrajectoryConstraint(surface, 0.1F, 3).valid(),
+                  "preprocessing must enforce the caller's triangle budget");
+    ok &= require(!ground.permitsSegment({1, 1, 0}, {2, 1, 0}, -1)
+                      && !ground.contains({std::numeric_limits<float>::quiet_NaN(), 1, 0}),
+                  "invalid geometric inputs must fail closed");
+
+    Path path;
+    path.points = {{{1, 1, 0}}, {{3, 3, 0}}, {{5, 1, 0}}, {{7, 3, 0}}};
+    path.topology.push_back({0, 3, surface});
+    const auto plan = MotionPlan::buildGround(path, 0.3F, 1.8F);
+    ok &= require(plan.status() == MotionPlanStatus::certifiedGround && plan.trajectory()
+                      && plan.path().topology.front().snapshot == surface,
+                  "MotionPlan must retain a certified curve and its actual shared source corridor");
+    const auto tooLarge = MotionPlan::buildGround(path, 0.4F, 1.8F);
+    ok &= require(tooLarge.status() == MotionPlanStatus::incompatibleBody && !tooLarge.trajectory()
+                      && tooLarge.path().points.size() == path.points.size(),
+                  "body mismatch must preserve an explicit unchanged discrete fallback");
+    auto fitted = NavigationTrajectory::build(path, ground);
+    ok &= require(static_cast<bool>(fitted),
+                  "the actual Ground oracle must support the common fitter");
+    if (fitted) {
+        GroundTrajectoryConstraint tighter(surface, 0.01F, 4);
+        ok &= require(!fitted.trajectory->validFor(tighter),
+                      "tightening a surface envelope must invalidate the previous certificate");
+        for (int i = 0; i <= 2'000; ++i) {
+            const auto sample =
+                fitted.trajectory->sampleNormalized(static_cast<float>(i) / 2'000.0F);
+            ok &= require(sample && ground.contains(sample->position),
+                          "published Ground samples must remain surface-supported");
+        }
+        auto replacement = std::make_shared<NavigationCorridorSnapshot>(*surface);
+        replacement->source = 2;
+        GroundTrajectoryConstraint rebuilt(replacement, 0.1F, 4);
+        ok &= require(!fitted.trajectory->validFor(rebuilt),
+                      "build identity must invalidate an old certificate");
+    }
+    surface.reset();
+    ok &= require(ground.contains({2, 2, 0}), "a certificate must own its topology independently");
+
+    auto hole = corridor();
+    addQuad(*hole, 0, 0, 2, 6);
+    addQuad(*hole, 4, 0, 6, 6);
+    addQuad(*hole, 2, 0, 4, 2);
+    addQuad(*hole, 2, 4, 4, 6);
+    GroundTrajectoryConstraint holed(hole, 0.1F, 8);
+    ok &= require(holed.valid() && !holed.permitsSegment({1, 3, 0}, {5, 3, 0}, 0),
+                  "valid endpoints must not hide a hole between them");
+    auto crack = corridor();
+    addQuad(*crack, 0, 0, 2, 4);
+    addQuad(*crack, 2.00001F, 0, 4, 4);
+    GroundTrajectoryConstraint cracked(crack, 0.1F, 4);
+    ok &= require(!cracked.permitsSegment({1, 2, 0}, {3, 2, 0}, 0),
+                  "even a sub-sample-width gap must never be closed by an epsilon");
+
+    auto ramp = corridor();
+    addQuad(*ramp, 0, 0, 4, 4, 0, 2);
+    GroundTrajectoryConstraint sloped(ramp, 0.1F, 2);
+    ok &= require(sloped.permitsSegment({1, 2, 0.5F}, {3, 2, 1.5F}, 0.025F),
+                  "continuous slopes must certify without flattening their height");
+    ok &= require(!sloped.permitsSegment({1, 2, 0.58F}, {3, 2, 1.58F}, 0.025F),
+                  "slope-scaled tube height error must be accounted for");
+    auto steps = corridor();
+    addQuad(*steps, 0, 0, 2, 4);
+    addQuad(*steps, 2, 0, 4, 4, 1, 1);
+    GroundTrajectoryConstraint stepped(steps, 0.1F, 4);
+    ok &= require(!stepped.permitsSegment({1, 2, 0}, {3, 2, 1}, 0.025F),
+                  "a step must not be silently turned into a smooth ramp");
+    auto floors = corridor();
+    addQuad(*floors, 0, 0, 4, 4);
+    addQuad(*floors, 0, 0, 4, 4, 3, 3);
+    GroundTrajectoryConstraint stacked(floors, 0.1F, 4);
+    ok &= require(!stacked.permitsSegment({1, 1, 0}, {3, 3, 3}, 0.025F),
+                  "stacked floors must never become connected by XY overlap");
+
+    auto closeFloors = corridor();
+    addQuad(*closeFloors, 0, 0, 4, 4);
+    addQuad(*closeFloors, 0, 0, 4, 4, 0.15F, 0.15F);
+    GroundTrajectoryConstraint overlappingBands(closeFloors, 0.1F, 4);
+    ok &= require(!overlappingBands.permitsSegment({1, 1, 0}, {3, 3, 0.15F}, 0),
+                  "overlapping height tolerances must not replace real surface adjacency");
+
+    auto transition = corridor();
+    addQuad(*transition, 0, 0, 4, 4);
+    transition->vertices.insert(transition->vertices.end(), {{1, 1, 0}, {3, 3, 2}});
+    transition->cells.push_back({2, 4, 2, 2, 2, 0, true});
+    ok &= require(!GroundTrajectoryConstraint(transition, 0.1F, 4).valid(),
+                  "off-mesh actions must be split before fitting");
+    Path jump = path;
+    jump.topology.front().snapshot = transition;
+    ok &= require(MotionPlan::buildGround(jump, 0.3F, 1.8F).status()
+                      == MotionPlanStatus::requiresActionSplit,
+                  "MotionPlan must never disguise an off-mesh action as a curve");
+    auto duplicate = corridor();
+    addQuad(*duplicate, 0, 0, 4, 4);
+    addQuad(*duplicate, 0, 0, 4, 4);
+    ok &= require(!GroundTrajectoryConstraint(duplicate, 0.1F, 4).valid(),
+                  "duplicate/non-manifold faces cannot erase boundary walls");
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    ok &= require(validatesLanding(true),
+                  "a host success callback must not resume Ground movement at the wrong landing");
+    ok &= require(validatesLanding(false),
+                  "a host success callback at the supported landing must resume Ground movement");
+    TriangleSoup floor({
+        {{-4, -4, 0}, {4, 4, 0}, {-4, 4, 0}},
+        {{-4, -4, 0}, {4, -4, 0}, {4, 4, 0}},
+    });
+    GroundNavigationProvider provider;
+    const auto built = provider.build(floor, {{-4, -4, -1}, {4, 4, 2}});
+    ok &= require(static_cast<bool>(built), "real Ground fixture must build");
+    const auto query = provider.findPath({-3, -3, 0}, {3, 3, 0});
+    ok &= require(query && query.path.topology.size() == 1,
+                  "actual Ground queries must supply their selected topology");
+    if (query && query.path.topology.size() == 1) {
+        GroundTrajectoryConstraint actual(query.path.topology.front().snapshot, 0.1F, 128);
+        ok &= require(actual.contains({-3, -3, 0}) && !actual.contains({-3, -3, 1}),
+                      "the recorded raster band must admit physical feet, not arbitrary heights");
+        auto curve = NavigationTrajectory::build(query.path, actual);
+        ok &= require(
+            actual.valid() && curve,
+            "certification must work against captured kernel detail, not only synthetic quads");
+    }
+#endif
+    return ok ? EXIT_SUCCESS : EXIT_FAILURE;
+}

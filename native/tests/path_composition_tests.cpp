@@ -36,6 +36,9 @@ int main() {
     broken = *snapshot;
     broken.cells.front().transition = true;
     ok &= require(!broken.valid(), "walkable triangles must not be mislabeled as jump cells");
+    broken = *snapshot;
+    broken.triangles.push_back({0, 1, 2});
+    ok &= require(!broken.valid(), "unowned detail triangles must not invent corridor support");
 
     Path first;
     first.points = {{{0, 0, 0}}, {{1, 0, 0}}};

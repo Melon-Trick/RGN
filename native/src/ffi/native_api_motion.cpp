@@ -1,6 +1,19 @@
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/navigation/pathfinding/following/navigation_progress_monitor.h>
 
+namespace beyond_the_stars::ffi_detail {
+void writeTrajectorySample(BtsNavigationTrajectorySample& output,
+                           const NavigationTrajectorySample& sample) noexcept {
+    output.position = convert(sample.position);
+    output.tangent = convert(sample.tangent);
+    output.facing = convert(sample.facing);
+    output.distance = sample.distance;
+    output.normalized_distance = sample.normalizedDistance;
+    output.curvature = sample.curvature;
+    output.segment = static_cast<uint64_t>(sample.segment);
+}
+} // namespace beyond_the_stars::ffi_detail
+
 extern "C" {
 
 BtsNavigationStatus BTS_NATIVE_CALL
@@ -56,13 +69,7 @@ bts_navigation_trajectory_sample(const BtsNavigationTrajectory* trajectory,
     const auto sample = trajectory->value.sample(distance);
     if (!sample)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "trajectory distance is outside its range");
-    outputSample->position = convert(sample->position);
-    outputSample->tangent = convert(sample->tangent);
-    outputSample->facing = convert(sample->facing);
-    outputSample->distance = sample->distance;
-    outputSample->normalized_distance = sample->normalizedDistance;
-    outputSample->curvature = sample->curvature;
-    outputSample->segment = static_cast<uint64_t>(sample->segment);
+    writeTrajectorySample(*outputSample, *sample);
     return BTS_NAVIGATION_SUCCESS;
 }
 

@@ -57,6 +57,8 @@ beyond_the_stars_native_test(
 beyond_the_stars_native_test(
     beyond-the-stars.trajectory-shape trajectory_shape_tests.cpp)
 beyond_the_stars_native_test(
+    beyond-the-stars.ground-trajectory ground_trajectory_tests.cpp)
+beyond_the_stars_native_test(
     beyond-the-stars.spatial-runtime spatial_runtime_tests.cpp)
 
 function(beyond_the_stars_test_plugin target)
@@ -95,13 +97,18 @@ add_test(NAME beyond-the-stars.plugin-host
         $<TARGET_FILE:beyond-the-stars.failing-plugin>
         $<TARGET_FILE:beyond-the-stars.legacy-plugin>)
 
-add_executable(beyond-the-stars.c-api c_api_tests.c)
-target_link_libraries(beyond-the-stars.c-api PRIVATE BeyondTheStars::CAPI)
-set_target_properties(beyond-the-stars.c-api PROPERTIES LINKER_LANGUAGE CXX)
-add_test(NAME beyond-the-stars.c-api COMMAND beyond-the-stars.c-api)
-set_tests_properties(beyond-the-stars.c-api PROPERTIES
-    ENVIRONMENT_MODIFICATION
-        "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
+function(beyond_the_stars_c_api_test name source)
+    add_executable(${name} ${source})
+    target_link_libraries(${name} PRIVATE BeyondTheStars::CAPI)
+    set_target_properties(${name} PROPERTIES LINKER_LANGUAGE CXX)
+    add_test(NAME ${name} COMMAND ${name})
+    set_tests_properties(${name} PROPERTIES
+        ENVIRONMENT_MODIFICATION
+            "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
+endfunction()
+
+beyond_the_stars_c_api_test(beyond-the-stars.c-api c_api_tests.c)
+beyond_the_stars_c_api_test(beyond-the-stars.c-api-motion-policy c_api_motion_policy_tests.c)
 
 add_executable(beyond-the-stars.c-api-v1-consumer c_api_v1_consumer.c)
 target_include_directories(beyond-the-stars.c-api-v1-consumer BEFORE PRIVATE
