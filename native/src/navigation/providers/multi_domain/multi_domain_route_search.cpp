@@ -358,7 +358,9 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
                         expansions};
             cachedPath = std::move(materializedSegment.path);
         }
-        route.steps.push_back({nodes[node].orientation, std::move(*cachedPath)});
+        const auto& orientation = graph.orientations()[nodes[node].orientation];
+        route.steps.push_back(
+            {nodes[node].orientation, std::move(*cachedPath), orientation.entry, orientation.exit});
     }
     return {routeStatus, std::move(routeMessage), std::move(route), expansions};
 }

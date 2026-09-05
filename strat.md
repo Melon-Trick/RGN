@@ -416,8 +416,9 @@ corridor ; une violation durable remonte au replanificateur.
 1. **Ground streaming** : portails de couture N-vers-N, références stables et oracle d'équivalence
    streamé/monolithique. Le plafond de deux portails est supprimé : les intersections de polygones
    avec la frontière commune déterminent désormais les passages, sans raccordement par proximité.
-   Restent les références stables après édition locale et les portails continus pour éviter les
-   détours imposés par leurs points médians ; l'équivalence de longueur n'est pas acquise.
+   Les portails continus autorisent maintenant un funnel suivi d'une validation par provider.
+   Restent les références stables après édition locale et la sélection globale de corridor ;
+   l'équivalence de longueur streamé/monolithique n'est pas acquise.
 2. **Corridor Ground** : objet canonique `polygons + ordered portals + clearance + actions`, validé
    avant tout funnel ou lissage.
 3. **Motion** : `TrajectoryConstraint` et `MotionPlan` multi-domain, enveloppe de vitesse, actions et
@@ -550,7 +551,7 @@ passage central des trois premières scènes et traversait à tort le trou de la
 synchronisation identique conserve maintenant le graphe, la révision et le chemin sans publication.
 Elle partitionne encore la géométrie : ce n'est pas encore le rejet O(1) par révision hôte.
 
-Ce lot ne termine pas le corridor canonique : les raccords restent ponctuels, le snapshot de debug
+Ce lot ne termine pas le corridor canonique : le snapshot de debug
 sert encore à extraire les polygones, et une édition locale reconstruit encore toute la topologie
 des portails. La stabilité des références lors des remplacements/affinages et l'équivalence de
 qualité streamé/monolithique restent à prouver. Aucun gain de temps n'est revendiqué ici.
@@ -560,8 +561,18 @@ clang-tidy 18 sans diagnostic utilisateur sur les trois unités modifiées ; for
 vérifié. Valgrind sur `ground-streaming` : zéro erreur, zéro octet restant, 12 409 allocations et
 libérations. Ce périmètre ne remplace ni une validation Minecraft en jeu ni un passage Windows/CI.
 
-`TrajectoryConstraint`, `MotionPlan` exposé de bout en bout et la migration physique vers les cinq
-packages restent à réaliser. Les huit sources d'outils du manifeste
+Le lot suivant introduit `NavigationTransitionPortal` : deux segments orientés de même projection XY
+décrivent la largeur franchissable. Le graphe conserve ses représentants stables ; un funnel propose
+des traversées continues sur la route sélectionnée, puis chaque provider revalide ses tronçons.
+Une portion n'est remplacée que si longueur et coût n'augmentent pas. Les actions restent des
+ancrages fixes, les chemins partiels/projetés ailleurs sont rejetés et les délais sont propagés.
+Les suites `continuous-portals`, `ground-streaming` et `multi-domain` passent : le détour artificiel
+d'une route plane décalée disparaît, sans prétendre à un optimum global ni à un gain de latence.
+Contrat et complexité : `multi_domain_portal_refinement.h`. Les passages non améliorés conservent
+leur route validée ; le funnel n'est pas utilisé comme preuve de collision.
+
+`TrajectoryConstraint` est en cours de validation ; `MotionPlan` exposé de bout en bout et la
+migration physique vers les cinq packages restent à réaliser. Les huit sources d'outils du manifeste
 `tools/profiling/analysis-tools.lock` sont présentes dans `tools/profiling/.cache/sources`.
 Clang-tidy, perf, Valgrind, heaptrack et Hotspot ont été localisés dans WSL. La récupération des
 sources de Tracy, Bloaty, Samply, IWYU et Google Benchmark ne vaut pas validation de leur compilation,

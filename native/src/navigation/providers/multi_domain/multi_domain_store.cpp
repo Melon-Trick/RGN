@@ -115,8 +115,15 @@ MultiDomainStore::providerUnlocked(NavProviderId id) const {
 bool MultiDomainStore::transitionEndpointsValid(const NavDomainTransition& transition) const {
     const auto from = providerUnlocked(transition.fromProvider);
     const auto to = providerUnlocked(transition.toProvider);
-    return from && to && from->bounds().contains(transition.entry, 1.0e-3F)
-           && to->bounds().contains(transition.exit, 1.0e-3F);
+    if (!from || !to || !from->bounds().contains(transition.entry, 1.0e-3F)
+        || !to->bounds().contains(transition.exit, 1.0e-3F))
+        return false;
+    if (!transition.portal)
+        return true;
+    return from->bounds().contains(transition.portal->entry[0], 1.0e-3F)
+           && from->bounds().contains(transition.portal->entry[1], 1.0e-3F)
+           && to->bounds().contains(transition.portal->exit[0], 1.0e-3F)
+           && to->bounds().contains(transition.portal->exit[1], 1.0e-3F);
 }
 
 std::optional<NavTransitionId> MultiDomainStore::addTransition(NavDomainTransition transition) {

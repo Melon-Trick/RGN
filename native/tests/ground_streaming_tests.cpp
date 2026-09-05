@@ -162,6 +162,11 @@ int main() {
                   "cold synchronization must publish independently queryable Ground tiles");
 
     const PathResult path = stream.findPath({1.0F, 1.0F, 0.0F}, {31.0F, 31.0F, 0.0F});
+    const auto offsetRoute = stream.findPath({1.0F, 2.0F, 0.0F}, {31.0F, 2.0F, 0.0F});
+    ok &= require(offsetRoute && offsetRoute.path.length <= 30.01F,
+                  "continuous seams must not force a flat offset route through tile midpoints");
+    // Restore the query used by the debug assertions below.
+    static_cast<void>(stream.findPath({1.0F, 1.0F, 0.0F}, {31.0F, 31.0F, 0.0F}));
     if (!path)
         std::cerr << "stream path status=" << static_cast<int>(path.status)
                   << " message=" << path.message << '\n';

@@ -3,6 +3,7 @@
 #include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
 #include <beyond_the_stars/navigation/providers/multi_domain/multi_domain_path_assembler.h>
+#include <beyond_the_stars/navigation/providers/multi_domain/multi_domain_portal_refinement.h>
 #include <beyond_the_stars/navigation/providers/multi_domain/multi_domain_route_search.h>
 #include <beyond_the_stars/navigation/providers/multi_domain/multi_domain_store.h>
 #include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
@@ -42,7 +43,10 @@ bool NavigationTransitionConstraint::valid() const noexcept {
 
 bool NavDomainTransition::valid() const noexcept {
     return fromProvider != 0 && toProvider != 0 && entry.finite() && exit.finite()
-           && std::isfinite(traversalCost) && traversalCost >= 0.0F && constraint.valid();
+           && std::isfinite(traversalCost) && traversalCost >= 0.0F && constraint.valid()
+           && (!portal
+               || (portal->valid() && !action.valid() && traversalCost == 0.0F
+                   && constraint.motion == NavigationTransitionMotion::unconstrained));
 }
 
 struct MultiDomainPlanner::Implementation {
@@ -316,10 +320,10 @@ MultiDomainPathResult MultiDomainPlanner::findPath(Vec3 start,
         return result;
     }
     const auto graph = implementation_->store.snapshot();
-    return multi_domain_detail::MultiDomainPathAssembler::assemble(
-        *graph,
-        multi_domain_detail::MultiDomainRouteSearch::find(
-            *graph, start, goal, queryOptions, settings));
+    auto search = multi_domain_detail::MultiDomainRouteSearch::find(
+        *graph, start, goal, queryOptions, settings);
+    multi_domain_detail::refinePortalRoute(*graph, queryOptions, search);
+    return multi_domain_detail::MultiDomainPathAssembler::assemble(*graph, std::move(search));
 }
 
 } // namespace beyond_the_stars

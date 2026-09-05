@@ -29,10 +29,9 @@ MultiDomainPathResult MultiDomainPathAssembler::assemble(const MultiDomainGraph&
             result.segments.push_back(
                 {orientation.from, sourceProvider->domain(), range.first, range.last});
         }
-        static_cast<void>(
-            detail::PathComposer::appendConnector(combined, {orientation.entry, 0, {}}));
+        static_cast<void>(detail::PathComposer::appendConnector(combined, {step.entry, 0, {}}));
         const std::size_t transitionPoint = detail::PathComposer::appendConnector(
-            combined, {orientation.exit, 0, {}}, orientation.transition.traversalCost);
+            combined, {step.exit, 0, {}}, orientation.transition.traversalCost);
         result.transitions.push_back({orientation.transition.id,
                                       orientation.from,
                                       orientation.to,

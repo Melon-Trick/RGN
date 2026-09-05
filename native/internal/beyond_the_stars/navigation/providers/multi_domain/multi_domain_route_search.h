@@ -11,6 +11,8 @@ namespace beyond_the_stars::multi_domain_detail {
 struct DomainRouteStep {
     std::size_t orientation{};
     Path incomingPath;
+    Vec3 entry{};
+    Vec3 exit{};
 };
 
 struct DomainRoute {

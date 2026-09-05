@@ -5,6 +5,7 @@
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
+#include <beyond_the_stars/navigation/providers/navigation_transition_portal.h>
 
 #include <algorithm>
 #include <cmath>
@@ -34,6 +35,7 @@ struct SeamInterval {
 struct Candidate {
     Vec3 entry{};
     Vec3 exit{};
+    NavigationTransitionPortal portal;
 };
 
 auto coordinateKey(TileCoordinate coordinate) noexcept {
@@ -155,7 +157,19 @@ std::vector<Candidate> candidates(const PreparedTile& first,
                 || !clipHeight(a, b, settings.maximumClimb, epsilon, minimum, maximum))
                 continue;
             const float middle = minimum + (maximum - minimum) * 0.5F;
-            result.push_back({pointAt(a, middle), pointAt(b, middle)});
+            const float leftCoordinate = xSeam ? maximum : minimum;
+            const float rightCoordinate = xSeam ? minimum : maximum;
+            NavigationTransitionPortal portal{
+                {pointAt(a, leftCoordinate), pointAt(a, rightCoordinate)},
+                {pointAt(b, leftCoordinate), pointAt(b, rightCoordinate)}};
+            for (std::size_t side = 0; side < 2; ++side) {
+                const float along = side == 0 ? leftCoordinate : rightCoordinate;
+                portal.entry[side].x = xSeam ? seam : along;
+                portal.entry[side].y = xSeam ? along : seam;
+                portal.exit[side].x = portal.entry[side].x;
+                portal.exit[side].y = portal.entry[side].y;
+            }
+            result.push_back({pointAt(a, middle), pointAt(b, middle), portal});
         }
     }
     std::ranges::sort(result, [](const Candidate& a, const Candidate& b) {
@@ -163,7 +177,7 @@ std::vector<Candidate> candidates(const PreparedTile& first,
                < std::tie(b.entry.x, b.entry.y, b.entry.z, b.exit.x, b.exit.y, b.exit.z);
     });
     const auto duplicates = std::ranges::unique(result, [](const Candidate& a, const Candidate& b) {
-        return a.entry == b.entry && a.exit == b.exit;
+        return a.entry == b.entry && a.exit == b.exit && a.portal == b.portal;
     });
     result.erase(duplicates.begin(), duplicates.end());
     return result;
@@ -233,7 +247,8 @@ rebuildPortalTopology(MultiDomainPlanner& planner,
                 transition.toProvider = second->tile->providerId;
                 transition.entry = entry;
                 transition.exit = exit;
-                transition.traversalCost = distance(entry, exit);
+                // Geometry contributes distance once in the planner; a seam adds no action cost.
+                transition.portal = candidate.portal;
                 transition.bidirectional = true;
                 if (const auto identifier = planner.addTransition(std::move(transition)))
                     created.push_back(*identifier);

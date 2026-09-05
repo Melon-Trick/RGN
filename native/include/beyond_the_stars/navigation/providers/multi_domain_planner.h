@@ -3,10 +3,12 @@
 #include <beyond_the_stars/navigation/foundation/math_constants.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
+#include <beyond_the_stars/navigation/providers/navigation_transition_portal.h>
 
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace beyond_the_stars {
@@ -57,6 +59,10 @@ struct NavDomainTransition {
     bool enabled{true};
     std::uint64_t userData{};
     NavigationTransitionConstraint constraint{};
+
+    /// Optional continuous Ground aperture. Absent for point links and physical actions.
+    /// Derived by native streaming; entry/exit remain its feasible graph-search representatives.
+    std::optional<NavigationTransitionPortal> portal;
 
     [[nodiscard]] bool valid() const noexcept;
 };
