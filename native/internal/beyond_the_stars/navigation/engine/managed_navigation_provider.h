@@ -12,19 +12,40 @@
 
 namespace beyond_the_stars::engine_detail {
 
+class ManagedNavigationProvider;
+
+/// Shared retained-path envelope for one Engine. The lock protects all participating caches.
+/// Nonempty providers are ordered by their latest cache access; pressure evicts the least-recent
+/// provider's oldest entry. Query computation never holds this lock. Not a process-memory limit.
+struct NavigationPathCacheBudget {
+    explicit NavigationPathCacheBudget(std::size_t limitBytes) : maximumBytes(limitBytes) {}
+
+    const std::size_t maximumBytes;
+    std::size_t retainedBytes{};
+    std::size_t retainedEntries{};
+    std::mutex mutex;
+    std::list<const ManagedNavigationProvider*> recentProviders;
+};
+
 /// Engine-owned provider decorator implementing radius-aware LOD admission and bounded caching.
-/// Entry count AND retained payload bytes bound admission. Oversized results remain usable but
-/// are not cached. Each provider-local invalidation advances an epoch: in-flight queries cannot
-/// repopulate the cache afterward. Without a complete search-dependency certificate, a change
-/// anywhere in a provider invalidates all its paths, including newly opened shorter alternatives.
-/// LRU lookup is O(entries), promotion O(1); retained memory is O(byte budget), excluding allocator
-/// metadata, the provider and caller-owned/in-flight query results. Tests: managed-cache.
+/// Per-provider entry count AND Engine-wide retained payload bytes bound admission. Oversized
+/// results remain usable but are not cached. Each provider-local invalidation advances an epoch:
+/// in-flight queries cannot repopulate the cache afterward. Without a complete search-dependency
+/// certificate, a change anywhere in a provider invalidates all its paths, including newly opened
+/// shorter alternatives. Local lookup is O(provider entries), promotion O(1); cross-provider
+/// eviction is O(evicted entries). Retained payload across participating providers is O(byte
+/// budget), excluding allocator metadata, the provider and caller-owned/in-flight query results.
+/// Tests: managed-cache.
 class ManagedNavigationProvider final : public INavigationProvider {
 public:
     ManagedNavigationProvider(std::shared_ptr<const INavigationProvider> provider,
                               NavigationRegionPolicy policy,
                               std::size_t defaultCacheCapacity,
                               std::size_t maximumCacheBytes);
+    ManagedNavigationProvider(std::shared_ptr<const INavigationProvider> provider,
+                              NavigationRegionPolicy policy,
+                              std::size_t defaultCacheCapacity,
+                              std::shared_ptr<NavigationPathCacheBudget> budget);
     ~ManagedNavigationProvider() override;
     ManagedNavigationProvider(const ManagedNavigationProvider&) = delete;
     ManagedNavigationProvider& operator=(const ManagedNavigationProvider&) = delete;
@@ -63,12 +84,16 @@ private:
     [[nodiscard]] bool cacheable(const QueryOptions& options) const noexcept;
     [[nodiscard]] CacheKey key(Vec3 start, Vec3 goal, const QueryOptions& options) const noexcept;
     void applySelectionCost(PathResult& result) const noexcept;
+    // All three helpers require budget_->mutex. A nonempty cache owns one recentProviders node.
+    void touchCache() const noexcept;
+    void evictOldest() const noexcept;
+    void clearCache() const noexcept;
 
     std::shared_ptr<const INavigationProvider> provider_;
     NavigationRegionPolicy policy_;
     std::size_t cacheCapacity_{};
-    std::size_t maximumCacheBytes_{};
-    mutable std::mutex cacheMutex_;
+    std::shared_ptr<NavigationPathCacheBudget> budget_;
+    mutable std::list<const ManagedNavigationProvider*>::iterator budgetPosition_;
     mutable std::list<CacheEntry> cache_;
     mutable std::size_t retainedBytes_{};
     mutable std::uint64_t epoch_{};

@@ -657,7 +657,7 @@ typedef struct BtsNavigationEngineCreateInfo {
     float stationary_obstacle_speed;
     float stationary_obstacle_seconds;
     float temporary_obstacle_padding;
-    /** Retained cache payload bytes per provider; zero disables caching. */
+    /** Retained path-cache payload shared by all Engine regions; zero disables caching. */
     uint64_t maximum_cached_path_bytes;
 } BtsNavigationEngineCreateInfo;
 

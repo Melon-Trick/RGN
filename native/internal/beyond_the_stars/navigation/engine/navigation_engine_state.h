@@ -68,10 +68,14 @@ struct TemporaryObstacleRecord {
 
 struct NavigationEngineState {
     explicit NavigationEngineState(NavigationEngineSettings engineSettings)
-        : settings(std::move(engineSettings)), service(serviceSettingsFrom(settings)),
+        : settings(std::move(engineSettings)),
+          pathCacheBudget(
+              std::make_shared<NavigationPathCacheBudget>(settings.maximumCachedPathBytes)),
+          service(serviceSettingsFrom(settings)),
           scheduler(settings.workerCount, settings.maximumQueuedJobs) {}
 
     NavigationEngineSettings settings;
+    std::shared_ptr<NavigationPathCacheBudget> pathCacheBudget;
     mutable std::mutex operationMutex;
     NavigationService service;
     registry_detail::SlotRegistry<RegionBinding, NavigationRegionHandle> regions;

@@ -9,7 +9,7 @@ import fr.vriege.beyondthestar.internal.NavigationDefaults;
  * @param workerCount shared Engine build/query worker count
  * @param maximumQueuedJobs shared Engine queue capacity
  * @param maximumCachedPaths exact-query cache capacity per provider
- * @param maximumCachedPathBytes retained cache payload bytes per provider; zero disables caching
+ * @param maximumCachedPathBytes retained path-cache payload bytes shared by all Engine regions; zero disables caching
  * @param localRebuildPriority base priority for local world rebuilds
  * @param nearAgentPriorityBoost rebuild priority added beside active agents
  * @param nearAgentDistance distance over which the rebuild boost falls to zero

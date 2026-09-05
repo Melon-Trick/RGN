@@ -16,6 +16,7 @@
 #include <limits>
 #include <memory>
 #include <mutex>
+#include <new>
 #include <optional>
 #include <utility>
 
@@ -36,17 +37,55 @@ std::size_t entryBytes(const PathResult& result, std::size_t fixedBytes) noexcep
 
 } // namespace
 
-ManagedNavigationProvider::~ManagedNavigationProvider() = default;
+ManagedNavigationProvider::~ManagedNavigationProvider() {
+    std::scoped_lock lock(budget_->mutex);
+    clearCache();
+}
 
 ManagedNavigationProvider::ManagedNavigationProvider(
     std::shared_ptr<const INavigationProvider> provider,
     NavigationRegionPolicy policy,
     std::size_t defaultCacheCapacity,
     std::size_t maximumCacheBytes)
+    : ManagedNavigationProvider(std::move(provider),
+                                policy,
+                                defaultCacheCapacity,
+                                std::make_shared<NavigationPathCacheBudget>(maximumCacheBytes)) {}
+
+ManagedNavigationProvider::ManagedNavigationProvider(
+    std::shared_ptr<const INavigationProvider> provider,
+    NavigationRegionPolicy policy,
+    std::size_t defaultCacheCapacity,
+    std::shared_ptr<NavigationPathCacheBudget> budget)
     : provider_(std::move(provider)), policy_(policy),
       cacheCapacity_(policy.maximumCachedPaths == 0 ? defaultCacheCapacity
                                                     : policy.maximumCachedPaths),
-      maximumCacheBytes_(maximumCacheBytes) {}
+      budget_(budget ? std::move(budget) : std::make_shared<NavigationPathCacheBudget>(0)) {}
+
+void ManagedNavigationProvider::touchCache() const noexcept {
+    budget_->recentProviders.splice(
+        budget_->recentProviders.begin(), budget_->recentProviders, budgetPosition_);
+}
+
+void ManagedNavigationProvider::evictOldest() const noexcept {
+    --budget_->retainedEntries;
+    budget_->retainedBytes -= cache_.back().bytes;
+    retainedBytes_ -= cache_.back().bytes;
+    cache_.pop_back();
+    evictions_.fetch_add(1, std::memory_order_relaxed);
+    if (cache_.empty())
+        budget_->recentProviders.erase(budgetPosition_);
+}
+
+void ManagedNavigationProvider::clearCache() const noexcept {
+    if (cache_.empty())
+        return;
+    budget_->retainedBytes -= retainedBytes_;
+    budget_->retainedEntries -= cache_.size();
+    budget_->recentProviders.erase(budgetPosition_);
+    cache_.clear();
+    retainedBytes_ = 0;
+}
 
 NavDomain ManagedNavigationProvider::domain() const noexcept {
     return provider_ ? provider_->domain() : NavDomain{};
@@ -66,7 +105,7 @@ bool ManagedNavigationProvider::compatible(const QueryOptions& options) const no
 }
 
 bool ManagedNavigationProvider::cacheable(const QueryOptions& options) const noexcept {
-    return cacheCapacity_ > 0 && maximumCacheBytes_ > 0 && !options.execution.observer
+    return cacheCapacity_ > 0 && budget_->maximumBytes > 0 && !options.execution.observer
            && !options.policies.heuristicCalculator && !options.policies.traversalCostCalculator
            && !options.policies.queryFilter;
 }
@@ -100,13 +139,14 @@ ManagedNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& o
     const CacheKey requested = key(start, goal, options);
     std::uint64_t queryEpoch{};
     {
-        std::scoped_lock lock(cacheMutex_);
+        std::scoped_lock lock(budget_->mutex);
         queryEpoch = epoch_;
         const auto found = std::find_if(cache_.begin(), cache_.end(), [&](const CacheEntry& entry) {
             return entry.key == requested;
         });
         if (found != cache_.end()) {
             cache_.splice(cache_.begin(), cache_, found);
+            touchCache();
             hits_.fetch_add(1, std::memory_order_relaxed);
             return cache_.front().result;
         }
@@ -118,10 +158,10 @@ ManagedNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& o
         return result;
     // Preflight before copying a potentially very large provider result into the cache.
     constexpr auto fixedBytes = sizeof(CacheEntry) + 2 * sizeof(void*);
-    if (entryBytes(result, fixedBytes) > maximumCacheBytes_)
+    if (entryBytes(result, fixedBytes) > budget_->maximumBytes)
         return result;
-    {
-        std::scoped_lock lock(cacheMutex_);
+    try {
+        std::scoped_lock lock(budget_->mutex);
         if (queryEpoch != epoch_)
             return result;
         // Concurrent misses for the same key share one retained entry; the first wins.
@@ -131,17 +171,31 @@ ManagedNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& o
             return result;
         CacheEntry candidate{requested, result, 0};
         candidate.bytes = entryBytes(candidate.result, fixedBytes);
-        if (candidate.bytes > maximumCacheBytes_)
+        if (candidate.bytes > budget_->maximumBytes)
             return result;
-        while (!cache_.empty()
-               && (cache_.size() >= cacheCapacity_
-                   || retainedBytes_ > maximumCacheBytes_ - candidate.bytes)) {
-            retainedBytes_ -= cache_.back().bytes;
-            cache_.pop_back();
-            evictions_.fetch_add(1, std::memory_order_relaxed);
-        }
+        while (cache_.size() >= cacheCapacity_)
+            evictOldest();
+        while (budget_->retainedBytes > budget_->maximumBytes - candidate.bytes)
+            budget_->recentProviders.back()->evictOldest();
+        const bool wasEmpty = cache_.empty();
         cache_.push_front(std::move(candidate));
+        if (wasEmpty) {
+            try {
+                budget_->recentProviders.push_front(this);
+            } catch (...) {
+                cache_.pop_front();
+                throw;
+            }
+            budgetPosition_ = budget_->recentProviders.begin();
+        } else {
+            touchCache();
+        }
         retainedBytes_ += cache_.front().bytes;
+        budget_->retainedBytes += cache_.front().bytes;
+        ++budget_->retainedEntries;
+    } catch (const std::bad_alloc&) {
+        // Cache admission is optional: a valid provider result still reaches the caller.
+        return result;
     }
     return result;
 }
@@ -163,16 +217,15 @@ ManagedNavigationProvider::estimatePath(Vec3 start, Vec3 goal, const QueryOption
 void ManagedNavigationProvider::invalidate(Aabb changedBounds) const {
     if (!changedBounds.valid() || !bounds().intersects(changedBounds))
         return;
-    std::scoped_lock lock(cacheMutex_);
+    std::scoped_lock lock(budget_->mutex);
     const auto previous = cache_.size();
     ++epoch_;
-    cache_.clear();
-    retainedBytes_ = 0;
+    clearCache();
     invalidations_.fetch_add(previous, std::memory_order_relaxed);
 }
 
 NavigationEngineCacheStats ManagedNavigationProvider::cacheStats() const noexcept {
-    std::scoped_lock lock(cacheMutex_);
+    std::scoped_lock lock(budget_->mutex);
     return {cache_.size(),
             hits_.load(std::memory_order_relaxed),
             misses_.load(std::memory_order_relaxed),

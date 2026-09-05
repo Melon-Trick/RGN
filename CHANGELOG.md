@@ -6,6 +6,14 @@ independently as documented in `docs/api_stability.md`.
 
 ## 0.2.0 - Unreleased
 
+### Changed
+
+- `NavigationEngineSettings.maximumCachedPathBytes` (and its C/Java equivalent) now bounds the
+  retained path-cache payload of the whole Engine, not each region independently. The default
+  remains 8 MiB. Pressure evicts the oldest entry from the least-recently-used region; oversized
+  results are still returned without caching. This is not a limit on navmesh, build scratch or
+  caller-owned plans, and does not bound process RSS. The ABI layout is unchanged.
+
 ### Added
 
 - A shared `BeyondTheStars::CAPI` library with an explicit, versioned export

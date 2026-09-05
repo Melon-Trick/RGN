@@ -578,8 +578,8 @@ dont le milieu seul ne détectait pas les excursions. Ses six paramètres vienne
 partagé C++/C/Java. Validation : 44/44 tests natifs, suite Java contre ABI native, lint ciblé
 et Valgrind sur trajectory-shape (0 erreur, 226 allocations/libérations). Ces tests ne prouvent
 pas encore, à ce stade historique, la qualité des courbes sur les corridors Ground réels.
-Le cache exact Engine a désormais deux limites simultanées : nombre d'entrées et payload
-retenu en octets (`runtime.engine.maximumCachedPathBytes`, 8 Mio par provider par défaut,
+Le premier lot du cache exact Engine introduisait deux limites simultanées : nombre d'entrées et payload
+retenu en octets (`runtime.engine.maximumCachedPathBytes`, initialement 8 Mio par provider,
 zéro = désactivé). Ce n'est pas un plafond global RSS : l'allocateur, les snapshots providers
 et les résultats appartenant aux appelants sont exclus. Les buffers de `Path` sont comptés
 par capacité, pas seulement par taille ; un résultat trop gros reste retourné mais non conservé.
@@ -593,7 +593,8 @@ exposés en C++/ABI 1.16/Java. Validation : 45/45 tests natifs, suite Java contr
 (0 erreur, 640 allocations/libérations). Les benchmarks Engine et trajectoire réussissent
 leurs oracles fonctionnels ; aucune comparaison temporelle avant/après n'a été effectuée pour
 ce lot, donc aucun gain de vitesse annoncé. Le plafond global de mémoire des snapshots,
-jobs en vol et caches de tous les providers reste à construire.
+jobs en vol et caches de tous les providers restait à construire. Le partage du plafond de cache
+entre régions est traité dans le lot du 6 septembre ci-dessous ; les autres enveloppes restent ouvertes.
 
 Le résultat C++ de chaque requête Ground matérialisée conserve désormais sa topologie propre
 (`NavigationCorridorSnapshot`, `Path::topology`) : polygones dans l'ordre du corridor, frontières,
@@ -1087,6 +1088,51 @@ Clang vérifie les unités déplacées et les variantes avec/sans Ground ; les t
 suppression locale documentée pour la copie C standard, dont les tailles source/destination sont
 contrôlées. Cette validation ciblée ne constitue ni un audit Clang de tout le dépôt ni une preuve
 de gain de performances.
+
+### Plafond de cache partagé — 6 septembre 2026
+
+Le réglage existant `runtime.engine.maximumCachedPathBytes` borne maintenant la somme des payloads
+de chemins retenus par toutes les régions d'un même Engine. Sa valeur par défaut reste 8 Mio ;
+zéro désactive la rétention. Le nombre maximal d'entrées reste régional. Cette modification de
+sémantique est répercutée dans le schéma, C++, C et Java sans changer la disposition de l'ABI.
+
+Hypothèse adoptée : le streaming ne doit pas multiplier implicitement le plafond de cache par le
+nombre de régions. Un compteur partagé et une liste des providers non vides sont protégés par le
+même verrou que les caches. Chaque accès promeut son provider ; sous pression, on retire l'entrée
+la plus ancienne du provider le moins récemment utilisé. Il s'agit d'un LRU par groupe, **pas**
+d'un LRU global exact des entrées. Recherche O(entrées locales), promotion O(1), éviction O(entrées
+retirées). Le calcul du chemin reste hors verrou ; les copies de résultats sont encore sous verrou.
+Une région invalidée ou détruite restitue sa charge. Deux Engines ont des enveloppes indépendantes.
+L'échec d'allocation d'une admission facultative ne supprime pas le résultat déjà calculé.
+
+Invariant : somme des charges retenues <= plafond, y compris lors d'admissions concurrentes.
+Les capacités des buffers et les snapshots de corridor sont comptés conservativement ; le partage
+de certains snapshots peut donc être surcompté. **Ce n'est toujours pas un budget mémoire global** :
+navmeshes/providers, métadonnées de l'allocateur, copie temporaire d'admission, jobs et plans appartenant
+aux appelants ne sont pas inclus. Les résultats évincés restent disponibles chez leurs propriétaires.
+
+Mesure reproductible dans `managed-cache` : 16 providers, un chemin identique demandé à chacun,
+plafond de deux entrées équivalentes. Anciennes enveloppes indépendantes : **17 152 octets** ;
+enveloppe partagée : **2 144 octets**, soit **−87,5 % de payload retenu sur cette scène synthétique**.
+Les chemins vérifiés ne changent pas. Ce n'est ni une réduction de RSS mesurée ni un gain de vitesse :
+la contrepartie est davantage de misses sur les régions évincées et un verrou de cache commun.
+
+Validation : 53/53 tests natifs, 30 passages consécutifs du test concurrent, tests de suppression
+de régions et d'isolation entre Engines, suites Java 25 Linux et Windows/MSVC contre l'ABI réelle
+avec 16 régions Volume. Les deux tests d'intégration Minecraft passent contre la DLL reconstruite ;
+ils simulent les observations du joueur et ne certifient pas la fluidité en jeu.
+Memcheck ne relève aucune erreur ni fuite sur le cache et sur le cycle de vie Engine. Clang 22
+passe sur les quatre unités modifiées contrôlées. Helgrind reste **non vert** : ses cinq contextes
+signalés concernent les accès internes de `std::barrier` dans le harnais ; ce résultat n'est pas
+présenté comme une certification d'absence de races. Aucune suppression ajoutée au kernel.
+
+Preuves locales : `build/shared-cache-tests-final.log`, `build/shared-cache-repeat.log`,
+`build/shared-cache-memcheck.log`, `build/shared-cache-engine-memcheck.log`,
+`build/shared-cache-helgrind.log`, `build/shared-cache-lint.log`, `build/shared-cache-java.log`,
+`build/shared-cache-java-windows.log`, `build/shared-cache-windows.log` et
+`build/shared-cache-minecraft.log`.
+Le générateur de configuration conserve également les fichiers et dates inchangés : une correction
+de description ne doit plus déclencher une reconstruction de tous les consommateurs des constantes.
 
 ### Séquence produit
 

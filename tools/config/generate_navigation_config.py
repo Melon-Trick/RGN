@@ -224,6 +224,8 @@ def main() -> int:
                 stale.append(path.relative_to(ROOT))
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
+        if path.exists() and path.read_text(encoding="utf-8") == rendered:
+            continue
         path.write_text(rendered, encoding="utf-8", newline="\n")
     if stale:
         print("Generated configuration outputs are stale:")

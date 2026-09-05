@@ -9,13 +9,16 @@
 
 #include <atomic>
 #include <barrier>
+#include <cstddef>
 #include <cstdlib>
 #include <functional>
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <mutex>
 #include <thread>
 #include <utility>
+#include <vector>
 
 namespace {
 using namespace beyond_the_stars;
@@ -55,6 +58,92 @@ public:
     mutable std::atomic_size_t calls;
     std::function<void()> onQuery;
 };
+
+bool sharedBudgets(std::size_t entryBytes) {
+    bool ok = true;
+    constexpr std::size_t regionCount = 16;
+    const Vec3 start{0, 0, 0};
+    const Vec3 goal{5, 0, 0};
+    auto provider = std::make_shared<CountingProvider>();
+    auto budget = std::make_shared<engine_detail::NavigationPathCacheBudget>(entryBytes * 2);
+    std::vector<std::unique_ptr<ManagedNavigationProvider>> independent;
+    std::vector<std::unique_ptr<ManagedNavigationProvider>> shared;
+    std::size_t independentBytes = 0;
+    for (std::size_t index = 0; index < regionCount; ++index) {
+        independent.push_back(std::make_unique<ManagedNavigationProvider>(
+            provider, NavigationRegionPolicy{}, 10, entryBytes * 2));
+        shared.push_back(std::make_unique<ManagedNavigationProvider>(
+            provider, NavigationRegionPolicy{}, 10, budget));
+        const auto before = independent.back()->findPath(start, goal);
+        const auto after = shared.back()->findPath(start, goal);
+        independentBytes += independent.back()->cacheStats().retainedBytes;
+        ok &= require(before && after && before.path.length == after.path.length
+                          && before.path.cost == after.path.cost
+                          && after.path.points.size() == before.path.points.size()
+                          && after.path.points.back().position == goal
+                          && budget->retainedBytes <= budget->maximumBytes,
+                      "a shared cache ceiling must not change or reject computed paths");
+    }
+    ok &= require(independentBytes == regionCount * entryBytes
+                      && budget->retainedBytes == 2 * entryBytes && budget->retainedEntries == 2,
+                  "region count must not multiply the Engine retained-path envelope");
+    std::cout << "cache_regions=" << regionCount
+              << " independent_retained_bytes=" << independentBytes
+              << " shared_retained_bytes=" << budget->retainedBytes << '\n';
+    shared.clear();
+    ok &= require(budget->retainedBytes == 0 && budget->retainedEntries == 0
+                      && budget->recentProviders.empty(),
+                  "destroyed caches must release shared accounting");
+
+    auto first =
+        std::make_unique<ManagedNavigationProvider>(provider, NavigationRegionPolicy{}, 10, budget);
+    ManagedNavigationProvider second(provider, {}, 10, budget);
+    ManagedNavigationProvider third(provider, {}, 10, budget);
+    static_cast<void>(first->findPath(start, goal));
+    static_cast<void>(second.findPath(start, goal));
+    static_cast<void>(first->findPath(start, goal));
+    static_cast<void>(third.findPath(start, goal));
+    ok &= require(first->cacheStats().entries == 1 && second.cacheStats().entries == 0
+                      && second.cacheStats().evictions == 1 && third.cacheStats().entries == 1,
+                  "global pressure must evict the oldest entry of the least-recent provider");
+    third.invalidate({{20, 20, 0}, {21, 21, 1}});
+    ok &= require(budget->retainedBytes == entryBytes && first->cacheStats().entries == 1,
+                  "regional invalidation must release only its own shared charge");
+    first.reset();
+    ok &= require(budget->retainedBytes == 0 && budget->recentProviders.empty(),
+                  "removing the final owner must leave no dangling eviction node");
+
+    std::barrier startQueries(static_cast<std::ptrdiff_t>(regionCount + 1));
+    std::atomic_bool validResults{true};
+    std::vector<std::thread> workers;
+    workers.reserve(regionCount);
+    for (std::size_t index = 0; index < regionCount; ++index)
+        shared.push_back(std::make_unique<ManagedNavigationProvider>(
+            provider, NavigationRegionPolicy{}, 10, budget));
+    for (std::size_t index = 0; index < regionCount; ++index) {
+        workers.emplace_back([&, index] {
+            startQueries.arrive_and_wait();
+            for (int query = 1; query <= 50; ++query) {
+                const Vec3 target{static_cast<float>(query), 0, 0};
+                const auto result = shared[index]->findPath(start, target);
+                if (!result || result.path.points.back().position != target)
+                    validResults = false;
+                std::scoped_lock lock(budget->mutex);
+                if (budget->retainedBytes > budget->maximumBytes || budget->retainedEntries > 2)
+                    validResults = false;
+            }
+        });
+    }
+    startQueries.arrive_and_wait();
+    for (auto& worker : workers)
+        worker.join();
+    ok &= require(validResults,
+                  "parallel regional admissions must preserve the shared ceiling and results");
+    shared.clear();
+    ok &= require(budget->retainedBytes == 0 && budget->retainedEntries == 0,
+                  "parallel evictions must balance every retained entry on destruction");
+    return ok;
+}
 } // namespace
 
 int main() {
@@ -66,6 +155,7 @@ int main() {
     ManagedNavigationProvider cache(provider, {}, 2, 1'000'000);
     const auto cold = cache.findPath(start, goal);
     const auto bytes = cache.cacheStats().retainedBytes;
+    ok &= sharedBudgets(bytes);
     const auto& path = cold.path;
     const auto dynamicBytes =
         path.points.capacity() * sizeof(PathPoint)

@@ -232,18 +232,21 @@ NavigationEngineCacheStats NavigationEngine::cacheStats() const noexcept {
     NavigationEngineCacheStats result;
     if (!implementation_)
         return result;
+    std::scoped_lock operationLock(implementation_->operationMutex);
     for (const NavigationRegionHandle handle : implementation_->liveRegions) {
         const auto binding = implementation_->regions.resolve(handle);
         if (!binding || !binding->managed)
             continue;
         const auto child = binding->managed->cacheStats();
-        result.entries += child.entries;
         result.hits += child.hits;
         result.misses += child.misses;
         result.evictions += child.evictions;
         result.invalidations += child.invalidations;
-        result.retainedBytes += child.retainedBytes;
     }
+    // Separately sampled regional payloads could double-count a concurrent eviction/admission.
+    std::scoped_lock budgetLock(implementation_->pathCacheBudget->mutex);
+    result.entries = implementation_->pathCacheBudget->retainedEntries;
+    result.retainedBytes = implementation_->pathCacheBudget->retainedBytes;
     return result;
 }
 

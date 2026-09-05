@@ -151,11 +151,58 @@ bool driveToGoal(beyond_the_stars::NavigationEngine& engine,
     return false;
 }
 
+bool engineCacheCeiling() {
+    using namespace beyond_the_stars;
+    NavigationEngine calibration;
+    const auto region =
+        calibration.registerProvider(std::make_shared<BoxProvider>(Aabb{{0, -2, -2}, {4, 2, 2}}));
+    const auto probe = calibration.createAgent();
+    if (!region || !probe || !calibration.navigate(*probe, {1, 0, 0}, {3, 0, 0}))
+        return require(false, "cache calibration must produce a valid Engine route");
+    const auto entryBytes = calibration.cacheStats().retainedBytes;
+    if (!require(entryBytes > 0, "Engine calibration must actually cache a path"))
+        return false;
+    NavigationEngineSettings settings;
+    settings.maximumCachedPathBytes = entryBytes * 2;
+    NavigationEngine bounded(settings);
+    const auto agent = bounded.createAgent();
+    if (!agent)
+        return false;
+    bool ok = true;
+    std::vector<NavigationRegionHandle> regions;
+    regions.reserve(16);
+    for (int index = 0; index < 16; ++index) {
+        const float offset = static_cast<float>(index) * 10.0F;
+        const auto added = bounded.registerProvider(
+            std::make_shared<BoxProvider>(Aabb{{offset, -2, -2}, {offset + 4, 2, 2}}));
+        if (added)
+            regions.push_back(added.region);
+        const auto route = bounded.navigate(*agent, {offset + 1, 0, 0}, {offset + 3, 0, 0});
+        const auto stats = bounded.cacheStats();
+        ok &= require(
+            added && route && stats.retainedBytes > 0
+                && stats.retainedBytes <= settings.maximumCachedPathBytes && stats.entries <= 2,
+            "Engine-created regions must share one ceiling and still return valid routes");
+    }
+    ok &= require(bounded.cacheStats().evictions > 0,
+                  "Engine pressure must reclaim other regions instead of disabling caching");
+    ok &= require(calibration.cacheStats().retainedBytes == entryBytes
+                      && calibration.cacheStats().evictions == 0,
+                  "separate Engines must not share cache pressure");
+    for (const auto handle : regions)
+        ok &= require(bounded.removeRegion(handle), "cached regions must remain removable");
+    ok &= require(bounded.cacheStats().retainedBytes == 0 && bounded.cacheStats().entries == 0,
+                  "removing all regions must release the Engine cache payload");
+    return ok;
+}
+
 } // namespace
 
 int main() {
     using namespace beyond_the_stars;
     bool ok = true;
+
+    ok &= engineCacheCeiling();
 
     NavigationEngine engine;
     const NavigationRegionResult left = engine.registerProvider(

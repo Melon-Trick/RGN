@@ -121,7 +121,8 @@ struct NavigationEngineSettings {
     std::size_t maximumQueuedJobs{
         configuration::defaults::runtime::scheduler::maximumQueuedQueries};
     std::size_t maximumCachedPaths{configuration::defaults::runtime::engine::maximumCachedPaths};
-    /// Retained payload per provider, not process RSS; zero disables caching.
+    /// Retained path-cache payload shared by all Engine regions, not process RSS; zero disables
+    /// caching.
     std::size_t maximumCachedPathBytes{
         configuration::defaults::runtime::engine::maximumCachedPathBytes};
     int localRebuildPriority{configuration::defaults::runtime::engine::localRebuildPriority};

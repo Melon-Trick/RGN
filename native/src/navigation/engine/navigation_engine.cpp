@@ -170,7 +170,7 @@ NavigationEngine::registerProvider(std::shared_ptr<const INavigationProvider> pr
         provider,
         policy,
         implementation_->settings.maximumCachedPaths,
-        implementation_->settings.maximumCachedPathBytes);
+        implementation_->pathCacheBudget);
     const NavDomain domain = provider->domain();
     const Aabb bounds = provider->bounds();
     std::scoped_lock operationLock(implementation_->operationMutex);
@@ -384,7 +384,7 @@ NavigationRegionResult NavigationEngine::replaceGround(NavigationRegionHandle re
         replacement,
         binding->managed ? binding->managed->policy() : NavigationRegionPolicy{},
         implementation_->settings.maximumCachedPaths,
-        implementation_->settings.maximumCachedPathBytes);
+        implementation_->pathCacheBudget);
     {
         std::scoped_lock operationLock(implementation_->operationMutex);
         if (!implementation_->service.replaceProvider(binding->provider, managed))
