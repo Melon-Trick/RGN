@@ -56,7 +56,7 @@ struct NavigationService::Implementation {
 
     explicit Implementation(NavigationServiceSettings selected,
                             std::shared_ptr<RetainedMemoryBudget> budget)
-        : settings(std::move(selected)), planner(settings.automaticTransitions),
+        : settings(std::move(selected)), planner(settings.automaticTransitions, budget),
           diagnostics(settings.maximumDiagnosticRecords), retainedBudget(std::move(budget)) {}
 
     [[nodiscard]] Agent* resolve(NavigationAgentHandle handle) {

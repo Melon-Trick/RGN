@@ -22,7 +22,7 @@ MultiDomainPathResult MultiDomainPathAssembler::assemble(const MultiDomainGraph&
     Path combined;
     for (DomainRouteStep& step : search.route.steps) {
         const OrientedTransition& orientation = graph.orientations()[step.orientation];
-        const auto sourceProvider = graph.provider(orientation.from);
+        const auto& sourceProvider = graph.provider(orientation.from);
         const detail::AppendedPathRange range =
             detail::PathComposer::appendSegment(combined, step.incomingPath);
         if (range) {
@@ -43,7 +43,7 @@ MultiDomainPathResult MultiDomainPathAssembler::assemble(const MultiDomainGraph&
         result.transitions.back().transitionRevision = orientation.revision;
     }
 
-    const auto goalProvider = graph.provider(search.route.goalProvider);
+    const auto& goalProvider = graph.provider(search.route.goalProvider);
     const detail::AppendedPathRange range =
         detail::PathComposer::appendSegment(combined, search.route.goalPath);
     if (range) {

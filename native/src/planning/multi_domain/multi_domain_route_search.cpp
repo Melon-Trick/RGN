@@ -1,4 +1,7 @@
+#include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
+#include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_graph.h>
@@ -11,11 +14,11 @@
 #include <cmath>
 #include <cstddef>
 #include <limits>
+#include <memory>
 #include <optional>
 #include <queue>
 #include <string>
 #include <utility>
-#include <vector>
 
 namespace beyond_the_stars::multi_domain_detail {
 namespace {
@@ -64,7 +67,8 @@ DomainRouteSearchResult interruptionResult(PathStatus status, std::size_t expans
             status == PathStatus::cancelled ? "multi-domain query cancelled"
                                             : "multi-domain query deadline exceeded",
             {},
-            expansions};
+            expansions,
+            {}};
 }
 
 bool usable(const PathEstimate& result) {
@@ -87,55 +91,62 @@ bool reachesRequestedEndpoint(const PathResult& result) {
 
 } // namespace
 
-DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& graph,
-                                                     Vec3 start,
-                                                     Vec3 goal,
-                                                     const QueryOptions& queryOptions,
-                                                     const MultiDomainSettings& settings) {
+DomainRouteSearchResult
+MultiDomainRouteSearch::find(const MultiDomainGraph& graph,
+                             Vec3 start,
+                             Vec3 goal,
+                             const QueryOptions& queryOptions,
+                             const MultiDomainSettings& settings,
+                             foundation_detail::BudgetMemoryResource* memory) {
     if (!start.finite() || !goal.finite() || !queryOptions.valid() || !settings.valid())
-        return {PathStatus::invalidRequest, "invalid multi-domain query", {}, 0};
+        return {PathStatus::invalidRequest, "invalid multi-domain query", {}, 0, {}};
     if (const auto status = interrupted(queryOptions))
         return interruptionResult(*status, 0);
     if (graph.providers().empty())
-        return {PathStatus::invalidRequest, "multi-domain planner has no providers", {}, 0};
+        return {PathStatus::invalidRequest, "multi-domain planner has no providers", {}, 0, {}};
     if (graph.transitions().size() > settings.maximumTransitions)
-        return {PathStatus::budgetExceeded, "multi-domain transition budget exceeded", {}, 0};
+        return {PathStatus::budgetExceeded, "multi-domain transition budget exceeded", {}, 0, {}};
 
-    const auto providerAllowed = [&](NavProviderId id) {
-        const auto provider = graph.provider(id);
+    // The immutable graph is pinned by findPath for the whole query. Borrow its ownership entries
+    // instead of incrementing/decrementing shared owners for every orientation and search state.
+    const auto providerAllowed = [&](const std::shared_ptr<const INavigationProvider>& provider) {
         return provider && provider->valid() && settings.allowedDomains.allows(provider->domain());
     };
 
-    std::vector<SearchNode> nodes;
+    foundation_detail::BudgetVector<SearchNode> nodes{memory};
     nodes.reserve(graph.providers().size() + graph.orientations().size());
     for (const ProviderEntry& entry : graph.providers()) {
-        if (providerAllowed(entry.id) && entry.provider->bounds().contains(start))
+        if (providerAllowed(entry.provider) && entry.provider->bounds().contains(start))
             nodes.push_back({entry.id, start, invalidIndex});
     }
     const std::size_t seedCount = nodes.size();
     if (seedCount == 0)
-        return {PathStatus::invalidRequest, "start is outside every navigation provider", {}, 0};
+        return {
+            PathStatus::invalidRequest, "start is outside every navigation provider", {}, 0, {}};
 
-    std::vector<std::size_t> orientationNodes(graph.orientations().size(), invalidIndex);
+    foundation_detail::BudgetVector<std::size_t> orientationNodes(
+        graph.orientations().size(), invalidIndex, memory);
     for (std::size_t index = 0; index < graph.orientations().size(); ++index) {
         const OrientedTransition& orientation = graph.orientations()[index];
         if ((orientation.transition.action.valid()
              && !settings.actions.allows(orientation.transition.action))
-            || !providerAllowed(orientation.from) || !providerAllowed(orientation.to))
+            || !providerAllowed(graph.provider(orientation.from))
+            || !providerAllowed(graph.provider(orientation.to)))
             continue;
         orientationNodes[index] = nodes.size();
         nodes.push_back({orientation.to, orientation.exit, index});
     }
 
-    std::vector<SearchRecord> records(nodes.size());
-    std::priority_queue<QueueEntry, std::vector<QueueEntry>, QueueGreater> pending;
+    foundation_detail::BudgetVector<SearchRecord> records(nodes.size(), memory);
+    std::priority_queue<QueueEntry, foundation_detail::BudgetVector<QueueEntry>, QueueGreater>
+        pending{QueueGreater{}, foundation_detail::BudgetVector<QueueEntry>{memory}};
     for (std::size_t index = 0; index < seedCount; ++index) {
         records[index].cost = 0.0F;
         pending.push({distance(nodes[index].position, goal), 0.0F, index});
     }
 
     std::size_t expansions{};
-    ProviderQueryReadSet readSet;
+    ProviderQueryReadSet readSet{memory};
     float bestGoalCost = std::numeric_limits<float>::infinity();
     std::size_t bestGoalNode = invalidIndex;
     std::optional<Path> bestGoalPath;
@@ -191,7 +202,7 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
         ++expansions;
 
         const SearchNode& currentNode = nodes[current.node];
-        const auto currentProvider = graph.provider(currentNode.provider);
+        const auto& currentProvider = graph.provider(currentNode.provider);
         if (!currentProvider || !currentProvider->valid())
             continue;
 
@@ -267,12 +278,12 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
     // graph search so ordinary complete routes pay no extra provider queries.
     if (bestGoalNode == invalidIndex && bestPartialNode == invalidIndex
         && queryOptions.search.allowPartial) {
-        std::vector<std::pair<float, std::size_t>> frontierCandidates;
+        foundation_detail::BudgetVector<std::pair<float, std::size_t>> frontierCandidates{memory};
         frontierCandidates.reserve(records.size());
         for (std::size_t node = 0; node < records.size(); ++node) {
             if (!records[node].closed)
                 continue;
-            const auto provider = graph.provider(nodes[node].provider);
+            const auto& provider = graph.provider(nodes[node].provider);
             if (!provider || !provider->valid())
                 continue;
             const Vec3 localGoal = provider->bounds().closestPoint(goal);
@@ -281,7 +292,7 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
         std::ranges::sort(frontierCandidates);
         for (const auto& [remaining, node] : frontierCandidates) {
             static_cast<void>(remaining);
-            const auto provider = graph.provider(nodes[node].provider);
+            const auto& provider = graph.provider(nodes[node].provider);
             const Vec3 localGoal = provider->bounds().closestPoint(goal);
             PathEstimate frontier = readSet.estimate(
                 nodes[node].provider, provider, nodes[node].position, localGoal, queryOptions);
@@ -315,13 +326,14 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
                 : hasProviderFailure ? providerFailureMessage
                                      : "no connected domain route",
                 {},
-                expansions};
+                expansions,
+                {}};
     }
 
-    DomainRoute route;
+    DomainRoute route{memory};
     route.goalProvider = nodes[bestGoalNode].provider;
     route.goalRequest = bestGoalRequest;
-    const auto goalProvider = graph.provider(route.goalProvider);
+    const auto& goalProvider = graph.provider(route.goalProvider);
     if (bestGoalPath) {
         route.goalPath = std::move(*bestGoalPath);
     } else {
@@ -339,11 +351,12 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
                         ? "selected goal path could not be materialized"
                         : std::move(materializedGoal.message),
                     {},
-                    expansions};
+                    expansions,
+                    {}};
         route.goalPath = std::move(materializedGoal.path);
     }
 
-    std::vector<std::size_t> selectedNodes;
+    foundation_detail::BudgetVector<std::size_t> selectedNodes{memory};
     for (std::size_t node = bestGoalNode; records[node].parent != invalidIndex;
          node = records[node].parent)
         selectedNodes.push_back(node);
@@ -354,7 +367,7 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
         std::optional<Path>& cachedPath = records[node].incomingPath;
         if (!cachedPath) {
             const OrientedTransition& orientation = graph.orientations()[nodes[node].orientation];
-            const auto sourceProvider = graph.provider(nodes[parent].provider);
+            const auto& sourceProvider = graph.provider(nodes[parent].provider);
             PathResult materializedSegment = readSet.find(nodes[parent].provider,
                                                           sourceProvider,
                                                           nodes[parent].position,
@@ -366,7 +379,8 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
                             ? "selected provider segment could not be materialized"
                             : std::move(materializedSegment.message),
                         {},
-                        expansions};
+                        expansions,
+                        {}};
             cachedPath = std::move(materializedSegment.path);
         }
         const auto& orientation = graph.orientations()[nodes[node].orientation];

@@ -2060,6 +2060,51 @@ Valgrind rapporte zéro erreur et zéro octet restant, pour 3 403 allocations/li
 de sauts sont des tests de lifecycle, pas une validation de la physique Minecraft. Logs :
 `build/transition-revision-*`. Aucun gain de latence ou plafond mémoire global n'est revendiqué.
 
+## Admission du scratch multi-domaine — `query-scratch`
+
+Le planner utilise les conteneurs standard avec `BudgetAllocator` pour ses nœuds, records, file de
+priorité, read-set de providers, étapes et buffers de raffinement des portails. Cet allocateur typé
+délègue à `BudgetMemoryResource`, compatible `std::pmr`, qui réserve chaque allocation avant de la
+transmettre. Sans budget, il utilise directement `std::allocator`. Les reallocations comptent
+l'ancien et le nouveau buffer tant qu'ils coexistent : pour les allocations suivies,
+`Mledger = Mretained + somme(capacités scratch vivantes) <= maximumRetainedBytes`.
+Pas de table d'allocations supplémentaire : chaque ressource possède une réservation agrégée,
+à usage exclusif d'une requête ; plusieurs requêtes partagent le ledger atomique. La destruction
+des buffers ou une exception rend leur charge. Le résultat public ne garde aucun pointeur PMR.
+
+L'Engine transmet son budget existant au planner. Un refus produit `budgetExceeded`, pas une route
+partiellement assemblée. La réclamation des caches optionnels est permise hors de leurs verrous,
+avec une tentative bornée ; aucun verrou du ledger n'entoure un callback. Le planner autonome peut
+recevoir ce même budget, ou rester sans admission explicite. Ni second moteur Java, ni nouveau layout C.
+
+La couverture reste partielle : les `Path` imbriqués, l'assemblage/fitting, les allocations internes
+aux providers, le graphe et ses checkpoints ne sont pas convertis ici. Les frais de l'allocateur ne
+sont pas comptés. Il ne faut donc pas interpréter cette inégalité comme un plafond de RSS.
+Le benchmark multi-domaine conserve son scénario et sa sortie par défaut ; `--budgeted` mesure le
+même travail avec admission et vérifie le retour du ledger à zéro après les requêtes. La recherche
+emprunte les entrées des providers au snapshot immutable conservé par `findPath`, sans recopier leur
+ownership dans chaque contrôle d'orientation ; les appels de validité/domaine restent effectués.
+
+Validation : la régression avant correctif invoque le provider alors que le budget est entièrement
+occupé ; elle passe après admission du scratch. Les tests couvrent croissance/chevauchement,
+alignement, overflow, panne de l'allocateur amont, réclamation optionnelle, huit jobs concurrents,
+exceptions de providers et relance. Les cinq variantes de portails tournent avec et sans budget,
+y compris timeout pendant raffinement. Les 64 tests complets et 54 minimaux passent, ainsi que
+MSVC, Java Linux/Windows, les six intégrations natives Minecraft et les deux consommateurs SDK.
+Clang-tidy passe sur les dix unités concernées ; le test mémoire passe 100 fois. Valgrind :
+155 allocations/libérations, zéro octet restant et zéro erreur. Logs : `build/query-scratch-*`.
+
+Mesure finale : baseline isolée `034d52a8`, GCC 13 Release `-O3 -DNDEBUG`, Ground/avoidance
+désactivés, 15 triplets en ordre tournant épinglés au CPU 0, 50 requêtes par exécution sur
+896 providers et 895 transitions. Médianes des moyennes par lot : baseline 180,028 µs,
+nouveau planner sans budget 175,385 µs, avec budget 179,483 µs. Les 45 exécutions conservent
+50 succès, 128 expansions moyennes et checksum 38250 ; le ledger budgété revient à zéro.
+Logs : `build/query-scratch-accepted-{old,default,budgeted}.log`. Les écarts finaux (+2,6 %
+de réduction de latence sans budget, +0,3 % avec budget) sont modestes et sensibles au bruit ;
+ils ne prouvent pas un gain général. Une série antérieure avec l'allocateur typé donnait
+184,430/167,946/173,970 µs. Le premier prototype à conteneurs PMR, plus lent, a été rejeté.
+Ce microbenchmark ne mesure ni p95, ni capture/build de terrain, ni parité avec Mercuna.
+
 ## Corpus de référence
 
 Ce corpus privilégie les documentations des produits et les publications originales. Une technique

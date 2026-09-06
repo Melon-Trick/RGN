@@ -1,3 +1,4 @@
+#include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
@@ -11,8 +12,8 @@
 #include <cmath>
 #include <cstddef>
 #include <optional>
+#include <span>
 #include <utility>
-#include <vector>
 
 namespace beyond_the_stars::multi_domain_detail {
 namespace {
@@ -48,12 +49,13 @@ bool interrupted(const QueryOptions& options, DomainRouteSearchResult& search) {
     return true;
 }
 
-std::vector<Corner> funnel(const std::vector<NavigationTransitionPortal>& portals,
-                           Vec3 start,
-                           Vec3 goal,
-                           const QueryOptions& options,
-                           DomainRouteSearchResult& search) {
-    std::vector<Corner> corners{{start, 0}};
+foundation_detail::BudgetVector<Corner> funnel(std::span<const NavigationTransitionPortal> portals,
+                                               Vec3 start,
+                                               Vec3 goal,
+                                               const QueryOptions& options,
+                                               DomainRouteSearchResult& search) {
+    foundation_detail::BudgetVector<Corner> corners{search.route.steps.get_allocator().resource()};
+    corners.push_back({start, 0});
     Corner apex{start, 0};
     Corner left = apex;
     Corner right = apex;
@@ -151,7 +153,8 @@ void refineRun(const MultiDomainGraph& graph,
         return;
     const Vec3 start = steps[begin].incomingPath.points.front().position;
     const Vec3 goal = suffix.points.back().position;
-    std::vector<NavigationTransitionPortal> portals;
+    const auto memory = steps.get_allocator().resource();
+    foundation_detail::BudgetVector<NavigationTransitionPortal> portals{memory};
     portals.reserve(end - begin);
     for (std::size_t index = begin; index < end; ++index) {
         const auto& orientation = graph.orientations()[steps[index].orientation];
@@ -162,7 +165,7 @@ void refineRun(const MultiDomainGraph& graph,
     const auto corners = funnel(portals, start, goal, options, search);
     if (corners.empty())
         return;
-    std::vector<std::pair<Vec3, Vec3>> crossings;
+    foundation_detail::BudgetVector<std::pair<Vec3, Vec3>> crossings{memory};
     crossings.reserve(portals.size());
     std::size_t corner = 1;
     for (std::size_t index = 0; index < portals.size(); ++index) {
@@ -177,7 +180,7 @@ void refineRun(const MultiDomainGraph& graph,
                                portal.exit[0] + (portal.exit[1] - portal.exit[0]) * *parameter);
     }
     // Keep the original paths until the entire proposed run has passed validation and scoring.
-    std::vector<Path> replacement;
+    foundation_detail::BudgetVector<Path> replacement{memory};
     replacement.reserve(portals.size() + 1);
     double oldCost = suffix.cost;
     double oldLength = suffix.length;
@@ -189,7 +192,7 @@ void refineRun(const MultiDomainGraph& graph,
             return;
         const bool last = index == end;
         const auto& orientation = graph.orientations()[steps[last ? end - 1 : index].orientation];
-        const auto provider = graph.provider(last ? orientation.to : orientation.from);
+        const auto& provider = graph.provider(last ? orientation.to : orientation.from);
         const Vec3 target = last ? goal : crossings[index - begin].first;
         PathResult path = search.readSet.find(
             last ? orientation.to : orientation.from, provider, current, target, options);

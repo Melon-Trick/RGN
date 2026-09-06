@@ -1,3 +1,4 @@
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/navigation.h>
 #include <beyond_the_stars/world/topology/navigation_transition_portal.h>
 
@@ -59,8 +60,9 @@ bool require(bool value, const char* message) {
     return value;
 }
 
-bool run(Response response) {
-    MultiDomainPlanner planner;
+bool run(Response response, bool budgeted) {
+    auto budget = budgeted ? std::make_shared<RetainedMemoryBudget>(1'000'000) : nullptr;
+    MultiDomainPlanner planner(NavigationTransitionGenerationSettings{}, budget);
     planner.disableAutomaticTransitions();
     const auto from = planner.registerProvider(
         std::make_shared<PortalProvider>(Aabb{{0, 0, -1}, {10, 8, 1}}, response));
@@ -81,7 +83,8 @@ bool run(Response response) {
         return false;
     const auto result = planner.findPath({1, 1, 0}, {19, 1, 0});
     if (response == Response::timeout)
-        return require(result.query.status == PathStatus::timedOut && result.query.path.empty(),
+        return require(result.query.status == PathStatus::timedOut && result.query.path.empty()
+                           && (!budget || budget->used() == 0),
                        "refinement must propagate provider timeout without publishing a path");
     bool ok = require(result && result.transitions.size() == 1, "continuous query must succeed");
     if (!result || result.transitions.empty())
@@ -110,7 +113,9 @@ bool run(Response response) {
     invalid = transition;
     invalid.traversalCost = 1.0F;
     ok &= require(!planner.addTransition(invalid), "continuous seams cannot hide action costs");
-    return ok;
+    return ok
+           && require(!budget || budget->used() == 0,
+                      "portal refinement must release all admitted scratch before returning");
 }
 
 } // namespace
@@ -122,6 +127,7 @@ int main() {
                                     Response::snapped,
                                     Response::costly,
                                     Response::timeout})
-        ok &= run(response);
+        for (const bool budgeted : {false, true})
+            ok &= run(response, budgeted);
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -14,6 +14,7 @@ namespace beyond_the_stars {
 
 struct NavigationTransitionGenerationReport;
 struct NavigationTransitionGenerationSettings;
+class RetainedMemoryBudget;
 
 /// Budgets and capability constraints for high-level provider search.
 struct MultiDomainSettings {
@@ -66,7 +67,10 @@ public:
     /// Constructs an empty provider graph with seamless same-domain auto-connections enabled.
     MultiDomainPlanner();
     /// Constructs an empty provider graph using the supplied automatic connection policy.
-    explicit MultiDomainPlanner(const NavigationTransitionGenerationSettings& automaticTransitions);
+    /// Optional shared ledger admits query metadata before allocation and may reclaim optional
+    /// caches. Does not yet admit provider-internal work, nested Path buffers or graph storage.
+    explicit MultiDomainPlanner(const NavigationTransitionGenerationSettings& automaticTransitions,
+                                std::shared_ptr<RetainedMemoryBudget> queryMemoryBudget = {});
     ~MultiDomainPlanner();
     MultiDomainPlanner(const MultiDomainPlanner&) = delete;
     MultiDomainPlanner& operator=(const MultiDomainPlanner&) = delete;

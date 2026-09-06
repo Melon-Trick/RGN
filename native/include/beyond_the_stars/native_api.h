@@ -673,8 +673,9 @@ typedef struct BtsNavigationEngineCreateInfo {
     float temporary_obstacle_padding;
     /** Retained path-cache payload shared by all Engine regions; zero disables caching. */
     uint64_t maximum_cached_path_bytes;
-    /** Shared cache/Ground/baked/query-pool/owned-plan/corridor payload. Excludes constraint
-     * objects, graphs, traces, jobs and scratch. */
+    /** Shared cache/Ground/baked/query-pool/owned-plan/corridor and multi-domain query metadata.
+     * Excludes constraints, graphs, nested query paths/results and provider/build/fitting scratch.
+     */
     uint64_t maximum_retained_bytes;
 } BtsNavigationEngineCreateInfo;
 
@@ -776,8 +777,8 @@ typedef struct BtsNavigationEngineRuntimeStats {
     uint64_t cache_invalidations;
     /** Retained entry/buffer capacities, not allocator metadata or process RSS. */
     uint64_t cache_retained_bytes;
-    /** Shared cache/Ground-source/baked-mesh/query-pool reservations, including live old
-     * generations; not process RSS. */
+    /** Shared cache/Ground-source/baked-mesh/query-pool/plan/corridor reservations and live
+     * multi-domain query metadata, including live old generations; not process RSS. */
     uint64_t retained_payload_bytes;
 } BtsNavigationEngineRuntimeStats;
 

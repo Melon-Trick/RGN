@@ -1,11 +1,11 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
 
 #include <cstdint>
 #include <memory>
-#include <unordered_map>
 #include <utility>
 
 namespace beyond_the_stars::multi_domain_detail {
@@ -16,6 +16,10 @@ namespace beyond_the_stars::multi_domain_detail {
 /// Does not certify changes to unqueried alternatives or replace backend snapshot isolation.
 class ProviderQueryReadSet {
 public:
+    ProviderQueryReadSet() = default;
+    explicit ProviderQueryReadSet(foundation_detail::BudgetMemoryResource* memory)
+        : entries_(
+              foundation_detail::BudgetAllocator<std::pair<const NavProviderId, Entry>>{memory}) {}
     PathEstimate estimate(NavProviderId id,
                           const std::shared_ptr<const INavigationProvider>& provider,
                           Vec3 start,
@@ -79,7 +83,7 @@ private:
         return result;
     }
 
-    std::unordered_map<NavProviderId, Entry> entries_;
+    foundation_detail::BudgetMap<NavProviderId, Entry> entries_;
     bool stale_{};
 };
 

@@ -1,3 +1,4 @@
+#include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
@@ -33,6 +34,7 @@ bool hasActiveTransaction(const MultiDomainPlanner* planner) {
 
 struct MultiDomainPlanner::Implementation {
     multi_domain_detail::MultiDomainStore store;
+    std::shared_ptr<RetainedMemoryBudget> queryMemoryBudget;
     mutable std::recursive_mutex mutationMutex;
     std::optional<NavigationTransitionGenerationSettings> automaticTransitions;
     std::unordered_set<NavTransitionId> generatedTransitions;
@@ -52,8 +54,10 @@ MultiDomainPlanner::MultiDomainPlanner()
     : MultiDomainPlanner(NavigationTransitionGenerationSettings{}) {}
 
 MultiDomainPlanner::MultiDomainPlanner(
-    const NavigationTransitionGenerationSettings& automaticTransitions)
+    const NavigationTransitionGenerationSettings& automaticTransitions,
+    std::shared_ptr<RetainedMemoryBudget> queryMemoryBudget)
     : implementation_(std::make_unique<Implementation>()) {
+    implementation_->queryMemoryBudget = std::move(queryMemoryBudget);
     if (automaticTransitions.valid())
         implementation_->automaticTransitions = automaticTransitions;
 }
@@ -352,17 +356,32 @@ MultiDomainPathResult MultiDomainPlanner::findPath(Vec3 start,
             PathStatus::invalidRequest, {}, "multi-domain planner has no implementation"};
         return result;
     }
-    const auto graph = implementation_->store.snapshot();
-    auto search = multi_domain_detail::MultiDomainRouteSearch::find(
-        *graph, start, goal, queryOptions, settings);
-    multi_domain_detail::refinePortalRoute(*graph, queryOptions, search);
-    if (!search.readSet.current()) {
+    try {
+        // Declaration order keeps the borrowed PMR resource alive through assembly and all
+        // temporary-container destructors. The public result never borrows this resource.
+        std::optional<foundation_detail::BudgetMemoryResource> scratch;
+        if (implementation_->queryMemoryBudget)
+            scratch.emplace(*implementation_->queryMemoryBudget,
+                            foundation_detail::BudgetMemoryResource::Reclamation::allowed);
+        auto* memory = scratch ? &*scratch : nullptr;
+        const auto graph = implementation_->store.snapshot();
+        auto search = multi_domain_detail::MultiDomainRouteSearch::find(
+            *graph, start, goal, queryOptions, settings, memory);
+        multi_domain_detail::refinePortalRoute(*graph, queryOptions, search);
+        if (!search.readSet.current()) {
+            MultiDomainPathResult result;
+            result.query = {
+                PathStatus::staleVolume, {}, "provider changed during route preparation"};
+            result.highLevelExpansions = search.expansions;
+            return result;
+        }
+        return multi_domain_detail::MultiDomainPathAssembler::assemble(*graph, std::move(search));
+    } catch (const foundation_detail::MemoryBudgetExceeded&) {
         MultiDomainPathResult result;
-        result.query = {PathStatus::staleVolume, {}, "provider changed during route preparation"};
-        result.highLevelExpansions = search.expansions;
+        result.query = {
+            PathStatus::budgetExceeded, {}, "multi-domain scratch memory budget exceeded"};
         return result;
     }
-    return multi_domain_detail::MultiDomainPathAssembler::assemble(*graph, std::move(search));
 }
 
 } // namespace beyond_the_stars

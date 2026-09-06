@@ -16,7 +16,8 @@ package fr.vriege.beyondthestar.navigation.engine;
  * @param cacheEvictions paths evicted by capacity policy
  * @param cacheInvalidations paths removed after world changes
  * @param cacheRetainedBytes retained cache payload, excluding allocator metadata and caller results
- * @param retainedPayloadBytes shared cache/Ground/owned-plan/deduplicated-corridor reservations; not process RSS
+ * @param retainedPayloadBytes shared cache/Ground/owned-plan/deduplicated-corridor and live multi-domain scratch reservations;
+ *                             not process RSS
  */
 public record NavigationEngineRuntimeStats(
         long queuedJobs,

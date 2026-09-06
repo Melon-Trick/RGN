@@ -115,8 +115,12 @@ supersession. Cela ne garantit pas une borne de frame pour toutes les autres mut
 les reconstructions/publications et requêtes explicitement synchrones peuvent encore tenir le verrou.
 
 Limites non fermées : le contrôle est conservateur à l'échelle du
-provider, pas une recertification locale de la courbe. Les métadonnées temporaires du read-set
-ne sont pas encore admises dans le budget global.
+provider, pas une recertification locale de la courbe. Le lot `query-scratch` admet désormais les
+conteneurs du read-set, de la recherche multi-domaine et du raffinement des portails dans le ledger
+partagé de l'Engine, avant allocation. Les charges suivent les capacités réellement allouées,
+y compris le chevauchement ancien/nouveau buffer lors d'une croissance. Restent hors couverture :
+payloads imbriqués des `Path`, travail interne des providers, assemblage/fitting, métadonnées du
+graphe et des transactions, ainsi que les frais propres à l'allocateur. Ce n'est pas un plafond RSS.
 
 Le lot `transition-revision` ajoute une provenance par enregistrement de link, distincte des
 providers. Les départs restants du MotionPlan sont contrôlés avant déplacement ; la préparation

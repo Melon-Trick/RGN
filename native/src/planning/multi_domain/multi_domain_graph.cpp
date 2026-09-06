@@ -71,9 +71,11 @@ bool MultiDomainGraph::transitionCurrent(const TransitionTraversal& traversal) c
                && data.fromProvider == traversal.toProvider);
 }
 
-std::shared_ptr<const INavigationProvider> MultiDomainGraph::provider(NavProviderId id) const {
+const std::shared_ptr<const INavigationProvider>&
+MultiDomainGraph::provider(NavProviderId id) const {
+    static const std::shared_ptr<const INavigationProvider> missing;
     const auto found = providerIndex_.find(id);
-    return found == providerIndex_.end() ? nullptr : providers_[found->second].provider;
+    return found == providerIndex_.end() ? missing : providers_[found->second].provider;
 }
 
 std::vector<NavProviderId> MultiDomainGraph::providerIds() const {

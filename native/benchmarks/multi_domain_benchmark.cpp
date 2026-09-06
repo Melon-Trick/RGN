@@ -1,3 +1,4 @@
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/navigation.h>
 
 #include <chrono>
@@ -6,6 +7,7 @@
 #include <iostream>
 #include <memory>
 #include <ratio>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -46,7 +48,7 @@ private:
 
 } // namespace
 
-int main() {
+int main(int argc, char** argv) {
     using namespace beyond_the_stars;
     using Clock = std::chrono::steady_clock;
     constexpr std::size_t spineProviderCount = 128;
@@ -54,7 +56,13 @@ int main() {
     constexpr std::size_t providerCount = spineProviderCount * (branchDepth + 1U);
     constexpr std::size_t queryCount = 50;
 
-    MultiDomainPlanner planner;
+    const bool budgeted = argc == 2 && std::string_view(argv[1]) == "--budgeted";
+    if (argc > 1 && !budgeted) {
+        std::cerr << "usage: multi-domain-benchmark [--budgeted]\n";
+        return EXIT_FAILURE;
+    }
+    auto budget = budgeted ? std::make_shared<RetainedMemoryBudget>(16U * 1024U * 1024U) : nullptr;
+    MultiDomainPlanner planner(NavigationTransitionGenerationSettings{}, budget);
     std::vector<NavProviderId> spine;
     spine.reserve(spineProviderCount);
     std::vector<std::vector<NavProviderId>> branches(spineProviderCount);
@@ -143,5 +151,9 @@ int main() {
               << queryMilliseconds * 1'000.0 / static_cast<double>(queryCount) << '\n'
               << "high_level_expansions_average=" << expansionChecksum / queryCount << '\n'
               << "checksum=" << checksum << '\n';
-    return succeeded == queryCount ? EXIT_SUCCESS : EXIT_FAILURE;
+    if (budget)
+        std::cout << "query_budget_bytes=" << budget->maximum() << '\n'
+                  << "query_budget_used_after=" << budget->used() << '\n';
+    return succeeded == queryCount && (!budget || budget->used() == 0) ? EXIT_SUCCESS
+                                                                       : EXIT_FAILURE;
 }

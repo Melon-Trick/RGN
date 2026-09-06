@@ -38,7 +38,9 @@ public:
     MultiDomainGraph(std::vector<ProviderEntry> providers = {},
                      std::vector<RegisteredTransition> transitions = {});
 
-    [[nodiscard]] std::shared_ptr<const INavigationProvider> provider(NavProviderId id) const;
+    /// Borrowed ownership entry; callers retaining a reference must retain this graph snapshot.
+    [[nodiscard]] const std::shared_ptr<const INavigationProvider>&
+    provider(NavProviderId id) const;
     [[nodiscard]] const std::vector<ProviderEntry>& providers() const noexcept {
         return providers_;
     }
