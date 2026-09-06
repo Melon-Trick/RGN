@@ -1,4 +1,6 @@
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
+#include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
@@ -15,6 +17,9 @@
 #include <utility>
 
 namespace beyond_the_stars {
+
+NavigationActionSystem::NavigationActionSystem(std::shared_ptr<RetainedMemoryBudget> budget)
+    : retainedBudget_(std::move(budget)) {}
 
 bool NavigationActionSystem::registerHandler(NavAction action,
                                              NavigationActionRegistration registration) {
@@ -83,7 +88,7 @@ bool NavigationActionSystem::unregisterTransitionHandler(NavTransitionId transit
 
 std::optional<NavigationActionExecutionId>
 NavigationActionSystem::begin(NavigationMoveRequestId request,
-                              TransitionTraversal traversal,
+                              const TransitionTraversal& traversal,
                               Vec3 agentPosition,
                               std::optional<float> timeoutSeconds) {
     const bool validIdentity = traversal.providerLink
@@ -121,17 +126,33 @@ NavigationActionSystem::begin(NavigationMoveRequestId request,
     std::shared_ptr<ActiveExecution> active;
     bool begun = false;
     try {
-        active = std::make_shared<ActiveExecution>(ActiveExecution{{id,
-                                                                    request,
-                                                                    std::move(traversal),
-                                                                    NavigationActionStatus::running,
-                                                                    0.0F,
-                                                                    executionTimeout,
-                                                                    mode},
-                                                                   nullptr,
-                                                                   selected,
-                                                                   agentPosition,
-                                                                   false});
+        const auto payloadBytes = [](std::size_t count) {
+            if (count > (std::numeric_limits<std::size_t>::max() - sizeof(ActiveExecution))
+                            / sizeof(Vec3))
+                throw foundation_detail::MemoryBudgetExceeded{};
+            return sizeof(ActiveExecution) + count * sizeof(Vec3);
+        };
+        RetainedMemoryBudget::Reservation retention;
+        if (retainedBudget_) {
+            auto admitted =
+                retainedBudget_->reserve(payloadBytes(traversal.constraint.guidePoints.size()));
+            if (!admitted)
+                throw foundation_detail::MemoryBudgetExceeded{};
+            retention = std::move(*admitted);
+        }
+        active = std::make_shared<ActiveExecution>(ActiveExecution{
+            std::move(retention),
+            {id, request, traversal, NavigationActionStatus::running, 0.0F, executionTimeout, mode},
+            nullptr,
+            selected,
+            agentPosition,
+            false});
+        // The copied vector normally has size == capacity. Account for any implementation
+        // over-allocation before exposing the state; failure unwinds it without starting a handler.
+        if (retainedBudget_
+            && !active->retention.resize(
+                payloadBytes(active->state.traversal.constraint.guidePoints.capacity())))
+            throw foundation_detail::MemoryBudgetExceeded{};
         active->handler = factory ? factory() : nullptr;
         const NavigationActionContext context{
             id, request, active->state.traversal, agentPosition, 0.0F};

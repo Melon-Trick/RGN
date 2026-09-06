@@ -5,6 +5,7 @@
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
+#include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
@@ -327,8 +328,15 @@ NavigationServiceOutput NavigationService::update(NavigationAgentHandle agent,
                               "agent does not support the selected traversal action");
         return implementation_->output(agent, selected);
     }
-    selected->actionExecution =
-        implementation_->actions.begin(selected->request, transition, state.position);
+    try {
+        selected->actionExecution =
+            implementation_->actions.begin(selected->request, transition, state.position);
+    } catch (const foundation_detail::MemoryBudgetExceeded&) {
+        implementation_->fail(*selected,
+                              PathStatus::budgetExceeded,
+                              "action execution retained-payload budget exceeded");
+        return implementation_->output(agent, selected);
+    }
     if (!selected->actionExecution) {
         implementation_->fail(
             *selected, PathStatus::noPath, "no available handler for semantic transition");

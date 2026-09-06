@@ -1,3 +1,4 @@
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/navigation.h>
 
 #include <atomic>
@@ -119,11 +120,58 @@ bool driveToTerminal(beyond_the_stars::NavigationService& service,
     return false;
 }
 
+bool actionMemoryAdmission() {
+    using namespace beyond_the_stars;
+    auto budget = std::make_shared<RetainedMemoryBudget>(1'000'000);
+    NavigationService service({}, budget);
+    const auto ground = service.registerProvider(
+        std::make_shared<BoxProvider>(Aabb{{0, -2, -2}, {4, 2, 2}}, navigation_domains::ground));
+    const auto volume = service.registerProvider(
+        std::make_shared<BoxProvider>(Aabb{{5, -2, -2}, {9, 2, 2}}, navigation_domains::volume));
+    constexpr auto action = NavAction::fromName("test.budgeted-action");
+    NavigationAgentProfile profile;
+    static_cast<void>(profile.domains.allow(navigation_domains::volume));
+    static_cast<void>(profile.actions.allow(action));
+    const auto agent = service.registerAgent(profile);
+    if (!ground || !volume || !agent)
+        return false;
+    NavDomainTransition transition;
+    transition.fromProvider = *ground;
+    transition.toProvider = *volume;
+    transition.entry = {3.5F, 0, 0};
+    transition.exit = {5.5F, 0, 0};
+    transition.action = action;
+    if (!service.addTransition(transition)
+        || !service.registerActionHandler(action, NavigationActionRegistration::external())
+        || !service.navigate(*agent, transition.entry, {8, 0, 0})
+        || service.status(*agent).state != NavigationServiceState::followingPath)
+        return false;
+    auto occupied = budget->tryReserve(budget->maximum() - budget->used());
+    if (!occupied)
+        return false;
+    MovementState position;
+    position.position = transition.entry;
+    const auto denied = service.update(*agent, position, 0.05F);
+    bool ok = require(denied.state == NavigationServiceState::failed
+                          && denied.pathStatus == PathStatus::budgetExceeded
+                          && !service.pendingAction(*agent),
+                      "full Engine budget must reject action start with an explicit memory status");
+    occupied.reset();
+    ok &=
+        service.cancel(*agent) && service.navigate(*agent, transition.entry, {8, 0, 0}).has_value();
+    const auto retried = service.update(*agent, position, 0.05F);
+    ok &= require(retried.state == NavigationServiceState::executingTransition
+                      && service.pendingAction(*agent).has_value(),
+                  "refused action must return its capacity and allow retry after memory release");
+    return service.cancel(*agent) && ok;
+}
+
 } // namespace
 
 int main() {
     using namespace beyond_the_stars;
     bool ok = true;
+    ok &= actionMemoryAdmission();
     NavigationService service;
     const auto first = service.registerProvider(std::make_shared<BoxProvider>(
         Aabb{{-4.0F, -2.0F, -2.0F}, {0.0F, 2.0F, 2.0F}}, navigation_domains::ground));

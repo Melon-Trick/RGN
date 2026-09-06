@@ -131,9 +131,12 @@ payloads imbriqués des `Path`, travail interne des providers, assemblage/fittin
 graphe et des transactions, ainsi que les frais propres à l'allocateur. Ce n'est pas un plafond RSS.
 
 Le lot `action-lifecycle` élimine les copies temporaires de rails dans les callbacks update/cancel
-et rétablit la capacité des handlers après échec de préparation/publication. Les traversées et les
-snapshots d'actions persistants ne sont pas encore admis dans le ledger global ; cette réduction
-du travail par frame ne ferme donc pas le budget mémoire transversal.
+et rétablit la capacité des handlers après échec de préparation/publication. Le lot `action-budget`
+admet ensuite l'état d'exécution et son rail dans le ledger partagé Engine, jusqu'à release ou
+destruction, même après terminaison. Un départ refusé remonte `budgetExceeded` sans démarrer le
+handler. Restent hors couverture : registrations, nœuds/buckets du registre, mémoire des handlers,
+copies de snapshots retournées aux appelants et surcoûts de l'allocateur. Cette fermeture du payload
+d'exécution ne ferme donc pas le budget mémoire transversal.
 
 Le lot `follower-suffix` supprime le tableau privé de distances du suiveur : deux scalaires
 compensés remplacent O(points) stockage, sans allocation à l'activation d'une source partagée.

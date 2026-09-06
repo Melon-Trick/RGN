@@ -1,6 +1,7 @@
 #pragma once
 
 #include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
 
 #include <cmath>
@@ -124,6 +125,12 @@ struct NavigationPendingAction {
 /// their registry-side update/cancellation performs no allocation, regardless of rail length.
 class NavigationActionSystem final {
 public:
+    /// Optionally shares Engine's retained-payload ledger. Admission covers execution state and
+    /// its requested rail payload before copying it or invoking begin; copied capacity is checked
+    /// before publication. The charge lasts until release/destruction,
+    /// including terminal executions. Registrations, registry nodes, handler-owned memory and
+    /// value snapshots returned to callers are not included. No budget means no admission limit.
+    explicit NavigationActionSystem(std::shared_ptr<RetainedMemoryBudget> budget = {});
     /// Registers the fallback handler for @p action. Existing registrations are not replaced.
     bool registerHandler(NavAction action, NavigationActionRegistration registration);
     bool registerTransitionHandler(NavTransitionId transition,
@@ -135,9 +142,12 @@ public:
     bool unregisterHandlers(std::span<const NavAction> actions);
     bool unregisterTransitionHandler(NavTransitionId transition);
 
+    /// Copies traversal only after identity/capacity checks and memory admission. Input remains
+    /// caller-owned. Memory-admission failure throws std::bad_alloc after returning capacity;
+    /// NavigationService translates admission failure into PathStatus::budgetExceeded.
     [[nodiscard]] std::optional<NavigationActionExecutionId>
     begin(NavigationMoveRequestId request,
-          TransitionTraversal traversal,
+          const TransitionTraversal& traversal,
           Vec3 agentPosition,
           std::optional<float> timeoutSeconds = std::nullopt);
     [[nodiscard]] NavigationActionStatus
@@ -160,6 +170,8 @@ private:
         std::size_t active{};
     };
     struct ActiveExecution {
+        // Destroy the charge after the payload, not merely when its handler becomes terminal.
+        RetainedMemoryBudget::Reservation retention;
         NavigationActionExecution state;
         std::unique_ptr<INavigationActionHandler> handler;
         RegisteredHandler* registration{};
@@ -171,6 +183,7 @@ private:
     [[nodiscard]] RegisteredHandler* select(const TransitionTraversal& traversal);
     void finish(ActiveExecution& execution, NavigationActionStatus status);
 
+    std::shared_ptr<RetainedMemoryBudget> retainedBudget_;
     mutable std::mutex mutex_;
     std::map<NavAction, RegisteredHandler> actionHandlers_;
     std::map<NavTransitionId, RegisteredHandler> transitionHandlers_;

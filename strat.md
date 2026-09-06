@@ -2237,6 +2237,56 @@ passent sur leurs cibles CMake GCC et MSVC ; le test numérique passe aussi sous
 avec `somalloc=nouserintercepts` garde ses compteurs nuls et rapporte quatre allocations/libérations
 globales, aucune fuite ni erreur. Preuves : `build/follower-suffix-*`.
 
+### Admission mémoire des exécutions d'action — `action-budget`
+
+`NavigationService` transmet désormais à son registre d'actions le même ledger que celui du
+planner et des MotionPlans. Avant ce lot, la régression préparait une route, occupait tout le
+budget restant puis constatait que le départ de l'action était tout de même accepté.
+
+`begin()` emprunte l'entrée jusqu'à sa copie : il ne reçoit plus une copie implicite par valeur
+déjà allouée avant son contrôle. Après validation de l'identité/capacité, il réserve
+`sizeof(ActiveExecution) + guidePoints.size() * sizeof(Vec3)` avec contrôle d'overflow, avant de
+copier le rail ou d'appeler le handler. La capacité réelle du vecteur copié est réconciliée avant
+publication ; un éventuel surdimensionnement du conteneur est refusé s'il dépasse l'admission.
+Il ne s'agit pas d'une borne portable des octets transitoires propres à l'implémentation STL.
+L'admission peut réclamer du cache optionnel hors du mutex du registre. Toute exception restitue
+la capacité ; toute réserve est attachée à l'état propriétaire et libérée après ses buffers.
+
+Terminer/annuler une action restitue la capacité du handler mais **pas** sa mémoire persistante :
+le snapshot terminal demeure disponible jusqu'à `release()` ou destruction du registre. Deux
+registres peuvent partager le même ledger ; aucun ne reçoit un budget indépendant implicitement.
+Un refus d'admission devient `PathStatus::budgetExceeded` dans le service, sans action engagée ni
+commande de mouvement. Les champs de statut existants de l'Engine/C/Java le transportent ; aucun
+layout ABI, valeur de configuration parallèle ou calcul métier Java n'est ajouté.
+
+La nouvelle signature C++ requiert une recompilation. Elle conserve l'entrée de l'appelant, y
+compris un argument rvalue : les intégrateurs qui fournissaient un temporaire ne doivent plus
+compter sur le transfert de son buffer. Le chemin Engine utilise déjà un départ immuable du plan ;
+sa copie reste unique, mais intervient après admission au lieu d'avant. Le constructeur sans
+ledger reste utilisable pour un registre autonome sans plafond explicite.
+
+Les tests exercent les deux modes, callback et externe : budget saturé avec compteur d'allocations
+armé (aucune tentative), aucune factory appelée au refus, relance après libération, charge terminale,
+deux registres concurrençant le même budget et destruction du propriétaire. Le balayage des erreurs
+d'allocation existant vérifie aussi le retour intégral de la charge, y compris après begin et avant
+publication. La régression du service vérifie le statut mémoire puis un départ réussi après relance.
+Le shim d'injection est non-inliné sous GCC pour conserver les frontières de remplacement new/delete
+et éviter son faux diagnostic de familles d'allocation ; aucun avertissement produit n'est désactivé.
+
+Limites explicites : coût des registrations/factories, nodes/buckets du registre, objets créés par
+les handlers, copies de snapshots exportées et métadonnées des allocateurs non admis par ce lot.
+Pas de gain de latence revendiqué, de plafond RSS, ni de preuve de navigation Minecraft réelle.
+Les logs de validation et de reproduction sont regroupés sous `build/action-budget-*`.
+
+Validation : 65/65 tests natifs complets et 55/55 minimaux, DLL Windows reconstruite, tests
+`action-lifecycle` et `navigation-service` sous MSVC, bindings Java Linux/Windows, six intégrations
+Minecraft simulées et deux consommateurs du SDK minimal installé. Clang-tidy est vert sur les
+quatre unités contrôlées ; format et contrats documentaires passent. Le balayage GCC couvre cinq
+allocations callback et quatre externes, contre quatre/trois sous MSVC ; chaque erreur restitue
+sa charge. Cent répétitions Linux passent. Memcheck avec injection active : 223 allocations et
+libérations, zéro octet restant et zéro erreur. Aucune preuve de mouvement Minecraft réel ni de
+gain CPU n'est déduite de ces validations.
+
 ## Corpus de référence
 
 Ce corpus privilégie les documentations des produits et les publications originales. Une technique
