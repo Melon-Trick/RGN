@@ -1,11 +1,14 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <cstddef>
 #include <memory>
 
 namespace beyond_the_stars {
+
+class TrajectoryConstraint;
 
 /// Kinematic limits and waypoint tolerances for discrete path following.
 struct NavigationPathFollowerSettings {
@@ -60,8 +63,18 @@ public:
         return settings_;
     }
 
+    /// Optional support oracle restricts the observed body and each look-ahead shortcut. A blocked
+    /// target is retried at half its distance along the path, up to maximumSteeringRefinements.
+    /// Failure emits invalid motion, never an unchecked shortcut. Clearance is extra baked Ground
+    /// inset or full provider-body radius. The borrowed oracle need only outlive this call.
     [[nodiscard]] NavigationDesiredMotion
-    follow(Vec3 position, Vec3 currentVelocity, float deltaTime);
+    follow(Vec3 position,
+           Vec3 currentVelocity,
+           float deltaTime,
+           const TrajectoryConstraint* constraint = nullptr,
+           float clearanceRadius = 0.0F,
+           std::size_t maximumSteeringRefinements =
+               configuration::defaults::trajectory::ground::maximumSteeringRefinements);
     [[nodiscard]] float remainingDistance(Vec3 position) const noexcept;
 
 private:

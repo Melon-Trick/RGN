@@ -74,6 +74,12 @@ la baseline numérique, déplacées sans en augmenter le nombre. Son exposition 
 pas ajoutée par ce lot : elle reste à décider avec le contrat de validation complet. Il ne faut
 pas confondre cette correction inter-volumes avec la certification des sauts Ground de Minecraft.
 
+Le lot `fallback-steering` corrige séparément la perte de contrainte pendant le suivi discret :
+le fallback consulte désormais le support retenu et borne ses corrections de look-ahead comme
+le suivi continu. Une arrivée proche mais hors support est refusée, de même que l'installation
+d'un plan connu incompatible ou mal formé. Cela ne certifie pas la trajectoire physique résultant
+de l'accélération/du jerk, ni l'exécution Minecraft ; les limites KIN-001 restent ouvertes.
+
 ## PUB-001 — Rollback de publication Ground et échec du raffinement
 
 Statut : rollback Ground et diagnostic Engine/C/Java implémentés ; limites transversales ci-dessous.

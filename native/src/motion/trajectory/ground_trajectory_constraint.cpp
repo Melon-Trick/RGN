@@ -488,6 +488,12 @@ bool GroundTrajectoryConstraint::permitsSegment(Vec3 start, Vec3 end, float radi
                           - static_cast<double>(radius) * implementation_->heightErrorScale;
     if (margin < 0.0 || !implementation_->covers(start, end, margin))
         return false;
+    // The baked center surface is closed: a zero-extra-radius landing on its edge is supported.
+    // covers still requires continuous coverage through real triangle adjacency, so touching
+    // disconnected corners or crossing a hole cannot become a shortcut. Positive tubes below
+    // retain the strict boundary-distance test.
+    if (radius == 0.0F)
+        return true;
     const double squaredRadius = static_cast<double>(radius) * static_cast<double>(radius);
     return std::ranges::all_of(implementation_->boundary, [&](const BoundaryEdge& edge) {
         return edgeDistanceSquared(xy(start),

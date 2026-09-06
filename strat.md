@@ -2287,6 +2287,65 @@ sa charge. Cent répétitions Linux passent. Memcheck avec injection active : 22
 libérations, zéro octet restant et zéro erreur. Aucune preuve de mouvement Minecraft réel ni de
 gain CPU n'est déduite de ces validations.
 
+### Look-ahead contraint après échec du lissage — `fallback-steering`
+
+Défaut reproduit : un corridor Ground en L et un budget de deux échantillons empêchent le fitting.
+Le plan conserve son oracle, mais le controller ne le consultait que pour une courbe continue :
+le fallback discret visait alors au travers de l'angle absent. La même régression expose une
+position sur un autre étage acceptée et deux plans connus invalides (gabarit incompatible ou
+corridor mal formé) installés comme s'ils étaient exécutables.
+
+Décision : adopter un contrôle commun des cibles de suivi, sans supprimer le fallback utile.
+Avant progression du curseur ou arrivée, un balayage dégénéré vérifie le corps observé. Le suivi
+continu comme discret valide ensuite la corde vers le look-ahead avec le même oracle retenu.
+Si elle est refusée, il divise par deux la distance le long du parcours, au plus selon
+`maximumSteeringRefinements`. Une exhaustion produit une commande invalide, jamais une cible non
+vérifiée. Les plans connus incompatibles/mal formés sont refusés sans remplacer le plan installé.
+Leur chemin reste disponible pour le diagnostic, ce qui ne constitue pas une autorisation de marche.
+
+Le helper privé partagé ne possède aucun état et n'alloue rien. Au plus R+2 appels à l'oracle par
+update (support initial et R+1 candidats), sans répéter le contrôle d'une cible déjà acceptée.
+La recherche discrète peut relire les segments à chaque essai : O((R+1)N) hors coût géométrique,
+O(1) mémoire supplémentaire. Le suivi sans oracle garde sa sémantique historique non certifiée.
+La marge Ground est l'inset supplémentaire, le gabarit physique étant déjà érodé ; un oracle
+volumique reçoit au contraire son rayon complet. Aucun paramètre de réglage supplémentaire.
+
+Contrats : `motion/following/navigation_path_follower.h`, `motion/control/movement_controller.h`
+et helper privé `motion/following/steering_visibility.h`. La signature C++ du follower évolue
+(les appels source à trois arguments restent valides via les valeurs par défaut) ; les consommateurs
+C++ doivent recompiler. Aucun layout ou symbole C/Java n'est ajouté, et aucun calcul n'est dupliqué
+dans Minecraft. Son Engine consomme le même controller pour activer les segments.
+
+Régressions : `ground-trajectory` teste l'angle en L, la progression autour de l'angle, un budget
+de correction nul, l'inset positif, le mauvais étage et une arrivée proche mais non supportée.
+Le budget nul est testé sur le follower directement ; la politique Engine conserve sa borne
+minimale de un. L'intégration réelle C/Java refusait déjà le corridor non certifiable dans ce lot,
+mais son ancien test attendait encore l'activation : il vérifie maintenant le refus de navigation,
+le diagnostic de prérequis et la conservation du chemin source.
+
+Le rejeu Minecraft simulé a révélé une incohérence de frontière : `contains(p)` acceptait un
+atterrissage situé sur une arête érodée, mais `permitsSegment(p,p,0)` le refusait. La sonde native
+reproduit `valid=1 contains=1 stationary=0 inward=0` avant correction. Pour un inset nul, l'oracle
+accepte désormais la surface fermée après vérification de couverture et de connectivité réelles.
+Il ne soustrait aucun epsilon aux distances et conserve le rejet des tubes positifs trop proches,
+des trous et des contacts ponctuels entre surfaces déconnectées. Le scénario Minecraft passe
+sans changement de ses positions, après correction de l'oracle natif.
+
+Le contrat `path-following` continue de vérifier l'absence d'allocation du suivi historique.
+Ce lot certifie la position observée et la corde cible, pas le mouvement accéléré/jerké ultérieur,
+les commandes Minecraft, ni la réussite du saut en jeu. Aucun gain temporel global n'est revendiqué.
+Les logs de reproduction et validation sont regroupés sous `build/fallback-steering-*`.
+
+Validation du lot : 65/65 tests natifs complets et 55/55 sans Ground/avoidance ; trois tests
+de suivi sous MSVC et cent répétitions chacun sous Linux ; suites Java 25 Linux/Windows ; six
+scénarios Minecraft natifs simulés sans échec ni skip ; deux consommateurs SDK installés.
+Clang strict valide les quatre unités modifiées. Memcheck du cas Ground : 7 270 allocations et
+libérations, zéro erreur et zéro octet retenu en sortie. Le benchmark historique garde zéro
+allocation pour 1 000 activations partagées et 10 000 updates ; ses temps collectés pendant les
+builds concurrents ne sont pas utilisés pour annoncer un gain. Le suivi contraint appelle encore
+un oracle qui utilise son propre scratch O(T) : ce lot n'en supprime pas les allocations et ne
+ferme pas l'admission mémoire transversale. La fluidité en jeu reste à vérifier sur un rapport frais.
+
 ## Corpus de référence
 
 Ce corpus privilégie les documentations des produits et les publications originales. Une technique

@@ -1,3 +1,5 @@
+#include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/following/navigation_path_follower.h>
 #include <beyond_the_stars/motion/trajectory/ground_trajectory_constraint.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
@@ -9,7 +11,6 @@
     #include <beyond_the_stars/engine/session/navigation_service.h>
     #include <beyond_the_stars/motion/actions/navigation_action_system.h>
     #include <beyond_the_stars/motion/agent/agent_profile.h>
-    #include <beyond_the_stars/motion/control/movement_controller.h>
     #include <beyond_the_stars/navigation/foundation/navigation_action.h>
     #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
     #include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
@@ -53,6 +54,74 @@ auto corridor() {
     data->domain = navigation_domains::ground;
     data->source = 1;
     return data;
+}
+
+bool fallbackSteering() {
+    auto support = corridor();
+    support->bakedAgentRadius = 0.3F;
+    support->bakedAgentHeight = 2.0F;
+    addQuad(*support, 0, 0, 4, 2);
+    addQuad(*support, 2, 2, 4, 6);
+    Path path;
+    path.points = {{{1, 1, 0}}, {{3, 1, 0}}, {{3, 5, 0}}};
+    path.topology.push_back({0, 2, support});
+    MovementControllerSettings settings;
+    settings.lookAheadDistance = 6;
+    settings.motionPlan.fitting.maximumSamples = 2;
+    const auto plan = MotionPlan::buildGround(path, 0.3F, 1.8F, settings.motionPlan);
+    MovementController controller({}, settings);
+    if (!require(plan.status() == MotionPlanStatus::fittingFailed && plan.constraint()
+                     && !plan.trajectory() && controller.setMotionPlan(plan),
+                 "sample exhaustion must preserve a supported discrete fallback"))
+        return false;
+    MovementState state;
+    state.position = {1, 1, 0};
+    const auto command = controller.update(state, 0.05F);
+    bool ok = require(command.valid
+                          && plan.constraint()->permitsSegment(
+                              state.position, command.target, plan.clearanceRadius()),
+                      "discrete look-ahead must not cut outside an L-shaped corridor");
+    state.position = {1, 1, 1};
+    ok &= require(!controller.update(state, 0.05F).valid,
+                  "discrete fallback must reject observed positions on a different floor");
+    for (const Vec3 position : {Vec3{1.5F, 1, 0}, Vec3{2.5F, 1, 0}, Vec3{3, 3, 0}}) {
+        state.position = position;
+        const auto next = controller.update(state, 0.05F);
+        ok &= require(
+            next.valid
+                && plan.constraint()->permitsSegment(position, next.target, plan.clearanceRadius()),
+            "fallback targets must stay visible while progressing around the corner");
+    }
+    NavigationPathFollower bounded({0.2F, 6, 1, 1, 1});
+    state.position = {1, 1, 0};
+    ok &= require(
+        bounded.setPath(path)
+            && !bounded
+                    .follow(state.position, {}, 0.05F, plan.constraint(), plan.clearanceRadius(), 0)
+                    .valid,
+        "an exhausted shortcut repair budget must fail without unchecked steering");
+    auto insetSettings = settings.motionPlan;
+    insetSettings.fitting.agentRadius = 0.1F;
+    const auto inset = MotionPlan::buildGround(path, 0.3F, 1.8F, insetSettings);
+    MovementController insetController({}, settings);
+    state.position = {0.05F, 1, 0};
+    ok &= require(inset.status() == MotionPlanStatus::fittingFailed
+                      && insetController.setMotionPlan(inset)
+                      && !insetController.update(state, 0.05F).valid,
+                  "fallback support must honor the requested extra Ground inset");
+    const auto* source = controller.path().points.data();
+    const auto incompatible = MotionPlan::buildGround(path, 0.4F, 1.8F);
+    ok &= require(incompatible.status() == MotionPlanStatus::incompatibleBody
+                      && !controller.setMotionPlan(incompatible)
+                      && controller.path().points.data() == source,
+                  "a known incompatible body must not silently execute as an uncertified fallback");
+    path.topology.front().lastPathPoint = path.points.size();
+    const auto corrupt = MotionPlan::buildGround(path, 0.3F, 1.8F);
+    ok &= require(corrupt.status() == MotionPlanStatus::invalidCorridor
+                      && !controller.setMotionPlan(corrupt)
+                      && controller.path().points.data() == source,
+                  "a known malformed corridor must not replace the executable plan");
+    return ok;
 }
 
 bool multiSnapshotUnion() {
@@ -214,6 +283,7 @@ int main() {
     using namespace beyond_the_stars;
     bool ok = true;
     ok &= multiSnapshotUnion();
+    ok &= fallbackSteering();
     auto surface = corridor();
     surface->bakedAgentRadius = 0.3F;
     surface->bakedAgentHeight = 2.0F;
@@ -223,6 +293,13 @@ int main() {
     ok &= require(ground.valid(), "adjacent selected cells must form a valid sheet");
     ok &= require(ground.permitsSegment({1, 1, 0}, {7, 3, 0}, 0.025F),
                   "triangle and polygon tessellation edges must not act as walls");
+    ok &= require(ground.contains({0, 2, 0}) && ground.permitsSegment({0, 2, 0}, {0, 2, 0}, 0)
+                      && ground.permitsSegment({0, 2, 0}, {2, 2, 0}, 0)
+                      && ground.permitsSegment({2, 2, 0}, {0, 2, 0}, 0)
+                      && !ground.permitsSegment({0, 2, 0}, {-0.01F, 2, 0}, 0)
+                      && !ground.permitsSegment({0, 2, 0}, {2, 2, 0}, 0.01F),
+                  "zero-inset boundary landings may stay or move inward, never outside or with "
+                  "an unsupported positive tube");
     ok &= require(!ground.permitsSegment({1, 0.01F, 0}, {7, 0.01F, 0}, 0.025F),
                   "an entire tube, not just its center, must remain inside the corridor");
     ok &= require(!ground.contains({2, 2, 1}) && !ground.permitsSegment({2, 2, 0}, {6, 2, 1}, 0),
@@ -240,6 +317,18 @@ int main() {
     ok &= require(plan.status() == MotionPlanStatus::certifiedGround && plan.trajectory()
                       && plan.path().topology.front().geometry.snapshot == surface,
                   "MotionPlan must retain a certified curve and its actual shared source corridor");
+    MovementControllerSettings arrivalSettings;
+    arrivalSettings.waypointTolerance = 0.5F;
+    MovementController arrivalController({}, arrivalSettings);
+    MovementState arrivalState;
+    arrivalState.position = {7, 3, 0.4F};
+    ok &= require(arrivalController.setMotionPlan(plan)
+                      && !arrivalController.update(arrivalState, 0.05F).valid,
+                  "arrival tolerance must not bypass observed support on a certified curve");
+    arrivalState.position = path.points.back().position;
+    const auto supportedArrival = arrivalController.update(arrivalState, 0.05F);
+    ok &= require(supportedArrival.valid && supportedArrival.reachedPathEnd,
+                  "supported arrival must still complete a certified curve");
     const auto tooLarge = MotionPlan::buildGround(path, 0.4F, 1.8F);
     ok &= require(plan.fittingStatus() == NavigationTrajectoryBuildStatus::success
                       && plan.constraintStamp() == ground.stamp(),
@@ -266,7 +355,7 @@ int main() {
                   "unsupported input points must be distinguished from sampling budget exhaustion");
     ok &= require(tooLarge.status() == MotionPlanStatus::incompatibleBody && !tooLarge.trajectory()
                       && tooLarge.path().points.size() == path.points.size(),
-                  "body mismatch must preserve an explicit unchanged discrete fallback");
+                  "body mismatch must preserve its source for diagnosis, not execution");
     auto fitted = NavigationTrajectory::build(path, ground);
     ok &= require(static_cast<bool>(fitted),
                   "the actual Ground oracle must support the common fitter");

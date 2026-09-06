@@ -60,6 +60,9 @@ public:
     [[nodiscard]] bool valid() const noexcept;
     [[nodiscard]] bool setPath(Path path);
     [[nodiscard]] bool setTrajectory(NavigationTrajectory trajectory);
+    /// Installs one executable span transactionally; known invalid corridors/body mismatches
+    /// are rejected. Discrete fallbacks retain and consult any available swept-segment oracle.
+    /// This checks support and look-ahead chords, not the host's accelerated physical trajectory.
     [[nodiscard]] bool setMotionPlan(MotionPlan plan);
     [[nodiscard]] const MotionPlan* motionPlan() const noexcept {
         return motionPlan_ ? &*motionPlan_ : nullptr;

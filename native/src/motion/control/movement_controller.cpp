@@ -2,6 +2,7 @@
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/following/navigation_path_follower.h>
 #include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
+#include <beyond_the_stars/motion/following/steering_visibility.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory_tracker.h>
@@ -63,7 +64,9 @@ NavigationDesiredMotion followTrajectory(const NavigationTrajectory& trajectory,
                                          Vec3 currentVelocity,
                                          float deltaTime) {
     NavigationDesiredMotion result;
-    if (!trajectory.valid())
+    if (!trajectory.valid()
+        || !motion_detail::steeringStartPermitted(
+            constraint, position, trajectory.clearanceRadius()))
         return result;
     const float length = trajectory.length();
     const float searchStart = std::max(0.0F, cursor - settings.lookAheadDistance);
@@ -101,25 +104,16 @@ NavigationDesiredMotion followTrajectory(const NavigationTrajectory& trajectory,
         return result;
     }
 
-    float targetDistance = std::min(length, cursor + settings.lookAheadDistance);
-    auto target = trajectory.sample(targetDistance);
+    const auto target = motion_detail::visibleSteeringTarget(
+        constraint,
+        position,
+        trajectory.clearanceRadius(),
+        cursor,
+        std::min(length, cursor + settings.lookAheadDistance),
+        settings.motionPlan.maximumSteeringRefinements,
+        [&](float distanceAlong) { return trajectory.sample(distanceAlong); });
     if (!target)
         return result;
-    const float clearance = trajectory.clearanceRadius();
-    if (constraint && !constraint->permitsSegment(position, target->position, clearance)) {
-        // A certified curve does not certify the straight steering shortcut toward look-ahead.
-        // Reduce the shortcut without crossing a corridor wall; fail closed if even the current
-        // curve location is not reachable. Each reduction consumes the configured repair budget.
-        for (std::size_t repair = 0; repair < settings.motionPlan.maximumSteeringRefinements;
-             ++repair) {
-            targetDistance = (cursor + targetDistance) * 0.5F;
-            target = trajectory.sample(targetDistance);
-            if (target && constraint->permitsSegment(position, target->position, clearance))
-                break;
-        }
-        if (!target || !constraint->permitsSegment(position, target->position, clearance))
-            return result;
-    }
     Vec3 direction = (target->position - position).normalized();
     if (direction.lengthSquared() < 0.5F)
         direction = target->tangent;
@@ -198,6 +192,8 @@ bool MovementController::setTrajectory(NavigationTrajectory trajectory) {
 
 bool MovementController::setMotionPlan(MotionPlan plan) {
     if (plan.status() == MotionPlanStatus::invalid
+        || plan.status() == MotionPlanStatus::incompatibleBody
+        || plan.status() == MotionPlanStatus::invalidCorridor
         || plan.status() == MotionPlanStatus::requiresActionSplit || plan.segmentCount() != 1
         || !valid() || !follower_.setSharedPath(plan.sharedPath()))
         return false;
@@ -258,7 +254,12 @@ MovementCommand MovementController::update(const MovementState& state, float del
                                            state.position,
                                            state.velocity,
                                            deltaTime)
-                        : follower_.follow(state.position, state.velocity, deltaTime);
+                        : follower_.follow(state.position,
+                                           state.velocity,
+                                           deltaTime,
+                                           motionPlan_ ? motionPlan_->constraint() : nullptr,
+                                           motionPlan_ ? motionPlan_->clearanceRadius() : 0.0F,
+                                           settings_.motionPlan.maximumSteeringRefinements);
     if (!pathMotion.valid)
         return result;
     static_cast<void>(

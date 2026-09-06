@@ -25,7 +25,8 @@ struct MotionPlanSettings {
     [[nodiscard]] bool valid() const noexcept;
 };
 
-/// Why a plan uses its original discrete route instead of a certified continuous curve.
+/// Certification or failure diagnostic. Retaining a source route does not make it executable:
+/// known invalid corridors and incompatible bodies must be rejected by the controller.
 enum class MotionPlanStatus {
     invalid,
     certifiedGround,
@@ -44,7 +45,8 @@ enum class MotionPlanStatus {
 
 /// Immutable execution plan shared by Engine, controller and UI.
 /// An explicit status distinguishes certified curves from unchanged discrete fallbacks; a failed
-/// fit never deletes a route or labels an off-mesh jump as a walkable curve. Domain transitions
+/// fit retains its source for diagnosis, but only geometrically permitted steering may execute.
+/// An off-mesh jump is never labelled as a walkable curve. Domain transitions
 /// remain owned by the service's action executor. Copies share both curve and corridor storage.
 /// Construction performs no new path search and is bounded by fitting and corridor budgets.
 class MotionPlan final {

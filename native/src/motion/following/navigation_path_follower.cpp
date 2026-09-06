@@ -1,4 +1,5 @@
 #include <beyond_the_stars/motion/following/navigation_path_follower.h>
+#include <beyond_the_stars/motion/following/steering_visibility.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
@@ -7,6 +8,7 @@
 #include <cstddef>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <utility>
 
 namespace beyond_the_stars {
@@ -91,11 +93,17 @@ float NavigationPathFollower::remainingDistance(Vec3 position) const noexcept {
            + static_cast<float>(std::max(0.0, suffixDistance_ + suffixCorrection_));
 }
 
-NavigationDesiredMotion
-NavigationPathFollower::follow(Vec3 position, Vec3 currentVelocity, float deltaTime) {
+NavigationDesiredMotion NavigationPathFollower::follow(Vec3 position,
+                                                       Vec3 currentVelocity,
+                                                       float deltaTime,
+                                                       const TrajectoryConstraint* constraint,
+                                                       float clearanceRadius,
+                                                       std::size_t maximumSteeringRefinements) {
     NavigationDesiredMotion result;
     if (!settings_.valid() || !hasPath() || !position.finite() || !currentVelocity.finite()
-        || !std::isfinite(deltaTime) || deltaTime <= 0.0F)
+        || !std::isfinite(deltaTime) || deltaTime <= 0.0F || !std::isfinite(clearanceRadius)
+        || clearanceRadius < 0.0F
+        || !motion_detail::steeringStartPermitted(constraint, position, clearanceRadius))
         return result;
 
     while (cursor_ + 1 < path().points.size()) {
@@ -132,26 +140,44 @@ NavigationPathFollower::follow(Vec3 position, Vec3 currentVelocity, float deltaT
         return result;
     }
 
-    std::size_t targetIndex = cursor_;
-    Vec3 target = path().points[targetIndex].position;
-    if (settings_.lookAheadDistance > 1.0e-6F) {
-        Vec3 segmentStart = position;
-        float remainingLookAhead = settings_.lookAheadDistance;
-        for (; targetIndex < path().points.size(); ++targetIndex) {
-            const Vec3 segmentEnd = path().points[targetIndex].position;
-            const float segmentLength = distance(segmentStart, segmentEnd);
-            if (segmentLength > 1.0e-6F && remainingLookAhead <= segmentLength) {
-                target = segmentStart
-                         + (segmentEnd - segmentStart) * (remainingLookAhead / segmentLength);
-                break;
+    struct Target {
+        Vec3 position;
+        std::size_t index;
+    };
+    const auto sampleTarget = [&](float lookAheadDistance) -> std::optional<Target> {
+        std::size_t targetIndex = cursor_;
+        Vec3 target = path().points[targetIndex].position;
+        if (lookAheadDistance > 1.0e-6F) {
+            Vec3 segmentStart = position;
+            float remainingLookAhead = lookAheadDistance;
+            for (; targetIndex < path().points.size(); ++targetIndex) {
+                const Vec3 segmentEnd = path().points[targetIndex].position;
+                const float segmentLength = distance(segmentStart, segmentEnd);
+                if (segmentLength > 1.0e-6F && remainingLookAhead <= segmentLength) {
+                    target = segmentStart
+                             + (segmentEnd - segmentStart) * (remainingLookAhead / segmentLength);
+                    break;
+                }
+                target = segmentEnd;
+                remainingLookAhead = std::max(0.0F, remainingLookAhead - segmentLength);
+                segmentStart = segmentEnd;
+                if (targetIndex + 1 == path().points.size())
+                    break;
             }
-            target = segmentEnd;
-            remainingLookAhead = std::max(0.0F, remainingLookAhead - segmentLength);
-            segmentStart = segmentEnd;
-            if (targetIndex + 1 == path().points.size())
-                break;
         }
-    }
+        return Target{target, targetIndex};
+    };
+    const auto selected = motion_detail::visibleSteeringTarget(constraint,
+                                                               position,
+                                                               clearanceRadius,
+                                                               0.0F,
+                                                               settings_.lookAheadDistance,
+                                                               maximumSteeringRefinements,
+                                                               sampleTarget);
+    if (!selected)
+        return result;
+    const Vec3 target = selected->position;
+    const auto targetIndex = selected->index;
 
     const Vec3 direction = (target - position).normalized();
     result.remainingDistance = remainingDistance(position);

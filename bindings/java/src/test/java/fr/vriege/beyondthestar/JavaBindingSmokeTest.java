@@ -345,7 +345,17 @@ public final class JavaBindingSmokeTest {
                 try (NavigationEngineAgent limited = engine.createAgent(
                         AgentProfile.defaults(),
                         MovementControllerConfig.defaults().withMotionPlan(policies[index]))) {
-                    limited.navigate(new Vec3(-3, -3, 0), new Vec3(3, 3, 0));
+                    if (index == 0) {
+                        NativeException rejected =
+                                expectNativeFailure(() -> limited.navigate(new Vec3(-3, -3, 0), new Vec3(3, 3, 0)));
+                        require(
+                                rejected.status() == NativeStatus.NO_PATH
+                                        && limited.status().pathStatus() == NativeStatus.INVALID_ARGUMENT
+                                        && !limited.status().movement().valid(),
+                                "a corridor that cannot be validated must not start execution");
+                    } else {
+                        limited.navigate(new Vec3(-3, -3, 0), new Vec3(3, 3, 0));
+                    }
                     try (MotionPlan plan = limited.motionPlan();
                             NavigationPath source = plan.sourcePath()) {
                         require(

@@ -16,6 +16,8 @@ namespace beyond_the_stars {
 /// includes the fitter's curve error; the surface slope converts that error to a height bound.
 /// This certifies a surface envelope, not exact surface projection or headroom outside baked data.
 /// Supply additional clearance only when the agent's dimensions are already baked into the mesh.
+/// With zero extra radius, the closed baked boundary is supported, including action endpoints;
+/// continuous triangle connectivity is still required. Positive tubes must clear that boundary.
 ///
 /// Off-mesh transitions, vertical/degenerate faces and non-manifold edges are rejected. Unmatched
 /// T-junctions within one source are conservatively treated as walls; this can reject a safe curve,
