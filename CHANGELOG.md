@@ -8,6 +8,9 @@ independently as documented in `docs/api_stability.md`.
 
 ### Changed
 
+- Ground LOD regions share one immutable source capture. Stream input budgets are checked
+  during capture and before C ABI triangle conversion; rejected captures preserve live regions.
+  These limits do not bound total Engine memory, build scratch, or host-owned input buffers.
 - Native movement headers and implementations now live under `motion/`, with a separate compiled
   `bts_motion` boundary. C++ include paths change without forwarding headers; C ABI layouts and
   Java behavior are unchanged. Avoidance remains an optional backend under `motion/avoidance`.

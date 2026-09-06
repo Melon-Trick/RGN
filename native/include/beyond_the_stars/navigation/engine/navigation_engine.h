@@ -70,6 +70,10 @@ public:
     [[nodiscard]] NavigationRegionResult
     buildGround(const GeometryProvider& geometry, Aabb bounds, const GroundBuildSettings& settings);
     /// Creates a persistent native-owned tiled Ground world from one authoritative snapshot.
+    /// Captures at most maximumInputTriangles finite triangles, including those outside bounds.
+    /// Capture is O(T) time and O(min(T, limit)) elements; callback providers control iteration
+    /// duration. On overflow outputUpdate reports budgetExceeded and no region is published.
+    /// This per-capture limit excludes host buffers, build scratch and retained navmesh data.
     [[nodiscard]] NavigationRegionResult
     buildGroundStream(const GeometryProvider& geometry,
                       Aabb bounds,
@@ -84,11 +88,14 @@ public:
                       const NavigationRegionPolicy& policy,
                       GroundStreamingUpdate* outputUpdate = nullptr);
     /// Builds an overlapping spatial LOD stack as independently cached persistent regions.
+    /// All returned LODs retain one immutable geometry capture. Capture obeys the smallest input
+    /// triangle limit among the requested levels; no region is published if capture exceeds it.
     [[nodiscard]] std::vector<NavigationRegionResult>
     buildGroundLod(const GeometryProvider& geometry,
                    Aabb bounds,
                    std::span<const NavigationGroundLodLevel> levels);
     /// Synchronizes geometry into a persistent Ground world without replacing its region handle.
+    /// A capture-budget rejection preserves the existing region and its source snapshot.
     [[nodiscard]] GroundStreamingUpdate
     synchronizeGroundStream(NavigationRegionHandle region,
                             const GeometryProvider& geometry,

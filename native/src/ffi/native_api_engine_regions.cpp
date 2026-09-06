@@ -125,6 +125,23 @@ BtsNavigationStatus streamingStatus(GroundStreamingStatus status) noexcept {
     return BTS_NAVIGATION_INTERNAL_ERROR;
 }
 
+std::optional<BtsNavigationStatus>
+validateStreamTriangleCount(const BtsTriangle* triangles,
+                            uint64_t count,
+                            const GroundStreamingSettings& settings,
+                            BtsGroundStreamingUpdate& output) {
+    if ((count != 0 && !triangles) || count > std::numeric_limits<std::size_t>::max())
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid Ground stream triangle buffer");
+    if (count <= settings.maximumInputTriangles)
+        return std::nullopt;
+    GroundStreamingUpdate rejected;
+    rejected.status = GroundStreamingStatus::budgetExceeded;
+    rejected.inputTriangleCount = settings.maximumInputTriangles + 1;
+    writeStreamingUpdate(rejected, output);
+    return fail(BTS_NAVIGATION_BUDGET_EXCEEDED,
+                "Ground streaming input triangle budget exceeded before conversion");
+}
+
 #endif
 
 std::optional<NavigationConnection> convertConnection(const BtsNavigationConnection* connection) {
@@ -306,15 +323,19 @@ bts_navigation_engine_build_ground_stream(BtsNavigationEngine* engine,
         || !validStructure(outputUpdate, groundStreamingUpdateSize))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid Ground stream build request");
     return protect([&]() -> BtsNavigationStatus {
-        auto convertedTriangles = convertTriangles(triangles, triangleCount);
         const auto convertedGround = convertGroundSettings(groundSettings);
         const auto convertedStreaming = convertStreamingSettings(streamingSettings);
         const auto convertedPolicy = convertRegionPolicy(streamingSettings);
         const Aabb convertedBounds{convert(bounds->min), convert(bounds->max)};
-        if (!convertedTriangles || !convertedGround || !convertedStreaming || !convertedPolicy
-            || !convertedBounds.valid())
+        if (!convertedGround || !convertedStreaming || !convertedPolicy || !convertedBounds.valid())
             return fail(BTS_NAVIGATION_INVALID_ARGUMENT,
                         "invalid Ground stream geometry or settings");
+        if (const auto rejected = validateStreamTriangleCount(
+                triangles, triangleCount, *convertedStreaming, *outputUpdate))
+            return *rejected;
+        auto convertedTriangles = convertTriangles(triangles, triangleCount);
+        if (!convertedTriangles)
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid Ground stream triangles");
         TriangleSoup geometry(std::move(*convertedTriangles));
         GroundStreamingUpdate update;
         const NavigationRegionResult result = engine->value->buildGroundStream(geometry,
@@ -358,14 +379,18 @@ bts_navigation_engine_synchronize_ground_stream(BtsNavigationEngine* engine,
         || !validStructure(outputUpdate, groundStreamingUpdateSize))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid Ground stream synchronization");
     return protect([&]() -> BtsNavigationStatus {
-        auto convertedTriangles = convertTriangles(triangles, triangleCount);
         const auto convertedGround = convertGroundSettings(groundSettings);
         const auto convertedStreaming = convertStreamingSettings(streamingSettings);
         const Aabb convertedBounds{convert(bounds->min), convert(bounds->max)};
-        if (!convertedTriangles || !convertedGround || !convertedStreaming
-            || !convertedBounds.valid())
+        if (!convertedGround || !convertedStreaming || !convertedBounds.valid())
             return fail(BTS_NAVIGATION_INVALID_ARGUMENT,
                         "invalid Ground stream geometry or settings");
+        if (const auto rejected = validateStreamTriangleCount(
+                triangles, triangleCount, *convertedStreaming, *outputUpdate))
+            return *rejected;
+        auto convertedTriangles = convertTriangles(triangles, triangleCount);
+        if (!convertedTriangles)
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid Ground stream triangles");
         TriangleSoup geometry(std::move(*convertedTriangles));
         const GroundStreamingUpdate update =
             engine->value->synchronizeGroundStream(regionHandle(*region),

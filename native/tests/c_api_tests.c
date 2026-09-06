@@ -489,6 +489,36 @@ static int test_legacy_entry_points(void) {
     return valid ? 0 : 32;
 }
 
+static int test_ground_capture_budget(void) {
+    BtsNativeVersionInfo version = BTS_NATIVE_VERSION_INFO_INIT;
+    if (bts_native_get_version(&version) != BTS_NAVIGATION_SUCCESS)
+        return 200;
+    if ((version.capabilities & BTS_NATIVE_CAPABILITY_GROUND_STREAMING) == 0)
+        return 0;
+    BtsNavigationEngineCreateInfo create = BTS_NAVIGATION_ENGINE_CREATE_INFO_INIT;
+    BtsNavigationEngine* engine = NULL;
+    if (bts_navigation_engine_create(&create, &engine) != BTS_NAVIGATION_SUCCESS)
+        return 201;
+    const BtsTriangle triangles[2] = {{{0, 0, 0}, {32, 32, 0}, {0, 32, 0}},
+                                      {{0, 0, 0}, {32, 0, 0}, {32, 32, 0}}};
+    const BtsAabb bounds = {{0, 0, -1}, {32, 32, 3}};
+    BtsGroundNavigationSettings ground = BTS_GROUND_NAVIGATION_SETTINGS_INIT;
+    BtsGroundStreamingSettings stream = BTS_GROUND_STREAMING_SETTINGS_INIT;
+    stream.maximum_input_triangles = 1;
+    BtsNavigationEngineRegionInfo region = BTS_NAVIGATION_ENGINE_REGION_INFO_INIT;
+    BtsGroundStreamingUpdate update = BTS_GROUND_STREAMING_UPDATE_INIT;
+    int valid = bts_navigation_engine_build_ground_stream(
+                    engine, triangles, 2, &bounds, &ground, &stream, &region, &update)
+                    == BTS_NAVIGATION_BUDGET_EXCEEDED
+                && update.input_triangle_count == 2 && update.active_tile_count == 0;
+    valid = valid
+            && bts_navigation_engine_build_ground_stream(
+                   engine, NULL, 2, &bounds, &ground, &stream, &region, &update)
+                   == BTS_NAVIGATION_INVALID_ARGUMENT;
+    bts_navigation_engine_destroy(engine);
+    return valid ? 0 : 202;
+}
+
 int main(void) {
     int result = test_version_and_dispatch();
     if (result != 0)
@@ -499,5 +529,6 @@ int main(void) {
     result = test_navigation_engine();
     if (result != 0)
         return result;
-    return test_legacy_entry_points();
+    result = test_ground_capture_budget();
+    return result != 0 ? result : test_legacy_entry_points();
 }

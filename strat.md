@@ -1234,6 +1234,46 @@ Preuves locales : `build/motion-package-tests-final.log`, `build/motion-package-
 `build/motion-package-minimal-consumer.log`. Les erreurs de l'audit numérique du premier passage
 ont conduit à étendre son périmètre, pas à retirer du baseline les politiques déplacées.
 
+### Capture Ground bornée et partagée — 6 septembre 2026
+
+**Décision : adopter.** Les niveaux créés par `buildGroundLod` retiennent désormais une seule
+capture immuable. Pour L niveaux et T triangles, le payload source retenu passe de
+`L * T * sizeof(Triangle)` à `T * sizeof(Triangle)` ; les navmeshes restent propres à chaque LOD.
+Une synchronisation remplace la capture du seul niveau concerné. Les captures précédentes
+restent vivantes tant qu'un autre niveau les utilise.
+
+La politique existante `maximumInputTriangles` s'applique avant la partition, dès la capture.
+Les triangles finis comptent même hors des bounds ; les non-finis sont ignorés comme auparavant
+par le provider C++. L'ABI C conserve son rejet des triangles non-finis et refuse les comptes
+trop grands **avant** conversion, sans inspecter leurs éléments. Les paramètres et pointeurs
+sont validés d'abord. Un lot LOD applique la plus petite limite demandée avant publication.
+Un refus de capture ne remplace pas une région existante.
+
+Coût : deux passages O(T) sur une source contiguë, un passage sur un provider à callbacks,
+O(min(T, budget)) éléments temporaires. Le callback ne permet pas d'interrompre son producteur :
+le temps d'énumération côté hôte n'est donc pas plafonné. Ce changement ne constitue pas un
+budget mémoire global et ne plafonne ni RSS, ni scratch de build, ni buffers Java/C appelants.
+
+Scène `engine_ground_memory_tests` : huit LOD d'un sol de 32 × 32 cellules, 2 048 triangles,
+72 polygones cumulés avant/après (kernel de référence `2fe951b`). Le payload source retenu passe de 589 824 à 73 728 octets
+(−87,5 %). Massif mesure un pic de heap de 4 883 335 puis 4 565 556 octets (−6,51 %).
+Les petits cas de validation ajoutés après la baseline s'exécutent après suppression des huit
+LOD ; cette mesure reste une observation de cette scène, pas un seuil CI ni un gain de latence.
+Les logs/profils locaux portent le préfixe `build/engine-geometry-`.
+
+Régressions : captures contiguës et callbacks, non-finis, paramètres invalides avant capture,
+refus de synchronisation sans perte du provider existant, refus du lot LOD avant publication,
+retrait indépendant des niveaux, dépassement et pointeur nul dans l'ABI C. Le partage physique
+est établi par l'ownership du code et le profil mémoire ; le test fonctionnel ne compte pas
+les allocations internes. Le budget global de toutes les représentations reste à réaliser.
+
+Validation du lot : 54 tests natifs complets, 49 sans Ground/avoidance, bindings Java 25 Linux
+et Windows, deux tests d'intégration Minecraft sans skip, Memcheck Ground/C sans erreur ni fuite.
+Le linter strict des fichiers modifiés passe après ajout des dépendances directes manquantes.
+Ces contrôles ne constituent pas un test de fluidité en jeu. Le pic Massif est bien situé dans
+la construction LOD avant/après ; son plus gros poste restant est la réserve anticipée des
+candidats de traversal, à traiter séparément sans modifier leur sélection.
+
 ### Séquence produit
 
 1. Corriger le raccordement Ground streamé encore divergent du build monolithique.

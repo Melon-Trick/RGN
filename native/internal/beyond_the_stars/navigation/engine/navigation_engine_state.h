@@ -17,11 +17,19 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <string>
 #include <unordered_map>
 #include <utility>
 #include <vector>
 
 namespace beyond_the_stars::engine_detail {
+
+inline NavigationRegionResult failedRegion(NavigationEngineStatus status, std::string message) {
+    NavigationRegionResult result;
+    result.status = status;
+    result.message = std::move(message);
+    return result;
+}
 
 inline NavigationServiceSettings serviceSettingsFrom(const NavigationEngineSettings& settings) {
     NavigationServiceSettings result;
@@ -36,7 +44,8 @@ struct RegionBinding {
     std::shared_ptr<ManagedNavigationProvider> managed;
     std::shared_ptr<Volume> mutableVolume;
 #if defined(BEYONDTHESTARS_HAS_GROUND)
-    std::shared_ptr<TriangleSoup> groundGeometry;
+    // One immutable capture may back every LOD; updates replace a binding, never mutate its peers.
+    std::shared_ptr<const TriangleSoup> groundGeometry;
     std::optional<GroundBuildSettings> groundBuildSettings;
     std::optional<GroundStreamingSettings> groundStreamingSettings;
 #endif

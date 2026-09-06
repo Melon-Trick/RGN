@@ -19,15 +19,6 @@
 #include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 #include <beyond_the_stars/navigation/volume/volume_builder.h>
 
-#if defined(BEYONDTHESTARS_HAS_GROUND)
-    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-    #include <beyond_the_stars/navigation/ground/ground_navigation_stream.h>
-    #include <beyond_the_stars/world/geometry/triangle_soup.h>
-
-    #include <algorithm>
-    #include <span>
-#endif
-
 #include <cmath>
 #include <cstddef>
 #include <memory>
@@ -38,28 +29,8 @@
 #include <vector>
 
 namespace beyond_the_stars {
-namespace {
 
-#if defined(BEYONDTHESTARS_HAS_GROUND)
-std::shared_ptr<TriangleSoup> snapshotGeometry(const GeometryProvider& geometry) {
-    std::vector<Triangle> triangles;
-    const auto contiguous = geometry.contiguousTriangles();
-    if (!contiguous.empty())
-        triangles.assign(contiguous.begin(), contiguous.end());
-    else
-        geometry.forEachTriangle([&](const Triangle& triangle) { triangles.push_back(triangle); });
-    return std::make_shared<TriangleSoup>(std::move(triangles));
-}
-#endif
-
-NavigationRegionResult failedRegion(NavigationEngineStatus status, std::string message) {
-    NavigationRegionResult result;
-    result.status = status;
-    result.message = std::move(message);
-    return result;
-}
-
-} // namespace
+using engine_detail::failedRegion;
 
 bool NavigationBody::valid() const noexcept {
     return std::isfinite(radius) && radius >= 0.0F && std::isfinite(height) && height > 0.0F;
@@ -97,36 +68,6 @@ NavigationAgentProfile NavigationAgentSettings::profile() const {
     result.moveOnlyInFacingDirection = motion.moveOnlyInFacingDirection;
     return result;
 }
-
-#if defined(BEYONDTHESTARS_HAS_GROUND)
-bool NavigationGroundSettings::valid() const noexcept {
-    return body.valid() && traversal.valid() && std::isfinite(cellSize) && cellSize > 0.0F
-           && std::isfinite(cellHeight) && cellHeight > 0.0F
-           && std::isfinite(maximumWalkableSlopeDegrees) && maximumWalkableSlopeDegrees >= 0.0F
-           && maximumWalkableSlopeDegrees < 90.0F && maximumTriangles > 0 && maximumCellCount > 0
-           && maximumPathPolygons > 0 && maximumStraightPathPoints > 1;
-}
-
-GroundBuildSettings NavigationGroundSettings::buildSettings() const {
-    GroundBuildSettings result;
-    result.cellSize = cellSize;
-    result.cellHeight = cellHeight;
-    result.maximumWalkableSlopeDegrees = maximumWalkableSlopeDegrees;
-    result.regionPartitioning = regionPartitioning;
-    result.agentHeight = body.height;
-    result.agentRadius = body.radius;
-    result.maximumClimb = traversal.maximumClimb;
-    result.maximumJumpRise = traversal.maximumJumpRise;
-    result.maximumJumpDistance = traversal.maximumJumpDistance;
-    result.maximumFallDistance = traversal.maximumFallDistance;
-    result.maximumTriangles = maximumTriangles;
-    result.maximumCellCount = maximumCellCount;
-    result.maximumPathPolygons = maximumPathPolygons;
-    result.maximumStraightPathPoints = maximumStraightPathPoints;
-    result.maximumGeneratedLinks = traversal.maximumGeneratedLinks;
-    return result;
-}
-#endif
 
 bool NavigationEngineSettings::valid() const noexcept {
     return automaticTransitions.valid() && maximumDiagnosticRecords > 0 && workerCount > 0
@@ -229,209 +170,6 @@ NavigationRegionResult NavigationEngine::buildSurface(const GeometryProvider& ge
         return failedRegion(NavigationEngineStatus::buildFailed, build.message);
     return registerProvider(std::move(provider));
 }
-
-#if defined(BEYONDTHESTARS_HAS_GROUND)
-NavigationRegionResult NavigationEngine::buildGround(const GeometryProvider& geometry,
-                                                     Aabb bounds,
-                                                     const NavigationGroundSettings& settings) {
-    if (!settings.valid())
-        return failedRegion(NavigationEngineStatus::invalidInput, "ground build preset is invalid");
-    return buildGround(geometry, bounds, settings.buildSettings());
-}
-
-NavigationRegionResult NavigationEngine::buildGround(const GeometryProvider& geometry,
-                                                     Aabb bounds,
-                                                     const GroundBuildSettings& settings) {
-    if (!bounds.valid() || !settings.valid())
-        return failedRegion(NavigationEngineStatus::invalidInput,
-                            "ground bounds or build settings are invalid");
-    auto provider = std::make_shared<GroundNavigationProvider>();
-    const GroundBuildResult build = provider->build(geometry, bounds, settings);
-    if (!build)
-        return failedRegion(NavigationEngineStatus::buildFailed, build.message);
-    return registerProvider(std::move(provider));
-}
-
-NavigationRegionResult
-NavigationEngine::buildGroundStream(const GeometryProvider& geometry,
-                                    Aabb bounds,
-                                    const GroundBuildSettings& buildSettings,
-                                    const GroundStreamingSettings& streamingSettings,
-                                    GroundStreamingUpdate* outputUpdate) {
-    return buildGroundStream(geometry, bounds, buildSettings, streamingSettings, {}, outputUpdate);
-}
-
-NavigationRegionResult
-NavigationEngine::buildGroundStream(const GeometryProvider& geometry,
-                                    Aabb bounds,
-                                    const GroundBuildSettings& buildSettings,
-                                    const GroundStreamingSettings& streamingSettings,
-                                    const NavigationRegionPolicy& policy,
-                                    GroundStreamingUpdate* outputUpdate) {
-    auto provider = std::make_shared<GroundNavigationStream>();
-    auto geometrySnapshot = snapshotGeometry(geometry);
-    const GroundStreamingUpdate update =
-        provider->synchronize(*geometrySnapshot, bounds, buildSettings, streamingSettings);
-    if (outputUpdate)
-        *outputUpdate = update;
-    if (!update)
-        return failedRegion(NavigationEngineStatus::buildFailed, update.message);
-    NavigationRegionResult result = registerProvider(std::move(provider), policy);
-    if (result) {
-        auto binding = implementation_->regions.resolve(result.region);
-        if (binding) {
-            binding->groundGeometry = std::move(geometrySnapshot);
-            binding->groundBuildSettings = buildSettings;
-            binding->groundStreamingSettings = streamingSettings;
-            binding->authoritativeBounds = bounds;
-            static_cast<void>(implementation_->regions.replace(result.region, std::move(*binding)));
-        }
-    }
-    return result;
-}
-
-std::vector<NavigationRegionResult>
-NavigationEngine::buildGroundLod(const GeometryProvider& geometry,
-                                 Aabb bounds,
-                                 std::span<const NavigationGroundLodLevel> levels) {
-    std::vector<NavigationRegionResult> result;
-    if (!implementation_ || !bounds.valid() || levels.empty()
-        || std::ranges::any_of(levels, [](const auto& level) { return !level.valid(); }))
-        return result;
-    auto snapshot = snapshotGeometry(geometry);
-    result.reserve(levels.size());
-    for (const NavigationGroundLodLevel& level : levels) {
-        GroundStreamingUpdate update;
-        NavigationRegionResult region = buildGroundStream(*snapshot,
-                                                          bounds,
-                                                          level.ground.buildSettings(),
-                                                          level.streaming,
-                                                          level.region,
-                                                          &update);
-        if (!region) {
-            for (const NavigationRegionResult& built : result)
-                static_cast<void>(removeRegion(built.region));
-            result.clear();
-            return result;
-        }
-        result.push_back(std::move(region));
-    }
-    return result;
-}
-
-GroundStreamingUpdate
-NavigationEngine::synchronizeGroundStream(NavigationRegionHandle region,
-                                          const GeometryProvider& geometry,
-                                          Aabb bounds,
-                                          const GroundBuildSettings& buildSettings,
-                                          const GroundStreamingSettings& streamingSettings) {
-    if (!implementation_) {
-        GroundStreamingUpdate failure;
-        failure.message = "navigation engine is not initialized";
-        return failure;
-    }
-    std::unique_lock operationLock(implementation_->operationMutex);
-    auto binding = implementation_->regions.resolve(region);
-    if (!binding) {
-        GroundStreamingUpdate failure;
-        failure.message = "region is stale or unknown";
-        return failure;
-    }
-    const auto stream =
-        std::dynamic_pointer_cast<const GroundNavigationStream>(binding->implementation);
-    if (!stream) {
-        GroundStreamingUpdate failure;
-        failure.message = "region is not a persistent Ground stream";
-        return failure;
-    }
-    auto geometrySnapshot = snapshotGeometry(geometry);
-    GroundStreamingUpdate update =
-        stream->synchronize(*geometrySnapshot, bounds, buildSettings, streamingSettings);
-    if (update) {
-        binding->groundGeometry = std::move(geometrySnapshot);
-        binding->groundBuildSettings = buildSettings;
-        binding->groundStreamingSettings = streamingSettings;
-        binding->authoritativeBounds = bounds;
-        static_cast<void>(implementation_->regions.replace(region, std::move(*binding)));
-        operationLock.unlock();
-        notifyNavigationChanged(bounds);
-    }
-    return update;
-}
-
-NavigationRegionResult NavigationEngine::replaceGround(NavigationRegionHandle region,
-                                                       const GeometryProvider& geometry,
-                                                       Aabb bounds,
-                                                       const GroundBuildSettings& settings) {
-    if (!implementation_ || !bounds.valid() || !settings.valid())
-        return failedRegion(NavigationEngineStatus::invalidInput,
-                            "ground replacement input is invalid");
-    auto binding = implementation_->regions.resolve(region);
-    if (!binding
-        || !std::dynamic_pointer_cast<const GroundNavigationProvider>(binding->implementation))
-        return failedRegion(NavigationEngineStatus::notFound,
-                            "region is stale or is not ground navigation");
-    const Aabb previousBounds = binding->implementation->bounds();
-    if (previousBounds.min != bounds.min || previousBounds.max != bounds.max)
-        return failedRegion(NavigationEngineStatus::invalidInput,
-                            "ground replacement must preserve logical bounds");
-
-    auto replacement = std::make_shared<GroundNavigationProvider>();
-    const GroundBuildResult build = replacement->build(geometry, bounds, settings);
-    if (!build)
-        return failedRegion(NavigationEngineStatus::buildFailed, build.message);
-    auto managed = std::make_shared<engine_detail::ManagedNavigationProvider>(
-        replacement,
-        binding->managed ? binding->managed->policy() : NavigationRegionPolicy{},
-        implementation_->settings.maximumCachedPaths,
-        implementation_->pathCacheBudget);
-    {
-        std::scoped_lock operationLock(implementation_->operationMutex);
-        if (!implementation_->service.replaceProvider(binding->provider, managed))
-            return failedRegion(NavigationEngineStatus::registrationFailed,
-                                "ground replacement could not be published atomically");
-        binding->implementation = replacement;
-        binding->managed = std::move(managed);
-        binding->authoritativeBounds = bounds;
-        if (!implementation_->regions.replace(region, std::move(*binding)))
-            return failedRegion(NavigationEngineStatus::registrationFailed,
-                                "ground replacement metadata could not be published");
-    }
-    notifyNavigationChanged(bounds);
-    return {NavigationEngineStatus::success, region, navigation_domains::ground, bounds, {}};
-}
-
-std::optional<GroundDebugSnapshot>
-NavigationEngine::captureGroundDebug(NavigationRegionHandle region) const {
-    if (!implementation_)
-        return std::nullopt;
-    const auto binding = implementation_->regions.resolve(region);
-    if (!binding)
-        return std::nullopt;
-    const auto ground =
-        std::dynamic_pointer_cast<const GroundNavigationProvider>(binding->implementation);
-    if (ground)
-        return ground->debugSnapshot();
-    const auto stream =
-        std::dynamic_pointer_cast<const GroundNavigationStream>(binding->implementation);
-    return stream ? std::optional<GroundDebugSnapshot>{stream->debugSnapshot()} : std::nullopt;
-}
-
-std::optional<GroundField> NavigationEngine::groundInfo(NavigationRegionHandle region) const {
-    if (!implementation_)
-        return std::nullopt;
-    const auto binding = implementation_->regions.resolve(region);
-    if (!binding)
-        return std::nullopt;
-    const auto ground =
-        std::dynamic_pointer_cast<const GroundNavigationProvider>(binding->implementation);
-    if (ground)
-        return ground->field();
-    const auto stream =
-        std::dynamic_pointer_cast<const GroundNavigationStream>(binding->implementation);
-    return stream ? std::optional<GroundField>{stream->field()} : std::nullopt;
-}
-#endif
 
 bool NavigationEngine::removeRegion(NavigationRegionHandle region) {
     if (!implementation_)
