@@ -76,13 +76,19 @@ snapshots: cache coherence alone does not certify their continued validity after
 Planning records provider identity/revision while estimating and materializing routes, including
 portal adjustment. DomainSegment carries weak provenance, preserved through action splitting;
 this does not keep a replaced provider's entire dataset alive. The service rejects mixed revisions
-or publications during plan fitting. Before walking it checks only remaining provider ranges;
+or publications during plan fitting. Before walking it checks remaining provider ranges;
 replacement with an equal revision but different identity is also stale. Engine reports
 `awaitingPath` and recalculates from the next observed position, without Java/Minecraft decisions.
 
 An already engaged physical action is not restarted because of publication or a dirty notification.
 Its original landing support is checked before stale-plan recovery. Changes restricted to consumed
 provider ranges do not invalidate the remaining route. Cancellation clears pending recovery.
+Registered transitions also carry native query provenance. Removing, disabling or updating one
+invalidates plans that still need it, even when neither provider changed. Transaction rollback
+restores both registration data and revision. Unrelated graph changes do not invalidate its token.
+The service checks departures in execution order, excluding an already completed action; a future
+link changed during a physical action is checked after landing. The per-link lookup is O(log T)
+without allocation. This does not certify the jump's collision envelope or lock out future edits.
 This is conservative stop/replan, not local recertification or a seamless trajectory splice. The
 automatic recalculation and subsequent waypoints use the same scheduler as explicit async requests.
 Request capture and result installation hold the Engine lock; route search and motion fitting do
@@ -92,7 +98,8 @@ destination or an expired agent cannot be overwritten by a late worker. A full q
 recovery pending without falling back to synchronous search. Updates emit no movement while waiting.
 This removes query/fitting work from the update lock, not every possible source of frame blocking:
 explicit synchronous requests and world mutations still serialize with Engine operations.
-The C++ provider vtable and DomainSegment change and consumers must rebuild; C/Java layouts remain
+The C++ provider vtable, DomainSegment and TransitionTraversal change and consumers must rebuild;
+C/Java layouts remain
 ABI 1.26 and already expose stale status and awaiting-path frames.
 
 ## Optional kinematic transition authoring

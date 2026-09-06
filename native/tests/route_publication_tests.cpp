@@ -3,6 +3,7 @@
 #include <beyond_the_stars/engine/navigation_engine_types.h>
 #include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
+#include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
@@ -17,6 +18,7 @@
 #include <chrono>
 #include <cstdint>
 #include <cstdlib>
+#include <functional>
 #include <iostream>
 #include <memory>
 #include <thread>
@@ -84,10 +86,14 @@ public:
         }
         if (publishDuringQuery.exchange(false))
             ++published;
+        if (invokeQueryHook.exchange(false))
+            queryHook();
         return {PathStatus::success, std::move(path), {}};
     }
     mutable std::atomic_uint64_t published;
     mutable std::atomic_bool publishDuringQuery;
+    mutable std::atomic_bool invokeQueryHook;
+    std::function<void()> queryHook;
 
 private:
     Aabb area_;
@@ -175,6 +181,208 @@ bool provenanceDoesNotPinProvider() {
                    "retained route evidence must not pin the removed provider dataset");
 }
 
+bool transitionPublication() {
+    bool ok = true;
+    for (int mutation = 0; mutation < 4; ++mutation) {
+        NavigationService service;
+        const auto from = service.registerProvider(
+            std::make_shared<PublishedProvider>(Aabb{{0, -2, -2}, {4, 2, 2}}));
+        const auto to = service.registerProvider(
+            std::make_shared<PublishedProvider>(Aabb{{6, -2, -2}, {10, 2, 2}}));
+        const auto agent = service.registerAgent({});
+        if (!from || !to || !agent)
+            return false;
+        NavDomainTransition link;
+        link.fromProvider = *from;
+        link.toProvider = *to;
+        link.entry = {3, 0, 0};
+        link.exit = {7, 0, 0};
+        const auto id = service.addTransition(link);
+        if (!id || !service.navigate(*agent, {1, 0, 0}, {9, 0, 0}))
+            return false;
+        link.id = *id;
+        if (mutation == 0) {
+            if (!service.removeTransition(*id))
+                return false;
+        } else if (mutation == 1) {
+            link.enabled = false;
+            if (!service.updateTransition(link))
+                return false;
+        } else if (mutation == 2) {
+            link.entry = {3.5F, 0, 0};
+            if (!service.updateTransition(link))
+                return false;
+        } else {
+            link.traversalCost = 10;
+            if (!service.addTransition(link))
+                return false;
+        }
+        MovementState state;
+        state.position = {1, 0, 0};
+        const auto output = service.update(*agent, state, 0.05F);
+        ok &=
+            mutation == 3
+                ? require(output.state == NavigationServiceState::followingPath
+                              && output.movement.valid,
+                          "an unrelated graph publication must preserve a current route")
+                : require(output.pathStatus == PathStatus::staleVolume
+                              && output.state == NavigationServiceState::failed
+                              && !output.movement.valid,
+                          "removed, disabled or edited transitions must invalidate pending routes");
+    }
+    return ok;
+}
+
+bool transitionTransactionProvenance() {
+    MultiDomainPlanner planner;
+    planner.disableAutomaticTransitions();
+    const auto from =
+        planner.registerProvider(std::make_shared<PublishedProvider>(Aabb{{0, -2, -2}, {4, 2, 2}}));
+    const auto to = planner.registerProvider(
+        std::make_shared<PublishedProvider>(Aabb{{6, -2, -2}, {10, 2, 2}}));
+    if (!from || !to)
+        return false;
+    NavDomainTransition link;
+    link.fromProvider = *from;
+    link.toProvider = *to;
+    link.entry = {3, 0, 0};
+    link.exit = {7, 0, 0};
+    link.bidirectional = true;
+    const auto id = planner.addTransition(link);
+    const auto forward = planner.findPath({1, 0, 0}, {9, 0, 0});
+    const auto reverse = planner.findPath({9, 0, 0}, {1, 0, 0});
+    if (!id || !forward || !reverse || forward.transitions.size() != 1
+        || reverse.transitions.size() != 1)
+        return false;
+    link.id = *id;
+    const auto& traversal = forward.transitions.front();
+    bool ok = require(traversal.transitionRevision != 0 && planner.transitionCurrent(traversal)
+                          && planner.transitionCurrent(reverse.transitions.front()),
+                      "both orientations must carry the same published registration provenance");
+    {
+        auto transaction = planner.beginGraphTransaction();
+        link.enabled = false;
+        if (!planner.updateTransition(link))
+            return false;
+        ok &= require(planner.transitionCurrent(traversal),
+                      "an unpublished transaction must not invalidate an executable route");
+    }
+    ok &= require(planner.transitionCurrent(traversal),
+                  "rollback must restore registration data and revision together");
+    {
+        auto transaction = planner.beginGraphTransaction();
+        if (!planner.updateTransition(link))
+            return false;
+        transaction.commit();
+    }
+    ok &= require(!planner.transitionCurrent(traversal)
+                      && !planner.transitionCurrent(reverse.transitions.front()),
+                  "committed disable must invalidate both orientations");
+    link.enabled = true;
+    if (!planner.updateTransition(link))
+        return false;
+    const auto refreshed = planner.findPath({1, 0, 0}, {9, 0, 0});
+    ok &= require(refreshed && refreshed.transitions.size() == 1
+                      && planner.transitionCurrent(refreshed.transitions.front())
+                      && !planner.transitionCurrent(traversal),
+                  "disable/enable must not resurrect an obsolete revision");
+    return ok;
+}
+
+bool transitionChangedDuringPreparation() {
+    NavigationService service;
+    auto source = std::make_shared<PublishedProvider>(Aabb{{0, -2, -2}, {4, 2, 2}});
+    const auto from = service.registerProvider(source);
+    const auto to = service.registerProvider(
+        std::make_shared<PublishedProvider>(Aabb{{6, -2, -2}, {10, 2, 2}}));
+    const auto agent = service.registerAgent({});
+    if (!from || !to || !agent)
+        return false;
+    NavDomainTransition link;
+    link.fromProvider = *from;
+    link.toProvider = *to;
+    link.entry = {3, 0, 0};
+    link.exit = {7, 0, 0};
+    const auto id = service.addTransition(link);
+    if (!id)
+        return false;
+    bool removed = false;
+    source->queryHook = [&] { removed = service.removeTransition(*id); };
+    source->invokeQueryHook = true;
+    if (!service.navigate(*agent, {1, 0, 0}, {9, 0, 0}))
+        return false;
+    const auto output = service.status(*agent);
+    return require(removed && output.state == NavigationServiceState::failed
+                       && output.pathStatus == PathStatus::staleVolume,
+                   "motion preparation must not publish a link from an obsolete graph snapshot");
+}
+
+bool engagedTransitionSurvivesRemoval(bool removeFuture) {
+    NavigationService service;
+    const auto from = service.registerProvider(
+        std::make_shared<PublishedProvider>(Aabb{{0, -2, -2}, {4, 2, 2}}, true));
+    const auto to = service.registerProvider(
+        std::make_shared<PublishedProvider>(Aabb{{6, -2, -2}, {10, 2, 2}}, true));
+    const auto final = service.registerProvider(
+        std::make_shared<PublishedProvider>(Aabb{{12, -2, -2}, {16, 2, 2}}, true));
+    constexpr auto jump = NavAction::fromName("test.removed-jump");
+    NavigationAgentProfile profile;
+    static_cast<void>(profile.actions.allow(jump));
+    const auto agent = service.registerAgent(profile);
+    if (!from || !to || !final || !agent)
+        return false;
+    NavDomainTransition link;
+    link.fromProvider = *from;
+    link.toProvider = *to;
+    link.entry = {3, 0, 0};
+    link.exit = {7, 0, 0};
+    link.action = jump;
+    const auto id = service.addTransition(link);
+    link.fromProvider = *to;
+    link.toProvider = *final;
+    link.entry = {9, 0, 0};
+    link.exit = {13, 0, 0};
+    const auto future = service.addTransition(link);
+    if (!id || !future
+        || !service.registerActionHandler(jump, NavigationActionRegistration::external())
+        || !service.navigate(*agent, {1, 0, 0}, {15, 0, 0}))
+        return false;
+    MovementState state;
+    state.position = {1, 0, 0};
+    for (int step = 0; step < 30; ++step) {
+        const auto output = service.update(*agent, state, 0.05F);
+        const auto pending = service.pendingAction(*agent);
+        if (!pending) {
+            if (output.movement.valid)
+                state.position = output.movement.target;
+            continue;
+        }
+        if (!service.removeTransition(removeFuture ? *future : *id))
+            return false;
+        static_cast<void>(service.update(*agent, state, 0.05F));
+        const auto retained = service.pendingAction(*agent);
+        if (!require(retained && retained->execution.id == pending->execution.id,
+                     "removing a registered link must not restart an engaged physical action"))
+            return false;
+        if (!service.completeAction(*agent,
+                                    pending->execution.id,
+                                    pending->execution.request,
+                                    NavigationActionStatus::succeeded))
+            return false;
+        state.position = pending->landing;
+        const auto landed = service.update(*agent, state, 0.05F);
+        if (removeFuture)
+            return require(landed.state == NavigationServiceState::failed
+                               && landed.pathStatus == PathStatus::staleVolume
+                               && !landed.movement.valid && !service.pendingAction(*agent),
+                           "a removed future link must prevent walking after the current landing");
+        return require(landed.state == NavigationServiceState::followingPath
+                           && !service.pendingAction(*agent),
+                       "a completed removed link must not invalidate the destination segment");
+    }
+    return require(false, "fixture never engaged the link");
+}
+
 bool actionSurvivesPublication(bool destinationChanges,
                                bool explicitInvalidation,
                                bool wrongLanding = false) {
@@ -253,6 +461,11 @@ bool actionSurvivesPublication(bool destinationChanges,
 int main() {
     bool ok = planningAndReplacement();
     ok &= provenanceDoesNotPinProvider();
+    ok &= transitionPublication();
+    ok &= transitionTransactionProvenance();
+    ok &= transitionChangedDuringPreparation();
+    ok &= engagedTransitionSurvivesRemoval(false);
+    ok &= engagedTransitionSurvivesRemoval(true);
     ok &= engineRecoveryAndCancellation();
     ok &= actionSurvivesPublication(true, false);
     ok &= actionSurvivesPublication(true, true);

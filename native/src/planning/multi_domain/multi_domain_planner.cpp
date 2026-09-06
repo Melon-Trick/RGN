@@ -329,6 +329,10 @@ std::vector<NavDomainTransition> MultiDomainPlanner::transitions() const {
                                       : implementation_->store.transitions();
 }
 
+bool MultiDomainPlanner::transitionCurrent(const TransitionTraversal& traversal) const {
+    return implementation_ && implementation_->store.snapshot()->transitionCurrent(traversal);
+}
+
 void MultiDomainPlanner::clear() {
     if (!implementation_)
         return;

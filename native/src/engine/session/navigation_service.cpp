@@ -275,7 +275,7 @@ NavigationServiceOutput NavigationService::update(NavigationAgentHandle agent,
             // mesh must not turn a wrong-floor acknowledgement into an automatic recovery.
             implementation_->fail(*selected,
                                   PathStatus::staleVolume,
-                                  "destination provider changed during action execution");
+                                  "remaining route publication changed during action execution");
         }
         return implementation_->output(agent, selected);
     }
@@ -284,8 +284,9 @@ NavigationServiceOutput NavigationService::update(NavigationAgentHandle agent,
         return implementation_->output(agent, selected);
 
     if (!implementation_->remainingRouteCurrent(*selected, selected->segmentIndex)) {
-        implementation_->fail(
-            *selected, PathStatus::staleVolume, "active motion plan provider publication changed");
+        implementation_->fail(*selected,
+                              PathStatus::staleVolume,
+                              "active motion plan provider or transition publication changed");
         return implementation_->output(agent, selected);
     }
 

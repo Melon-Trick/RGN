@@ -130,8 +130,9 @@ bool engine_detail::ServicePlanning::publish(NavigationService& service, Work wo
         return true;
     }
     if (route && !implementation_->routeCurrent(route)) {
-        implementation_->fail(
-            *selected, PathStatus::staleVolume, "provider changed while preparing the motion plan");
+        implementation_->fail(*selected,
+                              PathStatus::staleVolume,
+                              "provider or transition changed while preparing the motion plan");
         return true;
     }
     selected->route = std::move(route);

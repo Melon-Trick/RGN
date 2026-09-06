@@ -2,6 +2,7 @@
 
 #include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
 
+#include <cstdint>
 #include <memory>
 #include <span>
 #include <unordered_map>
@@ -14,27 +15,38 @@ struct ProviderEntry {
     std::shared_ptr<const INavigationProvider> provider;
 };
 
+// Registration metadata, not author-supplied transition data. Kept in increasing ID order.
+struct RegisteredTransition {
+    NavDomainTransition data;
+    std::uint64_t revision{};
+};
+
+[[nodiscard]] std::vector<NavDomainTransition>
+transitionValues(std::span<const RegisteredTransition> transitions);
+
 struct OrientedTransition {
     NavDomainTransition transition;
     NavProviderId from{};
     NavProviderId to{};
     Vec3 entry{};
     Vec3 exit{};
+    std::uint64_t revision{};
 };
 
 class MultiDomainGraph final {
 public:
     MultiDomainGraph(std::vector<ProviderEntry> providers = {},
-                     std::vector<NavDomainTransition> transitions = {});
+                     std::vector<RegisteredTransition> transitions = {});
 
     [[nodiscard]] std::shared_ptr<const INavigationProvider> provider(NavProviderId id) const;
     [[nodiscard]] const std::vector<ProviderEntry>& providers() const noexcept {
         return providers_;
     }
     [[nodiscard]] std::vector<NavProviderId> providerIds() const;
-    [[nodiscard]] const std::vector<NavDomainTransition>& transitions() const noexcept {
+    [[nodiscard]] const std::vector<RegisteredTransition>& transitions() const noexcept {
         return transitions_;
     }
+    [[nodiscard]] bool transitionCurrent(const TransitionTraversal& traversal) const noexcept;
     [[nodiscard]] const std::vector<OrientedTransition>& orientations() const noexcept {
         return orientations_;
     }
@@ -42,7 +54,7 @@ public:
 
 private:
     std::vector<ProviderEntry> providers_;
-    std::vector<NavDomainTransition> transitions_;
+    std::vector<RegisteredTransition> transitions_;
     std::vector<OrientedTransition> orientations_;
     std::unordered_map<NavProviderId, std::size_t> providerIndex_;
     std::unordered_map<NavProviderId, std::vector<std::size_t>> outgoing_;

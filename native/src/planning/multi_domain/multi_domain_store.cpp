@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <memory>
 #include <mutex>
@@ -43,7 +44,7 @@ void MultiDomainStore::rollbackTransaction() noexcept {
     transitions_.swap(checkpoint_->transitions);
     checkpoint_.reset();
     publicationPending_ = false;
-    // IDs handed to an aborted writer stay retired, never aliased by a later registration.
+    // IDs and revision tokens used by an aborted writer stay retired, never aliased later.
 }
 
 std::optional<NavProviderId>
@@ -72,7 +73,8 @@ bool MultiDomainStore::replaceProvider(NavProviderId id,
         || providers_[indexed->second].provider->domain() != providerValue->domain())
         return false;
     providers_[indexed->second].provider = std::move(providerValue);
-    std::erase_if(transitions_, [&](const NavDomainTransition& transition) {
+    std::erase_if(transitions_, [&](const RegisteredTransition& registered) {
+        const auto& transition = registered.data;
         return (transition.fromProvider == id || transition.toProvider == id)
                && !transitionEndpointsValid(transition);
     });
@@ -90,7 +92,8 @@ bool MultiDomainStore::unregisterProvider(NavProviderId id) {
     providerIndex_.erase(indexed);
     for (std::size_t index = removedIndex; index < providers_.size(); ++index)
         providerIndex_[providers_[index].id] = index;
-    std::erase_if(transitions_, [id](const NavDomainTransition& transition) {
+    std::erase_if(transitions_, [id](const RegisteredTransition& registered) {
+        const auto& transition = registered.data;
         return transition.fromProvider == id || transition.toProvider == id;
     });
     publishOrDefer();
@@ -145,25 +148,27 @@ std::optional<NavTransitionId> MultiDomainStore::addTransition(NavDomainTransiti
         return std::nullopt;
     std::lock_guard lock(mutex_);
     if (!transitionEndpointsValid(transition)
-        || nextTransitionId_ == std::numeric_limits<NavTransitionId>::max())
+        || nextTransitionId_ == std::numeric_limits<NavTransitionId>::max()
+        || nextTransitionRevision_ == std::numeric_limits<std::uint64_t>::max())
         return std::nullopt;
     transition.id = nextTransitionId_++;
-    transitions_.push_back(std::move(transition));
+    transitions_.push_back({std::move(transition), nextTransitionRevision_++});
     publishOrDefer();
-    return transitions_.back().id;
+    return transitions_.back().data.id;
 }
 
 bool MultiDomainStore::updateTransition(NavDomainTransition transition) {
     if (transition.id == 0 || !transition.valid())
         return false;
     std::lock_guard lock(mutex_);
-    const auto found =
-        std::find_if(transitions_.begin(),
-                     transitions_.end(),
-                     [&](const NavDomainTransition& value) { return value.id == transition.id; });
-    if (found == transitions_.end() || !transitionEndpointsValid(transition))
+    const auto found = std::find_if(
+        transitions_.begin(), transitions_.end(), [&](const RegisteredTransition& value) {
+            return value.data.id == transition.id;
+        });
+    if (found == transitions_.end() || !transitionEndpointsValid(transition)
+        || nextTransitionRevision_ == std::numeric_limits<std::uint64_t>::max())
         return false;
-    *found = std::move(transition);
+    *found = {std::move(transition), nextTransitionRevision_++};
     publishOrDefer();
     return true;
 }
@@ -171,7 +176,8 @@ bool MultiDomainStore::updateTransition(NavDomainTransition transition) {
 bool MultiDomainStore::removeTransition(NavTransitionId id) {
     std::lock_guard lock(mutex_);
     const std::size_t previous = transitions_.size();
-    std::erase_if(transitions_, [id](const NavDomainTransition& value) { return value.id == id; });
+    std::erase_if(transitions_,
+                  [id](const RegisteredTransition& value) { return value.data.id == id; });
     if (transitions_.size() == previous)
         return false;
     publishOrDefer();
@@ -179,12 +185,12 @@ bool MultiDomainStore::removeTransition(NavTransitionId id) {
 }
 
 std::vector<NavDomainTransition> MultiDomainStore::transitions() const {
-    return snapshot()->transitions();
+    return transitionValues(snapshot()->transitions());
 }
 
 std::vector<NavDomainTransition> MultiDomainStore::currentTransitions() const {
     std::lock_guard lock(mutex_);
-    return transitions_;
+    return transitionValues(transitions_);
 }
 
 void MultiDomainStore::clear() {

@@ -85,6 +85,9 @@ struct TransitionTraversal {
     /// Present for provider-local actions. transition must then be zero; dispatch uses the domain
     /// handler, not a registry entry that happens to have the same numeric reference.
     std::optional<NavigationProviderLink> providerLink{std::nullopt};
+    /// Native query provenance within its planner. Zero for provider-local or authored data.
+    /// Engine checks this before engagement; an already engaged host action keeps its contract.
+    std::uint64_t transitionRevision{};
 };
 
 /// Unified route plus provider ranges and explicit departures, independent of planner ownership.

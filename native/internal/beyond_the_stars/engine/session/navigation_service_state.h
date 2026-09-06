@@ -105,9 +105,9 @@ struct NavigationService::Implementation {
 
     // Only not-yet-consumed provider ranges matter. An action already handed to the host keeps
     // its request/execution identity; this guard runs before walking or after action completion.
-    [[nodiscard]] bool routeCurrent(const MultiDomainPathResult& route,
-                                    std::size_t firstPoint = 0,
-                                    NavProviderId firstProvider = 0) const {
+    [[nodiscard]] bool routeProvidersCurrent(const MultiDomainPathResult& route,
+                                             std::size_t firstPoint = 0,
+                                             NavProviderId firstProvider = 0) const {
         for (const auto& segment : route.segments) {
             if (segment.lastPathPoint < firstPoint
                 || (firstProvider != 0 && segment.lastPathPoint == firstPoint
@@ -121,9 +121,28 @@ struct NavigationService::Implementation {
         return true;
     }
 
+    [[nodiscard]] bool routeCurrent(const MultiDomainPathResult& route) const {
+        if (!routeProvidersCurrent(route))
+            return false;
+        for (const auto& transition : route.transitions)
+            if (!planner.transitionCurrent(transition))
+                return false;
+        return true;
+    }
+
     [[nodiscard]] bool remainingRouteCurrent(const Agent& agent, std::size_t index) const {
         const auto range = agent.plan ? agent.plan->segmentRange(index) : std::nullopt;
-        return range && routeCurrent(agent.route, range->firstPathPoint, range->provider);
+        if (!range || !routeProvidersCurrent(agent.route, range->firstPathPoint, range->provider))
+            return false;
+        // Explicit inter-provider departures survive MotionPlan fitting. Walk the execution
+        // order, not geometric indices: coincident endpoints and repeated providers are legal.
+        // Completed/engaged departures are excluded once the destination segment is activated.
+        for (std::size_t current = index; current < agent.plan->segmentCount(); ++current) {
+            const auto* departure = agent.plan->departure(current);
+            if (departure && departure->transition != 0 && !planner.transitionCurrent(*departure))
+                return false;
+        }
+        return true;
     }
 
     void fail(Agent& agent, PathStatus pathStatus, std::string message) {

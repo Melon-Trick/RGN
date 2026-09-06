@@ -2028,6 +2028,38 @@ Le build incrémental ne recompile aucune unité. GNU Make signale néanmoins un
 d'horodatage inférieur à une seconde sur ses dépendances générées via WSL `/mnt/c` ; les builds
 et tests aboutissent, mais cet avertissement d'environnement n'est pas présenté comme corrigé.
 
+### Validité des transitions indépendamment des providers
+
+Le lot `transition-revision` reproduit trois commandes de marche encore émises après suppression,
+désactivation ou déplacement du link sélectionné. Le contrôle précédent ne voyait que les révisions
+des providers. Le graphe conserve désormais une révision interne par enregistrement et la reporte
+dans chaque occurrence choisie, y compris en sens inverse. Les IDs restent triés dans le stockage :
+le contrôle binaire est O(log T), sans map supplémentaire, copie de géométrie ou allocation au lookup.
+Les politiques, endpoints et capacités continuent d'appartenir aux données de transition existantes.
+
+Engine vérifie les départs restants du MotionPlan avant déplacement et les résultats préparés avant
+publication. Il ne compare pas un compteur global : un changement hors route ne force pas de replan.
+Une action engagée est terminée selon son contrat original ; le support d'atterrissage est vérifié
+avant toute récupération. La révision et la donnée sont publiées/restaurées ensemble par transaction.
+
+La provenance reste native, comme l'identité faible des providers : ce n'est pas un nouveau token
+à entretenir côté Java/Minecraft. Les bindings transmettent les commandes/actions Engine et leur
+validation reste centralisée. Les structs C sont converties champ par champ, non par copie du layout
+C++ ; leur ABI ne change pas. Les clients C++ doivent être recompilés. Le stockage ajoute un entier
+par enregistrement, orientation et départ ; l'admission générale des métadonnées reste ouverte.
+Ce contrôle n'est ni une certification physique des jumps ni un verrou sur de futures mutations.
+
+Validation : les trois régressions suppression/désactivation/déplacement échouent avant correctif
+(`transition-revision-before-tests.log`). La suite finale couvre aussi le rollback, le sens inverse,
+disable/enable sans résurrection de token, les publications hors route et pendant préparation,
+ainsi que la suppression du link engagé ou d'un link futur pendant un saut. Les 63 tests complets
+et 53 minimaux passent ; build MSVC, Java Linux/Windows, six intégrations natives Minecraft et deux
+consommateurs du SDK passent. Les sept unités modifiées passent Clang-tidy (332 diagnostics hors
+code utilisateur, aucune nouvelle suppression). `route-publication` passe 100 fois de suite ;
+Valgrind rapporte zéro erreur et zéro octet restant, pour 3 403 allocations/libérations. Les tests
+de sauts sont des tests de lifecycle, pas une validation de la physique Minecraft. Logs :
+`build/transition-revision-*`. Aucun gain de latence ou plafond mémoire global n'est revendiqué.
+
 ## Corpus de référence
 
 Ce corpus privilégie les documentations des produits et les publications originales. Une technique

@@ -40,6 +40,7 @@ MultiDomainPathResult MultiDomainPathAssembler::assemble(const MultiDomainGraph&
                                       orientation.transition.traversalCost,
                                       orientation.transition.userData,
                                       orientation.transition.constraint});
+        result.transitions.back().transitionRevision = orientation.revision;
     }
 
     const auto goalProvider = graph.provider(search.route.goalProvider);

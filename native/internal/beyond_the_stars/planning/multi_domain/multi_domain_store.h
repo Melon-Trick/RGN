@@ -48,14 +48,15 @@ private:
     mutable std::mutex mutex_;
     std::vector<ProviderEntry> providers_;
     std::unordered_map<NavProviderId, std::size_t> providerIndex_;
-    std::vector<NavDomainTransition> transitions_;
+    std::vector<RegisteredTransition> transitions_;
     foundation_detail::AtomicSharedPtr<const MultiDomainGraph> graph_;
     NavProviderId nextProviderId_{1};
     NavTransitionId nextTransitionId_{1};
+    std::uint64_t nextTransitionRevision_{1};
     struct Checkpoint {
         std::vector<ProviderEntry> providers;
         std::unordered_map<NavProviderId, std::size_t> providerIndex;
-        std::vector<NavDomainTransition> transitions;
+        std::vector<RegisteredTransition> transitions;
     };
     std::optional<Checkpoint> checkpoint_;
     bool publicationPending_{};

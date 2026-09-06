@@ -116,8 +116,16 @@ les reconstructions/publications et requêtes explicitement synchrones peuvent e
 
 Limites non fermées : le contrôle est conservateur à l'échelle du
 provider, pas une recertification locale de la courbe. Les métadonnées temporaires du read-set
-ne sont pas encore admises dans le budget global. Les changements de transitions indépendants
-d'un changement de provider nécessitent encore leur propre contrôle avant engagement.
+ne sont pas encore admises dans le budget global.
+
+Le lot `transition-revision` ajoute une provenance par enregistrement de link, distincte des
+providers. Les départs restants du MotionPlan sont contrôlés avant déplacement ; la préparation
+vérifie aussi les versions avant publication. Le contrôle utilise l'ordre d'exécution, pas la
+proximité des points. Une action déjà engagée garde son contrat jusqu'à l'atterrissage validé.
+Les révisions de travail sont restaurées avec les données en cas de rollback ; les compteurs ne
+recyclent pas les tokens abandonnés. Les changements hors route ne périment pas ses links.
+Cette fermeture ne certifie pas la collision balistique et ne résout pas le budget global :
+chaque enregistrement/orientation/départ conserve un entier de provenance supplémentaire.
 
 ## SEM-001 — Sémantique de navigation fermée et imposée par le kernel
 

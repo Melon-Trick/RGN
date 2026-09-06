@@ -2,6 +2,7 @@
 #include <beyond_the_stars/planning/multi_domain/multi_domain_graph.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <memory>
 #include <span>
@@ -10,15 +11,25 @@
 
 namespace beyond_the_stars::multi_domain_detail {
 
+std::vector<NavDomainTransition>
+transitionValues(std::span<const RegisteredTransition> transitions) {
+    std::vector<NavDomainTransition> result;
+    result.reserve(transitions.size());
+    for (const auto& transition : transitions)
+        result.push_back(transition.data);
+    return result;
+}
+
 MultiDomainGraph::MultiDomainGraph(std::vector<ProviderEntry> providers,
-                                   std::vector<NavDomainTransition> transitions)
+                                   std::vector<RegisteredTransition> transitions)
     : providers_(std::move(providers)), transitions_(std::move(transitions)) {
     providerIndex_.reserve(providers_.size());
     for (std::size_t index = 0; index < providers_.size(); ++index)
         providerIndex_.emplace(providers_[index].id, index);
 
     orientations_.reserve(transitions_.size() * 2U);
-    for (const NavDomainTransition& transition : transitions_) {
+    for (const auto& registered : transitions_) {
+        const auto& transition = registered.data;
         if (!transition.enabled)
             continue;
         const std::size_t forward = orientations_.size();
@@ -26,7 +37,8 @@ MultiDomainGraph::MultiDomainGraph(std::vector<ProviderEntry> providers,
                                  transition.fromProvider,
                                  transition.toProvider,
                                  transition.entry,
-                                 transition.exit});
+                                 transition.exit,
+                                 registered.revision});
         outgoing_[transition.fromProvider].push_back(forward);
         if (!transition.bidirectional)
             continue;
@@ -35,9 +47,28 @@ MultiDomainGraph::MultiDomainGraph(std::vector<ProviderEntry> providers,
                                  transition.toProvider,
                                  transition.fromProvider,
                                  transition.exit,
-                                 transition.entry});
+                                 transition.entry,
+                                 registered.revision});
         outgoing_[transition.toProvider].push_back(reverse);
     }
+}
+
+bool MultiDomainGraph::transitionCurrent(const TransitionTraversal& traversal) const noexcept {
+    if (traversal.transition == 0 || traversal.transitionRevision == 0 || traversal.providerLink)
+        return false;
+    // IDs increase at insertion; update/erase preserve order. No lookup map, geometry copy or
+    // allocation is needed on the per-agent update path: O(log T) for T registered transitions.
+    const auto found = std::ranges::lower_bound(
+        transitions_, traversal.transition, {}, [](const RegisteredTransition& value) {
+            return value.data.id;
+        });
+    if (found == transitions_.end() || found->data.id != traversal.transition
+        || found->revision != traversal.transitionRevision || !found->data.enabled)
+        return false;
+    const auto& data = found->data;
+    return (data.fromProvider == traversal.fromProvider && data.toProvider == traversal.toProvider)
+           || (data.bidirectional && data.toProvider == traversal.fromProvider
+               && data.fromProvider == traversal.toProvider);
 }
 
 std::shared_ptr<const INavigationProvider> MultiDomainGraph::provider(NavProviderId id) const {

@@ -99,6 +99,10 @@ public:
     bool updateTransition(NavDomainTransition transition);
     bool removeTransition(NavTransitionId id);
     [[nodiscard]] std::vector<NavDomainTransition> transitions() const;
+    /// Checks this planner's published registration, not pending transaction edits. Authored
+    /// traversals without query provenance and provider-local links are not registered links.
+    /// O(log T), no allocation. This observation does not lock out later world mutations.
+    [[nodiscard]] bool transitionCurrent(const TransitionTraversal& traversal) const;
     void clear();
 
     [[nodiscard]] MultiDomainPathResult findPath(Vec3 start,
