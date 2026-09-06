@@ -1,13 +1,13 @@
 #pragma once
 
+#include <beyond_the_stars/engine/agents/destination_queue.h>
 #include <beyond_the_stars/engine/managed_navigation_provider.h>
 #include <beyond_the_stars/engine/navigation_engine_scheduler.h>
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
+#include <beyond_the_stars/engine/registry/slot_registry.h>
 #include <beyond_the_stars/engine/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/registry/slot_registry.h>
-#include <beyond_the_stars/navigation/runtime/destination_queue.h>
-#include <beyond_the_stars/navigation/runtime/navigation_dynamic_occlusion.h>
-#include <beyond_the_stars/navigation/runtime/navigation_service.h>
+#include <beyond_the_stars/engine/session/navigation_service.h>
+#include <beyond_the_stars/engine/world/navigation_dynamic_occlusion.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)

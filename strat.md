@@ -1508,6 +1508,28 @@ de triangles sources ne sont stockés qu'une fois. Le scénario cache de 16 rég
 les chemins calculés sous pression (2 192 octets retenus avec le plafond de deux entrées).
 Ces chiffres vérifient le contrat de rétention ; ils ne mesurent pas le pic mémoire du build.
 
+### Migration physique de l'orchestration Engine — 6 septembre 2026
+
+Les 67 fichiers de runtime, événements, diagnostics, registres et plugins quittent leurs anciens
+répertoires `navigation/*`. Ils rejoignent les sous-packages `engine/session`, `agents`, `routing`,
+`scheduling`, `world`, `streaming`, `persistence`, `events`, `diagnostics`, `registry` et `plugins`.
+`engine/world` possède la publication des données navigables et les snapshots de requête ; il ne
+remplace pas `world/geometry`, propriétaire de la géométrie brute. La compilation conserve ses
+sous-modules runtime/registry/plugins/observability/façade et son graphe acyclique. Les algorithmes,
+types publics et formats C/Java ne sont pas modifiés par ce déplacement.
+
+Le contrôle de dépendances résout le propriétaire le plus proche pour les sous-packages imbriqués.
+Le fait de vivre dans `engine/` ne donne donc pas aux registres ou au runtime les dépendances de la
+façade. Les tests exercent une imbrication permise et une dépendance ascendante interdite.
+Les anciens chemins sont refusés, et les deux derniers headers de redirection sont supprimés :
+observateur directement dans `planning/core`, compilation des registres dans `engine/registry`.
+Le marqueur de compatibilité ne permet plus de contourner les frontières ; un test négatif le
+vérifie. Les exemples, includes, manifestes et baseline numérique suivent les propriétaires.
+
+Cette étape ne certifie ni les trajectoires Surface à gabarit positif, ni la fluidité en jeu,
+ni le plafond mémoire global. Elle retire la dette de classement de ces modules, sans nouvelle
+abstraction d'exécution ni gain CPU annoncé. Preuves de validation : `build/engine-packages-*`.
+
 ## Corpus de référence
 
 Ce corpus privilégie les documentations des produits et les publications originales. Une technique

@@ -156,7 +156,7 @@ bts_add_native_module(bts_providers PRODUCT
     DEPENDS foundation world planning
     SOURCES ${BEYONDTHESTARS_NATIVE_PROVIDER_SOURCES})
 bts_add_native_module(bts_observability PRODUCT
-    OWNS navigation/observability
+    OWNS engine/diagnostics
     DEPENDS foundation world planning
     SOURCES ${BEYONDTHESTARS_NATIVE_OBSERVABILITY_SOURCES})
 bts_add_native_module(bts_motion PRODUCT
@@ -164,15 +164,16 @@ bts_add_native_module(bts_motion PRODUCT
     DEPENDS foundation world planning providers
     SOURCES ${BEYONDTHESTARS_NATIVE_MOTION_SOURCES})
 bts_add_native_module(bts_runtime PRODUCT
-    OWNS navigation/events navigation/runtime
+    OWNS engine/events engine/agents engine/session engine/routing engine/scheduling
+         engine/streaming engine/persistence engine/world
     DEPENDS foundation world planning providers observability motion
     SOURCES ${BEYONDTHESTARS_NATIVE_RUNTIME_SOURCES})
 bts_add_native_module(bts_registry PRODUCT
-    OWNS navigation/registry
+    OWNS engine/registry
     DEPENDS foundation world planning providers runtime motion
     SOURCES ${BEYONDTHESTARS_NATIVE_REGISTRY_SOURCES})
 bts_add_native_module(bts_plugins PRODUCT
-    OWNS navigation/plugins
+    OWNS engine/plugins
     DEPENDS foundation world planning providers runtime registry motion
     SOURCES ${BEYONDTHESTARS_NATIVE_PLUGIN_SOURCES})
 

@@ -1,7 +1,7 @@
 #pragma once
 
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
-#include <beyond_the_stars/navigation/runtime/scheduling/priority_work_queue.h>
+#include <beyond_the_stars/engine/scheduling/priority_work_queue.h>
 
 #include <atomic>
 #include <chrono>

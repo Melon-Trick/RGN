@@ -15,7 +15,10 @@ application / Minecraft adapter
 engine                  product facade, presets and managed-region cache
         |
         v
-navigation/runtime      provider graph and route lifecycle (migration pending)
+engine/session          provider graph and route lifecycle
+engine/scheduling       snapshot queries and stable-priority work queues
+engine/world            publication of navigable snapshots and modifiers
+engine/streaming         streamed regions and resolution policy
         |
         v
 motion                  plans, actions, tracking and movement commands
@@ -36,8 +39,16 @@ object module. Lower modules are forbidden from including it. This keeps the dep
 strict while the installed product remains the single `BeyondTheStars::Native` library.
 
 Public C++ headers use `beyond_the_stars/engine/` and `beyond_the_stars/planning/`.
-The former `navigation/engine` and `navigation/pathfinding` paths are retired without forwarding
-headers. This source-level migration does not alter C ABI layouts or Java package names.
+Engine also groups `agents`, `routing`, `persistence`, `events`, `diagnostics`, `registry` and
+`plugins` by their orchestration responsibility. The compiled runtime, registry, plugin,
+diagnostic and facade submodules retain separate dependency boundaries within this pipeline.
+The nearest declared subpackage owns each source; a parent folder grants no extra dependencies.
+
+The former `navigation/engine`, `navigation/pathfinding`, `navigation/runtime`, `navigation/events`,
+`navigation/observability`, `navigation/registry` and `navigation/plugins` paths are retired without
+forwarding headers. Query observer contracts live in `planning/core`; registry compilation lives
+in `engine/registry`, with no upward compatibility forward in Planning. This source-level migration
+does not alter C ABI layouts or Java package names.
 
 ## Common workflow
 

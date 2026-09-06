@@ -44,6 +44,10 @@ function(bts_assert_declared_module_dependencies)
             if(relative MATCHES "^navigation/(trajectory/|avoidance/|pathfinding/following/|runtime/(motion/|agent_profile[.]|movement_controller[.]|navigation_action_system[.]))")
                 message(FATAL_ERROR "Retired motion path ${relative}; use the motion pipeline")
             endif()
+            if(relative MATCHES "^navigation/(runtime|events|registry|plugins|observability)/"
+                    OR relative STREQUAL "planning/queries/compiled_query_pipeline.h")
+                message(FATAL_ERROR "Retired orchestration path ${relative}; use its owning Engine package")
+            endif()
             get_filename_component(package "${relative}" DIRECTORY)
             # These are product umbrella headers, not implementation packages. Keep exemptions
             # exact so a new file directly under navigation cannot evade ownership checks.
@@ -92,28 +96,19 @@ function(bts_assert_declared_module_dependencies)
         endforeach()
 
         foreach(source IN LISTS files)
+            # Parent package roots include nested submodules. Check each file under its nearest
+            # declared owner, not again under a facade that happens to contain its directory.
+            string(REPLACE "\\" "/" normalized_source "${source}")
+            if(normalized_source MATCHES "/(include/beyond_the_stars|internal/beyond_the_stars|src)/(.+)/[^/]+$")
+                bts_native_package_owner(source_owner "${CMAKE_MATCH_2}")
+                if(NOT source_owner STREQUAL boundary)
+                    continue()
+                endif()
+            endif()
             file(READ "${source}" contents)
             string(REGEX MATCHALL
                 "#[ \\t]*include[ \\t]*[<\"]beyond_the_stars/[^>\"]+[>\"]"
                 includes "${contents}")
-            string(FIND "${contents}" "BTS_MODULE_COMPATIBILITY_FORWARD"
-                compatibility_forward)
-            if(NOT compatibility_forward EQUAL -1)
-                list(LENGTH includes include_count)
-                if(NOT include_count EQUAL 1)
-                    message(FATAL_ERROR
-                        "Compatibility forward ${source} must contain exactly one native include")
-                endif()
-                string(REGEX MATCH
-                    "(^|\n)[ \\t]*(namespace|class|struct|enum)[ \\t]"
-                    compatibility_declaration "${contents}")
-                if(compatibility_declaration)
-                    message(FATAL_ERROR
-                        "Compatibility forward ${source} may not declare native types")
-                endif()
-                continue()
-            endif()
-
             foreach(include_directive IN LISTS includes)
                 string(REGEX REPLACE ".*[<\"]beyond_the_stars/([^>\"]+)[>\"].*" "\\1"
                     dependency_path "${include_directive}")

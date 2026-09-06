@@ -20,7 +20,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_actions.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_corridor.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_runtime.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/events/navigation_event_stream.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/events/navigation_event_stream.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/world/geometry/triangle_soup.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/world/geometry/trajectory_constraint.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/clearance/distance_propagation.cpp"
@@ -32,10 +32,10 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/streaming/navigation_chunk.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/streaming/navigation_chunk_builder.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/streaming/navigation_chunk_incremental_builder.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigation_dynamic_occlusion.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigation_reference_frame_system.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigation_resolution_system.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/surface_navigation_runtime.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/world/navigation_dynamic_occlusion.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/world/navigation_reference_frame_system.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/streaming/navigation_resolution_system.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/streaming/surface_navigation_runtime.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/volume/volume_build_settings.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/foundation/navigation_types.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/foundation/navigation_shape.cpp"
@@ -50,29 +50,29 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/topology/volume_region_matrix.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/topology/navigation_connectivity_graph.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/agent/agent_profile.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/agent_route_planner.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/agent_routing/agent_route_policy_compiler.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/routing/agent_route_planner.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/routing/agent_route_policy_compiler.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/actions/navigation_action_system.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/movement_controller.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/models/navigation_motion_model.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/observability/navigation_diagnostics.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigation_modifier_system.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigation_navigator.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigation_service.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigator/navigator_query_pipeline.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigator/navigator_state_machine.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigation_query_scheduler.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/query_scheduler/navigation_query_control_block.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/query_scheduler/navigation_query_executor.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/query_scheduler/navigation_query_handle.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/query_scheduler/navigation_query_metrics.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/query_scheduler/navigation_query_queue.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/streaming/chunk_world_assembler.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigation_snapshot.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigation_streaming_system.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigation_world_archive.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/volume_registry.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/world_state.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/diagnostics/navigation_diagnostics.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/world/navigation_modifier_system.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/agents/navigation_navigator.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/session/navigation_service.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/agents/navigator_query_pipeline.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/agents/navigator_state_machine.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/scheduling/navigation_query_scheduler.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/scheduling/query/navigation_query_control_block.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/scheduling/query/navigation_query_executor.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/scheduling/query/navigation_query_handle.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/scheduling/query/navigation_query_metrics.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/scheduling/query/navigation_query_queue.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/streaming/chunk_world_assembler.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/world/navigation_snapshot.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/streaming/navigation_streaming_system.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/persistence/navigation_world_archive.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/world/volume_registry.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/world/world_state.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/i_navigation_provider.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/navigation_transition_generator.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/navigation_kinematic_link_generator.cpp"
@@ -154,6 +154,10 @@ set(BEYONDTHESTARS_NATIVE_ENGINE_SOURCES)
 foreach(source IN LISTS BEYONDTHESTARS_NATIVE_CORE_SOURCES)
     if(source MATCHES "/src/ffi/")
         list(APPEND BEYONDTHESTARS_NATIVE_C_API_SOURCES "${source}")
+    elseif(source MATCHES "/src/engine/(events|agents|session|routing|scheduling|streaming|persistence|world)/")
+        list(APPEND BEYONDTHESTARS_NATIVE_RUNTIME_SOURCES "${source}")
+    elseif(source MATCHES "/src/engine/diagnostics/")
+        list(APPEND BEYONDTHESTARS_NATIVE_OBSERVABILITY_SOURCES "${source}")
     elseif(source MATCHES "/src/engine/")
         list(APPEND BEYONDTHESTARS_NATIVE_ENGINE_SOURCES "${source}")
     elseif(source MATCHES "/src/navigation/foundation/")
@@ -167,24 +171,20 @@ foreach(source IN LISTS BEYONDTHESTARS_NATIVE_CORE_SOURCES)
         list(APPEND BEYONDTHESTARS_NATIVE_PLANNING_SOURCES "${source}")
     elseif(source MATCHES "/src/navigation/(providers|surface)/")
         list(APPEND BEYONDTHESTARS_NATIVE_PROVIDER_SOURCES "${source}")
-    elseif(source MATCHES "/src/navigation/(events|runtime)/")
-        list(APPEND BEYONDTHESTARS_NATIVE_RUNTIME_SOURCES "${source}")
-    elseif(source MATCHES "/src/navigation/observability/")
-        list(APPEND BEYONDTHESTARS_NATIVE_OBSERVABILITY_SOURCES "${source}")
     else()
         message(FATAL_ERROR "Unclassified native source: ${source}")
     endif()
 endforeach()
 
 set(BEYONDTHESTARS_NATIVE_REGISTRY_SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/registry/compiled_query_pipeline.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/registry/navigation_motion_model_registry.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/registry/navigation_planner_registry.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/registry/navigation_policy_registries.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/registry/navigation_provider_registry.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/registry/compiled_query_pipeline.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/registry/navigation_motion_model_registry.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/registry/navigation_planner_registry.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/registry/navigation_policy_registries.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/registry/navigation_provider_registry.cpp")
 
 set(BEYONDTHESTARS_NATIVE_PLUGIN_SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/plugins/navigation_plugin_host.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/plugins/navigation_plugin_host.cpp")
 
 set(BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/context_steering.cpp"

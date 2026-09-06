@@ -6,13 +6,13 @@
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
+    #include <beyond_the_stars/engine/session/navigation_service.h>
     #include <beyond_the_stars/motion/actions/navigation_action_system.h>
     #include <beyond_the_stars/motion/agent/agent_profile.h>
     #include <beyond_the_stars/motion/control/movement_controller.h>
     #include <beyond_the_stars/navigation/foundation/navigation_action.h>
     #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
     #include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
-    #include <beyond_the_stars/navigation/runtime/navigation_service.h>
     #include <beyond_the_stars/world/geometry/triangle_soup.h>
 #endif
 
