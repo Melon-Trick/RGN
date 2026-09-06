@@ -2145,6 +2145,49 @@ peuvent plus écraser un échec antérieur dans leur booléen de résultat. Logs
 `build/ballistic-coverage-*`, `build/ballistic-reverse-before-test.log`. Aucun gain de latence
 ni validation de la physique réelle Minecraft n'est revendiqué.
 
+## Lifecycle des actions sous échec d'allocation — `action-lifecycle`
+
+Le registre natif partagé par Engine, plugins et actions externes doit rendre sa capacité même
+si une factory ou une allocation échoue. Le test reproduit le défaut précédent : après une
+factory en exception ou une publication interrompue, une action suivante ne pouvait plus démarrer.
+Le protocole est maintenant `réserver → préparer → begin callback → publier` ; avant publication,
+tout échec libère la réservation. Si `begin` a réussi, `cancel` compense l'échec de publication,
+hors du verrou du registre. La référence locale conserve l'exécution même si l'insertion dans
+la table échoue. Les identifiants consommés ne sont pas recyclés. Un refus explicite de `begin`
+reste un refus, sans callback `cancel` imposé au handler qui n'a pas commencé.
+
+`NavigationActionContext` est une vue empruntée de la traversée immuable, détenue par l'exécution.
+La vue ne vaut que pendant le callback ; un client qui veut conserver la traversée doit en faire
+une copie possédée, pas seulement copier la vue. Le shared_ptr local et le garde d'exécution
+empêchent la destruction pendant les callbacks ; rehash du registre et annulation concurrente
+ne déplacent pas la traversée. Les callbacks ne sont pas invoqués sous le verrou du registre.
+
+Avant correction, le scénario guidé de 4 096 points tente une allocation de 49 152 octets par
+update, puis peut rester bloqué si cette copie échoue après activation du garde de callback.
+Après correction, update et cancel côté registre ne copient plus de rail et n'allouent plus :
+travail O(1), hors travail propre au handler. Le stockage persistant du rail reste O(G), et les
+snapshots publics possédés continuent volontairement à copier leurs données. Ce lot ne prétend
+pas admettre ces allocations persistantes dans le budget mémoire global ni accélérer tout le
+pathfinding. Les contrôles d'allocation du test couvrent quatre points d'échec pour un callback,
+trois pour une action externe, puis vérifient la relance et les destructions.
+
+Le contrat de vue C++ nécessite une recompilation des clients. Le layout C/Java et le contexte
+plat des plugins restent inchangés ; leur conversion ne transporte pas cette référence C++.
+Pour Memcheck, `--soname-synonyms=somalloc=nouserintercepts` conserve l'allocateur d'injection
+du test tout en contrôlant les allocations libc, conformément au
+[manuel Valgrind](https://valgrind.org/docs/manual/manual-core.html). Sans cette option, Valgrind
+remplace le shim, neutralise les échecs injectés et mélange les familles new/free du test.
+
+Validation : 65 tests natifs complets et 55 minimaux, bibliothèque MSVC, Java Linux/Windows,
+six intégrations natives Minecraft sur observations simulées et deux consommateurs SDK installés.
+Le consommateur C++ exerce maintenant un vrai callback public avec sa traversée empruntée.
+Clang-tidy passe sur le registre, le pont plugins et le test ; les remplacements new/delete du
+test isolé portent la suppression locale justifiée de la règle no-malloc, pas le code produit.
+Cent répétitions passent ; Memcheck avec injection active rapporte 116 allocations/libérations,
+zéro octet restant et zéro erreur. Logs : `build/action-lifecycle-*`.
+Les rapports Minecraft disponibles les plus récents datent du 4 septembre avec ABI 1.15 : ils ne
+prouvent ni une régression actuelle ni la qualité du suivi avec la DLL ABI 1.26 reconstruite.
+
 ## Corpus de référence
 
 Ce corpus privilégie les documentations des produits et les publications originales. Une technique

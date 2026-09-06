@@ -130,6 +130,11 @@ y compris le chevauchement ancien/nouveau buffer lors d'une croissance. Restent 
 payloads imbriqués des `Path`, travail interne des providers, assemblage/fitting, métadonnées du
 graphe et des transactions, ainsi que les frais propres à l'allocateur. Ce n'est pas un plafond RSS.
 
+Le lot `action-lifecycle` élimine les copies temporaires de rails dans les callbacks update/cancel
+et rétablit la capacité des handlers après échec de préparation/publication. Les traversées et les
+snapshots d'actions persistants ne sont pas encore admis dans le ledger global ; cette réduction
+du travail par frame ne ferme donc pas le budget mémoire transversal.
+
 Le lot `transition-revision` ajoute une provenance par enregistrement de link, distincte des
 providers. Les départs restants du MotionPlan sont contrôlés avant déplacement ; la préparation
 vérifie aussi les versions avant publication. Le contrôle utilise l'ordre d'exécution, pas la

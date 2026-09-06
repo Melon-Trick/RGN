@@ -4,15 +4,34 @@
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/models/navigation_motion_model.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
+#include <beyond_the_stars/navigation/foundation/navigation_action.h>
+#include <beyond_the_stars/planning/core/navigation_domain_route.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 #include <beyond_the_stars/world/spatial/spatial_math.h>
 
 #include <cstddef>
+#include <memory>
 
 #if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
     #include <beyond_the_stars/motion/avoidance/local_avoidance.h>
 #endif
+
+namespace {
+class ActionProbe final : public beyond_the_stars::INavigationActionHandler {
+public:
+    bool begin(const beyond_the_stars::NavigationActionContext& context) noexcept override {
+        return context.request == 1 && context.traversal.constraint.guidePoints.size() == 2;
+    }
+    beyond_the_stars::NavigationActionStatus
+    update(const beyond_the_stars::NavigationActionContext& context, float) noexcept override {
+        return context.traversal.constraint.guidePoints.size() == 2
+                   ? beyond_the_stars::NavigationActionStatus::succeeded
+                   : beyond_the_stars::NavigationActionStatus::failed;
+    }
+    void cancel(const beyond_the_stars::NavigationActionContext&) noexcept override {}
+};
+} // namespace
 
 int main() {
     using namespace beyond_the_stars;
@@ -30,6 +49,17 @@ int main() {
     const auto plan = MotionPlan::buildGround(path, 0, 1);
     MovementController controller;
     NavigationActionSystem actions;
+    TransitionTraversal crossing;
+    crossing.transition = 1;
+    crossing.action = NavAction::fromName("sdk.action-view");
+    crossing.constraint.guidePoints = {{0, 0, 0}, {1, 0, 0}};
+    if (!actions.registerHandler(crossing.action,
+                                 {[] { return std::make_unique<ActionProbe>(); }, 1}))
+        return 1;
+    const auto action = actions.begin(1, crossing, {});
+    if (!action || actions.update(*action, {}, 0.05F) != NavigationActionStatus::succeeded
+        || !actions.release(*action))
+        return 1;
     const bool motionValid =
         NavigationAgentProfile{}.valid() && NavigationMotionState{}.valid()
         && actions.activeCount() == 0 && plan.status() == MotionPlanStatus::missingCorridor

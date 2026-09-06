@@ -1,0 +1,254 @@
+#include <beyond_the_stars/motion/actions/navigation_action_system.h>
+#include <beyond_the_stars/navigation/foundation/navigation_action.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/planning/core/navigation_domain_route.h>
+
+#include <cstddef>
+#include <cstdlib>
+#include <iostream>
+#include <memory>
+#include <new>
+#include <optional>
+#include <stdexcept>
+#include <utility>
+
+namespace {
+using namespace beyond_the_stars;
+
+// Isolated executable: observe/fail ordinary C++ allocation without production fault hooks.
+// Memcheck needs --soname-synonyms=somalloc=nouserintercepts to retain this injection shim
+// while still checking its libc allocations; otherwise it bypasses the replacement new.
+thread_local bool armed;
+thread_local bool allocationFailed;
+thread_local std::size_t ordinal;
+thread_local std::size_t attempts;
+thread_local std::size_t requestedBytes;
+
+void arm(std::size_t failureOrdinal) {
+    ordinal = failureOrdinal;
+    attempts = 0;
+    requestedBytes = 0;
+    allocationFailed = false;
+    armed = true;
+}
+
+bool require(bool condition, const char* message) {
+    if (!condition)
+        std::cerr << message << '\n';
+    return condition;
+}
+
+struct Observations {
+    bool accept{true};
+    bool registrySafe{true};
+    std::size_t created{};
+    std::size_t began{};
+    std::size_t updated{};
+    std::size_t cancelled{};
+    std::size_t destroyed{};
+};
+
+class Handler final : public INavigationActionHandler {
+public:
+    Handler(Observations& observations, NavigationActionSystem& actions)
+        : observations_(observations), actions_(actions) {
+        ++observations_.created;
+    }
+    Handler(const Handler&) = delete;
+    Handler& operator=(const Handler&) = delete;
+    Handler(Handler&&) = delete;
+    Handler& operator=(Handler&&) = delete;
+    ~Handler() override {
+        ++observations_.destroyed;
+    }
+    bool begin(const NavigationActionContext& context) noexcept override {
+        observeRegistry(context);
+        if (!observations_.accept)
+            return false;
+        ++observations_.began;
+        return true;
+    }
+    NavigationActionStatus update(const NavigationActionContext& context, float) noexcept override {
+        observeRegistry(context);
+        ++observations_.updated;
+        return context.traversal.constraint.guidePoints.size() == 4096
+                   ? NavigationActionStatus::running
+                   : NavigationActionStatus::failed;
+    }
+    void cancel(const NavigationActionContext& context) noexcept override {
+        observeRegistry(context);
+        ++observations_.cancelled;
+    }
+
+private:
+    void observeRegistry(const NavigationActionContext& context) noexcept {
+        static_cast<void>(actions_.activeCount());
+        observations_.registrySafe &= !actions_.unregisterHandler(context.traversal.action)
+                                      && !actions_.cancel(context.execution);
+    }
+    Observations& observations_;
+    NavigationActionSystem& actions_;
+};
+
+TransitionTraversal traversal() {
+    TransitionTraversal value;
+    value.transition = 1;
+    value.action = NavAction::fromName("test.action-lifecycle");
+    value.constraint.guidePoints.resize(4096, Vec3{1, 2, 3});
+    return value;
+}
+
+bool factoryFailure() {
+    Observations observations;
+    NavigationActionSystem actions;
+    bool shouldThrow = true;
+    const auto action = traversal().action;
+    if (!actions.registerHandler(action,
+                                 {[&]() -> std::unique_ptr<INavigationActionHandler> {
+                                      // A factory must be able to reenter read-only registry
+                                      // operations.
+                                      static_cast<void>(actions.activeCount());
+                                      if (shouldThrow)
+                                          throw std::runtime_error("factory rejected construction");
+                                      return std::make_unique<Handler>(observations, actions);
+                                  },
+                                  1}))
+        return false;
+    bool threw = false;
+    try {
+        static_cast<void>(actions.begin(1, traversal(), {}));
+    } catch (const std::runtime_error&) {
+        threw = true;
+    }
+    shouldThrow = false;
+    observations.accept = false;
+    const auto rejected = actions.begin(2, traversal(), {});
+    observations.accept = true;
+    const auto retried = actions.begin(3, traversal(), {});
+    bool ok = require(threw && !rejected && retried && actions.activeCount() == 1
+                          && observations.registrySafe,
+                      "a throwing factory must release capacity for the next action");
+    if (retried)
+        ok &= actions.cancel(*retried) && actions.release(*retried);
+    return require(actions.unregisterHandler(action), "failed begin must not pin registration")
+           && ok;
+}
+
+bool allocationSweep(bool external) {
+    std::size_t failures = 0;
+    for (std::size_t failureOrdinal = 0; failureOrdinal < 64; ++failureOrdinal) {
+        Observations observations;
+        NavigationActionSystem actions;
+        auto value = traversal();
+        const auto action = value.action;
+        const auto registration =
+            external ? NavigationActionRegistration::external()
+                     : NavigationActionRegistration{
+                           [&] { return std::make_unique<Handler>(observations, actions); }, 1};
+        if (!actions.registerHandler(action, registration))
+            return false;
+        std::optional<NavigationActionExecutionId> id;
+        bool threw = false;
+        arm(failureOrdinal);
+        try {
+            id = actions.begin(1, std::move(value), {});
+        } catch (const std::bad_alloc&) {
+            threw = true;
+        }
+        armed = false;
+        if (id && (!actions.cancel(*id) || !actions.release(*id)))
+            return false;
+        bool ok = require(actions.activeCount() == 0 && actions.unregisterHandler(action),
+                          "allocation failure must release capacity and leave no published action");
+        ok &= require(observations.began == observations.cancelled,
+                      "a begun callback must be cancelled if publication allocation fails");
+        ok &= require(observations.created == observations.destroyed && observations.registrySafe,
+                      "failed or released actions must not retain their handler");
+        if (!ok)
+            return false;
+        if (!actions.registerHandler(action, registration))
+            return false;
+        const auto retry = actions.begin(2, traversal(), {});
+        if (!retry || !actions.cancel(*retry) || !actions.release(*retry))
+            return false;
+        if (!allocationFailed) {
+            std::cout << (external ? "external" : "callback")
+                      << "_begin_failure_points=" << failures << '\n';
+            return require(!threw && id && failures >= 2,
+                           "allocation sweep must cover preparation and publication, then succeed");
+        }
+        if (!threw || id)
+            return false;
+        ++failures;
+    }
+    return false;
+}
+
+bool allocationFreeCallbacks() {
+    Observations observations;
+    NavigationActionSystem actions;
+    const auto action = traversal().action;
+    if (!actions.registerHandler(
+            action, {[&] { return std::make_unique<Handler>(observations, actions); }, 1}))
+        return false;
+    const auto id = actions.begin(1, traversal(), {});
+    if (!id)
+        return false;
+    bool threw = false;
+    NavigationActionStatus status{};
+    arm(0);
+    try {
+        status = actions.update(*id, {}, 0.05F);
+    } catch (const std::bad_alloc&) {
+        threw = true;
+    }
+    armed = false;
+    std::cout << "callback_update_allocations=" << attempts << " bytes=" << requestedBytes << '\n';
+    bool ok =
+        require(!threw && attempts == 0 && status == NavigationActionStatus::running,
+                "updating a guided action must borrow its immutable traversal without allocation");
+    arm(0);
+    bool cancelled = false;
+    try {
+        cancelled = actions.cancel(*id);
+    } catch (const std::bad_alloc&) {
+        threw = true;
+    }
+    armed = false;
+    ok &= require(!threw && cancelled && attempts == 0 && actions.release(*id)
+                      && observations.updated == 1 && observations.cancelled == 1
+                      && observations.registrySafe,
+                  "cancellation must remain possible without allocating a copied rail");
+    return ok;
+}
+} // namespace
+
+// NOLINTBEGIN(cppcoreguidelines-no-malloc): fault-injection replacement must not recurse into new.
+void* operator new(std::size_t bytes) {
+    if (armed) {
+        requestedBytes += bytes;
+        if (attempts++ == ordinal) {
+            allocationFailed = true;
+            armed = false;
+            throw std::bad_alloc{};
+        }
+    }
+    if (void* memory = std::malloc(bytes == 0 ? 1 : bytes))
+        return memory;
+    throw std::bad_alloc{};
+}
+void operator delete(void* memory) noexcept {
+    std::free(memory);
+}
+void operator delete(void* memory, std::size_t) noexcept {
+    std::free(memory);
+}
+// NOLINTEND(cppcoreguidelines-no-malloc)
+
+int main() {
+    bool ok = factoryFailure();
+    ok &= allocationSweep(false);
+    ok &= allocationSweep(true);
+    ok &= allocationFreeCallbacks();
+    return ok ? EXIT_SUCCESS : EXIT_FAILURE;
+}

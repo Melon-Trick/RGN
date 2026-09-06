@@ -46,6 +46,9 @@ beyond_the_stars_native_test(beyond-the-stars.runtime-scalability runtime_scalab
 beyond_the_stars_native_test(beyond-the-stars.query-scheduler query_scheduler_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.navigator navigator_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.navigation-service navigation_service_tests.cpp)
+beyond_the_stars_kernel_test(beyond-the-stars.action-lifecycle action_lifecycle_tests.cpp
+    bts_foundation bts_world bts_planning bts_motion)
+set_tests_properties(beyond-the-stars.action-lifecycle PROPERTIES TIMEOUT 15)
 beyond_the_stars_kernel_test(beyond-the-stars.motion-route motion_route_tests.cpp
     bts_foundation bts_world bts_planning bts_motion)
 beyond_the_stars_native_test(beyond-the-stars.provider-link-motion provider_link_motion_tests.cpp)

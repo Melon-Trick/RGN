@@ -30,11 +30,14 @@ enum class NavigationActionStatus {
     timedOut,
 };
 
-/// Immutable per-callback context supplied to an action handler.
+/// Immutable per-callback view. traversal borrows the execution's stable storage and is valid
+/// only for the duration of the callback. To retain data, copy traversal into an owning
+/// TransitionTraversal: copying the context alone does not extend the borrowed data's lifetime.
+/// Context creation/update/cancellation does not allocate or copy guide points.
 struct NavigationActionContext {
     NavigationActionExecutionId execution{};
     NavigationMoveRequestId request{};
-    TransitionTraversal traversal{};
+    const TransitionTraversal& traversal;
     Vec3 agentPosition{};
     float elapsedSeconds{};
 };
@@ -115,6 +118,10 @@ struct NavigationPendingAction {
 /// Capacity bounds active executions; terminal snapshots remain owned until release().
 /// Updates consume host-supplied simulation time, not wall time. Polls do not advance deadlines.
 /// Identity lookups and acknowledgements are average O(1); snapshots copy O(G) guide points.
+/// Failed preparation/publication returns its capacity; a callback begun before a publication
+/// failure is cancelled outside the registry lock. Factory/allocation exceptions propagate after
+/// rollback. Handler methods are noexcept by contract. Callbacks borrow immutable traversal data;
+/// their registry-side update/cancellation performs no allocation, regardless of rail length.
 class NavigationActionSystem final {
 public:
     /// Registers the fallback handler for @p action. Existing registrations are not replaced.

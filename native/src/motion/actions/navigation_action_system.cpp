@@ -111,22 +111,49 @@ NavigationActionSystem::begin(NavigationMoveRequestId request,
         ++selected->active;
         id = nextExecutionId_++;
     }
-    auto handler = factory ? factory() : nullptr;
-    NavigationActionContext context{id, request, traversal, agentPosition, 0.0F};
-    if (mode == NavigationActionExecutionMode::callback && (!handler || !handler->begin(context))) {
+    // The reserved capacity pins selected's map entry until publication or rollback. Keep the
+    // owning shared_ptr locally even while inserting: a throwing hash-table growth must not
+    // destroy a begun handler before we can cancel it. Callbacks always run outside mutex_.
+    const auto releaseCapacity = [&] {
         std::lock_guard lock(mutex_);
         --selected->active;
-        return std::nullopt;
-    }
-    auto active = std::make_shared<ActiveExecution>(ActiveExecution{
-        {id, request, traversal, NavigationActionStatus::running, 0.0F, executionTimeout, mode},
-        std::move(handler),
-        selected,
-        agentPosition,
-        false});
-    {
-        std::lock_guard lock(mutex_);
-        active_.emplace(id, std::move(active));
+    };
+    std::shared_ptr<ActiveExecution> active;
+    bool begun = false;
+    try {
+        active = std::make_shared<ActiveExecution>(ActiveExecution{{id,
+                                                                    request,
+                                                                    std::move(traversal),
+                                                                    NavigationActionStatus::running,
+                                                                    0.0F,
+                                                                    executionTimeout,
+                                                                    mode},
+                                                                   nullptr,
+                                                                   selected,
+                                                                   agentPosition,
+                                                                   false});
+        active->handler = factory ? factory() : nullptr;
+        const NavigationActionContext context{
+            id, request, active->state.traversal, agentPosition, 0.0F};
+        if (mode == NavigationActionExecutionMode::callback) {
+            if (!active->handler || !active->handler->begin(context)) {
+                releaseCapacity();
+                return std::nullopt;
+            }
+            begun = true;
+        }
+        {
+            std::lock_guard lock(mutex_);
+            active_.emplace(id, active);
+        }
+    } catch (...) {
+        if (begun) {
+            const NavigationActionContext context{
+                id, request, active->state.traversal, agentPosition, 0.0F};
+            active->handler->cancel(context);
+        }
+        releaseCapacity();
+        throw;
     }
     return id;
 }
@@ -137,7 +164,6 @@ NavigationActionStatus NavigationActionSystem::update(NavigationActionExecutionI
     if (!agentPosition.finite() || !std::isfinite(deltaTime) || deltaTime <= 0.0F)
         return NavigationActionStatus::failed;
     std::shared_ptr<ActiveExecution> active;
-    NavigationActionContext context;
     bool timedOut{};
     {
         std::lock_guard lock(mutex_);
@@ -160,12 +186,12 @@ NavigationActionStatus NavigationActionSystem::update(NavigationActionExecutionI
             return active->state.status;
         }
         active->callbackInProgress = true;
-        context = {active->state.id,
-                   active->state.request,
-                   active->state.traversal,
-                   agentPosition,
-                   active->state.elapsedSeconds};
     }
+    const NavigationActionContext context{active->state.id,
+                                          active->state.request,
+                                          active->state.traversal,
+                                          agentPosition,
+                                          active->state.elapsedSeconds};
     NavigationActionStatus status{NavigationActionStatus::failed};
     if (timedOut) {
         active->handler->cancel(context);
@@ -201,7 +227,6 @@ bool NavigationActionSystem::completeExternal(NavigationActionExecutionId execut
 
 bool NavigationActionSystem::cancel(NavigationActionExecutionId execution) {
     std::shared_ptr<ActiveExecution> active;
-    NavigationActionContext context;
     {
         std::lock_guard lock(mutex_);
         const auto found = active_.find(execution);
@@ -214,12 +239,12 @@ bool NavigationActionSystem::cancel(NavigationActionExecutionId execution) {
             return true;
         }
         active->callbackInProgress = true;
-        context = {active->state.id,
-                   active->state.request,
-                   active->state.traversal,
-                   active->lastPosition,
-                   active->state.elapsedSeconds};
     }
+    const NavigationActionContext context{active->state.id,
+                                          active->state.request,
+                                          active->state.traversal,
+                                          active->lastPosition,
+                                          active->state.elapsedSeconds};
     active->handler->cancel(context);
     std::lock_guard lock(mutex_);
     active->callbackInProgress = false;
