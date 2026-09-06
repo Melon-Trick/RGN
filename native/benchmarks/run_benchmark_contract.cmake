@@ -77,4 +77,7 @@ foreach(line IN LISTS baseline_lines)
     endif()
 endforeach()
 
+if(DEFINED BTS_BENCHMARK_OUTPUT_FILE)
+    file(WRITE "${BTS_BENCHMARK_OUTPUT_FILE}" "${benchmark_output}\n")
+endif()
 message(STATUS "${benchmark_output}")

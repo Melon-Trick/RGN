@@ -122,6 +122,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/surface/surface_graph_builder.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/surface/surface_navigation_provider.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/surface/surface_pathfinder.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/surface/surface_route_builder.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/tactical/navigation_tactical_data_converter.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/tactical/navigation_tactical_reasoning.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/trajectory/ground_trajectory_constraint.cpp"

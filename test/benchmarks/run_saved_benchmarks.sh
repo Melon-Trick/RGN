@@ -42,9 +42,10 @@ while IFS='|' read -r benchmark benchmark_executable; do
     echo "Reviewed native benchmark baseline is missing: ${baseline}" >&2
     exit 1
   fi
-  "${benchmark_executable}" > "${result}"
-  if ! diff -u <(sed 's/=.*//' "${baseline}") <(sed 's/=.*//' "${result}"); then
-    echo "Native benchmark output schema changed: ${benchmark}" >&2
-    exit 1
-  fi
+  # Keep persisted runs and CTest on the same correctness/performance contract, including inequalities.
+  cmake \
+    "-DBTS_BENCHMARK_EXECUTABLE=${benchmark_executable}" \
+    "-DBTS_BENCHMARK_BASELINE=${baseline}" \
+    "-DBTS_BENCHMARK_OUTPUT_FILE=${result}" \
+    -P "${repository_root}/native/benchmarks/run_benchmark_contract.cmake"
 done < "${manifest}"

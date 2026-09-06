@@ -11,12 +11,18 @@ namespace beyond_the_stars::surface_detail {
 
 inline constexpr std::size_t invalidPatchIndex = std::numeric_limits<std::size_t>::max();
 
+struct SurfacePortal {
+    std::size_t patch{};
+    /// Local triangle edge, avoiding duplicate endpoint storage per adjacency.
+    std::uint8_t edge{};
+};
+
 struct SurfacePatch {
     SurfacePatchId id{};
     Triangle triangle{};
     Vec3 center{};
     Vec3 normal{};
-    std::vector<std::size_t> neighbours;
+    std::vector<SurfacePortal> neighbours;
     bool enabled{true};
 };
 
@@ -26,6 +32,7 @@ struct SurfaceGraph {
     Aabb bounds{};
     std::size_t edgeCount{};
     std::uint64_t revision{1};
+    std::uint64_t source{};
 };
 
 struct SurfaceProjection {

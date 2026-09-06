@@ -1,6 +1,8 @@
 #include <beyond_the_stars/navigation/navigation.h>
 
+#include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
@@ -55,11 +57,20 @@ int main() {
         static_cast<float>(gridSide) - 0.25F, static_cast<float>(gridSide) - 0.25F, 0.2F};
     std::size_t succeeded{};
     std::uint64_t checksum{};
+    std::size_t retainedCorridors{};
+    float maximumLengthError{};
+    const float expectedLength = std::sqrt(2.0F) * (static_cast<float>(gridSide) - 0.5F);
     const auto queriesStarted = Clock::now();
     for (std::size_t iteration = 0; iteration < queryCount; ++iteration) {
         const PathResult path = provider.findPath(start, goal, options);
         if (path) {
             ++succeeded;
+            maximumLengthError =
+                std::max(maximumLengthError, std::abs(path.path.length - expectedLength));
+            if (path.path.topology.size() == 1 && path.path.topology.front().geometry.valid()
+                && path.path.topology.front().geometry.snapshot->domain
+                       == navigation_domains::surface)
+                ++retainedCorridors;
             checksum += path.path.expandedNodes;
             checksum += path.path.points.size();
         }
@@ -75,6 +86,10 @@ int main() {
               << "query_total_ms=" << queryMilliseconds << '\n'
               << "query_average_us="
               << queryMilliseconds * 1'000.0 / static_cast<double>(queryCount) << '\n'
-              << "checksum=" << checksum << '\n';
-    return succeeded == queryCount ? EXIT_SUCCESS : EXIT_FAILURE;
+              << "checksum=" << checksum << '\n'
+              << "retained_corridors=" << retainedCorridors << '\n'
+              << "maximum_length_error=" << maximumLengthError << '\n';
+    return succeeded == queryCount && retainedCorridors == queryCount && maximumLengthError < 0.001F
+               ? EXIT_SUCCESS
+               : EXIT_FAILURE;
 }

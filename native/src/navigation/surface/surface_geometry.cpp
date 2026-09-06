@@ -70,7 +70,8 @@ SurfaceProjection projectOntoSurface(Vec3 point, const SurfaceGraph& graph) noex
 }
 
 void appendUniqueSurfacePoint(Path& path, Vec3 position) {
-    if (path.points.empty() || distanceSquared(path.points.back().position, position) > 1.0e-10F) {
+    // Even a very short step may mark a fold: proximity is not evidence of coplanarity.
+    if (path.points.empty() || path.points.back().position != position) {
         path.points.push_back({position, 0, {}});
     }
 }

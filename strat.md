@@ -1399,6 +1399,41 @@ de triangles, ni une scène dense, ni la fluidité réelle ; il ne prouve pas l'
 7. Migrer physiquement les modules vers les cinq packages, une frontière et un commit à la fois.
 8. Reprendre les flamegraphs et optimiser chaque pipeline jusqu'aux budgets mesurés.
 
+### Reconstruction Surface sur son support — 6 septembre 2026
+
+L'ancien trajet `départ → centres des triangles → arrivée` coupait les plis en espace libre et
+laissait `Path.length` à zéro. Le provider reconstruit désormais le chemin dans le corridor choisi :
+triangles dépliés par isométrie autour de leurs arêtes communes, funnel dans ce plan, puis remontée
+en 3D de **chaque** franchissement de portail. Deux croisements successifs sont dans un même triangle
+convexe : leur segment reste sur ce support. La proximité seule ne permet pas d'effacer un pli.
+Les sommets soudés utilisent une position canonique commune, et l'ordre des voisins/ex aequo de
+recherche est stable. Les arêtes stockent leur indice local, pas deux nouvelles positions 3D.
+
+Cette reconstruction est intrinsèque au provider, pas un lissage Java ou un raccourci 3D générique.
+Elle améliore la route **dans la bande choisie** ; la sélection A* par centres ne prouve toujours pas
+le plus court chemin géodésique global. Le gabarit positif et le MotionPlan continu Surface restent
+ouverts : les triangles capturés sont une preuve de support, pas un certificat de collision du corps.
+
+La route possède un snapshot immuable de ses seules cellules sélectionnées, accessible par les
+getters de corridors C/Java existants, sans nouveau layout ABI. Mémoire de sortie O(corridor) ; la
+recherche conserve O(patches + arêtes) de scratch. Les reprises du funnel ont un plafond de travail
+indépendant réutilisant `maximumExpandedNodes`. Annulation/deadline couvrent aussi reconstruction,
+remontée et capture ; un échec ne publie pas une route tronquée.
+
+Régressions : sol-mur-plafond (longueur intrinsèque `sqrt(26)`), changement rigide d'axes, virage
+concave dans les deux sens, pli inférieur à l'ancien seuil de dédoublonnage, soudure et captures
+survivant aux changements/destructions du provider. Le test Java traverse l'Engine et l'ABI réelle.
+Le benchmark Surface vérifie désormais longueur et corridors conservés, pas seulement le succès :
+50/50 requêtes sur 8 192 triangles, erreur maximale de longueur observée 0,0000611 unité. Aucun gain
+CPU n'est revendiqué à partir de cette exécution Debug ni face à l'ancienne baseline Release.
+Décision : adopter la reconstruction sur support ; ne pas annoncer le suivi Surface complet.
+
+Validation : 56/56 tests natifs complets, 50/50 minimaux ; Java 25 Linux/Windows et deux tests
+d'intégration Minecraft sans skip. Clang strict passe les six unités Surface/benchmark modifiées ;
+Memcheck retourne zéro erreur et zéro octet retenu en sortie. Logs : `build/surface-corridor-*`.
+Le lanceur de benchmarks sauvegardés réutilise maintenant le même validateur que CTest : l'ancien
+contrôle de seules clés ne savait ni lire ni faire respecter les seuils `<=`, `>=` et `==`.
+
 ## Corpus de référence
 
 Ce corpus privilégie les documentations des produits et les publications originales. Une technique

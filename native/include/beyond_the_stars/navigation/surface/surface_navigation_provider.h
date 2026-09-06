@@ -73,11 +73,22 @@ struct SurfaceProjectionResult {
 /// Input triangles become welded, directed surface patches whose normals constrain traversal.
 /// Projection and path queries share one immutable generation; patch activation publishes a new
 /// revision. Welding must never connect edges outside the configured positional/normal tolerances.
+/// Welded vertices use canonical positions. Queries unfold the selected triangle strip, pull an
+/// intrinsic funnel, then retain every crossed fold when lifting back to world space. This is a
+/// taut point route within the selected strip, not a globally shortest geodesic or a body-clearance
+/// certificate. Positive-radius requests remain explicitly unsupported. Path topology owns only
+/// the selected canonical triangles and survives rebuilds/provider destruction.
 ///
 /// @par Resource and failure policy
 /// SurfaceBuildSettings bounds triangles and edges. A failed or budgeted build preserves the last
 /// valid generation. Normal-change cost and future curve constraints belong to the agent/query
 /// policy rather than host-side path rewriting.
+/// Search uses O(total patches + edges) scratch; reconstruction and retained geometry use
+/// O(selected patches). Funnel rescans are capped independently by
+/// QueryOptions::search.maximumExpandedNodes; deadline/cancellation also apply while unfolding,
+/// lifting and capturing. Exhaustion fails the query rather than publishing an incomplete route.
+/// Surface regression tests cover folds, concavity, welding, rigid transforms and lifetime; the
+/// Surface benchmark checks route length.
 class SurfaceNavigationProvider final : public INavigationProvider {
 public:
     SurfaceNavigationProvider();

@@ -72,6 +72,10 @@ public:
     explicit VertexWelder(float tolerance)
         : tolerance_(tolerance), toleranceSquared_(tolerance * tolerance) {}
 
+    [[nodiscard]] Vec3 vertex(std::size_t index) const noexcept {
+        return vertices_[index];
+    }
+
     [[nodiscard]] std::optional<std::size_t> add(Vec3 point) {
         const auto cell = cellFor(point, tolerance_);
         if (!cell)
@@ -109,6 +113,16 @@ EdgeKey makeEdgeKey(std::size_t first, std::size_t second) noexcept {
     if (second < first)
         std::swap(first, second);
     return {first, second};
+}
+
+std::optional<std::uint8_t> localEdge(const Triangle& triangle, Vec3 a, Vec3 b) {
+    const std::array vertices{triangle.a, triangle.b, triangle.c};
+    for (std::size_t edge = 0; edge < vertices.size(); ++edge) {
+        const auto first = vertices[edge], second = vertices[(edge + 1U) % vertices.size()];
+        if ((first == a && second == b) || (first == b && second == a))
+            return static_cast<std::uint8_t>(edge);
+    }
+    return std::nullopt;
 }
 
 SurfaceGraphBuildOutput
@@ -167,31 +181,39 @@ SurfaceGraphBuildOutput SurfaceGraphBuilder::build(const GeometryProvider& geome
     edges.reserve(graph.patches.size() * 3U);
     VertexWelder welder(settings.edgeWeldTolerance);
     for (std::size_t index = 0; index < graph.patches.size(); ++index) {
-        const Triangle& triangle = graph.patches[index].triangle;
-        for (const auto& [first, second] : {std::pair{triangle.a, triangle.b},
-                                            std::pair{triangle.b, triangle.c},
-                                            std::pair{triangle.c, triangle.a}}) {
-            const auto firstVertex = welder.add(first);
-            const auto secondVertex = welder.add(second);
-            if (!firstVertex || !secondVertex) {
-                return failure(SurfaceBuildStatus::invalidInput,
-                               graph.patches.size(),
-                               0,
-                               "surface coordinates exceed weld quantization range");
-            }
-            if (*firstVertex == *secondVertex) {
-                return failure(SurfaceBuildStatus::invalidInput,
-                               graph.patches.size(),
-                               0,
-                               "surface edge collapses within weld tolerance");
-            }
-            edges[makeEdgeKey(*firstVertex, *secondVertex)].push_back(index);
+        auto& patch = graph.patches[index];
+        const auto a = welder.add(patch.triangle.a);
+        const auto b = welder.add(patch.triangle.b);
+        const auto c = welder.add(patch.triangle.c);
+        if (!a || !b || !c) {
+            return failure(SurfaceBuildStatus::invalidInput,
+                           graph.patches.size(),
+                           0,
+                           "surface coordinates exceed weld quantization range");
         }
+        if (*a == *b || *b == *c || *c == *a) {
+            return failure(SurfaceBuildStatus::invalidInput,
+                           graph.patches.size(),
+                           0,
+                           "surface edge collapses within weld tolerance");
+        }
+        // Topological welding must also weld the geometry. Otherwise an alleged shared edge
+        // still contains a gap, making any route-support certificate dishonest.
+        patch.triangle = {welder.vertex(*a), welder.vertex(*b), welder.vertex(*c)};
+        patch.normal = patch.triangle.normal();
+        patch.center = (patch.triangle.a + patch.triangle.b + patch.triangle.c) / 3.0F;
+        if (!patch.normal.finite() || patch.normal.lengthSquared() < 0.99F)
+            return failure(SurfaceBuildStatus::invalidInput,
+                           graph.patches.size(),
+                           0,
+                           "surface triangle degenerates after welding");
+        edges[makeEdgeKey(*a, *b)].push_back(index);
+        edges[makeEdgeKey(*b, *c)].push_back(index);
+        edges[makeEdgeKey(*c, *a)].push_back(index);
     }
 
     const float maximumAngleRadians = math::radians(settings.maximumNormalAngleDegrees);
     for (const auto& [key, owners] : edges) {
-        static_cast<void>(key);
         for (std::size_t first = 0; first < owners.size(); ++first) {
             for (std::size_t second = first + 1; second < owners.size(); ++second) {
                 const std::size_t a = owners[first];
@@ -207,15 +229,25 @@ SurfaceGraphBuildOutput SurfaceGraphBuilder::build(const GeometryProvider& geome
                                    graph.edgeCount,
                                    "surface edge budget exceeded");
                 }
-                graph.patches[a].neighbours.push_back(b);
-                graph.patches[b].neighbours.push_back(a);
+                const auto edgeA = localEdge(
+                    graph.patches[a].triangle, welder.vertex(key.first), welder.vertex(key.second));
+                const auto edgeB = localEdge(
+                    graph.patches[b].triangle, welder.vertex(key.first), welder.vertex(key.second));
+                if (!edgeA || !edgeB)
+                    return failure(SurfaceBuildStatus::invalidInput,
+                                   graph.patches.size(),
+                                   graph.edgeCount,
+                                   "surface adjacency has no matching geometric edge");
+                graph.patches[a].neighbours.push_back({b, *edgeA});
+                graph.patches[b].neighbours.push_back({a, *edgeB});
                 ++graph.edgeCount;
             }
         }
     }
 
     graph.bounds = graph.patches.front().triangle.bounds();
-    for (const SurfacePatch& patch : graph.patches) {
+    for (SurfacePatch& patch : graph.patches) {
+        std::ranges::sort(patch.neighbours, {}, &SurfacePortal::patch);
         const Aabb patchBounds = patch.triangle.bounds();
         graph.bounds.min = {std::min(graph.bounds.min.x, patchBounds.min.x),
                             std::min(graph.bounds.min.y, patchBounds.min.y),

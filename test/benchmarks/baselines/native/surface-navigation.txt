@@ -2,7 +2,9 @@ surface_patches=8192
 surface_edges=12160
 build_ms=18.903
 queries=50
-queries_succeeded=50
+queries_succeeded==50
 query_total_ms=13.4641
 query_average_us=269.283
 checksum=65350
+retained_corridors==50
+maximum_length_error<=0.001

@@ -3,11 +3,13 @@
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
 #include <memory>
 #include <utility>
+#include <vector>
 
 namespace {
 bool require(bool condition, const char* message) {
@@ -50,6 +52,42 @@ int main() {
                       && distance(gravityPath.path.points.back().position, {1.5F, 0.5F, 2.0F})
                              < 0.001F,
                   "surface endpoints must be projected onto their triangles");
+    ok &= require(gravityPath.path.topology.size() == 1
+                      && gravityPath.path.topology.front().geometry.valid()
+                      && gravityPath.path.topology.front().geometry.snapshot->domain
+                             == navigation_domains::surface,
+                  "Surface must retain its selected immutable triangle corridor");
+    ok &= require(std::abs(gravityPath.path.length - std::sqrt(26.0F)) < 0.001F,
+                  "unfolded floor-wall-ceiling route must follow the straight intrinsic path");
+    for (std::size_t i = 1; i < gravityPath.path.points.size(); ++i) {
+        for (int sample = 0; sample <= 20; ++sample) {
+            const auto point = lerp(gravityPath.path.points[i - 1].position,
+                                    gravityPath.path.points[i].position,
+                                    static_cast<float>(sample) / 20.0F);
+            const auto support = surface->project(point, 0.0001F);
+            ok &= require(support.has_value(),
+                          "every Surface route segment must remain on floor, wall or ceiling, "
+                          "including folds");
+        }
+    }
+    const auto samePatch = surface->findPath({0.2F, 0.1F, 0}, {1.3F, 0.2F, 0});
+    const auto shortFold = surface->findPath({1, 1.999996F, 0}, {1, 2, 0.000004F});
+    ok &= require(shortFold && shortFold.path.points.size() >= 3,
+                  "near-coincident points must not erase a real surface fold");
+    for (std::size_t i = 1; i < shortFold.path.points.size(); ++i) {
+        const auto a = shortFold.path.points[i - 1].position;
+        const auto b = shortFold.path.points[i].position;
+        ok &= require((a.z == 0 && b.z == 0) || (a.y == 2 && b.y == 2),
+                      "even a microscopic folded route must not become a free-space chord");
+    }
+    ok &= require(
+        samePatch && samePatch.path.points.size() == 2
+            && std::abs(samePatch.path.length - distance(Vec3{0.2F, 0.1F, 0}, Vec3{1.3F, 0.2F, 0}))
+                   < 0.0001F,
+        "a same-triangle query must not detour through the triangle center");
+    const auto retainedCorridor = gravityPath.path.topology.empty()
+                                      ? std::shared_ptr<const NavigationCorridorSnapshot>{}
+                                      : gravityPath.path.topology.front().geometry.snapshot;
 
     const auto patches = surface->patches();
     ok &=
@@ -66,8 +104,77 @@ int main() {
                       && surface->findPath({0.5F, 0.5F, 0.2F}, {1.5F, 0.5F, 1.8F}).status
                              == PathStatus::noPath,
                   "localized surface updates must invalidate blocked gravity routes");
+    ok &= require(retainedCorridor && retainedCorridor->valid()
+                      && retainedCorridor->cells.size() >= 3,
+                  "captured Surface geometry must survive provider activation changes");
     ok &= require(surface->setPatchEnabled(3, true) && surface->setPatchEnabled(4, true),
                   "surface patches must be restorable without a full rebuild");
+
+    for (int repeat = 0; repeat < 8; ++repeat) {
+        SurfaceNavigationProvider rebuilt;
+        const auto builtAgain = rebuilt.build(geometry, settings);
+        const auto route = rebuilt.findPath({0.5F, 0.5F, 0.2F}, {1.5F, 0.5F, 1.8F});
+        ok &= require(builtAgain && route
+                          && route.path.points.size() == gravityPath.path.points.size(),
+                      "independent builds must choose the same Surface corridor deterministically");
+        if (route && route.path.points.size() == gravityPath.path.points.size())
+            for (std::size_t i = 0; i < route.path.points.size(); ++i)
+                ok &= require(route.path.points[i].position == gravityPath.path.points[i].position,
+                              "unordered edge storage must not change geometric path output");
+        if (route && !route.path.topology.empty())
+            ok &= require(route.path.topology.front().geometry.snapshot->source
+                              != retainedCorridor->source,
+                          "separate Surface generations must not alias corridor cell identities");
+    }
+
+    const auto rotate = [](Vec3 point) { return Vec3{point.x + 10, point.z - 20, 30 - point.y}; };
+    std::vector<Triangle> rotatedTriangles;
+    for (const auto& triangle : geometry.contiguousTriangles())
+        rotatedTriangles.push_back({rotate(triangle.a), rotate(triangle.b), rotate(triangle.c)});
+    Path retainedRotated;
+    {
+        SurfaceNavigationProvider rotated;
+        ok &= require(
+            static_cast<bool>(rotated.build(TriangleSoup(std::move(rotatedTriangles)), settings)),
+            "rotated Surface fixture must build");
+        const auto route = rotated.findPath(rotate({0.5F, 0.5F, 0.2F}), rotate({1.5F, 0.5F, 1.8F}));
+        ok &= require(route && std::abs(route.path.length - std::sqrt(26.0F)) < 0.001F,
+                      "unfolding must be invariant under a rigid change of world axes");
+        if (route)
+            retainedRotated = route.path;
+    }
+    ok &= require(!retainedRotated.topology.empty()
+                      && retainedRotated.topology.front().geometry.valid(),
+                  "Surface corridors must outlive destruction of their provider");
+
+    // A concave corridor must pull tight around its inner corner, never cut through the void.
+    std::vector<Triangle> elbowTriangles;
+    const auto square = [&](float x, float y) {
+        const Vec3 a{x, y, 0}, b{x + 1, y, 0}, c{x + 1, y + 1, 0}, d{x, y + 1, 0};
+        elbowTriangles.push_back({a, b, c});
+        elbowTriangles.push_back({a, c, d});
+    };
+    for (int x = 0; x < 4; ++x)
+        square(static_cast<float>(x), 0);
+    for (int y = 1; y < 4; ++y)
+        square(3, static_cast<float>(y));
+    SurfaceNavigationProvider elbow;
+    ok &= require(static_cast<bool>(elbow.build(TriangleSoup(std::move(elbowTriangles)), settings)),
+                  "concave Surface fixture must build");
+    for (const bool reverse : {false, true}) {
+        const Vec3 a{0.25F, 0.5F, 0}, b{3.5F, 3.75F, 0};
+        const auto route = elbow.findPath(reverse ? b : a, reverse ? a : b);
+        ok &= require(route && route.path.length > 5.5F && route.path.length < 5.6F,
+                      "concave funnel must take the taut route in both directions");
+        for (std::size_t i = 1; i < route.path.points.size(); ++i)
+            for (int sample = 0; sample <= 20; ++sample) {
+                const auto point = lerp(route.path.points[i - 1].position,
+                                        route.path.points[i].position,
+                                        static_cast<float>(sample) / 20.0F);
+                ok &= require(point.y <= 1.0001F || point.x >= 2.9999F,
+                              "concave funnel must not cross the missing interior");
+            }
+    }
 
     auto runtimeGeometry = std::make_shared<TriangleSoup>(makeFloorWallCeiling());
     SurfaceNavigationRuntime runtime;

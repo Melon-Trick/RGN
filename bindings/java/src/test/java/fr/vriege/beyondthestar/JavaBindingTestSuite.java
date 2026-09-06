@@ -13,6 +13,7 @@ public final class JavaBindingTestSuite {
         JavaEngineCacheTest.run();
         JavaMotionPlanTest.run();
         JavaCorridorTest.run();
+        JavaSurfaceCorridorTest.run();
         System.out.println("BeyondTheStars Java binding test suite passed");
     }
 }

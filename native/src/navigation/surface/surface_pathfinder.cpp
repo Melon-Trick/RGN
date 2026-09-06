@@ -2,6 +2,7 @@
 #include <beyond_the_stars/navigation/surface/surface_geometry.h>
 #include <beyond_the_stars/navigation/surface/surface_graph.h>
 #include <beyond_the_stars/navigation/surface/surface_pathfinder.h>
+#include <beyond_the_stars/navigation/surface/surface_route_builder.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
@@ -13,7 +14,6 @@
 #include <limits>
 #include <optional>
 #include <queue>
-#include <utility>
 #include <vector>
 
 namespace beyond_the_stars::surface_detail {
@@ -32,7 +32,8 @@ struct SearchQueueEntry {
 
 struct SearchQueueOrder {
     bool operator()(const SearchQueueEntry& first, const SearchQueueEntry& second) const noexcept {
-        return first.score > second.score;
+        return first.score != second.score ? first.score > second.score
+                                           : first.patch > second.patch;
     }
 };
 
@@ -100,7 +101,8 @@ PathResult SurfacePathfinder::find(const SurfaceGraph& graph,
         }
 
         const SurfacePatch& currentPatch = graph.patches[current.patch];
-        for (const std::size_t neighbour : currentPatch.neighbours) {
+        for (const auto& portal : currentPatch.neighbours) {
+            const std::size_t neighbour = portal.patch;
             const SurfacePatch& next = graph.patches[neighbour];
             SearchRecord& nextRecord = records[neighbour];
             if (!next.enabled || nextRecord.closed)
@@ -132,14 +134,15 @@ PathResult SurfacePathfinder::find(const SurfaceGraph& graph,
     }
     std::reverse(chain.begin(), chain.end());
 
-    Path path;
+    auto reconstructed =
+        buildSurfaceRoute(graph, chain, projectedStart.point, projectedGoal.point, options);
+    if (!reconstructed)
+        return reconstructed;
+    auto& path = reconstructed.path;
     path.expandedNodes = expanded;
     path.volumeRevision = graph.revision;
-    appendUniqueSurfacePoint(path, projectedStart.point);
-    for (const std::size_t patch : chain)
-        appendUniqueSurfacePoint(path, graph.patches[patch].center);
-    appendUniqueSurfacePoint(path, projectedGoal.point);
-    path.cost = pathLength(path);
+    path.length = pathLength(path);
+    path.cost = path.length;
     for (std::size_t index = 1; index < chain.size(); ++index) {
         path.cost += graph.settings.normalChangeCost
                          * surfaceNormalAngle(graph.patches[chain[index - 1]].normal,
@@ -147,7 +150,7 @@ PathResult SurfacePathfinder::find(const SurfaceGraph& graph,
                      + options.traversal.fixedTraversalCost;
     }
 
-    return {PathStatus::success, std::move(path), {}};
+    return reconstructed;
 }
 
 } // namespace beyond_the_stars::surface_detail

@@ -9,6 +9,7 @@
 #include <beyond_the_stars/world/geometry/geometry_provider.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -59,6 +60,8 @@ SurfaceBuildResult SurfaceNavigationProvider::build(const GeometryProvider& geom
         return output.result;
 
     std::unique_lock lock(implementation_->mutex);
+    static std::atomic_uint64_t nextSource{1};
+    output.graph.source = nextSource.fetch_add(1, std::memory_order_relaxed);
     output.graph.revision = implementation_->graph->revision + 1;
     implementation_->graph =
         std::make_shared<const surface_detail::SurfaceGraph>(std::move(output.graph));
