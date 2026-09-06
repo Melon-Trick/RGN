@@ -1,3 +1,7 @@
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
 #include <beyond_the_stars/planning/multi_domain/navigation_transition_generator.h>
 
@@ -143,12 +147,15 @@ int main() {
                   "a graph transaction must atomically publish all enclosed mutations");
 
     const auto originalIds = transactionalPlanner.providerIds();
+    bool rollbackExceptionReceived = false;
     try {
-        auto transaction = transactionalPlanner.beginGraphTransaction();
+        [[maybe_unused]] auto transaction = transactionalPlanner.beginGraphTransaction();
         static_cast<void>(transactionalPlanner.unregisterProvider(originalIds.front()));
         throw 1; // A later publication preparation step fails after the first mutation.
-    } catch (int) {}
-    ok &= require(transactionalPlanner.providerIds() == originalIds,
+    } catch (int) {
+        rollbackExceptionReceived = true;
+    }
+    ok &= require(rollbackExceptionReceived && transactionalPlanner.providerIds() == originalIds,
                   "unwinding a graph transaction must preserve its original provider snapshot");
     {
         auto transaction = transactionalPlanner.beginGraphTransaction();
@@ -156,6 +163,7 @@ int main() {
     }
     ok &= require(transactionalPlanner.providerIds() == originalIds,
                   "normal scope exit without commit must roll back too");
+    bool nestedCommitRejected = false;
     try {
         auto outer = transactionalPlanner.beginGraphTransaction();
         {
@@ -163,9 +171,10 @@ int main() {
             transactionalPlanner.clear();
         }
         outer.commit();
-        ok = require(false, "abandoned inner scope must prevent an outer commit");
-    } catch (const std::logic_error&) {}
-    ok &= require(transactionalPlanner.providerIds() == originalIds,
+    } catch (const std::logic_error&) {
+        nestedCommitRejected = true;
+    }
+    ok &= require(nestedCommitRejected && transactionalPlanner.providerIds() == originalIds,
                   "nested rollback must restore the entire outer scope");
     {
         auto outer = transactionalPlanner.beginGraphTransaction();
@@ -260,6 +269,42 @@ int main() {
                       && reverse.transitions.front().fromProvider == *volume
                       && reverse.transitions.front().toProvider == *ground,
                   "bidirectional transitions must reverse their provider endpoints");
+
+    auto physical = ladder;
+    physical.id = *transition;
+    physical.constraint.entryDirection = {1, 0, 0};
+    physical.constraint.exitDirection = {0, 1, 0};
+    physical.constraint.maximumSpeed = 5;
+    physical.constraint.duration = 1;
+    physical.constraint.gravity = {0, 0, -8};
+    physical.constraint.guidePoints = {physical.entry, {0, 0.2F, 0}, physical.exit};
+    for (const auto motion :
+         {NavigationTransitionMotion::guided, NavigationTransitionMotion::ballistic}) {
+        physical.constraint.motion = motion;
+        ok &=
+            require(planner.updateTransition(physical), "physical transition update must succeed");
+        const auto backward = planner.findPath({3, 0, 0}, {-3, 0, 0});
+        ok &= require(backward && backward.transitions.size() == 1,
+                      "physical transition must remain queryable backwards");
+        if (backward.transitions.empty())
+            return EXIT_FAILURE;
+        const auto& constraint = backward.transitions.front().constraint;
+        ok &=
+            require(constraint.entryDirection == Vec3{0, -1, 0}
+                        && constraint.exitDirection == Vec3{-1, 0, 0}
+                        && constraint.gravity == physical.constraint.gravity
+                        && constraint.duration == physical.constraint.duration
+                        && constraint.guidePoints.front() == physical.exit
+                        && constraint.guidePoints.back() == physical.entry,
+                    "reverse traversal must reverse tangents and rail order, not gravity or time");
+        ok &= require(planner.transitions().front().constraint.entryDirection == Vec3{1, 0, 0}
+                          && planner.transitions().front().constraint.guidePoints.front()
+                                 == physical.entry,
+                      "oriented constraints must not mutate authored transition data");
+    }
+    auto restored = ladder;
+    restored.id = *transition;
+    ok &= require(planner.updateTransition(restored), "original transition must be restored");
 
     NavDomainTransition shortcut = ladder;
     shortcut.entry = {-1.0F, 0.0F, 0.0F};

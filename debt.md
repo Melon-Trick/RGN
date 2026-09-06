@@ -49,22 +49,30 @@ Ce registre décrit des défauts constatés et leurs critères de résolution. I
 [`strat.md`](strat.md), sans remplacer les contrats du code ni les tests. Ce n'est pas un audit
 exhaustif : l'absence d'une entrée ne prouve pas l'absence de dette.
 
-## KIN-001 — Les candidats balistiques inter-volumes ne certifient pas tout le trajet
+## KIN-001 — Certification cinématique et exécution encore partielles
 
-Statut : ouvert ; constat dans `navigation_kinematic_link_builder.cpp` lors de la séparation.
-Le contrôle historique teste un segment échantillonné seulement si ses deux extrémités sont dans
-un même volume. L'espace non couvert entre les volumes et certains segments traversant leurs
-bords ne sont donc pas validés. Les rails guidés portent des données physiques, pas une preuve
-de collision. Le solveur calcule des candidats, pas des sauts certifiés pour Minecraft.
+Statut : partiellement corrigé dans `ballistic-coverage`. Le contrôle historique sautait les
+segments dont les extrémités n'étaient pas dans le même volume. Un test reproduit un atterrissage
+occupé accepté lorsque le dernier segment traverse la frontière du volume cible.
 
-Le builder conserve ce comportement, documenté sans prétendre le corriger. Il faut une source
-de collision couvrant tout le trajet et un contrôle continu du gabarit, y compris la marge entre
-la parabole et ses cordes échantillonnées. Les checks de révision avant publication ne remplacent
-pas ce certificat et ne verrouillent pas les modifications futures d'occupation.
+Le builder et son orchestrateur Engine exigent maintenant le contrat `TrajectoryConstraint`
+existant : le snapshot de collision doit couvrir tout l'arc et rejeter l'espace inconnu. Chaque
+corde est balayée avec le rayon de l'agent augmenté de `||g|| * dt² / 8`, plus l'erreur numérique
+des extrémités. Les snapshots des providers contrôlent aussi les deux positions extrêmes. Une
+révision de collision modifiée pendant le calcul invalide le lot, avant publication. Les limites
+de vitesse sont contrôlées dans les deux sens pour un link bidirectionnel. Le planner inverse
+les tangentes et l'ordre des rails du retour, sans modifier gravité, durée ou données enregistrées.
+
+Restent ouverts : la validation des rails guidés, le support physique d'atterrissage, les gabarits
+non sphériques, l'exécution réelle et l'invalidation après mutation future du monde de collision.
+Le snapshot demandé doit effectivement inclure les obstacles pertinents : une implémentation
+du contrat qui déclare à tort l'espace libre ne fournit aucune preuve. Les checks de révision
+avant publication ne verrouillent pas les modifications futures d'occupation.
 Ce helper C++ n'est appelé actuellement que par les tests natifs ; Minecraft utilise une autre
 chaîne de génération Ground. Sa configuration comporte encore les neuf entrées historiques de
 la baseline numérique, déplacées sans en augmenter le nombre. Son exposition en C/Java n'est
-pas ajoutée par cette migration : elle reste à décider avec le contrat de validation complet.
+pas ajoutée par ce lot : elle reste à décider avec le contrat de validation complet. Il ne faut
+pas confondre cette correction inter-volumes avec la certification des sauts Ground de Minecraft.
 
 ## PUB-001 — Rollback de publication Ground et échec du raffinement
 

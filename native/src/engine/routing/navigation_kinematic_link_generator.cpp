@@ -6,6 +6,7 @@
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 #include <beyond_the_stars/world/volume/volume.h>
 
 #include <cstddef>
@@ -17,7 +18,9 @@
 namespace beyond_the_stars {
 
 NavigationKinematicLinkReport NavigationKinematicLinkGenerator::generateBallistic(
-    MultiDomainPlanner& planner, const NavigationKinematicLinkSettings& settings) {
+    MultiDomainPlanner& planner,
+    const TrajectoryConstraint& collision,
+    const NavigationKinematicLinkSettings& settings) {
     NavigationKinematicLinkReport report;
     if (!settings.valid()) {
         report.status = PathStatus::invalidRequest;
@@ -37,8 +40,14 @@ NavigationKinematicLinkReport NavigationKinematicLinkGenerator::generateBallisti
         sources.push_back({id, std::move(snapshot)});
         owners.push_back(std::move(provider));
     }
-    auto candidates = NavigationKinematicLinkBuilder::generateBallistic(sources, settings);
+    const auto collisionStamp = collision.stamp();
+    auto candidates =
+        NavigationKinematicLinkBuilder::generateBallistic(sources, collision, settings);
     report.diagnostics = candidates.diagnostics;
+    if (report.diagnostics.staleCollision || collision.stamp() != collisionStamp) {
+        report.status = PathStatus::staleVolume;
+        return report;
+    }
     report.links.reserve(candidates.links.size());
     if (candidates.links.empty())
         return report;
@@ -46,6 +55,10 @@ NavigationKinematicLinkReport NavigationKinematicLinkGenerator::generateBallisti
     // Candidate construction is read-only and outside the writer scope. Reject changed inputs
     // before publishing; graph readers see all committed links or none, never a partial batch.
     auto transaction = planner.beginGraphTransaction();
+    if (collision.stamp() != collisionStamp) {
+        report.status = PathStatus::staleVolume;
+        return report;
+    }
     for (std::size_t index = 0; index < sources.size(); ++index) {
         if (!owners[index])
             continue;

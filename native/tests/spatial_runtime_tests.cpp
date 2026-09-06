@@ -1,5 +1,6 @@
 #include <beyond_the_stars/navigation/navigation.h>
 #include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
 #include <array>
 #include <cmath>
@@ -253,8 +254,12 @@ int main() {
         jumpPlanner.registerProvider(std::make_shared<VolumeNavigationProvider>(jumpTarget.volume));
     NavigationKinematicLinkSettings jumpSettings;
     jumpSettings.maximumGap = 1.0F;
-    const auto jumpReport =
-        NavigationKinematicLinkGenerator::generateBallistic(jumpPlanner, jumpSettings);
+    const auto jumpWorld = Volume::empty({{-1, -1, -1}, {10, 5, 6}}, {0.5F, 0, 32'768});
+    if (!jumpWorld.volume)
+        return EXIT_FAILURE;
+    const VolumeTrajectoryConstraint jumpCollision(jumpWorld.volume->immutableSnapshot());
+    const auto jumpReport = NavigationKinematicLinkGenerator::generateBallistic(
+        jumpPlanner, jumpCollision, jumpSettings);
     ok &= require(jumpFrom && jumpTo && jumpReport.status == PathStatus::success
                       && jumpReport.links.size() == 1 && jumpReport.diagnostics.consideredPairs == 1
                       && jumpPlanner.transitions().front().constraint.motion
@@ -277,16 +282,16 @@ int main() {
     const auto beforeInvalid = jumpPlanner.transitions().size();
     auto invalidJumpSettings = jumpSettings;
     invalidJumpSettings.maximumGap = -1;
-    const auto invalidJumpReport =
-        NavigationKinematicLinkGenerator::generateBallistic(jumpPlanner, invalidJumpSettings);
+    const auto invalidJumpReport = NavigationKinematicLinkGenerator::generateBallistic(
+        jumpPlanner, jumpCollision, invalidJumpSettings);
     ok &= require(invalidJumpReport.status == PathStatus::invalidRequest
                       && invalidJumpReport.links.empty()
                       && jumpPlanner.transitions().size() == beforeInvalid,
                   "invalid generation must not mutate the graph");
     {
         auto outer = jumpPlanner.beginGraphTransaction();
-        const auto nested =
-            NavigationKinematicLinkGenerator::generateBallistic(jumpPlanner, jumpSettings);
+        const auto nested = NavigationKinematicLinkGenerator::generateBallistic(
+            jumpPlanner, jumpCollision, jumpSettings);
         ok &= require(nested.status == PathStatus::success && nested.links.size() == 1,
                       "Engine publication must join the caller's graph transaction");
     }

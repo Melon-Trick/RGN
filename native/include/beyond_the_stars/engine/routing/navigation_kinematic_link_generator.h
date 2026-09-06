@@ -21,12 +21,15 @@ struct NavigationKinematicLinkReport {
 };
 
 /// Synchronous orchestration: capture volumes, build candidates, then publish one transaction.
-/// This optional authoring helper is not a whole-world collision certificate or a fly-link
-/// requirement. Volumetric cell adjacency remains the SVO's responsibility.
+/// The caller supplies a stable whole-arc collision oracle; unknown space is not assumed free.
+/// Certification covers that snapshot's spherical collision model, not host execution or future
+/// edits. This is not a fly-link requirement: volumetric adjacency remains the SVO's
+/// responsibility.
 class NavigationKinematicLinkGenerator final {
 public:
     [[nodiscard]] static NavigationKinematicLinkReport
     generateBallistic(MultiDomainPlanner& planner,
+                      const TrajectoryConstraint& collision,
                       const NavigationKinematicLinkSettings& settings = {});
     [[nodiscard]] static std::optional<NavTransitionId>
     addGuided(MultiDomainPlanner& planner,

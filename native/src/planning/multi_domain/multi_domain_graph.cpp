@@ -49,6 +49,14 @@ MultiDomainGraph::MultiDomainGraph(std::vector<ProviderEntry> providers,
                                  transition.exit,
                                  transition.entry,
                                  registered.revision});
+        // Reverse the traversal, not the authored registration. Time reversal negates/swaps
+        // velocity directions while preserving constant acceleration and duration; rails reverse
+        // point order. Every consumer (including C/Java route export) receives this same contract.
+        auto& constraint = orientations_.back().transition.constraint;
+        std::swap(constraint.entryDirection, constraint.exitDirection);
+        constraint.entryDirection = constraint.entryDirection * -1.0F;
+        constraint.exitDirection = constraint.exitDirection * -1.0F;
+        std::ranges::reverse(constraint.guidePoints);
         outgoing_[transition.toProvider].push_back(reverse);
     }
 }

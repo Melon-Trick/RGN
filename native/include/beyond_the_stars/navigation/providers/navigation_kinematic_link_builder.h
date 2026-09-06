@@ -14,6 +14,7 @@
 namespace beyond_the_stars {
 
 class Volume;
+class TrajectoryConstraint;
 
 /// Caller-owned immutable volume snapshot and its graph identity; no graph access is required.
 struct NavigationKinematicLinkSource {
@@ -48,6 +49,8 @@ struct NavigationKinematicLinkDiagnostics {
     std::size_t rejectedGeometry{};
     std::size_t rejectedKinematics{};
     std::size_t rejectedCollision{};
+    /// Collision snapshot changed during generation; no candidates are returned.
+    bool staleCollision{};
     bool budgetExhausted{};
 };
 
@@ -56,13 +59,17 @@ struct NavigationKinematicLinkCandidates {
     std::vector<NavDomainTransition> links;
 };
 
-/// Produces transition data only. Endpoint-volume collision checks are not certification of
-/// the uncovered gap between volumes; a host/world trajectory validator is still required there.
+/// Produces transition data only. The required collision oracle must cover the entire world-space
+/// arc, including the gap between endpoint volumes, using a stable snapshot. Unknown space must
+/// be rejected. Swept spheres include the parabola-to-chord error; endpoint occupancy is also
+/// checked against both source snapshots. This certifies the supplied collision model, not host
+/// control, non-spherical bodies, a supporting floor, or future world changes.
 class NavigationKinematicLinkBuilder final {
 public:
     /// Deterministic candidate generation in source order, without provider graph mutation.
     [[nodiscard]] static NavigationKinematicLinkCandidates
     generateBallistic(std::span<const NavigationKinematicLinkSource> sources,
+                      const TrajectoryConstraint& collision,
                       const NavigationKinematicLinkSettings& settings = {});
     [[nodiscard]] static std::optional<NavDomainTransition>
     buildGuided(NavProviderId from,

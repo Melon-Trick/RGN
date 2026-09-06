@@ -2105,6 +2105,46 @@ ils ne prouvent pas un gain général. Une série antérieure avec l'allocateur 
 184,430/167,946/173,970 µs. Le premier prototype à conteneurs PMR, plus lent, a été rejeté.
 Ce microbenchmark ne mesure ni p95, ni capture/build de terrain, ni parité avec Mercuna.
 
+## Couverture balistique et sens des actions — `ballistic-coverage`
+
+Le générateur inter-volumes n'infère plus la collision depuis les seuls volumes terminaux.
+`generateBallistic` exige un `TrajectoryConstraint` stable couvrant l'ensemble du trajet ; le
+contrat existant est réutilisé, sans nouvelle interface ou copie du kernel dans Java. Les deux
+endpoints sont également contrôlés dans les snapshots des providers. L'intégrateur fournit
+les données de collision ; le solveur natif calcule les trajectoires et leur validation.
+
+Pour `p(t) = p0 + v0*t + g*t²/2`, l'écart à la corde sur un intervalle de durée `dt` est
+`g*(t-a)*(t-b)/2` : sa norme maximale vaut `||g||*dt²/8`. Le balayage gonfle donc le rayon de
+l'agent par cette borne, l'erreur de conversion/pinning des endpoints et une garde d'arrondi.
+Les calculs intermédiaires utilisent des doubles ; les dépassements de représentation sont
+rejetés avant conversion en float. Le rayon transmis est arrondi vers le haut. Diminuer le
+nombre d'échantillons peut devenir conservateur, mais ne doit pas autoriser un obstacle situé
+entre la parabole et ses cordes. Coût : O(arcSamples) appels de collision par candidat temporel,
+O(1) stockage temporaire hors oracle, avec les budgets de paires et links existants.
+
+Un link bidirectionnel doit respecter l'enveloppe de lancement dans chaque sens. Le graphe
+matérialise aussi le contrat inverse : `vRetour(0) = -vAller(T)`, directions échangées/négatives,
+rail renversé, durée et accélération inchangées. Le registre original reste intact et les
+consommateurs de routes, y compris C/Java, reçoivent le même contrat orienté. Il n'y a aucun
+changement de layout C ; l'API d'auteur C++ exige désormais explicitement l'oracle.
+
+Régressions : arrivée occupée à la frontière (échec démontré avant correction), directions et
+rail inversés (deux échecs démontrés avant correction), espace non couvert, obstacle entre
+échantillons pour 2/8/32/128 cordes, mutation du snapshot, vitesse valide seulement à l'aller,
+calcul non fini et borne de boucle débordante. Les limites KIN-001 restent explicites : sphère
+dans le modèle fourni, pas certification du support, du contrôleur Minecraft ou des rails,
+ni garantie face à des changements de collision postérieurs à la publication.
+
+Validation du lot : suites natives complètes 64/64 et minimales 54/54 ; bibliothèque MSVC et
+bindings Java Linux/Windows ; six tests d'intégration native Minecraft sur observations simulées.
+Les six unités touchées passent Clang-tidy sans nouveau NOLINT (285 diagnostics hors code
+utilisateur et une suppression préexistante). Le test du générateur passe 100 fois de suite ;
+Valgrind rapporte 261 allocations/libérations, zéro octet restant et zéro erreur. Les tests
+de rollback vérifient désormais explicitement la réception des exceptions attendues et ne
+peuvent plus écraser un échec antérieur dans leur booléen de résultat. Logs :
+`build/ballistic-coverage-*`, `build/ballistic-reverse-before-test.log`. Aucun gain de latence
+ni validation de la physique réelle Minecraft n'est revendiqué.
+
 ## Corpus de référence
 
 Ce corpus privilégie les documentations des produits et les publications originales. Une technique
