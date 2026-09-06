@@ -27,6 +27,7 @@
 //#define BTS_GROUND_QUERY_POLYREF64 1
 
 #include <stdint.h>
+#include <cstddef>
 
 // Note: If you want to use 64-bit refs, change the types of both btsGroundQueryPolyRef & btsGroundQueryTileRef.
 // It is also recommended that you change btsGroundQueryHashRef() to a proper 64-bit hash.
@@ -419,6 +420,8 @@ public:
 	/// The maximum number of tiles supported by the navigation mesh.
 	/// @return The maximum number of tiles supported by the navigation mesh.
 	int getMaxTiles() const;
+	/// Owned payload, including this object, lookup arrays and adopted tile buffers; excludes allocator metadata.
+	std::size_t retainedBytes() const noexcept;
 	
 	/// Gets the tile at the specified index.
 	///  @param[in]	i		The tile index. [Limit: 0 >= index < #getMaxTiles()]

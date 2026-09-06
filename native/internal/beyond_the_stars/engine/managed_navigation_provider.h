@@ -1,8 +1,8 @@
 #pragma once
 
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
-#include <beyond_the_stars/engine/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
+#include <beyond_the_stars/planning/core/i_navigation_provider.h>
 
 #include <atomic>
 #include <cstddef>
@@ -35,7 +35,12 @@ struct NavigationRetentionState {
     std::list<const ManagedNavigationProvider*> recentProviders;
     [[nodiscard]] std::optional<RetainedMemoryBudget::Reservation> reserve(std::size_t bytes);
     bool resize(RetainedMemoryBudget::Reservation& reservation, std::size_t bytes);
+    bool reclaim(std::size_t bytes);
 };
+
+/// Wires mandatory payload admission to optional cache eviction without a lifetime cycle.
+[[nodiscard]] std::shared_ptr<NavigationRetentionState>
+makeNavigationRetentionState(std::size_t maximumCacheBytes, std::size_t maximumRetainedBytes);
 
 /// Engine-owned provider decorator implementing radius-aware LOD admission and bounded caching.
 /// Per-provider entry count AND Engine-wide retained payload bytes bound admission. Oversized

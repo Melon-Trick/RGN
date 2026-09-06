@@ -3,6 +3,7 @@
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <cstddef>
+#include <memory>
 #include <vector>
 
 namespace beyond_the_stars {
@@ -40,12 +41,17 @@ public:
     explicit NavigationPathFollower(NavigationPathFollowerSettings settings = {});
 
     [[nodiscard]] bool setPath(Path path);
+    /// Retains an immutable source without copying its arrays. The source must remain immutable
+    /// through every alias. Validation and remaining-distance preprocessing are O(point count),
+    /// with one private float per point; cursor/state never belongs to the shared source.
+    /// Failure preserves the current source and cursor. clear() releases the shared owner.
+    [[nodiscard]] bool setSharedPath(std::shared_ptr<const Path> path);
     void clear() noexcept;
     [[nodiscard]] bool hasPath() const noexcept {
-        return !path_.points.empty();
+        return !path().points.empty();
     }
     [[nodiscard]] const Path& path() const noexcept {
-        return path_;
+        return sharedPath_ ? *sharedPath_ : path_;
     }
     [[nodiscard]] std::size_t cursor() const noexcept {
         return cursor_;
@@ -59,8 +65,10 @@ public:
     [[nodiscard]] float remainingDistance(Vec3 position) const noexcept;
 
 private:
+    bool preparePath(const Path& path);
     NavigationPathFollowerSettings settings_;
     Path path_;
+    std::shared_ptr<const Path> sharedPath_;
     std::vector<float> distanceToEnd_;
     std::size_t cursor_{};
 };

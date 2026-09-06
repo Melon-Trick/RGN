@@ -12,7 +12,7 @@
     #include <beyond_the_stars/motion/control/movement_controller.h>
     #include <beyond_the_stars/navigation/foundation/navigation_action.h>
     #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-    #include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
+    #include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
     #include <beyond_the_stars/world/geometry/triangle_soup.h>
 #endif
 

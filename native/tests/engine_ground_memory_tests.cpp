@@ -1,7 +1,8 @@
 #include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
+#include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/ground/ground_navigation_stream.h>
 #include <beyond_the_stars/world/geometry/geometry_provider.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 
@@ -11,6 +12,7 @@
 #include <functional>
 #include <iostream>
 #include <limits>
+#include <memory>
 #include <vector>
 
 namespace {
@@ -63,9 +65,8 @@ int main() {
     const auto retainedLodBytes = engine.runtimeStats().retainedPayloadBytes;
     bool ok = require(regions.size() == levels.size() && source.visits == 1,
                       "LOD builds must capture the host once and publish every level");
-    ok &= require(retainedLodBytes >= triangles.size() * sizeof(Triangle)
-                      && retainedLodBytes < 2 * triangles.size() * sizeof(Triangle),
-                  "LOD aliases must charge their source once, not once per region");
+    ok &= require(retainedLodBytes > triangles.size() * sizeof(Triangle),
+                  "LOD retention must include baked data in addition to the shared source");
     std::size_t polygonChecksum{};
     for (const auto& region : regions) {
         const auto field = engine.groundInfo(region.region);
@@ -75,7 +76,8 @@ int main() {
     }
     std::cout << "lods=" << regions.size() << " input_triangles=" << triangles.size()
               << " one_snapshot_payload=" << triangles.size() * sizeof(Triangle)
-              << " polygon_checksum=" << polygonChecksum << '\n';
+              << " polygon_checksum=" << polygonChecksum
+              << " retained_lod_bytes=" << retainedLodBytes << '\n';
     // The caller may immediately release its source. Subsequent captures must never alias it.
     triangles.clear();
     if (!regions.empty()) {
@@ -123,11 +125,60 @@ int main() {
 
     const TriangleSoup floor(
         {{{0, 0, 0}, {32, 32, 0}, {0, 32, 0}}, {{0, 0, 0}, {32, 0, 0}, {32, 32, 0}}});
+    // A generation owns its charge, including when a separate owner keeps it alive.
+    auto probeBudget =
+        std::make_shared<RetainedMemoryBudget>(std::numeric_limits<std::size_t>::max());
+    std::size_t bakedBytes{};
+    {
+        GroundNavigationProvider probeProvider(probeBudget);
+        ok &= require(static_cast<bool>(probeProvider.build(floor, bounds)),
+                      "baked calibration must build");
+        bakedBytes = probeBudget->used();
+        ok &= require(bakedBytes > 0, "baked mesh and query pools must have a reservation");
+    }
+    ok &= require(probeBudget->used() == 0, "provider destruction releases its baked charge");
+    auto exactBudget = std::make_shared<RetainedMemoryBudget>(bakedBytes);
+    auto generation = std::make_shared<GroundNavigationProvider>(exactBudget);
+    ok &= require(static_cast<bool>(generation->build(floor, bounds)),
+                  "exact baked budget must admit one generation");
+    ok &=
+        require(generation->build(floor, bounds).status == GroundBuildStatus::budgetExceeded
+                    && generation->valid() && exactBudget->used() == bakedBytes,
+                "replacement requires coexistence admission and must preserve the old generation");
+    auto heldGeneration = generation;
+    generation.reset();
+    ok &= require(exactBudget->used() == bakedBytes, "a retained old generation must stay charged");
+    heldGeneration.reset();
+    ok &= require(exactBudget->used() == 0, "last old-generation owner releases the charge");
+    NavigationEngineSettings exactBakeSettings;
+    exactBakeSettings.maximumRetainedBytes = bakedBytes;
+    NavigationEngine exactBake(exactBakeSettings);
+    const auto originalBake = exactBake.buildGround(floor, bounds, GroundBuildSettings{});
+    ok &= require(static_cast<bool>(originalBake), "exact Engine baked budget must admit a region");
+    if (originalBake) {
+        const auto replacement =
+            exactBake.replaceGround(originalBake.region, floor, bounds, GroundBuildSettings{});
+        ok &= require(
+            replacement.status == NavigationEngineStatus::budgetExceeded
+                && exactBake.groundInfo(originalBake.region).has_value()
+                && exactBake.runtimeStats().retainedPayloadBytes == bakedBytes,
+            "Engine replacements must retain the old generation and report the budget category");
+        static_cast<void>(exactBake.removeRegion(originalBake.region));
+    }
+    NavigationEngineSettings noBakeSettings;
+    noBakeSettings.maximumRetainedBytes = bakedBytes - 1;
+    NavigationEngine noBake(noBakeSettings);
+    ok &=
+        require(!noBake.buildGround(floor, bounds, GroundBuildSettings{})
+                    && noBake.regionCount() == 0 && noBake.runtimeStats().retainedPayloadBytes == 0,
+                "direct Engine builds must not bypass the shared baked-payload budget");
     const auto calibration =
         engine.buildGroundStream(floor, bounds, levels.front().ground.buildSettings(), limited);
     if (!require(static_cast<bool>(calibration), "retention fixture must build"))
         return EXIT_FAILURE;
     const auto oneCapture = engine.runtimeStats().retainedPayloadBytes;
+    std::cout << "standalone_baked_bytes=" << bakedBytes
+              << " one_stream_retained_bytes=" << oneCapture << '\n';
     static_cast<void>(engine.removeRegion(calibration.region));
     NavigationEngineSettings boundedSettings;
     boundedSettings.maximumRetainedBytes = oneCapture;
@@ -153,16 +204,23 @@ int main() {
         static_cast<void>(bounded.removeRegion(first.region));
     }
     const std::array<NavigationGroundLodLevel, 2> sharedLevels{levels.front(), levels.front()};
-    const auto shared = bounded.buildGroundLod(floor, bounds, sharedLevels);
-    ok &= require(shared.size() == 2 && bounded.runtimeStats().retainedPayloadBytes == oneCapture,
-                  "two LODs must fit the exact same budget as one source capture");
+    ok &= require(bounded.buildGroundLod(floor, bounds, sharedLevels).empty()
+                      && bounded.regionCount() == 0
+                      && bounded.runtimeStats().retainedPayloadBytes == 0,
+                  "a second baked LOD must not bypass admission, and the batch must roll back");
+    boundedSettings.maximumRetainedBytes = 2 * oneCapture;
+    NavigationEngine lodBudget(boundedSettings);
+    const auto shared = lodBudget.buildGroundLod(floor, bounds, sharedLevels);
+    ok &= require(shared.size() == 2 && lodBudget.runtimeStats().retainedPayloadBytes > oneCapture
+                      && lodBudget.runtimeStats().retainedPayloadBytes < 2 * oneCapture,
+                  "two LODs must charge two baked payloads but only one shared source");
     if (shared.size() == 2) {
-        static_cast<void>(bounded.removeRegion(shared.front().region));
-        ok &= require(bounded.runtimeStats().retainedPayloadBytes == oneCapture,
-                      "one remaining alias must keep its source charged");
-        static_cast<void>(bounded.removeRegion(shared.back().region));
+        static_cast<void>(lodBudget.removeRegion(shared.front().region));
+        ok &= require(lodBudget.runtimeStats().retainedPayloadBytes == oneCapture,
+                      "one remaining LOD keeps one baked payload and the shared source charged");
+        static_cast<void>(lodBudget.removeRegion(shared.back().region));
     }
-    ok &= require(bounded.runtimeStats().retainedPayloadBytes == 0,
+    ok &= require(lodBudget.runtimeStats().retainedPayloadBytes == 0,
                   "the last alias must release the source budget");
     boundedSettings.maximumRetainedBytes = 0;
     NavigationEngine disabled(boundedSettings);

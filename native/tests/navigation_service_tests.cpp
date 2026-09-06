@@ -167,6 +167,19 @@ int main() {
                   "service must pause for semantic actions and resume in the next domain");
 
     const auto interruptedAgent = service.registerAgent(flyingProfile);
+    const auto expiredAgent = service.registerAgent(flyingProfile);
+    movement.position = {-3.0F, 0.0F, 0.0F};
+    ok &= require(
+        expiredAgent && service.unregisterActionHandler(takeOff)
+            && service.registerActionHandler(takeOff,
+                                             NavigationActionRegistration::external(1, 0.25F))
+            && service.navigate(*expiredAgent, movement.position, {8.0F, 0.0F, 0.0F})
+            && !driveToTerminal(service, *expiredAgent, movement)
+            && service.status(*expiredAgent).state == NavigationServiceState::failed
+            && service.status(*expiredAgent).pathStatus == PathStatus::timedOut
+            && service.status(*expiredAgent).message == "semantic transition execution timed out"
+            && !service.pendingAction(*expiredAgent),
+        "an expired external action must release execution and retain its timeout diagnosis");
     movement.position = {-3.0F, 0.0F, 0.0F};
     ok &= require(interruptedAgent
                       && service.navigate(*interruptedAgent, movement.position, {8.0F, 0.0F, 0.0F})

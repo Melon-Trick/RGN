@@ -1,0 +1,149 @@
+#pragma once
+
+#include <beyond_the_stars/engine/diagnostics/navigation_diagnostics.h>
+#include <beyond_the_stars/engine/session/navigation_service.h>
+#include <beyond_the_stars/motion/actions/navigation_action_system.h>
+#include <beyond_the_stars/motion/agent/agent_profile.h>
+#include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/trajectory/motion_plan.h>
+#include <beyond_the_stars/planning/core/navigation_domain_route.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
+
+#include <atomic>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace beyond_the_stars {
+
+// Private session ownership and state transitions shared by request planning and agent execution.
+// Mutation remains serialized by NavigationService's caller, except cooperative request
+// cancellation.
+struct NavigationService::Implementation {
+    struct Agent {
+        Agent(NavigationAgentProfile selectedProfile, MovementControllerSettings movementSettings)
+            : profile(std::move(selectedProfile)), controller(profile, movementSettings),
+              motionSettings(movementSettings.motionPlan) {}
+
+        NavigationAgentProfile profile;
+        /// Serializes request publication against the one operation explicitly allowed from a
+        /// second thread: cooperative cancellation of an in-flight plan.
+        std::mutex requestMutex;
+        std::shared_ptr<std::atomic_bool> planningCancellation;
+        MovementController controller;
+        MotionPlanSettings motionSettings;
+        NavigationServiceState state{NavigationServiceState::idle};
+        NavigationMoveRequestId request{};
+        Vec3 destination{};
+        PathStatus pathStatus{PathStatus::invalidRequest};
+        MultiDomainPathResult route;
+        std::optional<MotionPlan> plan;
+        std::size_t segmentIndex{};
+        std::optional<NavigationActionExecutionId> actionExecution;
+        std::string message;
+    };
+
+    struct AgentSlot {
+        std::uint32_t generation{1};
+        std::unique_ptr<Agent> value;
+    };
+
+    explicit Implementation(NavigationServiceSettings selected,
+                            std::shared_ptr<RetainedMemoryBudget> budget)
+        : settings(std::move(selected)), planner(settings.automaticTransitions),
+          diagnostics(settings.maximumDiagnosticRecords), retainedBudget(std::move(budget)) {}
+
+    [[nodiscard]] Agent* resolve(NavigationAgentHandle handle) {
+        if (!handle || handle.index() >= agents.size())
+            return nullptr;
+        AgentSlot& slot = agents[handle.index()];
+        return slot.generation == handle.generation() ? slot.value.get() : nullptr;
+    }
+
+    [[nodiscard]] const Agent* resolve(NavigationAgentHandle handle) const {
+        if (!handle || handle.index() >= agents.size())
+            return nullptr;
+        const AgentSlot& slot = agents[handle.index()];
+        return slot.generation == handle.generation() ? slot.value.get() : nullptr;
+    }
+
+    void log(NavigationLogLevel level, const std::string& message) {
+        diagnostics.log(level, "navigation-service", message);
+    }
+
+    void stopAction(Agent& agent) {
+        if (!agent.actionExecution)
+            return;
+        static_cast<void>(actions.cancel(*agent.actionExecution));
+        static_cast<void>(actions.release(*agent.actionExecution));
+        agent.actionExecution.reset();
+    }
+
+    void resetRequest(Agent& agent) {
+        stopAction(agent);
+        agent.controller.clear();
+        agent.route = {};
+        agent.plan.reset();
+        agent.segmentIndex = 0;
+        agent.message.clear();
+    }
+
+    bool activateSegment(Agent& agent, std::size_t index) {
+        auto segment = agent.plan ? agent.plan->segment(index) : std::nullopt;
+        if (!segment || !agent.controller.setMotionPlan(std::move(*segment)))
+            return false;
+        agent.segmentIndex = index;
+        agent.state = NavigationServiceState::followingPath;
+        return true;
+    }
+
+    void fail(Agent& agent, PathStatus pathStatus, std::string message) {
+        stopAction(agent);
+        agent.controller.clear();
+        agent.state = NavigationServiceState::failed;
+        agent.pathStatus = pathStatus;
+        agent.message = std::move(message);
+        log(NavigationLogLevel::error, agent.message);
+    }
+
+    NavigationServiceOutput
+    output(NavigationAgentHandle handle, const Agent* agent, MovementCommand movement = {}) const {
+        NavigationServiceOutput result;
+        result.agent = handle;
+        result.movement = std::move(movement);
+        if (!agent) {
+            result.state = NavigationServiceState::failed;
+            result.message = "unknown or stale navigation agent";
+            return result;
+        }
+        result.request = agent->request;
+        result.state = agent->state;
+        result.progress = agent->controller.progress();
+        result.pathStatus = agent->pathStatus;
+        result.destination = agent->destination;
+        result.segmentIndex = agent->segmentIndex;
+        result.segmentCount = agent->plan ? agent->plan->segmentCount() : 0;
+        result.message = agent->message;
+        if (agent->state == NavigationServiceState::executingTransition && agent->plan)
+            if (const auto* departure = agent->plan->departure(agent->segmentIndex))
+                result.transition = *departure;
+        return result;
+    }
+
+    NavigationServiceSettings settings;
+    MultiDomainPlanner planner;
+    NavigationActionSystem actions;
+    NavigationDiagnostics diagnostics;
+    std::shared_ptr<RetainedMemoryBudget> retainedBudget;
+    std::vector<AgentSlot> agents;
+    NavigationMoveRequestId nextRequest{1};
+    std::size_t liveAgents{};
+};
+
+} // namespace beyond_the_stars

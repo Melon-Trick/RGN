@@ -1,7 +1,7 @@
 #pragma once
 
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
-#include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
+#include <beyond_the_stars/planning/core/i_navigation_provider.h>
 
 #include <cstdint>
 #include <memory>

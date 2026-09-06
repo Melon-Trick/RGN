@@ -1,6 +1,6 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
+#include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/world/geometry/geometry_provider.h>
 
 #include <cstddef>
@@ -78,6 +78,8 @@ struct SurfaceProjectionResult {
 /// taut point route within the selected strip, not a globally shortest geodesic or a body-clearance
 /// certificate. Positive-radius requests remain explicitly unsupported. Path topology owns only
 /// the selected canonical triangles and survives rebuilds/provider destruction.
+/// All requests use QueryOptions::valid(). Voxel policy callbacks are explicitly rejected, not
+/// ignored; this does not make voxel algorithms or kinematic constraints available on Surface.
 ///
 /// @par Resource and failure policy
 /// SurfaceBuildSettings bounds triangles and edges. A failed or budgeted build preserves the last

@@ -1,5 +1,5 @@
 #include <beyond_the_stars/navigation/navigation.h>
-#include <beyond_the_stars/navigation/providers/navigation_transition_portal.h>
+#include <beyond_the_stars/navigation/topology/navigation_transition_portal.h>
 
 #include <cmath>
 #include <cstdlib>

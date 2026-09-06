@@ -1,3 +1,4 @@
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -5,6 +6,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <limits>
+#include <utility>
 #include <vector>
 
 namespace beyond_the_stars {
@@ -73,7 +75,7 @@ Path extractPathRange(const Path& source, std::size_t first, std::size_t last) {
     return result;
 }
 
-std::size_t pathDynamicStorageBytes(const Path& path) noexcept {
+std::size_t pathOwnedStorageBytes(const Path& path) noexcept {
     std::size_t bytes{};
     const auto append = [&]<typename T>(const std::vector<T>& values) {
         constexpr auto maximum = std::numeric_limits<std::size_t>::max();
@@ -84,6 +86,16 @@ std::size_t pathDynamicStorageBytes(const Path& path) noexcept {
     };
     append(path.points);
     append(path.topology);
+    append(path.corridor);
+    append(path.volumeRevisions);
+    append(path.referenceFrameRevisions);
+    append(path.portalTraversals);
+    append(path.discontinuities);
+    return bytes;
+}
+
+std::size_t pathDynamicStorageBytes(const Path& path) noexcept {
+    auto bytes = pathOwnedStorageBytes(path);
     // Conservative per-span charge: shared snapshots may be charged more than once, never less.
     for (const auto& span : path.topology) {
         if (!span.geometry.snapshot)
@@ -92,12 +104,20 @@ std::size_t pathDynamicStorageBytes(const Path& path) noexcept {
         constexpr auto maximum = std::numeric_limits<std::size_t>::max();
         bytes = retained > maximum - bytes ? maximum : bytes + retained;
     }
-    append(path.corridor);
-    append(path.volumeRevisions);
-    append(path.referenceFrameRevisions);
-    append(path.portalTraversals);
-    append(path.discontinuities);
     return bytes;
+}
+
+bool retainPathCorridors(Path& path, const RetainedMemoryBudget& budget) {
+    for (auto& span : path.topology) {
+        if (!span.geometry.snapshot)
+            continue;
+        auto retained =
+            budget.retainShared(span.geometry.snapshot, span.geometry.snapshot->storageBytes());
+        if (!retained)
+            return false;
+        span.geometry.snapshot = std::move(retained);
+    }
+    return true;
 }
 
 float pathLength(const Path& path) noexcept {

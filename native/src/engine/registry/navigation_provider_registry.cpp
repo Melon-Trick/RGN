@@ -3,7 +3,7 @@
 #include <beyond_the_stars/engine/registry/navigation_registry_handles.h>
 #include <beyond_the_stars/engine/registry/registry_event_emitter.h>
 #include <beyond_the_stars/engine/registry/slot_registry.h>
-#include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
+#include <beyond_the_stars/planning/core/i_navigation_provider.h>
 
 #include <cstddef>
 #include <memory>

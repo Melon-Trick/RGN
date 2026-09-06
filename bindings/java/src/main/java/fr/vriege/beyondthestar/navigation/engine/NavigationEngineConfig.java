@@ -10,7 +10,7 @@ import fr.vriege.beyondthestar.internal.NavigationDefaults;
  * @param maximumQueuedJobs shared Engine queue capacity
  * @param maximumCachedPaths exact-query cache capacity per provider
  * @param maximumCachedPathBytes retained path-cache payload bytes shared by all Engine regions; zero disables caching
- * @param maximumRetainedBytes shared cache/Ground-source retention budget; excludes navmesh, jobs/plans and scratch
+ * @param maximumRetainedBytes shared cache/Ground-source/mesh/plan/corridor budget; excludes constraint objects, jobs and scratch
  * @param localRebuildPriority base priority for local world rebuilds
  * @param nearAgentPriorityBoost rebuild priority added beside active agents
  * @param nearAgentDistance distance over which the rebuild boost falls to zero
@@ -56,8 +56,8 @@ public record NavigationEngineConfig(
 
     /**
      * Changes the shared retained-payload ceiling without rewriting unrelated policies.
-     * @param bytes cache/Ground-source byte budget; zero disallows retention
-     * @return validated configuration; does not bound navmesh, jobs/plans or scratch memory
+     * @param bytes cache/Ground/owned-MotionPlan byte budget; zero disallows retention
+     * @return validated configuration; excludes constraint objects, graphs, traces, jobs and scratch
      */
     public NavigationEngineConfig withMaximumRetainedBytes(long bytes) {
         return new NavigationEngineConfig(

@@ -4,13 +4,13 @@
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
 #if defined(BEYONDTHESTARS_HAS_GROUND)
-    #include <beyond_the_stars/navigation/ground/ground_navigation_stream.h>
+    #include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
 #endif
 #include <beyond_the_stars/engine/diagnostics/navigation_diagnostics.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
-#include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
 #include <beyond_the_stars/navigation/volume/volume_build_settings.h>
+#include <beyond_the_stars/planning/core/i_navigation_provider.h>
 
 #include <memory>
 #include <optional>

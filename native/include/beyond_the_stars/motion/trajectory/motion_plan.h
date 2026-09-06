@@ -10,6 +10,8 @@
 
 namespace beyond_the_stars {
 
+class RetainedMemoryBudget;
+
 /// Policy for one continuous provider segment. Dimensions are supplied separately from the agent.
 struct MotionPlanSettings {
     NavigationTrajectorySettings fitting;
@@ -36,6 +38,8 @@ enum class MotionPlanStatus {
     composite,
     /// Certified against the provider's retained swept-segment oracle (see constraintStamp).
     certifiedProvider,
+    /// Prepared storage could not be admitted; contains no executable path or segment.
+    budgetExceeded,
 };
 
 /// Immutable execution plan shared by Engine, controller and UI.
@@ -65,12 +69,18 @@ public:
     /// Consecutive views within one provider are coalesced only after their surface union is
     /// certified. Storage seams then do not reset look-ahead or arrival braking. Physical actions
     /// and provider boundaries stay explicit; failed union fits retain the original local leaves.
-    [[nodiscard]] static MotionPlan buildRoute(const MultiDomainPathResult& route,
-                                               float agentRadius,
-                                               float agentHeight,
-                                               const MotionPlanSettings& settings = {},
-                                               const QueryControl& control = {},
-                                               const ConstraintResolver& resolveConstraint = {});
+    /// Optional admission counts each shared plan/leaf owner, its private path arrays, curves,
+    /// samples and action guides once. Corridor snapshots share one lease with admitted routes
+    /// and caches, independent of their lifetime. Excludes retained constraint
+    /// implementations and construction scratch. Failure returns budgetExceeded with no segments.
+    [[nodiscard]] static MotionPlan
+    buildRoute(const MultiDomainPathResult& route,
+               float agentRadius,
+               float agentHeight,
+               const MotionPlanSettings& settings = {},
+               const QueryControl& control = {},
+               const ConstraintResolver& resolveConstraint = {},
+               const std::shared_ptr<RetainedMemoryBudget>& retainedBudget = {});
     [[nodiscard]] std::size_t segmentCount() const noexcept;
     /// Captures a provider-local leaf, independently owning its shared immutable payload.
     [[nodiscard]] std::optional<MotionPlan> segment(std::size_t index) const noexcept;
@@ -80,6 +90,9 @@ public:
     [[nodiscard]] const TransitionTraversal* departure(std::size_t index) const noexcept;
     [[nodiscard]] MotionPlanStatus status() const noexcept;
     [[nodiscard]] const Path& path() const noexcept;
+    /// Immutable source alias retaining this plan's storage and admission. No buffers are copied.
+    /// Empty plans return null. Copies survive destruction of this facade; do not mutate aliases.
+    [[nodiscard]] std::shared_ptr<const Path> sharedPath() const noexcept;
     [[nodiscard]] const NavigationTrajectory* trajectory() const noexcept;
     /// Retained support evidence, also available after a failed fit or for a one-point landing.
     /// Its presence certifies neither a curve nor the physical action that reaches this support.

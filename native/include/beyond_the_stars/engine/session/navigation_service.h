@@ -6,7 +6,7 @@
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
 #include <beyond_the_stars/navigation/foundation/generational_handle.h>
-#include <beyond_the_stars/navigation/providers/navigation_transition_generator.h>
+#include <beyond_the_stars/planning/multi_domain/navigation_transition_generator.h>
 
 #include <cstddef>
 #include <memory>
@@ -18,6 +18,7 @@ namespace beyond_the_stars {
 
 class INavigationProvider;
 class Volume;
+class RetainedMemoryBudget;
 
 struct NavigationServiceAgentTag;
 /// Stable, stale-safe identity of an agent owned by NavigationService.
@@ -78,7 +79,8 @@ struct NavigationServiceOutput {
 /// path following and transition sequencing are assembled by the service.
 class NavigationService final {
 public:
-    explicit NavigationService(NavigationServiceSettings settings = {});
+    explicit NavigationService(NavigationServiceSettings settings = {},
+                               std::shared_ptr<RetainedMemoryBudget> retainedBudget = {});
     ~NavigationService();
     NavigationService(const NavigationService&) = delete;
     NavigationService& operator=(const NavigationService&) = delete;

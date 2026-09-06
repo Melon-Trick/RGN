@@ -1,9 +1,9 @@
 #include <beyond_the_stars/engine/managed_navigation_provider.h>
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
-#include <beyond_the_stars/engine/retained_memory_budget.h>
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
+#include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
@@ -25,9 +25,23 @@
 namespace beyond_the_stars::engine_detail {
 namespace {
 
-std::size_t entryBytes(const PathResult& result, std::size_t fixedBytes) noexcept {
+class ReclaimingBudget final : public RetainedMemoryBudget {
+public:
+    using RetainedMemoryBudget::RetainedMemoryBudget;
+    std::weak_ptr<NavigationRetentionState> owner;
+
+protected:
+    bool reclaim(std::size_t bytes) const override {
+        const auto state = owner.lock();
+        return state && state->reclaim(bytes);
+    }
+};
+
+std::size_t
+entryBytes(const PathResult& result, std::size_t fixedBytes, bool includeShared = true) noexcept {
     const auto maximum = std::numeric_limits<std::size_t>::max();
-    const auto dynamicBytes = pathDynamicStorageBytes(result.path);
+    const auto dynamicBytes =
+        includeShared ? pathDynamicStorageBytes(result.path) : pathOwnedStorageBytes(result.path);
     if (dynamicBytes > maximum - fixedBytes)
         return maximum;
     const auto bytes = dynamicBytes + fixedBytes;
@@ -39,13 +53,31 @@ std::size_t entryBytes(const PathResult& result, std::size_t fixedBytes) noexcep
 
 } // namespace
 
+std::shared_ptr<NavigationRetentionState>
+makeNavigationRetentionState(std::size_t maximumCacheBytes, std::size_t maximumRetainedBytes) {
+    auto budget = std::make_shared<ReclaimingBudget>(maximumRetainedBytes);
+    auto state = std::make_shared<NavigationRetentionState>(maximumCacheBytes, budget);
+    budget->owner = state;
+    return state;
+}
+
+bool NavigationRetentionState::reclaim(std::size_t bytes) {
+    if (bytes > retainedBudget->maximum())
+        return false;
+    std::scoped_lock lock(mutex);
+    const auto availableCeiling = retainedBudget->maximum() - bytes;
+    while (retainedBudget->used() > availableCeiling && !recentProviders.empty())
+        recentProviders.back()->evictOldest();
+    return retainedBudget->used() <= availableCeiling;
+}
+
 std::optional<RetainedMemoryBudget::Reservation>
 NavigationRetentionState::reserve(std::size_t bytes) {
     std::scoped_lock lock(mutex);
-    auto reservation = retainedBudget->reserve(bytes);
+    auto reservation = retainedBudget->tryReserve(bytes);
     while (!reservation && !recentProviders.empty()) {
         recentProviders.back()->evictOldest();
-        reservation = retainedBudget->reserve(bytes);
+        reservation = retainedBudget->tryReserve(bytes);
     }
     return reservation;
 }
@@ -163,6 +195,8 @@ ManagedNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& o
     if (!cacheable(options)) {
         PathResult result = provider_->findPath(start, goal, options);
         applySelectionCost(result);
+        if (result && !retainPathCorridors(result.path, *budget_->retainedBudget))
+            return {PathStatus::budgetExceeded, {}, "corridor retained-payload budget exceeded"};
         return result;
     }
     const CacheKey requested = key(start, goal, options);
@@ -185,10 +219,12 @@ ManagedNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& o
     applySelectionCost(result);
     if (!result)
         return result;
+    if (!retainPathCorridors(result.path, *budget_->retainedBudget))
+        return {PathStatus::budgetExceeded, {}, "corridor retained-payload budget exceeded"};
     // Preflight before copying a potentially very large provider result into the cache.
     constexpr auto fixedBytes = sizeof(CacheEntry) + 2 * sizeof(void*);
-    if (entryBytes(result, fixedBytes)
-        > std::min(budget_->maximumBytes, budget_->retainedBudget->maximum()))
+    if (entryBytes(result, fixedBytes) > budget_->maximumBytes
+        || entryBytes(result, fixedBytes, false) > budget_->retainedBudget->maximum())
         return result;
     try {
         std::scoped_lock lock(budget_->mutex);
@@ -207,10 +243,12 @@ ManagedNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& o
             evictOldest();
         while (budget_->retainedBytes > budget_->maximumBytes - candidate.bytes)
             budget_->recentProviders.back()->evictOldest();
-        auto reservation = budget_->retainedBudget->reserve(candidate.bytes);
+        // The cache ceiling is conservative per entry; the global ledger shares corridor owners.
+        const auto ownedBytes = entryBytes(candidate.result, fixedBytes, false);
+        auto reservation = budget_->retainedBudget->tryReserve(ownedBytes);
         while (!reservation && !budget_->recentProviders.empty()) {
             budget_->recentProviders.back()->evictOldest();
-            reservation = budget_->retainedBudget->reserve(candidate.bytes);
+            reservation = budget_->retainedBudget->tryReserve(ownedBytes);
         }
         if (!reservation)
             return result; // Other retained owners are pinned; optional caching cannot displace

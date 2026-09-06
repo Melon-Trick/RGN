@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <limits>
+#include <memory>
 #include <utility>
 
 namespace {
@@ -57,6 +58,33 @@ int main() {
                   "the follower must honor curvature/clearance trajectory speed limits");
 
     follower.clear();
+    auto shared = std::make_shared<const Path>(path);
+    std::weak_ptr<const Path> lifetime = shared;
+    ok &= require(follower.setSharedPath(shared) && &follower.path() == shared.get()
+                      && follower.path().points.data() == shared->points.data(),
+                  "shared following must retain the source buffers without copying them");
+    const auto sharedInitial = follower.follow({}, {}, 0.1F);
+    ok &= require(sharedInitial.valid && sharedInitial.target == initial.target
+                      && sharedInitial.velocity == initial.velocity
+                      && sharedInitial.remainingDistance == initial.remainingDistance
+                      && sharedInitial.pathPointIndex == initial.pathPointIndex,
+                  "shared and value-owned paths must produce identical follow commands");
+    NavigationPathFollower independent({0.2F, 1.0F, 3.0F, 4.0F, 2.0F});
+    ok &= require(independent.setSharedPath(shared), "followers may share immutable source data");
+    static_cast<void>(follower.follow({1.95F, 0, 0}, {}, 0.25F));
+    const auto savedCursor = follower.cursor();
+    auto invalidShared = std::make_shared<Path>(path);
+    invalidShared->points[1].recommendedSpeed = -1;
+    ok &= require(!follower.setSharedPath(nullptr) && !follower.setSharedPath(invalidShared)
+                      && follower.cursor() == savedCursor && &follower.path() == shared.get()
+                      && independent.cursor() == 0,
+                  "invalid shared replacement must preserve source/cursor and other trackers");
+    shared.reset();
+    follower.clear();
+    ok &= require(!lifetime.expired() && independent.follow({}, {}, 0.1F).valid,
+                  "one tracker may outlive the source facade and the other tracker");
+    independent.clear();
+    ok &= require(lifetime.expired(), "last tracker must release its shared path owner");
     ok &= require(!follower.hasPath() && !follower.follow({}, {}, 0.1F).valid,
                   "cleared followers must remain inert");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

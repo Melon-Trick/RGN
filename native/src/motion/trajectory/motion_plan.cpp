@@ -2,7 +2,9 @@
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/motion/trajectory/motion_route_layout.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_corridor.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
@@ -22,6 +24,9 @@
 namespace beyond_the_stars {
 
 struct MotionPlan::Implementation {
+    // Destroy admission after all locally owned buffers; copies and exported leaves share this
+    // owner.
+    mutable RetainedMemoryBudget::Reservation retention;
     Path discrete;
     std::optional<NavigationTrajectory> curve;
     std::shared_ptr<const TrajectoryConstraint> constraint;
@@ -199,6 +204,12 @@ const Path& MotionPlan::path() const noexcept {
                                   : implementation_->discrete;
 }
 
+std::shared_ptr<const Path> MotionPlan::sharedPath() const noexcept {
+    return implementation_ && !path().empty()
+               ? std::shared_ptr<const Path>(implementation_, &path())
+               : nullptr;
+}
+
 const NavigationTrajectory* MotionPlan::trajectory() const noexcept {
     if (implementation_ && implementation_->segments.size() == 1)
         return implementation_->segments.front().trajectory();
@@ -234,7 +245,8 @@ MotionPlan MotionPlan::buildRoute(const MultiDomainPathResult& route,
                                   float agentHeight,
                                   const MotionPlanSettings& settings,
                                   const QueryControl& control,
-                                  const ConstraintResolver& resolveConstraint) {
+                                  const ConstraintResolver& resolveConstraint,
+                                  const std::shared_ptr<RetainedMemoryBudget>& retainedBudget) {
     if (!route || route.segments.empty() || route.query.path.empty() || !settings.valid()
         || route.transitions.size() != route.segments.size() - 1
         || route.segments.front().firstPathPoint != 0
@@ -267,6 +279,13 @@ MotionPlan MotionPlan::buildRoute(const MultiDomainPathResult& route,
     }
     auto data = std::make_shared<Implementation>();
     data->segments.reserve(route.segments.size());
+    const auto budgetFailure = [] {
+        MotionPlan result;
+        auto failure = std::make_shared<Implementation>();
+        failure->status = MotionPlanStatus::budgetExceeded;
+        result.implementation_ = std::move(failure);
+        return result;
+    };
     for (std::size_t providerIndex = 0; providerIndex < route.segments.size(); ++providerIndex) {
         if (interrupted())
             return {};
@@ -292,6 +311,8 @@ MotionPlan MotionPlan::buildRoute(const MultiDomainPathResult& route,
                                                *execution.corridor);
                 }
             }
+            if (retainedBudget && !retainPathCorridors(path, *retainedBudget))
+                return budgetFailure();
             if (span.domain == navigation_domains::ground)
                 return buildGround(std::move(path), agentRadius, agentHeight, settings);
             auto constraint = resolveConstraint ? resolveConstraint(span.provider, path) : nullptr;
@@ -327,6 +348,8 @@ MotionPlan MotionPlan::buildRoute(const MultiDomainPathResult& route,
                 ++last;
             }
             auto combined = buildRange(first, last);
+            if (combined.status() == MotionPlanStatus::budgetExceeded)
+                return combined;
             if (first == last || combined.status() == MotionPlanStatus::certifiedGround) {
                 if (!appendRange(first, last, std::move(combined)))
                     return {};
@@ -336,7 +359,12 @@ MotionPlan MotionPlan::buildRoute(const MultiDomainPathResult& route,
                 // One combined attempt per maximal run avoids quadratic repeated suffix fitting.
                 combined = {}; // Release the failed union before allocating the fallback leaves.
                 for (std::size_t index = first; index <= last; ++index) {
-                    if (interrupted() || !appendRange(index, index, buildRange(index, index)))
+                    if (interrupted())
+                        return {};
+                    auto local = buildRange(index, index);
+                    if (local.status() == MotionPlanStatus::budgetExceeded)
+                        return local;
+                    if (!appendRange(index, index, std::move(local)))
                         return {};
                 }
             }
@@ -345,16 +373,48 @@ MotionPlan MotionPlan::buildRoute(const MultiDomainPathResult& route,
     }
     if (interrupted())
         return {};
-    if (data->segments.size() > 1)
+    if (data->segments.size() > 1) {
         data->discrete = route.query.path;
+        if (retainedBudget && !retainPathCorridors(data->discrete, *retainedBudget))
+            return budgetFailure();
+    }
     data->status = MotionPlanStatus::composite;
+    if (retainedBudget) {
+        // Every leaf was built privately in this call. Admit before exposing any immutable owner.
+        const auto admit = [&](const Implementation& owner) {
+            std::size_t bytes = sizeof(Implementation) + pathOwnedStorageBytes(owner.discrete)
+                                + (owner.curve ? owner.curve->ownedStorageBytes() : 0)
+                                + owner.segments.capacity() * sizeof(MotionPlan)
+                                + owner.ranges.capacity() * sizeof(DomainSegment)
+                                + owner.departures.capacity() * sizeof(TransitionTraversal);
+            for (const auto& departure : owner.departures)
+                bytes += departure.constraint.guidePoints.capacity() * sizeof(Vec3);
+            auto reservation = retainedBudget->reserve(bytes);
+            if (!reservation)
+                return false;
+            owner.retention = std::move(*reservation);
+            return true;
+        };
+        bool admitted = admit(*data);
+        for (const auto& segment : data->segments) {
+            if (!admitted)
+                break;
+            admitted = admit(*segment.implementation_);
+        }
+        if (!admitted) {
+            // Roll back every successful partial reservation together with its private buffers.
+            return budgetFailure();
+        }
+    }
     MotionPlan result;
     result.implementation_ = std::move(data);
     return result;
 }
 
 std::size_t MotionPlan::segmentCount() const noexcept {
-    return !implementation_ ? 0 : std::max(std::size_t{1}, implementation_->segments.size());
+    return !implementation_ || implementation_->status == MotionPlanStatus::budgetExceeded
+               ? 0
+               : std::max(std::size_t{1}, implementation_->segments.size());
 }
 
 std::optional<MotionPlan> MotionPlan::segment(std::size_t index) const noexcept {

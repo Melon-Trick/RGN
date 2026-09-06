@@ -20,6 +20,8 @@ public enum MotionPlanStatus {
     COMPOSITE,
     /** Continuous curve certified against a retained provider snapshot; inspect its domain/revision. */
     CERTIFIED_PROVIDER,
+    /** Prepared storage was rejected by the retained-payload budget; never executable. */
+    BUDGET_EXCEEDED,
     /** A newer native runtime returned a status this binding does not interpret. Never certifies a curve. */
     UNKNOWN;
 
@@ -40,6 +42,7 @@ public enum MotionPlanStatus {
             case 6 -> FITTING_FAILED;
             case 7 -> COMPOSITE;
             case 8 -> CERTIFIED_PROVIDER;
+            case 9 -> BUDGET_EXCEEDED;
             default -> UNKNOWN;
         };
     }

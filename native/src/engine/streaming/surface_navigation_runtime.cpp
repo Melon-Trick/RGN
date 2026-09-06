@@ -1,11 +1,11 @@
 #include <beyond_the_stars/engine/streaming/navigation_streaming_system.h>
 #include <beyond_the_stars/engine/streaming/surface_navigation_runtime.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
-#include <beyond_the_stars/navigation/providers/navigation_transition_generator.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
+#include <beyond_the_stars/planning/multi_domain/navigation_transition_generator.h>
 #include <beyond_the_stars/world/geometry/geometry_provider.h>
 
 #include <algorithm>

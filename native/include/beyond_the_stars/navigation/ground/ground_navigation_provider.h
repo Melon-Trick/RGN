@@ -1,7 +1,7 @@
 #pragma once
 
 #include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
-#include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
+#include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/world/geometry/geometry_provider.h>
 
 #include <array>
@@ -12,6 +12,8 @@
 #include <vector>
 
 namespace beyond_the_stars {
+
+class RetainedMemoryBudget;
 
 /// Region construction algorithm selected for a ground navigation build.
 enum class GroundRegionPartitioning : std::uint32_t {
@@ -208,7 +210,10 @@ public:
 /// Queryable ground navigation provider backed by a polygon mesh.
 class GroundNavigationProvider final : public INavigationProvider {
 public:
-    GroundNavigationProvider();
+    /// Optional shared admission for baked mesh, query pools and rejected-link payload.
+    /// A replacement needs room alongside the old generation. Admission occurs before publication;
+    /// build scratch, allocator overhead and subsequent query traces/results are not included.
+    explicit GroundNavigationProvider(std::shared_ptr<RetainedMemoryBudget> retainedBudget = {});
     ~GroundNavigationProvider() override;
     GroundNavigationProvider(GroundNavigationProvider&&) noexcept;
     GroundNavigationProvider& operator=(GroundNavigationProvider&&) noexcept;
@@ -240,6 +245,7 @@ private:
     [[nodiscard]] PathResult
     findPathInternal(Vec3 start, Vec3 goal, const QueryOptions& options, bool materialize) const;
     struct Implementation;
+    std::shared_ptr<RetainedMemoryBudget> retainedBudget_;
     std::unique_ptr<Implementation> implementation_;
 };
 

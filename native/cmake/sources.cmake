@@ -38,6 +38,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/streaming/surface_navigation_runtime.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/volume/volume_build_settings.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/foundation/navigation_types.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/foundation/memory/retained_memory_budget.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/foundation/navigation_shape.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/foundation/navigation_transform.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/world/spatial/spatial_math.cpp"
@@ -59,6 +60,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/world/navigation_modifier_system.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/agents/navigation_navigator.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/session/navigation_service.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/session/navigation_service_planning.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/agents/navigator_query_pipeline.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/agents/navigator_state_machine.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/scheduling/navigation_query_scheduler.cpp"
@@ -73,15 +75,16 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/persistence/navigation_world_archive.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/world/volume_registry.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/world/world_state.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/i_navigation_provider.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/navigation_transition_generator.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/volume_navigation_provider.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/core/i_navigation_provider.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/multi_domain/navigation_transition_generator.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/navigation_kinematic_link_generator.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/multi_domain_planner.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/multi_domain/multi_domain_graph.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/multi_domain/multi_domain_path_assembler.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/multi_domain/multi_domain_portal_refinement.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/multi_domain/multi_domain_route_search.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/providers/multi_domain/multi_domain_store.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/multi_domain/multi_domain_planner.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/multi_domain/multi_domain_graph.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/multi_domain/multi_domain_path_assembler.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/multi_domain/multi_domain_portal_refinement.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/multi_domain/multi_domain_route_search.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/multi_domain/multi_domain_store.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/core/navigation_path.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/core/navigation_domain_route.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/planning/core/query_options.cpp"
@@ -205,13 +208,16 @@ set(BEYONDTHESTARS_NATIVE_GROUND_SOURCES
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_provider.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_corridor_capture.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_debug.cpp"
-      "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_stream.cpp"
-      "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_stream_build.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_query_trace_scope.cpp"
-      "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_stream_partition.cpp"
-      "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_stream_portals.cpp"
+      "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/topology/ground_portal_generator.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/traversal/ground_traversal_candidate_generator.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/traversal/ground_traversal_link_builder.cpp")
+
+set(BEYONDTHESTARS_NATIVE_GROUND_STREAMING_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/streaming/ground/ground_navigation_stream.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/streaming/ground/ground_navigation_stream_build.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/streaming/ground/ground_navigation_stream_partition.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/streaming/ground/ground_portal_publication.cpp")
 
 set(BEYONDTHESTARS_NATIVE_GROUND_INTERNAL_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/query/ground_query_allocation.cpp"
@@ -285,6 +291,7 @@ set(bts_registered_native_sources
     ${BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES}
     ${BEYONDTHESTARS_NATIVE_RECIPROCAL_AVOIDANCE_SOURCES}
     ${BEYONDTHESTARS_NATIVE_GROUND_SOURCES}
+    ${BEYONDTHESTARS_NATIVE_GROUND_STREAMING_SOURCES}
     ${BEYONDTHESTARS_NATIVE_GROUND_INTERNAL_SOURCES})
 
 list(LENGTH bts_registered_native_sources bts_registered_source_count)

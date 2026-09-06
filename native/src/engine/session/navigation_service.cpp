@@ -1,6 +1,6 @@
 #include <beyond_the_stars/engine/diagnostics/navigation_diagnostics.h>
-#include <beyond_the_stars/engine/routing/agent_route_planner.h>
 #include <beyond_the_stars/engine/session/navigation_service.h>
+#include <beyond_the_stars/engine/session/navigation_service_state.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
@@ -8,16 +8,16 @@
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
-#include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
-#include <beyond_the_stars/navigation/providers/navigation_transition_generator.h>
+#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
 #include <beyond_the_stars/navigation/volume/volume.h>
+#include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
+#include <beyond_the_stars/planning/multi_domain/navigation_transition_generator.h>
 
 #include <algorithm>
 #include <atomic>
-#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -35,128 +35,11 @@ bool NavigationServiceSettings::valid() const noexcept {
     return automaticTransitions.valid() && maximumDiagnosticRecords > 0;
 }
 
-struct NavigationService::Implementation {
-    struct Agent {
-        Agent(NavigationAgentProfile selectedProfile, MovementControllerSettings movementSettings)
-            : profile(std::move(selectedProfile)), controller(profile, movementSettings),
-              motionSettings(movementSettings.motionPlan) {}
-
-        NavigationAgentProfile profile;
-        /// Serializes request publication against the one operation explicitly allowed from a
-        /// second thread: cooperative cancellation of an in-flight plan.
-        std::mutex requestMutex;
-        std::shared_ptr<std::atomic_bool> planningCancellation;
-        MovementController controller;
-        MotionPlanSettings motionSettings;
-        NavigationServiceState state{NavigationServiceState::idle};
-        NavigationMoveRequestId request{};
-        Vec3 destination{};
-        PathStatus pathStatus{PathStatus::invalidRequest};
-        MultiDomainPathResult route;
-        std::optional<MotionPlan> plan;
-        std::size_t segmentIndex{};
-        std::optional<NavigationActionExecutionId> actionExecution;
-        std::string message;
-    };
-
-    struct AgentSlot {
-        std::uint32_t generation{1};
-        std::unique_ptr<Agent> value;
-    };
-
-    explicit Implementation(NavigationServiceSettings selected)
-        : settings(std::move(selected)), planner(settings.automaticTransitions),
-          diagnostics(settings.maximumDiagnosticRecords) {}
-
-    [[nodiscard]] Agent* resolve(NavigationAgentHandle handle) {
-        if (!handle || handle.index() >= agents.size())
-            return nullptr;
-        AgentSlot& slot = agents[handle.index()];
-        return slot.generation == handle.generation() ? slot.value.get() : nullptr;
-    }
-
-    [[nodiscard]] const Agent* resolve(NavigationAgentHandle handle) const {
-        if (!handle || handle.index() >= agents.size())
-            return nullptr;
-        const AgentSlot& slot = agents[handle.index()];
-        return slot.generation == handle.generation() ? slot.value.get() : nullptr;
-    }
-
-    void log(NavigationLogLevel level, const std::string& message) {
-        diagnostics.log(level, "navigation-service", message);
-    }
-
-    void stopAction(Agent& agent) {
-        if (!agent.actionExecution)
-            return;
-        static_cast<void>(actions.cancel(*agent.actionExecution));
-        static_cast<void>(actions.release(*agent.actionExecution));
-        agent.actionExecution.reset();
-    }
-
-    void resetRequest(Agent& agent) {
-        stopAction(agent);
-        agent.controller.clear();
-        agent.route = {};
-        agent.plan.reset();
-        agent.segmentIndex = 0;
-        agent.message.clear();
-    }
-
-    bool activateSegment(Agent& agent, std::size_t index) {
-        auto segment = agent.plan ? agent.plan->segment(index) : std::nullopt;
-        if (!segment || !agent.controller.setMotionPlan(std::move(*segment)))
-            return false;
-        agent.segmentIndex = index;
-        agent.state = NavigationServiceState::followingPath;
-        return true;
-    }
-
-    void fail(Agent& agent, PathStatus pathStatus, std::string message) {
-        stopAction(agent);
-        agent.controller.clear();
-        agent.state = NavigationServiceState::failed;
-        agent.pathStatus = pathStatus;
-        agent.message = std::move(message);
-        log(NavigationLogLevel::error, agent.message);
-    }
-
-    NavigationServiceOutput
-    output(NavigationAgentHandle handle, const Agent* agent, MovementCommand movement = {}) const {
-        NavigationServiceOutput result;
-        result.agent = handle;
-        result.movement = std::move(movement);
-        if (!agent) {
-            result.state = NavigationServiceState::failed;
-            result.message = "unknown or stale navigation agent";
-            return result;
-        }
-        result.request = agent->request;
-        result.state = agent->state;
-        result.progress = agent->controller.progress();
-        result.pathStatus = agent->pathStatus;
-        result.destination = agent->destination;
-        result.segmentIndex = agent->segmentIndex;
-        result.segmentCount = agent->plan ? agent->plan->segmentCount() : 0;
-        result.message = agent->message;
-        if (agent->state == NavigationServiceState::executingTransition && agent->plan)
-            if (const auto* departure = agent->plan->departure(agent->segmentIndex))
-                result.transition = *departure;
-        return result;
-    }
-
-    NavigationServiceSettings settings;
-    MultiDomainPlanner planner;
-    NavigationActionSystem actions;
-    NavigationDiagnostics diagnostics;
-    std::vector<AgentSlot> agents;
-    NavigationMoveRequestId nextRequest{1};
-    std::size_t liveAgents{};
-};
-
-NavigationService::NavigationService(NavigationServiceSettings settings) {
+NavigationService::NavigationService(NavigationServiceSettings settings,
+                                     std::shared_ptr<RetainedMemoryBudget> retainedBudget) {
     if (settings.valid())
-        implementation_ = std::make_unique<Implementation>(std::move(settings));
+        implementation_ =
+            std::make_unique<Implementation>(std::move(settings), std::move(retainedBudget));
 }
 
 NavigationService::~NavigationService() = default;
@@ -307,91 +190,6 @@ bool NavigationService::unregisterProviderLinkHandler(NavDomain domain) {
     return implementation_ && implementation_->actions.unregisterProviderLinkHandler(domain);
 }
 
-std::optional<NavigationMoveRequestId>
-NavigationService::navigate(NavigationAgentHandle agent,
-                            Vec3 currentPosition,
-                            Vec3 destination,
-                            NavigationServiceRequestSettings settings) {
-    if (!implementation_ || !currentPosition.finite() || !destination.finite() || !settings.valid())
-        return std::nullopt;
-    auto* selected = implementation_->resolve(agent);
-    if (!selected || implementation_->nextRequest == 0
-        || implementation_->nextRequest == std::numeric_limits<NavigationMoveRequestId>::max())
-        return std::nullopt;
-
-    const auto cancellation = std::make_shared<std::atomic_bool>(false);
-    NavigationMoveRequestId request{};
-    NavigationAgentProfile profile;
-    {
-        std::scoped_lock lock(selected->requestMutex);
-        implementation_->resetRequest(*selected);
-        selected->request = implementation_->nextRequest++;
-        selected->destination = destination;
-        selected->planningCancellation = cancellation;
-        request = selected->request;
-        profile = selected->profile;
-    }
-    AgentRouteQuery query;
-    query.start = currentPosition;
-    query.goal = destination;
-    query.agent = std::move(profile);
-    query.pathfinding = std::move(settings.pathfinding);
-    query.pathfinding.execution.addRuntimeCancellationFlag(cancellation);
-    query.routing = std::move(settings.routing);
-    MultiDomainPathResult route = AgentRoutePlanner(implementation_->planner).findPath(query);
-
-    // Fitting may be expensive. Do not hold requestMutex: cancellation must remain callable while
-    // preparing a plan, and the cancellation check below prevents publishing abandoned work.
-    std::optional<MotionPlan> prepared;
-    if (route && !route.segments.empty() && !cancellation->load(std::memory_order_relaxed))
-        prepared = MotionPlan::buildRoute(
-            route,
-            std::max(selected->profile.radius, query.pathfinding.traversal.agentRadius),
-            selected->profile.height,
-            selected->motionSettings,
-            query.pathfinding.execution,
-            [&](NavProviderId providerId, const Path& path) {
-                const auto provider = implementation_->planner.provider(providerId);
-                return provider ? provider->captureMotionConstraint(path) : nullptr;
-            });
-
-    std::scoped_lock lock(selected->requestMutex);
-    selected->planningCancellation.reset();
-    if (query.pathfinding.execution.cancellationRequested()
-        || route.query.status == PathStatus::cancelled) {
-        selected->route = {};
-        selected->pathStatus = PathStatus::cancelled;
-        selected->state = NavigationServiceState::cancelled;
-        selected->message = "navigation request cancelled during planning";
-        return request;
-    }
-    if (std::chrono::steady_clock::now() >= query.pathfinding.execution.deadline) {
-        implementation_->fail(*selected,
-                              PathStatus::timedOut,
-                              "navigation deadline expired during motion preparation");
-        return request;
-    }
-    selected->route = std::move(route);
-    selected->plan = std::move(prepared);
-    selected->pathStatus = selected->route.query.status;
-    if (!selected->route) {
-        implementation_->fail(*selected,
-                              selected->route.query.status,
-                              selected->route.query.message.empty()
-                                  ? "navigation route failed"
-                                  : selected->route.query.message);
-        return request;
-    }
-    if (selected->route.segments.empty() || !implementation_->activateSegment(*selected, 0)) {
-        implementation_->fail(
-            *selected, PathStatus::invalidRequest, "route contains no executable provider segment");
-        return request;
-    }
-    selected->message.clear();
-    implementation_->log(NavigationLogLevel::information, "navigation route accepted");
-    return request;
-}
-
 bool NavigationService::cancel(NavigationAgentHandle agent) {
     if (!implementation_)
         return false;
@@ -452,8 +250,12 @@ NavigationServiceOutput NavigationService::update(NavigationAgentHandle agent,
         static_cast<void>(implementation_->actions.release(*selected->actionExecution));
         selected->actionExecution.reset();
         if (actionStatus != NavigationActionStatus::succeeded) {
-            implementation_->fail(
-                *selected, PathStatus::noPath, "semantic transition execution failed");
+            const bool timedOut = actionStatus == NavigationActionStatus::timedOut;
+            // Preserve the execution failure: an expired physical action is not a missing route.
+            implementation_->fail(*selected,
+                                  timedOut ? PathStatus::timedOut : PathStatus::noPath,
+                                  timedOut ? "semantic transition execution timed out"
+                                           : "semantic transition execution failed");
             return implementation_->output(agent, selected);
         }
         if (!implementation_->activateSegment(*selected, selected->segmentIndex + 1)) {

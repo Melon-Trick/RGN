@@ -660,7 +660,8 @@ typedef struct BtsNavigationEngineCreateInfo {
     float temporary_obstacle_padding;
     /** Retained path-cache payload shared by all Engine regions; zero disables caching. */
     uint64_t maximum_cached_path_bytes;
-    /** Shared cache/Ground-source retained payload; excludes navmeshes, jobs/plans and scratch. */
+    /** Shared cache/Ground/baked/query-pool/owned-plan/corridor payload. Excludes constraint
+     * objects, graphs, traces, jobs and scratch. */
     uint64_t maximum_retained_bytes;
 } BtsNavigationEngineCreateInfo;
 
@@ -762,7 +763,8 @@ typedef struct BtsNavigationEngineRuntimeStats {
     uint64_t cache_invalidations;
     /** Retained entry/buffer capacities, not allocator metadata or process RSS. */
     uint64_t cache_retained_bytes;
-    /** Shared cache/Ground-source reservations, not total native memory or process RSS. */
+    /** Shared cache/Ground-source/baked-mesh/query-pool reservations, including live old
+     * generations; not process RSS. */
     uint64_t retained_payload_bytes;
 } BtsNavigationEngineRuntimeStats;
 
@@ -1453,7 +1455,9 @@ enum {
     BTS_MOTION_PLAN_FITTING_FAILED = 6,
     BTS_MOTION_PLAN_COMPOSITE = 7,
     /** Curve certified against a retained provider snapshot; inspect its domain/revision. */
-    BTS_MOTION_PLAN_CERTIFIED_PROVIDER = 8
+    BTS_MOTION_PLAN_CERTIFIED_PROVIDER = 8,
+    /** Prepared storage failed admission; no executable path or segment. */
+    BTS_MOTION_PLAN_BUDGET_EXCEEDED = 9
 };
 
 /** Stable fitter outcomes, independent of C++ enumeration ordinals. */

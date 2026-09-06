@@ -24,6 +24,24 @@
 #include "ground_query_mesh.h"
 #include "ground_query_status.h"
 
+std::size_t btsGroundQueryNavMesh::retainedBytes() const noexcept
+{
+    std::size_t bytes = sizeof(*this);
+    if (m_posLookup)
+        bytes += sizeof(*m_posLookup) * static_cast<std::size_t>(m_tileLutSize);
+    if (m_tiles)
+    {
+        bytes += sizeof(*m_tiles) * static_cast<std::size_t>(m_params.maxTiles);
+        for (int index = 0; index < m_params.maxTiles; ++index)
+        {
+            const auto& tile = m_tiles[index];
+            if (tile.data && (tile.flags & BTS_GROUND_QUERY_TILE_FREE_DATA) != 0)
+                bytes += static_cast<std::size_t>(tile.dataSize);
+        }
+    }
+    return bytes;
+}
+
 btsGroundQueryNavMesh* btsGroundQueryAllocNavMesh()
 {
 	void* mem = btsGroundQueryAlloc(sizeof(btsGroundQueryNavMesh), BTS_GROUND_QUERY_ALLOC_PERM);

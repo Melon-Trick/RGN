@@ -7,13 +7,13 @@
 #include <beyond_the_stars/navigation/foundation/math_constants.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
-#include <beyond_the_stars/navigation/providers/navigation_transition_generator.h>
 #include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
+#include <beyond_the_stars/planning/multi_domain/navigation_transition_generator.h>
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
+    #include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
     #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-    #include <beyond_the_stars/navigation/ground/ground_navigation_stream.h>
 #endif
 
 #include <chrono>
@@ -125,9 +125,12 @@ struct NavigationEngineSettings {
     /// caching.
     std::size_t maximumCachedPathBytes{
         configuration::defaults::runtime::engine::maximumCachedPathBytes};
-    /// Shared retained-payload admission for caches and Engine Ground source snapshots. Excludes
-    /// navmeshes, MotionPlans, job/query/build scratch and allocator metadata; not a process cap.
-    /// Zero disables cache retention and rejects Ground source captures, not direct provider use.
+    /// Shared admission for caches, Engine Ground sources, baked meshes/query pools and owned
+    /// MotionPlan/curve arrays and deduplicated corridor snapshots. Excludes constraint
+    /// implementations, stream graphs, query traces/results,
+    /// job/build scratch and allocator
+    /// metadata; not a process cap. Ground admission occurs before publication, not before build.
+    /// Zero disables cache retention and rejects Engine Ground builds/captures and MotionPlans.
     std::size_t maximumRetainedBytes{
         configuration::defaults::runtime::engine::maximumRetainedBytes};
     int localRebuildPriority{configuration::defaults::runtime::engine::localRebuildPriority};

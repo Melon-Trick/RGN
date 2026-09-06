@@ -1,6 +1,8 @@
 #include <beyond_the_stars/navigation/navigation.h>
+#include <beyond_the_stars/planning/core/navigation_path.h>
 
 #include <cmath>
+#include <cstddef>
 #include <cstdlib>
 #include <iostream>
 #include <utility>
@@ -67,5 +69,25 @@ int main() {
     ok &= require(monitor.observe(9.89F, 0, 0.25F, false).status
                       == NavigationProgressStatus::progressing,
                   "updates that do not request motion must suspend native stall detection");
+    Path large;
+    large.points.resize(10'000);
+    for (std::size_t index = 0; index < large.points.size(); ++index)
+        large.points[index].position = {static_cast<float>(index), 0, 0};
+    const auto* sourcePoints = large.points.data();
+    auto plan = MotionPlan::buildGround(std::move(large), 0.3F, 1.8F);
+    const auto sourceBytes = pathOwnedStorageBytes(plan.path());
+    ok &= require(
+        plan.status() == MotionPlanStatus::missingCorridor && controller.setMotionPlan(plan)
+            && controller.path().points.data() == sourcePoints && !controller.setMotionPlan({})
+            && controller.path().points.data() == sourcePoints,
+        "large discrete fallback plans must share source storage and preserve failed replacement");
+    plan = {};
+    ok &=
+        require(controller.path().points.size() == 10'000
+                    && controller.update(MovementState{}, 0.05F).valid,
+                "discrete controller source must remain alive after its plan facade is destroyed");
+    std::cout << "shared_motion_source_bytes=" << sourceBytes << '\n';
+    controller.clear();
+    ok &= require(!controller.hasPath(), "clearing a shared plan must leave the controller empty");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

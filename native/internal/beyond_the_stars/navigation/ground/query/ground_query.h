@@ -541,6 +541,8 @@ public:
 	/// Gets the node pool.
 	/// @returns The node pool.
 	class btsGroundQueryNodePool* getNodePool() const { return m_nodePool; }
+	/// This query and its allocated node pools/queue; excludes the borrowed navmesh and allocator metadata.
+	std::size_t retainedBytes() const noexcept;
 	
 	/// Gets the navigation mesh the query object is using.
 	/// @return The navigation mesh the query object is using.

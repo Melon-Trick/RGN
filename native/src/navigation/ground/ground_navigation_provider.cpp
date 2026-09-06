@@ -84,7 +84,9 @@ GroundNavigationProvider::Implementation::~Implementation() {
         btsGroundQueryFreeNavMesh(mesh);
 }
 
-GroundNavigationProvider::GroundNavigationProvider() = default;
+GroundNavigationProvider::GroundNavigationProvider(
+    std::shared_ptr<RetainedMemoryBudget> retainedBudget)
+    : retainedBudget_(std::move(retainedBudget)) {}
 GroundNavigationProvider::~GroundNavigationProvider() = default;
 GroundNavigationProvider::GroundNavigationProvider(GroundNavigationProvider&&) noexcept = default;
 GroundNavigationProvider&

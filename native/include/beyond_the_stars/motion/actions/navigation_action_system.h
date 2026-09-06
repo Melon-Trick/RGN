@@ -1,7 +1,7 @@
 #pragma once
 
 #include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
-#include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
+#include <beyond_the_stars/planning/core/navigation_domain_route.h>
 
 #include <cmath>
 #include <cstddef>

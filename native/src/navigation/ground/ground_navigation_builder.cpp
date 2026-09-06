@@ -416,19 +416,23 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
                         + ", detail-triangles=" + std::to_string(parameters.detailTriCount)
                         + ", links=" + std::to_string(parameters.offMeshConCount));
 
+    // Own serialized data before any C++ allocation can throw. addTile takes ownership only on
+    // success; until then every failure must release the buffer with its original allocator.
+    std::unique_ptr<unsigned char, decltype(&btsGroundQueryFree)> navigationDataOwner(
+        navigationData, btsGroundQueryFree);
     auto candidate = std::make_unique<Implementation>();
     candidate->mesh = btsGroundQueryAllocNavMesh();
     if (!candidate->mesh) {
-        btsGroundQueryFree(navigationData);
         return fail(GroundBuildStatus::allocationFailure,
                     "ground navigation mesh allocation failed");
     }
     if (!initializeTiledMesh(
             *candidate->mesh, navigationData, navigationDataSize, parameters, bounds)) {
-        btsGroundQueryFree(navigationData);
         return fail(GroundBuildStatus::navigationMeshFailure,
                     "ground navigation mesh initialization failed");
     }
+    // NOLINTNEXTLINE(bugprone-unused-return-value): successful addTile already owns this pointer.
+    static_cast<void>(navigationDataOwner.release());
     candidate->query = btsGroundQueryAllocNavMeshQuery();
     const int queryNodes =
         static_cast<int>(std::min<std::size_t>(settings.maximumPathPolygons, 65'535));
@@ -449,6 +453,16 @@ GroundBuildResult GroundNavigationProvider::build(const GeometryProvider& geomet
                         timings};
     candidate->settings = settings;
     candidate->rejectedLinks = std::move(selectedLinks->rejected);
+    if (retainedBudget_) {
+        const std::size_t bytes = sizeof(Implementation) + candidate->mesh->retainedBytes()
+                                  + candidate->query->retainedBytes()
+                                  + candidate->rejectedLinks.capacity() * sizeof(GroundDebugLink);
+        auto reservation = retainedBudget_->reserve(bytes);
+        if (!reservation)
+            return fail(GroundBuildStatus::budgetExceeded,
+                        "Ground retained-payload budget exceeded during baked-mesh admission");
+        candidate->retainedReservation = std::move(*reservation);
+    }
     const GroundField resultField = candidate->field;
     implementation_ = std::move(candidate);
     return {GroundBuildStatus::success, resultField, {}};

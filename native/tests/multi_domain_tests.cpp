@@ -1,4 +1,5 @@
-#include <beyond_the_stars/navigation/navigation.h>
+#include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
+#include <beyond_the_stars/planning/multi_domain/navigation_transition_generator.h>
 
 #include <atomic>
 #include <chrono>

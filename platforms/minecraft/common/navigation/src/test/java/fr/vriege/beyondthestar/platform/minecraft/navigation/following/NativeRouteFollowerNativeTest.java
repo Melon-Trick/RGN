@@ -31,6 +31,8 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 /** Real ABI/Engine and event routing, simulated positions: not a test of Minecraft's physics. */
 @Tag("native")
@@ -131,11 +133,103 @@ final class NativeRouteFollowerNativeTest {
         }
     }
 
+    enum FailedLanding {
+        NO_OBSERVED_TAKEOFF,
+        WRONG_FLOOR,
+        MISSED_LANDING,
+        LEFT_SUPPORT_AFTER_ACKNOWLEDGEMENT
+    }
+
+    @ParameterizedTest
+    @EnumSource(FailedLanding.class)
+    void failedLandingsNeverResumeWalkingOrCompleteTheRoute(FailedLanding scenario) {
+        try (NavigationEngine engine = engine(new NavigationActionPolicy(1, 0.5F));
+                NativeRouteFollower follower = new NativeRouteFollower(RouteFollowerConfig.defaults())) {
+            var agent =
+                    engine.createAgent(MinecraftNavigationProfile.agent(config()), MovementControllerConfig.defaults());
+            agent.navigate(new Vec3(-2, 0, 0), new Vec3(2, 0, 0));
+            follower.follow(agent, 11, 5.612F, 0.35, config().cellHeight());
+            List<MovementIntent> intents = new ArrayList<>();
+            List<MovementGuidanceEvent> guidance = new ArrayList<>();
+            List<NavigationFailureEvent> failures = new ArrayList<>();
+            List<NavigationCompletedEvent> completed = new ArrayList<>();
+            EventRouter router = new EventRouter();
+            follower.install(router);
+            router.subscribe(MovementIntentEvent.class, 0, (event, publisher) -> intents.add(event.intent()));
+            router.subscribe(MovementGuidanceEvent.class, 0, (event, publisher) -> guidance.add(event));
+            router.subscribe(NavigationFailureEvent.class, 0, (event, publisher) -> failures.add(event));
+            router.subscribe(NavigationCompletedEvent.class, 0, (event, publisher) -> completed.add(event));
+            Vec3 position = new Vec3(-2, 0, 0);
+            boolean onGround = true;
+            int actionFrames = 0;
+            router.seal();
+            for (int tick = 0; tick < 100 && failures.isEmpty() && completed.isEmpty(); tick++) {
+                router.publish(new PlayerFrameEvent(
+                        tick,
+                        new PlayerFrame(
+                                tick, 0.05F, point(position), WorldVector.ZERO, 0, 0, onGround, false, onGround)));
+                if (agent.isClosed()) {
+                    break;
+                }
+                var pending = agent.pendingAction();
+                if (pending.isPresent()) {
+                    var landing = pending.orElseThrow().traversal().landing();
+                    if (scenario == FailedLanding.LEFT_SUPPORT_AFTER_ACKNOWLEDGEMENT && actionFrames == 2) {
+                        assertFalse(
+                                intents.getLast().active(),
+                                "host landing acknowledgement must release inputs pending the fresh native check");
+                    }
+                    boolean noTakeoff = scenario == FailedLanding.NO_OBSERVED_TAKEOFF;
+                    onGround = noTakeoff || actionFrames > 0;
+                    float height = onGround ? 0 : 0.5F;
+                    float x = landing.x();
+                    if (onGround
+                            && (scenario == FailedLanding.WRONG_FLOOR
+                                    || (scenario == FailedLanding.LEFT_SUPPORT_AFTER_ACKNOWLEDGEMENT
+                                            && actionFrames > 1))) {
+                        height = -2;
+                    }
+                    if (onGround && scenario == FailedLanding.MISSED_LANDING) {
+                        x += 1;
+                    }
+                    position = new Vec3(x, landing.y(), height);
+                    actionFrames++;
+                } else if (!guidance.isEmpty()) {
+                    assertEquals(0, actionFrames, "failed landing must never activate the destination segment");
+                    WorldVector target = guidance.getLast().guidance().nativeTarget();
+                    position = new Vec3((float) target.x(), (float) target.z(), 0);
+                }
+            }
+            assertTrue(actionFrames > 0, "the fixture must actually execute the selected Ground link");
+            assertEquals(1, failures.size(), "failure must be reported exactly once: " + scenario);
+            assertTrue(completed.isEmpty(), "contact at an invalid landing must not complete navigation");
+            assertTrue(agent.isClosed(), "failed action must release the transferred agent");
+            assertFalse(intents.getLast().active(), "failure must release Minecraft's movement keys");
+            if (scenario != FailedLanding.LEFT_SUPPORT_AFTER_ACKNOWLEDGEMENT) {
+                assertTrue(
+                        failures.getFirst().message().contains("TIMED_OUT"),
+                        "native action timeout must survive C/Java transport: "
+                                + failures.getFirst().message());
+            } else {
+                assertEquals(
+                        3,
+                        actionFrames,
+                        "the first fresh observation after acknowledgement must reject the wrong floor");
+                assertTrue(
+                        failures.getFirst().message().contains("NO_PATH"),
+                        "destination-support rejection must remain distinct from physical action timeout");
+            }
+        }
+    }
+
     private static NavigationEngine engine() {
+        return engine(NavigationActionPolicy.DEFAULT);
+    }
+
+    private static NavigationEngine engine(NavigationActionPolicy policy) {
         NavigationEngine engine = NativeLibraryBootstrap.load().createNavigationEngine();
         try {
-            engine.actions()
-                    .register(NavigationActionTarget.DOMAIN, NavigationDomains.GROUND, NavigationActionPolicy.DEFAULT);
+            engine.actions().register(NavigationActionTarget.DOMAIN, NavigationDomains.GROUND, policy);
             engine.buildGround(
                     new TriangleMesh(new float[] {
                         -3, -2, 0, -0.5F, 2, 0, -3, 2, 0, -3, -2, 0, -0.5F, -2, 0, -0.5F, 2, 0, 0.5F, -2, 0, 3, 2, 0,

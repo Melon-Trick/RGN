@@ -4,8 +4,8 @@
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
 #include <beyond_the_stars/navigation/foundation/generational_handle.h>
-#include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
 
 #include <cstddef>
 #include <optional>
@@ -28,6 +28,7 @@ enum class NavigationEngineStatus {
     registrationFailed,
     noRoute,
     cancelled,
+    budgetExceeded,
 };
 
 /// Registered provider region without exposing its low-level provider identifier.

@@ -1,9 +1,11 @@
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/planning/core/navigation_corridor.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
+#include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 
@@ -74,6 +76,52 @@ int main() {
                       && second->path().topology.front().firstPathPoint == 0,
                   "source route indices and leaf-local indices must remain distinct");
     MovementController controller;
+    auto budget = std::make_shared<RetainedMemoryBudget>(std::numeric_limits<std::size_t>::max());
+    auto retainedQuery = route.query.path;
+    ok &= require(retainPathCorridors(retainedQuery, *budget) && budget->sharedPayloadCount() == 2,
+                  "query admission must retain both immutable provider corridors");
+    auto admitted = MotionPlan::buildRoute(route, 0.3F, 1.8F, {}, {}, {}, budget);
+    const auto bytes = budget->used();
+    auto copied = admitted;
+    auto exportedLeaf = admitted.segment(0);
+    ok &= require(admitted.status() == MotionPlanStatus::composite && bytes > 0
+                      && budget->sharedPayloadCount() == 2 && budget->used() == bytes
+                      && exportedLeaf && exportedLeaf->trajectory(),
+                  "plan copies and leaf views must share admission without charging twice");
+    if (admitted.path().topology.empty()) {
+        ok &= require(false, "admitted composite must preserve query topology");
+    } else {
+        const auto& queryOwner = retainedQuery.topology.front().geometry.snapshot;
+        const auto& planOwner = admitted.path().topology.front().geometry.snapshot;
+        ok &= require(!queryOwner.owner_before(planOwner) && !planOwner.owner_before(queryOwner),
+                      "query and prepared plan must share the very same admitted corridor owner");
+    }
+    retainedQuery = {};
+    ok &=
+        require(exportedLeaf && controller.setMotionPlan(*exportedLeaf)
+                    && &controller.path() == &exportedLeaf->path()
+                    && controller.path().points.data() == exportedLeaf->path().points.data()
+                    && budget->used() == bytes,
+                "controller activation must share the admitted plan path without copying buffers");
+    admitted = {};
+    copied = {};
+    ok &= require(budget->used() > 0 && budget->used() < bytes && budget->sharedPayloadCount() == 1,
+                  "an exported leaf keeps only its own charge after its parent dies");
+    exportedLeaf.reset();
+    ok &= require(
+        budget->used() > 0 && budget->sharedPayloadCount() == 1
+            && controller.update(MovementState{{1, 1, 0}}, 0.05F).valid,
+        "the controller must keep plan admission and geometry alive after external release");
+    controller.clear();
+    ok &= require(budget->used() == 0 && budget->sharedPayloadCount() == 0,
+                  "last leaf owner must release its curve/path and shared corridor admission");
+    auto tooSmall = std::make_shared<RetainedMemoryBudget>(bytes - 1);
+    auto rejected = MotionPlan::buildRoute(route, 0.3F, 1.8F, {}, {}, {}, tooSmall);
+    ok &= require(rejected.status() == MotionPlanStatus::budgetExceeded
+                      && rejected.segmentCount() == 0 && rejected.path().empty()
+                      && !rejected.trajectory() && tooSmall->used() == 0
+                      && !controller.setMotionPlan(rejected),
+                  "partial admission must roll back and never expose an executable plan");
     ok &= require(!controller.setMotionPlan(plan),
                   "a standalone controller must never walk through a composite action");
     route.transitions.front().toProvider = 99;

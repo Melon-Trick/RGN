@@ -6,11 +6,11 @@
     #include <beyond_the_stars/engine/navigation_engine_settings.h>
     #include <beyond_the_stars/engine/navigation_engine_state.h>
     #include <beyond_the_stars/engine/navigation_engine_types.h>
-    #include <beyond_the_stars/engine/retained_memory_budget.h>
+    #include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
+    #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
     #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
     #include <beyond_the_stars/navigation/foundation/navigation_types.h>
     #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-    #include <beyond_the_stars/navigation/ground/ground_navigation_stream.h>
     #include <beyond_the_stars/world/geometry/triangle_soup.h>
 
     #include <algorithm>
@@ -29,7 +29,7 @@ using engine_detail::failedRegion;
 namespace {
 
 struct RetainedGeometry {
-    engine_detail::RetainedMemoryBudget::Reservation reservation;
+    RetainedMemoryBudget::Reservation reservation;
     TriangleSoup geometry;
 };
 
@@ -122,12 +122,15 @@ NavigationRegionResult registerGroundSnapshot(NavigationEngine& engine,
                                               const GroundStreamingSettings& streamingSettings,
                                               const NavigationRegionPolicy& policy,
                                               GroundStreamingUpdate* outputUpdate) {
-    auto provider = std::make_shared<GroundNavigationStream>();
+    auto provider = std::make_shared<GroundNavigationStream>(state.retention->retainedBudget);
     const auto update = provider->synchronize(*snapshot, bounds, buildSettings, streamingSettings);
     if (outputUpdate)
         *outputUpdate = update;
     if (!update)
-        return failedRegion(NavigationEngineStatus::buildFailed, update.message);
+        return failedRegion(update.status == GroundStreamingStatus::budgetExceeded
+                                ? NavigationEngineStatus::budgetExceeded
+                                : NavigationEngineStatus::buildFailed,
+                            update.message);
     auto result = engine.registerProvider(std::move(provider), policy);
     if (result) {
         auto binding = state.regions.resolve(result.region);
@@ -186,10 +189,16 @@ NavigationRegionResult NavigationEngine::buildGround(const GeometryProvider& geo
     if (!bounds.valid() || !settings.valid())
         return failedRegion(NavigationEngineStatus::invalidInput,
                             "ground bounds or build settings are invalid");
-    auto provider = std::make_shared<GroundNavigationProvider>();
+    if (!implementation_)
+        return failedRegion(NavigationEngineStatus::invalidInput, "Engine is not initialized");
+    auto provider =
+        std::make_shared<GroundNavigationProvider>(implementation_->retention->retainedBudget);
     const GroundBuildResult build = provider->build(geometry, bounds, settings);
     if (!build)
-        return failedRegion(NavigationEngineStatus::buildFailed, build.message);
+        return failedRegion(build.status == GroundBuildStatus::budgetExceeded
+                                ? NavigationEngineStatus::budgetExceeded
+                                : NavigationEngineStatus::buildFailed,
+                            build.message);
     return registerProvider(std::move(provider));
 }
 
@@ -222,7 +231,10 @@ NavigationEngine::buildGroundStream(const GeometryProvider& geometry,
     if (!snapshot) {
         if (outputUpdate)
             *outputUpdate = failure;
-        return failedRegion(NavigationEngineStatus::buildFailed, failure.message);
+        return failedRegion(failure.status == GroundStreamingStatus::budgetExceeded
+                                ? NavigationEngineStatus::budgetExceeded
+                                : NavigationEngineStatus::buildFailed,
+                            failure.message);
     }
     return registerGroundSnapshot(*this,
                                   *implementation_,
@@ -333,10 +345,14 @@ NavigationRegionResult NavigationEngine::replaceGround(NavigationRegionHandle re
         return failedRegion(NavigationEngineStatus::invalidInput,
                             "ground replacement must preserve logical bounds");
 
-    auto replacement = std::make_shared<GroundNavigationProvider>();
+    auto replacement =
+        std::make_shared<GroundNavigationProvider>(implementation_->retention->retainedBudget);
     const GroundBuildResult build = replacement->build(geometry, bounds, settings);
     if (!build)
-        return failedRegion(NavigationEngineStatus::buildFailed, build.message);
+        return failedRegion(build.status == GroundBuildStatus::budgetExceeded
+                                ? NavigationEngineStatus::budgetExceeded
+                                : NavigationEngineStatus::buildFailed,
+                            build.message);
     auto managed = std::make_shared<engine_detail::ManagedNavigationProvider>(
         replacement,
         binding->managed ? binding->managed->policy() : NavigationRegionPolicy{},

@@ -1530,6 +1530,285 @@ Cette étape ne certifie ni les trajectoires Surface à gabarit positif, ni la f
 ni le plafond mémoire global. Elle retire la dette de classement de ces modules, sans nouvelle
 abstraction d'exécution ni gain CPU annoncé. Preuves de validation : `build/engine-packages-*`.
 
+Validation : 56/56 tests natifs complets, 50/50 minimaux, 34 unités de production au lint strict,
+Java Linux/Windows, build MSVC et Minecraft 2/2 sans skip. Les 109 entrées de la baseline numérique
+gardent leurs valeurs ; seuls les chemins et leur ordre changent. Un SDK minimal installé dans un
+préfixe neuf compile et exécute les consommateurs C/C++ et leur plugin, sans chemin `internal`
+ni anciens headers de redirection. La revue du déplacement ne montre aucun changement des corps
+d'algorithmes : les différences C++ sont les includes et la suppression des redirections.
+
+### Validation des requêtes Surface — 6 septembre 2026
+
+La validation locale de Surface recopiait seulement une partie de `QueryOptions::valid()`.
+Une régression a reproduit six politiques invalides acceptées (recherche, traversée, post-traitement,
+vitesse, hiérarchie, cinématique), ainsi qu'un callback d'heuristique voxel ignoré. Surface appelle
+désormais le contrat commun, sans maintenir sa propre copie des règles numériques ; les callbacks
+voxel non applicables sont refusés explicitement. La validation reste O(1), sans allocation.
+Les demandes de rayon positif gardent un refus explicite : ce correctif ne fournit ni gabarit
+Surface, ni oracle de courbe, ni algorithmes voxel/cinématiques sur triangles. Aucun changement ABI
+ou gain CPU annoncé. Reproduction et validations : `build/surface-policy-*`.
+
+### Ground : ownership transactionnel et diagnostic de l'échec original
+
+Deux défauts ont été reproduits par injection d'un échec d'allocation C++ après la création du
+buffer navmesh sérialisé. Le builder perdait ce buffer si la création de son propriétaire levait
+`std::bad_alloc`. Le streaming relançait ensuite une construction pour expliquer l'échec : une
+panne transitoire pouvait donc être rapportée comme `status=success, message=none`.
+
+Le buffer est désormais détenu par RAII avant toute allocation C++ suivante, puis transféré au
+navmesh uniquement après son adoption réussie. Chaque résultat de tuile conserve le statut,
+message ou exception de sa tentative réelle ; produire le diagnostic ne reconstruit rien.
+L'ancienne génération reste navigable si le remplacement échoue. Les limites de triangles
+remontent comme `budgetExceeded`, sans publication partielle. Le stockage du diagnostic est
+O(nombre de tuiles + messages conservés), sans copie supplémentaire de géométrie.
+
+La régression `ground-build-ownership` vérifie la libération du buffer, la conservation du chemin
+et de la révision précédents, ainsi que le refus de budget. Sur son échec forcé, le diagnostic
+effectuait 16 allocations permanentes Ground Query ; il n'en provoque plus de nouvelles et la
+tentative reste à une seule allocation permanente. Ce compteur ne mesure ni un gain CPU normal
+ni le pic mémoire. Ce lot n'étend pas le budget global aux navmeshes ou aux allocations scratch.
+
+Validation : 57/57 tests natifs avec Ground, 50/50 sans Ground, régression d'allocation également
+compilée et exécutée avec MSVC, bindings Java Linux/Windows et
+deux tests d'intégration Minecraft (positions simulées, pas une validation de physique en jeu).
+Memcheck : zéro erreur et zéro octet restant sur la régression injectée. L'option
+`--soname-synonyms=somalloc=libstdc++.so*` conserve l'opérateur `new` du test ; sans cette option,
+Valgrind le remplace et le test échoue car la panne n'est plus injectée. Clang vérifie les trois
+unités de production modifiées ; la suppression locale documente seulement le transfert du
+buffer déjà adopté. Reproductions et validations : `build/ground-ownership-*`.
+
+### Admission partagée des générations Ground conservées
+
+Le registre `RetainedMemoryBudget` est désormais un contrat Foundation commun, utilisé par les
+caches Engine, les sources Ground et les générations de navmesh. Il ne dépend pas de l'Engine.
+Une génération possède sa réservation jusqu'à la libération de ses buffers : un snapshot qui
+garde un ancien provider vivant continue donc de consommer le budget, même après remplacement
+ou retrait de sa région.
+
+Les octets admis incluent le stockage du provider, les données sérialisées adoptées par le mesh,
+les tables de tuiles, les deux pools de recherche, la file ouverte et la capacité des diagnostics
+de liens rejetés. Le calcul est O(nombre de tuiles du mesh), sans copie ni allocation. Les
+réservations concurrentes utilisent le même registre atomique. La construction privée précède
+l'admission ; une admission refusée détruit le candidat et ne remplace pas la génération publiée.
+Les builds directs, remplacements, tuiles et raffinements créés par l'Engine utilisent ce contrat.
+Le statut `budgetExceeded` est conservé jusqu'au statut C/Java existant, sans changement de layout
+ABI. Deux LODs partagent leur source, mais paient chacun leur propre représentation navigable.
+
+Les tests `engine-ground-memory` couvrent le plafond exact, le remplacement refusé avec maintien
+de l'ancienne génération, la durée de vie prolongée par un second propriétaire, le rollback d'un
+lot LOD et le partage de source sans exemption des meshes. `JavaEngineCacheTest` vérifie aussi
+l'admission d'un build direct et son statut de refus via l'ABI.
+
+Limites restant ouvertes : l'admission n'est pas un plafond du pic de construction. Les graphes
+de streaming, traces de requête, résultats, MotionPlans, tâches, buffers temporaires et métadonnées
+d'allocateur ne sont pas encore comptés. Un provider externe enregistré directement conserve
+sa propre politique mémoire. L'admission baked participe désormais à l'éviction des caches
+facultatifs décrite ci-dessous, sans évincer les générations encore vivantes. Aucun gain CPU ou RSS
+global n'est déduit de ce lot. Mesures et validations : `build/ground-retention-*`.
+
+Validation de ce lot : 57/57 tests natifs complets, 50/50 sans Ground, Java Linux/Windows et
+deux tests d'intégration Minecraft à positions simulées. Les cinq unités d'intégration et les
+deux unités de comptage du kernel passent Clang en warnings-as-errors. Memcheck ne détecte ni
+erreur ni octet restant sur `engine-ground-memory` et `ground-build-ownership`. La scène à
+huit LODs/2 048 triangles conserve 72 polygones : 73 728 octets de triangles partagés et
+747 704 octets admis au total sur Linux x64. La calibration plane à deux triangles retient
+83 160 octets baked seuls et 83 288 octets avec sa capture Engine. Ce sont des octets de
+payload suivi, pas des mesures RSS, et leurs valeurs dépendent de l'architecture/ABI C++.
+
+### MotionPlan : réservations par propriétaire et priorité sur les caches facultatifs
+
+Chaque propriétaire immutable de plan/segment conserve une réservation après sa préparation et
+avant publication. Les copies de plan et les getters C/Java partagent cette réservation. Un segment
+exporté garde son propre stockage admis après destruction du parent, sans immobiliser les autres
+segments. Le comptage inclut les capacités privées des chemins, courbes, échantillons, tableaux
+de segments/ranges/départs et guides d'action. Les tableaux de `Path` utilisent un calcul commun
+à Planning, Motion et aux caches ; ce calcul ne copie pas leurs données.
+
+L'admission de tous les segments est transactionnelle : si le plafond refuse un segment, les
+réservations déjà obtenues et les buffers privés du plan entier sont libérés. Aucun plan partiel
+n'est exécutable. L'Engine propage `budgetExceeded` par les requêtes synchrones/asynchrones et
+l'ABI existante ; la valeur explicite 9 de MotionPlanStatus signifie un refus d'admission, jamais
+une courbe certifiée. Java transporte ce statut sans dépendre de l'ordre de ses enums.
+
+Les admissions obligatoires (sources, meshes, plans) peuvent maintenant libérer les caches
+facultatifs les moins récemment utilisés. Le contrat Foundation sépare `tryReserve` atomique,
+utilisable sous le verrou d'un cache, de `reserve` avec reclamation sur pression seulement.
+Le registre Engine est référencé faiblement par la politique de reclamation : aucune boucle
+d'ownership ne retient un Engine détruit. Les réservations obligatoires ne sont jamais évincées.
+Le coût est O(segments + guides) pour le comptage et O(entrées évincées) en cas de pression.
+
+Les tests `motion-route` vérifient les copies, le segment exporté et le rollback d'une admission
+partielle. `navigation-engine` et `JavaEngineCacheTest` réservent deux entrées de cache plus un
+plan calibré, puis traversent seize régions sans modifier les résultats ; les admissions de plans
+doivent évincer le cache excédentaire. Un plafond nul rejette explicitement le plan d'une requête
+Volume pourtant géométriquement valide, y compris via C/Java.
+
+À la validation initiale de ce lot, les snapshots de corridor n'étaient pas encore comptés hors
+cache ; leur admission partagée est traitée dans le lot suivant. Les implémentations des contraintes
+retenues par un plan, la copie de route du service, les copies du suivi historique par trajectoire et les
+allocations temporaires de fitting restent hors budget. Aucun plafond global RSS ni gain de temps
+n'est revendiqué. Reproductions et validations : `build/motion-retention-*`.
+
+Validation : reconstruction native cohérente puis 57/57 tests complets, 50/50 sans Ground,
+bindings Java Linux/Windows et deux tests d'intégration Minecraft sans test ignoré (positions
+simulées, pas un oracle de physique en jeu). Clang est vérifié sur les six unités modifiées ;
+la correction de visibilité de la politique de reclamation est validée séparément dans
+`motion-retention-reclamation-lint.log`. Memcheck : zéro erreur et zéro octet restant pour
+`motion-route` et `navigation-engine`. Les premiers binaires intermédiaires mélangeaient les
+layouts antérieur et nouveau du registre mémoire ; la trace GDB conserve cette cause et les
+validations finales utilisent la reconstruction complète `motion-retention-clean-*`.
+
+### Admission des corridors partagés
+
+Les snapshots immuables conservent leur géométrie et leur adresse. Foundation fournit une admission
+par identité : un registre faible rend des `shared_ptr` aliasés sur un propriétaire qui possède la
+réservation et le snapshot original. Tous les chemins, vues et plans admis par un même Engine
+partagent cette réservation. La dernière référence admise libère les octets et retire l'entrée du
+registre, même après destruction du cache ou de l'Engine. Les références originales détenues par
+un fournisseur externe ne sont pas une promesse de comptabilité du RSS de ce fournisseur.
+
+Le coût est O(1) moyen par snapshot dans le registre et O(spans) pour l'admission d'un chemin,
+sans copie des sommets/triangles. Le plafond global compte une fois les capacités du snapshot et
+le payload fixe de son propriétaire/entrée ; les buckets et métadonnées d'allocateur restent exclus.
+Le plafond propre au cache conserve son estimation conservatrice par entrée. Deux plafonds ne
+doivent donc pas être confondus : `cacheRetainedBytes` n'est pas une composante à additionner
+directement au compteur global dédupliqué.
+
+Une requête avec cache désactivé doit également faire admettre son corridor avant retour. Un refus
+produit `budgetExceeded`, sans chemin exécutable non compté. MotionPlan admet ses snapshots avant
+fitting et conserve le rollback de l'ensemble des propriétaires privés en cas de refus. La
+reclamation des caches ne s'exécute jamais sous le verrou du registre partagé.
+
+Les régressions `managed-cache` couvrent huit admissions concurrentes à capacité exacte, les tailles
+contradictoires, le débordement arithmétique, les vues survivantes, le nettoyage répété du registre,
+le cache désactivé et l'éviction sous pression. `motion-route` vérifie qu'un segment exporté garde
+son seul corridor après destruction du parent. Validation et mesures : `build/corridor-retention-*`.
+La préparation des requêtes du service est séparée du suivi des agents dans `engine/session` ;
+l'état partagé reste privé. Cette séparation rétablit la limite de taille sans changer le lifecycle.
+
+Validation : 57/57 tests complets et 50/50 en configuration minimale ; Java Linux/Windows,
+build MSVC et deux tests d'intégration Minecraft (positions simulées, zéro test ignoré).
+Les six unités de production modifiées passent Clang strict. Memcheck ne détecte aucune erreur
+et aucun octet restant pour `managed-cache` et `motion-route`. Le test concurrent a également
+passé 100 répétitions. Le transfert requête → MotionPlan vérifie l'identité du propriétaire partagé,
+pas seulement l'égalité des adresses de géométrie.
+
+Relevé du fixture Linux `sharedCorridorCaching` : une entrée conservatrice de 2 784 octets,
+2 888 octets admis globalement avec son propriétaire partagé ; deux entrées comptent 4 032 octets
+globalement contre 5 568 dans le plafond conservateur du cache. Après invalidation, 1 744 octets
+restent admis tant qu'une route exportée référence le corridor, puis zéro après sa destruction.
+Ce relevé démontre la correction du comptage et du lifecycle, pas une baisse identique du RSS :
+les sommets étaient déjà partagés. Aucune accélération du pathfinding n'est revendiquée par ce lot.
+
+### Atterrissage : observations physiques et diagnostic de timeout
+
+La frontière reste explicite : Minecraft fournit les touches et confirme un départ observé puis
+un contact au sol proche de la cible à la hauteur attendue. Cette confirmation ne déplace pas
+l'agent et ne suffit pas à reprendre le suivi. L'update natif suivant vérifie sa nouvelle position
+contre le support certifié du segment destination ; une confirmation devenue obsolète entre deux
+frames ne permet pas de marcher sur un autre étage. Aucun moniteur concurrent de progression
+n'est ajouté côté Java.
+
+Quatre scénarios d'intégration complètent le saut réussi et l'annulation : absence de départ
+observé, contact au mauvais étage, arrivée horizontalement manquée et sortie du support après
+confirmation. Ils utilisent la vraie DLL, les bindings et le routeur d'événements, mais des positions
+simulées : ce ne sont pas des essais de trajectoire balistique ou de rendu dans Minecraft lancé.
+Chaque échec doit libérer l'agent et les touches, publier un seul échec et aucun succès. Le dernier
+scénario vérifie explicitement le relâchement des touches après confirmation, puis le refus au
+premier update suivant, avant le timeout.
+
+Les trois premiers ont reproduit une perte de diagnostic : le système d'actions savait que
+l'exécution avait expiré, mais le service publiait `noPath`. Il conserve maintenant `timedOut`,
+transporté comme `TIMED_OUT` en C/Java et dans l'événement Minecraft. Aucun layout ABI ne change.
+Le refus géométrique d'atterrissage reste distinct (`NO_PATH`). La régression native couvre aussi
+une action inter-domaines expirée et la libération de son exécution. Preuves avant/après :
+`build/landing-integration-before.log`, `build/landing-integration-after.log` et `build/landing-*`.
+Validation : 57/57 tests natifs, 50/50 en configuration minimale, Clang strict sur l'unité modifiée,
+build MSVC, 13 tests unitaires Minecraft et six intégrations natives, sans échec ni test ignoré.
+
+### Suivi d'un MotionPlan sans recopie de ses tableaux
+
+L'activation d'un segment recopiait son `Path` dans `NavigationPathFollower`, alors que le
+contrôleur conservait déjà le MotionPlan propriétaire. `MotionPlan::sharedPath()` produit désormais
+un alias immuable de ce stockage, sans nouvel objet propriétaire ni copie de buffers.
+`NavigationPathFollower::setSharedPath()` conserve cet alias ; le curseur et les distances restantes
+restent privés à chaque suiveur. La validation/préparation reste O(points), avec un float par point
+pour les distances, mais les points, révisions, discontinuités et vues topologiques ne sont plus
+dupliqués lors de l'activation d'un MotionPlan, certifié ou en fallback discret.
+
+La validation et le calcul des distances sont communs aux sources possédées par valeur et aux
+sources partagées. Une entrée invalide conserve le chemin/cursor actif. La dernière référence du
+contrôleur retient aussi les admissions du plan et de ses corridors ; `clear()` libère cette référence
+et le tableau de distances. Les sources partagées doivent rester immuables à travers tous les alias.
+
+Les tests comparent les commandes obtenues par les deux modes de stockage, l'identité des tableaux,
+les curseurs indépendants, le refus d'un remplacement invalide, un chemin de 10 000 points et la
+survie après destruction du plan d'origine. La copie de route du service, le suivi historique via
+`setTrajectory()` et le budget du tableau de distances restent des sujets distincts ouverts.
+Aucune accélération CPU ni couverture RSS globale n'est déduite de cette suppression de copies.
+Preuves et mesures : `build/shared-following-*`.
+
+Validation : 57/57 tests natifs, 50/50 en configuration minimale, Clang strict sur les trois unités,
+build MSVC, bindings Java Linux/Windows et six scénarios d'intégration Minecraft sans test ignoré.
+Memcheck ne détecte ni erreur ni octet restant sur `path-following`, `movement-controller` et
+`motion-route`. Le fixture Linux de 10 000 points mesure 800 000 octets dans le tableau source,
+dont l'adresse est désormais identique dans le plan et le contrôleur : cette copie de tableau est
+évitée. Le tableau privé de distances de 40 000 octets reste nécessaire au suivi discret ; ce relevé
+ne constitue ni une mesure de RSS total ni une mesure de performance sur une vraie frame Minecraft.
+
+### Frontière Planning / adaptateurs de navigation
+
+Le contrat `INavigationProvider` ne doit pas embarquer une implémentation SVO. Il réside désormais
+dans `planning/core`, avec ses opérations par défaut. `VolumeNavigationProvider` reste dans
+`navigation/providers`, comme les implémentations Ground et Surface dans leurs packages propres.
+Le graphe transactionnel, la recherche multi-domaine, la composition des routes et le raccordement
+générique du graphe résident dans `planning/multi_domain`. Le contrat géométrique de portail reste
+dans `navigation/topology`. Aucun nouveau type abstrait, registre ou wrapper n'est ajouté.
+
+L'invariant vérifié est une dépendance au contrat, pas aux backends : les exécutables de test
+`multi-domain` et `motion-route` lient directement Foundation/World/Planning, puis Motion pour le
+second, sans bibliothèque produit, providers concrets, Ground ou Engine. Les mêmes scénarios
+exercent coûts, transitions, requêtes partielles et transactions après migration. Le validateur
+CMake interdit les anciens chemins de contrat/planner/générateur, y compris un header de forwarding.
+Les noms C++, layouts ABI C et API Java ne changent pas ; les includes C++ spécialisés migrent.
+
+La comparaison des cinq unités de graphe/recherche/composition avant/après ne relève aucune
+différence hors includes et formatage. Ce lot ne revendique aucun gain CPU ou mémoire : il permet
+de tester et faire évoluer le planificateur sans embarquer ses adaptateurs. Preuves de build,
+frontières, lint et intégration dans `build/planning-boundary-*`.
+
+Validation du lot : 57/57 tests Linux complets, 50/50 en configuration minimale ; les deux
+exécutables isolés passent également sous MSVC. Les neuf unités du contrat/adaptateur/planificateur
+passent le lint strict configuré. Bindings Java Linux et Windows verts ; six scénarios Minecraft
+ABI/adaptateur rejoués sans échec ni test ignoré (positions simulées, pas physique réelle).
+Memcheck sur `multi-domain` ne détecte ni erreur ni allocation restante. La baseline des paramètres
+contient toujours les mêmes 109 candidats ; seuls les chemins et leur ordre ont changé.
+
+La migration sémantique n'est pas terminée : `GroundNavigationStream` possède encore son planner
+dans Navigation, et le générateur cinématique y effectue des mutations de graphe. Ces deux
+responsabilités restent suivies dans `debt.md` (ARCH-001), indépendamment des racines déjà déplacées.
+
+### Frontière Ground / streaming Engine
+
+Décision : déplacer le lifecycle des tuiles dans `engine/streaming/ground`, conserver la génération
+géométrique des portails dans `navigation/ground/topology`. Le backend retourne des connexions ;
+l'Engine attribue les identités et publie le graphe. Le build initial et le raffinement utilisent la
+même méthode privée de publication. Le tri préalable redondant et le wrapper de publication
+intermédiaire sont supprimés. Aucun gain de temps ou de mémoire global n'est revendiqué : la liste
+des connexions préparées conserve O(P) données avant publication.
+
+Invariant : seuls les intervalles de frontière réellement communs et compatibles en hauteur sont
+raccordés ; les passages séparés et étages ne sont pas fusionnés. Le test isolé `ground-portals`,
+lié sans Engine ni Providers, couvre 16 combinaisons axes/signe/étages/passages/trous, l'ordre d'entrée
+inversé et les entrées invalides. Les oracles monolithiques de `ground-streaming` restent verts.
+
+Validation du lot : 58/58 tests complets, 50/50 sans Ground/avoidance, MSVC runtime, bindings Java
+Linux/Windows, 6 tests d'intégration Minecraft, cinq unités de compilation au lint strict configuré.
+Valgrind `ground-portals` : 7 297 allocations/libérations, zéro octet retenu à la sortie, zéro erreur.
+Les logs locaux portent le préfixe `build/ground-stream-boundary-`. Cela ne valide pas une session
+de jeu réelle. PUB-001 conserve explicitement le défaut de rollback et d'erreur du raffinement ;
+la séparation des responsabilités ne le corrige pas à elle seule.
+
 ## Corpus de référence
 
 Ce corpus privilégie les documentations des produits et les publications originales. Une technique

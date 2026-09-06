@@ -91,6 +91,8 @@ public:
     [[nodiscard]] float clearanceRadius() const noexcept;
     [[nodiscard]] std::size_t segmentCount() const noexcept;
     [[nodiscard]] std::size_t sampleCount() const noexcept;
+    /// Owned implementation/path/curve/sample storage, excluding shared corridor snapshots.
+    [[nodiscard]] std::size_t ownedStorageBytes() const noexcept;
     [[nodiscard]] std::uint64_t volumeRevision() const noexcept;
     [[nodiscard]] const Path& sourcePath() const noexcept;
     [[nodiscard]] std::optional<NavigationTrajectorySample> sample(float distance) const noexcept;

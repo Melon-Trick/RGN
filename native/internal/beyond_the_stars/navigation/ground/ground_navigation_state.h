@@ -1,5 +1,6 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 
 #include <ground_query.h>
@@ -31,6 +32,8 @@ struct GroundNavigationProvider::Implementation {
     Implementation& operator=(Implementation&&) = delete;
     ~Implementation();
 
+    // Released after the destructor frees the mesh/query and after rejected-link storage dies.
+    RetainedMemoryBudget::Reservation retainedReservation;
     btsGroundQueryNavMesh* mesh{};
     std::uint64_t source{};
     btsGroundQueryNavMeshQuery* query{};

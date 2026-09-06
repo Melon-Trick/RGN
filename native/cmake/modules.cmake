@@ -161,7 +161,7 @@ bts_add_native_module(bts_observability PRODUCT
     SOURCES ${BEYONDTHESTARS_NATIVE_OBSERVABILITY_SOURCES})
 bts_add_native_module(bts_motion PRODUCT
     OWNS motion/trajectory motion/following motion/control motion/agent motion/actions motion/models
-    DEPENDS foundation world planning providers
+    DEPENDS foundation world planning
     SOURCES ${BEYONDTHESTARS_NATIVE_MOTION_SOURCES})
 bts_add_native_module(bts_runtime PRODUCT
     OWNS engine/events engine/agents engine/session engine/routing engine/scheduling
@@ -194,7 +194,7 @@ bts_add_native_module(bts_avoidance_reciprocal PRODUCT
 bts_add_native_module(bts_ground PRODUCT
     FEATURE BEYONDTHESTARS_NATIVE_ENABLE_GROUND
     OWNS navigation/ground
-    DEPENDS foundation world planning providers
+    DEPENDS foundation world planning
     SOURCES ${BEYONDTHESTARS_NATIVE_GROUND_SOURCES}
     SYSTEM_INCLUDES
         "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/navigation/ground/build"
@@ -207,16 +207,24 @@ bts_add_native_module(bts_ground_detail NUMERICAL_KERNEL PRODUCT
         "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/navigation/ground/build"
         "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/navigation/ground/query")
 
+# Optional Engine orchestration over the Ground data backend. Keeping a separate feature target
+# preserves minimal builds and gives every streaming translation unit its own compilation context.
+bts_add_native_module(bts_ground_streaming PRODUCT
+    FEATURE BEYONDTHESTARS_NATIVE_ENABLE_GROUND
+    OWNS engine/streaming/ground
+    DEPENDS foundation world planning ground
+    SOURCES ${BEYONDTHESTARS_NATIVE_GROUND_STREAMING_SOURCES})
+
 bts_add_native_module(bts_engine PRODUCT
     OWNS engine
     DEPENDS foundation world planning providers observability runtime registry motion
-    OPTIONAL_DEPENDS ground
+    OPTIONAL_DEPENDS ground ground_streaming
     SOURCES ${BEYONDTHESTARS_NATIVE_ENGINE_SOURCES})
 bts_add_native_module(bts_c_api
     BOUNDARY c_api
     OWNS ffi
     DEPENDS foundation world planning providers observability runtime registry engine motion
-    OPTIONAL_DEPENDS ground
+    OPTIONAL_DEPENDS ground ground_streaming
     SOURCES ${BEYONDTHESTARS_NATIVE_C_API_SOURCES})
 target_compile_definitions(bts_c_api PRIVATE
     BTS_NATIVE_BUILDING_LIBRARY=1

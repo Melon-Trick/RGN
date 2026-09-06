@@ -9,7 +9,6 @@
 
 #include <algorithm>
 #include <chrono>
-#include <cmath>
 #include <cstddef>
 #include <limits>
 #include <optional>
@@ -37,16 +36,6 @@ struct SearchQueueOrder {
     }
 };
 
-bool validRequest(Vec3 start, Vec3 goal, const QueryOptions& options) noexcept {
-    return start.finite() && goal.finite() && options.search.maximumExpandedNodes > 0
-           && std::isfinite(options.search.heuristicWeight)
-           && options.search.heuristicWeight >= 0.0F
-           && std::isfinite(options.traversal.fixedTraversalCost)
-           && options.traversal.fixedTraversalCost >= 0.0F
-           && std::isfinite(options.traversal.agentRadius) && options.traversal.agentRadius == 0.0F
-           && !options.policies.queryFilter && !options.policies.traversalCostCalculator;
-}
-
 std::optional<PathResult> interrupted(const QueryOptions& options) {
     if (options.execution.cancellationRequested()) {
         return PathResult{PathStatus::cancelled, {}, "surface query cancelled"};
@@ -63,9 +52,18 @@ PathResult SurfacePathfinder::find(const SurfaceGraph& graph,
                                    Vec3 start,
                                    Vec3 goal,
                                    const QueryOptions& options) {
-    if (!validRequest(start, goal, options)) {
+    if (!start.finite() || !goal.finite() || !options.valid()) {
         return {PathStatus::invalidRequest, {}, "invalid surface path request"};
     }
+    if (options.traversal.agentRadius > 0.0F)
+        return {PathStatus::invalidRequest, {}, "surface body clearance is not implemented"};
+    // These callbacks consume voxel coordinates, not Surface patches. Never accept and then
+    // silently ignore an integrator's policy; a Surface-specific extension needs its own contract.
+    if (options.policies.queryFilter || options.policies.traversalCostCalculator
+        || options.policies.heuristicCalculator)
+        return {PathStatus::invalidRequest,
+                {},
+                "surface queries do not support voxel policy callbacks"};
     if (auto interruption = interrupted(options))
         return *interruption;
     if (graph.patches.empty()) {

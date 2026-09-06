@@ -1,0 +1,73 @@
+#pragma once
+
+#include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
+#include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream_partition.h>
+#include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
+
+#include <atomic>
+#include <cstdint>
+#include <memory>
+#include <mutex>
+#include <thread>
+#include <unordered_map>
+#include <vector>
+
+namespace beyond_the_stars {
+
+struct GroundNavigationStream::Implementation {
+    struct QueryDebug {
+        Vec3 start{};
+        Vec3 goal{};
+        Vec3 projectedStart{};
+        Vec3 projectedGoal{};
+        PathStatus status{PathStatus::invalidRequest};
+        std::vector<Vec3> pathPoints;
+        bool hasProjectedStart{};
+        bool hasProjectedGoal{};
+        bool captured{};
+    };
+
+    struct TileRecord {
+        engine::ground_streaming_detail::TileCoordinate coordinate;
+        Aabb coreBounds{};
+        Aabb buildBounds{};
+        std::uint64_t geometryFingerprint{};
+        std::uint64_t settingsFingerprint{};
+        NavProviderId providerId{};
+        std::shared_ptr<const GroundNavigationProvider> provider;
+        bool detailed{};
+        std::uint64_t revision{};
+    };
+
+    Implementation() = default;
+    Implementation(const Implementation&) = delete;
+    Implementation& operator=(const Implementation&) = delete;
+    Implementation(Implementation&&) = delete;
+    Implementation& operator=(Implementation&&) = delete;
+    ~Implementation();
+
+    void stopRefinement();
+    void recomputeSummary();
+    /// Called under the stream's mutation lock and its planner transaction.
+    void rebuildPortals(const GroundBuildSettings& settings);
+
+    std::shared_ptr<RetainedMemoryBudget> retainedBudget;
+    mutable std::mutex mutationMutex;
+    mutable std::mutex queryMutex;
+    MultiDomainPlanner planner;
+    std::unordered_map<engine::ground_streaming_detail::TileCoordinate,
+                       TileRecord,
+                       engine::ground_streaming_detail::TileCoordinateHash>
+        tiles;
+    GroundField field{};
+    Aabb streamBounds{};
+    GroundBuildSettings detailedSettings{};
+    GroundStreamingSettings streamingSettings{};
+    std::jthread refinement;
+    std::atomic<std::uint64_t> publishedRevision{0U};
+    std::atomic<std::size_t> pendingRefinements{0U};
+    std::vector<NavTransitionId> portalTransitions;
+    QueryDebug lastQuery{};
+};
+
+} // namespace beyond_the_stars

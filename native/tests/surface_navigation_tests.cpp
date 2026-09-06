@@ -1,4 +1,6 @@
+#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
 #include <beyond_the_stars/navigation/navigation.h>
+#include <beyond_the_stars/planning/search/navigation_path_heuristic_calculator.h>
 
 #include <array>
 #include <atomic>
@@ -7,6 +9,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -213,6 +216,26 @@ int main() {
     ok &= require(budgeted.build(geometry, limited).status == SurfaceBuildStatus::budgetExceeded,
                   "surface construction must enforce its triangle budget");
     QueryOptions unsupportedRadius;
+    std::array<QueryOptions, 6> invalidPolicies;
+    invalidPolicies[0].search.algorithm = static_cast<SearchAlgorithm>(999);
+    invalidPolicies[1].traversal.preferredClearance = -1.0F;
+    invalidPolicies[2].postProcessing.postProcessCostTolerance =
+        std::numeric_limits<float>::quiet_NaN();
+    invalidPolicies[3].trajectory.maximumSpeed = 0.0F;
+    invalidPolicies[4].hierarchy.enabled = true;
+    invalidPolicies[4].hierarchy.maximumExpandedNodes = 0;
+    invalidPolicies[5].kinematic.minimumTurningRadius = -1.0F;
+    for (const auto& options : invalidPolicies) {
+        ok &= require(!options.valid(), "invalid-policy fixture must violate the common contract");
+        ok &= require(welded.findPath({0.2F, 0.2F, 0.1F}, {0.8F, 0.8F, 0.1F}, options).status
+                          == PathStatus::invalidRequest,
+                      "Surface must enforce every common QueryOptions validity contract");
+    }
+    QueryOptions voxelHeuristic;
+    voxelHeuristic.policies.heuristicCalculator = std::make_shared<NavigationEuclideanHeuristic>();
+    ok &= require(welded.findPath({0.2F, 0.2F, 0.1F}, {0.8F, 0.8F, 0.1F}, voxelHeuristic).status
+                      == PathStatus::invalidRequest,
+                  "Surface must not silently ignore an unsupported voxel heuristic callback");
     unsupportedRadius.traversal.agentRadius = 0.5F;
     ok &= require(surface->findPath({}, {}, unsupportedRadius).status == PathStatus::invalidRequest,
                   "surface clearance requests must fail until clearance is baked");

@@ -5,13 +5,13 @@
 #include <beyond_the_stars/engine/navigation_engine_scheduler.h>
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/engine/registry/slot_registry.h>
-#include <beyond_the_stars/engine/retained_memory_budget.h>
 #include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/engine/world/navigation_dynamic_occlusion.h>
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
-    #include <beyond_the_stars/navigation/ground/ground_navigation_stream.h>
+    #include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
 #endif
 
 #include <atomic>
@@ -79,10 +79,9 @@ struct TemporaryObstacleRecord {
 struct NavigationEngineState {
     explicit NavigationEngineState(NavigationEngineSettings engineSettings)
         : settings(std::move(engineSettings)),
-          retention(std::make_shared<NavigationRetentionState>(
-              settings.maximumCachedPathBytes,
-              std::make_shared<RetainedMemoryBudget>(settings.maximumRetainedBytes))),
-          service(serviceSettingsFrom(settings)),
+          retention(makeNavigationRetentionState(settings.maximumCachedPathBytes,
+                                                 settings.maximumRetainedBytes)),
+          service(serviceSettingsFrom(settings), retention->retainedBudget),
           scheduler(settings.workerCount, settings.maximumQueuedJobs) {}
 
     NavigationEngineSettings settings;

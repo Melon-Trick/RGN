@@ -11,7 +11,7 @@ import java.util.Objects;
  *
  * @param requestId active request identifier, or zero while idle
  * @param state high-level agent lifecycle state
- * @param pathStatus latest path result
+ * @param pathStatus latest route or execution status, including native physical-action timeouts
  * @param movement motion intent to apply in the host
  * @param destination active destination
  * @param segmentIndex zero-based active route segment

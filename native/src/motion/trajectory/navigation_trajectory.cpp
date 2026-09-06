@@ -1,4 +1,5 @@
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
+#include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/volume/volume.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -171,6 +172,12 @@ bool NavigationTrajectorySample::valid() const noexcept {
 }
 
 NavigationTrajectory::NavigationTrajectory() = default;
+std::size_t NavigationTrajectory::ownedStorageBytes() const noexcept {
+    return implementation_ ? sizeof(Implementation) + pathOwnedStorageBytes(implementation_->source)
+                                 + implementation_->segments.capacity() * sizeof(CurveSegment)
+                                 + implementation_->samples.capacity() * sizeof(ArcSample)
+                           : 0;
+}
 NavigationTrajectory::~NavigationTrajectory() = default;
 NavigationTrajectory::NavigationTrajectory(NavigationTrajectory&&) noexcept = default;
 NavigationTrajectory& NavigationTrajectory::operator=(NavigationTrajectory&&) noexcept = default;

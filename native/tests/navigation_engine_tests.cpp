@@ -6,7 +6,7 @@
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
+#include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
@@ -160,11 +160,12 @@ bool engineCacheCeiling() {
     if (!region || !probe || !calibration.navigate(*probe, {1, 0, 0}, {3, 0, 0}))
         return require(false, "cache calibration must produce a valid Engine route");
     const auto entryBytes = calibration.cacheStats().retainedBytes;
+    const auto planBytes = calibration.runtimeStats().retainedPayloadBytes - entryBytes;
     if (!require(entryBytes > 0, "Engine calibration must actually cache a path"))
         return false;
     NavigationEngineSettings settings;
     settings.maximumCachedPathBytes = entryBytes * 3;
-    settings.maximumRetainedBytes = entryBytes * 2;
+    settings.maximumRetainedBytes = entryBytes * 2 + planBytes;
     NavigationEngine bounded(settings);
     const auto agent = bounded.createAgent();
     if (!agent)
@@ -183,7 +184,7 @@ bool engineCacheCeiling() {
         ok &= require(
             added && route && stats.retainedBytes > 0
                 && stats.retainedBytes <= settings.maximumRetainedBytes && stats.entries <= 2
-                && bounded.runtimeStats().retainedPayloadBytes == stats.retainedBytes,
+                && bounded.runtimeStats().retainedPayloadBytes == stats.retainedBytes + planBytes,
             "Engine-created regions must share one ceiling and still return valid routes");
     }
     ok &= require(bounded.cacheStats().evictions > 0,
@@ -339,6 +340,28 @@ int main() {
     }
 
     const NavigationRegionHandle staleRegion = left.region;
+    NavigationEngineSettings noPlanSettings;
+    noPlanSettings.maximumRetainedBytes = 0;
+    noPlanSettings.maximumCachedPaths = 0;
+    NavigationEngine noPlanEngine(noPlanSettings);
+    VolumeBuildSettings noPlanVolumeSettings;
+    noPlanVolumeSettings.voxelSize = 1.0F;
+    noPlanVolumeSettings.maximumVoxelCount = 64;
+    const auto noPlanRegion =
+        noPlanEngine.buildVolume(TriangleSoup{}, {{0, 0, 0}, {4, 4, 4}}, noPlanVolumeSettings);
+    NavigationAgentSettings noPlanAgentSettings;
+    noPlanAgentSettings.domains = {navigation_domains::volume};
+    const auto noPlanAgent = noPlanEngine.createAgent(noPlanAgentSettings);
+    ok &= require(noPlanRegion && noPlanAgent, "budget fixture must have a navigable Volume");
+    if (noPlanAgent) {
+        const auto rejected =
+            noPlanEngine.navigate(*noPlanAgent, {1.5F, 1.5F, 1.5F}, {2.5F, 2.5F, 2.5F});
+        ok &= require(rejected.status == NavigationEngineStatus::budgetExceeded
+                          && rejected.pathStatus == PathStatus::budgetExceeded
+                          && !noPlanEngine.motionPlan(*noPlanAgent)
+                          && noPlanEngine.runtimeStats().retainedPayloadBytes == 0,
+                      "Engine must reject unadmitted motion without exposing a partial plan");
+    }
     ok &= require(engine.removeRegion(staleRegion) && !engine.removeRegion(staleRegion),
                   "engine region handles must reject stale slots");
 

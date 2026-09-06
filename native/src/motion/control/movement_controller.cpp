@@ -199,8 +199,12 @@ bool MovementController::setTrajectory(NavigationTrajectory trajectory) {
 bool MovementController::setMotionPlan(MotionPlan plan) {
     if (plan.status() == MotionPlanStatus::invalid
         || plan.status() == MotionPlanStatus::requiresActionSplit || plan.segmentCount() != 1
-        || !setPath(plan.path()))
+        || !valid() || !follower_.setSharedPath(plan.sharedPath()))
         return false;
+    trajectory_.reset();
+    trajectoryCursor_ = 0.0F;
+    trajectoryTracker_.reset();
+    progressMonitor_.reset();
     motionPlan_ = std::move(plan);
     return true;
 }

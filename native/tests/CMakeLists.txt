@@ -16,13 +16,26 @@ function(beyond_the_stars_native_test name source)
     add_test(NAME ${name} COMMAND ${name})
 endfunction()
 
+# No aggregate product or test-support archive: the linker must prove that these kernels do not
+# reach back into concrete providers or Engine, even when those features are enabled in the build.
+function(beyond_the_stars_kernel_test name source)
+    add_executable(${name} ${source})
+    foreach(module IN LISTS ARGN)
+        target_sources(${name} PRIVATE $<TARGET_OBJECTS:${module}>)
+    endforeach()
+    target_link_libraries(${name} PRIVATE bts_contracts Threads::Threads)
+    add_test(NAME ${name} COMMAND ${name})
+    set_tests_properties(${name} PROPERTIES LABELS "architecture;kernel")
+endfunction()
+
 beyond_the_stars_native_test(beyond-the-stars.math-svo math_svo_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.pathfinding pathfinding_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.registry-pipeline registry_pipeline_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.path-following path_following_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.dynamic-navigation dynamic_navigation_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.semantic-navigation semantic_navigation_tests.cpp)
-beyond_the_stars_native_test(beyond-the-stars.multi-domain multi_domain_tests.cpp)
+beyond_the_stars_kernel_test(beyond-the-stars.multi-domain multi_domain_tests.cpp
+    bts_foundation bts_world bts_planning)
 beyond_the_stars_native_test(beyond-the-stars.continuous-portals continuous_portals_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.agent-route agent_route_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.movement-controller movement_controller_tests.cpp)
@@ -33,7 +46,8 @@ beyond_the_stars_native_test(beyond-the-stars.runtime-scalability runtime_scalab
 beyond_the_stars_native_test(beyond-the-stars.query-scheduler query_scheduler_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.navigator navigator_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.navigation-service navigation_service_tests.cpp)
-beyond_the_stars_native_test(beyond-the-stars.motion-route motion_route_tests.cpp)
+beyond_the_stars_kernel_test(beyond-the-stars.motion-route motion_route_tests.cpp
+    bts_foundation bts_world bts_planning bts_motion)
 beyond_the_stars_native_test(beyond-the-stars.provider-link-motion provider_link_motion_tests.cpp)
 target_include_directories(beyond-the-stars.provider-link-motion PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 target_link_libraries(beyond-the-stars.provider-link-motion PRIVATE BeyondTheStars::CAPI)
@@ -173,6 +187,9 @@ if(BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE)
 endif()
 
 if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
+    beyond_the_stars_native_test(beyond-the-stars.ground-build-ownership ground_build_ownership_tests.cpp)
+    target_include_directories(beyond-the-stars.ground-build-ownership PRIVATE
+        "${PROJECT_SOURCE_DIR}/native/internal/beyond_the_stars/navigation/ground/query")
     beyond_the_stars_native_test(beyond-the-stars.ground-traversal-memory ground_traversal_memory_tests.cpp)
     target_include_directories(beyond-the-stars.ground-traversal-memory PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
     beyond_the_stars_native_test(beyond-the-stars.engine-ground-memory engine_ground_memory_tests.cpp)
@@ -180,6 +197,9 @@ if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
     target_include_directories(beyond-the-stars.ground PRIVATE
         "${PROJECT_SOURCE_DIR}/native/internal/beyond_the_stars/navigation/ground/query")
     beyond_the_stars_native_test(beyond-the-stars.ground-streaming ground_streaming_tests.cpp)
+    beyond_the_stars_kernel_test(beyond-the-stars.ground-portals ground_portal_tests.cpp
+        bts_foundation bts_world bts_planning bts_ground bts_ground_detail)
+    target_include_directories(beyond-the-stars.ground-portals PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
     beyond_the_stars_native_test(beyond-the-stars.ground-contours ground_contour_tests.cpp)
     target_include_directories(beyond-the-stars.ground-contours PRIVATE
         "${PROJECT_SOURCE_DIR}/native/internal/beyond_the_stars/navigation/ground/build")

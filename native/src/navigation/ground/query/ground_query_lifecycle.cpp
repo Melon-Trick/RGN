@@ -16,6 +16,7 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
+#include <cstddef>
 #include <float.h>
 #include "ground_query.h"
 #include "ground_query_mesh.h"
@@ -161,6 +162,14 @@ btsGroundQueryNavMeshQuery::~btsGroundQueryNavMeshQuery()
 	destroyQueryState(m_tinyNodePool);
 	destroyQueryState(m_nodePool);
 	destroyQueryState(m_openList);
+}
+
+std::size_t btsGroundQueryNavMeshQuery::retainedBytes() const noexcept
+{
+    return sizeof(*this)
+        + (m_tinyNodePool ? static_cast<std::size_t>(m_tinyNodePool->getMemUsed()) : 0)
+        + (m_nodePool ? static_cast<std::size_t>(m_nodePool->getMemUsed()) : 0)
+        + (m_openList ? static_cast<std::size_t>(m_openList->getMemUsed()) : 0);
 }
 
 /// @par

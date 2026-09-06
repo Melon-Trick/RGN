@@ -1,8 +1,8 @@
 #pragma once
 
 #include <beyond_the_stars/engine/streaming/navigation_streaming_system.h>
-#include <beyond_the_stars/navigation/providers/navigation_transition_generator.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
+#include <beyond_the_stars/planning/multi_domain/navigation_transition_generator.h>
 
 #include <functional>
 #include <memory>

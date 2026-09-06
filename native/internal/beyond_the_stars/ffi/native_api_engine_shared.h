@@ -36,6 +36,8 @@ inline BtsNavigationStatus convertEngineStatus(NavigationEngineStatus status) no
             return BTS_NAVIGATION_NO_PATH;
         case NavigationEngineStatus::cancelled:
             return BTS_NAVIGATION_CANCELLED;
+        case NavigationEngineStatus::budgetExceeded:
+            return BTS_NAVIGATION_BUDGET_EXCEEDED;
     }
     return BTS_NAVIGATION_INTERNAL_ERROR;
 }

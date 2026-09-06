@@ -26,12 +26,28 @@ final class JavaEngineCacheTest {
         BeyondTheStars sdk = BeyondTheStars.loadDefault();
         sharedGroundRetention(sdk);
         AgentProfile profile = AgentProfile.defaults().withDomains(List.of(NavigationDomains.VOLUME));
+        try (var noPlan = sdk.createNavigationEngine(
+                        NavigationEngineConfig.defaults().withMaximumRetainedBytes(0));
+                var agent = noPlan.createAgent(profile, MovementControllerConfig.defaults())) {
+            addRegion(noPlan, 0);
+            try {
+                agent.navigate(new Vec3(0.5F, 0.5F, 0.5F), new Vec3(3.5F, 0.5F, 0.5F));
+                throw new AssertionError("Engine published a MotionPlan without retained admission");
+            } catch (NativeException expected) {
+                require(
+                        expected.status() == NativeStatus.BUDGET_EXCEEDED,
+                        "MotionPlan admission failure must cross the C/Java boundary intact");
+            }
+            require(noPlan.runtimeStats().retainedPayloadBytes() == 0, "rejected plans must release partial admission");
+        }
         long entryBytes;
+        long planBytes;
         try (NavigationEngine calibration = sdk.createNavigationEngine();
                 NavigationEngineAgent agent = calibration.createAgent(profile, MovementControllerConfig.defaults())) {
             addRegion(calibration, 0);
             agent.navigate(new Vec3(0.5F, 0.5F, 0.5F), new Vec3(3.5F, 0.5F, 0.5F));
             entryBytes = calibration.runtimeStats().cacheRetainedBytes();
+            planBytes = calibration.runtimeStats().retainedPayloadBytes() - entryBytes;
             require(entryBytes > 0, "calibration must retain a real Volume query");
         }
         NavigationEngineConfig defaults = NavigationEngineConfig.defaults();
@@ -42,7 +58,7 @@ final class JavaEngineCacheTest {
                 defaults.maximumQueuedJobs(),
                 defaults.maximumCachedPaths(),
                 budget + entryBytes,
-                budget,
+                budget + planBytes,
                 defaults.localRebuildPriority(),
                 defaults.nearAgentPriorityBoost(),
                 defaults.nearAgentDistance(),
@@ -67,7 +83,7 @@ final class JavaEngineCacheTest {
                 require(
                         stats.cacheRetainedBytes() > 0
                                 && stats.cacheRetainedBytes() <= budget
-                                && stats.retainedPayloadBytes() == stats.cacheRetainedBytes(),
+                                && stats.retainedPayloadBytes() == stats.cacheRetainedBytes() + planBytes,
                         "all Java regions must share the configured native byte ceiling");
             }
             require(engine.runtimeStats().cacheEvictions() > 0, "pressure must reclaim regional cache entries");
@@ -85,6 +101,26 @@ final class JavaEngineCacheTest {
             -4, -4, 0, 4, -4, 0, 4, 4, 0
         });
         var bounds = new Bounds3(new Vec3(-4, -4, -1), new Vec3(4, 4, 3));
+        long bakedBytes;
+        try (var engine = sdk.createNavigationEngine()) {
+            engine.buildGround(geometry, bounds, GroundNavigationConfig.defaults());
+            bakedBytes = engine.runtimeStats().retainedPayloadBytes();
+            require(bakedBytes > 0, "direct Ground builds must charge baked data and query pools");
+        }
+        try (var engine = sdk.createNavigationEngine(
+                NavigationEngineConfig.defaults().withMaximumRetainedBytes(bakedBytes - 1))) {
+            try {
+                engine.buildGround(geometry, bounds, GroundNavigationConfig.defaults());
+                throw new AssertionError("direct Ground build ignored retained-payload budget");
+            } catch (NativeException expected) {
+                require(
+                        expected.status() == NativeStatus.BUDGET_EXCEEDED,
+                        "baked-mesh admission must preserve the native budget status through Java");
+            }
+            require(
+                    engine.runtimeStats().retainedPayloadBytes() == 0,
+                    "rejected baked payload must not retain a reservation");
+        }
         long bytes;
         try (var engine = sdk.createNavigationEngine()) {
             var stream = engine.buildGroundStream(

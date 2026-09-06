@@ -50,6 +50,11 @@ forwarding headers. Query observer contracts live in `planning/core`; registry c
 in `engine/registry`, with no upward compatibility forward in Planning. This source-level migration
 does not alter C ABI layouts or Java package names.
 
+Ground streaming is owned by `engine/streaming/ground/ground_navigation_stream.h` and the optional
+`bts_ground_streaming` module. The Ground backend generates geometric portal connections; Engine
+owns their graph IDs and publication. Ground cannot include the multi-domain planner. Publication
+rollback on failure remains tracked as PUB-001 in `debt.md`; grouped writes are not a rollback guarantee.
+
 ## Common workflow
 
 ```cpp
@@ -86,6 +91,13 @@ collection and Minecraft actions remain in the adapter. The native layer owns ge
 navigation, cross-provider topology, path semantics, motion intent and diagnostics.
 
 ## Specialized APIs
+
+Domain-neutral query contracts live in `planning/core/i_navigation_provider.h`. Multi-domain
+search, route composition and graph publication live in `planning/multi_domain`; they do not link
+concrete Ground, Surface or SVO adapters. The SVO adapter is explicitly included through
+`navigation/providers/volume_navigation_provider.h`. The product umbrella still exports both.
+Motion consumes the Planning route contracts, without depending on provider implementations.
+This is a C++ include-path migration only: class names, C ABI layouts and Java APIs are unchanged.
 
 The common operations keep direct, intention-revealing names: `connectRegions`,
 `registerTraversalAction`, `captureGroundDebug` and `diagnosticRecords`. The lower public packages

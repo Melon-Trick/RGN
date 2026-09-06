@@ -15,8 +15,8 @@
 #endif
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
+    #include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
     #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
-    #include <beyond_the_stars/navigation/ground/ground_navigation_stream.h>
 #endif
 
 #include <beyond_the_stars/engine/agents/navigation_navigator.h>
@@ -61,10 +61,8 @@
 #include <beyond_the_stars/navigation/foundation/navigation_topology.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
-#include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
 #include <beyond_the_stars/navigation/providers/navigation_kinematic_link_generator.h>
-#include <beyond_the_stars/navigation/providers/navigation_transition_generator.h>
+#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
 #include <beyond_the_stars/navigation/query/navigation_spatial_query.h>
 #include <beyond_the_stars/navigation/raycasting/navigation_multi_chunk_cone_caster.h>
 #include <beyond_the_stars/navigation/raycasting/navigation_multi_chunk_raycaster.h>
@@ -78,12 +76,15 @@
 #include <beyond_the_stars/navigation/volume/volume_build_region.h>
 #include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 #include <beyond_the_stars/navigation/volume/volume_builder.h>
+#include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/navigation_planner.h>
 #include <beyond_the_stars/planning/core/navigation_query_observer.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/planning/dynamic/navigation_dynamic_replanner.h>
+#include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
+#include <beyond_the_stars/planning/multi_domain/navigation_transition_generator.h>
 #include <beyond_the_stars/planning/post_processing/navigation_path_post_processor.h>
 #include <beyond_the_stars/planning/queries/navigation_reachability_query.h>
 #include <beyond_the_stars/planning/search/navigation_path_heuristic_calculator.h>

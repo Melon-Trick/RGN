@@ -1,9 +1,10 @@
 #include <beyond_the_stars/engine/managed_navigation_provider.h>
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
-#include <beyond_the_stars/engine/retained_memory_budget.h>
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
+#include <beyond_the_stars/planning/core/i_navigation_provider.h>
+#include <beyond_the_stars/planning/core/navigation_corridor.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
@@ -54,14 +55,17 @@ public:
         path.portalTraversals.resize(2);
         path.length = distance(start, goal);
         path.cost = path.length;
+        if (snapshot)
+            path.topology = {{0, 1, snapshot}};
         return {PathStatus::success, std::move(path), "fixture"};
     }
     mutable std::atomic_size_t calls;
     std::function<void()> onQuery;
+    std::shared_ptr<const NavigationCorridorSnapshot> snapshot;
 };
 
 bool reservationOwnership() {
-    using engine_detail::RetainedMemoryBudget;
+    using beyond_the_stars::RetainedMemoryBudget;
     RetainedMemoryBudget budget(100);
     auto first = budget.reserve(60);
     auto second = budget.reserve(40);
@@ -102,6 +106,111 @@ bool reservationOwnership() {
         thread.join();
     return require(concurrentOk && budget.used() == 0,
                    "concurrent retention must neither overcommit nor leak")
+           && ok;
+}
+
+bool sharedPayloadOwnership() {
+    auto payload = std::make_shared<const int>(42);
+    RetainedMemoryBudget calibration(std::numeric_limits<std::size_t>::max());
+    auto calibrated = calibration.retainShared(payload, sizeof(int));
+    const auto bytes = calibration.used();
+    bool ok = require(calibrated && bytes > sizeof(int), "shared admission includes owner payload");
+    RetainedMemoryBudget budget(bytes);
+    constexpr std::size_t workerCount = 8;
+    std::vector<std::shared_ptr<const int>> aliases(workerCount);
+    std::vector<std::thread> workers;
+    std::barrier rendezvous(static_cast<std::ptrdiff_t>(workerCount + 1));
+    for (std::size_t index = 0; index < workerCount; ++index)
+        workers.emplace_back([&, index] {
+            rendezvous.arrive_and_wait();
+            aliases[index] = budget.retainShared(payload, sizeof(int));
+        });
+    rendezvous.arrive_and_wait();
+    for (auto& worker : workers)
+        worker.join();
+    for (const auto& alias : aliases)
+        ok &= require(alias && alias.get() == payload.get() && *alias == 42,
+                      "concurrent admission shares one immutable payload at exact capacity");
+    ok &= require(budget.used() == bytes && budget.sharedPayloadCount() == 1,
+                  "concurrent aliases must charge one owner, not one per query");
+    ok &= require(!budget.retainShared(payload, sizeof(int) + 1) && budget.used() == bytes,
+                  "a conflicting immutable extent must not silently undercount payload");
+    auto survivor = aliases.front();
+    aliases.clear();
+    ok &= require(budget.used() == bytes, "the final exported alias must retain admission");
+    survivor.reset();
+    ok &= require(budget.used() == 0 && budget.sharedPayloadCount() == 0,
+                  "last-owner destruction must remove admission and the registry entry");
+    for (int index = 0; index < 100; ++index) {
+        auto temporary = budget.retainShared(std::make_shared<const int>(index), sizeof(int));
+        ok &= require(temporary != nullptr, "successive independent payloads must reuse admission");
+        temporary.reset();
+        ok &= require(budget.used() == 0 && budget.sharedPayloadCount() == 0,
+                      "expired shared entries must not accumulate");
+    }
+    ok &= require(!budget.retainShared(payload, std::numeric_limits<std::size_t>::max()),
+                  "shared owner overhead must reject arithmetic overflow");
+    std::weak_ptr<const int> lifetime;
+    {
+        RetainedMemoryBudget temporary(bytes);
+        auto source = std::make_shared<const int>(7);
+        lifetime = source;
+        survivor = temporary.retainShared(source, sizeof(int));
+    }
+    ok &= require(survivor && !lifetime.expired(), "shared aliases must outlive the budget facade");
+    survivor.reset();
+    return require(lifetime.expired(), "a surviving registry must not create an ownership cycle")
+           && ok;
+}
+
+bool sharedCorridorCaching() {
+    auto provider = std::make_shared<CountingProvider>();
+    auto snapshot = std::make_shared<NavigationCorridorSnapshot>();
+    snapshot->vertices.resize(128);
+    provider->snapshot = snapshot;
+    auto state = engine_detail::makeNavigationRetentionState(1'000'000, 1'000'000);
+    ManagedNavigationProvider cache(provider, {}, 8, state);
+    auto first = cache.findPath({0, 0, 0}, {1, 0, 0});
+    const auto oneEntryBytes = cache.cacheStats().retainedBytes;
+    const auto oneUsed = state->retainedBudget->used();
+    auto second = cache.findPath({0, 0, 0}, {2, 0, 0});
+    const auto twoUsed = state->retainedBudget->used();
+    bool ok = require(first && second && cache.cacheStats().entries == 2
+                          && state->retainedBudget->sharedPayloadCount() == 1
+                          && twoUsed - oneUsed == oneEntryBytes - snapshot->storageBytes(),
+                      "cache entries retain owned arrays but share their corridor charge");
+    cache.invalidate(provider->bounds());
+    const auto pinnedBytes = state->retainedBudget->used();
+    ok &= require(cache.cacheStats().retainedBytes == 0 && pinnedBytes > 0 && pinnedBytes < oneUsed,
+                  "cache invalidation must not uncharge externally retained corridor views");
+    first = {};
+    ok &= require(state->retainedBudget->used() == pinnedBytes, "one route keeps the shared lease");
+    second = {};
+    ok &= require(state->retainedBudget->used() == 0
+                      && state->retainedBudget->sharedPayloadCount() == 0,
+                  "all exported routes released must balance corridor admission");
+    auto exact = engine_detail::makeNavigationRetentionState(0, pinnedBytes);
+    ManagedNavigationProvider uncached(provider, {}, 8, exact);
+    auto result = uncached.findPath({0, 0, 0}, {1, 0, 0});
+    ok &= require(result && uncached.cacheStats().entries == 0
+                      && exact->retainedBudget->used() == pinnedBytes,
+                  "mandatory corridor ownership remains budgeted with caching disabled");
+    auto insufficient = engine_detail::makeNavigationRetentionState(0, pinnedBytes - 1);
+    ManagedNavigationProvider rejected(provider, {}, 8, insufficient);
+    const auto failure = rejected.findPath({0, 0, 0}, {1, 0, 0});
+    ok &= require(failure.status == PathStatus::budgetExceeded && failure.path.empty()
+                      && insufficient->retainedBudget->used() == 0,
+                  "mandatory corridor admission failure must not return an unbudgeted route");
+    // Reclamation destroys a different shared corridor owner. No registry/cache lock inversion.
+    auto pressure = engine_detail::makeNavigationRetentionState(1'000'000, oneUsed);
+    ManagedNavigationProvider pressured(provider, {}, 8, pressure);
+    static_cast<void>(pressured.findPath({0, 0, 0}, {1, 0, 0}));
+    provider->snapshot = std::make_shared<NavigationCorridorSnapshot>(*snapshot);
+    const auto replacement = pressured.findPath({0, 0, 0}, {2, 0, 0});
+    return require(replacement && pressured.cacheStats().evictions == 1
+                       && pressure->retainedBudget->used() == oneUsed
+                       && pressure->retainedBudget->sharedPayloadCount() == 1,
+                   "shared admission must reclaim optional cache without deadlock or double charge")
            && ok;
 }
 
@@ -211,6 +320,8 @@ int main() {
     const auto cold = cache.findPath(start, goal);
     const auto bytes = cache.cacheStats().retainedBytes;
     ok &= reservationOwnership();
+    ok &= sharedPayloadOwnership();
+    ok &= sharedCorridorCaching();
     ok &= sharedBudgets(bytes);
     const auto& path = cold.path;
     const auto dynamicBytes =

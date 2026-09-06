@@ -110,8 +110,10 @@ struct NavigationEngineRuntimeStats {
     std::uint64_t automaticRepaths{};
     std::uint64_t localInvalidations{};
     NavigationEngineCacheStats cache;
-    /// Cache + Engine Ground capture reservations, including pending replacement captures.
-    /// Excludes navmeshes, MotionPlans, scratch and allocator metadata; not process RSS.
+    /// Cache + Engine Ground sources + admitted baked meshes/query pools, including old
+    /// generations. Also includes owned MotionPlan/curve arrays and deduplicated corridor
+    /// snapshots. Excludes constraint implementations, stream graphs, query traces/results, scratch
+    /// and allocator metadata.
     std::size_t retainedPayloadBytes{};
 };
 

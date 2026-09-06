@@ -9,7 +9,7 @@
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
-    #include <beyond_the_stars/navigation/ground/ground_navigation_stream.h>
+    #include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
     #include <beyond_the_stars/world/geometry/triangle_soup.h>
 
     #include <limits>

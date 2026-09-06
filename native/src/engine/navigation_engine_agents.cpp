@@ -154,7 +154,12 @@ NavigationStartResult NavigationEngine::navigate(NavigationEngineAgentHandle age
         static_cast<void>(binding->runtime->destinations.reset(destination));
     }
     if (output.state == NavigationServiceState::failed)
-        return {NavigationEngineStatus::noRoute, *request, output.pathStatus, output.message};
+        return {output.pathStatus == PathStatus::budgetExceeded
+                    ? NavigationEngineStatus::budgetExceeded
+                    : NavigationEngineStatus::noRoute,
+                *request,
+                output.pathStatus,
+                output.message};
     if (output.state == NavigationServiceState::cancelled)
         return {NavigationEngineStatus::cancelled, *request, output.pathStatus, output.message};
     return {NavigationEngineStatus::success, *request, output.pathStatus, output.message};
@@ -213,7 +218,9 @@ NavigationEngineRequest NavigationEngine::navigateAsync(NavigationEngineAgentHan
             const NavigationServiceOutput output =
                 state->service.status(currentBinding->serviceAgent);
             if (!serviceRequest || output.state == NavigationServiceState::failed) {
-                async->reject({NavigationEngineStatus::noRoute,
+                async->reject({output.pathStatus == PathStatus::budgetExceeded
+                                   ? NavigationEngineStatus::budgetExceeded
+                                   : NavigationEngineStatus::noRoute,
                                serviceRequest.value_or(0),
                                output.pathStatus,
                                output.message});
