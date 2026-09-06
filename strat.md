@@ -1347,6 +1347,47 @@ Logs de preuve : `build/planning-engine-*`. La comparaison des fichiers déplac�
 hors includes et espaces, a confirmé l'absence de changement algorithmique avant ces correctifs
 d'include. Cette validation ne clôture ni SEM-001 ni le budget mémoire global.
 
+### MotionPlan Volume raccordé à l'Engine — 6 septembre 2026
+
+Le provider Volume fournit désormais une contrainte géométrique possédée par le plan, capturée sur
+un snapshot COW dont l'identité et la révision doivent correspondre à la route. Le décorateur de
+cache transmet ce contrat ; le service l'utilise pour préparer les courbes avant publication.
+Le contrat géométrique commun appartient à `world/geometry`, sans dépendance provider → Motion.
+Surface peut fournir le même contrat, mais son oracle natif reste à implémenter : aucun statut
+continu n'est inventé en son absence. Les actions et transitions restent des segments distincts.
+
+Le contrôle Volume utilise la distance exacte aux boîtes de voxels occupés et aux limites du volume.
+Cette distance est 1-Lipschitz : avancer de moins de `distance - rayon` prouve le dégagement de tout
+le segment balayé. La demi-marge conserve une réserve numérique ; le budget de requête spatiale
+borne les itérations, avec rejet conservateur à épuisement. Cela évite de confondre dégagement au
+centre d'un voxel et dégagement à la position réelle. Mémoire auxiliaire O(1), hors snapshot/cache
+de distance conservés ; aucune nouvelle reconstruction ni recherche de chemin dans ce contrôle.
+
+Volume utilise le rayon physique demandé plus la marge de fitting. Ground conserve sa marge
+supplémentaire, son gabarit étant déjà intégré au mesh. Look-ahead et admission d'atterrissage
+utilisent ce même rayon. Les atterrissages Ground de rayon supplémentaire nul restent autorisés
+sur les bords appartenant au corridor. L'ABI 1.24/Java ajoute `CERTIFIED_PROVIDER`, sans changement
+de layout ; les getters existants exposent courbe, domaine, identité, révision et résultat du fitter.
+
+Les régressions `volume-motion` couvrent coins, limites, rayon physique, mauvais domaine, révisions
+contradictoires/périmées, mutation COW et destruction des propriétaires. Le benchmark Engine exige
+désormais dix plans Volume continus, et non dix seules routes discrètes. Pas de gain CPU revendiqué
+pour ce travail supplémentaire de certification ; le suivi Surface, la preuve en jeu et le budget
+mémoire global restent ouverts.
+
+Validation du lot Volume : **56/56 tests natifs complets**, **50/50 minimaux**, Java 25 Linux et
+Windows contre les bibliothèques réelles, build MSVC et deux intégrations Minecraft sans skip.
+Clang strict passe sur les sept unités de production touchées et le benchmark ; Memcheck du
+scénario Volume retourne zéro erreur et zéro octet conservé en sortie. Baseline numérique :
+109 entrées inchangées. Logs : `build/volume-motion-*`.
+
+Mesure de contrôle, pas optimisation revendiquée : le benchmark Engine lié au kernel minimal
+Release (GCC 13, pilote compilé `-O3`) produit dix courbes certifiées sur 37 unités de volume libre
+en 3,77–4,39 ms/navigation selon cinq exécutions, médiane des moyennes 4,24 ms. Capture, recherche
+et préparation MotionPlan sont incluses ; le build initial est mesuré séparément. Les cinq runs
+conservent `svo_certified_queries=10` et `svo_route_checksum=30`. Ce cas ne mesure ni des millions
+de triangles, ni une scène dense, ni la fluidité réelle ; il ne prouve pas l'objectif global <20 ms.
+
 ### Séquence produit
 
 1. Corriger le raccordement Ground streamé encore divergent du build monolithique.

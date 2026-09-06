@@ -92,6 +92,9 @@ final class JavaMotionPlanTest {
                                 "registered transitions have no provider-local identity");
                         require(plan.departure(1).isEmpty(), "the final segment must have no invented action");
                         retained = plan.segment(0);
+                        require(
+                                retained.plan().info().status() == MotionPlanStatus.CERTIFIED_PROVIDER,
+                                "Engine Volume spans must expose native continuous certification in C/Java");
                         try (var last = plan.segment(1)) {
                             require(
                                     retained.info().hasDeparture()
@@ -137,6 +140,12 @@ final class JavaMotionPlanTest {
             }
             try (var path = retained.plan().sourcePath()) {
                 require(path.pointCount() >= 2, "leaf must outlive Engine and source providers");
+                require(
+                        retained.plan()
+                                .sample(0)
+                                .position()
+                                .equals(path.point(0).position()),
+                        "certified Volume samples must remain available after Engine destruction");
             }
         } finally {
             if (retained != null) {

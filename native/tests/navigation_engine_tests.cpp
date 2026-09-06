@@ -357,6 +357,12 @@ int main() {
         volumeMovement.position = {1.5F, 1.5F, 1.5F};
         const NavigationStartResult started =
             volumeEngine.navigate(*volumeAgent, volumeMovement.position, {2.5F, 2.5F, 2.5F});
+        const auto motion = volumeEngine.motionPlan(*volumeAgent);
+        ok &= require(motion && motion->status() == MotionPlanStatus::certifiedProvider
+                          && motion->trajectory() && motion->constraintStamp()
+                          && motion->constraintStamp()->domain == navigation_domains::volume,
+                      "Engine must automatically retain and certify Volume motion, through managed "
+                      "providers");
         if (!started)
             std::cerr << "SVO navigation start failed: status=" << static_cast<int>(started.status)
                       << " path_status=" << static_cast<int>(started.pathStatus)

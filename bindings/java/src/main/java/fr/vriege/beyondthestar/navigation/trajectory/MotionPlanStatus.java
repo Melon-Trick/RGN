@@ -6,7 +6,7 @@ public enum MotionPlanStatus {
     INVALID,
     /** Continuous curve certified against the selected Ground corridor. */
     CERTIFIED_GROUND,
-    /** The active segment does not have one complete Ground corridor. */
+    /** The active segment has no complete corridor or matching provider collision snapshot. */
     MISSING_CORRIDOR,
     /** Off-mesh actions must be split before smoothing. */
     REQUIRES_ACTION_SPLIT,
@@ -18,6 +18,8 @@ public enum MotionPlanStatus {
     FITTING_FAILED,
     /** Ordered provider segments and actions; inspect each segment's certification separately. */
     COMPOSITE,
+    /** Continuous curve certified against a retained provider snapshot; inspect its domain/revision. */
+    CERTIFIED_PROVIDER,
     /** A newer native runtime returned a status this binding does not interpret. Never certifies a curve. */
     UNKNOWN;
 
@@ -37,6 +39,7 @@ public enum MotionPlanStatus {
             case 5 -> INVALID_CORRIDOR;
             case 6 -> FITTING_FAILED;
             case 7 -> COMPOSITE;
+            case 8 -> CERTIFIED_PROVIDER;
             default -> UNKNOWN;
         };
     }

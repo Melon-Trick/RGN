@@ -2,13 +2,13 @@
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/motion/trajectory/motion_route_layout.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
-#include <beyond_the_stars/motion/trajectory/trajectory_constraint.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/planning/core/navigation_corridor.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <chrono>
@@ -24,7 +24,8 @@ namespace beyond_the_stars {
 struct MotionPlan::Implementation {
     Path discrete;
     std::optional<NavigationTrajectory> curve;
-    std::shared_ptr<const GroundTrajectoryConstraint> constraint;
+    std::shared_ptr<const TrajectoryConstraint> constraint;
+    float clearanceRadius{};
     MotionPlanStatus status{MotionPlanStatus::invalid};
     std::optional<NavigationTrajectoryBuildStatus> fittingStatus;
     std::optional<TrajectoryConstraintStamp> constraintStamp;
@@ -37,6 +38,61 @@ bool MotionPlanSettings::valid() const noexcept {
     return fitting.valid() && maximumSteeringRefinements > 0
            && std::isfinite(maximumSurfaceDeviation) && maximumSurfaceDeviation >= 0.0F
            && maximumCorridorTriangles > 0;
+}
+
+MotionPlan MotionPlan::buildConstrained(Path path,
+                                        std::shared_ptr<const TrajectoryConstraint> constraint,
+                                        float agentRadius,
+                                        const MotionPlanSettings& settings) {
+    if (path.empty() || !settings.valid() || !std::isfinite(agentRadius) || agentRadius < 0.0F
+        || std::ranges::any_of(
+            path.points, [](const auto& point) { return !point.position.finite(); })
+        || !validPathDiscontinuities(path))
+        return {};
+    auto data = std::make_shared<Implementation>();
+    data->discrete = std::move(path);
+    data->status = MotionPlanStatus::missingCorridor;
+    MotionPlan result;
+    result.implementation_ = data;
+    const auto& source = data->discrete;
+    if (!source.discontinuities.empty() || !source.portalTraversals.empty()) {
+        data->status = MotionPlanStatus::requiresActionSplit;
+        return result;
+    }
+    if (!constraint)
+        return result;
+    const auto stamp = constraint->stamp();
+    if (!stamp.domain.valid() || stamp.source == 0 || !source.referenceFrameRevisions.empty()
+        || std::ranges::any_of(source.points,
+                               [](const auto& point) { return point.referenceFrame != 0; })) {
+        data->status = MotionPlanStatus::invalidCorridor;
+        return result;
+    }
+    auto fitting = settings.fitting;
+    fitting.agentRadius += agentRadius;
+    if (!fitting.valid()) {
+        data->status = MotionPlanStatus::incompatibleBody;
+        return result;
+    }
+    data->constraint = std::move(constraint);
+    data->clearanceRadius = fitting.agentRadius;
+    data->constraintStamp = stamp;
+    auto built = NavigationTrajectory::build(source, *data->constraint, fitting);
+    data->fittingStatus = built.status;
+    if (data->constraint->stamp() != stamp) {
+        data->status = MotionPlanStatus::invalidCorridor;
+        data->constraint.reset();
+        data->constraintStamp.reset();
+        return result;
+    }
+    if (!built || !built.trajectory->valid()) {
+        data->status = MotionPlanStatus::fittingFailed;
+        return result;
+    }
+    data->curve = std::move(built.trajectory);
+    data->status = MotionPlanStatus::certifiedProvider;
+    data->discrete = {};
+    return result;
 }
 
 MotionPlan MotionPlan::buildGround(Path path,
@@ -111,6 +167,7 @@ MotionPlan MotionPlan::buildGround(Path path,
     // Keep support evidence even for a discrete fallback (including a one-point landing).
     // Fitting failure does not turn a host success into permission to resume on another floor.
     data->constraint = constraint;
+    data->clearanceRadius = settings.fitting.agentRadius;
     auto built = NavigationTrajectory::build(source, *constraint, settings.fitting);
     data->fittingStatus = built.status;
     if (!built || !built.trajectory->valid()) {
@@ -148,6 +205,12 @@ const NavigationTrajectory* MotionPlan::trajectory() const noexcept {
     return implementation_ && implementation_->curve ? &*implementation_->curve : nullptr;
 }
 
+float MotionPlan::clearanceRadius() const noexcept {
+    if (implementation_ && implementation_->segments.size() == 1)
+        return implementation_->segments.front().clearanceRadius();
+    return implementation_ ? implementation_->clearanceRadius : 0.0F;
+}
+
 const TrajectoryConstraint* MotionPlan::constraint() const noexcept {
     if (implementation_ && implementation_->segments.size() == 1)
         return implementation_->segments.front().constraint();
@@ -170,7 +233,8 @@ MotionPlan MotionPlan::buildRoute(const MultiDomainPathResult& route,
                                   float agentRadius,
                                   float agentHeight,
                                   const MotionPlanSettings& settings,
-                                  const QueryControl& control) {
+                                  const QueryControl& control,
+                                  const ConstraintResolver& resolveConstraint) {
     if (!route || route.segments.empty() || route.query.path.empty() || !settings.valid()
         || route.transitions.size() != route.segments.size() - 1
         || route.segments.front().firstPathPoint != 0
@@ -228,7 +292,13 @@ MotionPlan MotionPlan::buildRoute(const MultiDomainPathResult& route,
                                                *execution.corridor);
                 }
             }
-            return buildGround(std::move(path), agentRadius, agentHeight, settings);
+            if (span.domain == navigation_domains::ground)
+                return buildGround(std::move(path), agentRadius, agentHeight, settings);
+            auto constraint = resolveConstraint ? resolveConstraint(span.provider, path) : nullptr;
+            // A provider may not substitute support from another navigation domain.
+            if (constraint && constraint->stamp().domain != span.domain)
+                constraint.reset();
+            return buildConstrained(std::move(path), std::move(constraint), agentRadius, settings);
         };
         const auto appendRange = [&](std::size_t first, std::size_t last, MotionPlan leaf) {
             if (leaf.status() == MotionPlanStatus::invalid)

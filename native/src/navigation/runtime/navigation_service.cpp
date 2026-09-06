@@ -344,11 +344,16 @@ NavigationService::navigate(NavigationAgentHandle agent,
     // preparing a plan, and the cancellation check below prevents publishing abandoned work.
     std::optional<MotionPlan> prepared;
     if (route && !route.segments.empty() && !cancellation->load(std::memory_order_relaxed))
-        prepared = MotionPlan::buildRoute(route,
-                                          selected->profile.radius,
-                                          selected->profile.height,
-                                          selected->motionSettings,
-                                          query.pathfinding.execution);
+        prepared = MotionPlan::buildRoute(
+            route,
+            std::max(selected->profile.radius, query.pathfinding.traversal.agentRadius),
+            selected->profile.height,
+            selected->motionSettings,
+            query.pathfinding.execution,
+            [&](NavProviderId providerId, const Path& path) {
+                const auto provider = implementation_->planner.provider(providerId);
+                return provider ? provider->captureMotionConstraint(path) : nullptr;
+            });
 
     std::scoped_lock lock(selected->requestMutex);
     selected->planningCancellation.reset();
@@ -455,12 +460,16 @@ NavigationServiceOutput NavigationService::update(NavigationAgentHandle agent,
             implementation_->fail(
                 *selected, PathStatus::invalidRequest, "next provider segment is not executable");
         } else if (const auto* plan = selected->controller.motionPlan();
-                   plan && plan->constraint() && !plan->constraint()->contains(state.position)) {
+                   plan && plan->constraint()
+                   && (!plan->constraint()->contains(state.position)
+                       || (plan->clearanceRadius() > 0.0F
+                           && !plan->constraint()->permitsSegment(
+                               state.position, state.position, plan->clearanceRadius())))) {
             // Host success confirms the physical action. It does not permit resuming motion on
             // a different floor or outside the destination's certified support surface.
             implementation_->fail(*selected,
                                   PathStatus::noPath,
-                                  "action succeeded outside the destination Ground corridor");
+                                  "action succeeded outside the destination certified support");
         }
         return implementation_->output(agent, selected);
     }

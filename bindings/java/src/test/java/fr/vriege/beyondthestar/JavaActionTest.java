@@ -78,7 +78,9 @@ final class JavaActionTest {
                 engine.actions().unregister(target, identity);
                 return;
             } else {
-                require(frame.state() != NavigationEngineAgentState.FAILED, "native action route failed");
+                require(
+                        frame.state() != NavigationEngineAgentState.FAILED,
+                        "native action route failed: " + agent.status());
                 if (frame.movement().valid()) position = frame.movement().target();
             }
         }

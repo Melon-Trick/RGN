@@ -1,9 +1,9 @@
 #include <beyond_the_stars/motion/trajectory/ground_trajectory_constraint.h>
-#include <beyond_the_stars/motion/trajectory/trajectory_constraint.h>
 #include <beyond_the_stars/navigation/foundation/hash_mix.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_corridor.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <array>

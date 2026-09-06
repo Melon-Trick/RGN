@@ -6,6 +6,7 @@
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <atomic>
@@ -97,6 +98,11 @@ bool ManagedNavigationProvider::valid() const noexcept {
 
 Aabb ManagedNavigationProvider::bounds() const noexcept {
     return provider_ ? provider_->bounds() : Aabb{};
+}
+
+std::shared_ptr<const TrajectoryConstraint>
+ManagedNavigationProvider::captureMotionConstraint(const Path& path) const {
+    return provider_ ? provider_->captureMotionConstraint(path) : nullptr;
 }
 
 bool ManagedNavigationProvider::compatible(const QueryOptions& options) const noexcept {

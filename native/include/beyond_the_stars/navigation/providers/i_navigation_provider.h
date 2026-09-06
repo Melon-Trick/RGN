@@ -2,6 +2,7 @@
 
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
 #include <memory>
 
@@ -31,6 +32,11 @@ public:
     /// without a specialized estimator are never queried twice.
     [[nodiscard]] virtual PathEstimate
     estimatePath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const;
+    /// Optional retained swept-segment oracle matching this path's source identity and revisions.
+    /// Null explicitly keeps discrete following. Never return live mutable geometry or certify
+    /// a stale path using a newer snapshot. Ownership belongs to the resulting execution plan.
+    [[nodiscard]] virtual std::shared_ptr<const TrajectoryConstraint>
+    captureMotionConstraint(const Path& path) const;
 };
 
 /// Adapts an immutable volumetric navigation snapshot to INavigationProvider.
@@ -44,6 +50,8 @@ public:
     [[nodiscard]] Aabb bounds() const noexcept override;
     [[nodiscard]] PathResult
     findPath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const override;
+    [[nodiscard]] std::shared_ptr<const TrajectoryConstraint>
+    captureMotionConstraint(const Path& path) const override;
     [[nodiscard]] const std::shared_ptr<const Volume>& volume() const noexcept {
         return volume_;
     }

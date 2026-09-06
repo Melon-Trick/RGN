@@ -4,6 +4,8 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 
 #include <cstdint>
+#include <memory>
+#include <utility>
 
 namespace beyond_the_stars {
 
@@ -36,16 +38,29 @@ public:
     [[nodiscard]] virtual bool permitsSegment(Vec3 start, Vec3 end, float radius) const = 0;
 };
 
-/// Borrowed Volume adapter; use an immutableSnapshot for concurrent world mutation.
+/// Volume oracle with optional snapshot ownership. The borrowed overload is for synchronous use;
+/// retained plans use the owning overload with Volume::immutableSnapshot().
+/// Conservative sphere advancement uses exact point-to-occupied-voxel clearance and the volume
+/// boundary. The 1-Lipschitz distance bound certifies entire segments, including off-center bodies.
+/// Each segment is bounded by the volume spatial-query check budget; exhaustion returns false.
+/// Memory is O(1) per segment plus the retained COW snapshot/clearance cache. This certifies the
+/// voxel model, not unvoxelized host geometry, and does not certify acceleration/action execution.
+/// Regression: volume-motion; end-to-end measurement: navigation-engine benchmark.
 class VolumeTrajectoryConstraint final : public TrajectoryConstraint {
 public:
-    explicit VolumeTrajectoryConstraint(const Volume& volume) noexcept : volume_(&volume) {}
+    explicit VolumeTrajectoryConstraint(const Volume& volume) noexcept : borrowed_(&volume) {}
+    explicit VolumeTrajectoryConstraint(std::shared_ptr<const Volume> snapshot) noexcept
+        : snapshot_(std::move(snapshot)) {}
     [[nodiscard]] TrajectoryConstraintStamp stamp() const override;
     [[nodiscard]] bool contains(Vec3 point) const override;
     [[nodiscard]] bool permitsSegment(Vec3 start, Vec3 end, float radius) const override;
 
 private:
-    const Volume* volume_;
+    std::shared_ptr<const Volume> snapshot_;
+    const Volume* borrowed_{};
+    [[nodiscard]] const Volume* volume() const noexcept {
+        return snapshot_ ? snapshot_.get() : borrowed_;
+    }
 };
 
 } // namespace beyond_the_stars

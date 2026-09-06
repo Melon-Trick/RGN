@@ -4,6 +4,7 @@
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
 
 #include <cstddef>
+#include <functional>
 #include <memory>
 #include <optional>
 
@@ -33,6 +34,8 @@ enum class MotionPlanStatus {
     fittingFailed,
     /// Ordered provider spans and explicit actions; inspect each segment for its certificate.
     composite,
+    /// Certified against the provider's retained swept-segment oracle (see constraintStamp).
+    certifiedProvider,
 };
 
 /// Immutable execution plan shared by Engine, controller and UI.
@@ -43,6 +46,15 @@ enum class MotionPlanStatus {
 class MotionPlan final {
 public:
     MotionPlan() = default;
+    using ConstraintResolver =
+        std::function<std::shared_ptr<const TrajectoryConstraint>(NavProviderId, const Path&)>;
+    /// Fits an action-free span against a retained provider snapshot. Unlike Ground, clearance
+    /// is not baked: physical agentRadius plus fitting.agentRadius bounds the swept body.
+    [[nodiscard]] static MotionPlan
+    buildConstrained(Path path,
+                     std::shared_ptr<const TrajectoryConstraint> constraint,
+                     float agentRadius,
+                     const MotionPlanSettings& settings = {});
     [[nodiscard]] static MotionPlan buildGround(Path path,
                                                 float agentRadius,
                                                 float agentHeight,
@@ -57,7 +69,8 @@ public:
                                                float agentRadius,
                                                float agentHeight,
                                                const MotionPlanSettings& settings = {},
-                                               const QueryControl& control = {});
+                                               const QueryControl& control = {},
+                                               const ConstraintResolver& resolveConstraint = {});
     [[nodiscard]] std::size_t segmentCount() const noexcept;
     /// Captures a provider-local leaf, independently owning its shared immutable payload.
     [[nodiscard]] std::optional<MotionPlan> segment(std::size_t index) const noexcept;
@@ -71,6 +84,8 @@ public:
     /// Retained support evidence, also available after a failed fit or for a one-point landing.
     /// Its presence certifies neither a curve nor the physical action that reaches this support.
     [[nodiscard]] const TrajectoryConstraint* constraint() const noexcept;
+    /// Required extra clearance of the constraint: baked Ground inset or full Volume radius.
+    [[nodiscard]] float clearanceRadius() const noexcept;
     /// Empty if fitting was never attempted (for example an incompatible body or missing corridor).
     [[nodiscard]] std::optional<NavigationTrajectoryBuildStatus> fittingStatus() const noexcept;
     /// Constraint actually submitted to fitting, retained even when fitting fails.

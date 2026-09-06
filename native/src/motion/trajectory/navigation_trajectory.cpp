@@ -1,10 +1,8 @@
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
-#include <beyond_the_stars/motion/trajectory/trajectory_constraint.h>
-#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/raycasting/navigation_raycaster.h>
 #include <beyond_the_stars/navigation/volume/volume.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <cmath>
@@ -273,6 +271,10 @@ bool NavigationTrajectory::validFor(const TrajectoryConstraint& constraint) cons
     return valid() && implementation_->stamp == constraint.stamp();
 }
 
+float NavigationTrajectory::clearanceRadius() const noexcept {
+    return implementation_ ? implementation_->settings.agentRadius : 0.0F;
+}
+
 float NavigationTrajectory::length() const noexcept {
     return valid() ? implementation_->length : 0.0F;
 }
@@ -363,18 +365,6 @@ NavigationTrajectory::retarget(const TrajectoryConstraint& constraint, Vec3 dest
         return rebuilt.status;
     *this = std::move(*rebuilt.trajectory);
     return NavigationTrajectoryBuildStatus::success;
-}
-
-TrajectoryConstraintStamp VolumeTrajectoryConstraint::stamp() const {
-    return {navigation_domains::volume, volume_->id(), volume_->revision()};
-}
-
-bool VolumeTrajectoryConstraint::contains(Vec3 point) const {
-    return point.finite() && volume_->contains(point);
-}
-
-bool VolumeTrajectoryConstraint::permitsSegment(Vec3 start, Vec3 end, float radius) const {
-    return NavigationRaycaster::lineOfSight(*volume_, start, end, radius);
 }
 
 } // namespace beyond_the_stars

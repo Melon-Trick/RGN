@@ -160,9 +160,14 @@ public final class JavaBindingSmokeTest {
                         var source = motion.sourcePath()) {
                     require(
                             motion.info().status()
-                                    == fr.vriege.beyondthestar.navigation.trajectory.MotionPlanStatus.MISSING_CORRIDOR,
-                            "Volume fallback must not be falsely labelled as certified Ground motion");
-                    require(source.pointCount() >= 2L, "a motion fallback must retain its original route");
+                                    == fr.vriege.beyondthestar.navigation.trajectory.MotionPlanStatus
+                                            .CERTIFIED_PROVIDER,
+                            "Volume motion must be certified by its provider, not labelled as Ground: "
+                                    + motion.info().status());
+                    require(source.pointCount() >= 2L, "a certified motion plan must retain its original route");
+                    require(
+                            motion.diagnostics().constraintStamp().orElseThrow().domain() == NavigationDomains.VOLUME,
+                            "Volume certification must retain its domain through C/Java diagnostics");
                 }
                 NavigationEngineFrame engineFrame =
                         engineAgent.update(MovementState.stationaryAt(request.start()), 0.1F);

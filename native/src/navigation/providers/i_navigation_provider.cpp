@@ -5,11 +5,37 @@
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/navigation_planner.h>
 #include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
+#include <algorithm>
 #include <memory>
 #include <utility>
 
 namespace beyond_the_stars {
+
+std::shared_ptr<const TrajectoryConstraint>
+INavigationProvider::captureMotionConstraint(const Path&) const {
+    return {};
+}
+
+std::shared_ptr<const TrajectoryConstraint>
+VolumeNavigationProvider::captureMotionConstraint(const Path& path) const {
+    if (!volume_ || path.empty())
+        return {};
+    auto snapshot = volume_->immutableSnapshot();
+    const auto id = snapshot->id();
+    const auto revision = snapshot->revision();
+    const bool matched = std::ranges::any_of(path.volumeRevisions, [&](const auto& stamp) {
+        return stamp.volume == id && stamp.revision == revision;
+    });
+    if (!matched
+        || std::ranges::any_of(
+            path.volumeRevisions,
+            [&](const auto& stamp) { return stamp.volume == id && stamp.revision != revision; })
+        || std::ranges::any_of(path.points, [&](const auto& point) { return point.volume != id; }))
+        return {};
+    return std::make_shared<VolumeTrajectoryConstraint>(std::move(snapshot));
+}
 
 PathEstimate
 INavigationProvider::estimatePath(Vec3 start, Vec3 goal, const QueryOptions& options) const {

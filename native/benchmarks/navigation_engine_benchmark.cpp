@@ -2,6 +2,8 @@
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/trajectory/motion_plan.h>
+#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
@@ -136,6 +138,7 @@ int main() {
 
     std::uint64_t volumeRouteChecksum{};
     std::size_t volumeSucceeded{};
+    std::size_t volumeCertified{};
     constexpr std::size_t volumeQueryCount = 10;
     const auto volumeQueriesStarted = Clock::now();
     for (std::size_t iteration = 0; iteration < volumeQueryCount; ++iteration) {
@@ -147,6 +150,15 @@ int main() {
             return EXIT_FAILURE;
         }
         volumeRouteChecksum += route->path.points.size() + route->segmentCount;
+        const auto plan = volumeEngine.motionPlan(*volumeAgent);
+        if (!plan || plan->status() != MotionPlanStatus::certifiedProvider || !plan->trajectory()
+            || !plan->constraintStamp()
+            || plan->constraintStamp()->domain != navigation_domains::volume
+            || !plan->trajectory()->sample(plan->trajectory()->length())) {
+            std::cerr << "SVO continuous motion certificate missing at query " << iteration << '\n';
+            return EXIT_FAILURE;
+        }
+        ++volumeCertified;
         ++volumeSucceeded;
     }
     const double volumeQueryMilliseconds =
@@ -165,6 +177,7 @@ int main() {
               << "svo_setup_us=" << volumeSetupMicroseconds << '\n'
               << "svo_queries=" << volumeQueryCount << '\n'
               << "svo_successful_queries=" << volumeSucceeded << '\n'
+              << "svo_certified_queries=" << volumeCertified << '\n'
               << "svo_query_total_ms=" << volumeQueryMilliseconds << '\n'
               << "svo_query_average_us="
               << volumeQueryMilliseconds * 1'000.0 / static_cast<double>(volumeQueryCount) << '\n'

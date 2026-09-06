@@ -113,9 +113,15 @@ static int test_motion_diagnostics(BtsNavigationEngine* engine,
     info.constraint_revision = UINT64_MAX;
     int ok = test_motion_segments(plan)
              && bts_motion_plan_get_diagnostics(plan, &info) == BTS_NAVIGATION_SUCCESS
-             && info.fitting_status == BTS_TRAJECTORY_FITTING_NOT_ATTEMPTED
-             && info.has_constraint_stamp == 0 && info.constraint_domain == 0
-             && info.constraint_source == 0 && info.constraint_revision == 0;
+             && info.fitting_status == BTS_TRAJECTORY_FITTING_SUCCESS
+             && info.has_constraint_stamp == 1
+             && info.constraint_domain == stable_identifier("beyond-the-stars.volume")
+             && info.constraint_source != 0 && info.constraint_source != UINT64_MAX
+             && info.constraint_revision != UINT64_MAX;
+    uint32_t status = BTS_MOTION_PLAN_INVALID;
+    BtsNavigationTrajectoryInfo trajectory = BTS_NAVIGATION_TRAJECTORY_INFO_INIT;
+    ok &= bts_motion_plan_get_info(plan, &status, &trajectory) == BTS_NAVIGATION_SUCCESS
+          && status == BTS_MOTION_PLAN_CERTIFIED_PROVIDER && trajectory.sample_count > 1;
     ok &= bts_motion_plan_get_diagnostics(NULL, &info) == BTS_NAVIGATION_INVALID_ARGUMENT;
     ok &= bts_motion_plan_get_diagnostics(plan, NULL) == BTS_NAVIGATION_INVALID_ARGUMENT;
     info.struct_version = UINT32_MAX;

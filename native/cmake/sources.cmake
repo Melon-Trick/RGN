@@ -22,6 +22,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_runtime.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/events/navigation_event_stream.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/world/geometry/triangle_soup.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/world/geometry/trajectory_constraint.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/clearance/distance_propagation.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/clearance/volume_clearance_field.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/hierarchy/volume_hierarchy.cpp"

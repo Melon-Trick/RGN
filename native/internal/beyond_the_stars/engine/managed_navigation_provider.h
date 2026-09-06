@@ -59,6 +59,8 @@ public:
     findPath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const override;
     [[nodiscard]] PathEstimate
     estimatePath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const override;
+    [[nodiscard]] std::shared_ptr<const TrajectoryConstraint>
+    captureMotionConstraint(const Path& path) const override;
 
     void invalidate(Aabb changedBounds) const;
     [[nodiscard]] NavigationEngineCacheStats cacheStats() const noexcept;

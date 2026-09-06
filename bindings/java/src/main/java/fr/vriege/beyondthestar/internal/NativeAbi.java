@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.23. */
+/** Canonical 64-bit memory contract for native ABI 1.24 (layout unchanged from 1.23). */
 public final class NativeAbi {
     public static final int POINTER_SIZE = 8;
 

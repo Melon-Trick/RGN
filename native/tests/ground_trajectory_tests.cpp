@@ -205,7 +205,7 @@ bool validatesLanding(bool misplaced) {
         return result.state == NavigationServiceState::followingPath
                && service.update(*agent, observed, 0.1F).movement.valid;
     return result.state == NavigationServiceState::failed
-           && result.message == "action succeeded outside the destination Ground corridor";
+           && result.message == "action succeeded outside the destination certified support";
 }
 #endif
 } // namespace

@@ -1,5 +1,5 @@
-#include <beyond_the_stars/motion/trajectory/trajectory_constraint.h>
 #include <beyond_the_stars/navigation/navigation.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <cmath>

@@ -1,8 +1,8 @@
 #pragma once
 
-#include <beyond_the_stars/motion/trajectory/trajectory_constraint.h>
 #include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -87,6 +87,8 @@ public:
     [[nodiscard]] bool validFor(const Volume& volume) const noexcept;
     [[nodiscard]] bool validFor(const TrajectoryConstraint& constraint) const;
     [[nodiscard]] float length() const noexcept;
+    /// Clearance used by fitting, excluding its additional curve-to-chord error bound.
+    [[nodiscard]] float clearanceRadius() const noexcept;
     [[nodiscard]] std::size_t segmentCount() const noexcept;
     [[nodiscard]] std::size_t sampleCount() const noexcept;
     [[nodiscard]] std::uint64_t volumeRevision() const noexcept;

@@ -55,10 +55,15 @@ public final class JavaBindingContractTest {
                         && follower.motionPlan().equals(motion),
                 "motion policy replacement must preserve every follower/progress field and the original value");
         MotionPlanStatus[] motionStatuses = {
-            MotionPlanStatus.INVALID, MotionPlanStatus.CERTIFIED_GROUND,
-            MotionPlanStatus.MISSING_CORRIDOR, MotionPlanStatus.REQUIRES_ACTION_SPLIT,
-            MotionPlanStatus.INCOMPATIBLE_BODY, MotionPlanStatus.INVALID_CORRIDOR,
-            MotionPlanStatus.FITTING_FAILED, MotionPlanStatus.COMPOSITE
+            MotionPlanStatus.INVALID,
+            MotionPlanStatus.CERTIFIED_GROUND,
+            MotionPlanStatus.MISSING_CORRIDOR,
+            MotionPlanStatus.REQUIRES_ACTION_SPLIT,
+            MotionPlanStatus.INCOMPATIBLE_BODY,
+            MotionPlanStatus.INVALID_CORRIDOR,
+            MotionPlanStatus.FITTING_FAILED,
+            MotionPlanStatus.COMPOSITE,
+            MotionPlanStatus.CERTIFIED_PROVIDER
         };
         TrajectoryFittingStatus[] fittingStatuses = {
             TrajectoryFittingStatus.NOT_ATTEMPTED, TrajectoryFittingStatus.SUCCESS,
@@ -86,7 +91,7 @@ public final class JavaBindingContractTest {
         }
         require(
                 MotionPlanStatus.fromNative(-1) == MotionPlanStatus.UNKNOWN
-                        && MotionPlanStatus.fromNative(8) == MotionPlanStatus.UNKNOWN
+                        && MotionPlanStatus.fromNative(9) == MotionPlanStatus.UNKNOWN
                         && MotionPlanStatus.fromNative(Integer.MAX_VALUE) == MotionPlanStatus.UNKNOWN,
                 "an unknown motion-plan status must never claim certification");
         expectThrows(IllegalArgumentException.class, () -> new Vec3(Float.NaN, 0.0F, 0.0F));

@@ -5,10 +5,10 @@
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory_tracker.h>
-#include <beyond_the_stars/motion/trajectory/trajectory_constraint.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
 #include <algorithm>
 #include <cmath>
@@ -105,7 +105,8 @@ NavigationDesiredMotion followTrajectory(const NavigationTrajectory& trajectory,
     auto target = trajectory.sample(targetDistance);
     if (!target)
         return result;
-    if (constraint && !constraint->permitsSegment(position, target->position, 0.0F)) {
+    const float clearance = trajectory.clearanceRadius();
+    if (constraint && !constraint->permitsSegment(position, target->position, clearance)) {
         // A certified curve does not certify the straight steering shortcut toward look-ahead.
         // Reduce the shortcut without crossing a corridor wall; fail closed if even the current
         // curve location is not reachable. Each reduction consumes the configured repair budget.
@@ -113,10 +114,10 @@ NavigationDesiredMotion followTrajectory(const NavigationTrajectory& trajectory,
              ++repair) {
             targetDistance = (cursor + targetDistance) * 0.5F;
             target = trajectory.sample(targetDistance);
-            if (target && constraint->permitsSegment(position, target->position, 0.0F))
+            if (target && constraint->permitsSegment(position, target->position, clearance))
                 break;
         }
-        if (!target || !constraint->permitsSegment(position, target->position, 0.0F))
+        if (!target || !constraint->permitsSegment(position, target->position, clearance))
             return result;
     }
     Vec3 direction = (target->position - position).normalized();
