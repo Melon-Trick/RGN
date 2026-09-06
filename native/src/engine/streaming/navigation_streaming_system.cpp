@@ -3,8 +3,8 @@
 #include <beyond_the_stars/engine/streaming/navigation_streaming_system.h>
 #include <beyond_the_stars/navigation/foundation/navigation_topology.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/streaming/navigation_chunk.h>
-#include <beyond_the_stars/navigation/topology/navigation_connectivity_graph.h>
+#include <beyond_the_stars/world/streaming/navigation_chunk.h>
+#include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>
 
 #include <algorithm>
 #include <cmath>

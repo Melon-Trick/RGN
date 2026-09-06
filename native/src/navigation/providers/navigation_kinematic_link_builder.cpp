@@ -1,9 +1,9 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/providers/navigation_kinematic_link_builder.h>
-#include <beyond_the_stars/navigation/raycasting/navigation_raycaster.h>
-#include <beyond_the_stars/navigation/volume/volume.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
 #include <beyond_the_stars/planning/core/navigation_domain_transition.h>
+#include <beyond_the_stars/world/raycasting/navigation_raycaster.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
 #include <cmath>
 #include <cstddef>

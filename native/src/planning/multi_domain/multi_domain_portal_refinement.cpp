@@ -1,10 +1,10 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/topology/navigation_transition_portal.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_graph.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_portal_refinement.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_route_search.h>
+#include <beyond_the_stars/world/topology/navigation_transition_portal.h>
 
 #include <algorithm>
 #include <chrono>

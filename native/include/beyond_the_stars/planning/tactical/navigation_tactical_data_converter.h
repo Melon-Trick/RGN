@@ -1,6 +1,6 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/raycasting/navigation_raycaster.h>
+#include <beyond_the_stars/world/raycasting/navigation_raycaster.h>
 
 #include <cstddef>
 #include <cstdint>

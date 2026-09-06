@@ -1,8 +1,8 @@
-#include <beyond_the_stars/navigation/volume/volume.h>
-#include <beyond_the_stars/navigation/volume/volume_builder.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/navigation_planner.h>
 #include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/world/volume/volume.h>
+#include <beyond_the_stars/world/volume/volume_builder.h>
 
 int main() {
     using namespace beyond_the_stars;

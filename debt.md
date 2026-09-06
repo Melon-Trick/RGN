@@ -28,10 +28,12 @@ volumes ; Engine capture les sources et publie le lot dans une transaction. Le t
 et sa validation sont dans `planning/core`, séparés du moteur de graphe. CMake interdit désormais
 les includes `planning/multi_domain` dans les backends Ground **et** Providers.
 
-Cela ferme ce couplage, pas la migration physique complète : plusieurs packages possédés par
-World restent sous `navigation/` (`volume`, `raycasting`, `clearance`, `hierarchy`, `streaming`,
-`persistence`, `query`, `topology` dans `sources.cmake`). Leur classification CMake ne constitue
-pas à elle seule le déplacement physique demandé.
+Le lot `world-boundary` déplace les 44 fichiers restants possédés par World de `navigation/`
+vers `world/` : volumes, raycasting, clearance, hiérarchie, occupation, streaming, persistance,
+requêtes spatiales et topologie. Headers publics, internes, sources, manifests et consommateurs
+utilisent leur propriétaire réel, sans forwarding de compatibilité. Le validateur refuse les
+anciens chemins dans les trois arbres. Cette étape ferme l'écart physique identifié pour World,
+pas l'audit sémantique complet ni les autres dettes de ce registre.
 
 La migration doit séparer les données et leur génération des opérations sur le graphe de recherche,
 puis déplacer les propriétaires réels avec leurs dépendances CMake. Un déplacement de fichiers

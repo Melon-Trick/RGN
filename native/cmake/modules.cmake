@@ -143,8 +143,8 @@ bts_add_native_module(bts_foundation PRODUCT
     SOURCES ${BEYONDTHESTARS_NATIVE_FOUNDATION_SOURCES})
 bts_add_native_module(bts_world PRODUCT
     OWNS world/geometry world/spatial
-         navigation/clearance navigation/hierarchy navigation/occupancy navigation/persistence
-         navigation/query navigation/raycasting navigation/streaming navigation/topology navigation/volume
+         world/clearance world/hierarchy world/occupancy world/persistence
+         world/query world/raycasting world/streaming world/topology world/volume
     DEPENDS foundation
     SOURCES ${BEYONDTHESTARS_NATIVE_WORLD_SOURCES})
 bts_add_native_module(bts_planning PRODUCT

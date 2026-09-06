@@ -1,7 +1,7 @@
 #pragma once
 
 #include <beyond_the_stars/navigation/foundation/navigation_topology.h>
-#include <beyond_the_stars/navigation/streaming/navigation_chunk.h>
+#include <beyond_the_stars/world/streaming/navigation_chunk.h>
 
 #include <memory>
 #include <optional>

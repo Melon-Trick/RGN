@@ -5,8 +5,6 @@
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/runtime/navigation_dynamic_occlusion.h>
-#include <beyond_the_stars/navigation/volume/volume_build_settings.h>
-#include <beyond_the_stars/navigation/volume/volume_builder.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/navigation_planner.h>
 #include <beyond_the_stars/planning/core/query_options.h>
@@ -17,6 +15,8 @@
 #include <beyond_the_stars/test_lab/scenario.h>
 #include <beyond_the_stars/test_lab/telemetry.h>
 #include <beyond_the_stars/test_lab/terrain.h>
+#include <beyond_the_stars/world/volume/volume_build_settings.h>
+#include <beyond_the_stars/world/volume/volume_builder.h>
 
 #include <algorithm>
 #include <array>

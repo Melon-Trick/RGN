@@ -1,8 +1,8 @@
-#include <beyond_the_stars/navigation/volume/volume.h>
 #include <beyond_the_stars/planning/core/navigation_query_observer.h> // IWYU pragma: keep
 #include <beyond_the_stars/planning/search/navigation_query_filter.h> // IWYU pragma: keep
 #include <beyond_the_stars/planning/search/search_context.h>
 #include <beyond_the_stars/planning/search/search_cost.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
 #include <cmath>
 #include <cstddef>

@@ -35,11 +35,11 @@ set(strategy_contract_headers
     "planning/dynamic/navigation_dynamic_replanner.h"
     "planning/multi_domain/multi_domain_planner.h"
     "planning/multi_domain/navigation_transition_generator.h"
-    "navigation/streaming/navigation_chunk_builder.h"
+    "world/streaming/navigation_chunk_builder.h"
     "navigation/surface/surface_navigation_provider.h"
     "motion/trajectory/navigation_trajectory.h"
-    "navigation/volume/volume.h"
-    "navigation/volume/volume_builder.h")
+    "world/volume/volume.h"
+    "world/volume/volume_builder.h")
 set(missing_strategy_contracts)
 foreach(relative_header IN LISTS strategy_contract_headers)
     set(header "${ROOT}/${relative_header}")

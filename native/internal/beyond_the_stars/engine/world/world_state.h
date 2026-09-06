@@ -1,7 +1,7 @@
 #pragma once
 
 #include <beyond_the_stars/engine/world/navigation_snapshot.h>
-#include <beyond_the_stars/navigation/topology/navigation_connectivity_graph.h>
+#include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>
 
 #include <algorithm>
 #include <cstddef>

@@ -1,8 +1,8 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/raycasting/navigation_raycaster.h>
-#include <beyond_the_stars/navigation/volume/volume.h>
 #include <beyond_the_stars/planning/tactical/navigation_tactical_data_converter.h>
 #include <beyond_the_stars/planning/tactical/navigation_tactical_reasoning.h>
+#include <beyond_the_stars/world/raycasting/navigation_raycaster.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
 #include <algorithm>
 #include <cmath>

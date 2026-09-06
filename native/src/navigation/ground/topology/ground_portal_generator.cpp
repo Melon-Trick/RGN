@@ -2,9 +2,9 @@
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/navigation/ground/topology/ground_portal_generator.h>
 #include <beyond_the_stars/navigation/ground/topology/ground_tile_coordinate.h>
-#include <beyond_the_stars/navigation/topology/navigation_transition_portal.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/world/topology/navigation_transition_portal.h>
 
 #include <algorithm>
 #include <cmath>

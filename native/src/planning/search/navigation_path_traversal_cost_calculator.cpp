@@ -1,6 +1,6 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/volume/volume.h>
 #include <beyond_the_stars/planning/search/navigation_path_traversal_cost_calculator.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
 namespace beyond_the_stars {
 

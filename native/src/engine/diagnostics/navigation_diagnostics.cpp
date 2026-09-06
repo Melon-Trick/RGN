@@ -1,7 +1,7 @@
 #include <beyond_the_stars/engine/diagnostics/navigation_diagnostics.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/volume/volume.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
 #include <algorithm>
 #include <chrono>

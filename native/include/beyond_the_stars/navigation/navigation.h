@@ -64,19 +64,7 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/providers/navigation_kinematic_link_builder.h>
 #include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
-#include <beyond_the_stars/navigation/query/navigation_spatial_query.h>
-#include <beyond_the_stars/navigation/raycasting/navigation_multi_chunk_cone_caster.h>
-#include <beyond_the_stars/navigation/raycasting/navigation_multi_chunk_raycaster.h>
-#include <beyond_the_stars/navigation/raycasting/navigation_raycaster.h>
-#include <beyond_the_stars/navigation/streaming/navigation_chunk.h>
-#include <beyond_the_stars/navigation/streaming/navigation_chunk_builder.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
-#include <beyond_the_stars/navigation/topology/navigation_connectivity_graph.h>
-#include <beyond_the_stars/navigation/topology/volume_region_matrix.h>
-#include <beyond_the_stars/navigation/volume/volume.h>
-#include <beyond_the_stars/navigation/volume/volume_build_region.h>
-#include <beyond_the_stars/navigation/volume/volume_build_settings.h>
-#include <beyond_the_stars/navigation/volume/volume_builder.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -96,6 +84,18 @@
 #include <beyond_the_stars/planning/tactical/navigation_tactical_reasoning.h>
 #include <beyond_the_stars/world/geometry/geometry_provider.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
+#include <beyond_the_stars/world/query/navigation_spatial_query.h>
+#include <beyond_the_stars/world/raycasting/navigation_multi_chunk_cone_caster.h>
+#include <beyond_the_stars/world/raycasting/navigation_multi_chunk_raycaster.h>
+#include <beyond_the_stars/world/raycasting/navigation_raycaster.h>
 #include <beyond_the_stars/world/spatial/spatial_math.h>
+#include <beyond_the_stars/world/streaming/navigation_chunk.h>
+#include <beyond_the_stars/world/streaming/navigation_chunk_builder.h>
+#include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>
+#include <beyond_the_stars/world/topology/volume_region_matrix.h>
+#include <beyond_the_stars/world/volume/volume.h>
+#include <beyond_the_stars/world/volume/volume_build_region.h>
+#include <beyond_the_stars/world/volume/volume_build_settings.h>
+#include <beyond_the_stars/world/volume/volume_builder.h>
 
 // IWYU pragma: end_exports

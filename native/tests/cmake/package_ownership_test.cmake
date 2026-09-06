@@ -26,7 +26,9 @@ foreach(case IN ITEMS allowed unknown unknown_package wrong_owner reverse quoted
         nested_allowed nested_reverse compatibility_bypass retired_runtime retired_events
         retired_registry retired_plugins retired_observability retired_pipeline_forward
         retired_multi_domain retired_provider_contract retired_transition_generator retired_ground_stream
-        ground_contract ground_planner providers_contract providers_planner retired_kinematic_generator)
+        ground_contract ground_planner providers_contract providers_planner retired_kinematic_generator
+        retired_world_clearance retired_world_hierarchy retired_world_occupancy retired_world_persistence
+        retired_world_query retired_world_raycasting retired_world_streaming retired_world_topology retired_world_volume)
     set(root "${TEST_ROOT}/${case}")
     file(MAKE_DIRECTORY "${root}/src/world/geometry"
         "${root}/include/beyond_the_stars/world/geometry"
@@ -71,6 +73,11 @@ set_property(GLOBAL PROPERTY BTS_NATIVE_NAMESPACE_engine/scheduling world)
 set_property(TARGET engine PROPERTY BTS_NATIVE_MODULE_OWNS engine)
 set_property(TARGET world PROPERTY BTS_NATIVE_MODULE_OWNS world/geometry engine/scheduling)
 ]=])
+    elseif(case MATCHES "^retired_world_(clearance|hierarchy|occupancy|persistence|query|raycasting|streaming|topology|volume)$")
+        set(retired_package "navigation/${CMAKE_MATCH_1}")
+        file(MAKE_DIRECTORY "${root}/include/beyond_the_stars/${retired_package}")
+        file(WRITE "${root}/include/beyond_the_stars/${retired_package}/value.h" "// Retired World path.\n")
+        set(expected "Retired World package path")
     elseif(case STREQUAL "retired_ground_stream")
         file(MAKE_DIRECTORY "${root}/include/beyond_the_stars/navigation/ground")
         file(WRITE "${root}/include/beyond_the_stars/navigation/ground/ground_navigation_stream.h" "// Retired path.\n")

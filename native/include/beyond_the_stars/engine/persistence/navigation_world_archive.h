@@ -1,7 +1,7 @@
 #pragma once
 
 #include <beyond_the_stars/engine/streaming/navigation_streaming_system.h>
-#include <beyond_the_stars/navigation/streaming/navigation_chunk_builder.h>
+#include <beyond_the_stars/world/streaming/navigation_chunk_builder.h>
 
 #include <cstddef>
 #include <cstdint>

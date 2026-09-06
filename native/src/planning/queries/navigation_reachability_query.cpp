@@ -1,9 +1,9 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/query/navigation_spatial_query.h>
-#include <beyond_the_stars/navigation/volume/volume.h>
 #include <beyond_the_stars/planning/core/navigation_planner.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/planning/queries/navigation_reachability_query.h>
+#include <beyond_the_stars/world/query/navigation_spatial_query.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
 #include <cmath>
 #include <cstddef>

@@ -1,9 +1,9 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/volume/volume.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/planning/search/navigation_path_traversal_cost_calculator.h>
 #include <beyond_the_stars/planning/search/navigation_query_filter.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
 #include <algorithm>
 #include <cmath>

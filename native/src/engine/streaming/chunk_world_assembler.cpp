@@ -1,8 +1,8 @@
 #include <beyond_the_stars/engine/streaming/chunk_world_assembler.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/streaming/navigation_chunk.h>
-#include <beyond_the_stars/navigation/volume/volume.h>
 #include <beyond_the_stars/world/spatial/spatial_math.h>
+#include <beyond_the_stars/world/streaming/navigation_chunk.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
 #include <algorithm>
 #include <cmath>

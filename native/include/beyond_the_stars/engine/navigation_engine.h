@@ -9,8 +9,8 @@
 #include <beyond_the_stars/engine/diagnostics/navigation_diagnostics.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
-#include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
+#include <beyond_the_stars/world/volume/volume_build_settings.h>
 
 #include <memory>
 #include <optional>

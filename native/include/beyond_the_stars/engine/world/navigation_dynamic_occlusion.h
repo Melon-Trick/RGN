@@ -2,7 +2,7 @@
 
 #include <beyond_the_stars/navigation/foundation/navigation_shape.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
-#include <beyond_the_stars/navigation/volume/volume.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
 #include <memory>
 #include <unordered_set>

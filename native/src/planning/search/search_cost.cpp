@@ -1,10 +1,10 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/volume/volume.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/planning/core/traversal_cost_policy.h>
 #include <beyond_the_stars/planning/search/navigation_path_heuristic_calculator.h> // IWYU pragma: keep
 #include <beyond_the_stars/planning/search/path_query.h>
 #include <beyond_the_stars/planning/search/search_cost.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
 #include <cmath>
 #include <limits>

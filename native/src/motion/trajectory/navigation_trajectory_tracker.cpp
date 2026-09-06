@@ -1,7 +1,7 @@
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory_tracker.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/volume/volume.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
 #include <algorithm>
 #include <cmath>

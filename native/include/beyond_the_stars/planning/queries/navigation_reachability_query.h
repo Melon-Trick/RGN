@@ -1,6 +1,6 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/query/navigation_spatial_query.h>
+#include <beyond_the_stars/world/query/navigation_spatial_query.h>
 
 #include <optional>
 #include <vector>

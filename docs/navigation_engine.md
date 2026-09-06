@@ -156,6 +156,12 @@ concrete Ground, Surface or SVO adapters. The SVO adapter is explicitly included
 Motion consumes the Planning route contracts, without depending on provider implementations.
 This is a C++ include-path migration only: class names, C ABI layouts and Java APIs are unchanged.
 
+World owns sparse volumes, occupancy, clearance, hierarchy, raycasting, spatial queries,
+chunk data/building, topology and volume persistence under `world/` in all three native trees.
+For example, use `world/volume/volume_builder.h` and `world/raycasting/navigation_raycaster.h`.
+The former `navigation/` paths have been removed, not kept as forwarding headers. Engine still
+owns scheduling and publication; moving spatial data does not move those responsibilities to World.
+
 The common operations keep direct, intention-revealing names: `connectRegions`,
 `registerTraversalAction`, `captureGroundDebug` and `diagnosticRecords`. The lower public packages
 remain supported for integrations that need complete algorithm policy:

@@ -5,7 +5,7 @@
 #include <beyond_the_stars/motion/avoidance/steering/steering_recovery_integrator.h>
 #include <beyond_the_stars/motion/avoidance/steering/steering_velocity_solver.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/volume/volume.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
 #include <cmath>
 #include <cstddef>

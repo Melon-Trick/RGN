@@ -1,9 +1,9 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/volume/volume.h>
 #include <beyond_the_stars/planning/core/navigation_query_observer.h> // IWYU pragma: keep
 #include <beyond_the_stars/planning/search/kinematic_search_context.h>
 #include <beyond_the_stars/planning/search/kinematic_state.h>
 #include <beyond_the_stars/planning/search/search_cost.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
 #include <algorithm>
 #include <cmath>

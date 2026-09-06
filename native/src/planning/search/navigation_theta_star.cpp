@@ -1,5 +1,4 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/volume/volume.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/post_processing/navigation_path_post_processor.h>
 #include <beyond_the_stars/planning/search/grid_search_runner.h>
@@ -7,6 +6,7 @@
 #include <beyond_the_stars/planning/search/search_context.h>
 #include <beyond_the_stars/planning/search/search_cost.h>
 #include <beyond_the_stars/planning/search/search_strategy.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
 namespace beyond_the_stars::pathfinding_detail {
 

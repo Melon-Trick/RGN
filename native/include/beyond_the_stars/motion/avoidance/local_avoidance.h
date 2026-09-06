@@ -1,7 +1,7 @@
 #pragma once
 
 #include <beyond_the_stars/navigation/foundation/navigation_shape.h>
-#include <beyond_the_stars/navigation/volume/volume.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
 #include <cstddef>
 #include <memory>

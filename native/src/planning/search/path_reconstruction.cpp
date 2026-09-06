@@ -1,11 +1,11 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/volume/volume.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/post_processing/navigation_path_post_processor.h>
 #include <beyond_the_stars/planning/search/hierarchy_corridor.h>
 #include <beyond_the_stars/planning/search/path_reconstruction.h>
 #include <beyond_the_stars/planning/search/search_context.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
 #include <algorithm>
 #include <cmath>

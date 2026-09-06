@@ -2,8 +2,8 @@
 
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/topology/navigation_transition_portal.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
+#include <beyond_the_stars/world/topology/navigation_transition_portal.h>
 
 #include <cstdint>
 #include <optional>

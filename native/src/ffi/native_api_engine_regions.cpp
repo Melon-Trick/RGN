@@ -4,9 +4,9 @@
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
-#include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
+#include <beyond_the_stars/world/volume/volume_build_settings.h>
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     #include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>

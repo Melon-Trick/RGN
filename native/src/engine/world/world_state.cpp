@@ -2,7 +2,7 @@
 #include <beyond_the_stars/engine/world/world_state.h>
 #include <beyond_the_stars/navigation/foundation/navigation_topology.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/topology/navigation_connectivity_graph.h>
+#include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>
 
 #include <algorithm>
 #include <array>

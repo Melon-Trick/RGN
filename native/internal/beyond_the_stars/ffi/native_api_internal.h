@@ -13,7 +13,7 @@
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
-#include <beyond_the_stars/navigation/volume/volume.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
 #include <algorithm>
 #include <chrono>

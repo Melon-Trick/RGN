@@ -183,8 +183,8 @@ Cet inventaire est fondé sur le code présent dans le dépôt, pas sur l'archit
 |---|---|---|
 | politiques de recherche typées, validées et comparables par valeur | [`query_options.h`](native/include/beyond_the_stars/navigation/pathfinding/core/query_options.h) regroupe A*, Theta*, Lazy Theta*, A* cinématique, clearance, post-process, hiérarchie, annulation et deadline | **conserver** : c'est une bonne base de contrat et de cache |
 | configuration centralisée | [`navigation_defaults.h`](native/include/beyond_the_stars/navigation/configuration/navigation_defaults.h) alimente déjà une grande partie des budgets et presets | **renforcer** : finir la migration des tunables encore locaux |
-| hiérarchie Volume sparse et mises à jour incrémentales | [`volume_hierarchy.cpp`](native/src/navigation/hierarchy/volume_hierarchy.cpp) stocke masks de feuilles/enfants et répare les ancêtres modifiés | **conserver l'incrémental**, **refaire le full build** pour éviter les `unordered_set` répétés par niveau |
-| snapshots immuables, révisions et clearance mise en cache | [`volume.h`](native/include/beyond_the_stars/navigation/volume/volume.h) expose snapshot stable, révision, archive, hiérarchie et statistiques | **conserver** : fondation saine pour jobs asynchrones |
+| hiérarchie Volume sparse et mises à jour incrémentales | [`volume_hierarchy.cpp`](native/src/world/hierarchy/volume_hierarchy.cpp) stocke masks de feuilles/enfants et répare les ancêtres modifiés | **conserver l'incrémental**, **refaire le full build** pour éviter les `unordered_set` répétés par niveau |
+| snapshots immuables, révisions et clearance mise en cache | [`volume.h`](native/include/beyond_the_stars/world/volume/volume.h) expose snapshot stable, révision, archive, hiérarchie et statistiques | **conserver** : fondation saine pour jobs asynchrones |
 | Ground persistant, tuilé et synchronisable | [`navigation_engine.h`](native/include/beyond_the_stars/navigation/engine/navigation_engine.h) expose stream, LOD, synchronisation et remplacement stable | **renforcer** : l'assemblage aux coutures doit devenir identique au build monolithique |
 | Engine asynchrone, prioritaire, annulable et caché | [`navigation_engine_scheduler.cpp`](native/src/navigation/engine/navigation_engine_scheduler.cpp) et [`managed_navigation_provider.cpp`](native/src/navigation/engine/managed_navigation_provider.cpp) | **conserver** : bonne couche d'orchestration, à couvrir par tests de charge |
 | invalidation locale, repath, obstacles temporaires et multi-waypoints | [`navigation_engine_world_updates.cpp`](native/src/navigation/engine/navigation_engine_world_updates.cpp) et [`navigation_engine.h`](native/include/beyond_the_stars/navigation/engine/navigation_engine.h) | **conserver le contrat**, **durcir les invariants** et les replays |
@@ -1763,7 +1763,7 @@ dans `planning/core`, avec ses opérations par défaut. `VolumeNavigationProvide
 `navigation/providers`, comme les implémentations Ground et Surface dans leurs packages propres.
 Le graphe transactionnel, la recherche multi-domaine, la composition des routes et le raccordement
 générique du graphe résident dans `planning/multi_domain`. Le contrat géométrique de portail reste
-dans `navigation/topology`. Aucun nouveau type abstrait, registre ou wrapper n'est ajouté.
+dans `world/topology`. Aucun nouveau type abstrait, registre ou wrapper n'est ajouté.
 
 L'invariant vérifié est une dépendance au contrat, pas aux backends : les exécutables de test
 `multi-domain` et `motion-route` lient directement Foundation/World/Planning, puis Motion pour le
@@ -1998,6 +1998,35 @@ réussissent. Valgrind : zéro erreur et zéro octet restant pour `kinematic-lin
 Limite constatée : le contrôle balistique historique ne couvre pas l'espace entre les deux volumes.
 Il ne constitue donc pas une certification globale de collision. Cette dette KIN-001 est distincte
 de la séparation architecturale ; ce lot n'ajoute pas de fly links ni de logique côté Minecraft.
+
+### Propriété physique World : volumes et requêtes spatiales
+
+Le lot `world-boundary` déplace 44 fichiers des anciens packages `navigation/` vers `world/`
+dans les arbres publics, privés et d'implémentation. Les neuf responsabilités concernées sont
+`clearance`, `hierarchy`, `occupancy`, `persistence`, `query`, `raycasting`, `streaming`, `topology`
+et `volume`. CMake les associait déjà au module World ; les chemins reflètent maintenant ce contrat.
+Foundation reste une dépendance, Engine conserve orchestration/publication et Planning la recherche.
+Les includes, manifests, baseline numérique et consommateurs sont migrés sans copies de compatibilité.
+Les symboles et l'ABI C/Java ne changent pas. Aucun algorithme ni réglage numérique n'est modifié.
+
+Le validateur rejette chaque ancien package ; les fixtures négatives couvrent les neuf chemins.
+Un consommateur du SDK installé inclut directement le builder, le raycaster et la requête spatiale,
+sans header parapluie Engine, et construit/interroge un volume vide.
+Cette migration ne revendique aucun gain de performance ; KIN-001, SEM-001 et les admissions mémoire
+temporaires restent suivies dans `debt.md`.
+
+Validation : 63/63 tests natifs complets, 53/53 minimaux, build MSVC et bindings Java Linux/Windows
+réussis ; six tests d'intégration native Minecraft et deux consommateurs du SDK installé réussis.
+Les 20 unités World déplacées passent Clang-tidy (764 diagnostics hors code utilisateur et huit
+suppressions NOLINT déjà présentes) ; le nouveau consommateur passe également après ajout de son
+include Foundation explicite. Valgrind : zéro erreur et zéro octet restant dans `math-svo`
+(10 137 allocations/libérations) et `snapshot-cow` (274). La comparaison mécanique des 123 fichiers
+C++ existants confirme des changements limités aux chemins d'include et au formatage ; les
+109 entrées de baseline numérique sont identiques après translation des chemins. Les fixtures
+d'architecture refusent les neuf anciens packages. Logs : `build/world-boundary-*`.
+Le build incrémental ne recompile aucune unité. GNU Make signale néanmoins un décalage
+d'horodatage inférieur à une seconde sur ses dépendances générées via WSL `/mnt/c` ; les builds
+et tests aboutissent, mais cet avertissement d'environnement n'est pas présenté comme corrigé.
 
 ## Corpus de référence
 

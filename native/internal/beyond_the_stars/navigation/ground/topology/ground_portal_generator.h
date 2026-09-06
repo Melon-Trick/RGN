@@ -2,8 +2,8 @@
 
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/navigation/ground/topology/ground_tile_coordinate.h>
-#include <beyond_the_stars/navigation/topology/navigation_transition_portal.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
+#include <beyond_the_stars/world/topology/navigation_transition_portal.h>
 
 #include <memory>
 #include <span>

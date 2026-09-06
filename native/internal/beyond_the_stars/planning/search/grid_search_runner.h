@@ -1,12 +1,12 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/volume/volume.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/search/hierarchy_corridor.h>
 #include <beyond_the_stars/planning/search/navigation_query_filter.h>
 #include <beyond_the_stars/planning/search/path_query.h>
 #include <beyond_the_stars/planning/search/path_reconstruction.h>
 #include <beyond_the_stars/planning/search/search_context.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
 #include <string>
 #include <string_view>

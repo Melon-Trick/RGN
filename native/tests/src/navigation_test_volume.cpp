@@ -1,8 +1,8 @@
 #include <beyond_the_stars/navigation/foundation/math_constants.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/volume/volume.h>
-#include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 #include <beyond_the_stars/test/navigation_test_volume.h>
+#include <beyond_the_stars/world/volume/volume.h>
+#include <beyond_the_stars/world/volume/volume_build_settings.h>
 
 #include <algorithm>
 #include <array>

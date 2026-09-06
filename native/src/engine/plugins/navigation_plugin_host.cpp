@@ -6,7 +6,6 @@
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/volume/volume.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -16,6 +15,7 @@
 #include <beyond_the_stars/planning/search/navigation_query_filter.h>
 #include <beyond_the_stars/plugin_api.h>
 #include <beyond_the_stars/world/geometry/geometry_provider.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
 #include <algorithm>
 #include <atomic>

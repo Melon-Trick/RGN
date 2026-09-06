@@ -2,8 +2,8 @@
 
 #include <beyond_the_stars/engine/events/navigation_event_stream.h>
 #include <beyond_the_stars/engine/world/volume_registry.h>
-#include <beyond_the_stars/navigation/streaming/navigation_chunk.h>
-#include <beyond_the_stars/navigation/topology/navigation_connectivity_graph.h>
+#include <beyond_the_stars/world/streaming/navigation_chunk.h>
+#include <beyond_the_stars/world/topology/navigation_connectivity_graph.h>
 
 #include <cmath>
 #include <cstddef>

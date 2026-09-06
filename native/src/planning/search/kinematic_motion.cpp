@@ -1,6 +1,5 @@
 #include <beyond_the_stars/navigation/foundation/math_constants.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/volume/volume.h>
 #include <beyond_the_stars/planning/post_processing/navigation_path_post_processor.h>
 #include <beyond_the_stars/planning/search/hierarchy_corridor.h>
 #include <beyond_the_stars/planning/search/kinematic_motion.h>
@@ -8,6 +7,7 @@
 #include <beyond_the_stars/planning/search/navigation_query_filter.h> // IWYU pragma: keep
 #include <beyond_the_stars/planning/search/path_query.h>
 #include <beyond_the_stars/planning/search/search_cost.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
 #include <algorithm>
 #include <cmath>
