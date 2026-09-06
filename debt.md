@@ -135,6 +135,11 @@ et rétablit la capacité des handlers après échec de préparation/publication
 snapshots d'actions persistants ne sont pas encore admis dans le ledger global ; cette réduction
 du travail par frame ne ferme donc pas le budget mémoire transversal.
 
+Le lot `follower-suffix` supprime le tableau privé de distances du suiveur : deux scalaires
+compensés remplacent O(points) stockage, sans allocation à l'activation d'une source partagée.
+Cette allocation n'a donc plus à être admise dans le ledger. Le Path possédé par valeur, les
+copies du suivi historique `setTrajectory()` et les autres charges non couvertes restent distincts.
+
 Le lot `transition-revision` ajoute une provenance par enregistrement de link, distincte des
 providers. Les départs restants du MotionPlan sont contrôlés avant déplacement ; la préparation
 vérifie aussi les versions avant publication. Le contrôle utilise l'ordre d'exécution, pas la

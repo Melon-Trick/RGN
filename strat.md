@@ -1753,7 +1753,8 @@ build MSVC, bindings Java Linux/Windows et six scénarios d'intégration Minecra
 Memcheck ne détecte ni erreur ni octet restant sur `path-following`, `movement-controller` et
 `motion-route`. Le fixture Linux de 10 000 points mesure 800 000 octets dans le tableau source,
 dont l'adresse est désormais identique dans le plan et le contrôleur : cette copie de tableau est
-évitée. Le tableau privé de distances de 40 000 octets reste nécessaire au suivi discret ; ce relevé
+évitée. À cette étape, le tableau privé de distances occupait encore 40 000 octets ; le lot
+`follower-suffix` ci-dessous supprime ensuite ce tableau. Ce relevé
 ne constitue ni une mesure de RSS total ni une mesure de performance sur une vraie frame Minecraft.
 
 ### Frontière Planning / adaptateurs de navigation
@@ -2187,6 +2188,54 @@ Cent répétitions passent ; Memcheck avec injection active rapporte 116 allocat
 zéro octet restant et zéro erreur. Logs : `build/action-lifecycle-*`.
 Les rapports Minecraft disponibles les plus récents datent du 4 septembre avec ABI 1.15 : ils ne
 prouvent ni une régression actuelle ni la qualité du suivi avec la DLL ABI 1.26 reconstruite.
+
+### Longueur restante à stockage constant — `follower-suffix`
+
+Le curseur de `NavigationPathFollower` est monotone. Son tableau `distanceToEnd` dupliquait donc
+une donnée calculable par récurrence : `S(i+1) = S(i) - distance(p[i], p[i+1])`. Le suiveur conserve
+désormais la somme des arêtes non consommées, dans deux doubles, plutôt qu'un float par point.
+Préparation O(N), mémoire auxiliaire O(1), lecture de la distance restante O(1) ; consommer K points
+coûte O(K), soit O(N) pour une traversée complète. Le scan du look-ahead reste inchangé et n'est
+pas couvert par cette borne amortie : il peut toujours revisiter des points à chaque frame.
+
+Une soustraction naïve perd les petites distances après de grandes arêtes. L'addition et le retrait
+utilisent la [sommation compensée de Neumaier](https://doi.org/10.1002/zamm.19740540106), en double,
+sur les longueurs d'arête float existantes. L'erreur de cette mesure géométrique initiale n'est pas
+annulée. Les opérations sensibles ne doivent pas être réassociées par fast-math. L'arrivée sur le
+dernier point remet exactement le suffixe à zéro. Aucune constante de mouvement, sélection de
+waypoint, limite d'accélération ou règle d'action n'est modifiée.
+
+La régression compare le suffixe à une recomposition indépendante sur 10 000 points de longueurs
+variées, avec sauts de curseur. Elle couvre aussi deux arêtes de `1e16` suivies d'un mètre, points
+répétés, singleton, clear et refus transactionnel d'un remplacement dont la longueur déborde.
+Avant correction, le tableau accumulait assez d'erreur float pour échouer à la comparaison et
+acceptait une longueur infinie malgré des coordonnées finies. Les alias et curseurs indépendants,
+le freinage et les commandes des sources partagées/possédées gardent leurs tests.
+
+Le benchmark CMake `path-following` utilise une source immuable de 10 000 points, effectue 1 000
+activations puis 10 000 observations. Le contrat versionné exige zéro allocation et zéro octet
+alloué dans **les deux** phases, ainsi que le checksum indépendant des distances `49 995 000`.
+Les temps sont publiés sans seuil universel : ce scénario n'est ni une frame Minecraft réelle,
+ni une mesure du build de navmesh. L'instrumentation new/delete reste dans l'exécutable de mesure.
+La préparation du Path et de ses points est hors de ces phases ; elle n'est pas devenue gratuite.
+
+Mesure avant/après GCC Release, même fixture : une activation passait par une allocation de
+40 000 octets, contre zéro désormais. L'objet suiveur passe de 368 à 360 octets dans ce build x64.
+Quinze paires alternées sur CPU 0, chacune moyennant 1 000 activations, donnent des médianes de
+103,338 µs avant et 84,493 µs après (−18,2 %). Plages observées : 101,128–111,543 µs et
+82,503–88,372 µs. Ce gain concerne uniquement la préparation d'un suiveur sur ce fixture,
+pas la requête, la construction du navmesh ni le temps de démarrage Minecraft.
+Les structures C et les bindings Java restent inchangés ; les clients C++ doivent être recompilés.
+Les captures, MotionPlans, sources possédées et snapshots ont toujours leurs propres coûts : ce
+lot retire une charge variable, sans prétendre fermer le plafond mémoire global ni la qualité en jeu.
+
+Validation : 65/65 tests natifs avec Ground/avoidance et 55/55 sans, DLL MSVC, Java Linux/Windows,
+six intégrations natives Minecraft simulées, analyse Clang ciblée. Memcheck `path-following` :
+16 allocations/libérations, aucun octet restant et aucune erreur. Le benchmark et son contrat
+passent sur leurs cibles CMake GCC et MSVC ; le test numérique passe aussi sous MSVC, ainsi que
+100 répétitions Linux et les deux clients du SDK installé. Le benchmark instrumenté sous Memcheck
+avec `somalloc=nouserintercepts` garde ses compteurs nuls et rapporte quatre allocations/libérations
+globales, aucune fuite ni erreur. Preuves : `build/follower-suffix-*`.
 
 ## Corpus de référence
 

@@ -5,11 +5,24 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <memory>
 #include <utility>
-#include <vector>
 
 namespace beyond_the_stars {
+namespace {
+
+// Neumaier compensated summation, also used for negative consumed lengths. Keep the two
+// roundoff-sensitive subtractions ordered (no associative/fast-math reassociation).
+// https://doi.org/10.1002/zamm.19740540106
+void accumulateLength(double value, double& sum, double& correction) noexcept {
+    const double updated = sum + value;
+    correction +=
+        std::abs(sum) >= std::abs(value) ? (sum - updated) + value : (value - updated) + sum;
+    sum = updated;
+}
+
+} // namespace
 
 bool NavigationPathFollowerSettings::valid() const noexcept {
     return std::isfinite(waypointTolerance) && waypointTolerance >= 0.0F
@@ -47,12 +60,18 @@ bool NavigationPathFollower::preparePath(const Path& path) {
             || !std::isfinite(point.curvature) || point.curvature < 0.0F
             || !std::isfinite(point.recommendedSpeed) || point.recommendedSpeed < 0.0F)
             return false;
-    std::vector<float> distanceToEnd(path.points.size());
-    for (std::size_t index = path.points.size() - 1; index > 0; --index)
-        distanceToEnd[index - 1] =
-            distanceToEnd[index]
-            + distance(path.points[index - 1].position, path.points[index].position);
-    distanceToEnd_ = std::move(distanceToEnd);
+    double length{};
+    double correction{};
+    for (std::size_t index = 1; index < path.points.size(); ++index) {
+        const float edge = distance(path.points[index - 1].position, path.points[index].position);
+        if (!std::isfinite(edge))
+            return false;
+        accumulateLength(static_cast<double>(edge), length, correction);
+    }
+    if (length + correction > static_cast<double>(std::numeric_limits<float>::max()))
+        return false;
+    suffixDistance_ = length;
+    suffixCorrection_ = correction;
     cursor_ = 0;
     return true;
 }
@@ -60,14 +79,16 @@ bool NavigationPathFollower::preparePath(const Path& path) {
 void NavigationPathFollower::clear() noexcept {
     path_ = {};
     sharedPath_.reset();
-    distanceToEnd_ = std::vector<float>{};
+    suffixDistance_ = 0;
+    suffixCorrection_ = 0;
     cursor_ = 0;
 }
 
 float NavigationPathFollower::remainingDistance(Vec3 position) const noexcept {
     if (!hasPath() || cursor_ >= path().points.size())
         return 0.0F;
-    return distance(position, path().points[cursor_].position) + distanceToEnd_[cursor_];
+    return distance(position, path().points[cursor_].position)
+           + static_cast<float>(std::max(0.0, suffixDistance_ + suffixCorrection_));
 }
 
 NavigationDesiredMotion
@@ -89,7 +110,15 @@ NavigationPathFollower::follow(Vec3 position, Vec3 currentVelocity, float deltaT
         }
         if (!reached && !passed)
             break;
+        accumulateLength(
+            -static_cast<double>(distance(waypoint, path().points[cursor_ + 1].position)),
+            suffixDistance_,
+            suffixCorrection_);
         ++cursor_;
+        if (cursor_ + 1 == path().points.size()) {
+            suffixDistance_ = 0;
+            suffixCorrection_ = 0;
+        }
     }
 
     const Vec3 endpoint = path().points.back().position;

@@ -4,7 +4,6 @@
 
 #include <cstddef>
 #include <memory>
-#include <vector>
 
 namespace beyond_the_stars {
 
@@ -42,8 +41,9 @@ public:
 
     [[nodiscard]] bool setPath(Path path);
     /// Retains an immutable source without copying its arrays. The source must remain immutable
-    /// through every alias. Validation and remaining-distance preprocessing are O(point count),
-    /// with one private float per point; cursor/state never belongs to the shared source.
+    /// through every alias. Validation and length preparation are O(point count), with O(1)
+    /// private storage and no allocation; cursor/state never belongs to the shared source.
+    /// Non-finite segment lengths or a total not representable as float are rejected.
     /// Failure preserves the current source and cursor. clear() releases the shared owner.
     [[nodiscard]] bool setSharedPath(std::shared_ptr<const Path> path);
     void clear() noexcept;
@@ -69,7 +69,10 @@ private:
     NavigationPathFollowerSettings settings_;
     Path path_;
     std::shared_ptr<const Path> sharedPath_;
-    std::vector<float> distanceToEnd_;
+    // Monotonic cursor: retain the suffix sum, not one distance per waypoint. Compensation
+    // preserves short remaining edges when very large consumed lengths are subtracted.
+    double suffixDistance_{};
+    double suffixCorrection_{};
     std::size_t cursor_{};
 };
 

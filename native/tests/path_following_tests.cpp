@@ -1,5 +1,7 @@
 #include <beyond_the_stars/navigation/navigation.h>
 
+#include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <iostream>
 #include <limits>
@@ -12,11 +14,65 @@ bool require(bool condition, const char* message) {
         std::cerr << message << '\n';
     return condition;
 }
+
+bool suffixDistances() {
+    using namespace beyond_the_stars;
+    bool ok = true;
+    Path route;
+    route.points.resize(10'000);
+    for (std::size_t index = 0; index < route.points.size(); ++index)
+        route.points[index].position = {
+            static_cast<float>(index) * 0.125F, static_cast<float>(index % 7) * 0.25F, 0};
+    NavigationPathFollower follower({0, 0, 1, 1, 1});
+    ok &= require(follower.setSharedPath(std::make_shared<const Path>(route)),
+                  "long mixed-length routes must prepare successfully");
+    for (std::size_t index = 0; index < route.points.size(); index += 31) {
+        const auto position = route.points[index].position;
+        static_cast<void>(follower.follow(position, {}, 0.1F));
+        double expected = distance(position, route.points[follower.cursor()].position);
+        for (std::size_t next = follower.cursor() + 1; next < route.points.size(); ++next)
+            expected += static_cast<double>(
+                distance(route.points[next - 1].position, route.points[next].position));
+        const auto actual = follower.remainingDistance(position);
+        ok &= require(std::abs(static_cast<double>(actual) - expected)
+                          <= std::max(0.001, expected * 0.00001),
+                      "incremental suffix length must agree with independent recomputation");
+    }
+
+    // Cancellation-sensitive sum: after two huge edges a plain double subtraction loses the
+    // one-unit tail. Repeated points must not disturb either the length or cursor progression.
+    Path scaled;
+    scaled.points = {
+        {{0, 0, 0}}, {{1.0e16F, 0, 0}}, {{0, 0, 0}}, {{0, 0, 0}}, {{0, 0.5F, 0}}, {{0, 1, 0}}};
+    ok &= require(follower.setPath(std::move(scaled)), "finite mixed-scale route must be accepted");
+    static_cast<void>(follower.follow({}, {}, 0.1F));
+    static_cast<void>(follower.follow({1.0e16F, 0, 0}, {}, 0.1F));
+    static_cast<void>(follower.follow({}, {}, 0.1F));
+    ok &= require(follower.remainingDistance({}) == 1.0F,
+                  "small unconsumed tail must survive cancellation of huge consumed edges");
+    const auto savedCursor = follower.cursor();
+    const auto savedRemaining = follower.remainingDistance({});
+    Path overflow;
+    overflow.points = {{{-std::numeric_limits<float>::max(), 0, 0}},
+                       {{std::numeric_limits<float>::max(), 0, 0}}};
+    ok &= require(!follower.setPath(std::move(overflow)) && follower.cursor() == savedCursor
+                      && follower.remainingDistance({}) == savedRemaining,
+                  "unrepresentable segment length must reject replacement transactionally");
+    follower.clear();
+    ok &= require(follower.remainingDistance({}) == 0, "clear must reset suffix state");
+    Path singleton;
+    singleton.points = {{{2, 3, 4}}};
+    ok &= require(follower.setPath(std::move(singleton))
+                      && follower.follow({2, 3, 4}, {}, 0.1F).reachedPathEnd,
+                  "one-point paths have a zero-length suffix");
+    return ok;
+}
 } // namespace
 
 int main() {
     using namespace beyond_the_stars;
     bool ok = true;
+    ok &= suffixDistances();
     Path path;
     path.points = {
         {{0.0F, 0.0F, 0.0F}}, {{2.0F, 0.0F, 0.0F}}, {{2.0F, 2.0F, 0.0F}}, {{4.0F, 2.0F, 0.0F}}};

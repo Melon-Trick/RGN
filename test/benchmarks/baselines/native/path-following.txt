@@ -1,0 +1,10 @@
+points==10000
+prepare_iterations==1000
+prepare_allocations==0
+prepare_bytes==0
+prepare_mean_us>=0
+follow_updates==10000
+follow_allocations==0
+follow_bytes==0
+follow_mean_us>=0
+remaining_checksum==49995000
