@@ -174,7 +174,6 @@ selectAttachedTraversalLinks(const TraversalLinkBuffer& candidates,
                              const btsGroundQueryNavMeshCreateParams& sourceParameters,
                              const GroundBuildSettings& settings) {
     TraversalLinkSelection selection;
-    selection.attached.reserve(settings.maximumGeneratedLinks);
     const std::size_t maximumRejectedDiagnostics = settings.maximumRejectedLinkDiagnostics;
     selection.rejected.reserve(std::min(candidates.size(), maximumRejectedDiagnostics));
     if (candidates.size() == 0)
@@ -331,6 +330,9 @@ selectAttachedTraversalLinks(const TraversalLinkBuffer& candidates,
         selected.resize(settings.maximumGeneratedLinks);
     std::ranges::sort(selected, {}, &ClusteredTraversalLink::candidateIndex);
 
+    // Selection already knows the exact cardinality: no speculative output buffer is needed
+    // during projection/clustering, including when every candidate is rejected.
+    selection.attached.reserve(selected.size());
     const float finalAttachmentRadius = std::max(sourceParameters.cs, 0.05F);
     for (const ClusteredTraversalLink& link : selected) {
         selection.attached.append(candidates, link.candidateIndex);

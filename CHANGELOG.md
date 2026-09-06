@@ -8,6 +8,9 @@ independently as documented in `docs/api_stability.md`.
 
 ### Changed
 
+- Ground traversal candidate arrays now grow with admitted candidates, capped by the configured
+  reservoir limit. Attached-link output is allocated only after selection, at its exact size;
+  candidate generation, filtering and selection semantics are unchanged.
 - Ground LOD regions share one immutable source capture. Stream input budgets are checked
   during capture and before C ABI triangle conversion; rejected captures preserve live regions.
   These limits do not bound total Engine memory, build scratch, or host-owned input buffers.

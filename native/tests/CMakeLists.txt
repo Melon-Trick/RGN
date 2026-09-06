@@ -172,6 +172,8 @@ if(BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE)
 endif()
 
 if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
+    beyond_the_stars_native_test(beyond-the-stars.ground-traversal-memory ground_traversal_memory_tests.cpp)
+    target_include_directories(beyond-the-stars.ground-traversal-memory PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
     beyond_the_stars_native_test(beyond-the-stars.engine-ground-memory engine_ground_memory_tests.cpp)
     beyond_the_stars_native_test(beyond-the-stars.ground ground_tests.cpp)
     target_include_directories(beyond-the-stars.ground PRIVATE

@@ -1274,6 +1274,42 @@ Ces contrôles ne constituent pas un test de fluidité en jeu. Le pic Massif est
 la construction LOD avant/après ; son plus gros poste restant est la réserve anticipée des
 candidats de traversal, à traiter séparément sans modifier leur sélection.
 
+### Stockage des liens proportionnel au résultat — 6 septembre 2026
+
+**Décision : adopter pour la mémoire ; aucun gain CPU revendiqué.** Le profil Massif du lot
+précédent montrait une réserve de 65 536 candidats même sur un sol sans saut. Les six tableaux
+coordonnés (extrémités, rayon, flags, aire, direction, identifiant) consommaient 36 octets par
+slot : 2 359 296 octets réservés sans résultat utile. La génération augmente maintenant leur
+capacité géométriquement, uniquement lorsqu'un candidat entre dans le réservoir, sans demander
+plus que sa limite. Aucun rayon, test de collision, hash ou choix de remplacement ne change.
+Pour n candidats retenus : O(n) stockage, O(1) insertion amortie, O(log n) agrandissements ; zéro
+tableau de liens pour n=0. Les anciennes allocations peuvent coexister brièvement avec les
+nouvelles pendant un agrandissement : ce n'est pas un plafond global d'allocateur.
+
+La sélection connaît déjà sa taille finale après projection, regroupement et tri. Son buffer
+de sortie est donc réservé exactement à cette taille, après ces étapes, au lieu de réserver
+`maximumGeneratedLinks` dès l'entrée. Les diagnostics de rejet restent disponibles.
+
+Preuves sur le kernel de référence `22b60d2` et le patch de ce lot :
+
+- test mémoire ajouté puis exécuté avant correction : échec attendu sur les capacités ;
+- 25 cas (plat, marche, trou, escaliers, plafond bas × limites 0/1/3/17/65 536), comparaisons
+  avant/après identiques de l'empreinte de **tous** les tableaux de candidats ;
+- contrôle CI des capacités de chacun des six tableaux, répétabilité et sortie vide ;
+- 55/55 tests natifs, 54/54 scénarios Ground ; Memcheck du nouveau test sans erreur ni fuite ;
+- scène huit LOD, 2 048 triangles : pic heap Massif **4 565 556 → 2 206 260 octets (−51,68 %)**,
+  avec les mêmes 72 polygones cumulés. Ce résultat n'est ni du RSS ni un plafond général.
+
+Flamegraphs CPU, cinq répétitions chacun, dans `build/profiling/runs/` :
+`20260906T013433Z-22b60d22d896` avant et `20260906T013928Z-22b60d22d896` après (patch non
+committé lors de la mesure). Les sorties non temporelles sont identiques : 294 liens sur le
+slalom, 2 003 sur le stress, 94 sur les 250 000 triangles, chemin de 771 points et checksum
+9 030 000. Médianes de build sous profiler : slalom 25,52 → 24,94 ms, stress 53,65 → 54,34 ms,
+250k 128,46 → 130,11 ms. Les plages se recouvrent ; cette série ne prouve pas une accélération.
+La cible <20 ms reste non atteinte. Logs complémentaires : `build/traversal-memory-*`.
+Le build MSVC, les bindings Java 25 Windows et les deux tests d'intégration Minecraft passent
+également sur la DLL reconstruite. Aucun contrat ABI ou algorithme côté Java n'a été ajouté.
+
 ### Séquence produit
 
 1. Corriger le raccordement Ground streamé encore divergent du build monolithique.

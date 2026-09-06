@@ -352,7 +352,6 @@ TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heig
     if (maximumCandidates == 0 || settings.maximumJumpDistance < config.cs)
         return links;
 
-    links.reserve(maximumCandidates);
     std::uint64_t observedCandidates{};
     const float attachmentRadius =
         std::max(config.cs,
@@ -384,6 +383,13 @@ TraversalLinkBuffer generateTraversalLinks(const btsGroundBuildHeightfield& heig
         if (slot >= maximumCandidates)
             return;
         if (slot == links.size()) {
+            // Grow only for admitted candidates, doubling up to the reservoir limit. An empty
+            // result owns no link arrays; amortized O(1) insertion preserves every candidate,
+            // hash and replacement slot while avoiding O(limit) storage on sparse tiles.
+            if (links.size() == links.radii.capacity()) {
+                const auto size = links.size();
+                links.reserve(size == 0 ? 1 : size + std::min(size, maximumCandidates - size));
+            }
             links.vertices.resize(links.vertices.size() + 6U);
             links.radii.push_back(attachmentRadius);
             links.flags.push_back(1);
