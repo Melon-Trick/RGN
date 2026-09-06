@@ -4,6 +4,7 @@
 #include <beyond_the_stars/planning/multi_domain/multi_domain_graph.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_route_search.h>
+#include <beyond_the_stars/planning/multi_domain/provider_query_read_set.h>
 
 #include <algorithm>
 #include <chrono>
@@ -134,6 +135,7 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
     }
 
     std::size_t expansions{};
+    ProviderQueryReadSet readSet;
     float bestGoalCost = std::numeric_limits<float>::infinity();
     std::size_t bestGoalNode = invalidIndex;
     std::optional<Path> bestGoalPath;
@@ -194,8 +196,8 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
             continue;
 
         if (currentProvider->bounds().contains(goal)) {
-            PathEstimate finalPath =
-                currentProvider->estimatePath(currentNode.position, goal, queryOptions);
+            PathEstimate finalPath = readSet.estimate(
+                currentNode.provider, currentProvider, currentNode.position, goal, queryOptions);
             if (finalPath.status == PathStatus::cancelled
                 || finalPath.status == PathStatus::timedOut)
                 return interruptionResult(finalPath.status, expansions);
@@ -220,8 +222,11 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
                 return interruptionResult(*status, expansions);
 
             const OrientedTransition& orientation = graph.orientations()[orientationIndex];
-            PathEstimate segment = currentProvider->estimatePath(
-                currentNode.position, orientation.entry, queryOptions);
+            PathEstimate segment = readSet.estimate(currentNode.provider,
+                                                    currentProvider,
+                                                    currentNode.position,
+                                                    orientation.entry,
+                                                    queryOptions);
             if (segment.status == PathStatus::cancelled || segment.status == PathStatus::timedOut)
                 return interruptionResult(segment.status, expansions);
             // A partial provider path ends at a local frontier, not at orientation.entry. Treating
@@ -278,8 +283,8 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
             static_cast<void>(remaining);
             const auto provider = graph.provider(nodes[node].provider);
             const Vec3 localGoal = provider->bounds().closestPoint(goal);
-            PathEstimate frontier =
-                provider->estimatePath(nodes[node].position, localGoal, queryOptions);
+            PathEstimate frontier = readSet.estimate(
+                nodes[node].provider, provider, nodes[node].position, localGoal, queryOptions);
             if (frontier.status == PathStatus::cancelled || frontier.status == PathStatus::timedOut)
                 return interruptionResult(frontier.status, expansions);
             if (!usable(frontier))
@@ -320,8 +325,11 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
     if (bestGoalPath) {
         route.goalPath = std::move(*bestGoalPath);
     } else {
-        PathResult materializedGoal =
-            goalProvider->findPath(nodes[bestGoalNode].position, route.goalRequest, queryOptions);
+        PathResult materializedGoal = readSet.find(route.goalProvider,
+                                                   goalProvider,
+                                                   nodes[bestGoalNode].position,
+                                                   route.goalRequest,
+                                                   queryOptions);
         const bool validMaterialization = routeStatus == PathStatus::success
                                               ? reachesRequestedEndpoint(materializedGoal)
                                               : usable(materializedGoal);
@@ -347,8 +355,11 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
         if (!cachedPath) {
             const OrientedTransition& orientation = graph.orientations()[nodes[node].orientation];
             const auto sourceProvider = graph.provider(nodes[parent].provider);
-            PathResult materializedSegment =
-                sourceProvider->findPath(nodes[parent].position, orientation.entry, queryOptions);
+            PathResult materializedSegment = readSet.find(nodes[parent].provider,
+                                                          sourceProvider,
+                                                          nodes[parent].position,
+                                                          orientation.entry,
+                                                          queryOptions);
             if (!reachesRequestedEndpoint(materializedSegment))
                 return {materializedSegment.status,
                         materializedSegment.message.empty()
@@ -362,7 +373,7 @@ DomainRouteSearchResult MultiDomainRouteSearch::find(const MultiDomainGraph& gra
         route.steps.push_back(
             {nodes[node].orientation, std::move(*cachedPath), orientation.entry, orientation.exit});
     }
-    return {routeStatus, std::move(routeMessage), std::move(route), expansions};
+    return {routeStatus, std::move(routeMessage), std::move(route), expansions, std::move(readSet)};
 }
 
 } // namespace beyond_the_stars::multi_domain_detail

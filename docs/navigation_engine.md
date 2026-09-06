@@ -73,7 +73,20 @@ retention locks to avoid lock inversion with publication/reclamation. A query cr
 change cannot repopulate the newer cache. Cache eviction is provider-wide because an edit can open
 a better route away from the previous corridor. Existing MotionPlans retain their original
 snapshots: cache coherence alone does not certify their continued validity after a publication.
-The C++ provider vtable changes and consumers must rebuild; C/Java layouts remain ABI 1.26.
+Planning records provider identity/revision while estimating and materializing routes, including
+portal adjustment. DomainSegment carries weak provenance, preserved through action splitting;
+this does not keep a replaced provider's entire dataset alive. The service rejects mixed revisions
+or publications during plan fitting. Before walking it checks only remaining provider ranges;
+replacement with an equal revision but different identity is also stale. Engine reports
+`awaitingPath` and recalculates from the next observed position, without Java/Minecraft decisions.
+
+An already engaged physical action is not restarted because of publication or a dirty notification.
+Its original landing support is checked before stale-plan recovery. Changes restricted to consumed
+provider ranges do not invalidate the remaining route. Cancellation clears pending recovery.
+This is conservative stop/replan, not local recertification or a seamless trajectory splice. The
+automatic recalculation currently runs synchronously in update; scheduling it remains tracked debt.
+The C++ provider vtable and DomainSegment change and consumers must rebuild; C/Java layouts remain
+ABI 1.26 and already expose stale status and awaiting-path frames.
 
 ## Common workflow
 

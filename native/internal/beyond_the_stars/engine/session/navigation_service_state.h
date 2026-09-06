@@ -103,6 +103,29 @@ struct NavigationService::Implementation {
         return true;
     }
 
+    // Only not-yet-consumed provider ranges matter. An action already handed to the host keeps
+    // its request/execution identity; this guard runs before walking or after action completion.
+    [[nodiscard]] bool routeCurrent(const MultiDomainPathResult& route,
+                                    std::size_t firstPoint = 0,
+                                    NavProviderId firstProvider = 0) const {
+        for (const auto& segment : route.segments) {
+            if (segment.lastPathPoint < firstPoint
+                || (firstProvider != 0 && segment.lastPathPoint == firstPoint
+                    && segment.provider != firstProvider))
+                continue;
+            const auto source = segment.providerSnapshot.lock();
+            const auto current = planner.provider(segment.provider);
+            if (!source || source != current || current->revision() != segment.providerRevision)
+                return false;
+        }
+        return true;
+    }
+
+    [[nodiscard]] bool remainingRouteCurrent(const Agent& agent, std::size_t index) const {
+        const auto range = agent.plan ? agent.plan->segmentRange(index) : std::nullopt;
+        return range && routeCurrent(agent.route, range->firstPathPoint, range->provider);
+    }
+
     void fail(Agent& agent, PathStatus pathStatus, std::string message) {
         stopAction(agent);
         agent.controller.clear();

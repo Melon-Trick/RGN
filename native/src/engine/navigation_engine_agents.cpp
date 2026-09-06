@@ -304,6 +304,8 @@ bool NavigationEngine::cancel(NavigationEngineAgentHandle agent) {
             return request->cancel();
     }
     std::scoped_lock operationLock(implementation_->operationMutex);
+    if (binding->runtime)
+        binding->runtime->pendingRepath = false;
     return implementation_->service.cancel(binding->serviceAgent);
 }
 
@@ -312,6 +314,10 @@ void NavigationEngine::cancelAll() {
         implementation_->scheduler.cancelAll();
         std::scoped_lock operationLock(implementation_->operationMutex);
         implementation_->service.cancelAll();
+        for (const auto handle : implementation_->liveAgents)
+            if (const auto binding = implementation_->agents.resolve(handle);
+                binding && binding->runtime)
+                binding->runtime->pendingRepath = false;
     }
 }
 
@@ -338,7 +344,9 @@ NavigationEngineFrame NavigationEngine::update(NavigationEngineAgentHandle agent
         }
     }
     if (binding->runtime && binding->runtime->pendingRepath
-        && binding->runtime->destinations.current()) {
+        && binding->runtime->destinations.current()
+        && implementation_->service.status(binding->serviceAgent).state
+               != NavigationServiceState::executingTransition) {
         NavigationServiceRequestSettings requestSettings{
             binding->runtime->requestSettings.pathfinding,
             binding->runtime->requestSettings.routing};
@@ -352,6 +360,14 @@ NavigationEngineFrame NavigationEngine::update(NavigationEngineAgentHandle agent
     }
     NavigationServiceOutput output =
         implementation_->service.update(binding->serviceAgent, state, deltaTime);
+    if (output.state == NavigationServiceState::failed
+        && output.pathStatus == PathStatus::staleVolume && binding->runtime
+        && binding->runtime->destinations.current()) {
+        binding->runtime->pendingRepath = true;
+        auto frame = facadeFrame(agent, std::move(output));
+        frame.state = NavigationEngineAgentState::awaitingPath;
+        return frame;
+    }
     if (output.state == NavigationServiceState::succeeded && binding->runtime
         && binding->runtime->destinations.advance()) {
         const Vec3 next = *binding->runtime->destinations.current();
@@ -384,7 +400,12 @@ NavigationEngineFrame NavigationEngine::status(NavigationEngineAgentHandle agent
         frame.message = "navigation request queued or planning";
         return frame;
     }
-    return facadeFrame(agent, implementation_->service.status(binding->serviceAgent));
+    auto frame = facadeFrame(agent, implementation_->service.status(binding->serviceAgent));
+    if (binding->runtime && binding->runtime->pendingRepath
+        && frame.state == NavigationEngineAgentState::failed
+        && frame.pathStatus == PathStatus::staleVolume)
+        frame.state = NavigationEngineAgentState::awaitingPath;
+    return frame;
 }
 
 std::optional<NavigationRouteView>

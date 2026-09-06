@@ -90,6 +90,11 @@ NavigationService::navigate(NavigationAgentHandle agent,
             *selected, PathStatus::budgetExceeded, "MotionPlan retained-payload budget exceeded");
         return request;
     }
+    if (route && !implementation_->routeCurrent(route)) {
+        implementation_->fail(
+            *selected, PathStatus::staleVolume, "provider changed while preparing the motion plan");
+        return request;
+    }
     selected->route = std::move(route);
     selected->plan = std::move(prepared);
     selected->pathStatus = selected->route.query.status;

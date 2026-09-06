@@ -360,6 +360,12 @@ MultiDomainPathResult MultiDomainPlanner::findPath(Vec3 start,
     auto search = multi_domain_detail::MultiDomainRouteSearch::find(
         *graph, start, goal, queryOptions, settings);
     multi_domain_detail::refinePortalRoute(*graph, queryOptions, search);
+    if (!search.readSet.current()) {
+        MultiDomainPathResult result;
+        result.query = {PathStatus::staleVolume, {}, "provider changed during route preparation"};
+        result.highLevelExpansions = search.expansions;
+        return result;
+    }
     return multi_domain_detail::MultiDomainPathAssembler::assemble(*graph, std::move(search));
 }
 

@@ -272,12 +272,24 @@ NavigationServiceOutput NavigationService::update(NavigationAgentHandle agent,
             implementation_->fail(*selected,
                                   PathStatus::noPath,
                                   "action succeeded outside the destination certified support");
+        } else if (!implementation_->remainingRouteCurrent(*selected, selected->segmentIndex)) {
+            // Validate the acknowledged landing against the original contract first. A newer
+            // mesh must not turn a wrong-floor acknowledgement into an automatic recovery.
+            implementation_->fail(*selected,
+                                  PathStatus::staleVolume,
+                                  "destination provider changed during action execution");
         }
         return implementation_->output(agent, selected);
     }
 
     if (selected->state != NavigationServiceState::followingPath)
         return implementation_->output(agent, selected);
+
+    if (!implementation_->remainingRouteCurrent(*selected, selected->segmentIndex)) {
+        implementation_->fail(
+            *selected, PathStatus::staleVolume, "active motion plan provider publication changed");
+        return implementation_->output(agent, selected);
+    }
 
     MovementCommand movement = selected->controller.update(state, deltaTime);
     if (!movement.valid) {

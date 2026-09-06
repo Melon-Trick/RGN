@@ -467,6 +467,14 @@ bool checksExternalEngine() {
     state.position = {1, 1, 0};
     if (!engine.navigate(*agent, state.position, {15, 1, 0}))
         return false;
+    const auto plan = engine.motionPlan(*agent);
+    if (!plan)
+        return false;
+    for (std::size_t index = 0; index < plan->segmentCount(); ++index) {
+        const auto range = plan->segmentRange(index);
+        if (!range || range->providerSnapshot.expired())
+            return false; // Splitting provider-local links must preserve query provenance.
+    }
     for (int iteration = 0; iteration < 100; ++iteration) {
         const auto output = engine.update(*agent, state, 0.1F);
         if (const auto pending = engine.pendingAction(*agent)) {

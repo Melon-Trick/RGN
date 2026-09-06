@@ -6,10 +6,13 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <vector>
 
 namespace beyond_the_stars {
+
+class INavigationProvider;
 
 /// Stable registered-provider identity, transported without depending on its registry.
 using NavProviderId = std::uint64_t;
@@ -39,10 +42,18 @@ struct NavigationTransitionConstraint {
 
 /// Inclusive path-point range owned by one provider and domain.
 struct DomainSegment {
+    DomainSegment() = default;
+    DomainSegment(NavProviderId source, NavDomain sourceDomain, std::size_t first, std::size_t last)
+        : provider(source), domain(sourceDomain), firstPathPoint(first), lastPathPoint(last) {}
+
     NavProviderId provider{};
     NavDomain domain;
     std::size_t firstPathPoint{};
     std::size_t lastPathPoint{};
+    /// Query provenance, not a live-world validity certificate. Weak ownership never pins a
+    /// replaced provider's entire dataset merely to track an executing route.
+    std::uint64_t providerRevision{};
+    std::weak_ptr<const INavigationProvider> providerSnapshot;
 };
 
 /// A selected link inside one provider. Its reference belongs to source, never to the global

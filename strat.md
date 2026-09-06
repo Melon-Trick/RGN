@@ -1891,6 +1891,46 @@ Surface et le nouveau test après correction des includes explicites. Valgrind :
 zéro octet restant pour `ground-refinement-cache` (486 allocations/libérations) et les injections
 de publication (268 590 allocations/libérations, option préservant l'allocateur de test).
 
+### Provenance des routes et exécution après publication
+
+Une révision échantillonnée seulement après la recherche pourrait attribuer un ancien corridor à
+une nouvelle génération. `ProviderQueryReadSet` relève donc l'identité/révision au premier appel,
+la compare autour des estimations et matérialisations, puis valide l'ensemble avant assemblage.
+L'ajustement des portails partage ce même read-set. Il ne certifie pas l'optimalité face à des
+alternatives non interrogées. Coût attendu O(1) par lookup, O(U) métadonnées temporaires pour U
+providers interrogés. L'admission globale de ce scratch reste ouverte.
+
+Chaque `DomainSegment` transporte une identité faible et une révision. Le découpage en marche,
+links et transitions conserve ces champs ; les providers remplacés ne restent pas propriétaires
+de leurs meshes à cause de cette surveillance. Le service recontrôle après fitting et avant marche
+les S plages non consommées, en O(S), sans refaire une recherche quand rien n'a changé. Un autre
+objet portant le même numéro de révision ne satisfait pas le contrat. C'est une invalidation
+conservatrice par provider, pas une preuve que chaque courbe ancienne est devenue impraticable.
+
+Si le plan est périmé, l'Engine produit une frame `awaitingPath` sans mouvement, puis utilise la
+prochaine position observée pour son recalcul automatique. Ce recalcul utilise encore le chemin
+synchrone existant : sa migration vers l'ordonnanceur est nécessaire avant une revendication de
+latence frame bornée. Les bindings consomment les états existants, sans nouvel algorithme hôte.
+
+Une action externe engagée conserve request/execution jusqu'à son résultat. Au succès, le support
+d'atterrissage d'origine est vérifié AVANT le contrôle de publication : changer le mesh ne permet
+pas d'accepter un accusé de réussite au mauvais étage. L'Engine recalcule ensuite si les plages
+restantes ont changé ; un changement limité au provider quitté ne déclenche pas ce recalcul.
+Annuler la navigation supprime aussi la récupération différée.
+
+Régressions : publication pendant recherche, pendant suivi, remplacement avec révision identique,
+recalcul natif, annulation pendant attente, changement pendant action avec/sans notification,
+provider déjà consommé, mauvais étage malgré publication et provenance des links découpés.
+Les positions synthétiques pilotent le lifecycle, pas la physique réelle de Minecraft. Les edits
+de transitions sans nouvelle publication de provider restent hors de cette preuve.
+Validation : 61/61 tests GCC complets, 51/51 minimaux, trois tests MSVC ciblés ; suites Java
+Linux/Windows et six tests d'intégration native Minecraft réussis. Clang-tidy vérifié sur neuf
+unités modifiées, aucun diagnostic retenu par la configuration du dépôt (431 supprimés : 427 hors
+code utilisateur, quatre par filtres). Valgrind : zéro erreur et zéro octet restant sur
+`route-publication` (1 406 allocations/libérations) et `provider-link-motion` (4 024).
+Le test de durée de vie vérifie qu'une route conservée ne retient pas le provider supprimé.
+Logs de validation : `build/route-publication-*`. Aucun gain chronométré revendiqué par ce lot.
+
 ## Corpus de référence
 
 Ce corpus privilégie les documentations des produits et les publications originales. Une technique

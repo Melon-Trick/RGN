@@ -14,7 +14,7 @@
 namespace beyond_the_stars::motion_detail {
 
 std::optional<std::vector<ExecutionSpan>> providerExecutionSpans(const Path& path,
-                                                                 DomainSegment original) {
+                                                                 const DomainSegment& original) {
     if (path.empty() || !validPathDiscontinuities(path) || original.provider == 0
         || original.firstPathPoint > original.lastPathPoint
         || original.lastPathPoint - original.firstPathPoint != path.points.size() - 1)
@@ -25,6 +25,13 @@ std::optional<std::vector<ExecutionSpan>> providerExecutionSpans(const Path& pat
     if (original.domain != navigation_domains::ground || path.topology.empty()
         || !path.portalTraversals.empty())
         return std::nullopt;
+
+    const auto subrange = [&](std::size_t first, std::size_t last) {
+        auto range = original;
+        range.firstPathPoint = original.firstPathPoint + first;
+        range.lastPathPoint = original.firstPathPoint + last;
+        return range;
+    };
 
     // One streamed provider may return several immutable build snapshots. Their explicit path
     // intervals must cover the route and share exactly one waypoint at each seamless boundary.
@@ -74,10 +81,7 @@ std::optional<std::vector<ExecutionSpan>> providerExecutionSpans(const Path& pat
             // Ground already charged geometric link length in the source route.
             action.providerLink = NavigationProviderLink{
                 original.domain, link.source, link.reference, takeoff, landing};
-            spans.push_back({{original.provider,
-                              original.domain,
-                              original.firstPathPoint + firstPoint,
-                              original.firstPathPoint + link.entryPathPoint},
+            spans.push_back({subrange(firstPoint, link.entryPathPoint),
                              NavigationCorridorView{
                                  view.snapshot, view.firstCell + firstCell, cellIndex - firstCell},
                              std::move(action)});
@@ -93,10 +97,7 @@ std::optional<std::vector<ExecutionSpan>> providerExecutionSpans(const Path& pat
             boundary->toProvider = original.provider;
             boundary->pathPointIndex = original.firstPathPoint + topology.lastPathPoint;
         }
-        spans.push_back({{original.provider,
-                          original.domain,
-                          original.firstPathPoint + firstPoint,
-                          original.firstPathPoint + topology.lastPathPoint},
+        spans.push_back({subrange(firstPoint, topology.lastPathPoint),
                          NavigationCorridorView{
                              view.snapshot, view.firstCell + firstCell, cells.size() - firstCell},
                          std::move(boundary)});

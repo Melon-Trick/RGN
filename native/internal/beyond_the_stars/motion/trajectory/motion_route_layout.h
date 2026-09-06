@@ -20,6 +20,6 @@ struct ExecutionSpan {
 /// departures. References remain scoped to their source. O(cells + links + snapshots) work and
 /// O(links + snapshots) output storage; immutable geometry is shared, never flattened or copied.
 [[nodiscard]] std::optional<std::vector<ExecutionSpan>>
-providerExecutionSpans(const Path& localPath, DomainSegment original);
+providerExecutionSpans(const Path& localPath, const DomainSegment& original);
 
 } // namespace beyond_the_stars::motion_detail

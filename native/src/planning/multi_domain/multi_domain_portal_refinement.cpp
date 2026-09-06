@@ -191,7 +191,8 @@ void refineRun(const MultiDomainGraph& graph,
         const auto& orientation = graph.orientations()[steps[last ? end - 1 : index].orientation];
         const auto provider = graph.provider(last ? orientation.to : orientation.from);
         const Vec3 target = last ? goal : crossings[index - begin].first;
-        PathResult path = provider->findPath(current, target, options);
+        PathResult path = search.readSet.find(
+            last ? orientation.to : orientation.from, provider, current, target, options);
         if (path.status == PathStatus::cancelled || path.status == PathStatus::timedOut) {
             search.status = path.status;
             search.message = std::move(path.message);

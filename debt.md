@@ -71,9 +71,20 @@ reproduit l'ancien snapshot rendu après raffinement avant correction. Les requ�
 aussi testées : leur résultat peut finir, mais ne peut réensemencer le cache de la nouvelle révision.
 
 Restent : l'admission des métadonnées temporaires dans le budget global et la garantie générale
-de rollback des mutations isolées hors `GraphTransaction`. Cette invalidation concerne le cache
-des nouvelles requêtes, pas la revalidation/replanification des `MotionPlan` déjà en exécution
-lors d'un raffinement ; ces plans conservent leur snapshot et ce lifecycle reste à vérifier.
+de rollback des mutations isolées hors `GraphTransaction`.
+
+Le lot `route-publication` ajoute la provenance des providers consultés pendant estimation,
+matérialisation et ajustement des portails. Les segments conservent une identité faible et une
+révision ; le service contrôle les plages restantes avant de marcher et après préparation du plan.
+L'Engine expose l'attente et recalcule depuis la prochaine position observée. Une action déjà
+engagée garde son identité jusqu'à son résultat ; le support d'atterrissage original reste vérifié
+avant toute récupération. Les nouveaux ranges issus des links conservent la provenance.
+
+Limites non fermées : le recalcul automatique existant reste synchrone dans `update()` ; il doit
+rejoindre l'ordonnanceur sans bloquer les frames. Le contrôle est conservateur à l'échelle du
+provider, pas une recertification locale de la courbe. Les métadonnées temporaires du read-set
+ne sont pas encore admises dans le budget global. Les changements de transitions indépendants
+d'un changement de provider nécessitent encore leur propre contrôle avant engagement.
 
 ## SEM-001 — Sémantique de navigation fermée et imposée par le kernel
 

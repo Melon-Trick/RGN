@@ -50,6 +50,8 @@ MultiDomainPathResult MultiDomainPathAssembler::assemble(const MultiDomainGraph&
             {search.route.goalProvider, goalProvider->domain(), range.first, range.last});
     }
     result.query = {search.status, std::move(combined), std::move(search.message)};
+    for (auto& segment : result.segments)
+        search.readSet.stamp(segment);
     return result;
 }
 

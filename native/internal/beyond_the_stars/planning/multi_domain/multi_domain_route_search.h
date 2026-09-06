@@ -1,6 +1,7 @@
 #pragma once
 
 #include <beyond_the_stars/planning/multi_domain/multi_domain_graph.h>
+#include <beyond_the_stars/planning/multi_domain/provider_query_read_set.h>
 
 #include <cstddef>
 #include <string>
@@ -27,6 +28,7 @@ struct DomainRouteSearchResult {
     std::string message;
     DomainRoute route;
     std::size_t expansions{};
+    ProviderQueryReadSet readSet{};
 
     [[nodiscard]] explicit operator bool() const noexcept {
         return status == PathStatus::success || status == PathStatus::partial;

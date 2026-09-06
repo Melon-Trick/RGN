@@ -61,6 +61,7 @@ set_tests_properties(beyond-the-stars.corridor-view PROPERTIES ENVIRONMENT_MODIF
 beyond_the_stars_native_test(beyond-the-stars.navigation-engine navigation_engine_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.volume-motion volume_motion_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.managed-cache managed_cache_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.route-publication route_publication_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.path-composition path_composition_tests.cpp)
 target_include_directories(beyond-the-stars.path-composition PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 target_include_directories(beyond-the-stars.managed-cache PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
