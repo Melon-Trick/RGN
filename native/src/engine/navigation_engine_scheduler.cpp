@@ -35,6 +35,7 @@ bool AsyncRequestState::cancelled() const noexcept {
 }
 
 bool AsyncRequestState::cancel() noexcept {
+    std::scoped_lock lock(mutex_);
     cancellation_->store(true, std::memory_order_relaxed);
     auto current = state_.load(std::memory_order_acquire);
     while (current == NavigationEngineRequestState::queued
@@ -56,10 +57,12 @@ void AsyncRequestState::complete(NavigationStartResult result) {
     {
         std::scoped_lock lock(mutex_);
         result_ = std::move(result);
+        // The predicate must change under the wait mutex; an atomic alone can lose a wakeup
+        // between wait's predicate check and its registration with the condition variable.
+        state_.store(succeeded ? NavigationEngineRequestState::succeeded
+                               : NavigationEngineRequestState::failed,
+                     std::memory_order_release);
     }
-    state_.store(succeeded ? NavigationEngineRequestState::succeeded
-                           : NavigationEngineRequestState::failed,
-                 std::memory_order_release);
     condition_.notify_all();
 }
 
@@ -67,10 +70,10 @@ void AsyncRequestState::reject(NavigationStartResult result) {
     {
         std::scoped_lock lock(mutex_);
         result_ = std::move(result);
+        state_.store(cancelled() ? NavigationEngineRequestState::cancelled
+                                 : NavigationEngineRequestState::failed,
+                     std::memory_order_release);
     }
-    state_.store(cancelled() ? NavigationEngineRequestState::cancelled
-                             : NavigationEngineRequestState::failed,
-                 std::memory_order_release);
     condition_.notify_all();
 }
 

@@ -1908,9 +1908,8 @@ objet portant le même numéro de révision ne satisfait pas le contrat. C'est u
 conservatrice par provider, pas une preuve que chaque courbe ancienne est devenue impraticable.
 
 Si le plan est périmé, l'Engine produit une frame `awaitingPath` sans mouvement, puis utilise la
-prochaine position observée pour son recalcul automatique. Ce recalcul utilise encore le chemin
-synchrone existant : sa migration vers l'ordonnanceur est nécessaire avant une revendication de
-latence frame bornée. Les bindings consomment les états existants, sans nouvel algorithme hôte.
+prochaine position observée pour son recalcul automatique. Le lot `async-publication` ci-dessous
+le déplace dans l'ordonnanceur. Les bindings consomment les états existants, sans nouvel algorithme hôte.
 
 Une action externe engagée conserve request/execution jusqu'à son résultat. Au succès, le support
 d'atterrissage d'origine est vérifié AVANT le contrôle de publication : changer le mesh ne permet
@@ -1930,6 +1929,41 @@ code utilisateur, quatre par filtres). Valgrind : zéro erreur et zéro octet re
 `route-publication` (1 406 allocations/libérations) et `provider-link-motion` (4 024).
 Le test de durée de vie vérifie qu'une route conservée ne retient pas le provider supprimé.
 Logs de validation : `build/route-publication-*`. Aucun gain chronométré revendiqué par ce lot.
+
+### Préparation asynchrone sans verrou de frame sur les requêtes
+
+`ServicePlanning` définit trois phases privées communes aux requêtes synchrones et asynchrones :
+capture sous verrou du propriétaire, recherche/fitting sur données de requête possédées, publication
+sous verrou. La préparation ne garde aucun pointeur vers un agent vivant et ne consulte pas ses
+réglages pendant le calcul. Elle utilise le planner synchronisé et les providers query-safe existants.
+La publication revalide le handle générationnel, l'identité de requête et la provenance du corridor.
+
+Les requêtes publiques async, les récupérations après publication et les étapes multi-waypoints
+partagent `scheduleAgentRequest` et la file prioritaire bornée. Si la file est pleine, une récupération
+reste en attente sans retomber sur une recherche synchrone. Les frames d'attente n'émettent aucun
+mouvement. Une action engagée termine toujours son contrat avant cette récupération.
+
+Une ancienne préparation peut terminer après une annulation ou une nouvelle destination, mais ne
+peut plus installer de plan. Les tests suspendent réellement un appel provider et exigent que les
+updates/status et le remplacement restent disponibles avant sa libération ; le watchdog est une
+protection contre le deadlock, pas un benchmark de latence. Les suites de lifecycle existantes
+attendent désormais les états asynchrones sans transformer l'attente en déplacement simulé.
+Une file pleine et l'annulation d'un job encore en file sont également couvertes. Les changements
+d'état terminaux du scheduler utilisent le mutex de sa condition d'attente : le test du prédicat
+et l'endormissement ne peuvent plus manquer une publication concurrente de résultat.
+
+Validation : 62/62 tests GCC complets, 52/52 minimaux et cinq tests ciblés MSVC ; Java Linux/Windows
+et six intégrations natives Minecraft réussis. Les huit unités C++ modifiées passent Clang-tidy
+avec les règles du dépôt (384 diagnostics supprimés hors code utilisateur). Valgrind ne signale
+ni erreur ni octet restant dans `engine-async-publication` (764 allocations/libérations) et
+`route-publication` (1 621). Logs : `build/async-publication-*`. Ce contrôle mémoire n'est pas un
+détecteur de data races et ces tests synthétiques ne remplacent pas une session Minecraft réelle.
+Les deux suites `engine-async-publication` et `route-publication` passent également chacune
+100 exécutions consécutives (`async-publication-repeat.log`).
+
+Limites : les jobs gardent leur scratch jusqu'à la fin du calcul ; les providers doivent coopérer
+à l'annulation. Le budget global de ces temporaires et la latence des publications/rebuilds restent
+ouverts. Cette séparation ne promet pas que toutes les opérations Engine soient non bloquantes.
 
 ## Corpus de référence
 

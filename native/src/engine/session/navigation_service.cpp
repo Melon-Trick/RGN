@@ -199,8 +199,6 @@ bool NavigationService::cancel(NavigationAgentHandle agent) {
     std::scoped_lock lock(selected->requestMutex);
     if (selected->planningCancellation) {
         selected->planningCancellation->store(true, std::memory_order_relaxed);
-        selected->message = "navigation cancellation requested";
-        return true;
     }
     implementation_->stopAction(*selected);
     selected->controller.clear();

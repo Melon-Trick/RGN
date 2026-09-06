@@ -6,8 +6,8 @@
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/navigation/volume/volume_build_settings.h>
+#include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
@@ -131,7 +131,13 @@ bool driveToGoal(beyond_the_stars::NavigationEngine& engine,
                  beyond_the_stars::MovementState& state) {
     using namespace beyond_the_stars;
     for (std::size_t iteration = 0; iteration < 32; ++iteration) {
-        const NavigationEngineFrame frame = engine.update(agent, state, 0.1F);
+        NavigationEngineFrame frame = engine.update(agent, state, 0.1F);
+        const auto readyDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+        while (frame.state == NavigationEngineAgentState::awaitingPath
+               && std::chrono::steady_clock::now() < readyDeadline) {
+            std::this_thread::yield();
+            frame = engine.update(agent, state, 0.1F);
+        }
         if (frame.state == NavigationEngineAgentState::succeeded)
             return true;
         if (frame.state == NavigationEngineAgentState::failed
@@ -260,6 +266,11 @@ int main() {
         MovementState changedState;
         changedState.position = start;
         static_cast<void>(lifecycleEngine.update(*lifecycleAgent, changedState, 0.1F));
+        const auto replanDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+        while (lifecycleEngine.status(*lifecycleAgent).state
+                   == NavigationEngineAgentState::awaitingPath
+               && std::chrono::steady_clock::now() < replanDeadline)
+            std::this_thread::yield();
         ok &= require(
             observable->calls() > afterColdQuery
                 && lifecycleEngine.runtimeStats().automaticRepaths > 0,

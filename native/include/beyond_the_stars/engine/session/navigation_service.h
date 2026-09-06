@@ -19,6 +19,9 @@ namespace beyond_the_stars {
 class INavigationProvider;
 class Volume;
 class RetainedMemoryBudget;
+namespace engine_detail {
+struct ServicePlanning;
+}
 
 struct NavigationServiceAgentTag;
 /// Stable, stale-safe identity of an agent owned by NavigationService.
@@ -143,6 +146,7 @@ public:
     void clearDiagnostics() noexcept;
 
 private:
+    friend struct engine_detail::ServicePlanning;
     struct Implementation;
     std::unique_ptr<Implementation> implementation_;
 };

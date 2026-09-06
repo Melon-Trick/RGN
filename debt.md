@@ -80,8 +80,15 @@ L'Engine expose l'attente et recalcule depuis la prochaine position observée. U
 engagée garde son identité jusqu'à son résultat ; le support d'atterrissage original reste vérifié
 avant toute récupération. Les nouveaux ranges issus des links conservent la provenance.
 
-Limites non fermées : le recalcul automatique existant reste synchrone dans `update()` ; il doit
-rejoindre l'ordonnanceur sans bloquer les frames. Le contrôle est conservateur à l'échelle du
+Le lot `async-publication` sépare capture, préparation et publication de requête. La recherche et
+le fitting s'exécutent hors du verrou Engine ; les requêtes publiques, récupérations automatiques
+et destinations suivantes partagent l'ordonnanceur. La publication vérifie le handle générationnel
+et l'identité de la requête. Une annulation/remplacement ne peut être écrasée par un ancien worker.
+Les tests avec provider volontairement suspendu vérifient la disponibilité des updates et la
+supersession. Cela ne garantit pas une borne de frame pour toutes les autres mutations du monde :
+les reconstructions/publications et requêtes explicitement synchrones peuvent encore tenir le verrou.
+
+Limites non fermées : le contrôle est conservateur à l'échelle du
 provider, pas une recertification locale de la courbe. Les métadonnées temporaires du read-set
 ne sont pas encore admises dans le budget global. Les changements de transitions indépendants
 d'un changement de provider nécessitent encore leur propre contrôle avant engagement.

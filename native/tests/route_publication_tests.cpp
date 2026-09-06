@@ -14,10 +14,12 @@
 #include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
 #include <memory>
+#include <thread>
 #include <utility>
 
 namespace {
@@ -27,6 +29,19 @@ bool require(bool condition, const char* message) {
     if (!condition)
         std::cerr << message << '\n';
     return condition;
+}
+
+NavigationEngineFrame awaitRoute(NavigationEngine& engine,
+                                 NavigationEngineAgentHandle agent,
+                                 const MovementState& state) {
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    auto frame = engine.update(agent, state, 0.05F);
+    while (frame.state == NavigationEngineAgentState::awaitingPath
+           && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::yield();
+        frame = engine.update(agent, state, 0.05F);
+    }
+    return frame;
 }
 
 class PublishedProvider final : public INavigationProvider {
@@ -132,7 +147,7 @@ bool engineRecoveryAndCancellation() {
         require(frame.state == NavigationEngineAgentState::awaitingPath && !frame.movement.valid
                     && engine.status(*agent).state == NavigationEngineAgentState::awaitingPath,
                 "Engine must expose a recoverable stale route without moving on it");
-    frame = engine.update(*agent, state, 0.05F);
+    frame = awaitRoute(engine, *agent, state);
     ok &= require(frame.state == NavigationEngineAgentState::moving && frame.movement.valid
                       && engine.runtimeStats().automaticRepaths == 1,
                   "the native Engine must recalculate from the next observed position");
@@ -221,7 +236,7 @@ bool actionSurvivesPublication(bool destinationChanges,
                              && !landed.movement.valid,
                          "changed landing data must be replanned before walking resumes"))
                 return false;
-            const auto recovered = engine.update(*agent, state, 0.05F);
+            const auto recovered = awaitRoute(engine, *agent, state);
             return require(recovered.state == NavigationEngineAgentState::moving
                                && recovered.movement.valid && !engine.pendingAction(*agent),
                            "recovery must start at the observed landing, not replay the jump");

@@ -84,7 +84,14 @@ An already engaged physical action is not restarted because of publication or a 
 Its original landing support is checked before stale-plan recovery. Changes restricted to consumed
 provider ranges do not invalidate the remaining route. Cancellation clears pending recovery.
 This is conservative stop/replan, not local recertification or a seamless trajectory splice. The
-automatic recalculation currently runs synchronously in update; scheduling it remains tracked debt.
+automatic recalculation and subsequent waypoints use the same scheduler as explicit async requests.
+Request capture and result installation hold the Engine lock; route search and motion fitting do
+not. The private ServicePlanning contract is shared with synchronous navigate, not a second planner.
+Publication verifies the generational agent and current request identity. Cancellation, a newer
+destination or an expired agent cannot be overwritten by a late worker. A full queue leaves automatic
+recovery pending without falling back to synchronous search. Updates emit no movement while waiting.
+This removes query/fitting work from the update lock, not every possible source of frame blocking:
+explicit synchronous requests and world mutations still serialize with Engine operations.
 The C++ provider vtable and DomainSegment change and consumers must rebuild; C/Java layouts remain
 ABI 1.26 and already expose stale status and awaiting-path frames.
 

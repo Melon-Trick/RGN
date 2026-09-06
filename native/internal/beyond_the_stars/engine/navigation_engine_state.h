@@ -2,6 +2,7 @@
 
 #include <beyond_the_stars/engine/agents/destination_queue.h>
 #include <beyond_the_stars/engine/managed_navigation_provider.h>
+#include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/engine/navigation_engine_scheduler.h>
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/engine/registry/slot_registry.h>
@@ -100,6 +101,14 @@ struct NavigationEngineState {
     // Declared last so it is destroyed first and joins every job before Engine state disappears.
     NavigationEngineScheduler scheduler;
 };
+
+/// Caller holds operationMutex. The worker releases it for route search and motion fitting.
+[[nodiscard]] std::shared_ptr<AsyncRequestState>
+scheduleAgentRequest(NavigationEngineState& state,
+                     NavigationEngineAgentHandle agent,
+                     Vec3 start,
+                     Vec3 destination,
+                     const NavigationRequestSettings& settings);
 
 } // namespace beyond_the_stars::engine_detail
 
