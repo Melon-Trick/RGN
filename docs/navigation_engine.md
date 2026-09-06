@@ -95,6 +95,23 @@ explicit synchronous requests and world mutations still serialize with Engine op
 The C++ provider vtable and DomainSegment change and consumers must rebuild; C/Java layouts remain
 ABI 1.26 and already expose stale status and awaiting-path frames.
 
+## Optional kinematic transition authoring
+
+`engine/routing/navigation_kinematic_link_generator.h` owns the synchronous graph-publication
+helper. `navigation/providers/navigation_kinematic_link_builder.h` produces ballistic/guided
+candidate data from explicit volume snapshots without registering anything. Transition values
+and validation live in `planning/core/navigation_domain_transition.h`.
+
+The Engine helper publishes a generated batch through one graph transaction. An enclosing caller
+transaction still controls final commit/rollback. `NavigationKinematicLinkReport::diagnostics`
+contains generation counters; `links` contains assigned IDs and `status` reports rejected inputs
+or observed source changes. The previous generator header under `navigation/providers` is removed.
+Existing C/Java layouts do not change; this optional C++ helper has no direct C/Java endpoint.
+
+These are candidates, not whole-world trajectory certificates: the historical collision checks
+cover only segments within the endpoint volumes. Uncovered gaps and swept ballistic clearance
+remain tracked in KIN-001. Ordinary volumetric navigation needs no authored fly links.
+
 ## Common workflow
 
 ```cpp

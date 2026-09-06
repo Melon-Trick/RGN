@@ -1965,6 +1965,40 @@ Limites : les jobs gardent leur scratch jusqu'à la fin du calcul ; les provider
 à l'annulation. Le budget global de ces temporaires et la latence des publications/rebuilds restent
 ouverts. Cette séparation ne promet pas que toutes les opérations Engine soient non bloquantes.
 
+### Génération cinématique : données Navigation, publication Engine
+
+Le lot `kinematic-boundary` conserve les équations et l'ordre de génération, mais retire l'accès
+au graphe du backend. `NavigationKinematicLinkBuilder` reçoit une séquence de snapshots de volumes
+et retourne des `NavDomainTransition` sans ID assigné. Leur type et leur validateur appartiennent
+à `planning/core`, pas au moteur de recherche. Les diagnostics sont partagés entre le lot de
+candidats et le rapport de publication ; la limite de paires compte maintenant exactement les
+paires examinées, sans incrément supplémentaire lors du refus de budget.
+
+Le générateur haut niveau vit dans `engine/routing`. Il capture les snapshots, appelle le builder,
+recontrôle les sources observées puis publie une transaction unique. Un scope externe conserve
+le contrôle du commit final. Les paramètres et résultats géométriques restent inchangés ; les
+neuf valeurs historiques de la baseline numérique ne sont pas présentées comme centralisées.
+Les captures partagent l'état immuable de `Volume` ; elles ne copient pas les voxels. Les tableaux
+de sources et candidats ajoutent O(V + L) métadonnées pour V sources et L links ; leur admission
+dans le budget global reste ouverte. Aucun gain chronométré n'est revendiqué par cette migration.
+
+Le test du builder ne lie pas Engine/Runtime. CMake interdit aux backends Providers/Ground les
+includes du graphe `planning/multi_domain` ; seul le contrat de données reste consommable.
+Les régressions couvrent données guidées et balistiques, déterminisme, budgets, entrées invalides
+et rollback d'une publication contenue dans un scope abandonné.
+
+Validation : 63/63 tests GCC complets, 53/53 minimaux, trois tests ciblés MSVC ; les fixtures
+d'architecture acceptent les contrats et refusent le graphe dans Ground/Providers ainsi que
+l'ancien chemin du générateur. Les six unités modifiées, tests compris, passent
+Clang-tidy (285 diagnostics supprimés hors code utilisateur). Le SDK installé compile et exécute
+un consommateur des headers étroits. Java Linux/Windows et six tests d'intégration native Minecraft
+réussissent. Valgrind : zéro erreur et zéro octet restant pour `kinematic-link-builder`
+(86 allocations/libérations) et `spatial-runtime` (66 419). Logs : `build/kinematic-boundary-*`.
+
+Limite constatée : le contrôle balistique historique ne couvre pas l'espace entre les deux volumes.
+Il ne constitue donc pas une certification globale de collision. Cette dette KIN-001 est distincte
+de la séparation architecturale ; ce lot n'ajoute pas de fly links ni de logique côté Minecraft.
+
 ## Corpus de référence
 
 Ce corpus privilégie les documentations des produits et les publications originales. Une technique

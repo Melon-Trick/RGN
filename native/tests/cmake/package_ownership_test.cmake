@@ -26,7 +26,7 @@ foreach(case IN ITEMS allowed unknown unknown_package wrong_owner reverse quoted
         nested_allowed nested_reverse compatibility_bypass retired_runtime retired_events
         retired_registry retired_plugins retired_observability retired_pipeline_forward
         retired_multi_domain retired_provider_contract retired_transition_generator retired_ground_stream
-        ground_contract ground_planner)
+        ground_contract ground_planner providers_contract providers_planner retired_kinematic_generator)
     set(root "${TEST_ROOT}/${case}")
     file(MAKE_DIRECTORY "${root}/src/world/geometry"
         "${root}/include/beyond_the_stars/world/geometry"
@@ -37,8 +37,8 @@ foreach(case IN ITEMS allowed unknown unknown_package wrong_owner reverse quoted
     set(compiling_owner world)
     set(expected "")
     set(nested_setup "")
-    if(case STREQUAL "ground_contract" OR case STREQUAL "ground_planner")
-        set(compiling_owner ground)
+    if(case MATCHES "^(ground|providers)_(contract|planner)$")
+        set(compiling_owner "${CMAKE_MATCH_1}")
         set(nested_setup [=[
 add_library(ground INTERFACE)
 set_property(GLOBAL APPEND PROPERTY BTS_NATIVE_BOUNDARIES ground)
@@ -49,11 +49,12 @@ set_target_properties(ground PROPERTIES BTS_NATIVE_MODULE_BOUNDARY ground
     BTS_NATIVE_MODULE_OWNS world/geometry BTS_NATIVE_MODULE_DEPENDS planning
     BTS_NATIVE_MODULE_OPTIONAL_DEPENDS "" BTS_NATIVE_MODULE_ROOTS "")
 ]=])
-        if(case STREQUAL "ground_contract")
+        string(REPLACE "ground" "${compiling_owner}" nested_setup "${nested_setup}")
+        if(case MATCHES "_contract$")
             set(content "#include <beyond_the_stars/planning/core/value.h>\n")
         else()
             set(content "#include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>\n")
-            set(expected "Ground data backend must not mutate or search the multi-domain graph")
+            set(expected "Navigation data backends must not mutate or search the multi-domain graph")
         endif()
     elseif(case STREQUAL "nested_allowed" OR case STREQUAL "nested_reverse")
         file(MAKE_DIRECTORY "${root}/include/beyond_the_stars/engine/scheduling")
@@ -75,12 +76,14 @@ set_property(TARGET world PROPERTY BTS_NATIVE_MODULE_OWNS world/geometry engine/
         file(WRITE "${root}/include/beyond_the_stars/navigation/ground/ground_navigation_stream.h" "// Retired path.\n")
         set(expected "Retired Ground orchestration path")
     elseif(case STREQUAL "retired_multi_domain" OR case STREQUAL "retired_provider_contract"
-            OR case STREQUAL "retired_transition_generator")
+            OR case STREQUAL "retired_transition_generator" OR case STREQUAL "retired_kinematic_generator")
         file(MAKE_DIRECTORY "${root}/include/beyond_the_stars/navigation/providers")
         if(case STREQUAL "retired_multi_domain")
             set(retired_file multi_domain_planner.h)
         elseif(case STREQUAL "retired_provider_contract")
             set(retired_file i_navigation_provider.h)
+        elseif(case STREQUAL "retired_kinematic_generator")
+            set(retired_file navigation_kinematic_link_generator.h)
         else()
             set(retired_file navigation_transition_generator.h)
         endif()

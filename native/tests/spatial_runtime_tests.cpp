@@ -1,5 +1,5 @@
-#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
 #include <beyond_the_stars/navigation/navigation.h>
+#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
 
 #include <array>
 #include <cmath>
@@ -255,7 +255,8 @@ int main() {
     jumpSettings.maximumGap = 1.0F;
     const auto jumpReport =
         NavigationKinematicLinkGenerator::generateBallistic(jumpPlanner, jumpSettings);
-    ok &= require(jumpFrom && jumpTo && jumpReport.links.size() == 1
+    ok &= require(jumpFrom && jumpTo && jumpReport.status == PathStatus::success
+                      && jumpReport.links.size() == 1 && jumpReport.diagnostics.consideredPairs == 1
                       && jumpPlanner.transitions().front().constraint.motion
                              == NavigationTransitionMotion::ballistic
                       && jumpPlanner.transitions().front().constraint.duration > 0.0F,
@@ -273,6 +274,24 @@ int main() {
                              == NavigationTransitionMotion::guided
                       && jumpPlanner.transitions().back().constraint.guidePoints.size() == 3,
                   "guided links must retain their rail geometry and speed constraint");
+    const auto beforeInvalid = jumpPlanner.transitions().size();
+    auto invalidJumpSettings = jumpSettings;
+    invalidJumpSettings.maximumGap = -1;
+    const auto invalidJumpReport =
+        NavigationKinematicLinkGenerator::generateBallistic(jumpPlanner, invalidJumpSettings);
+    ok &= require(invalidJumpReport.status == PathStatus::invalidRequest
+                      && invalidJumpReport.links.empty()
+                      && jumpPlanner.transitions().size() == beforeInvalid,
+                  "invalid generation must not mutate the graph");
+    {
+        auto outer = jumpPlanner.beginGraphTransaction();
+        const auto nested =
+            NavigationKinematicLinkGenerator::generateBallistic(jumpPlanner, jumpSettings);
+        ok &= require(nested.status == PathStatus::success && nested.links.size() == 1,
+                      "Engine publication must join the caller's graph transaction");
+    }
+    ok &= require(jumpPlanner.transitions().size() == beforeInvalid,
+                  "abandoned outer publication must roll back generated links");
 
 #if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
     ContextSteeringSystem steering;

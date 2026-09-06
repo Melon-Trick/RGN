@@ -1,3 +1,4 @@
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -10,7 +11,6 @@
 #include <beyond_the_stars/planning/multi_domain/navigation_transition_generator.h>
 
 #include <algorithm>
-#include <cmath>
 #include <cstddef>
 #include <memory>
 #include <mutex>
@@ -30,14 +30,6 @@ bool hasActiveTransaction(const MultiDomainPlanner* planner) {
 }
 
 } // namespace
-
-bool NavDomainTransition::valid() const noexcept {
-    return fromProvider != 0 && toProvider != 0 && entry.finite() && exit.finite()
-           && std::isfinite(traversalCost) && traversalCost >= 0.0F && constraint.valid()
-           && (!portal
-               || (portal->valid() && !action.valid() && traversalCost == 0.0F
-                   && constraint.motion == NavigationTransitionMotion::unconstrained));
-}
 
 struct MultiDomainPlanner::Implementation {
     multi_domain_detail::MultiDomainStore store;

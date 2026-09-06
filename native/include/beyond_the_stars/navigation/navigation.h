@@ -34,6 +34,7 @@
 #include <beyond_the_stars/engine/registry/navigation_provider_registry.h>
 #include <beyond_the_stars/engine/registry/navigation_registry_handles.h>
 #include <beyond_the_stars/engine/routing/agent_route_planner.h>
+#include <beyond_the_stars/engine/routing/navigation_kinematic_link_generator.h>
 #include <beyond_the_stars/engine/scheduling/navigation_query_scheduler.h>
 #include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/engine/streaming/navigation_resolution_system.h>
@@ -61,7 +62,7 @@
 #include <beyond_the_stars/navigation/foundation/navigation_topology.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/providers/navigation_kinematic_link_generator.h>
+#include <beyond_the_stars/navigation/providers/navigation_kinematic_link_builder.h>
 #include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
 #include <beyond_the_stars/navigation/query/navigation_spatial_query.h>
 #include <beyond_the_stars/navigation/raycasting/navigation_multi_chunk_cone_caster.h>

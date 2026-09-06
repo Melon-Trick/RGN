@@ -1,15 +1,14 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/providers/navigation_kinematic_link_generator.h>
-#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
+#include <beyond_the_stars/navigation/providers/navigation_kinematic_link_builder.h>
 #include <beyond_the_stars/navigation/raycasting/navigation_raycaster.h>
 #include <beyond_the_stars/navigation/volume/volume.h>
-#include <beyond_the_stars/planning/core/i_navigation_provider.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
+#include <beyond_the_stars/planning/core/navigation_domain_route.h>
+#include <beyond_the_stars/planning/core/navigation_domain_transition.h>
 
 #include <cmath>
 #include <cstddef>
-#include <memory>
 #include <optional>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -56,32 +55,33 @@ bool NavigationKinematicLinkSettings::valid() const noexcept {
            && agentRadius >= 0.0F && gravity.finite() && jumpAction.valid();
 }
 
-NavigationKinematicLinkReport NavigationKinematicLinkGenerator::generateBallistic(
-    MultiDomainPlanner& planner, const NavigationKinematicLinkSettings& settings) {
-    NavigationKinematicLinkReport report;
+NavigationKinematicLinkCandidates NavigationKinematicLinkBuilder::generateBallistic(
+    std::span<const NavigationKinematicLinkSource> sources,
+    const NavigationKinematicLinkSettings& settings) {
+    NavigationKinematicLinkCandidates result;
+    auto& report = result.diagnostics;
     if (!settings.valid())
-        return report;
-    const auto ids = planner.providerIds();
-    for (std::size_t i = 0; i < ids.size(); ++i)
-        for (std::size_t j = i + 1; j < ids.size(); ++j) {
-            if (report.consideredPairs++ >= settings.maximumProviderPairs
-                || report.links.size() >= settings.maximumLinks) {
+        return result;
+    for (std::size_t i = 0; i < sources.size(); ++i)
+        for (std::size_t j = i + 1; j < sources.size(); ++j) {
+            if (report.consideredPairs >= settings.maximumProviderPairs
+                || result.links.size() >= settings.maximumLinks) {
                 report.budgetExhausted = true;
-                return report;
+                return result;
             }
-            const auto first =
-                std::dynamic_pointer_cast<const VolumeNavigationProvider>(planner.provider(ids[i]));
-            const auto second =
-                std::dynamic_pointer_cast<const VolumeNavigationProvider>(planner.provider(ids[j]));
-            if (!first || !second
-                || boundsGap(first->bounds(), second->bounds()) > settings.maximumGap) {
+            ++report.consideredPairs;
+            const auto& first = sources[i].volume;
+            const auto& second = sources[j].volume;
+            if (!first || !second || sources[i].provider == 0 || sources[j].provider == 0
+                || sources[i].provider == sources[j].provider
+                || boundsGap(first->volumeBounds(), second->volumeBounds()) > settings.maximumGap) {
                 ++report.rejectedGeometry;
                 continue;
             }
-            Vec3 entry = first->bounds().closestPoint(second->bounds().center());
-            Vec3 exit = second->bounds().closestPoint(entry);
-            entry += (first->bounds().center() - entry).normalized() * settings.endpointInset;
-            exit += (second->bounds().center() - exit).normalized() * settings.endpointInset;
+            Vec3 entry = first->volumeBounds().closestPoint(second->volumeBounds().center());
+            Vec3 exit = second->volumeBounds().closestPoint(entry);
+            entry += (first->volumeBounds().center() - entry).normalized() * settings.endpointInset;
+            exit += (second->volumeBounds().center() - exit).normalized() * settings.endpointInset;
             if (std::abs(exit.z - entry.z) > settings.maximumHeightDifference) {
                 ++report.rejectedGeometry;
                 continue;
@@ -101,8 +101,8 @@ NavigationKinematicLinkReport NavigationKinematicLinkGenerator::generateBallisti
                 if (speed < settings.minimumLaunchSpeed || speed > settings.maximumLaunchSpeed)
                     continue;
                 kinematic = true;
-                if (!collisionFree(*first->volume(),
-                                   *second->volume(),
+                if (!collisionFree(*first,
+                                   *second,
                                    entry,
                                    velocity,
                                    settings.gravity,
@@ -124,8 +124,8 @@ NavigationKinematicLinkReport NavigationKinematicLinkGenerator::generateBallisti
                 continue;
             }
             NavDomainTransition transition;
-            transition.fromProvider = ids[i];
-            transition.toProvider = ids[j];
+            transition.fromProvider = sources[i].provider;
+            transition.toProvider = sources[j].provider;
             transition.entry = entry;
             transition.exit = exit;
             transition.action = settings.jumpAction;
@@ -139,16 +139,13 @@ NavigationKinematicLinkReport NavigationKinematicLinkGenerator::generateBallisti
             transition.constraint.maximumSpeed = settings.maximumLaunchSpeed;
             transition.constraint.duration = selectedDuration;
             transition.constraint.gravity = settings.gravity;
-            const auto id = planner.addTransition(std::move(transition));
-            if (id)
-                report.links.push_back(*id);
+            result.links.push_back(std::move(transition));
         }
-    return report;
+    return result;
 }
 
-std::optional<NavTransitionId>
-NavigationKinematicLinkGenerator::addGuided(MultiDomainPlanner& planner,
-                                            NavProviderId from,
+std::optional<NavDomainTransition>
+NavigationKinematicLinkBuilder::buildGuided(NavProviderId from,
                                             NavProviderId to,
                                             std::vector<Vec3> guidePoints,
                                             float maximumSpeed,
@@ -174,6 +171,6 @@ NavigationKinematicLinkGenerator::addGuided(MultiDomainPlanner& planner,
         (transition.constraint.guidePoints.back()
          - transition.constraint.guidePoints[transition.constraint.guidePoints.size() - 2])
             .normalized();
-    return planner.addTransition(std::move(transition));
+    return transition.valid() ? std::make_optional(std::move(transition)) : std::nullopt;
 }
 } // namespace beyond_the_stars

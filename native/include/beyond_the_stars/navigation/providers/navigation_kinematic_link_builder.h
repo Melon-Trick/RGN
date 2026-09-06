@@ -1,0 +1,77 @@
+#pragma once
+
+#include <beyond_the_stars/navigation/foundation/navigation_action.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/planning/core/navigation_domain_route.h>
+#include <beyond_the_stars/planning/core/navigation_domain_transition.h>
+
+#include <cstddef>
+#include <memory>
+#include <optional>
+#include <span>
+#include <vector>
+
+namespace beyond_the_stars {
+
+class Volume;
+
+/// Caller-owned immutable volume snapshot and its graph identity; no graph access is required.
+struct NavigationKinematicLinkSource {
+    NavProviderId provider{};
+    std::shared_ptr<const Volume> volume;
+};
+
+/// Search limits and physical envelope for generated special-movement links.
+struct NavigationKinematicLinkSettings {
+    float maximumGap{4.0F};
+    float maximumHeightDifference{2.0F};
+    float endpointInset{0.1F};
+    float minimumLaunchSpeed{};
+    float maximumLaunchSpeed{12.0F};
+    float minimumFlightTime{0.1F};
+    float maximumFlightTime{2.5F};
+    std::size_t flightTimeSamples{32};
+    std::size_t arcSamples{32};
+    std::size_t maximumProviderPairs{4'096};
+    std::size_t maximumLinks{1'024};
+    float agentRadius{};
+    Vec3 gravity{0.0F, 0.0F, -9.80665F};
+    NavAction jumpAction{NavAction::fromName("beyond-the-stars.jump")};
+    bool bidirectional{};
+
+    [[nodiscard]] bool valid() const noexcept;
+};
+
+/// Shared work and rejection counters, independent of graph publication.
+struct NavigationKinematicLinkDiagnostics {
+    std::size_t consideredPairs{};
+    std::size_t rejectedGeometry{};
+    std::size_t rejectedKinematics{};
+    std::size_t rejectedCollision{};
+    bool budgetExhausted{};
+};
+
+struct NavigationKinematicLinkCandidates {
+    NavigationKinematicLinkDiagnostics diagnostics;
+    std::vector<NavDomainTransition> links;
+};
+
+/// Produces transition data only. Endpoint-volume collision checks are not certification of
+/// the uncovered gap between volumes; a host/world trajectory validator is still required there.
+class NavigationKinematicLinkBuilder final {
+public:
+    /// Deterministic candidate generation in source order, without provider graph mutation.
+    [[nodiscard]] static NavigationKinematicLinkCandidates
+    generateBallistic(std::span<const NavigationKinematicLinkSource> sources,
+                      const NavigationKinematicLinkSettings& settings = {});
+    [[nodiscard]] static std::optional<NavDomainTransition>
+    buildGuided(NavProviderId from,
+                NavProviderId to,
+                std::vector<Vec3> guidePoints,
+                float maximumSpeed,
+                NavAction action = NavAction::fromName("beyond-the-stars.guided"),
+                bool bidirectional = false,
+                float traversalCost = 0.0F);
+};
+
+} // namespace beyond_the_stars

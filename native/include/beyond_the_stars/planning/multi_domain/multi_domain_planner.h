@@ -1,12 +1,11 @@
 #pragma once
 
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
-#include <beyond_the_stars/navigation/topology/navigation_transition_portal.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
-#include <beyond_the_stars/planning/core/navigation_domain_route.h> // IWYU pragma: export
+#include <beyond_the_stars/planning/core/navigation_domain_route.h>      // IWYU pragma: export
+#include <beyond_the_stars/planning/core/navigation_domain_transition.h> // IWYU pragma: export
 
 #include <cstddef>
-#include <cstdint>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -15,27 +14,6 @@ namespace beyond_the_stars {
 
 struct NavigationTransitionGenerationReport;
 struct NavigationTransitionGenerationSettings;
-
-/// Directed connection between two independently queryable providers.
-struct NavDomainTransition {
-    NavTransitionId id{};
-    NavProviderId fromProvider{};
-    NavProviderId toProvider{};
-    Vec3 entry{};
-    Vec3 exit{};
-    NavAction action;
-    float traversalCost{};
-    bool bidirectional{};
-    bool enabled{true};
-    std::uint64_t userData{};
-    NavigationTransitionConstraint constraint{};
-
-    /// Optional continuous Ground aperture. Absent for point links and physical actions.
-    /// Derived by native streaming; entry/exit remain its feasible graph-search representatives.
-    std::optional<NavigationTransitionPortal> portal;
-
-    [[nodiscard]] bool valid() const noexcept;
-};
 
 /// Budgets and capability constraints for high-level provider search.
 struct MultiDomainSettings {

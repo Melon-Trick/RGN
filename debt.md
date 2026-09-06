@@ -22,9 +22,16 @@ Validation : 58 tests natifs complets, 50 sans Ground/avoidance, bindings Java L
 6 tests d'intégration Minecraft et test isolé des portails sous Valgrind sans erreur ni fuite.
 Cela ne ferme pas l'ensemble d'ARCH-001.
 
-Preuves des responsabilités encore à séparer :
+Le lot `kinematic-boundary` retire le dernier couplage explicite relevé ici entre générateur de
+links cinématiques et mutation du planner. Navigation produit des candidats sur snapshots de
+volumes ; Engine capture les sources et publie le lot dans une transaction. Le type de transition
+et sa validation sont dans `planning/core`, séparés du moteur de graphe. CMake interdit désormais
+les includes `planning/multi_domain` dans les backends Ground **et** Providers.
 
-- le générateur de links cinématiques de `navigation/providers` modifie directement ce planner.
+Cela ferme ce couplage, pas la migration physique complète : plusieurs packages possédés par
+World restent sous `navigation/` (`volume`, `raycasting`, `clearance`, `hierarchy`, `streaming`,
+`persistence`, `query`, `topology` dans `sources.cmake`). Leur classification CMake ne constitue
+pas à elle seule le déplacement physique demandé.
 
 La migration doit séparer les données et leur génération des opérations sur le graphe de recherche,
 puis déplacer les propriétaires réels avec leurs dépendances CMake. Un déplacement de fichiers
@@ -39,6 +46,23 @@ Cela ferme cette dépendance particulière, pas ARCH-001 dans son ensemble.
 Ce registre décrit des défauts constatés et leurs critères de résolution. Il complète
 [`strat.md`](strat.md), sans remplacer les contrats du code ni les tests. Ce n'est pas un audit
 exhaustif : l'absence d'une entrée ne prouve pas l'absence de dette.
+
+## KIN-001 — Les candidats balistiques inter-volumes ne certifient pas tout le trajet
+
+Statut : ouvert ; constat dans `navigation_kinematic_link_builder.cpp` lors de la séparation.
+Le contrôle historique teste un segment échantillonné seulement si ses deux extrémités sont dans
+un même volume. L'espace non couvert entre les volumes et certains segments traversant leurs
+bords ne sont donc pas validés. Les rails guidés portent des données physiques, pas une preuve
+de collision. Le solveur calcule des candidats, pas des sauts certifiés pour Minecraft.
+
+Le builder conserve ce comportement, documenté sans prétendre le corriger. Il faut une source
+de collision couvrant tout le trajet et un contrôle continu du gabarit, y compris la marge entre
+la parabole et ses cordes échantillonnées. Les checks de révision avant publication ne remplacent
+pas ce certificat et ne verrouillent pas les modifications futures d'occupation.
+Ce helper C++ n'est appelé actuellement que par les tests natifs ; Minecraft utilise une autre
+chaîne de génération Ground. Sa configuration comporte encore les neuf entrées historiques de
+la baseline numérique, déplacées sans en augmenter le nombre. Son exposition en C/Java n'est
+pas ajoutée par cette migration : elle reste à décider avec le contrat de validation complet.
 
 ## PUB-001 — Rollback de publication Ground et échec du raffinement
 
