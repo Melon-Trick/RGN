@@ -6,9 +6,9 @@
 #include <beyond_the_stars/navigation/ground/ground_navigation_stream_portals.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_stream_state.h>
 #include <beyond_the_stars/navigation/ground/ground_query_trace_scope.h>
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
-#include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/world/geometry/geometry_provider.h>
 
 #include <algorithm>

@@ -1,5 +1,5 @@
-#include <beyond_the_stars/navigation/engine/navigation_engine.h>
-#include <beyond_the_stars/navigation/engine/navigation_engine_settings.h>
+#include <beyond_the_stars/engine/navigation_engine.h>
+#include <beyond_the_stars/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_stream.h>
 #include <beyond_the_stars/world/geometry/geometry_provider.h>

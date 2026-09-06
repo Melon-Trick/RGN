@@ -1,8 +1,8 @@
 #pragma once
 
 #include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_query_observer.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/navigation_query_observer.h>
 
 #include <chrono>
 #include <cstddef>

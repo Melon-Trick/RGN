@@ -148,7 +148,7 @@ bts_add_native_module(bts_world PRODUCT
     DEPENDS foundation
     SOURCES ${BEYONDTHESTARS_NATIVE_WORLD_SOURCES})
 bts_add_native_module(bts_planning PRODUCT
-    OWNS navigation/pathfinding navigation/planning navigation/semantic navigation/tactical
+    OWNS planning
     DEPENDS foundation world
     SOURCES ${BEYONDTHESTARS_NATIVE_PLANNING_SOURCES})
 bts_add_native_module(bts_providers PRODUCT
@@ -207,7 +207,7 @@ bts_add_native_module(bts_ground_detail NUMERICAL_KERNEL PRODUCT
         "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/navigation/ground/query")
 
 bts_add_native_module(bts_engine PRODUCT
-    OWNS navigation/engine
+    OWNS engine
     DEPENDS foundation world planning providers observability runtime registry motion
     OPTIONAL_DEPENDS ground
     SOURCES ${BEYONDTHESTARS_NATIVE_ENGINE_SOURCES})

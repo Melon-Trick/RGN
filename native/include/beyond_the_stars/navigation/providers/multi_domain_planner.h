@@ -1,9 +1,9 @@
 #pragma once
 
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_domain_route.h> // IWYU pragma: export
 #include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
 #include <beyond_the_stars/navigation/providers/navigation_transition_portal.h>
+#include <beyond_the_stars/planning/core/navigation_domain_route.h> // IWYU pragma: export
 
 #include <cstddef>
 #include <cstdint>

@@ -1,0 +1,198 @@
+#pragma once
+
+#include <beyond_the_stars/engine/navigation_engine_runtime.h>
+#include <beyond_the_stars/engine/navigation_engine_settings.h>
+#include <beyond_the_stars/engine/navigation_engine_types.h>
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    #include <beyond_the_stars/navigation/ground/ground_navigation_stream.h>
+#endif
+#include <beyond_the_stars/motion/actions/navigation_action_system.h>
+#include <beyond_the_stars/navigation/observability/navigation_diagnostics.h>
+#include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
+#include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
+#include <beyond_the_stars/navigation/volume/volume_build_settings.h>
+
+#include <memory>
+#include <optional>
+#include <span>
+#include <vector>
+
+namespace beyond_the_stars {
+
+class GeometryProvider;
+class Volume;
+
+/// High-level composition root for the common build -> agent -> navigate -> update workflow.
+///
+/// NavigationEngine owns region and agent lifetimes, hides provider identifiers and supplies safe
+/// product defaults. It is the recommended application boundary. NavigationService and individual
+/// providers remain available as specialized APIs for integrations requiring complete policy
+/// control. Like NavigationService, mutate and update one engine from a single gameplay thread.
+///
+/// @par Strategy and lifecycle
+/// The Engine is the product composition root: it owns providers, agents, async jobs, cache
+/// invalidation and atomic route publication. Hosts provide geometry/physics and consume frames;
+/// they do not reinterpret path topology or implement generic smoothing/progress algorithms.
+///
+/// @par Resource and failure policy
+/// NavigationEngineSettings bounds queues, caches and diagnostics. Existing valid routes remain
+/// usable while replacement data is prepared; cancellation or build failure cannot expose a
+/// half-published region. Const provider queries may run on workers, while mutation/publication is
+/// serialized by the owning gameplay thread.
+class NavigationEngine final {
+public:
+    explicit NavigationEngine(NavigationEngineSettings settings = {});
+    ~NavigationEngine();
+    NavigationEngine(const NavigationEngine&) = delete;
+    NavigationEngine& operator=(const NavigationEngine&) = delete;
+    NavigationEngine(NavigationEngine&&) noexcept;
+    NavigationEngine& operator=(NavigationEngine&&) noexcept;
+
+    [[nodiscard]] bool valid() const noexcept;
+
+    /// Registers a custom backend. Ordinary integrations should use the build helpers below.
+    [[nodiscard]] NavigationRegionResult
+    registerProvider(std::shared_ptr<const INavigationProvider> provider);
+    [[nodiscard]] NavigationRegionResult
+    registerProvider(std::shared_ptr<const INavigationProvider> provider,
+                     const NavigationRegionPolicy& policy);
+    [[nodiscard]] NavigationRegionResult addVolume(std::shared_ptr<const Volume> volume);
+    /// Voxelizes geometry into an SVO-backed volume and registers it as one engine region.
+    [[nodiscard]] NavigationRegionResult buildVolume(const GeometryProvider& geometry,
+                                                     Aabb bounds,
+                                                     const VolumeBuildSettings& settings = {});
+    [[nodiscard]] NavigationRegionResult buildSurface(const GeometryProvider& geometry,
+                                                      const SurfaceBuildSettings& settings = {});
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    [[nodiscard]] NavigationRegionResult buildGround(const GeometryProvider& geometry,
+                                                     Aabb bounds,
+                                                     const NavigationGroundSettings& settings = {});
+    [[nodiscard]] NavigationRegionResult
+    buildGround(const GeometryProvider& geometry, Aabb bounds, const GroundBuildSettings& settings);
+    /// Creates a persistent native-owned tiled Ground world from one authoritative snapshot.
+    /// Captures at most maximumInputTriangles finite triangles, including those outside bounds.
+    /// Capture is O(T) time and O(min(T, limit)) elements; callback providers control iteration
+    /// duration. On overflow outputUpdate reports budgetExceeded and no region is published.
+    /// This per-capture limit excludes host buffers, build scratch and retained navmesh data.
+    [[nodiscard]] NavigationRegionResult
+    buildGroundStream(const GeometryProvider& geometry,
+                      Aabb bounds,
+                      const GroundBuildSettings& buildSettings = {},
+                      const GroundStreamingSettings& streamingSettings = {},
+                      GroundStreamingUpdate* outputUpdate = nullptr);
+    [[nodiscard]] NavigationRegionResult
+    buildGroundStream(const GeometryProvider& geometry,
+                      Aabb bounds,
+                      const GroundBuildSettings& buildSettings,
+                      const GroundStreamingSettings& streamingSettings,
+                      const NavigationRegionPolicy& policy,
+                      GroundStreamingUpdate* outputUpdate = nullptr);
+    /// Builds an overlapping spatial LOD stack as independently cached persistent regions.
+    /// All returned LODs retain one immutable geometry capture. Capture obeys the smallest input
+    /// triangle limit among the requested levels; no region is published if capture exceeds it.
+    [[nodiscard]] std::vector<NavigationRegionResult>
+    buildGroundLod(const GeometryProvider& geometry,
+                   Aabb bounds,
+                   std::span<const NavigationGroundLodLevel> levels);
+    /// Synchronizes geometry into a persistent Ground world without replacing its region handle.
+    /// A capture-budget rejection preserves the existing region and its source snapshot.
+    [[nodiscard]] GroundStreamingUpdate
+    synchronizeGroundStream(NavigationRegionHandle region,
+                            const GeometryProvider& geometry,
+                            Aabb bounds,
+                            const GroundBuildSettings& buildSettings = {},
+                            const GroundStreamingSettings& streamingSettings = {});
+    /// Rebuilds one logical Ground region and publishes it without invalidating its handle.
+    [[nodiscard]] NavigationRegionResult replaceGround(NavigationRegionHandle region,
+                                                       const GeometryProvider& geometry,
+                                                       Aabb bounds,
+                                                       const GroundBuildSettings& settings);
+    [[nodiscard]] std::optional<GroundDebugSnapshot>
+    captureGroundDebug(NavigationRegionHandle region) const;
+    [[nodiscard]] std::optional<GroundField> groundInfo(NavigationRegionHandle region) const;
+#endif
+    bool removeRegion(NavigationRegionHandle region);
+
+    [[nodiscard]] std::optional<NavTransitionId>
+    connectRegions(const NavigationConnection& connection);
+    bool registerTraversalAction(NavAction action, NavigationActionRegistration registration);
+    bool unregisterTraversalAction(NavAction action);
+    /// Overrides the action-wide registration for one registered inter-provider transition.
+    bool registerTransitionHandler(NavTransitionId transition,
+                                   NavigationActionRegistration registration);
+    bool unregisterTransitionHandler(NavTransitionId transition);
+    /// Supplies physical execution for automatically selected links within a provider domain.
+    bool registerProviderLinkHandler(NavDomain domain, NavigationActionRegistration registration);
+    bool unregisterProviderLinkHandler(NavDomain domain);
+
+    [[nodiscard]] std::optional<NavigationEngineAgentHandle>
+    createAgent(const NavigationAgentSettings& settings = {});
+    bool destroyAgent(NavigationEngineAgentHandle agent);
+
+    [[nodiscard]] NavigationStartResult
+    navigate(NavigationEngineAgentHandle agent, Vec3 currentPosition, Vec3 destination);
+    [[nodiscard]] NavigationStartResult navigate(NavigationEngineAgentHandle agent,
+                                                 Vec3 currentPosition,
+                                                 Vec3 destination,
+                                                 const NavigationRequestSettings& settings);
+    /// Queues planning on the Engine scheduler. Higher priority work runs first.
+    [[nodiscard]] NavigationEngineRequest
+    navigateAsync(NavigationEngineAgentHandle agent,
+                  Vec3 currentPosition,
+                  Vec3 destination,
+                  const NavigationRequestSettings& settings = {});
+    /// Starts an ordered route whose waypoints are planned lazily as the agent advances.
+    [[nodiscard]] NavigationStartResult
+    navigateThrough(NavigationEngineAgentHandle agent,
+                    Vec3 currentPosition,
+                    std::span<const Vec3> destinations,
+                    const NavigationRequestSettings& settings = {});
+    [[nodiscard]] NavigationEngineRequest
+    navigateThroughAsync(NavigationEngineAgentHandle agent,
+                         Vec3 currentPosition,
+                         std::span<const Vec3> destinations,
+                         const NavigationRequestSettings& settings = {});
+    bool appendDestination(NavigationEngineAgentHandle agent, Vec3 destination);
+    bool cancel(NavigationEngineAgentHandle agent);
+    void cancelAll();
+
+    [[nodiscard]] NavigationEngineFrame
+    update(NavigationEngineAgentHandle agent, const MovementState& state, float deltaTime);
+    [[nodiscard]] NavigationEngineFrame status(NavigationEngineAgentHandle agent) const;
+    /// Host-polled action. Polling does not advance timers or execute movement.
+    [[nodiscard]] std::optional<NavigationPendingAction>
+    pendingAction(NavigationEngineAgentHandle agent) const;
+    /// Queues success/failure; the next update validates the observed landing before resuming.
+    bool completeAction(NavigationEngineAgentHandle agent,
+                        NavigationActionExecutionId execution,
+                        NavigationMoveRequestId request,
+                        NavigationActionStatus outcome);
+    [[nodiscard]] std::optional<NavigationRouteView> route(NavigationEngineAgentHandle agent) const;
+    /// Complete provider route and departures. Copies retain immutable geometry after replanning.
+    [[nodiscard]] std::optional<MotionPlan> motionPlan(NavigationEngineAgentHandle agent) const;
+
+    /// Invalidates cached queries intersecting changed world geometry and schedules affected
+    /// active routes for automatic replanning from their next observed position.
+    void notifyNavigationChanged(Aabb changedBounds);
+    [[nodiscard]] NavigationEngineCacheStats cacheStats() const noexcept;
+    [[nodiscard]] NavigationEngineRuntimeStats runtimeStats() const noexcept;
+
+    /// Promotes a stationary obstacle into local Ground/Volume navigation and removes it when it
+    /// moves again. Ground streams rebuild only changed cached tiles.
+    [[nodiscard]] NavigationTemporaryObstacleState
+    observeTemporaryObstacle(const NavigationTemporaryObstacleObservation& observation);
+    bool removeTemporaryObstacle(NavigationTemporaryObstacleId obstacle);
+
+    [[nodiscard]] std::size_t regionCount() const noexcept;
+    [[nodiscard]] std::size_t agentCount() const noexcept;
+
+    [[nodiscard]] NavigationTransitionGenerationReport automaticTransitionReport() const;
+    [[nodiscard]] std::vector<NavigationLogRecord> diagnosticRecords() const;
+    void clearDiagnostics() noexcept;
+
+private:
+    struct Implementation;
+    std::unique_ptr<Implementation> implementation_;
+};
+
+} // namespace beyond_the_stars

@@ -36,6 +36,9 @@ function(bts_assert_declared_module_dependencies)
         file(GLOB_RECURSE package_files CONFIGURE_DEPENDS "${root}/*.h" "${root}/*.cpp")
         foreach(source IN LISTS package_files)
             file(RELATIVE_PATH relative "${root}" "${source}")
+            if(relative MATCHES "^navigation/(engine|pathfinding|planning|semantic|tactical)/")
+                message(FATAL_ERROR "Retired planning/engine path ${relative}; use its owning pipeline")
+            endif()
             # The movement pipeline has a physical owner, not compatibility headers in planning
             # or runtime. Check files so harmless empty directories left by Git moves are ignored.
             if(relative MATCHES "^navigation/(trajectory/|avoidance/|pathfinding/following/|runtime/(motion/|agent_profile[.]|movement_controller[.]|navigation_action_system[.]))")

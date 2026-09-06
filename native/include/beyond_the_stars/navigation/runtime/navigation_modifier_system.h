@@ -1,7 +1,7 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_path.h>
-#include <beyond_the_stars/navigation/pathfinding/search/navigation_query_filter.h>
+#include <beyond_the_stars/planning/core/navigation_path.h>
+#include <beyond_the_stars/planning/search/navigation_query_filter.h>
 
 #include <cstddef>
 #include <cstdint>

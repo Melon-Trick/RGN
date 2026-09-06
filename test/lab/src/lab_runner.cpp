@@ -4,13 +4,13 @@
 #include <beyond_the_stars/navigation/foundation/navigation_shape.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_planner.h>
-#include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
-#include <beyond_the_stars/navigation/pathfinding/dynamic/navigation_dynamic_replanner.h>
 #include <beyond_the_stars/navigation/runtime/navigation_dynamic_occlusion.h>
 #include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 #include <beyond_the_stars/navigation/volume/volume_builder.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/navigation_planner.h>
+#include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/planning/dynamic/navigation_dynamic_replanner.h>
 #include <beyond_the_stars/test_lab/lab_runner.h>
 #include <beyond_the_stars/test_lab/obstacle_motion.h>
 #include <beyond_the_stars/test_lab/physics_world.h>

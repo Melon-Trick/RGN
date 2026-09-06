@@ -1,7 +1,7 @@
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
 #include <beyond_the_stars/navigation/runtime/agent_route_planner.h>
 #include <beyond_the_stars/navigation/runtime/agent_routing/agent_route_policy_compiler.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <utility>
 

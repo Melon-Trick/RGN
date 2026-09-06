@@ -1,8 +1,8 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
-#include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
 #include <beyond_the_stars/navigation/providers/navigation_transition_generator.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/query_options.h>
 
 #include <algorithm>
 #include <cmath>

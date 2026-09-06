@@ -6,14 +6,14 @@
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/observability/navigation_diagnostics.h>
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_domain_route.h>
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
 #include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
 #include <beyond_the_stars/navigation/providers/navigation_transition_generator.h>
 #include <beyond_the_stars/navigation/runtime/agent_route_planner.h>
 #include <beyond_the_stars/navigation/runtime/navigation_service.h>
 #include <beyond_the_stars/navigation/volume/volume.h>
+#include <beyond_the_stars/planning/core/navigation_domain_route.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
 #include <atomic>

@@ -7,8 +7,8 @@
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory_tracker.h>
 #include <beyond_the_stars/motion/trajectory/trajectory_constraint.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
-#include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/query_options.h>
 
 #include <algorithm>
 #include <cmath>

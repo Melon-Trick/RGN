@@ -1,11 +1,11 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
-#include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/surface/surface_geometry.h>
 #include <beyond_the_stars/navigation/surface/surface_graph.h>
 #include <beyond_the_stars/navigation/surface/surface_graph_builder.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
 #include <beyond_the_stars/navigation/surface/surface_pathfinder.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/world/geometry/geometry_provider.h>
 
 #include <algorithm>

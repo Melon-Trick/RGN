@@ -2,8 +2,8 @@
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_corridor.h>
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/navigation_corridor.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     #include <beyond_the_stars/motion/actions/navigation_action_system.h>

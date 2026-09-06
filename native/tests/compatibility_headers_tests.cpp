@@ -1,8 +1,8 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/observability/navigation_query_observer.h> // NOLINT(misc-include-cleaner)
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_query_observer.h>
-#include <beyond_the_stars/navigation/planning/compiled_query_pipeline.h> // NOLINT(misc-include-cleaner)
 #include <beyond_the_stars/navigation/registry/compiled_query_pipeline.h>
+#include <beyond_the_stars/planning/core/navigation_query_observer.h>
+#include <beyond_the_stars/planning/queries/compiled_query_pipeline.h> // NOLINT(misc-include-cleaner)
 
 #include <type_traits>
 

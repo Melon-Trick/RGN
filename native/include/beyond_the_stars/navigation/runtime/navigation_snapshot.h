@@ -1,7 +1,7 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/raycasting/navigation_multi_chunk_raycaster.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <cstdint>
 #include <memory>

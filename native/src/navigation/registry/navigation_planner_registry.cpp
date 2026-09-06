@@ -1,12 +1,12 @@
 #include <beyond_the_stars/navigation/events/navigation_event_stream.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_planner.h>
-#include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/registry/navigation_planner_registry.h>
 #include <beyond_the_stars/navigation/registry/navigation_registry_handles.h>
 #include <beyond_the_stars/navigation/registry/registry_event_emitter.h>
 #include <beyond_the_stars/navigation/registry/slot_registry.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/navigation_planner.h>
+#include <beyond_the_stars/planning/core/query_options.h>
 
 #include <cstddef>
 #include <memory>

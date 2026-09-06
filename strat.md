@@ -1310,6 +1310,43 @@ La cible <20 ms reste non atteinte. Logs complémentaires : `build/traversal-mem
 Le build MSVC, les bindings Java 25 Windows et les deux tests d'intégration Minecraft passent
 également sur la DLL reconstruite. Aucun contrat ABI ou algorithme côté Java n'a été ajouté.
 
+### Migration physique Planning et Engine — 6 septembre 2026
+
+Les 81 fichiers des frontières existantes sont déplacés sans changer leurs algorithmes :
+
+- `planning/core`, `planning/search`, `planning/queries`, `planning/dynamic`,
+  `planning/post_processing`, `planning/semantic`, `planning/tactical` ;
+- `engine/` pour la façade, sa configuration, son état privé, les builds Ground et les providers
+  gérés. Le contrat compilé des requêtes rejoint `planning/queries`.
+
+Les targets `bts_planning` et `bts_engine` possèdent ces arborescences. Leurs dépendances compilées
+restent inchangées, sans nouvel accès ascendant. Le validateur refuse les anciens fichiers sous
+`navigation/{engine,pathfinding,planning,semantic,tactical}` ; aucun forwarding header n'est
+conservé. Tous les includes consommateurs, manifests, contrôles de documentation et références
+du registre de valeurs sont migrés. La dette sémantique SEM-001 reste ouverte : déplacer son enum
+ne le rend pas extensible.
+
+Le consommateur SDK installé utilise maintenant directement le header Engine et crée/détruit
+un agent, en plus de ses contrats World/Motion. Les fixtures négatives vérifient les anciens
+emplacements et interdisent une dépendance World → Planning/Engine. Les signatures, namespaces
+C++, layouts C et packages Java ne changent pas ; seuls les chemins d'include C++ changent.
+
+Cette étape ne termine pas toute la migration des responsabilités : `navigation/runtime`,
+les registres et l'observabilité doivent encore être distribués dans les pipelines propriétaires,
+et les dépendances actuelles providers → planning ne prouvent pas encore le flux cible strict.
+Les snapshots, régions et policies conservent leurs propriétaires runtime actuels ; aucun coût
+mémoire ou gain CPU n'est revendiqué pour ce déplacement physique.
+
+Validation : 55/55 tests natifs complets, 49/49 minimaux, consommateurs des SDK installés complet
+et minimal, build MSVC, Java 25 Linux/Windows et deux tests Minecraft sans skip. Le linter strict
+a analysé les 40 unités C++ déplacées : quatre implémentations de recherche incluent désormais
+leur déclaration commune, et six annotations de complétude d'interface restent attachées à leur
+include après tri. Aucun warning utilisateur ne reste dans ce lot. Le registre conserve ses
+109 entrées numériques, avec neuf chemins déplacés et aucun nouveau défaut accepté.
+Logs de preuve : `build/planning-engine-*`. La comparaison des fichiers déplacés avant/après,
+hors includes et espaces, a confirmé l'absence de changement algorithmique avant ces correctifs
+d'include. Cette validation ne clôture ni SEM-001 ni le budget mémoire global.
+
 ### Séquence produit
 
 1. Corriger le raccordement Ground streamé encore divergent du build monolithique.

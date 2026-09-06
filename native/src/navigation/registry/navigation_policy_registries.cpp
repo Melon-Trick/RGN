@@ -1,11 +1,11 @@
 #include <beyond_the_stars/navigation/events/navigation_event_stream.h>
-#include <beyond_the_stars/navigation/pathfinding/search/navigation_path_heuristic_calculator.h>
-#include <beyond_the_stars/navigation/pathfinding/search/navigation_path_traversal_cost_calculator.h>
-#include <beyond_the_stars/navigation/pathfinding/search/navigation_query_filter.h>
 #include <beyond_the_stars/navigation/registry/navigation_policy_registries.h>
 #include <beyond_the_stars/navigation/registry/navigation_registry_handles.h>
 #include <beyond_the_stars/navigation/registry/registry_event_emitter.h>
 #include <beyond_the_stars/navigation/registry/slot_registry.h>
+#include <beyond_the_stars/planning/search/navigation_path_heuristic_calculator.h>
+#include <beyond_the_stars/planning/search/navigation_path_traversal_cost_calculator.h>
+#include <beyond_the_stars/planning/search/navigation_query_filter.h>
 
 #include <cstddef>
 #include <memory>

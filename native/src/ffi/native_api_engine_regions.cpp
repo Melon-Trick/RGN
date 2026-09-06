@@ -1,7 +1,7 @@
+#include <beyond_the_stars/engine/navigation_engine_runtime.h>
+#include <beyond_the_stars/engine/navigation_engine_types.h>
 #include <beyond_the_stars/ffi/native_api_engine_shared.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
-#include <beyond_the_stars/navigation/engine/navigation_engine_runtime.h>
-#include <beyond_the_stars/navigation/engine/navigation_engine_types.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>

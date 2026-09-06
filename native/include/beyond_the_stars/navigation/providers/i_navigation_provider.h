@@ -1,7 +1,7 @@
 #pragma once
 
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <memory>
 

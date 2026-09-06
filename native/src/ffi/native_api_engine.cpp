@@ -1,9 +1,9 @@
+#include <beyond_the_stars/engine/navigation_engine_settings.h>
+#include <beyond_the_stars/engine/navigation_engine_types.h>
 #include <beyond_the_stars/ffi/native_api_engine_shared.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
-#include <beyond_the_stars/navigation/engine/navigation_engine_settings.h>
-#include <beyond_the_stars/navigation/engine/navigation_engine_types.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <cmath>
 #include <limits>

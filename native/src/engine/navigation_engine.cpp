@@ -1,0 +1,265 @@
+#include <beyond_the_stars/engine/managed_navigation_provider.h>
+#include <beyond_the_stars/engine/navigation_engine.h>
+#include <beyond_the_stars/engine/navigation_engine_runtime.h>
+#include <beyond_the_stars/engine/navigation_engine_settings.h>
+#include <beyond_the_stars/engine/navigation_engine_state.h>
+#include <beyond_the_stars/engine/navigation_engine_types.h>
+#include <beyond_the_stars/motion/actions/navigation_action_system.h>
+#include <beyond_the_stars/motion/agent/agent_profile.h>
+#include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/observability/navigation_diagnostics.h>
+#include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
+#include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
+#include <beyond_the_stars/navigation/providers/navigation_transition_generator.h>
+#include <beyond_the_stars/navigation/runtime/navigation_service.h>
+#include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
+#include <beyond_the_stars/navigation/volume/volume.h>
+#include <beyond_the_stars/navigation/volume/volume_build_settings.h>
+#include <beyond_the_stars/navigation/volume/volume_builder.h>
+
+#include <cmath>
+#include <cstddef>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace beyond_the_stars {
+
+using engine_detail::failedRegion;
+
+bool NavigationBody::valid() const noexcept {
+    return std::isfinite(radius) && radius >= 0.0F && std::isfinite(height) && height > 0.0F;
+}
+
+bool NavigationMotionLimits::valid() const noexcept {
+    return std::isfinite(maximumSpeed) && maximumSpeed > 0.0F && std::isfinite(maximumAcceleration)
+           && maximumAcceleration > 0.0F && std::isfinite(maximumDeceleration)
+           && maximumDeceleration > 0.0F && std::isfinite(maximumJerk) && maximumJerk > 0.0F
+           && std::isfinite(maximumTurnRateRadians) && maximumTurnRateRadians > 0.0F;
+}
+
+bool NavigationTraversalCapabilities::valid() const noexcept {
+    return std::isfinite(maximumClimb) && maximumClimb >= 0.0F && std::isfinite(maximumJumpRise)
+           && maximumJumpRise >= 0.0F && std::isfinite(maximumJumpDistance)
+           && maximumJumpDistance >= 0.0F && std::isfinite(maximumFallDistance)
+           && maximumFallDistance >= 0.0F && maximumGeneratedLinks > 0;
+}
+
+bool NavigationAgentSettings::valid() const noexcept {
+    return body.valid() && motion.valid() && !domains.empty() && tracking.valid();
+}
+
+NavigationAgentProfile NavigationAgentSettings::profile() const {
+    NavigationAgentProfile result;
+    result.domains = domains;
+    result.actions = actions;
+    result.radius = body.radius;
+    result.height = body.height;
+    result.maximumSpeed = motion.maximumSpeed;
+    result.maximumAcceleration = motion.maximumAcceleration;
+    result.maximumDeceleration = motion.maximumDeceleration;
+    result.maximumJerk = motion.maximumJerk;
+    result.maximumTurnRateRadians = motion.maximumTurnRateRadians;
+    result.moveOnlyInFacingDirection = motion.moveOnlyInFacingDirection;
+    return result;
+}
+
+bool NavigationEngineSettings::valid() const noexcept {
+    return automaticTransitions.valid() && maximumDiagnosticRecords > 0 && workerCount > 0
+           && maximumQueuedJobs > 0 && std::isfinite(nearAgentDistance) && nearAgentDistance > 0.0F
+           && nearAgentPriorityBoost >= 0 && temporaryObstacles.valid();
+}
+
+bool NavigationConnection::valid() const noexcept {
+    return from.valid() && to.valid() && entry.finite() && exit.finite()
+           && std::isfinite(traversalCost) && traversalCost >= 0.0F && constraint.valid();
+}
+
+NavigationEngine::NavigationEngine(NavigationEngineSettings settings) {
+    if (settings.valid())
+        implementation_ = std::make_unique<Implementation>(std::move(settings));
+}
+
+NavigationEngine::~NavigationEngine() = default;
+NavigationEngine::NavigationEngine(NavigationEngine&&) noexcept = default;
+NavigationEngine& NavigationEngine::operator=(NavigationEngine&&) noexcept = default;
+
+bool NavigationEngine::valid() const noexcept {
+    return implementation_ && implementation_->service.valid();
+}
+
+NavigationRegionResult
+NavigationEngine::registerProvider(std::shared_ptr<const INavigationProvider> provider) {
+    return registerProvider(std::move(provider), {});
+}
+
+NavigationRegionResult
+NavigationEngine::registerProvider(std::shared_ptr<const INavigationProvider> provider,
+                                   const NavigationRegionPolicy& policy) {
+    if (!implementation_ || !provider || !provider->valid())
+        return failedRegion(NavigationEngineStatus::invalidInput,
+                            "navigation provider is null or invalid");
+    if (!policy.valid())
+        return failedRegion(NavigationEngineStatus::invalidInput,
+                            "navigation region policy is invalid");
+    auto managed = std::make_shared<engine_detail::ManagedNavigationProvider>(
+        provider,
+        policy,
+        implementation_->settings.maximumCachedPaths,
+        implementation_->pathCacheBudget);
+    const NavDomain domain = provider->domain();
+    const Aabb bounds = provider->bounds();
+    std::scoped_lock operationLock(implementation_->operationMutex);
+    const auto providerId = implementation_->service.registerProvider(managed);
+    if (!providerId)
+        return failedRegion(NavigationEngineStatus::registrationFailed,
+                            "navigation service rejected the provider");
+    engine_detail::RegionBinding binding;
+    binding.provider = *providerId;
+    binding.implementation = std::move(provider);
+    binding.managed = std::move(managed);
+    binding.authoritativeBounds = bounds;
+    const auto region = implementation_->regions.insert(std::move(binding));
+    if (!region) {
+        static_cast<void>(implementation_->service.unregisterProvider(*providerId));
+        return failedRegion(NavigationEngineStatus::registrationFailed,
+                            "navigation region registry exhausted");
+    }
+    implementation_->liveRegions.push_back(*region);
+    return {NavigationEngineStatus::success, *region, domain, bounds, {}};
+}
+
+NavigationRegionResult NavigationEngine::addVolume(std::shared_ptr<const Volume> volume) {
+    if (!volume)
+        return failedRegion(NavigationEngineStatus::invalidInput, "navigation volume is null");
+    return registerProvider(std::make_shared<VolumeNavigationProvider>(std::move(volume)));
+}
+
+NavigationRegionResult NavigationEngine::buildVolume(const GeometryProvider& geometry,
+                                                     Aabb bounds,
+                                                     const VolumeBuildSettings& settings) {
+    if (!bounds.valid())
+        return failedRegion(NavigationEngineStatus::invalidInput, "volume bounds are invalid");
+    const BuildResult build = VolumeBuilder{}.build(bounds, geometry, settings);
+    if (!build)
+        return failedRegion(NavigationEngineStatus::buildFailed, build.message);
+    NavigationRegionResult result = addVolume(build.volume);
+    if (result) {
+        auto binding = implementation_->regions.resolve(result.region);
+        if (binding) {
+            binding->mutableVolume = build.volume;
+            static_cast<void>(implementation_->regions.replace(result.region, std::move(*binding)));
+        }
+    }
+    return result;
+}
+
+NavigationRegionResult NavigationEngine::buildSurface(const GeometryProvider& geometry,
+                                                      const SurfaceBuildSettings& settings) {
+    if (!settings.valid())
+        return failedRegion(NavigationEngineStatus::invalidInput,
+                            "surface build settings are invalid");
+    auto provider = std::make_shared<SurfaceNavigationProvider>();
+    const SurfaceBuildResult build = provider->build(geometry, settings);
+    if (!build)
+        return failedRegion(NavigationEngineStatus::buildFailed, build.message);
+    return registerProvider(std::move(provider));
+}
+
+bool NavigationEngine::removeRegion(NavigationRegionHandle region) {
+    if (!implementation_)
+        return false;
+    const auto binding = implementation_->regions.resolve(region);
+    if (!binding)
+        return false;
+    std::scoped_lock operationLock(implementation_->operationMutex);
+    if (!implementation_->service.unregisterProvider(binding->provider)
+        || !implementation_->regions.erase(region))
+        return false;
+    std::erase(implementation_->liveRegions, region);
+    return true;
+}
+
+std::optional<NavTransitionId>
+NavigationEngine::connectRegions(const NavigationConnection& connection) {
+    if (!implementation_ || !connection.valid())
+        return std::nullopt;
+    const auto from = implementation_->regions.resolve(connection.from);
+    const auto to = implementation_->regions.resolve(connection.to);
+    if (!from || !to)
+        return std::nullopt;
+    NavDomainTransition transition;
+    transition.fromProvider = from->provider;
+    transition.toProvider = to->provider;
+    transition.entry = connection.entry;
+    transition.exit = connection.exit;
+    transition.action = connection.action;
+    transition.traversalCost = connection.traversalCost;
+    transition.bidirectional = connection.bidirectional;
+    transition.enabled = connection.enabled;
+    transition.userData = connection.userData;
+    transition.constraint = connection.constraint;
+    return implementation_->service.addTransition(std::move(transition));
+}
+
+bool NavigationEngine::registerTraversalAction(
+    NavAction action,
+    NavigationActionRegistration registration) { // NOLINT(performance-unnecessary-value-param)
+    return implementation_
+           && implementation_->service.registerActionHandler(action, std::move(registration));
+}
+
+bool NavigationEngine::unregisterTraversalAction(NavAction action) {
+    return implementation_ && implementation_->service.unregisterActionHandler(action);
+}
+
+bool NavigationEngine::registerTransitionHandler(NavTransitionId transition,
+                                                 NavigationActionRegistration registration) {
+    return implementation_
+           && implementation_->service.registerTransitionHandler(transition,
+                                                                 std::move(registration));
+}
+
+bool NavigationEngine::unregisterTransitionHandler(NavTransitionId transition) {
+    return implementation_ && implementation_->service.unregisterTransitionHandler(transition);
+}
+
+bool NavigationEngine::registerProviderLinkHandler(NavDomain domain,
+                                                   NavigationActionRegistration registration) {
+    return implementation_
+           && implementation_->service.registerProviderLinkHandler(domain, std::move(registration));
+}
+
+bool NavigationEngine::unregisterProviderLinkHandler(NavDomain domain) {
+    return implementation_ && implementation_->service.unregisterProviderLinkHandler(domain);
+}
+
+std::size_t NavigationEngine::regionCount() const noexcept {
+    return implementation_ ? implementation_->regions.size() : 0;
+}
+
+std::size_t NavigationEngine::agentCount() const noexcept {
+    return implementation_ ? implementation_->agents.size() : 0;
+}
+
+NavigationTransitionGenerationReport NavigationEngine::automaticTransitionReport() const {
+    return implementation_ ? implementation_->service.automaticTransitionReport()
+                           : NavigationTransitionGenerationReport{};
+}
+
+std::vector<NavigationLogRecord> NavigationEngine::diagnosticRecords() const {
+    return implementation_ ? implementation_->service.diagnostics()
+                           : std::vector<NavigationLogRecord>{};
+}
+
+void NavigationEngine::clearDiagnostics() noexcept {
+    if (implementation_)
+        implementation_->service.clearDiagnostics();
+}
+
+} // namespace beyond_the_stars

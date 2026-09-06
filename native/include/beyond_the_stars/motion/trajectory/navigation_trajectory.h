@@ -2,7 +2,7 @@
 
 #include <beyond_the_stars/motion/trajectory/trajectory_constraint.h>
 #include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <cstddef>
 #include <cstdint>

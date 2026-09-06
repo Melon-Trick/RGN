@@ -1,0 +1,246 @@
+#include <beyond_the_stars/engine/managed_navigation_provider.h>
+#include <beyond_the_stars/engine/navigation_engine_runtime.h>
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
+#include <beyond_the_stars/planning/core/navigation_path.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/query_options.h>
+
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <utility>
+
+namespace beyond_the_stars::engine_detail {
+namespace {
+
+std::size_t entryBytes(const PathResult& result, std::size_t fixedBytes) noexcept {
+    const auto maximum = std::numeric_limits<std::size_t>::max();
+    const auto dynamicBytes = pathDynamicStorageBytes(result.path);
+    if (dynamicBytes > maximum - fixedBytes)
+        return maximum;
+    const auto bytes = dynamicBytes + fixedBytes;
+    // Counting the string's capacity even for SSO is a conservative upper bound.
+    if (result.message.capacity() >= maximum - bytes)
+        return maximum;
+    return bytes + result.message.capacity() + 1;
+}
+
+} // namespace
+
+ManagedNavigationProvider::~ManagedNavigationProvider() {
+    std::scoped_lock lock(budget_->mutex);
+    clearCache();
+}
+
+ManagedNavigationProvider::ManagedNavigationProvider(
+    std::shared_ptr<const INavigationProvider> provider,
+    NavigationRegionPolicy policy,
+    std::size_t defaultCacheCapacity,
+    std::size_t maximumCacheBytes)
+    : ManagedNavigationProvider(std::move(provider),
+                                policy,
+                                defaultCacheCapacity,
+                                std::make_shared<NavigationPathCacheBudget>(maximumCacheBytes)) {}
+
+ManagedNavigationProvider::ManagedNavigationProvider(
+    std::shared_ptr<const INavigationProvider> provider,
+    NavigationRegionPolicy policy,
+    std::size_t defaultCacheCapacity,
+    std::shared_ptr<NavigationPathCacheBudget> budget)
+    : provider_(std::move(provider)), policy_(policy),
+      cacheCapacity_(policy.maximumCachedPaths == 0 ? defaultCacheCapacity
+                                                    : policy.maximumCachedPaths),
+      budget_(budget ? std::move(budget) : std::make_shared<NavigationPathCacheBudget>(0)) {}
+
+void ManagedNavigationProvider::touchCache() const noexcept {
+    budget_->recentProviders.splice(
+        budget_->recentProviders.begin(), budget_->recentProviders, budgetPosition_);
+}
+
+void ManagedNavigationProvider::evictOldest() const noexcept {
+    --budget_->retainedEntries;
+    budget_->retainedBytes -= cache_.back().bytes;
+    retainedBytes_ -= cache_.back().bytes;
+    cache_.pop_back();
+    evictions_.fetch_add(1, std::memory_order_relaxed);
+    if (cache_.empty())
+        budget_->recentProviders.erase(budgetPosition_);
+}
+
+void ManagedNavigationProvider::clearCache() const noexcept {
+    if (cache_.empty())
+        return;
+    budget_->retainedBytes -= retainedBytes_;
+    budget_->retainedEntries -= cache_.size();
+    budget_->recentProviders.erase(budgetPosition_);
+    cache_.clear();
+    retainedBytes_ = 0;
+}
+
+NavDomain ManagedNavigationProvider::domain() const noexcept {
+    return provider_ ? provider_->domain() : NavDomain{};
+}
+
+bool ManagedNavigationProvider::valid() const noexcept {
+    return provider_ && provider_->valid() && policy_.valid();
+}
+
+Aabb ManagedNavigationProvider::bounds() const noexcept {
+    return provider_ ? provider_->bounds() : Aabb{};
+}
+
+bool ManagedNavigationProvider::compatible(const QueryOptions& options) const noexcept {
+    return options.traversal.agentRadius >= policy_.minimumAgentRadius
+           && options.traversal.agentRadius <= policy_.maximumAgentRadius;
+}
+
+bool ManagedNavigationProvider::cacheable(const QueryOptions& options) const noexcept {
+    return cacheCapacity_ > 0 && budget_->maximumBytes > 0 && !options.execution.observer
+           && !options.policies.heuristicCalculator && !options.policies.traversalCostCalculator
+           && !options.policies.queryFilter;
+}
+
+ManagedNavigationProvider::CacheKey
+ManagedNavigationProvider::key(Vec3 start, Vec3 goal, const QueryOptions& options) const noexcept {
+    return {start, goal, options.pathPolicy()};
+}
+
+void ManagedNavigationProvider::applySelectionCost(PathResult& result) const noexcept {
+    if (!result)
+        return;
+    result.path.cost *= policy_.traversalCostScale;
+}
+
+PathResult
+ManagedNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& options) const {
+    if (!start.finite() || !goal.finite() || !options.valid())
+        return {PathStatus::invalidRequest, {}, "invalid managed provider query"};
+    if (!valid() || !compatible(options))
+        return {PathStatus::noPath, {}, "agent is incompatible with this navigation LOD"};
+    if (options.execution.cancellationRequested())
+        return {PathStatus::cancelled, {}, "managed provider query cancelled"};
+    if (std::chrono::steady_clock::now() >= options.execution.deadline)
+        return {PathStatus::timedOut, {}, "managed provider query deadline exceeded"};
+    if (!cacheable(options)) {
+        PathResult result = provider_->findPath(start, goal, options);
+        applySelectionCost(result);
+        return result;
+    }
+    const CacheKey requested = key(start, goal, options);
+    std::uint64_t queryEpoch{};
+    {
+        std::scoped_lock lock(budget_->mutex);
+        queryEpoch = epoch_;
+        const auto found = std::find_if(cache_.begin(), cache_.end(), [&](const CacheEntry& entry) {
+            return entry.key == requested;
+        });
+        if (found != cache_.end()) {
+            cache_.splice(cache_.begin(), cache_, found);
+            touchCache();
+            hits_.fetch_add(1, std::memory_order_relaxed);
+            return cache_.front().result;
+        }
+    }
+    misses_.fetch_add(1, std::memory_order_relaxed);
+    PathResult result = provider_->findPath(start, goal, options);
+    applySelectionCost(result);
+    if (!result)
+        return result;
+    // Preflight before copying a potentially very large provider result into the cache.
+    constexpr auto fixedBytes = sizeof(CacheEntry) + 2 * sizeof(void*);
+    if (entryBytes(result, fixedBytes) > budget_->maximumBytes)
+        return result;
+    try {
+        std::scoped_lock lock(budget_->mutex);
+        if (queryEpoch != epoch_)
+            return result;
+        // Concurrent misses for the same key share one retained entry; the first wins.
+        if (std::any_of(cache_.begin(), cache_.end(), [&](const CacheEntry& entry) {
+                return entry.key == requested;
+            }))
+            return result;
+        CacheEntry candidate{requested, result, 0};
+        candidate.bytes = entryBytes(candidate.result, fixedBytes);
+        if (candidate.bytes > budget_->maximumBytes)
+            return result;
+        while (cache_.size() >= cacheCapacity_)
+            evictOldest();
+        while (budget_->retainedBytes > budget_->maximumBytes - candidate.bytes)
+            budget_->recentProviders.back()->evictOldest();
+        const bool wasEmpty = cache_.empty();
+        cache_.push_front(std::move(candidate));
+        if (wasEmpty) {
+            try {
+                budget_->recentProviders.push_front(this);
+            } catch (...) {
+                cache_.pop_front();
+                throw;
+            }
+            budgetPosition_ = budget_->recentProviders.begin();
+        } else {
+            touchCache();
+        }
+        retainedBytes_ += cache_.front().bytes;
+        budget_->retainedBytes += cache_.front().bytes;
+        ++budget_->retainedEntries;
+    } catch (const std::bad_alloc&) {
+        // Cache admission is optional: a valid provider result still reaches the caller.
+        return result;
+    }
+    return result;
+}
+
+PathEstimate
+ManagedNavigationProvider::estimatePath(Vec3 start, Vec3 goal, const QueryOptions& options) const {
+    PathResult result = findPath(start, goal, options);
+    const Vec3 endpoint = result.path.points.empty() ? start : result.path.points.back().position;
+    std::optional<Path> path;
+    if (result)
+        path = std::move(result.path);
+    return {result.status,
+            path ? path->cost : std::numeric_limits<float>::infinity(),
+            endpoint,
+            std::move(path),
+            std::move(result.message)};
+}
+
+void ManagedNavigationProvider::invalidate(Aabb changedBounds) const {
+    if (!changedBounds.valid() || !bounds().intersects(changedBounds))
+        return;
+    std::scoped_lock lock(budget_->mutex);
+    const auto previous = cache_.size();
+    ++epoch_;
+    clearCache();
+    invalidations_.fetch_add(previous, std::memory_order_relaxed);
+}
+
+NavigationEngineCacheStats ManagedNavigationProvider::cacheStats() const noexcept {
+    std::scoped_lock lock(budget_->mutex);
+    return {cache_.size(),
+            hits_.load(std::memory_order_relaxed),
+            misses_.load(std::memory_order_relaxed),
+            evictions_.load(std::memory_order_relaxed),
+            invalidations_.load(std::memory_order_relaxed),
+            retainedBytes_};
+}
+
+const std::shared_ptr<const INavigationProvider>&
+ManagedNavigationProvider::provider() const noexcept {
+    return provider_;
+}
+
+const NavigationRegionPolicy& ManagedNavigationProvider::policy() const noexcept {
+    return policy_;
+}
+
+} // namespace beyond_the_stars::engine_detail

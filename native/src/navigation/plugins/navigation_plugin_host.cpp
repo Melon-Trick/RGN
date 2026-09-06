@@ -4,16 +4,16 @@
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_path.h>
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
-#include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
-#include <beyond_the_stars/navigation/pathfinding/search/navigation_path_heuristic_calculator.h>
-#include <beyond_the_stars/navigation/pathfinding/search/navigation_path_traversal_cost_calculator.h>
-#include <beyond_the_stars/navigation/pathfinding/search/navigation_query_filter.h>
 #include <beyond_the_stars/navigation/plugins/navigation_plugin_host.h>
 #include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
 #include <beyond_the_stars/navigation/registry/navigation_planner_registry.h>
 #include <beyond_the_stars/navigation/volume/volume.h>
+#include <beyond_the_stars/planning/core/navigation_path.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/planning/search/navigation_path_heuristic_calculator.h>
+#include <beyond_the_stars/planning/search/navigation_path_traversal_cost_calculator.h>
+#include <beyond_the_stars/planning/search/navigation_query_filter.h>
 #include <beyond_the_stars/plugin_api.h>
 #include <beyond_the_stars/world/geometry/geometry_provider.h>
 

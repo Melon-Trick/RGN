@@ -1,6 +1,6 @@
 #include <beyond_the_stars/motion/following/navigation_path_follower.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <algorithm>
 #include <cmath>

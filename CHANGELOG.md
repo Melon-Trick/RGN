@@ -8,6 +8,10 @@ independently as documented in `docs/api_stability.md`.
 
 ### Changed
 
+- Native Planning and Engine headers/implementations move to `planning/` and `engine/`.
+  Search, core route contracts, post-processing, semantic and tactical policies remain grouped
+  under Planning. Old include paths are removed without forwarding headers. C ABI layouts,
+  symbols and Java packages are unchanged; installed C++ consumers must update includes.
 - Ground traversal candidate arrays now grow with admitted candidates, capped by the configured
   reservoir limit. Attached-link output is allocated only after selection, at its exact size;
   candidate generation, filtering and selection semantics are unchanged.

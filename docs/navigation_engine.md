@@ -12,10 +12,13 @@ The native stack is intentionally organized from product API to algorithms:
 application / Minecraft adapter
         |
         v
-navigation/engine       stable product facade and safe presets
+engine                  product facade, presets and managed-region cache
         |
         v
-navigation/runtime      provider graph, route lifecycle, actions and following
+navigation/runtime      provider graph and route lifecycle (migration pending)
+        |
+        v
+motion                  plans, actions, tracking and movement commands
         |
         v
 providers + ground + surface + volume
@@ -28,9 +31,13 @@ planning + world + foundation
 for the public modules above. It is added to implementation targets as a private include path, is
 never installed, and public headers are checked at configure time for internal include leaks.
 
-The facade itself has a private `internal/navigation/engine` state and a dedicated `bts_engine`
+The facade itself has a private `native/internal/beyond_the_stars/engine` state and a dedicated `bts_engine`
 object module. Lower modules are forbidden from including it. This keeps the dependency direction
 strict while the installed product remains the single `BeyondTheStars::Native` library.
+
+Public C++ headers use `beyond_the_stars/engine/` and `beyond_the_stars/planning/`.
+The former `navigation/engine` and `navigation/pathfinding` paths are retired without forwarding
+headers. This source-level migration does not alter C ABI layouts or Java package names.
 
 ## Common workflow
 

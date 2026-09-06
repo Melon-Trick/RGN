@@ -1,8 +1,10 @@
+#include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/models/navigation_motion_model.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
+#include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 #include <beyond_the_stars/world/spatial/spatial_math.h>
 
@@ -14,6 +16,10 @@
 
 int main() {
     using namespace beyond_the_stars;
+    NavigationEngine engine;
+    const auto agent = engine.createAgent();
+    if (!engine.valid() || !agent || !engine.destroyAgent(*agent))
+        return 1;
     const TriangleSoup soup;
     std::size_t visited = 0;
     soup.forEachTriangle([&visited](const Triangle&) { ++visited; });

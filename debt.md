@@ -12,10 +12,10 @@ exhaustif : l'absence d'une entrée ne prouve pas l'absence de dette.
 
 ### Preuves dans le code
 
-- [`navigation_semantic.h`](native/include/beyond_the_stars/navigation/semantic/navigation_semantic.h)
+- [`navigation_semantic.h`](native/include/beyond_the_stars/planning/semantic/navigation_semantic.h)
   définit `NavSemantic` comme un enum fermé (`door`, `stairs`, `water`, `road`, `air`, `vent`,
   `cover`, `danger`, `restricted`). `NavAreaMetadata` porte une seule catégorie.
-- [`navigation_semantic.cpp`](native/src/navigation/semantic/navigation_semantic.cpp) limite
+- [`navigation_semantic.cpp`](native/src/planning/semantic/navigation_semantic.cpp) limite
   explicitement `NavAreaMetadata::valid()` aux valeurs allant jusqu'à `NavSemantic::restricted`.
   Une catégorie propre à un intégrateur n'est donc pas admise par ce contrat.
 - `semanticBit()` et `NavigationSemanticPolicySettings::allowedSemanticsMask` encodent les

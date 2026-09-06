@@ -1,6 +1,6 @@
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/navigation/navigation.h>
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_corridor.h>
+#include <beyond_the_stars/planning/core/navigation_corridor.h>
 
 #include <cstddef>
 #include <cstdlib>

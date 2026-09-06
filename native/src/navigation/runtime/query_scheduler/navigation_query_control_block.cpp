@@ -1,6 +1,6 @@
-#include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/runtime/navigation_query_scheduler.h>
 #include <beyond_the_stars/navigation/runtime/query_scheduler/navigation_query_control_block.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <atomic>
 #include <chrono>
