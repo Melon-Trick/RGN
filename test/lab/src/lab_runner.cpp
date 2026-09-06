@@ -1,3 +1,6 @@
+#include <beyond_the_stars/motion/agent/agent_profile.h>
+#include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/navigation/foundation/navigation_shape.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
@@ -5,10 +8,7 @@
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_planner.h>
 #include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/pathfinding/dynamic/navigation_dynamic_replanner.h>
-#include <beyond_the_stars/navigation/runtime/agent_profile.h>
-#include <beyond_the_stars/navigation/runtime/movement_controller.h>
 #include <beyond_the_stars/navigation/runtime/navigation_dynamic_occlusion.h>
-#include <beyond_the_stars/navigation/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 #include <beyond_the_stars/navigation/volume/volume_builder.h>
 #include <beyond_the_stars/test_lab/lab_runner.h>

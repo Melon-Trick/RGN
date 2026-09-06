@@ -1,17 +1,17 @@
+#include <beyond_the_stars/motion/trajectory/ground_trajectory_constraint.h>
+#include <beyond_the_stars/motion/trajectory/motion_plan.h>
+#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_corridor.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
-#include <beyond_the_stars/navigation/trajectory/ground_trajectory_constraint.h>
-#include <beyond_the_stars/navigation/trajectory/motion_plan.h>
-#include <beyond_the_stars/navigation/trajectory/navigation_trajectory.h>
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
+    #include <beyond_the_stars/motion/actions/navigation_action_system.h>
+    #include <beyond_the_stars/motion/agent/agent_profile.h>
+    #include <beyond_the_stars/motion/control/movement_controller.h>
     #include <beyond_the_stars/navigation/foundation/navigation_action.h>
     #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
     #include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
-    #include <beyond_the_stars/navigation/runtime/agent_profile.h>
-    #include <beyond_the_stars/navigation/runtime/movement_controller.h>
-    #include <beyond_the_stars/navigation/runtime/navigation_action_system.h>
     #include <beyond_the_stars/navigation/runtime/navigation_service.h>
     #include <beyond_the_stars/world/geometry/triangle_soup.h>
 #endif

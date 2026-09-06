@@ -26,8 +26,8 @@ endif()
 # resource policy and replacement criteria. Keep this list intentionally explicit: adding a new
 # top-level strategy requires an architecture review instead of silently passing a broad glob.
 set(strategy_contract_headers
-    "navigation/avoidance/context_steering.h"
-    "navigation/avoidance/local_avoidance.h"
+    "motion/avoidance/context_steering.h"
+    "motion/avoidance/local_avoidance.h"
     "navigation/engine/navigation_engine.h"
     "world/geometry/geometry_provider.h"
     "navigation/ground/ground_navigation_stream.h"
@@ -37,7 +37,7 @@ set(strategy_contract_headers
     "navigation/providers/navigation_transition_generator.h"
     "navigation/streaming/navigation_chunk_builder.h"
     "navigation/surface/surface_navigation_provider.h"
-    "navigation/trajectory/navigation_trajectory.h"
+    "motion/trajectory/navigation_trajectory.h"
     "navigation/volume/volume.h"
     "navigation/volume/volume_builder.h")
 set(missing_strategy_contracts)

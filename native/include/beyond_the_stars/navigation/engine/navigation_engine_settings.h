@@ -1,5 +1,7 @@
 #pragma once
 
+#include <beyond_the_stars/motion/agent/agent_profile.h>
+#include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/navigation/engine/navigation_engine_runtime.h>
 #include <beyond_the_stars/navigation/foundation/math_constants.h>
@@ -8,8 +10,6 @@
 #include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
 #include <beyond_the_stars/navigation/providers/navigation_transition_generator.h>
-#include <beyond_the_stars/navigation/runtime/agent_profile.h>
-#include <beyond_the_stars/navigation/runtime/movement_controller.h>
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>

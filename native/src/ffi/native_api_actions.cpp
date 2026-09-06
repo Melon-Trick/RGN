@@ -1,9 +1,9 @@
 #include <beyond_the_stars/ffi/native_api_action_shared.h>
 #include <beyond_the_stars/ffi/native_api_engine_shared.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/runtime/navigation_action_system.h>
 
 namespace {
 bool validTarget(BtsNavigationActionTarget target, uint64_t identity) noexcept {

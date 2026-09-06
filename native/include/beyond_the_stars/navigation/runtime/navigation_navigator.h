@@ -1,7 +1,7 @@
 #pragma once
 
+#include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
-#include <beyond_the_stars/navigation/runtime/movement_controller.h>
 #include <beyond_the_stars/navigation/runtime/navigation_modifier_system.h>
 
 #include <chrono>

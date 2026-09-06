@@ -1,5 +1,5 @@
+#include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/navigation.h>
-#include <beyond_the_stars/navigation/trajectory/motion_plan.h>
 
 #include <algorithm>
 #include <cstddef>

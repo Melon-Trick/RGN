@@ -1,5 +1,5 @@
+#include <beyond_the_stars/motion/models/navigation_motion_model.h>
 #include <beyond_the_stars/navigation/registry/navigation_motion_model_registry.h>
-#include <beyond_the_stars/navigation/runtime/motion/navigation_motion_model.h>
 
 #include <algorithm>
 #include <cstdint>

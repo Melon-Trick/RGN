@@ -1,9 +1,9 @@
+#include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_corridor.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_path.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/path_composer.h>
-#include <beyond_the_stars/navigation/trajectory/motion_plan.h>
 
 #include <cstdlib>
 #include <iostream>

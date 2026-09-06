@@ -8,6 +8,9 @@ independently as documented in `docs/api_stability.md`.
 
 ### Changed
 
+- Native movement headers and implementations now live under `motion/`, with a separate compiled
+  `bts_motion` boundary. C++ include paths change without forwarding headers; C ABI layouts and
+  Java behavior are unchanged. Avoidance remains an optional backend under `motion/avoidance`.
 - Ground motion coalesces consecutive same-provider snapshots when their surface union is
   certified. Storage seams no longer impose arrival braking or an empty movement frame in
   those plans. Coplanar overlapping tile borders retain true outer clearance; physical actions

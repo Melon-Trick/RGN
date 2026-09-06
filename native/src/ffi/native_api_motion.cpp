@@ -1,5 +1,5 @@
 #include <beyond_the_stars/ffi/native_api_internal.h>
-#include <beyond_the_stars/navigation/pathfinding/following/navigation_progress_monitor.h>
+#include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
 
 namespace beyond_the_stars::ffi_detail {
 void writeTrajectorySample(BtsNavigationTrajectorySample& output,

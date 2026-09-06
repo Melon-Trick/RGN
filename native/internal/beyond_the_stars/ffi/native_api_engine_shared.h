@@ -1,10 +1,10 @@
 #pragma once
 
 #include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/motion/agent/agent_profile.h>
+#include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
 #include <beyond_the_stars/navigation/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/navigation/engine/navigation_engine_types.h>
-#include <beyond_the_stars/navigation/pathfinding/following/navigation_progress_monitor.h>
-#include <beyond_the_stars/navigation/runtime/agent_profile.h>
 
 namespace beyond_the_stars::ffi_detail {
 

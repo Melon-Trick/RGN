@@ -1,3 +1,6 @@
+#include <beyond_the_stars/motion/actions/navigation_action_system.h>
+#include <beyond_the_stars/motion/agent/agent_profile.h>
+#include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/navigation/engine/managed_navigation_provider.h>
 #include <beyond_the_stars/navigation/engine/navigation_engine.h>
 #include <beyond_the_stars/navigation/engine/navigation_engine_runtime.h>
@@ -10,9 +13,6 @@
 #include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
 #include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
 #include <beyond_the_stars/navigation/providers/navigation_transition_generator.h>
-#include <beyond_the_stars/navigation/runtime/agent_profile.h>
-#include <beyond_the_stars/navigation/runtime/movement_controller.h>
-#include <beyond_the_stars/navigation/runtime/navigation_action_system.h>
 #include <beyond_the_stars/navigation/runtime/navigation_service.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
 #include <beyond_the_stars/navigation/volume/volume.h>

@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-PUBLIC_NAVIGATION = ROOT / "native" / "include" / "beyond_the_stars" / "navigation"
+PUBLIC_API = ROOT / "native" / "include" / "beyond_the_stars"
 BASELINE = ROOT / "config" / "numeric-defaults-baseline.json"
 POLICY_NAME = re.compile(
     r"(?:maximum|minimum|capacity|budget|threshold|radius|distance|speed|count|size|"
@@ -22,8 +22,10 @@ NUMBER = re.compile(r"(?<![A-Za-z_])(?:0x[0-9A-Fa-f]+|\d[\d']*(?:\.\d*)?)")
 
 def candidates() -> list[str]:
     found: list[str] = []
-    for path in sorted((*PUBLIC_NAVIGATION.rglob("*.h"), *PUBLIC_NAVIGATION.rglob("*.hpp"))):
-        if "configuration" in path.parts:
+    # Policies retain the same audit when moving between the five physical pipelines. Generated
+    # schema defaults are checked by their generator, not admitted as new handwritten tunables.
+    for path in sorted((*PUBLIC_API.rglob("*.h"), *PUBLIC_API.rglob("*.hpp"))):
+        if "configuration" in path.parts or path.name == "configuration_defaults.h":
             continue
         relative = path.relative_to(ROOT).as_posix()
         for line in path.read_text(encoding="utf-8").splitlines():

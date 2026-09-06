@@ -10,8 +10,8 @@
 // IWYU pragma: begin_exports
 
 #if defined(BEYONDTHESTARS_HAS_AVOIDANCE)
-    #include <beyond_the_stars/navigation/avoidance/context_steering.h>
-    #include <beyond_the_stars/navigation/avoidance/local_avoidance.h>
+    #include <beyond_the_stars/motion/avoidance/context_steering.h>
+    #include <beyond_the_stars/motion/avoidance/local_avoidance.h>
 #endif
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
@@ -19,6 +19,14 @@
     #include <beyond_the_stars/navigation/ground/ground_navigation_stream.h>
 #endif
 
+#include <beyond_the_stars/motion/actions/navigation_action_system.h>
+#include <beyond_the_stars/motion/agent/agent_profile.h>
+#include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/following/navigation_path_follower.h>
+#include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
+#include <beyond_the_stars/motion/models/navigation_motion_model.h>
+#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
+#include <beyond_the_stars/motion/trajectory/navigation_trajectory_tracker.h>
 #include <beyond_the_stars/navigation/engine/navigation_engine.h>
 #include <beyond_the_stars/navigation/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/navigation/engine/navigation_engine_types.h>
@@ -39,8 +47,6 @@
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_query_observer.h>
 #include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/pathfinding/dynamic/navigation_dynamic_replanner.h>
-#include <beyond_the_stars/navigation/pathfinding/following/navigation_path_follower.h>
-#include <beyond_the_stars/navigation/pathfinding/following/navigation_progress_monitor.h>
 #include <beyond_the_stars/navigation/pathfinding/post_processing/navigation_path_post_processor.h>
 #include <beyond_the_stars/navigation/pathfinding/queries/navigation_reachability_query.h>
 #include <beyond_the_stars/navigation/pathfinding/search/navigation_path_heuristic_calculator.h>
@@ -61,11 +67,7 @@
 #include <beyond_the_stars/navigation/registry/navigation_policy_registries.h>
 #include <beyond_the_stars/navigation/registry/navigation_provider_registry.h>
 #include <beyond_the_stars/navigation/registry/navigation_registry_handles.h>
-#include <beyond_the_stars/navigation/runtime/agent_profile.h>
 #include <beyond_the_stars/navigation/runtime/agent_route_planner.h>
-#include <beyond_the_stars/navigation/runtime/motion/navigation_motion_model.h>
-#include <beyond_the_stars/navigation/runtime/movement_controller.h>
-#include <beyond_the_stars/navigation/runtime/navigation_action_system.h>
 #include <beyond_the_stars/navigation/runtime/navigation_dynamic_occlusion.h>
 #include <beyond_the_stars/navigation/runtime/navigation_modifier_system.h>
 #include <beyond_the_stars/navigation/runtime/navigation_navigator.h>
@@ -86,8 +88,6 @@
 #include <beyond_the_stars/navigation/tactical/navigation_tactical_reasoning.h>
 #include <beyond_the_stars/navigation/topology/navigation_connectivity_graph.h>
 #include <beyond_the_stars/navigation/topology/volume_region_matrix.h>
-#include <beyond_the_stars/navigation/trajectory/navigation_trajectory.h>
-#include <beyond_the_stars/navigation/trajectory/navigation_trajectory_tracker.h>
 #include <beyond_the_stars/navigation/volume/volume.h>
 #include <beyond_the_stars/navigation/volume/volume_build_region.h>
 #include <beyond_the_stars/navigation/volume/volume_build_settings.h>

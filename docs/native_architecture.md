@@ -10,12 +10,18 @@ without a flag-day rewrite.
 Geometry ingestion and spatial primitives now live in `world/geometry` and `world/spatial`, across
 public headers, private headers and implementation files. These packages remain compiled by
 `bts_world`; their algorithm and C ABI contracts are unchanged. C++ consumers must use the new
-include paths: the old paths have no forwarding headers. Other packages still use the transitional
-`navigation/*` layout. This first boundary migration does not complete the five-pipeline migration.
+include paths: the old paths have no forwarding headers.
+
+The movement pipeline now lives in `motion/{trajectory,following,control,agent,actions,models}` and
+is compiled by `bts_motion`. The optional avoidance backend lives in `motion/avoidance`, still
+compiled by its feature-owned targets. Planning no longer owns following or trajectories; Runtime
+owns session lifecycles, not movement algorithms. Lower modules cannot include Motion. Old movement
+paths are rejected at configuration time, even when their former parent package still exists.
+The other packages still use the transitional `navigation/*` layout; migration is not complete.
 
 The `beyond-the-stars.package-ownership` CTest runs positive and negative configurations through
-the production validator. The standalone `native/tests/cmake/world_sdk_consumer` project exercises
-the installed public geometry/spatial API: configure it with `CMAKE_PREFIX_PATH` pointing to a fresh
+the production validator. The standalone `native/tests/cmake/sdk_consumer` project exercises
+the installed public World/Motion API: configure it with `CMAKE_PREFIX_PATH` pointing to a fresh
 SDK installation, build it and run its CTest. It deliberately has no repository include directories.
 
 The native library is a modular monolith: consumers link one product, while implementation
@@ -30,9 +36,11 @@ Foundation
     ↑
 World (geometry, spatial storage, SVO, topology)
     ↑
-Planning (queries, search, semantics, tactics, trajectories)
+Planning (queries, search, semantics, tactics)
     ↑
 Providers / Observability
+    ↑
+Motion (trajectory, following, controls, actions, models)
     ↑
 Runtime
     ↑

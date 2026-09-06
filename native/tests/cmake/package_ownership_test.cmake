@@ -22,7 +22,7 @@ endforeach()
 # Configure isolated trees through the production validator. Negative cases must fail for the
 # intended boundary reason, not merely because the generated project is malformed.
 foreach(case IN ITEMS allowed unknown unknown_package wrong_owner reverse quoted_reverse
-        private_leak quoted_private_leak)
+        private_leak quoted_private_leak reverse_motion retired_motion)
     set(root "${TEST_ROOT}/${case}")
     file(MAKE_DIRECTORY "${root}/src/world/geometry"
         "${root}/include/beyond_the_stars/world/geometry"
@@ -32,7 +32,14 @@ foreach(case IN ITEMS allowed unknown unknown_package wrong_owner reverse quoted
     set(header "// Public fixture.\n")
     set(compiling_owner world)
     set(expected "")
-    if(case STREQUAL "unknown_package")
+    if(case STREQUAL "retired_motion")
+        file(MAKE_DIRECTORY "${root}/include/beyond_the_stars/navigation/runtime")
+        file(WRITE "${root}/include/beyond_the_stars/navigation/runtime/agent_profile.h" "// Retired path.\n")
+        set(expected "Retired motion path")
+    elseif(case STREQUAL "reverse_motion")
+        set(content "#include <beyond_the_stars/motion/control/value.h>\n")
+        set(expected "Architecture violation: world depends on motion")
+    elseif(case STREQUAL "unknown_package")
         file(MAKE_DIRECTORY "${root}/include/beyond_the_stars/world/unknown")
         file(WRITE "${root}/include/beyond_the_stars/world/unknown/value.h" "// No owner.\n")
         set(expected "Native package world/unknown has no owner")
@@ -64,9 +71,9 @@ foreach(case IN ITEMS allowed unknown unknown_package wrong_owner reverse quoted
     set(project [=[
 cmake_minimum_required(VERSION 3.26)
 project(PackageBoundaryFixture NONE)
-set_property(GLOBAL PROPERTY BTS_NATIVE_BOUNDARIES world engine)
-set_property(GLOBAL PROPERTY BTS_NATIVE_MODULE_TARGETS world engine)
-foreach(boundary IN ITEMS world engine)
+set_property(GLOBAL PROPERTY BTS_NATIVE_BOUNDARIES world motion engine)
+set_property(GLOBAL PROPERTY BTS_NATIVE_MODULE_TARGETS world motion engine)
+foreach(boundary IN ITEMS world motion engine)
     add_library(${boundary} INTERFACE)
     set_property(GLOBAL PROPERTY BTS_NATIVE_BOUNDARY_${boundary} ${boundary})
     set_target_properties(${boundary} PROPERTIES
@@ -76,8 +83,10 @@ foreach(boundary IN ITEMS world engine)
 endforeach()
 set_property(GLOBAL PROPERTY BTS_NATIVE_NAMESPACE_world/geometry world)
 set_property(GLOBAL PROPERTY BTS_NATIVE_NAMESPACE_engine/session engine)
+set_property(GLOBAL PROPERTY BTS_NATIVE_NAMESPACE_motion/control motion)
 set_property(TARGET world PROPERTY BTS_NATIVE_MODULE_OWNS world/geometry)
 set_property(TARGET engine PROPERTY BTS_NATIVE_MODULE_OWNS engine/session)
+set_property(TARGET motion PROPERTY BTS_NATIVE_MODULE_OWNS motion/control)
 set_property(TARGET @compiling_owner@ PROPERTY SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/world/geometry/value.cpp")
 include("@BTS_SOURCE_ROOT@/native/cmake/validate_architecture.cmake")
 ]=])

@@ -8,6 +8,6 @@ tools/rerun/sdk/**
 
 # Imported algorithm implementations keep their upstream formatting. Their
 # BeyondTheStars-facing adapters remain formatted normally.
-native/**/navigation/avoidance/reciprocal/**
+native/**/motion/avoidance/reciprocal/**
 native/**/navigation/ground/build/**
 native/**/navigation/ground/query/**

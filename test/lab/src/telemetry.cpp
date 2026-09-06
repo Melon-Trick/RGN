@@ -1,6 +1,6 @@
+#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
-#include <beyond_the_stars/navigation/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/test_lab/telemetry.h>
 #include <beyond_the_stars/test_lab/terrain.h>
 #include <beyond_the_stars/tools/rerun_telemetry.h>

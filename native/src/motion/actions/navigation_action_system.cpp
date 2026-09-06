@@ -1,0 +1,282 @@
+#include <beyond_the_stars/motion/actions/navigation_action_system.h>
+#include <beyond_the_stars/navigation/foundation/navigation_action.h>
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/providers/multi_domain_planner.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <span>
+#include <utility>
+
+namespace beyond_the_stars {
+
+bool NavigationActionSystem::registerHandler(NavAction action,
+                                             NavigationActionRegistration registration) {
+    if (!action.valid() || !registration.valid())
+        return false;
+    std::lock_guard lock(mutex_);
+    return actionHandlers_.emplace(action, RegisteredHandler{std::move(registration), 0}).second;
+}
+
+bool NavigationActionSystem::registerTransitionHandler(NavTransitionId transition,
+                                                       NavigationActionRegistration registration) {
+    if (transition == 0 || !registration.valid())
+        return false;
+    std::lock_guard lock(mutex_);
+    return transitionHandlers_.emplace(transition, RegisteredHandler{std::move(registration), 0})
+        .second;
+}
+
+bool NavigationActionSystem::unregisterHandler(NavAction action) {
+    return unregisterHandlers(std::span<const NavAction>{&action, 1});
+}
+
+bool NavigationActionSystem::registerProviderLinkHandler(
+    NavDomain domain, NavigationActionRegistration registration) {
+    if (!domain.valid() || !registration.valid())
+        return false;
+    std::lock_guard lock(mutex_);
+    return providerLinkHandlers_.emplace(domain, RegisteredHandler{std::move(registration), 0})
+        .second;
+}
+
+bool NavigationActionSystem::unregisterProviderLinkHandler(NavDomain domain) {
+    std::lock_guard lock(mutex_);
+    const auto found = providerLinkHandlers_.find(domain);
+    if (found == providerLinkHandlers_.end() || found->second.active != 0)
+        return false;
+    providerLinkHandlers_.erase(found);
+    return true;
+}
+
+bool NavigationActionSystem::unregisterHandlers(std::span<const NavAction> actions) {
+    std::lock_guard lock(mutex_);
+    for (std::size_t index = 0; index < actions.size(); ++index) {
+        const auto found = actionHandlers_.find(actions[index]);
+        if (found == actionHandlers_.end() || found->second.active != 0)
+            return false;
+        if (std::find(actions.begin(),
+                      actions.begin() + static_cast<std::ptrdiff_t>(index),
+                      actions[index])
+            != actions.begin() + static_cast<std::ptrdiff_t>(index))
+            return false;
+    }
+    for (const NavAction action : actions)
+        actionHandlers_.erase(action);
+    return true;
+}
+
+bool NavigationActionSystem::unregisterTransitionHandler(NavTransitionId transition) {
+    std::lock_guard lock(mutex_);
+    const auto found = transitionHandlers_.find(transition);
+    if (found == transitionHandlers_.end() || found->second.active != 0)
+        return false;
+    transitionHandlers_.erase(found);
+    return true;
+}
+
+std::optional<NavigationActionExecutionId>
+NavigationActionSystem::begin(NavigationMoveRequestId request,
+                              TransitionTraversal traversal,
+                              Vec3 agentPosition,
+                              std::optional<float> timeoutSeconds) {
+    const bool validIdentity = traversal.providerLink
+                                   ? traversal.providerLink->valid() && traversal.transition == 0
+                                         && traversal.fromProvider != 0
+                                         && traversal.fromProvider == traversal.toProvider
+                                   : traversal.transition != 0 && traversal.action.valid();
+    if (request == 0 || !validIdentity || !traversal.action.valid() || !agentPosition.finite()
+        || (timeoutSeconds && (!std::isfinite(*timeoutSeconds) || *timeoutSeconds <= 0.0F)))
+        return std::nullopt;
+    RegisteredHandler* selected{};
+    NavigationActionHandlerFactory factory;
+    NavigationActionExecutionId id{};
+    NavigationActionExecutionMode mode{};
+    float executionTimeout{};
+    {
+        std::lock_guard lock(mutex_);
+        selected = select(traversal);
+        if (!selected || selected->active >= selected->registration.capacity
+            || nextExecutionId_ == std::numeric_limits<NavigationActionExecutionId>::max())
+            return std::nullopt;
+        factory = selected->registration.factory;
+        mode = selected->registration.mode;
+        executionTimeout = timeoutSeconds.value_or(selected->registration.timeoutSeconds);
+        ++selected->active;
+        id = nextExecutionId_++;
+    }
+    auto handler = factory ? factory() : nullptr;
+    NavigationActionContext context{id, request, traversal, agentPosition, 0.0F};
+    if (mode == NavigationActionExecutionMode::callback && (!handler || !handler->begin(context))) {
+        std::lock_guard lock(mutex_);
+        --selected->active;
+        return std::nullopt;
+    }
+    auto active = std::make_shared<ActiveExecution>(ActiveExecution{
+        {id, request, traversal, NavigationActionStatus::running, 0.0F, executionTimeout, mode},
+        std::move(handler),
+        selected,
+        agentPosition,
+        false});
+    {
+        std::lock_guard lock(mutex_);
+        active_.emplace(id, std::move(active));
+    }
+    return id;
+}
+
+NavigationActionStatus NavigationActionSystem::update(NavigationActionExecutionId execution,
+                                                      Vec3 agentPosition,
+                                                      float deltaTime) {
+    if (!agentPosition.finite() || !std::isfinite(deltaTime) || deltaTime <= 0.0F)
+        return NavigationActionStatus::failed;
+    std::shared_ptr<ActiveExecution> active;
+    NavigationActionContext context;
+    bool timedOut{};
+    {
+        std::lock_guard lock(mutex_);
+        const auto found = active_.find(execution);
+        if (found == active_.end())
+            return NavigationActionStatus::failed;
+        active = found->second;
+        if (active->state.status != NavigationActionStatus::running || active->callbackInProgress)
+            return active->state.status;
+        active->state.elapsedSeconds += deltaTime;
+        active->lastPosition = agentPosition;
+        timedOut = active->state.elapsedSeconds >= active->state.timeoutSeconds;
+        if (active->state.mode == NavigationActionExecutionMode::external) {
+            // Completion never changes lifecycle state outside update(). In particular a late
+            // success cannot bypass the native timeout, and landing uses this frame's position.
+            if (timedOut)
+                finish(*active, NavigationActionStatus::timedOut);
+            else if (active->pendingOutcome)
+                finish(*active, *active->pendingOutcome);
+            return active->state.status;
+        }
+        active->callbackInProgress = true;
+        context = {active->state.id,
+                   active->state.request,
+                   active->state.traversal,
+                   agentPosition,
+                   active->state.elapsedSeconds};
+    }
+    NavigationActionStatus status{NavigationActionStatus::failed};
+    if (timedOut) {
+        active->handler->cancel(context);
+        status = NavigationActionStatus::timedOut;
+    } else {
+        status = active->handler->update(context, deltaTime);
+    }
+    std::lock_guard lock(mutex_);
+    active->callbackInProgress = false;
+    if (active->state.status == NavigationActionStatus::running
+        && status != NavigationActionStatus::running)
+        finish(*active, status);
+    return active->state.status;
+}
+
+bool NavigationActionSystem::completeExternal(NavigationActionExecutionId execution,
+                                              NavigationMoveRequestId request,
+                                              NavigationActionStatus outcome) {
+    if (outcome != NavigationActionStatus::succeeded && outcome != NavigationActionStatus::failed)
+        return false;
+    std::lock_guard lock(mutex_);
+    const auto found = active_.find(execution);
+    if (found == active_.end())
+        return false;
+    auto& active = *found->second;
+    if (active.state.request != request
+        || active.state.mode != NavigationActionExecutionMode::external
+        || active.state.status != NavigationActionStatus::running || active.pendingOutcome)
+        return false;
+    active.pendingOutcome = outcome;
+    return true;
+}
+
+bool NavigationActionSystem::cancel(NavigationActionExecutionId execution) {
+    std::shared_ptr<ActiveExecution> active;
+    NavigationActionContext context;
+    {
+        std::lock_guard lock(mutex_);
+        const auto found = active_.find(execution);
+        if (found == active_.end() || found->second->state.status != NavigationActionStatus::running
+            || found->second->callbackInProgress)
+            return false;
+        active = found->second;
+        if (active->state.mode == NavigationActionExecutionMode::external) {
+            finish(*active, NavigationActionStatus::cancelled);
+            return true;
+        }
+        active->callbackInProgress = true;
+        context = {active->state.id,
+                   active->state.request,
+                   active->state.traversal,
+                   active->lastPosition,
+                   active->state.elapsedSeconds};
+    }
+    active->handler->cancel(context);
+    std::lock_guard lock(mutex_);
+    active->callbackInProgress = false;
+    if (active->state.status == NavigationActionStatus::running)
+        finish(*active, NavigationActionStatus::cancelled);
+    return true;
+}
+
+bool NavigationActionSystem::release(NavigationActionExecutionId execution) {
+    std::lock_guard lock(mutex_);
+    const auto found = active_.find(execution);
+    if (found == active_.end() || found->second->state.status == NavigationActionStatus::running
+        || found->second->callbackInProgress)
+        return false;
+    active_.erase(found);
+    return true;
+}
+
+std::optional<NavigationActionExecution>
+NavigationActionSystem::execution(NavigationActionExecutionId id) const {
+    std::lock_guard lock(mutex_);
+    const auto found = active_.find(id);
+    return found == active_.end() ? std::nullopt
+                                  : std::optional<NavigationActionExecution>{found->second->state};
+}
+
+std::size_t NavigationActionSystem::activeCount() const noexcept {
+    std::lock_guard lock(mutex_);
+    std::size_t count{};
+    for (const auto& [id, execution] : active_) {
+        static_cast<void>(id);
+        count +=
+            static_cast<std::size_t>(execution->state.status == NavigationActionStatus::running);
+    }
+    return count;
+}
+
+NavigationActionSystem::RegisteredHandler*
+NavigationActionSystem::select(const TransitionTraversal& traversal) {
+    if (traversal.providerLink) {
+        const auto found = providerLinkHandlers_.find(traversal.providerLink->domain);
+        return found == providerLinkHandlers_.end() ? nullptr : &found->second;
+    }
+    if (const auto found = transitionHandlers_.find(traversal.transition);
+        found != transitionHandlers_.end())
+        return &found->second;
+    const auto found = actionHandlers_.find(traversal.action);
+    return found == actionHandlers_.end() ? nullptr : &found->second;
+}
+
+void NavigationActionSystem::finish(ActiveExecution& execution, NavigationActionStatus status) {
+    if (status == NavigationActionStatus::running)
+        return;
+    execution.state.status = status;
+    if (execution.registration && execution.registration->active > 0)
+        --execution.registration->active;
+    execution.registration = nullptr;
+}
+
+} // namespace beyond_the_stars

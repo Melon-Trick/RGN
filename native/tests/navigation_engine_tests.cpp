@@ -1,3 +1,5 @@
+#include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/engine/navigation_engine.h>
 #include <beyond_the_stars/navigation/engine/navigation_engine_runtime.h>
 #include <beyond_the_stars/navigation/engine/navigation_engine_settings.h>
@@ -7,8 +9,6 @@
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
 #include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
-#include <beyond_the_stars/navigation/runtime/movement_controller.h>
-#include <beyond_the_stars/navigation/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/volume/volume_build_settings.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 

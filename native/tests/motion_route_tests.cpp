@@ -1,11 +1,11 @@
+#include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_corridor.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_domain_route.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/query_options.h>
-#include <beyond_the_stars/navigation/runtime/movement_controller.h>
-#include <beyond_the_stars/navigation/trajectory/motion_plan.h>
 
 #include <atomic>
 #include <chrono>

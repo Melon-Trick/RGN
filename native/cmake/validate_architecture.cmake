@@ -36,6 +36,11 @@ function(bts_assert_declared_module_dependencies)
         file(GLOB_RECURSE package_files CONFIGURE_DEPENDS "${root}/*.h" "${root}/*.cpp")
         foreach(source IN LISTS package_files)
             file(RELATIVE_PATH relative "${root}" "${source}")
+            # The movement pipeline has a physical owner, not compatibility headers in planning
+            # or runtime. Check files so harmless empty directories left by Git moves are ignored.
+            if(relative MATCHES "^navigation/(trajectory/|avoidance/|pathfinding/following/|runtime/(motion/|agent_profile[.]|movement_controller[.]|navigation_action_system[.]))")
+                message(FATAL_ERROR "Retired motion path ${relative}; use the motion pipeline")
+            endif()
             get_filename_component(package "${relative}" DIRECTORY)
             # These are product umbrella headers, not implementation packages. Keep exemptions
             # exact so a new file directly under navigation cannot evade ownership checks.
@@ -242,9 +247,9 @@ bts_assert_no_legacy_kernel_identity(ground
         "${bts_navigation_source_root}/ground")
 bts_assert_no_legacy_kernel_identity(avoidance
     ROOTS
-        "${bts_navigation_include_root}/avoidance"
-        "${bts_navigation_internal_root}/avoidance"
-        "${bts_navigation_source_root}/avoidance")
+        "${CMAKE_CURRENT_SOURCE_DIR}/include/beyond_the_stars/motion/avoidance"
+        "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/motion/avoidance"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance")
 
 bts_assert_declared_module_dependencies()
 

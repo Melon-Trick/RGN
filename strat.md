@@ -188,9 +188,9 @@ Cet inventaire est fondé sur le code présent dans le dépôt, pas sur l'archit
 | Ground persistant, tuilé et synchronisable | [`navigation_engine.h`](native/include/beyond_the_stars/navigation/engine/navigation_engine.h) expose stream, LOD, synchronisation et remplacement stable | **renforcer** : l'assemblage aux coutures doit devenir identique au build monolithique |
 | Engine asynchrone, prioritaire, annulable et caché | [`navigation_engine_scheduler.cpp`](native/src/navigation/engine/navigation_engine_scheduler.cpp) et [`managed_navigation_provider.cpp`](native/src/navigation/engine/managed_navigation_provider.cpp) | **conserver** : bonne couche d'orchestration, à couvrir par tests de charge |
 | invalidation locale, repath, obstacles temporaires et multi-waypoints | [`navigation_engine_world_updates.cpp`](native/src/navigation/engine/navigation_engine_world_updates.cpp) et [`navigation_engine.h`](native/include/beyond_the_stars/navigation/engine/navigation_engine.h) | **conserver le contrat**, **durcir les invariants** et les replays |
-| trajectoire Hermite adaptative, collision-checkée, longueur d'arc et courbure | [`navigation_trajectory.cpp`](native/src/navigation/trajectory/navigation_trajectory.cpp) | **généraliser** : les mathématiques sont bonnes, la dépendance exclusive à `Volume` ne l'est pas |
+| trajectoire Hermite adaptative, collision-checkée, longueur d'arc et courbure | [`navigation_trajectory.cpp`](native/src/motion/trajectory/navigation_trajectory.cpp) | **généraliser** : les mathématiques sont bonnes, la dépendance exclusive à `Volume` ne l'est pas |
 | réparation locale bornée avec fallback global | [`navigation_dynamic_replanner.cpp`](native/src/navigation/pathfinding/dynamic/navigation_dynamic_replanner.cpp) | **remplacer l'algorithme interne** par une vraie recherche incrémentale si les benchmarks D* Lite/LPA* gagnent ; garder le contrat d'escalade |
-| ORCA et context steering | [`local_avoidance.cpp`](native/src/navigation/avoidance/local_avoidance.cpp) et [`context_steering.cpp`](native/src/navigation/avoidance/context_steering.cpp) | **conserver**, puis composer avec `MotionPlan` au lieu de corriger le corridor global |
+| ORCA et context steering | [`local_avoidance.cpp`](native/src/motion/avoidance/local_avoidance.cpp) et [`context_steering.cpp`](native/src/motion/avoidance/context_steering.cpp) | **conserver**, puis composer avec `MotionPlan` au lieu de corriger le corridor global |
 | suite de benchmarks multi-domain | [`native/benchmarks`](native/benchmarks) couvre Ground, Volume, trajectoire, streaming, Engine, avoidance et scalabilité | **refaire les scènes et seuils**, pas l'infrastructure : ajouter corpus réel, cold/warm/dirty et contrôles de résultat |
 
 Le kernel a donc une base avancée. Sa dette principale est une dette de **composition** : plusieurs
@@ -1192,6 +1192,47 @@ inter-providers et repli discret peuvent encore produire une rupture. La fluidit
 et de la caméra n'est pas démontrée par les observations simulées des tests. Les trajectoires
 Surface/Volume, la migration restante et le budget mémoire global restent à traiter. Disposition
 C ABI inchangée ; Java expose le plan et toutes ses sources sans réimplémenter le kernel.
+
+### Migration physique Motion — 6 septembre 2026
+
+Les trajectoires et le suivi ne sont plus rangés dans le moteur de recherche ; les contrôleurs,
+profils, actions et modèles physiques ne sont plus noyés dans le lifecycle runtime. Les 45 fichiers
+concernés (publics, privés et implémentations) vivent maintenant sous `motion/` : `trajectory`,
+`following`, `control`, `agent`, `actions`, `models` et `avoidance`. `bts_motion` est un vrai module
+compilé, dépendant des contrats inférieurs Foundation/World/Planning/Providers. Runtime, Engine et
+les adaptateurs le consomment ; Planning et les providers ne peuvent pas remonter vers Motion.
+L'avoidance garde ses deux cibles optionnelles, sous ce même package physique, sans devenir une
+dépendance obligatoire du contrôleur.
+
+Hypothèse adoptée : une responsabilité doit avoir le même propriétaire dans l'arborescence et dans
+le graphe de compilation. Ce lot change les chemins et les propriétaires, pas les algorithmes, les
+valeurs de configuration, le format ABI ou la logique Java. Aucun header de compatibilité n'est
+ajouté ; les consommateurs C++ utilisent directement les nouveaux chemins. Les notices du backend
+avoidance sont conservées et leurs références de chemin mises à jour.
+
+Le validateur interdit également de réintroduire les anciens chemins de mouvement sous les parents
+`navigation/pathfinding` et `navigation/runtime` encore existants. Les tests d'architecture exercent
+ce rejet et une dépendance ascendante interdite vers Motion. Le consommateur installé World est
+étendu en un seul `native/tests/cmake/sdk_consumer` : World, contrôleur, plan, actions, modèles et,
+si activée, avoidance ; aucun include source/interne ajouté à ce projet externe.
+
+Le garde-fou des constantes parcourt désormais toute l'API publique au lieu du seul ancien dossier
+`navigation`. Les 40 entrées déplacées restent suivies. Les 17 candidats supplémentaires découverts
+à la racine sont des initialisations d'en-têtes/version, de compteurs vides ou de descripteurs C/plugin,
+pas de nouveaux réglages comportementaux. Les valeurs générées restent contrôlées par leur schéma.
+Cette migration ne démontre aucun gain de performance ; elle rend les responsabilités vérifiables.
+Le déplacement physique de Planning/Engine et des autres responsabilités restantes n'est pas terminé.
+
+Validation : 53/53 tests natifs complets et 49/49 sans Ground/avoidance ; Clang 22 sur les 21 unités
+de mouvement déplacées ; suites Java 25 Linux et Windows/MSVC ; 2/2 tests d'intégration Minecraft
+sur la DLL reconstruite. Le même consommateur C++ externe compile et s'exécute contre les deux SDK
+fraîchement installés, complet et minimal. La comparaison des 45 fichiers déplacés ne trouve aucun
+changement hors includes et espaces de formatage. Les constantes restent identiques.
+Preuves locales : `build/motion-package-tests-final.log`, `build/motion-package-minimal-tests.log`,
+`build/motion-package-lint.log`, `build/motion-package-java.log`, `build/motion-package-java-windows.log`,
+`build/motion-package-minecraft.log`, `build/motion-package-consumer.log` et
+`build/motion-package-minimal-consumer.log`. Les erreurs de l'audit numérique du premier passage
+ont conduit à étendre son périmètre, pas à retirer du baseline les politiques déplacées.
 
 ### Séquence produit
 

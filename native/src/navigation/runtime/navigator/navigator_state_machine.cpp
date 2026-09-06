@@ -1,7 +1,7 @@
+#include <beyond_the_stars/motion/agent/agent_profile.h>
+#include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
-#include <beyond_the_stars/navigation/runtime/agent_profile.h>
-#include <beyond_the_stars/navigation/runtime/movement_controller.h>
 #include <beyond_the_stars/navigation/runtime/navigation_modifier_system.h>
 #include <beyond_the_stars/navigation/runtime/navigation_navigator.h>
 #include <beyond_the_stars/navigation/runtime/navigation_query_scheduler.h>

@@ -148,7 +148,7 @@ bts_add_native_module(bts_world PRODUCT
     DEPENDS foundation
     SOURCES ${BEYONDTHESTARS_NATIVE_WORLD_SOURCES})
 bts_add_native_module(bts_planning PRODUCT
-    OWNS navigation/pathfinding navigation/planning navigation/semantic navigation/tactical navigation/trajectory
+    OWNS navigation/pathfinding navigation/planning navigation/semantic navigation/tactical
     DEPENDS foundation world
     SOURCES ${BEYONDTHESTARS_NATIVE_PLANNING_SOURCES})
 bts_add_native_module(bts_providers PRODUCT
@@ -159,32 +159,36 @@ bts_add_native_module(bts_observability PRODUCT
     OWNS navigation/observability
     DEPENDS foundation world planning
     SOURCES ${BEYONDTHESTARS_NATIVE_OBSERVABILITY_SOURCES})
+bts_add_native_module(bts_motion PRODUCT
+    OWNS motion/trajectory motion/following motion/control motion/agent motion/actions motion/models
+    DEPENDS foundation world planning providers
+    SOURCES ${BEYONDTHESTARS_NATIVE_MOTION_SOURCES})
 bts_add_native_module(bts_runtime PRODUCT
     OWNS navigation/events navigation/runtime
-    DEPENDS foundation world planning providers observability
+    DEPENDS foundation world planning providers observability motion
     SOURCES ${BEYONDTHESTARS_NATIVE_RUNTIME_SOURCES})
 bts_add_native_module(bts_registry PRODUCT
     OWNS navigation/registry
-    DEPENDS foundation world planning providers runtime
+    DEPENDS foundation world planning providers runtime motion
     SOURCES ${BEYONDTHESTARS_NATIVE_REGISTRY_SOURCES})
 bts_add_native_module(bts_plugins PRODUCT
     OWNS navigation/plugins
-    DEPENDS foundation world planning providers runtime registry
+    DEPENDS foundation world planning providers runtime registry motion
     SOURCES ${BEYONDTHESTARS_NATIVE_PLUGIN_SOURCES})
 
 bts_add_native_module(bts_avoidance PRODUCT
     FEATURE BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE
-    OWNS navigation/avoidance
+    OWNS motion/avoidance
     DEPENDS foundation world
     SOURCES ${BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES}
     SYSTEM_INCLUDES
-        "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/navigation/avoidance/reciprocal")
+        "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/motion/avoidance/reciprocal")
 bts_add_native_module(bts_avoidance_reciprocal PRODUCT
     BOUNDARY avoidance
     FEATURE BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE
     SOURCES ${BEYONDTHESTARS_NATIVE_RECIPROCAL_AVOIDANCE_SOURCES}
     SYSTEM_INCLUDES
-        "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/navigation/avoidance/reciprocal")
+        "${CMAKE_CURRENT_SOURCE_DIR}/internal/beyond_the_stars/motion/avoidance/reciprocal")
 
 bts_add_native_module(bts_ground PRODUCT
     FEATURE BEYONDTHESTARS_NATIVE_ENABLE_GROUND
@@ -204,13 +208,13 @@ bts_add_native_module(bts_ground_detail NUMERICAL_KERNEL PRODUCT
 
 bts_add_native_module(bts_engine PRODUCT
     OWNS navigation/engine
-    DEPENDS foundation world planning providers observability runtime registry
+    DEPENDS foundation world planning providers observability runtime registry motion
     OPTIONAL_DEPENDS ground
     SOURCES ${BEYONDTHESTARS_NATIVE_ENGINE_SOURCES})
 bts_add_native_module(bts_c_api
     BOUNDARY c_api
     OWNS ffi
-    DEPENDS foundation world planning providers observability runtime registry engine
+    DEPENDS foundation world planning providers observability runtime registry engine motion
     OPTIONAL_DEPENDS ground
     SOURCES ${BEYONDTHESTARS_NATIVE_C_API_SOURCES})
 target_compile_definitions(bts_c_api PRIVATE

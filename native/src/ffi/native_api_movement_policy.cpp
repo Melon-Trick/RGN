@@ -1,9 +1,9 @@
 #include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/motion/agent/agent_profile.h>
+#include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
-#include <beyond_the_stars/navigation/runtime/agent_profile.h>
-#include <beyond_the_stars/navigation/runtime/movement_controller.h>
-#include <beyond_the_stars/navigation/trajectory/navigation_trajectory.h>
 
 #include <cstddef>
 #include <limits>

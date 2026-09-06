@@ -1,4 +1,4 @@
-#include <beyond_the_stars/navigation/avoidance/local_avoidance.h>
+#include <beyond_the_stars/motion/avoidance/local_avoidance.h>
 #include <beyond_the_stars/navigation/foundation/math_constants.h>
 #include <beyond_the_stars/navigation/foundation/navigation_shape.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>

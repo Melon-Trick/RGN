@@ -1,8 +1,8 @@
 #include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/motion/trajectory/ground_trajectory_constraint.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_corridor.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_path.h>
-#include <beyond_the_stars/navigation/trajectory/ground_trajectory_constraint.h>
 
 #include <cstdlib>
 #include <iostream>

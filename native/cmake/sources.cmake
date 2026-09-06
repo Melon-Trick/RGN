@@ -48,12 +48,12 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/world/geometry/triangle_box_intersection.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/topology/volume_region_matrix.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/topology/navigation_connectivity_graph.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/agent_profile.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/agent/agent_profile.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/agent_route_planner.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/agent_routing/agent_route_policy_compiler.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigation_action_system.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/movement_controller.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/motion/navigation_motion_model.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/actions/navigation_action_system.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/control/movement_controller.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/models/navigation_motion_model.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/observability/navigation_diagnostics.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigation_modifier_system.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/runtime/navigation_navigator.cpp"
@@ -90,8 +90,8 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/core/navigation_planner.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/queries/navigation_reachability_query.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/dynamic/navigation_dynamic_replanner.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/following/navigation_path_follower.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/following/navigation_progress_monitor.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/following/navigation_path_follower.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/following/navigation_progress_monitor.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/search/path_query.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/search/hierarchy_corridor.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/pathfinding/search/search_cost.cpp"
@@ -123,11 +123,11 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/surface/surface_pathfinder.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/tactical/navigation_tactical_data_converter.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/tactical/navigation_tactical_reasoning.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/trajectory/ground_trajectory_constraint.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/trajectory/motion_plan.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/trajectory/motion_route_layout.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/trajectory/navigation_trajectory.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/trajectory/navigation_trajectory_tracker.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/trajectory/ground_trajectory_constraint.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/trajectory/motion_plan.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/trajectory/motion_route_layout.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/trajectory/navigation_trajectory.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/trajectory/navigation_trajectory_tracker.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/engine/navigation_engine.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/engine/navigation_engine_agents.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/engine/navigation_engine_runtime.cpp"
@@ -141,6 +141,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
 set(BEYONDTHESTARS_NATIVE_FOUNDATION_SOURCES)
 set(BEYONDTHESTARS_NATIVE_WORLD_SOURCES)
 set(BEYONDTHESTARS_NATIVE_PLANNING_SOURCES)
+set(BEYONDTHESTARS_NATIVE_MOTION_SOURCES)
 set(BEYONDTHESTARS_NATIVE_PROVIDER_SOURCES)
 set(BEYONDTHESTARS_NATIVE_RUNTIME_SOURCES)
 set(BEYONDTHESTARS_NATIVE_OBSERVABILITY_SOURCES)
@@ -157,7 +158,9 @@ foreach(source IN LISTS BEYONDTHESTARS_NATIVE_CORE_SOURCES)
     elseif(source MATCHES "/src/world/(geometry|spatial)/"
             OR source MATCHES "/src/navigation/(clearance|hierarchy|persistence|query|raycasting|streaming|topology|volume)/")
         list(APPEND BEYONDTHESTARS_NATIVE_WORLD_SOURCES "${source}")
-    elseif(source MATCHES "/src/navigation/(pathfinding|semantic|tactical|trajectory)/")
+    elseif(source MATCHES "/src/motion/")
+        list(APPEND BEYONDTHESTARS_NATIVE_MOTION_SOURCES "${source}")
+    elseif(source MATCHES "/src/navigation/(pathfinding|semantic|tactical)/")
         list(APPEND BEYONDTHESTARS_NATIVE_PLANNING_SOURCES "${source}")
     elseif(source MATCHES "/src/navigation/(providers|surface)/")
         list(APPEND BEYONDTHESTARS_NATIVE_PROVIDER_SOURCES "${source}")
@@ -181,18 +184,18 @@ set(BEYONDTHESTARS_NATIVE_PLUGIN_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/plugins/navigation_plugin_host.cpp")
 
 set(BEYONDTHESTARS_NATIVE_AVOIDANCE_SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/context_steering.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/local_avoidance.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/steering/steering_neighbourhood_builder.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/steering/steering_recovery_integrator.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/steering/steering_velocity_solver.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/context_steering.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/local_avoidance.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/steering/steering_neighbourhood_builder.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/steering/steering_recovery_integrator.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/steering/steering_velocity_solver.cpp")
 
 set(BEYONDTHESTARS_NATIVE_RECIPROCAL_AVOIDANCE_SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/reciprocal/agent.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/reciprocal/kd_tree.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/reciprocal/plane.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/reciprocal/reciprocal_simulator.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/avoidance/reciprocal/vector3.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/reciprocal/agent.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/reciprocal/kd_tree.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/reciprocal/plane.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/reciprocal/reciprocal_simulator.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/avoidance/reciprocal/vector3.cpp")
 
 set(BEYONDTHESTARS_NATIVE_GROUND_SOURCES
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_builder.cpp"

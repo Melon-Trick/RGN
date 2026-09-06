@@ -1,12 +1,12 @@
 #pragma once
 
+#include <beyond_the_stars/motion/actions/navigation_action_system.h>
+#include <beyond_the_stars/motion/control/movement_controller.h>
+#include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
 #include <beyond_the_stars/navigation/foundation/generational_handle.h>
 #include <beyond_the_stars/navigation/observability/navigation_diagnostics.h>
-#include <beyond_the_stars/navigation/pathfinding/following/navigation_progress_monitor.h>
 #include <beyond_the_stars/navigation/providers/navigation_transition_generator.h>
 #include <beyond_the_stars/navigation/runtime/agent_route_planner.h>
-#include <beyond_the_stars/navigation/runtime/movement_controller.h>
-#include <beyond_the_stars/navigation/runtime/navigation_action_system.h>
 
 #include <cstddef>
 #include <memory>
