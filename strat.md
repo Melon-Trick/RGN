@@ -1809,6 +1809,35 @@ Les logs locaux portent le préfixe `build/ground-stream-boundary-`. Cela ne val
 de jeu réelle. PUB-001 conserve explicitement le défaut de rollback et d'erreur du raffinement ;
 la séparation des responsabilités ne le corrige pas à elle seule.
 
+### Publication Ground : rollback explicite
+
+Le défaut PUB-001 a été reproduit : une suppression suivie d'une exception était publiée par le
+destructeur de `GraphTransaction`. Le contrat exige maintenant un `commit()` explicite ; abandon
+normal, exception et scope imbriqué abandonné restaurent le graphe et les politiques automatiques.
+La préparation du snapshot peut allouer ; son échange final et le rollback n'allouent pas.
+Les IDs d'un writer abandonné restent retirés pour éviter leur aliasing ultérieur.
+
+Ground prépare ses métadonnées dans un candidat privé ; le build initial et le raffinement
+échangent leurs tuiles/portails uniquement après validation du graphe. Une exception dans le job
+ou son lancement devient un statut, sans sortir de `std::jthread`. La reprise accepte une capture
+identique si des tuiles sont encore grossières. Les écritures de synchronisation et l'attente des
+jobs sont sérialisées ; les lecteurs conservent leur snapshot.
+
+Coût assumé pour la correction : O(V + E + T) métadonnées de rollback, avec V providers, E transitions,
+T tuiles ; les meshes restent partagés. Ce n'est ni un gain de performance revendiqué ni la fermeture
+du budget global. Les tests `multi-domain` et `ground-publication-failure` couvrent les abandons et
+les échecs d'allocation successifs jusque dans la publication et le lancement du raffinement.
+Les logs locaux sont `build/graph-rollback-*`. L'exposition de `lastRefinementStatus()` dans la façade
+Engine puis C/Java reste ouverte, ainsi que la garantie générale des mutations hors transaction.
+
+Validation du lot : 59/59 tests natifs complets, 50/50 minimaux, tests d'injection MSVC, bindings
+Java Linux/Windows et 6 tests d'intégration Minecraft. Le lint strict configuré des cinq unités
+modifiées passe. Avec `--soname-synonyms=somalloc=libc.so.6`, Valgrind conserve l'allocateur de test :
+239 échecs injectés, 268 589 allocations/libérations, zéro octet restant et zéro erreur. Les
+346 882 172 octets alloués sont un cumul sur les scénarios, pas un pic mémoire. MSVC injecte 300
+échecs ; les nombres diffèrent avec l'implémentation des conteneurs/allocateurs. Le premier passage
+Valgrind sans cette option neutralisait les injections et n'est pas compté comme une validation.
+
 ## Corpus de référence
 
 Ce corpus privilégie les documentations des produits et les publications originales. Une technique

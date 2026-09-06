@@ -19,7 +19,6 @@
 #include <limits>
 #include <memory>
 #include <mutex>
-#include <stop_token>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -139,12 +138,6 @@ void annotateOuterRoute(GroundDebugSnapshot& snapshot, const std::vector<Vec3>& 
         snapshot.polygons, [](const GroundDebugPolygon& polygon) { return polygon.corridor; }));
 }
 
-struct RefinementInput {
-    TileInput tile;
-    std::uint64_t settingsFingerprint{};
-    std::uint64_t revision{};
-};
-
 } // namespace
 
 bool GroundStreamingSettings::valid() const noexcept {
@@ -221,6 +214,7 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
         return update;
     }
 
+    std::scoped_lock synchronizationLock(implementation_->synchronizationMutex);
     if (implementation_->refinement.joinable())
         implementation_->refinement.join();
     const auto partitionStarted = Clock::now();
@@ -255,7 +249,8 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
             const auto existing = implementation_->tiles.find(coordinate);
             if (!tilingChanged && existing != implementation_->tiles.end()
                 && existing->second.geometryFingerprint == tile.fingerprint
-                && existing->second.settingsFingerprint == settingsHash) {
+                && existing->second.settingsFingerprint == settingsHash
+                && existing->second.detailed) {
                 ++update.unchangedTileCount;
             } else {
                 dirty.push_back(std::move(tile));
@@ -312,15 +307,18 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
     update.coarseBuildNanoseconds = elapsed(buildStarted);
 
     const auto publicationStarted = Clock::now();
-    std::vector<RefinementInput> refinements;
+    std::vector<Implementation::RefinementInput> refinements;
     const std::uint64_t revision =
         implementation_->publishedRevision.load(std::memory_order_acquire) + 1U;
-    {
+    try {
         auto graphTransaction = implementation_->planner.beginGraphTransaction();
         std::scoped_lock lock(implementation_->mutationMutex);
+        // Only metadata/shared owners are copied. Failure discards the candidate map and rolls
+        // back graph mutations; no live tile, fingerprint or portal ID changes before commit.
+        auto candidateTiles = implementation_->tiles;
         for (const TileCoordinate coordinate : removals) {
-            const auto existing = implementation_->tiles.find(coordinate);
-            if (existing == implementation_->tiles.end())
+            const auto existing = candidateTiles.find(coordinate);
+            if (existing == candidateTiles.end())
                 continue;
             if (existing->second.provider
                 && !implementation_->planner.unregisterProvider(existing->second.providerId)) {
@@ -329,21 +327,21 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
                 update.totalNanoseconds = elapsed(started);
                 return update;
             }
-            implementation_->tiles.erase(existing);
+            candidateTiles.erase(existing);
             ++update.removedTileCount;
         }
         for (BuiltTile& item : built) {
-            const auto existing = implementation_->tiles.find(item.input.coordinate);
+            const auto existing = candidateTiles.find(item.input.coordinate);
             NavProviderId providerId{};
             if (!item.provider) {
-                if (existing != implementation_->tiles.end() && existing->second.provider
+                if (existing != candidateTiles.end() && existing->second.provider
                     && !implementation_->planner.unregisterProvider(existing->second.providerId)) {
                     update.status = GroundStreamingStatus::publicationFailed;
                     update.message = "Empty Ground tile replacement could not be published";
                     update.totalNanoseconds = elapsed(started);
                     return update;
                 }
-            } else if (existing == implementation_->tiles.end() || !existing->second.provider) {
+            } else if (existing == candidateTiles.end() || !existing->second.provider) {
                 const auto registered = implementation_->planner.registerProvider(item.provider);
                 if (!registered) {
                     update.status = GroundStreamingStatus::publicationFailed;
@@ -370,14 +368,18 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
                                               item.provider,
                                               !item.requiresRefinement,
                                               revision};
-            implementation_->tiles.insert_or_assign(item.input.coordinate, std::move(record));
+            candidateTiles.insert_or_assign(item.input.coordinate, std::move(record));
             if (item.requiresRefinement)
                 refinements.push_back({std::move(item.input), settingsHash, revision});
             ++update.rebuiltTileCount;
         }
+        auto candidatePortals = implementation_->rebuildPortals(candidateTiles, buildSettings);
+        update.message = "Ground streaming snapshot published";
+        graphTransaction.commit();
+        implementation_->tiles.swap(candidateTiles);
+        implementation_->portalTransitions.swap(candidatePortals);
         implementation_->detailedSettings = buildSettings;
         implementation_->streamingSettings = streamingSettings;
-        implementation_->rebuildPortals(buildSettings);
         implementation_->publishedRevision.store(revision, std::memory_order_release);
         implementation_->pendingRefinements.store(refinements.size(), std::memory_order_release);
         implementation_->recomputeSummary();
@@ -385,67 +387,22 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
             std::ranges::count_if(implementation_->tiles, [](const auto& entry) {
                 return static_cast<bool>(entry.second.provider);
             }));
+    } catch (...) {
+        update.status = GroundStreamingStatus::publicationFailed;
+        update.rebuiltTileCount = 0;
+        update.removedTileCount = 0;
+        update.revision = implementation_->publishedRevision.load(std::memory_order_acquire);
+        update.message = "Ground publication preparation failed; previous snapshot preserved";
+        update.totalNanoseconds = elapsed(started);
+        return update;
     }
     update.publicationNanoseconds = elapsed(publicationStarted);
     update.revision = revision;
     update.pendingRefinementCount = refinements.size();
     update.status = GroundStreamingStatus::success;
-    update.message = "Ground streaming snapshot published";
 
-    if (!refinements.empty()) {
-        auto refine = [state = implementation_.get(),
-                       inputs = std::move(refinements),
-                       buildSettings](std::stop_token stopToken) mutable {
-            struct BuiltRefinement {
-                RefinementInput input;
-                std::shared_ptr<GroundNavigationProvider> provider;
-            };
-            std::vector<BuiltRefinement> completed;
-            completed.reserve(inputs.size());
-            std::vector<engine::ground_streaming_detail::TileBuild> detailed(inputs.size());
-            engine::ground_streaming_detail::parallelForTiles(
-                inputs.size(), stopToken, [&](std::size_t index) {
-                    try {
-                        detailed[index] = engine::ground_streaming_detail::buildTile(
-                            inputs[index].tile, buildSettings, state->retainedBudget);
-                    } catch (...) {
-                        detailed[index] = {};
-                    }
-                });
-            for (std::size_t index = 0; index < inputs.size(); ++index) {
-                if (detailed[index].status
-                    == engine::ground_streaming_detail::TileBuildStatus::ready)
-                    completed.push_back(
-                        {std::move(inputs[index]), std::move(detailed[index].provider)});
-            }
-            {
-                auto graphTransaction = state->planner.beginGraphTransaction();
-                std::scoped_lock lock(state->mutationMutex);
-                bool changed{};
-                for (BuiltRefinement& item : completed) {
-                    const auto existing = state->tiles.find(item.input.tile.coordinate);
-                    if (existing == state->tiles.end()
-                        || existing->second.revision != item.input.revision
-                        || existing->second.geometryFingerprint != item.input.tile.fingerprint
-                        || existing->second.settingsFingerprint != item.input.settingsFingerprint
-                        || !state->planner.replaceProvider(existing->second.providerId,
-                                                           item.provider))
-                        continue;
-                    existing->second.provider = std::move(item.provider);
-                    existing->second.detailed = true;
-                    changed = true;
-                }
-                if (changed) {
-                    state->rebuildPortals(buildSettings);
-                    state->recomputeSummary();
-                }
-            }
-            state->pendingRefinements.store(0, std::memory_order_release);
-        };
-        implementation_->refinement = std::jthread(std::move(refine));
-        if (!streamingSettings.asynchronousRefinement)
-            implementation_->refinement.join();
-    }
+    implementation_->startRefinement(
+        std::move(refinements), buildSettings, streamingSettings.asynchronousRefinement);
     update.pendingRefinementCount =
         implementation_->pendingRefinements.load(std::memory_order_acquire);
     update.totalNanoseconds = elapsed(started);
@@ -453,7 +410,10 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
 }
 
 void GroundNavigationStream::waitForRefinement() const {
-    if (implementation_ && implementation_->refinement.joinable())
+    if (!implementation_)
+        return;
+    std::scoped_lock synchronizationLock(implementation_->synchronizationMutex);
+    if (implementation_->refinement.joinable())
         implementation_->refinement.join();
 }
 
@@ -464,6 +424,11 @@ std::size_t GroundNavigationStream::pendingRefinementCount() const noexcept {
 
 std::uint64_t GroundNavigationStream::revision() const noexcept {
     return implementation_ ? implementation_->publishedRevision.load(std::memory_order_acquire) : 0;
+}
+
+GroundStreamingStatus GroundNavigationStream::lastRefinementStatus() const noexcept {
+    return implementation_ ? implementation_->refinementStatus.load(std::memory_order_acquire)
+                           : GroundStreamingStatus::invalidInput;
 }
 
 bool GroundNavigationStream::valid() const noexcept {

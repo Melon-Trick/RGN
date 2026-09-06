@@ -15,6 +15,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <stdexcept>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -22,7 +23,11 @@
 namespace beyond_the_stars {
 namespace {
 
-thread_local const MultiDomainPlanner* activeGraphTransaction;
+thread_local std::vector<const MultiDomainPlanner*> activeGraphTransactions;
+
+bool hasActiveTransaction(const MultiDomainPlanner* planner) {
+    return std::ranges::find(activeGraphTransactions, planner) != activeGraphTransactions.end();
+}
 
 } // namespace
 
@@ -42,6 +47,13 @@ struct MultiDomainPlanner::Implementation {
     NavigationTransitionGenerationReport lastGenerationReport;
     std::size_t transactionDepth{};
     std::vector<NavProviderId> transitionDirtyProviders;
+    struct Checkpoint {
+        std::optional<NavigationTransitionGenerationSettings> automaticTransitions;
+        std::unordered_set<NavTransitionId> generatedTransitions;
+        NavigationTransitionGenerationReport lastGenerationReport;
+    };
+    std::optional<Checkpoint> checkpoint;
+    bool rollbackOnly{};
 };
 
 MultiDomainPlanner::MultiDomainPlanner()
@@ -72,14 +84,21 @@ MultiDomainPlanner::GraphTransaction::operator=(GraphTransaction&& other) noexce
     if (this == &other)
         return *this;
     if (planner_)
-        planner_->commitTransaction();
+        planner_->rollbackTransaction();
     planner_ = std::exchange(other.planner_, nullptr);
     return *this;
 }
 
 MultiDomainPlanner::GraphTransaction::~GraphTransaction() {
     if (planner_)
+        planner_->rollbackTransaction();
+}
+
+void MultiDomainPlanner::GraphTransaction::commit() {
+    if (planner_) {
         planner_->commitTransaction();
+        planner_ = nullptr;
+    }
 }
 
 MultiDomainPlanner::GraphTransaction MultiDomainPlanner::beginGraphTransaction() {
@@ -87,15 +106,31 @@ MultiDomainPlanner::GraphTransaction MultiDomainPlanner::beginGraphTransaction()
 }
 
 void MultiDomainPlanner::beginTransaction() {
-    implementation_->mutationMutex.lock();
-    if (implementation_->transactionDepth++ == 0) {
-        implementation_->store.beginTransaction();
-        activeGraphTransaction = this;
+    std::unique_lock lock(implementation_->mutationMutex);
+    if (implementation_->transactionDepth == 0) {
+        activeGraphTransactions.push_back(this);
+        try {
+            implementation_->checkpoint.emplace(
+                Implementation::Checkpoint{implementation_->automaticTransitions,
+                                           implementation_->generatedTransitions,
+                                           implementation_->lastGenerationReport});
+            implementation_->store.beginTransaction();
+        } catch (...) {
+            implementation_->checkpoint.reset();
+            activeGraphTransactions.pop_back();
+            throw;
+        }
+        implementation_->rollbackOnly = false;
     }
+    ++implementation_->transactionDepth;
+    // The scope owns this recursive lock until commit or rollback, including nested scopes.
+    static_cast<void>(lock.release());
 }
 
 void MultiDomainPlanner::commitTransaction() {
-    if (--implementation_->transactionDepth == 0) {
+    if (implementation_->rollbackOnly)
+        throw std::logic_error("nested graph transaction was abandoned");
+    if (implementation_->transactionDepth == 1) {
         if (!implementation_->transitionDirtyProviders.empty()
             && implementation_->automaticTransitions) {
             implementation_->lastGenerationReport =
@@ -107,9 +142,26 @@ void MultiDomainPlanner::commitTransaction() {
                  implementation_->lastGenerationReport.generatedTransitions)
                 implementation_->generatedTransitions.insert(id);
         }
-        implementation_->transitionDirtyProviders.clear();
-        activeGraphTransaction = nullptr;
         implementation_->store.commitTransaction();
+        implementation_->checkpoint.reset();
+        implementation_->transitionDirtyProviders.clear();
+        std::erase(activeGraphTransactions, this);
+    }
+    --implementation_->transactionDepth;
+    implementation_->mutationMutex.unlock();
+}
+
+void MultiDomainPlanner::rollbackTransaction() noexcept {
+    implementation_->rollbackOnly = true;
+    if (--implementation_->transactionDepth == 0) {
+        implementation_->store.rollbackTransaction();
+        auto& checkpoint = *implementation_->checkpoint;
+        implementation_->automaticTransitions.swap(checkpoint.automaticTransitions);
+        implementation_->generatedTransitions.swap(checkpoint.generatedTransitions);
+        std::swap(implementation_->lastGenerationReport, checkpoint.lastGenerationReport);
+        implementation_->checkpoint.reset();
+        implementation_->transitionDirtyProviders.clear();
+        std::erase(activeGraphTransactions, this);
     }
     implementation_->mutationMutex.unlock();
 }
@@ -185,15 +237,15 @@ bool MultiDomainPlanner::unregisterProvider(NavProviderId id) {
 std::shared_ptr<const INavigationProvider> MultiDomainPlanner::provider(NavProviderId id) const {
     if (!implementation_)
         return nullptr;
-    return activeGraphTransaction == this ? implementation_->store.currentProvider(id)
-                                          : implementation_->store.provider(id);
+    return hasActiveTransaction(this) ? implementation_->store.currentProvider(id)
+                                      : implementation_->store.provider(id);
 }
 
 std::vector<NavProviderId> MultiDomainPlanner::providerIds() const {
     if (!implementation_)
         return {};
-    return activeGraphTransaction == this ? implementation_->store.currentProviderIds()
-                                          : implementation_->store.providerIds();
+    return hasActiveTransaction(this) ? implementation_->store.currentProviderIds()
+                                      : implementation_->store.providerIds();
 }
 
 bool MultiDomainPlanner::enableAutomaticTransitions(
@@ -281,8 +333,8 @@ bool MultiDomainPlanner::removeTransition(NavTransitionId id) {
 std::vector<NavDomainTransition> MultiDomainPlanner::transitions() const {
     if (!implementation_)
         return {};
-    return activeGraphTransaction == this ? implementation_->store.currentTransitions()
-                                          : implementation_->store.transitions();
+    return hasActiveTransaction(this) ? implementation_->store.currentTransitions()
+                                      : implementation_->store.transitions();
 }
 
 void MultiDomainPlanner::clear() {

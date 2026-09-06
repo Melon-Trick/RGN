@@ -39,6 +39,16 @@ struct GroundNavigationStream::Implementation {
         std::uint64_t revision{};
     };
 
+    using TileMap = std::unordered_map<engine::ground_streaming_detail::TileCoordinate,
+                                       TileRecord,
+                                       engine::ground_streaming_detail::TileCoordinateHash>;
+
+    struct RefinementInput {
+        engine::ground_streaming_detail::TileInput tile;
+        std::uint64_t settingsFingerprint{};
+        std::uint64_t revision{};
+    };
+
     Implementation() = default;
     Implementation(const Implementation&) = delete;
     Implementation& operator=(const Implementation&) = delete;
@@ -47,18 +57,20 @@ struct GroundNavigationStream::Implementation {
     ~Implementation();
 
     void stopRefinement();
+    void startRefinement(std::vector<RefinementInput> refinements,
+                         const GroundBuildSettings& settings,
+                         bool asynchronous);
     void recomputeSummary();
     /// Called under the stream's mutation lock and its planner transaction.
-    void rebuildPortals(const GroundBuildSettings& settings);
+    [[nodiscard]] std::vector<NavTransitionId> rebuildPortals(const TileMap& candidates,
+                                                              const GroundBuildSettings& settings);
 
     std::shared_ptr<RetainedMemoryBudget> retainedBudget;
+    mutable std::mutex synchronizationMutex;
     mutable std::mutex mutationMutex;
     mutable std::mutex queryMutex;
     MultiDomainPlanner planner;
-    std::unordered_map<engine::ground_streaming_detail::TileCoordinate,
-                       TileRecord,
-                       engine::ground_streaming_detail::TileCoordinateHash>
-        tiles;
+    TileMap tiles;
     GroundField field{};
     Aabb streamBounds{};
     GroundBuildSettings detailedSettings{};
@@ -66,6 +78,7 @@ struct GroundNavigationStream::Implementation {
     std::jthread refinement;
     std::atomic<std::uint64_t> publishedRevision{0U};
     std::atomic<std::size_t> pendingRefinements{0U};
+    std::atomic<GroundStreamingStatus> refinementStatus{GroundStreamingStatus::success};
     std::vector<NavTransitionId> portalTransitions;
     QueryDebug lastQuery{};
 };

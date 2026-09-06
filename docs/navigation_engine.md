@@ -52,8 +52,10 @@ does not alter C ABI layouts or Java package names.
 
 Ground streaming is owned by `engine/streaming/ground/ground_navigation_stream.h` and the optional
 `bts_ground_streaming` module. The Ground backend generates geometric portal connections; Engine
-owns their graph IDs and publication. Ground cannot include the multi-domain planner. Publication
-rollback on failure remains tracked as PUB-001 in `debt.md`; grouped writes are not a rollback guarantee.
+owns their graph IDs and publication. Ground cannot include the multi-domain planner. Writer scopes
+require explicit `GraphTransaction::commit()`; abandoning a scope restores the previous graph.
+Ground swaps prepared tile/portal metadata only after that commit. Refinement errors preserve the
+coarse generation; their C++ stream status still needs Engine/C/Java exposure (PUB-001 in `debt.md`).
 
 ## Common workflow
 

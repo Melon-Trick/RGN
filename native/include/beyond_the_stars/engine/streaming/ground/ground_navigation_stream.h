@@ -88,6 +88,9 @@ public:
                 const GroundStreamingSettings& streamingSettings = {}) const;
     void waitForRefinement() const;
     [[nodiscard]] std::size_t pendingRefinementCount() const noexcept;
+    /// Last refinement outcome (success before any job). Read after pending reaches zero or wait.
+    /// Failure retains the complete coarse graph and permits a later synchronize to retry.
+    [[nodiscard]] GroundStreamingStatus lastRefinementStatus() const noexcept;
     [[nodiscard]] std::uint64_t revision() const noexcept;
 
     [[nodiscard]] NavDomain domain() const noexcept override {

@@ -217,6 +217,7 @@ set(BEYONDTHESTARS_NATIVE_GROUND_STREAMING_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/streaming/ground/ground_navigation_stream.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/streaming/ground/ground_navigation_stream_build.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/streaming/ground/ground_navigation_stream_partition.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/streaming/ground/ground_navigation_stream_refinement.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/streaming/ground/ground_portal_publication.cpp")
 
 set(BEYONDTHESTARS_NATIVE_GROUND_INTERNAL_SOURCES

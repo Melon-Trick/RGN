@@ -42,20 +42,26 @@ exhaustif : l'absence d'une entrée ne prouve pas l'absence de dette.
 
 ## PUB-001 — Rollback de publication Ground et échec du raffinement
 
-Statut : ouvert. Le regroupement des écritures dans `MultiDomainPlanner::GraphTransaction`
-empêche les lecteurs de voir les étapes intermédiaires normales ; ce n'est pas un rollback.
-Dans `engine/streaming/ground/ground_navigation_stream.cpp`, une suppression/remplacement peut
-être suivi d'un retour `publicationFailed`. Le destructeur de transaction publie alors les mutations
-déjà effectuées. Une exception d'allocation pendant la génération/publication des portails peut
-aussi survenir après des remplacements de tuiles. Dans le job de raffinement, cette phase n'est pas
-protégée par les handlers qui entourent seulement la construction des tuiles.
+Statut : correction native implémentée et testée ; exposition du diagnostic à terminer.
+La régression initiale reproduisait une suppression publiée pendant le déroulement d'une exception.
+`GraphTransaction` exige désormais `commit()` : sans lui, les conteneurs et politiques sont restaurés
+sans allocation. Le graphe public reste inchangé tant que sa construction complète n'a pas réussi.
+Les identifiants remis à un writer abandonné ne sont pas réutilisés.
 
-Le lot de séparation géométrie/publication ne prétend pas résoudre cela. Il faut préparer les
-mutations dans un état privé, conserver le dernier état complet en cas d'échec et publier seulement
-après validation de toutes les opérations. Une erreur du job doit devenir un diagnostic observable,
-pas une exception non interceptée dans `std::jthread`. Les tests de fermeture doivent injecter des
-échecs après la première mutation, pendant la création des portails et lors du raffinement ; vérifier
-la conservation des routes/révisions, l'absence de transition pendante et la libération des leases.
+Le stream prépare une table de tuiles et une liste de portails privées ; les données actives ne
+sont échangées qu'après commit du graphe. L'ensemble du raffinement, y compris son lancement,
+intercepte les exceptions. `lastRefinementStatus()` distingue son échec de la réussite du coarse.
+Une requête identique peut reprendre les tuiles restées grossières après un échec.
+
+Preuves : `multi-domain` teste le rollback normal, l'exception, les scopes imbriqués et les lecteurs ;
+`ground-publication-failure` balaie les allocations du graphe, de la synchronisation, du raffinement
+et du lancement du job. Les générations précédentes restent navigables et chaque échec est suivi
+d'une relance. Le lot conserve O(providers + transitions + tuiles) métadonnées temporaires partagées,
+pas une copie des meshes ; ces métadonnées ne sont pas encore admises dans le budget global.
+
+Reste : remonter l'état asynchrone de raffinement jusqu'à la façade Engine et aux contrats C/Java.
+Le getter C++ du stream seul ne ferme pas le contrat produit de diagnostic. Les mutations isolées
+hors `GraphTransaction` ne bénéficient pas encore de sa garantie générale de rollback.
 
 ## SEM-001 — Sémantique de navigation fermée et imposée par le kernel
 

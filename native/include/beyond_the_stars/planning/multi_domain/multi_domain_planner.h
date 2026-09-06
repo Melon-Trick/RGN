@@ -65,7 +65,9 @@ struct MultiDomainSettings {
 /// cannot expose half of a provider replacement.
 class MultiDomainPlanner final {
 public:
-    /// Scoped writer transaction publishing one immutable graph after all enclosed mutations.
+    /// Thread-bound writer scope. commit() publishes; destruction without commit rolls back.
+    /// Nested scopes join the outer transaction, and abandoning one makes the whole update abort.
+    /// Scopes must close in reverse nesting order; no scope may outlive or move its planner.
     class GraphTransaction final {
     public:
         GraphTransaction(const GraphTransaction&) = delete;
@@ -73,6 +75,9 @@ public:
         GraphTransaction(GraphTransaction&& other) noexcept;
         GraphTransaction& operator=(GraphTransaction&& other) noexcept;
         ~GraphTransaction();
+        /// Publishes once at the outermost scope. Preparation failures throw and leave the
+        /// scope armed for allocation-free rollback. Provider IDs from an aborted scope retire.
+        void commit();
 
     private:
         friend class MultiDomainPlanner;
@@ -90,7 +95,8 @@ public:
     MultiDomainPlanner(MultiDomainPlanner&&) noexcept;
     MultiDomainPlanner& operator=(MultiDomainPlanner&&) noexcept;
 
-    /// Serializes mutations and publishes their providers and transitions as one reader snapshot.
+    /// Serializes writers; readers retain the previous immutable graph until explicit commit.
+    /// An outer scope retains O(providers + transitions) rollback metadata, not mesh copies.
     [[nodiscard]] GraphTransaction beginGraphTransaction();
 
     [[nodiscard]] std::optional<NavProviderId>
@@ -125,6 +131,7 @@ public:
 private:
     void beginTransaction();
     void commitTransaction();
+    void rollbackTransaction() noexcept;
     struct Implementation;
     std::unique_ptr<Implementation> implementation_;
 };

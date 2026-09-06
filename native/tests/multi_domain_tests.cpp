@@ -8,6 +8,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <memory>
+#include <stdexcept>
 #include <thread>
 #include <utility>
 
@@ -136,9 +137,51 @@ int main() {
         ok &= require(first && second && transactionalPlanner.providerIds().size() == 2
                           && !partialSnapshotVisible.load(std::memory_order_acquire),
                       "a graph transaction must expose current state only to its writer");
+        transaction.commit();
     }
     ok &= require(transactionalPlanner.providerIds().size() == 2,
                   "a graph transaction must atomically publish all enclosed mutations");
+
+    const auto originalIds = transactionalPlanner.providerIds();
+    try {
+        auto transaction = transactionalPlanner.beginGraphTransaction();
+        static_cast<void>(transactionalPlanner.unregisterProvider(originalIds.front()));
+        throw 1; // A later publication preparation step fails after the first mutation.
+    } catch (int) {}
+    ok &= require(transactionalPlanner.providerIds() == originalIds,
+                  "unwinding a graph transaction must preserve its original provider snapshot");
+    {
+        auto transaction = transactionalPlanner.beginGraphTransaction();
+        transactionalPlanner.clear();
+    }
+    ok &= require(transactionalPlanner.providerIds() == originalIds,
+                  "normal scope exit without commit must roll back too");
+    try {
+        auto outer = transactionalPlanner.beginGraphTransaction();
+        {
+            auto inner = transactionalPlanner.beginGraphTransaction();
+            transactionalPlanner.clear();
+        }
+        outer.commit();
+        ok = require(false, "abandoned inner scope must prevent an outer commit");
+    } catch (const std::logic_error&) {}
+    ok &= require(transactionalPlanner.providerIds() == originalIds,
+                  "nested rollback must restore the entire outer scope");
+    {
+        auto outer = transactionalPlanner.beginGraphTransaction();
+        {
+            auto inner = transactionalPlanner.beginGraphTransaction();
+            inner.commit();
+        }
+        MultiDomainPlanner other;
+        auto otherScope = other.beginGraphTransaction();
+        static_cast<void>(transactionalPlanner.unregisterProvider(originalIds.front()));
+        ok &= require(transactionalPlanner.providerIds().size() == 1,
+                      "nested different planners must retain each writer's private view");
+        otherScope.commit();
+    }
+    ok &= require(transactionalPlanner.providerIds() == originalIds,
+                  "committing an inner scope does not commit its parent");
 
     NavigationTransitionGenerationSettings boundedGeneration;
     boundedGeneration.maximumGap = 100.0F;
@@ -156,6 +199,7 @@ int main() {
                 1,
                 1.0F)));
         }
+        transaction.commit();
     }
     const auto boundedReport = boundedPlanner.lastAutomaticTransitionReport();
     ok &= require(boundedReport.consideredProviderPairs == 2 && boundedReport.pairBudgetExhausted,

@@ -18,18 +18,32 @@ MultiDomainStore::MultiDomainStore() : graph_(std::make_shared<const MultiDomain
 
 void MultiDomainStore::beginTransaction() {
     std::lock_guard lock(mutex_);
-    ++transactionDepth_;
+    // Copy metadata only once per outer writer. Providers/meshes remain shared; rollback swaps
+    // already allocated containers and never reconstructs them under allocation pressure.
+    checkpoint_.emplace(Checkpoint{providers_, providerIndex_, transitions_});
 }
 
 void MultiDomainStore::commitTransaction() {
     std::lock_guard lock(mutex_);
-    if (transactionDepth_ == 0)
+    if (!checkpoint_)
         return;
-    --transactionDepth_;
-    if (transactionDepth_ == 0 && publicationPending_) {
+    if (publicationPending_) {
         publish();
         publicationPending_ = false;
     }
+    checkpoint_.reset();
+}
+
+void MultiDomainStore::rollbackTransaction() noexcept {
+    std::lock_guard lock(mutex_);
+    if (!checkpoint_)
+        return;
+    providers_.swap(checkpoint_->providers);
+    providerIndex_.swap(checkpoint_->providerIndex);
+    transitions_.swap(checkpoint_->transitions);
+    checkpoint_.reset();
+    publicationPending_ = false;
+    // IDs handed to an aborted writer stay retired, never aliased by a later registration.
 }
 
 std::optional<NavProviderId>
@@ -190,7 +204,7 @@ void MultiDomainStore::publish() {
 }
 
 void MultiDomainStore::publishOrDefer() {
-    if (transactionDepth_ != 0) {
+    if (checkpoint_) {
         publicationPending_ = true;
         return;
     }

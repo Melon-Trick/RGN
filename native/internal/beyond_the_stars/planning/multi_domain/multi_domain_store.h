@@ -17,6 +17,7 @@ public:
 
     void beginTransaction();
     void commitTransaction();
+    void rollbackTransaction() noexcept;
 
     [[nodiscard]] std::optional<NavProviderId>
     registerProvider(std::shared_ptr<const INavigationProvider> provider);
@@ -51,7 +52,12 @@ private:
     foundation_detail::AtomicSharedPtr<const MultiDomainGraph> graph_;
     NavProviderId nextProviderId_{1};
     NavTransitionId nextTransitionId_{1};
-    std::size_t transactionDepth_{};
+    struct Checkpoint {
+        std::vector<ProviderEntry> providers;
+        std::unordered_map<NavProviderId, std::size_t> providerIndex;
+        std::vector<NavDomainTransition> transitions;
+    };
+    std::optional<Checkpoint> checkpoint_;
     bool publicationPending_{};
 };
 

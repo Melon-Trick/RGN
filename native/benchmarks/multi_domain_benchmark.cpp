@@ -106,6 +106,7 @@ int main() {
                     return EXIT_FAILURE;
             }
         }
+        transaction.commit();
     }
     const double buildMilliseconds =
         std::chrono::duration<double, std::milli>(Clock::now() - buildStarted).count();
