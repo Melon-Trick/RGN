@@ -44,9 +44,17 @@ void GroundNavigationStream::Implementation::startRefinement(
                         == engine::ground_streaming_detail::TileBuildStatus::ready)
                         completed.push_back(
                             {std::move(inputs[index]), std::move(detailed[index].provider)});
-                    else
-                        state->refinementStatus.store(GroundStreamingStatus::buildFailed,
-                                                      std::memory_order_release);
+                    else {
+                        const auto failure =
+                            detailed[index].failureStatus == GroundBuildStatus::budgetExceeded
+                                ? GroundStreamingStatus::budgetExceeded
+                                : GroundStreamingStatus::buildFailed;
+                        auto expected = GroundStreamingStatus::success;
+                        // Report the first failed tile in input order, not whichever worker ends
+                        // last.
+                        state->refinementStatus.compare_exchange_strong(
+                            expected, failure, std::memory_order_acq_rel);
+                    }
                 }
                 {
                     auto graphTransaction = state->planner.beginGraphTransaction();

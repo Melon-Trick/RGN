@@ -419,6 +419,34 @@ bts_navigation_engine_synchronize_ground_stream(BtsNavigationEngine* engine,
 #endif
 }
 
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_get_ground_stream_state(const BtsNavigationEngine* engine,
+                                              const BtsNavigationEngineHandle* region,
+                                              BtsGroundStreamingState* outputState) {
+    using namespace beyond_the_stars::ffi_detail;
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    if (!engine || !engine->value || !region || !regionHandle(*region).valid()
+        || !validStructure(outputState, groundStreamingStateSize))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid Ground stream state request");
+    return protect([&]() -> BtsNavigationStatus {
+        const auto state = engine->value->groundStreamState(regionHandle(*region));
+        if (!state)
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "region is stale or not a Ground stream");
+        outputState->revision = state->revision;
+        outputState->active_tile_count = state->activeTileCount;
+        outputState->coarse_tile_count = state->coarseTileCount;
+        outputState->pending_refinement_count = state->pendingRefinementCount;
+        outputState->refinement_status = streamingStatus(state->refinementStatus);
+        return BTS_NAVIGATION_SUCCESS;
+    });
+#else
+    (void)engine;
+    (void)region;
+    (void)outputState;
+    return fail(BTS_NAVIGATION_NOT_SUPPORTED, "Ground streaming is not enabled in this build");
+#endif
+}
+
 BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_remove_region(
     BtsNavigationEngine* engine, const BtsNavigationEngineHandle* region) {
     using namespace beyond_the_stars::ffi_detail;

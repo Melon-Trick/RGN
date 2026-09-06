@@ -22,6 +22,7 @@ import fr.vriege.beyondthestar.navigation.ground.GroundDebugSnapshot;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationInfo;
 import fr.vriege.beyondthestar.navigation.ground.GroundStreamingConfig;
+import fr.vriege.beyondthestar.navigation.ground.GroundStreamingState;
 import fr.vriege.beyondthestar.navigation.ground.GroundStreamingUpdate;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
@@ -294,6 +295,22 @@ public final class NavigationEngine extends NativeResource {
                     groundConfig,
                     streamingConfig,
                     NativeMemory.readGroundStreamingUpdate(outputUpdate));
+        }
+    }
+
+    /**
+     * Polls published Ground resolution and refinement without waiting for a background job.
+     *
+     * @param region persistent Ground region owned by this engine
+     * @return current native snapshot, including refinement failures without throwing for them
+     */
+    public GroundStreamingState groundStreamState(NavigationRegion region) {
+        Objects.requireNonNull(region, "region");
+        requireOwned(region);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment output = NativeMemory.structure(arena, NativeAbi.Size.GROUND_STREAMING_STATE);
+            nativeFunctions().engineGetGroundStreamState(handle(), writeRegionHandle(arena, region), output);
+            return NativeMemory.readGroundStreamingState(output);
         }
     }
 

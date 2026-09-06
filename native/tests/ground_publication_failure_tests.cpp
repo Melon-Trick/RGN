@@ -166,6 +166,13 @@ bool streamFailures(bool refinement, bool launch = false) {
         stream.waitForRefinement();
         const bool injected = disarm();
         const auto outcome = refinement ? stream.lastRefinementStatus() : update.status;
+        const auto state = stream.state();
+        if (!require(state.revision == stream.revision() && state.activeTileCount > 0
+                         && state.coarseTileCount <= state.activeTileCount
+                         && state.pendingRefinementCount == 0
+                         && state.refinementStatus == stream.lastRefinementStatus(),
+                     "polled stream state must retain publication and background failure evidence"))
+            return false;
         if (injected)
             ++failures;
         if (outcome == GroundStreamingStatus::publicationFailed) {

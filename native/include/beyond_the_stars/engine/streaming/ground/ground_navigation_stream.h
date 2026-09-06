@@ -56,6 +56,16 @@ struct GroundStreamingUpdate {
     }
 };
 
+/// Current published data and refinement outcome, independent of the last synchronize() result.
+struct GroundStreamingState {
+    std::uint64_t revision{};
+    std::size_t activeTileCount{};
+    std::size_t coarseTileCount{};
+    /// Inputs in an unfinished refinement batch, not a count of remaining build operations.
+    std::size_t pendingRefinementCount{};
+    GroundStreamingStatus refinementStatus{GroundStreamingStatus::success};
+};
+
 /// Persistent tiled Ground provider with local invalidation and atomic coarse-to-fine publication.
 ///
 /// The host supplies authoritative geometry snapshots only. The stream owns tile partitioning,
@@ -91,6 +101,10 @@ public:
     /// Last refinement outcome (success before any job). Read after pending reaches zero or wait.
     /// Failure retains the complete coarse graph and permits a later synchronize to retry.
     [[nodiscard]] GroundStreamingStatus lastRefinementStatus() const noexcept;
+    /// O(1), allocation-free snapshot under the publication lock; does not wait for the job.
+    /// Active data remains usable when refinementStatus reports failure. Pending > 0 means the
+    /// batch is not finished; coarseTileCount describes the currently published resolution.
+    [[nodiscard]] GroundStreamingState state() const noexcept;
     [[nodiscard]] std::uint64_t revision() const noexcept;
 
     [[nodiscard]] NavDomain domain() const noexcept override {

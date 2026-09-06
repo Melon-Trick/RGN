@@ -266,6 +266,12 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsGroundStreamingSettings, detail_level);
         BTS_EMIT_OFFSET(BtsGroundStreamingSettings, maximum_cached_paths);
         BTS_EMIT_SIZE(BtsGroundStreamingUpdate);
+        BTS_EMIT_SIZE(BtsGroundStreamingState);
+        BTS_EMIT_OFFSET(BtsGroundStreamingState, revision);
+        BTS_EMIT_OFFSET(BtsGroundStreamingState, active_tile_count);
+        BTS_EMIT_OFFSET(BtsGroundStreamingState, coarse_tile_count);
+        BTS_EMIT_OFFSET(BtsGroundStreamingState, pending_refinement_count);
+        BTS_EMIT_OFFSET(BtsGroundStreamingState, refinement_status);
         BTS_EMIT_OFFSET(BtsGroundStreamingUpdate, revision);
         BTS_EMIT_OFFSET(BtsGroundStreamingUpdate, total_nanoseconds);
     }
@@ -497,6 +503,7 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, action_get_info);
         BTS_EMIT_OFFSET(BtsNativeApi, action_copy_guide_points);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_complete_action);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_get_ground_stream_state);
         BTS_EMIT_SIZE(BtsNavigationActionPolicy);
         BTS_EMIT_OFFSET(BtsNavigationActionPolicy, capacity);
         BTS_EMIT_OFFSET(BtsNavigationActionPolicy, timeout_seconds);

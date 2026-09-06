@@ -4,6 +4,7 @@ import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.TriangleMesh;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundStreamingConfig;
+import fr.vriege.beyondthestar.navigation.ground.GroundStreamingState;
 import fr.vriege.beyondthestar.navigation.ground.GroundStreamingUpdate;
 import java.util.Objects;
 
@@ -44,6 +45,15 @@ public final class GroundStream {
      */
     public GroundStreamingUpdate lastUpdate() {
         return lastUpdate;
+    }
+
+    /**
+     * Polls native refinement and published resolution; unlike lastUpdate this is a live snapshot.
+     *
+     * @return current native state, including failures that retain usable coarse data
+     */
+    public GroundStreamingState state() {
+        return engine.groundStreamState(region);
     }
 
     /**

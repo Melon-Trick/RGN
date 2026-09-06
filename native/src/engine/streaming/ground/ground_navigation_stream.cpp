@@ -161,11 +161,15 @@ void GroundNavigationStream::Implementation::stopRefinement() {
 
 void GroundNavigationStream::Implementation::recomputeSummary() {
     GroundField summary;
+    activeTileCount = 0;
+    coarseTileCount = 0;
     bool first = true;
     for (const auto& [coordinate, record] : tiles) {
         static_cast<void>(coordinate);
         if (!record.provider || !record.provider->valid())
             continue;
+        ++activeTileCount;
+        coarseTileCount += record.detailed ? 0U : 1U;
         const GroundField& child = record.provider->field();
         if (first) {
             summary.bounds = child.bounds;
@@ -261,10 +265,7 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
             // Geometry/settings identities already match. Preserve the graph and route revision;
             // reissuing portal IDs here would invalidate consumers without any navigation change.
             implementation_->streamingSettings = streamingSettings;
-            update.activeTileCount = static_cast<std::size_t>(
-                std::ranges::count_if(implementation_->tiles, [](const auto& entry) {
-                    return static_cast<bool>(entry.second.provider);
-                }));
+            update.activeTileCount = implementation_->activeTileCount;
             update.revision = implementation_->publishedRevision.load(std::memory_order_acquire);
             update.status = GroundStreamingStatus::success;
             update.message = "Ground streaming snapshot unchanged";
@@ -383,10 +384,7 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
         implementation_->publishedRevision.store(revision, std::memory_order_release);
         implementation_->pendingRefinements.store(refinements.size(), std::memory_order_release);
         implementation_->recomputeSummary();
-        update.activeTileCount = static_cast<std::size_t>(
-            std::ranges::count_if(implementation_->tiles, [](const auto& entry) {
-                return static_cast<bool>(entry.second.provider);
-            }));
+        update.activeTileCount = implementation_->activeTileCount;
     } catch (...) {
         update.status = GroundStreamingStatus::publicationFailed;
         update.rebuiltTileCount = 0;
@@ -431,12 +429,22 @@ GroundStreamingStatus GroundNavigationStream::lastRefinementStatus() const noexc
                            : GroundStreamingStatus::invalidInput;
 }
 
+GroundStreamingState GroundNavigationStream::state() const noexcept {
+    if (!implementation_)
+        return {0, 0, 0, 0, GroundStreamingStatus::invalidInput};
+    std::scoped_lock lock(implementation_->mutationMutex);
+    return {implementation_->publishedRevision.load(std::memory_order_acquire),
+            implementation_->activeTileCount,
+            implementation_->coarseTileCount,
+            implementation_->pendingRefinements.load(std::memory_order_acquire),
+            implementation_->refinementStatus.load(std::memory_order_acquire)};
+}
+
 bool GroundNavigationStream::valid() const noexcept {
     if (!implementation_)
         return false;
     std::scoped_lock lock(implementation_->mutationMutex);
-    return std::ranges::any_of(implementation_->tiles,
-                               [](const auto& entry) { return entry.second.provider != nullptr; });
+    return implementation_->activeTileCount != 0;
 }
 
 Aabb GroundNavigationStream::bounds() const noexcept {

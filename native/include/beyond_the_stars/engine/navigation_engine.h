@@ -110,6 +110,10 @@ public:
     [[nodiscard]] std::optional<GroundDebugSnapshot>
     captureGroundDebug(NavigationRegionHandle region) const;
     [[nodiscard]] std::optional<GroundField> groundInfo(NavigationRegionHandle region) const;
+    /// Polls published resolution and background refinement without waiting for its completion.
+    /// Returns no value for stale handles and regions that are not persistent Ground streams.
+    [[nodiscard]] std::optional<GroundStreamingState>
+    groundStreamState(NavigationRegionHandle region) const;
 #endif
     bool removeRegion(NavigationRegionHandle region);
 

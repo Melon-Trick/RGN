@@ -134,6 +134,8 @@ inline constexpr std::size_t groundStreamingSettingsSize =
     BTS_FFI_SIZE_THROUGH(BtsGroundStreamingSettings, asynchronous_refinement);
 inline constexpr std::size_t groundStreamingUpdateSize =
     BTS_FFI_SIZE_THROUGH(BtsGroundStreamingUpdate, total_nanoseconds);
+inline constexpr std::size_t groundStreamingStateSize =
+    BTS_FFI_SIZE_THROUGH(BtsGroundStreamingState, refinement_status);
 inline constexpr std::size_t groundInfoSize =
     BTS_FFI_SIZE_THROUGH(BtsGroundNavigationInfo, polygon_count);
 inline constexpr std::size_t groundDebugInfoSize =

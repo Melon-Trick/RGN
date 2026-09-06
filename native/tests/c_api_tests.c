@@ -50,6 +50,7 @@ static int test_version_and_dispatch(void) {
         || api.motion_plan_get_segment_count == NULL || api.motion_plan_get_segment == NULL
         || api.motion_plan_get_departure == NULL
         || api.motion_plan_get_departure_guide_point == NULL
+        || api.engine_get_ground_stream_state == NULL
         || (version.capabilities & BTS_NATIVE_CAPABILITY_ENGINE) == 0)
         return 5;
     if (bts_native_get_api(BTS_NATIVE_ABI_VERSION_MAJOR + 1U, &api)
@@ -508,8 +509,13 @@ static int test_ground_capture_budget(void) {
     BtsNativeVersionInfo version = BTS_NATIVE_VERSION_INFO_INIT;
     if (bts_native_get_version(&version) != BTS_NAVIGATION_SUCCESS)
         return 200;
-    if ((version.capabilities & BTS_NATIVE_CAPABILITY_GROUND_STREAMING) == 0)
-        return 0;
+    if ((version.capabilities & BTS_NATIVE_CAPABILITY_GROUND_STREAMING) == 0) {
+        BtsGroundStreamingState unsupported = BTS_GROUND_STREAMING_STATE_INIT;
+        return bts_navigation_engine_get_ground_stream_state(NULL, NULL, &unsupported)
+                       == BTS_NAVIGATION_NOT_SUPPORTED
+                   ? 0
+                   : 203;
+    }
     BtsNavigationEngineCreateInfo create = BTS_NAVIGATION_ENGINE_CREATE_INFO_INIT;
     BtsNavigationEngine* engine = NULL;
     if (bts_navigation_engine_create(&create, &engine) != BTS_NAVIGATION_SUCCESS)
@@ -530,6 +536,32 @@ static int test_ground_capture_budget(void) {
             && bts_navigation_engine_build_ground_stream(
                    engine, NULL, 2, &bounds, &ground, &stream, &region, &update)
                    == BTS_NAVIGATION_INVALID_ARGUMENT;
+    stream.maximum_input_triangles = 2;
+    stream.coarse_cell_scale = 1;
+    valid = valid
+            && bts_navigation_engine_build_ground_stream(
+                   engine, triangles, 2, &bounds, &ground, &stream, &region, &update)
+                   == BTS_NAVIGATION_SUCCESS;
+    BtsGroundStreamingState state = BTS_GROUND_STREAMING_STATE_INIT;
+    valid = valid
+            && bts_navigation_engine_get_ground_stream_state(engine, &region.handle, &state)
+                   == BTS_NAVIGATION_SUCCESS
+            && state.revision == update.revision
+            && state.active_tile_count == update.active_tile_count && state.coarse_tile_count == 0
+            && state.pending_refinement_count == 0
+            && state.refinement_status == BTS_NAVIGATION_SUCCESS;
+    state.struct_size = sizeof(uint32_t);
+    state.revision = 123;
+    valid = valid
+            && bts_navigation_engine_get_ground_stream_state(engine, &region.handle, &state)
+                   == BTS_NAVIGATION_INVALID_ARGUMENT
+            && state.revision == 123;
+    state.struct_size = sizeof(state);
+    valid = valid
+            && bts_navigation_engine_remove_region(engine, &region.handle) == BTS_NAVIGATION_SUCCESS
+            && bts_navigation_engine_get_ground_stream_state(engine, &region.handle, &state)
+                   == BTS_NAVIGATION_INVALID_ARGUMENT
+            && state.revision == 123;
     bts_navigation_engine_destroy(engine);
     return valid ? 0 : 202;
 }

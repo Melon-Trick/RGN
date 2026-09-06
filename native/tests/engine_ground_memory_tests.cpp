@@ -70,6 +70,12 @@ int main() {
     std::size_t polygonChecksum{};
     for (const auto& region : regions) {
         const auto field = engine.groundInfo(region.region);
+        const auto streamState = engine.groundStreamState(region.region);
+        ok &= require(streamState && streamState->activeTileCount > 0
+                          && streamState->coarseTileCount == 0
+                          && streamState->pendingRefinementCount == 0
+                          && streamState->refinementStatus == GroundStreamingStatus::success,
+                      "Engine must expose live stream state without a geometry resubmission");
         ok &= require(field && field->polygonCount > 0, "each LOD must contain navigation data");
         if (field)
             polygonChecksum += field->polygonCount;

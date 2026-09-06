@@ -14,6 +14,7 @@ import fr.vriege.beyondthestar.navigation.engine.NavigationLinkConstraint;
 import fr.vriege.beyondthestar.navigation.engine.SurfaceNavigationConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundStreamingConfig;
+import fr.vriege.beyondthestar.navigation.ground.GroundStreamingState;
 import fr.vriege.beyondthestar.navigation.ground.GroundStreamingUpdate;
 import fr.vriege.beyondthestar.navigation.movement.MovementCommand;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
@@ -25,12 +26,13 @@ import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.query.policy.PathHeuristic;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConfig;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
+import fr.vriege.beyondthestar.runtime.NativeStatus;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.time.Duration;
 import java.util.List;
 
-/** Exact ABI 1.16 structure layouts. This package is not part of the public Java API. */
+/** Structure codecs using {@link NativeAbi}. Not part of the public Java API. */
 public final class NativeMemory {
     public static final int NATIVE_API_SIZE = NativeAbi.Size.NATIVE_API;
     public static final int VERSION_INFO_SIZE = NativeAbi.Size.VERSION_INFO;
@@ -421,6 +423,15 @@ public final class NativeMemory {
         target.set(JAVA_FLOAT, NativeAbi.GroundStreamingSettings.TRAVERSAL_COST_SCALE, policy.traversalCostScale());
         target.set(JAVA_INT, NativeAbi.GroundStreamingSettings.DETAIL_LEVEL, policy.detailLevel());
         target.set(JAVA_LONG, NativeAbi.GroundStreamingSettings.MAXIMUM_CACHED_PATHS, policy.maximumCachedPaths());
+    }
+
+    public static GroundStreamingState readGroundStreamingState(MemorySegment source) {
+        return new GroundStreamingState(
+                source.get(JAVA_LONG, NativeAbi.GroundStreamingState.REVISION),
+                source.get(JAVA_LONG, NativeAbi.GroundStreamingState.ACTIVE_TILE_COUNT),
+                source.get(JAVA_LONG, NativeAbi.GroundStreamingState.COARSE_TILE_COUNT),
+                source.get(JAVA_LONG, NativeAbi.GroundStreamingState.PENDING_REFINEMENT_COUNT),
+                NativeStatus.fromNative(source.get(JAVA_INT, NativeAbi.GroundStreamingState.REFINEMENT_STATUS)));
     }
 
     public static GroundStreamingUpdate readGroundStreamingUpdate(MemorySegment source) {

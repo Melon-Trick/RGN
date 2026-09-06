@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.25. */
+/** Canonical 64-bit memory contract for native ABI 1.26. */
 public final class NativeAbi {
     public static final int POINTER_SIZE = 8;
 
@@ -15,7 +15,7 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 904;
+        public static final int NATIVE_API = 912;
         public static final int CORRIDOR_INFO = 88;
         public static final int CORRIDOR_CELL = 56;
         public static final int CORRIDOR_TRIANGLE = 24;
@@ -47,6 +47,7 @@ public final class NativeAbi {
         public static final int GROUND_SETTINGS = 152;
         public static final int GROUND_STREAMING_SETTINGS = 80;
         public static final int GROUND_STREAMING_UPDATE = 96;
+        public static final int GROUND_STREAMING_STATE = 48;
         public static final int GROUND_INFO = 152;
         public static final int GROUND_DEBUG_INFO = 104;
         public static final int GROUND_DEBUG_TILE = 64;
@@ -215,6 +216,7 @@ public final class NativeAbi {
         public static final long ACTION_GET_INFO = 880;
         public static final long ACTION_COPY_GUIDE_POINTS = 888;
         public static final long ENGINE_COMPLETE_ACTION = 896;
+        public static final long ENGINE_GET_GROUND_STREAM_STATE = 904;
 
         private Api() {}
     }
@@ -603,6 +605,16 @@ public final class NativeAbi {
         private GroundStreamingSettings() {}
     }
 
+    public static final class GroundStreamingState {
+        public static final long REVISION = 8;
+        public static final long ACTIVE_TILE_COUNT = 16;
+        public static final long COARSE_TILE_COUNT = 24;
+        public static final long PENDING_REFINEMENT_COUNT = 32;
+        public static final long REFINEMENT_STATUS = 40;
+
+        private GroundStreamingState() {}
+    }
+
     public static final class GroundStreamingUpdate {
         public static final long REVISION = 8;
         public static final long INPUT_TRIANGLE_COUNT = 16;
@@ -939,6 +951,14 @@ public final class NativeAbi {
                 entry("BtsGroundStreamingSettings.detail_level", GroundStreamingSettings.DETAIL_LEVEL),
                 entry("BtsGroundStreamingSettings.maximum_cached_paths", GroundStreamingSettings.MAXIMUM_CACHED_PATHS),
                 entry("BtsGroundStreamingUpdate.size", Size.GROUND_STREAMING_UPDATE),
+                entry("BtsGroundStreamingState.size", Size.GROUND_STREAMING_STATE),
+                entry("BtsGroundStreamingState.revision", GroundStreamingState.REVISION),
+                entry("BtsGroundStreamingState.active_tile_count", GroundStreamingState.ACTIVE_TILE_COUNT),
+                entry("BtsGroundStreamingState.coarse_tile_count", GroundStreamingState.COARSE_TILE_COUNT),
+                entry(
+                        "BtsGroundStreamingState.pending_refinement_count",
+                        GroundStreamingState.PENDING_REFINEMENT_COUNT),
+                entry("BtsGroundStreamingState.refinement_status", GroundStreamingState.REFINEMENT_STATUS),
                 entry("BtsGroundStreamingUpdate.revision", GroundStreamingUpdate.REVISION),
                 entry("BtsGroundStreamingUpdate.total_nanoseconds", GroundStreamingUpdate.TOTAL_NANOSECONDS),
                 entry("BtsGroundNavigationInfo.size", Size.GROUND_INFO),
@@ -1100,6 +1120,7 @@ public final class NativeAbi {
                 entry("BtsNativeApi.action_get_info", Api.ACTION_GET_INFO),
                 entry("BtsNativeApi.action_copy_guide_points", Api.ACTION_COPY_GUIDE_POINTS),
                 entry("BtsNativeApi.engine_complete_action", Api.ENGINE_COMPLETE_ACTION),
+                entry("BtsNativeApi.engine_get_ground_stream_state", Api.ENGINE_GET_GROUND_STREAM_STATE),
                 entry("BtsNavigationActionPolicy.size", Size.ACTION_POLICY),
                 entry("BtsNavigationActionPolicy.capacity", ActionPolicy.CAPACITY),
                 entry("BtsNavigationActionPolicy.timeout_seconds", ActionPolicy.TIMEOUT_SECONDS),

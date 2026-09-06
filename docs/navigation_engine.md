@@ -55,7 +55,15 @@ Ground streaming is owned by `engine/streaming/ground/ground_navigation_stream.h
 owns their graph IDs and publication. Ground cannot include the multi-domain planner. Writer scopes
 require explicit `GraphTransaction::commit()`; abandoning a scope restores the previous graph.
 Ground swaps prepared tile/portal metadata only after that commit. Refinement errors preserve the
-coarse generation; their C++ stream status still needs Engine/C/Java exposure (PUB-001 in `debt.md`).
+coarse generation. Live state is available through `NavigationEngine::groundStreamState`, C ABI 1.26
+`bts_navigation_engine_get_ground_stream_state`, and Java `GroundStream.state()`.
+Unlike `lastUpdate()` (the historical synchronization result), this snapshot reports current active
+and coarse tile counts, unfinished refinement batch size and refinement outcome. A successful read
+does not imply successful refinement: inspect `refinementStatus` after pending reaches zero.
+Budget rejection is reported separately from build or publication failure; published coarse tiles
+remain available. Counts are maintained during publication, so reads do not scan tiles or allocate
+native buffers. The snapshot takes the publication lock; it does not join the worker and is not a
+lock-free latency guarantee. Remaining publication limitations are tracked in PUB-001 in `debt.md`.
 
 ## Common workflow
 

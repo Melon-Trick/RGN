@@ -130,6 +130,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requestedAbiMajo
     api.action_get_info = &bts_navigation_action_get_info;
     api.action_copy_guide_points = &bts_navigation_action_copy_guide_points;
     api.engine_complete_action = &bts_navigation_engine_complete_action;
+    api.engine_get_ground_stream_state = &bts_navigation_engine_get_ground_stream_state;
 
     const std::size_t outputSize = outputApi->struct_size;
     std::memcpy(outputApi, &api, std::min(outputSize, sizeof(api)));

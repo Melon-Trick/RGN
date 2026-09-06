@@ -390,6 +390,18 @@ NavigationEngine::captureGroundDebug(NavigationRegionHandle region) const {
     return stream ? std::optional<GroundDebugSnapshot>{stream->debugSnapshot()} : std::nullopt;
 }
 
+std::optional<GroundStreamingState>
+NavigationEngine::groundStreamState(NavigationRegionHandle region) const {
+    if (!implementation_)
+        return std::nullopt;
+    const auto binding = implementation_->regions.resolve(region);
+    if (!binding)
+        return std::nullopt;
+    const auto stream =
+        std::dynamic_pointer_cast<const GroundNavigationStream>(binding->implementation);
+    return stream ? std::optional<GroundStreamingState>{stream->state()} : std::nullopt;
+}
+
 std::optional<GroundField> NavigationEngine::groundInfo(NavigationRegionHandle region) const {
     if (!implementation_)
         return std::nullopt;

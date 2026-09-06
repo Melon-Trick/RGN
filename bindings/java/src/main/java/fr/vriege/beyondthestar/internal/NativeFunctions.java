@@ -22,10 +22,10 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 
-/** Strongly typed downcalls for ABI 1.25. */
+/** Strongly typed downcalls for ABI 1.26. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 25;
+    private static final int REQUIRED_ABI_MINOR = 26;
 
     private final Path library;
     private final MethodHandle apiVersion;
@@ -99,6 +99,7 @@ public final class NativeFunctions {
     private final MethodHandle engineConnectRegions;
     private final MethodHandle engineBuildGroundStream;
     private final MethodHandle engineSynchronizeGroundStream;
+    private final MethodHandle engineGetGroundStreamState;
     private final MethodHandle movementGetProgress;
     private final MethodHandle engineNavigateAsync;
     private final MethodHandle engineNavigateThrough;
@@ -324,6 +325,8 @@ public final class NativeFunctions {
                 NativeAbi.Api.ENGINE_SYNCHRONIZE_GROUND_STREAM,
                 ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
         movementGetProgress = bind(linker, dispatch, NativeAbi.Api.MOVEMENT_GET_PROGRESS, ofInt(ADDRESS, ADDRESS));
+        engineGetGroundStreamState =
+                bind(linker, dispatch, NativeAbi.Api.ENGINE_GET_GROUND_STREAM_STATE, ofInt(ADDRESS, ADDRESS, ADDRESS));
         engineNavigateAsync = bind(
                 linker,
                 dispatch,
@@ -694,6 +697,10 @@ public final class NativeFunctions {
                 groundSettings,
                 streamingSettings,
                 outputUpdate));
+    }
+
+    public void engineGetGroundStreamState(MemorySegment engine, MemorySegment region, MemorySegment output) {
+        check(intCall(engineGetGroundStreamState, engine, region, output));
     }
 
     public void engineRemoveRegion(MemorySegment engine, MemorySegment region) {

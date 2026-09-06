@@ -42,7 +42,7 @@ exhaustif : l'absence d'une entrée ne prouve pas l'absence de dette.
 
 ## PUB-001 — Rollback de publication Ground et échec du raffinement
 
-Statut : correction native implémentée et testée ; exposition du diagnostic à terminer.
+Statut : rollback Ground et diagnostic Engine/C/Java implémentés ; limites transversales ci-dessous.
 La régression initiale reproduisait une suppression publiée pendant le déroulement d'une exception.
 `GraphTransaction` exige désormais `commit()` : sans lui, les conteneurs et politiques sont restaurés
 sans allocation. Le graphe public reste inchangé tant que sa construction complète n'a pas réussi.
@@ -59,9 +59,15 @@ et du lancement du job. Les générations précédentes restent navigables et ch
 d'une relance. Le lot conserve O(providers + transitions + tuiles) métadonnées temporaires partagées,
 pas une copie des meshes ; ces métadonnées ne sont pas encore admises dans le budget global.
 
-Reste : remonter l'état asynchrone de raffinement jusqu'à la façade Engine et aux contrats C/Java.
-Le getter C++ du stream seul ne ferme pas le contrat produit de diagnostic. Les mutations isolées
-hors `GraphTransaction` ne bénéficient pas encore de sa garantie générale de rollback.
+L'ABI 1.26 expose le snapshot courant via Engine/C et `GroundStream.state()` en Java, sans calcul
+de progression côté hôte. Le test Java réel couvre le raffinement réussi et un budget suffisant
+pour une génération mais insuffisant pour conserver coarse et fine simultanément : l'échec reste
+explicite et le coarse reste publié. Handles périmés et régions non streamées sont rejetés.
+
+Restent : l'admission des métadonnées temporaires dans le budget global et la garantie générale
+de rollback des mutations isolées hors `GraphTransaction`. La révision de synchronisation n'est
+pas incrémentée lors du seul raffinement : la cohérence des caches consommateurs lors de ce
+remplacement reste à auditer ; le nouveau diagnostic ne la garantit pas.
 
 ## SEM-001 — Sémantique de navigation fermée et imposée par le kernel
 

@@ -1827,8 +1827,8 @@ Coût assumé pour la correction : O(V + E + T) métadonnées de rollback, avec 
 T tuiles ; les meshes restent partagés. Ce n'est ni un gain de performance revendiqué ni la fermeture
 du budget global. Les tests `multi-domain` et `ground-publication-failure` couvrent les abandons et
 les échecs d'allocation successifs jusque dans la publication et le lancement du raffinement.
-Les logs locaux sont `build/graph-rollback-*`. L'exposition de `lastRefinementStatus()` dans la façade
-Engine puis C/Java reste ouverte, ainsi que la garantie générale des mutations hors transaction.
+Les logs locaux sont `build/graph-rollback-*`. Le lot suivant expose le diagnostic dans la façade
+Engine puis C/Java ; la garantie générale des mutations hors transaction reste ouverte.
 
 Validation du lot : 59/59 tests natifs complets, 50/50 minimaux, tests d'injection MSVC, bindings
 Java Linux/Windows et 6 tests d'intégration Minecraft. Le lint strict configuré des cinq unités
@@ -1837,6 +1837,27 @@ modifiées passe. Avec `--soname-synonyms=somalloc=libc.so.6`, Valgrind conserve
 346 882 172 octets alloués sont un cumul sur les scénarios, pas un pic mémoire. MSVC injecte 300
 échecs ; les nombres diffèrent avec l'implémentation des conteneurs/allocateurs. Le premier passage
 Valgrind sans cette option neutralisait les injections et n'est pas compté comme une validation.
+
+### Diagnostic live du raffinement — ABI 1.26
+
+Décision : exposer le snapshot natif existant plutôt que reconstruire une progression en Java.
+`GroundStream.state()` distingue les tuiles actives/grossières, le batch encore en cours et son
+statut. `lastUpdate()` reste le résultat historique de capture/synchronisation. Un dépassement
+de budget du raffinement ne devient plus un échec générique de build et n'invalide pas le coarse.
+La première erreur de build est choisie dans l'ordre des entrées, pas selon l'ordre des workers.
+
+Les compteurs sont actualisés pendant la synthèse de publication déjà existante ; la lecture
+native est O(1), sans allocation, sous verrou de publication. Deux comptages complets redondants
+des tuiles sont retirés. Ce lot ne revendique ni gain chronométré ni absence d'attente sur verrou.
+Le binding ne contient qu'un appel et le décodage du contrat versionné ; les layouts sont comparés
+à ceux compilés en C++ sur Linux et Windows. Le manifeste des exports inclut la nouvelle fonction.
+
+Validation : 59/59 tests complets, 50/50 sans Ground/avoidance, suite Java réelle Linux et Windows,
+6 tests d'intégration Minecraft, compilation/Javadoc/format Java et lint configuré des cinq unités
+natives modifiées. Le test Java couvre succès, rejet du raffinement par budget, conservation coarse,
+handle périmé et région du mauvais type. Logs locaux : `build/stream-state-*`.
+Pas de preuve de fluidité en jeu ou de benchmark apportée par ce lot. Le budget des métadonnées
+et l'invalidation des caches lors du seul raffinement restent explicitement ouverts dans PUB-001.
 
 ## Corpus de référence
 

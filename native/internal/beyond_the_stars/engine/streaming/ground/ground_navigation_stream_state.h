@@ -72,6 +72,8 @@ struct GroundNavigationStream::Implementation {
     MultiDomainPlanner planner;
     TileMap tiles;
     GroundField field{};
+    std::size_t activeTileCount{};
+    std::size_t coarseTileCount{};
     Aabb streamBounds{};
     GroundBuildSettings detailedSettings{};
     GroundStreamingSettings streamingSettings{};

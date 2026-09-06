@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 25,
+    BTS_NATIVE_ABI_VERSION_MINOR = 26,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -486,6 +486,19 @@ typedef struct BtsGroundStreamingUpdate {
     uint64_t publication_nanoseconds;
     uint64_t total_nanoseconds;
 } BtsGroundStreamingUpdate;
+
+/** Current published Ground resolution and last background outcome. Counts are a native snapshot;
+ * a successful read does not imply successful refinement. Nonzero pending means an unfinished
+ * batch. Coarse tiles remain usable on failure; no geometry capture or job wait occurs here. */
+typedef struct BtsGroundStreamingState {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    uint64_t revision;
+    uint64_t active_tile_count;
+    uint64_t coarse_tile_count;
+    uint64_t pending_refinement_count;
+    BtsNavigationStatus refinement_status;
+} BtsGroundStreamingState;
 
 typedef struct BtsGroundNavigationInfo {
     uint32_t struct_size;
@@ -976,6 +989,15 @@ typedef struct BtsNavigationTemporaryObstacleObservation {
      BTS_CONFIG_RUNTIME_ENGINE_MAXIMUM_CACHED_PATHS}
 #define BTS_GROUND_STREAMING_UPDATE_INIT                                                           \
     {sizeof(BtsGroundStreamingUpdate), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
+
+#define BTS_GROUND_STREAMING_STATE_INIT                                                            \
+    {sizeof(BtsGroundStreamingState),                                                              \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     0,                                                                                            \
+     BTS_NAVIGATION_SUCCESS}
 #define BTS_GROUND_NAVIGATION_INFO_INIT                                                            \
     {sizeof(BtsGroundNavigationInfo),                                                              \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
@@ -1347,6 +1369,13 @@ bts_navigation_engine_build_ground_stream(BtsNavigationEngine* engine,
                                           const BtsGroundStreamingSettings* streaming_settings,
                                           BtsNavigationEngineRegionInfo* output_region,
                                           BtsGroundStreamingUpdate* output_update);
+/** Polls a live persistent Ground region. Invalid/stale/non-stream handles return INVALID_ARGUMENT;
+ * builds without Ground return NOT_SUPPORTED. On failure output fields are unchanged. */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_get_ground_stream_state(const BtsNavigationEngine* engine,
+                                              const BtsNavigationEngineHandle* region,
+                                              BtsGroundStreamingState* output_state);
+
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_synchronize_ground_stream(
     BtsNavigationEngine* engine,
     const BtsNavigationEngineHandle* region,
@@ -2061,6 +2090,9 @@ typedef struct BtsNativeApi {
                                                                  uint64_t,
                                                                  uint64_t,
                                                                  BtsNavigationActionOutcome);
+    /** ABI 1.26 tail: background Ground stream diagnostics. */
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_get_ground_stream_state)(
+        const BtsNavigationEngine*, const BtsNavigationEngineHandle*, BtsGroundStreamingState*);
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */

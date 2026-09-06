@@ -11,6 +11,7 @@ public final class JavaBindingTestSuite {
         NativeAbiLayoutTest.run();
         JavaBindingSmokeTest.run();
         JavaEngineCacheTest.run();
+        JavaGroundStreamingStateTest.run();
         JavaMotionPlanTest.run();
         JavaCorridorTest.run();
         JavaSurfaceCorridorTest.run();
