@@ -147,6 +147,20 @@ NavDomain ManagedNavigationProvider::domain() const noexcept {
     return provider_ ? provider_->domain() : NavDomain{};
 }
 
+std::uint64_t ManagedNavigationProvider::revision() const noexcept {
+    return provider_ ? provider_->revision() : 0;
+}
+
+void ManagedNavigationProvider::observeRevision(std::uint64_t revision) const noexcept {
+    if (revision <= observedRevision_)
+        return;
+    observedRevision_ = revision;
+    ++epoch_;
+    const auto previous = cache_.size();
+    clearCache();
+    invalidations_.fetch_add(previous, std::memory_order_relaxed);
+}
+
 bool ManagedNavigationProvider::valid() const noexcept {
     return provider_ && provider_->valid() && policy_.valid();
 }
@@ -173,7 +187,7 @@ bool ManagedNavigationProvider::cacheable(const QueryOptions& options) const noe
 
 ManagedNavigationProvider::CacheKey
 ManagedNavigationProvider::key(Vec3 start, Vec3 goal, const QueryOptions& options) const noexcept {
-    return {start, goal, options.pathPolicy()};
+    return {start, goal, options.pathPolicy(), revision()};
 }
 
 void ManagedNavigationProvider::applySelectionCost(PathResult& result) const noexcept {
@@ -203,6 +217,7 @@ ManagedNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& o
     std::uint64_t queryEpoch{};
     {
         std::scoped_lock lock(budget_->mutex);
+        observeRevision(requested.revision);
         queryEpoch = epoch_;
         const auto found = std::find_if(cache_.begin(), cache_.end(), [&](const CacheEntry& entry) {
             return entry.key == requested;
@@ -227,8 +242,14 @@ ManagedNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& o
         || entryBytes(result, fixedBytes, false) > budget_->retainedBudget->maximum())
         return result;
     try {
+        // Never hold the retention lock while entering a provider's publication lock. A build
+        // may reclaim cached payload while publishing. The revision is also part of every key:
+        // publication after this sample cannot make an old entry match a newer query.
+        const auto completedRevision = revision();
         std::scoped_lock lock(budget_->mutex);
-        if (queryEpoch != epoch_)
+        observeRevision(completedRevision);
+        if (queryEpoch != epoch_ || requested.revision != completedRevision
+            || requested.revision != observedRevision_)
             return result;
         // Concurrent misses for the same key share one retained entry; the first wins.
         if (std::any_of(cache_.begin(), cache_.end(), [&](const CacheEntry& entry) {

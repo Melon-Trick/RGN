@@ -65,6 +65,16 @@ remain available. Counts are maintained during publication, so reads do not scan
 native buffers. The snapshot takes the publication lock; it does not join the worker and is not a
 lock-free latency guarantee. Remaining publication limitations are tracked in PUB-001 in `debt.md`.
 
+Managed path-cache keys include `INavigationProvider::revision()`. Mutable providers publish
+monotonically increasing revisions; Ground refinement advances its token after graph commit and
+Surface exposes its existing graph revision. Immutable providers may keep the default zero;
+unversioned mutable integrations must use explicit Engine invalidation. Sampling occurs outside
+retention locks to avoid lock inversion with publication/reclamation. A query crossing a revision
+change cannot repopulate the newer cache. Cache eviction is provider-wide because an edit can open
+a better route away from the previous corridor. Existing MotionPlans retain their original
+snapshots: cache coherence alone does not certify their continued validity after a publication.
+The C++ provider vtable changes and consumers must rebuild; C/Java layouts remain ABI 1.26.
+
 ## Common workflow
 
 ```cpp

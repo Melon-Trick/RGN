@@ -1857,7 +1857,39 @@ Validation : 59/59 tests complets, 50/50 sans Ground/avoidance, suite Java réel
 natives modifiées. Le test Java couvre succès, rejet du raffinement par budget, conservation coarse,
 handle périmé et région du mauvais type. Logs locaux : `build/stream-state-*`.
 Pas de preuve de fluidité en jeu ou de benchmark apportée par ce lot. Le budget des métadonnées
-et l'invalidation des caches lors du seul raffinement restent explicitement ouverts dans PUB-001.
+reste ouvert ; le lot suivant traite l'invalidation du cache lors du seul raffinement.
+
+### Révisions de publication et cache coarse → fine
+
+Défaut reproduit par `ground-refinement-cache` : un vrai raffinement terminait, mais le cache
+retournait encore le snapshot coarse. Le test retient de l'admission mémoire pour arrêter le
+worker avant publication, remplit le cache puis libère l'admission ; aucun hook n'est ajouté
+au code de production. Le passage rouge est conservé dans `build/refinement-revision-red-tests.log`.
+
+Invariant : la clé locale est `(start, goal, policy, providerRevision)`. Une entrée de révision r
+ne correspond jamais à une requête de révision r+1. L'admission compare aussi la révision après
+calcul et l'epoch d'invalidation ; une requête ancienne terminant après une nouvelle ne purge
+ni ne repeuple la génération courante. Les tokens sont monotones et non réutilisés. Leur lecture
+reste hors du verrou de rétention, car une publication peut récupérer de la mémoire du cache.
+Ground publie son token après commit du raffinement, jamais en cas d'échec. Surface réutilise sa
+révision existante via le même contrat ; aucune branche Ground/SVO/Surface n'entre dans le cache.
+
+Coût : deux lectures de révision sur un miss admissible, une sur un hit ; O(N) libération des
+N entrées de l'ancien provider au premier accès constatant la nouvelle révision. Le cache reste
+borné en entrées/octets. Les résultats en vol conservent leur ownership ; ceci ne prétend pas
+revalider automatiquement un MotionPlan déjà suivi. Pas de gain chronométré revendiqué.
+
+Les tests `managed-cache` couvrent les hits inchangés et deux interleavings déterministes de
+publication pendant calcul. `ground-refinement-cache` vérifie des snapshots de corridor réellement
+distincts avant/après et la conservation du hit sur capture identique. Java vérifie que le token
+de publication raffiné dépasse celui de `lastUpdate()`, tandis qu'un échec le conserve.
+Logs de validation : `build/refinement-revision-*`.
+
+Validation du lot : 60/60 tests natifs complets, 50/50 minimaux, trois régressions MSVC,
+bindings Java Linux/Windows et 6 intégrations Minecraft. Clang passe sur le cache, le raffinement,
+Surface et le nouveau test après correction des includes explicites. Valgrind : zéro erreur,
+zéro octet restant pour `ground-refinement-cache` (486 allocations/libérations) et les injections
+de publication (268 590 allocations/libérations, option préservant l'allocateur de test).
 
 ## Corpus de référence
 

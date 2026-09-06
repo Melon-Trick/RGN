@@ -64,10 +64,16 @@ de progression côté hôte. Le test Java réel couvre le raffinement réussi et
 pour une génération mais insuffisant pour conserver coarse et fine simultanément : l'échec reste
 explicite et le coarse reste publié. Handles périmés et régions non streamées sont rejetés.
 
+Le lot `refinement-revision` ferme la réutilisation de chemins coarse par le cache après publication
+fine. `INavigationProvider::revision()` sert de contrat commun, relayé par le décorateur ; le
+raffinement Ground l'incrémente après commit. Le test natif avec admission mémoire contrôlée
+reproduit l'ancien snapshot rendu après raffinement avant correction. Les requêtes en vol sont
+aussi testées : leur résultat peut finir, mais ne peut réensemencer le cache de la nouvelle révision.
+
 Restent : l'admission des métadonnées temporaires dans le budget global et la garantie générale
-de rollback des mutations isolées hors `GraphTransaction`. La révision de synchronisation n'est
-pas incrémentée lors du seul raffinement : la cohérence des caches consommateurs lors de ce
-remplacement reste à auditer ; le nouveau diagnostic ne la garantit pas.
+de rollback des mutations isolées hors `GraphTransaction`. Cette invalidation concerne le cache
+des nouvelles requêtes, pas la revalidation/replanification des `MotionPlan` déjà en exécution
+lors d'un raffinement ; ces plans conservent leur snapshot et ce lifecycle reste à vérifier.
 
 ## SEM-001 — Sémantique de navigation fermée et imposée par le kernel
 

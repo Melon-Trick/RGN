@@ -119,7 +119,7 @@ public:
     [[nodiscard]] std::size_t setPatchesEnabled(const Aabb& area, bool enabled);
     [[nodiscard]] std::optional<SurfacePatchInfo> patch(SurfacePatchId id) const;
     [[nodiscard]] std::vector<SurfacePatchInfo> patches() const;
-    [[nodiscard]] std::uint64_t revision() const noexcept;
+    [[nodiscard]] std::uint64_t revision() const noexcept override;
 
 private:
     struct Implementation;

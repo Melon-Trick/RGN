@@ -198,6 +198,9 @@ if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
     target_include_directories(beyond-the-stars.ground PRIVATE
         "${PROJECT_SOURCE_DIR}/native/internal/beyond_the_stars/navigation/ground/query")
     beyond_the_stars_native_test(beyond-the-stars.ground-streaming ground_streaming_tests.cpp)
+    beyond_the_stars_native_test(beyond-the-stars.ground-refinement-cache ground_refinement_cache_tests.cpp)
+    target_include_directories(beyond-the-stars.ground-refinement-cache PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+    set_tests_properties(beyond-the-stars.ground-refinement-cache PROPERTIES TIMEOUT 30)
     beyond_the_stars_kernel_test(beyond-the-stars.ground-portals ground_portal_tests.cpp
         bts_foundation bts_world bts_planning bts_ground bts_ground_detail)
     target_include_directories(beyond-the-stars.ground-portals PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")

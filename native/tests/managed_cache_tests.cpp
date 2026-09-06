@@ -12,6 +12,7 @@
 #include <atomic>
 #include <barrier>
 #include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <functional>
 #include <iostream>
@@ -43,6 +44,9 @@ public:
     Aabb bounds() const noexcept override {
         return {{-100, -100, -100}, {100, 100, 100}};
     }
+    std::uint64_t revision() const noexcept override {
+        return publishedRevision.load(std::memory_order_acquire);
+    }
     PathResult findPath(Vec3 start, Vec3 goal, const QueryOptions&) const override {
         ++calls;
         if (onQuery)
@@ -60,9 +64,53 @@ public:
         return {PathStatus::success, std::move(path), "fixture"};
     }
     mutable std::atomic_size_t calls;
+    std::atomic_uint64_t publishedRevision;
     std::function<void()> onQuery;
     std::shared_ptr<const NavigationCorridorSnapshot> snapshot;
 };
+
+bool publicationInvalidatesCache() {
+    auto provider = std::make_shared<CountingProvider>();
+    ManagedNavigationProvider cache(provider, {}, 8, 1'000'000);
+    const Vec3 start{0, 0, 0};
+    const Vec3 goal{5, 0, 0};
+    bool ok =
+        require(cache.findPath(start, goal) && cache.findPath(start, goal) && provider->calls == 1,
+                "unchanged provider revisions must retain warm cache hits");
+    provider->publishedRevision = 1;
+    ok &= require(cache.revision() == 1 && cache.findPath(start, goal) && provider->calls == 2
+                      && cache.cacheStats().invalidations == 1 && cache.cacheStats().entries == 1,
+                  "publication without an explicit host notification must evict the old path");
+
+    // Hold an old miss across publication and a completed newer query. The old completion must
+    // neither purge the current entry nor populate the cache again. No timing/sleep dependency.
+    std::barrier gate(2);
+    provider->onQuery = [&] {
+        if (provider->calls == 3) {
+            gate.arrive_and_wait();
+            gate.arrive_and_wait();
+        }
+    };
+    std::thread old([&] { static_cast<void>(cache.findPath(start, {6, 0, 0})); });
+    gate.arrive_and_wait();
+    provider->publishedRevision = 2;
+    ok &= require(cache.findPath(start, goal).status == PathStatus::success,
+                  "new snapshot query must complete while the old snapshot is retained");
+    gate.arrive_and_wait();
+    old.join();
+    provider->onQuery = {};
+    ok &= require(cache.cacheStats().entries == 1 && cache.findPath(start, goal)
+                      && provider->calls == 4,
+                  "late old queries must not displace or repopulate the current generation");
+
+    // Publication inside the only in-flight query must also prevent admission even if nobody
+    // queried the new revision yet (the host does not poll cache state to make it correct).
+    provider->onQuery = [&] { ++provider->publishedRevision; };
+    static_cast<void>(cache.findPath(start, {7, 0, 0}));
+    ok &= require(cache.cacheStats().entries == 0,
+                  "revision changes during computation must prevent stale cache admission");
+    return ok;
+}
 
 bool reservationOwnership() {
     using beyond_the_stars::RetainedMemoryBudget;
@@ -320,6 +368,7 @@ int main() {
     const auto cold = cache.findPath(start, goal);
     const auto bytes = cache.cacheStats().retainedBytes;
     ok &= reservationOwnership();
+    ok &= publicationInvalidatesCache();
     ok &= sharedPayloadOwnership();
     ok &= sharedCorridorCaching();
     ok &= sharedBudgets(bytes);

@@ -4,6 +4,7 @@
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 
+#include <cstdint>
 #include <memory>
 
 namespace beyond_the_stars {
@@ -27,6 +28,15 @@ public:
     [[nodiscard]] virtual NavDomain domain() const noexcept = 0;
     [[nodiscard]] virtual bool valid() const noexcept = 0;
     [[nodiscard]] virtual Aabb bounds() const noexcept = 0;
+    /// Identity of the currently published query data, monotonically increasing without reuse.
+    /// Mutable providers advance it on every successful publication, including refinement, but
+    /// not failed/unchanged updates. Zero is the default for immutable providers or integrations
+    /// using explicit Engine invalidation. This is a cache-coherence token, not a path-validity
+    /// certificate: in-flight queries may retain an older coherent snapshot. Call outside cache
+    /// locks because implementations may synchronize publication internally.
+    [[nodiscard]] virtual std::uint64_t revision() const noexcept {
+        return 0;
+    }
     [[nodiscard]] virtual PathResult
     findPath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const = 0;
     /// Evaluates one graph-search candidate. The default keeps the complete path so providers

@@ -72,6 +72,9 @@ final class JavaGroundStreamingStateTest {
                             && state.coarseTileCount() == 0
                             && state.refinementStatus() == NativeStatus.SUCCESS,
                     "live state must observe completed refinement without resubmitting geometry");
+            require(
+                    state.revision() > stream.lastUpdate().revision(),
+                    "successful refinement must expose a new publication revision through the ABI");
         }
     }
 

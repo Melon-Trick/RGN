@@ -105,7 +105,7 @@ public:
     /// Active data remains usable when refinementStatus reports failure. Pending > 0 means the
     /// batch is not finished; coarseTileCount describes the currently published resolution.
     [[nodiscard]] GroundStreamingState state() const noexcept;
-    [[nodiscard]] std::uint64_t revision() const noexcept;
+    [[nodiscard]] std::uint64_t revision() const noexcept override;
 
     [[nodiscard]] NavDomain domain() const noexcept override {
         return navigation_domains::ground;

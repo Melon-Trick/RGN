@@ -83,6 +83,9 @@ void GroundNavigationStream::Implementation::startRefinement(
                         state->tiles.swap(candidateTiles);
                         state->portalTransitions.swap(candidatePortals);
                         state->recomputeSummary();
+                        // Refinement changes query data even when source geometry is unchanged.
+                        // Publish the cache token only after the complete replacement succeeds.
+                        state->publishedRevision.fetch_add(1, std::memory_order_release);
                     }
                 }
             } catch (...) {

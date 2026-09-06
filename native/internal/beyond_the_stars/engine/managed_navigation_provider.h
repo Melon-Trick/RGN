@@ -47,7 +47,9 @@ makeNavigationRetentionState(std::size_t maximumCacheBytes, std::size_t maximumR
 /// results remain usable but are not cached. Each provider-local invalidation advances an epoch:
 /// in-flight queries cannot repopulate the cache afterward. Without a complete search-dependency
 /// certificate, a change anywhere in a provider invalidates all its paths, including newly opened
-/// shorter alternatives. Local lookup is O(provider entries), promotion O(1); cross-provider
+/// shorter alternatives. Publication revisions are sampled outside retention locks. Cache keys
+/// retain the revision so publication racing admission cannot reuse an old entry as a new one.
+/// Local lookup is O(provider entries), promotion O(1); cross-provider
 /// eviction is O(evicted entries). Retained payload across participating providers is O(byte
 /// budget), excluding allocator metadata, the provider and caller-owned/in-flight query results.
 /// Tests: managed-cache.
@@ -70,6 +72,7 @@ public:
     [[nodiscard]] NavDomain domain() const noexcept override;
     [[nodiscard]] bool valid() const noexcept override;
     [[nodiscard]] Aabb bounds() const noexcept override;
+    [[nodiscard]] std::uint64_t revision() const noexcept override;
     [[nodiscard]] PathResult
     findPath(Vec3 start, Vec3 goal, const QueryOptions& options = {}) const override;
     [[nodiscard]] PathEstimate
@@ -88,6 +91,7 @@ private:
         Vec3 start{};
         Vec3 goal{};
         QueryPathPolicy policy;
+        std::uint64_t revision{};
 
         bool operator==(const CacheKey&) const noexcept = default;
     };
@@ -104,10 +108,11 @@ private:
     [[nodiscard]] bool cacheable(const QueryOptions& options) const noexcept;
     [[nodiscard]] CacheKey key(Vec3 start, Vec3 goal, const QueryOptions& options) const noexcept;
     void applySelectionCost(PathResult& result) const noexcept;
-    // All three helpers require budget_->mutex. A nonempty cache owns one recentProviders node.
+    // These helpers require budget_->mutex. A nonempty cache owns one recentProviders node.
     void touchCache() const noexcept;
     void evictOldest() const noexcept;
     void clearCache() const noexcept;
+    void observeRevision(std::uint64_t revision) const noexcept;
 
     std::shared_ptr<const INavigationProvider> provider_;
     NavigationRegionPolicy policy_;
@@ -117,6 +122,7 @@ private:
     mutable std::list<CacheEntry> cache_;
     mutable std::size_t retainedBytes_{};
     mutable std::uint64_t epoch_{};
+    mutable std::uint64_t observedRevision_{};
     mutable std::atomic_uint64_t hits_;
     mutable std::atomic_uint64_t misses_;
     mutable std::atomic_uint64_t evictions_;
