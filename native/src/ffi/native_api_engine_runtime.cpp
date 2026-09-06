@@ -202,6 +202,10 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_get_runtime_stats(
                  offsetof(BtsNavigationEngineRuntimeStats, cache_retained_bytes),
                  sizeof(outputStats->cache_retained_bytes)))
         outputStats->cache_retained_bytes = stats.cache.retainedBytes;
+    if (hasField(outputStats,
+                 offsetof(BtsNavigationEngineRuntimeStats, retained_payload_bytes),
+                 sizeof(outputStats->retained_payload_bytes)))
+        outputStats->retained_payload_bytes = stats.retainedPayloadBytes;
     return BTS_NAVIGATION_SUCCESS;
 }
 

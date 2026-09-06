@@ -125,6 +125,11 @@ struct NavigationEngineSettings {
     /// caching.
     std::size_t maximumCachedPathBytes{
         configuration::defaults::runtime::engine::maximumCachedPathBytes};
+    /// Shared retained-payload admission for caches and Engine Ground source snapshots. Excludes
+    /// navmeshes, MotionPlans, job/query/build scratch and allocator metadata; not a process cap.
+    /// Zero disables cache retention and rejects Ground source captures, not direct provider use.
+    std::size_t maximumRetainedBytes{
+        configuration::defaults::runtime::engine::maximumRetainedBytes};
     int localRebuildPriority{configuration::defaults::runtime::engine::localRebuildPriority};
     int nearAgentPriorityBoost{configuration::defaults::runtime::engine::nearAgentPriorityBoost};
     float nearAgentDistance{configuration::defaults::runtime::engine::nearAgentDistance};

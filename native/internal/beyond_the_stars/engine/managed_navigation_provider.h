@@ -1,6 +1,7 @@
 #pragma once
 
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
+#include <beyond_the_stars/engine/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
 
 #include <atomic>
@@ -9,22 +10,31 @@
 #include <list>
 #include <memory>
 #include <mutex>
+#include <optional>
+#include <utility>
 
 namespace beyond_the_stars::engine_detail {
 
 class ManagedNavigationProvider;
 
-/// Shared retained-path envelope for one Engine. The lock protects all participating caches.
+/// Shared retained-payload admission for one Engine. The lock protects all participating caches.
 /// Nonempty providers are ordered by their latest cache access; pressure evicts the least-recent
 /// provider's oldest entry. Query computation never holds this lock. Not a process-memory limit.
-struct NavigationPathCacheBudget {
-    explicit NavigationPathCacheBudget(std::size_t limitBytes) : maximumBytes(limitBytes) {}
+struct NavigationRetentionState {
+    explicit NavigationRetentionState(std::size_t limitBytes,
+                                      std::shared_ptr<RetainedMemoryBudget> shared = {})
+        : maximumBytes(limitBytes),
+          retainedBudget(shared ? std::move(shared)
+                                : std::make_shared<RetainedMemoryBudget>(limitBytes)) {}
 
     const std::size_t maximumBytes;
+    std::shared_ptr<RetainedMemoryBudget> retainedBudget;
     std::size_t retainedBytes{};
     std::size_t retainedEntries{};
     std::mutex mutex;
     std::list<const ManagedNavigationProvider*> recentProviders;
+    [[nodiscard]] std::optional<RetainedMemoryBudget::Reservation> reserve(std::size_t bytes);
+    bool resize(RetainedMemoryBudget::Reservation& reservation, std::size_t bytes);
 };
 
 /// Engine-owned provider decorator implementing radius-aware LOD admission and bounded caching.
@@ -45,7 +55,7 @@ public:
     ManagedNavigationProvider(std::shared_ptr<const INavigationProvider> provider,
                               NavigationRegionPolicy policy,
                               std::size_t defaultCacheCapacity,
-                              std::shared_ptr<NavigationPathCacheBudget> budget);
+                              std::shared_ptr<NavigationRetentionState> budget);
     ~ManagedNavigationProvider() override;
     ManagedNavigationProvider(const ManagedNavigationProvider&) = delete;
     ManagedNavigationProvider& operator=(const ManagedNavigationProvider&) = delete;
@@ -68,6 +78,7 @@ public:
     [[nodiscard]] const NavigationRegionPolicy& policy() const noexcept;
 
 private:
+    friend struct NavigationRetentionState;
     struct CacheKey {
         Vec3 start{};
         Vec3 goal{};
@@ -77,6 +88,8 @@ private:
     };
 
     struct CacheEntry {
+        // Destroy the lease last: accounting must cover the buffers until they are freed.
+        RetainedMemoryBudget::Reservation reservation;
         CacheKey key;
         PathResult result;
         std::size_t bytes{};
@@ -94,7 +107,7 @@ private:
     std::shared_ptr<const INavigationProvider> provider_;
     NavigationRegionPolicy policy_;
     std::size_t cacheCapacity_{};
-    std::shared_ptr<NavigationPathCacheBudget> budget_;
+    std::shared_ptr<NavigationRetentionState> budget_;
     mutable std::list<const ManagedNavigationProvider*>::iterator budgetPosition_;
     mutable std::list<CacheEntry> cache_;
     mutable std::size_t retainedBytes_{};

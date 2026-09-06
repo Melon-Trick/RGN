@@ -132,6 +132,7 @@ public final class JavaBindingSmokeTest {
                     defaults.maximumQueuedJobs(),
                     defaults.maximumCachedPaths(),
                     0L,
+                    defaults.maximumRetainedBytes(),
                     defaults.localRebuildPriority(),
                     defaults.nearAgentPriorityBoost(),
                     defaults.nearAgentDistance(),

@@ -110,6 +110,9 @@ struct NavigationEngineRuntimeStats {
     std::uint64_t automaticRepaths{};
     std::uint64_t localInvalidations{};
     NavigationEngineCacheStats cache;
+    /// Cache + Engine Ground capture reservations, including pending replacement captures.
+    /// Excludes navmeshes, MotionPlans, scratch and allocator metadata; not process RSS.
+    std::size_t retainedPayloadBytes{};
 };
 
 } // namespace beyond_the_stars

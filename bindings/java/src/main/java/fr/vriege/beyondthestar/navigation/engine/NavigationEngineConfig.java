@@ -10,6 +10,7 @@ import fr.vriege.beyondthestar.internal.NavigationDefaults;
  * @param maximumQueuedJobs shared Engine queue capacity
  * @param maximumCachedPaths exact-query cache capacity per provider
  * @param maximumCachedPathBytes retained path-cache payload bytes shared by all Engine regions; zero disables caching
+ * @param maximumRetainedBytes shared cache/Ground-source retention budget; excludes navmesh, jobs/plans and scratch
  * @param localRebuildPriority base priority for local world rebuilds
  * @param nearAgentPriorityBoost rebuild priority added beside active agents
  * @param nearAgentDistance distance over which the rebuild boost falls to zero
@@ -23,6 +24,7 @@ public record NavigationEngineConfig(
         long maximumQueuedJobs,
         long maximumCachedPaths,
         long maximumCachedPathBytes,
+        long maximumRetainedBytes,
         int localRebuildPriority,
         int nearAgentPriorityBoost,
         float nearAgentDistance,
@@ -34,7 +36,10 @@ public record NavigationEngineConfig(
         if (maximumDiagnosticRecords <= 0 || workerCount <= 0 || maximumQueuedJobs <= 0) {
             throw new IllegalArgumentException("Engine resource limits must be positive");
         }
-        if (maximumCachedPaths < 0 || maximumCachedPathBytes < 0 || nearAgentPriorityBoost < 0) {
+        if (maximumCachedPaths < 0
+                || maximumCachedPathBytes < 0
+                || maximumRetainedBytes < 0
+                || nearAgentPriorityBoost < 0) {
             throw new IllegalArgumentException("Engine cache and priority boost cannot be negative");
         }
         if (!Float.isFinite(nearAgentDistance)
@@ -50,6 +55,27 @@ public record NavigationEngineConfig(
     }
 
     /**
+     * Changes the shared retained-payload ceiling without rewriting unrelated policies.
+     * @param bytes cache/Ground-source byte budget; zero disallows retention
+     * @return validated configuration; does not bound navmesh, jobs/plans or scratch memory
+     */
+    public NavigationEngineConfig withMaximumRetainedBytes(long bytes) {
+        return new NavigationEngineConfig(
+                maximumDiagnosticRecords,
+                workerCount,
+                maximumQueuedJobs,
+                maximumCachedPaths,
+                maximumCachedPathBytes,
+                bytes,
+                localRebuildPriority,
+                nearAgentPriorityBoost,
+                nearAgentDistance,
+                stationaryObstacleSpeed,
+                stationaryObstacleSeconds,
+                temporaryObstaclePadding);
+    }
+
+    /**
      * Returns production defaults.
      *
      * @return configuration retaining at most 4096 records
@@ -61,6 +87,7 @@ public record NavigationEngineConfig(
                 NavigationDefaults.Runtime.Scheduler.MAXIMUM_QUEUED_QUERIES,
                 NavigationDefaults.Runtime.Engine.MAXIMUM_CACHED_PATHS,
                 NavigationDefaults.Runtime.Engine.MAXIMUM_CACHED_PATH_BYTES,
+                NavigationDefaults.Runtime.Engine.MAXIMUM_RETAINED_BYTES,
                 NavigationDefaults.Runtime.Engine.LOCAL_REBUILD_PRIORITY,
                 NavigationDefaults.Runtime.Engine.NEAR_AGENT_PRIORITY_BOOST,
                 NavigationDefaults.Runtime.Engine.NEAR_AGENT_DISTANCE,

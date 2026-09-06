@@ -55,6 +55,15 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_create(
             settings.maximumCachedPathBytes =
                 static_cast<std::size_t>(createInfo->maximum_cached_path_bytes);
         }
+        if (hasField(createInfo,
+                     offsetof(BtsNavigationEngineCreateInfo, maximum_retained_bytes),
+                     sizeof(createInfo->maximum_retained_bytes))) {
+            if (createInfo->maximum_retained_bytes > std::numeric_limits<std::size_t>::max())
+                return fail(BTS_NAVIGATION_INVALID_ARGUMENT,
+                            "Engine retained byte budget exceeds this platform");
+            settings.maximumRetainedBytes =
+                static_cast<std::size_t>(createInfo->maximum_retained_bytes);
+        }
         auto engine = std::make_unique<BtsNavigationEngine>();
         engine->value = std::make_unique<NavigationEngine>(settings);
         if (!engine->value->valid())

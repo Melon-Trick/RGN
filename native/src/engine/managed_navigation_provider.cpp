@@ -1,5 +1,6 @@
 #include <beyond_the_stars/engine/managed_navigation_provider.h>
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
+#include <beyond_the_stars/engine/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
@@ -38,6 +39,28 @@ std::size_t entryBytes(const PathResult& result, std::size_t fixedBytes) noexcep
 
 } // namespace
 
+std::optional<RetainedMemoryBudget::Reservation>
+NavigationRetentionState::reserve(std::size_t bytes) {
+    std::scoped_lock lock(mutex);
+    auto reservation = retainedBudget->reserve(bytes);
+    while (!reservation && !recentProviders.empty()) {
+        recentProviders.back()->evictOldest();
+        reservation = retainedBudget->reserve(bytes);
+    }
+    return reservation;
+}
+
+bool NavigationRetentionState::resize(RetainedMemoryBudget::Reservation& reservation,
+                                      std::size_t bytes) {
+    std::scoped_lock lock(mutex);
+    while (!reservation.resize(bytes)) {
+        if (recentProviders.empty())
+            return false;
+        recentProviders.back()->evictOldest();
+    }
+    return true;
+}
+
 ManagedNavigationProvider::~ManagedNavigationProvider() {
     std::scoped_lock lock(budget_->mutex);
     clearCache();
@@ -51,17 +74,17 @@ ManagedNavigationProvider::ManagedNavigationProvider(
     : ManagedNavigationProvider(std::move(provider),
                                 policy,
                                 defaultCacheCapacity,
-                                std::make_shared<NavigationPathCacheBudget>(maximumCacheBytes)) {}
+                                std::make_shared<NavigationRetentionState>(maximumCacheBytes)) {}
 
 ManagedNavigationProvider::ManagedNavigationProvider(
     std::shared_ptr<const INavigationProvider> provider,
     NavigationRegionPolicy policy,
     std::size_t defaultCacheCapacity,
-    std::shared_ptr<NavigationPathCacheBudget> budget)
+    std::shared_ptr<NavigationRetentionState> budget)
     : provider_(std::move(provider)), policy_(policy),
       cacheCapacity_(policy.maximumCachedPaths == 0 ? defaultCacheCapacity
                                                     : policy.maximumCachedPaths),
-      budget_(budget ? std::move(budget) : std::make_shared<NavigationPathCacheBudget>(0)) {}
+      budget_(budget ? std::move(budget) : std::make_shared<NavigationRetentionState>(0)) {}
 
 void ManagedNavigationProvider::touchCache() const noexcept {
     budget_->recentProviders.splice(
@@ -164,7 +187,8 @@ ManagedNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& o
         return result;
     // Preflight before copying a potentially very large provider result into the cache.
     constexpr auto fixedBytes = sizeof(CacheEntry) + 2 * sizeof(void*);
-    if (entryBytes(result, fixedBytes) > budget_->maximumBytes)
+    if (entryBytes(result, fixedBytes)
+        > std::min(budget_->maximumBytes, budget_->retainedBudget->maximum()))
         return result;
     try {
         std::scoped_lock lock(budget_->mutex);
@@ -175,7 +199,7 @@ ManagedNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& o
                 return entry.key == requested;
             }))
             return result;
-        CacheEntry candidate{requested, result, 0};
+        CacheEntry candidate{{}, requested, result, 0};
         candidate.bytes = entryBytes(candidate.result, fixedBytes);
         if (candidate.bytes > budget_->maximumBytes)
             return result;
@@ -183,6 +207,15 @@ ManagedNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& o
             evictOldest();
         while (budget_->retainedBytes > budget_->maximumBytes - candidate.bytes)
             budget_->recentProviders.back()->evictOldest();
+        auto reservation = budget_->retainedBudget->reserve(candidate.bytes);
+        while (!reservation && !budget_->recentProviders.empty()) {
+            budget_->recentProviders.back()->evictOldest();
+            reservation = budget_->retainedBudget->reserve(candidate.bytes);
+        }
+        if (!reservation)
+            return result; // Other retained owners are pinned; optional caching cannot displace
+                           // them.
+        candidate.reservation = std::move(*reservation);
         const bool wasEmpty = cache_.empty();
         cache_.push_front(std::move(candidate));
         if (wasEmpty) {

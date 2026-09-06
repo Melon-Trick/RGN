@@ -306,6 +306,7 @@ public final class NavigationDefaults {
             public static final long MAXIMUM_DIAGNOSTIC_RECORDS = 4_096L;
             public static final long MAXIMUM_CACHED_PATHS = 256L;
             public static final long MAXIMUM_CACHED_PATH_BYTES = 8_388_608L;
+            public static final long MAXIMUM_RETAINED_BYTES = 536_870_912L;
             public static final int LOCAL_REBUILD_PRIORITY = 100;
             public static final int NEAR_AGENT_PRIORITY_BOOST = 100;
             public static final float NEAR_AGENT_DISTANCE = 32.0F;

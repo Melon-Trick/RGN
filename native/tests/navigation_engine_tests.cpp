@@ -163,7 +163,8 @@ bool engineCacheCeiling() {
     if (!require(entryBytes > 0, "Engine calibration must actually cache a path"))
         return false;
     NavigationEngineSettings settings;
-    settings.maximumCachedPathBytes = entryBytes * 2;
+    settings.maximumCachedPathBytes = entryBytes * 3;
+    settings.maximumRetainedBytes = entryBytes * 2;
     NavigationEngine bounded(settings);
     const auto agent = bounded.createAgent();
     if (!agent)
@@ -181,7 +182,8 @@ bool engineCacheCeiling() {
         const auto stats = bounded.cacheStats();
         ok &= require(
             added && route && stats.retainedBytes > 0
-                && stats.retainedBytes <= settings.maximumCachedPathBytes && stats.entries <= 2,
+                && stats.retainedBytes <= settings.maximumRetainedBytes && stats.entries <= 2
+                && bounded.runtimeStats().retainedPayloadBytes == stats.retainedBytes,
             "Engine-created regions must share one ceiling and still return valid routes");
     }
     ok &= require(bounded.cacheStats().evictions > 0,

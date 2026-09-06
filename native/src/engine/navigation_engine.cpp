@@ -108,10 +108,7 @@ NavigationEngine::registerProvider(std::shared_ptr<const INavigationProvider> pr
         return failedRegion(NavigationEngineStatus::invalidInput,
                             "navigation region policy is invalid");
     auto managed = std::make_shared<engine_detail::ManagedNavigationProvider>(
-        provider,
-        policy,
-        implementation_->settings.maximumCachedPaths,
-        implementation_->pathCacheBudget);
+        provider, policy, implementation_->settings.maximumCachedPaths, implementation_->retention);
     const NavDomain domain = provider->domain();
     const Aabb bounds = provider->bounds();
     std::scoped_lock operationLock(implementation_->operationMutex);

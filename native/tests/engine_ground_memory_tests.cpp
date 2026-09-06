@@ -60,8 +60,12 @@ int main() {
         levels[index].streaming.maximumInputTriangles = triangles.size();
     }
     const auto regions = engine.buildGroundLod(source, bounds, levels);
+    const auto retainedLodBytes = engine.runtimeStats().retainedPayloadBytes;
     bool ok = require(regions.size() == levels.size() && source.visits == 1,
                       "LOD builds must capture the host once and publish every level");
+    ok &= require(retainedLodBytes >= triangles.size() * sizeof(Triangle)
+                      && retainedLodBytes < 2 * triangles.size() * sizeof(Triangle),
+                  "LOD aliases must charge their source once, not once per region");
     std::size_t polygonChecksum{};
     for (const auto& region : regions) {
         const auto field = engine.groundInfo(region.region);
@@ -114,6 +118,62 @@ int main() {
     levels.back().streaming.maximumInputTriangles = 1;
     ok &= require(engine.buildGroundLod(mixed, bounds, levels).empty() && engine.regionCount() == 0,
                   "a budget-incompatible LOD batch must not leave partially registered levels");
+    ok &= require(engine.runtimeStats().retainedPayloadBytes == 0,
+                  "removing every region must release its retained source reservation");
+
+    const TriangleSoup floor(
+        {{{0, 0, 0}, {32, 32, 0}, {0, 32, 0}}, {{0, 0, 0}, {32, 0, 0}, {32, 32, 0}}});
+    const auto calibration =
+        engine.buildGroundStream(floor, bounds, levels.front().ground.buildSettings(), limited);
+    if (!require(static_cast<bool>(calibration), "retention fixture must build"))
+        return EXIT_FAILURE;
+    const auto oneCapture = engine.runtimeStats().retainedPayloadBytes;
+    static_cast<void>(engine.removeRegion(calibration.region));
+    NavigationEngineSettings boundedSettings;
+    boundedSettings.maximumRetainedBytes = oneCapture;
+    NavigationEngine bounded(boundedSettings);
+    const auto first =
+        bounded.buildGroundStream(floor, bounds, levels.front().ground.buildSettings(), limited);
+    GroundStreamingUpdate overBudget;
+    const auto second = bounded.buildGroundStream(
+        floor, bounds, levels.front().ground.buildSettings(), limited, &overBudget);
+    ok &= require(first && !second && overBudget.status == GroundStreamingStatus::budgetExceeded
+                      && bounded.regionCount() == 1
+                      && bounded.runtimeStats().retainedPayloadBytes == oneCapture,
+                  "separate regions must compete for one Engine source budget");
+    if (first) {
+        const auto update = bounded.synchronizeGroundStream(
+            first.region, floor, bounds, levels.front().ground.buildSettings(), limited);
+        const auto retained = bounded.groundInfo(first.region);
+        ok &= require(
+            update.status == GroundStreamingStatus::budgetExceeded && retained
+                && retained->polygonCount > 0
+                && bounded.runtimeStats().retainedPayloadBytes == oneCapture,
+            "replacement rejection must retain the old source and release the failed reservation");
+        static_cast<void>(bounded.removeRegion(first.region));
+    }
+    const std::array<NavigationGroundLodLevel, 2> sharedLevels{levels.front(), levels.front()};
+    const auto shared = bounded.buildGroundLod(floor, bounds, sharedLevels);
+    ok &= require(shared.size() == 2 && bounded.runtimeStats().retainedPayloadBytes == oneCapture,
+                  "two LODs must fit the exact same budget as one source capture");
+    if (shared.size() == 2) {
+        static_cast<void>(bounded.removeRegion(shared.front().region));
+        ok &= require(bounded.runtimeStats().retainedPayloadBytes == oneCapture,
+                      "one remaining alias must keep its source charged");
+        static_cast<void>(bounded.removeRegion(shared.back().region));
+    }
+    ok &= require(bounded.runtimeStats().retainedPayloadBytes == 0,
+                  "the last alias must release the source budget");
+    boundedSettings.maximumRetainedBytes = 0;
+    NavigationEngine disabled(boundedSettings);
+    StreamedGeometry disabledSource(floor.triangles());
+    GroundStreamingUpdate disabledUpdate;
+    const auto disabledRegion = disabled.buildGroundStream(
+        disabledSource, bounds, levels.front().ground.buildSettings(), limited, &disabledUpdate);
+    ok &= require(!disabledRegion && disabledSource.visits == 0
+                      && disabledUpdate.status == GroundStreamingStatus::budgetExceeded
+                      && disabled.runtimeStats().retainedPayloadBytes == 0,
+                  "zero retention budget must reject before invoking the geometry provider");
     StreamedGeometry probe(triangles);
     auto invalid = levels.front().streaming;
     invalid.tileSize = 0;

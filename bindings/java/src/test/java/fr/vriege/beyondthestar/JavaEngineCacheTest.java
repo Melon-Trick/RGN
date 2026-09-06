@@ -9,8 +9,12 @@ import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgent;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineConfig;
 import fr.vriege.beyondthestar.navigation.engine.NavigationRegion;
+import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
+import fr.vriege.beyondthestar.navigation.ground.GroundStreamingConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
+import fr.vriege.beyondthestar.runtime.NativeException;
+import fr.vriege.beyondthestar.runtime.NativeStatus;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -20,6 +24,7 @@ final class JavaEngineCacheTest {
 
     static void run() {
         BeyondTheStars sdk = BeyondTheStars.loadDefault();
+        sharedGroundRetention(sdk);
         AgentProfile profile = AgentProfile.defaults().withDomains(List.of(NavigationDomains.VOLUME));
         long entryBytes;
         try (NavigationEngine calibration = sdk.createNavigationEngine();
@@ -36,6 +41,7 @@ final class JavaEngineCacheTest {
                 defaults.workerCount(),
                 defaults.maximumQueuedJobs(),
                 defaults.maximumCachedPaths(),
+                budget + entryBytes,
                 budget,
                 defaults.localRebuildPriority(),
                 defaults.nearAgentPriorityBoost(),
@@ -59,7 +65,9 @@ final class JavaEngineCacheTest {
                 }
                 var stats = engine.runtimeStats();
                 require(
-                        stats.cacheRetainedBytes() > 0 && stats.cacheRetainedBytes() <= budget,
+                        stats.cacheRetainedBytes() > 0
+                                && stats.cacheRetainedBytes() <= budget
+                                && stats.retainedPayloadBytes() == stats.cacheRetainedBytes(),
                         "all Java regions must share the configured native byte ceiling");
             }
             require(engine.runtimeStats().cacheEvictions() > 0, "pressure must reclaim regional cache entries");
@@ -68,6 +76,49 @@ final class JavaEngineCacheTest {
                     engine.runtimeStats().cachedPaths() == 0
                             && engine.runtimeStats().cacheRetainedBytes() == 0,
                     "region removal must release native retained payload");
+        }
+    }
+
+    private static void sharedGroundRetention(BeyondTheStars sdk) {
+        var geometry = new TriangleMesh(new float[] {
+            -4, -4, 0, 4, 4, 0, -4, 4, 0,
+            -4, -4, 0, 4, -4, 0, 4, 4, 0
+        });
+        var bounds = new Bounds3(new Vec3(-4, -4, -1), new Vec3(4, 4, 3));
+        long bytes;
+        try (var engine = sdk.createNavigationEngine()) {
+            var stream = engine.buildGroundStream(
+                    geometry, bounds, GroundNavigationConfig.defaults(), GroundStreamingConfig.defaults());
+            bytes = engine.runtimeStats().retainedPayloadBytes();
+            require(
+                    bytes > 0 && engine.runtimeStats().cacheRetainedBytes() == 0,
+                    "Ground captures must be counted independently of query caches");
+            engine.removeRegion(stream.region());
+            require(
+                    engine.runtimeStats().retainedPayloadBytes() == 0,
+                    "Ground region removal must release its native reservation");
+        }
+        try (var engine =
+                sdk.createNavigationEngine(NavigationEngineConfig.defaults().withMaximumRetainedBytes(bytes))) {
+            var first = engine.buildGroundStream(
+                    geometry, bounds, GroundNavigationConfig.defaults(), GroundStreamingConfig.defaults());
+            try {
+                engine.buildGroundStream(
+                        geometry, bounds, GroundNavigationConfig.defaults(), GroundStreamingConfig.defaults());
+                throw new AssertionError("shared Ground retention budget ignored");
+            } catch (NativeException expected) {
+                require(
+                        expected.status() == NativeStatus.BUDGET_EXCEEDED
+                                && expected.getMessage().contains("retained-payload"),
+                        "capture rejection must expose the native budget cause through Java");
+            }
+            require(
+                    engine.runtimeStats().retainedPayloadBytes() == bytes,
+                    "failed capture must not leak a reservation or destroy the first source");
+            engine.removeRegion(first.region());
+            require(
+                    engine.runtimeStats().retainedPayloadBytes() == 0,
+                    "the final native owner must release the shared budget");
         }
     }
 

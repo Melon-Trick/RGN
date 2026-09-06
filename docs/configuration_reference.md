@@ -126,6 +126,7 @@ This file is generated from `config/navigation.schema.json`. Defaults are materi
 | `runtime.engine.maximumDiagnosticRecords` | uint64 | `4096` | 1 .. 1000000000 | records | soft_limit | Engine diagnostic retention budget. |
 | `runtime.engine.maximumCachedPaths` | uint64 | `256` | 0 .. 1000000000 | paths/provider | soft_limit | Default exact-query LRU capacity for each Engine-managed provider. |
 | `runtime.engine.maximumCachedPathBytes` | uint64 | `8388608` | 0 .. 1000000000000 | bytes/engine | soft_limit | Retained exact-query cache payload shared by all Engine regions; zero disables caching. Excludes allocator metadata, admission scratch and caller-owned query results. |
+| `runtime.engine.maximumRetainedBytes` | uint64 | `536870912` | 0 .. 1000000000000 | bytes/engine | soft_limit | Shared retained-payload admission budget for path caches and Engine Ground source captures. Zero disallows these payloads. Does not yet cover navmesh, jobs, MotionPlans, build/query scratch, allocator metadata or caller-owned results; not process RSS. |
 | `runtime.engine.localRebuildPriority` | int32 | `100` | -1000000 .. 1000000 | priority | setting | Base priority assigned to local world rebuild jobs. |
 | `runtime.engine.nearAgentPriorityBoost` | int32 | `100` | 0 .. 1000000 | priority | setting | Additional rebuild priority when changed geometry is close to an active agent. |
 | `runtime.engine.nearAgentDistance` | float | `32.0` | 1e-06 .. 1000000.0 | world | setting | Distance over which local rebuild priority falls from its full agent boost to zero. |

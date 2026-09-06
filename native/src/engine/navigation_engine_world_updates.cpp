@@ -244,9 +244,9 @@ NavigationEngineCacheStats NavigationEngine::cacheStats() const noexcept {
         result.invalidations += child.invalidations;
     }
     // Separately sampled regional payloads could double-count a concurrent eviction/admission.
-    std::scoped_lock budgetLock(implementation_->pathCacheBudget->mutex);
-    result.entries = implementation_->pathCacheBudget->retainedEntries;
-    result.retainedBytes = implementation_->pathCacheBudget->retainedBytes;
+    std::scoped_lock budgetLock(implementation_->retention->mutex);
+    result.entries = implementation_->retention->retainedEntries;
+    result.retainedBytes = implementation_->retention->retainedBytes;
     return result;
 }
 
@@ -263,6 +263,7 @@ NavigationEngineRuntimeStats NavigationEngine::runtimeStats() const noexcept {
     result.automaticRepaths = implementation_->automaticRepaths.load(std::memory_order_relaxed);
     result.localInvalidations = implementation_->localInvalidations.load(std::memory_order_relaxed);
     result.cache = cacheStats();
+    result.retainedPayloadBytes = implementation_->retention->retainedBudget->used();
     return result;
 }
 

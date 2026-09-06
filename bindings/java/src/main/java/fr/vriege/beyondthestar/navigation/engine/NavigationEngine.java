@@ -117,7 +117,8 @@ public final class NavigationEngine extends NativeResource {
                     stats.get(JAVA_LONG, NativeAbi.EngineRuntimeStats.CACHE_MISSES),
                     stats.get(JAVA_LONG, NativeAbi.EngineRuntimeStats.CACHE_EVICTIONS),
                     stats.get(JAVA_LONG, NativeAbi.EngineRuntimeStats.CACHE_INVALIDATIONS),
-                    stats.get(JAVA_LONG, NativeAbi.EngineRuntimeStats.CACHE_RETAINED_BYTES));
+                    stats.get(JAVA_LONG, NativeAbi.EngineRuntimeStats.CACHE_RETAINED_BYTES),
+                    stats.get(JAVA_LONG, NativeAbi.EngineRuntimeStats.RETAINED_PAYLOAD_BYTES));
         }
     }
 

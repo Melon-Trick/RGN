@@ -1465,6 +1465,49 @@ Les deux mesures Debug non isolées donnent respectivement 16,41 s puis 15,73 s 
 Volume, mais 34,93 puis 36,64 ms/plan Ground : elles ne prouvent pas un gain CPU. C'est un correctif
 de qualité, pas une optimisation chronométrée revendiquée. Preuves : `build/curve-envelope-*`.
 
+### Budget partagé des données retenues — 6 septembre 2026
+
+Le cache de requêtes et les captures sources Ground de l'Engine utilisent maintenant le même
+registre d'admission `RetainedMemoryBudget`. Une réservation déplaçable suit le propriétaire du
+stockage et n'est libérée qu'après ses buffers. Les alias d'une capture entre plusieurs LOD ne
+multiplient pas sa charge. Les réservations distinctes sont utilisables concurremment ; leurs
+compteurs atomiques évitent le dépassement par addition concurrente ou débordement arithmétique.
+La croissance échouée laisse la réservation existante intacte. Une admission est O(1) hors
+contention ; récupérer du cache est O(nombre d'entrées évincées).
+
+`runtime.engine.maximumRetainedBytes` vaut par défaut 512 Mio. Le plafond plus spécifique
+`maximumCachedPathBytes` reste applicable au cache. Sous pression, les entrées facultatives sont
+évincées avant de refuser une capture. Les sources encore utilisées sont épinglées : remplacer
+une région exige de pouvoir conserver l'ancien et le nouveau snapshot jusqu'à publication.
+Un refus conserve la région précédente et expose `budgetExceeded`, avec une cause explicite.
+Zéro interdit les captures Ground retenues et la mise en cache, sans interdire les providers
+qui ne passent pas par ces stockages. Aucun algorithme n'est recopié dans les bindings.
+
+L'ABI 1.25 ajoute `maximum_retained_bytes` et `retained_payload_bytes` en fin des structures C.
+Les préfixes historiques restent bornés par `struct_size`. Java expose le réglage et la mesure ;
+`withMaximumRetainedBytes` permet de changer le plafond sans recopier toute la configuration.
+Le compteur inclut les captures en cours, pas seulement les régions publiées ; ce n'est pas un
+snapshot transactionnel de toutes les autres statistiques sous concurrence.
+
+**Limite non résolue :** ce budget ne couvre pas les navmeshes, les jobs, les MotionPlans,
+les allocations temporaires de construction/réallocation, la conversion FFI, les résultats
+appartenant aux appelants ni les métadonnées de l'allocateur. Ce n'est ni un plafond RSS ni
+la fermeture du chantier mémoire global. L'admission concerne le payload retenu, pas le pic
+transitoire de toutes les allocations. Aucun gain CPU n'est revendiqué pour ce lot.
+
+Les régressions couvrent les réservations concurrentes et transférées, la libération du dernier
+alias LOD, la compétition entre régions, le remplacement refusé sans perte de l'ancien snapshot,
+l'éviction du cache au profit d'un propriétaire épinglé et les contrats C/Java correspondants.
+Les preuves de validation de ce lot sont conservées sous `build/retained-budget-*`.
+
+Validation : 56/56 tests natifs complets, 50/50 minimaux, suites Java Linux/Windows et deux
+intégrations Minecraft sans skip ; lint strict des six unités natives touchées. Memcheck donne
+zéro erreur et zéro octet conservé en sortie pour les scénarios cache et captures Ground.
+La scène conserve ses huit LOD, 2 048 triangles et checksum de 72 polygones ; les 73 728 octets
+de triangles sources ne sont stockés qu'une fois. Le scénario cache de 16 régions conserve
+les chemins calculés sous pression (2 192 octets retenus avec le plafond de deux entrées).
+Ces chiffres vérifient le contrat de rétention ; ils ne mesurent pas le pic mémoire du build.
+
 ## Corpus de référence
 
 Ce corpus privilégie les documentations des produits et les publications originales. Une technique

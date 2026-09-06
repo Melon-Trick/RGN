@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.24 (layout unchanged from 1.23). */
+/** Canonical 64-bit memory contract for native ABI 1.25. */
 public final class NativeAbi {
     public static final int POINTER_SIZE = 8;
 
@@ -53,13 +53,13 @@ public final class NativeAbi {
         public static final int GROUND_DEBUG_POLYGON = 104;
         public static final int GROUND_DEBUG_LINK = 48;
         public static final int ENGINE_HANDLE = 8;
-        public static final int ENGINE_CREATE_INFO = 72;
+        public static final int ENGINE_CREATE_INFO = 80;
         public static final int SURFACE_SETTINGS = 40;
         public static final int ENGINE_REGION_INFO = 48;
         public static final int ENGINE_START_INFO = 24;
         public static final int ENGINE_FRAME = 224;
         public static final int NAVIGATION_CONNECTION = 152;
-        public static final int ENGINE_RUNTIME_STATS = 112;
+        public static final int ENGINE_RUNTIME_STATS = 120;
         public static final int TEMPORARY_OBSTACLE_OBSERVATION = 56;
 
         private Size() {}
@@ -708,6 +708,7 @@ public final class NativeAbi {
         public static final long STATIONARY_OBSTACLE_SECONDS = 56;
         public static final long TEMPORARY_OBSTACLE_PADDING = 60;
         public static final long MAXIMUM_CACHED_PATH_BYTES = 64;
+        public static final long MAXIMUM_RETAINED_BYTES = 72;
 
         private EngineCreateInfo() {}
     }
@@ -791,6 +792,7 @@ public final class NativeAbi {
         public static final long CACHE_EVICTIONS = 88;
         public static final long CACHE_INVALIDATIONS = 96;
         public static final long CACHE_RETAINED_BYTES = 104;
+        public static final long RETAINED_PAYLOAD_BYTES = 112;
 
         private EngineRuntimeStats() {}
     }
@@ -971,6 +973,9 @@ public final class NativeAbi {
                 entry("BtsNavigationEngineRuntimeStats.local_invalidations", EngineRuntimeStats.LOCAL_INVALIDATIONS),
                 entry("BtsNavigationEngineRuntimeStats.cached_paths", EngineRuntimeStats.CACHED_PATHS),
                 entry("BtsNavigationEngineRuntimeStats.cache_retained_bytes", EngineRuntimeStats.CACHE_RETAINED_BYTES),
+                entry(
+                        "BtsNavigationEngineRuntimeStats.retained_payload_bytes",
+                        EngineRuntimeStats.RETAINED_PAYLOAD_BYTES),
                 entry("BtsNavigationEngineRuntimeStats.cache_hits", EngineRuntimeStats.CACHE_HITS),
                 entry("BtsNavigationEngineRuntimeStats.cache_misses", EngineRuntimeStats.CACHE_MISSES),
                 entry("BtsNavigationEngineRuntimeStats.cache_evictions", EngineRuntimeStats.CACHE_EVICTIONS),
@@ -1138,6 +1143,7 @@ public final class NativeAbi {
                 entry(
                         "BtsNavigationEngineCreateInfo.maximum_cached_path_bytes",
                         EngineCreateInfo.MAXIMUM_CACHED_PATH_BYTES),
+                entry("BtsNavigationEngineCreateInfo.maximum_retained_bytes", EngineCreateInfo.MAXIMUM_RETAINED_BYTES),
                 entry("BtsNavigationEngineCreateInfo.local_rebuild_priority", EngineCreateInfo.LOCAL_REBUILD_PRIORITY),
                 entry(
                         "BtsNavigationEngineCreateInfo.near_agent_priority_boost",

@@ -3,6 +3,7 @@
 #include <beyond_the_stars/engine/managed_navigation_provider.h>
 #include <beyond_the_stars/engine/navigation_engine_scheduler.h>
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
+#include <beyond_the_stars/engine/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/registry/slot_registry.h>
 #include <beyond_the_stars/navigation/runtime/destination_queue.h>
 #include <beyond_the_stars/navigation/runtime/navigation_dynamic_occlusion.h>
@@ -78,13 +79,14 @@ struct TemporaryObstacleRecord {
 struct NavigationEngineState {
     explicit NavigationEngineState(NavigationEngineSettings engineSettings)
         : settings(std::move(engineSettings)),
-          pathCacheBudget(
-              std::make_shared<NavigationPathCacheBudget>(settings.maximumCachedPathBytes)),
+          retention(std::make_shared<NavigationRetentionState>(
+              settings.maximumCachedPathBytes,
+              std::make_shared<RetainedMemoryBudget>(settings.maximumRetainedBytes))),
           service(serviceSettingsFrom(settings)),
           scheduler(settings.workerCount, settings.maximumQueuedJobs) {}
 
     NavigationEngineSettings settings;
-    std::shared_ptr<NavigationPathCacheBudget> pathCacheBudget;
+    std::shared_ptr<NavigationRetentionState> retention;
     mutable std::mutex operationMutex;
     NavigationService service;
     registry_detail::SlotRegistry<RegionBinding, NavigationRegionHandle> regions;

@@ -6,6 +6,7 @@
     #include <beyond_the_stars/engine/navigation_engine_settings.h>
     #include <beyond_the_stars/engine/navigation_engine_state.h>
     #include <beyond_the_stars/engine/navigation_engine_types.h>
+    #include <beyond_the_stars/engine/retained_memory_budget.h>
     #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
     #include <beyond_the_stars/navigation/foundation/navigation_types.h>
     #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
@@ -27,19 +28,47 @@ namespace beyond_the_stars {
 using engine_detail::failedRegion;
 namespace {
 
+struct RetainedGeometry {
+    engine_detail::RetainedMemoryBudget::Reservation reservation;
+    TriangleSoup geometry;
+};
+
 // Own at most maximumTriangles finite source elements before partitioning. Contiguous input
 // needs two linear passes; callback input is single-pass but the provider controls iteration
 // duration. Immutable ownership lets LODs share O(T) source payload instead of retaining O(L*T).
-std::shared_ptr<const TriangleSoup> snapshotGeometry(const GeometryProvider& geometry,
-                                                     std::size_t maximumTriangles,
-                                                     GroundStreamingUpdate& failure) {
+std::shared_ptr<const TriangleSoup>
+snapshotGeometry(const GeometryProvider& geometry,
+                 std::size_t maximumTriangles,
+                 engine_detail::NavigationRetentionState& retention,
+                 GroundStreamingUpdate& failure) {
+    // Declared before the vector so failed captures free their storage before releasing admission.
+    auto reservation = retention.reserve(sizeof(RetainedGeometry));
     std::vector<Triangle> triangles;
     bool exceeded{};
+    bool memoryExceeded{};
+    const auto memoryFailure = [&]() -> std::shared_ptr<const TriangleSoup> {
+        failure.status = GroundStreamingStatus::budgetExceeded;
+        failure.inputTriangleCount = triangles.size();
+        failure.message = "Engine retained-payload budget exceeded during Ground source capture";
+        return {};
+    };
+    if (!reservation)
+        return memoryFailure();
+    const auto grow = [&](std::size_t capacity) {
+        if (capacity > (std::numeric_limits<std::size_t>::max() - sizeof(RetainedGeometry))
+                           / sizeof(Triangle)
+            || !retention.resize(*reservation,
+                                 sizeof(RetainedGeometry) + capacity * sizeof(Triangle))) {
+            memoryExceeded = true;
+            return false;
+        }
+        return true;
+    };
     const auto finite = [](const Triangle& triangle) {
         return triangle.a.finite() && triangle.b.finite() && triangle.c.finite();
     };
     const auto append = [&](const Triangle& triangle) {
-        if (exceeded || !finite(triangle))
+        if (exceeded || memoryExceeded || !finite(triangle))
             return;
         if (triangles.size() == maximumTriangles) {
             exceeded = true;
@@ -47,8 +76,13 @@ std::shared_ptr<const TriangleSoup> snapshotGeometry(const GeometryProvider& geo
         }
         if (triangles.size() == triangles.capacity()) {
             const auto capacity = triangles.capacity();
-            triangles.reserve(
-                capacity == 0 ? 1 : capacity + std::min(capacity, maximumTriangles - capacity));
+            const auto next =
+                capacity == 0 ? 1 : capacity + std::min(capacity, maximumTriangles - capacity);
+            if (!grow(next))
+                return;
+            triangles.reserve(next);
+            if (!grow(triangles.capacity()))
+                return;
         }
         triangles.push_back(triangle);
     };
@@ -56,14 +90,17 @@ std::shared_ptr<const TriangleSoup> snapshotGeometry(const GeometryProvider& geo
     if (!contiguous.empty()) {
         const auto count = static_cast<std::size_t>(std::ranges::count_if(contiguous, finite));
         exceeded = count > maximumTriangles;
-        if (!exceeded) {
+        if (!exceeded && grow(count)) {
             triangles.reserve(count);
+            static_cast<void>(grow(triangles.capacity()));
             for (const auto& triangle : contiguous)
                 append(triangle);
         }
     } else {
         geometry.forEachTriangle(append);
     }
+    if (memoryExceeded)
+        return memoryFailure();
     if (exceeded) {
         failure.status = GroundStreamingStatus::budgetExceeded;
         failure.inputTriangleCount = maximumTriangles == std::numeric_limits<std::size_t>::max()
@@ -72,7 +109,9 @@ std::shared_ptr<const TriangleSoup> snapshotGeometry(const GeometryProvider& geo
         failure.message = "Ground streaming input triangle budget exceeded during capture";
         return {};
     }
-    return std::make_shared<TriangleSoup>(std::move(triangles));
+    auto owned = std::make_shared<RetainedGeometry>(
+        RetainedGeometry{std::move(*reservation), TriangleSoup(std::move(triangles))});
+    return {owned, &owned->geometry};
 }
 
 NavigationRegionResult registerGroundSnapshot(NavigationEngine& engine,
@@ -178,7 +217,8 @@ NavigationEngine::buildGroundStream(const GeometryProvider& geometry,
             *outputUpdate = failure;
         return failedRegion(NavigationEngineStatus::invalidInput, failure.message);
     }
-    auto snapshot = snapshotGeometry(geometry, streamingSettings.maximumInputTriangles, failure);
+    auto snapshot = snapshotGeometry(
+        geometry, streamingSettings.maximumInputTriangles, *implementation_->retention, failure);
     if (!snapshot) {
         if (outputUpdate)
             *outputUpdate = failure;
@@ -206,7 +246,7 @@ NavigationEngine::buildGroundLod(const GeometryProvider& geometry,
     for (const auto& level : levels)
         limit = std::min(limit, level.streaming.maximumInputTriangles);
     GroundStreamingUpdate failure;
-    auto snapshot = snapshotGeometry(geometry, limit, failure);
+    auto snapshot = snapshotGeometry(geometry, limit, *implementation_->retention, failure);
     if (!snapshot)
         return result;
     result.reserve(levels.size());
@@ -258,8 +298,8 @@ NavigationEngine::synchronizeGroundStream(NavigationRegionHandle region,
         return failure;
     }
     GroundStreamingUpdate failure;
-    auto geometrySnapshot =
-        snapshotGeometry(geometry, streamingSettings.maximumInputTriangles, failure);
+    auto geometrySnapshot = snapshotGeometry(
+        geometry, streamingSettings.maximumInputTriangles, *implementation_->retention, failure);
     if (!geometrySnapshot)
         return failure;
     GroundStreamingUpdate update =
@@ -301,7 +341,7 @@ NavigationRegionResult NavigationEngine::replaceGround(NavigationRegionHandle re
         replacement,
         binding->managed ? binding->managed->policy() : NavigationRegionPolicy{},
         implementation_->settings.maximumCachedPaths,
-        implementation_->pathCacheBudget);
+        implementation_->retention);
     {
         std::scoped_lock operationLock(implementation_->operationMutex);
         if (!implementation_->service.replaceProvider(binding->provider, managed))

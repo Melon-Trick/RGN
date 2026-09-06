@@ -1,5 +1,6 @@
 #include <beyond_the_stars/engine/managed_navigation_provider.h>
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
+#include <beyond_the_stars/engine/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/providers/i_navigation_provider.h>
@@ -59,13 +60,58 @@ public:
     std::function<void()> onQuery;
 };
 
+bool reservationOwnership() {
+    using engine_detail::RetainedMemoryBudget;
+    RetainedMemoryBudget budget(100);
+    auto first = budget.reserve(60);
+    auto second = budget.reserve(40);
+    bool ok = require(first && second && budget.used() == 100 && !budget.reserve(1),
+                      "shared reservations must reject aggregate overcommit");
+    if (!first || !second)
+        return false;
+    ok &= require(!first->resize(61) && first->bytes() == 60 && budget.used() == 100,
+                  "failed reservation growth must preserve ownership and counters");
+    first.reset();
+    ok &= require(second->resize(80) && budget.used() == 80,
+                  "destroyed owners must release room for surviving owners");
+    RetainedMemoryBudget::Reservation moved = std::move(*second);
+    second.reset();
+    ok &= require(budget.used() == 80 && moved.resize(0) && budget.used() == 0,
+                  "moves must transfer reservations without double release");
+    ok &= require(!budget.reserve(std::numeric_limits<std::size_t>::max()),
+                  "reservation arithmetic must not wrap at size_t limits");
+    RetainedMemoryBudget::Reservation survivor;
+    {
+        RetainedMemoryBudget temporary(8);
+        auto lease = temporary.reserve(8);
+        survivor = std::move(*lease);
+    }
+    ok &= require(survivor.resize(4), "storage leases must outlive the creating budget facade");
+    std::atomic_bool concurrentOk{true};
+    std::vector<std::thread> threads;
+    for (int worker = 0; worker < 8; ++worker)
+        threads.emplace_back([&] {
+            for (int iteration = 0; iteration < 200; ++iteration) {
+                auto lease = budget.reserve(20);
+                if (budget.used() > budget.maximum())
+                    concurrentOk = false;
+                std::this_thread::yield();
+            }
+        });
+    for (auto& thread : threads)
+        thread.join();
+    return require(concurrentOk && budget.used() == 0,
+                   "concurrent retention must neither overcommit nor leak")
+           && ok;
+}
+
 bool sharedBudgets(std::size_t entryBytes) {
     bool ok = true;
     constexpr std::size_t regionCount = 16;
     const Vec3 start{0, 0, 0};
     const Vec3 goal{5, 0, 0};
     auto provider = std::make_shared<CountingProvider>();
-    auto budget = std::make_shared<engine_detail::NavigationPathCacheBudget>(entryBytes * 2);
+    auto budget = std::make_shared<engine_detail::NavigationRetentionState>(entryBytes * 2);
     std::vector<std::unique_ptr<ManagedNavigationProvider>> independent;
     std::vector<std::unique_ptr<ManagedNavigationProvider>> shared;
     std::size_t independentBytes = 0;
@@ -94,6 +140,8 @@ bool sharedBudgets(std::size_t entryBytes) {
     ok &= require(budget->retainedBytes == 0 && budget->retainedEntries == 0
                       && budget->recentProviders.empty(),
                   "destroyed caches must release shared accounting");
+    ok &= require(budget->retainedBudget->used() == 0,
+                  "cache destruction must also release the shared payload ledger");
 
     auto first =
         std::make_unique<ManagedNavigationProvider>(provider, NavigationRegionPolicy{}, 10, budget);
@@ -101,6 +149,13 @@ bool sharedBudgets(std::size_t entryBytes) {
     ManagedNavigationProvider third(provider, {}, 10, budget);
     static_cast<void>(first->findPath(start, goal));
     static_cast<void>(second.findPath(start, goal));
+    {
+        auto pinned = budget->reserve(entryBytes);
+        ok &= require(
+            pinned && budget->retainedEntries == 1
+                && budget->retainedBudget->used() == 2 * entryBytes,
+            "pinned retained storage must reclaim optional cache entries under shared pressure");
+    }
     static_cast<void>(first->findPath(start, goal));
     static_cast<void>(third.findPath(start, goal));
     ok &= require(first->cacheStats().entries == 1 && second.cacheStats().entries == 0
@@ -155,6 +210,7 @@ int main() {
     ManagedNavigationProvider cache(provider, {}, 2, 1'000'000);
     const auto cold = cache.findPath(start, goal);
     const auto bytes = cache.cacheStats().retainedBytes;
+    ok &= reservationOwnership();
     ok &= sharedBudgets(bytes);
     const auto& path = cold.path;
     const auto dynamicBytes =
