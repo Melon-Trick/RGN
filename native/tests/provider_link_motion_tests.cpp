@@ -1,6 +1,8 @@
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/navigation/navigation.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_corridor.h>
 
+#include <cstddef>
 #include <cstdlib>
 #include <iostream>
 #include <limits>
@@ -68,20 +70,23 @@ bool streamedSnapshots() {
     path.discontinuities.back().source = 31;
     path.discontinuities.back().reference = 2;
     const auto plan = MotionPlan::buildRoute(routeFor(path), 0.3F, 1.8F);
-    bool ok = require(plan.segmentCount() == 4,
-                      "one streamed provider must split links across multiple build snapshots");
-    if (plan.segmentCount() != 4)
+    bool ok =
+        require(plan.segmentCount() == 3,
+                "one streamed provider must split physical links, not certified storage seams");
+    if (plan.segmentCount() != 3)
         return false;
     const auto* linkA = plan.departure(0);
-    const auto* seam = plan.departure(1);
-    const auto* linkB = plan.departure(2);
+    const auto* linkB = plan.departure(1);
     ok &= require(linkA && linkA->providerLink && linkA->providerLink->source == 17 && linkB
                       && linkB->providerLink && linkB->providerLink->source == 31
                       && linkA->providerLink->reference == linkB->providerLink->reference,
                   "streamed link identities remain scoped to their own snapshot");
-    ok &= require(seam && !seam->action.valid() && !seam->providerLink && seam->pathPointIndex == 3
-                      && seam->fromProvider == seam->toProvider,
-                  "shared snapshot boundaries are seamless, not invented physical links");
+    const auto middle = plan.segment(1);
+    ok &= require(middle && middle->status() == MotionPlanStatus::certifiedGround
+                      && middle->path().topology.size() == 2
+                      && plan.segmentRange(1)->firstPathPoint == 2
+                      && plan.segmentRange(1)->lastPathPoint == 3,
+                  "merged motion retains both source views and the exact action boundary indices");
     for (std::size_t index = 0; index < plan.segmentCount(); ++index) {
         const auto leaf = plan.segment(index);
         ok &= require(leaf && leaf->constraint(),
@@ -100,6 +105,7 @@ bool streamedSnapshots() {
 
 class LinkProvider final : public INavigationProvider {
 public:
+    explicit LinkProvider(Path path = fixture()) : path_(std::move(path)) {}
     NavDomain domain() const noexcept override {
         return navigation_domains::ground;
     }
@@ -110,9 +116,75 @@ public:
         return {{0, 0, -1}, {16, 4, 1}};
     }
     PathResult findPath(Vec3, Vec3, const QueryOptions&) const override {
-        return {PathStatus::success, fixture(), {}};
+        return {PathStatus::success, path_, {}};
     }
+
+private:
+    Path path_;
 };
+
+Path continuousSnapshots() {
+    Path path;
+    path.points = {{{1, 1, 0}}, {{3, 1, 0}}, {{4, 1, 0}}, {{5, 1, 0}}, {{7, 1, 0}}};
+    for (std::size_t part = 0; part < 2; ++part) {
+        auto data = std::make_shared<NavigationCorridorSnapshot>();
+        data->domain = navigation_domains::ground;
+        data->source = 41 + part;
+        data->bakedAgentRadius = 0.3F;
+        data->bakedAgentHeight = 2;
+        const float x = static_cast<float>(part) * 4;
+        data->vertices = {{x, 0, 0}, {x + 4, 0, 0}, {x + 4, 4, 0}, {x, 4, 0}};
+        data->triangles = {{0, 1, 2}, {0, 2, 3}};
+        data->cells = {{1, 0, 4, 4, 0, 2, false}};
+        path.topology.emplace_back(part * 2, part * 2 + 2, std::move(data));
+    }
+    return path;
+}
+
+bool followsContinuousSnapshots() {
+    const auto path = continuousSnapshots();
+    const auto plan = MotionPlan::buildRoute(routeFor(path), 0.3F, 1.8F);
+    bool ok =
+        require(plan.segmentCount() == 1 && plan.status() == MotionPlanStatus::certifiedGround,
+                "connected snapshot seams must belong to one certified motion span");
+    MotionPlanSettings bounded;
+    bounded.maximumCorridorTriangles = 3;
+    const auto fallback = MotionPlan::buildRoute(routeFor(path), 0.3F, 1.8F, bounded);
+    ok &= require(fallback.segmentCount() == 2 && fallback.segment(0)->constraint()
+                      && fallback.segment(1)->constraint(),
+                  "an exhausted combined fit must preserve the separately certified leaves");
+    NavigationService service;
+    if (!service.registerProvider(std::make_shared<LinkProvider>(path)))
+        return false;
+    NavigationAgentProfile profile;
+    profile.radius = 0.3F;
+    profile.height = 1.8F;
+    profile.maximumSpeed = 4;
+    MovementControllerSettings settings;
+    settings.slowdownDistance = 1;
+    const auto agent = service.registerAgent(profile, settings);
+    if (!agent || !service.navigate(*agent, {1, 1, 0}, {7, 1, 0}))
+        return false;
+    MovementState state;
+    state.forward = {1, 0, 0};
+    state.velocity = {4, 0, 0};
+    // Observed positions across the storage seam: it is not a physical stopping point.
+    for (const float x : {2.0F, 3.5F, 4.0F, 4.5F, 5.0F}) {
+        state.position = {x, 1, 0};
+        const auto output = service.update(*agent, state, 0.05F);
+        ok &= require(output.state == NavigationServiceState::followingPath && output.movement.valid
+                          && !output.movement.reachedPathEnd
+                          && output.movement.desiredSpeed >= 3.99F && output.movement.target.x > x,
+                      "storage seams must not brake, stall or turn the agent backward");
+        if (x == 3.5F)
+            ok &= require(output.movement.target.x > 4,
+                          "look-ahead must cross a certified storage seam");
+    }
+    state.position = {7, 1, 0};
+    ok &= require(service.update(*agent, state, 0.05F).state == NavigationServiceState::succeeded,
+                  "the actual destination must still terminate the route");
+    return ok;
+}
 
 class RecordingAction final : public INavigationActionHandler {
 public:
@@ -223,16 +295,14 @@ bool checksAbi(const MotionPlan& plan) {
               && info.landing.x == 7;
     // An actual short allocation catches a write into the ABI 1.22 tail under Memcheck.
     constexpr std::size_t legacySize = 152;
-    auto* legacy = static_cast<BtsMotionPlanActionInfo*>(std::malloc(legacySize));
-    if (!legacy)
-        return false;
+    auto legacyStorage = std::make_unique<std::byte[]>(legacySize);
+    auto* legacy = reinterpret_cast<BtsMotionPlanActionInfo*>(legacyStorage.get());
     legacy->struct_size = legacySize;
     legacy->struct_version = BTS_NATIVE_STRUCT_VERSION_1;
     ok &= bts_motion_plan_get_departure(&nativePlan, 0, legacy) == BTS_NAVIGATION_SUCCESS
           && legacy->transition == 0 && legacy->takeoff.x == 3 && legacy->guide_point_count == 0;
     legacy->struct_size = legacySize - 1;
     ok &= bts_motion_plan_get_departure(&nativePlan, 0, legacy) == BTS_NAVIGATION_INVALID_ARGUMENT;
-    std::free(legacy);
     return ok;
 }
 
@@ -429,6 +499,8 @@ bool checksExternalEngine() {
 } // namespace
 
 int main() {
+    if (!followsContinuousSnapshots())
+        return EXIT_FAILURE;
     if (!streamedSnapshots())
         return EXIT_FAILURE;
     bool ok = true;

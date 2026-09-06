@@ -354,6 +354,7 @@ typedef struct BtsMotionPlanSettings {
     uint64_t maximum_steering_refinements;
     /** Additional vertical allowance beyond the corridor's recorded raster resolution. */
     float maximum_surface_deviation;
+    /** Selected triangle cap; cross-snapshot pair checks are bounded to three times this value. */
     uint64_t maximum_corridor_triangles;
 } BtsMotionPlanSettings;
 

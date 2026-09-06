@@ -20,6 +20,8 @@
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <utility>
+#include <vector>
 
 namespace {
 using namespace beyond_the_stars;
@@ -51,6 +53,99 @@ auto corridor() {
     data->domain = navigation_domains::ground;
     data->source = 1;
     return data;
+}
+
+bool multiSnapshotUnion() {
+    auto left = corridor();
+    auto right = corridor();
+    right->source = 2;
+    addQuad(*left, 0, 0, 4, 4);
+    addQuad(*right, 4, 0, 8, 4);
+    std::vector<NavigationCorridorView> views{{left}, {right}};
+    GroundTrajectoryConstraint joined(views, 0.1F, 4);
+    bool ok = require(joined.valid() && joined.permitsSegment({1, 1, 0}, {7, 1, 0}, 0.02F),
+                      "a shared exact edge must permit a chord across selected snapshots");
+    ok &= require(!GroundTrajectoryConstraint(views, 0.1F, 3).valid(),
+                  "the triangle budget must bound the complete union, not each snapshot");
+    auto repeated = std::make_shared<NavigationCorridorSnapshot>(*left);
+    auto overlap = corridor();
+    overlap->source = 2;
+    addQuad(*overlap, 3, 0, 8, 4);
+    views = {{left}, {overlap}};
+    GroundTrajectoryConstraint bands(views, 0.1F, 4);
+    ok &= require(bands.valid() && bands.permitsSegment({1, 2, 0}, {7, 2, 0}, 0.02F)
+                      && !bands.permitsSegment({1, 0.01F, 0}, {7, 0.01F, 0}, 0.02F),
+                  "overlapping tile bands must remove internal walls but retain outer clearance");
+    auto narrow = corridor();
+    addQuad(*narrow, 3, 1, 8, 3);
+    for (const bool reverse : {false, true}) {
+        views = reverse ? std::vector<NavigationCorridorView>{{narrow}, {left}}
+                        : std::vector<NavigationCorridorView>{{left}, {narrow}};
+        GroundTrajectoryConstraint partial(views, 0.1F, 4);
+        ok &= require(partial.valid() && partial.permitsSegment({1, 2, 0}, {7, 2, 0}, 0.02F)
+                          && !partial.permitsSegment({3.9F, 1.01F, 0}, {4.1F, 1.01F, 0}, 0.02F)
+                          && !partial.permitsSegment({3.9F, 2.99F, 0}, {4.1F, 2.99F, 0}, 0.02F),
+                      "partial overlap must remove only covered edge intervals, in either order");
+    }
+    auto lower = corridor();
+    auto upper = corridor();
+    lower->source = 2;
+    upper->source = 3;
+    addQuad(*lower, 4, 0, 8, 2);
+    addQuad(*upper, 4, 2, 8, 4);
+    views = {{left}, {lower}, {upper}};
+    GroundTrajectoryConstraint tee(views, 0.1F, 6);
+    ok &= require(tee.valid() && tee.permitsSegment({1, 1, 0}, {7, 1, 0}, 0.02F)
+                      && tee.permitsSegment({1, 3, 0}, {7, 3, 0}, 0.02F),
+                  "positive-length T-junction edges from different snapshots must be connected");
+    auto corner = corridor();
+    addQuad(*corner, 4, 4, 8, 8);
+    views = {{left}, {corner}};
+    ok &=
+        require(!GroundTrajectoryConstraint(views, 0.1F, 4).permitsSegment({1, 1, 0}, {7, 7, 0}, 0),
+                "corner-only contact is not a traversable cross-snapshot aperture");
+    views = {{left}, {right}};
+    repeated->source = 3;
+    // Cyclic vertex order is the same triangle, not a distinct wall.
+    repeated->triangles = {{1, 2, 0}, {2, 3, 0}};
+    views.push_back({repeated});
+    GroundTrajectoryConstraint overlapping(views, 0.1F, 6);
+    ok &= require(overlapping.valid() && overlapping.permitsSegment({1, 1, 0}, {7, 1, 0}, 0.02F)
+                      && !GroundTrajectoryConstraint(views, 0.1F, 4).valid(),
+                  "overlap between snapshots must deduplicate without bypassing the input budget");
+    auto malformed = corridor();
+    addQuad(*malformed, 0, 0, 4, 4);
+    addQuad(*malformed, 0, 0, 4, 4);
+    views = {{malformed}, {right}};
+    ok &= require(!GroundTrajectoryConstraint(views, 0.1F, 6).valid(),
+                  "a malformed source must not be repaired by cross-snapshot deduplication");
+    auto gap = corridor();
+    addQuad(*gap, 4.001F, 0, 8, 4);
+    views = {{left}, {gap}};
+    ok &=
+        require(!GroundTrajectoryConstraint(views, 0.1F, 4).permitsSegment({1, 1, 0}, {7, 1, 0}, 0),
+                "a sub-sample gap between snapshots must never be bridged by an epsilon");
+    auto floor = corridor();
+    addQuad(*floor, 4, 0, 8, 4, 0.05F, 0.05F);
+    views = {{left}, {floor}};
+    ok &= require(
+        !GroundTrajectoryConstraint(views, 0.1F, 4).permitsSegment({1, 1, 0}, {7, 1, 0.05F}, 0),
+        "overlapping height bands must not connect different floors");
+    auto coarse = std::make_shared<NavigationCorridorSnapshot>(*left);
+    coarse->bakedVerticalResolution = 0.5F;
+    views = {{coarse}, {right}};
+    ok &= require(!GroundTrajectoryConstraint(views, 0.1F, 4).contains({7, 1, 0.2F}),
+                  "a coarse source must not enlarge the raster tolerance of a precise source");
+    views.clear();
+    for (int index = 0; index < 10; ++index) {
+        auto patch = corridor();
+        addQuad(*patch, 0, static_cast<float>(index * 6), 4, static_cast<float>(index * 6 + 4));
+        views.push_back({std::move(patch)});
+    }
+    ok &= require(!GroundTrajectoryConstraint(views, 0.1F, 20).valid()
+                      && GroundTrajectoryConstraint(views, 0.1F, 200).valid(),
+                  "pathological candidate-pair work must stop at the preprocessing budget");
+    return ok;
 }
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
@@ -118,6 +213,7 @@ bool validatesLanding(bool misplaced) {
 int main() {
     using namespace beyond_the_stars;
     bool ok = true;
+    ok &= multiSnapshotUnion();
     auto surface = corridor();
     surface->bakedAgentRadius = 0.3F;
     surface->bakedAgentHeight = 2.0F;

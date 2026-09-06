@@ -11,7 +11,9 @@ import fr.vriege.beyondthestar.navigation.engine.NavigationLinkConstraint;
 import fr.vriege.beyondthestar.navigation.engine.NavigationTransitionMotion;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionTarget;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
+import fr.vriege.beyondthestar.navigation.ground.GroundStreamingConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
+import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.trajectory.MotionPlanSegment;
 import fr.vriege.beyondthestar.navigation.trajectory.MotionPlanStatus;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
@@ -25,6 +27,7 @@ final class JavaMotionPlanTest {
 
     static void run() {
         BeyondTheStars sdk = BeyondTheStars.loadDefault();
+        streamedMotion(sdk);
         MotionPlanSegment retained = null;
         try {
             try (NavigationEngine engine = sdk.createNavigationEngine()) {
@@ -240,6 +243,70 @@ final class JavaMotionPlanTest {
                 base.maximumCandidateLinks(),
                 base.maximumRejectedLinkDiagnostics(),
                 base.regionPartitioning());
+    }
+
+    private static void streamedMotion(BeyondTheStars sdk) {
+        var geometry = new TriangleMesh(new float[] {
+            0, 0, 0, 32, 16, 0, 0, 16, 0,
+            0, 0, 0, 32, 0, 0, 32, 16, 0
+        });
+        var bounds = new Bounds3(new Vec3(0, 0, -1), new Vec3(32, 16, 3));
+        var defaults = GroundStreamingConfig.defaults();
+        var streaming = new GroundStreamingConfig(
+                16,
+                1,
+                1,
+                defaults.maximumTiles(),
+                defaults.maximumInputTriangles(),
+                defaults.maximumTriangleReferences(),
+                false);
+        MotionPlanSegment retained = null;
+        try {
+            try (var engine = sdk.createNavigationEngine()) {
+                engine.buildGroundStream(
+                        geometry, bounds, GroundNavigationConfig.defaults().withMaximumGeneratedLinks(0), streaming);
+                var profile = AgentProfile.defaults();
+                try (var agent = engine.createAgent(profile, MovementControllerConfig.defaults())) {
+                    agent.navigate(new Vec3(2, 8, 0), new Vec3(30, 8, 0));
+                    try (var plan = agent.motionPlan();
+                            var route = agent.route()) {
+                        require(route.corridorCount() >= 2, "the test must actually traverse multiple snapshots");
+                        require(
+                                plan.segmentCount() == 1 && plan.info().status() == MotionPlanStatus.CERTIFIED_GROUND,
+                                "Java must observe one certified native span across streamed storage seams: "
+                                        + plan.segmentCount() + " " + plan.info() + " " + plan.diagnostics());
+                        retained = plan.segment(0);
+                    }
+                    for (float x = 2; x <= 17; x += 0.5F) {
+                        var state = new MovementState(
+                                new Vec3(x, 8, 0),
+                                new Vec3(profile.maximumSpeed(), 0, 0),
+                                Vec3.ZERO,
+                                new Vec3(1, 0, 0),
+                                new Vec3(0, 0, 1));
+                        var frame = agent.update(state, 0.1F);
+                        require(frame.movement().valid(), "crossing storage seams must not clear the command");
+                        if (x == 15.5F)
+                            require(
+                                    frame.movement().target().x() > 16,
+                                    "native look-ahead must cross the tile boundary through Java");
+                    }
+                }
+            }
+            try (var source = retained.plan().sourcePath();
+                    var first = source.corridor(0);
+                    var second = source.corridor(1)) {
+                require(
+                        source.corridorCount() >= 2
+                                && first.info().source() != second.info().source(),
+                        "coalescing motion must preserve independently owned source identities after Engine destruction");
+                require(
+                        retained.plan().sample(14).position().x() > 15,
+                        "the complete certified curve must survive its Engine and provider owners");
+            }
+        } finally {
+            if (retained != null) retained.close();
+        }
     }
 
     private static void require(boolean condition, String message) {

@@ -1,4 +1,5 @@
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/pathfinding/core/navigation_corridor.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_domain_route.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_path.h>
 #include <beyond_the_stars/navigation/pathfinding/core/navigation_pathing_types.h>
@@ -58,35 +59,48 @@ MotionPlan MotionPlan::buildGround(Path path,
         data->status = MotionPlanStatus::requiresActionSplit;
         return result;
     }
-    if (source.topology.size() != 1)
+    if (source.topology.empty())
         return result;
-    const auto& span = source.topology.front();
-    const auto& view = span.geometry;
-    if (!view.snapshot || span.firstPathPoint != 0 || span.lastPathPoint != source.points.size() - 1
-        || view.snapshot->domain != navigation_domains::ground)
-        return result;
-    if (!view.valid()) {
-        data->status = MotionPlanStatus::invalidCorridor;
-        return result;
-    }
     if (!source.referenceFrameRevisions.empty()
         || std::ranges::any_of(source.points,
                                [](const auto& point) { return point.referenceFrame != 0; })) {
         data->status = MotionPlanStatus::invalidCorridor;
         return result;
     }
-    if (!source.portalTraversals.empty()
-        || std::ranges::any_of(view.cells(), [](const auto& cell) { return cell.transition; })) {
+    if (!source.portalTraversals.empty()) {
         data->status = MotionPlanStatus::requiresActionSplit;
         return result;
     }
-    if (view.snapshot->bakedAgentHeight <= 0.0F || agentRadius > view.snapshot->bakedAgentRadius
-        || agentHeight > view.snapshot->bakedAgentHeight) {
-        data->status = MotionPlanStatus::incompatibleBody;
+    std::vector<NavigationCorridorView> views;
+    views.reserve(source.topology.size());
+    std::size_t previousEnd{};
+    for (const auto& span : source.topology) {
+        const auto& view = span.geometry;
+        if (!view.snapshot || view.snapshot->domain != navigation_domains::ground)
+            return result;
+        if (span.firstPathPoint != previousEnd || span.firstPathPoint > span.lastPathPoint
+            || span.lastPathPoint >= source.points.size() || !view.valid()) {
+            data->status = MotionPlanStatus::invalidCorridor;
+            return result;
+        }
+        previousEnd = span.lastPathPoint;
+        if (std::ranges::any_of(view.cells(), [](const auto& cell) { return cell.transition; })) {
+            data->status = MotionPlanStatus::requiresActionSplit;
+            return result;
+        }
+        if (view.snapshot->bakedAgentHeight <= 0.0F || agentRadius > view.snapshot->bakedAgentRadius
+            || agentHeight > view.snapshot->bakedAgentHeight) {
+            data->status = MotionPlanStatus::incompatibleBody;
+            return result;
+        }
+        views.push_back(view);
+    }
+    if (previousEnd != source.points.size() - 1) {
+        data->status = MotionPlanStatus::invalidCorridor;
         return result;
     }
     auto constraint = std::make_shared<GroundTrajectoryConstraint>(
-        view, settings.maximumSurfaceDeviation, settings.maximumCorridorTriangles);
+        views, settings.maximumSurfaceDeviation, settings.maximumCorridorTriangles);
     if (!constraint->valid()) {
         data->status = MotionPlanStatus::invalidCorridor;
         return result;
@@ -200,21 +214,63 @@ MotionPlan MotionPlan::buildRoute(const MultiDomainPathResult& route,
             return {};
         if (providerIndex < route.transitions.size())
             layout->back().departure = route.transitions[providerIndex];
-        for (auto& execution : *layout) {
+        const auto buildRange = [&](std::size_t first, std::size_t last) {
+            const auto start = (*layout)[first].range.firstPathPoint;
+            auto path = extractPathRange(localPath,
+                                         start - span.firstPathPoint,
+                                         (*layout)[last].range.lastPathPoint - span.firstPathPoint);
+            if ((*layout)[first].corridor) {
+                path.topology.clear();
+                for (std::size_t index = first; index <= last; ++index) {
+                    const auto& execution = (*layout)[index];
+                    path.topology.emplace_back(execution.range.firstPathPoint - start,
+                                               execution.range.lastPathPoint - start,
+                                               *execution.corridor);
+                }
+            }
+            return buildGround(std::move(path), agentRadius, agentHeight, settings);
+        };
+        const auto appendRange = [&](std::size_t first, std::size_t last, MotionPlan leaf) {
+            if (leaf.status() == MotionPlanStatus::invalid)
+                return false;
+            data->segments.push_back(std::move(leaf));
+            auto range = (*layout)[first].range;
+            range.lastPathPoint = (*layout)[last].range.lastPathPoint;
+            data->ranges.push_back(range);
+            if ((*layout)[last].departure)
+                data->departures.push_back(*(*layout)[last].departure);
+            return true;
+        };
+        for (std::size_t first = 0; first < layout->size();) {
             if (interrupted())
                 return {};
-            auto path = extractPathRange(localPath,
-                                         execution.range.firstPathPoint - span.firstPathPoint,
-                                         execution.range.lastPathPoint - span.firstPathPoint);
-            if (execution.corridor)
-                path.topology = {{0, path.points.size() - 1, *execution.corridor}};
-            auto leaf = buildGround(std::move(path), agentRadius, agentHeight, settings);
-            if (leaf.status() == MotionPlanStatus::invalid)
-                return {};
-            data->segments.push_back(std::move(leaf));
-            data->ranges.push_back(execution.range);
-            if (execution.departure)
-                data->departures.push_back(std::move(*execution.departure));
+            std::size_t last = first;
+            while (last + 1 < layout->size()) {
+                const auto& current = (*layout)[last];
+                const auto& next = (*layout)[last + 1];
+                if (!current.corridor || !next.corridor || !current.departure
+                    || current.departure->action.valid() || current.departure->providerLink
+                    || current.departure->constraint.motion
+                           != NavigationTransitionMotion::unconstrained
+                    || current.range.lastPathPoint != next.range.firstPathPoint)
+                    break;
+                ++last;
+            }
+            auto combined = buildRange(first, last);
+            if (first == last || combined.status() == MotionPlanStatus::certifiedGround) {
+                if (!appendRange(first, last, std::move(combined)))
+                    return {};
+            } else {
+                // A storage seam is not a stopping point if its entire union is certified.
+                // Otherwise preserve the original leaves/support: never relax geometry or budgets.
+                // One combined attempt per maximal run avoids quadratic repeated suffix fitting.
+                combined = {}; // Release the failed union before allocating the fallback leaves.
+                for (std::size_t index = first; index <= last; ++index) {
+                    if (interrupted() || !appendRange(index, index, buildRange(index, index)))
+                        return {};
+                }
+            }
+            first = last + 1;
         }
     }
     if (interrupted())

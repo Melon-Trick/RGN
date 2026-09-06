@@ -5,6 +5,7 @@
 
 #include <cstddef>
 #include <memory>
+#include <span>
 
 namespace beyond_the_stars {
 
@@ -17,15 +18,29 @@ namespace beyond_the_stars {
 /// Supply additional clearance only when the agent's dimensions are already baked into the mesh.
 ///
 /// Off-mesh transitions, vertical/degenerate faces and non-manifold edges are rejected. Unmatched
-/// T-junctions are conservatively treated as walls; this can reject a safe curve, never bridge a
-/// missing connection. A caller must keep actions separate and retain the original route on
-/// failure. Construction is O(T log T), storage O(T), each chord O(T), capped by
+/// T-junctions within one source are conservatively treated as walls; this can reject a safe curve,
+/// never bridge a missing connection. A caller must keep actions separate and retain the original
+/// route on failure. Construction is O(T log T), storage O(T), each chord O(T), capped by
 /// maximumTriangles. The immutable snapshot is retained; rebuilding/destroying the provider cannot
 /// change a certificate.
 class GroundTrajectoryConstraint final : public TrajectoryConstraint {
 public:
     /// Fits only the selected cells while retaining shared storage for the complete snapshot.
     GroundTrajectoryConstraint(const NavigationCorridorView& view,
+                               float maximumSurfaceDeviation,
+                               std::size_t maximumTriangles);
+    /// Certifies the union of explicitly selected views from a continuous route. Sources remain
+    /// independently owned. Connections require exact shared 3-D edges or coplanar positive-area
+    /// overlap (including positive-length shared T-edges), never a proximity epsilon. Internal
+    /// edge portions are subtracted using double-precision intervals, rounded toward retaining
+    /// wall. Identical triangles from different views are counted once in the union; duplicates
+    /// within one view remain invalid. The input triangle sum (before deduplication) consumes the
+    /// budget. Mixed raster resolutions use the smallest band, a conservative bound for every
+    /// source. The triangle cap also bounds candidate pair checks to three per budgeted triangle.
+    /// With T input triangles, C candidate checks and P accepted pairs, storage is O(T+P),
+    /// construction O(T log T + C + P log P), and a chord O(T+P); exhaustion rejects this optional
+    /// union, not the original route.
+    GroundTrajectoryConstraint(std::span<const NavigationCorridorView> views,
                                float maximumSurfaceDeviation,
                                std::size_t maximumTriangles);
     GroundTrajectoryConstraint(std::shared_ptr<const NavigationCorridorSnapshot> snapshot,

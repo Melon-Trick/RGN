@@ -16,6 +16,7 @@ struct MotionPlanSettings {
         configuration::defaults::trajectory::ground::maximumSteeringRefinements};
     float maximumSurfaceDeviation{
         configuration::defaults::trajectory::ground::maximumSurfaceDeviation};
+    /// Bounds selected input triangles; multi-snapshot preprocessing also caps pair checks at 3x.
     std::size_t maximumCorridorTriangles{
         configuration::defaults::trajectory::ground::maximumCorridorTriangles};
     [[nodiscard]] bool valid() const noexcept;
@@ -49,6 +50,9 @@ public:
     /// Prepares every provider span before publication. No fitting is deferred to update().
     /// A composite is not a globally certified curve: actions remain explicit and each leaf has
     /// its own status. Cancellation/deadlines are checked between bounded segment fits.
+    /// Consecutive views within one provider are coalesced only after their surface union is
+    /// certified. Storage seams then do not reset look-ahead or arrival braking. Physical actions
+    /// and provider boundaries stay explicit; failed union fits retain the original local leaves.
     [[nodiscard]] static MotionPlan buildRoute(const MultiDomainPathResult& route,
                                                float agentRadius,
                                                float agentHeight,

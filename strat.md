@@ -1033,8 +1033,10 @@ mapping du MotionPlan que le client, sans reclasser tous les segments ordinaires
 
 Le rapport `BTS-20260904-150823.822-3236-3` a révélé un refus natif supplémentaire : un provider
 streamé renvoyait deux snapshots couvrant `0..67` puis `67..211`, alors que le découpage exigeait
-un snapshot unique. Le kernel conserve maintenant chaque source séparément et crée une jonction
-sans action au waypoint partagé. Une lacune, un recouvrement ambigu ou une provenance de link
+un snapshot unique. Le premier correctif conservait chaque source séparément et créait une jonction
+sans action au waypoint partagé. Le lot « Continuité Ground entre snapshots » ci-dessous supprime
+ensuite cette coupure d'exécution lorsque l'union des surfaces est certifiée, sans fusionner leurs
+identités de provenance. Une lacune, un recouvrement ambigu ou une provenance de link
 incohérente reste un rejet. Travail O(cellules + liens + snapshots), stockage des descripteurs
 O(liens + snapshots), sans fusion ni copie des triangles. La régression native emploie volontairement
 la même référence de link dans deux sources différentes.
@@ -1133,6 +1135,63 @@ Preuves locales : `build/shared-cache-tests-final.log`, `build/shared-cache-repe
 `build/shared-cache-minecraft.log`.
 Le générateur de configuration conserve également les fichiers et dates inchangés : une correction
 de description ne doit plus déclencher une reconstruction de tous les consommateurs des constantes.
+
+### Continuité Ground entre snapshots — 6 septembre 2026
+
+Défaut reproduit : le contrôleur ralentissait à chaque fin de segment et le service rendait une
+commande vide pendant son changement de segment. Une frontière de stockage devenait donc un arrêt,
+même sans action physique. `provider-link-motion` échoue avant correction sur la continuité de la
+vitesse, le look-ahead traversant la frontière et l'arrivée finale (`continuous-seam-before.log`).
+
+Décision : `MotionPlan::buildRoute` essaie une seule union par séquence maximale de vues Ground
+contiguës, d'un même provider et sans action. Si le lissage de l'union est certifié, cette séquence
+devient un segment continu ; sinon les segments locaux et leurs preuves de support sont conservés.
+Les transitions physiques et les frontières entre providers restent explicites. Aucun nouveau
+contrôleur Java et aucune modification directe de la position/vitesse Minecraft ne sont ajoutés.
+
+Stratégie géométrique, documentée dans `GroundTrajectoryConstraint` :
+
+- les arêtes 3D exactement partagées établissent les voisinages ; les recouvrements entre sources
+  doivent être coplanaires avec intersection d'aire positive ou arête commune de longueur positive ;
+- les tests d'axes séparateurs et le clipping par demi-plans identifient ces recouvrements ; seules
+  les portions d'arêtes intérieures sont retirées, après union de leurs intervalles en double ;
+- les intervalles retirés sont arrondis vers l'intérieur : on préfère conserver trop de mur que
+  supprimer une bordure. Pas d'epsilon pour raccorder un vide ou deux étages ;
+- la couverture d'une corde suit le graphe de voisinage réel, puis contrôle la distance aux
+  frontières restantes et la marge verticale tenant compte des pentes ;
+- les triangles identiques entre sources sont dédupliqués, pas ceux répétés dans une source
+  malformée. Les snapshots originaux restent détenus séparément, même après destruction de l'Engine.
+
+Ce sont des calculs géométriques en double, pas une preuve formelle de robustesse numérique pour
+toutes les coordonnées flottantes. Les bandes de recouvrement partielles des tuiles réelles sont
+couvertes : leur raccordement n'exige pas une égalité des contours externes.
+
+Budget : la somme des triangles d'entrée consomme `maximumCorridorTriangles` avant déduplication.
+Les examens de paires sont plafonnés à trois fois cette limite. Avec T triangles, C examens et
+P paires acceptées, construction O(T log T + C + P log P), stockage O(T+P), corde O(T+P).
+L'épuisement refuse l'union facultative, jamais le chemin initial ; sa mémoire est relâchée avant
+de construire les segments de repli. Une seule tentative évite des ajustements répétés sur chaque
+suffixe. Ce lot améliore la continuité, **pas un gain de vitesse chiffré**.
+
+Régressions : jonctions exactes et en T, bandes entières et partielles, ordre inversé des sources,
+coins seuls, petits vides, étages proches, budget épuisé, sources dupliquées et actions distinctes.
+Les 18 routes du test Ground streamé demandent un segment certifié, dans les deux sens, sur les axes
+X/Y et des étages superposés. Java exerce le véritable Engine streamé avec les réglages Ground par
+défaut, un look-ahead franchissant la tuile et un plan conservé après destruction de l'Engine.
+
+Validation finale : 53/53 tests natifs ; suites Java 25 Linux et Windows/MSVC ; 2/2 tests Minecraft
+contre la DLL reconstruite, sans tests ignorés. Memcheck : zéro erreur et zéro octet retenu à la
+sortie des tests `ground-trajectory`, `provider-link-motion` et `ground-streaming`. Clang 22 passe
+sur les cinq unités modifiées ; cela ne remplace pas un audit lint complet du dépôt.
+Preuves locales : `build/continuous-seam-verified-tests.log`, `build/continuous-seam-verified-lint.log`,
+`build/continuous-seam-memcheck-{ground,motion,streaming}.log`, `build/continuous-seam-java.log`,
+`build/continuous-seam-java-windows.log` et `build/continuous-seam-minecraft.log`.
+
+Limites ouvertes : unions non certifiables (notamment certains raccords non coplanaires), frontières
+inter-providers et repli discret peuvent encore produire une rupture. La fluidité réelle du joueur
+et de la caméra n'est pas démontrée par les observations simulées des tests. Les trajectoires
+Surface/Volume, la migration restante et le budget mémoire global restent à traiter. Disposition
+C ABI inchangée ; Java expose le plan et toutes ses sources sans réimplémenter le kernel.
 
 ### Séquence produit
 

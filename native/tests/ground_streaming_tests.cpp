@@ -1,4 +1,5 @@
 #include <beyond_the_stars/navigation/navigation.h>
+#include <beyond_the_stars/navigation/trajectory/motion_plan.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -99,6 +100,25 @@ bool seamMatchesMonolithic(bool rotated, float offset, bool stacked, bool gap) {
                           << " reference=" << static_cast<int>(reference.status)
                           << " streamed=" << static_cast<int>(actual.status) << '\n';
             ok &= matches;
+            if (reached) {
+                MultiDomainPathResult route;
+                route.query = actual;
+                route.segments = {
+                    {1, navigation_domains::ground, 0, actual.path.points.size() - 1}};
+                const auto motion =
+                    MotionPlan::buildRoute(route, build.agentRadius, build.agentHeight);
+                const bool continuous = motion.segmentCount() == 1
+                                        && motion.status() == MotionPlanStatus::certifiedGround;
+                if (!continuous)
+                    std::cerr << "Motion seam mismatch passage=" << passage
+                              << " rotated=" << rotated << " stacked=" << stacked
+                              << " reverse=" << reverse
+                              << " snapshots=" << actual.path.topology.size()
+                              << " segments=" << motion.segmentCount()
+                              << " status=" << static_cast<int>(motion.status()) << '\n';
+                ok &=
+                    require(continuous, "real tiled corridors must remain continuously executable");
+            }
         }
         for (int other = 0; other < passageCount; ++other) {
             if (other == passage)

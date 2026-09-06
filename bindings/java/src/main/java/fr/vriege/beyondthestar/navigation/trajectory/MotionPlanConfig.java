@@ -10,7 +10,8 @@ import java.util.Objects;
  * @param fitting curve policy; its radius is EXTRA clearance beyond the agent dimensions baked into Ground
  * @param maximumSteeringRefinements maximum look-ahead reductions when the direct steering chord is unsafe
  * @param maximumSurfaceDeviation extra vertical allowance beyond the recorded raster resolution, in world units
- * @param maximumCorridorTriangles maximum detailed corridor triangles accepted for certification
+ * @param maximumCorridorTriangles maximum detailed corridor triangles accepted for certification;
+ *     also bounds cross-snapshot pair checks to three times this value
  */
 public record MotionPlanConfig(
         TrajectoryConfig fitting,

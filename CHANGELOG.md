@@ -8,6 +8,10 @@ independently as documented in `docs/api_stability.md`.
 
 ### Changed
 
+- Ground motion coalesces consecutive same-provider snapshots when their surface union is
+  certified. Storage seams no longer impose arrival braking or an empty movement frame in
+  those plans. Coplanar overlapping tile borders retain true outer clearance; physical actions
+  remain explicit. Failed or over-budget union fits preserve the original local plans.
 - `NavigationEngineSettings.maximumCachedPathBytes` (and its C/Java equivalent) now bounds the
   retained path-cache payload of the whole Engine, not each region independently. The default
   remains 8 MiB. Pressure evicts the oldest entry from the least-recently-used region; oversized
