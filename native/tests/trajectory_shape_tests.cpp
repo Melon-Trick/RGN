@@ -29,6 +29,8 @@ public:
                         float radius) const override {
         if (changeDuringValidation)
             ++revision;
+        start.y -= translationY;
+        end.y -= translationY;
         // Analytic strip intersection: inside 1 <= x <= 2, the whole chord must remain
         // in |y-1| + radius <= 0.02. Outside the strip this test scene is unconstrained.
         if (start.x > end.x)
@@ -44,6 +46,7 @@ public:
     }
     mutable std::uint64_t revision{1};
     bool changeDuringValidation{};
+    float translationY{};
 };
 
 } // namespace
@@ -53,25 +56,56 @@ int main() {
     bool ok = true;
 
     NarrowBandConstraint band;
+    Path straight;
+    straight.points = {{{0, 1, 0}}, {{3, 1, 0}}};
+    NavigationTrajectorySettings straightSettings;
+    straightSettings.maximumChordLength = 10.0F;
+    straightSettings.maximumCurveDeviation = 0.25F;
+    straightSettings.agentRadius = 0.01F;
+    const auto straightFit = NavigationTrajectory::build(straight, band, straightSettings);
+    ok &= require(straightFit && straightFit.trajectory->sampleCount() == 2,
+                  "a straight curve must not pay the configured maximum deviation as clearance");
+    straightSettings.agentRadius = 0.03F;
+    ok &= require(!NavigationTrajectory::build(straight, band, straightSettings),
+                  "using a tight curve bound must still enforce physical body clearance");
+    straightSettings.agentRadius = 0.01F;
+    band.translationY = 1'000'000;
+    for (auto& point : straight.points)
+        point.position.y += band.translationY;
+    const auto translatedFit = NavigationTrajectory::build(straight, band, straightSettings);
+    ok &= require(static_cast<bool>(translatedFit),
+                  "constant world coordinates must not create a fictitious curve excursion");
+    if (translatedFit)
+        for (int sample = 0; sample <= 1'000; ++sample) {
+            const auto point =
+                translatedFit.trajectory->sampleNormalized(static_cast<float>(sample) / 1'000);
+            ok &= require(
+                point && point->position.y == 1'000'001 && point->tangent.y == 0,
+                "translation must not introduce lateral jitter or rotate a straight tangent");
+        }
+    band.translationY = 0;
     Path inflection;
     inflection.points = {{{0, 0, 0}}, {{1, 1, 0}}, {{2, 1, 0}}, {{3, 2, 0}}};
     NavigationTrajectorySettings constrainedSettings;
     constrainedSettings.maximumChordLength = 10.0F;
-    constrainedSettings.maximumCurveDeviation = 0.001F;
-    auto constrained = NavigationTrajectory::build(inflection, band, constrainedSettings);
-    ok &= require(constrained && constrained.trajectory->validFor(band),
-                  "the common fitter must accept a non-Volume constraint");
-    if (constrained) {
-        for (int index = 0; index <= 1'000; ++index) {
-            const auto sample =
-                constrained.trajectory->sampleNormalized(static_cast<float>(index) / 1'000.0F);
-            if (sample && sample->position.x >= 1.0F && sample->position.x <= 2.0F)
-                ok &= require(std::abs(sample->position.y - 1.0F) <= 0.02F,
-                              "opposite S-curve excursions must not escape a narrow constraint");
+    for (const float deviation : {0.001F, 0.25F}) {
+        constrainedSettings.maximumCurveDeviation = deviation;
+        auto constrained = NavigationTrajectory::build(inflection, band, constrainedSettings);
+        ok &= require(constrained && constrained.trajectory->validFor(band),
+                      "the common fitter must accept a non-Volume constraint");
+        if (constrained) {
+            for (int index = 0; index <= 1'000; ++index) {
+                const auto sample =
+                    constrained.trajectory->sampleNormalized(static_cast<float>(index) / 1'000.0F);
+                if (sample && sample->position.x >= 1.0F && sample->position.x <= 2.0F)
+                    ok &=
+                        require(std::abs(sample->position.y - 1.0F) <= 0.02F,
+                                "opposite S-curve excursions must not escape a narrow constraint");
+            }
+            ++band.revision;
+            ok &= require(!constrained.trajectory->validFor(band),
+                          "generic constraint revisions must invalidate trajectories");
         }
-        ++band.revision;
-        ok &= require(!constrained.trajectory->validFor(band),
-                      "generic constraint revisions must invalidate trajectories");
     }
     band.changeDuringValidation = true;
     ok &= require(!NavigationTrajectory::build(inflection, band, constrainedSettings),

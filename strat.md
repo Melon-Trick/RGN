@@ -1434,6 +1434,37 @@ Memcheck retourne zéro erreur et zéro octet retenu en sortie. Logs : `build/su
 Le lanceur de benchmarks sauvegardés réutilise maintenant le même validateur que CTest : l'ancien
 contrôle de seules clés ne savait ni lire ni faire respecter les seuils `<=`, `>=` et `==`.
 
+### Enveloppe locale du fitter commun — 6 septembre 2026
+
+Une droite de rayon 0,01 dans une bande de demi-largeur 0,02 était rejetée si la déviation maximale
+configurée valait 0,25 : le fitter ajoutait ce maximum à chaque contrôle, même avec une courbe droite.
+La régression a échoué avant correction (`build/curve-envelope-before-test.log`). Chaque subdivision
+utilise maintenant la distance maximale de ses contrôles Bézier au segment. Une capsule étant convexe,
+contenir ces contrôles contient leur enveloppe convexe et donc toute la portion cubique, y compris les
+excursions opposées d'un S. Le rayon physique/inset reste ajouté ; l'inflation positive est arrondie
+vers l'extérieur. Le plafond de déviation reste un critère de subdivision, pas une marge imposée.
+
+Le contrôle intervient directement à la feuille de subdivision : pas de stockage supplémentaire par
+échantillon ni de seconde passe de collision. Rejet, budget d'échantillons et contrôle de révision
+restent explicites ; aucune courbe partiellement validée n'est publiée. Les tests opposent droite
+étroite, corps trop large, S avec deux tolérances, corridor Ground déjà érodé et inset demandé trop grand.
+
+L'évaluation Hermite et ses dérivées sont exprimées avec `fin - début`, en coordonnées locales.
+C'est la même expression algébrique, sans annulation de deux grands termes mondiaux : un axe constant
+reste constant. Le test de translation à un million d'unités reproduisait des oscillations avant cette
+réécriture, puis vérifie 1 001 positions/tangentes. Ce n'est pas une preuve que tout jitter Minecraft
+venait de là, ni une certification générale de précision absolue aux limites des flottants.
+
+Ce correctif bénéficie au fitter Ground/Volume existant. Il ne fournit pas encore le gabarit/oracle
+Surface orienté et ne ferme ni le suivi Surface ni le budget mémoire global. Pas de changement ABI.
+
+Validation : 56/56 tests natifs, 50/50 minimaux, Java Linux/Windows, Minecraft 2/2 sans skip,
+clang-tidy strict et Memcheck (zéro erreur, zéro octet retenu en sortie). Le benchmark conserve
+1 455 échantillons moyens, checksum 200808, 20 plans Ground certifiés et 9 832 octets de corridor.
+Les deux mesures Debug non isolées donnent respectivement 16,41 s puis 15,73 s pour 100 constructions
+Volume, mais 34,93 puis 36,64 ms/plan Ground : elles ne prouvent pas un gain CPU. C'est un correctif
+de qualité, pas une optimisation chronométrée revendiquée. Preuves : `build/curve-envelope-*`.
+
 ## Corpus de référence
 
 Ce corpus privilégie les documentations des produits et les publications originales. Une technique

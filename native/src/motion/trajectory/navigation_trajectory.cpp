@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <iterator>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -36,24 +37,25 @@ struct ArcSample {
 Vec3 evaluate(const CurveSegment& segment, float t) noexcept {
     const float t2 = t * t;
     const float t3 = t2 * t;
-    const float h00 = 2.0F * t3 - 3.0F * t2 + 1.0F;
     const float h10 = t3 - 2.0F * t2 + t;
     const float h01 = -2.0F * t3 + 3.0F * t2;
     const float h11 = t3 - t2;
-    return segment.start * h00 + segment.startTangent * h10 + segment.end * h01
+    // Local displacement avoids cancellation of large world coordinates and preserves constant
+    // axes exactly. In exact arithmetic this is the same Hermite polynomial (h00 + h01 = 1).
+    return segment.start + (segment.end - segment.start) * h01 + segment.startTangent * h10
            + segment.endTangent * h11;
 }
 
 Vec3 derivative(const CurveSegment& segment, float t) noexcept {
     const float t2 = t * t;
-    return segment.start * (6.0F * t2 - 6.0F * t)
+    return (segment.end - segment.start) * (6.0F * t - 6.0F * t2)
            + segment.startTangent * (3.0F * t2 - 4.0F * t + 1.0F)
-           + segment.end * (-6.0F * t2 + 6.0F * t) + segment.endTangent * (3.0F * t2 - 2.0F * t);
+           + segment.endTangent * (3.0F * t2 - 2.0F * t);
 }
 
 Vec3 secondDerivative(const CurveSegment& segment, float t) noexcept {
-    return segment.start * (12.0F * t - 6.0F) + segment.startTangent * (6.0F * t - 4.0F)
-           + segment.end * (-12.0F * t + 6.0F) + segment.endTangent * (6.0F * t - 2.0F);
+    return (segment.end - segment.start) * (6.0F - 12.0F * t)
+           + segment.startTangent * (6.0F * t - 4.0F) + segment.endTangent * (6.0F * t - 2.0F);
 }
 
 float pointSegmentDistance(Vec3 point, Vec3 start, Vec3 end) noexcept {
@@ -65,15 +67,16 @@ float pointSegmentDistance(Vec3 point, Vec3 start, Vec3 end) noexcept {
     return distance(point, start + edge * t);
 }
 
-bool appendFlattened(const CurveSegment& segment,
-                     float t0,
-                     Vec3 p0,
-                     float t1,
-                     Vec3 p1,
-                     const NavigationTrajectorySettings& settings,
-                     std::vector<std::pair<float, Vec3>>& output) {
+NavigationTrajectoryBuildStatus appendFlattened(const CurveSegment& segment,
+                                                float t0,
+                                                Vec3 p0,
+                                                float t1,
+                                                Vec3 p1,
+                                                const NavigationTrajectorySettings& settings,
+                                                const TrajectoryConstraint& constraint,
+                                                std::vector<std::pair<float, Vec3>>& output) {
     if (output.size() >= settings.maximumSamples)
-        return false;
+        return NavigationTrajectoryBuildStatus::sampleBudgetExceeded;
     const float middleT = (t0 + t1) * 0.5F;
     const Vec3 middle = evaluate(segment, middleT);
     // Restricted cubic Bezier controls bound the entire curve by their convex hull. Testing
@@ -81,20 +84,31 @@ bool appendFlattened(const CurveSegment& segment,
     const float tangentInterval = (t1 - t0) / 3.0F;
     const Vec3 control0 = p0 + derivative(segment, t0) * tangentInterval;
     const Vec3 control1 = p1 - derivative(segment, t1) * tangentInterval;
-    const bool flatEnough =
-        pointSegmentDistance(control0, p0, p1) <= settings.maximumCurveDeviation
-        && pointSegmentDistance(control1, p0, p1) <= settings.maximumCurveDeviation
-        && distance(p0, p1) <= settings.maximumChordLength;
+    const float deviation =
+        std::max(pointSegmentDistance(control0, p0, p1), pointSegmentDistance(control1, p0, p1));
+    const bool flatEnough = deviation <= settings.maximumCurveDeviation
+                            && distance(p0, p1) <= settings.maximumChordLength;
     if (flatEnough) {
+        // A capsule is convex: containing the restricted Bezier controls contains the complete
+        // cubic, including opposite S-curve excursions. Use this local hull bound, not the
+        // configured worst case. Preserve body clearance and round positive inflation outward.
+        const float radius = deviation > 0 ? std::nextafter(settings.agentRadius + deviation,
+                                                            std::numeric_limits<float>::infinity())
+                                           : settings.agentRadius;
+        if (!std::isfinite(radius) || !constraint.permitsSegment(p0, p1, radius))
+            return NavigationTrajectoryBuildStatus::noCollisionFreeCurve;
         output.emplace_back(t1, p1);
-        return true;
+        return NavigationTrajectoryBuildStatus::success;
     }
     // There is no arbitrary depth at which precision silently degrades. Exhaustion of either
     // the caller's sample budget or representable parameter intervals is an explicit failure.
     if (middleT <= t0 || middleT >= t1)
-        return false;
-    return appendFlattened(segment, t0, p0, middleT, middle, settings, output)
-           && appendFlattened(segment, middleT, middle, t1, p1, settings, output);
+        return NavigationTrajectoryBuildStatus::sampleBudgetExceeded;
+    const auto first =
+        appendFlattened(segment, t0, p0, middleT, middle, settings, constraint, output);
+    if (first != NavigationTrajectoryBuildStatus::success)
+        return first;
+    return appendFlattened(segment, middleT, middle, t1, p1, settings, constraint, output);
 }
 
 std::vector<Vec3> baseTangents(const Path& path, float tangentScale) {
@@ -126,15 +140,8 @@ NavigationTrajectoryBuildStatus validateAndFlatten(const CurveSegment& segment,
                                                    std::vector<std::pair<float, Vec3>>& flattened) {
     flattened.clear();
     flattened.emplace_back(0.0F, segment.start);
-    if (!appendFlattened(segment, 0.0F, segment.start, 1.0F, segment.end, settings, flattened))
-        return NavigationTrajectoryBuildStatus::sampleBudgetExceeded;
-    const float conservativeRadius = settings.agentRadius + settings.maximumCurveDeviation;
-    for (std::size_t index = 1; index < flattened.size(); ++index) {
-        if (!constraint.permitsSegment(
-                flattened[index - 1].second, flattened[index].second, conservativeRadius))
-            return NavigationTrajectoryBuildStatus::noCollisionFreeCurve;
-    }
-    return NavigationTrajectoryBuildStatus::success;
+    return appendFlattened(
+        segment, 0.0F, segment.start, 1.0F, segment.end, settings, constraint, flattened);
 }
 
 } // namespace

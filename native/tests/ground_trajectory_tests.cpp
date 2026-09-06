@@ -289,6 +289,22 @@ int main() {
     surface.reset();
     ok &= require(ground.contains({2, 2, 0}), "a certificate must own its topology independently");
 
+    auto thin = corridor();
+    addQuad(*thin, 0, 0, 4, 0.03F);
+    thin->bakedAgentRadius = 0.3F;
+    thin->bakedAgentHeight = 2.0F;
+    Path narrowRoute;
+    narrowRoute.points = {{{0.5F, 0.015F, 0}}, {{3.5F, 0.015F, 0}}};
+    narrowRoute.topology.push_back({0, 1, thin});
+    const auto narrowPlan = MotionPlan::buildGround(narrowRoute, 0.3F, 1.8F);
+    ok &= require(narrowPlan.status() == MotionPlanStatus::certifiedGround,
+                  "a straight center route must fit a thin already-eroded Ground corridor");
+    MotionPlanSettings extraInset;
+    extraInset.fitting.agentRadius = 0.02F;
+    ok &= require(MotionPlan::buildGround(narrowRoute, 0.3F, 1.8F, extraInset).status()
+                      == MotionPlanStatus::fittingFailed,
+                  "the actual curve bound must not discard an explicit Ground inset");
+
     auto hole = corridor();
     addQuad(*hole, 0, 0, 2, 6);
     addQuad(*hole, 4, 0, 6, 6);
