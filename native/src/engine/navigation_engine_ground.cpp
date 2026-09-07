@@ -21,6 +21,7 @@
     #include <limits>
     #include <memory>
     #include <mutex>
+    #include <new>
     #include <optional>
     #include <span>
     #include <utility>
@@ -267,39 +268,81 @@ NavigationEngine::buildGroundStream(const GeometryProvider& geometry,
     return published.empty() ? std::move(registrationFailure) : std::move(published.front());
 }
 
-std::vector<NavigationRegionResult>
+NavigationGroundLodResult
 NavigationEngine::buildGroundLod(const GeometryProvider& geometry,
                                  Aabb bounds,
                                  std::span<const NavigationGroundLodLevel> levels) {
-    std::vector<NavigationRegionResult> result;
-    if (!implementation_ || !bounds.valid() || levels.empty()
-        || std::ranges::any_of(levels, [](const auto& level) { return !level.valid(); }))
-        return result;
-    auto limit = levels.front().streaming.maximumInputTriangles;
-    for (const auto& level : levels)
-        limit = std::min(limit, level.streaming.maximumInputTriangles);
-    GroundStreamingUpdate failure;
-    auto snapshot = snapshotGeometry(geometry, limit, *implementation_->retention, failure);
-    if (!snapshot)
-        return result;
-    std::vector<engine_detail::RegionRegistration> prepared;
-    prepared.reserve(levels.size());
-    NavigationRegionResult registrationFailure;
-    for (const NavigationGroundLodLevel& level : levels) {
-        auto region = prepareGroundSnapshot(*implementation_,
-                                            snapshot,
-                                            bounds,
-                                            level.ground.buildSettings(),
-                                            level.streaming,
-                                            level.region,
-                                            nullptr,
-                                            registrationFailure);
-        if (!region)
+    NavigationGroundLodResult result;
+    try {
+        if (!implementation_ || !bounds.valid() || levels.empty()) {
+            result.message = "Ground LOD engine, bounds or level count is invalid";
             return result;
-        prepared.push_back(std::move(*region));
+        }
+        for (std::size_t index = 0; index < levels.size(); ++index) {
+            if (!levels[index].valid()) {
+                result.failedLevel = index;
+                result.message = "Ground LOD level settings are invalid";
+                return result;
+            }
+        }
+        result.updates.reserve(levels.size());
+        auto limit = levels.front().streaming.maximumInputTriangles;
+        for (const auto& level : levels)
+            limit = std::min(limit, level.streaming.maximumInputTriangles);
+        GroundStreamingUpdate failure;
+        result.stage = NavigationGroundLodStage::capture;
+        auto snapshot = snapshotGeometry(geometry, limit, *implementation_->retention, failure);
+        result.inputTriangleCount =
+            snapshot ? snapshot->triangles().size() : failure.inputTriangleCount;
+        if (!snapshot) {
+            result.status = failure.status == GroundStreamingStatus::budgetExceeded
+                                ? NavigationEngineStatus::budgetExceeded
+                                : NavigationEngineStatus::buildFailed;
+            result.message = std::move(failure.message);
+            return result;
+        }
+        std::vector<engine_detail::RegionRegistration> prepared;
+        prepared.reserve(levels.size());
+        NavigationRegionResult registrationFailure;
+        result.stage = NavigationGroundLodStage::build;
+        for (const NavigationGroundLodLevel& level : levels) {
+            result.failedLevel = result.updates.size();
+            result.updates.emplace_back();
+            auto region = prepareGroundSnapshot(*implementation_,
+                                                snapshot,
+                                                bounds,
+                                                level.ground,
+                                                level.streaming,
+                                                level.region,
+                                                &result.updates.back(),
+                                                registrationFailure);
+            if (!region) {
+                result.status = registrationFailure.status;
+                result.failedLevel = result.updates.size() - 1;
+                result.message = std::move(registrationFailure.message);
+                return result;
+            }
+            prepared.push_back(std::move(*region));
+        }
+        result.stage = NavigationGroundLodStage::publication;
+        result.failedLevel.reset();
+        result.regions = engine_detail::RegionPublication::publish(
+            *implementation_, prepared, registrationFailure);
+        if (result.regions.empty()) {
+            result.status = registrationFailure.status;
+            result.message = std::move(registrationFailure.message);
+            return result;
+        }
+        result.status = NavigationEngineStatus::success;
+        result.stage = NavigationGroundLodStage::complete;
+        return result;
+    } catch (const std::bad_alloc&) {
+        // Publication owns rollback. Preserve phase/prefix diagnostics without allocating an
+        // error message while the allocator is exhausted; the ABI supplies a static fallback.
+        result.status = NavigationEngineStatus::budgetExceeded;
+        result.message.clear();
+        return result;
     }
-    return engine_detail::RegionPublication::publish(
-        *implementation_, prepared, registrationFailure);
 }
 
 GroundStreamingUpdate

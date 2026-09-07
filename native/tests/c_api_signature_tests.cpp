@@ -86,6 +86,7 @@ BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_connect_regions, engine_connect_r
 BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_connect_guided_regions,
                          engine_connect_guided_regions);
 BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_build_ground_stream, engine_build_ground_stream);
+BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_build_ground_lod, engine_build_ground_lod);
 BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_synchronize_ground_stream,
                          engine_synchronize_ground_stream);
 BTS_ASSERT_API_SIGNATURE(bts_navigation_engine_agent_create, engine_agent_create);

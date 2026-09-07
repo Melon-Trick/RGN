@@ -184,8 +184,35 @@ Support is a validated unknown/unsupported/supported value, not inferred from ve
 When enabled per registration, the native action executor rejects success unless the consuming
 update reports support; acknowledgement alone does not advance execution. Timeout takes precedence.
 Contact does not replace destination-corridor validation or certify the host's physical model.
-No dispatch entry changes; the table remains 920 bytes. Java requires ABI 1.28 and transports the
+No dispatch entry changed in 1.28; that table was 920 bytes. Java transports the
 same policy and observation. Minecraft enables the policy for Ground link executions.
+
+ABI 1.29 appends `engine_build_ground_lod` at offset 920 (64-bit table size 928); Java now
+requires this version. Existing dispatch offsets and ABI-1 entry points are unchanged.
+`BtsGroundLodLevelRequest` and `BtsGroundLodResultInfo` are 40 bytes each on the supported
+64-bit ABI. Levels are borrowed through a pointer array, so extensible structures do not
+require an implicit future array stride. Each request points to complete existing Ground
+and streaming/selection settings and initialized per-level region/update outputs.
+
+The native kernel captures geometry once, prepares all requested levels, then publishes the
+graph and region handles together. No Java compensation loop exists. A failed build or
+publication leaves no new region; prior regions remain usable. The returned status and
+thread-local message describe failure, while result info identifies validation, capture,
+build, publication or completion, the zero-based failed level (UINT64_MAX for global failure),
+captured input count and attempted update prefix. Updates from failed batches describe private
+build work, never partially published streams. All output buffers must be valid and non-aliasing.
+Allocation refusal in native batch work preserves these diagnostics without allocating an error
+message; allocation failure in ABI conversion still returns a protected OUT_OF_MEMORY status.
+
+`NavigationGeometry.groundLod` and `NavigationEngine.buildGroundLod` return all streams on
+success and throw `GroundLodBuildException` on native failure. It preserves `NativeException`
+status/message semantics plus phase, optional level and attempted updates. Optional background
+refinement remains native-owned and is observed through each stream's live state.
+
+The C++ source-level LOD contract now uses full `GroundBuildSettings` per level (an ergonomic
+preset can still supply `.buildSettings()`) and returns `NavigationGroundLodResult` instead of
+an ambiguous region vector. Its `.regions` is populated only on success. The C ABI preserves
+all previous layouts; no deprecated forwarding API or duplicate LOD implementation is added.
 
 ## Threading, errors and exceptions
 

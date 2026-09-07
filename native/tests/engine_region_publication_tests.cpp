@@ -118,8 +118,8 @@ bool publicationFailures(bool reuseSlot, bool lod) {
         try {
 #if defined(BEYONDTHESTARS_HAS_GROUND)
             if (lod)
-                succeeded =
-                    engine.buildGroundLod(floor, {{8, 0, -1}, {12, 4, 3}}, levels).size() == 2;
+                succeeded = static_cast<bool>(
+                    engine.buildGroundLod(floor, {{8, 0, -1}, {12, 4, 3}}, levels));
             else
 #endif
                 succeeded = static_cast<bool>(engine.registerProvider(candidate));
@@ -175,8 +175,7 @@ bool saturatedLodRollback() {
     }
     const Aabb bounds{{0, 0, -1}, {32, 32, 3}};
     NavigationEngine calibration;
-    if (!calibration.buildGroundStream(
-            floor, bounds, levels[0].ground.buildSettings(), levels[0].streaming))
+    if (!calibration.buildGroundStream(floor, bounds, levels[0].ground, levels[0].streaming))
         return false;
     const auto baseline = calibration.runtimeStats().retainedPayloadBytes;
     for (std::size_t extra = 0; extra <= 1024; extra += 32) {
@@ -185,8 +184,7 @@ bool saturatedLodRollback() {
         NavigationEngine engine(settings);
         const auto before = engine.runtimeStats().retainedPayloadBytes;
         try {
-            if (!require(engine.buildGroundLod(floor, bounds, levels).empty()
-                             && engine.regionCount() == 0
+            if (!require(!engine.buildGroundLod(floor, bounds, levels) && engine.regionCount() == 0
                              && engine.runtimeStats().retainedPayloadBytes == before,
                          "saturated LOD preparation must publish nothing and release all bakes"))
                 return false;

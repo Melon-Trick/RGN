@@ -92,9 +92,9 @@ public:
     /// All returned LODs retain one immutable geometry capture. Capture obeys the smallest input
     /// triangle limit among the requested levels; no region is published if capture exceeds it.
     /// Every level is prepared before one graph/handle publication. A failed level or publication
-    /// leaves existing regions unchanged and returns an empty batch; allocation exceptions also
-    /// unwind without partial registration. No rollback requires another graph publication.
-    [[nodiscard]] std::vector<NavigationRegionResult>
+    /// leaves existing regions unchanged and returns a typed failure, including allocation refusal.
+    /// No rollback requires another graph publication. Diagnostics retain the failed phase/level.
+    [[nodiscard]] NavigationGroundLodResult
     buildGroundLod(const GeometryProvider& geometry,
                    Aabb bounds,
                    std::span<const NavigationGroundLodLevel> levels);

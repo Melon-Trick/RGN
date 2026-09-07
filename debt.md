@@ -258,12 +258,21 @@ de pression cache sont calibrés individuellement sur un Engine indépendant et 
 plafond. Les refus de build/refinement restent exigés, avec une marge de métadonnées bornée
 inférieure à une génération de mesh : aucune fonctionnalité ni assertion de refus n'est retirée.
 
-**Raccordement C/Java manquant :** `NavigationGeometry.groundLod()` construit encore chaque stream
-avec `buildGroundStream()` puis tente des suppressions compensatoires en Java. Il n'existe pas
-encore d'entrée C appelant le batch `NavigationEngine::buildGroundLod`. La correction C++ ne ferme
-donc pas ce chemin Java. Ajouter un contrat de lot natif avec erreurs/résultats complets, le
-transporter par ABI/Java et supprimer la boucle de construction/rollback du binding. Ne pas
-annoncer l'atomicité LOD aux intégrateurs Java avant ce raccordement et ses tests de refus mémoire.
+**Raccordement C/Java — lot `lod-abi` validé :** `NavigationGeometry.groundLod()` délègue
+désormais à une unique opération native ; la boucle Java de construction/suppression est retirée.
+L'ABI 1.29 ajoute le batch à la fin du dispatch. Le résultat C++ expose le statut, la phase,
+le niveau concerné, le compte de capture et le préfixe des builds tentés. Les refus d'allocation
+conservent ces diagnostics sans allouer de message. C/Java transportent les mêmes informations ;
+`GroundLodBuildException` reste une `NativeException` et conserve son statut et son message.
+Les niveaux natifs acceptent désormais `GroundBuildSettings` complet : réduire la configuration
+Java au preset C++ aurait perdu notamment les réglages de polygonisation. Aucun adaptateur de
+compatibilité ni second générateur de LOD n'est introduit.
+Validation : 71/71 tests Linux complets, 61/61 sans Ground/avoidance, trois tests ciblés MSVC,
+suites Java/FFM Linux et Windows, sept scénarios d'intégration Minecraft et deux consommateurs
+du SDK installé. Les régressions couvrent les 33 plafonds de refus Java et la polygonisation
+avancée au travers de l'ABI. Sous Valgrind, le test C et les 365 injections d'allocation natives
+(361 rollbacks, quatre reprises internes réussies) terminent sans erreur ni fuite. Les logs
+`build/lod-abi-*` conservent les résultats ; cela ne remplace pas un essai Minecraft en jeu.
 Cette extension ne ferme ni PUB-001 ni le plafond mémoire global.
 
 Le lot `surface-scratch` propage le ledger Engine/planner dans le contexte des requêtes et admet

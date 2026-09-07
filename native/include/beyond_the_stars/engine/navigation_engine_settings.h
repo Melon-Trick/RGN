@@ -102,7 +102,7 @@ struct NavigationGroundSettings {
 /// One overlapping Ground LOD. Lower traversalCostScale wins when multiple compatible levels
 /// cover the same route; radius bounds select levels appropriate for each agent class.
 struct NavigationGroundLodLevel {
-    NavigationGroundSettings ground;
+    GroundBuildSettings ground{NavigationGroundSettings{}.buildSettings()};
     GroundStreamingSettings streaming;
     NavigationRegionPolicy region;
 

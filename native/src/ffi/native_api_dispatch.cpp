@@ -132,6 +132,7 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_ma
     api.engine_complete_action = &bts_navigation_engine_complete_action;
     api.engine_get_ground_stream_state = &bts_navigation_engine_get_ground_stream_state;
     api.engine_connect_guided_regions = &bts_navigation_engine_connect_guided_regions;
+    api.engine_build_ground_lod = &bts_navigation_engine_build_ground_lod;
 
     const std::size_t outputSize = output_api->struct_size;
     std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));

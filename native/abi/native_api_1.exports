@@ -114,3 +114,4 @@ bts_navigation_action_destroy
 bts_navigation_action_get_info
 bts_navigation_action_copy_guide_points
 bts_navigation_engine_complete_action
+bts_navigation_engine_build_ground_lod

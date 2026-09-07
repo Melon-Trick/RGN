@@ -64,9 +64,13 @@ int main() {
         levels[index].streaming.asynchronousRefinement = false;
         levels[index].streaming.maximumInputTriangles = triangles.size();
     }
-    const auto regions = engine.buildGroundLod(source, bounds, levels);
+    const auto batch = engine.buildGroundLod(source, bounds, levels);
+    const auto& regions = batch.regions;
     const auto retainedLodBytes = engine.runtimeStats().retainedPayloadBytes;
-    bool ok = require(regions.size() == levels.size() && source.visits == 1,
+    bool ok = require(batch && batch.stage == NavigationGroundLodStage::complete
+                          && batch.updates.size() == levels.size() && !batch.failedLevel
+                          && batch.inputTriangleCount == triangles.size()
+                          && regions.size() == levels.size() && source.visits == 1,
                       "LOD builds must capture the host once and publish every level");
     ok &= require(retainedLodBytes > triangles.size() * sizeof(Triangle),
                   "LOD retention must include baked data in addition to the shared source");
@@ -94,11 +98,8 @@ int main() {
         settings.maximumInputTriangles = 1;
         const TriangleSoup tooMany(
             {{{0, 0, 0}, {32, 32, 0}, {0, 32, 0}}, {{0, 0, 0}, {32, 0, 0}, {32, 32, 0}}});
-        const auto rejected = engine.synchronizeGroundStream(regions.front().region,
-                                                             tooMany,
-                                                             bounds,
-                                                             levels.front().ground.buildSettings(),
-                                                             settings);
+        const auto rejected = engine.synchronizeGroundStream(
+            regions.front().region, tooMany, bounds, levels.front().ground, settings);
         const auto retained = engine.groundInfo(regions.front().region);
         ok &= require(rejected.status == GroundStreamingStatus::budgetExceeded && retained
                           && rejected.inputTriangleCount == 2 && retained->polygonCount > 0,
@@ -119,15 +120,15 @@ int main() {
     for (const GeometryProvider* geometry :
          std::array<const GeometryProvider*, 2>{&mixed, &mixedStream}) {
         GroundStreamingUpdate update;
-        const auto region = engine.buildGroundStream(
-            *geometry, bounds, levels.front().ground.buildSettings(), limited, &update);
+        const auto region =
+            engine.buildGroundStream(*geometry, bounds, levels.front().ground, limited, &update);
         ok &= require(region && update.inputTriangleCount == 2,
                       "non-finite input must not consume the existing finite-triangle budget");
         if (region)
             ok &= require(engine.removeRegion(region.region), "captured source must be releasable");
     }
     levels.back().streaming.maximumInputTriangles = 1;
-    ok &= require(engine.buildGroundLod(mixed, bounds, levels).empty() && engine.regionCount() == 0,
+    ok &= require(!engine.buildGroundLod(mixed, bounds, levels) && engine.regionCount() == 0,
                   "a budget-incompatible LOD batch must not leave partially registered levels");
     const auto emptyMetadata = engine.runtimeStats().retainedPayloadBytes;
     ok &= require(emptyMetadata < retainedLodBytes - 2048 * sizeof(Triangle),
@@ -195,7 +196,7 @@ int main() {
                   "direct Engine builds must not bypass the shared baked-payload budget");
     engine = NavigationEngine{};
     const auto calibration =
-        engine.buildGroundStream(floor, bounds, levels.front().ground.buildSettings(), limited);
+        engine.buildGroundStream(floor, bounds, levels.front().ground, limited);
     if (!require(static_cast<bool>(calibration), "retention fixture must build"))
         return EXIT_FAILURE;
     const auto oneCapture = engine.runtimeStats().retainedPayloadBytes;
@@ -207,11 +208,10 @@ int main() {
     ok &= require(metadataHeadroom < oneCapture,
                   "stream metadata allowance must not admit another full generation");
     NavigationEngine bounded(boundedSettings);
-    const auto first =
-        bounded.buildGroundStream(floor, bounds, levels.front().ground.buildSettings(), limited);
+    const auto first = bounded.buildGroundStream(floor, bounds, levels.front().ground, limited);
     GroundStreamingUpdate overBudget;
-    const auto second = bounded.buildGroundStream(
-        floor, bounds, levels.front().ground.buildSettings(), limited, &overBudget);
+    const auto second =
+        bounded.buildGroundStream(floor, bounds, levels.front().ground, limited, &overBudget);
     ok &= require(first && !second && overBudget.status == GroundStreamingStatus::budgetExceeded
                       && bounded.regionCount() == 1
                       && bounded.runtimeStats().retainedPayloadBytes == oneCapture,
@@ -220,7 +220,7 @@ int main() {
         const TriangleSoup changedFloor({{{0, 0, 0.25F}, {32, 32, 0.25F}, {0, 32, 0.25F}},
                                          {{0, 0, 0.25F}, {32, 0, 0.25F}, {32, 32, 0.25F}}});
         const auto update = bounded.synchronizeGroundStream(
-            first.region, changedFloor, bounds, levels.front().ground.buildSettings(), limited);
+            first.region, changedFloor, bounds, levels.front().ground, limited);
         const auto retained = bounded.groundInfo(first.region);
         ok &= require(
             update.status == GroundStreamingStatus::budgetExceeded && retained
@@ -230,22 +230,22 @@ int main() {
         static_cast<void>(bounded.removeRegion(first.region));
     }
     const std::array<NavigationGroundLodLevel, 2> sharedLevels{levels.front(), levels.front()};
-    ok &= require(bounded.buildGroundLod(floor, bounds, sharedLevels).empty()
-                      && bounded.regionCount() == 0
+    ok &= require(!bounded.buildGroundLod(floor, bounds, sharedLevels) && bounded.regionCount() == 0
                       && bounded.runtimeStats().retainedPayloadBytes
                              < oneCapture - floor.triangles().size() * sizeof(Triangle),
                   "a second baked LOD must not bypass admission, and the batch must roll back");
     NavigationEngine independentSources;
-    const auto separateFirst = independentSources.buildGroundStream(
-        floor, bounds, levels.front().ground.buildSettings(), limited);
-    const auto separateSecond = independentSources.buildGroundStream(
-        floor, bounds, levels.front().ground.buildSettings(), limited);
+    const auto separateFirst =
+        independentSources.buildGroundStream(floor, bounds, levels.front().ground, limited);
+    const auto separateSecond =
+        independentSources.buildGroundStream(floor, bounds, levels.front().ground, limited);
     if (!require(separateFirst && separateSecond, "two independent source fixtures must build"))
         return EXIT_FAILURE;
     const auto independentBytes = independentSources.runtimeStats().retainedPayloadBytes;
     boundedSettings.maximumRetainedBytes = independentBytes + metadataHeadroom;
     NavigationEngine lodBudget(boundedSettings);
-    const auto shared = lodBudget.buildGroundLod(floor, bounds, sharedLevels);
+    const auto sharedBatch = lodBudget.buildGroundLod(floor, bounds, sharedLevels);
+    const auto& shared = sharedBatch.regions;
     const auto sharedBytes = lodBudget.runtimeStats().retainedPayloadBytes;
     std::cout << "independent_sources_bytes=" << independentBytes
               << " shared_sources_bytes=" << sharedBytes << " shared_levels=" << shared.size()
@@ -283,12 +283,8 @@ int main() {
     try {
         NavigationEngine disabled(boundedSettings);
         GroundStreamingUpdate disabledUpdate;
-        const auto disabledRegion =
-            disabled.buildGroundStream(disabledSource,
-                                       bounds,
-                                       levels.front().ground.buildSettings(),
-                                       limited,
-                                       &disabledUpdate);
+        const auto disabledRegion = disabled.buildGroundStream(
+            disabledSource, bounds, levels.front().ground, limited, &disabledUpdate);
         ok &= require(!disabledRegion && disabledSource.visits == 0
                           && disabledUpdate.status == GroundStreamingStatus::budgetExceeded
                           && disabled.runtimeStats().retainedPayloadBytes == 0,
@@ -302,8 +298,7 @@ int main() {
     invalid.tileSize = 0;
     GroundStreamingUpdate rejected;
     ok &=
-        require(!engine.buildGroundStream(
-                    probe, bounds, levels.front().ground.buildSettings(), invalid, &rejected)
+        require(!engine.buildGroundStream(probe, bounds, levels.front().ground, invalid, &rejected)
                     && probe.visits == 0 && rejected.status == GroundStreamingStatus::invalidInput,
                 "invalid build settings must not capture geometry before validation");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

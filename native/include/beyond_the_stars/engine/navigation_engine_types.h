@@ -10,6 +10,11 @@
 #include <cstddef>
 #include <optional>
 #include <string>
+#include <vector>
+
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    #include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
+#endif
 
 namespace beyond_the_stars {
 
@@ -43,6 +48,34 @@ struct NavigationRegionResult {
         return status == NavigationEngineStatus::success;
     }
 };
+
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+/// Last phase reached by an atomic overlapping Ground build.
+enum class NavigationGroundLodStage {
+    validation,
+    capture,
+    build,
+    publication,
+    complete
+};
+
+/// Whole-batch outcome. Regions exist only on success; updates describe the attempted build
+/// prefix (including a failed level). A global capture/publication failure has no failedLevel.
+/// All levels share one captured source. No partial set of handles is published on failure.
+struct NavigationGroundLodResult {
+    NavigationEngineStatus status{NavigationEngineStatus::invalidInput};
+    NavigationGroundLodStage stage{NavigationGroundLodStage::validation};
+    std::optional<std::size_t> failedLevel;
+    std::size_t inputTriangleCount{};
+    std::vector<NavigationRegionResult> regions;
+    std::vector<GroundStreamingUpdate> updates;
+    std::string message;
+
+    [[nodiscard]] explicit operator bool() const noexcept {
+        return status == NavigationEngineStatus::success;
+    }
+};
+#endif
 
 /// Accepted or rejected high-level movement request.
 struct NavigationStartResult {

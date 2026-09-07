@@ -2,7 +2,7 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.27. */
+/** Canonical 64-bit memory contract for native ABI 1.29. */
 public final class NativeAbi {
     public static final int POINTER_SIZE = 8;
 
@@ -25,6 +25,25 @@ public final class NativeAbi {
         private CollisionStamp() {}
     }
 
+    public static final class GroundLodLevelRequest {
+        public static final long GROUND = 8;
+        public static final long STREAMING = 16;
+        public static final long OUTPUT_REGION = 24;
+        public static final long OUTPUT_UPDATE = 32;
+
+        private GroundLodLevelRequest() {}
+    }
+
+    public static final class GroundLodResultInfo {
+        public static final long STAGE = 8;
+        public static final long RESERVED = 12;
+        public static final long FAILED_LEVEL = 16;
+        public static final long ATTEMPTED_LEVEL_COUNT = 24;
+        public static final long INPUT_TRIANGLE_COUNT = 32;
+
+        private GroundLodResultInfo() {}
+    }
+
     public static final class Size {
         public static final int STRUCTURE_HEADER = 8;
         public static final int VEC3 = 12;
@@ -32,7 +51,9 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 920;
+        public static final int NATIVE_API = 928;
+        public static final int GROUND_LOD_LEVEL_REQUEST = 40;
+        public static final int GROUND_LOD_RESULT_INFO = 40;
         public static final int TRAJECTORY_CONSTRAINT = 40;
         public static final int TRAJECTORY_CONSTRAINT_STAMP = 24;
         public static final int CORRIDOR_INFO = 88;
@@ -237,6 +258,7 @@ public final class NativeAbi {
         public static final long ENGINE_COMPLETE_ACTION = 896;
         public static final long ENGINE_GET_GROUND_STREAM_STATE = 904;
         public static final long ENGINE_CONNECT_GUIDED_REGIONS = 912;
+        public static final long ENGINE_BUILD_GROUND_LOD = 920;
 
         private Api() {}
     }
@@ -1145,6 +1167,18 @@ public final class NativeAbi {
                 entry("BtsNativeApi.engine_complete_action", Api.ENGINE_COMPLETE_ACTION),
                 entry("BtsNativeApi.engine_get_ground_stream_state", Api.ENGINE_GET_GROUND_STREAM_STATE),
                 entry("BtsNativeApi.engine_connect_guided_regions", Api.ENGINE_CONNECT_GUIDED_REGIONS),
+                entry("BtsNativeApi.engine_build_ground_lod", Api.ENGINE_BUILD_GROUND_LOD),
+                entry("BtsGroundLodLevelRequest.size", Size.GROUND_LOD_LEVEL_REQUEST),
+                entry("BtsGroundLodLevelRequest.ground", GroundLodLevelRequest.GROUND),
+                entry("BtsGroundLodLevelRequest.streaming", GroundLodLevelRequest.STREAMING),
+                entry("BtsGroundLodLevelRequest.output_region", GroundLodLevelRequest.OUTPUT_REGION),
+                entry("BtsGroundLodLevelRequest.output_update", GroundLodLevelRequest.OUTPUT_UPDATE),
+                entry("BtsGroundLodResultInfo.size", Size.GROUND_LOD_RESULT_INFO),
+                entry("BtsGroundLodResultInfo.stage", GroundLodResultInfo.STAGE),
+                entry("BtsGroundLodResultInfo.reserved", GroundLodResultInfo.RESERVED),
+                entry("BtsGroundLodResultInfo.failed_level", GroundLodResultInfo.FAILED_LEVEL),
+                entry("BtsGroundLodResultInfo.attempted_level_count", GroundLodResultInfo.ATTEMPTED_LEVEL_COUNT),
+                entry("BtsGroundLodResultInfo.input_triangle_count", GroundLodResultInfo.INPUT_TRIANGLE_COUNT),
                 entry("BtsTrajectoryConstraintStamp.size", Size.TRAJECTORY_CONSTRAINT_STAMP),
                 entry("BtsTrajectoryConstraintStamp.domain", CollisionStamp.DOMAIN),
                 entry("BtsTrajectoryConstraintStamp.source", CollisionStamp.SOURCE),

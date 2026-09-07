@@ -518,10 +518,14 @@ Minecraft passent. La configuration minimale passe 60/60 et les deux consommateu
 installé passent également. Ces validations ne remplacent pas un essai visuel en jeu.
 Le test C de suppression a également reproduit un arrêt du processus sur exception de quota ;
 la protection commune transforme maintenant cet échec en statut récupérable, vérifié via FFM.
-Le binding Java `NavigationGeometry.groundLod()` possède encore une boucle de construction et
-rollback : son remplacement par le batch natif via une ABI dédiée est explicitement restant,
-avec les erreurs et résultats de chaque niveau. L'objectif « Java transporte, le kernel décide »
-n'est pas réalisé pour ce chemin tant que cette boucle existe.
+Le lot suivant `lod-abi` retire la boucle Java de construction/rollback : l'ABI 1.29 transporte
+un batch natif unique, les réglages Ground complets et les diagnostics de phase/niveau. Le
+préfixe d'updates décrit des builds privés, jamais des régions partiellement publiées. Une
+capture globale n'invente pas de niveau fautif. Le lot passe 71/71 tests Linux complets, 61/61
+en configuration minimale, trois tests ciblés MSVC, les bindings Linux/Windows, sept scénarios
+d'intégration Minecraft et deux consommateurs installés. Le test C et les 365 injections
+d'allocation natives passent sous Valgrind sans erreur ni fuite. Les diagnostics supplémentaires
+ne ferment pas le budget mémoire global : ses charges restantes sont suivies dans PUB-001.
 
 ### Qualité
 

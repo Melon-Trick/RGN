@@ -7,7 +7,7 @@ package fr.vriege.beyondthestar.runtime;
  * valid after later native calls. The stable {@link #status()} should drive program behavior;
  * messages are human-oriented diagnostics and may become more specific across native versions.</p>
  */
-public final class NativeException extends RuntimeException {
+public class NativeException extends RuntimeException {
     private static final long serialVersionUID = 1L;
 
     /** Machine-readable stable category copied from the native status code. */

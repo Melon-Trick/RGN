@@ -5,7 +5,6 @@ import fr.vriege.beyondthestar.geometry.TriangleMesh;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.ground.GroundStreamingConfig;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -71,7 +70,7 @@ public final class NavigationGeometry {
 
     /**
      * Builds overlapping persistent Ground resolutions selected automatically for each agent.
-     * Already-created regions are rolled back if any later level fails.
+     * All levels share one native capture and are published atomically; Java performs no rollback.
      *
      * @param geometry complete initial Ground geometry
      * @param bounds authoritative world-space extent shared by the levels
@@ -79,23 +78,7 @@ public final class NavigationGeometry {
      * @return immutable list of persistent Ground levels
      */
     public List<GroundStream> groundLod(TriangleMesh geometry, Bounds3 bounds, List<GroundLodLevel> levels) {
-        Objects.requireNonNull(levels, "levels");
-        if (levels.isEmpty() || levels.stream().anyMatch(Objects::isNull)) {
-            throw new IllegalArgumentException("levels must be non-empty and contain no null");
-        }
-        List<GroundStream> built = new ArrayList<>(levels.size());
-        try {
-            for (GroundLodLevel level : levels) {
-                built.add(
-                        engine.buildGroundStream(geometry, bounds, level.ground(), level.streaming(), level.policy()));
-            }
-            return List.copyOf(built);
-        } catch (RuntimeException failure) {
-            for (GroundStream stream : built) {
-                engine.removeRegion(stream.region());
-            }
-            throw failure;
-        }
+        return engine.buildGroundLod(geometry, bounds, levels);
     }
 
     /**

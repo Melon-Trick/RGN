@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 28,
+    BTS_NATIVE_ABI_VERSION_MINOR = 29,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -714,6 +714,52 @@ typedef struct BtsNavigationEngineRegionInfo {
     uint64_t domain;
     BtsAabb bounds;
 } BtsNavigationEngineRegionInfo;
+
+/** Borrowed input/output buffers for one atomic Ground LOD level. Initialize all structures;
+ * buffers must not alias. The request is passed through a pointer array, not a fixed ABI stride.
+ */
+typedef struct BtsGroundLodLevelRequest {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    const BtsGroundNavigationSettings* ground;
+    const BtsGroundStreamingSettings* streaming;
+    BtsNavigationEngineRegionInfo* output_region;
+    BtsGroundStreamingUpdate* output_update;
+} BtsGroundLodLevelRequest;
+
+/** Last phase reached by an atomic Ground LOD build. */
+typedef uint32_t BtsGroundLodStage;
+enum {
+    BTS_GROUND_LOD_VALIDATION = 0,
+    BTS_GROUND_LOD_CAPTURE = 1,
+    BTS_GROUND_LOD_BUILD = 2,
+    BTS_GROUND_LOD_PUBLICATION = 3,
+    BTS_GROUND_LOD_COMPLETE = 4
+};
+
+/** Batch diagnostics. UINT64_MAX means the failure is not specific to one level.
+ * Attempted updates form a prefix and include the failed build, when any.
+ */
+typedef struct BtsGroundLodResultInfo {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    BtsGroundLodStage stage;
+    uint32_t reserved;
+    uint64_t failed_level;
+    uint64_t attempted_level_count;
+    uint64_t input_triangle_count;
+} BtsGroundLodResultInfo;
+
+#define BTS_GROUND_LOD_LEVEL_REQUEST_INIT                                                          \
+    {sizeof(BtsGroundLodLevelRequest), BTS_NATIVE_STRUCT_VERSION_1, NULL, NULL, NULL, NULL}
+#define BTS_GROUND_LOD_RESULT_INFO_INIT                                                            \
+    {sizeof(BtsGroundLodResultInfo),                                                               \
+     BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
+     BTS_GROUND_LOD_VALIDATION,                                                                    \
+     0,                                                                                            \
+     UINT64_MAX,                                                                                   \
+     0,                                                                                            \
+     0}
 
 /** Kinematic model used while traversing an explicit engine connection. */
 typedef int32_t BtsNavigationTransitionMotion;
@@ -1431,6 +1477,21 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_synchro
     const BtsGroundNavigationSettings* ground_settings,
     const BtsGroundStreamingSettings* streaming_settings,
     BtsGroundStreamingUpdate* output_update);
+/** Captures once and publishes every LOD in one native transaction. All pointed-to structures
+ * must be initialized. Valid output buffers are cleared before processing. On build/publication
+ * failure no level is registered; existing regions remain unchanged. Last-error text and info
+ * identify the failure. Successful output regions remain independently removable. Borrowed
+ * input is never retained after this synchronous call; optional refinement is native-owned.
+ */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_build_ground_lod(BtsNavigationEngine* engine,
+                                       const BtsTriangle* triangles,
+                                       uint64_t triangle_count,
+                                       const BtsAabb* bounds,
+                                       const BtsGroundLodLevelRequest* const* levels,
+                                       uint64_t level_count,
+                                       BtsGroundLodResultInfo* output_info);
+
 /** Removes a registered region. Graph publication requires temporary metadata headroom;
  * allocation failure is reported as OUT_OF_MEMORY, never as a C++ exception across this ABI.
  */
@@ -2165,6 +2226,15 @@ typedef struct BtsNativeApi {
         const BtsTrajectoryConstraint*,
         float,
         uint64_t*);
+    /** ABI 1.29 tail: atomic Ground LOD publication and per-level diagnostics. */
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_build_ground_lod)(
+        BtsNavigationEngine*,
+        const BtsTriangle*,
+        uint64_t,
+        const BtsAabb*,
+        const BtsGroundLodLevelRequest* const*,
+        uint64_t,
+        BtsGroundLodResultInfo*);
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */

@@ -22,10 +22,10 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 
-/** Strongly typed downcalls for ABI 1.28. */
+/** Strongly typed downcalls for ABI 1.29. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 28;
+    private static final int REQUIRED_ABI_MINOR = 29;
 
     private final Path library;
     private final MethodHandle apiVersion;
@@ -98,6 +98,7 @@ public final class NativeFunctions {
     private final MethodHandle engineBuildVolume;
     private final MethodHandle engineConnectRegions;
     private final MethodHandle engineConnectGuidedRegions;
+    private final MethodHandle engineBuildGroundLod;
     private final MethodHandle engineBuildGroundStream;
     private final MethodHandle engineSynchronizeGroundStream;
     private final MethodHandle engineGetGroundStreamState;
@@ -333,6 +334,11 @@ public final class NativeFunctions {
                 dispatch,
                 NativeAbi.Api.ENGINE_CONNECT_GUIDED_REGIONS,
                 ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS));
+        engineBuildGroundLod = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_BUILD_GROUND_LOD,
+                ofInt(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
         engineNavigateAsync = bind(
                 linker,
                 dispatch,
@@ -715,6 +721,17 @@ public final class NativeFunctions {
 
     public void engineConnectRegions(MemorySegment engine, MemorySegment connection, MemorySegment outputLink) {
         check(intCall(engineConnectRegions, engine, connection, outputLink));
+    }
+
+    public void engineBuildGroundLod(
+            MemorySegment engine,
+            MemorySegment triangles,
+            long triangleCount,
+            MemorySegment bounds,
+            MemorySegment levels,
+            long levelCount,
+            MemorySegment result) {
+        check(intCall(engineBuildGroundLod, engine, triangles, triangleCount, bounds, levels, levelCount, result));
     }
 
     public void engineConnectGuidedRegions(

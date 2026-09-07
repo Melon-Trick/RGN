@@ -26,4 +26,5 @@ public record GroundStreamingUpdate(
         long partitionNanoseconds,
         long coarseBuildNanoseconds,
         long publicationNanoseconds,
-        long totalNanoseconds) {}
+        long totalNanoseconds)
+        implements java.io.Serializable {}

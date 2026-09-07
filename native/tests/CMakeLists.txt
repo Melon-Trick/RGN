@@ -160,6 +160,7 @@ beyond_the_stars_c_api_test(beyond-the-stars.c-api-motion-policy c_api_motion_po
 beyond_the_stars_c_api_test(beyond-the-stars.c-api-corridor c_api_corridor_tests.c)
 beyond_the_stars_c_api_test(beyond-the-stars.c-api-guided-links c_api_guided_links_tests.c)
 beyond_the_stars_c_api_test(beyond-the-stars.c-api-engine-memory c_api_engine_memory_tests.c)
+beyond_the_stars_c_api_test(beyond-the-stars.c-api-ground-lod c_api_ground_lod_tests.c)
 
 add_executable(beyond-the-stars.c-api-v1-consumer c_api_v1_consumer.c)
 target_include_directories(beyond-the-stars.c-api-v1-consumer BEFORE PRIVATE

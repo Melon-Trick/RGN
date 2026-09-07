@@ -1,4 +1,5 @@
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
+#include <beyond_the_stars/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
 #include <beyond_the_stars/ffi/native_api_engine_shared.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
@@ -397,6 +398,97 @@ bts_navigation_engine_get_ground_stream_state(const BtsNavigationEngine* engine,
     (void)region;
     (void)output_state;
     return fail(BTS_NAVIGATION_NOT_SUPPORTED, "Ground streaming is not enabled in this build");
+#endif
+}
+
+BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_build_ground_lod(BtsNavigationEngine* engine,
+                                       const BtsTriangle* triangles,
+                                       uint64_t triangle_count,
+                                       const BtsAabb* bounds,
+                                       const BtsGroundLodLevelRequest* const* levels,
+                                       uint64_t level_count,
+                                       BtsGroundLodResultInfo* output_info) {
+    using namespace beyond_the_stars;
+    using namespace beyond_the_stars::ffi_detail;
+    if (!validStructure(output_info, sizeof(BtsGroundLodResultInfo)))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid Ground LOD diagnostics buffer");
+    output_info->stage = BTS_GROUND_LOD_VALIDATION;
+    output_info->reserved = 0;
+    output_info->failed_level = UINT64_MAX;
+    output_info->attempted_level_count = 0;
+    output_info->input_triangle_count = 0;
+    if (!engine || !engine->value || !bounds || !levels || level_count == 0
+        || level_count > std::numeric_limits<std::size_t>::max() / sizeof(*levels))
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid Ground LOD request");
+    for (std::size_t index = 0; index < level_count; ++index) {
+        const auto* level = levels[index];
+        if (!validStructure(level, sizeof(BtsGroundLodLevelRequest))
+            || !validStructure(level->output_region, engineRegionInfoSize)
+            || !validStructure(level->output_update, groundStreamingUpdateSize)) {
+            output_info->failed_level = index;
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid Ground LOD level buffers");
+        }
+    }
+    for (std::size_t index = 0; index < level_count; ++index) {
+        auto* region = levels[index]->output_region;
+        auto* update = levels[index]->output_update;
+        BtsNavigationEngineRegionInfo clearedRegion = BTS_NAVIGATION_ENGINE_REGION_INFO_INIT;
+        BtsGroundStreamingUpdate clearedUpdate = BTS_GROUND_STREAMING_UPDATE_INIT;
+        clearedRegion.struct_size = region->struct_size;
+        clearedUpdate.struct_size = update->struct_size;
+        *region = clearedRegion;
+        *update = clearedUpdate;
+    }
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    return protect([&]() -> BtsNavigationStatus {
+        const Aabb convertedBounds{convert(bounds->min), convert(bounds->max)};
+        if (!convertedBounds.valid() || (triangle_count && !triangles)
+            || triangle_count > std::numeric_limits<std::size_t>::max() / sizeof(Triangle))
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid Ground LOD geometry");
+        std::vector<NavigationGroundLodLevel> converted;
+        converted.reserve(static_cast<std::size_t>(level_count));
+        std::size_t limit = std::numeric_limits<std::size_t>::max();
+        for (std::size_t index = 0; index < level_count; ++index) {
+            const auto ground = convertGroundSettings(levels[index]->ground);
+            const auto streaming = convertStreamingSettings(levels[index]->streaming);
+            const auto policy = convertRegionPolicy(levels[index]->streaming);
+            if (!ground || !streaming || !policy) {
+                output_info->failed_level = index;
+                return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid Ground LOD level settings");
+            }
+            limit = std::min(limit, streaming->maximumInputTriangles);
+            converted.push_back({*ground, *streaming, *policy});
+        }
+        output_info->stage = BTS_GROUND_LOD_CAPTURE;
+        if (triangle_count > limit) {
+            output_info->input_triangle_count = static_cast<uint64_t>(limit) + 1;
+            return fail(BTS_NAVIGATION_BUDGET_EXCEEDED,
+                        "Ground LOD input triangle budget exceeded before conversion");
+        }
+        auto convertedTriangles = convertTriangles(triangles, triangle_count);
+        if (!convertedTriangles)
+            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid Ground LOD triangles");
+        TriangleSoup geometry(std::move(*convertedTriangles));
+        const auto result = engine->value->buildGroundLod(geometry, convertedBounds, converted);
+        output_info->stage = static_cast<BtsGroundLodStage>(result.stage);
+        output_info->failed_level = result.failedLevel ? *result.failedLevel : UINT64_MAX;
+        output_info->input_triangle_count = result.inputTriangleCount;
+        output_info->attempted_level_count = result.updates.size();
+        for (std::size_t index = 0; index < result.updates.size(); ++index)
+            writeStreamingUpdate(result.updates[index], *levels[index]->output_update);
+        if (!result)
+            return fail(convertEngineStatus(result.status),
+                        result.message.empty() ? "Ground LOD allocation budget exhausted"
+                                               : std::string_view(result.message));
+        for (std::size_t index = 0; index < result.regions.size(); ++index)
+            copyRegion(result.regions[index], *levels[index]->output_region);
+        return BTS_NAVIGATION_SUCCESS;
+    });
+#else
+    (void)triangles;
+    (void)triangle_count;
+    return fail(BTS_NAVIGATION_NOT_SUPPORTED, "Ground LOD is not enabled in this build");
 #endif
 }
 

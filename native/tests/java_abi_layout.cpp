@@ -509,6 +509,18 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, engine_complete_action);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_get_ground_stream_state);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_connect_guided_regions);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_build_ground_lod);
+        BTS_EMIT_SIZE(BtsGroundLodLevelRequest);
+        BTS_EMIT_OFFSET(BtsGroundLodLevelRequest, ground);
+        BTS_EMIT_OFFSET(BtsGroundLodLevelRequest, streaming);
+        BTS_EMIT_OFFSET(BtsGroundLodLevelRequest, output_region);
+        BTS_EMIT_OFFSET(BtsGroundLodLevelRequest, output_update);
+        BTS_EMIT_SIZE(BtsGroundLodResultInfo);
+        BTS_EMIT_OFFSET(BtsGroundLodResultInfo, stage);
+        BTS_EMIT_OFFSET(BtsGroundLodResultInfo, reserved);
+        BTS_EMIT_OFFSET(BtsGroundLodResultInfo, failed_level);
+        BTS_EMIT_OFFSET(BtsGroundLodResultInfo, attempted_level_count);
+        BTS_EMIT_OFFSET(BtsGroundLodResultInfo, input_triangle_count);
         BTS_EMIT_SIZE(BtsTrajectoryConstraintStamp);
         BTS_EMIT_OFFSET(BtsTrajectoryConstraintStamp, domain);
         BTS_EMIT_OFFSET(BtsTrajectoryConstraintStamp, source);

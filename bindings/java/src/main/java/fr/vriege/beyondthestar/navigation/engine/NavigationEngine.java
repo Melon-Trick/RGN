@@ -259,6 +259,17 @@ public final class NavigationEngine extends NativeResource {
         return buildGroundStream(geometry, bounds, groundConfig, streamingConfig, GroundLodPolicy.defaults());
     }
 
+    /** Builds every overlapping Ground level in one native transaction.
+     * @param geometry shared initial geometry
+     * @param bounds authoritative extent
+     * @param levels non-empty complete per-level policies
+     * @return independently addressable streams, all published or none
+     * @throws GroundLodBuildException native failure with phase and level diagnostics
+     */
+    public List<GroundStream> buildGroundLod(TriangleMesh geometry, Bounds3 bounds, List<GroundLodLevel> levels) {
+        return GroundLodTransport.build(this, nativeFunctions(), handle(), geometry, bounds, levels);
+    }
+
     GroundStream buildGroundStream(
             TriangleMesh geometry,
             Bounds3 bounds,
@@ -642,7 +653,7 @@ public final class NavigationEngine extends NativeResource {
         nativeFunctions().engineDestroy(current);
     }
 
-    private static MemorySegment writeTriangles(Arena arena, TriangleMesh geometry) {
+    static MemorySegment writeTriangles(Arena arena, TriangleMesh geometry) {
         float[] coordinates = geometry.coordinates();
         if (coordinates.length == 0) {
             return MemorySegment.NULL;
@@ -669,7 +680,7 @@ public final class NavigationEngine extends NativeResource {
         }
     }
 
-    private NavigationRegion readRegion(MemorySegment value) {
+    NavigationRegion readRegion(MemorySegment value) {
         return new NavigationRegion(
                 this,
                 value.get(JAVA_INT, NativeAbi.EngineRegionInfo.HANDLE + NativeAbi.EngineHandle.INDEX),
