@@ -1,3 +1,4 @@
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/navigation.h>
 
 #include <algorithm>
@@ -6,6 +7,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
+#include <memory>
 #include <ratio>
 #include <utility>
 #include <vector>
@@ -52,6 +54,8 @@ int main() {
 
     QueryOptions options;
     options.search.maximumExpandedNodes = 100'000;
+    auto queryBudget = std::make_shared<RetainedMemoryBudget>(4'194'304);
+    options.execution.memoryBudget = queryBudget;
     const Vec3 start{0.25F, 0.25F, 0.2F};
     const Vec3 goal{
         static_cast<float>(gridSide) - 0.25F, static_cast<float>(gridSide) - 0.25F, 0.2F};
@@ -88,8 +92,11 @@ int main() {
               << queryMilliseconds * 1'000.0 / static_cast<double>(queryCount) << '\n'
               << "checksum=" << checksum << '\n'
               << "retained_corridors=" << retainedCorridors << '\n'
-              << "maximum_length_error=" << maximumLengthError << '\n';
+              << "maximum_length_error=" << maximumLengthError << '\n'
+              << "query_budget_bytes=" << queryBudget->maximum() << '\n'
+              << "query_retained_bytes=" << queryBudget->used() << '\n';
     return succeeded == queryCount && retainedCorridors == queryCount && maximumLengthError < 0.001F
+                   && queryBudget->used() == 0
                ? EXIT_SUCCESS
                : EXIT_FAILURE;
 }

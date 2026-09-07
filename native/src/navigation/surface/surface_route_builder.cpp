@@ -1,3 +1,4 @@
+#include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/surface/surface_geometry.h>
@@ -138,8 +139,9 @@ PathStatus interruption(const QueryOptions& options) {
 
 // Funnel over ordered portals of the unfolded strip. The strip need not remain horizontal in
 // world space. A corner carries its portal occurrence, so lifting cannot jump over a folded face.
-PathStatus
-pull(std::span<const Portal> portals, const QueryOptions& options, std::vector<Corner>& corners) {
+PathStatus pull(std::span<const Portal> portals,
+                const QueryOptions& options,
+                foundation_detail::BudgetVector<Corner>& corners) {
     Point apex = portals.front().left, left = apex, right = apex;
     std::size_t leftIndex{}, rightIndex{}, work{};
     corners.push_back({apex, 0});
@@ -218,14 +220,15 @@ PathResult buildSurfaceRoute(const SurfaceGraph& graph,
                              std::span<const std::size_t> chain,
                              Vec3 start,
                              Vec3 goal,
-                             const QueryOptions& options) {
+                             const QueryOptions& options,
+                             foundation_detail::BudgetMemoryResource* memory) {
     if (chain.empty())
         return {PathStatus::invalidRequest, {}, "empty surface corridor"};
     auto chart = firstChart(graph.patches[chain.front()].triangle);
     if (!chart)
         return {PathStatus::noPath, {}, "degenerate surface chart"};
     const Point origin = chart->project(start);
-    std::vector<Portal> portals;
+    foundation_detail::BudgetVector<Portal> portals{memory};
     portals.reserve(chain.size() + 1);
     portals.push_back({origin, origin, start, start, origin, origin});
     for (std::size_t i = 1; i < chain.size(); ++i) {
@@ -249,7 +252,7 @@ PathResult buildSurfaceRoute(const SurfaceGraph& graph,
     }
     const Point destination = chart->project(goal);
     portals.push_back({destination, destination, goal, goal, destination, destination});
-    std::vector<Corner> corners;
+    foundation_detail::BudgetVector<Corner> corners{memory};
     if (const auto status = pull(portals, options, corners); status != PathStatus::success)
         return {status, {}, "surface funnel interrupted or work budget exhausted"};
     Path path;

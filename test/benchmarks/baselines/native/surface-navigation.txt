@@ -1,10 +1,13 @@
-surface_patches=8192
-surface_edges=12160
-build_ms=18.903
-queries=50
+# Timing telemetry: median of 5 GCC 13 Release runs, CPU 0, 2026-09-07; not a speed gate.
+surface_patches==8192
+surface_edges==12160
+build_ms=13.8651
+queries==50
 queries_succeeded==50
-query_total_ms=13.4641
-query_average_us=269.283
-checksum=65350
+query_total_ms=20.5222
+query_average_us=410.443
+checksum==62150
 retained_corridors==50
 maximum_length_error<=0.001
+query_budget_bytes==4194304
+query_retained_bytes==0

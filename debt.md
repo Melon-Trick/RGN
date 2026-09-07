@@ -149,6 +149,12 @@ compensés remplacent O(points) stockage, sans allocation à l'activation d'une 
 Cette allocation n'a donc plus à être admise dans le ledger. Le Path possédé par valeur, les
 copies du suivi historique `setTrajectory()` et les autres charges non couvertes restent distincts.
 
+Le lot `surface-scratch` propage le ledger Engine/planner dans le contexte des requêtes et admet
+les records, frontier, backtrace, portails et coins temporaires de Surface avant allocation.
+Pression, annulation et relance sont testées, ainsi que la remontée du refus provider en C/Java.
+Le résultat Path/corridor, le build Surface et les autres providers ne sont pas couverts par
+cette extension ; aucun coût de copie du contexte ou de métadonnée d'allocateur n'est inclus.
+
 Le lot `transition-revision` ajoute une provenance par enregistrement de link, distincte des
 providers. Les départs restants du MotionPlan sont contrôlés avant déplacement ; la préparation
 vérifie aussi les versions avant publication. Le contrôle utilise l'ordre d'exécution, pas la
@@ -157,6 +163,19 @@ Les révisions de travail sont restaurées avec les données en cas de rollback 
 recyclent pas les tokens abandonnés. Les changements hors route ne périment pas ses links.
 Cette fermeture ne certifie pas la collision balistique et ne résout pas le budget global :
 chaque enregistrement/orientation/départ conserve un entier de provenance supplémentaire.
+
+## SURF-001 — Corps et MotionPlan Surface non certifiés
+
+Statut : ouvert. Surface reconstruit un chemin intrinsèque sur les triangles, mais refuse un
+rayon de requête positif et ne fournit pas `captureMotionConstraint`. Un trajet discret et ses
+corridors ne prouvent donc ni le dégagement d'un corps sur murs/plafonds, ni la validité du
+look-ahead à travers un pli. Le lot `surface-scratch` traite seulement son admission temporaire.
+
+Avant fermeture : préciser si la position représente le contact d'un corps attaché ou un point
+dont le jeu possède toute la collision ; implémenter le dégagement adapté, un oracle retenu
+compatible avec les révisions et le suivi des changements de normale ; tester plis concaves/
+convexes, bords, trous, étages voisins, gabarits positifs et passage Engine/C/Java. Ne pas annoncer
+`certifiedProvider` pour Surface en conservant implicitement la sémantique d'un point sans corps.
 
 ## SEM-001 — Sémantique de navigation fermée et imposée par le kernel
 

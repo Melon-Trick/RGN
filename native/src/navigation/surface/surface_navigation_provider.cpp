@@ -1,3 +1,4 @@
+#include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/surface/surface_geometry.h>
 #include <beyond_the_stars/navigation/surface/surface_graph.h>
@@ -93,7 +94,19 @@ SurfaceNavigationProvider::findPath(Vec3 start, Vec3 goal, const QueryOptions& o
         std::shared_lock lock(implementation_->mutex);
         graph = implementation_->graph;
     }
-    PathResult result = surface_detail::SurfacePathfinder::find(*graph, start, goal, options);
+    PathResult result;
+    try {
+        // No provider lock spans allocation or optional Engine cache reclamation. Each call owns
+        // its resource; concurrent/nested calls share only the atomic admission ledger.
+        std::optional<foundation_detail::BudgetMemoryResource> scratch;
+        if (options.execution.memoryBudget)
+            scratch.emplace(*options.execution.memoryBudget,
+                            foundation_detail::BudgetMemoryResource::Reclamation::allowed);
+        result = surface_detail::SurfacePathfinder::find(
+            *graph, start, goal, options, scratch ? &*scratch : nullptr);
+    } catch (const foundation_detail::MemoryBudgetExceeded&) {
+        return {PathStatus::budgetExceeded, {}, "surface query scratch memory budget exceeded"};
+    }
     if (!result)
         return result;
 

@@ -1,5 +1,7 @@
-#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/navigation.h>
+#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
+#include <beyond_the_stars/planning/core/navigation_corridor.h>
 #include <beyond_the_stars/planning/search/navigation_path_heuristic_calculator.h>
 
 #include <array>
@@ -32,11 +34,85 @@ beyond_the_stars::TriangleSoup makeFloorWallCeiling() {
         Triangle{{0.0F, 2.0F, 2.0F}, {2.0F, 0.0F, 2.0F}, {0.0F, 0.0F, 2.0F}},
     });
 }
+
+bool surfaceScratchAdmission() {
+    using namespace beyond_the_stars;
+    std::vector<Triangle> triangles;
+    for (int y = 0; y < 64; ++y) {
+        for (int x = 0; x < 64; ++x) {
+            const Vec3 a{static_cast<float>(x), static_cast<float>(y), 0};
+            const Vec3 b = a + Vec3{1, 0, 0};
+            const Vec3 c = a + Vec3{1, 1, 0};
+            const Vec3 d = a + Vec3{0, 1, 0};
+            triangles.push_back({a, b, c});
+            triangles.push_back({a, c, d});
+        }
+    }
+    auto surface = std::make_shared<SurfaceNavigationProvider>();
+    if (!surface->build(TriangleSoup(std::move(triangles))))
+        return false;
+    auto budget = std::make_shared<RetainedMemoryBudget>(32'768);
+    MultiDomainPlanner planner(NavigationTransitionGenerationSettings{}, budget);
+    if (!planner.registerProvider(surface))
+        return false;
+    const Vec3 start{0.25F, 0.25F, 0}, goal{63.75F, 63.75F, 0};
+    const auto result = planner.findPath(start, goal);
+    bool ok = require(result.query.status == PathStatus::budgetExceeded && result.query.path.empty()
+                          && budget->used() == 0,
+                      "Surface provider scratch must share the planner budget, not bypass it");
+    QueryOptions options;
+    const auto policy = options.pathPolicy();
+    auto roomy = std::make_shared<RetainedMemoryBudget>(2'097'152);
+    options.execution.memoryBudget = roomy;
+    const auto overridden = planner.findPath(start, goal, options);
+    ok &= require(overridden.query.status == PathStatus::budgetExceeded
+                      && options.execution.memoryBudget == roomy && roomy->used() == 0
+                      && options.pathPolicy() == policy,
+                  "an incoming budget cannot bypass the owning planner or change cache policy");
+    const auto reference = surface->findPath(start, goal);
+    std::size_t refusals{}, successes{};
+    for (const std::size_t available : {0U, 128U, 4096U, 32'768U, 196'608U, 262'144U, 524'288U}) {
+        auto pressure = roomy->tryReserve(roomy->maximum() - available);
+        if (!pressure)
+            return false;
+        const auto queried = surface->findPath(start, goal, options);
+        if (queried) {
+            ++successes;
+            ok &= require(reference && queried.path.length == reference.path.length
+                              && queried.path.points.size() == reference.path.points.size()
+                              && queried.path.expandedNodes == reference.path.expandedNodes,
+                          "admission must preserve Surface route geometry and search results");
+            for (std::size_t i = 0;
+                 i < queried.path.points.size() && reference && i < reference.path.points.size();
+                 ++i)
+                ok &= require(queried.path.points[i].position == reference.path.points[i].position,
+                              "budgeted Surface route must retain every fold crossing");
+        } else {
+            ++refusals;
+            ok &= require(queried.status == PathStatus::budgetExceeded && queried.path.empty(),
+                          "scratch exhaustion must not publish a partial or malformed route");
+        }
+        ok &= require(roomy->used() == pressure->bytes(),
+                      "all Surface scratch must unwind after either success or rejection");
+    }
+    auto pressure = roomy->tryReserve(roomy->maximum());
+    options.execution.cancellationFlag = std::make_shared<const std::atomic_bool>(true);
+    ok &=
+        require(pressure && surface->findPath(start, goal, options).status == PathStatus::cancelled,
+                "cancellation must be observed before allocating Surface search storage");
+    options.execution.cancellationFlag.reset();
+    pressure.reset();
+    const auto retried = surface->findPath(start, goal, options);
+    return ok
+           && require(refusals > 0 && successes > 0 && retried && roomy->used() == 0,
+                      "released pressure must allow reuse of the unchanged Surface provider");
+}
 } // namespace
 
 int main() {
     using namespace beyond_the_stars;
     bool ok = true;
+    ok &= surfaceScratchAdmission();
     const TriangleSoup geometry = makeFloorWallCeiling();
     auto surface = std::make_shared<SurfaceNavigationProvider>();
     SurfaceBuildSettings settings;

@@ -18,6 +18,7 @@ class NavigationPathHeuristicCalculator;
 class NavigationPathTraversalCostCalculator;
 class NavigationQueryFilter;
 class NavigationQueryObserver;
+class RetainedMemoryBudget;
 
 /// Global/fine search strategy selected for one query.
 enum class SearchAlgorithm {
@@ -184,6 +185,12 @@ struct QueryControl {
     std::chrono::steady_clock::time_point deadline{std::chrono::steady_clock::time_point::max()};
     /// Optional observer receiving bounded query diagnostics; may be called on worker threads.
     std::shared_ptr<NavigationQueryObserver> observer;
+    /// Optional shared admission ledger for query scratch. Engine/planner ownership overrides an
+    /// incoming ledger and propagates it to nested providers. This is execution context, not a
+    /// cache-key policy or a private quota per provider. Null preserves standalone operation.
+    /// Participating backends must admit storage before allocation and release it on every exit.
+    /// Currently covers multi-domain and Surface scratch, not every backend or returned payload.
+    std::shared_ptr<RetainedMemoryBudget> memoryBudget;
 
     /// Adds one owning-runtime signal without replacing signals installed by an outer layer.
     void addRuntimeCancellationFlag(std::shared_ptr<const std::atomic_bool> flag) {

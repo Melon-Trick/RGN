@@ -126,9 +126,10 @@ struct NavigationEngineSettings {
     std::size_t maximumCachedPathBytes{
         configuration::defaults::runtime::engine::maximumCachedPathBytes};
     /// Shared admission for caches, Engine Ground sources, baked meshes/query pools and owned
-    /// MotionPlan/curve arrays, deduplicated corridor snapshots and multi-domain query metadata.
+    /// MotionPlan/curve arrays, deduplicated corridors, action executions/rails, and multi-domain
+    /// plus Surface query scratch (admitted before allocation, including capacity-growth overlap).
     /// Excludes constraint implementations, stream graphs, nested query paths/results,
-    /// provider/build/fitting scratch and allocator
+    /// other provider/build/fitting scratch and allocator
     /// metadata; not a process cap. Ground admission occurs before publication, not before build.
     /// Zero disables cache retention and rejects Engine Ground builds/captures and MotionPlans.
     std::size_t maximumRetainedBytes{

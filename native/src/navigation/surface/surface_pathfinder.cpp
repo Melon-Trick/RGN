@@ -1,3 +1,4 @@
+#include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/surface/surface_geometry.h>
 #include <beyond_the_stars/navigation/surface/surface_graph.h>
@@ -51,7 +52,8 @@ std::optional<PathResult> interrupted(const QueryOptions& options) {
 PathResult SurfacePathfinder::find(const SurfaceGraph& graph,
                                    Vec3 start,
                                    Vec3 goal,
-                                   const QueryOptions& options) {
+                                   const QueryOptions& options,
+                                   foundation_detail::BudgetMemoryResource* memory) {
     if (!start.finite() || !goal.finite() || !options.valid()) {
         return {PathStatus::invalidRequest, {}, "invalid surface path request"};
     }
@@ -76,8 +78,11 @@ PathResult SurfacePathfinder::find(const SurfaceGraph& graph,
         return {PathStatus::noPath, {}, "start or goal is outside the surface projection range"};
     }
 
-    std::vector<SearchRecord> records(graph.patches.size());
-    std::priority_queue<SearchQueueEntry, std::vector<SearchQueueEntry>, SearchQueueOrder> pending;
+    foundation_detail::BudgetVector<SearchRecord> records(graph.patches.size(), memory);
+    std::priority_queue<SearchQueueEntry,
+                        foundation_detail::BudgetVector<SearchQueueEntry>,
+                        SearchQueueOrder>
+        pending{SearchQueueOrder{}, foundation_detail::BudgetVector<SearchQueueEntry>{memory}};
     records[projectedStart.patch].cost = 0.0F;
     pending.push({0.0F, projectedStart.patch});
 
@@ -125,7 +130,7 @@ PathResult SurfacePathfinder::find(const SurfaceGraph& graph,
                                 : "surface expansion budget exhausted"};
     }
 
-    std::vector<std::size_t> chain;
+    foundation_detail::BudgetVector<std::size_t> chain{memory};
     for (std::size_t patch = projectedGoal.patch; patch != invalidPatchIndex;
          patch = records[patch].parent) {
         chain.push_back(patch);
@@ -133,7 +138,7 @@ PathResult SurfacePathfinder::find(const SurfaceGraph& graph,
     std::reverse(chain.begin(), chain.end());
 
     auto reconstructed =
-        buildSurfaceRoute(graph, chain, projectedStart.point, projectedGoal.point, options);
+        buildSurfaceRoute(graph, chain, projectedStart.point, projectedGoal.point, options, memory);
     if (!reconstructed)
         return reconstructed;
     auto& path = reconstructed.path;

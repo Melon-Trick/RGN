@@ -91,6 +91,12 @@ struct SurfaceProjectionResult {
 /// lifting and capturing. Exhaustion fails the query rather than publishing an incomplete route.
 /// Surface regression tests cover folds, concavity, welding, rigid transforms and lifetime; the
 /// Surface benchmark checks route length.
+/// QueryControl::memoryBudget admits search records, frontier, backtrace, unfolded portals and
+/// funnel corners before allocating, including old/new capacity overlap. Each query owns its
+/// resource, sharing only the atomic ledger. Refusal returns budgetExceeded with no partial
+/// output; cancellation precedes allocation. Reclamation runs outside the provider lock.
+/// Returned Path/corridor allocations and graph build storage are not covered by this scratch
+/// admission. Surface tests sweep pressure and retry; the benchmark checks release after queries.
 class SurfaceNavigationProvider final : public INavigationProvider {
 public:
     SurfaceNavigationProvider();

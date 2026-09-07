@@ -49,8 +49,9 @@ public:
     Aabb bounds() const noexcept override {
         return {{0, 0, 0}, {10, 10, 10}};
     }
-    PathResult findPath(Vec3 start, Vec3 goal, const QueryOptions&) const override {
+    PathResult findPath(Vec3 start, Vec3 goal, const QueryOptions& options) const override {
         ++calls;
+        receivedBudget = options.execution.memoryBudget == observedBudget;
         if (observedBudget)
             observedBytes = observedBudget->used();
         if (fail)
@@ -63,6 +64,7 @@ public:
     }
     mutable std::atomic_size_t calls;
     mutable std::atomic_size_t observedBytes;
+    mutable std::atomic_bool receivedBudget;
     std::shared_ptr<RetainedMemoryBudget> observedBudget;
     bool fail{};
 };
@@ -223,9 +225,9 @@ bool queryLifetimes() {
     if (!planner.registerProvider(provider))
         return false;
     const auto route = planner.findPath({1, 1, 1}, {9, 1, 1});
-    bool ok =
-        require(route && provider->observedBytes > 0 && budget->used() == 0,
-                "query metadata is charged during provider calls, not borrowed by returned routes");
+    bool ok = require(
+        route && provider->observedBytes > 0 && provider->receivedBudget && budget->used() == 0,
+        "query metadata is charged during provider calls, not borrowed by returned routes");
     provider->fail = true;
     bool failed = false;
     try {

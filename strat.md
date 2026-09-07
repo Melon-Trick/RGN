@@ -2346,6 +2346,61 @@ builds concurrents ne sont pas utilisés pour annoncer un gain. Le suivi contrai
 un oracle qui utilise son propre scratch O(T) : ce lot n'en supprime pas les allocations et ne
 ferme pas l'admission mémoire transversale. La fluidité en jeu reste à vérifier sur un rapport frais.
 
+### Admission partagée jusque dans la recherche Surface — `surface-scratch`
+
+Défaut reproduit sur une grille de 8 192 triangles : un planner doté de seulement 32 Kio
+acceptait une requête Surface parce que ses tableaux de recherche étaient alloués hors ledger.
+Le budget couvrait les métadonnées multi-domaines, pas le travail du provider appelé.
+
+Décision : propager le ledger de l'Engine par `QueryControl::memoryBudget`, contexte d'exécution
+possédé partagé, exclu de `QueryPathPolicy` et des clés du cache. Le planner utilise son budget
+configuré lorsqu'il existe ; sinon il conserve celui reçu. Il ne modifie pas les options du
+caller. Les providers reçoivent cette même identité, sans registre global/thread-local et sans
+recréer un quota indépendant. Le contexte C++ change de taille et exige recompilation ; aucune
+structure ABI C/Java ne change : `maximumRetainedBytes` de l'Engine pilote déjà cette admission.
+
+Surface utilise les `BudgetMemoryResource`/`BudgetAllocator` existants pour ses cinq conteneurs
+temporaires : records A*, frontier, chaîne de parents, portails dépliés, coins du funnel.
+Un refus survient avant l'allocation correspondante, y compris pendant le chevauchement ancien/
+nouveau buffer d'une croissance. Une ressource appartient à un appel et survit à ses conteneurs ;
+les appels concurrents/nestés ne partagent que le compteur atomique. Les éventuelles réclamations
+de cache se font hors du verrou du provider. Succès, refus, interruption et exception libèrent
+les réservations par destruction ; seul le refus d'admission devient `budgetExceeded`, pas une
+allocation système défaillante déguisée en quota. Aucun chemin incomplet n'est publié.
+
+La géométrie, les coûts, le dépliage et le funnel ne changent pas. Complexité de recherche et de
+reconstruction inchangée ; admission atomique O(1) par allocation/libération, hors éventuelle
+éviction de cache. Tests : pression disponible de 0 à 512 Kio, identité transmise, priorité du
+ledger du planner, chemin strictement identique lorsque l'admission réussit, annulation avant
+allocation et relance après libération. Le test Java parcourt Engine → C → Surface et vérifie
+le diagnostic précis de refus dans le provider, distinct d'un échec de publication ultérieur.
+
+Le benchmark Surface conserve 50 requêtes, 8 192 triangles et la même erreur de longueur maximale
+autorisée ; il passe maintenant par un ledger de 4 Mio et exige zéro charge temporaire résiduelle.
+Les temps restent de la télémétrie, pas une accélération revendiquée. Aucune valeur de configuration
+par défaut ne change. La référence du schéma et les contrats C++/C/Java décrivent la couverture.
+
+Limites : le résultat `Path` et ses snapshots, le build du graphe Surface, les autres providers,
+les copies de contrôle, le fitting et les métadonnées d'allocateur ne sont pas admis par ces cinq
+conteneurs. Les couches de rétention existantes restent responsables de leurs propres payloads.
+Cela étend le budget commun sans le déclarer globalement complet. Surface reste point-agent :
+le modèle du corps sur murs/plafonds et son oracle MotionPlan sont encore à définir/implémenter.
+Preuves et mesures du lot : `build/surface-scratch-*`.
+
+Validation : 65/65 tests natifs complets, 55/55 minimaux, deux régressions sous MSVC,
+cent répétitions des tests Surface/admission sous Linux, suites Java 25 Linux/Windows et six
+scénarios Minecraft simulés sans échec ni skip. Les deux consommateurs SDK installés passent,
+ainsi que Clang strict sur sept unités et les contrôles de configuration/documentation/format.
+Valgrind Surface : 72 392 allocations/libérations, zéro erreur et zéro octet retenu en sortie.
+
+Le compteur historique `65350` était périmé : l'exécutable précédent du lot `fallback-steering`
+retourne déjà `62150`, confirmé par GCC et MSVC après changement. La baseline impose désormais
+ce compteur et les tailles de scène/nombre de requêtes au lieu de vérifier seulement leurs clés.
+Mesure après changement, cinq exécutions GCC 13 Release fixées au CPU 0 : médiane build 13,8651 ms,
+50 requêtes 20,5222 ms, soit 410,443 µs/requête ; les moyennes des runs vont de 404,777 à 413,795 µs.
+Ces valeurs actualisent la télémétrie, sans comparaison de vitesse avec le binaire précédent Debug
+et sans prétendre mesurer des millions de triangles, le suivi ou le budget global complet.
+
 ## Corpus de référence
 
 Ce corpus privilégie les documentations des produits et les publications originales. Une technique

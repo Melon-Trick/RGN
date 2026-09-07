@@ -357,17 +357,25 @@ MultiDomainPathResult MultiDomainPlanner::findPath(Vec3 start,
         return result;
     }
     try {
+        const auto budget = implementation_->queryMemoryBudget
+                                ? implementation_->queryMemoryBudget
+                                : queryOptions.execution.memoryBudget;
+        std::optional<QueryOptions> ownedOptions;
+        if (budget != queryOptions.execution.memoryBudget) {
+            ownedOptions.emplace(queryOptions);
+            ownedOptions->execution.memoryBudget = budget;
+        }
+        const auto& effectiveOptions = ownedOptions ? *ownedOptions : queryOptions;
         // Declaration order keeps the borrowed PMR resource alive through assembly and all
         // temporary-container destructors. The public result never borrows this resource.
         std::optional<foundation_detail::BudgetMemoryResource> scratch;
-        if (implementation_->queryMemoryBudget)
-            scratch.emplace(*implementation_->queryMemoryBudget,
-                            foundation_detail::BudgetMemoryResource::Reclamation::allowed);
+        if (budget)
+            scratch.emplace(*budget, foundation_detail::BudgetMemoryResource::Reclamation::allowed);
         auto* memory = scratch ? &*scratch : nullptr;
         const auto graph = implementation_->store.snapshot();
         auto search = multi_domain_detail::MultiDomainRouteSearch::find(
-            *graph, start, goal, queryOptions, settings, memory);
-        multi_domain_detail::refinePortalRoute(*graph, queryOptions, search);
+            *graph, start, goal, effectiveOptions, settings, memory);
+        multi_domain_detail::refinePortalRoute(*graph, effectiveOptions, search);
         if (!search.readSet.current()) {
             MultiDomainPathResult result;
             result.query = {

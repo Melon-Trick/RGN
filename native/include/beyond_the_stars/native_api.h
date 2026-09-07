@@ -673,8 +673,9 @@ typedef struct BtsNavigationEngineCreateInfo {
     float temporary_obstacle_padding;
     /** Retained path-cache payload shared by all Engine regions; zero disables caching. */
     uint64_t maximum_cached_path_bytes;
-    /** Shared cache/Ground/baked/query-pool/owned-plan/corridor and multi-domain query metadata.
-     * Excludes constraints, graphs, nested query paths/results and provider/build/fitting scratch.
+    /** Shared cache/Ground/baked/query-pool/owned-plan/corridor/action-execution payload, plus
+     * multi-domain and Surface query scratch admitted before allocation.
+     * Excludes constraints, graphs, nested paths/results and other provider/build/fitting scratch.
      */
     uint64_t maximum_retained_bytes;
 } BtsNavigationEngineCreateInfo;
