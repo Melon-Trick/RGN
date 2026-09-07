@@ -2401,6 +2401,37 @@ Mesure après changement, cinq exécutions GCC 13 Release fixées au CPU 0 : mé
 Ces valeurs actualisent la télémétrie, sans comparaison de vitesse avec le binaire précédent Debug
 et sans prétendre mesurer des millions de triangles, le suivi ou le budget global complet.
 
+### Admission des recherches SVO — `volume-scratch`
+
+La régression initiale reproduit huit contournements du ledger épuisé : A*, Theta*, Lazy Theta*
+et A* cinématique, chacun avec et sans hiérarchie. La correction réutilise `BudgetAllocator`
+pour les maps, sets et files de priorité, sans changer les fonctions de coût ni les règles de
+relaxation. L'admission porte sur la capacité demandée avant allocation, y compris les buckets
+et le chevauchement ancien/nouveau buffer. Une ressource par requête reste vivante pendant la
+reconstruction et le repli éventuel hors corridor hiérarchique ; elle ne sort jamais dans un Path.
+Les quatre algorithmes partagent le même point de traduction de `MemoryBudgetExceeded` en
+`budgetExceeded`, sans confondre un échec système d'allocation avec un refus de quota.
+
+Les tests comparent le résultat admis à la référence sans budget, point par point, avec mêmes
+longueur et expansions ; ils vérifient pression graduée, libération et relance sans rebuild,
+annulation après expansion et priorité des interruptions déjà demandées. Le contrat Engine/C/Java
+utilise le réglage existant `maximumRetainedBytes`, sans nouvelle structure ABI ni algorithme Java.
+Les preuves de validation de ce lot sont conservées sous `build/volume-scratch-*`.
+
+Validation : 65/65 tests natifs complets et 55/55 minimaux, deux consommateurs SDK installés,
+compilation de la DLL MSVC, suites Java 25 Linux/Windows et six scénarios Minecraft simulés
+(zéro échec, zéro skip). Cent répétitions du test pathfinding passent ; Valgrind relève
+147 530 allocations/libérations, zéro erreur et zéro octet retenu. Clang strict passe sur les
+six unités modifiées, ainsi que format, contrats publics et cohérence de configuration générée.
+Les benchmarks `kinematic-pathfinding` et `navigation-pipeline` conservent leurs 24 métriques
+déterministes de référence. Leurs temps pris pendant les builds concurrents ne prouvent aucun
+gain ni régression de vitesse ; ces benchmarks n'activent pas encore le ledger de cette régression.
+
+Limites : projection/voisinage World, clearance, post-processing et Path retournés restent hors
+de cette admission. Ni plafond RSS ni gain de vitesse ne sont revendiqués pour ce raccordement.
+Le budget transversal reste ouvert dans `debt.md` ; supprimer ces calculs pour passer le test
+ne serait pas une fermeture fonctionnelle.
+
 ## Corpus de référence
 
 Ce corpus privilégie les documentations des produits et les publications originales. Une technique

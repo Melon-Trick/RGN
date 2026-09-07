@@ -155,6 +155,13 @@ Pression, annulation et relance sont testées, ainsi que la remontée du refus p
 Le résultat Path/corridor, le build Surface et les autres providers ne sont pas couverts par
 cette extension ; aucun coût de copie du contexte ou de métadonnée d'allocateur n'est inclus.
 
+Le lot `volume-scratch` raccorde les records/frontières A*, Theta*, Lazy Theta* et A* cinématique,
+la recherche hiérarchique et les chaînes de reconstruction au même ledger, avant allocation.
+La ressource privée vit jusqu'à la fin de la requête, y compris son éventuel repli hors hiérarchie ;
+aucun Path retourné ne lui emprunte de stockage. Restent explicitement hors couverture les requêtes
+World `closestFree`/`freeNeighbours`, caches de clearance, le post-processing et les payloads retournés.
+Ce lot ne ferme donc pas l'admission de toute la chaîne SVO ni le plafond mémoire transversal.
+
 Le lot `transition-revision` ajoute une provenance par enregistrement de link, distincte des
 providers. Les départs restants du MotionPlan sont contrôlés avant déplacement ; la préparation
 vérifie aussi les versions avant publication. Le contrôle utilise l'ordre d'exécution, pas la

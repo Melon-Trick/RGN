@@ -8,6 +8,7 @@
 #include <memory>
 #include <new>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -53,11 +54,14 @@ private:
 
 template <typename T>
 using BudgetVector = std::vector<T, BudgetAllocator<T>>;
-template <typename Key, typename Value>
+template <typename Key, typename Value, typename Hash = std::hash<Key>>
 using BudgetMap = std::unordered_map<Key,
                                      Value,
-                                     std::hash<Key>,
+                                     Hash,
                                      std::equal_to<Key>,
                                      BudgetAllocator<std::pair<const Key, Value>>>;
+
+template <typename Key, typename Hash = std::hash<Key>>
+using BudgetSet = std::unordered_set<Key, Hash, std::equal_to<Key>, BudgetAllocator<Key>>;
 
 } // namespace beyond_the_stars::foundation_detail

@@ -1,11 +1,11 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
 #include <beyond_the_stars/planning/search/kinematic_state.h>
 #include <beyond_the_stars/planning/search/path_query.h>
 
 #include <limits>
 #include <queue>
-#include <unordered_map>
 
 namespace beyond_the_stars::pathfinding_detail {
 
@@ -28,12 +28,18 @@ struct PendingKinematicStateOrder {
 };
 
 using KinematicSearchNodeRecords =
-    std::unordered_map<KinematicState, KinematicSearchNodeRecord, KinematicStateHash>;
-using KinematicSearchFrontier = std::priority_queue<PendingKinematicState,
-                                                    std::vector<PendingKinematicState>,
-                                                    PendingKinematicStateOrder>;
+    foundation_detail::BudgetMap<KinematicState, KinematicSearchNodeRecord, KinematicStateHash>;
+using KinematicSearchFrontier =
+    std::priority_queue<PendingKinematicState,
+                        foundation_detail::BudgetVector<PendingKinematicState>,
+                        PendingKinematicStateOrder>;
 
 struct KinematicSearchContext {
+    explicit KinematicSearchContext(foundation_detail::BudgetMemoryResource* scratch)
+        : records(scratch),
+          frontier(PendingKinematicStateOrder{},
+                   foundation_detail::BudgetVector<PendingKinematicState>(scratch)) {}
+
     KinematicSearchNodeRecords records;
     KinematicSearchFrontier frontier;
     KinematicState start{};

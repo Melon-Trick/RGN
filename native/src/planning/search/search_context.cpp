@@ -18,7 +18,7 @@ bool PendingSearchNodeOrder::operator()(const PendingSearchNode& lhs,
 }
 
 SearchContext makeSearchContext(const PreparedPathQuery& query) {
-    SearchContext context;
+    SearchContext context(query.scratch);
     context.bestCoordinate = query.start;
     context.bestEstimatedCost = estimateCost(query, query.start, query.goal);
     SearchNodeRecord& start = context.records[query.start];

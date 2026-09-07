@@ -1,7 +1,11 @@
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/navigation.h>
+#include <beyond_the_stars/planning/core/navigation_query_observer.h>
 
 #include <algorithm>
 #include <array>
+#include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -39,11 +43,105 @@ public:
         return 3.0F;
     }
 };
+
+class CancelVolumeSearch final : public beyond_the_stars::NavigationQueryObserver {
+public:
+    void expanded(beyond_the_stars::VolumeId, beyond_the_stars::Int3, float) noexcept override {
+        observedCharge = budget->used();
+        cancel->store(true);
+    }
+    std::shared_ptr<beyond_the_stars::RetainedMemoryBudget> budget;
+    std::shared_ptr<std::atomic_bool> cancel;
+    std::size_t observedCharge{};
+};
+
+bool volumeScratchAdmission() {
+    using namespace beyond_the_stars;
+    const auto built = Volume::empty({{0, 0, 0}, {32, 8, 8}}, {1.0F, 0.0F, 65'536});
+    if (!require(static_cast<bool>(built), "volume scratch fixture must build"))
+        return false;
+    constexpr Vec3 start{1.5F, 3.5F, 3.5F};
+    constexpr Vec3 goal{30.5F, 3.5F, 3.5F};
+    bool ok = true;
+    for (const auto algorithm : {SearchAlgorithm::aStar,
+                                 SearchAlgorithm::thetaStar,
+                                 SearchAlgorithm::lazyThetaStar,
+                                 SearchAlgorithm::kinematicAStar}) {
+        for (const bool hierarchy : {false, true}) {
+            QueryOptions options;
+            options.search.algorithm = algorithm;
+            options.hierarchy.enabled = hierarchy;
+            options.hierarchy.minimumDistanceVoxels = 2;
+            options.kinematic.initialDirection = {1, 0, 0};
+            const auto reference = NavigationPlanner::findPath(*built.volume, start, goal, options);
+            if (!require(reference.status == PathStatus::success,
+                         "volume scratch fixture must be reachable"))
+                return false;
+            ok &= require(!hierarchy || reference.path.hierarchyExpandedNodes > 0,
+                          "hierarchical admission fixture must actually execute coarse search");
+            auto budget = std::make_shared<RetainedMemoryBudget>(1'048'576);
+            options.execution.memoryBudget = budget;
+            for (const std::size_t available :
+                 {0U, 128U, 1024U, 4096U, 32768U, 131072U, 1048576U}) {
+                auto pressure = budget->tryReserve(budget->maximum() - available);
+                if (!pressure)
+                    return false;
+                const auto result =
+                    NavigationPlanner::findPath(*built.volume, start, goal, options);
+                ok &= require(budget->used() == budget->maximum() - available,
+                              "all volume search scratch must be released on every exit");
+                if (result.status == PathStatus::success) {
+                    ok &= require(available != 0,
+                                  "an exhausted shared ledger must refuse volume search");
+                    ok &= require(result.path.points.size() == reference.path.points.size()
+                                      && result.path.expandedNodes == reference.path.expandedNodes
+                                      && result.path.length == reference.path.length,
+                                  "admission must not change volume search results");
+                    if (result.path.points.size() == reference.path.points.size())
+                        for (std::size_t index = 0; index < result.path.points.size(); ++index)
+                            ok &=
+                                require(result.path.points[index].position
+                                            == reference.path.points[index].position,
+                                        "admitted volume path points must match unbudgeted search");
+                } else {
+                    ok &=
+                        require(result.status == PathStatus::budgetExceeded && result.path.empty(),
+                                "memory refusal must return an empty budgetExceeded result");
+                }
+                if (available == budget->maximum())
+                    ok &= require(result.status == PathStatus::success,
+                                  "release of memory pressure must allow retry without rebuilding");
+            }
+            auto cancel = std::make_shared<CancelVolumeSearch>();
+            cancel->budget = budget;
+            cancel->cancel = std::make_shared<std::atomic_bool>(false);
+            options.execution.observer = cancel;
+            options.execution.cancellationFlag = cancel->cancel;
+            const auto cancelled = NavigationPlanner::findPath(*built.volume, start, goal, options);
+            ok &= require(cancelled.status == PathStatus::cancelled && cancel->observedCharge > 0
+                              && budget->used() == 0,
+                          "cancellation after expansion must release admitted SVO scratch");
+            auto pressure = budget->tryReserve(budget->maximum());
+            ok &= require(
+                pressure
+                    && NavigationPlanner::findPath(*built.volume, start, goal, options).status
+                           == PathStatus::cancelled,
+                "pre-cancellation must take precedence over memory refusal");
+            options.execution.cancellationFlag.reset();
+            options.execution.observer.reset();
+            options.execution.deadline = std::chrono::steady_clock::time_point::min();
+            ok &= require(NavigationPlanner::findPath(*built.volume, start, goal, options).status
+                              == PathStatus::timedOut,
+                          "an expired query must not start allocating search scratch");
+        }
+    }
+    return ok;
+}
 } // namespace
 
 int main() {
     using namespace beyond_the_stars;
-    bool ok = true;
+    bool ok = volumeScratchAdmission();
     const auto built =
         Volume::empty({{-4.0F, -4.0F, -4.0F}, {4.0F, 4.0F, 4.0F}}, {1.0F, 0.0F, 1024});
     if (!built)

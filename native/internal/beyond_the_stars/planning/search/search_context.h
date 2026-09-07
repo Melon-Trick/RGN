@@ -1,10 +1,10 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
 #include <beyond_the_stars/planning/search/path_query.h>
 
 #include <limits>
 #include <queue>
-#include <unordered_map>
 
 namespace beyond_the_stars::pathfinding_detail {
 
@@ -26,11 +26,16 @@ struct PendingSearchNodeOrder {
                                   const PendingSearchNode& rhs) const noexcept;
 };
 
-using SearchNodeRecords = std::unordered_map<Int3, SearchNodeRecord, Int3Hash>;
-using SearchFrontier =
-    std::priority_queue<PendingSearchNode, std::vector<PendingSearchNode>, PendingSearchNodeOrder>;
+using SearchNodeRecords = foundation_detail::BudgetMap<Int3, SearchNodeRecord, Int3Hash>;
+using SearchFrontier = std::priority_queue<PendingSearchNode,
+                                           foundation_detail::BudgetVector<PendingSearchNode>,
+                                           PendingSearchNodeOrder>;
 
 struct SearchContext {
+    explicit SearchContext(foundation_detail::BudgetMemoryResource* scratch)
+        : records(scratch), frontier(PendingSearchNodeOrder{},
+                                     foundation_detail::BudgetVector<PendingSearchNode>(scratch)) {}
+
     SearchNodeRecords records;
     SearchFrontier frontier;
     Int3 bestCoordinate{};

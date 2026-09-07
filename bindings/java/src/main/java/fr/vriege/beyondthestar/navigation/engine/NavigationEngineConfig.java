@@ -11,8 +11,9 @@ import fr.vriege.beyondthestar.internal.NavigationDefaults;
  * @param maximumCachedPaths exact-query cache capacity per provider
  * @param maximumCachedPathBytes retained path-cache payload bytes shared by all Engine regions; zero disables caching
  * @param maximumRetainedBytes shared cache/Ground-source/mesh/plan/corridor/action-execution payload and
- *                            multi-domain/Surface query scratch budget; excludes constraints, graphs,
- *                            nested paths/results and other provider/build/fitting scratch
+ *                            multi-domain/Surface and SVO fine/coarse search/reconstruction scratch budget;
+ *                            excludes constraints, graphs, nested paths/results, World projection/neighbour queries
+ *                            and other provider/build/fitting scratch
  * @param localRebuildPriority base priority for local world rebuilds
  * @param nearAgentPriorityBoost rebuild priority added beside active agents
  * @param nearAgentDistance distance over which the rebuild boost falls to zero
@@ -57,7 +58,7 @@ public record NavigationEngineConfig(
     }
 
     /**
-     * Changes the shared payload and multi-domain/Surface scratch ceiling without rewriting unrelated policies.
+     * Changes the shared payload and participating query scratch ceiling without rewriting unrelated policies.
      * @param bytes shared payload and query scratch byte budget; zero disallows admission
      * @return validated configuration; excludes constraints, graphs, nested paths/results and other provider/build/fitting scratch
      */

@@ -1,3 +1,4 @@
+#include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -9,7 +10,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -66,8 +66,8 @@ PathResult buildSearchResult(const PreparedPathQuery& query, SearchContext&& con
         return {PathStatus::noPath, {}, "missing terminal search cost"};
     const float searchCost = terminal->second.pathCost;
 
-    std::vector<Int3> reversed;
-    std::unordered_set<Int3, Int3Hash> visited;
+    foundation_detail::BudgetVector<Int3> reversed(query.scratch);
+    foundation_detail::BudgetSet<Int3, Int3Hash> visited(query.scratch);
     Int3 cursor = context.bestCoordinate;
     while (true) {
         if (!visited.insert(cursor).second)

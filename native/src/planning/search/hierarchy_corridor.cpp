@@ -1,3 +1,4 @@
+#include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/planning/search/hierarchy_corridor.h>
@@ -13,8 +14,6 @@
 #include <cstdint>
 #include <limits>
 #include <queue>
-#include <unordered_map>
-#include <vector>
 
 namespace beyond_the_stars::pathfinding_detail {
 namespace {
@@ -41,16 +40,19 @@ struct PendingHierarchyNodeOrder {
     }
 };
 
-using HierarchyNodeRecords = std::unordered_map<Int3, HierarchyNodeRecord, Int3Hash>;
+using HierarchyNodeRecords = foundation_detail::BudgetMap<Int3, HierarchyNodeRecord, Int3Hash>;
 using HierarchyFrontier = std::priority_queue<PendingHierarchyNode,
-                                              std::vector<PendingHierarchyNode>,
+                                              foundation_detail::BudgetVector<PendingHierarchyNode>,
                                               PendingHierarchyNodeOrder>;
 
 } // namespace
 
-HierarchyCorridor
-buildHierarchyCorridor(const Volume& volume, Int3 start, Int3 goal, const QueryOptions& options) {
-    HierarchyCorridor result;
+HierarchyCorridor buildHierarchyCorridor(const Volume& volume,
+                                         Int3 start,
+                                         Int3 goal,
+                                         const QueryOptions& options,
+                                         foundation_detail::BudgetMemoryResource* scratch) {
+    HierarchyCorridor result(scratch);
     if (!options.hierarchy.enabled || volume.hierarchyLayerCount() == 0)
         return result;
 
@@ -93,8 +95,9 @@ buildHierarchyCorridor(const Volume& volume, Int3 start, Int3 goal, const QueryO
         return volume.fullyOccupiedChildrenMask(result.layer, spatialEncode(coordinate)) == 0xFFU;
     };
 
-    HierarchyNodeRecords records;
-    HierarchyFrontier frontier;
+    HierarchyNodeRecords records(scratch);
+    HierarchyFrontier frontier(PendingHierarchyNodeOrder{},
+                               foundation_detail::BudgetVector<PendingHierarchyNode>(scratch));
     HierarchyNodeRecord& startRecord = records[coarseStart];
     startRecord.pathCost = 0.0F;
     startRecord.parent = coarseStart;
@@ -142,7 +145,7 @@ buildHierarchyCorridor(const Volume& volume, Int3 start, Int3 goal, const QueryO
     if (!reachedGoal)
         return result;
 
-    std::vector<Int3> reversed;
+    foundation_detail::BudgetVector<Int3> reversed(scratch);
     Int3 cursor = coarseGoal;
     while (true) {
         reversed.push_back(cursor);

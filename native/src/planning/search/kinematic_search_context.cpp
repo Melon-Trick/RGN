@@ -18,7 +18,7 @@ bool PendingKinematicStateOrder::operator()(const PendingKinematicState& lhs,
 }
 
 KinematicSearchContext makeKinematicSearchContext(const PreparedPathQuery& query) {
-    KinematicSearchContext context;
+    KinematicSearchContext context(query.scratch);
     context.start = {query.start,
                      closestKinematicHeading(query.options.kinematic.initialDirection)};
     context.bestState = context.start;

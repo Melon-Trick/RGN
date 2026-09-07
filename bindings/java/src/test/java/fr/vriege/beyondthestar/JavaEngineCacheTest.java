@@ -24,6 +24,7 @@ final class JavaEngineCacheTest {
 
     static void run() {
         BeyondTheStars sdk = BeyondTheStars.loadDefault();
+        sharedVolumeSearch(sdk);
         sharedGroundRetention(sdk);
         AgentProfile profile = AgentProfile.defaults().withDomains(List.of(NavigationDomains.VOLUME));
         try (var noPlan = sdk.createNavigationEngine(
@@ -155,6 +156,34 @@ final class JavaEngineCacheTest {
             require(
                     engine.runtimeStats().retainedPayloadBytes() == 0,
                     "the final native owner must release the shared budget");
+        }
+    }
+
+    private static void sharedVolumeSearch(BeyondTheStars sdk) {
+        var bounds = new Bounds3(new Vec3(0, 0, 0), new Vec3(128, 4, 128));
+        var profile = AgentProfile.defaults().withDomains(List.of(NavigationDomains.VOLUME));
+        for (long bytes : new long[] {32_768, 8_388_608}) {
+            try (var engine = sdk.createNavigationEngine(
+                            NavigationEngineConfig.defaults().withMaximumRetainedBytes(bytes));
+                    var agent = engine.createAgent(profile, MovementControllerConfig.defaults())) {
+                engine.buildVolume(new TriangleMesh(new float[0]), VolumeConfig.defaults(bounds, 1));
+                try {
+                    agent.navigate(new Vec3(1.5F, 1.5F, 1.5F), new Vec3(126.5F, 1.5F, 126.5F));
+                    require(bytes != 32_768, "Volume search must not bypass the shared Engine quota");
+                    try (var path = agent.route()) {
+                        require(path.pointCount() >= 2, "admitted Volume query must publish its route");
+                    }
+                } catch (NativeException expected) {
+                    require(
+                            bytes == 32_768
+                                    && expected.status() == NativeStatus.BUDGET_EXCEEDED
+                                    && expected.getMessage().contains("volume search scratch"),
+                            "C/Java must expose a Volume search refusal, not a later plan admission failure");
+                    require(
+                            engine.runtimeStats().retainedPayloadBytes() == 0,
+                            "failed Volume search must release all shared scratch");
+                }
+            }
         }
     }
 

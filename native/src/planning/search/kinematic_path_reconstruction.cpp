@@ -1,3 +1,4 @@
+#include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/post_processing/navigation_path_post_processor.h>
 #include <beyond_the_stars/planning/search/hierarchy_corridor.h>
@@ -9,7 +10,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -34,8 +34,8 @@ PathResult buildKinematicSearchResult(const PreparedPathQuery& query,
         return {PathStatus::noPath, {}, "missing terminal kinematic cost"};
     const float searchCost = terminal->second.pathCost;
 
-    std::vector<KinematicState> reversed;
-    std::unordered_set<KinematicState, KinematicStateHash> visited;
+    foundation_detail::BudgetVector<KinematicState> reversed(query.scratch);
+    foundation_detail::BudgetSet<KinematicState, KinematicStateHash> visited(query.scratch);
     for (KinematicState cursor = context.bestState;;) {
         if (!visited.insert(cursor).second)
             return {PathStatus::noPath, {}, "cycle in kinematic path"};

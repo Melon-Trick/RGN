@@ -68,7 +68,8 @@ public:
     MultiDomainPlanner();
     /// Constructs an empty provider graph using the supplied automatic connection policy.
     /// Optional shared ledger admits query metadata before allocation and may reclaim optional
-    /// caches. Does not yet admit provider-internal work, nested Path buffers or graph storage.
+    /// caches. Propagates admission to participating Surface/SVO search containers; does not yet
+    /// admit all provider-internal work, nested Path buffers or graph storage.
     explicit MultiDomainPlanner(const NavigationTransitionGenerationSettings& automaticTransitions,
                                 std::shared_ptr<RetainedMemoryBudget> queryMemoryBudget = {});
     ~MultiDomainPlanner();
