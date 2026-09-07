@@ -102,6 +102,12 @@ MultiDomainPlanner::GraphTransaction MultiDomainPlanner::beginGraphTransaction()
     return GraphTransaction(implementation_ ? this : nullptr);
 }
 
+MultiDomainPlanner::GraphTransaction MultiDomainPlanner::beginMutation() {
+    // Public mutations already hold mutationMutex. A batch owns its rollback checkpoint;
+    // standalone calls get the exact same guarantee without a second publication path.
+    return GraphTransaction(implementation_->transactionDepth == 0 ? this : nullptr);
+}
+
 void MultiDomainPlanner::beginTransaction() {
     std::unique_lock lock(implementation_->mutationMutex);
     if (implementation_->transactionDepth == 0) {
@@ -168,18 +174,15 @@ MultiDomainPlanner::registerProvider(std::shared_ptr<const INavigationProvider> 
     if (!implementation_)
         return std::nullopt;
     std::lock_guard lock(implementation_->mutationMutex);
+    auto transaction = beginMutation();
     const auto id = implementation_->store.registerProvider(std::move(provider));
-    if (id && implementation_->automaticTransitions && implementation_->transactionDepth != 0) {
+    if (id && implementation_->automaticTransitions) {
         if (std::ranges::find(implementation_->transitionDirtyProviders, *id)
             == implementation_->transitionDirtyProviders.end())
             implementation_->transitionDirtyProviders.push_back(*id);
-    } else if (id && implementation_->automaticTransitions) {
-        implementation_->lastGenerationReport = NavigationTransitionGenerator::generateForProvider(
-            *this, *id, *implementation_->automaticTransitions);
-        for (const NavTransitionId transitionId :
-             implementation_->lastGenerationReport.generatedTransitions)
-            implementation_->generatedTransitions.insert(transitionId);
     }
+    if (id)
+        transaction.commit();
     return id;
 }
 
@@ -188,26 +191,24 @@ bool MultiDomainPlanner::replaceProvider(NavProviderId id,
     if (!implementation_ || !provider)
         return false;
     std::lock_guard lock(implementation_->mutationMutex);
+    auto transaction = beginMutation();
     const auto transitions = implementation_->store.transitionIdsForProvider(id);
+    // Keep validation in the store and do not erase generated ownership on a false result,
+    // including inside an explicit batch where this call does not own the rollback scope.
+    if (!implementation_->store.replaceProvider(id, std::move(provider)))
+        return false;
     for (const auto transition : transitions) {
         if (implementation_->generatedTransitions.contains(transition)) {
             static_cast<void>(implementation_->store.removeTransition(transition));
             implementation_->generatedTransitions.erase(transition);
         }
     }
-    if (!implementation_->store.replaceProvider(id, std::move(provider)))
-        return false;
-    if (implementation_->automaticTransitions && implementation_->transactionDepth != 0) {
+    if (implementation_->automaticTransitions) {
         if (std::ranges::find(implementation_->transitionDirtyProviders, id)
             == implementation_->transitionDirtyProviders.end())
             implementation_->transitionDirtyProviders.push_back(id);
-    } else if (implementation_->automaticTransitions) {
-        implementation_->lastGenerationReport = NavigationTransitionGenerator::generateForProvider(
-            *this, id, *implementation_->automaticTransitions);
-        for (const NavTransitionId transitionId :
-             implementation_->lastGenerationReport.generatedTransitions)
-            implementation_->generatedTransitions.insert(transitionId);
     }
+    transaction.commit();
     return true;
 }
 
@@ -215,11 +216,13 @@ bool MultiDomainPlanner::unregisterProvider(NavProviderId id) {
     if (!implementation_)
         return false;
     std::lock_guard lock(implementation_->mutationMutex);
+    auto transaction = beginMutation();
     const auto removed = implementation_->store.transitionIdsForProvider(id);
     if (!implementation_->store.unregisterProvider(id))
         return false;
     for (const auto transition : removed)
         implementation_->generatedTransitions.erase(transition);
+    transaction.commit();
     return true;
 }
 
@@ -242,11 +245,13 @@ bool MultiDomainPlanner::enableAutomaticTransitions(
     if (!implementation_ || !settings.valid())
         return false;
     std::lock_guard lock(implementation_->mutationMutex);
+    auto transaction = beginMutation();
     for (const NavTransitionId id : implementation_->generatedTransitions)
         static_cast<void>(implementation_->store.removeTransition(id));
     implementation_->generatedTransitions.clear();
     implementation_->automaticTransitions = settings;
     static_cast<void>(refreshAutomaticTransitions());
+    transaction.commit();
     return true;
 }
 
@@ -254,11 +259,13 @@ void MultiDomainPlanner::disableAutomaticTransitions() {
     if (!implementation_)
         return;
     std::lock_guard lock(implementation_->mutationMutex);
+    auto transaction = beginMutation();
     for (const NavTransitionId id : implementation_->generatedTransitions)
         static_cast<void>(implementation_->store.removeTransition(id));
     implementation_->generatedTransitions.clear();
     implementation_->automaticTransitions.reset();
     implementation_->lastGenerationReport = {};
+    transaction.commit();
 }
 
 bool MultiDomainPlanner::automaticTransitionsEnabled() const {
@@ -273,15 +280,20 @@ MultiDomainPlanner::refreshAutomaticTransitions(const QueryOptions& validationOp
     if (!implementation_)
         return {};
     std::lock_guard lock(implementation_->mutationMutex);
+    auto transaction = beginMutation();
     if (!implementation_->automaticTransitions) {
         implementation_->lastGenerationReport = {};
+        transaction.commit();
         return {};
     }
     implementation_->lastGenerationReport = NavigationTransitionGenerator::generate(
         *this, *implementation_->automaticTransitions, validationOptions);
     for (const NavTransitionId id : implementation_->lastGenerationReport.generatedTransitions)
         implementation_->generatedTransitions.insert(id);
-    return implementation_->lastGenerationReport;
+    // Exporting this value can allocate: prepare it before publishing, not after commit.
+    auto report = implementation_->lastGenerationReport;
+    transaction.commit();
+    return report;
 }
 
 NavigationTransitionGenerationReport MultiDomainPlanner::lastAutomaticTransitionReport() const {
@@ -295,17 +307,23 @@ std::optional<NavTransitionId> MultiDomainPlanner::addTransition(NavDomainTransi
     if (!implementation_)
         return std::nullopt;
     std::lock_guard lock(implementation_->mutationMutex);
-    return implementation_->store.addTransition(std::move(transition));
+    auto transaction = beginMutation();
+    const auto id = implementation_->store.addTransition(std::move(transition));
+    if (id)
+        transaction.commit();
+    return id;
 }
 
 bool MultiDomainPlanner::updateTransition(NavDomainTransition transition) {
     if (!implementation_)
         return false;
     std::lock_guard lock(implementation_->mutationMutex);
+    auto transaction = beginMutation();
     const NavTransitionId id = transition.id;
     if (!implementation_->store.updateTransition(std::move(transition)))
         return false;
     implementation_->generatedTransitions.erase(id);
+    transaction.commit();
     return true;
 }
 
@@ -313,9 +331,11 @@ bool MultiDomainPlanner::removeTransition(NavTransitionId id) {
     if (!implementation_)
         return false;
     std::lock_guard lock(implementation_->mutationMutex);
+    auto transaction = beginMutation();
     if (!implementation_->store.removeTransition(id))
         return false;
     implementation_->generatedTransitions.erase(id);
+    transaction.commit();
     return true;
 }
 
@@ -334,9 +354,11 @@ void MultiDomainPlanner::clear() {
     if (!implementation_)
         return;
     std::lock_guard lock(implementation_->mutationMutex);
+    auto transaction = beginMutation();
     implementation_->store.clear();
     implementation_->generatedTransitions.clear();
     implementation_->lastGenerationReport = {};
+    transaction.commit();
 }
 
 MultiDomainPathResult MultiDomainPlanner::findPath(Vec3 start,

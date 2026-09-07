@@ -42,6 +42,10 @@ struct MultiDomainSettings {
 /// GraphTransaction batches mutations into one reader snapshot. MultiDomainSettings bounds the
 /// coarse search and transition graph; exhaustion returns an observable partial/failure result and
 /// cannot expose half of a provider replacement.
+/// Standalone mutations use the same transaction and publish once after automatic reconciliation.
+/// An exception restores registrations, generated-link ownership and policy before returning to
+/// the caller. Inside an explicit batch, the batch owner must abandon its scope after an exception.
+/// Checkpoints retain O(providers + transitions) metadata, sharing provider and rail payloads.
 class MultiDomainPlanner final {
 public:
     /// Thread-bound writer scope. commit() publishes; destruction without commit rolls back.
@@ -121,6 +125,8 @@ public:
                                                  const MultiDomainSettings& settings = {}) const;
 
 private:
+    /// Under the writer lock, join an explicit batch or own one atomic standalone mutation.
+    [[nodiscard]] GraphTransaction beginMutation();
     void beginTransaction();
     void commitTransaction();
     void rollbackTransaction() noexcept;

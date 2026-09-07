@@ -2732,6 +2732,49 @@ et du test C, la documentation structurée, Javadoc et les contrôles de configu
 Logs et mesures : `build/link-sharing-*`. Ni exécution en jeu ni plafond mémoire global validés
 par ce lot ; les exclusions restent consignées dans PUB-001.
 
+### Mutations isolées avec rollback commun — `graph-mutation`
+
+**Décision : adopter, correction préalable à l'admission des métadonnées.** Une allocation ratée
+hors `GraphTransaction` laissait parfois le registre modifié derrière l'ancien snapshot. La
+génération automatique pouvait même publier le nouveau provider avant l'échec de ses connexions.
+Les appels mutateurs isolés du planner utilisent désormais le scope existant ; ceux d'un batch
+explicite le rejoignent sans checkpoint additionnel. La préparation du rapport retourné précède
+le commit. Un remplacement de domaine incompatible est refusé avant toute suppression des links
+générés. Les deux branches de génération immédiate dupliquées sont retirées : la réconciliation
+est effectuée au commit dans les deux modes.
+
+Invariant : après exception d'un appel isolé, graphes publiés, registre, providers et propriété
+des links générés restent à l'état précédent ; les identifiants consommés ne sont pas réutilisés.
+Dans un batch explicite, son propriétaire doit laisser le scope s'abandonner après exception.
+Coût : O(providers + transitions) de métadonnées de checkpoint pour un appel isolé, payloads
+partagés ; aucun checkpoint supplémentaire pour ses appels internes ou ceux d'un batch existant.
+Ce n'est pas un gain CPU et ces métadonnées restent à admettre dans le ledger global.
+
+`multi-domain-publication` injecte successivement un échec sur chaque allocation des dix mutations,
+avec et sans génération automatique (20 variantes), contrôle séparément le snapshot et le registre
+dans une transaction suivante, puis rejoue l'opération. Le remplacement de domaine invalide est
+testé seul et dans un batch. Les régressions échouent contre le SDK préservé de `c5ed616e`.
+Le balayage exige une injection effective : Valgrind doit utiliser
+`--soname-synonyms=somalloc=nouserintercepts` pour ne pas remplacer le hook de l'exécutable.
+Sans cette option, un passage « vert » sans panne injectée n'est pas une preuve du rollback.
+Les sources du test restent indépendantes de Ground et aucun point d'injection n'est ajouté au kernel.
+
+Le benchmark ajoute `--standalone-publication` à la même scène de 64 rails × 4 096 points et
+30 remplacements. Comparaison des kernels Debug `c5ed616e`/corrigé avec le même pilote `-O2` :
+mode isolé 930 → 1 080 allocations et 398 160 → 450 240 octets cumulés, soit 1 736 octets
+additionnels par remplacement pour son checkpoint. Un passage donne 1,091 → 1,210 ms ; ce
+petit échantillon n'est pas un percentile de production. En batch explicite : 1 080 allocations
+et 450 240 octets avant/après, donc le partage des rails reste intact. Aucun gain de vitesse
+n'est revendiqué pour ce correctif ; regrouper les mutations reste le contrat efficace.
+
+Validation : suites natives 67/67 complètes et 57/57 minimales ; injections GCC et MSVC ;
+Java 25 Linux/Windows et sept scénarios Minecraft simulés sur la DLL reconstruite. Documentation
+structurée, format et linter strict des unités modifiées passent. Traces de reproduction,
+injection, mesures et validation : `build/graph-mutation-*`. Ce lot ne ferme pas l'admission des
+métadonnées du graphe dans le ledger, ni l'atomicité de toutes les mutations Engine/World.
+Les deux consommateurs du SDK installé passent également. Le contrôle Valgrind final, avec
+injection active, compte 42 183 allocations/libérations, aucune erreur et aucun octet restant.
+
 ## Corpus de référence
 
 Ce corpus privilégie les documentations des produits et les publications originales. Une technique

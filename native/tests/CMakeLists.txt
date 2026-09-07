@@ -37,6 +37,8 @@ beyond_the_stars_native_test(beyond-the-stars.semantic-navigation semantic_navig
 beyond_the_stars_kernel_test(beyond-the-stars.multi-domain multi_domain_tests.cpp
     bts_foundation bts_world bts_planning)
 beyond_the_stars_native_test(beyond-the-stars.continuous-portals continuous_portals_tests.cpp)
+beyond_the_stars_kernel_test(beyond-the-stars.multi-domain-publication multi_domain_publication_tests.cpp
+    bts_foundation bts_world bts_planning)
 beyond_the_stars_native_test(beyond-the-stars.agent-route agent_route_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.movement-controller movement_controller_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.surface-navigation surface_navigation_tests.cpp)

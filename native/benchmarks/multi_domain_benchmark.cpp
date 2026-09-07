@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <ratio>
 #include <string_view>
 #include <utility>
@@ -48,7 +49,7 @@ private:
     beyond_the_stars::VolumeId volume_{};
 };
 
-int guidedPublicationBenchmark() {
+int guidedPublicationBenchmark(bool batched) {
     using namespace beyond_the_stars;
     constexpr std::size_t linkCount = 64;
     constexpr std::size_t guideCount = 4096;
@@ -89,10 +90,13 @@ int guidedPublicationBenchmark() {
     allocation_probe::measuring = true;
     const auto start = std::chrono::steady_clock::now();
     for (std::size_t iteration = 0; iteration < publications; ++iteration) {
-        auto transaction = planner.beginGraphTransaction();
+        std::optional<MultiDomainPlanner::GraphTransaction> transaction;
+        if (batched)
+            transaction.emplace(planner.beginGraphTransaction());
         if (!planner.replaceProvider(*from, source))
             return EXIT_FAILURE;
-        transaction.commit();
+        if (transaction)
+            transaction->commit();
     }
     const auto elapsed =
         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
@@ -127,7 +131,9 @@ int guidedPublicationBenchmark() {
 
 int main(int argc, char** argv) {
     if (argc == 2 && std::string_view(argv[1]) == "--link-publication")
-        return guidedPublicationBenchmark();
+        return guidedPublicationBenchmark(true);
+    if (argc == 2 && std::string_view(argv[1]) == "--standalone-publication")
+        return guidedPublicationBenchmark(false);
     using namespace beyond_the_stars;
     using Clock = std::chrono::steady_clock;
     constexpr std::size_t spineProviderCount = 128;
@@ -137,7 +143,8 @@ int main(int argc, char** argv) {
 
     const bool budgeted = argc == 2 && std::string_view(argv[1]) == "--budgeted";
     if (argc > 1 && !budgeted) {
-        std::cerr << "usage: multi-domain-benchmark [--budgeted|--link-publication]\n";
+        std::cerr << "usage: multi-domain-benchmark "
+                     "[--budgeted|--link-publication|--standalone-publication]\n";
         return EXIT_FAILURE;
     }
     auto budget = budgeted ? std::make_shared<RetainedMemoryBudget>(16U * 1024U * 1024U) : nullptr;

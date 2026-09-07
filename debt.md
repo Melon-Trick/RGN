@@ -141,8 +141,15 @@ raffinement Ground l'incrémente après commit. Le test natif avec admission mé
 reproduit l'ancien snapshot rendu après raffinement avant correction. Les requêtes en vol sont
 aussi testées : leur résultat peut finir, mais ne peut réensemencer le cache de la nouvelle révision.
 
-Restent : l'admission des métadonnées temporaires dans le budget global et la garantie générale
-de rollback des mutations isolées hors `GraphTransaction`.
+Le lot `graph-mutation` étend le rollback aux mutations isolées du `MultiDomainPlanner` : elles
+ouvrent implicitement le même scope, réconcilient les links puis publient une seule fois. Un batch
+explicite garde son unique checkpoint et reste responsable de l'abandon après exception. Le refus
+d'un remplacement incompatible précède désormais toute suppression de links générés. Le test
+`multi-domain-publication` balaie les allocations des dix mutations avec/sans génération automatique
+et compare aussi le registre non publié. Ce lot ferme le rollback des appels isolés de cette façade,
+pas l'atomicité de toutes les autres mutations World/Engine. L'admission des métadonnées temporaires
+dans le budget global reste ouverte ; elle peut maintenant introduire des refus dans cette façade
+sans laisser diverger son registre et son graphe publié.
 
 Le lot `route-publication` ajoute la provenance des providers consultés pendant estimation,
 matérialisation et ajustement des portails. Les segments conservent une identité faible et une
