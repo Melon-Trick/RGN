@@ -7,6 +7,26 @@ and other bindings should target the C ABI, not the compiler-specific C++ ABI.
 
 ## Stability tiers
 
+ABI 1.27 appends `engine_connect_guided_regions` to the function table. Its borrowed
+`BtsTrajectoryConstraint` has three synchronous callbacks (stamp, contains, swept segment).
+Callbacks write their output and return `BTS_NAVIGATION_SUCCESS`; a callback error or invalid
+boolean output aborts with `BTS_NAVIGATION_INTERNAL_ERROR`. Geometry/revision rejection returns
+`BTS_NAVIGATION_INVALID_ARGUMENT`. The output link ID remains zero on every failure.
+
+The descriptor uses the usual size/version prefix. The 24-byte collision stamp is a fixed
+three-identifier value, not an extensible structure. Callbacks receive borrowed stack pointers,
+valid only for that callback; native retains neither the pointers nor the callback descriptor.
+They must not throw across C or destroy the executing engine. Geometry changes during validation
+must change the stamp; future changes still require explicit navigation invalidation.
+
+Java 25 requires ABI 1.27 and exposes `TrajectoryConstraint` with ordinary Java values. Callbacks
+run on the caller thread, within a confined FFM arena. Exceptions (including `Error`) are caught
+at the upcall boundary, abort native publication, and are rethrown after returning to Java.
+`NativeResource` prevents close while a callback-enabled call borrows its handle, including
+reentrant close from that callback. This guard does not make all resource operations thread-safe.
+`NavigationEngine.connectGuided` and `engine.links().addGuided` invoke the same native validator;
+they do not implement collision certification or graph mutation in Java.
+
 | Tier | Surface | Promise |
 | --- | --- | --- |
 | Stable ABI | `native_api.h`, `BeyondTheStars::CAPI` | Binary-compatible throughout ABI major 1 |

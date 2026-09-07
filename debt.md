@@ -80,15 +80,22 @@ un rail bidirectionnel. La publication transactionnelle refuse un changement de 
 de provider pendant la préparation. Cette fermeture concerne la géométrie d'une polyline exacte,
 pas une spline que le host inventerait, les accélérations aux coins ou la réaction physique du sol.
 L'API d'enregistrement de transitions authored en C/Java reste distincte : elle transporte des
-données, elle ne constitue pas une preuve de collision. Le helper de validation reste C++ ; son
-exposition complète aux hôtes étrangers et l'invalidation après publication ne sont pas fermées.
+données, elle ne constitue pas une preuve de collision. À la fin de ce lot, le helper restait
+C++ ; le raccordement guided décrit ci-dessous ferme son exposition C/Java, pas l'invalidation
+après publication.
 
 Le lot `guided-engine` expose ce chemin dans `NavigationEngine::connectGuidedRegions` et dans
 le service. Le descripteur complet est validé sans reconstruire ses métadonnées ; les extrémités
 doivent coïncider avec celles du rail. Construction et données authored partagent une seule
 validation géométrique et une seule transaction de publication. L'oracle est emprunté pendant
-l'appel, jamais conservé. Cette étape prépare le transport C/Java mais ne l'implémente pas :
-le contrat des callbacks étrangers et les tests de durée de vie restent à fermer.
+l'appel, jamais conservé. Cette étape préparait le transport C/Java ; le lot suivant fournit
+le contrat des callbacks étrangers et ses tests de durée de vie.
+
+Le lot `guided-abi` raccorde ensuite la validation guided en ABI 1.27 et en Java 25 : oracle
+synchrone emprunté, exceptions récupérées après retour natif, fermeture réentrante de l'Engine
+refusée pendant l'appel. Les adaptateurs transportent le descripteur et la collision sans refaire
+la validation. Cette exposition ferme le raccordement des rails **guidés**, pas le générateur
+balistique, l'invalidation future du monde de collision, la physique d'atterrissage ni KIN-001.
 
 Le lot `fallback-steering` corrige séparément la perte de contrainte pendant le suivi discret :
 le fallback consulte désormais le support retenu et borne ses corrections de look-ahead comme

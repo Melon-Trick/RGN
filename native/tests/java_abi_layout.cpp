@@ -504,6 +504,16 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNativeApi, action_copy_guide_points);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_complete_action);
         BTS_EMIT_OFFSET(BtsNativeApi, engine_get_ground_stream_state);
+        BTS_EMIT_OFFSET(BtsNativeApi, engine_connect_guided_regions);
+        BTS_EMIT_SIZE(BtsTrajectoryConstraintStamp);
+        BTS_EMIT_OFFSET(BtsTrajectoryConstraintStamp, domain);
+        BTS_EMIT_OFFSET(BtsTrajectoryConstraintStamp, source);
+        BTS_EMIT_OFFSET(BtsTrajectoryConstraintStamp, revision);
+        BTS_EMIT_SIZE(BtsTrajectoryConstraint);
+        BTS_EMIT_OFFSET(BtsTrajectoryConstraint, user_data);
+        BTS_EMIT_OFFSET(BtsTrajectoryConstraint, stamp);
+        BTS_EMIT_OFFSET(BtsTrajectoryConstraint, contains);
+        BTS_EMIT_OFFSET(BtsTrajectoryConstraint, permits_segment);
         BTS_EMIT_SIZE(BtsNavigationActionPolicy);
         BTS_EMIT_OFFSET(BtsNavigationActionPolicy, capacity);
         BTS_EMIT_OFFSET(BtsNavigationActionPolicy, timeout_seconds);

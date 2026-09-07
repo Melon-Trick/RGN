@@ -1,6 +1,6 @@
 # BeyondTheStars Java SDK
 
-The Java package is a typed Java 25+ facade requiring native ABI 1.21. It uses the
+The Java package is a typed Java 25+ facade requiring native ABI 1.27. It uses the
 standard Foreign Function and Memory API and negotiates the versioned native
 dispatch table through `bts_native_get_api`; it has no JNI glue and exposes no
 native pointer.
@@ -57,6 +57,24 @@ try (var agent = engine.createAgent(AgentProfile.defaults(), movement)) {
 explicit fallback status; it does not remove the route. Fitting radius is **additional** clearance
 after Ground bake erosion, not the physical agent radius a second time. The vertical allowance
 is additional to the native snapshot's raster resolution. Sampling a fallback returns `NOT_READY`.
+
+## Validated guided links
+
+For an authored guided link, supply the game's collision snapshot and let the kernel validate
+and publish the complete descriptor:
+
+```java
+long transition = engine.links().addGuided(link, collisionSnapshot, agentRadius);
+```
+
+`collisionSnapshot` implements `TrajectoryConstraint`: `stamp()`, `contains(point)` and
+`permitsSegment(start, end, radius)`. The last method certifies the **entire swept sphere**, not
+sampled points. Unknown space must be rejected. Callbacks run synchronously on the calling thread
+and are not retained after the method returns. Native checks geometry, endpoint agreement and
+provider/collision revisions; Java does not duplicate those algorithms. Callback exceptions are
+rethrown safely after returning from native, and closing the Engine from a callback is refused.
+This is not physical landing certification, spline certification or automatic future invalidation.
+Ordinary `connect`/`links().add` register authored data without this collision proof.
 
 ## Run the real integration test
 

@@ -2606,6 +2606,41 @@ Clang strict passe sur les quatre unités de production, les trois tests et le c
 les contrôles docs/configuration passent. La DLL Windows a été reconstruite. Ces résultats ne
 prouvent ni l'exécution en jeu réel ni un gain de performance ; aucun gain chiffré n'est revendiqué.
 
+### Oracle guided C/Java — `guided-abi`
+
+La façade validée est exposée par une seule fonction ABI 1.27. Le contrat `TrajectoryConstraint`
+reste au kernel ; C transporte trois callbacks synchrones et Java les adapte via FFM. L'adaptateur
+C copie le petit descripteur de fonctions et traduit les valeurs, sans approximation géométrique
+ni nouvelle logique de publication. Le rail passe une seule fois dans le validateur existant.
+La géométrie doit couvrir tous les segments ; un oracle permissif à tort ne fournit aucune preuve.
+
+Les pointeurs de callback désignent des valeurs locales, empruntées uniquement pendant l'appel.
+Le côté Java les copie immédiatement en valeurs Java et ferme son arena au retour. Toute exception
+de callback entraîne un refus côté natif avant publication ; l'exception originale est réémise
+une fois de retour en Java. La protection de handle commune interdit la fermeture de l'Engine
+pendant cet emprunt, sans tenir un verrou Java pendant l'exécution de l'oracle. Elle ne prétend
+pas rendre le SDK entier multithread-safe. Les anciennes entrées authored restent distinctes.
+
+Le coût supplémentaire est le transport FFM, O(N) callbacks et allocations de valeurs Java selon
+la longueur du rail ; aucun gain de performance n'est revendiqué. Pour les grands volumes, un
+oracle natif restera préférable à un callback triangle par triangle. Le budget global, la
+génération balistique étrangère et la recertification après mutation future restent ouverts.
+
+Régressions : `c-api-guided-links` teste les trois erreurs de callback, le refus géométrique,
+le booléen invalide, le stamp modifié, la structure courte, le callback absent, les endpoints
+divergents et la relance sans ID intermédiaire publié. `JavaGuidedLinkTest` teste les mêmes
+frontières de transport, les exceptions originales, `Error`, le stamp nul, le thread d'appel,
+la fermeture réentrante et la réutilisation de l'Engine. Les tailles/offsets sont comparés aux
+compilateurs natifs, et les anciennes tables ABI restent soumises aux tests de compatibilité.
+
+Validation du lot : 66/66 tests natifs complets, 56/56 minimaux, deux consommateurs SDK installés,
+suites Java 25 Linux/Windows avec appels FFM réels, six scénarios Minecraft simulés. L'ABI 1.27,
+ses offsets et le nouvel export sont vérifiés ; les précédents contrats restent valides. Clang
+strict, format, Javadoc stricte et contrôles docs/configuration passent. Le test C passe 25
+répétitions ; Valgrind ne détecte aucune erreur ni mémoire restante (189 allocations/libérations).
+La DLL MSVC et son outil de layout ont été reconstruits. Aucun essai Minecraft réel ni comparatif
+de vitesse n'est inclus dans cette validation.
+
 ## Corpus de référence
 
 Ce corpus privilégie les documentations des produits et les publications originales. Une technique

@@ -3,12 +3,14 @@ package fr.vriege.beyondthestar.runtime;
 import fr.vriege.beyondthestar.internal.NativeFunctions;
 import java.lang.foreign.MemorySegment;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 
 /** Shared deterministic ownership contract for every opaque ABI handle. */
 @SuppressWarnings("exports")
 public abstract class NativeResource implements AutoCloseable {
     private final NativeFunctions nativeFunctions;
     private final AtomicReference<MemorySegment> handle;
+    private int borrowedCalls;
 
     protected NativeResource(NativeFunctions nativeFunctions, MemorySegment handle) {
         this.nativeFunctions = nativeFunctions;
@@ -46,7 +48,7 @@ public abstract class NativeResource implements AutoCloseable {
      * <p>This is an observational convenience, not a cross-thread synchronization primitive. The
      * application must not race {@link #close()} against another operation.</p>
      *
-     * @return {@code true} after the first successful/attempted close; otherwise {@code false}
+     * @return {@code true} once native destruction has been attempted; otherwise {@code false}
      */
     public final boolean isClosed() {
         return handle.get().address() == 0L;
@@ -57,9 +59,13 @@ public abstract class NativeResource implements AutoCloseable {
      *
      * <p>The method is idempotent. It does not close other independently owned resources, even when
      * this object retained them to enforce a lifetime dependency.</p>
+     * @throws IllegalStateException if a synchronous host-callback operation still borrows this resource
      */
     @Override
-    public final void close() {
+    public final synchronized void close() {
+        if (borrowedCalls != 0) {
+            throw new IllegalStateException("cannot close a resource during a host callback operation");
+        }
         MemorySegment current = handle.getAndSet(MemorySegment.NULL);
         if (current.address() != 0L) {
             try {
@@ -71,6 +77,24 @@ public abstract class NativeResource implements AutoCloseable {
     }
 
     protected abstract void destroy(MemorySegment current);
+
+    /** Prevents reentrant close while a synchronous foreign call can invoke host callbacks.
+     * This does not make unrelated resource operations thread-safe.
+     */
+    protected final <T> T withBorrowedHandle(Function<MemorySegment, T> operation) {
+        MemorySegment current;
+        synchronized (this) {
+            current = handle();
+            borrowedCalls++;
+        }
+        try {
+            return operation.apply(current);
+        } finally {
+            synchronized (this) {
+                borrowedCalls--;
+            }
+        }
+    }
 
     protected void afterClose() {}
 }

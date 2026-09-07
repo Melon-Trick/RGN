@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 26,
+    BTS_NATIVE_ABI_VERSION_MINOR = 27,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -734,6 +734,34 @@ typedef struct BtsNavigationConnection {
     const BtsVec3* guide_points;
     uint64_t guide_point_count;
 } BtsNavigationConnection;
+
+/** Fixed identity of the immutable collision snapshot and policy supplied by the host. */
+typedef struct BtsTrajectoryConstraintStamp {
+    uint64_t domain;
+    uint64_t source;
+    uint64_t revision;
+} BtsTrajectoryConstraintStamp;
+
+/** Borrowed synchronous collision oracle. Initialize with BTS_TRAJECTORY_CONSTRAINT_INIT.
+ * All callbacks run on the calling thread and must return SUCCESS after writing their output.
+ * Contains/sweep write exactly 0 (reject) or 1 (allow). Sweep certifies the ENTIRE swept sphere,
+ * including endpoints; unknown space must be rejected. Stamp must change if data/policy changes.
+ * No callbacks, data pointers, or output pointers are retained after the connection call.
+ * Callbacks must not throw across C or destroy the engine executing the call. Failure aborts
+ * publication. This certifies the supplied geometry, not physical contact or future edits.
+ */
+typedef struct BtsTrajectoryConstraint {
+    uint32_t struct_size;
+    uint32_t struct_version;
+    void* user_data;
+    BtsNavigationStatus(BTS_NATIVE_CALL* stamp)(void*, BtsTrajectoryConstraintStamp*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* contains)(void*, const BtsVec3*, uint32_t*);
+    BtsNavigationStatus(BTS_NATIVE_CALL* permits_segment)(
+        void*, const BtsVec3*, const BtsVec3*, float, uint32_t*);
+} BtsTrajectoryConstraint;
+
+#define BTS_TRAJECTORY_CONSTRAINT_INIT                                                             \
+    {sizeof(BtsTrajectoryConstraint), BTS_NATIVE_STRUCT_VERSION_1, NULL, NULL, NULL, NULL}
 
 /** Accepted movement request metadata. */
 typedef struct BtsNavigationEngineStartInfo {
@@ -1392,6 +1420,17 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_remove_
     BtsNavigationEngine* engine, const BtsNavigationEngineHandle* region);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_connect_regions(
     BtsNavigationEngine* engine, const BtsNavigationConnection* connection, uint64_t* output_link);
+
+/** Validates an exact guided rail and publishes once, preserving all connection metadata.
+ * Radius must be finite/nonnegative. Output is zero on failure, including callback failures.
+ * Collision is borrowed only for this call; future changes require explicit invalidation.
+ */
+BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
+bts_navigation_engine_connect_guided_regions(BtsNavigationEngine* engine,
+                                             const BtsNavigationConnection* connection,
+                                             const BtsTrajectoryConstraint* collision,
+                                             float agent_radius,
+                                             uint64_t* output_link);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_engine_agent_create(BtsNavigationEngine* engine,
                                    const BtsNavigationAgentProfile* agent,
@@ -2096,6 +2135,13 @@ typedef struct BtsNativeApi {
     /** ABI 1.26 tail: background Ground stream diagnostics. */
     BtsNavigationStatus(BTS_NATIVE_CALL* engine_get_ground_stream_state)(
         const BtsNavigationEngine*, const BtsNavigationEngineHandle*, BtsGroundStreamingState*);
+    /** ABI 1.27 tail: synchronous host collision validation for authored guided rails. */
+    BtsNavigationStatus(BTS_NATIVE_CALL* engine_connect_guided_regions)(
+        BtsNavigationEngine*,
+        const BtsNavigationConnection*,
+        const BtsTrajectoryConstraint*,
+        float,
+        uint64_t*);
 } BtsNativeApi;
 
 /** Returns a zeroed, correctly sized function table request. */

@@ -14,6 +14,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
       "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_engine.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_engine_runtime.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_engine_regions.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_engine_links.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_ground.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_motion.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ffi/native_api_motion_plan.cpp"

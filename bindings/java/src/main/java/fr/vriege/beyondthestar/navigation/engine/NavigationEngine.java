@@ -13,6 +13,7 @@ import fr.vriege.beyondthestar.internal.NativeFunctions;
 import fr.vriege.beyondthestar.internal.NativeGroundDebug;
 import fr.vriege.beyondthestar.internal.NativeGroundInfo;
 import fr.vriege.beyondthestar.internal.NativeMemory;
+import fr.vriege.beyondthestar.internal.NativeTrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionOutcome;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionPolicy;
@@ -29,6 +30,7 @@ import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.query.PathQuery;
 import fr.vriege.beyondthestar.navigation.trajectory.MotionPlan;
+import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.world.NavigationVolume;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
 import fr.vriege.beyondthestar.runtime.NativeResource;
@@ -363,10 +365,26 @@ public final class NavigationEngine extends NativeResource {
     /**
      * Adds one exceptional/manual connection; adjacent compatible regions connect automatically.
      *
-     * @param link validated connection descriptor
+     * @param link structurally valid descriptor; this entry point does not certify collision
      * @return nonzero native transition identifier
      */
     public long connect(NavigationLink link) {
+        return connectImpl(link, null, 0.0F);
+    }
+
+    /** Validates and publishes an exact guided rail through the native kernel.
+     * Callback exceptions are rethrown after returning from native; nothing is published on failure.
+     * Closing this engine from a callback is rejected. The oracle is not retained.
+     * @param link complete guided descriptor
+     * @param collision whole-segment collision snapshot; unknown space must be rejected
+     * @param radius spherical agent clearance, finite and nonnegative
+     * @return nonzero committed transition identifier
+     */
+    public long connectGuided(NavigationLink link, TrajectoryConstraint collision, float radius) {
+        return connectImpl(link, Objects.requireNonNull(collision, "collision"), radius);
+    }
+
+    private long connectImpl(NavigationLink link, TrajectoryConstraint collision, float radius) {
         Objects.requireNonNull(link, "link");
         requireOwned(link.from());
         requireOwned(link.to());
@@ -374,7 +392,21 @@ public final class NavigationEngine extends NativeResource {
             MemorySegment connection = NativeMemory.structure(arena, NativeMemory.NAVIGATION_CONNECTION_SIZE);
             MemorySegment output = arena.allocate(JAVA_LONG);
             NativeMemory.writeNavigationLink(arena, connection, link);
-            nativeFunctions().engineConnectRegions(handle(), connection, output);
+            if (collision == null) {
+                nativeFunctions().engineConnectRegions(handle(), connection, output);
+            } else {
+                NativeTrajectoryConstraint callbacks = new NativeTrajectoryConstraint(arena, collision);
+                withBorrowedHandle(current -> {
+                    try {
+                        nativeFunctions()
+                                .engineConnectGuidedRegions(
+                                        current, connection, callbacks.descriptor(), radius, output);
+                    } finally {
+                        callbacks.rethrowFailure();
+                    }
+                    return null;
+                });
+            }
             return output.get(JAVA_LONG, 0);
         }
     }

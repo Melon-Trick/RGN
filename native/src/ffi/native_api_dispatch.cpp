@@ -5,12 +5,12 @@
 
 extern "C" {
 
-BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requestedAbiMajor,
-                                                       BtsNativeApi* outputApi) {
+BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requested_abi_major,
+                                                       BtsNativeApi* output_api) {
     using namespace beyond_the_stars::ffi_detail;
-    if (!validStructure(outputApi, sizeof(BtsStructureHeader)))
+    if (!validStructure(output_api, sizeof(BtsStructureHeader)))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid API dispatch structure");
-    if (requestedAbiMajor != BTS_NATIVE_ABI_VERSION_MAJOR)
+    if (requested_abi_major != BTS_NATIVE_ABI_VERSION_MAJOR)
         return fail(BTS_NAVIGATION_INCOMPATIBLE_ABI, "requested ABI major is incompatible");
 
     BtsNativeApi api = BTS_NATIVE_API_INIT;
@@ -131,9 +131,10 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_api(uint32_t requestedAbiMajo
     api.action_copy_guide_points = &bts_navigation_action_copy_guide_points;
     api.engine_complete_action = &bts_navigation_engine_complete_action;
     api.engine_get_ground_stream_state = &bts_navigation_engine_get_ground_stream_state;
+    api.engine_connect_guided_regions = &bts_navigation_engine_connect_guided_regions;
 
-    const std::size_t outputSize = outputApi->struct_size;
-    std::memcpy(outputApi, &api, std::min(outputSize, sizeof(api)));
+    const std::size_t outputSize = output_api->struct_size;
+    std::memcpy(output_api, &api, std::min(outputSize, sizeof(api)));
     return BTS_NAVIGATION_SUCCESS;
 }
 

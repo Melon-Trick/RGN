@@ -2,11 +2,28 @@ package fr.vriege.beyondthestar.internal;
 
 import java.util.Map;
 
-/** Canonical 64-bit memory contract for native ABI 1.26. */
+/** Canonical 64-bit memory contract for native ABI 1.27. */
 public final class NativeAbi {
     public static final int POINTER_SIZE = 8;
 
     private NativeAbi() {}
+
+    public static final class Collision {
+        public static final long USER_DATA = 8;
+        public static final long STAMP = 16;
+        public static final long CONTAINS = 24;
+        public static final long PERMITS_SEGMENT = 32;
+
+        private Collision() {}
+    }
+
+    public static final class CollisionStamp {
+        public static final long DOMAIN = 0;
+        public static final long SOURCE = 8;
+        public static final long REVISION = 16;
+
+        private CollisionStamp() {}
+    }
 
     public static final class Size {
         public static final int STRUCTURE_HEADER = 8;
@@ -15,7 +32,9 @@ public final class NativeAbi {
         public static final int AABB = 24;
         public static final int TRIANGLE = 36;
         public static final int PATH_POINT = 44;
-        public static final int NATIVE_API = 912;
+        public static final int NATIVE_API = 920;
+        public static final int TRAJECTORY_CONSTRAINT = 40;
+        public static final int TRAJECTORY_CONSTRAINT_STAMP = 24;
         public static final int CORRIDOR_INFO = 88;
         public static final int CORRIDOR_CELL = 56;
         public static final int CORRIDOR_TRIANGLE = 24;
@@ -217,6 +236,7 @@ public final class NativeAbi {
         public static final long ACTION_COPY_GUIDE_POINTS = 888;
         public static final long ENGINE_COMPLETE_ACTION = 896;
         public static final long ENGINE_GET_GROUND_STREAM_STATE = 904;
+        public static final long ENGINE_CONNECT_GUIDED_REGIONS = 912;
 
         private Api() {}
     }
@@ -1121,6 +1141,16 @@ public final class NativeAbi {
                 entry("BtsNativeApi.action_copy_guide_points", Api.ACTION_COPY_GUIDE_POINTS),
                 entry("BtsNativeApi.engine_complete_action", Api.ENGINE_COMPLETE_ACTION),
                 entry("BtsNativeApi.engine_get_ground_stream_state", Api.ENGINE_GET_GROUND_STREAM_STATE),
+                entry("BtsNativeApi.engine_connect_guided_regions", Api.ENGINE_CONNECT_GUIDED_REGIONS),
+                entry("BtsTrajectoryConstraintStamp.size", Size.TRAJECTORY_CONSTRAINT_STAMP),
+                entry("BtsTrajectoryConstraintStamp.domain", CollisionStamp.DOMAIN),
+                entry("BtsTrajectoryConstraintStamp.source", CollisionStamp.SOURCE),
+                entry("BtsTrajectoryConstraintStamp.revision", CollisionStamp.REVISION),
+                entry("BtsTrajectoryConstraint.size", Size.TRAJECTORY_CONSTRAINT),
+                entry("BtsTrajectoryConstraint.user_data", Collision.USER_DATA),
+                entry("BtsTrajectoryConstraint.stamp", Collision.STAMP),
+                entry("BtsTrajectoryConstraint.contains", Collision.CONTAINS),
+                entry("BtsTrajectoryConstraint.permits_segment", Collision.PERMITS_SEGMENT),
                 entry("BtsNavigationActionPolicy.size", Size.ACTION_POLICY),
                 entry("BtsNavigationActionPolicy.capacity", ActionPolicy.CAPACITY),
                 entry("BtsNavigationActionPolicy.timeout_seconds", ActionPolicy.TIMEOUT_SECONDS),

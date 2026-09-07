@@ -4,7 +4,6 @@
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/surface/surface_navigation_provider.h>
-#include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 #include <beyond_the_stars/world/volume/volume_build_settings.h>
 
@@ -20,13 +19,13 @@ namespace beyond_the_stars::ffi_detail {
 namespace {
 
 std::optional<std::vector<Triangle>> convertTriangles(const BtsTriangle* triangles,
-                                                      uint64_t triangleCount) {
-    if ((triangleCount != 0 && !triangles)
-        || triangleCount > std::numeric_limits<std::size_t>::max())
+                                                      uint64_t triangle_count) {
+    if ((triangle_count != 0 && !triangles)
+        || triangle_count > std::numeric_limits<std::size_t>::max())
         return std::nullopt;
     std::vector<Triangle> converted;
-    converted.reserve(static_cast<std::size_t>(triangleCount));
-    for (std::size_t index = 0; index < static_cast<std::size_t>(triangleCount); ++index) {
+    converted.reserve(static_cast<std::size_t>(triangle_count));
+    for (std::size_t index = 0; index < static_cast<std::size_t>(triangle_count); ++index) {
         Triangle triangle{
             convert(triangles[index].a),
             convert(triangles[index].b),
@@ -144,53 +143,6 @@ validateStreamTriangleCount(const BtsTriangle* triangles,
 
 #endif
 
-std::optional<NavigationConnection> convertConnection(const BtsNavigationConnection* connection) {
-    if (!validStructure(connection, navigationConnectionSize)
-        || connection->guide_point_count > std::numeric_limits<std::size_t>::max()
-        || (connection->guide_point_count != 0 && !connection->guide_points))
-        return std::nullopt;
-
-    NavigationTransitionMotion motion = NavigationTransitionMotion::unconstrained;
-    switch (connection->motion) {
-        case BTS_NAVIGATION_TRANSITION_UNCONSTRAINED:
-            motion = NavigationTransitionMotion::unconstrained;
-            break;
-        case BTS_NAVIGATION_TRANSITION_BALLISTIC:
-            motion = NavigationTransitionMotion::ballistic;
-            break;
-        case BTS_NAVIGATION_TRANSITION_GUIDED:
-            motion = NavigationTransitionMotion::guided;
-            break;
-        default:
-            return std::nullopt;
-    }
-
-    NavigationConnection converted;
-    converted.from = regionHandle(connection->from_region);
-    converted.to = regionHandle(connection->to_region);
-    converted.entry = convert(connection->entry);
-    converted.exit = convert(connection->exit);
-    converted.action = NavAction::fromValue(connection->action);
-    converted.traversalCost = connection->traversal_cost;
-    converted.bidirectional = connection->bidirectional != 0;
-    converted.enabled = connection->enabled != 0;
-    converted.userData = connection->user_data;
-    converted.constraint.motion = motion;
-    converted.constraint.entryDirection = convert(connection->entry_direction);
-    converted.constraint.exitDirection = convert(connection->exit_direction);
-    converted.constraint.directionToleranceRadians = connection->direction_tolerance_radians;
-    converted.constraint.minimumSpeed = connection->minimum_speed;
-    converted.constraint.maximumSpeed = connection->maximum_speed;
-    converted.constraint.duration = connection->duration;
-    converted.constraint.gravity = convert(connection->gravity);
-    converted.constraint.guidePoints.reserve(
-        static_cast<std::size_t>(connection->guide_point_count));
-    for (std::size_t index = 0; index < static_cast<std::size_t>(connection->guide_point_count);
-         ++index)
-        converted.constraint.guidePoints.push_back(convert(connection->guide_points[index]));
-    return converted.valid() ? std::optional{std::move(converted)} : std::nullopt;
-}
-
 void copyRegion(const NavigationRegionResult& region, BtsNavigationEngineRegionInfo& output) {
     output.handle = convertHandle(region.region);
     output.domain = region.domain.value();
@@ -215,28 +167,28 @@ extern "C" {
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_engine_add_volume(BtsNavigationEngine* engine,
                                  const BtsNavigationVolume* volume,
-                                 BtsNavigationEngineRegionInfo* outputRegion) {
+                                 BtsNavigationEngineRegionInfo* output_region) {
     using namespace beyond_the_stars::ffi_detail;
     if (!engine || !engine->value || !volume || !volume->value
-        || !validStructure(outputRegion, engineRegionInfoSize))
+        || !validStructure(output_region, engineRegionInfoSize))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid engine volume request");
     return protect(
-        [&]() { return regionResult(engine->value->addVolume(volume->value), outputRegion); });
+        [&]() { return regionResult(engine->value->addVolume(volume->value), output_region); });
 }
 
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_engine_build_volume(BtsNavigationEngine* engine,
                                    const BtsTriangle* triangles,
-                                   uint64_t triangleCount,
+                                   uint64_t triangle_count,
                                    const BtsNavigationVolumeCreateInfo* settings,
-                                   BtsNavigationEngineRegionInfo* outputRegion) {
+                                   BtsNavigationEngineRegionInfo* output_region) {
     using namespace beyond_the_stars;
     using namespace beyond_the_stars::ffi_detail;
     if (!engine || !engine->value || !validStructure(settings, volumeCreateInfoSize)
-        || !validStructure(outputRegion, engineRegionInfoSize))
+        || !validStructure(output_region, engineRegionInfoSize))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid engine volume build request");
     return protect([&]() -> BtsNavigationStatus {
-        auto convertedTriangles = convertTriangles(triangles, triangleCount);
+        auto convertedTriangles = convertTriangles(triangles, triangle_count);
         const Aabb bounds{convert(settings->bounds.min), convert(settings->bounds.max)};
         VolumeBuildSettings buildSettings;
         buildSettings.voxelSize = settings->voxel_size;
@@ -248,45 +200,46 @@ bts_navigation_engine_build_volume(BtsNavigationEngine* engine,
             return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid volume geometry or settings");
         TriangleSoup geometry(std::move(*convertedTriangles));
         return regionResult(engine->value->buildVolume(geometry, bounds, buildSettings),
-                            outputRegion);
+                            output_region);
     });
 }
 
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_engine_build_surface(BtsNavigationEngine* engine,
                                     const BtsTriangle* triangles,
-                                    uint64_t triangleCount,
+                                    uint64_t triangle_count,
                                     const BtsSurfaceNavigationSettings* settings,
-                                    BtsNavigationEngineRegionInfo* outputRegion) {
+                                    BtsNavigationEngineRegionInfo* output_region) {
     using namespace beyond_the_stars;
     using namespace beyond_the_stars::ffi_detail;
-    if (!engine || !engine->value || !validStructure(outputRegion, engineRegionInfoSize))
+    if (!engine || !engine->value || !validStructure(output_region, engineRegionInfoSize))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid engine surface request");
     return protect([&]() -> BtsNavigationStatus {
-        auto convertedTriangles = convertTriangles(triangles, triangleCount);
+        auto convertedTriangles = convertTriangles(triangles, triangle_count);
         const auto convertedSettings = convertSurfaceSettings(settings);
         if (!convertedTriangles || !convertedSettings)
             return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid surface geometry or settings");
         TriangleSoup geometry(std::move(*convertedTriangles));
         return regionResult(engine->value->buildSurface(geometry, *convertedSettings),
-                            outputRegion);
+                            output_region);
     });
 }
 
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_engine_build_ground(BtsNavigationEngine* engine,
                                    const BtsTriangle* triangles,
-                                   uint64_t triangleCount,
+                                   uint64_t triangle_count,
                                    const BtsAabb* bounds,
                                    const BtsGroundNavigationSettings* settings,
-                                   BtsNavigationEngineRegionInfo* outputRegion) {
+                                   BtsNavigationEngineRegionInfo* output_region) {
     using namespace beyond_the_stars;
     using namespace beyond_the_stars::ffi_detail;
 #if defined(BEYONDTHESTARS_HAS_GROUND)
-    if (!engine || !engine->value || !bounds || !validStructure(outputRegion, engineRegionInfoSize))
+    if (!engine || !engine->value || !bounds
+        || !validStructure(output_region, engineRegionInfoSize))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid engine ground request");
     return protect([&]() -> BtsNavigationStatus {
-        auto convertedTriangles = convertTriangles(triangles, triangleCount);
+        auto convertedTriangles = convertTriangles(triangles, triangle_count);
         const auto convertedSettings = convertGroundSettings(settings);
         const Aabb convertedBounds{convert(bounds->min), convert(bounds->max)};
         if (!convertedTriangles || !convertedSettings || !convertedBounds.valid())
@@ -294,15 +247,15 @@ bts_navigation_engine_build_ground(BtsNavigationEngine* engine,
         TriangleSoup geometry(std::move(*convertedTriangles));
         return regionResult(
             engine->value->buildGround(geometry, convertedBounds, *convertedSettings),
-            outputRegion);
+            output_region);
     });
 #else
     (void)engine;
     (void)triangles;
-    (void)triangleCount;
+    (void)triangle_count;
     (void)bounds;
     (void)settings;
-    (void)outputRegion;
+    (void)output_region;
     return fail(BTS_NAVIGATION_NOT_SUPPORTED, "ground navigation is not enabled in this build");
 #endif
 }
@@ -310,30 +263,30 @@ bts_navigation_engine_build_ground(BtsNavigationEngine* engine,
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_engine_build_ground_stream(BtsNavigationEngine* engine,
                                           const BtsTriangle* triangles,
-                                          uint64_t triangleCount,
+                                          uint64_t triangle_count,
                                           const BtsAabb* bounds,
-                                          const BtsGroundNavigationSettings* groundSettings,
-                                          const BtsGroundStreamingSettings* streamingSettings,
-                                          BtsNavigationEngineRegionInfo* outputRegion,
-                                          BtsGroundStreamingUpdate* outputUpdate) {
+                                          const BtsGroundNavigationSettings* ground_settings,
+                                          const BtsGroundStreamingSettings* streaming_settings,
+                                          BtsNavigationEngineRegionInfo* output_region,
+                                          BtsGroundStreamingUpdate* output_update) {
     using namespace beyond_the_stars;
     using namespace beyond_the_stars::ffi_detail;
 #if defined(BEYONDTHESTARS_HAS_GROUND)
-    if (!engine || !engine->value || !bounds || !validStructure(outputRegion, engineRegionInfoSize)
-        || !validStructure(outputUpdate, groundStreamingUpdateSize))
+    if (!engine || !engine->value || !bounds || !validStructure(output_region, engineRegionInfoSize)
+        || !validStructure(output_update, groundStreamingUpdateSize))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid Ground stream build request");
     return protect([&]() -> BtsNavigationStatus {
-        const auto convertedGround = convertGroundSettings(groundSettings);
-        const auto convertedStreaming = convertStreamingSettings(streamingSettings);
-        const auto convertedPolicy = convertRegionPolicy(streamingSettings);
+        const auto convertedGround = convertGroundSettings(ground_settings);
+        const auto convertedStreaming = convertStreamingSettings(streaming_settings);
+        const auto convertedPolicy = convertRegionPolicy(streaming_settings);
         const Aabb convertedBounds{convert(bounds->min), convert(bounds->max)};
         if (!convertedGround || !convertedStreaming || !convertedPolicy || !convertedBounds.valid())
             return fail(BTS_NAVIGATION_INVALID_ARGUMENT,
                         "invalid Ground stream geometry or settings");
         if (const auto rejected = validateStreamTriangleCount(
-                triangles, triangleCount, *convertedStreaming, *outputUpdate))
+                triangles, triangle_count, *convertedStreaming, *output_update))
             return *rejected;
-        auto convertedTriangles = convertTriangles(triangles, triangleCount);
+        auto convertedTriangles = convertTriangles(triangles, triangle_count);
         if (!convertedTriangles)
             return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid Ground stream triangles");
         TriangleSoup geometry(std::move(*convertedTriangles));
@@ -344,51 +297,51 @@ bts_navigation_engine_build_ground_stream(BtsNavigationEngine* engine,
                                                                                *convertedStreaming,
                                                                                *convertedPolicy,
                                                                                &update);
-        writeStreamingUpdate(update, *outputUpdate);
+        writeStreamingUpdate(update, *output_update);
         if (!result)
             return fail(streamingStatus(update.status),
                         update.message.empty() ? result.message : update.message);
-        return regionResult(result, outputRegion);
+        return regionResult(result, output_region);
     });
 #else
     (void)engine;
     (void)triangles;
-    (void)triangleCount;
+    (void)triangle_count;
     (void)bounds;
-    (void)groundSettings;
-    (void)streamingSettings;
-    (void)outputRegion;
-    (void)outputUpdate;
+    (void)ground_settings;
+    (void)streaming_settings;
+    (void)output_region;
+    (void)output_update;
     return fail(BTS_NAVIGATION_NOT_SUPPORTED, "Ground streaming is not enabled in this build");
 #endif
 }
 
-BtsNavigationStatus BTS_NATIVE_CALL
-bts_navigation_engine_synchronize_ground_stream(BtsNavigationEngine* engine,
-                                                const BtsNavigationEngineHandle* region,
-                                                const BtsTriangle* triangles,
-                                                uint64_t triangleCount,
-                                                const BtsAabb* bounds,
-                                                const BtsGroundNavigationSettings* groundSettings,
-                                                const BtsGroundStreamingSettings* streamingSettings,
-                                                BtsGroundStreamingUpdate* outputUpdate) {
+BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_synchronize_ground_stream(
+    BtsNavigationEngine* engine,
+    const BtsNavigationEngineHandle* region,
+    const BtsTriangle* triangles,
+    uint64_t triangle_count,
+    const BtsAabb* bounds,
+    const BtsGroundNavigationSettings* ground_settings,
+    const BtsGroundStreamingSettings* streaming_settings,
+    BtsGroundStreamingUpdate* output_update) {
     using namespace beyond_the_stars;
     using namespace beyond_the_stars::ffi_detail;
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     if (!engine || !engine->value || !region || !regionHandle(*region).valid() || !bounds
-        || !validStructure(outputUpdate, groundStreamingUpdateSize))
+        || !validStructure(output_update, groundStreamingUpdateSize))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid Ground stream synchronization");
     return protect([&]() -> BtsNavigationStatus {
-        const auto convertedGround = convertGroundSettings(groundSettings);
-        const auto convertedStreaming = convertStreamingSettings(streamingSettings);
+        const auto convertedGround = convertGroundSettings(ground_settings);
+        const auto convertedStreaming = convertStreamingSettings(streaming_settings);
         const Aabb convertedBounds{convert(bounds->min), convert(bounds->max)};
         if (!convertedGround || !convertedStreaming || !convertedBounds.valid())
             return fail(BTS_NAVIGATION_INVALID_ARGUMENT,
                         "invalid Ground stream geometry or settings");
         if (const auto rejected = validateStreamTriangleCount(
-                triangles, triangleCount, *convertedStreaming, *outputUpdate))
+                triangles, triangle_count, *convertedStreaming, *output_update))
             return *rejected;
-        auto convertedTriangles = convertTriangles(triangles, triangleCount);
+        auto convertedTriangles = convertTriangles(triangles, triangle_count);
         if (!convertedTriangles)
             return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid Ground stream triangles");
         TriangleSoup geometry(std::move(*convertedTriangles));
@@ -398,7 +351,7 @@ bts_navigation_engine_synchronize_ground_stream(BtsNavigationEngine* engine,
                                                    convertedBounds,
                                                    *convertedGround,
                                                    *convertedStreaming);
-        writeStreamingUpdate(update, *outputUpdate);
+        writeStreamingUpdate(update, *output_update);
         const BtsNavigationStatus status = streamingStatus(update.status);
         return status == BTS_NAVIGATION_SUCCESS
                    ? status
@@ -410,11 +363,11 @@ bts_navigation_engine_synchronize_ground_stream(BtsNavigationEngine* engine,
     (void)engine;
     (void)region;
     (void)triangles;
-    (void)triangleCount;
+    (void)triangle_count;
     (void)bounds;
-    (void)groundSettings;
-    (void)streamingSettings;
-    (void)outputUpdate;
+    (void)ground_settings;
+    (void)streaming_settings;
+    (void)output_update;
     return fail(BTS_NAVIGATION_NOT_SUPPORTED, "Ground streaming is not enabled in this build");
 #endif
 }
@@ -422,27 +375,27 @@ bts_navigation_engine_synchronize_ground_stream(BtsNavigationEngine* engine,
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_engine_get_ground_stream_state(const BtsNavigationEngine* engine,
                                               const BtsNavigationEngineHandle* region,
-                                              BtsGroundStreamingState* outputState) {
+                                              BtsGroundStreamingState* output_state) {
     using namespace beyond_the_stars::ffi_detail;
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     if (!engine || !engine->value || !region || !regionHandle(*region).valid()
-        || !validStructure(outputState, groundStreamingStateSize))
+        || !validStructure(output_state, groundStreamingStateSize))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid Ground stream state request");
     return protect([&]() -> BtsNavigationStatus {
         const auto state = engine->value->groundStreamState(regionHandle(*region));
         if (!state)
             return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "region is stale or not a Ground stream");
-        outputState->revision = state->revision;
-        outputState->active_tile_count = state->activeTileCount;
-        outputState->coarse_tile_count = state->coarseTileCount;
-        outputState->pending_refinement_count = state->pendingRefinementCount;
-        outputState->refinement_status = streamingStatus(state->refinementStatus);
+        output_state->revision = state->revision;
+        output_state->active_tile_count = state->activeTileCount;
+        output_state->coarse_tile_count = state->coarseTileCount;
+        output_state->pending_refinement_count = state->pendingRefinementCount;
+        output_state->refinement_status = streamingStatus(state->refinementStatus);
         return BTS_NAVIGATION_SUCCESS;
     });
 #else
     (void)engine;
     (void)region;
-    (void)outputState;
+    (void)output_state;
     return fail(BTS_NAVIGATION_NOT_SUPPORTED, "Ground streaming is not enabled in this build");
 #endif
 }
@@ -455,27 +408,6 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_remove_region(
     return engine->value->removeRegion(regionHandle(*region))
                ? BTS_NAVIGATION_SUCCESS
                : fail(BTS_NAVIGATION_INVALID_ARGUMENT, "unknown or stale engine region");
-}
-
-BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_connect_regions(
-    BtsNavigationEngine* engine, const BtsNavigationConnection* connection, uint64_t* outputLink) {
-    using namespace beyond_the_stars::ffi_detail;
-    if (!outputLink)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "output engine link is null");
-    *outputLink = 0;
-    if (!engine || !engine->value)
-        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid navigation engine");
-    return protect([&]() -> BtsNavigationStatus {
-        const auto converted = convertConnection(connection);
-        if (!converted)
-            return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid navigation connection");
-        const auto link = engine->value->connectRegions(*converted);
-        if (!link)
-            return fail(BTS_NAVIGATION_INVALID_ARGUMENT,
-                        "connection endpoints or engine regions were rejected");
-        *outputLink = *link;
-        return BTS_NAVIGATION_SUCCESS;
-    });
 }
 
 } // extern "C"

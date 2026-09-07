@@ -22,10 +22,10 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 
-/** Strongly typed downcalls for ABI 1.26. */
+/** Strongly typed downcalls for ABI 1.27. */
 public final class NativeFunctions {
     private static final int REQUIRED_ABI_MAJOR = 1;
-    private static final int REQUIRED_ABI_MINOR = 26;
+    private static final int REQUIRED_ABI_MINOR = 27;
 
     private final Path library;
     private final MethodHandle apiVersion;
@@ -97,6 +97,7 @@ public final class NativeFunctions {
     private final MethodHandle engineNavigateQuery;
     private final MethodHandle engineBuildVolume;
     private final MethodHandle engineConnectRegions;
+    private final MethodHandle engineConnectGuidedRegions;
     private final MethodHandle engineBuildGroundStream;
     private final MethodHandle engineSynchronizeGroundStream;
     private final MethodHandle engineGetGroundStreamState;
@@ -327,6 +328,11 @@ public final class NativeFunctions {
         movementGetProgress = bind(linker, dispatch, NativeAbi.Api.MOVEMENT_GET_PROGRESS, ofInt(ADDRESS, ADDRESS));
         engineGetGroundStreamState =
                 bind(linker, dispatch, NativeAbi.Api.ENGINE_GET_GROUND_STREAM_STATE, ofInt(ADDRESS, ADDRESS, ADDRESS));
+        engineConnectGuidedRegions = bind(
+                linker,
+                dispatch,
+                NativeAbi.Api.ENGINE_CONNECT_GUIDED_REGIONS,
+                ofInt(ADDRESS, ADDRESS, ADDRESS, JAVA_FLOAT, ADDRESS));
         engineNavigateAsync = bind(
                 linker,
                 dispatch,
@@ -709,6 +715,15 @@ public final class NativeFunctions {
 
     public void engineConnectRegions(MemorySegment engine, MemorySegment connection, MemorySegment outputLink) {
         check(intCall(engineConnectRegions, engine, connection, outputLink));
+    }
+
+    public void engineConnectGuidedRegions(
+            MemorySegment engine,
+            MemorySegment connection,
+            MemorySegment collision,
+            float radius,
+            MemorySegment outputLink) {
+        check(intCall(engineConnectGuidedRegions, engine, connection, collision, radius, outputLink));
     }
 
     public void engineAgentCreate(
