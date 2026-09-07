@@ -162,6 +162,12 @@ aucun Path retourné ne lui emprunte de stockage. Restent explicitement hors cou
 World `closestFree`/`freeNeighbours`, caches de clearance, le post-processing et les payloads retournés.
 Ce lot ne ferme donc pas l'admission de toute la chaîne SVO ni le plafond mémoire transversal.
 
+Le lot `world-query-stack` retire ensuite le tableau dynamique de `freeNeighbours` : l'appelant
+fournit 26 emplacements réutilisables (borne géométrique du voisinage 3x3x3 sans son centre).
+Le chemin fréquent `closestFree` déjà libre n'alloue plus sa file/son ensemble de recherche.
+Ces résultats temporaires n'ont donc plus de charge heap à admettre. La projection d'un point
+bloqué, les caches de clearance à rayon positif et les autres charges World restent à traiter.
+
 Le lot `transition-revision` ajoute une provenance par enregistrement de link, distincte des
 providers. Les départs restants du MotionPlan sont contrôlés avant déplacement ; la préparation
 vérifie aussi les versions avant publication. Le contrôle utilise l'ordre d'exécution, pas la

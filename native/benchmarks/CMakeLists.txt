@@ -49,6 +49,8 @@ endif()
 bts_add_native_benchmark(multi-domain multi_domain_benchmark.cpp)
 bts_add_native_benchmark(trajectory trajectory_benchmark.cpp)
 bts_add_native_benchmark(path-following path_following_benchmark.cpp)
+target_sources(beyond-the-stars.path-following-benchmark PRIVATE allocation_probe.cpp)
+target_sources(beyond-the-stars.volume-query-benchmark PRIVATE allocation_probe.cpp)
 bts_add_native_benchmark(advanced-runtime advanced_runtime_benchmark.cpp)
 
 get_property(benchmark_targets GLOBAL PROPERTY BTS_NATIVE_BENCHMARK_TARGETS)

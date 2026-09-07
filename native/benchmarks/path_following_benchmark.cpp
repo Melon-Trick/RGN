@@ -6,37 +6,13 @@
 #include <cstdlib>
 #include <iostream>
 #include <memory>
-#include <new>
 #include <ratio>
 
-namespace {
-// Single-threaded allocation probe, isolated from the library. Geometry/source allocation is
-// outside the measured scopes; no production allocator or fault-injection hook is introduced.
-bool measuring;
-std::size_t allocations;
-std::size_t allocatedBytes;
-} // namespace
-
-// NOLINTBEGIN(cppcoreguidelines-no-malloc): replacement new must not recursively invoke itself.
-void* operator new(std::size_t bytes) {
-    if (measuring) {
-        ++allocations;
-        allocatedBytes += bytes;
-    }
-    if (void* memory = std::malloc(bytes == 0 ? 1 : bytes))
-        return memory;
-    throw std::bad_alloc{};
-}
-void operator delete(void* memory) noexcept {
-    std::free(memory);
-}
-void operator delete(void* memory, std::size_t) noexcept {
-    std::free(memory);
-}
-// NOLINTEND(cppcoreguidelines-no-malloc)
+#include "allocation_probe.h"
 
 int main() {
     using namespace beyond_the_stars;
+    using namespace allocation_probe;
     constexpr std::size_t pointCount = 10'000;
     constexpr std::size_t preparations = 1'000;
     auto source = std::make_shared<Path>();

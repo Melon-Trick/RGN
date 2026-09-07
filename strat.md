@@ -2432,6 +2432,51 @@ de cette admission. Ni plafond RSS ni gain de vitesse ne sont revendiqués pour 
 Le budget transversal reste ouvert dans `debt.md` ; supprimer ces calculs pour passer le test
 ne serait pas une fermeture fonctionnelle.
 
+### Voisinages bornés et projection déjà libre — `world-query-stack`
+
+La collecte des voisins réutilise un buffer de 26 coordonnées fourni par l'appelant :
+`(2r+1)^3-1 = 26` pour le voisinage immédiat `r=1`. L'ordre z/y/x, les connectivités 6/18/26,
+leur normalisation historique et le test de traversabilité/rayon sont inchangés. Planning réutilise
+ce buffer dans A*, Theta*, Lazy Theta* (y compris réparation du parent) et A* cinématique.
+Il n'existe plus de variante native allouant un vecteur pour cette collecte. L'API C++ demande
+désormais le stockage et retourne sa vue ; ses consommateurs doivent être recompilés/adaptés.
+Cette primitive n'est pas exposée directement en C/Java, dont les layouts ne changent pas.
+
+`closestFree` valide d'abord l'entrée et le budget de visites, puis retourne directement son
+origine si elle est traversable. Une origine bloquée conserve la recherche BFS bornée et ses
+règles de projection ; rien n'est supprimé de cette exploration. Les tests comparent 504 cas
+de voisinage à une référence séparée, avant/après obstacle, avec sentinelles autour du buffer.
+
+La mesure de référence du même benchmark, avant modification, donne pour 10 000 appels :
+10 000 allocations/3 120 000 octets demandés pour les voisins, 40 000 allocations/6 960 000 octets
+pour les projections déjà libres. Le compteur est partagé avec le benchmark de suivi, hors
+production, et mesure les appels `operator new` scalaires, pas le RSS. Les nouvelles assertions
+du benchmark exigent zéro allocation pour ces deux cas et préservent les checksums.
+Logs, binaires avant/après et captures perf/flamegraphs : `build/world-query-*`.
+
+Résultat : 50 000 allocations deviennent zéro sur les 20 000 appels locaux à rayon nul,
+soit 10 080 000 octets de demandes cumulées évités, pas une baisse équivalente du pic RSS.
+Quinze paires GCC 13 Release alternées sur CPU 0, après la fin des builds, donnent des médianes
+de 0,59 → 0,40 µs pour les voisins et 0,10 → 0,05 µs pour l'origine libre ; médianes des réductions
+appariées d'environ 33 % et 50 %. Ces micro-mesures incluent le compteur d'allocations actif :
+son coût disparaît aussi avec les allocations supprimées. Elles ne prouvent donc pas ces mêmes
+pourcentages de gain en production ni sur un pathfinding complet. Le cas bloqué reste comparable
+(11,33 → 11,24 µs). Les flamegraphs cycles:u/DWARF capturent 833 et 1 381 échantillons ; ils
+n'isolent pas les allocations très brèves des voisins. Leur disparition est prouvée par le compteur,
+pas par une absence supposée dans les stacks échantillonnées. Les binaires conservés portent les
+SHA-256 préfixés `fa5d9ec8dec2` (avant) et `8fe62cb051be` (après).
+
+Validation : 65/65 tests natifs complets, 55/55 minimaux, 504 cas de voisinage, cent répétitions
+des deux tests World/pathfinding, deux consommateurs du SDK installé, compilation MSVC et suites
+Java 25 Linux/Windows. Les six scénarios Minecraft simulés passent sans échec ni skip, sans preuve
+de jeu réel. Clang strict passe sur neuf unités, ainsi que les contrôles docs/configuration/format
+et les contrats des benchmarks World/suivi. Valgrind World : 1 247 allocations/libérations,
+zéro erreur et zéro octet retenu. Le compteur partagé est uniquement lié aux deux benchmarks.
+
+Limites : un cache de clearance à rayon positif peut toujours allouer, et la projection bloquée
+utilise encore des conteneurs dynamiques non admis. Cette optimisation ne ferme pas le budget
+World complet et ne garantit pas un temps global de génération/pathfinding inférieur à 20 ms.
+
 ## Corpus de référence
 
 Ce corpus privilégie les documentations des produits et les publications originales. Une technique

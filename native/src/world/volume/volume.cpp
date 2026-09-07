@@ -181,7 +181,10 @@ void Volume::clearClearanceFieldCache() const {
     state_->clearanceField.clear();
 }
 
-std::vector<Int3> Volume::freeNeighbours(Int3 coordinate, int connectivity, float radius) const {
+std::span<const Int3> Volume::freeNeighbours(Int3 coordinate,
+                                             std::span<Int3, 26> storage,
+                                             int connectivity,
+                                             float radius) const {
     std::shared_lock lock(mutex_);
     const detail::VolumeTraversalQuery query{volumeBounds_,
                                              navigationBounds_,
@@ -189,7 +192,7 @@ std::vector<Int3> Volume::freeNeighbours(Int3 coordinate, int connectivity, floa
                                              voxelSize_,
                                              state_->occupancyView(),
                                              state_->clearanceField};
-    return query.freeNeighbours(coordinate, connectivity, radius);
+    return query.freeNeighbours(coordinate, storage, connectivity, radius);
 }
 
 std::optional<Int3>

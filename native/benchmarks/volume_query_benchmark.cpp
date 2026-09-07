@@ -12,6 +12,8 @@
 #include <span>
 #include <unordered_set>
 
+#include "allocation_probe.h"
+
 namespace {
 
 using Clock = std::chrono::steady_clock;
@@ -100,15 +102,49 @@ int main() {
     const double reachabilityMilliseconds =
         std::chrono::duration<double, std::milli>(Clock::now() - reachabilityStart).count();
 
-    const bool valid = baselineResult && componentResult && *baselineResult == *componentResult
-                       && pruned && pruned.reachableVoxelCount == std::size_t{16} * 32U * 32U
-                       && pruned.prunedVoxelCount == std::size_t{15} * 32U * 32U && checksum != 0;
+    bool valid = baselineResult && componentResult && *baselineResult == *componentResult && pruned
+                 && pruned.reachableVoxelCount == std::size_t{16} * 32U * 32U
+                 && pruned.prunedVoxelCount == std::size_t{15} * 32U * 32U && checksum != 0;
+
+    constexpr std::size_t localIterations = 10'000;
+    std::array<Int3, 26> neighbourStorage;
+    std::size_t neighbourChecksum{};
+    allocation_probe::measuring = true;
+    const auto neighbourMicroseconds = meanMicroseconds(localIterations, [&] {
+        const auto neighbours = local.volume->freeNeighbours({3, 3, 3}, neighbourStorage);
+        neighbourChecksum += neighbours.size();
+    });
+    allocation_probe::measuring = false;
+    const auto neighbourAllocations = allocation_probe::allocations;
+    const auto neighbourBytes = allocation_probe::allocatedBytes;
+    allocation_probe::allocations = 0;
+    allocation_probe::allocatedBytes = 0;
+    std::size_t freePointChecksum{};
+    allocation_probe::measuring = true;
+    const auto freePointMicroseconds = meanMicroseconds(localIterations, [&] {
+        const auto projected = local.volume->closestFree({3.5F, 3.5F, 3.5F});
+        if (projected && *projected == Int3{3, 3, 3})
+            ++freePointChecksum;
+    });
+    allocation_probe::measuring = false;
+    valid &= neighbourChecksum == localIterations * 26 && freePointChecksum == localIterations;
+    valid &= neighbourAllocations == 0 && neighbourBytes == 0 && allocation_probe::allocations == 0
+             && allocation_probe::allocatedBytes == 0;
     std::cout << std::fixed << std::setprecision(2)
               << "closest_free_per_voxel_lock_us=" << baselineMicroseconds << '\n'
               << "closest_free_component_us=" << componentMicroseconds << '\n'
               << "closest_free_speedup=" << baselineMicroseconds / componentMicroseconds << "x\n"
               << "reachability_ms=" << reachabilityMilliseconds << '\n'
               << "reachable_voxels=" << pruned.reachableVoxelCount << '\n'
-              << "pruned_voxels=" << pruned.prunedVoxelCount << '\n';
+              << "pruned_voxels=" << pruned.prunedVoxelCount << '\n'
+              << "local_iterations=" << localIterations << '\n'
+              << "neighbour_checksum=" << neighbourChecksum << '\n'
+              << "neighbour_allocations=" << neighbourAllocations << '\n'
+              << "neighbour_bytes=" << neighbourBytes << '\n'
+              << "neighbour_mean_us=" << neighbourMicroseconds << '\n'
+              << "free_point_checksum=" << freePointChecksum << '\n'
+              << "free_point_allocations=" << allocation_probe::allocations << '\n'
+              << "free_point_bytes=" << allocation_probe::allocatedBytes << '\n'
+              << "free_point_mean_us=" << freePointMicroseconds << '\n';
     return valid ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -11,8 +11,8 @@
 #include <limits>
 #include <optional>
 #include <queue>
+#include <span>
 #include <unordered_set>
-#include <vector>
 
 namespace beyond_the_stars::detail {
 
@@ -49,13 +49,14 @@ bool VolumeTraversalQuery::traversable(Int3 coordinate, float radius) const {
     return clearanceField_->clearance(coordinate, radius + margin, occupancy_) > radius;
 }
 
-std::vector<Int3>
-VolumeTraversalQuery::freeNeighbours(Int3 coordinate, int connectivity, float radius) const {
+std::span<const Int3> VolumeTraversalQuery::freeNeighbours(Int3 coordinate,
+                                                           std::span<Int3, 26> storage,
+                                                           int connectivity,
+                                                           float radius) const {
     if (!contains(coordinate) || !std::isfinite(radius))
         return {};
     connectivity = connectivity == 6 || connectivity == 18 ? connectivity : 26;
-    std::vector<Int3> result;
-    result.reserve(static_cast<std::size_t>(connectivity));
+    std::size_t count{};
     for (std::int32_t z = -1; z <= 1; ++z)
         for (std::int32_t y = -1; y <= 1; ++y)
             for (std::int32_t x = -1; x <= 1; ++x) {
@@ -66,9 +67,9 @@ VolumeTraversalQuery::freeNeighbours(Int3 coordinate, int connectivity, float ra
                     continue;
                 const Int3 neighbour = coordinate + Int3{x, y, z};
                 if (traversable(neighbour, radius))
-                    result.push_back(neighbour);
+                    storage[count++] = neighbour;
             }
-    return result;
+    return storage.first(count);
 }
 
 std::optional<Int3>
@@ -78,6 +79,11 @@ VolumeTraversalQuery::closestFree(Vec3 point, float radius, std::size_t maximumV
     const auto origin = worldToVoxel(navigationBounds_.closestPoint(point));
     if (!origin)
         return std::nullopt;
+
+    // The overwhelmingly common query starts on free support. Preserve the bounded BFS for
+    // blocked origins, but do not construct its queue/set when no exploration is necessary.
+    if (traversable(*origin, radius))
+        return origin;
 
     std::queue<Int3> pending;
     std::unordered_set<Int3, Int3Hash> visited;

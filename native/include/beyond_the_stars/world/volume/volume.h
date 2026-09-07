@@ -231,9 +231,14 @@ public:
     [[nodiscard]] ClearanceFieldStats clearanceFieldStats() const;
     /// Invalidates lazily cached clearance tiles without changing occupancy/revision.
     void clearClearanceFieldCache() const;
-    /// Returns traversable neighbours under 6, 18 or 26 connectivity and hard radius.
-    [[nodiscard]] std::vector<Int3>
-    freeNeighbours(Int3 coordinate, int connectivity = 26, float radius = 0.0F) const;
+    /// Writes traversable neighbours in z/y/x order under 6, 18 or 26 connectivity and hard radius.
+    /// A 3x3x3 voxel neighbourhood contains at most 26 neighbours, excluding its center.
+    /// Returns a view into caller-owned storage, valid until that storage is changed/destroyed.
+    /// Result collection allocates nothing; positive-radius clearance cache misses may allocate.
+    [[nodiscard]] std::span<const Int3> freeNeighbours(Int3 coordinate,
+                                                       std::span<Int3, 26> storage,
+                                                       int connectivity = 26,
+                                                       float radius = 0.0F) const;
     /// Finds the closest traversable voxel using a bounded local search.
     /// @return nullopt when projection fails or maximumVisited is exhausted.
     [[nodiscard]] std::optional<Int3>

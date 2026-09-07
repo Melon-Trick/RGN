@@ -8,6 +8,7 @@
 #include <beyond_the_stars/planning/search/search_context.h>
 #include <beyond_the_stars/world/volume/volume.h>
 
+#include <array>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -25,6 +26,7 @@ PathResult runGridSearch(const PreparedPathQuery& query,
     SearchContext context = makeSearchContext(query);
     PendingSearchNode pending;
     SearchNodeRecord* current{};
+    std::array<Int3, 26> neighbourStorage;
     while (context.expandedNodes < query.options.search.maximumExpandedNodes
            && takeNextNode(context, pending, current)) {
         if (const auto stop = queryInterruption(query.options))
@@ -37,6 +39,7 @@ PathResult runGridSearch(const PreparedPathQuery& query,
 
         for (const Int3 neighbour :
              query.volume.freeNeighbours(pending.coordinate,
+                                         neighbourStorage,
                                          query.options.search.connectivity,
                                          query.options.traversal.agentRadius)) {
             if (!withinHierarchyCorridor(query, neighbour))

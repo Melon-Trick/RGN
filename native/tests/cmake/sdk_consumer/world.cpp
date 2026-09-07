@@ -1,7 +1,10 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/world/query/navigation_spatial_query.h>
 #include <beyond_the_stars/world/raycasting/navigation_raycaster.h>
+#include <beyond_the_stars/world/volume/volume.h>
 #include <beyond_the_stars/world/volume/volume_builder.h>
+
+#include <array>
 
 // Exercise installed narrow World headers without the product or Engine umbrella.
 int main() {
@@ -11,8 +14,11 @@ int main() {
         return 1;
     const Vec3 start{1, 1, 1};
     const Vec3 end{3, 3, 3};
+    std::array<Int3, 26> storage;
+    const auto neighbours = result.volume->freeNeighbours({1, 1, 1}, storage);
     return NavigationSpatialQuery::navigable(*result.volume, start)
                    && NavigationRaycaster::lineOfSight(*result.volume, start, end)
+                   && neighbours.size() == 26 && neighbours.data() == storage.data()
                ? 0
                : 1;
 }

@@ -9,12 +9,14 @@
 #include <beyond_the_stars/planning/search/search_strategy.h>
 #include <beyond_the_stars/world/volume/volume.h>
 
+#include <array>
 #include <cmath>
 #include <limits>
 
 namespace beyond_the_stars::pathfinding_detail {
 
 PathResult runLazyThetaStar(const PreparedPathQuery& query) {
+    std::array<Int3, 26> neighbourStorage;
     return runGridSearch(
         query,
         "Lazy Theta*",
@@ -31,6 +33,7 @@ PathResult runLazyThetaStar(const PreparedPathQuery& query) {
                     Int3 replacement{};
                     for (const Int3 neighbour :
                          query.volume.freeNeighbours(pending.coordinate,
+                                                     neighbourStorage,
                                                      query.options.search.connectivity,
                                                      query.options.traversal.agentRadius)) {
                         if (!withinHierarchyCorridor(query, neighbour))

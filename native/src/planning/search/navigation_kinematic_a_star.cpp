@@ -7,6 +7,7 @@
 #include <beyond_the_stars/planning/search/search_strategy.h>
 #include <beyond_the_stars/world/volume/volume.h>
 
+#include <array>
 #include <utility>
 
 namespace beyond_the_stars::pathfinding_detail {
@@ -15,6 +16,7 @@ PathResult runKinematicAStar(const PreparedPathQuery& query) {
     KinematicSearchContext context = makeKinematicSearchContext(query);
     PendingKinematicState pending;
     KinematicSearchNodeRecord* current{};
+    std::array<Int3, 26> neighbourStorage;
     while (context.expandedNodes < query.options.search.maximumExpandedNodes
            && takeNextKinematicState(context, pending, current)) {
         if (const auto stop = queryInterruption(query.options))
@@ -26,6 +28,7 @@ PathResult runKinematicAStar(const PreparedPathQuery& query) {
 
         for (const Int3 neighbour :
              query.volume.freeNeighbours(pending.state.coordinate,
+                                         neighbourStorage,
                                          query.options.search.connectivity,
                                          query.options.traversal.agentRadius)) {
             const auto transition = evaluateKinematicTransition(query, pending.state, neighbour);
