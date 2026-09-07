@@ -185,6 +185,20 @@ bool NavigationEngine::removeRegion(NavigationRegionHandle region) {
 
 std::optional<NavTransitionId>
 NavigationEngine::connectRegions(const NavigationConnection& connection) {
+    return connectRegionsImpl(connection, nullptr, 0.0F);
+}
+
+std::optional<NavTransitionId>
+NavigationEngine::connectGuidedRegions(const NavigationConnection& connection,
+                                       const TrajectoryConstraint& collision,
+                                       float agentRadius) {
+    return connectRegionsImpl(connection, &collision, agentRadius);
+}
+
+std::optional<NavTransitionId>
+NavigationEngine::connectRegionsImpl(const NavigationConnection& connection,
+                                     const TrajectoryConstraint* collision,
+                                     float agentRadius) {
     if (!implementation_ || !connection.valid())
         return std::nullopt;
     const auto from = implementation_->regions.resolve(connection.from);
@@ -202,7 +216,9 @@ NavigationEngine::connectRegions(const NavigationConnection& connection) {
     transition.enabled = connection.enabled;
     transition.userData = connection.userData;
     transition.constraint = connection.constraint;
-    return implementation_->service.addTransition(std::move(transition));
+    return collision ? implementation_->service.addGuidedTransition(
+                           std::move(transition), *collision, agentRadius)
+                     : implementation_->service.addTransition(std::move(transition));
 }
 
 bool NavigationEngine::registerTraversalAction(

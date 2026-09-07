@@ -324,6 +324,25 @@ int main() {
                       && jumpPlanner.transitions().back().constraint.guidePoints.size() == 3,
                   "guided links must retain their rail geometry and speed constraint");
     if (jumpFrom && jumpTo) {
+        if (guided) {
+            auto authored = jumpPlanner.transitions().back();
+            authored.id = 0;
+            authored.enabled = false;
+            authored.userData = 987654;
+            authored.traversalCost = 12.0F;
+            authored.constraint.minimumSpeed = 1.0F;
+            const auto published = NavigationKinematicLinkGenerator::addGuided(
+                jumpPlanner, authored, jumpCollision, 0);
+            const auto stored = jumpPlanner.transitions().back();
+            ok &= require(
+                published && !stored.enabled && stored.userData == authored.userData
+                    && stored.traversalCost == authored.traversalCost
+                    && stored.constraint.minimumSpeed == 1.0F
+                    && stored.constraint.guidePoints == authored.constraint.guidePoints
+                    && stored.constraint.entryDirection == authored.constraint.entryDirection
+                    && stored.constraint.exitDirection == authored.constraint.exitDirection,
+                "validated descriptor publication must preserve all authored metadata");
+        }
         const std::vector<Vec3> rail{{3.9F, 2, 2}, {4.25F, 2.5F, 2.5F}, {4.6F, 2, 2}};
         const auto before = jumpPlanner.transitions().size();
         GuidedPublicationConstraint changedCollision(jumpCollision);

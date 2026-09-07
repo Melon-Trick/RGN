@@ -232,6 +232,18 @@ int main() {
                       1, 2, railCollision, {{1, 2, 2}, {5, 2, 2}}, 5),
                   "changed collision revisions must discard the complete guided rail");
     railCollision.mutate = false;
+    if (guided) {
+        auto authored = *guided;
+        authored.entry.x += 0.25F;
+        railCollision.sweeps = 0;
+        ok &= require(!NavigationKinematicLinkBuilder::validateGuided(authored, railCollision, 0)
+                          && railCollision.sweeps == 0,
+                      "entry/rail mismatch must fail before collision work");
+        authored = *guided;
+        authored.exit.x += 0.25F;
+        ok &= require(!NavigationKinematicLinkBuilder::validateGuided(authored, railCollision, 0),
+                      "exit/rail mismatch must fail instead of certifying a different trajectory");
+    }
     for (std::size_t count : {2U, 3U, 64U, 1024U}) {
         std::vector<Vec3> rail;
         rail.reserve(count);

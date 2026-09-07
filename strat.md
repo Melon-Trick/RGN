@@ -2578,6 +2578,34 @@ Linux/Windows et les six scénarios Minecraft simulés passent également, sans 
 Le format et les contrôles docs/configuration passent. Aucun gain de temps n'est revendiqué :
 les balayages ajoutent un travail nécessaire, dont l'oracle conserve ses propres coûts et budgets.
 
+### Raccordement des rails guidés à l'Engine — lot `guided-engine`
+
+`NavigationEngine::connectGuidedRegions` accepte le descripteur complet, un
+`TrajectoryConstraint` emprunté et le rayon sphérique. Le service utilise le même orchestrateur
+transactionnel que les helpers, sans reconstruire les tangentes, vitesses, coûts ou données hôte.
+`validateGuided` est le contrôle commun aux données authored et au builder. Il exige l'égalité
+des endpoints du lien avec ceux du rail : certifier une autre polyline ne serait pas une preuve.
+
+La preuve géométrique reste l'union des balayages des segments, avec un appel par orientation
+requise, O(N) appels et O(1) mémoire auxiliaire hors descripteur et transaction. Le plan de
+publication capture les identités/révisions avant l'oracle puis les recontrôle avant commit.
+Les callbacks géométriques ne sont pas exécutés sous le verrou de préparation de l'Engine.
+Cela ne certifie ni une spline substituée par l'hôte, ni les accélérations/contact physique,
+ni l'occupation future. L'oracle n'est pas conservé. L'entrée authored non validée reste explicite.
+
+Régressions : `kinematic-link-builder` contrôle les endpoints divergents ; `spatial-runtime`
+contrôle la conservation des métadonnées ; `navigation-engine` contrôle la façade, le nombre
+exact de balayages, l'obstacle et la suppression d'une région pendant le callback. L'exposition
+C/Java de cet oracle reste ouverte : ne pas confondre la façade C++ avec la clôture des bindings.
+
+Validation du lot : 65/65 tests natifs complets et 55/55 minimaux, deux consommateurs du SDK
+installé (dont un appel réel à `connectGuidedRegions`), suites Java 25 Linux/Windows et six
+scénarios Minecraft simulés. Les trois scénarios ciblés passent chacun 25 répétitions. Valgrind
+sur `navigation-engine` : zéro erreur et zéro octet restant, 2 876 allocations/libérations.
+Clang strict passe sur les quatre unités de production, les trois tests et le consommateur SDK ;
+les contrôles docs/configuration passent. La DLL Windows a été reconstruite. Ces résultats ne
+prouvent ni l'exécution en jeu réel ni un gain de performance ; aucun gain chiffré n'est revendiqué.
+
 ## Corpus de référence
 
 Ce corpus privilégie les documentations des produits et les publications originales. Une technique

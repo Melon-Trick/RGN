@@ -1,4 +1,5 @@
 #include <beyond_the_stars/engine/diagnostics/navigation_diagnostics.h>
+#include <beyond_the_stars/engine/routing/navigation_kinematic_link_generator.h>
 #include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/engine/session/navigation_service_state.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
@@ -109,6 +110,14 @@ bool NavigationService::unregisterProvider(NavProviderId provider) {
 std::optional<NavTransitionId> NavigationService::addTransition(NavDomainTransition transition) {
     return implementation_ ? implementation_->planner.addTransition(std::move(transition))
                            : std::nullopt;
+}
+
+std::optional<NavTransitionId> NavigationService::addGuidedTransition(
+    NavDomainTransition transition, const TrajectoryConstraint& collision, float agentRadius) {
+    return implementation_
+               ? NavigationKinematicLinkGenerator::addGuided(
+                     implementation_->planner, std::move(transition), collision, agentRadius)
+               : std::nullopt;
 }
 
 bool NavigationService::updateTransition(NavDomainTransition transition) {

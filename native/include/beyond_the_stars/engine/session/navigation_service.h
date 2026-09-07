@@ -18,6 +18,7 @@ namespace beyond_the_stars {
 
 class INavigationProvider;
 class Volume;
+class TrajectoryConstraint;
 class RetainedMemoryBudget;
 namespace engine_detail {
 struct ServicePlanning;
@@ -99,6 +100,9 @@ public:
     [[nodiscard]] std::optional<NavProviderId> registerVolume(std::shared_ptr<const Volume> volume);
     bool unregisterProvider(NavProviderId provider);
     [[nodiscard]] std::optional<NavTransitionId> addTransition(NavDomainTransition transition);
+    /// Synchronously validates a guided rail against a borrowed collision snapshot before publish.
+    [[nodiscard]] std::optional<NavTransitionId> addGuidedTransition(
+        NavDomainTransition transition, const TrajectoryConstraint& collision, float agentRadius);
     bool updateTransition(NavDomainTransition transition);
     bool removeTransition(NavTransitionId transition);
 

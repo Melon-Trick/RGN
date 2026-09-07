@@ -83,6 +83,13 @@ L'API d'enregistrement de transitions authored en C/Java reste distincte : elle 
 données, elle ne constitue pas une preuve de collision. Le helper de validation reste C++ ; son
 exposition complète aux hôtes étrangers et l'invalidation après publication ne sont pas fermées.
 
+Le lot `guided-engine` expose ce chemin dans `NavigationEngine::connectGuidedRegions` et dans
+le service. Le descripteur complet est validé sans reconstruire ses métadonnées ; les extrémités
+doivent coïncider avec celles du rail. Construction et données authored partagent une seule
+validation géométrique et une seule transaction de publication. L'oracle est emprunté pendant
+l'appel, jamais conservé. Cette étape prépare le transport C/Java mais ne l'implémente pas :
+le contrat des callbacks étrangers et les tests de durée de vie restent à fermer.
+
 Le lot `fallback-steering` corrige séparément la perte de contrainte pendant le suivi discret :
 le fallback consulte désormais le support retenu et borne ses corrections de look-ahead comme
 le suivi continu. Une arrivée proche mais hors support est refusée, de même que l'installation

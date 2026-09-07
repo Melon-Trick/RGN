@@ -1,4 +1,5 @@
 #include <beyond_the_stars/engine/navigation_engine.h>
+#include <beyond_the_stars/engine/navigation_engine_types.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
@@ -50,6 +51,23 @@ int main() {
     const auto guided = NavigationKinematicLinkBuilder::buildGuided(
         1, 2, collision, {{0, 0, 0}, {4, 0, 0}}, 4, 0.1F);
     if (!guided || guided->constraint.guidePoints.size() != 2)
+        return 1;
+    const auto left = Volume::empty({{-1, -1, -1}, {1, 2, 2}});
+    const auto right = Volume::empty({{3, -1, -1}, {5, 2, 2}});
+    if (!left || !right)
+        return 1;
+    const auto from = engine.addVolume(left.volume);
+    const auto to = engine.addVolume(right.volume);
+    if (!from || !to)
+        return 1;
+    NavigationConnection connection;
+    connection.from = from.region;
+    connection.to = to.region;
+    connection.entry = guided->entry;
+    connection.exit = guided->exit;
+    connection.action = guided->action;
+    connection.constraint = guided->constraint;
+    if (!engine.connectGuidedRegions(connection, collision, 0.1F))
         return 1;
     const TriangleSoup soup;
     std::size_t visited = 0;

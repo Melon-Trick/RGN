@@ -66,6 +66,11 @@ struct NavigationKinematicLinkCandidates {
 /// control, non-spherical bodies, a supporting floor, or future world changes.
 class NavigationKinematicLinkBuilder final {
 public:
+    /// Checks an authored guided descriptor without modifying its metadata. Entry and exit must
+    /// equal the rail endpoints; the same swept-sphere contract as buildGuided applies.
+    [[nodiscard]] static bool validateGuided(const NavDomainTransition& transition,
+                                             const TrajectoryConstraint& collision,
+                                             float agentRadius);
     /// Deterministic candidate generation in source order, without provider graph mutation.
     [[nodiscard]] static NavigationKinematicLinkCandidates
     generateBallistic(std::span<const NavigationKinematicLinkSource> sources,

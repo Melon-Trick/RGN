@@ -81,17 +81,13 @@ NavigationKinematicLinkReport NavigationKinematicLinkGenerator::generateBallisti
     return report;
 }
 
-std::optional<NavTransitionId>
-NavigationKinematicLinkGenerator::addGuided(MultiDomainPlanner& planner,
-                                            NavProviderId from,
-                                            NavProviderId to,
-                                            const TrajectoryConstraint& collision,
-                                            std::vector<Vec3> guidePoints,
-                                            float maximumSpeed,
-                                            float agentRadius,
-                                            NavAction action,
-                                            bool bidirectional,
-                                            float traversalCost) {
+namespace {
+template <class Build>
+std::optional<NavTransitionId> publishGuided(MultiDomainPlanner& planner,
+                                             NavProviderId from,
+                                             NavProviderId to,
+                                             const TrajectoryConstraint& collision,
+                                             Build&& build) {
     const auto fromProvider = planner.provider(from);
     const auto toProvider = planner.provider(to);
     if (!fromProvider || !toProvider)
@@ -99,15 +95,7 @@ NavigationKinematicLinkGenerator::addGuided(MultiDomainPlanner& planner,
     const auto fromRevision = fromProvider->revision();
     const auto toRevision = toProvider->revision();
     const auto collisionStamp = collision.stamp();
-    auto candidate = NavigationKinematicLinkBuilder::buildGuided(from,
-                                                                 to,
-                                                                 collision,
-                                                                 std::move(guidePoints),
-                                                                 maximumSpeed,
-                                                                 agentRadius,
-                                                                 action,
-                                                                 bidirectional,
-                                                                 traversalCost);
+    auto candidate = std::forward<Build>(build)();
     if (!candidate)
         return std::nullopt;
     auto transaction = planner.beginGraphTransaction();
@@ -119,6 +107,43 @@ NavigationKinematicLinkGenerator::addGuided(MultiDomainPlanner& planner,
     if (result)
         transaction.commit();
     return result;
+}
+} // namespace
+
+std::optional<NavTransitionId>
+NavigationKinematicLinkGenerator::addGuided(MultiDomainPlanner& planner,
+                                            NavProviderId from,
+                                            NavProviderId to,
+                                            const TrajectoryConstraint& collision,
+                                            std::vector<Vec3> guidePoints,
+                                            float maximumSpeed,
+                                            float agentRadius,
+                                            NavAction action,
+                                            bool bidirectional,
+                                            float traversalCost) {
+    return publishGuided(planner, from, to, collision, [&] {
+        return NavigationKinematicLinkBuilder::buildGuided(from,
+                                                           to,
+                                                           collision,
+                                                           std::move(guidePoints),
+                                                           maximumSpeed,
+                                                           agentRadius,
+                                                           action,
+                                                           bidirectional,
+                                                           traversalCost);
+    });
+}
+
+std::optional<NavTransitionId>
+NavigationKinematicLinkGenerator::addGuided(MultiDomainPlanner& planner,
+                                            NavDomainTransition transition,
+                                            const TrajectoryConstraint& collision,
+                                            float agentRadius) {
+    return publishGuided(planner, transition.fromProvider, transition.toProvider, collision, [&] {
+        return NavigationKinematicLinkBuilder::validateGuided(transition, collision, agentRadius)
+                   ? std::make_optional(std::move(transition))
+                   : std::nullopt;
+    });
 }
 
 } // namespace beyond_the_stars

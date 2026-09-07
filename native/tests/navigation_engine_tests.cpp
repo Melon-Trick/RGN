@@ -7,8 +7,10 @@
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
+#include <beyond_the_stars/planning/core/navigation_domain_route.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 #include <beyond_the_stars/world/volume/volume_build_settings.h>
 
@@ -16,6 +18,7 @@
 #include <chrono>
 #include <cstdint>
 #include <cstdlib>
+#include <functional>
 #include <iostream>
 #include <memory>
 #include <thread>
@@ -60,6 +63,64 @@ public:
 private:
     beyond_the_stars::Aabb bounds_;
 };
+
+class LinkCollision final : public beyond_the_stars::TrajectoryConstraint {
+public:
+    mutable int sweeps{};
+    bool blocked{};
+    mutable std::function<void()> duringSweep;
+    beyond_the_stars::TrajectoryConstraintStamp stamp() const override {
+        return {};
+    }
+    bool contains(beyond_the_stars::Vec3 point) const override {
+        return point.finite();
+    }
+    bool permitsSegment(beyond_the_stars::Vec3, beyond_the_stars::Vec3, float) const override {
+        ++sweeps;
+        if (duringSweep) {
+            auto mutation = std::move(duringSweep);
+            mutation();
+        }
+        return !blocked;
+    }
+};
+
+bool guidedEngineConnection() {
+    using namespace beyond_the_stars;
+    NavigationEngine engine;
+    const auto from =
+        engine.registerProvider(std::make_shared<BoxProvider>(Aabb{{0, 0, 0}, {2, 2, 2}}));
+    const auto to =
+        engine.registerProvider(std::make_shared<BoxProvider>(Aabb{{4, 0, 0}, {6, 2, 2}}));
+    if (!from || !to)
+        return false;
+    NavigationConnection link;
+    link.from = from.region;
+    link.to = to.region;
+    link.entry = {1, 1, 1};
+    link.exit = {5, 1, 1};
+    link.action = NavAction::fromName("test.guided");
+    link.constraint.motion = NavigationTransitionMotion::guided;
+    link.constraint.maximumSpeed = 5;
+    link.constraint.guidePoints = {link.entry, {3, 1, 1}, link.exit};
+    link.bidirectional = true;
+    LinkCollision collision;
+    bool ok = require(engine.connectGuidedRegions(link, collision, 0.2F).has_value()
+                          && collision.sweeps == 4,
+                      "Engine must publish a valid rail with exactly one directed sweep pass");
+    collision.blocked = true;
+    ok &= require(!engine.connectGuidedRegions(link, collision, 0.2F),
+                  "Engine must reject collision instead of falling back to authored registration");
+    collision.blocked = false;
+    auto mismatched = link;
+    mismatched.exit.x -= 0.25F;
+    ok &= require(!engine.connectGuidedRegions(mismatched, collision, 0.2F),
+                  "Engine must reject an endpoint different from the validated rail");
+    collision.duringSweep = [&] { static_cast<void>(engine.removeRegion(to.region)); };
+    ok &= require(!engine.connectGuidedRegions(link, collision, 0.2F),
+                  "Engine must reject a provider removed by the synchronous collision callback");
+    return ok;
+}
 
 class ObservableProvider final : public beyond_the_stars::INavigationProvider {
 public:
@@ -212,6 +273,7 @@ int main() {
     bool ok = true;
 
     ok &= engineCacheCeiling();
+    ok &= guidedEngineConnection();
 
     NavigationEngine engine;
     const NavigationRegionResult left = engine.registerProvider(

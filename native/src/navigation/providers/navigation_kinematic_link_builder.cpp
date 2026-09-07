@@ -261,21 +261,31 @@ NavigationKinematicLinkBuilder::buildGuided(NavProviderId from,
         (transition.constraint.guidePoints.back()
          - transition.constraint.guidePoints[transition.constraint.guidePoints.size() - 2])
             .normalized();
-    if (!transition.valid())
-        return std::nullopt;
-    const auto stamp = collision.stamp();
+    return validateGuided(transition, collision, agentRadius)
+               ? std::make_optional(std::move(transition))
+               : std::nullopt;
+}
+
+bool NavigationKinematicLinkBuilder::validateGuided(const NavDomainTransition& transition,
+                                                    const TrajectoryConstraint& collision,
+                                                    float agentRadius) {
     const auto& rail = transition.constraint.guidePoints;
+    if (!transition.valid() || transition.constraint.motion != NavigationTransitionMotion::guided
+        || rail.size() < 2 || !std::isfinite(agentRadius) || agentRadius < 0.0F
+        || transition.entry != rail.front() || transition.exit != rail.back())
+        return false;
+    const auto stamp = collision.stamp();
     for (const Vec3 point : rail)
         if (!collision.contains(point))
-            return std::nullopt;
+            return false;
     // The authored trajectory is a polyline: the swept sphere of its union is exactly the union
     // of the segment sweeps. No sampled-interior approximation or curve-to-chord inflation.
     for (std::size_t index = 1; index < rail.size(); ++index) {
         if (!collision.permitsSegment(rail[index - 1], rail[index], agentRadius)
-            || (bidirectional
+            || (transition.bidirectional
                 && !collision.permitsSegment(rail[index], rail[index - 1], agentRadius)))
-            return std::nullopt;
+            return false;
     }
-    return collision.stamp() == stamp ? std::make_optional(std::move(transition)) : std::nullopt;
+    return collision.stamp() == stamp;
 }
 } // namespace beyond_the_stars

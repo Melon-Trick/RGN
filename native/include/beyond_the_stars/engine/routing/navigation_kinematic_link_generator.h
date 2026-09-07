@@ -27,6 +27,13 @@ struct NavigationKinematicLinkReport {
 /// responsibility.
 class NavigationKinematicLinkGenerator final {
 public:
+    /// Validates and publishes the complete authored descriptor without replacing its metadata.
+    /// Uses the same snapshot/revision transaction and single sweep pass as the builder overload.
+    [[nodiscard]] static std::optional<NavTransitionId>
+    addGuided(MultiDomainPlanner& planner,
+              NavDomainTransition transition,
+              const TrajectoryConstraint& collision,
+              float agentRadius);
     [[nodiscard]] static NavigationKinematicLinkReport
     generateBallistic(MultiDomainPlanner& planner,
                       const TrajectoryConstraint& collision,

@@ -18,6 +18,7 @@
 #include <vector>
 
 namespace beyond_the_stars {
+class TrajectoryConstraint;
 
 class GeometryProvider;
 class Volume;
@@ -119,6 +120,13 @@ public:
 
     [[nodiscard]] std::optional<NavTransitionId>
     connectRegions(const NavigationConnection& connection);
+    /// Validates the exact guided rail with a borrowed, synchronous swept-sphere oracle.
+    /// Refuses stale providers/collision during preparation; preserves all authored metadata.
+    /// The oracle is not retained: future collision changes still require host invalidation.
+    [[nodiscard]] std::optional<NavTransitionId>
+    connectGuidedRegions(const NavigationConnection& connection,
+                         const TrajectoryConstraint& collision,
+                         float agentRadius);
     bool registerTraversalAction(NavAction action, NavigationActionRegistration registration);
     bool unregisterTraversalAction(NavAction action);
     /// Overrides the action-wide registration for one registered inter-provider transition.
@@ -195,6 +203,10 @@ public:
     void clearDiagnostics() noexcept;
 
 private:
+    [[nodiscard]] std::optional<NavTransitionId>
+    connectRegionsImpl(const NavigationConnection& connection,
+                       const TrajectoryConstraint* collision,
+                       float agentRadius);
     struct Implementation;
     std::unique_ptr<Implementation> implementation_;
 };
