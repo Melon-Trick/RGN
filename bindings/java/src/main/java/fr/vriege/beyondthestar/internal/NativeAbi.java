@@ -39,8 +39,8 @@ public final class NativeAbi {
         public static final int CORRIDOR_CELL = 56;
         public static final int CORRIDOR_TRIANGLE = 24;
         public static final int MOTION_PLAN_SEGMENT_INFO = 48;
-        public static final int ACTION_POLICY = 24;
-        public static final int ACTION_INFO = 40;
+        public static final int ACTION_POLICY = 32;
+        public static final int ACTION_INFO = 48;
         public static final int MOTION_PLAN_ACTION_INFO = 176;
         public static final int MOTION_PLAN_DIAGNOSTICS = 40;
         public static final int VERSION_INFO = 48;
@@ -61,7 +61,7 @@ public final class NativeAbi {
         public static final int MOTION_PLAN_CONFIG = 72;
         public static final int CONTROLLER_CONFIG = 104;
         public static final int MOVEMENT_PROGRESS = 32;
-        public static final int MOVEMENT_STATE = 68;
+        public static final int MOVEMENT_STATE = 72;
         public static final int MOVEMENT_COMMAND = 120;
         public static final int GROUND_SETTINGS = 152;
         public static final int GROUND_STREAMING_SETTINGS = 80;
@@ -446,6 +446,7 @@ public final class NativeAbi {
     }
 
     public static final class ActionPolicy {
+        public static final long REQUIRE_LANDING_SUPPORT = 24;
         public static final long CAPACITY = 8;
         public static final long TIMEOUT_SECONDS = 16;
         public static final long RESERVED = 20;
@@ -454,6 +455,7 @@ public final class NativeAbi {
     }
 
     public static final class ActionInfo {
+        public static final long REQUIRE_LANDING_SUPPORT = 40;
         public static final long EXECUTION_ID = 8;
         public static final long REQUEST_ID = 16;
         public static final long ELAPSED_SECONDS = 24;
@@ -551,6 +553,7 @@ public final class NativeAbi {
     }
 
     public static final class MovementState {
+        public static final long SUPPORT = 68;
         public static final long POSITION = 8;
         public static final long VELOCITY = 20;
         public static final long ACCELERATION = 32;
@@ -1155,12 +1158,14 @@ public final class NativeAbi {
                 entry("BtsNavigationActionPolicy.capacity", ActionPolicy.CAPACITY),
                 entry("BtsNavigationActionPolicy.timeout_seconds", ActionPolicy.TIMEOUT_SECONDS),
                 entry("BtsNavigationActionPolicy.reserved", ActionPolicy.RESERVED),
+                entry("BtsNavigationActionPolicy.require_landing_support", ActionPolicy.REQUIRE_LANDING_SUPPORT),
                 entry("BtsNavigationActionInfo.size", Size.ACTION_INFO),
                 entry("BtsNavigationActionInfo.execution_id", ActionInfo.EXECUTION_ID),
                 entry("BtsNavigationActionInfo.request_id", ActionInfo.REQUEST_ID),
                 entry("BtsNavigationActionInfo.elapsed_seconds", ActionInfo.ELAPSED_SECONDS),
                 entry("BtsNavigationActionInfo.timeout_seconds", ActionInfo.TIMEOUT_SECONDS),
                 entry("BtsNavigationActionInfo.segment_index", ActionInfo.SEGMENT_INDEX),
+                entry("BtsNavigationActionInfo.require_landing_support", ActionInfo.REQUIRE_LANDING_SUPPORT),
                 entry("BtsNavigationCorridorInfo.size", Size.CORRIDOR_INFO),
                 entry("BtsNavigationCorridorInfo.domain", CorridorInfo.DOMAIN),
                 entry("BtsNavigationCorridorInfo.source", CorridorInfo.SOURCE),
@@ -1372,6 +1377,7 @@ public final class NativeAbi {
                 entry("BtsMovementState.acceleration", MovementState.ACCELERATION),
                 entry("BtsMovementState.forward", MovementState.FORWARD),
                 entry("BtsMovementState.up", MovementState.UP),
+                entry("BtsMovementState.support", MovementState.SUPPORT),
                 entry("BtsMovementCommand.desired_direction", MovementCommand.DESIRED_DIRECTION),
                 entry("BtsMovementCommand.desired_velocity", MovementCommand.DESIRED_VELOCITY),
                 entry("BtsMovementCommand.desired_acceleration", MovementCommand.DESIRED_ACCELERATION),

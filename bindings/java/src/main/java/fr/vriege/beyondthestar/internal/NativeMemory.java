@@ -264,6 +264,7 @@ public final class NativeMemory {
         writeVec3(target, NativeAbi.MovementState.ACCELERATION, state.acceleration());
         writeVec3(target, NativeAbi.MovementState.FORWARD, state.forward());
         writeVec3(target, NativeAbi.MovementState.UP, state.up());
+        target.set(JAVA_INT, NativeAbi.MovementState.SUPPORT, state.support().nativeValue());
     }
 
     public static void writeEngineHandle(MemorySegment target, long offset, int index, int generation) {

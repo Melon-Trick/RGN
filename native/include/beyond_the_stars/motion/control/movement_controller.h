@@ -3,6 +3,7 @@
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/following/navigation_path_follower.h>
 #include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
+#include <beyond_the_stars/motion/models/navigation_support_state.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory_tracker.h>
@@ -30,6 +31,8 @@ struct MovementState {
     Vec3 acceleration{};
     Vec3 forward{1.0F, 0.0F, 0.0F};
     Vec3 up{0.0F, 0.0F, 1.0F};
+    /// Current physical observation; no contact is inferred from the position or velocity.
+    NavigationSupportState support{NavigationSupportState::unknown};
 
     [[nodiscard]] bool valid() const noexcept;
 };

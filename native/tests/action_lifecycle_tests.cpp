@@ -1,4 +1,5 @@
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
+#include <beyond_the_stars/motion/models/navigation_support_state.h>
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
@@ -40,6 +41,7 @@ bool require(bool condition, const char* message) {
 
 struct Observations {
     bool accept{true};
+    bool succeed{};
     bool registrySafe{true};
     std::size_t created{};
     std::size_t began{};
@@ -71,6 +73,8 @@ public:
     NavigationActionStatus update(const NavigationActionContext& context, float) noexcept override {
         observeRegistry(context);
         ++observations_.updated;
+        if (observations_.succeed)
+            return NavigationActionStatus::succeeded;
         return context.traversal.constraint.guidePoints.size() == 4096
                    ? NavigationActionStatus::running
                    : NavigationActionStatus::failed;
@@ -314,6 +318,60 @@ BTS_ACTION_TEST_NOINLINE void operator delete(void* memory, std::size_t) noexcep
 #undef BTS_ACTION_TEST_NOINLINE
 // NOLINTEND(cppcoreguidelines-no-malloc)
 
+namespace {
+bool landingSupportAdmission() {
+    bool ok = true;
+    for (const bool external : {false, true}) {
+        for (const bool required : {false, true}) {
+            for (const auto support : {NavigationSupportState::unknown,
+                                       NavigationSupportState::unsupported,
+                                       NavigationSupportState::supported}) {
+                for (const bool expire : {false, true}) {
+                    Observations observations;
+                    observations.succeed = true;
+                    NavigationActionSystem actions;
+                    auto registration = NavigationActionRegistration::external(1, 1.0F, required);
+                    if (!external) {
+                        registration.mode = NavigationActionExecutionMode::callback;
+                        registration.factory = [&] {
+                            return std::make_unique<Handler>(observations, actions);
+                        };
+                    }
+                    const auto transition = traversal();
+                    ok &= require(actions.registerHandler(transition.action, registration),
+                                  "landing policy registration must succeed");
+                    const auto id = actions.begin(1, transition, {});
+                    if (!id)
+                        return false;
+                    const auto captured = actions.execution(*id);
+                    ok &= require(captured && captured->requireLandingSupport == required,
+                                  "execution must capture its landing admission policy");
+                    if (external) {
+                        ok &= require(
+                            actions.completeExternal(*id, 1, NavigationActionStatus::succeeded),
+                            "acknowledgement must queue without consuming contact");
+                        ok &= require(actions.execution(*id)->status
+                                          == NavigationActionStatus::running,
+                                      "acknowledgement must wait for a fresh observation");
+                    }
+                    const auto expected = expire ? NavigationActionStatus::timedOut
+                                          : required && support != NavigationSupportState::supported
+                                              ? NavigationActionStatus::invalidLanding
+                                              : NavigationActionStatus::succeeded;
+                    ok &=
+                        require(actions.update(*id, {}, expire ? 1.0F : 0.1F, support) == expected,
+                                "fresh support admission must apply to callbacks and external "
+                                "actions after timeout");
+                    ok &= require(actions.activeCount() == 0 && actions.release(*id),
+                                  "terminal landing admission must return execution capacity");
+                }
+            }
+        }
+    }
+    return ok;
+}
+} // namespace
+
 int main() {
     bool ok = factoryFailure();
     ok &= allocationSweep(false);
@@ -321,5 +379,6 @@ int main() {
     ok &= allocationFreeCallbacks();
     ok &= retainedExecutions(false);
     ok &= retainedExecutions(true);
+    ok &= landingSupportAdmission();
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

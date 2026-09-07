@@ -98,7 +98,10 @@ public final class GroundNavigationSession implements AutoCloseable {
             navigation = sdk.createNavigationEngine();
             navigation
                     .actions()
-                    .register(NavigationActionTarget.DOMAIN, NavigationDomains.GROUND, NavigationActionPolicy.DEFAULT);
+                    .register(
+                            NavigationActionTarget.DOMAIN,
+                            NavigationDomains.GROUND,
+                            NavigationActionPolicy.DEFAULT.withLandingSupport(true));
         }
         return navigation;
     }

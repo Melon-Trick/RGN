@@ -1,4 +1,5 @@
 #include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/motion/models/navigation_support_state.h>
 #include <beyond_the_stars/navigation/navigation.h>
 #include <beyond_the_stars/planning/core/navigation_corridor.h>
 
@@ -379,6 +380,20 @@ bool checksActionAbi() {
         return false;
     BtsNavigationActionPolicy policy = BTS_NAVIGATION_ACTION_POLICY_INIT;
     const auto domain = navigation_domains::ground.value();
+    policy.require_landing_support = 2;
+    if (bts_navigation_engine_register_external_action(
+            &engine, BTS_ACTION_TARGET_ACTION, 98, &policy)
+        != BTS_NAVIGATION_INVALID_ARGUMENT)
+        return false;
+    policy.struct_size = offsetof(BtsNavigationActionPolicy, require_landing_support);
+    if (bts_navigation_engine_register_external_action(
+            &engine, BTS_ACTION_TARGET_ACTION, 98, &policy)
+            != BTS_NAVIGATION_SUCCESS
+        || bts_navigation_engine_unregister_external_action(&engine, BTS_ACTION_TARGET_ACTION, 98)
+               != BTS_NAVIGATION_SUCCESS)
+        return false;
+    policy.struct_size = sizeof(policy);
+    policy.require_landing_support = 1;
     if (bts_navigation_engine_register_external_action(
             &engine, BTS_ACTION_TARGET_DOMAIN, domain, &policy)
         != BTS_NAVIGATION_SUCCESS)
@@ -397,6 +412,7 @@ bool checksActionAbi() {
         return false;
     BtsNavigationEngineHandle handle{agent->index(), agent->generation()};
     MovementState state;
+    state.support = NavigationSupportState::supported;
     state.position = {1, 1, 0};
     if (!engine.value->navigate(*agent, state.position, {15, 1, 0}))
         return false;
@@ -412,9 +428,17 @@ bool checksActionAbi() {
             retained.reset(captured);
             BtsNavigationActionInfo info = BTS_NAVIGATION_ACTION_INFO_INIT;
             BtsMotionPlanActionInfo traversal = BTS_MOTION_PLAN_ACTION_INFO_INIT;
+            info.struct_size = offsetof(BtsNavigationActionInfo, require_landing_support);
+            info.require_landing_support = 99;
             if (bts_navigation_action_get_info(retained.get(), &info, &traversal)
                     != BTS_NAVIGATION_SUCCESS
-                || info.request_id != frame.request || traversal.provider_source != 17
+                || info.require_landing_support != 99)
+                return false;
+            info.struct_size = sizeof(info);
+            if (bts_navigation_action_get_info(retained.get(), &info, &traversal)
+                    != BTS_NAVIGATION_SUCCESS
+                || info.require_landing_support != 1 || info.request_id != frame.request
+                || traversal.provider_source != 17
                 || traversal.provider_reference != 2 + executed * 2
                 || bts_navigation_action_copy_guide_points(retained.get(), 0, 0, nullptr)
                        != BTS_NAVIGATION_SUCCESS

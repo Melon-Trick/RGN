@@ -26,6 +26,7 @@ public final class NativeActionCodec {
         MemorySegment output = NativeMemory.structure(arena, NativeAbi.Size.ACTION_POLICY);
         output.set(JAVA_LONG, NativeAbi.ActionPolicy.CAPACITY, policy.capacity());
         output.set(JAVA_FLOAT, NativeAbi.ActionPolicy.TIMEOUT_SECONDS, policy.timeoutSeconds());
+        output.set(JAVA_INT, NativeAbi.ActionPolicy.REQUIRE_LANDING_SUPPORT, policy.requireLandingSupport() ? 1 : 0);
         return output;
     }
 
@@ -53,7 +54,8 @@ public final class NativeActionCodec {
                     info.get(JAVA_LONG, NativeAbi.ActionInfo.SEGMENT_INDEX),
                     info.get(JAVA_FLOAT, NativeAbi.ActionInfo.ELAPSED_SECONDS),
                     info.get(JAVA_FLOAT, NativeAbi.ActionInfo.TIMEOUT_SECONDS),
-                    readAction(traversal, guide)));
+                    readAction(traversal, guide),
+                    info.get(JAVA_INT, NativeAbi.ActionInfo.REQUIRE_LANDING_SUPPORT) != 0));
         } finally {
             functions.actionDestroy(action);
         }

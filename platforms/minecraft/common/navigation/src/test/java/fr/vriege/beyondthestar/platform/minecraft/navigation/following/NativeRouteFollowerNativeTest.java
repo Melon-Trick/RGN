@@ -137,7 +137,8 @@ final class NativeRouteFollowerNativeTest {
         NO_OBSERVED_TAKEOFF,
         WRONG_FLOOR,
         MISSED_LANDING,
-        LEFT_SUPPORT_AFTER_ACKNOWLEDGEMENT
+        LEFT_SUPPORT_AFTER_ACKNOWLEDGEMENT,
+        LOST_CONTACT_WITHIN_RASTER_TOLERANCE
     }
 
     @ParameterizedTest
@@ -192,6 +193,10 @@ final class NativeRouteFollowerNativeTest {
                     if (onGround && scenario == FailedLanding.MISSED_LANDING) {
                         x += 1;
                     }
+                    if (scenario == FailedLanding.LOST_CONTACT_WITHIN_RASTER_TOLERANCE && actionFrames > 1) {
+                        onGround = false;
+                        height = 0.01F;
+                    }
                     position = new Vec3(x, landing.y(), height);
                     actionFrames++;
                 } else if (!guidance.isEmpty()) {
@@ -205,7 +210,8 @@ final class NativeRouteFollowerNativeTest {
             assertTrue(completed.isEmpty(), "contact at an invalid landing must not complete navigation");
             assertTrue(agent.isClosed(), "failed action must release the transferred agent");
             assertFalse(intents.getLast().active(), "failure must release Minecraft's movement keys");
-            if (scenario != FailedLanding.LEFT_SUPPORT_AFTER_ACKNOWLEDGEMENT) {
+            if (scenario != FailedLanding.LEFT_SUPPORT_AFTER_ACKNOWLEDGEMENT
+                    && scenario != FailedLanding.LOST_CONTACT_WITHIN_RASTER_TOLERANCE) {
                 assertTrue(
                         failures.getFirst().message().contains("TIMED_OUT"),
                         "native action timeout must survive C/Java transport: "
@@ -229,7 +235,8 @@ final class NativeRouteFollowerNativeTest {
     private static NavigationEngine engine(NavigationActionPolicy policy) {
         NavigationEngine engine = NativeLibraryBootstrap.load().createNavigationEngine();
         try {
-            engine.actions().register(NavigationActionTarget.DOMAIN, NavigationDomains.GROUND, policy);
+            engine.actions()
+                    .register(NavigationActionTarget.DOMAIN, NavigationDomains.GROUND, policy.withLandingSupport(true));
             engine.buildGround(
                     new TriangleMesh(new float[] {
                         -3, -2, 0, -0.5F, 2, 0, -3, 2, 0, -3, -2, 0, -0.5F, -2, 0, -0.5F, 2, 0, 0.5F, -2, 0, 3, 2, 0,

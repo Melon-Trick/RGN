@@ -14,6 +14,7 @@ import java.util.Objects;
  * @param elapsedSeconds elapsed native update time at capture
  * @param timeoutSeconds native execution timeout
  * @param traversal exact endpoints, provenance and motion envelope, including copied guide points
+ * @param requireLandingSupport physical support requirement captured with this execution
  */
 public record PendingNavigationAction(
         NavigationEngineAgent agent,
@@ -22,7 +23,8 @@ public record PendingNavigationAction(
         long segmentIndex,
         float elapsedSeconds,
         float timeoutSeconds,
-        MotionPlanAction traversal) {
+        MotionPlanAction traversal,
+        boolean requireLandingSupport) {
     /** Requires a complete action payload. */
     public PendingNavigationAction {
         Objects.requireNonNull(agent, "agent");

@@ -63,7 +63,7 @@ révision de collision modifiée pendant le calcul invalide le lot, avant public
 de vitesse sont contrôlées dans les deux sens pour un link bidirectionnel. Le planner inverse
 les tangentes et l'ordre des rails du retour, sans modifier gravité, durée ou données enregistrées.
 
-Restent ouverts : le support physique d'atterrissage, les gabarits
+Restent ouverts : la certification complète du support physique d'atterrissage, les gabarits
 non sphériques, l'exécution réelle et l'invalidation après mutation future du monde de collision.
 Le snapshot demandé doit effectivement inclure les obstacles pertinents : une implémentation
 du contrat qui déclare à tort l'espace libre ne fournit aucune preuve. Les checks de révision
@@ -96,6 +96,14 @@ synchrone emprunté, exceptions récupérées après retour natif, fermeture ré
 refusée pendant l'appel. Les adaptateurs transportent le descripteur et la collision sans refaire
 la validation. Cette exposition ferme le raccordement des rails **guidés**, pas le générateur
 balistique, l'invalidation future du monde de collision, la physique d'atterrissage ni KIN-001.
+
+Le lot `landing-contact` ferme une lacune plus précise : un succès pouvait être consommé après
+perte de contact physique, tant que la position restait dans la tolérance du corridor. Le host
+transmet maintenant un contact frais dans `MovementState` ; une politique par enregistrement
+exige ce contact lors de la consommation native du succès. Minecraft l'active pour les links
+Ground. Le même contrôle couvre callbacks et actions externes, avec priorité au timeout.
+L'ABI 1.28 et Java transportent observation et politique, sans inférer la physique. Cela ne
+prouve ni le gabarit complet, ni la stabilité future du sol, ni l'exécution réelle Minecraft.
 
 Le lot `fallback-steering` corrige séparément la perte de contrainte pendant le suivi discret :
 le fallback consulte désormais le support retenu et borne ses corrections de look-ahead comme

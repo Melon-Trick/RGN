@@ -1,7 +1,20 @@
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
+#include <beyond_the_stars/motion/models/navigation_support_state.h>
 
 namespace beyond_the_stars::ffi_detail {
+MovementState convertMovementState(const BtsMovementState& state) noexcept {
+    MovementState converted;
+    converted.position = convert(state.position);
+    converted.velocity = convert(state.velocity);
+    converted.acceleration = convert(state.acceleration);
+    converted.forward = convert(state.forward);
+    converted.up = convert(state.up);
+    if (hasField(&state, offsetof(BtsMovementState, support), sizeof(state.support)))
+        converted.support = static_cast<NavigationSupportState>(state.support);
+    return converted;
+}
+
 void writeTrajectorySample(BtsNavigationTrajectorySample& output,
                            const NavigationTrajectorySample& sample) noexcept {
     output.position = convert(sample.position);
@@ -20,12 +33,12 @@ BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_trajectory_create(const BtsNavigationPath* path,
                                  const BtsNavigationVolume* volume,
                                  const BtsNavigationTrajectorySettings* settings,
-                                 BtsNavigationTrajectory** outputTrajectory) {
+                                 BtsNavigationTrajectory** output_trajectory) {
     using namespace beyond_the_stars;
     using namespace beyond_the_stars::ffi_detail;
-    if (!outputTrajectory)
+    if (!output_trajectory)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "output trajectory is null");
-    *outputTrajectory = nullptr;
+    *output_trajectory = nullptr;
     const auto convertedSettings = convertTrajectorySettings(settings);
     if (!path || !volume || !volume->value || !convertedSettings)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid trajectory request");
@@ -36,7 +49,7 @@ bts_navigation_trajectory_create(const BtsNavigationPath* path,
                         built.message.empty() ? "trajectory build failed" : built.message);
         auto trajectory = std::make_unique<BtsNavigationTrajectory>();
         trajectory->value = std::move(*built.trajectory);
-        *outputTrajectory = trajectory.release();
+        *output_trajectory = trajectory.release();
         return BTS_NAVIGATION_SUCCESS;
     });
 }
@@ -46,42 +59,42 @@ void BTS_NATIVE_CALL bts_navigation_trajectory_destroy(BtsNavigationTrajectory* 
 }
 
 BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_trajectory_get_info(
-    const BtsNavigationTrajectory* trajectory, BtsNavigationTrajectoryInfo* outputInfo) {
+    const BtsNavigationTrajectory* trajectory, BtsNavigationTrajectoryInfo* output_info) {
     using namespace beyond_the_stars::ffi_detail;
     if (!trajectory || !trajectory->value.valid()
-        || !validStructure(outputInfo, trajectoryInfoSize))
+        || !validStructure(output_info, trajectoryInfoSize))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid trajectory info request");
-    outputInfo->length = trajectory->value.length();
-    outputInfo->segment_count = static_cast<uint64_t>(trajectory->value.segmentCount());
-    outputInfo->sample_count = static_cast<uint64_t>(trajectory->value.sampleCount());
-    outputInfo->volume_revision = trajectory->value.volumeRevision();
+    output_info->length = trajectory->value.length();
+    output_info->segment_count = static_cast<uint64_t>(trajectory->value.segmentCount());
+    output_info->sample_count = static_cast<uint64_t>(trajectory->value.sampleCount());
+    output_info->volume_revision = trajectory->value.volumeRevision();
     return BTS_NAVIGATION_SUCCESS;
 }
 
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_trajectory_sample(const BtsNavigationTrajectory* trajectory,
                                  float distance,
-                                 BtsNavigationTrajectorySample* outputSample) {
+                                 BtsNavigationTrajectorySample* output_sample) {
     using namespace beyond_the_stars::ffi_detail;
     if (!trajectory || !trajectory->value.valid()
-        || !validStructure(outputSample, trajectorySampleSize) || !std::isfinite(distance))
+        || !validStructure(output_sample, trajectorySampleSize) || !std::isfinite(distance))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid trajectory sample request");
     const auto sample = trajectory->value.sample(distance);
     if (!sample)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "trajectory distance is outside its range");
-    writeTrajectorySample(*outputSample, *sample);
+    writeTrajectorySample(*output_sample, *sample);
     return BTS_NAVIGATION_SUCCESS;
 }
 
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_movement_controller_create(const BtsNavigationAgentProfile* agent,
                                const BtsMovementControllerSettings* settings,
-                               BtsMovementController** outputController) {
+                               BtsMovementController** output_controller) {
     using namespace beyond_the_stars;
     using namespace beyond_the_stars::ffi_detail;
-    if (!outputController)
+    if (!output_controller)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "output movement controller is null");
-    *outputController = nullptr;
+    *output_controller = nullptr;
     return protect([&]() -> BtsNavigationStatus {
         const auto convertedAgent = convertAgentProfile(agent);
         const auto convertedSettings = convertMovementSettings(settings);
@@ -92,7 +105,7 @@ bts_movement_controller_create(const BtsNavigationAgentProfile* agent,
             std::make_unique<MovementController>(*convertedAgent, *convertedSettings);
         if (!controller->value->valid())
             return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "movement controller creation failed");
-        *outputController = controller.release();
+        *output_controller = controller.release();
         return BTS_NAVIGATION_SUCCESS;
     });
 }
@@ -138,37 +151,32 @@ bts_movement_controller_set_trajectory(BtsMovementController* controller,
 BtsNavigationStatus BTS_NATIVE_CALL
 bts_movement_controller_update(BtsMovementController* controller,
                                const BtsMovementState* state,
-                               float deltaTime,
-                               BtsMovementCommand* outputCommand) {
+                               float delta_time,
+                               BtsMovementCommand* output_command) {
     using namespace beyond_the_stars;
     using namespace beyond_the_stars::ffi_detail;
     if (!controller || !controller->value || !validStructure(state, movementStateSize)
-        || !validStructure(outputCommand, movementCommandSize) || !std::isfinite(deltaTime)
-        || deltaTime <= 0.0F)
+        || !validStructure(output_command, movementCommandSize) || !std::isfinite(delta_time)
+        || delta_time <= 0.0F)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid movement update request");
     return protect([&]() -> BtsNavigationStatus {
-        MovementState converted;
-        converted.position = convert(state->position);
-        converted.velocity = convert(state->velocity);
-        converted.acceleration = convert(state->acceleration);
-        converted.forward = convert(state->forward);
-        converted.up = convert(state->up);
-        const MovementCommand command = controller->value->update(converted, deltaTime);
+        const MovementState converted = convertMovementState(*state);
+        const MovementCommand command = controller->value->update(converted, delta_time);
         if (!command.valid)
             return fail(BTS_NAVIGATION_INVALID_ARGUMENT,
                         "movement state or controller path is invalid");
-        outputCommand->desired_direction = convert(command.desiredDirection);
-        outputCommand->desired_velocity = convert(command.desiredVelocity);
-        outputCommand->desired_acceleration = convert(command.desiredAcceleration);
-        outputCommand->desired_jerk = convert(command.desiredJerk);
-        outputCommand->desired_forward = convert(command.desiredForward);
-        outputCommand->desired_up = convert(command.desiredUp);
-        outputCommand->target = convert(command.target);
-        outputCommand->desired_speed = command.desiredSpeed;
-        outputCommand->remaining_distance = command.remainingDistance;
-        outputCommand->path_point_index = static_cast<uint64_t>(command.pathPointIndex);
-        outputCommand->reached_path_end = command.reachedPathEnd ? 1U : 0U;
-        outputCommand->valid = 1U;
+        output_command->desired_direction = convert(command.desiredDirection);
+        output_command->desired_velocity = convert(command.desiredVelocity);
+        output_command->desired_acceleration = convert(command.desiredAcceleration);
+        output_command->desired_jerk = convert(command.desiredJerk);
+        output_command->desired_forward = convert(command.desiredForward);
+        output_command->desired_up = convert(command.desiredUp);
+        output_command->target = convert(command.target);
+        output_command->desired_speed = command.desiredSpeed;
+        output_command->remaining_distance = command.remainingDistance;
+        output_command->path_point_index = static_cast<uint64_t>(command.pathPointIndex);
+        output_command->reached_path_end = command.reachedPathEnd ? 1U : 0U;
+        output_command->valid = 1U;
         return BTS_NAVIGATION_SUCCESS;
     });
 }
@@ -179,18 +187,18 @@ void BTS_NATIVE_CALL bts_movement_controller_clear(BtsMovementController* contro
 }
 
 BtsNavigationStatus BTS_NATIVE_CALL bts_movement_controller_get_progress(
-    const BtsMovementController* controller, BtsMovementProgress* outputProgress) {
+    const BtsMovementController* controller, BtsMovementProgress* output_progress) {
     using namespace beyond_the_stars;
     using namespace beyond_the_stars::ffi_detail;
-    if (!controller || !controller->value || !validStructure(outputProgress, movementProgressSize))
+    if (!controller || !controller->value || !validStructure(output_progress, movementProgressSize))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid movement progress request");
     const NavigationProgressSnapshot progress = controller->value->progress();
-    outputProgress->path_point_index = static_cast<uint64_t>(progress.pathPointIndex);
-    outputProgress->seconds_without_progress = progress.secondsWithoutProgress;
-    outputProgress->reference_remaining_distance = progress.referenceRemainingDistance;
-    outputProgress->status = progress.status == NavigationProgressStatus::stalled
-                                 ? BTS_NAVIGATION_STALLED
-                                 : BTS_NAVIGATION_PROGRESSING;
+    output_progress->path_point_index = static_cast<uint64_t>(progress.pathPointIndex);
+    output_progress->seconds_without_progress = progress.secondsWithoutProgress;
+    output_progress->reference_remaining_distance = progress.referenceRemainingDistance;
+    output_progress->status = progress.status == NavigationProgressStatus::stalled
+                                  ? BTS_NAVIGATION_STALLED
+                                  : BTS_NAVIGATION_PROGRESSING;
     return BTS_NAVIGATION_SUCCESS;
 }
 

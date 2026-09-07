@@ -251,8 +251,8 @@ NavigationServiceOutput NavigationService::update(NavigationAgentHandle agent,
                                   "transition execution state is inconsistent");
             return implementation_->output(agent, selected);
         }
-        const NavigationActionStatus actionStatus =
-            implementation_->actions.update(*selected->actionExecution, state.position, deltaTime);
+        const NavigationActionStatus actionStatus = implementation_->actions.update(
+            *selected->actionExecution, state.position, deltaTime, state.support);
         if (actionStatus == NavigationActionStatus::running)
             return implementation_->output(agent, selected);
         static_cast<void>(implementation_->actions.release(*selected->actionExecution));
@@ -262,8 +262,10 @@ NavigationServiceOutput NavigationService::update(NavigationAgentHandle agent,
             // Preserve the execution failure: an expired physical action is not a missing route.
             implementation_->fail(*selected,
                                   timedOut ? PathStatus::timedOut : PathStatus::noPath,
-                                  timedOut ? "semantic transition execution timed out"
-                                           : "semantic transition execution failed");
+                                  actionStatus == NavigationActionStatus::invalidLanding
+                                      ? "action succeeded without required observed landing support"
+                                  : timedOut ? "semantic transition execution timed out"
+                                             : "semantic transition execution failed");
             return implementation_->output(agent, selected);
         }
         if (!implementation_->activateSegment(*selected, selected->segmentIndex + 1)) {

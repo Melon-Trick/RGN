@@ -3,6 +3,7 @@
 #include <beyond_the_stars/motion/following/navigation_path_follower.h>
 #include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
 #include <beyond_the_stars/motion/following/steering_visibility.h>
+#include <beyond_the_stars/motion/models/navigation_support_state.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory_tracker.h>
@@ -152,8 +153,9 @@ bool MovementControllerSettings::valid() const noexcept {
 }
 
 bool MovementState::valid() const noexcept {
-    return position.finite() && velocity.finite() && acceleration.finite() && forward.finite()
-           && up.finite() && forward.lengthSquared() > 1.0e-8F && up.lengthSquared() > 1.0e-8F;
+    return validSupportState(support) && position.finite() && velocity.finite()
+           && acceleration.finite() && forward.finite() && up.finite()
+           && forward.lengthSquared() > 1.0e-8F && up.lengthSquared() > 1.0e-8F;
 }
 
 MovementController::MovementController(NavigationAgentProfile agent,

@@ -195,6 +195,8 @@ BtsNavigationStatus protect(Callable&& callable) noexcept {
 
 [[nodiscard]] Vec3 convert(BtsVec3 value) noexcept;
 [[nodiscard]] BtsVec3 convert(Vec3 value) noexcept;
+/// Shared, prefix-safe decoder for both standalone controller and Engine observations.
+[[nodiscard]] MovementState convertMovementState(const BtsMovementState& state) noexcept;
 [[nodiscard]] BtsPathPoint convert(const PathPoint& point) noexcept;
 void writeTrajectorySample(BtsNavigationTrajectorySample& output,
                            const NavigationTrajectorySample& sample) noexcept;

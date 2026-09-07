@@ -21,11 +21,19 @@ bts_navigation_engine_register_external_action(BtsNavigationEngine* engine,
     using namespace beyond_the_stars;
     using namespace beyond_the_stars::ffi_detail;
     if (!engine || !engine->value || !validTarget(target, identity)
-        || !validStructure(policy, sizeof(*policy)) || policy->reserved != 0
-        || policy->capacity > std::numeric_limits<std::size_t>::max())
+        || !validStructure(policy, offsetof(BtsNavigationActionPolicy, require_landing_support))
+        || policy->reserved != 0 || policy->capacity > std::numeric_limits<std::size_t>::max())
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid external action registration");
+    const uint32_t requireSupport =
+        hasField(policy,
+                 offsetof(BtsNavigationActionPolicy, require_landing_support),
+                 sizeof(policy->require_landing_support))
+            ? policy->require_landing_support
+            : 0;
+    if (requireSupport > 1)
+        return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid landing support policy");
     auto registration = NavigationActionRegistration::external(
-        static_cast<std::size_t>(policy->capacity), policy->timeout_seconds);
+        static_cast<std::size_t>(policy->capacity), policy->timeout_seconds, requireSupport != 0);
     if (!registration.valid())
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid external action policy");
     return protect([&]() -> BtsNavigationStatus {
@@ -109,7 +117,7 @@ bts_navigation_action_get_info(const BtsNavigationAction* action,
                                BtsNavigationActionInfo* info,
                                BtsMotionPlanActionInfo* traversal) {
     using namespace beyond_the_stars::ffi_detail;
-    if (!action || !validStructure(info, sizeof(*info))
+    if (!action || !validStructure(info, offsetof(BtsNavigationActionInfo, require_landing_support))
         || !validStructure(traversal, offsetof(BtsMotionPlanActionInfo, provider_domain)))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid action info request");
     const auto& value = action->value;
@@ -118,6 +126,10 @@ bts_navigation_action_get_info(const BtsNavigationAction* action,
     info->elapsed_seconds = value.execution.elapsedSeconds;
     info->timeout_seconds = value.execution.timeoutSeconds;
     info->segment_index = static_cast<uint64_t>(value.segmentIndex);
+    if (hasField(info,
+                 offsetof(BtsNavigationActionInfo, require_landing_support),
+                 sizeof(info->require_landing_support)))
+        info->require_landing_support = value.execution.requireLandingSupport ? 1U : 0U;
     writeActionInfo(*traversal, value.execution.traversal, value.takeoff, value.landing);
     return BTS_NAVIGATION_SUCCESS;
 }

@@ -1,4 +1,5 @@
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
+#include <beyond_the_stars/motion/models/navigation_support_state.h>
 #include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
@@ -140,13 +141,20 @@ NavigationActionSystem::begin(NavigationMoveRequestId request,
                 throw foundation_detail::MemoryBudgetExceeded{};
             retention = std::move(*admitted);
         }
-        active = std::make_shared<ActiveExecution>(ActiveExecution{
-            std::move(retention),
-            {id, request, traversal, NavigationActionStatus::running, 0.0F, executionTimeout, mode},
-            nullptr,
-            selected,
-            agentPosition,
-            false});
+        active = std::make_shared<ActiveExecution>(
+            ActiveExecution{std::move(retention),
+                            {id,
+                             request,
+                             traversal,
+                             NavigationActionStatus::running,
+                             0.0F,
+                             executionTimeout,
+                             mode,
+                             selected->registration.requireLandingSupport},
+                            nullptr,
+                            selected,
+                            agentPosition,
+                            false});
         // The copied vector normally has size == capacity. Account for any implementation
         // over-allocation before exposing the state; failure unwinds it without starting a handler.
         if (retainedBudget_
@@ -181,11 +189,21 @@ NavigationActionSystem::begin(NavigationMoveRequestId request,
 
 NavigationActionStatus NavigationActionSystem::update(NavigationActionExecutionId execution,
                                                       Vec3 agentPosition,
-                                                      float deltaTime) {
-    if (!agentPosition.finite() || !std::isfinite(deltaTime) || deltaTime <= 0.0F)
+                                                      float deltaTime,
+                                                      NavigationSupportState support) {
+    if (!validSupportState(support) || !agentPosition.finite() || !std::isfinite(deltaTime)
+        || deltaTime <= 0.0F)
         return NavigationActionStatus::failed;
     std::shared_ptr<ActiveExecution> active;
     bool timedOut{};
+    const auto admitOutcome = [&](NavigationActionStatus outcome) {
+        // Support is observed this update. Acknowledged contact from a previous frame cannot
+        // authorize a landing after lift-off; unknown contact fails closed for opt-in policies.
+        return outcome == NavigationActionStatus::succeeded && active->state.requireLandingSupport
+                       && support != NavigationSupportState::supported
+                   ? NavigationActionStatus::invalidLanding
+                   : outcome;
+    };
     {
         std::lock_guard lock(mutex_);
         const auto found = active_.find(execution);
@@ -203,7 +221,7 @@ NavigationActionStatus NavigationActionSystem::update(NavigationActionExecutionI
             if (timedOut)
                 finish(*active, NavigationActionStatus::timedOut);
             else if (active->pendingOutcome)
-                finish(*active, *active->pendingOutcome);
+                finish(*active, admitOutcome(*active->pendingOutcome));
             return active->state.status;
         }
         active->callbackInProgress = true;
@@ -224,7 +242,7 @@ NavigationActionStatus NavigationActionSystem::update(NavigationActionExecutionI
     active->callbackInProgress = false;
     if (active->state.status == NavigationActionStatus::running
         && status != NavigationActionStatus::running)
-        finish(*active, status);
+        finish(*active, admitOutcome(status));
     return active->state.status;
 }
 

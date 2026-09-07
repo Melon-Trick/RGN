@@ -15,12 +15,24 @@ import java.util.Objects;
  * @param acceleration observed world-space linear acceleration
  * @param forward observed normalized facing direction
  * @param up observed normalized local up direction
+ * @param support fresh physical contact observation from the simulation
  */
-public record MovementState(Vec3 position, Vec3 velocity, Vec3 acceleration, Vec3 forward, Vec3 up) {
+public record MovementState(
+        Vec3 position, Vec3 velocity, Vec3 acceleration, Vec3 forward, Vec3 up, MovementSupport support) {
+    /** Creates a state without a physical support observation.
+     * @param position observed position
+     * @param velocity observed velocity
+     * @param acceleration observed acceleration
+     * @param forward observed facing direction
+     * @param up observed local up direction
+     */
+    public MovementState(Vec3 position, Vec3 velocity, Vec3 acceleration, Vec3 forward, Vec3 up) {
+        this(position, velocity, acceleration, forward, up, MovementSupport.UNKNOWN);
+    }
     /**
-     * Validates that every vector reference is present.
+     * Validates that all vectors and the support observation are present.
      *
-     * @throws NullPointerException if any vector is null
+     * @throws NullPointerException if a vector or support is null
      */
     public MovementState {
         Objects.requireNonNull(position, "position");
@@ -28,10 +40,11 @@ public record MovementState(Vec3 position, Vec3 velocity, Vec3 acceleration, Vec
         Objects.requireNonNull(acceleration, "acceleration");
         Objects.requireNonNull(forward, "forward");
         Objects.requireNonNull(up, "up");
+        Objects.requireNonNull(support, "support");
     }
 
     /**
-     * Creates a zero-velocity/acceleration state with default forward and up axes.
+     * Creates a zero-velocity/acceleration state with default forward and up axes and unknown support.
      *
      * @param position world-space spawn/current position
      * @return stationary state facing {@link Vec3#FORWARD} with {@link Vec3#UP}

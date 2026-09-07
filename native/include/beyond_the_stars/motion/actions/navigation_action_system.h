@@ -1,5 +1,6 @@
 #pragma once
 
+#include <beyond_the_stars/motion/models/navigation_support_state.h>
 #include <beyond_the_stars/navigation/configuration/navigation_defaults.h>
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
@@ -29,6 +30,8 @@ enum class NavigationActionStatus {
     failed,
     cancelled,
     timedOut,
+    /// Host reported success, but required current physical support was not observed.
+    invalidLanding,
 };
 
 /// Immutable per-callback view. traversal borrows the execution's stable storage and is valid
@@ -75,11 +78,20 @@ struct NavigationActionRegistration {
     NavigationActionExecutionMode mode{NavigationActionExecutionMode::callback};
     float timeoutSeconds{configuration::defaults::runtime::action::timeoutSeconds};
 
+    /// Require a fresh supported observation when consuming success, not an earlier contact.
+    /// Independent of destination corridor checks. Leave false for actions not requiring support.
+    bool requireLandingSupport{};
+
     /// External execution allocates no callback object. The host polls and acknowledges it.
     [[nodiscard]] static NavigationActionRegistration
     external(std::size_t capacity = 1,
-             float timeoutSeconds = configuration::defaults::runtime::action::timeoutSeconds) {
-        return {{}, capacity, NavigationActionExecutionMode::external, timeoutSeconds};
+             float timeoutSeconds = configuration::defaults::runtime::action::timeoutSeconds,
+             bool requireLandingSupport = false) {
+        return {{},
+                capacity,
+                NavigationActionExecutionMode::external,
+                timeoutSeconds,
+                requireLandingSupport};
     }
 
     [[nodiscard]] bool valid() const noexcept {
@@ -99,6 +111,7 @@ struct NavigationActionExecution {
     float elapsedSeconds{};
     float timeoutSeconds{configuration::defaults::runtime::action::timeoutSeconds};
     NavigationActionExecutionMode mode{NavigationActionExecutionMode::callback};
+    bool requireLandingSupport{};
 };
 
 /// Immutable host request captured with the active plan's exact endpoints, including registered
@@ -150,11 +163,18 @@ public:
           const TransitionTraversal& traversal,
           Vec3 agentPosition,
           std::optional<float> timeoutSeconds = std::nullopt);
+    /// Consumes fresh position and contact; required landing support rejects unknown/unsupported
+    /// success. Timeout takes precedence. Admission is O(1), allocation-free and shared by both
+    /// modes.
     [[nodiscard]] NavigationActionStatus
-    update(NavigationActionExecutionId execution, Vec3 agentPosition, float deltaTime);
+    update(NavigationActionExecutionId execution,
+           Vec3 agentPosition,
+           float deltaTime,
+           NavigationSupportState support = NavigationSupportState::unknown);
     /// Queues success/failure for an external execution owned by exactly this request.
-    /// Consumed once by the next update, using its fresh position; timeout takes precedence.
-    /// Callback executions, stale identities and duplicate acknowledgements are rejected.
+    /// Consumed once by the next update, using its fresh position and contact; timeout takes
+    /// precedence. Callback executions, stale identities and duplicate acknowledgements are
+    /// rejected.
     bool completeExternal(NavigationActionExecutionId execution,
                           NavigationMoveRequestId request,
                           NavigationActionStatus outcome);

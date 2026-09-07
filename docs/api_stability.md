@@ -175,6 +175,18 @@ physical handler. This revision exposes action data in C/Java, not yet a C/Java 
   may outlive the scheduler, but no handle may be destroyed concurrently with
   another call using that same handle.
 
+ABI 1.28 appends host-observed physical contact to `BtsMovementState` (offset 68, size 72),
+`require_landing_support` to `BtsNavigationActionPolicy` (offset 24, size 32), and the captured
+requirement to `BtsNavigationActionInfo` (offset 40, size 48). Sizes are for the supported 64-bit
+ABI. The previous 68/24/40-byte prefixes remain accepted; absent contact means unknown, absent
+policy means no physical-contact requirement, and output tails are written only when present.
+Support is a validated unknown/unsupported/supported value, not inferred from velocity or proximity.
+When enabled per registration, the native action executor rejects success unless the consuming
+update reports support; acknowledgement alone does not advance execution. Timeout takes precedence.
+Contact does not replace destination-corridor validation or certify the host's physical model.
+No dispatch entry changes; the table remains 920 bytes. Java requires ABI 1.28 and transports the
+same policy and observation. Minecraft enables the policy for Ground link executions.
+
 ## Threading, errors and exceptions
 
 World mutation, navigation-engine mutation/update and movement-controller calls require external

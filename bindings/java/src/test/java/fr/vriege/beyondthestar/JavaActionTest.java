@@ -9,6 +9,7 @@ import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionPolicy;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionTarget;
 import fr.vriege.beyondthestar.navigation.engine.actions.PendingNavigationAction;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
+import fr.vriege.beyondthestar.navigation.movement.MovementSupport;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
 
@@ -22,13 +23,15 @@ final class JavaActionTest {
             NavigationActionTarget target,
             long identity,
             Vec3 start) {
-        engine.actions().register(target, identity, new NavigationActionPolicy(1, 3));
+        engine.actions().register(target, identity, new NavigationActionPolicy(1, 3).withLandingSupport(true));
         rejected(() -> engine.actions().register(target, identity, NavigationActionPolicy.DEFAULT));
         require(agent.pendingAction().isEmpty(), "poll before action entry must be empty");
         Vec3 position = start;
         PendingNavigationAction retained = null;
         for (int iteration = 0; iteration < 100; ++iteration) {
-            var frame = agent.update(MovementState.stationaryAt(position), 0.1F);
+            var frame = agent.update(
+                    new MovementState(position, Vec3.ZERO, Vec3.ZERO, Vec3.FORWARD, Vec3.UP, MovementSupport.SUPPORTED),
+                    0.1F);
             var pending = agent.pendingAction();
             if (pending.isPresent()) {
                 var action = pending.orElseThrow();
@@ -41,7 +44,9 @@ final class JavaActionTest {
                             "active request must equal the complete planned departure, including guide points");
                 }
                 require(
-                        action.requestId() == frame.requestId() && action.timeoutSeconds() == 3,
+                        action.requestId() == frame.requestId()
+                                && action.timeoutSeconds() == 3
+                                && action.requireLandingSupport(),
                         "request identity and registration policy must survive the ABI");
                 require(agent.pendingAction().orElseThrow().equals(action), "poll must not advance time");
                 try (var foreignEngine = BeyondTheStars.loadDefault().createNavigationEngine();
@@ -63,7 +68,8 @@ final class JavaActionTest {
                         action.segmentIndex(),
                         action.elapsedSeconds(),
                         action.timeoutSeconds(),
-                        action.traversal());
+                        action.traversal(),
+                        action.requireLandingSupport());
                 rejected(() -> agent.completeAction(forged, NavigationActionOutcome.SUCCEEDED));
                 agent.completeAction(action, NavigationActionOutcome.SUCCEEDED);
                 rejected(() -> agent.completeAction(action, NavigationActionOutcome.SUCCEEDED));

@@ -9,6 +9,7 @@ import fr.vriege.beyondthestar.navigation.engine.actions.PendingNavigationAction
 import fr.vriege.beyondthestar.navigation.movement.MovementCommand;
 import fr.vriege.beyondthestar.navigation.movement.MovementProgressStatus;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
+import fr.vriege.beyondthestar.navigation.movement.MovementSupport;
 import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementGuidance;
 import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementIntent;
 import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementMode;
@@ -214,7 +215,8 @@ public final class NativeRouteFollower implements PlatformModule, AutoCloseable 
                 toVec3(frame.velocity()),
                 toVec3(acceleration),
                 toVec3(forward.normalized()),
-                new Vec3(0.0F, 0.0F, 1.0F));
+                new Vec3(0.0F, 0.0F, 1.0F),
+                frame.onGround() ? MovementSupport.SUPPORTED : MovementSupport.UNSUPPORTED);
     }
 
     private MovementIntent ordinaryIntent(MovementCommand command, PlayerFrame frame) {

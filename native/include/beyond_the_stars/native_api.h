@@ -84,7 +84,7 @@ enum {
     BTS_PRODUCT_VERSION_MINOR = 2,
     BTS_PRODUCT_VERSION_PATCH = 0,
     BTS_NATIVE_ABI_VERSION_MAJOR = 1,
-    BTS_NATIVE_ABI_VERSION_MINOR = 27,
+    BTS_NATIVE_ABI_VERSION_MINOR = 28,
     BTS_NATIVE_ABI_VERSION_PATCH = 0,
     BTS_NATIVE_API_VERSION_MAJOR = BTS_NATIVE_ABI_VERSION_MAJOR,
     BTS_NATIVE_API_VERSION_MINOR = BTS_NATIVE_ABI_VERSION_MINOR,
@@ -386,6 +386,14 @@ typedef struct BtsMovementProgress {
     BtsNavigationProgressStatus status;
 } BtsMovementProgress;
 
+/** Physical support reported by the host, never inferred from geometric proximity. */
+typedef uint32_t BtsNavigationSupportState;
+enum {
+    BTS_NAVIGATION_SUPPORT_UNKNOWN = 0,
+    BTS_NAVIGATION_SUPPORT_UNSUPPORTED = 1,
+    BTS_NAVIGATION_SUPPORT_SUPPORTED = 2
+};
+
 typedef struct BtsMovementState {
     uint32_t struct_size;
     uint32_t struct_version;
@@ -394,6 +402,8 @@ typedef struct BtsMovementState {
     BtsVec3 acceleration;
     BtsVec3 forward;
     BtsVec3 up;
+    /** ABI 1.28 tail. Missing data means unknown, not supported. */
+    BtsNavigationSupportState support;
 } BtsMovementState;
 
 typedef struct BtsMovementCommand {
@@ -957,7 +967,8 @@ typedef struct BtsNavigationTemporaryObstacleObservation {
      {0, 0, 0},                                                                                    \
      {0, 0, 0},                                                                                    \
      {1, 0, 0},                                                                                    \
-     {0, 0, 1}}
+     {0, 0, 1},                                                                                    \
+     BTS_NAVIGATION_SUPPORT_UNKNOWN}
 #define BTS_MOVEMENT_COMMAND_INIT                                                                  \
     {sizeof(BtsMovementCommand),                                                                   \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
@@ -1781,12 +1792,15 @@ typedef struct BtsNavigationActionPolicy {
     uint64_t capacity;
     float timeout_seconds;
     uint32_t reserved;
+    /** ABI 1.28 tail: success requires a fresh SUPPORTED state. Exactly 0 or 1. */
+    uint32_t require_landing_support;
 } BtsNavigationActionPolicy;
 #define BTS_NAVIGATION_ACTION_POLICY_INIT                                                          \
     {sizeof(BtsNavigationActionPolicy),                                                            \
      BTS_NATIVE_STRUCT_VERSION_1,                                                                  \
      1,                                                                                            \
      BTS_CONFIG_RUNTIME_ACTION_TIMEOUT_SECONDS,                                                    \
+     0,                                                                                            \
      0}
 /** Identity and timing of an immutable pending action capture. Polling never advances time. */
 typedef struct BtsNavigationActionInfo {
@@ -1797,9 +1811,11 @@ typedef struct BtsNavigationActionInfo {
     float elapsed_seconds;
     float timeout_seconds;
     uint64_t segment_index;
+    /** ABI 1.28 tail: support requirement captured with this execution. */
+    uint32_t require_landing_support;
 } BtsNavigationActionInfo;
 #define BTS_NAVIGATION_ACTION_INFO_INIT                                                            \
-    {sizeof(BtsNavigationActionInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0}
+    {sizeof(BtsNavigationActionInfo), BTS_NATIVE_STRUCT_VERSION_1, 0, 0, 0, 0, 0, 0}
 /** Independently owned immutable action snapshot; survives cancellation, replanning and Engine
  * destruction. */
 typedef struct BtsNavigationAction BtsNavigationAction;

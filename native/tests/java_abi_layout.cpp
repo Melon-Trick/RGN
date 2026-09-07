@@ -224,7 +224,11 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsMovementProgress, reference_remaining_distance);
         BTS_EMIT_OFFSET(BtsMovementProgress, status);
     }
-    BTS_EMIT_SIZE(BtsMovementState);
+    emit("BtsMovementState.size",
+         abi17 ? offsetof(BtsMovementState, support) : sizeof(BtsMovementState));
+    if (!abi17) {
+        BTS_EMIT_OFFSET(BtsMovementState, support);
+    }
     BTS_EMIT_OFFSET(BtsMovementState, position);
     BTS_EMIT_OFFSET(BtsMovementState, velocity);
     BTS_EMIT_OFFSET(BtsMovementState, acceleration);
@@ -518,12 +522,14 @@ int main(int argumentCount, char** arguments) {
         BTS_EMIT_OFFSET(BtsNavigationActionPolicy, capacity);
         BTS_EMIT_OFFSET(BtsNavigationActionPolicy, timeout_seconds);
         BTS_EMIT_OFFSET(BtsNavigationActionPolicy, reserved);
+        BTS_EMIT_OFFSET(BtsNavigationActionPolicy, require_landing_support);
         BTS_EMIT_SIZE(BtsNavigationActionInfo);
         BTS_EMIT_OFFSET(BtsNavigationActionInfo, execution_id);
         BTS_EMIT_OFFSET(BtsNavigationActionInfo, request_id);
         BTS_EMIT_OFFSET(BtsNavigationActionInfo, elapsed_seconds);
         BTS_EMIT_OFFSET(BtsNavigationActionInfo, timeout_seconds);
         BTS_EMIT_OFFSET(BtsNavigationActionInfo, segment_index);
+        BTS_EMIT_OFFSET(BtsNavigationActionInfo, require_landing_support);
         BTS_EMIT_SIZE(BtsNavigationCorridorInfo);
         BTS_EMIT_OFFSET(BtsNavigationCorridorInfo, domain);
         BTS_EMIT_OFFSET(BtsNavigationCorridorInfo, source);

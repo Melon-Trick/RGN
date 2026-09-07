@@ -2641,6 +2641,39 @@ répétitions ; Valgrind ne détecte aucune erreur ni mémoire restante (189 all
 La DLL MSVC et son outil de layout ont été reconstruits. Aucun essai Minecraft réel ni comparatif
 de vitesse n'est inclus dans cette validation.
 
+### Contact frais à l'atterrissage — `landing-contact`
+
+Défaut reproduit dans le rejeu Minecraft : le host confirme un atterrissage, puis perd le contact
+avant l'update natif suivant. Une position à seulement 0,01 unité au-dessus du sol reste compatible
+avec la tolérance du corridor ; elle ne prouve pas un contact physique. La régression ajoutée
+échouait sur la reprise du segment suivant. Le contrat corrigé conserve deux validations distinctes :
+contact observé dans la simulation **et** appartenance géométrique au support de destination.
+
+`MovementState.support` transporte une observation `unknown/unsupported/supported`. Une politique
+`requireLandingSupport`, capturée au début de l'action, impose `supported` quand le kernel consomme
+le succès. Elle est inactive par défaut pour ne pas assimiler tous les domaines au sol. Minecraft
+l'active sur les links Ground et fournit `PlayerFrame.onGround`, sans réimplémenter l'admission.
+Les modes callback et externe utilisent la même décision O(1), sans allocation ; le timeout reste
+prioritaire. L'observation invalide n'est ni déduite d'une vitesse nulle ni réparée par projection.
+
+ABI 1.28 et Java exposent observation, politique et exigence capturée. Un seul décodeur natif lit
+`MovementState` pour le contrôleur autonome et l'Engine. Les anciens préfixes C restent acceptés,
+avec contact inconnu et politique désactivée lorsqu'ils ne fournissent pas les nouveaux champs.
+La table de fonctions reste inchangée. Tests : matrice de 24 cas callback/externe, exigence active
+ou non, trois observations et échéance atteinte ou non ; préfixes C, valeur étrangère invalide,
+transport Java et sept scénarios Minecraft simulés. Il s'agit d'une correction de fiabilité,
+pas d'un gain de performance revendiqué. La certification des corps non sphériques, la stabilité
+future du sol et l'exécution Minecraft réelle restent à démontrer dans KIN-001.
+
+Validation du lot : 66/66 tests natifs complets, 56/56 sans Ground/avoidance, deux consommateurs
+du SDK installé, suites Java 25 Linux/Windows avec layout ABI réel et sept scénarios Minecraft
+simulés. Les deux tests d'actions passent dix répétitions chacun. Valgrind ne trouve ni erreur
+ni allocation restante dans `action-lifecycle`, `c-api` (préfixe MovementState alloué sur exactement
+68 octets) et `provider-link-motion`. Clang strict sur les neuf unités C++ modifiées et le test C,
+format, Javadoc, documentation des 99 headers/14 stratégies et configuration passent. Le seul
+changement de baseline numérique est le zéro d'initialisation du nouveau champ d'information ABI,
+pas une valeur de réglage produit. La DLL Windows finale a été reconstruite et rejouée.
+
 ## Corpus de référence
 
 Ce corpus privilégie les documentations des produits et les publications originales. Une technique

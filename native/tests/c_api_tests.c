@@ -248,9 +248,20 @@ static int test_navigation_engine(void) {
 
     BtsMovementState movement = BTS_MOVEMENT_STATE_INIT;
     movement.position = start;
+    movement.support = UINT32_C(257);
     if (bts_navigation_engine_update(engine, &agent, &movement, 0.1F, &frame)
-            != BTS_NAVIGATION_SUCCESS
-        || frame.movement.valid == 0 || frame.progress.status != BTS_NAVIGATION_PROGRESSING) {
+        != BTS_NAVIGATION_INVALID_ARGUMENT)
+        return 146;
+    movement.struct_size = (uint32_t)offsetof(BtsMovementState, support);
+    BtsMovementState* old_state =
+        bts_test_copy_prefix(&movement, sizeof(movement), movement.struct_size);
+    if (!old_state)
+        return 147;
+    const BtsNavigationStatus old_status =
+        bts_navigation_engine_update(engine, &agent, old_state, 0.1F, &frame);
+    free(old_state);
+    if (old_status != BTS_NAVIGATION_SUCCESS || frame.movement.valid == 0
+        || frame.progress.status != BTS_NAVIGATION_PROGRESSING) {
         bts_navigation_path_destroy(route);
         bts_navigation_engine_destroy(engine);
         bts_navigation_volume_destroy(volume);
@@ -402,9 +413,20 @@ static int test_runtime(void) {
     BtsMovementState movement = BTS_MOVEMENT_STATE_INIT;
     movement.position = query.start;
     BtsMovementCommand command = BTS_MOVEMENT_COMMAND_INIT;
+    movement.support = UINT32_C(257);
     if (bts_movement_controller_update(controller, &movement, 0.1F, &command)
-            != BTS_NAVIGATION_SUCCESS
-        || command.valid == 0 || command.desired_speed < 0.0F)
+        != BTS_NAVIGATION_INVALID_ARGUMENT)
+        return 116;
+    // An older caller exposes only the vector prefix. Do not read its absent support tail.
+    movement.struct_size = (uint32_t)offsetof(BtsMovementState, support);
+    BtsMovementState* old_state =
+        bts_test_copy_prefix(&movement, sizeof(movement), movement.struct_size);
+    if (!old_state)
+        return 117;
+    const BtsNavigationStatus old_status =
+        bts_movement_controller_update(controller, old_state, 0.1F, &command);
+    free(old_state);
+    if (old_status != BTS_NAVIGATION_SUCCESS || command.valid == 0 || command.desired_speed < 0.0F)
         return 16;
     BtsMovementProgress progress = BTS_MOVEMENT_PROGRESS_INIT;
     if (bts_movement_controller_get_progress(controller, &progress) != BTS_NAVIGATION_SUCCESS
