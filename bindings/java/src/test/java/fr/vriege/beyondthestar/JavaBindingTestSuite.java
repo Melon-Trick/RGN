@@ -13,6 +13,7 @@ public final class JavaBindingTestSuite {
         JavaEngineCacheTest.run();
         JavaGroundStreamingStateTest.run();
         JavaGuidedLinkTest.run();
+        JavaEngineMemoryTest.run();
         JavaMotionPlanTest.run();
         JavaCorridorTest.run();
         JavaSurfaceCorridorTest.run();

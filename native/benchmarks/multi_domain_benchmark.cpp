@@ -210,7 +210,7 @@ int main(int argc, char** argv) {
     std::size_t succeeded{};
     std::uint64_t checksum{};
     std::uint64_t expansionChecksum{};
-    const auto retainedLinkBytes = budget ? budget->used() : 0;
+    const auto retainedGraphBytes = budget ? budget->used() : 0;
     const auto queriesStarted = Clock::now();
     for (std::size_t iteration = 0; iteration < queryCount; ++iteration) {
         const MultiDomainPathResult result = planner.findPath(start, goal);
@@ -240,9 +240,9 @@ int main(int argc, char** argv) {
               << "checksum=" << checksum << '\n';
     if (budget)
         std::cout << "query_budget_bytes=" << budget->maximum() << '\n'
-                  << "retained_link_payload_bytes=" << retainedLinkBytes << '\n'
+                  << "retained_graph_bytes=" << retainedGraphBytes << '\n'
                   << "query_budget_used_after=" << budget->used() << '\n';
-    return succeeded == queryCount && (!budget || budget->used() == retainedLinkBytes)
+    return succeeded == queryCount && (!budget || budget->used() == retainedGraphBytes)
                ? EXIT_SUCCESS
                : EXIT_FAILURE;
 }

@@ -8,12 +8,9 @@
 #include <utility>
 #include <vector>
 
-namespace {
-// Isolated executable: sweep ordinary allocations on the calling thread, without kernel hooks.
-thread_local bool armed;
-thread_local bool injected;
-thread_local std::size_t remaining;
+#include "allocation_failure.h"
 
+namespace {
 using namespace beyond_the_stars;
 
 class Provider final : public INavigationProvider {
@@ -143,9 +140,7 @@ bool sweep(Mutation mutation, bool automatic) {
             }
             return false;
         };
-        remaining = ordinal;
-        injected = false;
-        armed = true;
+        allocation_failure::arm(ordinal);
         bool returned{};
         bool refused{};
         try {
@@ -153,8 +148,7 @@ bool sweep(Mutation mutation, bool automatic) {
         } catch (const std::bad_alloc&) {
             refused = true;
         }
-        armed = false;
-        if (!injected) {
+        if (!allocation_failure::disarm()) {
             std::cout << "mutation=" << static_cast<int>(mutation) << " auto=" << automatic
                       << " failed allocations=" << failures << '\n';
             // A tool replacing our allocation hook must not turn the fault sweep into a no-op.
@@ -198,26 +192,6 @@ bool sweep(Mutation mutation, bool automatic) {
     return false;
 }
 } // namespace
-
-// Replacement allocation operators must not recurse through a C++ owning container.
-// NOLINTBEGIN(cppcoreguidelines-no-malloc)
-void* operator new(std::size_t bytes) {
-    if (armed && remaining-- == 0) {
-        armed = false;
-        injected = true;
-        throw std::bad_alloc{};
-    }
-    if (void* memory = std::malloc(bytes == 0 ? 1 : bytes))
-        return memory;
-    throw std::bad_alloc{};
-}
-void operator delete(void* memory) noexcept {
-    std::free(memory);
-}
-void operator delete(void* memory, std::size_t) noexcept {
-    std::free(memory);
-}
-// NOLINTEND(cppcoreguidelines-no-malloc)
 
 int main() {
     bool ok = invalidReplacement();

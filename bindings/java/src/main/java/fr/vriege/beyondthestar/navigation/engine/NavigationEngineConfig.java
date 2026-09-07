@@ -12,9 +12,12 @@ import fr.vriege.beyondthestar.internal.NavigationDefaults;
  * @param maximumCachedPathBytes retained path-cache payload bytes shared by all Engine regions; zero disables caching
  * @param maximumRetainedBytes shared cache/Ground-source/mesh/plan/corridor/action-execution/registered-link payload and
  *                            multi-domain/Surface and SVO fine/coarse search/reconstruction scratch budget;
- *                            excludes graph indexes, nested paths/results and clearance caches;
- *                            World projection scratch also participates, while neighbour output is caller-owned;
- *                            and other provider/build/fitting scratch
+ *                            includes registry/graph index and checkpoint containers; excludes
+ *                            owner/control-block overhead, generation reports/export buffers,
+ *                            nested paths/results, clearance caches and other provider/build/fitting scratch.
+ *                            World projection scratch participates, while neighbour output is caller-owned.
+ *                            Empty native containers may require storage: a ceiling too low for them can
+ *                            refuse Engine creation with OUT_OF_MEMORY, including a zero ceiling.
  * @param localRebuildPriority base priority for local world rebuilds
  * @param nearAgentPriorityBoost rebuild priority added beside active agents
  * @param nearAgentDistance distance over which the rebuild boost falls to zero

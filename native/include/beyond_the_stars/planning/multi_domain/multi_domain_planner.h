@@ -73,12 +73,15 @@ public:
     /// Constructs an empty provider graph using the supplied automatic connection policy.
     /// Optional shared ledger admits query metadata before allocation and may reclaim optional
     /// caches. Propagates admission to participating Surface/SVO search containers; does not yet
-    /// admit all provider-internal work, nested Path buffers or graph index storage. Registered
+    /// admit all provider-internal work or nested Path buffers. Registry, snapshot indexes,
+    /// orientations, adjacency arrays, generated-ID sets and checkpoint containers are admitted
+    /// at their actual allocation sizes, including overlapping old/new capacities. Registered
     /// transition payloads (including rail capacity) are admitted once and shared by snapshots and
     /// transaction checkpoints; the last reader releases their charge. Admission refuses before
-    /// publishing a new link and never reclaims while holding the registration lock. Metadata
-    /// containers, shared-pointer control blocks, caller inputs and returned copies remain
-    /// separate.
+    /// publishing a new link and never reclaims while holding the registration lock. Owner objects,
+    /// shared-pointer control blocks, generation-report buffers, writer export temporaries, caller
+    /// inputs and returned copies remain separate. Empty-container storage is platform-dependent
+    /// and admitted too; a ceiling too low for it can throw std::bad_alloc during construction.
     explicit MultiDomainPlanner(const NavigationTransitionGenerationSettings& automaticTransitions,
                                 std::shared_ptr<RetainedMemoryBudget> queryMemoryBudget = {});
     ~MultiDomainPlanner();

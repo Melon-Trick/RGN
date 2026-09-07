@@ -137,6 +137,7 @@ set(BEYONDTHESTARS_NATIVE_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/trajectory/navigation_trajectory.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/motion/trajectory/navigation_trajectory_tracker.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/navigation_engine.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/region_publication.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/navigation_engine_ground.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/navigation_engine_agents.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/engine/navigation_engine_requests.cpp"

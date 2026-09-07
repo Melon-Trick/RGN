@@ -91,6 +91,9 @@ public:
     /// Builds an overlapping spatial LOD stack as independently cached persistent regions.
     /// All returned LODs retain one immutable geometry capture. Capture obeys the smallest input
     /// triangle limit among the requested levels; no region is published if capture exceeds it.
+    /// Every level is prepared before one graph/handle publication. A failed level or publication
+    /// leaves existing regions unchanged and returns an empty batch; allocation exceptions also
+    /// unwind without partial registration. No rollback requires another graph publication.
     [[nodiscard]] std::vector<NavigationRegionResult>
     buildGroundLod(const GeometryProvider& geometry,
                    Aabb bounds,

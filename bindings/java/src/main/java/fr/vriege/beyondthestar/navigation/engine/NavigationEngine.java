@@ -352,6 +352,8 @@ public final class NavigationEngine extends NativeResource {
 
     /**
      * Removes a registered region and invalidates its generation.
+     * Graph publication needs temporary metadata headroom; allocation failure is reported
+     * as a native OUT_OF_MEMORY error.
      *
      * @param region region previously returned by this engine
      */

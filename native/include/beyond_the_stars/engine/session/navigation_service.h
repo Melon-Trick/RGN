@@ -22,6 +22,7 @@ class TrajectoryConstraint;
 class RetainedMemoryBudget;
 namespace engine_detail {
 struct ServicePlanning;
+struct RegionPublication;
 }
 
 struct NavigationServiceAgentTag;
@@ -151,6 +152,7 @@ public:
 
 private:
     friend struct engine_detail::ServicePlanning;
+    friend struct engine_detail::RegionPublication;
     struct Implementation;
     std::unique_ptr<Implementation> implementation_;
 };

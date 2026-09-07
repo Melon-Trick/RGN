@@ -49,7 +49,8 @@ retainTransition(NavDomainTransition transition,
 } // namespace
 
 MultiDomainStore::MultiDomainStore(std::shared_ptr<RetainedMemoryBudget> budget)
-    : budget_(std::move(budget)), graph_(std::make_shared<const MultiDomainGraph>()) {}
+    : memory_(std::move(budget)), providers_(memory_.get()), providerIndex_(memory_.get()),
+      transitions_(memory_.get()), graph_(std::make_shared<const MultiDomainGraph>()) {}
 
 void MultiDomainStore::beginTransaction() {
     std::lock_guard lock(mutex_);
@@ -187,7 +188,7 @@ std::optional<NavTransitionId> MultiDomainStore::addTransition(NavDomainTransiti
         return std::nullopt;
     transition.id = nextTransitionId_++;
     transitions_.push_back(
-        {retainTransition(std::move(transition), budget_), nextTransitionRevision_++});
+        {retainTransition(std::move(transition), memory_.budget()), nextTransitionRevision_++});
     publishOrDefer();
     return transitions_.back().data->id;
 }
@@ -203,7 +204,7 @@ bool MultiDomainStore::updateTransition(NavDomainTransition transition) {
     if (found == transitions_.end() || !transitionEndpointsValid(transition)
         || nextTransitionRevision_ == std::numeric_limits<std::uint64_t>::max())
         return false;
-    *found = {retainTransition(std::move(transition), budget_), nextTransitionRevision_++};
+    *found = {retainTransition(std::move(transition), memory_.budget()), nextTransitionRevision_++};
     publishOrDefer();
     return true;
 }
@@ -253,7 +254,8 @@ std::shared_ptr<const MultiDomainGraph> MultiDomainStore::snapshot() const noexc
 }
 
 void MultiDomainStore::publish() {
-    graph_.store(std::make_shared<const MultiDomainGraph>(providers_, transitions_));
+    graph_.store(
+        std::make_shared<const MultiDomainGraph>(providers_, transitions_, memory_.budget()));
 }
 
 void MultiDomainStore::publishOrDefer() {

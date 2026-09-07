@@ -198,6 +198,74 @@ compensés remplacent O(points) stockage, sans allocation à l'activation d'une 
 Cette allocation n'a donc plus à être admise dans le ledger. Le Path possédé par valeur, les
 copies du suivi historique `setTrajectory()` et les autres charges non couvertes restent distincts.
 
+Le lot `graph-budget` couvre maintenant le registre, les index/orientations/adjacences
+des snapshots, les identifiants générés et les checkpoints utilisent l'allocateur d'admission commun.
+Chaque propriétaire conserve sa ressource et le ledger aussi longtemps que ses conteneurs ; un lecteur
+survivant garde donc sa charge. Les ressources ne déclenchent pas de réclamation sous les verrous des
+writers. Les copies de rails restent partagées, pas réintroduites pour compter les métadonnées.
+Les sentinelles et buckets vides sont comptés aussi : contrairement à libstdc++, MSVC peut refuser
+la construction avec un plafond nul. Ce refus est documenté, pas contourné par du stockage non admis.
+L'Engine traduit le refus de registration en `budgetExceeded` ; un stream dont le bake réussit mais
+la publication échoue ne doit pas annoncer une synchronisation réussie.
+
+Régressions ajoutées : balayage des plafonds, maintien du graphe publié et du registre writer,
+libération des checkpoints, lecteur survivant et publications avec lecteur concurrent. Le test
+isolé passe sous Linux et Windows ; les suites natives et bindings sont vérifiés ci-dessous.
+Les capacités d'index peuvent rester après retrait de toutes les régions ; les tests séparent
+leur rétention de celle des sources/meshes. Restent hors couverture les objets/control blocks,
+buffers de rapports/exports, allocations imbriquées des résultats, clearance et les autres scratch
+de build/fitting. Le retrait d'une région nécessite encore une marge pour son checkpoint et sa
+publication. **Défaut reproduit** dans `build/graph-budget-lod-probe.cpp` : deux LOD identiques,
+sol de deux triangles sur 32×32, `cellSize=0.2`, tuiles de 32, sans raffinement asynchrone ;
+sur les plafonds 83 524, 83 556, 83 588, 83 620 et 83 652 octets, le second build échoue puis
+le rollback alloue et échoue à son tour. Une région reste enregistrée avec 83 512 octets retenus.
+Le balayage de 82 500 à 85 500 octets par pas de 32 reproduit cinq échecs
+(`build/graph-budget-lod-probe.log`). Les quatre tests ciblés existants passent malgré ce défaut.
+La correction requise est une préparation puis publication transactionnelle du lot LOD, avec
+rollback du registre Engine sans allocation ; augmenter le plafond du test ne ferme pas ce défaut.
+Le correctif `lod-transaction` remplace les registrations successives par une préparation privée
+de tous les niveaux puis une seule transaction graphe/handles. Le chemin est commun aux régions
+unitaires. Le registre réserve sa capacité avant staging ; les lectures voient l'ancien état
+pendant les callbacks providers, le commit n'alloue pas, et l'abandon retire les handles provisoires
+sans allocation. Les bakes ne sont jamais copiés pour assurer ce rollback.
+
+Les quatre tests ciblés passent sous Linux, dont `engine-region-publication` : 359 allocations
+ordinaires refusées (355 rollbacks et 4 récupérations internes complètes), slots neufs/réutilisés,
+ancien trajet navigable, handles périmés, lecture réentrante et 33 plafonds autour du premier LOD.
+Le lint ciblé passe. Le rejeu exact des cinq refus historiques passe désormais sans échec.
+Valgrind conserve les 359 injections et termine sans erreur ni fuite : 176 188 allocations et
+libérations, 593 469 251 octets alloués cumulés sur tous les scénarios (pas un pic mémoire).
+La suite complète Linux passe 70/70 tests après ajout de la régression C décrite ci-dessous ;
+la configuration minimale passe 60/60, y compris cette protection C.
+Windows passe les cinq tests natifs ciblés et le nouveau test C. Les suites Java/FFM Linux et
+Windows passent, ainsi que les sept scénarios d'intégration Minecraft et les contrôles de
+documentation publique. Les deux consommateurs indépendants du SDK installé passent aussi.
+Cela ne constitue pas une validation visuelle en jeu.
+Le staging du registre Engine utilise encore des allocations hors ledger.
+
+**Frontière C sous pression mémoire corrigée :** le test `c-api-engine-memory` reproduisait un
+arrêt du processus : `bts_navigation_engine_remove_region` laissait sortir `MemoryBudgetExceeded`
+lors de l'allocation du checkpoint. La fonction utilise désormais la protection C commune.
+Le balayage de plafonds 128–16 384 par pas de 32 vérifie des suppressions acceptées et refusées,
+le maintien du compteur de rétention après refus et la validité du handle lors d'une seconde
+tentative. Le scénario passe aussi via Java/FFM : 16 refus/490 succès sous Linux, 43/436 sous
+Windows (les conteneurs vides et tailles d'allocation diffèrent). Le test C sous Valgrind termine
+sans erreur ni fuite : 148 394 allocations/libérations, aucun octet retenu à la sortie.
+Le test ne revendique pas
+l'atomicité de toutes les notifications d'agents après une suppression déjà publiée.
+Les tests Java distinguent désormais les métadonnées persistantes du scratch ; les 16 chemins
+de pression cache sont calibrés individuellement sur un Engine indépendant et comparés sous
+plafond. Les refus de build/refinement restent exigés, avec une marge de métadonnées bornée
+inférieure à une génération de mesh : aucune fonctionnalité ni assertion de refus n'est retirée.
+
+**Raccordement C/Java manquant :** `NavigationGeometry.groundLod()` construit encore chaque stream
+avec `buildGroundStream()` puis tente des suppressions compensatoires en Java. Il n'existe pas
+encore d'entrée C appelant le batch `NavigationEngine::buildGroundLod`. La correction C++ ne ferme
+donc pas ce chemin Java. Ajouter un contrat de lot natif avec erreurs/résultats complets, le
+transporter par ABI/Java et supprimer la boucle de construction/rollback du binding. Ne pas
+annoncer l'atomicité LOD aux intégrateurs Java avant ce raccordement et ses tests de refus mémoire.
+Cette extension ne ferme ni PUB-001 ni le plafond mémoire global.
+
 Le lot `surface-scratch` propage le ledger Engine/planner dans le contexte des requêtes et admet
 les records, frontier, backtrace, portails et coins temporaires de Surface avant allocation.
 Pression, annulation et relance sont testées, ainsi que la remontée du refus provider en C/Java.

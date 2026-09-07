@@ -1,11 +1,14 @@
 #pragma once
 
+#include <algorithm>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <mutex>
 #include <optional>
 #include <shared_mutex>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -14,8 +17,104 @@ namespace beyond_the_stars::registry_detail {
 template <typename Value, typename Handle>
 class SlotRegistry final {
 public:
+    /// Serializes writers while readers continue seeing the old registry until commit. Handles
+    /// are provisional; values are staged privately. Capacity for commit and handle retirement
+    /// is reserved before staging. Neither commit nor rollback allocates. In particular, const
+    /// provider callbacks during graph preparation can inspect the old registry without deadlock.
+    class InsertionBatch final {
+    public:
+        InsertionBatch(const InsertionBatch&) = delete;
+        InsertionBatch& operator=(const InsertionBatch&) = delete;
+        ~InsertionBatch() {
+            if (owner_) {
+                std::unique_lock lock(owner_->mutex_);
+                for (const auto& pending : pending_) {
+                    const auto handle = pending.handle;
+                    if (handle.index() == owner_->slots_.size()) {
+                        owner_->slots_.push_back({2U, std::nullopt});
+                        owner_->free_.push_back(handle.index());
+                    } else {
+                        auto& generation = owner_->slots_[handle.index()].generation;
+                        if (generation == std::numeric_limits<std::uint32_t>::max())
+                            std::erase(owner_->free_, handle.index());
+                        else
+                            ++generation;
+                    }
+                }
+            }
+        }
+        [[nodiscard]] bool valid() const noexcept {
+            return owner_ != nullptr;
+        }
+        [[nodiscard]] std::optional<Handle> insert(Value value) {
+            if (!owner_ || pending_.size() == maximum_)
+                return std::nullopt;
+            const auto ordinal = pending_.size();
+            Handle handle;
+            if (ordinal < owner_->free_.size()) {
+                const auto index = owner_->free_[owner_->free_.size() - ordinal - 1];
+                handle = Handle{index, owner_->slots_[index].generation};
+            } else {
+                handle = Handle{static_cast<std::uint32_t>(owner_->slots_.size() + ordinal
+                                                           - owner_->free_.size()),
+                                1U};
+            }
+            pending_.push_back({handle, std::move(value)});
+            return handle;
+        }
+        void commit() noexcept {
+            assert(owner_);
+            static_assert(std::is_nothrow_move_constructible_v<Value>);
+            std::unique_lock lock(owner_->mutex_);
+            for (auto& pending : pending_) {
+                const auto handle = owner_->insertLocked(std::move(pending.value));
+                assert(handle && *handle == pending.handle);
+                static_cast<void>(handle);
+            }
+            owner_ = nullptr;
+        }
+
+    private:
+        friend class SlotRegistry;
+        InsertionBatch(SlotRegistry& owner, std::size_t count)
+            : writerLock_(owner.writerMutex_), owner_(&owner), maximum_(count) {
+            std::unique_lock lock(owner.mutex_);
+            constexpr auto limit =
+                static_cast<std::size_t>(std::numeric_limits<std::uint32_t>::max());
+            if (count > limit - owner.slots_.size() + owner.free_.size()
+                || count > owner.free_.max_size() - owner.free_.size()) {
+                owner_ = nullptr;
+                return;
+            }
+            pending_.reserve(count);
+            // A rollback may put every inserted slot back onto this free list. Reserve even for
+            // appended slots before mutating anything; std::vector::clear is not a rollback plan.
+            owner.free_.reserve(owner.free_.size() + count);
+            const auto appended = count > owner.free_.size() ? count - owner.free_.size() : 0;
+            owner.slots_.reserve(owner.slots_.size() + appended);
+        }
+        struct Pending {
+            Handle handle;
+            Value value;
+        };
+        std::unique_lock<std::mutex> writerLock_;
+        SlotRegistry* owner_;
+        std::size_t maximum_;
+        std::vector<Pending> pending_;
+    };
+
+    [[nodiscard]] InsertionBatch beginInsertion(std::size_t count) {
+        return InsertionBatch(*this, count);
+    }
+
     [[nodiscard]] std::optional<Handle> insert(Value value) {
+        std::scoped_lock writerLock(writerMutex_);
         std::unique_lock lock(mutex_);
+        return insertLocked(std::move(value));
+    }
+
+private:
+    [[nodiscard]] std::optional<Handle> insertLocked(Value value) {
         if (!free_.empty()) {
             const std::uint32_t index = free_.back();
             Slot& slot = slots_[index];
@@ -32,8 +131,7 @@ public:
         return Handle{index, 1U};
     }
 
-    [[nodiscard]] bool erase(Handle handle) {
-        std::unique_lock lock(mutex_);
+    [[nodiscard]] bool eraseLocked(Handle handle) {
         Slot* slot = findLocked(handle);
         if (!slot)
             return false;
@@ -46,7 +144,15 @@ public:
         return true;
     }
 
+public:
+    [[nodiscard]] bool erase(Handle handle) {
+        std::scoped_lock writerLock(writerMutex_);
+        std::unique_lock lock(mutex_);
+        return eraseLocked(handle);
+    }
+
     [[nodiscard]] bool replace(Handle handle, Value value) {
+        std::scoped_lock writerLock(writerMutex_);
         std::unique_lock lock(mutex_);
         Slot* slot = findLocked(handle);
         if (!slot)
@@ -72,6 +178,7 @@ public:
     }
 
     void clear() {
+        std::scoped_lock writerLock(writerMutex_);
         std::unique_lock lock(mutex_);
         std::vector<std::uint32_t> reusable;
         reusable.reserve(slots_.size());
@@ -107,6 +214,7 @@ private:
         return slot.generation == handle.generation() && slot.value ? &slot : nullptr;
     }
 
+    std::mutex writerMutex_;
     mutable std::shared_mutex mutex_;
     std::vector<Slot> slots_;
     std::vector<std::uint32_t> free_;

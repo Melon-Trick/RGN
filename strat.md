@@ -487,6 +487,42 @@ Une ressemblance visuelle avec Mercuna ne suffit pas.
 
 ## Preuves et budgets d'acceptation
 
+### Admission des métadonnées — lot en validation au 7 septembre 2026
+
+`graph-budget` étend l'allocateur d'admission existant aux conteneurs du registre et des snapshots
+multi-domaines, aux adjacences, aux identifiants générés et aux checkpoints. Les allocations et leur
+chevauchement ancien/nouveau sont comptés avant allocation ; chaque snapshot possède sa ressource,
+sans réclamation sous verrou. Le rail immuable reste partagé. Les plafonds incluent le coût des
+conteneurs vides propre à la bibliothèque standard : un budget nul peut refuser la construction.
+L'Engine doit distinguer un bake réussi d'une registration refusée et restituer un statut de budget.
+Les tests isolés Linux/Windows et les suites C/Java passent. Les limites précises et le
+raccordement encore manquant du batch LOD Java restent dans PUB-001
+de `debt.md`. Aucun gain de temps ni plafond RSS global n'est revendiqué par cette extension.
+
+Première mesure reproductible sur le fixture de partage existant (64 rails de 4 096 points,
+30 publications, driver GCC `-O2`, kernel Debug identique) : 1 080 allocations avant/après ;
+450 240 → 454 320 octets alloués cumulés, soit +136 octets par publication pour les propriétaires
+de comptage. Les 4 096 points sont vérifiés dans les deux sens. Ce n'est ni un pic RSS ni un gain CPU.
+Le scénario avec ledger de 16 Mio, 896 providers et 895 transitions réussit 50/50 requêtes ;
+547 216 octets restent avant/après requêtes pour le graphe admis, sans scratch retenu. Les logs
+`build/graph-budget-benchmark-{before,after,admitted}.log` conservent les observations locales ;
+ces mesures ne prouvent pas une accélération et n'incluent pas les coûts du registre Engine.
+
+Le rejeu sous saturation a ensuite révélé un rollback LOD compensatoire qui pouvait échouer et
+laisser une région. `lod-transaction` prépare désormais tous les niveaux avant une seule publication
+graphe/handles, partagée avec la registration unitaire. Les handles sont staged hors de la vue des
+lecteurs et le commit/abandon du registre n'alloue pas ; les callbacks const voient l'ancien état.
+Les injections d'allocation, le rejeu exact, Valgrind et le lint passent ; la suite Linux compte
+70 tests réussis, les bindings passent sous Linux et Windows et les sept scénarios d'intégration
+Minecraft passent. La configuration minimale passe 60/60 et les deux consommateurs du SDK
+installé passent également. Ces validations ne remplacent pas un essai visuel en jeu.
+Le test C de suppression a également reproduit un arrêt du processus sur exception de quota ;
+la protection commune transforme maintenant cet échec en statut récupérable, vérifié via FFM.
+Le binding Java `NavigationGeometry.groundLod()` possède encore une boucle de construction et
+rollback : son remplacement par le batch natif via une ABI dédiée est explicitement restant,
+avec les erreurs et résultats de chaque niveau. L'objectif « Java transporte, le kernel décide »
+n'est pas réalisé pour ce chemin tant que cette boucle existe.
+
 ### Qualité
 
 - 100 % des reports rejouables deviennent des tests déterministes ;

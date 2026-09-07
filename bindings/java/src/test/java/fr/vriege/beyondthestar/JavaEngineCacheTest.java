@@ -29,10 +29,17 @@ final class JavaEngineCacheTest {
         sharedVolumeProjection(sdk);
         sharedGroundRetention(sdk);
         AgentProfile profile = AgentProfile.defaults().withDomains(List.of(NavigationDomains.VOLUME));
+        long registrationBudget;
+        try (var calibration = sdk.createNavigationEngine()) {
+            long emptyMetadata = calibration.runtimeStats().retainedPayloadBytes();
+            addRegion(calibration, 0);
+            registrationBudget = calibration.runtimeStats().retainedPayloadBytes() + 2 * emptyMetadata;
+        }
         try (var noPlan = sdk.createNavigationEngine(
-                        NavigationEngineConfig.defaults().withMaximumRetainedBytes(0));
+                        NavigationEngineConfig.defaults().withMaximumRetainedBytes(registrationBudget));
                 var agent = noPlan.createAgent(profile, MovementControllerConfig.defaults())) {
             addRegion(noPlan, 0);
+            long metadata = noPlan.runtimeStats().retainedPayloadBytes();
             try {
                 agent.navigate(new Vec3(0.5F, 0.5F, 0.5F), new Vec3(3.5F, 0.5F, 0.5F));
                 throw new AssertionError("Engine published a MotionPlan without retained admission");
@@ -41,16 +48,29 @@ final class JavaEngineCacheTest {
                         expected.status() == NativeStatus.BUDGET_EXCEEDED,
                         "MotionPlan admission failure must cross the C/Java boundary intact");
             }
-            require(noPlan.runtimeStats().retainedPayloadBytes() == 0, "rejected plans must release partial admission");
+            require(
+                    noPlan.runtimeStats().retainedPayloadBytes() == metadata,
+                    "rejected queries must release partial admission");
         }
-        long entryBytes;
-        long planBytes;
+        long entryBytes = 0;
+        long planBytes = 0;
+        long[] expectedPlanBytes = new long[16];
+        long metadataBytes;
         try (NavigationEngine calibration = sdk.createNavigationEngine();
                 NavigationEngineAgent agent = calibration.createAgent(profile, MovementControllerConfig.defaults())) {
             addRegion(calibration, 0);
-            agent.navigate(new Vec3(0.5F, 0.5F, 0.5F), new Vec3(3.5F, 0.5F, 0.5F));
-            entryBytes = calibration.runtimeStats().cacheRetainedBytes();
-            planBytes = calibration.runtimeStats().retainedPayloadBytes() - entryBytes;
+            addRegion(calibration, 10);
+            metadataBytes = calibration.runtimeStats().retainedPayloadBytes();
+            for (int index = 0; index < expectedPlanBytes.length; ++index) {
+                float offset = (index % 2) * 10.0F;
+                long cachedBefore = calibration.runtimeStats().cacheRetainedBytes();
+                agent.navigate(
+                        new Vec3(offset + 0.5F, 0.5F, 0.5F), new Vec3(offset + 2.5F + index / 32.0F, 0.5F, 0.5F));
+                var stats = calibration.runtimeStats();
+                entryBytes = Math.max(entryBytes, stats.cacheRetainedBytes() - cachedBefore);
+                expectedPlanBytes[index] = stats.retainedPayloadBytes() - stats.cacheRetainedBytes() - metadataBytes;
+                planBytes = Math.max(planBytes, expectedPlanBytes[index]);
+            }
             require(entryBytes > 0, "calibration must retain a real Volume query");
         }
         NavigationEngineConfig defaults = NavigationEngineConfig.defaults();
@@ -61,35 +81,39 @@ final class JavaEngineCacheTest {
                 defaults.maximumQueuedJobs(),
                 defaults.maximumCachedPaths(),
                 budget + entryBytes,
-                budget + planBytes,
+                budget + planBytes + metadataBytes,
                 defaults.localRebuildPriority(),
                 defaults.nearAgentPriorityBoost(),
                 defaults.nearAgentDistance(),
                 defaults.stationaryObstacleSpeed(),
                 defaults.stationaryObstacleSeconds(),
                 defaults.temporaryObstaclePadding());
-        try (NavigationEngine engine = sdk.createNavigationEngine(config);
-                NavigationEngineAgent agent = engine.createAgent(profile, MovementControllerConfig.defaults())) {
-            List<NavigationRegion> regions = new ArrayList<>(16);
-            for (int index = 0; index < 16; ++index) {
-                float offset = index * 10.0F;
-                regions.add(addRegion(engine, offset));
-                Vec3 start = new Vec3(offset + 0.5F, 0.5F, 0.5F);
-                Vec3 goal = new Vec3(offset + 3.5F, 0.5F, 0.5F);
-                agent.navigate(start, goal);
-                try (var path = agent.route()) {
-                    var points = path.points();
-                    require(points.size() >= 2, "cache pressure must preserve the returned route");
-                    require(points.getLast().position().equals(goal), "cache pressure must preserve the goal");
+        try (NavigationEngine engine = sdk.createNavigationEngine(config)) {
+            List<NavigationRegion> regions = List.of(addRegion(engine, 0), addRegion(engine, 10));
+            try (NavigationEngineAgent agent = engine.createAgent(profile, MovementControllerConfig.defaults())) {
+                // Keep graph metadata fixed while distinct queries compete for the shared cache budget.
+                for (int index = 0; index < 16; ++index) {
+                    float offset = (index % 2) * 10.0F;
+                    Vec3 start = new Vec3(offset + 0.5F, 0.5F, 0.5F);
+                    Vec3 goal = new Vec3(offset + 2.5F + index / 32.0F, 0.5F, 0.5F);
+                    agent.navigate(start, goal);
+                    try (var path = agent.route()) {
+                        var points = path.points();
+                        require(points.size() >= 2, "cache pressure must preserve the returned route");
+                        require(points.getLast().position().equals(goal), "cache pressure must preserve the goal");
+                    }
+                    var stats = engine.runtimeStats();
+                    require(
+                            stats.cacheRetainedBytes() > 0
+                                    && stats.cacheRetainedBytes() <= budget
+                                    && stats.retainedPayloadBytes()
+                                            == stats.cacheRetainedBytes() + expectedPlanBytes[index] + metadataBytes,
+                            "shared cache ceiling: query=" + index + " stats=" + stats
+                                    + " cacheBudget=" + budget + " planBytes=" + planBytes
+                                    + " metadataBytes=" + metadataBytes);
                 }
-                var stats = engine.runtimeStats();
-                require(
-                        stats.cacheRetainedBytes() > 0
-                                && stats.cacheRetainedBytes() <= budget
-                                && stats.retainedPayloadBytes() == stats.cacheRetainedBytes() + planBytes,
-                        "all Java regions must share the configured native byte ceiling");
+                require(engine.runtimeStats().cacheEvictions() > 0, "pressure must reclaim regional cache entries");
             }
-            require(engine.runtimeStats().cacheEvictions() > 0, "pressure must reclaim regional cache entries");
             for (NavigationRegion region : regions) engine.removeRegion(region);
             require(
                     engine.runtimeStats().cachedPaths() == 0
@@ -105,10 +129,14 @@ final class JavaEngineCacheTest {
         });
         var bounds = new Bounds3(new Vec3(-4, -4, -1), new Vec3(4, 4, 3));
         long bakedBytes;
+        long bakedMetadata;
         try (var engine = sdk.createNavigationEngine()) {
-            engine.buildGround(geometry, bounds, GroundNavigationConfig.defaults());
+            var region = engine.buildGround(geometry, bounds, GroundNavigationConfig.defaults());
             bakedBytes = engine.runtimeStats().retainedPayloadBytes();
             require(bakedBytes > 0, "direct Ground builds must charge baked data and query pools");
+            engine.removeRegion(region);
+            bakedMetadata = engine.runtimeStats().retainedPayloadBytes();
+            require(bakedMetadata < bakedBytes, "removal must release the baked payload");
         }
         try (var engine = sdk.createNavigationEngine(
                 NavigationEngineConfig.defaults().withMaximumRetainedBytes(bakedBytes - 1))) {
@@ -121,10 +149,11 @@ final class JavaEngineCacheTest {
                         "baked-mesh admission must preserve the native budget status through Java");
             }
             require(
-                    engine.runtimeStats().retainedPayloadBytes() == 0,
-                    "rejected baked payload must not retain a reservation");
+                    engine.runtimeStats().retainedPayloadBytes() <= bakedMetadata,
+                    "rejected baked payload may retain only empty writer metadata capacity");
         }
         long bytes;
+        long removedMetadata;
         try (var engine = sdk.createNavigationEngine()) {
             var stream = engine.buildGroundStream(
                     geometry, bounds, GroundNavigationConfig.defaults(), GroundStreamingConfig.defaults());
@@ -133,12 +162,12 @@ final class JavaEngineCacheTest {
                     bytes > 0 && engine.runtimeStats().cacheRetainedBytes() == 0,
                     "Ground captures must be counted independently of query caches");
             engine.removeRegion(stream.region());
-            require(
-                    engine.runtimeStats().retainedPayloadBytes() == 0,
-                    "Ground region removal must release its native reservation");
+            removedMetadata = engine.runtimeStats().retainedPayloadBytes();
+            require(removedMetadata < bytes, "Ground region removal must release its native reservation");
+            require(4 * removedMetadata < bytes, "metadata headroom must not admit a second stream");
         }
-        try (var engine =
-                sdk.createNavigationEngine(NavigationEngineConfig.defaults().withMaximumRetainedBytes(bytes))) {
+        try (var engine = sdk.createNavigationEngine(
+                NavigationEngineConfig.defaults().withMaximumRetainedBytes(bytes + 4 * removedMetadata))) {
             var first = engine.buildGroundStream(
                     geometry, bounds, GroundNavigationConfig.defaults(), GroundStreamingConfig.defaults());
             try {
@@ -147,8 +176,7 @@ final class JavaEngineCacheTest {
                 throw new AssertionError("shared Ground retention budget ignored");
             } catch (NativeException expected) {
                 require(
-                        expected.status() == NativeStatus.BUDGET_EXCEEDED
-                                && expected.getMessage().contains("retained-payload"),
+                        expected.status() == NativeStatus.BUDGET_EXCEEDED,
                         "capture rejection must expose the native budget cause through Java");
             }
             require(
@@ -156,7 +184,7 @@ final class JavaEngineCacheTest {
                     "failed capture must not leak a reservation or destroy the first source");
             engine.removeRegion(first.region());
             require(
-                    engine.runtimeStats().retainedPayloadBytes() == 0,
+                    engine.runtimeStats().retainedPayloadBytes() == removedMetadata,
                     "the final native owner must release the shared budget");
         }
     }
@@ -173,6 +201,7 @@ final class JavaEngineCacheTest {
                 var agent = engine.createAgent(profile, MovementControllerConfig.defaults())) {
             volume.replaceOccupied(bounds, occupied);
             engine.addVolume(volume);
+            long metadata = engine.runtimeStats().retainedPayloadBytes();
             var blocked = new Vec3(16.5F, 16.5F, 16.5F);
             try {
                 agent.navigate(blocked, blocked);
@@ -184,7 +213,7 @@ final class JavaEngineCacheTest {
                         "C/Java must expose projection admission failure, not a later search or plan failure");
             }
             require(
-                    engine.runtimeStats().retainedPayloadBytes() == 0,
+                    engine.runtimeStats().retainedPayloadBytes() == metadata,
                     "failed endpoint projection must release all shared scratch");
         }
     }
@@ -197,6 +226,7 @@ final class JavaEngineCacheTest {
                             NavigationEngineConfig.defaults().withMaximumRetainedBytes(bytes));
                     var agent = engine.createAgent(profile, MovementControllerConfig.defaults())) {
                 engine.buildVolume(new TriangleMesh(new float[0]), VolumeConfig.defaults(bounds, 1));
+                long metadata = engine.runtimeStats().retainedPayloadBytes();
                 try {
                     agent.navigate(new Vec3(1.5F, 1.5F, 1.5F), new Vec3(126.5F, 1.5F, 126.5F));
                     require(bytes != 32_768, "Volume search must not bypass the shared Engine quota");
@@ -210,7 +240,7 @@ final class JavaEngineCacheTest {
                                     && expected.getMessage().contains("volume search scratch"),
                             "C/Java must expose a Volume search refusal, not a later plan admission failure");
                     require(
-                            engine.runtimeStats().retainedPayloadBytes() == 0,
+                            engine.runtimeStats().retainedPayloadBytes() == metadata,
                             "failed Volume search must release all shared scratch");
                 }
             }

@@ -87,8 +87,11 @@ bool run(Response response, bool budgeted) {
         bool released = require(!budget || budget->used() == retainedBytes,
                                 "portal refinement must release its admitted query scratch");
         released &= require(planner.removeTransition(*id), "registered portal must be removable");
-        released &= require(!budget || budget->used() == 0,
+        released &= require(!budget || budget->used() < retainedBytes,
                             "removing the last portal must release its retained payload");
+        planner = MultiDomainPlanner{};
+        released &= require(!budget || budget->used() == 0,
+                            "destroying the planner must release its remaining index storage");
         return released;
     };
     const auto result = planner.findPath({1, 1, 0}, {19, 1, 0});

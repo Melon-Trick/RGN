@@ -1,4 +1,6 @@
+#include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
+#include <beyond_the_stars/navigation/foundation/memory/owned_budget_memory_resource.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
@@ -34,18 +36,20 @@ bool hasActiveTransaction(const MultiDomainPlanner* planner) {
 
 struct MultiDomainPlanner::Implementation {
     explicit Implementation(std::shared_ptr<RetainedMemoryBudget> budget)
-        : store(budget), queryMemoryBudget(std::move(budget)) {}
+        : memory(budget), store(budget), queryMemoryBudget(std::move(budget)),
+          generatedTransitions(memory.get()), transitionDirtyProviders(memory.get()) {}
+    foundation_detail::OwnedBudgetMemoryResource memory;
     multi_domain_detail::MultiDomainStore store;
     std::shared_ptr<RetainedMemoryBudget> queryMemoryBudget;
     mutable std::recursive_mutex mutationMutex;
     std::optional<NavigationTransitionGenerationSettings> automaticTransitions;
-    std::unordered_set<NavTransitionId> generatedTransitions;
+    foundation_detail::BudgetSet<NavTransitionId> generatedTransitions;
     NavigationTransitionGenerationReport lastGenerationReport;
     std::size_t transactionDepth{};
-    std::vector<NavProviderId> transitionDirtyProviders;
+    foundation_detail::BudgetVector<NavProviderId> transitionDirtyProviders;
     struct Checkpoint {
         std::optional<NavigationTransitionGenerationSettings> automaticTransitions;
-        std::unordered_set<NavTransitionId> generatedTransitions;
+        foundation_detail::BudgetSet<NavTransitionId> generatedTransitions;
         NavigationTransitionGenerationReport lastGenerationReport;
     };
     std::optional<Checkpoint> checkpoint;

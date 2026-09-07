@@ -1,8 +1,10 @@
 #include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
+#include <beyond_the_stars/engine/navigation_engine_types.h>
 #include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/world/geometry/geometry_provider.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 
@@ -13,6 +15,7 @@
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <new>
 #include <vector>
 
 namespace {
@@ -126,8 +129,9 @@ int main() {
     levels.back().streaming.maximumInputTriangles = 1;
     ok &= require(engine.buildGroundLod(mixed, bounds, levels).empty() && engine.regionCount() == 0,
                   "a budget-incompatible LOD batch must not leave partially registered levels");
-    ok &= require(engine.runtimeStats().retainedPayloadBytes == 0,
-                  "removing every region must release its retained source reservation");
+    const auto emptyMetadata = engine.runtimeStats().retainedPayloadBytes;
+    ok &= require(emptyMetadata < retainedLodBytes - 2048 * sizeof(Triangle),
+                  "removing every region must release the shared source and baked generations");
 
     const TriangleSoup floor(
         {{{0, 0, 0}, {32, 32, 0}, {0, 32, 0}}, {{0, 0, 0}, {32, 0, 0}, {32, 32, 0}}});
@@ -156,28 +160,40 @@ int main() {
     ok &= require(exactBudget->used() == bakedBytes, "a retained old generation must stay charged");
     heldGeneration.reset();
     ok &= require(exactBudget->used() == 0, "last old-generation owner releases the charge");
+    NavigationEngine bakeCalibration;
+    const auto calibratedBake = bakeCalibration.buildGround(floor, bounds, GroundBuildSettings{});
+    if (!require(static_cast<bool>(calibratedBake), "Engine bake calibration must register"))
+        return EXIT_FAILURE;
+    const auto registeredBakeBytes = bakeCalibration.runtimeStats().retainedPayloadBytes;
+    const auto outerMetadataBytes = registeredBakeBytes - bakedBytes;
+    // Keep room for checkpoint/index growth, but not for a second baked generation.
+    const auto metadataHeadroom = 4 * outerMetadataBytes;
+    ok &= require(metadataHeadroom < bakedBytes, "metadata allowance must not admit a second bake");
     NavigationEngineSettings exactBakeSettings;
-    exactBakeSettings.maximumRetainedBytes = bakedBytes;
+    exactBakeSettings.maximumRetainedBytes = bakedBytes + metadataHeadroom;
     NavigationEngine exactBake(exactBakeSettings);
     const auto originalBake = exactBake.buildGround(floor, bounds, GroundBuildSettings{});
-    ok &= require(static_cast<bool>(originalBake), "exact Engine baked budget must admit a region");
+    ok &=
+        require(static_cast<bool>(originalBake), "baked plus metadata budget must admit a region");
     if (originalBake) {
         const auto replacement =
             exactBake.replaceGround(originalBake.region, floor, bounds, GroundBuildSettings{});
         ok &= require(
             replacement.status == NavigationEngineStatus::budgetExceeded
                 && exactBake.groundInfo(originalBake.region).has_value()
-                && exactBake.runtimeStats().retainedPayloadBytes == bakedBytes,
+                && exactBake.runtimeStats().retainedPayloadBytes == registeredBakeBytes,
             "Engine replacements must retain the old generation and report the budget category");
         static_cast<void>(exactBake.removeRegion(originalBake.region));
     }
     NavigationEngineSettings noBakeSettings;
     noBakeSettings.maximumRetainedBytes = bakedBytes - 1;
     NavigationEngine noBake(noBakeSettings);
-    ok &=
-        require(!noBake.buildGround(floor, bounds, GroundBuildSettings{})
-                    && noBake.regionCount() == 0 && noBake.runtimeStats().retainedPayloadBytes == 0,
-                "direct Engine builds must not bypass the shared baked-payload budget");
+    const auto noBakeBaseline = noBake.runtimeStats().retainedPayloadBytes;
+    ok &= require(!noBake.buildGround(floor, bounds, GroundBuildSettings{})
+                      && noBake.regionCount() == 0
+                      && noBake.runtimeStats().retainedPayloadBytes == noBakeBaseline,
+                  "direct Engine builds must not bypass the shared baked-payload budget");
+    engine = NavigationEngine{};
     const auto calibration =
         engine.buildGroundStream(floor, bounds, levels.front().ground.buildSettings(), limited);
     if (!require(static_cast<bool>(calibration), "retention fixture must build"))
@@ -187,7 +203,9 @@ int main() {
               << " one_stream_retained_bytes=" << oneCapture << '\n';
     static_cast<void>(engine.removeRegion(calibration.region));
     NavigationEngineSettings boundedSettings;
-    boundedSettings.maximumRetainedBytes = oneCapture;
+    boundedSettings.maximumRetainedBytes = oneCapture + metadataHeadroom;
+    ok &= require(metadataHeadroom < oneCapture,
+                  "stream metadata allowance must not admit another full generation");
     NavigationEngine bounded(boundedSettings);
     const auto first =
         bounded.buildGroundStream(floor, bounds, levels.front().ground.buildSettings(), limited);
@@ -199,8 +217,10 @@ int main() {
                       && bounded.runtimeStats().retainedPayloadBytes == oneCapture,
                   "separate regions must compete for one Engine source budget");
     if (first) {
+        const TriangleSoup changedFloor({{{0, 0, 0.25F}, {32, 32, 0.25F}, {0, 32, 0.25F}},
+                                         {{0, 0, 0.25F}, {32, 0, 0.25F}, {32, 32, 0.25F}}});
         const auto update = bounded.synchronizeGroundStream(
-            first.region, floor, bounds, levels.front().ground.buildSettings(), limited);
+            first.region, changedFloor, bounds, levels.front().ground.buildSettings(), limited);
         const auto retained = bounded.groundInfo(first.region);
         ok &= require(
             update.status == GroundStreamingStatus::budgetExceeded && retained
@@ -212,32 +232,71 @@ int main() {
     const std::array<NavigationGroundLodLevel, 2> sharedLevels{levels.front(), levels.front()};
     ok &= require(bounded.buildGroundLod(floor, bounds, sharedLevels).empty()
                       && bounded.regionCount() == 0
-                      && bounded.runtimeStats().retainedPayloadBytes == 0,
+                      && bounded.runtimeStats().retainedPayloadBytes
+                             < oneCapture - floor.triangles().size() * sizeof(Triangle),
                   "a second baked LOD must not bypass admission, and the batch must roll back");
-    boundedSettings.maximumRetainedBytes = 2 * oneCapture;
+    NavigationEngine independentSources;
+    const auto separateFirst = independentSources.buildGroundStream(
+        floor, bounds, levels.front().ground.buildSettings(), limited);
+    const auto separateSecond = independentSources.buildGroundStream(
+        floor, bounds, levels.front().ground.buildSettings(), limited);
+    if (!require(separateFirst && separateSecond, "two independent source fixtures must build"))
+        return EXIT_FAILURE;
+    const auto independentBytes = independentSources.runtimeStats().retainedPayloadBytes;
+    boundedSettings.maximumRetainedBytes = independentBytes + metadataHeadroom;
     NavigationEngine lodBudget(boundedSettings);
     const auto shared = lodBudget.buildGroundLod(floor, bounds, sharedLevels);
-    ok &= require(shared.size() == 2 && lodBudget.runtimeStats().retainedPayloadBytes > oneCapture
-                      && lodBudget.runtimeStats().retainedPayloadBytes < 2 * oneCapture,
-                  "two LODs must charge two baked payloads but only one shared source");
+    const auto sharedBytes = lodBudget.runtimeStats().retainedPayloadBytes;
+    std::cout << "independent_sources_bytes=" << independentBytes
+              << " shared_sources_bytes=" << sharedBytes << " shared_levels=" << shared.size()
+              << '\n';
+    // Source admission includes its owning object as well as triangle capacity. Do not duplicate
+    // that private layout in the test; equal retention after removing one region checks that the
+    // difference comes from sharing, not from losing a baked generation or graph metadata.
+    ok &=
+        require(shared.size() == 2 && sharedBytes > oneCapture && sharedBytes < independentBytes
+                    && independentBytes - sharedBytes >= floor.triangles().size() * sizeof(Triangle)
+                    && independentBytes - sharedBytes < oneCapture,
+                "two LODs must retain two bakes and share one source plus its owning object");
     if (shared.size() == 2) {
         static_cast<void>(lodBudget.removeRegion(shared.front().region));
-        ok &= require(lodBudget.runtimeStats().retainedPayloadBytes == oneCapture,
-                      "one remaining LOD keeps one baked payload and the shared source charged");
+        static_cast<void>(independentSources.removeRegion(separateFirst.region));
+        const auto sharedRemaining = lodBudget.runtimeStats().retainedPayloadBytes;
+        const auto independentRemaining = independentSources.runtimeStats().retainedPayloadBytes;
         static_cast<void>(lodBudget.removeRegion(shared.back().region));
+        static_cast<void>(independentSources.removeRegion(separateSecond.region));
+        // One transaction can retain a different dirty-ID capacity than two single inserts.
+        // Subtract each empty registry's own capacity instead of assuming identical growth history.
+        ok &= require(sharedRemaining - lodBudget.runtimeStats().retainedPayloadBytes
+                          == independentRemaining
+                                 - independentSources.runtimeStats().retainedPayloadBytes,
+                      "one remaining LOD keeps the same baked payload and source after metadata "
+                      "normalization");
     }
-    ok &= require(lodBudget.runtimeStats().retainedPayloadBytes == 0,
-                  "the last alias must release the source budget");
+    const auto releasedMetadata = lodBudget.runtimeStats().retainedPayloadBytes;
+    ok &= require(releasedMetadata < oneCapture - floor.triangles().size() * sizeof(Triangle)
+                      && independentSources.runtimeStats().retainedPayloadBytes
+                             < oneCapture - floor.triangles().size() * sizeof(Triangle),
+                  "last owners must release source/bakes and leave only their empty indexes");
     boundedSettings.maximumRetainedBytes = 0;
-    NavigationEngine disabled(boundedSettings);
     StreamedGeometry disabledSource(floor.triangles());
-    GroundStreamingUpdate disabledUpdate;
-    const auto disabledRegion = disabled.buildGroundStream(
-        disabledSource, bounds, levels.front().ground.buildSettings(), limited, &disabledUpdate);
-    ok &= require(!disabledRegion && disabledSource.visits == 0
-                      && disabledUpdate.status == GroundStreamingStatus::budgetExceeded
-                      && disabled.runtimeStats().retainedPayloadBytes == 0,
-                  "zero retention budget must reject before invoking the geometry provider");
+    try {
+        NavigationEngine disabled(boundedSettings);
+        GroundStreamingUpdate disabledUpdate;
+        const auto disabledRegion =
+            disabled.buildGroundStream(disabledSource,
+                                       bounds,
+                                       levels.front().ground.buildSettings(),
+                                       limited,
+                                       &disabledUpdate);
+        ok &= require(!disabledRegion && disabledSource.visits == 0
+                          && disabledUpdate.status == GroundStreamingStatus::budgetExceeded
+                          && disabled.runtimeStats().retainedPayloadBytes == 0,
+                      "zero retention budget must reject before invoking the geometry provider");
+    } catch (const std::bad_alloc&) {
+        ok &= require(disabledSource.visits == 0,
+                      "refused empty-container storage must never capture host geometry");
+    }
     StreamedGeometry probe(triangles);
     auto invalid = levels.front().streaming;
     invalid.tileSize = 0;

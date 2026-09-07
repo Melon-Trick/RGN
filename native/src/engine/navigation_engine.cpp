@@ -1,10 +1,10 @@
 #include <beyond_the_stars/engine/diagnostics/navigation_diagnostics.h>
-#include <beyond_the_stars/engine/managed_navigation_provider.h>
 #include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/engine/navigation_engine_state.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
+#include <beyond_the_stars/engine/region_publication.h>
 #include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/agent/agent_profile.h>
@@ -25,6 +25,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -108,28 +109,14 @@ NavigationEngine::registerProvider(std::shared_ptr<const INavigationProvider> pr
     if (!policy.valid())
         return failedRegion(NavigationEngineStatus::invalidInput,
                             "navigation region policy is invalid");
-    auto managed = std::make_shared<engine_detail::ManagedNavigationProvider>(
-        provider, policy, implementation_->settings.maximumCachedPaths, implementation_->retention);
-    const NavDomain domain = provider->domain();
-    const Aabb bounds = provider->bounds();
-    std::scoped_lock operationLock(implementation_->operationMutex);
-    const auto providerId = implementation_->service.registerProvider(managed);
-    if (!providerId)
-        return failedRegion(NavigationEngineStatus::registrationFailed,
-                            "navigation service rejected the provider");
-    engine_detail::RegionBinding binding;
-    binding.provider = *providerId;
-    binding.implementation = std::move(provider);
-    binding.managed = std::move(managed);
-    binding.authoritativeBounds = bounds;
-    const auto region = implementation_->regions.insert(std::move(binding));
-    if (!region) {
-        static_cast<void>(implementation_->service.unregisterProvider(*providerId));
-        return failedRegion(NavigationEngineStatus::registrationFailed,
-                            "navigation region registry exhausted");
-    }
-    implementation_->liveRegions.push_back(*region);
-    return {NavigationEngineStatus::success, *region, domain, bounds, {}};
+    engine_detail::RegionRegistration registration;
+    registration.binding.authoritativeBounds = provider->bounds();
+    registration.binding.implementation = std::move(provider);
+    registration.policy = policy;
+    NavigationRegionResult failure;
+    auto result = engine_detail::RegionPublication::publish(
+        *implementation_, std::span(&registration, 1), failure);
+    return result.empty() ? std::move(failure) : std::move(result.front());
 }
 
 NavigationRegionResult NavigationEngine::addVolume(std::shared_ptr<const Volume> volume) {

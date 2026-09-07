@@ -1,0 +1,73 @@
+#include <beyond_the_stars/native_api.h>
+
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+/* Exercise the actual C boundary: allocation failures must be statuses, not C++ exceptions. */
+int main(void) {
+    BtsNavigationVolume* volume = NULL;
+    if (bts_navigation_volume_create_empty((BtsAabb){{0, 0, 0}, {2, 2, 2}}, 0.5F, 1000, &volume)
+        != BTS_NAVIGATION_SUCCESS)
+        return EXIT_FAILURE;
+    unsigned refused_removals = 0;
+    unsigned accepted_removals = 0;
+    int ok = 1;
+    for (uint64_t budget = 128; budget <= 16384 && ok; budget += 32) {
+        BtsNavigationEngineCreateInfo settings = BTS_NAVIGATION_ENGINE_CREATE_INFO_INIT;
+        settings.maximum_retained_bytes = budget;
+        BtsNavigationEngine* engine = NULL;
+        BtsNavigationStatus status = bts_navigation_engine_create(&settings, &engine);
+        if (status == BTS_NAVIGATION_OUT_OF_MEMORY) {
+            ok &= engine == NULL;
+            continue;
+        }
+        if (status != BTS_NAVIGATION_SUCCESS || engine == NULL) {
+            ok = 0;
+            break;
+        }
+        BtsNavigationEngineRegionInfo first = BTS_NAVIGATION_ENGINE_REGION_INFO_INIT;
+        unsigned count = 0;
+        for (; count < 32; ++count) {
+            BtsNavigationEngineRegionInfo region = BTS_NAVIGATION_ENGINE_REGION_INFO_INIT;
+            status = bts_navigation_engine_add_volume(engine, volume, &region);
+            if (status != BTS_NAVIGATION_SUCCESS) {
+                ok &= status == BTS_NAVIGATION_BUDGET_EXCEEDED
+                      || status == BTS_NAVIGATION_OUT_OF_MEMORY;
+                break;
+            }
+            if (count == 0)
+                first = region;
+        }
+        if (count != 0) {
+            BtsNavigationEngineRuntimeStats before = BTS_NAVIGATION_ENGINE_RUNTIME_STATS_INIT;
+            BtsNavigationEngineRuntimeStats after = BTS_NAVIGATION_ENGINE_RUNTIME_STATS_INIT;
+            ok &=
+                bts_navigation_engine_get_runtime_stats(engine, &before) == BTS_NAVIGATION_SUCCESS;
+            status = bts_navigation_engine_remove_region(engine, &first.handle);
+            if (status == BTS_NAVIGATION_OUT_OF_MEMORY) {
+                ++refused_removals;
+                ok &= bts_navigation_engine_get_runtime_stats(engine, &after)
+                          == BTS_NAVIGATION_SUCCESS
+                      && before.retained_payload_bytes == after.retained_payload_bytes;
+                /* The refused transaction must not retire the region handle. */
+                ok &= bts_navigation_engine_remove_region(engine, &first.handle)
+                      == BTS_NAVIGATION_OUT_OF_MEMORY;
+            } else {
+                ++accepted_removals;
+                ok &= status == BTS_NAVIGATION_SUCCESS
+                      && bts_navigation_engine_remove_region(engine, &first.handle)
+                             == BTS_NAVIGATION_INVALID_ARGUMENT;
+            }
+        }
+        bts_navigation_engine_destroy(engine);
+    }
+    bts_navigation_volume_destroy(volume);
+    printf(
+        "C removal budget sweep: %u refused, %u accepted\n", refused_removals, accepted_removals);
+    if (!ok || refused_removals == 0 || accepted_removals == 0) {
+        fputs("engine removal memory-boundary contract failed\n", stderr);
+        return EXIT_FAILURE;
+    }
+    return EXIT_SUCCESS;
+}

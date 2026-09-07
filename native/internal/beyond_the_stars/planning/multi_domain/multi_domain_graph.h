@@ -1,5 +1,7 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
+#include <beyond_the_stars/navigation/foundation/memory/owned_budget_memory_resource.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
 
 #include <cstdint>
@@ -38,31 +40,34 @@ struct OrientedTransition {
 
 class MultiDomainGraph final {
 public:
-    MultiDomainGraph(std::vector<ProviderEntry> providers = {},
-                     std::vector<RegisteredTransition> transitions = {});
+    MultiDomainGraph(std::span<const ProviderEntry> providers = {},
+                     std::span<const RegisteredTransition> transitions = {},
+                     std::shared_ptr<RetainedMemoryBudget> budget = {});
 
     /// Borrowed ownership entry; callers retaining a reference must retain this graph snapshot.
     [[nodiscard]] const std::shared_ptr<const INavigationProvider>&
     provider(NavProviderId id) const;
-    [[nodiscard]] const std::vector<ProviderEntry>& providers() const noexcept {
+    [[nodiscard]] std::span<const ProviderEntry> providers() const noexcept {
         return providers_;
     }
     [[nodiscard]] std::vector<NavProviderId> providerIds() const;
-    [[nodiscard]] const std::vector<RegisteredTransition>& transitions() const noexcept {
+    [[nodiscard]] std::span<const RegisteredTransition> transitions() const noexcept {
         return transitions_;
     }
     [[nodiscard]] bool transitionCurrent(const TransitionTraversal& traversal) const noexcept;
-    [[nodiscard]] const std::vector<OrientedTransition>& orientations() const noexcept {
+    [[nodiscard]] std::span<const OrientedTransition> orientations() const noexcept {
         return orientations_;
     }
     [[nodiscard]] std::span<const std::size_t> outgoing(NavProviderId provider) const noexcept;
 
 private:
-    std::vector<ProviderEntry> providers_;
-    std::vector<RegisteredTransition> transitions_;
-    std::vector<OrientedTransition> orientations_;
-    std::unordered_map<NavProviderId, std::size_t> providerIndex_;
-    std::unordered_map<NavProviderId, std::vector<std::size_t>> outgoing_;
+    foundation_detail::OwnedBudgetMemoryResource memory_;
+    foundation_detail::BudgetVector<ProviderEntry> providers_;
+    foundation_detail::BudgetVector<RegisteredTransition> transitions_;
+    foundation_detail::BudgetVector<OrientedTransition> orientations_;
+    foundation_detail::BudgetMap<NavProviderId, std::size_t> providerIndex_;
+    foundation_detail::BudgetMap<NavProviderId, foundation_detail::BudgetVector<std::size_t>>
+        outgoing_;
 };
 
 } // namespace beyond_the_stars::multi_domain_detail

@@ -686,8 +686,10 @@ typedef struct BtsNavigationEngineCreateInfo {
     /** Shared cache/Ground/baked/query-pool/owned-plan/corridor/action-execution/registered-link
      * payload, plus multi-domain/Surface and SVO fine/coarse search/reconstruction scratch admitted
      * before allocation. World projection scratch participates; neighbour output is caller-owned.
-     * Excludes graph indexes, nested paths/results, clearance caches, constraint implementations
-     * and other provider/build/fitting scratch. Not a process RSS limit.
+     * Includes registry/graph index and checkpoint containers. Excludes owner/control-block
+     * overhead, generation-report/export buffers, nested paths/results, clearance caches,
+     * constraint implementations and other provider/build/fitting scratch. Not a process RSS limit.
+     * A ceiling below empty-container storage may refuse engine creation with OUT_OF_MEMORY.
      */
     uint64_t maximum_retained_bytes;
 } BtsNavigationEngineCreateInfo;
@@ -819,7 +821,8 @@ typedef struct BtsNavigationEngineRuntimeStats {
     /** Retained entry/buffer capacities, not allocator metadata or process RSS. */
     uint64_t cache_retained_bytes;
     /** Shared cache/Ground-source/baked-mesh/query-pool/plan/corridor reservations and live
-     * multi-domain query metadata, including live old generations; not process RSS. */
+     * multi-domain graph/index/checkpoint storage and query metadata, including live old
+     * generations; not process RSS. */
     uint64_t retained_payload_bytes;
 } BtsNavigationEngineRuntimeStats;
 
@@ -1428,6 +1431,9 @@ BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_synchro
     const BtsGroundNavigationSettings* ground_settings,
     const BtsGroundStreamingSettings* streaming_settings,
     BtsGroundStreamingUpdate* output_update);
+/** Removes a registered region. Graph publication requires temporary metadata headroom;
+ * allocation failure is reported as OUT_OF_MEMORY, never as a C++ exception across this ABI.
+ */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_remove_region(
     BtsNavigationEngine* engine, const BtsNavigationEngineHandle* region);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_connect_regions(

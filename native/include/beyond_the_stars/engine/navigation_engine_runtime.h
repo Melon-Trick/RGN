@@ -112,7 +112,8 @@ struct NavigationEngineRuntimeStats {
     NavigationEngineCacheStats cache;
     /// Cache + Engine Ground sources + admitted baked meshes/query pools, including old
     /// generations. Also includes owned MotionPlan/curve arrays and deduplicated corridor
-    /// snapshots and live multi-domain query metadata. Excludes constraint implementations, stream
+    /// snapshots, retained multi-domain graph/index/checkpoint storage and live query metadata.
+    /// Excludes constraint implementations, stream
     /// graphs, nested query paths/results, provider/build/fitting scratch and allocator metadata.
     std::size_t retainedPayloadBytes{};
 };

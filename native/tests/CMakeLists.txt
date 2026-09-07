@@ -39,6 +39,15 @@ beyond_the_stars_kernel_test(beyond-the-stars.multi-domain multi_domain_tests.cp
 beyond_the_stars_native_test(beyond-the-stars.continuous-portals continuous_portals_tests.cpp)
 beyond_the_stars_kernel_test(beyond-the-stars.multi-domain-publication multi_domain_publication_tests.cpp
     bts_foundation bts_world bts_planning)
+target_sources(beyond-the-stars.multi-domain-publication PRIVATE src/allocation_failure.cpp)
+target_include_directories(beyond-the-stars.multi-domain-publication PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+beyond_the_stars_native_test(beyond-the-stars.engine-region-publication engine_region_publication_tests.cpp)
+target_sources(beyond-the-stars.engine-region-publication PRIVATE src/allocation_failure.cpp)
+target_include_directories(beyond-the-stars.engine-region-publication PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+set_tests_properties(beyond-the-stars.engine-region-publication PROPERTIES TIMEOUT 60)
+beyond_the_stars_kernel_test(beyond-the-stars.graph-metadata-memory graph_metadata_memory_tests.cpp
+    bts_foundation bts_world bts_planning)
+target_include_directories(beyond-the-stars.graph-metadata-memory PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 beyond_the_stars_native_test(beyond-the-stars.agent-route agent_route_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.movement-controller movement_controller_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.surface-navigation surface_navigation_tests.cpp)
@@ -150,6 +159,7 @@ beyond_the_stars_c_api_test(beyond-the-stars.c-api c_api_tests.c)
 beyond_the_stars_c_api_test(beyond-the-stars.c-api-motion-policy c_api_motion_policy_tests.c)
 beyond_the_stars_c_api_test(beyond-the-stars.c-api-corridor c_api_corridor_tests.c)
 beyond_the_stars_c_api_test(beyond-the-stars.c-api-guided-links c_api_guided_links_tests.c)
+beyond_the_stars_c_api_test(beyond-the-stars.c-api-engine-memory c_api_engine_memory_tests.c)
 
 add_executable(beyond-the-stars.c-api-v1-consumer c_api_v1_consumer.c)
 target_include_directories(beyond-the-stars.c-api-v1-consumer BEFORE PRIVATE

@@ -55,10 +55,11 @@ bool surfaceScratchAdmission() {
     MultiDomainPlanner planner(NavigationTransitionGenerationSettings{}, budget);
     if (!planner.registerProvider(surface))
         return false;
+    const auto retainedMetadata = budget->used();
     const Vec3 start{0.25F, 0.25F, 0}, goal{63.75F, 63.75F, 0};
     const auto result = planner.findPath(start, goal);
     bool ok = require(result.query.status == PathStatus::budgetExceeded && result.query.path.empty()
-                          && budget->used() == 0,
+                          && budget->used() == retainedMetadata,
                       "Surface provider scratch must share the planner budget, not bypass it");
     QueryOptions options;
     const auto policy = options.pathPolicy();

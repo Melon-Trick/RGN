@@ -6,7 +6,9 @@
     #include <beyond_the_stars/engine/navigation_engine_settings.h>
     #include <beyond_the_stars/engine/navigation_engine_state.h>
     #include <beyond_the_stars/engine/navigation_engine_types.h>
+    #include <beyond_the_stars/engine/region_publication.h>
     #include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
+    #include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
     #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
     #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
     #include <beyond_the_stars/navigation/foundation/navigation_types.h>
@@ -114,35 +116,42 @@ snapshotGeometry(const GeometryProvider& geometry,
     return {owned, &owned->geometry};
 }
 
-NavigationRegionResult registerGroundSnapshot(NavigationEngine& engine,
-                                              engine_detail::NavigationEngineState& state,
-                                              std::shared_ptr<const TriangleSoup> snapshot,
-                                              Aabb bounds,
-                                              const GroundBuildSettings& buildSettings,
-                                              const GroundStreamingSettings& streamingSettings,
-                                              const NavigationRegionPolicy& policy,
-                                              GroundStreamingUpdate* outputUpdate) {
+std::optional<engine_detail::RegionRegistration>
+prepareGroundSnapshot(engine_detail::NavigationEngineState& state,
+                      std::shared_ptr<const TriangleSoup> snapshot,
+                      Aabb bounds,
+                      const GroundBuildSettings& buildSettings,
+                      const GroundStreamingSettings& streamingSettings,
+                      const NavigationRegionPolicy& policy,
+                      GroundStreamingUpdate* outputUpdate,
+                      NavigationRegionResult& failure) try {
     auto provider = std::make_shared<GroundNavigationStream>(state.retention->retainedBudget);
     const auto update = provider->synchronize(*snapshot, bounds, buildSettings, streamingSettings);
     if (outputUpdate)
         *outputUpdate = update;
-    if (!update)
-        return failedRegion(update.status == GroundStreamingStatus::budgetExceeded
-                                ? NavigationEngineStatus::budgetExceeded
-                                : NavigationEngineStatus::buildFailed,
-                            update.message);
-    auto result = engine.registerProvider(std::move(provider), policy);
-    if (result) {
-        auto binding = state.regions.resolve(result.region);
-        if (binding) {
-            binding->groundGeometry = std::move(snapshot);
-            binding->groundBuildSettings = buildSettings;
-            binding->groundStreamingSettings = streamingSettings;
-            binding->authoritativeBounds = bounds;
-            static_cast<void>(state.regions.replace(result.region, std::move(*binding)));
-        }
+    if (!update) {
+        failure = failedRegion(update.status == GroundStreamingStatus::budgetExceeded
+                                   ? NavigationEngineStatus::budgetExceeded
+                                   : NavigationEngineStatus::buildFailed,
+                               update.message);
+        return std::nullopt;
     }
+    engine_detail::RegionRegistration result;
+    result.policy = policy;
+    result.binding.implementation = std::move(provider);
+    result.binding.groundGeometry = std::move(snapshot);
+    result.binding.groundBuildSettings = buildSettings;
+    result.binding.groundStreamingSettings = streamingSettings;
+    result.binding.authoritativeBounds = bounds;
     return result;
+} catch (const foundation_detail::MemoryBudgetExceeded&) {
+    failure = failedRegion(NavigationEngineStatus::budgetExceeded,
+                           "Ground stream metadata exceeds the shared memory budget");
+    if (outputUpdate) {
+        outputUpdate->status = GroundStreamingStatus::budgetExceeded;
+        outputUpdate->message = failure.message;
+    }
+    return std::nullopt;
 }
 
 } // namespace
@@ -236,14 +245,26 @@ NavigationEngine::buildGroundStream(const GeometryProvider& geometry,
                                 : NavigationEngineStatus::buildFailed,
                             failure.message);
     }
-    return registerGroundSnapshot(*this,
-                                  *implementation_,
-                                  std::move(snapshot),
-                                  bounds,
-                                  buildSettings,
-                                  streamingSettings,
-                                  policy,
-                                  outputUpdate);
+    NavigationRegionResult registrationFailure;
+    auto prepared = prepareGroundSnapshot(*implementation_,
+                                          std::move(snapshot),
+                                          bounds,
+                                          buildSettings,
+                                          streamingSettings,
+                                          policy,
+                                          outputUpdate,
+                                          registrationFailure);
+    if (!prepared)
+        return registrationFailure;
+    auto published = engine_detail::RegionPublication::publish(
+        *implementation_, std::span(&*prepared, 1), registrationFailure);
+    if (published.empty() && outputUpdate) {
+        outputUpdate->status = registrationFailure.status == NavigationEngineStatus::budgetExceeded
+                                   ? GroundStreamingStatus::budgetExceeded
+                                   : GroundStreamingStatus::publicationFailed;
+        outputUpdate->message = registrationFailure.message;
+    }
+    return published.empty() ? std::move(registrationFailure) : std::move(published.front());
 }
 
 std::vector<NavigationRegionResult>
@@ -261,26 +282,24 @@ NavigationEngine::buildGroundLod(const GeometryProvider& geometry,
     auto snapshot = snapshotGeometry(geometry, limit, *implementation_->retention, failure);
     if (!snapshot)
         return result;
-    result.reserve(levels.size());
+    std::vector<engine_detail::RegionRegistration> prepared;
+    prepared.reserve(levels.size());
+    NavigationRegionResult registrationFailure;
     for (const NavigationGroundLodLevel& level : levels) {
-        GroundStreamingUpdate update;
-        NavigationRegionResult region = registerGroundSnapshot(*this,
-                                                               *implementation_,
-                                                               snapshot,
-                                                               bounds,
-                                                               level.ground.buildSettings(),
-                                                               level.streaming,
-                                                               level.region,
-                                                               &update);
-        if (!region) {
-            for (const NavigationRegionResult& built : result)
-                static_cast<void>(removeRegion(built.region));
-            result.clear();
+        auto region = prepareGroundSnapshot(*implementation_,
+                                            snapshot,
+                                            bounds,
+                                            level.ground.buildSettings(),
+                                            level.streaming,
+                                            level.region,
+                                            nullptr,
+                                            registrationFailure);
+        if (!region)
             return result;
-        }
-        result.push_back(std::move(region));
+        prepared.push_back(std::move(*region));
     }
-    return result;
+    return engine_detail::RegionPublication::publish(
+        *implementation_, prepared, registrationFailure);
 }
 
 GroundStreamingUpdate

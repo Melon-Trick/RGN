@@ -121,7 +121,7 @@ int main(void) {
                   == BTS_NAVIGATION_SUCCESS
               && id == first + 1;
         BtsNavigationEngine* limited = NULL;
-        settings.maximum_retained_bytes = 1;
+        settings.maximum_retained_bytes = 8192;
         ok &= bts_navigation_engine_create(&settings, &limited) == BTS_NAVIGATION_SUCCESS;
         if (limited) {
             BtsNavigationEngineRegionInfo limited_from = BTS_NAVIGATION_ENGINE_REGION_INFO_INIT;
@@ -132,9 +132,25 @@ int main(void) {
                          == BTS_NAVIGATION_SUCCESS;
             link.from_region = limited_from.handle;
             link.to_region = limited_to.handle;
+            BtsVec3 oversized_rail[1024];
+            for (size_t point = 0; point < 1024; ++point)
+                oversized_rail[point] = (BtsVec3){1.0F + 4.0F * (float)point / 1023.0F, 1, 1};
+            link.guide_points = oversized_rail;
+            link.guide_point_count = 1024;
             id = 99;
             ok &= api.engine_connect_regions(limited, &link, &id) == BTS_NAVIGATION_OUT_OF_MEMORY
                   && id == 0;
+            bts_navigation_engine_destroy(limited);
+        }
+        limited = NULL;
+        settings.maximum_retained_bytes = 0;
+        const BtsNavigationStatus empty_status = bts_navigation_engine_create(&settings, &limited);
+        ok &= (empty_status == BTS_NAVIGATION_OUT_OF_MEMORY && limited == NULL)
+              || (empty_status == BTS_NAVIGATION_SUCCESS && limited != NULL);
+        if (limited) {
+            BtsNavigationEngineRegionInfo denied = BTS_NAVIGATION_ENGINE_REGION_INFO_INIT;
+            ok &= bts_navigation_engine_add_volume(limited, left, &denied)
+                  == BTS_NAVIGATION_BUDGET_EXCEEDED;
             bts_navigation_engine_destroy(limited);
         }
     }

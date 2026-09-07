@@ -405,9 +405,11 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_remove_region(
     using namespace beyond_the_stars::ffi_detail;
     if (!engine || !engine->value || !region || !regionHandle(*region).valid())
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid engine region handle");
-    return engine->value->removeRegion(regionHandle(*region))
-               ? BTS_NAVIGATION_SUCCESS
-               : fail(BTS_NAVIGATION_INVALID_ARGUMENT, "unknown or stale engine region");
+    return protect([&]() -> BtsNavigationStatus {
+        return engine->value->removeRegion(regionHandle(*region))
+                   ? BTS_NAVIGATION_SUCCESS
+                   : fail(BTS_NAVIGATION_INVALID_ARGUMENT, "unknown or stale engine region");
+    });
 }
 
 } // extern "C"

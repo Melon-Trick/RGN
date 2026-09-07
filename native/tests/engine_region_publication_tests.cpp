@@ -1,0 +1,223 @@
+#include <beyond_the_stars/engine/navigation_engine.h>
+#include <beyond_the_stars/engine/navigation_engine_settings.h>
+#include <beyond_the_stars/engine/navigation_engine_types.h>
+#include <beyond_the_stars/engine/registry/slot_registry.h>
+#include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/planning/core/i_navigation_provider.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/query_options.h>
+
+#include <array>
+#include <cstdlib>
+#include <iostream>
+#include <memory>
+#include <new>
+#include <utility>
+
+#include "allocation_failure.h"
+
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    #include <beyond_the_stars/world/geometry/triangle_soup.h>
+#endif
+
+namespace {
+using namespace beyond_the_stars;
+
+bool require(bool condition, const char* message) {
+    if (!condition)
+        std::cerr << message << '\n';
+    return condition;
+}
+
+class Box final : public INavigationProvider {
+public:
+    explicit Box(float offset, const NavigationEngine* engine = nullptr)
+        : bounds_{{offset, -2, -2}, {offset + 4, 2, 2}}, engine_(engine) {}
+    NavDomain domain() const noexcept override {
+        if (engine_)
+            observedRegions = engine_->regionCount();
+        return navigation_domains::ground;
+    }
+    bool valid() const noexcept override {
+        return true;
+    }
+    Aabb bounds() const noexcept override {
+        return bounds_;
+    }
+    PathResult findPath(Vec3 start, Vec3 goal, const QueryOptions&) const override {
+        if (!bounds_.contains(start) || !bounds_.contains(goal))
+            return {PathStatus::noPath, {}, {}};
+        Path path;
+        path.points = {{start}, {goal}};
+        path.length = distance(start, goal);
+        path.cost = path.length;
+        return {PathStatus::success, std::move(path), {}};
+    }
+
+    mutable std::size_t observedRegions{};
+
+private:
+    Aabb bounds_;
+    const NavigationEngine* engine_;
+};
+
+bool slotRollback() {
+    registry_detail::SlotRegistry<int, NavigationRegionHandle> registry;
+    const auto original = registry.insert(7);
+    const auto reusable = registry.insert(8);
+    if (!original || !reusable || !registry.erase(*reusable))
+        return false;
+    std::array<NavigationRegionHandle, 2> provisional;
+    {
+        auto batch = registry.beginInsertion(2);
+        const auto first = batch.insert(9), second = batch.insert(10);
+        if (!first || !second)
+            return false;
+        provisional = {*first, *second};
+        if (!require(registry.size() == 1 && !registry.contains(*first)
+                         && !registry.contains(*second),
+                     "readers must see the old registry throughout preparation"))
+            return false;
+        allocation_failure::arm(0);
+    }
+    const bool allocated = allocation_failure::disarm();
+    const auto replacement = registry.insert(11);
+    return require(
+        !allocated && registry.resolve(*original) == 7 && replacement && registry.size() == 2
+            && !registry.contains(provisional[0]) && !registry.contains(provisional[1]),
+        "rollback must allocate nothing, preserve old slots and retire provisional handles");
+}
+
+bool publicationFailures(bool reuseSlot, bool lod) {
+    std::size_t failures{}, rollbacks{}, recovered{};
+    for (std::size_t ordinal = 0; ordinal < 1024; ++ordinal) {
+        NavigationEngine engine;
+        const auto original = engine.registerProvider(std::make_shared<Box>(0.0F));
+        const auto agent = engine.createAgent();
+        if (!original || !agent || !engine.navigate(*agent, {1, 0, 0}, {3, 0, 0}))
+            return false;
+        if (reuseSlot) {
+            const auto temporary = engine.registerProvider(std::make_shared<Box>(8.0F));
+            if (!temporary || !engine.removeRegion(temporary.region))
+                return false;
+        }
+        const auto candidate = std::make_shared<Box>(8.0F);
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+        const TriangleSoup floor(
+            {{{8, 0, 0}, {12, 4, 0}, {8, 4, 0}}, {{8, 0, 0}, {12, 0, 0}, {12, 4, 0}}});
+        std::array<NavigationGroundLodLevel, 2> levels;
+        for (auto& level : levels) {
+            level.streaming.tileSize = 32;
+            level.streaming.coarseCellScale = 1;
+            level.streaming.asynchronousRefinement = false;
+        }
+#endif
+        bool succeeded{};
+        allocation_failure::arm(ordinal);
+        try {
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+            if (lod)
+                succeeded =
+                    engine.buildGroundLod(floor, {{8, 0, -1}, {12, 4, 3}}, levels).size() == 2;
+            else
+#endif
+                succeeded = static_cast<bool>(engine.registerProvider(candidate));
+        } catch (const std::bad_alloc&) {
+            succeeded = false;
+        }
+        const bool injected = allocation_failure::disarm();
+        if (!injected) {
+            std::cout << "lod=" << lod << " reused=" << reuseSlot << " injected=" << failures
+                      << " rollbacks=" << rollbacks << " recovered=" << recovered << '\n';
+            return require(succeeded && failures > 0 && rollbacks > 0
+                               && engine.regionCount() == (lod ? 3U : 2U),
+                           "fault sweep must actually inject and eventually publish every region");
+        }
+        ++failures;
+        if (succeeded) {
+            // Ground may recover an optional allocation internally. A complete successful batch
+            // remains valid, but a partial registration or a damaged old route never does.
+            ++recovered;
+            if (!require(engine.regionCount() == (lod ? 3U : 2U)
+                             && engine.navigate(*agent, {1, 0, 0}, {3, 0, 0}),
+                         "recovered allocation must still publish a complete navigable batch"))
+                return false;
+            continue;
+        }
+        ++rollbacks;
+        if (!require(!succeeded && engine.regionCount() == 1
+                         && engine.navigate(*agent, {1, 0, 0}, {3, 0, 0})
+                         && engine.removeRegion(original.region),
+                     "failed publication must leave only the original navigable region")) {
+            std::cerr << "ordinal=" << ordinal << " lod=" << lod << " reused=" << reuseSlot << '\n';
+            return false;
+        }
+        const auto retried = engine.registerProvider(candidate);
+        if (!require(retried && engine.regionCount() == 1,
+                     "a rolled-back registry must remain usable"))
+            return false;
+    }
+    return require(false, "fault sweep did not reach a successful boundary");
+}
+
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+bool saturatedLodRollback() {
+    const TriangleSoup floor(
+        {{{0, 0, 0}, {32, 32, 0}, {0, 32, 0}}, {{0, 0, 0}, {32, 0, 0}, {32, 32, 0}}});
+    std::array<NavigationGroundLodLevel, 2> levels;
+    for (auto& level : levels) {
+        level.ground.cellSize = 0.2F;
+        level.streaming.tileSize = 32;
+        level.streaming.coarseCellScale = 1;
+        level.streaming.asynchronousRefinement = false;
+        level.streaming.maximumInputTriangles = 2;
+    }
+    const Aabb bounds{{0, 0, -1}, {32, 32, 3}};
+    NavigationEngine calibration;
+    if (!calibration.buildGroundStream(
+            floor, bounds, levels[0].ground.buildSettings(), levels[0].streaming))
+        return false;
+    const auto baseline = calibration.runtimeStats().retainedPayloadBytes;
+    for (std::size_t extra = 0; extra <= 1024; extra += 32) {
+        NavigationEngineSettings settings;
+        settings.maximumRetainedBytes = baseline + extra;
+        NavigationEngine engine(settings);
+        const auto before = engine.runtimeStats().retainedPayloadBytes;
+        try {
+            if (!require(engine.buildGroundLod(floor, bounds, levels).empty()
+                             && engine.regionCount() == 0
+                             && engine.runtimeStats().retainedPayloadBytes == before,
+                         "saturated LOD preparation must publish nothing and release all bakes"))
+                return false;
+        } catch (const std::bad_alloc&) {
+            return require(false, "LOD admission refusal must not throw from rollback");
+        }
+    }
+    return true;
+}
+#endif
+} // namespace
+
+int main() {
+    bool ok = slotRollback();
+    {
+        NavigationEngine engine;
+        const auto original = engine.registerProvider(std::make_shared<Box>(0.0F));
+        const auto observer = std::make_shared<Box>(4.0F, &engine);
+        const auto next = engine.registerProvider(observer);
+        ok &=
+            require(original && next && engine.regionCount() == 2 && observer->observedRegions == 1,
+                    "provider callbacks must read the old registry without blocking publication");
+    }
+    for (const bool reuse : {false, true}) {
+        ok &= publicationFailures(reuse, false);
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+        ok &= publicationFailures(reuse, true);
+#endif
+    }
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    ok &= saturatedLodRollback();
+#endif
+    return ok ? EXIT_SUCCESS : EXIT_FAILURE;
+}

@@ -27,6 +27,7 @@ final class JavaGroundStreamingStateTest {
         var direct = new GroundStreamingConfig(16, 0, 1, 4, 10, 40, false);
         var progressive = new GroundStreamingConfig(16, 0, 2, 4, 10, 40, true);
         long oneGenerationBytes;
+        long publicationHeadroom;
         try (var engine = sdk.createNavigationEngine()) {
             var stream = engine.buildGroundStream(geometry, bounds, ground, direct);
             var state = stream.state();
@@ -38,6 +39,8 @@ final class JavaGroundStreamingStateTest {
                     "direct stream state must describe the published detailed tile");
             oneGenerationBytes = engine.runtimeStats().retainedPayloadBytes();
             engine.removeRegion(stream.region());
+            publicationHeadroom = 4 * engine.runtimeStats().retainedPayloadBytes();
+            require(publicationHeadroom < oneGenerationBytes, "metadata headroom must not admit another generation");
             try {
                 stream.state();
                 throw new AssertionError("stale stream handle accepted");
@@ -53,7 +56,7 @@ final class JavaGroundStreamingStateTest {
             }
         }
         try (var engine = sdk.createNavigationEngine(
-                NavigationEngineConfig.defaults().withMaximumRetainedBytes(oneGenerationBytes))) {
+                NavigationEngineConfig.defaults().withMaximumRetainedBytes(oneGenerationBytes + publicationHeadroom))) {
             // One generation fits; retaining the coarse mesh while admitting fine data cannot.
             var stream = engine.buildGroundStream(geometry, bounds, ground, progressive);
             var state = awaitRefinement(stream);

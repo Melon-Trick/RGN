@@ -20,10 +20,14 @@ transitionValues(std::span<const RegisteredTransition> transitions) {
     return result;
 }
 
-MultiDomainGraph::MultiDomainGraph(std::vector<ProviderEntry> providers,
-                                   std::vector<RegisteredTransition> transitions)
-    : providers_(std::move(providers)), transitions_(std::move(transitions)) {
-    providerIndex_.reserve(providers_.size());
+MultiDomainGraph::MultiDomainGraph(std::span<const ProviderEntry> providers,
+                                   std::span<const RegisteredTransition> transitions,
+                                   std::shared_ptr<RetainedMemoryBudget> budget)
+    : memory_(std::move(budget)), providers_(providers.begin(), providers.end(), memory_.get()),
+      transitions_(transitions.begin(), transitions.end(), memory_.get()),
+      orientations_(memory_.get()), providerIndex_(memory_.get()), outgoing_(memory_.get()) {
+    if (!providers_.empty())
+        providerIndex_.reserve(providers_.size());
     for (std::size_t index = 0; index < providers_.size(); ++index)
         providerIndex_.emplace(providers_[index].id, index);
 
@@ -40,7 +44,8 @@ MultiDomainGraph::MultiDomainGraph(std::vector<ProviderEntry> providers,
                                  transition.exit,
                                  registered.revision,
                                  false});
-        outgoing_[transition.fromProvider].push_back(forward);
+        outgoing_.try_emplace(transition.fromProvider, memory_.get())
+            .first->second.push_back(forward);
         if (!transition.bidirectional)
             continue;
         const std::size_t reverse = orientations_.size();
@@ -51,7 +56,8 @@ MultiDomainGraph::MultiDomainGraph(std::vector<ProviderEntry> providers,
                                  transition.entry,
                                  registered.revision,
                                  true});
-        outgoing_[transition.toProvider].push_back(reverse);
+        outgoing_.try_emplace(transition.toProvider, memory_.get())
+            .first->second.push_back(reverse);
     }
 }
 

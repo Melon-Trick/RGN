@@ -71,11 +71,11 @@ public:
 
 bool admissionBeforeProviderQuery() {
     auto budget = std::make_shared<RetainedMemoryBudget>(1'000'000);
-    auto occupied = budget->tryReserve(budget->maximum());
     NavigationService service({}, budget);
     auto provider = std::make_shared<Provider>();
     const auto region = service.registerProvider(provider);
     const auto agent = service.registerAgent({});
+    auto occupied = budget->tryReserve(budget->maximum() - budget->used());
     if (!occupied || !region || !agent || !service.navigate(*agent, {1, 1, 1}, {9, 1, 1}))
         return false;
     const auto status = service.status(*agent);
@@ -224,10 +224,12 @@ bool queryLifetimes() {
     provider->observedBudget = budget;
     if (!planner.registerProvider(provider))
         return false;
+    const auto retainedBytes = budget->used();
     const auto route = planner.findPath({1, 1, 1}, {9, 1, 1});
-    bool ok = require(
-        route && provider->observedBytes > 0 && provider->receivedBudget && budget->used() == 0,
-        "query metadata is charged during provider calls, not borrowed by returned routes");
+    bool ok =
+        require(route && provider->observedBytes > retainedBytes && provider->receivedBudget
+                    && budget->used() == retainedBytes,
+                "query metadata is charged during provider calls, not borrowed by returned routes");
     provider->fail = true;
     bool failed = false;
     try {
@@ -235,10 +237,11 @@ bool queryLifetimes() {
     } catch (const std::runtime_error&) {
         failed = true;
     }
-    ok &=
-        require(failed && budget->used() == 0, "provider exceptions must unwind all query scratch");
+    ok &= require(failed && budget->used() == retainedBytes,
+                  "provider exceptions must unwind all query scratch");
     provider->fail = false;
-    ok &= require(static_cast<bool>(planner.findPath({1, 1, 1}, {9, 1, 1})) && budget->used() == 0,
+    ok &= require(static_cast<bool>(planner.findPath({1, 1, 1}, {9, 1, 1}))
+                      && budget->used() == retainedBytes,
                   "an exception must not poison subsequent queries");
     return ok;
 }

@@ -129,11 +129,13 @@ struct NavigationEngineSettings {
     /// MotionPlan/curve arrays, deduplicated corridors, action executions and registered link
     /// rails, World projection scratch, and multi-domain plus Surface and SVO fine/coarse
     /// search/reconstruction scratch (admitted before allocation, including capacity-growth
-    /// overlap). Excludes constraint implementations, graph indexes, nested query paths/results,
-    /// clearance caches, other provider/build/fitting scratch and allocator
+    /// overlap), registry/graph index and checkpoint containers. Excludes constraint
+    /// implementations, owner/control-block overhead, generation-report/export buffers, nested
+    /// query paths/results, clearance caches, other provider/build/fitting scratch and allocator
     /// metadata; not a process cap. Ground admission occurs before publication, not before build.
-    /// Zero disables cache retention and rejects Engine Ground builds/captures, links and
-    /// MotionPlans.
+    /// Zero disables cache retention and rejects region registrations, Ground builds/captures,
+    /// links and MotionPlans. Construction may itself throw std::bad_alloc when the platform's
+    /// empty containers require storage; zero does not guarantee a constructible empty Engine.
     std::size_t maximumRetainedBytes{
         configuration::defaults::runtime::engine::maximumRetainedBytes};
     int localRebuildPriority{configuration::defaults::runtime::engine::localRebuildPriority};

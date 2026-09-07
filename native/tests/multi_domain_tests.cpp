@@ -137,7 +137,7 @@ bool linkPayloadAdmission() {
     link.exit = {2.5F, 0.5F, 0.5F};
     link.constraint.guidePoints.resize(4096, link.entry);
     link.constraint.guidePoints.back() = link.exit;
-    auto occupied = budget->tryReserve(budget->maximum());
+    auto occupied = budget->tryReserve(budget->maximum() - budget->used());
     bool refused = false;
     try {
         auto transaction = planner.beginGraphTransaction();
@@ -159,11 +159,15 @@ bool linkPayloadAdmission() {
     {
         auto transaction = planner.beginGraphTransaction();
         ok &= require(
-            budget->used() == charged,
+            budget->used() > charged
+                && budget->used() - charged < link.constraint.guidePoints.size() * sizeof(Vec3),
             "transaction checkpoints must share the admitted rail, not duplicate its payload");
         transaction.commit();
     }
-    ok &= require(planner.removeTransition(*added) && budget->used() == 0,
+    ok &= require(budget->used() == charged, "commit must release checkpoint metadata");
+    ok &= require(planner.removeTransition(*added)
+                      && budget->used()
+                             <= charged - link.constraint.guidePoints.size() * sizeof(Vec3),
                   "last link owner must release its admission");
     return ok;
 }
@@ -215,7 +219,7 @@ bool retainedLinkSnapshots() {
             return false;
         pressure.reset();
         store.beginTransaction();
-        if (budget->used() != oldCharge || !store.updateTransition(changed)
+        if (budget->used() <= oldCharge || !store.updateTransition(changed)
             || store.snapshot() != reader || budget->used() <= oldCharge)
             return false;
         store.rollbackTransaction();
@@ -230,11 +234,14 @@ bool retainedLinkSnapshots() {
             return false;
         // Finish the snapshot observation expression before measuring removal: its temporary
         // shared_ptr is itself a legitimate reader and would otherwise keep the charge alive.
-        if (!store.removeTransition(*id) || budget->used() != oldCharge)
+        const auto beforeRemoval = budget->used();
+        if (!store.removeTransition(*id)
+            || budget->used()
+                   > beforeRemoval - changed.constraint.guidePoints.capacity() * sizeof(Vec3))
             return false;
     }
     bool ok =
-        require(budget->used() == oldCharge
+        require(budget->used() < oldCharge && budget->used() >= 8192 * sizeof(Vec3)
                     && reader->orientations()[1].transition->constraint.guidePoints.size() == 4096,
                 "snapshot must keep the immutable rail and its charge after store destruction");
     reader.reset();

@@ -21,6 +21,7 @@
 #include <functional>
 #include <iostream>
 #include <memory>
+#include <new>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -218,40 +219,84 @@ bool driveToGoal(beyond_the_stars::NavigationEngine& engine,
     return false;
 }
 
+bool engineMetadataAdmission() {
+    using namespace beyond_the_stars;
+    std::size_t refused{}, accepted{};
+    for (std::size_t allowance = 0; allowance <= 4096; allowance += 32) {
+        NavigationEngineSettings settings;
+        settings.maximumRetainedBytes = allowance;
+        bool constructed{};
+        try {
+            NavigationEngine engine(settings);
+            constructed = true;
+            const auto added = engine.registerProvider(
+                std::make_shared<BoxProvider>(Aabb{{0, -2, -2}, {4, 2, 2}}));
+            if (added) {
+                ++accepted;
+            } else {
+                ++refused;
+                if (!require(added.status == NavigationEngineStatus::budgetExceeded
+                                 && engine.regionCount() == 0,
+                             "metadata refusal must return a typed failure without a region"))
+                    return false;
+            }
+            if (!require(engine.runtimeStats().retainedPayloadBytes <= allowance,
+                         "Engine metadata must stay within its admitted ceiling"))
+                return false;
+        } catch (const std::bad_alloc&) {
+            if (!require(!constructed, "region registration must translate admission exceptions"))
+                return false;
+        }
+    }
+    return require(refused > 0 && accepted > 0,
+                   "Engine sweep must cross refused and admitted registrations");
+}
+
 bool engineCacheCeiling() {
     using namespace beyond_the_stars;
     NavigationEngine calibration;
     const auto region =
         calibration.registerProvider(std::make_shared<BoxProvider>(Aabb{{0, -2, -2}, {4, 2, 2}}));
+    const auto otherRegion =
+        calibration.registerProvider(std::make_shared<BoxProvider>(Aabb{{10, -2, -2}, {14, 2, 2}}));
+    const auto metadataBytes = calibration.runtimeStats().retainedPayloadBytes;
     const auto probe = calibration.createAgent();
-    if (!region || !probe || !calibration.navigate(*probe, {1, 0, 0}, {3, 0, 0}))
+    if (!region || !otherRegion || !probe || !calibration.navigate(*probe, {1, 0, 0}, {3, 0, 0}))
         return require(false, "cache calibration must produce a valid Engine route");
     const auto entryBytes = calibration.cacheStats().retainedBytes;
-    const auto planBytes = calibration.runtimeStats().retainedPayloadBytes - entryBytes;
+    const auto planBytes =
+        calibration.runtimeStats().retainedPayloadBytes - entryBytes - metadataBytes;
     if (!require(entryBytes > 0, "Engine calibration must actually cache a path"))
         return false;
     NavigationEngineSettings settings;
     settings.maximumCachedPathBytes = entryBytes * 3;
-    settings.maximumRetainedBytes = entryBytes * 2 + planBytes;
+    settings.maximumRetainedBytes = entryBytes * 2 + planBytes + metadataBytes;
     NavigationEngine bounded(settings);
     const auto agent = bounded.createAgent();
     if (!agent)
         return false;
     bool ok = true;
     std::vector<NavigationRegionHandle> regions;
-    regions.reserve(16);
-    for (int index = 0; index < 16; ++index) {
+    regions.reserve(2);
+    for (int index = 0; index < 2; ++index) {
         const float offset = static_cast<float>(index) * 10.0F;
         const auto added = bounded.registerProvider(
             std::make_shared<BoxProvider>(Aabb{{offset, -2, -2}, {offset + 4, 2, 2}}));
         if (added)
             regions.push_back(added.region);
-        const auto route = bounded.navigate(*agent, {offset + 1, 0, 0}, {offset + 3, 0, 0});
+    }
+    // Keep registry metadata constant while alternating distinct queries between two providers.
+    // The ceiling must evict cached payloads, not starve unrelated provider registrations.
+    for (int index = 0; index < 16; ++index) {
+        const float offset = static_cast<float>(index % 2) * 10.0F;
+        const auto route = bounded.navigate(
+            *agent, {offset + 1, 0, 0}, {offset + 2 + static_cast<float>(index) / 32, 0, 0});
         const auto stats = bounded.cacheStats();
         ok &= require(
-            added && route && stats.retainedBytes > 0
+            regions.size() == 2 && route && stats.retainedBytes > 0
                 && stats.retainedBytes <= settings.maximumRetainedBytes && stats.entries <= 2
-                && bounded.runtimeStats().retainedPayloadBytes == stats.retainedBytes + planBytes,
+                && bounded.runtimeStats().retainedPayloadBytes
+                       == stats.retainedBytes + planBytes + metadataBytes,
             "Engine-created regions must share one ceiling and still return valid routes");
     }
     ok &= require(bounded.cacheStats().evictions > 0,
@@ -259,6 +304,7 @@ bool engineCacheCeiling() {
     ok &= require(calibration.cacheStats().retainedBytes == entryBytes
                       && calibration.cacheStats().evictions == 0,
                   "separate Engines must not share cache pressure");
+    ok &= require(bounded.destroyAgent(*agent), "destroying the agent must release its owned plan");
     for (const auto handle : regions)
         ok &= require(bounded.removeRegion(handle), "cached regions must remain removable");
     ok &= require(bounded.cacheStats().retainedBytes == 0 && bounded.cacheStats().entries == 0,
@@ -272,6 +318,7 @@ int main() {
     using namespace beyond_the_stars;
     bool ok = true;
 
+    ok &= engineMetadataAdmission();
     ok &= engineCacheCeiling();
     ok &= guidedEngineConnection();
 
@@ -414,17 +461,25 @@ int main() {
 
     const NavigationRegionHandle staleRegion = left.region;
     NavigationEngineSettings noPlanSettings;
-    noPlanSettings.maximumRetainedBytes = 0;
     noPlanSettings.maximumCachedPaths = 0;
-    NavigationEngine noPlanEngine(noPlanSettings);
     VolumeBuildSettings noPlanVolumeSettings;
     noPlanVolumeSettings.voxelSize = 1.0F;
     noPlanVolumeSettings.maximumVoxelCount = 64;
+    NavigationEngine noPlanCalibration(noPlanSettings);
+    const auto calibrationBaseline = noPlanCalibration.runtimeStats().retainedPayloadBytes;
+    const auto calibrationRegion =
+        noPlanCalibration.buildVolume(TriangleSoup{}, {{0, 0, 0}, {4, 4, 4}}, noPlanVolumeSettings);
+    ok &= require(static_cast<bool>(calibrationRegion), "no-plan fixture must calibrate metadata");
+    // Empty hash-table storage varies by STL. Allow its checkpoint overlap, but not query scratch.
+    noPlanSettings.maximumRetainedBytes =
+        noPlanCalibration.runtimeStats().retainedPayloadBytes + 2 * calibrationBaseline;
+    NavigationEngine noPlanEngine(noPlanSettings);
     const auto noPlanRegion =
         noPlanEngine.buildVolume(TriangleSoup{}, {{0, 0, 0}, {4, 4, 4}}, noPlanVolumeSettings);
     NavigationAgentSettings noPlanAgentSettings;
     noPlanAgentSettings.domains = {navigation_domains::volume};
     const auto noPlanAgent = noPlanEngine.createAgent(noPlanAgentSettings);
+    const auto noPlanMetadata = noPlanEngine.runtimeStats().retainedPayloadBytes;
     ok &= require(noPlanRegion && noPlanAgent, "budget fixture must have a navigable Volume");
     if (noPlanAgent) {
         const auto rejected =
@@ -432,7 +487,7 @@ int main() {
         ok &= require(rejected.status == NavigationEngineStatus::budgetExceeded
                           && rejected.pathStatus == PathStatus::budgetExceeded
                           && !noPlanEngine.motionPlan(*noPlanAgent)
-                          && noPlanEngine.runtimeStats().retainedPayloadBytes == 0,
+                          && noPlanEngine.runtimeStats().retainedPayloadBytes == noPlanMetadata,
                       "Engine must reject unadmitted motion without exposing a partial plan");
     }
     ok &= require(engine.removeRegion(staleRegion) && !engine.removeRegion(staleRegion),

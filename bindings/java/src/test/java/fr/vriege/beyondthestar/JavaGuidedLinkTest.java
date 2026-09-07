@@ -13,6 +13,7 @@ import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /** Exercises real Java upcalls through C into the native guided-link validator. */
 final class JavaGuidedLinkTest {
@@ -105,11 +106,23 @@ final class JavaGuidedLinkTest {
                     engine.connectGuided(link, collision, 0.2F) == first + 1,
                     "all rejected callbacks must leave the graph unchanged and permit retry");
             try (var limited =
-                    sdk.createNavigationEngine(NavigationEngineConfig.defaults().withMaximumRetainedBytes(1))) {
+                    sdk.createNavigationEngine(NavigationEngineConfig.defaults().withMaximumRetainedBytes(8192))) {
                 var limitedFrom = limited.addVolume(left);
                 var limitedTo = limited.addVolume(right);
+                var oversizedConstraint = new NavigationLinkConstraint(
+                        constraint.motion(),
+                        constraint.entryDirection(),
+                        constraint.exitDirection(),
+                        constraint.directionToleranceRadians(),
+                        constraint.minimumSpeed(),
+                        constraint.maximumSpeed(),
+                        constraint.durationSeconds(),
+                        constraint.gravity(),
+                        IntStream.range(0, 1024)
+                                .mapToObj(i -> new Vec3(1 + 4.0F * i / 1023, 1, 1))
+                                .toList());
                 var rejectedLink = new NavigationLink(
-                        limitedFrom, limitedTo, entry, exit, 123, 12, true, true, 987654, constraint);
+                        limitedFrom, limitedTo, entry, exit, 123, 12, true, true, 987654, oversizedConstraint);
                 try {
                     limited.links().add(rejectedLink);
                     throw new AssertionError("link payload bypassed global memory admission");
@@ -118,6 +131,21 @@ final class JavaGuidedLinkTest {
                             expected.status() == NativeStatus.OUT_OF_MEMORY,
                             "link admission refusal must survive C/Java transport");
                 }
+            }
+            try (var empty =
+                    sdk.createNavigationEngine(NavigationEngineConfig.defaults().withMaximumRetainedBytes(0))) {
+                try {
+                    empty.addVolume(left);
+                    throw new AssertionError("provider metadata bypassed global memory admission");
+                } catch (NativeException expected) {
+                    check(
+                            expected.status() == NativeStatus.BUDGET_EXCEEDED,
+                            "provider metadata refusal must survive C/Java transport");
+                }
+            } catch (NativeException expected) {
+                check(
+                        expected.status() == NativeStatus.OUT_OF_MEMORY,
+                        "empty native containers may themselves require admitted storage");
             }
         }
     }

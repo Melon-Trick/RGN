@@ -14,7 +14,7 @@
 
 namespace beyond_the_stars::foundation_detail {
 
-/// Standard allocator adapter borrowing one query's final admission resource. Typed dispatch lets
+/// Standard allocator adapter borrowing one owner's admission resource. Typed dispatch lets
 /// the compiler inline admission instead of an indirect call at every container allocation/free.
 /// A null resource uses std::allocator directly; no global resource, arena or allocation registry.
 /// Rebinding preserves the resource, including unordered-map nodes/buckets. It must outlive
