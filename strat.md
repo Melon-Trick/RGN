@@ -527,6 +527,13 @@ d'intégration Minecraft et deux consommateurs installés. Le test C et les 365 
 d'allocation natives passent sous Valgrind sans erreur ni fuite. Les diagnostics supplémentaires
 ne ferment pas le budget mémoire global : ses charges restantes sont suivies dans PUB-001.
 
+Avant d'admettre les tables de handles dans ce budget, `registry-cleanup` supprime une
+allocation de retrait reproduite sous panne : la capacité de recyclage est préparée lors de
+l'insertion et partagée par `erase`, `clear` et l'abandon d'un batch. Le vidage ne crée plus un
+second tableau. La croissance reste amortie et les générations empêchent la résurrection des
+handles après réutilisation. Les validations et les limites de cette garantie sont dans PUB-001 ;
+ce changement n'admet pas encore les payloads du registre et ne revendique aucun gain CPU.
+
 ### Qualité
 
 - 100 % des reports rejouables deviennent des tests déterministes ;

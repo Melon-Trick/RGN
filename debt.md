@@ -275,6 +275,23 @@ avancée au travers de l'ABI. Sous Valgrind, le test C et les 365 injections d'a
 `build/lod-abi-*` conservent les résultats ; cela ne remplace pas un essai Minecraft en jeu.
 Cette extension ne ferme ni PUB-001 ni le plafond mémoire global.
 
+**Préalable au budget des registres — `registry-cleanup`, validé :** le test de panne
+reproduit une allocation dans `SlotRegistry::erase()` après insertions unitaires et dans
+`clear()` après insertion en batch. La table des emplacements réutilisables est
+désormais réservée lors des insertions pour tous les slots, avec croissance amortie ; `clear()`
+réutilise cette table au lieu d'allouer un second tableau. Les régressions vérifient suppression
+avec trous, double clear, réutilisation et non-résurrection des anciens handles sous panne.
+Validation : suites Linux 71/71 et minimale 61/61, derniers tests ciblés Linux/Windows après
+renforcement de l'assertion de génération, format et Clang ciblés. Le balayage final des
+365 pannes d'allocation passe sous Valgrind sans erreur ni fuite (`build/registry-cleanup-*`).
+Cette garantie porte sur le stockage du registre, pas sur les destructeurs fournis par un
+intégrateur. Son raccordement au ledger Engine et les payloads imbriqués restent à faire.
+Avant ce raccordement, auditer également la publication d'agents : `createAgent()` enregistre
+l'agent Service avant d'allouer `AgentRuntime`, le slot Engine et l'entrée `liveAgents`. Le code
+ne compense actuellement que le retour vide de `insert()`, pas une exception de ces allocations.
+Ce risque est identifié par inspection, pas encore couvert par un balayage de pannes ; exiger
+une publication cohérente Service/Engine et la conservation des agents existants sous refus.
+
 Le lot `surface-scratch` propage le ledger Engine/planner dans le contexte des requêtes et admet
 les records, frontier, backtrace, portails et coins temporaires de Surface avant allocation.
 Pression, annulation et relance sont testées, ainsi que la remontée du refus provider en C/Java.

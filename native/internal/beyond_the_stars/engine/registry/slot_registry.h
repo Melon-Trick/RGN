@@ -25,6 +25,8 @@ public:
     public:
         InsertionBatch(const InsertionBatch&) = delete;
         InsertionBatch& operator=(const InsertionBatch&) = delete;
+        InsertionBatch(InsertionBatch&&) = delete;
+        InsertionBatch& operator=(InsertionBatch&&) = delete;
         ~InsertionBatch() {
             if (owner_) {
                 std::unique_lock lock(owner_->mutex_);
@@ -87,10 +89,10 @@ public:
                 return;
             }
             pending_.reserve(count);
-            // A rollback may put every inserted slot back onto this free list. Reserve even for
-            // appended slots before mutating anything; std::vector::clear is not a rollback plan.
-            owner.free_.reserve(owner.free_.size() + count);
             const auto appended = count > owner.free_.size() ? count - owner.free_.size() : 0;
+            // Every slot must be retireable, including live slots outside this batch. Admission
+            // belongs to insertion; erase/clear and rollback cannot depend on free memory.
+            owner.reserveRetirement(owner.slots_.size() + appended);
             owner.slots_.reserve(owner.slots_.size() + appended);
         }
         struct Pending {
@@ -114,6 +116,15 @@ public:
     }
 
 private:
+    void reserveRetirement(std::size_t required) {
+        if (required <= free_.capacity())
+            return;
+        // Amortized growth: reserving exactly one extra entry on each insertion is quadratic.
+        const auto capacity = free_.capacity();
+        const auto growth = std::min(capacity, free_.max_size() - capacity);
+        free_.reserve(std::max(required, capacity + growth));
+    }
+
     [[nodiscard]] std::optional<Handle> insertLocked(Value value) {
         if (!free_.empty()) {
             const std::uint32_t index = free_.back();
@@ -125,6 +136,7 @@ private:
         }
         if (slots_.size() >= static_cast<std::size_t>(std::numeric_limits<std::uint32_t>::max()))
             return std::nullopt;
+        reserveRetirement(slots_.size() + 1);
         const auto index = static_cast<std::uint32_t>(slots_.size());
         slots_.push_back({1U, std::move(value)});
         ++size_;
@@ -180,17 +192,18 @@ public:
     void clear() {
         std::scoped_lock writerLock(writerMutex_);
         std::unique_lock lock(mutex_);
-        std::vector<std::uint32_t> reusable;
-        reusable.reserve(slots_.size());
+        // Insertion reserves enough retirement entries for all slots. Reuse that storage, not
+        // a second temporary array: cleanup must also succeed after admission is exhausted.
+        assert(free_.capacity() >= slots_.size());
+        free_.clear();
         for (std::size_t index = 0; index < slots_.size(); ++index) {
             Slot& slot = slots_[index];
             if (slot.value && slot.generation != std::numeric_limits<std::uint32_t>::max())
                 ++slot.generation;
             if (slot.generation != std::numeric_limits<std::uint32_t>::max())
-                reusable.push_back(static_cast<std::uint32_t>(index));
+                free_.push_back(static_cast<std::uint32_t>(index));
             slot.value.reset();
         }
-        free_.swap(reusable);
         size_ = 0;
     }
 

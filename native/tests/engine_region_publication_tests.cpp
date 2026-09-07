@@ -89,6 +89,55 @@ bool slotRollback() {
         "rollback must allocate nothing, preserve old slots and retire provisional handles");
 }
 
+bool slotCleanupWithoutAllocation(bool batched) {
+    registry_detail::SlotRegistry<int, NavigationRegionHandle> registry;
+    std::array<NavigationRegionHandle, 64> handles;
+    if (batched) {
+        auto batch = registry.beginInsertion(handles.size());
+        for (auto& handle : handles) {
+            const auto inserted = batch.insert(7);
+            if (!inserted)
+                return false;
+            handle = *inserted;
+        }
+        batch.commit();
+    } else {
+        for (auto& handle : handles) {
+            const auto inserted = registry.insert(7);
+            if (!inserted)
+                return false;
+            handle = *inserted;
+        }
+    }
+    bool cleaned = true;
+    allocation_failure::arm(0);
+    try {
+        // Both paths must work when the allocator is exhausted, including clear with holes.
+        for (std::size_t index = 0; index < handles.size(); index += 2)
+            cleaned &= registry.erase(handles[index]);
+        registry.clear();
+        registry.clear();
+    } catch (const std::bad_alloc&) {
+        cleaned = false;
+    }
+    const bool allocated = allocation_failure::disarm();
+    bool stale = true;
+    for (const auto handle : handles)
+        stale &= !registry.contains(handle);
+    if (!require(cleaned && !allocated && stale && registry.size() == 0,
+                 "erase/clear must retire every handle without allocating under pressure"))
+        return false;
+    for (std::size_t index = 0; index < handles.size(); ++index) {
+        const auto replacement = registry.insert(11);
+        if (!replacement)
+            return false;
+    }
+    for (const auto handle : handles)
+        stale &= !registry.contains(handle);
+    return require(stale && registry.size() == handles.size(),
+                   "reusing cleared slots must not revive old handles");
+}
+
 bool publicationFailures(bool reuseSlot, bool lod) {
     std::size_t failures{}, rollbacks{}, recovered{};
     for (std::size_t ordinal = 0; ordinal < 1024; ++ordinal) {
@@ -199,6 +248,8 @@ bool saturatedLodRollback() {
 
 int main() {
     bool ok = slotRollback();
+    ok &= slotCleanupWithoutAllocation(false);
+    ok &= slotCleanupWithoutAllocation(true);
     {
         NavigationEngine engine;
         const auto original = engine.registerProvider(std::make_shared<Box>(0.0F));
