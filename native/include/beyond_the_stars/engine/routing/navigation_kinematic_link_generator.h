@@ -31,12 +31,18 @@ public:
     generateBallistic(MultiDomainPlanner& planner,
                       const TrajectoryConstraint& collision,
                       const NavigationKinematicLinkSettings& settings = {});
+    /// Validates the rail outside the graph writer lock, then publishes it transactionally.
+    /// Replaced/revised providers or a changed collision stamp reject publication. Providers
+    /// declaring revision zero must remain immutable or use explicit registry replacement.
+    /// The caller's oracle must cover all rail segments and endpoints for the requested radius.
     [[nodiscard]] static std::optional<NavTransitionId>
     addGuided(MultiDomainPlanner& planner,
               NavProviderId from,
               NavProviderId to,
+              const TrajectoryConstraint& collision,
               std::vector<Vec3> guidePoints,
               float maximumSpeed,
+              float agentRadius = 0.0F,
               NavAction action = NavAction::fromName("beyond-the-stars.guided"),
               bool bidirectional = false,
               float traversalCost = 0.0F);

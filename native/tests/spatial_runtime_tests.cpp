@@ -4,11 +4,14 @@
 
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
+#include <functional>
 #include <iostream>
 #include <memory>
 #include <optional>
 #include <utility>
+#include <vector>
 
 namespace {
 
@@ -32,6 +35,12 @@ public:
     beyond_the_stars::Aabb bounds() const noexcept override {
         return bounds_;
     }
+    std::uint64_t revision() const noexcept override {
+        return revision_;
+    }
+    void revise() noexcept {
+        ++revision_;
+    }
     beyond_the_stars::PathResult findPath(beyond_the_stars::Vec3 start,
                                           beyond_the_stars::Vec3 goal,
                                           const beyond_the_stars::QueryOptions&) const override {
@@ -48,6 +57,40 @@ public:
 private:
     beyond_the_stars::Aabb bounds_;
     beyond_the_stars::NavDomain domain_;
+    std::uint64_t revision_{};
+};
+
+class GuidedPublicationConstraint final : public beyond_the_stars::TrajectoryConstraint {
+public:
+    explicit GuidedPublicationConstraint(const TrajectoryConstraint& collision,
+                                         std::function<void()> mutation = {})
+        : collision_(collision), mutation_(std::move(mutation)) {}
+    beyond_the_stars::TrajectoryConstraintStamp stamp() const override {
+        auto result = collision_.stamp();
+        ++stampCalls;
+        if (changeAfterValidation && stampCalls >= 4)
+            ++result.revision;
+        return result;
+    }
+    bool contains(beyond_the_stars::Vec3 point) const override {
+        return collision_.contains(point);
+    }
+    bool permitsSegment(beyond_the_stars::Vec3 start,
+                        beyond_the_stars::Vec3 end,
+                        float radius) const override {
+        if (mutation_) {
+            auto mutate = std::move(mutation_);
+            mutation_ = {};
+            mutate();
+        }
+        return collision_.permitsSegment(start, end, radius);
+    }
+    bool changeAfterValidation{};
+    mutable std::size_t stampCalls{};
+
+private:
+    const TrajectoryConstraint& collision_;
+    mutable std::function<void()> mutation_;
 };
 
 } // namespace
@@ -271,6 +314,7 @@ int main() {
                                   jumpPlanner,
                                   *jumpFrom,
                                   *jumpTo,
+                                  jumpCollision,
                                   {{3.9F, 2.0F, 2.0F}, {4.25F, 2.5F, 2.5F}, {4.6F, 2.0F, 2.0F}},
                                   5.0F)
                             : std::nullopt;
@@ -279,6 +323,47 @@ int main() {
                              == NavigationTransitionMotion::guided
                       && jumpPlanner.transitions().back().constraint.guidePoints.size() == 3,
                   "guided links must retain their rail geometry and speed constraint");
+    if (jumpFrom && jumpTo) {
+        const std::vector<Vec3> rail{{3.9F, 2, 2}, {4.25F, 2.5F, 2.5F}, {4.6F, 2, 2}};
+        const auto before = jumpPlanner.transitions().size();
+        GuidedPublicationConstraint changedCollision(jumpCollision);
+        changedCollision.changeAfterValidation = true;
+        ok &= require(!NavigationKinematicLinkGenerator::addGuided(
+                          jumpPlanner, *jumpFrom, *jumpTo, changedCollision, rail, 5)
+                          && changedCollision.stampCalls >= 4
+                          && jumpPlanner.transitions().size() == before,
+                      "collision changes after rail validation must prevent graph publication");
+        GuidedPublicationConstraint replacement(jumpCollision, [&] {
+            static_cast<void>(
+                jumpPlanner.replaceProvider(*jumpTo,
+                                            std::make_shared<VolumeNavigationProvider>(
+                                                jumpTarget.volume->immutableSnapshot())));
+        });
+        ok &= require(
+            !NavigationKinematicLinkGenerator::addGuided(
+                jumpPlanner, *jumpFrom, *jumpTo, replacement, rail, 5)
+                && jumpPlanner.transitions().size() == before,
+            "replaced providers must not receive a rail validated against their predecessors");
+        const auto target = std::make_shared<BoxProvider>(jumpTarget.volume->volumeBounds(),
+                                                          navigation_domains::volume);
+        ok &= require(jumpPlanner.replaceProvider(*jumpTo, target),
+                      "revised provider fixture must install");
+        GuidedPublicationConstraint revision(jumpCollision, [&] { target->revise(); });
+        ok &=
+            require(!NavigationKinematicLinkGenerator::addGuided(
+                        jumpPlanner, *jumpFrom, *jumpTo, revision, rail, 5)
+                        && jumpPlanner.transitions().size() == before,
+                    "in-place provider publications during certification must reject guided links");
+        ok &=
+            require(NavigationKinematicLinkGenerator::addGuided(
+                        jumpPlanner, *jumpFrom, *jumpTo, jumpCollision, rail, 5)
+                            .has_value()
+                        && jumpPlanner.transitions().size() == before + 1,
+                    "a rejected guided publication must allow retry without losing existing links");
+        ok &= require(jumpPlanner.replaceProvider(
+                          *jumpTo, std::make_shared<VolumeNavigationProvider>(jumpTarget.volume)),
+                      "the shared ballistic fixture must recover its Volume provider");
+    }
     const auto beforeInvalid = jumpPlanner.transitions().size();
     auto invalidJumpSettings = jumpSettings;
     invalidJumpSettings.maximumGap = -1;

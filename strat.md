@@ -2528,6 +2528,56 @@ de conserver la prochaine optimisation du chemin d'allocation comme chantier mes
 d'annoncer une accélération. Les requêtes Engine sous pression et les grands mondes ne sont pas
 représentés par ces micro-temps ; aucune extrapolation globale n'est faite.
 
+### Validation géométrique des rails guidés — `guided-collision`
+
+L'audit d'atterrissage distingue trois responsabilités : le host observe la réalisation physique
+de l'action, Motion/Engine vérifient le support de destination et la provenance du plan, et le
+générateur de liens doit contrôler sa géométrie. Minecraft observe déjà le décollage puis le
+contact au sol ; ajouter un autre automate de contact dans ses bindings ne ferme pas le troisième
+maillon. Le helper guidé construisait seulement un descripteur : aucune donnée de collision ne
+pouvait lui être fournie. Le test de référence montre qu'il émet un rail alors que l'oracle de la
+scène rejette son segment intérieur. Il s'agit d'un contrat manquant, pas d'un rayon mal configuré.
+
+`buildGuided` et `addGuided` demandent désormais un `TrajectoryConstraint` et acceptent un rayon
+d'agent explicite. Le builder valide la polyline exacte, y compris ses extrémités, sans accès au
+graphe. Si P est l'union de ses segments et B(r) la boule de rayon r, alors
+`P + B(r) = union_i (segment_i + B(r))` : vérifier chaque balayage complet suffit pour cette
+géométrie, sans échantillonner approximativement l'intérieur et sans inflation de courbure.
+Le retour est vérifié séparément pour un rail bidirectionnel, car le contrat d'oracle n'impose
+pas la symétrie. N sommets donnent N tests de couverture et N-1 balayages (2(N-1) bidirectionnels),
+O(1) mémoire supplémentaire hors vector d'entrée transféré et travail interne de l'oracle.
+
+La révision de collision est contrôlée autour de la validation. Engine capture l'identité et la
+révision des deux providers, calcule hors verrou writer, puis recontrôle ces provenances et le
+stamp de collision avant publication transactionnelle. Un provider qui annonce une révision zéro
+doit respecter son contrat d'immuabilité ou être remplacé dans le registre. Les rejets ne publient
+pas de lien partiel et n'effacent pas les enregistrements déjà présents. Une modification externe
+faite pendant un callback n'est pas annulée : c'est le nouveau lien devenu périmé qui est refusé.
+
+Migration : les consommateurs C++ doivent fournir l'oracle, recompiler et préciser le rayon
+quand le corps n'est pas ponctuel. Aucun handler physique, registry d'actions, type de collision
+parallèle ou copie du rail n'est ajouté. Les layouts C/Java ne changent pas : l'enregistrement
+authored existant n'est pas requalifié en validation automatique. Le helper C++ n'est pas encore
+exposé avec son oracle retenu en C/Java.
+
+Limites : une spline ou un mouvement réel qui s'écarte du rail doit être validé séparément ; les
+coins de la polyline ne prouvent pas le respect des accélérations. Corps non sphériques, support
+physique d'atterrissage, validation en jeu et invalidation future de la collision restent ouverts.
+Ce lot ne change ni les touches Minecraft, ni le lissage/corridor de sa navigation Ground.
+
+Validation : régression rouge avant changement de contrat, puis 65/65 tests natifs complets et
+55/55 minimaux. Le builder couvre cinq positions d'obstacle (extrémités/sommets/intérieurs),
+l'espace inconnu, le rayon positif et invalide, l'asymétrie directionnelle, les révisions et des
+rails de 2/3/64/1 024 points avec exactement 2(N-1) balayages bidirectionnels. La publication
+couvre collision modifiée après validation, provider remplacé/révisé, préservation et relance.
+Les deux scénarios natifs passent 25 répétitions chacun. Valgrind : zéro erreur et zéro octet
+restant, pour le builder (284 allocations/libérations) et le runtime minimal (65 720).
+Clang strict passe sur les deux unités de production, les deux scénarios et le consommateur SDK.
+Deux consommateurs externes passent contre les headers/libs installés ; les suites Java 25
+Linux/Windows et les six scénarios Minecraft simulés passent également, sans preuve de jeu réel.
+Le format et les contrôles docs/configuration passent. Aucun gain de temps n'est revendiqué :
+les balayages ajoutent un travail nécessaire, dont l'oracle conserve ses propres coûts et budgets.
+
 ## Corpus de référence
 
 Ce corpus privilégie les documentations des produits et les publications originales. Une technique

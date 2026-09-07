@@ -85,14 +85,40 @@ std::optional<NavTransitionId>
 NavigationKinematicLinkGenerator::addGuided(MultiDomainPlanner& planner,
                                             NavProviderId from,
                                             NavProviderId to,
+                                            const TrajectoryConstraint& collision,
                                             std::vector<Vec3> guidePoints,
                                             float maximumSpeed,
+                                            float agentRadius,
                                             NavAction action,
                                             bool bidirectional,
                                             float traversalCost) {
-    auto candidate = NavigationKinematicLinkBuilder::buildGuided(
-        from, to, std::move(guidePoints), maximumSpeed, action, bidirectional, traversalCost);
-    return candidate ? planner.addTransition(std::move(*candidate)) : std::nullopt;
+    const auto fromProvider = planner.provider(from);
+    const auto toProvider = planner.provider(to);
+    if (!fromProvider || !toProvider)
+        return std::nullopt;
+    const auto fromRevision = fromProvider->revision();
+    const auto toRevision = toProvider->revision();
+    const auto collisionStamp = collision.stamp();
+    auto candidate = NavigationKinematicLinkBuilder::buildGuided(from,
+                                                                 to,
+                                                                 collision,
+                                                                 std::move(guidePoints),
+                                                                 maximumSpeed,
+                                                                 agentRadius,
+                                                                 action,
+                                                                 bidirectional,
+                                                                 traversalCost);
+    if (!candidate)
+        return std::nullopt;
+    auto transaction = planner.beginGraphTransaction();
+    if (collision.stamp() != collisionStamp || planner.provider(from) != fromProvider
+        || planner.provider(to) != toProvider || fromProvider->revision() != fromRevision
+        || toProvider->revision() != toRevision)
+        return std::nullopt;
+    const auto result = planner.addTransition(std::move(*candidate));
+    if (result)
+        transaction.commit();
+    return result;
 }
 
 } // namespace beyond_the_stars

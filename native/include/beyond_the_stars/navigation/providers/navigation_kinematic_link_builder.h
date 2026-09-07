@@ -71,11 +71,18 @@ public:
     generateBallistic(std::span<const NavigationKinematicLinkSource> sources,
                       const TrajectoryConstraint& collision,
                       const NavigationKinematicLinkSettings& settings = {});
+    /// Validates the exact piecewise-linear rail with whole-segment swept spheres. Unknown or
+    /// obstructed endpoints/interiors and changed collision revisions reject the entire rail.
+    /// Bidirectional rails require both directed sweeps. O(points) oracle calls, O(1) extra
+    /// storage beyond the moved input. No spline interpolation, physical contact or acceleration
+    /// is certified; the host must not substitute a different trajectory without revalidation.
     [[nodiscard]] static std::optional<NavDomainTransition>
     buildGuided(NavProviderId from,
                 NavProviderId to,
+                const TrajectoryConstraint& collision,
                 std::vector<Vec3> guidePoints,
                 float maximumSpeed,
+                float agentRadius = 0.0F,
                 NavAction action = NavAction::fromName("beyond-the-stars.guided"),
                 bool bidirectional = false,
                 float traversalCost = 0.0F);

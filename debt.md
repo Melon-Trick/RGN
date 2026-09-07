@@ -63,7 +63,7 @@ révision de collision modifiée pendant le calcul invalide le lot, avant public
 de vitesse sont contrôlées dans les deux sens pour un link bidirectionnel. Le planner inverse
 les tangentes et l'ordre des rails du retour, sans modifier gravité, durée ou données enregistrées.
 
-Restent ouverts : la validation des rails guidés, le support physique d'atterrissage, les gabarits
+Restent ouverts : le support physique d'atterrissage, les gabarits
 non sphériques, l'exécution réelle et l'invalidation après mutation future du monde de collision.
 Le snapshot demandé doit effectivement inclure les obstacles pertinents : une implémentation
 du contrat qui déclare à tort l'espace libre ne fournit aucune preuve. Les checks de révision
@@ -73,6 +73,15 @@ chaîne de génération Ground. Sa configuration comporte encore les neuf entré
 la baseline numérique, déplacées sans en augmenter le nombre. Son exposition en C/Java n'est
 pas ajoutée par ce lot : elle reste à décider avec le contrat de validation complet. Il ne faut
 pas confondre cette correction inter-volumes avec la certification des sauts Ground de Minecraft.
+
+Le lot `guided-collision` exige le même oracle explicite dans `buildGuided`/`addGuided` : tous
+les sommets et segments sont vérifiés avec le rayon sphérique, dans les deux orientations pour
+un rail bidirectionnel. La publication transactionnelle refuse un changement de collision ou
+de provider pendant la préparation. Cette fermeture concerne la géométrie d'une polyline exacte,
+pas une spline que le host inventerait, les accélérations aux coins ou la réaction physique du sol.
+L'API d'enregistrement de transitions authored en C/Java reste distincte : elle transporte des
+données, elle ne constitue pas une preuve de collision. Le helper de validation reste C++ ; son
+exposition complète aux hôtes étrangers et l'invalidation après publication ne sont pas fermées.
 
 Le lot `fallback-steering` corrige séparément la perte de contrainte pendant le suivi discret :
 le fallback consulte désormais le support retenu et borne ses corrections de look-ahead comme

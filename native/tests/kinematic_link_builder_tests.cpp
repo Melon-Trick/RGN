@@ -1,3 +1,4 @@
+#include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/providers/navigation_kinematic_link_builder.h>
@@ -8,10 +9,12 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
 #include <limits>
+#include <vector>
 
 namespace {
 using namespace beyond_the_stars;
@@ -31,6 +34,7 @@ public:
         return point.finite() && distance(point, obstacle) > 0.01F;
     }
     bool permitsSegment(Vec3 start, Vec3 end, float radius) const override {
+        ++sweeps;
         if (mutate)
             ++revision;
         const Vec3 edge = end - start;
@@ -38,11 +42,13 @@ public:
             edge.lengthSquared() > 0
                 ? std::clamp(dot(obstacle - start, edge) / edge.lengthSquared(), 0.0F, 1.0F)
                 : 0;
-        return start.finite() && end.finite()
+        return start.finite() && end.finite() && (!forwardOnly || end.x >= start.x)
                && distance(start + edge * t, obstacle) > radius + 0.01F;
     }
     Vec3 obstacle{};
     bool mutate{};
+    bool forwardOnly{};
+    mutable std::size_t sweeps{};
     mutable std::uint64_t revision{1};
 };
 } // namespace
@@ -167,15 +173,77 @@ int main() {
         NavigationKinematicLinkBuilder::generateBallistic(sources, collision, directionalSettings);
     ok &= require(stationary.links.empty() && stationary.diagnostics.rejectedKinematics == 1,
                   "an unresolved launch direction must not emit an invalid action constraint");
-    const auto guided =
-        NavigationKinematicLinkBuilder::buildGuided(1, 2, {{1, 2, 2}, {3, 2, 3}, {5, 2, 2}}, 5);
+    const auto guided = NavigationKinematicLinkBuilder::buildGuided(
+        1, 2, collision, {{1, 2, 2}, {3, 2, 3}, {5, 2, 2}}, 5);
     ok &= require(guided && guided->id == 0 && guided->valid()
                       && guided->constraint.guidePoints.size() == 3,
                   "guided data must be independently constructible without a graph");
-    ok &= require(!NavigationKinematicLinkBuilder::buildGuided(0, 2, {{0, 0, 0}, {1, 0, 0}}, 5)
-                      && !NavigationKinematicLinkBuilder::buildGuided(1, 2, {{0, 0, 0}}, 5)
-                      && !NavigationKinematicLinkBuilder::buildGuided(
-                          1, 2, {{0, 0, 0}, {1, 0, 0}}, std::numeric_limits<float>::quiet_NaN()),
-                  "invalid guided data must fail before graph publication");
+    PointObstacleConstraint railCollision;
+    railCollision.obstacle = {2, 2, 2};
+    const auto obstructedRail = NavigationKinematicLinkBuilder::buildGuided(
+        1, 2, railCollision, {{1, 2, 2}, {3, 2, 2}, {5, 2, 2}}, 5);
+    ok &= require(!railCollision.permitsSegment({1, 2, 2}, {3, 2, 2}, 0) && !obstructedRail,
+                  "guided helper must not emit a rail crossing the supplied collision geometry");
+    ok &= require(
+        !NavigationKinematicLinkBuilder::buildGuided(0, 2, collision, {{0, 0, 0}, {1, 0, 0}}, 5)
+            && !NavigationKinematicLinkBuilder::buildGuided(1, 2, collision, {{0, 0, 0}}, 5)
+            && !NavigationKinematicLinkBuilder::buildGuided(
+                1, 2, collision, {{0, 0, 0}, {1, 0, 0}}, std::numeric_limits<float>::quiet_NaN()),
+        "invalid guided data must fail before graph publication");
+    for (float x : {1.0F, 2.0F, 3.0F, 4.0F, 5.0F}) {
+        railCollision.obstacle = {x, 2, 2};
+        ok &= require(
+            !NavigationKinematicLinkBuilder::buildGuided(
+                1, 2, railCollision, {{1, 2, 2}, {3, 2, 2}, {5, 2, 2}}, 5),
+            "both endpoints, intermediate vertices and segment interiors need collision checks");
+    }
+    ok &= require(!NavigationKinematicLinkBuilder::buildGuided(
+                      1, 2, incomplete, {{1, 2, 2}, {3, 2, 2}, {5, 2, 2}}, 5),
+                  "a guided rail must not cross unknown collision coverage");
+    railCollision.obstacle = {2, 2.1F, 2};
+    ok &= require(
+        NavigationKinematicLinkBuilder::buildGuided(1, 2, railCollision, {{1, 2, 2}, {5, 2, 2}}, 5)
+                .has_value()
+            && !NavigationKinematicLinkBuilder::buildGuided(
+                1, 2, railCollision, {{1, 2, 2}, {5, 2, 2}}, 5, 0.2F),
+        "the swept body must reject an obstacle missed by the rail centerline");
+    for (float radius :
+         {-1.0F, std::numeric_limits<float>::infinity(), std::numeric_limits<float>::quiet_NaN()})
+        ok &= require(!NavigationKinematicLinkBuilder::buildGuided(
+                          1, 2, collision, {{1, 2, 2}, {5, 2, 2}}, 5, radius),
+                      "invalid guided clearance must fail before querying collision");
+    railCollision.obstacle = {100, 100, 100};
+    railCollision.forwardOnly = true;
+    ok &= require(
+        NavigationKinematicLinkBuilder::buildGuided(1, 2, railCollision, {{1, 2, 2}, {5, 2, 2}}, 5)
+                .has_value()
+            && !NavigationKinematicLinkBuilder::buildGuided(1,
+                                                            2,
+                                                            railCollision,
+                                                            {{1, 2, 2}, {5, 2, 2}},
+                                                            5,
+                                                            0,
+                                                            NavAction::fromName("test.guided"),
+                                                            true),
+        "bidirectional certification must not assume an oracle is symmetric");
+    railCollision.forwardOnly = false;
+    railCollision.mutate = true;
+    ok &= require(!NavigationKinematicLinkBuilder::buildGuided(
+                      1, 2, railCollision, {{1, 2, 2}, {5, 2, 2}}, 5),
+                  "changed collision revisions must discard the complete guided rail");
+    railCollision.mutate = false;
+    for (std::size_t count : {2U, 3U, 64U, 1024U}) {
+        std::vector<Vec3> rail;
+        rail.reserve(count);
+        for (std::size_t index = 0; index < count; ++index)
+            rail.push_back(
+                {1.0F + 4.0F * static_cast<float>(index) / static_cast<float>(count - 1), 2, 2});
+        railCollision.sweeps = 0;
+        const auto admitted = NavigationKinematicLinkBuilder::buildGuided(
+            1, 2, railCollision, rail, 5, 0.2F, NavAction::fromName("test.guided"), true);
+        ok &= require(admitted && admitted->constraint.guidePoints == rail
+                          && railCollision.sweeps == 2 * (count - 1),
+                      "certification must preserve exact rails with linear directed-sweep work");
+    }
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -235,12 +235,14 @@ NavigationKinematicLinkCandidates NavigationKinematicLinkBuilder::generateBallis
 std::optional<NavDomainTransition>
 NavigationKinematicLinkBuilder::buildGuided(NavProviderId from,
                                             NavProviderId to,
+                                            const TrajectoryConstraint& collision,
                                             std::vector<Vec3> guidePoints,
                                             float maximumSpeed,
+                                            float agentRadius,
                                             NavAction action,
                                             bool bidirectional,
                                             float traversalCost) {
-    if (guidePoints.size() < 2)
+    if (guidePoints.size() < 2 || !std::isfinite(agentRadius) || agentRadius < 0.0F)
         return std::nullopt;
     NavDomainTransition transition;
     transition.fromProvider = from;
@@ -259,6 +261,21 @@ NavigationKinematicLinkBuilder::buildGuided(NavProviderId from,
         (transition.constraint.guidePoints.back()
          - transition.constraint.guidePoints[transition.constraint.guidePoints.size() - 2])
             .normalized();
-    return transition.valid() ? std::make_optional(std::move(transition)) : std::nullopt;
+    if (!transition.valid())
+        return std::nullopt;
+    const auto stamp = collision.stamp();
+    const auto& rail = transition.constraint.guidePoints;
+    for (const Vec3 point : rail)
+        if (!collision.contains(point))
+            return std::nullopt;
+    // The authored trajectory is a polyline: the swept sphere of its union is exactly the union
+    // of the segment sweeps. No sampled-interior approximation or curve-to-chord inflation.
+    for (std::size_t index = 1; index < rail.size(); ++index) {
+        if (!collision.permitsSegment(rail[index - 1], rail[index], agentRadius)
+            || (bidirectional
+                && !collision.permitsSegment(rail[index], rail[index - 1], agentRadius)))
+            return std::nullopt;
+    }
+    return collision.stamp() == stamp ? std::make_optional(std::move(transition)) : std::nullopt;
 }
 } // namespace beyond_the_stars

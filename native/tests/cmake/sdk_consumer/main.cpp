@@ -5,10 +5,14 @@
 #include <beyond_the_stars/motion/models/navigation_motion_model.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/providers/navigation_kinematic_link_builder.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
-#include <beyond_the_stars/planning/core/navigation_path.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 #include <beyond_the_stars/world/spatial/spatial_math.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
 #include <cstddef>
 #include <memory>
@@ -38,6 +42,14 @@ int main() {
     NavigationEngine engine;
     const auto agent = engine.createAgent();
     if (!engine.valid() || !agent || !engine.destroyAgent(*agent))
+        return 1;
+    const auto world = Volume::empty({{-1, -1, -1}, {6, 2, 2}});
+    if (!world)
+        return 1;
+    const VolumeTrajectoryConstraint collision(world.volume->immutableSnapshot());
+    const auto guided = NavigationKinematicLinkBuilder::buildGuided(
+        1, 2, collision, {{0, 0, 0}, {4, 0, 0}}, 4, 0.1F);
+    if (!guided || guided->constraint.guidePoints.size() != 2)
         return 1;
     const TriangleSoup soup;
     std::size_t visited = 0;
