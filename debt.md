@@ -286,11 +286,22 @@ renforcement de l'assertion de génération, format et Clang ciblés. Le balayag
 365 pannes d'allocation passe sous Valgrind sans erreur ni fuite (`build/registry-cleanup-*`).
 Cette garantie porte sur le stockage du registre, pas sur les destructeurs fournis par un
 intégrateur. Son raccordement au ledger Engine et les payloads imbriqués restent à faire.
-Avant ce raccordement, auditer également la publication d'agents : `createAgent()` enregistre
-l'agent Service avant d'allouer `AgentRuntime`, le slot Engine et l'entrée `liveAgents`. Le code
-ne compense actuellement que le retour vide de `insert()`, pas une exception de ces allocations.
-Ce risque est identifié par inspection, pas encore couvert par un balayage de pannes ; exiger
-une publication cohérente Service/Engine et la conservation des agents existants sous refus.
+**Publication d'agents — `agent-publication`, validé :** le balayage reproduit un agent
+Engine inaccessible après une exception de création (ordinal 11, slots neufs, dans
+`build/agent-publication-before.log`). `createAgent()` prépare désormais runtime, copies et
+capacités avant l'enregistrement Service, puis utilise le batch de slots existant pour terminer
+sans allocation. La régression balaie aussi les slots recyclés, conserve un agent en navigation
+et exige une relance/destruction complète après chaque refus. Aucun nouveau registre n'est créé.
+La réservation géométrique est commune aux slots, listes de régions et listes d'agents : au plus
+11 agrandissements pour 1 024 ajouts dans le test, conservation des valeurs après refus et aucune
+allocation lorsque la capacité suffit. Cette stratégie remplace la formule locale de recyclage ;
+elle évite le coût quadratique d'une réservation exacte à chaque petit batch, sans prétendre à
+un gain CPU mesuré ni à une réduction de capacité retenue. Les validations Linux passent 71/71
+tests complets et 61/61 minimaux ; les cinq tests ciblés Windows, Java/FFM Linux/Windows et Clang ciblé
+passent. Valgrind termine sans erreur ni fuite avec les 23 pannes de création d'agents et les
+365 pannes de publication régions/LOD. Les logs `build/agent-publication-*` conservent les
+résultats, dont le rejeu avant correction ; aucune validation visuelle Minecraft n'est revendiquée.
+Le budget des tables Service/Engine, objets d'agents et payloads imbriqués reste à raccorder.
 
 Le lot `surface-scratch` propage le ledger Engine/planner dans le contexte des requêtes et admet
 les records, frontier, backtrace, portails et coins temporaires de Surface avant allocation.

@@ -533,6 +533,12 @@ l'insertion et partagée par `erase`, `clear` et l'abandon d'un batch. Le vidage
 second tableau. La croissance reste amortie et les générations empêchent la résurrection des
 handles après réutilisation. Les validations et les limites de cette garantie sont dans PUB-001 ;
 ce changement n'admet pas encore les payloads du registre et ne revendique aucun gain CPU.
+Le lot `agent-publication` applique ensuite le même staging aux agents : préparer les ressources
+avant l'enregistrement Service, puis publier le handle sans allocation. Le rejeu d'un échec tardif
+reproduit auparavant un agent inaccessible. La réservation géométrique commune conserve une
+croissance amortie pour les petites publications de régions/agents au lieu de recopier leur table
+à chaque ajout ; son test couvre refus d'allocation et conservation des données. L'admission
+globale de ces tables reste un chantier séparé, suivi dans PUB-001 avec les preuves de validation.
 
 ### Qualité
 

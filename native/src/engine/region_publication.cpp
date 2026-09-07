@@ -4,6 +4,7 @@
 #include <beyond_the_stars/engine/region_publication.h>
 #include <beyond_the_stars/engine/session/navigation_service_state.h>
 #include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
+#include <beyond_the_stars/navigation/foundation/memory/reserve_capacity.h>
 
 #include <memory>
 #include <mutex>
@@ -34,7 +35,8 @@ RegionPublication::publish(NavigationEngineState& state,
                                                         state.retention);
     }
     std::scoped_lock operationLock(state.operationMutex);
-    state.liveRegions.reserve(state.liveRegions.size() + registrations.size());
+    foundation_detail::reserveGeometrically(state.liveRegions,
+                                            state.liveRegions.size() + registrations.size());
     auto slots = state.regions.beginInsertion(registrations.size());
     if (!slots.valid()) {
         failure = failedRegion(NavigationEngineStatus::registrationFailed,

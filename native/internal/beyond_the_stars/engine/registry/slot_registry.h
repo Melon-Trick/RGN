@@ -1,5 +1,7 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/foundation/memory/reserve_capacity.h>
+
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
@@ -92,8 +94,8 @@ public:
             const auto appended = count > owner.free_.size() ? count - owner.free_.size() : 0;
             // Every slot must be retireable, including live slots outside this batch. Admission
             // belongs to insertion; erase/clear and rollback cannot depend on free memory.
-            owner.reserveRetirement(owner.slots_.size() + appended);
-            owner.slots_.reserve(owner.slots_.size() + appended);
+            foundation_detail::reserveGeometrically(owner.free_, owner.slots_.size() + appended);
+            foundation_detail::reserveGeometrically(owner.slots_, owner.slots_.size() + appended);
         }
         struct Pending {
             Handle handle;
@@ -116,15 +118,6 @@ public:
     }
 
 private:
-    void reserveRetirement(std::size_t required) {
-        if (required <= free_.capacity())
-            return;
-        // Amortized growth: reserving exactly one extra entry on each insertion is quadratic.
-        const auto capacity = free_.capacity();
-        const auto growth = std::min(capacity, free_.max_size() - capacity);
-        free_.reserve(std::max(required, capacity + growth));
-    }
-
     [[nodiscard]] std::optional<Handle> insertLocked(Value value) {
         if (!free_.empty()) {
             const std::uint32_t index = free_.back();
@@ -136,7 +129,7 @@ private:
         }
         if (slots_.size() >= static_cast<std::size_t>(std::numeric_limits<std::uint32_t>::max()))
             return std::nullopt;
-        reserveRetirement(slots_.size() + 1);
+        foundation_detail::reserveGeometrically(free_, slots_.size() + 1);
         const auto index = static_cast<std::uint32_t>(slots_.size());
         slots_.push_back({1U, std::move(value)});
         ++size_;

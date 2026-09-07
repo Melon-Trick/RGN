@@ -2,6 +2,7 @@
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
 #include <beyond_the_stars/engine/registry/slot_registry.h>
+#include <beyond_the_stars/navigation/foundation/memory/reserve_capacity.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
@@ -13,7 +14,9 @@
 #include <iostream>
 #include <memory>
 #include <new>
+#include <optional>
 #include <utility>
+#include <vector>
 
 #include "allocation_failure.h"
 
@@ -138,6 +141,77 @@ bool slotCleanupWithoutAllocation(bool batched) {
                    "reusing cleared slots must not revive old handles");
 }
 
+bool reservationGrowth() {
+    std::vector<int> values;
+    std::size_t growths{};
+    for (int index = 0; index < 1024; ++index) {
+        const auto before = values.capacity();
+        foundation_detail::reserveGeometrically(values, values.size() + 1);
+        if (values.capacity() != before)
+            ++growths;
+        values.push_back(index);
+    }
+    bool refused = false;
+    allocation_failure::arm(0);
+    try {
+        foundation_detail::reserveGeometrically(values, values.capacity() + 1);
+    } catch (const std::bad_alloc&) {
+        refused = true;
+    }
+    const bool injected = allocation_failure::disarm();
+    allocation_failure::arm(0);
+    foundation_detail::reserveGeometrically(values, values.size());
+    const bool unnecessary = allocation_failure::disarm();
+    bool intact = values.size() == 1024;
+    for (std::size_t index = 0; index < values.size(); ++index)
+        intact &= values[index] == static_cast<int>(index);
+    return require(growths <= 11 && refused && injected && !unnecessary && intact,
+                   "publication capacity must grow logarithmically and survive refusal");
+}
+
+bool agentPublicationFailures(bool reuseSlot) {
+    std::size_t failures{};
+    for (std::size_t ordinal = 0; ordinal < 128; ++ordinal) {
+        NavigationEngine engine;
+        const auto region = engine.registerProvider(std::make_shared<Box>(0.0F));
+        const auto original = engine.createAgent();
+        if (!region || !original || !engine.navigate(*original, {1, 0, 0}, {3, 0, 0}))
+            return false;
+        if (reuseSlot) {
+            const auto temporary = engine.createAgent();
+            if (!temporary || !engine.destroyAgent(*temporary))
+                return false;
+        }
+        std::optional<NavigationEngineAgentHandle> created;
+        allocation_failure::arm(ordinal);
+        try {
+            created = engine.createAgent();
+        } catch (const std::bad_alloc&) {
+            created.reset();
+        }
+        const bool injected = allocation_failure::disarm();
+        if (!require(engine.agentCount() == (created ? 2U : 1U)
+                         && engine.navigate(*original, {1, 0, 0}, {3, 0, 0}),
+                     "failed agent publication must not leave an unreachable agent")) {
+            std::cerr << "agent ordinal=" << ordinal << " reused=" << reuseSlot << '\n';
+            return false;
+        }
+        if (created && !engine.destroyAgent(*created))
+            return false;
+        const auto retried = engine.createAgent();
+        if (!require(retried && engine.agentCount() == 2 && engine.destroyAgent(*retried)
+                         && engine.destroyAgent(*original) && engine.agentCount() == 0,
+                     "agent publication must remain reusable after allocation failure"))
+            return false;
+        if (!injected) {
+            std::cout << "agents reused=" << reuseSlot << " injected=" << failures << '\n';
+            return require(failures > 0, "agent sweep must actually fail allocations");
+        }
+        ++failures;
+    }
+    return require(false, "agent sweep did not reach a successful boundary");
+}
+
 bool publicationFailures(bool reuseSlot, bool lod) {
     std::size_t failures{}, rollbacks{}, recovered{};
     for (std::size_t ordinal = 0; ordinal < 1024; ++ordinal) {
@@ -248,6 +322,7 @@ bool saturatedLodRollback() {
 
 int main() {
     bool ok = slotRollback();
+    ok &= reservationGrowth();
     ok &= slotCleanupWithoutAllocation(false);
     ok &= slotCleanupWithoutAllocation(true);
     {
@@ -260,6 +335,7 @@ int main() {
                     "provider callbacks must read the old registry without blocking publication");
     }
     for (const bool reuse : {false, true}) {
+        ok &= agentPublicationFailures(reuse);
         ok &= publicationFailures(reuse, false);
 #if defined(BEYONDTHESTARS_HAS_GROUND)
         ok &= publicationFailures(reuse, true);

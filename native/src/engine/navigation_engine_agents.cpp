@@ -8,6 +8,7 @@
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
+#include <beyond_the_stars/navigation/foundation/memory/reserve_capacity.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
@@ -95,20 +96,28 @@ std::optional<NavigationEngineAgentHandle>
 NavigationEngine::createAgent(const NavigationAgentSettings& settings) {
     if (!implementation_ || !settings.valid())
         return std::nullopt;
+    // Prepare every fallible Engine allocation before publishing the Service agent. The same
+    // staged registry contract used for regions makes the remaining handle commit non-allocating.
+    auto runtime = std::make_shared<engine_detail::AgentRuntime>();
+    runtime->settings = settings;
+    runtime->movementSettings = settings.tracking;
     std::scoped_lock operationLock(implementation_->operationMutex);
+    foundation_detail::reserveGeometrically(implementation_->liveAgents,
+                                            implementation_->liveAgents.size() + 1);
+    auto slots = implementation_->agents.beginInsertion(1);
+    if (!slots.valid())
+        return std::nullopt;
     const auto serviceAgent =
         implementation_->service.registerAgent(settings.profile(), settings.tracking);
     if (!serviceAgent)
         return std::nullopt;
-    auto runtime = std::make_shared<engine_detail::AgentRuntime>();
-    runtime->settings = settings;
-    runtime->movementSettings = settings.tracking;
-    const auto agent = implementation_->agents.insert({*serviceAgent, std::move(runtime)});
+    const auto agent = slots.insert({*serviceAgent, std::move(runtime)});
     if (!agent) {
         static_cast<void>(implementation_->service.unregisterAgent(*serviceAgent));
         return std::nullopt;
     }
     implementation_->liveAgents.push_back(*agent);
+    slots.commit();
     return agent;
 }
 
