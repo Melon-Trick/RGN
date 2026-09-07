@@ -17,6 +17,7 @@
 #include <istream>
 #include <limits>
 #include <memory>
+#include <memory_resource>
 #include <mutex>
 #include <optional>
 #include <ostream>
@@ -195,16 +196,24 @@ std::span<const Int3> Volume::freeNeighbours(Int3 coordinate,
     return query.freeNeighbours(coordinate, storage, connectivity, radius);
 }
 
-std::optional<Int3>
-Volume::closestFree(Vec3 point, float radius, std::size_t maximumVisited) const {
-    std::shared_lock lock(mutex_);
+std::optional<Int3> Volume::closestFree(Vec3 point,
+                                        float radius,
+                                        std::size_t maximumVisited,
+                                        std::pmr::memory_resource* scratch) const {
+    // Retaining State triggers COW for concurrent writers without allocating a Volume wrapper.
+    // In particular, a scratch-budget reclaimer may call back into this Volume safely.
+    std::shared_ptr<State> snapshot;
+    {
+        std::shared_lock lock(mutex_);
+        snapshot = state_;
+    }
     const detail::VolumeTraversalQuery query{volumeBounds_,
                                              navigationBounds_,
                                              dimensions_,
                                              voxelSize_,
-                                             state_->occupancyView(),
-                                             state_->clearanceField};
-    return query.closestFree(point, radius, maximumVisited);
+                                             snapshot->occupancyView(),
+                                             snapshot->clearanceField};
+    return query.closestFree(point, radius, maximumVisited, scratch);
 }
 
 std::vector<Int3> Volume::occupiedVoxels() const {

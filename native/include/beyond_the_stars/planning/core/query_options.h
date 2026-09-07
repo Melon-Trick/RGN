@@ -189,8 +189,9 @@ struct QueryControl {
     /// incoming ledger and propagates it to nested providers. This is execution context, not a
     /// cache-key policy or a private quota per provider. Null preserves standalone operation.
     /// Participating backends must admit storage before allocation and release it on every exit.
-    /// Covers multi-domain/Surface scratch and SVO fine/coarse search plus reconstruction, not
-    /// World projection/neighbour queries, post-processing, every backend or returned payload.
+    /// Covers multi-domain/Surface scratch, SVO endpoint/portal projection, fine/coarse search,
+    /// reconstruction and coordinated route indices; not clearance caches, post-processing,
+    /// every backend or returned payload. Standalone World queries need an explicit resource.
     std::shared_ptr<RetainedMemoryBudget> memoryBudget;
 
     /// Adds one owning-runtime signal without replacing signals installed by an outer layer.

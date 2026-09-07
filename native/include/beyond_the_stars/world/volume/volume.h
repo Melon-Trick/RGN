@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <iosfwd>
 #include <memory>
+#include <memory_resource>
 #include <optional>
 #include <shared_mutex>
 #include <span>
@@ -240,12 +241,17 @@ public:
                                                        int connectivity = 26,
                                                        float radius = 0.0F) const;
     /// Finds the closest traversable voxel using a bounded local search.
+    /// Retains one copy-on-write generation; allocator callbacks execute without the Volume lock.
+    /// Optional scratch storage is borrowed for this call only; null uses the default PMR resource.
+    /// Allocation failures propagate, rather than being reported as an unreachable point.
+    /// Clearance-cache allocations are independent of this scratch resource.
     /// @return nullopt when projection fails or maximumVisited is exhausted.
     [[nodiscard]] std::optional<Int3>
     closestFree(Vec3 point,
                 float radius = 0.0F,
                 std::size_t maximumVisited = static_cast<std::size_t>(
-                    configuration::defaults::volume::query::maximumVisitedVoxels)) const;
+                    configuration::defaults::volume::query::maximumVisitedVoxels),
+                std::pmr::memory_resource* scratch = nullptr) const;
     /// Returns all occupied fine voxels in deterministic spatial order.
     [[nodiscard]] std::vector<Int3> occupiedVoxels() const;
     /// Returns the 64-bit subvoxel occupancy mask for a local leaf coordinate.

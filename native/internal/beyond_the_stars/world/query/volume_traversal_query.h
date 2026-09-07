@@ -4,6 +4,7 @@
 #include <beyond_the_stars/world/occupancy/volume_occupancy_view.h>
 
 #include <cstddef>
+#include <memory_resource>
 #include <optional>
 #include <span>
 
@@ -28,8 +29,10 @@ public:
                                                        std::span<Int3, 26> storage,
                                                        int connectivity = 26,
                                                        float radius = 0.0F) const;
-    [[nodiscard]] std::optional<Int3>
-    closestFree(Vec3 point, float radius = 0.0F, std::size_t maximumVisited = 100'000) const;
+    [[nodiscard]] std::optional<Int3> closestFree(Vec3 point,
+                                                  float radius,
+                                                  std::size_t maximumVisited,
+                                                  std::pmr::memory_resource* scratch) const;
 
     [[nodiscard]] Int3 dimensions() const noexcept {
         return dimensions_;

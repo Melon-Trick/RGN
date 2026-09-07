@@ -79,6 +79,7 @@ beyond_the_stars_native_test(beyond-the-stars.topology topology_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.snapshot-cow snapshot_cow_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.occupancy-delta occupancy_delta_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.volume-query volume_query_tests.cpp)
+set_tests_properties(beyond-the-stars.volume-query PROPERTIES TIMEOUT 60)
 beyond_the_stars_native_test(beyond-the-stars.production-runtime production_runtime_tests.cpp)
 target_link_libraries(beyond-the-stars.production-runtime PRIVATE BeyondTheStars::CAPI)
 set_tests_properties(beyond-the-stars.production-runtime PROPERTIES

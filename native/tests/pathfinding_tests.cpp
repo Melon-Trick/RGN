@@ -137,11 +137,59 @@ bool volumeScratchAdmission() {
     }
     return ok;
 }
+
+bool blockedProjectionAdmission() {
+    using namespace beyond_the_stars;
+    const auto built = Volume::empty({{0, 0, 0}, {16, 16, 16}}, {1, 0, 4096});
+    if (!require(static_cast<bool>(built), "blocked projection fixture must build"))
+        return false;
+    built.volume->setOccupied({{4.01F, 4.01F, 4.01F}, {11.99F, 11.99F, 11.99F}}, true);
+    QueryOptions options;
+    options.execution.memoryBudget = std::make_shared<RetainedMemoryBudget>(0);
+    const auto result =
+        NavigationPlanner::findPath(*built.volume, {7.5F, 7.5F, 7.5F}, {7.5F, 7.5F, 7.5F}, options);
+    bool ok =
+        require(result.status == PathStatus::budgetExceeded && result.path.empty()
+                    && result.message == "volume projection scratch memory budget exceeded",
+                "blocked endpoint projection must not bypass a full budget via a trivial path");
+    options.execution.memoryBudget.reset();
+    const auto reference =
+        NavigationPlanner::findPath(*built.volume, {7.5F, 7.5F, 7.5F}, {7.5F, 7.5F, 7.5F}, options);
+    if (!require(reference.status == PathStatus::success, "projection reference must be reachable"))
+        return false;
+    auto budget = std::make_shared<RetainedMemoryBudget>(1'048'576);
+    options.execution.memoryBudget = budget;
+    for (const std::size_t available : {0U, 128U, 1024U, 4096U, 16384U, 1048576U}) {
+        auto pressure = budget->tryReserve(budget->maximum() - available);
+        if (!pressure)
+            return false;
+        const auto retried = NavigationPlanner::findPath(
+            *built.volume, {7.5F, 7.5F, 7.5F}, {7.5F, 7.5F, 7.5F}, options);
+        ok &= require(budget->used() == budget->maximum() - available,
+                      "projection scratch must release all capacities on success or refusal");
+        if (retried.status == PathStatus::success) {
+            ok &= require(retried.path.points.size() == reference.path.points.size()
+                              && retried.path.points.front().position
+                                     == reference.path.points.front().position
+                              && retried.path.points.back().position
+                                     == reference.path.points.back().position,
+                          "admitted projection must preserve endpoint selection");
+        } else {
+            ok &= require(retried.status == PathStatus::budgetExceeded && retried.path.empty(),
+                          "projection quota failure must not masquerade as unreachable geometry");
+        }
+        if (available == budget->maximum())
+            ok &= require(retried.status == PathStatus::success,
+                          "projection must recover after memory pressure is released");
+    }
+    return ok;
+}
 } // namespace
 
 int main() {
     using namespace beyond_the_stars;
     bool ok = volumeScratchAdmission();
+    ok &= blockedProjectionAdmission();
     const auto built =
         Volume::empty({{-4.0F, -4.0F, -4.0F}, {4.0F, 4.0F, 4.0F}}, {1.0F, 0.0F, 1024});
     if (!built)
@@ -358,6 +406,23 @@ int main() {
                           && coordinated.path.postProcess.finalPointCount
                                  == coordinated.path.points.size(),
                       "composition must preserve post-process diagnostics");
+        coordinatedOptions.execution.memoryBudget = std::make_shared<RetainedMemoryBudget>(0);
+        const auto denied = NavigationPlanner::findPath(
+            volumes, {-3.5F, 0.5F, 0.5F}, {3.5F, 0.5F, 0.5F}, coordinatedOptions);
+        ok &= require(denied.status == PathStatus::budgetExceeded && denied.path.empty()
+                          && denied.message == "coordinated volume scratch memory budget exceeded"
+                          && coordinatedOptions.execution.memoryBudget->used() == 0,
+                      "coordinated route indices must obey shared admission without leaking");
+        coordinatedOptions.execution.memoryBudget =
+            std::make_shared<RetainedMemoryBudget>(1'048'576);
+        const auto admitted = NavigationPlanner::findPath(
+            volumes, {-3.5F, 0.5F, 0.5F}, {3.5F, 0.5F, 0.5F}, coordinatedOptions);
+        ok &= require(admitted.status == PathStatus::success
+                          && admitted.path.length == coordinated.path.length
+                          && admitted.path.points.size() == coordinated.path.points.size()
+                          && admitted.path.portalTraversals.size() == 1
+                          && coordinatedOptions.execution.memoryBudget->used() == 0,
+                      "coordinated admission must preserve the composed route and release scratch");
     }
 
     const auto clearanceVolume =

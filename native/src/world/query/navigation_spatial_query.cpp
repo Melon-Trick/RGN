@@ -55,8 +55,8 @@ std::optional<NavigationProjection> NavigationSpatialQuery::project(
     const Volume& volume, Vec3 point, const NavigationSpatialQuerySettings& settings) {
     if (!point.finite() || !settings.valid())
         return std::nullopt;
-    const auto voxel =
-        volume.closestFree(point, settings.agentRadius, settings.maximumVisitedVoxels);
+    const auto voxel = volume.closestFree(
+        point, settings.agentRadius, settings.maximumVisitedVoxels, settings.scratch);
     if (!voxel)
         return std::nullopt;
     const Vec3 position = volume.voxelCenter(*voxel);

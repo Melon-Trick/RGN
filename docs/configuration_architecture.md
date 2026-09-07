@@ -49,6 +49,16 @@ No mutable process-wide configuration singleton is permitted in the native kerne
 when a host needs it, builds a new validated settings snapshot and swaps it only at an owning service
 boundary.
 
+Allocator services are execution context, not serializable product settings. World projection
+accepts a borrowed `std::pmr::memory_resource` (null selects the standard default resource).
+Planning supplies its existing shared-budget resource; standalone C++ callers may provide another
+resource without depending on private kernel headers. The resource must outlive the call and
+support the caller's concurrency. Allocation failures propagate from raw World queries; Planning
+converts its own quota exception into `budgetExceeded`, without disguising system allocation
+failures as a geometric `noPath`. The C/Java Engine uses its existing retained-byte budget;
+allocator pointers are never serialized or transferred through the C ABI. This covers projection
+scratch, not clearance caches, returned batches, or all live process memory.
+
 ## Compatibility policy
 
 - Schema keys are stable identifiers and are not silently reused.

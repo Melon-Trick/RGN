@@ -1,3 +1,4 @@
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/navigation.h>
 
 #include <algorithm>
@@ -7,6 +8,10 @@
 #include <cstdlib>
 #include <iostream>
 #include <limits>
+#include <memory>
+#include <memory_resource>
+#include <new>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -75,11 +80,112 @@ bool neighbourContract(const beyond_the_stars::Volume& volume) {
     return ok;
 }
 
+class MutatingProjectionResource final : public std::pmr::memory_resource {
+public:
+    explicit MutatingProjectionResource(beyond_the_stars::Volume& volume) : volume_(volume) {}
+    std::size_t liveBytes{};
+    bool mutated{};
+
+private:
+    void* do_allocate(std::size_t bytes, std::size_t alignment) override {
+        if (!mutated) {
+            mutated = true;
+            volume_.setOccupied(beyond_the_stars::Int3{7, 7, 7}, false);
+        }
+        void* result = std::pmr::new_delete_resource()->allocate(bytes, alignment);
+        liveBytes += bytes;
+        return result;
+    }
+    void do_deallocate(void* pointer, std::size_t bytes, std::size_t alignment) override {
+        liveBytes -= bytes;
+        std::pmr::new_delete_resource()->deallocate(pointer, bytes, alignment);
+    }
+    bool do_is_equal(const std::pmr::memory_resource& other) const noexcept override {
+        return this == &other;
+    }
+    beyond_the_stars::Volume& volume_;
+};
+
+class ProjectionReclaimBudget final : public beyond_the_stars::RetainedMemoryBudget {
+public:
+    explicit ProjectionReclaimBudget(beyond_the_stars::Volume& volume)
+        : RetainedMemoryBudget(1'048'576), pressure(tryReserve(maximum())), volume_(volume) {}
+    mutable std::optional<Reservation> pressure;
+    mutable std::size_t reclaims{};
+
+protected:
+    bool reclaim(std::size_t) const override {
+        if (!pressure)
+            return false;
+        pressure.reset();
+        volume_.setOccupied(beyond_the_stars::Int3{7, 7, 7}, false);
+        ++reclaims;
+        return true;
+    }
+
+private:
+    beyond_the_stars::Volume& volume_;
+};
+
+bool projectionScratchContract() {
+    using namespace beyond_the_stars;
+    const auto built = Volume::empty({{0, 0, 0}, {16, 16, 16}}, {1, 0, 4096});
+    if (!built)
+        return false;
+    built.volume->setOccupied({{4.01F, 4.01F, 4.01F}, {11.99F, 11.99F, 11.99F}}, true);
+    const Vec3 blocked{7.5F, 7.5F, 7.5F};
+    const auto reference = built.volume->closestFree(blocked);
+    bool ok = require(reference && *reference != Int3{7, 7, 7},
+                      "projection reference must escape occupied geometry");
+    bool denied{};
+    try {
+        static_cast<void>(
+            built.volume->closestFree(blocked, 0, 4096, std::pmr::null_memory_resource()));
+    } catch (const std::bad_alloc&) {
+        denied = true;
+    }
+    ok &= require(denied, "a scratch allocation failure must propagate, not return no free voxel");
+    ok &= require(
+        built.volume->closestFree({1.5F, 1.5F, 1.5F}, 0, 1, std::pmr::null_memory_resource())
+            == Int3{1, 1, 1},
+        "free-origin projection must remain allocation-free with an empty resource");
+    NavigationSpatialQuerySettings settings;
+    settings.scratch = std::pmr::null_memory_resource();
+    settings.maximumProjectionDistance = 32;
+    const std::array points{Vec3{1.5F, 1.5F, 1.5F}, blocked};
+    denied = false;
+    try {
+        static_cast<void>(NavigationSpatialQuery::projectBatch(*built.volume, points, settings));
+    } catch (const std::bad_alloc&) {
+        denied = true;
+    }
+    ok &= require(denied, "spatial batches must propagate their projection resource");
+    MutatingProjectionResource resource(*built.volume);
+    const auto projected = built.volume->closestFree(blocked, 0, 4096, &resource);
+    ok &= require(
+        resource.mutated && resource.liveBytes == 0 && projected == reference
+            && !built.volume->occupied({7, 7, 7}),
+        "allocator callbacks must run unlocked while projection retains its original generation");
+
+    built.volume->setOccupied(Int3{7, 7, 7}, true);
+    auto budget = std::make_shared<ProjectionReclaimBudget>(*built.volume);
+    QueryOptions options;
+    options.execution.memoryBudget = budget;
+    const auto stale = NavigationPlanner::findPath(*built.volume, blocked, blocked, options);
+    ok &= require(stale.status == PathStatus::staleVolume && stale.path.empty()
+                      && budget->reclaims == 1 && budget->used() == 0,
+                  "a world mutation during projection must not produce a mixed-generation path");
+    const auto retried = NavigationPlanner::findPath(*built.volume, blocked, blocked, options);
+    return require(retried.status == PathStatus::success && budget->used() == 0,
+                   "reclaimed projection must allow a clean retry on the new generation")
+           && ok;
+}
+
 } // namespace
 
 int main() {
     using namespace beyond_the_stars;
-    bool ok = true;
+    bool ok = projectionScratchContract();
 
     const auto local = Volume::empty({{0.0F, 0.0F, 0.0F}, {3.0F, 3.0F, 3.0F}});
     if (!local)

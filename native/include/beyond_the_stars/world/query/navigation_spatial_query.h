@@ -4,6 +4,7 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 
 #include <cstddef>
+#include <memory_resource>
 #include <optional>
 #include <span>
 #include <vector>
@@ -22,6 +23,11 @@ struct NavigationSpatialQuerySettings {
     std::size_t randomAttemptBudget{
         static_cast<std::size_t>(configuration::defaults::volume::query::randomAttemptBudget)};
     std::uint64_t randomSeed{0x4254534E41565155ULL};
+    /// Borrowed execution resource for projection scratch, not returned vectors or clearance
+    /// caches. Null uses the default PMR resource; the resource must support the caller's
+    /// concurrency. It must outlive each call. Allocation failures propagate, including from batch
+    /// queries.
+    std::pmr::memory_resource* scratch{};
 
     [[nodiscard]] bool valid() const noexcept;
 };

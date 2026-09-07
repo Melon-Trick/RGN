@@ -2477,6 +2477,57 @@ Limites : un cache de clearance à rayon positif peut toujours allouer, et la pr
 utilise encore des conteneurs dynamiques non admis. Cette optimisation ne ferme pas le budget
 World complet et ne garantit pas un temps global de génération/pathfinding inférieur à 20 ms.
 
+### Admission des projections World — `projection-scratch`
+
+Défaut reproduit : deux extrémités identiques à l'intérieur d'un bloc occupé sont projetées
+vers le même voxel libre avant la recherche. Le chemin trivial pouvait donc réussir avec un
+ledger épuisé, alors que la BFS avait alloué sa file et son ensemble de cellules visitées.
+La régression échoue sur l'ancienne implémentation avec le message
+`blocked endpoint projection must not bypass a full budget via a trivial path`.
+
+La file et l'ensemble utilisent désormais une ressource PMR empruntée à l'appelant. Planning
+injecte sa ressource d'admission existante ; World ne dépend ni de Planning, ni d'un allocateur
+privé, ni de l'Engine. Les index du suivi inter-volumes et ses projections de portail partagent
+le même ledger. Le coût algorithmique et l'ordre BFS restent inchangés : O(V+E), avec E <= 6V
+sur la grille cardinale, et O(V) de mémoire temporaire. Une origine libre conserve son retour
+sans allocation ; une origine bloquée peut produire un refus de quota explicite, jamais un
+faux `noPath`. Les allocations système défaillantes restent distinctes du dépassement de quota.
+
+Les callbacks d'allocation/récupération s'exécutent hors verrou Volume. La projection retient
+son State partagé, ce qui active le copy-on-write existant si un writer intervient. Elle voit
+ainsi une génération cohérente sans allouer un nouveau wrapper Volume. Le planner capture la
+révision avant de projeter ses extrémités et refuse leur mélange si le monde a changé. Le test
+de réentrance modifie réellement le même volume dans un callback ; le test de récupération
+vérifie le statut périmé, la libération des réservations et la relance sur la nouvelle génération.
+
+Le contrat C++ ajoute un paramètre optionnel à `closestFree` et une ressource optionnelle aux
+settings spatiaux : les consommateurs C++ doivent recompiler. Aucun layout C/Java ne change ;
+l'Engine utilise son budget existant. La ressource ne s'échappe pas dans les résultats retournés.
+Elle doit vivre pendant l'appel et accepter le modèle de concurrence de son utilisateur.
+
+Limites : caches de clearance, sorties de batch/Path, sélection du graphe inter-volumes,
+post-processing, copies de mutation concurrente et métadonnées des allocateurs ne sont pas
+couverts. Le polling d'annulation à l'intérieur de la BFS n'est pas ajouté ici. Ce correctif
+d'admission ne revendique pas de gain de vitesse ni de plafond RSS global.
+
+Validation : 65/65 tests natifs complets et 55/55 minimaux ; les tests World/pathfinding passent
+25 répétitions chacun. Deux consommateurs externes compilent et passent contre le SDK installé.
+Java 25 passe sur Linux et Windows avec un refus explicite `volume projection scratch` remonté
+de l'Engine. Les six scénarios Minecraft simulés passent sans échec ni skip (pas de validation
+en jeu réel). Clang strict passe sur les cinq unités de production et les trois unités de test/
+consommation, ainsi que les contrôles format, documentation et configuration. Valgrind World
+observe 3 046 allocations/libérations, zéro erreur et zéro octet encore alloué en sortie.
+
+Quinze paires Release alternées, sur CPU 0 hors compilation, comparent le binaire précédent
+`8fe62cb051be` au nouveau `67a89d82914f` (préfixes SHA-256). Le cas bloqué passe en médiane de
+11,21 à 12,77 µs (+1,56 µs, environ +14 %) : le port PMR et la rétention de génération ont un
+coût mesurable sur cette micro-scène. Les voisins restent à 0,39 µs et le point déjà libre à
+0,05 µs à la précision du benchmark ; leurs compteurs restent à zéro allocation. Les invariants
+de connectivité sont inchangés (16 384 voxels accessibles, 15 360 retirés). Ce résultat justifie
+de conserver la prochaine optimisation du chemin d'allocation comme chantier mesuré, et non
+d'annoncer une accélération. Les requêtes Engine sous pression et les grands mondes ne sont pas
+représentés par ces micro-temps ; aucune extrapolation globale n'est faite.
+
 ## Corpus de référence
 
 Ce corpus privilégie les documentations des produits et les publications originales. Une technique

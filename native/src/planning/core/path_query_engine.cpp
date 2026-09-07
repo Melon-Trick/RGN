@@ -17,66 +17,74 @@ PathResult executePathQuery(const Volume& volume,
                             Vec3 start,
                             Vec3 goal,
                             const QueryOptions& options,
-                            SearchAlgorithm algorithm) try {
-    if (!validPathQuery(start, goal, options))
-        return {PathStatus::invalidRequest, {}, "invalid path query"};
-    if (const auto stop = queryInterruption(options))
-        return *stop;
+                            SearchAlgorithm algorithm) {
+    const char* budgetFailure = "volume projection scratch memory budget exceeded";
+    try {
+        if (!validPathQuery(start, goal, options))
+            return {PathStatus::invalidRequest, {}, "invalid path query"};
+        if (const auto stop = queryInterruption(options))
+            return *stop;
 
-    // One resource owns fine/coarse frontier, records and reconstruction scratch across retries.
-    // It outlives every borrowed container, not the owned Path returned to the caller. Allocation
-    // sites are outside Volume locks, so optional cache reclamation cannot re-enter a locked world.
-    std::optional<foundation_detail::BudgetMemoryResource> admission;
-    if (options.execution.memoryBudget)
-        admission.emplace(*options.execution.memoryBudget,
-                          foundation_detail::BudgetMemoryResource::Reclamation::allowed);
-    auto* scratch = admission ? &*admission : nullptr;
+        // One resource owns fine/coarse frontier, records and reconstruction scratch across
+        // retries. It outlives every borrowed container, not the owned Path returned to the caller.
+        // Allocation sites are outside Volume locks, so optional cache reclamation cannot re-enter
+        // a locked world.
+        std::optional<foundation_detail::BudgetMemoryResource> admission;
+        if (options.execution.memoryBudget)
+            admission.emplace(*options.execution.memoryBudget,
+                              foundation_detail::BudgetMemoryResource::Reclamation::allowed);
+        auto* scratch = admission ? &*admission : nullptr;
 
-    const auto startVoxel = volume.closestFree(
-        start, options.traversal.agentRadius, options.search.maximumExpandedNodes);
-    const auto goalVoxel = volume.closestFree(
-        goal, options.traversal.agentRadius, options.search.maximumExpandedNodes);
-    if (!startVoxel || !goalVoxel)
-        return {PathStatus::noPath, {}, "start or goal has no reachable free voxel"};
+        const auto revision = volume.revision();
+        const auto startVoxel = volume.closestFree(
+            start, options.traversal.agentRadius, options.search.maximumExpandedNodes, scratch);
+        const auto goalVoxel = volume.closestFree(
+            goal, options.traversal.agentRadius, options.search.maximumExpandedNodes, scratch);
+        if (volume.revision() != revision)
+            return {PathStatus::staleVolume, {}, "volume changed during endpoint projection"};
+        if (!startVoxel || !goalVoxel)
+            return {PathStatus::noPath, {}, "start or goal has no reachable free voxel"};
 
-    HierarchyCorridor corridor =
-        buildHierarchyCorridor(volume, *startVoxel, *goalVoxel, options, scratch);
-    if (const auto stop = queryInterruption(options))
-        return *stop;
+        budgetFailure = "volume search scratch memory budget exceeded";
+        HierarchyCorridor corridor =
+            buildHierarchyCorridor(volume, *startVoxel, *goalVoxel, options, scratch);
+        if (const auto stop = queryInterruption(options))
+            return *stop;
 
-    const PreparedPathQuery request{volume,
-                                    start,
-                                    goal,
-                                    options,
-                                    *startVoxel,
-                                    *goalVoxel,
-                                    volume.revision(),
-                                    corridor.active() ? &corridor : nullptr,
-                                    scratch};
-    if (*startVoxel == *goalVoxel)
-        return buildTrivialPath(request);
+        const PreparedPathQuery request{volume,
+                                        start,
+                                        goal,
+                                        options,
+                                        *startVoxel,
+                                        *goalVoxel,
+                                        revision,
+                                        corridor.active() ? &corridor : nullptr,
+                                        scratch};
+        if (*startVoxel == *goalVoxel)
+            return buildTrivialPath(request);
 
-    PathResult result = executeSearch(request, algorithm);
-    if (request.corridor && result.status == PathStatus::noPath) {
-        const PreparedPathQuery fallback{volume,
-                                         start,
-                                         goal,
-                                         options,
-                                         *startVoxel,
-                                         *goalVoxel,
-                                         request.revision,
-                                         nullptr,
-                                         scratch};
-        result = executeSearch(fallback, algorithm);
-        if (result) {
-            result.path.hierarchyLayer = corridor.layer;
-            result.path.hierarchyExpandedNodes = corridor.expandedNodes;
-            result.path.hierarchyFallback = true;
+        PathResult result = executeSearch(request, algorithm);
+        if (request.corridor && result.status == PathStatus::noPath) {
+            const PreparedPathQuery fallback{volume,
+                                             start,
+                                             goal,
+                                             options,
+                                             *startVoxel,
+                                             *goalVoxel,
+                                             request.revision,
+                                             nullptr,
+                                             scratch};
+            result = executeSearch(fallback, algorithm);
+            if (result) {
+                result.path.hierarchyLayer = corridor.layer;
+                result.path.hierarchyExpandedNodes = corridor.expandedNodes;
+                result.path.hierarchyFallback = true;
+            }
         }
+        return result;
+    } catch (const foundation_detail::MemoryBudgetExceeded&) {
+        return {PathStatus::budgetExceeded, {}, budgetFailure};
     }
-    return result;
-} catch (const foundation_detail::MemoryBudgetExceeded&) {
-    return {PathStatus::budgetExceeded, {}, "volume search scratch memory budget exceeded"};
 }
 
 } // namespace beyond_the_stars::pathfinding_detail

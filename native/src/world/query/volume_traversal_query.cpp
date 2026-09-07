@@ -8,9 +8,10 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <limits>
+#include <memory_resource>
 #include <optional>
-#include <queue>
 #include <span>
 #include <unordered_set>
 
@@ -72,8 +73,10 @@ std::span<const Int3> VolumeTraversalQuery::freeNeighbours(Int3 coordinate,
     return storage.first(count);
 }
 
-std::optional<Int3>
-VolumeTraversalQuery::closestFree(Vec3 point, float radius, std::size_t maximumVisited) const {
+std::optional<Int3> VolumeTraversalQuery::closestFree(Vec3 point,
+                                                      float radius,
+                                                      std::size_t maximumVisited,
+                                                      std::pmr::memory_resource* scratch) const {
     if (!point.finite() || !std::isfinite(radius) || maximumVisited == 0)
         return std::nullopt;
     const auto origin = worldToVoxel(navigationBounds_.closestPoint(point));
@@ -85,13 +88,14 @@ VolumeTraversalQuery::closestFree(Vec3 point, float radius, std::size_t maximumV
     if (traversable(*origin, radius))
         return origin;
 
-    std::queue<Int3> pending;
-    std::unordered_set<Int3, Int3Hash> visited;
-    pending.push(*origin);
+    auto* resource = scratch ? scratch : std::pmr::get_default_resource();
+    std::pmr::deque<Int3> pending(resource);
+    std::pmr::unordered_set<Int3, Int3Hash> visited(resource);
+    pending.push_back(*origin);
     visited.insert(*origin);
     while (!pending.empty()) {
         const Int3 current = pending.front();
-        pending.pop();
+        pending.pop_front();
         if (traversable(current, radius))
             return current;
         for (const Int3 direction : cardinalVoxelDirections) {
@@ -99,7 +103,7 @@ VolumeTraversalQuery::closestFree(Vec3 point, float radius, std::size_t maximumV
                 break;
             const Int3 next = current + direction;
             if (contains(next) && visited.insert(next).second)
-                pending.push(next);
+                pending.push_back(next);
         }
     }
     return std::nullopt;

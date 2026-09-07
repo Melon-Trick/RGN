@@ -1,3 +1,5 @@
+#include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
+#include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
 #include <beyond_the_stars/navigation/foundation/navigation_topology.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -11,8 +13,8 @@
 #include <cmath>
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <span>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -34,11 +36,16 @@ PathResult followRoute(std::span<const VolumePointer> volumes,
                        Vec3 start,
                        Vec3 goal,
                        const NavigationRoute& route,
-                       const QueryOptions& options) {
+                       const QueryOptions& options) try {
     if (!start.finite() || !goal.finite() || volumes.empty() || !route.valid())
         return {PathStatus::invalidRequest, {}, "invalid coordinated path route"};
 
-    std::unordered_map<VolumeId, std::size_t> indices;
+    std::optional<foundation_detail::BudgetMemoryResource> admission;
+    if (options.execution.memoryBudget)
+        admission.emplace(*options.execution.memoryBudget,
+                          foundation_detail::BudgetMemoryResource::Reclamation::allowed);
+    auto* scratch = admission ? &*admission : nullptr;
+    foundation_detail::BudgetMap<VolumeId, std::size_t> indices(scratch);
     indices.reserve(volumes.size());
     for (std::size_t index = 0; index < volumes.size(); ++index) {
         const auto& volume = volumes[index];
@@ -46,7 +53,7 @@ PathResult followRoute(std::span<const VolumePointer> volumes,
             return {PathStatus::invalidRequest, {}, "invalid volume set for coordinated path"};
     }
 
-    std::vector<std::size_t> routeIndices;
+    foundation_detail::BudgetVector<std::size_t> routeIndices(scratch);
     routeIndices.reserve(route.nodes.size());
     for (const NavigationTopologyNodeId id : route.nodes) {
         const auto found = indices.find(id);
@@ -86,8 +93,10 @@ PathResult followRoute(std::span<const VolumePointer> volumes,
 
         const auto& nextVolume = volumes[routeIndices[routeIndex + 1]];
         const NavigationPortal& portal = route.portals[routeIndex];
-        const auto entryVoxel = nextVolume->closestFree(
-            portal.entry, options.traversal.agentRadius, options.search.maximumExpandedNodes);
+        const auto entryVoxel = nextVolume->closestFree(portal.entry,
+                                                        options.traversal.agentRadius,
+                                                        options.search.maximumExpandedNodes,
+                                                        scratch);
         if (!entryVoxel)
             return {PathStatus::noPath, {}, "next volume has no free portal entry"};
         const Vec3 nextEntry = nextVolume->voxelCenter(*entryVoxel);
@@ -100,6 +109,8 @@ PathResult followRoute(std::span<const VolumePointer> volumes,
         segmentStart = nextEntry;
     }
     return {PathStatus::success, std::move(combined), {}};
+} catch (const foundation_detail::MemoryBudgetExceeded&) {
+    return {PathStatus::budgetExceeded, {}, "coordinated volume scratch memory budget exceeded"};
 }
 
 template <typename VolumePointer>

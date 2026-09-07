@@ -168,6 +168,15 @@ Le chemin fréquent `closestFree` déjà libre n'alloue plus sa file/son ensembl
 Ces résultats temporaires n'ont donc plus de charge heap à admettre. La projection d'un point
 bloqué, les caches de clearance à rayon positif et les autres charges World restent à traiter.
 
+Le lot `projection-scratch` raccorde ensuite la file BFS et l'ensemble visité de `closestFree`
+au ledger de la requête, y compris les projections d'entrée de volume du planner coordonné.
+Le port World emprunte une ressource PMR standard, sans dépendance inverse vers Planning.
+Les allocations se font hors verrou Volume sur une génération retenue ; une mutation pendant
+la projection des extrémités fait refuser la requête comme périmée. Les tables/index de suivi
+du trajet coordonné sont également admis. Restent : clearance, graphe temporaire de sélection
+des volumes, résultats/batches retournés, post-processing et copies provoquées par les mutations
+concurrentes. Ce lot ne constitue pas un plafond de mémoire totale du processus.
+
 Le lot `transition-revision` ajoute une provenance par enregistrement de link, distincte des
 providers. Les départs restants du MotionPlan sont contrôlés avant déplacement ; la préparation
 vérifie aussi les versions avant publication. Le contrôle utilise l'ordre d'exécution, pas la

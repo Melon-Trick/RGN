@@ -3,6 +3,7 @@ package fr.vriege.beyondthestar;
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.TriangleMesh;
 import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.geometry.VoxelCoordinate;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
@@ -25,6 +26,7 @@ final class JavaEngineCacheTest {
     static void run() {
         BeyondTheStars sdk = BeyondTheStars.loadDefault();
         sharedVolumeSearch(sdk);
+        sharedVolumeProjection(sdk);
         sharedGroundRetention(sdk);
         AgentProfile profile = AgentProfile.defaults().withDomains(List.of(NavigationDomains.VOLUME));
         try (var noPlan = sdk.createNavigationEngine(
@@ -156,6 +158,34 @@ final class JavaEngineCacheTest {
             require(
                     engine.runtimeStats().retainedPayloadBytes() == 0,
                     "the final native owner must release the shared budget");
+        }
+    }
+
+    private static void sharedVolumeProjection(BeyondTheStars sdk) {
+        var bounds = new Bounds3(new Vec3(0, 0, 0), new Vec3(32, 32, 32));
+        var profile = AgentProfile.defaults().withDomains(List.of(NavigationDomains.VOLUME));
+        var occupied = new ArrayList<VoxelCoordinate>();
+        for (int z = 4; z < 28; ++z)
+            for (int y = 4; y < 28; ++y) for (int x = 4; x < 28; ++x) occupied.add(new VoxelCoordinate(x, y, z));
+        try (var volume = sdk.createVolume(VolumeConfig.defaults(bounds, 1));
+                var engine = sdk.createNavigationEngine(
+                        NavigationEngineConfig.defaults().withMaximumRetainedBytes(32_768));
+                var agent = engine.createAgent(profile, MovementControllerConfig.defaults())) {
+            volume.replaceOccupied(bounds, occupied);
+            engine.addVolume(volume);
+            var blocked = new Vec3(16.5F, 16.5F, 16.5F);
+            try {
+                agent.navigate(blocked, blocked);
+                throw new AssertionError("blocked endpoint projection bypassed the shared Engine quota");
+            } catch (NativeException expected) {
+                require(
+                        expected.status() == NativeStatus.BUDGET_EXCEEDED
+                                && expected.getMessage().contains("volume projection scratch"),
+                        "C/Java must expose projection admission failure, not a later search or plan failure");
+            }
+            require(
+                    engine.runtimeStats().retainedPayloadBytes() == 0,
+                    "failed endpoint projection must release all shared scratch");
         }
     }
 
