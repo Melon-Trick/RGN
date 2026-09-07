@@ -13,7 +13,7 @@ namespace beyond_the_stars::multi_domain_detail {
 
 class MultiDomainStore final {
 public:
-    MultiDomainStore();
+    explicit MultiDomainStore(std::shared_ptr<RetainedMemoryBudget> budget = {});
 
     void beginTransaction();
     void commitTransaction();
@@ -37,6 +37,9 @@ public:
     currentProvider(NavProviderId id) const;
     [[nodiscard]] std::vector<NavProviderId> currentProviderIds() const;
     [[nodiscard]] std::vector<NavDomainTransition> currentTransitions() const;
+    /// Lightweight writer metadata: no copied guide points. Includes authored and generated links.
+    [[nodiscard]] std::vector<NavTransitionId>
+    transitionIdsForProvider(NavProviderId provider) const;
 
 private:
     void publishOrDefer();
@@ -46,6 +49,7 @@ private:
     [[nodiscard]] bool transitionEndpointsValid(const NavDomainTransition& transition) const;
 
     mutable std::mutex mutex_;
+    std::shared_ptr<RetainedMemoryBudget> budget_;
     std::vector<ProviderEntry> providers_;
     std::unordered_map<NavProviderId, std::size_t> providerIndex_;
     std::vector<RegisteredTransition> transitions_;

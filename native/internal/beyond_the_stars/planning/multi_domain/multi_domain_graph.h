@@ -16,8 +16,9 @@ struct ProviderEntry {
 };
 
 // Registration metadata, not author-supplied transition data. Kept in increasing ID order.
+// Snapshots/checkpoints share immutable payloads and their admission lease; no per-direction rail.
 struct RegisteredTransition {
-    NavDomainTransition data;
+    std::shared_ptr<const NavDomainTransition> data;
     std::uint64_t revision{};
 };
 
@@ -25,12 +26,14 @@ struct RegisteredTransition {
 transitionValues(std::span<const RegisteredTransition> transitions);
 
 struct OrientedTransition {
-    NavDomainTransition transition;
+    // Borrowed from this graph's immutable registration; retain the graph while using the view.
+    const NavDomainTransition* transition{};
     NavProviderId from{};
     NavProviderId to{};
     Vec3 entry{};
     Vec3 exit{};
     std::uint64_t revision{};
+    bool reversed{};
 };
 
 class MultiDomainGraph final {

@@ -5,6 +5,7 @@
 #include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_route_search.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <utility>
 
@@ -31,16 +32,25 @@ MultiDomainPathResult MultiDomainPathAssembler::assemble(const MultiDomainGraph&
         }
         static_cast<void>(detail::PathComposer::appendConnector(combined, {step.entry, 0, {}}));
         const std::size_t transitionPoint = detail::PathComposer::appendConnector(
-            combined, {step.exit, 0, {}}, orientation.transition.traversalCost);
-        result.transitions.push_back({orientation.transition.id,
+            combined, {step.exit, 0, {}}, orientation.transition->traversalCost);
+        result.transitions.push_back({orientation.transition->id,
                                       orientation.from,
                                       orientation.to,
-                                      orientation.transition.action,
+                                      orientation.transition->action,
                                       transitionPoint,
-                                      orientation.transition.traversalCost,
-                                      orientation.transition.userData,
-                                      orientation.transition.constraint});
+                                      orientation.transition->traversalCost,
+                                      orientation.transition->userData,
+                                      orientation.transition->constraint});
         result.transitions.back().transitionRevision = orientation.revision;
+        if (orientation.reversed) {
+            // Materialize only the selected traversal. Graph directions borrow one authored rail;
+            // reversing an exported copy preserves all readers and the original registration.
+            auto& constraint = result.transitions.back().constraint;
+            std::swap(constraint.entryDirection, constraint.exitDirection);
+            constraint.entryDirection = constraint.entryDirection * -1.0F;
+            constraint.exitDirection = constraint.exitDirection * -1.0F;
+            std::ranges::reverse(constraint.guidePoints);
+        }
     }
 
     const auto& goalProvider = graph.provider(search.route.goalProvider);

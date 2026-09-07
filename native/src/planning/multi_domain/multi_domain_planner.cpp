@@ -33,6 +33,8 @@ bool hasActiveTransaction(const MultiDomainPlanner* planner) {
 } // namespace
 
 struct MultiDomainPlanner::Implementation {
+    explicit Implementation(std::shared_ptr<RetainedMemoryBudget> budget)
+        : store(budget), queryMemoryBudget(std::move(budget)) {}
     multi_domain_detail::MultiDomainStore store;
     std::shared_ptr<RetainedMemoryBudget> queryMemoryBudget;
     mutable std::recursive_mutex mutationMutex;
@@ -56,8 +58,7 @@ MultiDomainPlanner::MultiDomainPlanner()
 MultiDomainPlanner::MultiDomainPlanner(
     const NavigationTransitionGenerationSettings& automaticTransitions,
     std::shared_ptr<RetainedMemoryBudget> queryMemoryBudget)
-    : implementation_(std::make_unique<Implementation>()) {
-    implementation_->queryMemoryBudget = std::move(queryMemoryBudget);
+    : implementation_(std::make_unique<Implementation>(std::move(queryMemoryBudget))) {
     if (automaticTransitions.valid())
         implementation_->automaticTransitions = automaticTransitions;
 }
@@ -187,14 +188,11 @@ bool MultiDomainPlanner::replaceProvider(NavProviderId id,
     if (!implementation_ || !provider)
         return false;
     std::lock_guard lock(implementation_->mutationMutex);
-    const auto transitions = implementation_->transactionDepth != 0
-                                 ? implementation_->store.currentTransitions()
-                                 : implementation_->store.transitions();
-    for (const NavDomainTransition& transition : transitions) {
-        if ((transition.fromProvider == id || transition.toProvider == id)
-            && implementation_->generatedTransitions.contains(transition.id)) {
-            static_cast<void>(implementation_->store.removeTransition(transition.id));
-            implementation_->generatedTransitions.erase(transition.id);
+    const auto transitions = implementation_->store.transitionIdsForProvider(id);
+    for (const auto transition : transitions) {
+        if (implementation_->generatedTransitions.contains(transition)) {
+            static_cast<void>(implementation_->store.removeTransition(transition));
+            implementation_->generatedTransitions.erase(transition);
         }
     }
     if (!implementation_->store.replaceProvider(id, std::move(provider)))
@@ -217,16 +215,11 @@ bool MultiDomainPlanner::unregisterProvider(NavProviderId id) {
     if (!implementation_)
         return false;
     std::lock_guard lock(implementation_->mutationMutex);
+    const auto removed = implementation_->store.transitionIdsForProvider(id);
     if (!implementation_->store.unregisterProvider(id))
         return false;
-    const auto remaining = implementation_->transactionDepth != 0
-                               ? implementation_->store.currentTransitions()
-                               : implementation_->store.transitions();
-    std::erase_if(implementation_->generatedTransitions, [&](NavTransitionId transitionId) {
-        return std::ranges::none_of(remaining, [=](const NavDomainTransition& transition) {
-            return transition.id == transitionId;
-        });
-    });
+    for (const auto transition : removed)
+        implementation_->generatedTransitions.erase(transition);
     return true;
 }
 

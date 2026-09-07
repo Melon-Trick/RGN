@@ -11,6 +11,8 @@
 #include <utility>
 #include <vector>
 
+#include "allocation_probe.h"
+
 namespace {
 
 class LinearProvider final : public beyond_the_stars::INavigationProvider {
@@ -46,9 +48,86 @@ private:
     beyond_the_stars::VolumeId volume_{};
 };
 
+int guidedPublicationBenchmark() {
+    using namespace beyond_the_stars;
+    constexpr std::size_t linkCount = 64;
+    constexpr std::size_t guideCount = 4096;
+    constexpr std::size_t publications = 30;
+    MultiDomainPlanner planner;
+    planner.disableAutomaticTransitions();
+    auto source = std::make_shared<LinearProvider>(Aabb{{0, 0, 0}, {1, 1, 1}}, 1);
+    const auto from = planner.registerProvider(source);
+    const auto to =
+        planner.registerProvider(std::make_shared<LinearProvider>(Aabb{{2, 0, 0}, {3, 1, 1}}, 2));
+    if (!from || !to)
+        return EXIT_FAILURE;
+    {
+        auto transaction = planner.beginGraphTransaction();
+        for (std::size_t index = 0; index < linkCount; ++index) {
+            NavDomainTransition link;
+            link.fromProvider = *from;
+            link.toProvider = *to;
+            link.entry = {0.9F, 0.5F, 0.5F};
+            link.exit = {2.1F, 0.5F, 0.5F};
+            link.bidirectional = true;
+            link.action = NavAction::fromName("benchmark.guided");
+            link.constraint.motion = NavigationTransitionMotion::guided;
+            link.constraint.maximumSpeed = 5;
+            link.constraint.guidePoints.reserve(guideCount);
+            for (std::size_t point = 0; point < guideCount; ++point)
+                link.constraint.guidePoints.push_back(
+                    lerp(link.entry,
+                         link.exit,
+                         static_cast<float>(point) / static_cast<float>(guideCount - 1)));
+            if (!planner.addTransition(std::move(link)))
+                return EXIT_FAILURE;
+        }
+        transaction.commit();
+    }
+    allocation_probe::allocations = 0;
+    allocation_probe::allocatedBytes = 0;
+    allocation_probe::measuring = true;
+    const auto start = std::chrono::steady_clock::now();
+    for (std::size_t iteration = 0; iteration < publications; ++iteration) {
+        auto transaction = planner.beginGraphTransaction();
+        if (!planner.replaceProvider(*from, source))
+            return EXIT_FAILURE;
+        transaction.commit();
+    }
+    const auto elapsed =
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+    allocation_probe::measuring = false;
+    const auto forward = planner.findPath({0.1F, 0.5F, 0.5F}, {2.9F, 0.5F, 0.5F});
+    const auto reverse = planner.findPath({2.9F, 0.5F, 0.5F}, {0.1F, 0.5F, 0.5F});
+    if (!forward || !reverse || forward.transitions.size() != 1 || reverse.transitions.size() != 1)
+        return EXIT_FAILURE;
+    const auto& front = forward.transitions.front().constraint.guidePoints;
+    const auto& back = reverse.transitions.front().constraint.guidePoints;
+    if (front.size() != guideCount || back.size() != guideCount)
+        return EXIT_FAILURE;
+    for (std::size_t index = 0; index < guideCount; ++index)
+        if (front[index] != back[guideCount - 1 - index])
+            return EXIT_FAILURE;
+    std::cout << "links=" << linkCount << '\n'
+              << "guide_points_per_link=" << guideCount << '\n'
+              << "publications=" << publications << '\n'
+              << "publication_ms=" << elapsed << '\n'
+              << "publication_allocations=" << allocation_probe::allocations << '\n'
+              << "publication_allocated_bytes=" << allocation_probe::allocatedBytes << '\n'
+              << "forward_reverse_points_verified=" << guideCount << '\n';
+    // Structural regression guard, independent of CPU speed: 30 metadata republications must
+    // allocate less than one full rail payload. Reintroducing graph/checkpoint rail copies fails.
+    if (allocation_probe::allocatedBytes >= linkCount * guideCount * sizeof(Vec3)) {
+        std::cerr << "publication duplicated rail-sized storage\n";
+        return EXIT_FAILURE;
+    }
+    return EXIT_SUCCESS;
+}
 } // namespace
 
 int main(int argc, char** argv) {
+    if (argc == 2 && std::string_view(argv[1]) == "--link-publication")
+        return guidedPublicationBenchmark();
     using namespace beyond_the_stars;
     using Clock = std::chrono::steady_clock;
     constexpr std::size_t spineProviderCount = 128;
@@ -58,7 +137,7 @@ int main(int argc, char** argv) {
 
     const bool budgeted = argc == 2 && std::string_view(argv[1]) == "--budgeted";
     if (argc > 1 && !budgeted) {
-        std::cerr << "usage: multi-domain-benchmark [--budgeted]\n";
+        std::cerr << "usage: multi-domain-benchmark [--budgeted|--link-publication]\n";
         return EXIT_FAILURE;
     }
     auto budget = budgeted ? std::make_shared<RetainedMemoryBudget>(16U * 1024U * 1024U) : nullptr;
@@ -124,6 +203,7 @@ int main(int argc, char** argv) {
     std::size_t succeeded{};
     std::uint64_t checksum{};
     std::uint64_t expansionChecksum{};
+    const auto retainedLinkBytes = budget ? budget->used() : 0;
     const auto queriesStarted = Clock::now();
     for (std::size_t iteration = 0; iteration < queryCount; ++iteration) {
         const MultiDomainPathResult result = planner.findPath(start, goal);
@@ -153,7 +233,9 @@ int main(int argc, char** argv) {
               << "checksum=" << checksum << '\n';
     if (budget)
         std::cout << "query_budget_bytes=" << budget->maximum() << '\n'
+                  << "retained_link_payload_bytes=" << retainedLinkBytes << '\n'
                   << "query_budget_used_after=" << budget->used() << '\n';
-    return succeeded == queryCount && (!budget || budget->used() == 0) ? EXIT_SUCCESS
-                                                                       : EXIT_FAILURE;
+    return succeeded == queryCount && (!budget || budget->used() == retainedLinkBytes)
+               ? EXIT_SUCCESS
+               : EXIT_FAILURE;
 }

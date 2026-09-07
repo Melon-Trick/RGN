@@ -683,10 +683,11 @@ typedef struct BtsNavigationEngineCreateInfo {
     float temporary_obstacle_padding;
     /** Retained path-cache payload shared by all Engine regions; zero disables caching. */
     uint64_t maximum_cached_path_bytes;
-    /** Shared cache/Ground/baked/query-pool/owned-plan/corridor/action-execution payload, plus
-     * multi-domain/Surface and SVO fine/coarse search/reconstruction scratch admitted before
-     * allocation. Excludes constraints, graphs, nested paths/results, World projection/neighbour
-     * queries and other provider/build/fitting scratch.
+    /** Shared cache/Ground/baked/query-pool/owned-plan/corridor/action-execution/registered-link
+     * payload, plus multi-domain/Surface and SVO fine/coarse search/reconstruction scratch admitted
+     * before allocation. World projection scratch participates; neighbour output is caller-owned.
+     * Excludes graph indexes, nested paths/results, clearance caches, constraint implementations
+     * and other provider/build/fitting scratch. Not a process RSS limit.
      */
     uint64_t maximum_retained_bytes;
 } BtsNavigationEngineCreateInfo;

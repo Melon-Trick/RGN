@@ -69,7 +69,12 @@ public:
     /// Constructs an empty provider graph using the supplied automatic connection policy.
     /// Optional shared ledger admits query metadata before allocation and may reclaim optional
     /// caches. Propagates admission to participating Surface/SVO search containers; does not yet
-    /// admit all provider-internal work, nested Path buffers or graph storage.
+    /// admit all provider-internal work, nested Path buffers or graph index storage. Registered
+    /// transition payloads (including rail capacity) are admitted once and shared by snapshots and
+    /// transaction checkpoints; the last reader releases their charge. Admission refuses before
+    /// publishing a new link and never reclaims while holding the registration lock. Metadata
+    /// containers, shared-pointer control blocks, caller inputs and returned copies remain
+    /// separate.
     explicit MultiDomainPlanner(const NavigationTransitionGenerationSettings& automaticTransitions,
                                 std::shared_ptr<RetainedMemoryBudget> queryMemoryBudget = {});
     ~MultiDomainPlanner();

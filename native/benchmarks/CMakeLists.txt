@@ -47,6 +47,13 @@ if(BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE)
 endif()
 
 bts_add_native_benchmark(multi-domain multi_domain_benchmark.cpp)
+target_sources(beyond-the-stars.multi-domain-benchmark PRIVATE allocation_probe.cpp)
+if(BUILD_TESTING AND BEYONDTHESTARS_NATIVE_VERIFY_BENCHMARKS)
+    add_test(NAME beyond-the-stars.benchmark-contract.link-publication
+        COMMAND beyond-the-stars.multi-domain-benchmark --link-publication)
+    set_tests_properties(beyond-the-stars.benchmark-contract.link-publication PROPERTIES
+        LABELS "benchmark;native" TIMEOUT 180)
+endif()
 bts_add_native_benchmark(trajectory trajectory_benchmark.cpp)
 bts_add_native_benchmark(path-following path_following_benchmark.cpp)
 target_sources(beyond-the-stars.path-following-benchmark PRIVATE allocation_probe.cpp)

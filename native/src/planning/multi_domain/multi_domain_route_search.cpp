@@ -128,8 +128,8 @@ MultiDomainRouteSearch::find(const MultiDomainGraph& graph,
         graph.orientations().size(), invalidIndex, memory);
     for (std::size_t index = 0; index < graph.orientations().size(); ++index) {
         const OrientedTransition& orientation = graph.orientations()[index];
-        if ((orientation.transition.action.valid()
-             && !settings.actions.allows(orientation.transition.action))
+        if ((orientation.transition->action.valid()
+             && !settings.actions.allows(orientation.transition->action))
             || !providerAllowed(graph.provider(orientation.from))
             || !providerAllowed(graph.provider(orientation.to)))
             continue;
@@ -260,7 +260,7 @@ MultiDomainRouteSearch::find(const MultiDomainGraph& graph,
 
             const float candidate = current.pathCost + segment.cost
                                     + distance(orientation.entry, orientation.exit)
-                                    + orientation.transition.traversalCost;
+                                    + orientation.transition->traversalCost;
             SearchRecord& nextRecord = records[nextNode];
             if (nextRecord.closed || candidate + 1.0e-5F >= nextRecord.cost)
                 continue;

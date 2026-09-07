@@ -120,6 +120,23 @@ int main(void) {
         ok &= api.engine_connect_guided_regions(engine, &link, &collision, 0.2F, &id)
                   == BTS_NAVIGATION_SUCCESS
               && id == first + 1;
+        BtsNavigationEngine* limited = NULL;
+        settings.maximum_retained_bytes = 1;
+        ok &= bts_navigation_engine_create(&settings, &limited) == BTS_NAVIGATION_SUCCESS;
+        if (limited) {
+            BtsNavigationEngineRegionInfo limited_from = BTS_NAVIGATION_ENGINE_REGION_INFO_INIT;
+            BtsNavigationEngineRegionInfo limited_to = BTS_NAVIGATION_ENGINE_REGION_INFO_INIT;
+            ok &= bts_navigation_engine_add_volume(limited, left, &limited_from)
+                      == BTS_NAVIGATION_SUCCESS
+                  && bts_navigation_engine_add_volume(limited, right, &limited_to)
+                         == BTS_NAVIGATION_SUCCESS;
+            link.from_region = limited_from.handle;
+            link.to_region = limited_to.handle;
+            id = 99;
+            ok &= api.engine_connect_regions(limited, &link, &id) == BTS_NAVIGATION_OUT_OF_MEMORY
+                  && id == 0;
+            bts_navigation_engine_destroy(limited);
+        }
     }
     bts_navigation_engine_destroy(engine);
     bts_navigation_volume_destroy(left);

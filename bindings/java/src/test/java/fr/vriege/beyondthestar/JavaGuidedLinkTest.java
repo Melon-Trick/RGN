@@ -3,6 +3,7 @@ package fr.vriege.beyondthestar;
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
+import fr.vriege.beyondthestar.navigation.engine.NavigationEngineConfig;
 import fr.vriege.beyondthestar.navigation.engine.NavigationLink;
 import fr.vriege.beyondthestar.navigation.engine.NavigationLinkConstraint;
 import fr.vriege.beyondthestar.navigation.engine.NavigationTransitionMotion;
@@ -10,6 +11,7 @@ import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraint;
 import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConstraintStamp;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
 import fr.vriege.beyondthestar.runtime.NativeException;
+import fr.vriege.beyondthestar.runtime.NativeStatus;
 import java.util.List;
 
 /** Exercises real Java upcalls through C into the native guided-link validator. */
@@ -102,6 +104,21 @@ final class JavaGuidedLinkTest {
             check(
                     engine.connectGuided(link, collision, 0.2F) == first + 1,
                     "all rejected callbacks must leave the graph unchanged and permit retry");
+            try (var limited =
+                    sdk.createNavigationEngine(NavigationEngineConfig.defaults().withMaximumRetainedBytes(1))) {
+                var limitedFrom = limited.addVolume(left);
+                var limitedTo = limited.addVolume(right);
+                var rejectedLink = new NavigationLink(
+                        limitedFrom, limitedTo, entry, exit, 123, 12, true, true, 987654, constraint);
+                try {
+                    limited.links().add(rejectedLink);
+                    throw new AssertionError("link payload bypassed global memory admission");
+                } catch (NativeException expected) {
+                    check(
+                            expected.status() == NativeStatus.OUT_OF_MEMORY,
+                            "link admission refusal must survive C/Java transport");
+                }
+            }
         }
     }
 

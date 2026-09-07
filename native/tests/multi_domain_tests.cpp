@@ -1,8 +1,11 @@
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/planning/multi_domain/multi_domain_graph.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
+#include <beyond_the_stars/planning/multi_domain/multi_domain_store.h>
 #include <beyond_the_stars/planning/multi_domain/navigation_transition_generator.h>
 
 #include <atomic>
@@ -12,6 +15,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <memory>
+#include <new>
 #include <stdexcept>
 #include <thread>
 #include <utility>
@@ -114,9 +118,135 @@ public:
 };
 } // namespace
 
+namespace {
+bool linkPayloadAdmission() {
+    using namespace beyond_the_stars;
+    auto budget = std::make_shared<RetainedMemoryBudget>(1'000'000);
+    MultiDomainPlanner planner(NavigationTransitionGenerationSettings{}, budget);
+    planner.disableAutomaticTransitions();
+    const auto from = planner.registerProvider(std::make_shared<BoxProvider>(
+        navigation_domains::ground, Aabb{{0, 0, 0}, {1, 1, 1}}, 1, 1, 1));
+    const auto to = planner.registerProvider(std::make_shared<BoxProvider>(
+        navigation_domains::ground, Aabb{{2, 0, 0}, {3, 1, 1}}, 2, 1, 1));
+    if (!from || !to)
+        return false;
+    NavDomainTransition link;
+    link.fromProvider = *from;
+    link.toProvider = *to;
+    link.entry = {0.5F, 0.5F, 0.5F};
+    link.exit = {2.5F, 0.5F, 0.5F};
+    link.constraint.guidePoints.resize(4096, link.entry);
+    link.constraint.guidePoints.back() = link.exit;
+    auto occupied = budget->tryReserve(budget->maximum());
+    bool refused = false;
+    try {
+        auto transaction = planner.beginGraphTransaction();
+        static_cast<void>(planner.addTransition(link));
+        transaction.commit();
+    } catch (const std::bad_alloc&) {
+        refused = true;
+    }
+    bool ok =
+        require(refused && planner.transitions().empty(),
+                "shared memory pressure must refuse link payload and preserve published topology");
+    occupied.reset();
+    const auto added = planner.addTransition(link);
+    const auto charged = budget->used();
+    ok &= require(added && charged >= link.constraint.guidePoints.size() * sizeof(Vec3),
+                  "a registered rail must be admitted in the shared memory ledger");
+    if (!added)
+        return false;
+    {
+        auto transaction = planner.beginGraphTransaction();
+        ok &= require(
+            budget->used() == charged,
+            "transaction checkpoints must share the admitted rail, not duplicate its payload");
+        transaction.commit();
+    }
+    ok &= require(planner.removeTransition(*added) && budget->used() == 0,
+                  "last link owner must release its admission");
+    return ok;
+}
+
+bool retainedLinkSnapshots() {
+    using namespace beyond_the_stars;
+    auto budget = std::make_shared<RetainedMemoryBudget>(1'000'000);
+    std::shared_ptr<const multi_domain_detail::MultiDomainGraph> reader;
+    std::size_t oldCharge{};
+    {
+        multi_domain_detail::MultiDomainStore store(budget);
+        const auto from = store.registerProvider(std::make_shared<BoxProvider>(
+            navigation_domains::ground, Aabb{{0, 0, 0}, {1, 1, 1}}, 1, 1, 1));
+        const auto to = store.registerProvider(std::make_shared<BoxProvider>(
+            navigation_domains::ground, Aabb{{2, 0, 0}, {3, 1, 1}}, 2, 1, 1));
+        if (!from || !to)
+            return false;
+        NavDomainTransition link;
+        link.fromProvider = *from;
+        link.toProvider = *to;
+        link.entry = {0.5F, 0.5F, 0.5F};
+        link.exit = {2.5F, 0.5F, 0.5F};
+        link.bidirectional = true;
+        link.constraint.guidePoints.reserve(8192);
+        link.constraint.guidePoints.assign(4096, link.entry);
+        link.constraint.guidePoints.back() = link.exit;
+        const auto* movedPoints = link.constraint.guidePoints.data();
+        const auto id = store.addTransition(std::move(link));
+        reader = store.snapshot();
+        oldCharge = budget->used();
+        if (!id || reader->orientations().size() != 2 || oldCharge < 8192 * sizeof(Vec3))
+            return false;
+        const auto* original = reader->transitions().front().data.get();
+        if (original->constraint.guidePoints.data() != movedPoints
+            || reader->orientations()[0].transition != original
+            || reader->orientations()[1].transition != original
+            || reader->orientations()[0].reversed || !reader->orientations()[1].reversed)
+            return false;
+        auto changed = *original;
+        changed.userData = 123;
+        auto pressure = budget->tryReserve(budget->maximum() - budget->used());
+        bool rejected = false;
+        try {
+            static_cast<void>(store.updateTransition(changed));
+        } catch (const std::bad_alloc&) {
+            rejected = true;
+        }
+        if (!pressure || !rejected || store.snapshot() != reader)
+            return false;
+        pressure.reset();
+        store.beginTransaction();
+        if (budget->used() != oldCharge || !store.updateTransition(changed)
+            || store.snapshot() != reader || budget->used() <= oldCharge)
+            return false;
+        store.rollbackTransaction();
+        if (budget->used() != oldCharge || store.snapshot() != reader)
+            return false;
+        store.beginTransaction();
+        if (!store.updateTransition(changed))
+            return false;
+        store.commitTransaction();
+        if (store.snapshot()->transitions().front().data->userData != 123 || original->userData != 0
+            || budget->used() <= oldCharge)
+            return false;
+        // Finish the snapshot observation expression before measuring removal: its temporary
+        // shared_ptr is itself a legitimate reader and would otherwise keep the charge alive.
+        if (!store.removeTransition(*id) || budget->used() != oldCharge)
+            return false;
+    }
+    bool ok =
+        require(budget->used() == oldCharge
+                    && reader->orientations()[1].transition->constraint.guidePoints.size() == 4096,
+                "snapshot must keep the immutable rail and its charge after store destruction");
+    reader.reset();
+    return require(budget->used() == 0, "last reader must release the retained rail") && ok;
+}
+} // namespace
+
 int main() {
     using namespace beyond_the_stars;
-    bool ok = true;
+    bool ok = linkPayloadAdmission();
+    ok &= require(retainedLinkSnapshots(),
+                  "link snapshots must share lifetime, capacity accounting and rollback");
     MultiDomainPlanner transactionalPlanner;
     std::atomic_bool partialSnapshotVisible{};
     {

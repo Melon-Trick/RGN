@@ -158,9 +158,8 @@ void refineRun(const MultiDomainGraph& graph,
     portals.reserve(end - begin);
     for (std::size_t index = begin; index < end; ++index) {
         const auto& orientation = graph.orientations()[steps[index].orientation];
-        const auto& portal = *orientation.transition.portal;
-        portals.push_back(
-            orientation.from == orientation.transition.fromProvider ? portal : portal.reversed());
+        const auto& portal = *orientation.transition->portal;
+        portals.push_back(orientation.reversed ? portal.reversed() : portal);
     }
     const auto corners = funnel(portals, start, goal, options, search);
     if (corners.empty())
@@ -239,12 +238,13 @@ void refinePortalRoute(const MultiDomainGraph& graph,
     while (begin < steps.size()) {
         if (interrupted(options, search))
             return;
-        if (!graph.orientations()[steps[begin].orientation].transition.portal) {
+        if (!graph.orientations()[steps[begin].orientation].transition->portal) {
             ++begin;
             continue;
         }
         std::size_t end = begin + 1;
-        while (end < steps.size() && graph.orientations()[steps[end].orientation].transition.portal)
+        while (end < steps.size()
+               && graph.orientations()[steps[end].orientation].transition->portal)
             ++end;
         refineRun(graph, options, search, begin, end);
         if (!search)

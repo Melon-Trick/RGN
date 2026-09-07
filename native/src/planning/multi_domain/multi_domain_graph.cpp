@@ -16,7 +16,7 @@ transitionValues(std::span<const RegisteredTransition> transitions) {
     std::vector<NavDomainTransition> result;
     result.reserve(transitions.size());
     for (const auto& transition : transitions)
-        result.push_back(transition.data);
+        result.push_back(*transition.data);
     return result;
 }
 
@@ -29,34 +29,28 @@ MultiDomainGraph::MultiDomainGraph(std::vector<ProviderEntry> providers,
 
     orientations_.reserve(transitions_.size() * 2U);
     for (const auto& registered : transitions_) {
-        const auto& transition = registered.data;
+        const auto& transition = *registered.data;
         if (!transition.enabled)
             continue;
         const std::size_t forward = orientations_.size();
-        orientations_.push_back({transition,
+        orientations_.push_back({&transition,
                                  transition.fromProvider,
                                  transition.toProvider,
                                  transition.entry,
                                  transition.exit,
-                                 registered.revision});
+                                 registered.revision,
+                                 false});
         outgoing_[transition.fromProvider].push_back(forward);
         if (!transition.bidirectional)
             continue;
         const std::size_t reverse = orientations_.size();
-        orientations_.push_back({transition,
+        orientations_.push_back({&transition,
                                  transition.toProvider,
                                  transition.fromProvider,
                                  transition.exit,
                                  transition.entry,
-                                 registered.revision});
-        // Reverse the traversal, not the authored registration. Time reversal negates/swaps
-        // velocity directions while preserving constant acceleration and duration; rails reverse
-        // point order. Every consumer (including C/Java route export) receives this same contract.
-        auto& constraint = orientations_.back().transition.constraint;
-        std::swap(constraint.entryDirection, constraint.exitDirection);
-        constraint.entryDirection = constraint.entryDirection * -1.0F;
-        constraint.exitDirection = constraint.exitDirection * -1.0F;
-        std::ranges::reverse(constraint.guidePoints);
+                                 registered.revision,
+                                 true});
         outgoing_[transition.toProvider].push_back(reverse);
     }
 }
@@ -68,12 +62,12 @@ bool MultiDomainGraph::transitionCurrent(const TransitionTraversal& traversal) c
     // allocation is needed on the per-agent update path: O(log T) for T registered transitions.
     const auto found = std::ranges::lower_bound(
         transitions_, traversal.transition, {}, [](const RegisteredTransition& value) {
-            return value.data.id;
+            return value.data->id;
         });
-    if (found == transitions_.end() || found->data.id != traversal.transition
-        || found->revision != traversal.transitionRevision || !found->data.enabled)
+    if (found == transitions_.end() || found->data->id != traversal.transition
+        || found->revision != traversal.transitionRevision || !found->data->enabled)
         return false;
-    const auto& data = found->data;
+    const auto& data = *found->data;
     return (data.fromProvider == traversal.fromProvider && data.toProvider == traversal.toProvider)
            || (data.bidirectional && data.toProvider == traversal.fromProvider
                && data.fromProvider == traversal.toProvider);

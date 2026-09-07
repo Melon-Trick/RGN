@@ -2674,6 +2674,64 @@ format, Javadoc, documentation des 99 headers/14 stratégies et configuration pa
 changement de baseline numérique est le zéro d'initialisation du nouveau champ d'information ABI,
 pas une valeur de réglage produit. La DLL Windows finale a été reconstruite et rejouée.
 
+### Rails immuables partagés et admis — `link-sharing`
+
+**Décision : adopter.** Le profil de republication montrait des copies de `Vec3` dans les
+enregistrements, checkpoints et orientations avant même toute recherche. Hypothèse vérifiée :
+un rail inchangé n'a pas à être recopié lorsqu'un provider est republié. Le registre transfère
+son buffer dans un payload immuable unique ; les snapshots/checkpoints partagent son ownership.
+Les orientations empruntent le même payload et ne portent qu'un sens. L'assembleur inverse
+uniquement la copie du rail sélectionné, avec échange/négation des tangentes, sans modifier
+l'enregistrement ni les autres lecteurs. Aucun point, sens ou métadonnée n'est supprimé.
+
+Pour T links totalisant P points, une publication conserve O(T) métadonnées, sans O(P) copie de
+rails. Une contrainte de résultat de K points coûte toujours O(K) : l'API publique restitue une
+valeur indépendante. Le ledger admet `sizeof(payload) + capacity(guidePoints) × sizeof(Vec3)`
+avant la nouvelle allocation de payload ; l'entrée déjà possédée est déplacée. Un lecteur ancien
+conserve sa charge après remplacement/suppression du link ou destruction du planner. Sous le
+verrou du registre, le refus est immédiat, sans callback d'éviction réentrant. Les coûts des
+conteneurs, control blocks, buffers d'entrée et résultats restent distincts : pas de plafond RSS
+revendiqué. La génération automatique conserve encore son export temporaire de transitions.
+
+Scène reproductible `multi-domain-benchmark --link-publication` : 64 links bidirectionnels de
+4 096 points, 30 transactions de remplacement du même provider, préparation hors mesure.
+Le benchmark vérifie les 4 096 points dans les deux sens après publication. La sonde des
+allocations C++ scalaires mesure **474 152 880 → 450 240 octets cumulés** et **10 500 → 1 080
+allocations** sur les republications, soit −99,905 % d'octets. Ce n'est ni le pic mémoire, ni le
+temps de construction Ground, ni une mesure de gameplay. Le contrat de régression refuse que
+ces 30 republications allouent autant qu'une seule copie intégrale des rails ; il ne dépend pas
+de la vitesse de la machine. Il est raccordé aux contrats CTest des benchmarks.
+
+Trois passages Release alternant les binaires avant/après donnent 195,271–199,128 ms contre
+0,112–0,161 ms pour les 30 publications, avec les mêmes compteurs à chaque passage. Le kernel
+est compilé en Release et le pilote en `-O2` dans les deux binaires ; la baseline conserve le
+kernel de `8b62e897`. En Debug, la même scène donne 638,91 → 1,484 ms. Ces petits échantillons
+ne constituent pas une distribution de latence en production. Le gain d'allocations est la
+métrique du commit ; le calcul des meshes et les performances Minecraft restent hors mesure.
+
+Les captures `perf` CPU-clock/DWARF et flamegraphs sont sous `build/link-sharing-before.*` et
+`build/link-sharing-after.*`. Le profil avant contient 517 échantillons ; le travail après étant
+beaucoup plus court, ses 36 échantillons ne permettent pas une attribution fine des coûts
+restants. Les compteurs d'allocations et l'absence de duplication des buffers sont les preuves
+principales, pas la comparaison de la largeur de ces deux flamegraphs.
+
+Régressions : saturation de l'admission avant insertion/mise à jour, ancien graphe inchangé,
+capacité réservée supérieure à la taille, partage physique des deux sens, checkpoint sans
+double charge, rollback, coexistence ancien/nouveau payload et dernier lecteur survivant au
+registre. C et Java vérifient le statut mémoire sur le même chemin Engine, sans nouveau champ
+ABI ni politique dupliquée. Le timeout des portails est contrôlé séparément de la restitution
+du scratch, puis la suppression du portail vérifie la restitution de sa charge persistante.
+
+Validation : 66/66 tests natifs complets et 56/56 sans Ground/avoidance ; contrat CTest de
+republication exécuté ; trois tests de graphes/portails/links répétés vingt fois ; deux
+consommateurs du SDK installé. Java 25 Linux et Windows passent avec la bibliothèque réelle ;
+les sept scénarios Minecraft simulés passent sur la DLL Windows reconstruite. Valgrind ne
+signale aucune erreur ni allocation restante dans `multi-domain` (740 allocations/libérations),
+`continuous-portals` (687) et `c-api-guided-links` (233). Le linter strict des neuf unités C++
+et du test C, la documentation structurée, Javadoc et les contrôles de configuration passent.
+Logs et mesures : `build/link-sharing-*`. Ni exécution en jeu ni plafond mémoire global validés
+par ce lot ; les exclusions restent consignées dans PUB-001.
+
 ## Corpus de référence
 
 Ce corpus privilégie les documentations des produits et les publications originales. Une technique

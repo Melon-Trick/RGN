@@ -175,6 +175,17 @@ handler. Restent hors couverture : registrations, nœuds/buckets du registre, m�
 copies de snapshots retournées aux appelants et surcoûts de l'allocateur. Cette fermeture du payload
 d'exécution ne ferme donc pas le budget mémoire transversal.
 
+Le lot `link-sharing` supprime les copies de rails dans le registre, ses checkpoints et les deux
+orientations du graphe publié. Un enregistrement immuable porte une seule admission, basée sur la
+capacité réellement transférée ; les anciennes publications la conservent jusqu'au dernier lecteur.
+La réconciliation d'un provider transporte les identifiants, pas des copies de tous les rails.
+L'assemblage matérialise encore la contrainte choisie, dans le sens demandé, pour les résultats
+publics possédés par l'appelant. Admission refusée avant mutation, remplacement transactionnel,
+rollback et lecteur survivant au registre ont des régressions dédiées. Les tests de portails
+distinguent désormais scratch de requête et charge persistante, puis vérifient leur restitution.
+Les métadonnées du graphe/checkpoint, control blocks, résultats copiés, entrées des appelants et
+copies dans la génération automatique restent hors de cette fermeture ; PUB-001 reste ouvert.
+
 Le lot `follower-suffix` supprime le tableau privé de distances du suiveur : deux scalaires
 compensés remplacent O(points) stockage, sans allocation à l'activation d'une source partagée.
 Cette allocation n'a donc plus à être admise dans le ledger. Le Path possédé par valeur, les

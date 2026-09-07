@@ -1,3 +1,6 @@
+#include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_graph.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
@@ -15,7 +18,38 @@
 
 namespace beyond_the_stars::multi_domain_detail {
 
-MultiDomainStore::MultiDomainStore() : graph_(std::make_shared<const MultiDomainGraph>()) {}
+namespace {
+struct RetainedTransition {
+    // Release admission after the immutable payload, including when a query outlives its planner.
+    RetainedMemoryBudget::Reservation retention;
+    NavDomainTransition value;
+};
+
+std::shared_ptr<const NavDomainTransition>
+retainTransition(NavDomainTransition transition,
+                 const std::shared_ptr<RetainedMemoryBudget>& budget) {
+    RetainedMemoryBudget::Reservation retention;
+    if (budget) {
+        const auto capacity = transition.constraint.guidePoints.capacity();
+        if (capacity
+            > (std::numeric_limits<std::size_t>::max() - sizeof(RetainedTransition)) / sizeof(Vec3))
+            throw foundation_detail::MemoryBudgetExceeded{};
+        // Store mutex is held: do not invoke cache reclamation or foreign code here. Moving the
+        // already-owned input keeps its capacity and requires no second rail allocation.
+        auto admitted = budget->tryReserve(sizeof(RetainedTransition) + capacity * sizeof(Vec3));
+        if (!admitted)
+            throw foundation_detail::MemoryBudgetExceeded{};
+        retention = std::move(*admitted);
+    }
+    auto owner = std::make_shared<const RetainedTransition>(
+        RetainedTransition{std::move(retention), std::move(transition)});
+    const auto* value = &owner->value;
+    return {std::move(owner), value};
+}
+} // namespace
+
+MultiDomainStore::MultiDomainStore(std::shared_ptr<RetainedMemoryBudget> budget)
+    : budget_(std::move(budget)), graph_(std::make_shared<const MultiDomainGraph>()) {}
 
 void MultiDomainStore::beginTransaction() {
     std::lock_guard lock(mutex_);
@@ -74,7 +108,7 @@ bool MultiDomainStore::replaceProvider(NavProviderId id,
         return false;
     providers_[indexed->second].provider = std::move(providerValue);
     std::erase_if(transitions_, [&](const RegisteredTransition& registered) {
-        const auto& transition = registered.data;
+        const auto& transition = *registered.data;
         return (transition.fromProvider == id || transition.toProvider == id)
                && !transitionEndpointsValid(transition);
     });
@@ -93,7 +127,7 @@ bool MultiDomainStore::unregisterProvider(NavProviderId id) {
     for (std::size_t index = removedIndex; index < providers_.size(); ++index)
         providerIndex_[providers_[index].id] = index;
     std::erase_if(transitions_, [id](const RegisteredTransition& registered) {
-        const auto& transition = registered.data;
+        const auto& transition = *registered.data;
         return transition.fromProvider == id || transition.toProvider == id;
     });
     publishOrDefer();
@@ -152,9 +186,10 @@ std::optional<NavTransitionId> MultiDomainStore::addTransition(NavDomainTransiti
         || nextTransitionRevision_ == std::numeric_limits<std::uint64_t>::max())
         return std::nullopt;
     transition.id = nextTransitionId_++;
-    transitions_.push_back({std::move(transition), nextTransitionRevision_++});
+    transitions_.push_back(
+        {retainTransition(std::move(transition), budget_), nextTransitionRevision_++});
     publishOrDefer();
-    return transitions_.back().data.id;
+    return transitions_.back().data->id;
 }
 
 bool MultiDomainStore::updateTransition(NavDomainTransition transition) {
@@ -163,12 +198,12 @@ bool MultiDomainStore::updateTransition(NavDomainTransition transition) {
     std::lock_guard lock(mutex_);
     const auto found = std::find_if(
         transitions_.begin(), transitions_.end(), [&](const RegisteredTransition& value) {
-            return value.data.id == transition.id;
+            return value.data->id == transition.id;
         });
     if (found == transitions_.end() || !transitionEndpointsValid(transition)
         || nextTransitionRevision_ == std::numeric_limits<std::uint64_t>::max())
         return false;
-    *found = {std::move(transition), nextTransitionRevision_++};
+    *found = {retainTransition(std::move(transition), budget_), nextTransitionRevision_++};
     publishOrDefer();
     return true;
 }
@@ -177,7 +212,7 @@ bool MultiDomainStore::removeTransition(NavTransitionId id) {
     std::lock_guard lock(mutex_);
     const std::size_t previous = transitions_.size();
     std::erase_if(transitions_,
-                  [id](const RegisteredTransition& value) { return value.data.id == id; });
+                  [id](const RegisteredTransition& value) { return value.data->id == id; });
     if (transitions_.size() == previous)
         return false;
     publishOrDefer();
@@ -199,6 +234,18 @@ void MultiDomainStore::clear() {
     providerIndex_.clear();
     transitions_.clear();
     publishOrDefer();
+}
+
+std::vector<NavTransitionId>
+MultiDomainStore::transitionIdsForProvider(NavProviderId providerId) const {
+    std::lock_guard lock(mutex_);
+    std::vector<NavTransitionId> ids;
+    for (const auto& registered : transitions_) {
+        const auto& transition = *registered.data;
+        if (transition.fromProvider == providerId || transition.toProvider == providerId)
+            ids.push_back(transition.id);
+    }
+    return ids;
 }
 
 std::shared_ptr<const MultiDomainGraph> MultiDomainStore::snapshot() const noexcept {

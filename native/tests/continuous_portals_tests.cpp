@@ -81,11 +81,23 @@ bool run(Response response, bool budgeted) {
     const auto id = planner.addTransition(transition);
     if (!id)
         return false;
+    const auto retainedBytes = budget ? budget->used() : 0;
+    const auto releaseAndCheck = [&] {
+        // Queries release scratch, but the registered aperture remains admitted until removal.
+        bool released = require(!budget || budget->used() == retainedBytes,
+                                "portal refinement must release its admitted query scratch");
+        released &= require(planner.removeTransition(*id), "registered portal must be removable");
+        released &= require(!budget || budget->used() == 0,
+                            "removing the last portal must release its retained payload");
+        return released;
+    };
     const auto result = planner.findPath({1, 1, 0}, {19, 1, 0});
-    if (response == Response::timeout)
-        return require(result.query.status == PathStatus::timedOut && result.query.path.empty()
-                           && (!budget || budget->used() == 0),
-                       "refinement must propagate provider timeout without publishing a path");
+    if (response == Response::timeout) {
+        bool ok = require(result.query.status == PathStatus::timedOut && result.query.path.empty(),
+                          "refinement must propagate provider timeout without publishing a path");
+        ok &= releaseAndCheck();
+        return ok;
+    }
     bool ok = require(result && result.transitions.size() == 1, "continuous query must succeed");
     if (!result || result.transitions.empty())
         return false;
@@ -113,9 +125,8 @@ bool run(Response response, bool budgeted) {
     invalid = transition;
     invalid.traversalCost = 1.0F;
     ok &= require(!planner.addTransition(invalid), "continuous seams cannot hide action costs");
-    return ok
-           && require(!budget || budget->used() == 0,
-                      "portal refinement must release all admitted scratch before returning");
+    ok &= releaseAndCheck();
+    return ok;
 }
 
 } // namespace
