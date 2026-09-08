@@ -146,6 +146,8 @@ public:
 
     /// Prepares inputs before replacing the current request. Accepted search/fitting failures
     /// return a terminal result with its request identity; error text is optional under pressure.
+    /// Pre-acceptance allocation/admission failures may throw std::bad_alloc and preserve the
+    /// previous request. Destination capacity and preparation tokens share the Engine ledger.
     [[nodiscard]] NavigationStartResult
     navigate(NavigationEngineAgentHandle agent, Vec3 currentPosition, Vec3 destination);
     [[nodiscard]] NavigationStartResult navigate(NavigationEngineAgentHandle agent,

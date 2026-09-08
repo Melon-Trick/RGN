@@ -1,5 +1,6 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 
 #include <algorithm>
@@ -15,6 +16,9 @@ namespace beyond_the_stars::runtime_detail {
 /// subtly different waypoint semantics.
 class DestinationQueue final {
 public:
+    explicit DestinationQueue(const RetainedMemoryBudget* budget = nullptr)
+        : destinations_(foundation_detail::SharedBudgetAllocator<Vec3>{budget}) {}
+
     [[nodiscard]] bool reset(Vec3 destination) {
         return reset(std::span<const Vec3>{&destination, 1});
     }
@@ -23,7 +27,23 @@ public:
         if (destinations.empty()
             || std::ranges::any_of(destinations, [](Vec3 value) { return !value.finite(); }))
             return false;
-        destinations_.assign(destinations.begin(), destinations.end());
+        if (destinations_.empty()) {
+            // Prepared Engine queues need no second empty deque. On failure their logical
+            // contents return to empty; any retained capacity remains charged by its allocator.
+            try {
+                // Append into the existing back block. Range assignment may insert at the front
+                // and retain a second block even for a single waypoint (libstdc++).
+                for (const auto destination : destinations)
+                    destinations_.push_back(destination);
+            } catch (...) {
+                destinations_.clear();
+                throw;
+            }
+        } else {
+            decltype(destinations_) prepared(
+                destinations.begin(), destinations.end(), destinations_.get_allocator());
+            destinations_.swap(prepared);
+        }
         return true;
     }
 
@@ -69,7 +89,9 @@ public:
     }
 
 private:
-    std::deque<Vec3> destinations_;
+    // Both waypoint blocks and the implementation's rebound pointer map are admitted before
+    // allocation. The ledger follows their lifetime, including capacity retained after clear.
+    std::deque<Vec3, foundation_detail::SharedBudgetAllocator<Vec3>> destinations_;
 };
 
 } // namespace beyond_the_stars::runtime_detail

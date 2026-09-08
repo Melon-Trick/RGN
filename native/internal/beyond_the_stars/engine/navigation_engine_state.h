@@ -57,6 +57,8 @@ struct RegionBinding {
 };
 
 struct AgentRuntime {
+    explicit AgentRuntime(const RetainedMemoryBudget* budget = nullptr) : destinations(budget) {}
+
     NavigationAgentSettings settings;
     MovementControllerSettings movementSettings;
     NavigationRequestSettings requestSettings;

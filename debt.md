@@ -443,8 +443,40 @@ même identifiant, la destination et le mouvement survivent au refus. La régres
 une ancienne requête dans le provider puis refuse un remplacement mono/multi-destination :
 l'ancienne doit finir avec succès. Les erreurs dans la recherche, le fitting, la publication
 ou la copie du résultat après acceptation ne sont pas des refus d'admission. Elles ne sont pas
-couvertes par cette garantie ; les allocations imbriquées et le token Service restent à raccorder
-au ledger global.
+couvertes par cette garantie ; les allocations imbriquées restent à raccorder au ledger global.
+Le token Service est raccordé dans le lot `request-memory` décrit ci-dessous.
+
+**Stockage des requêtes — `request-memory` :** les blocs et la table interne de la file de
+destinations Engine, ainsi que le token `ServicePlanning::begin` et son bloc de contrôle, utilisent
+le ledger partagé existant. L'échange de files transfère aussi l'allocateur ; aucun callback de
+récupération ne s'exécute sous les verrous des propriétaires. Un remplacement non vide prépare
+l'autre file avant échange. Le token conserve son admission jusqu'au dernier propriétaire faible,
+même après destruction du Service. Le Navigator autonome sans ledger reste hors de ce lot.
+
+Deux tests rouges reproduisent la croissance illimitée des destinations malgré un plafond de
+65 536 octets et une préparation Service acceptée sous saturation (`build/request-memory-before.log`).
+Les scénarios Java réels ont ensuite reproduit une exception C++ sortant de
+`bts_navigation_engine_append_destination`, fatale pour la JVM. Cet appel utilise maintenant la
+protection commune de l'ABI ; refus et reprise sont vérifiés via le SDK, sans logique Java dupliquée.
+L'ancien `assign` de file vide conservait un bloc supplémentaire sous libstdc++ : le test Volume
+observait 3 400 → 3 904 octets. L'ajout à l'arrière réutilise le bloc existant. Ce constat porte sur
+la capacité de cette file, pas sur une accélération ou un plafond mémoire processus.
+
+Les fixtures de cache incluent désormais l'ancien stockage et le token temporaire dans leur
+calibration, sans relever arbitrairement le plafond. La pression scratch est injectée **après**
+`begin` pour continuer à vérifier le refus de recherche, distinct du refus de préparation.
+Les allocations imbriquées des profils/réglages, captures, résultats et événements restent ouvertes.
+La revue a également relevé des appels FFI voisins non protégés (`request_get_result`,
+`notify_changed`, observations d'obstacles) : leur audit d'exceptions et leurs régressions restent
+à faire ; la correction de l'append ne clôt pas la sûreté de toute l'ABI.
+
+Validation `request-memory` : 72/72 tests natifs Linux complets, 62/62 minimaux,
+7/7 ciblés MSVC, suites Java/FFM Linux et Windows et 7/7 intégrations Minecraft. Le rejeu
+de saturation existe aussi dans le consommateur C pur pour couvrir le crash sans lancer Java.
+Valgrind : scheduler 437/437, Service 5 832/5 832 et publication asynchrone 8 194/8 194
+allocations/libérations, zéro erreur ni fuite. Clang contrôle les huit sources C++ et le test C ;
+formats C++/Java et documentation publique passent. Logs : `build/request-memory-*`.
+Aucun gain de temps ni validation visuelle en jeu n'est revendiqué.
 
 Validation `sync-replacement` : 72/72 tests natifs Linux complets, 62/62 minimaux,
 4/4 ciblés MSVC, 50 répétitions du scénario concurrent sous Windows, suites Java/FFM Linux et Windows

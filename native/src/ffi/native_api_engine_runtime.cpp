@@ -111,9 +111,11 @@ bts_navigation_engine_append_destination(BtsNavigationEngine* engine,
     using namespace beyond_the_stars::ffi_detail;
     if (!engine || !engine->value || !agent || !destination || !agentHandle(*agent).valid())
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid appended Engine destination");
-    return engine->value->appendDestination(agentHandle(*agent), convert(*destination))
-               ? BTS_NAVIGATION_SUCCESS
-               : fail(BTS_NAVIGATION_INVALID_ARGUMENT, "Engine destination append failed");
+    return protect([&]() -> BtsNavigationStatus {
+        return engine->value->appendDestination(agentHandle(*agent), convert(*destination))
+                   ? BTS_NAVIGATION_SUCCESS
+                   : fail(BTS_NAVIGATION_INVALID_ARGUMENT, "Engine destination append failed");
+    });
 }
 
 void BTS_NATIVE_CALL bts_navigation_engine_request_destroy(BtsNavigationEngineRequest* request) {

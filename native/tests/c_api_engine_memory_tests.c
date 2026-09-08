@@ -5,7 +5,43 @@
 #include <stdlib.h>
 
 /* Exercise the actual C boundary: allocation failures must be statuses, not C++ exceptions. */
+static int destination_admission(void) {
+    BtsNavigationEngineCreateInfo settings = BTS_NAVIGATION_ENGINE_CREATE_INFO_INIT;
+    settings.maximum_retained_bytes = 65536;
+    BtsNavigationEngine* engine = NULL;
+    if (bts_navigation_engine_create(&settings, &engine) != BTS_NAVIGATION_SUCCESS)
+        return 0;
+    const BtsNavigationAgentProfile profile = BTS_NAVIGATION_AGENT_PROFILE_INIT;
+    const BtsMovementControllerSettings movement = BTS_MOVEMENT_CONTROLLER_SETTINGS_INIT;
+    BtsNavigationEngineHandle agent = {0, 0};
+    int ok = bts_navigation_engine_agent_create(engine, &profile, &movement, &agent)
+             == BTS_NAVIGATION_SUCCESS;
+    const BtsVec3 destination = {1, 2, 3};
+    BtsNavigationStatus status = BTS_NAVIGATION_SUCCESS;
+    unsigned added = 0;
+    if (ok) {
+        for (; added < 8192; ++added) {
+            status = bts_navigation_engine_append_destination(engine, &agent, &destination);
+            if (status != BTS_NAVIGATION_SUCCESS)
+                break;
+        }
+        BtsNavigationEngineRuntimeStats stats = BTS_NAVIGATION_ENGINE_RUNTIME_STATS_INIT;
+        ok &= added > 0 && added < 8192 && status == BTS_NAVIGATION_OUT_OF_MEMORY
+              && bts_navigation_engine_get_runtime_stats(engine, &stats) == BTS_NAVIGATION_SUCCESS
+              && stats.retained_payload_bytes <= settings.maximum_retained_bytes;
+        ok &= bts_navigation_engine_cancel(engine, &agent) == BTS_NAVIGATION_SUCCESS
+              && bts_navigation_engine_append_destination(engine, &agent, &destination)
+                     == BTS_NAVIGATION_SUCCESS;
+    }
+    bts_navigation_engine_destroy(engine);
+    if (!ok)
+        fputs("waypoint refusal must stay inside the C ABI and permit recovery\n", stderr);
+    return ok;
+}
+
 int main(void) {
+    if (!destination_admission())
+        return EXIT_FAILURE;
     BtsNavigationVolume* volume = NULL;
     if (bts_navigation_volume_create_empty((BtsAabb){{0, 0, 0}, {2, 2, 2}}, 0.5F, 1000, &volume)
         != BTS_NAVIGATION_SUCCESS)

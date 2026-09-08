@@ -9,6 +9,7 @@
 #include <limits>
 #include <memory>
 #include <new>
+#include <type_traits>
 
 namespace beyond_the_stars::foundation_detail {
 
@@ -21,6 +22,8 @@ template <typename T>
 class SharedBudgetAllocator {
 public:
     using value_type = T;
+    // Exchanging container storage also exchanges its owning ledger, even across Engines.
+    using propagate_on_container_swap = std::true_type;
     SharedBudgetAllocator() = default;
     explicit SharedBudgetAllocator(const RetainedMemoryBudget* budget) noexcept
         : state_(budget ? budget->state_ : nullptr) {}

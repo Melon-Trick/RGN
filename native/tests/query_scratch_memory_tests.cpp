@@ -1,4 +1,5 @@
 #include <beyond_the_stars/engine/session/navigation_service.h>
+#include <beyond_the_stars/engine/session/service_planning.h>
 #include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
@@ -76,9 +77,17 @@ bool admissionBeforeProviderQuery() {
     auto provider = std::make_shared<Provider>();
     const auto region = service.registerProvider(provider);
     const auto agent = service.registerAgent({});
-    auto occupied = budget->tryReserve(budget->maximum() - budget->used());
-    if (!occupied || !region || !agent || !service.navigate(*agent, {1, 1, 1}, {9, 1, 1}))
+    if (!region || !agent)
         return false;
+    auto work = engine_detail::ServicePlanning::begin(service, *agent, {1, 1, 1}, {9, 1, 1}, {});
+    auto occupied = budget->tryReserve(budget->maximum() - budget->used());
+    if (!occupied || !work)
+        return false;
+    // Exhaust scratch after request admission; token admission is tested separately.
+    engine_detail::ServicePlanning::prepare(service, *work);
+    if (!engine_detail::ServicePlanning::publish(service, std::move(*work)))
+        return false;
+    work.reset();
     const auto status = service.status(*agent);
     bool ok =
         require(status.pathStatus == PathStatus::budgetExceeded && provider->calls == 0,

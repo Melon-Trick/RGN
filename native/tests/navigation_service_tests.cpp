@@ -236,6 +236,56 @@ bool requestPreparationFailures() {
     return require(ok && failures >= 3, "preparation sweep must exercise token, profile and flags");
 }
 
+bool preparationTokenAdmission() {
+    using namespace beyond_the_stars;
+    auto budget = std::make_shared<RetainedMemoryBudget>(65'536);
+    NavigationService service({}, budget);
+    const auto region = service.registerProvider(
+        std::make_shared<BoxProvider>(Aabb{{-2, -2, -2}, {10, 2, 2}}, navigation_domains::ground));
+    const auto agent = service.registerAgent({});
+    if (!region || !agent || !service.navigate(*agent, {}, {8, 0, 0}))
+        return false;
+    const auto before = service.status(*agent);
+    auto pressure = budget->tryReserve(budget->maximum() - budget->used());
+    bool threw = false;
+    std::optional<engine_detail::ServicePlanning::Work> work;
+    try {
+        work = engine_detail::ServicePlanning::begin(service, *agent, {}, {2, 0, 0}, {});
+    } catch (const std::bad_alloc&) {
+        threw = true;
+    }
+    pressure.reset();
+    const auto after = service.status(*agent);
+    return require(threw && !work && before.request == after.request
+                       && after.state == NavigationServiceState::followingPath
+                       && after.destination.x == 8,
+                   "Service planning token must not bypass admission or replace the old request");
+}
+
+bool preparationTokenLifetime() {
+    using namespace beyond_the_stars;
+    auto budget = std::make_shared<RetainedMemoryBudget>(65'536);
+    auto service = std::make_unique<NavigationService>(NavigationServiceSettings{}, budget);
+    const auto agent = service->registerAgent({});
+    if (!agent)
+        return false;
+    const auto before = budget->used();
+    auto work = engine_detail::ServicePlanning::begin(*service, *agent, {}, {1, 0, 0}, {});
+    if (!require(work && budget->used() > before, "prepared token allocation must be charged"))
+        return false;
+    std::weak_ptr<std::atomic_bool> observer = work->cancellation;
+    service.reset();
+    if (!require(!observer.expired() && budget->used() > 0,
+                 "query-owned tokens must retain their charge after Service destruction"))
+        return false;
+    work.reset();
+    if (!require(observer.expired() && budget->used() > 0,
+                 "a weak observer still owns the admitted token control block"))
+        return false;
+    observer.reset();
+    return require(budget->used() == 0, "the last token owner must return its admitted storage");
+}
+
 bool acceptedFailuresAreTerminal() {
     using namespace beyond_the_stars;
     bool ok = true;
@@ -426,6 +476,8 @@ int main() {
     using namespace beyond_the_stars;
     bool ok = true;
     ok &= requestPreparationFailures();
+    ok &= preparationTokenAdmission();
+    ok &= preparationTokenLifetime();
     ok &= acceptedFailuresAreTerminal();
     ok &= acceptedAllocationFailures();
     ok &= stalePreparationFailure();

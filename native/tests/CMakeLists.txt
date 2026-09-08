@@ -75,6 +75,7 @@ target_link_libraries(beyond-the-stars.corridor-view PRIVATE BeyondTheStars::CAP
 set_tests_properties(beyond-the-stars.corridor-view PROPERTIES ENVIRONMENT_MODIFICATION
     "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
 beyond_the_stars_native_test(beyond-the-stars.navigation-engine navigation_engine_tests.cpp)
+target_include_directories(beyond-the-stars.navigation-engine PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 beyond_the_stars_native_test(beyond-the-stars.volume-motion volume_motion_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.managed-cache managed_cache_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.query-scratch-memory query_scratch_memory_tests.cpp)

@@ -102,7 +102,8 @@ NavigationEngine::createAgent(const NavigationAgentSettings& settings) {
     // staged registry contract used for regions makes the remaining handle commit non-allocating.
     auto runtime = std::allocate_shared<engine_detail::AgentRuntime>(
         foundation_detail::SharedBudgetAllocator<engine_detail::AgentRuntime>(
-            implementation_->retention->retainedBudget.get()));
+            implementation_->retention->retainedBudget.get()),
+        implementation_->retention->retainedBudget.get());
     runtime->settings = settings;
     runtime->movementSettings = settings.tracking;
     std::scoped_lock operationLock(implementation_->operationMutex);
@@ -169,7 +170,8 @@ NavigationStartResult NavigationEngine::navigateThrough(NavigationEngineAgentHan
                 {},
                 PathStatus::invalidRequest,
                 "agent, positions or request settings are invalid"};
-    runtime_detail::DestinationQueue preparedDestinations;
+    runtime_detail::DestinationQueue preparedDestinations(
+        implementation_->retention->retainedBudget.get());
     if (!preparedDestinations.reset(destinations))
         return {NavigationEngineStatus::invalidInput,
                 0,
@@ -243,7 +245,8 @@ NavigationEngine::navigateThroughAsync(NavigationEngineAgentHandle agent,
         return {};
     // All potentially allocating input preparation precedes publication. The same path handles
     // single and multiple destinations; no intermediate one-waypoint request becomes visible.
-    runtime_detail::DestinationQueue preparedDestinations;
+    runtime_detail::DestinationQueue preparedDestinations(
+        implementation_->retention->retainedBudget.get());
     if (!preparedDestinations.reset(destinations))
         return {};
     NavigationRequestSettings preparedSettings = settings;

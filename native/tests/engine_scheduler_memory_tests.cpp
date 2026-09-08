@@ -1,8 +1,12 @@
+#include <beyond_the_stars/engine/agents/destination_queue.h>
+#include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/engine/navigation_engine_scheduler.h>
+#include <beyond_the_stars/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
 #include <beyond_the_stars/engine/scheduling/priority_work_queue.h>
 #include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <array>
@@ -16,7 +20,10 @@
 #include <iostream>
 #include <memory>
 #include <new>
+#include <optional>
 #include <stdexcept>
+#include <utility>
+#include <vector>
 
 #include "allocation_failure.h"
 
@@ -239,6 +246,75 @@ bool workerFailures() {
     return require(budget.used() == 0, "joined workers must return all admitted scheduler storage");
 }
 
+bool destinationAdmission() {
+    NavigationEngineSettings settings;
+    settings.maximumRetainedBytes = 65'536;
+    NavigationEngine engine(settings);
+    const auto agent = engine.createAgent();
+    if (!agent)
+        return false;
+    const auto before = engine.runtimeStats().retainedPayloadBytes;
+    bool refused = false;
+    std::size_t inserted = 0;
+    try {
+        for (; inserted < 8192; ++inserted)
+            if (!engine.appendDestination(*agent, {1, 2, 3}))
+                return false;
+    } catch (const std::bad_alloc&) {
+        refused = true;
+    }
+    const auto full = engine.runtimeStats().retainedPayloadBytes;
+    return require(refused && inserted > 0 && full > before && full <= settings.maximumRetainedBytes
+                       && engine.cancel(*agent) && engine.appendDestination(*agent, {4, 5, 6})
+                       && engine.destroyAgent(*agent),
+                   "Engine waypoint blocks/map must be admitted and reusable after cancellation");
+}
+
+bool destinationOwnership() {
+    RetainedMemoryBudget first(4096), second(4096);
+    std::optional<runtime_detail::DestinationQueue> a(std::in_place, &first);
+    std::optional<runtime_detail::DestinationQueue> b(std::in_place, &second);
+    const std::array<Vec3, 2> original{{{1, 2, 3}, {4, 5, 6}}};
+    const std::vector<Vec3> oversized(1024, Vec3{7, 8, 9});
+    if (!a->reset(original) || !b->append({10, 11, 12}))
+        return false;
+    const auto before = first.used();
+    bool refused = false;
+    try {
+        static_cast<void>(a->reset(oversized));
+    } catch (const std::bad_alloc&) {
+        refused = true;
+    }
+    const auto* originalHead = a->current();
+    if (!require(refused && first.used() == before && a->size() == 2 && originalHead
+                     && originalHead->x == 1,
+                 "denied destination reset must preserve contents and retire all staging storage"))
+        return false;
+    allocation_failure::arm(0);
+    a->swap(*b);
+    const bool allocated = allocation_failure::disarm();
+    const auto* firstHead = a->current();
+    const auto* secondHead = b->current();
+    if (!require(!allocated && firstHead && secondHead && firstHead->x == 10 && secondHead->x == 1,
+                 "queue publication must exchange ownership without allocation"))
+        return false;
+    a.reset();
+    if (!require(second.used() == 0 && first.used() == before,
+                 "swapping queues must move their ledger with the storage"))
+        return false;
+    b.reset();
+    if (!require(first.used() == 0, "the last queue owner must release every admitted block"))
+        return false;
+    {
+        RetainedMemoryBudget temporary(4096);
+        a.emplace(&temporary);
+        if (!a->append({1, 2, 3}))
+            return false;
+    }
+    a.reset(); // The allocator owns the atomic ledger state, never this expired facade.
+    return true;
+}
+
 bool partialWorkerConstruction() {
     std::size_t failures = 0;
     for (std::size_t ordinal = 0; ordinal < 12; ++ordinal) {
@@ -264,7 +340,8 @@ bool partialWorkerConstruction() {
 int main() try {
     const bool ok = allocationFreePop() && allocationFreeSelectiveCancellation()
                     && cancellationPolicies() && submissionFailures() && pressureAndLifetime()
-                    && workerFailures() && partialWorkerConstruction();
+                    && workerFailures() && partialWorkerConstruction() && destinationAdmission()
+                    && destinationOwnership();
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 } catch (const std::exception& error) {
     static_cast<void>(allocation_failure::disarm());

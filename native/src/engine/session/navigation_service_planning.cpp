@@ -6,6 +6,7 @@
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
+#include <beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -54,7 +55,10 @@ engine_detail::ServicePlanning::begin(NavigationService& service,
         || implementation_->nextRequest == std::numeric_limits<NavigationMoveRequestId>::max())
         return std::nullopt;
 
-    const auto cancellation = std::make_shared<std::atomic_bool>(false);
+    const auto cancellation = std::allocate_shared<std::atomic_bool>(
+        foundation_detail::SharedBudgetAllocator<std::atomic_bool>(
+            implementation_->retainedBudget.get()),
+        false);
     Work work;
     static_assert(std::is_nothrow_move_constructible_v<Work>);
     work.agent = agent;

@@ -28,7 +28,16 @@ final class JavaEngineCacheTest {
                         NavigationEngineConfig.defaults().withMaximumRetainedBytes(bytes));
                 var agent = engine.createAgent(profile, MovementControllerConfig.defaults())) {
             addRegion(engine, 0);
-            return agent != null;
+            agent.appendDestination(new Vec3(3.5F, 0.5F, 0.5F));
+            // Reach accepted planning, not merely construction. Pre-acceptance allocation
+            // refusal crosses the ABI as OUT_OF_MEMORY; the accepted query has a budget status.
+            try {
+                agent.navigate(new Vec3(0.5F, 0.5F, 0.5F), new Vec3(3.5F, 0.5F, 0.5F));
+                return true;
+            } catch (NativeException failure) {
+                if (failure.status() == NativeStatus.BUDGET_EXCEEDED) return true;
+                throw failure;
+            }
         } catch (NativeException failure) {
             if (failure.status() == NativeStatus.BUDGET_EXCEEDED || failure.status() == NativeStatus.OUT_OF_MEMORY)
                 return false;
@@ -42,7 +51,7 @@ final class JavaEngineCacheTest {
         sharedVolumeProjection(sdk);
         sharedGroundRetention(sdk);
         AgentProfile profile = AgentProfile.defaults().withDomains(List.of(NavigationDomains.VOLUME));
-        // Include agent/region construction peaks and transaction scratch, not just steady bytes.
+        // Include construction and request preparation peaks, not just steady bytes.
         long lower = 0;
         long registrationBudget = 1024 * 1024;
         require(canPrepare(sdk, profile, registrationBudget), "no-plan fixture must be constructible");
@@ -55,6 +64,7 @@ final class JavaEngineCacheTest {
                         NavigationEngineConfig.defaults().withMaximumRetainedBytes(registrationBudget));
                 var agent = noPlan.createAgent(profile, MovementControllerConfig.defaults())) {
             addRegion(noPlan, 0);
+            agent.appendDestination(new Vec3(3.5F, 0.5F, 0.5F));
             long metadata = noPlan.runtimeStats().retainedPayloadBytes();
             try {
                 agent.navigate(new Vec3(0.5F, 0.5F, 0.5F), new Vec3(3.5F, 0.5F, 0.5F));
@@ -217,6 +227,8 @@ final class JavaEngineCacheTest {
                 var agent = engine.createAgent(profile, MovementControllerConfig.defaults())) {
             volume.replaceOccupied(bounds, occupied);
             engine.addVolume(volume);
+            // Include the retained waypoint block/map in the baseline, not only the agent shell.
+            agent.appendDestination(new Vec3(16.5F, 16.5F, 16.5F));
             long metadata = engine.runtimeStats().retainedPayloadBytes();
             var blocked = new Vec3(16.5F, 16.5F, 16.5F);
             try {
@@ -242,6 +254,8 @@ final class JavaEngineCacheTest {
                             NavigationEngineConfig.defaults().withMaximumRetainedBytes(bytes));
                     var agent = engine.createAgent(profile, MovementControllerConfig.defaults())) {
                 engine.buildVolume(new TriangleMesh(new float[0]), VolumeConfig.defaults(bounds, 1));
+                // Request intent remains after a failed query; its queue storage is not scratch.
+                agent.appendDestination(new Vec3(126.5F, 1.5F, 126.5F));
                 long metadata = engine.runtimeStats().retainedPayloadBytes();
                 try {
                     agent.navigate(new Vec3(1.5F, 1.5F, 1.5F), new Vec3(126.5F, 1.5F, 126.5F));
@@ -257,7 +271,8 @@ final class JavaEngineCacheTest {
                             "C/Java must expose a Volume search refusal, not a later plan admission failure");
                     require(
                             engine.runtimeStats().retainedPayloadBytes() == metadata,
-                            "failed Volume search must release all shared scratch");
+                            "failed Volume search must release all shared scratch: before=" + metadata + ", after="
+                                    + engine.runtimeStats().retainedPayloadBytes());
                 }
             }
         }

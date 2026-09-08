@@ -84,6 +84,46 @@ final class JavaEngineMemoryTest {
         check(refused > 0 && accepted > 0, "sweep must exercise both admitted and refused removals");
         System.out.println("Java removal budget sweep: " + refused + " refused, " + accepted + " accepted");
         asyncReplacementAdmission(sdk);
+        destinationAdmission(sdk);
+    }
+
+    private static void destinationAdmission(BeyondTheStars sdk) {
+        Bounds3 bounds = new Bounds3(Vec3.ZERO, new Vec3(2, 2, 2));
+        Vec3 start = new Vec3(0.5F, 0.5F, 0.5F);
+        Vec3 destination = new Vec3(1, 1, 1);
+        long limit = 65_536;
+        var profile = AgentProfile.defaults().withDomains(List.of(NavigationDomains.VOLUME));
+        try (var volume = sdk.createVolume(VolumeConfig.defaults(bounds, 0.5F));
+                var engine = sdk.createNavigationEngine(
+                        NavigationEngineConfig.defaults().withMaximumRetainedBytes(limit))) {
+            engine.addVolume(volume);
+            try (var agent = engine.createAgent(profile, MovementControllerConfig.defaults())) {
+                agent.navigate(start, destination);
+                long before = engine.runtimeStats().retainedPayloadBytes();
+                boolean refused = false;
+                int added = 0;
+                try {
+                    for (; added < 16_384; ++added) agent.appendDestination(destination);
+                } catch (NativeException failure) {
+                    check(isAdmissionFailure(failure), "unexpected waypoint admission failure");
+                    refused = true;
+                }
+                long retained = engine.runtimeStats().retainedPayloadBytes();
+                check(
+                        refused && added > 0 && retained > before && retained <= limit,
+                        "waypoint storage must participate in the shared Engine budget");
+                var frame = agent.update(MovementState.stationaryAt(start), 0.05F);
+                check(
+                        frame.state() == NavigationEngineAgentState.MOVING
+                                && frame.destination().equals(destination),
+                        "refused append must preserve the current route and destination");
+                agent.cancel();
+                agent.navigate(start, destination);
+                check(
+                        agent.status().state() == NavigationEngineAgentState.MOVING,
+                        "cancelling the queued destinations must allow a new request");
+            }
+        }
     }
 
     private static void asyncReplacementAdmission(BeyondTheStars sdk) {

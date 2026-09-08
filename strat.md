@@ -617,6 +617,17 @@ en préparation indéfiniment ni conserver un segment partiellement activé. Les
 sont de la télémétrie facultative : leur allocation ne conditionne ni l'arrêt ni l'observation de
 l'état terminal. Les limites des copies publiques et du budget global restent explicites.
 
+Les destinations ordonnées utilisent le même allocateur partagé : blocs du deque et table de
+pointeurs interne sont admis avant allocation, y compris pendant la préparation d'un remplacement.
+La publication échange ensemble stockage et ledger sans allouer. Une file non vide n'est remplacée
+qu'après préparation complète ; un refus laisse ses valeurs intactes. `clear()` peut conserver de
+la capacité, toujours comptée : libération logique et libération physique ne sont pas synonymes.
+Le token de préparation Service utilise `allocate_shared` avec ce ledger ; son bloc de contrôle
+reste compté jusqu'au dernier propriétaire faible, même après destruction du Service.
+Ces admissions atomiques n'appellent aucun récupérateur sous les verrous des propriétaires.
+Le Navigator autonome sans ledger, les captures, les réglages imbriqués et les résultats restent
+hors de cette fermeture ciblée. Aucun plafond RSS ni gain de vitesse n'en est déduit.
+
 Le contrat de génération est également partagé par Service et les registres Engine : une
 génération retirée augmente strictement jusqu'à `UINT32_MAX`, puis devient zéro définitivement.
 Zéro est déjà invalide dans les handles publics. La fonction privée de Foundation n'alloue rien ;
