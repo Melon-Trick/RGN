@@ -2,6 +2,7 @@
 #include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
+#include <beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
@@ -196,6 +197,94 @@ bool objectAdmission() {
                    "upstream object failure must release admission before construction");
 }
 
+bool sharedObjectAdmission() {
+    struct alignas(64) Object {
+        std::array<std::byte, 64> bytes{};
+        explicit Object(bool& attempted, bool fail) {
+            attempted = true;
+            if (fail)
+                throw std::runtime_error("fixture shared construction failure");
+        }
+    };
+    using foundation_detail::SharedBudgetAllocator;
+    RetainedMemoryBudget budget(4096);
+    SharedBudgetAllocator<Object> allocator(&budget);
+    bool attempted = false;
+    bool failed = false;
+    try {
+        static_cast<void>(std::allocate_shared<Object>(allocator, attempted, true));
+    } catch (const std::runtime_error&) {
+        failed = true;
+    }
+    bool ok = require(attempted && failed && budget.used() == 0,
+                      "shared constructor failure must release object and control-block admission");
+    auto object = std::allocate_shared<Object>(allocator, attempted, false);
+    const auto charged = budget.used();
+    ok &= require(charged > sizeof(Object)
+                      && reinterpret_cast<std::uintptr_t>(object.get()) % alignof(Object) == 0,
+                  "allocate_shared must admit its control block and preserve object alignment");
+    auto pressure = budget.tryReserve(budget.maximum() - budget.used());
+    attempted = false;
+    failed = false;
+    try {
+        static_cast<void>(std::allocate_shared<Object>(allocator, attempted, false));
+    } catch (const MemoryBudgetExceeded&) {
+        failed = true;
+    }
+    ok &= require(
+        pressure && failed && !attempted,
+        "shared admission must reject before construction under concurrent ledger pressure");
+    pressure.reset();
+    std::weak_ptr<Object> weak = object;
+    std::jthread release([value = std::move(object)]() mutable { value.reset(); });
+    release.join();
+    ok &=
+        require(weak.expired() && budget.used() == charged,
+                "weak references must retain the allocation charge after cross-thread destruction");
+    weak.reset();
+    ok &= require(budget.used() == 0,
+                  "last weak reference must release the complete shared allocation");
+    SharedBudgetAllocator<int> survivor;
+    {
+        RetainedMemoryBudget temporary(1024);
+        survivor = SharedBudgetAllocator<int>(&temporary);
+    }
+    auto afterOwner = std::allocate_shared<int>(survivor, 42);
+    auto unbudgeted = std::allocate_shared<int>(SharedBudgetAllocator<int>{}, 7);
+    return require(
+        ok && *afterOwner == 42 && *unbudgeted == 7,
+        "allocator copies must survive the ledger facade and support standalone ownership");
+}
+
+bool concurrentSharedObjects() {
+    using foundation_detail::SharedBudgetAllocator;
+    using Payload = std::array<std::byte, 64>;
+    RetainedMemoryBudget calibration(4096);
+    auto probe = std::allocate_shared<Payload>(SharedBudgetAllocator<Payload>(&calibration));
+    const auto bytes = calibration.used();
+    RetainedMemoryBudget budget(4 * bytes);
+    SharedBudgetAllocator<Payload> allocator(&budget);
+    std::atomic_size_t admitted{};
+    std::atomic_size_t refused{};
+    std::barrier gate(8);
+    {
+        std::array<std::jthread, 8> workers;
+        for (auto& worker : workers)
+            worker = std::jthread([&] {
+                std::shared_ptr<Payload> value;
+                try {
+                    value = std::allocate_shared<Payload>(allocator);
+                    ++admitted;
+                } catch (const MemoryBudgetExceeded&) {
+                    ++refused;
+                }
+                gate.arrive_and_wait();
+            });
+    }
+    return require(probe && admitted == 4 && refused == 4 && budget.used() == 0,
+                   "shared allocator copies must compete atomically and release on worker threads");
+}
+
 bool upstreamFailureReleasesAdmission() {
     RetainedMemoryBudget budget(256);
     FailingResource upstream;
@@ -308,6 +397,8 @@ int main() {
     ok &= growthAndAlignment<foundation_detail::BudgetVector>();
     ok &= upstreamFailureReleasesAdmission();
     ok &= objectAdmission();
+    ok &= sharedObjectAdmission();
+    ok &= concurrentSharedObjects();
     ok &= explicitReclamation();
     ok &= concurrentJobsShareLimit();
     ok &= queryLifetimes();

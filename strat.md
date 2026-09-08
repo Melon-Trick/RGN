@@ -562,6 +562,15 @@ Les allocations imbriquées des profils, routes et messages restent distinctes d
 l'objet lui-même et ne sont pas déclarées couvertes par cette étape. PUB-001 garde les preuves
 et la liste des charges restantes ; aucun gain temporel n'est revendiqué sans mesure.
 
+Pour les objets partagés dont le dernier propriétaire peut disparaître hors du thread Engine,
+`shared-agent-budget` utilise un allocateur rebindable qui conserve directement l'état atomique
+du ledger. `allocate_shared` fournit la taille effective de son bloc objet/contrôle : aucune
+estimation de `sizeof(T)` ni table d'adresses n'est nécessaire. Les références faibles prolongent
+la charge jusqu'à la libération réelle du bloc. La règle d'admission atomique reste commune aux
+réservations existantes ; elle ne déclenche pas de callbacks sous les verrous participants.
+`AgentRuntime` est le premier consommateur ; les buffers imbriqués et les autres objets doivent
+être raccordés explicitement. Les tests de propriété, concurrence et refus sont suivis dans PUB-001.
+
 Le contrat de génération est également partagé par Service et les registres Engine : une
 génération retirée augmente strictement jusqu'à `UINT32_MAX`, puis devient zéro définitivement.
 Zéro est déjà invalide dans les handles publics. La fonction privée de Foundation n'alloue rien ;

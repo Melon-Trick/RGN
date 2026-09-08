@@ -9,6 +9,7 @@
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/navigation/foundation/memory/reserve_capacity.h>
+#include <beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
@@ -98,7 +99,9 @@ NavigationEngine::createAgent(const NavigationAgentSettings& settings) {
         return std::nullopt;
     // Prepare every fallible Engine allocation before publishing the Service agent. The same
     // staged registry contract used for regions makes the remaining handle commit non-allocating.
-    auto runtime = std::make_shared<engine_detail::AgentRuntime>();
+    auto runtime = std::allocate_shared<engine_detail::AgentRuntime>(
+        foundation_detail::SharedBudgetAllocator<engine_detail::AgentRuntime>(
+            implementation_->retention->retainedBudget.get()));
     runtime->settings = settings;
     runtime->movementSettings = settings.tracking;
     std::scoped_lock operationLock(implementation_->operationMutex);

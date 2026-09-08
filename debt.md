@@ -354,9 +354,30 @@ retrait C. Les 14 pannes scalaires de création d'agents et 352 pannes régions/
 les allocations budgétées alignées sont vérifiées séparément par les tests de quota, de constructeur
 et d'allocateur amont. Les logs `build/service-budget-*` conservent ces preuves et le rejeu avant
 correction. Aucun essai visuel en jeu ni gain CPU mesuré n'est revendiqué par ce lot.
-Restent non admis les buffers imbriqués des profils/routes/messages, les objets AgentRuntime
-de la façade et les autres postes de PUB-001. L'admission de `sizeof(Agent)` inclut ses membres
+Ce lot n'admet pas les buffers imbriqués des profils/routes/messages, les objets AgentRuntime
+de la façade ni les autres postes de PUB-001. L'admission de `sizeof(Agent)` inclut ses membres
 en place, pas les allocations qu'ils possèdent indirectement.
+
+**Objets partagés Engine — `shared-agent-budget` :** `AgentRuntime` utilise maintenant
+`allocate_shared` avec un allocateur qui garde l'état atomique du ledger, et non une ressource
+mono-propriétaire empruntée à l'Engine. Le rebinding de la bibliothèque standard admet la taille
+réelle du bloc objet/contrôle avant allocation ; le stockage de l'allocateur dans ce bloc est
+également compris. Aucun registre d'adresses, header auxiliaire ou allocation de ressource par
+objet n'est ajouté. Les copies de l'allocateur peuvent allouer/libérer sur plusieurs threads et
+survivre à la façade du budget. Il n'invoque pas de callbacks de reclamation.
+
+Les tests couvrent alignement, constructeur refusé, panne de l'allocation amont, concurrence de
+huit demandes pour quatre places, propriété après disparition du budget et libération sur un
+autre thread. Une référence faible conserve la charge tant que le bloc reste alloué, même après
+destruction de l'objet. Les allocations imbriquées de `AgentRuntime`, profils/routes/messages et
+les autres blocs partagés ne sont pas automatiquement couverts : ils restent des postes de
+PUB-001. Validation : 71/71 tests Linux complets, 61/61 minimaux, cinq tests ciblés MSVC,
+Java/FFM Linux et Windows, sept scénarios d'intégration Minecraft, format et Clang ciblé.
+Les balayages Java comptent 199 retraits refusés / 287 acceptés sous Linux et 243 / 216 sous
+Windows. Valgrind termine sans erreur ni fuite sur la publication (14 pannes scalaires d'agents,
+352 pannes régions/LOD) et les tests d'objets/scratch, incluant les nouvelles durées de vie.
+Les logs `build/shared-agent-budget-*` conservent les preuves. Aucun plafond RSS ni gain CPU
+mesuré n'est déduit de cette extension d'admission ; aucun essai visuel en jeu n'est revendiqué.
 
 **Non-résurrection — `generation-retirement` :** le retour Service à 1 après saturation est
 supprimé. Service et `SlotRegistry` partagent désormais `retireSlotGeneration`, primitive privée

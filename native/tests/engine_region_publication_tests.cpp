@@ -7,6 +7,7 @@
 #include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
 #include <beyond_the_stars/navigation/foundation/memory/reserve_capacity.h>
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
+#include <beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/foundation/slot_generation.h>
@@ -147,6 +148,21 @@ bool slotCleanupWithoutAllocation(bool batched) {
         stale &= !registry.contains(handle);
     return require(stale && registry.size() == handles.size(),
                    "reusing cleared slots must not revive old handles");
+}
+
+bool sharedAllocationFailure() {
+    RetainedMemoryBudget budget(1024);
+    foundation_detail::SharedBudgetAllocator<int> allocator(&budget);
+    bool failed = false;
+    allocation_failure::arm(0);
+    try {
+        static_cast<void>(std::allocate_shared<int>(allocator, 42));
+    } catch (const std::bad_alloc&) {
+        failed = true;
+    }
+    const bool injected = allocation_failure::disarm();
+    return require(failed && injected && budget.used() == 0,
+                   "upstream shared allocation failure must release the acquired ledger bytes");
 }
 
 bool generationRetirement() {
@@ -502,6 +518,7 @@ int main() try {
     ok &= reservationGrowth();
     ok &= serviceAgentAdmission();
     ok &= generationRetirement();
+    ok &= sharedAllocationFailure();
     ok &= slotCleanupWithoutAllocation(false);
     ok &= slotCleanupWithoutAllocation(true);
     {

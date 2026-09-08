@@ -8,12 +8,20 @@
 
 namespace beyond_the_stars {
 
-/// Shared admission ledger for retained payload, not process RSS or allocator overhead.
+namespace foundation_detail {
+template <typename T>
+class SharedBudgetAllocator;
+}
+
+/// Shared admission ledger for retained allocations, not process RSS or heap bookkeeping.
 /// Reservations follow storage ownership, including snapshots that outlive Engine. Atomic
 /// subtraction-based admission avoids overflow; failed growth leaves the old reservation intact.
 /// Atomic admission/resizing/releasing do not allocate; reserve() may invoke a reclaim policy.
 /// Distinct reservations may be used concurrently; one reservation requires exclusive ownership.
 class RetainedMemoryBudget {
+    template <typename T>
+    friend class foundation_detail::SharedBudgetAllocator;
+
     struct State {
         explicit State(std::size_t limit) : maximum(limit) {}
         const std::size_t maximum;

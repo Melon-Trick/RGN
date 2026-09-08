@@ -1,0 +1,65 @@
+#pragma once
+
+#include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
+
+#include <atomic>
+#include <cassert>
+#include <cstddef>
+#include <limits>
+#include <memory>
+#include <new>
+
+namespace beyond_the_stars::foundation_detail {
+
+/// Allocator for storage whose last owner may disappear on another thread or after its Engine.
+/// Unlike the single-writer BudgetAllocator, copies retain only the ledger's atomic state; no
+/// resource object, per-allocation header or registry is added. Standard rebinding charges the
+/// complete allocate_shared allocation, including its control block, until the last weak owner.
+/// Never calls reclamation/foreign code. Nested allocations using other allocators are excluded.
+template <typename T>
+class SharedBudgetAllocator {
+public:
+    using value_type = T;
+    SharedBudgetAllocator() = default;
+    explicit SharedBudgetAllocator(const RetainedMemoryBudget* budget) noexcept
+        : state_(budget ? budget->state_ : nullptr) {}
+    template <typename U>
+    SharedBudgetAllocator(const SharedBudgetAllocator<U>& other) noexcept : state_(other.state_) {}
+
+    [[nodiscard]] T* allocate(std::size_t count) {
+        if (count > std::numeric_limits<std::size_t>::max() / sizeof(T))
+            throw std::bad_array_new_length{};
+        const auto bytes = count * sizeof(T);
+        if (state_ && !state_->acquire(bytes))
+            throw MemoryBudgetExceeded{};
+        try {
+            return std::allocator<T>{}.allocate(count);
+        } catch (...) {
+            release(bytes);
+            throw;
+        }
+    }
+    void deallocate(T* pointer, std::size_t count) noexcept {
+        std::allocator<T>{}.deallocate(pointer, count);
+        release(count * sizeof(T));
+    }
+    template <typename U>
+    [[nodiscard]] bool operator==(const SharedBudgetAllocator<U>& other) const noexcept {
+        return state_ == other.state_;
+    }
+
+private:
+    template <typename U>
+    friend class SharedBudgetAllocator;
+    void release(std::size_t bytes) noexcept {
+        if (state_) {
+            const auto previous = state_->used.fetch_sub(bytes, std::memory_order_relaxed);
+            assert(previous >= bytes);
+            static_cast<void>(previous);
+        }
+    }
+    std::shared_ptr<RetainedMemoryBudget::State> state_;
+};
+
+} // namespace beyond_the_stars::foundation_detail
