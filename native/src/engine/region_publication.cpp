@@ -3,8 +3,8 @@
 #include <beyond_the_stars/engine/navigation_engine_types.h>
 #include <beyond_the_stars/engine/region_publication.h>
 #include <beyond_the_stars/engine/session/navigation_service_state.h>
-#include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
 #include <beyond_the_stars/navigation/foundation/memory/reserve_capacity.h>
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 
 #include <memory>
 #include <mutex>
@@ -17,7 +17,8 @@ namespace beyond_the_stars::engine_detail {
 std::vector<NavigationRegionResult>
 RegionPublication::publish(NavigationEngineState& state,
                            std::span<RegionRegistration> registrations,
-                           NavigationRegionResult& failure) try {
+                           NavigationRegionResult& failure,
+                           std::unique_lock<std::mutex> operationLock) try {
     std::vector<NavigationRegionResult> result;
     result.reserve(registrations.size());
     for (auto& registration : registrations) {
@@ -34,7 +35,8 @@ RegionPublication::publish(NavigationEngineState& state,
                                                         state.settings.maximumCachedPaths,
                                                         state.retention);
     }
-    std::scoped_lock operationLock(state.operationMutex);
+    if (!operationLock.owns_lock())
+        operationLock = std::unique_lock(state.operationMutex);
     foundation_detail::reserveGeometrically(state.liveRegions,
                                             state.liveRegions.size() + registrations.size());
     auto slots = state.regions.beginInsertion(registrations.size());

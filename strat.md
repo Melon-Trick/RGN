@@ -3372,4 +3372,27 @@ retrait réassemblent depuis la dernière source acceptée, sans obstacles fant�
 Un refus garde la génération précédente et ses paramètres. Le hash du stream
 réutilise la génération si source et obstacles sont inchangés. Cette règle couvre
 les synchronisations des régions existantes ; l'admission de nouvelles régions
-avec des obstacles déjà présents reste un audit séparé.
+avec des obstacles déjà présents est traité dans le lot suivant.
+
+### Chargement Ground/LOD avec obstacles existants — 8 septembre 2026
+
+Après la capture de la source hôte, prendre `operationMutex` avant la préparation
+du premier stream et le conserver jusqu'à la publication du lot. La capture hôte
+reste hors verrou : son fournisseur est du code externe. Chaque niveau utilise
+ensuite `TemporaryObstaclePublication::synchronizeGround` sur le même état des
+observations. Sa première génération inclut les obstacles, sans tâche corrective
+différée ni instant intermédiaire où le terrain nu serait interrogeable.
+
+La publication commune accepte le transfert de ce verrou déjà détenu. Les autres
+appelants conservent le chemin habituel : préparation des wrappers puis acquisition
+du verrou. Un seul corps de transaction prépare les handles et le graphe ; ne pas
+dupliquer le rollback ni tenter de reprendre un mutex non récursif déjà détenu.
+
+Le snapshot source reste partagé entre LOD et exempt de boîtes générées. La limite
+commune borne sa capture ; chaque stream borne ensuite source + obstacles avec sa
+propre limite. Si un niveau refuse, aucun handle du lot n'est publié et les niveaux
+déjà préparés rendent leurs admissions. Les diagnostics gardent la phase `build`,
+le niveau refusé et les mises à jour du préfixe tenté. Le retrait ultérieur reconstruit
+depuis la source hôte et rouvre le passage sans boîte fantôme. Le verrou est détenu
+pendant la construction synchrone ; ce lot ne promet pas une baisse de latence ni
+une admission des obstacles pour les builders Ground monolithiques.

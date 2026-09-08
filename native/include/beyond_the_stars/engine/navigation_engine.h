@@ -71,6 +71,8 @@ public:
     [[nodiscard]] NavigationRegionResult
     buildGround(const GeometryProvider& geometry, Aabb bounds, const GroundBuildSettings& settings);
     /// Creates a persistent native-owned tiled Ground world from one authoritative snapshot.
+    /// Already integrated obstacles are included before publication; their triangles also count
+    /// toward the stream input limit. The retained host source excludes generated obstacle boxes.
     /// Captures at most maximumInputTriangles finite triangles, including those outside bounds.
     /// Capture is O(T) time and O(min(T, limit)) elements; callback providers control iteration
     /// duration. On overflow outputUpdate reports budgetExceeded and no region is published.
@@ -91,6 +93,7 @@ public:
     /// Builds an overlapping spatial LOD stack as independently cached persistent regions.
     /// All returned LODs retain one immutable geometry capture. Capture obeys the smallest input
     /// triangle limit among the requested levels; no region is published if capture exceeds it.
+    /// Already integrated obstacles are captured in each level's build and input triangle limit.
     /// Every level is prepared before one graph/handle publication. A failed level or publication
     /// leaves existing regions unchanged and returns a typed failure, including allocation refusal.
     /// No rollback requires another graph publication. Diagnostics retain the failed phase/level.

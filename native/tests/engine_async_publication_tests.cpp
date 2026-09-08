@@ -550,6 +550,94 @@ bool groundSynchronizationPreservesObstacles() {
     return ok;
 }
 
+bool groundRegistrationIncludesExistingObstacles(bool lod) {
+    NavigationEngineSettings settings;
+    settings.workerCount = 1;
+    NavigationEngine engine(settings);
+    const TriangleSoup floor(
+        {{{0, 0, 0}, {32, 32, 0}, {0, 32, 0}}, {{0, 0, 0}, {32, 0, 0}, {32, 32, 0}}});
+    const Aabb bounds{{0, 0, -1}, {32, 32, 4}};
+    std::array<NavigationGroundLodLevel, 2> levels;
+    for (auto& level : levels) {
+        level.ground.maximumGeneratedLinks = 0;
+        level.streaming.tileSize = 32;
+        level.streaming.coarseCellScale = 1;
+        level.streaming.asynchronousRefinement = false;
+        level.streaming.maximumInputTriangles = 64;
+    }
+    levels[1].ground.cellSize = levels[0].ground.cellSize * 2;
+    const auto observation = NavigationTemporaryObstacleObservation{
+        1, {{14, -1, 0}, {18, 33, 3}}, 0, settings.temporaryObstacles.stationarySeconds};
+    if (engine.observeTemporaryObstacle(observation)
+        != NavigationTemporaryObstacleState::integrated)
+        return false;
+    // Keep an unrelated region alive while a newly loaded stream/LOD batch is refused.
+    const TriangleSoup distant(
+        {{{64, 0, 0}, {96, 32, 0}, {64, 32, 0}}, {{64, 0, 0}, {96, 0, 0}, {96, 32, 0}}});
+    const auto existing = engine.buildGroundStream(
+        distant, {{64, 0, -1}, {96, 32, 4}}, levels[0].ground, levels[0].streaming);
+    if (!existing)
+        return false;
+    const auto existingState = engine.groundStreamState(existing.region);
+    const auto retained = engine.runtimeStats().retainedPayloadBytes;
+    bool refused{};
+    if (lod) {
+        levels[1].streaming.maximumInputTriangles = 2;
+        const auto result = engine.buildGroundLod(floor, bounds, levels);
+        refused = !result && result.status == NavigationEngineStatus::budgetExceeded
+                  && result.stage == NavigationGroundLodStage::build && result.failedLevel == 1
+                  && result.regions.empty() && result.updates.size() == 2 && result.updates[0]
+                  && result.updates[1].status == GroundStreamingStatus::budgetExceeded;
+    } else {
+        levels[0].streaming.maximumInputTriangles = 2;
+        GroundStreamingUpdate update;
+        const auto result =
+            engine.buildGroundStream(floor, bounds, levels[0].ground, levels[0].streaming, &update);
+        refused = !result && result.status == NavigationEngineStatus::budgetExceeded
+                  && update.status == GroundStreamingStatus::budgetExceeded;
+    }
+    const auto preserved = engine.groundStreamState(existing.region);
+    if (!require(refused && engine.regionCount() == 1 && existingState && preserved
+                     && preserved->revision == existingState->revision
+                     && engine.runtimeStats().retainedPayloadBytes == retained,
+                 "new Ground region/LOD must admit existing obstacles before atomic publication"))
+        return false;
+    for (auto& level : levels)
+        level.streaming.maximumInputTriangles = 64;
+    if (lod) {
+        const auto result = engine.buildGroundLod(floor, bounds, levels);
+        if (!require(result && result.regions.size() == 2 && result.updates.size() == 2
+                         && result.updates[0].inputTriangleCount == 14
+                         && result.updates[1].inputTriangleCount == 14,
+                     "each new LOD must capture the source and existing wall together"))
+            return false;
+    } else {
+        GroundStreamingUpdate update;
+        if (!require(engine.buildGroundStream(
+                         floor, bounds, levels[0].ground, levels[0].streaming, &update)
+                         && update.inputTriangleCount == 14,
+                     "new stream must capture the source and existing wall together"))
+            return false;
+    }
+    const auto agent = engine.createAgent();
+    if (!agent)
+        return false;
+    NavigationRequestSettings query;
+    query.pathfinding.search.allowPartial = false;
+    const auto forward = engine.navigate(*agent, {3, 16, 0}, {29, 16, 0}, query);
+    const auto reverse = engine.navigate(*agent, {29, 16, 0}, {3, 16, 0}, query);
+    bool ok = require(
+        !forward && forward.pathStatus == PathStatus::noPath && !reverse
+            && reverse.pathStatus == PathStatus::noPath && engine.runtimeStats().submittedJobs == 0,
+        "existing wall must block newly loaded regions immediately without maintenance");
+    ok &= require(
+        engine.removeTemporaryObstacle(1) && waitForMaintenance(engine)
+            && static_cast<bool>(engine.navigate(*agent, {3, 16, 0}, {29, 16, 0}, query))
+            && static_cast<bool>(engine.navigate(*agent, {29, 16, 0}, {3, 16, 0}, query)),
+        "removing a preexisting obstacle must reopen newly loaded regions in both directions");
+    return ok;
+}
+
 bool partialGroundMaintenanceKeepsDirty() {
     NavigationEngineSettings settings;
     settings.workerCount = 1;
@@ -678,6 +766,8 @@ int main() {
     ok &= cancellationPreservesWorldMaintenance();
     ok &= rejectedGroundMaintenanceIsRetried();
     ok &= groundSynchronizationPreservesObstacles();
+    ok &= groundRegistrationIncludesExistingObstacles(false);
+    ok &= groundRegistrationIncludesExistingObstacles(true);
     ok &= partialGroundMaintenanceKeepsDirty();
 #endif
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

@@ -2,6 +2,7 @@
 
 #include <beyond_the_stars/engine/navigation_engine_state.h>
 
+#include <mutex>
 #include <span>
 #include <vector>
 
@@ -16,11 +17,15 @@ struct RegionRegistration {
 /// One publication path for a single region and a prepared LOD batch. The operation and registry
 /// writer locks cover one planner transaction. Failure retires provisional handles without
 /// allocation, preserves pre-existing regions and never unregisters a partially published batch.
+/// Ground preparation may transfer its operationMutex lock to keep the obstacle snapshot stable
+/// through publication. Other callers leave the lock empty and acquire it after wrapper
+/// preparation.
 struct RegionPublication {
     [[nodiscard]] static std::vector<NavigationRegionResult>
     publish(NavigationEngineState& state,
             std::span<RegionRegistration> registrations,
-            NavigationRegionResult& failure);
+            NavigationRegionResult& failure,
+            std::unique_lock<std::mutex> operationLock = {});
 };
 
 } // namespace beyond_the_stars::engine_detail

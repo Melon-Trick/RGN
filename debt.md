@@ -155,7 +155,8 @@ la réutilisation sur synchronisation inchangée, un sol surélevé, le refus d'
 remplacement sous limite de deux triangles, le déplacement puis le retrait du
 mur et la hauteur de la source acceptée après reprise. Ce périmètre ne clôt pas
 l'intégration d'obstacles antérieurs à l'enregistrement de nouvelles régions,
-les frontières avec padding ni l'audit général des obstacles/LOD.
+les frontières avec padding ni l'audit général des obstacles/LOD. Le lot suivant
+traite maintenant le chargement initial des streams et lots de LOD.
 
 Validation : 75/75 tests natifs hors corpus Ground (26,08 s), 31 intégrations
 Minecraft natives (14 replay, 17 navigation) et architecture Minecraft verts.
@@ -168,6 +169,40 @@ et vérifiés (`build/ground-obstacle-sync-final-{build,targeted}.log`).
 Journaux : `build/ground-obstacle-sync-{native,minecraft,java-abi,valgrind,tidy-final}.log`.
 Le blocage temporaire de connexion WSL a été résolu par son redémarrage avant
 l'exécution de ces suites ; ce n'était pas un échec fonctionnel du moteur.
+
+### Obstacles antérieurs au chargement Ground/LOD — `ground-obstacle-registration`
+
+Une observation intégrée avant le chargement d'un stream n'était pas incluse dans
+sa première génération. La préparation des lots de LOD partageait le même oubli.
+La régression `groundRegistrationIncludesExistingObstacles` échoue avant correction
+sur les deux variantes : une limite de deux triangles admet le sol en ignorant les
+douze triangles du mur et publie des régions qui auraient dû être refusées
+(`build/ground-obstacle-registration-before.log`).
+
+La préparation utilise désormais l'assemblage commun source/obstacles. Elle garde
+`operationMutex` jusqu'à la publication transactionnelle commune, par transfert
+du verrou. Chaque LOD voit les mêmes observations ; il n'existe pas de publication
+intermédiaire du terrain nu. Les boîtes restent séparées de la source hôte partagée.
+
+Les tests exigent un refus typé, la restitution exacte du budget retenu, zéro handle
+nouveau et une région distante inchangée. Pour deux LOD, le premier réussit puis le
+second refuse : les diagnostics doivent préciser `build`, le niveau 1 et le préfixe
+des deux mises à jour. Après restauration du budget, chaque stream capture les
+14 triangles attendus ; le mur bloque immédiatement les routes dans les deux sens,
+sans tâche de maintenance préalable. Son retrait rouvre les deux passages.
+
+Limites : les builders Ground monolithiques, les frontières avec padding et l'audit
+général des obstacles/LOD restent ouverts. La construction garde le verrou Engine
+pendant la préparation des niveaux ; aucune amélioration de latence n'est revendiquée.
+
+Validation : 75/75 tests natifs hors corpus Ground (20,79 s), dont les injections
+d'échec de `engine-region-publication`, et 31 intégrations Minecraft natives
+(14 replay, 17 navigation), sans échec ni test ignoré. Valgrind : 25 988
+allocations/libérations, zéro erreur et zéro octet retenu. Clang-tidy est propre
+sur les trois unités modifiées ; format de 502 fichiers et contrôle de dette de
+790 sources validés. La suite Java ABI complète passe également (balayage de
+retrait : 121 refus, 364 acceptations). Journaux :
+`build/ground-obstacle-registration-{native,minecraft,java-abi,valgrind,tidy-final}.log`.
 
 ## MC-001 — Fidélité du suivi et du plan présenté dans Minecraft
 

@@ -117,6 +117,8 @@ snapshotGeometry(const GeometryProvider& geometry,
     return {owned, &owned->geometry};
 }
 
+// Caller holds operationMutex until publication: every LOD sees the same obstacle state,
+// and the first visible generation already contains its obstacles or the whole build refuses.
 std::optional<engine_detail::RegionRegistration>
 prepareGroundSnapshot(engine_detail::NavigationEngineState& state,
                       std::shared_ptr<const TriangleSoup> snapshot,
@@ -127,7 +129,8 @@ prepareGroundSnapshot(engine_detail::NavigationEngineState& state,
                       GroundStreamingUpdate* outputUpdate,
                       NavigationRegionResult& failure) try {
     auto provider = std::make_shared<GroundNavigationStream>(state.retention->retainedBudget);
-    const auto update = provider->synchronize(*snapshot, bounds, buildSettings, streamingSettings);
+    const auto update = engine_detail::TemporaryObstaclePublication::synchronizeGround(
+        state, *provider, *snapshot, bounds, buildSettings, streamingSettings);
     if (outputUpdate)
         *outputUpdate = update;
     if (!update) {
@@ -247,6 +250,7 @@ NavigationEngine::buildGroundStream(const GeometryProvider& geometry,
                             failure.message);
     }
     NavigationRegionResult registrationFailure;
+    std::unique_lock operationLock(implementation_->operationMutex);
     auto prepared = prepareGroundSnapshot(*implementation_,
                                           std::move(snapshot),
                                           bounds,
@@ -258,7 +262,7 @@ NavigationEngine::buildGroundStream(const GeometryProvider& geometry,
     if (!prepared)
         return registrationFailure;
     auto published = engine_detail::RegionPublication::publish(
-        *implementation_, std::span(&*prepared, 1), registrationFailure);
+        *implementation_, std::span(&*prepared, 1), registrationFailure, std::move(operationLock));
     if (published.empty() && outputUpdate) {
         outputUpdate->status = registrationFailure.status == NavigationEngineStatus::budgetExceeded
                                    ? GroundStreamingStatus::budgetExceeded
@@ -301,6 +305,7 @@ NavigationEngine::buildGroundLod(const GeometryProvider& geometry,
             result.message = std::move(failure.message);
             return result;
         }
+        std::unique_lock operationLock(implementation_->operationMutex);
         std::vector<engine_detail::RegionRegistration> prepared;
         prepared.reserve(levels.size());
         NavigationRegionResult registrationFailure;
@@ -327,7 +332,7 @@ NavigationEngine::buildGroundLod(const GeometryProvider& geometry,
         result.stage = NavigationGroundLodStage::publication;
         result.failedLevel.reset();
         result.regions = engine_detail::RegionPublication::publish(
-            *implementation_, prepared, registrationFailure);
+            *implementation_, prepared, registrationFailure, std::move(operationLock));
         if (result.regions.empty()) {
             result.status = registrationFailure.status;
             result.message = std::move(registrationFailure.message);
