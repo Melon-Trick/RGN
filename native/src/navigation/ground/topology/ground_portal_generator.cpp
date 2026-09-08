@@ -9,11 +9,13 @@
 #include <beyond_the_stars/world/topology/navigation_transition_portal.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <span>
 #include <tuple>
 #include <utility>
@@ -25,6 +27,7 @@ namespace {
 struct PreparedTile {
     const PortalTile* tile{};
     std::shared_ptr<const NavigationCorridorSnapshot> surface;
+    std::vector<std::array<Vec3, 2>> traversals;
 };
 
 struct SeamInterval {
@@ -49,9 +52,11 @@ std::vector<PreparedTile> prepare(std::span<const PortalTile> tiles) {
     std::vector<PreparedTile> prepared;
     prepared.reserve(tiles.size());
     for (const PortalTile& tile : tiles) {
-        PreparedTile item{&tile, {}};
-        if (tile.provider)
+        PreparedTile item{&tile, {}, {}};
+        if (tile.provider) {
             item.surface = SurfaceAccess::capture(*tile.provider);
+            item.traversals = SurfaceAccess::traversals(*tile.provider);
+        }
         prepared.push_back(std::move(item));
     }
     std::ranges::sort(prepared, {}, [](const PreparedTile& item) {
@@ -278,6 +283,36 @@ std::vector<PortalConnection> generatePortals(std::span<const PortalTile> tiles,
                                    entry,
                                    exit,
                                    candidate.portal});
+            }
+            // Transfer at a shared point in the overlap, before or after an existing action.
+            // The provider still executes the selected link with its exact identity/direction.
+            const float seam =
+                axis == 0 ? first.tile->coreBounds.max.x : first.tile->coreBounds.max.y;
+            std::vector<Vec3> anchors;
+            for (const auto* owner : {&first, &*second}) {
+                for (const auto& link : owner->traversals) {
+                    const float a = axis == 0 ? link[0].x : link[0].y;
+                    const float b = axis == 0 ? link[1].x : link[1].y;
+                    if (a != b && ((a <= seam && b >= seam) || (a >= seam && b <= seam))) {
+                        anchors.push_back(link[0]);
+                        anchors.push_back(link[1]);
+                    }
+                }
+            }
+            std::ranges::sort(anchors, [](Vec3 a, Vec3 b) {
+                return std::tie(a.x, a.y, a.z) < std::tie(b.x, b.y, b.z);
+            });
+            anchors.erase(std::unique(anchors.begin(), anchors.end()), anchors.end());
+            for (const Vec3 point : anchors) {
+                Vec3 entry;
+                Vec3 exit;
+                if (!project(*first.tile->provider, point, options, epsilon, entry)
+                    || !project(*second->tile->provider, point, options, epsilon, exit)
+                    || std::abs(entry.z - point.z) > epsilon
+                    || std::abs(exit.z - point.z) > epsilon)
+                    continue;
+                created.push_back(
+                    {first.tile->providerId, second->tile->providerId, point, point, std::nullopt});
             }
         }
     }

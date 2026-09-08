@@ -428,6 +428,13 @@ corridor ; une violation durable remonte au replanificateur.
    streamé/monolithique. Le plafond de deux portails est supprimé : les intersections de polygones
    avec la frontière commune déterminent désormais les passages, sans raccordement par proximité.
    Les portails continus autorisent maintenant un funnel suivi d'une validation par provider.
+   Pour les actions traversant une couture, le halo inclut la portée et les supports raster
+   des endpoints. Des relais sans déplacement dans le recouvrement permettent au provider
+   d'exécuter son link dirigé ; l'extracteur doit conserver takeoff et landing même colinéaires.
+   Les 64 comparaisons dédiées, l'audit externe et les captures maillage/corridor sont décrits
+   dans [ACTION_VALIDATION.md](test/fixtures/recast-v1.6.0/ACTION_VALIDATION.md).
+   Les halos et endpoints supplémentaires accroissent le travail : aucune amélioration de
+   performance n'est déduite de cette correction de connectivité.
    Restent les références stables après édition locale et la sélection globale de corridor ;
    l'équivalence de longueur streamé/monolithique n'est pas acquise.
 2. **Corridor Ground** : objet canonique `polygons + ordered portals + clearance + actions`, validé

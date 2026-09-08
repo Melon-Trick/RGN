@@ -8,11 +8,14 @@
 #include <fstream>
 #include <iostream>
 #include <random>
+#include <span>
 #include <sstream>
 #include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
+
+#include "ground_path_evidence.h"
 
 namespace {
 using namespace beyond_the_stars;
@@ -88,7 +91,7 @@ bool wellFormed(const Path& path) {
     for (const auto& action : path.discontinuities)
         if (!action.valid(path.points.size()))
             return false;
-    return !path.topology.empty();
+    return !path.topology.empty() && ground_test::selectedActionsMatch(path);
 }
 
 struct Counts {
@@ -142,11 +145,16 @@ void compare(GroundNavigationProvider& reference,
              GroundNavigationStream& stream,
              Vec3 start,
              Vec3 goal,
-             Counts& counts) {
+             Counts& counts,
+             std::span<const Triangle> triangles,
+             const std::string& evidence) {
     QueryOptions options;
     options.search.allowPartial = false;
     const auto expected = reference.findPath(start, goal, options);
     const auto actual = stream.findPath(start, goal, options);
+    if (!evidence.empty() && expected && actual)
+        ground_test::writeEvidence(
+            evidence, triangles, expected.path, actual.path, 16, stream.debugSnapshot().polygons);
     ++counts.queries;
     const bool reached = expected.status == PathStatus::success;
     const bool streamed = actual.status == PathStatus::success;
@@ -182,7 +190,8 @@ void compare(GroundNavigationProvider& reference,
 bool run(const std::string& filename,
          std::size_t queryPairs,
          bool links,
-         std::mt19937::result_type seed) {
+         std::mt19937::result_type seed,
+         const std::string& evidence) {
     auto mesh = readObj(filename);
     GroundBuildSettings build;
     build.cellSize = 0.3F;
@@ -249,9 +258,15 @@ bool run(const std::string& filename,
             throw std::runtime_error("local corpus edit rebuilt the complete stream");
         }
         Counts counts;
+        std::size_t index{};
         for (const auto& [start, goal] : queries) {
-            compare(reference, stream, start, goal, counts);
-            compare(reference, stream, goal, start, counts);
+            const auto file = !evidence.empty() && (index == 0 || index == 13)
+                                  ? evidence + "-phase" + std::to_string(phase) + "-query"
+                                        + std::to_string(index) + ".json"
+                                  : "";
+            compare(reference, stream, start, goal, counts, mesh.triangles, file);
+            compare(reference, stream, goal, start, counts, mesh.triangles, "");
+            ++index;
         }
         std::cout << "mesh=" << filename << " phase=" << phase << " links=" << links
                   << " seed=" << seed << " triangles=" << mesh.triangles.size()
@@ -276,19 +291,20 @@ bool run(const std::string& filename,
 
 int main(int argc, char** argv) {
     try {
-        if (argc < 2 || argc > 5)
-            throw std::runtime_error(
-                "expected OBJ path, optional query-pair count, links/walk and seed");
+        if (argc < 2 || argc > 6)
+            throw std::runtime_error("expected OBJ path, optional query-pair count, links/walk, "
+                                     "seed and evidence output prefix");
         const auto count = argc >= 3 ? std::stoull(argv[2]) : 64ULL;
         const std::string mode = argc >= 4 ? argv[3] : "walk";
-        const auto seed = argc == 5 ? std::stoull(argv[4]) : 42ULL;
+        const auto seed = argc >= 5 ? std::stoull(argv[4]) : 42ULL;
         if (count == 0 || count > 4'096 || (mode != "links" && mode != "walk")
             || seed > std::mt19937::max())
             throw std::runtime_error("invalid corpus arguments");
         return run(argv[1],
                    static_cast<std::size_t>(count),
                    mode == "links",
-                   static_cast<std::mt19937::result_type>(seed))
+                   static_cast<std::mt19937::result_type>(seed),
+                   argc == 6 ? argv[5] : "")
                    ? EXIT_SUCCESS
                    : EXIT_FAILURE;
     } catch (const std::exception& failure) {

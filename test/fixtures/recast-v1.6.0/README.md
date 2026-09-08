@@ -26,7 +26,10 @@ done
 ```
 
 The arguments are OBJ path, number of query pairs (1–4096, default 64), mode
-(`walk` or `links`, default `walk`) and a reproducible 32-bit seed (default 42).
+(`walk` or `links`, default `walk`), a reproducible 32-bit seed (default 42),
+and an optional evidence output prefix. With a prefix, successful forward queries
+0 and 13 are exported after each phase, including source triangles, the published
+navmesh, retained corridor cells/detail triangles, exact points and action identities.
 Each pair is queried in both directions after asynchronous refinement, then again
 after a local geometry removal: 256 comparisons per invocation, 1536 in this audit.
 The monolithic and streaming builds use the same geometry and agent profile.
@@ -37,7 +40,9 @@ failed refinement or an edit that rebuilds every active tile. It reports extra
 streaming routes, differences
 in action **counts**, and the maximum streaming/monolithic length ratio (floored at
 one; reference lengths at most one unit are excluded). These metrics do not certify
-collision clearance, action identity, physical execution or general path equivalence.
+collision clearance, physical execution or general path equivalence.
+Action identity is checked separately: every selected transition cell must match an
+ordered marker with its snapshot source, reference and exact endpoints, and conversely.
 Origin support is checked independently by barycentric interpolation of retained
 detail triangles (1 mm vertical allowance, 1e-5 barycentric boundary allowance).
 This tests the first point only, without adding the raster height band.
@@ -45,5 +50,6 @@ This tests the first point only, without adding the raster height band.
 `dungeon` runs 64 pairs in CTest. Each `undulating` mode runs 14 pairs, including
 seed 42's pair 13 that exposed the false vertical step at a nonplanar boundary.
 The full audit runs all 64 pairs in both modes on each scene. See
-[ORIGIN_VALIDATION.md](ORIGIN_VALIDATION.md) for current results and limits, and
-[VALIDATION.md](VALIDATION.md) for the preceding portal correction's historical audit.
+[ACTION_VALIDATION.md](ACTION_VALIDATION.md) for current results and limits,
+[visual evidence](evidence/README.md), and [ORIGIN_VALIDATION.md](ORIGIN_VALIDATION.md)
+/ [VALIDATION.md](VALIDATION.md) for the preceding corrections' historical audits.

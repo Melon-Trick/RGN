@@ -241,6 +241,8 @@ if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
     target_include_directories(beyond-the-stars.ground PRIVATE
         "${PROJECT_SOURCE_DIR}/native/internal/beyond_the_stars/navigation/ground/query")
     beyond_the_stars_native_test(beyond-the-stars.ground-streaming ground_streaming_tests.cpp)
+    beyond_the_stars_native_test(beyond-the-stars.ground-streaming-actions ground_streaming_action_tests.cpp)
+    set_tests_properties(beyond-the-stars.ground-streaming-actions PROPERTIES TIMEOUT 600)
     # The external oracle must use the reviewed upstream bytes on every host.
     set(recast_corpus "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0")
     file(READ "${recast_corpus}/manifest.json" recast_manifest)

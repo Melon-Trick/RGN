@@ -80,7 +80,7 @@ bool seam(bool rotated, bool negative, bool stacked, bool gap) {
     std::array<bool, 3> reached{};
     for (const auto& connection : portals) {
         ok &= require(connection.fromProvider == 11 && connection.toProvider == 22
-                          && connection.portal.valid()
+                          && connection.portal && connection.portal->valid()
                           && std::abs(connection.entry.z - connection.exit.z)
                                  <= settings.maximumClimb,
                       "portal output must retain provider identity and compatible geometry");

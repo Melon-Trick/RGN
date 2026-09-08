@@ -218,12 +218,36 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
         return update;
     }
 
+    // A seam-crossing link must fit in at least one complete tile build. Keep both endpoint
+    // supports beyond raster erosion, including the coarse generation. The caller's border is
+    // a minimum; existing tile/reference/cell budgets still reject the expanded workload.
+    GroundStreamingSettings effectiveSettings = streamingSettings;
+    if (buildSettings.maximumGeneratedLinks != 0) {
+        const double coarseCell = static_cast<double>(buildSettings.cellSize)
+                                  * static_cast<double>(streamingSettings.coarseCellScale);
+        const double clearance =
+            (std::ceil(static_cast<double>(buildSettings.agentRadius) / coarseCell) + 1.0)
+            * coarseCell;
+        const double required =
+            static_cast<double>(buildSettings.maximumJumpDistance) + 2.0 * clearance;
+        if (required > static_cast<double>(std::numeric_limits<float>::max())) {
+            update.message = "Ground traversal capture border exceeds representable bounds";
+            return update;
+        }
+        if (required > static_cast<double>(effectiveSettings.tileBorder)) {
+            effectiveSettings.tileBorder = static_cast<float>(required);
+            if (static_cast<double>(effectiveSettings.tileBorder) < required)
+                effectiveSettings.tileBorder =
+                    std::nextafter(effectiveSettings.tileBorder, std::numeric_limits<float>::max());
+        }
+    }
+
     std::scoped_lock synchronizationLock(implementation_->synchronizationMutex);
     if (implementation_->refinement.joinable())
         implementation_->refinement.join();
     const auto partitionStarted = Clock::now();
     auto partitioned = engine::ground_streaming_detail::partition(
-        geometry, authoritativeBounds, streamingSettings);
+        geometry, authoritativeBounds, effectiveSettings);
     update.partitionNanoseconds = elapsed(partitionStarted);
     update.inputTriangleCount = partitioned.inputTriangleCount;
     if (partitioned.status != GroundStreamingStatus::success) {
@@ -240,12 +264,12 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
         std::scoped_lock lock(implementation_->mutationMutex);
         const bool tilingChanged =
             !implementation_->tiles.empty()
-            && !sameTiling(implementation_->streamingSettings, streamingSettings);
+            && !sameTiling(implementation_->streamingSettings, effectiveSettings);
         for (const auto& [coordinate, record] : implementation_->tiles) {
             const bool authoritative =
                 tilingChanged
                 || engine::ground_streaming_detail::insideAuthoritativeRange(
-                    coordinate, authoritativeBounds, streamingSettings.tileSize);
+                    coordinate, authoritativeBounds, effectiveSettings.tileSize);
             if (authoritative && !partitioned.tiles.contains(coordinate))
                 removals.push_back(coordinate);
         }
@@ -264,7 +288,7 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
             && implementation_->publishedRevision.load(std::memory_order_acquire) != 0U) {
             // Geometry/settings identities already match. Preserve the graph and route revision;
             // reissuing portal IDs here would invalidate consumers without any navigation change.
-            implementation_->streamingSettings = streamingSettings;
+            implementation_->streamingSettings = effectiveSettings;
             update.activeTileCount = implementation_->activeTileCount;
             update.revision = implementation_->publishedRevision.load(std::memory_order_acquire);
             update.status = GroundStreamingStatus::success;
@@ -274,9 +298,9 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
         }
     }
 
-    const bool needsRefinement = streamingSettings.coarseCellScale > 1.0F;
+    const bool needsRefinement = effectiveSettings.coarseCellScale > 1.0F;
     const GroundBuildSettings initialSettings =
-        needsRefinement ? coarseSettings(buildSettings, streamingSettings.coarseCellScale)
+        needsRefinement ? coarseSettings(buildSettings, effectiveSettings.coarseCellScale)
                         : buildSettings;
     struct BuiltTile {
         TileInput input;
@@ -380,7 +404,7 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
         implementation_->tiles.swap(candidateTiles);
         implementation_->portalTransitions.swap(candidatePortals);
         implementation_->detailedSettings = buildSettings;
-        implementation_->streamingSettings = streamingSettings;
+        implementation_->streamingSettings = effectiveSettings;
         implementation_->publishedRevision.store(revision, std::memory_order_release);
         implementation_->pendingRefinements.store(refinements.size(), std::memory_order_release);
         implementation_->recomputeSummary();
@@ -400,7 +424,7 @@ GroundNavigationStream::synchronize(const GeometryProvider& geometry,
     update.status = GroundStreamingStatus::success;
 
     implementation_->startRefinement(
-        std::move(refinements), buildSettings, streamingSettings.asynchronousRefinement);
+        std::move(refinements), buildSettings, effectiveSettings.asynchronousRefinement);
     update.pendingRefinementCount =
         implementation_->pendingRefinements.load(std::memory_order_acquire);
     update.totalNanoseconds = elapsed(started);

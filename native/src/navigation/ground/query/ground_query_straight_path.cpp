@@ -85,6 +85,20 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::appendPortals(const int startId
 		if (btsGroundQueryStatusFailed(getPortalPoints(from, fromPoly, fromTile, to, toPoly, toTile, left, right)))
 			break;
 
+		// Point portals of selected off-mesh links have no 2-D segment intersection.
+		// Emit both ends explicitly, including collinear actions and default (no crossings) mode.
+		if (fromPoly->getType() == BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION
+			|| toPoly->getType() == BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION) {
+			const unsigned char flags = toPoly->getType() == BTS_GROUND_QUERY_POLYTYPE_OFFMESH_CONNECTION
+				? BTS_GROUND_QUERY_STRAIGHTPATH_OFFMESH_CONNECTION : 0;
+			stat = appendVertex(left, flags, to, straightPath, straightPathFlags, straightPathRefs,
+								straightPathCount, maxStraightPath);
+			if (stat != BTS_GROUND_QUERY_IN_PROGRESS)
+				return stat;
+			continue;
+		}
+		if (!(options & (BTS_GROUND_QUERY_STRAIGHTPATH_AREA_CROSSINGS | BTS_GROUND_QUERY_STRAIGHTPATH_ALL_CROSSINGS)))
+			continue;
 		if (options & BTS_GROUND_QUERY_STRAIGHTPATH_AREA_CROSSINGS)
 		{
 			// Skip intersection if only area crossings are requested.
@@ -205,7 +219,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findStraightPath(const float* s
 					}
 
 					// Apeend portals along the current straight path segment.
-					if (options & (BTS_GROUND_QUERY_STRAIGHTPATH_AREA_CROSSINGS | BTS_GROUND_QUERY_STRAIGHTPATH_ALL_CROSSINGS))
+					// Selected actions must be emitted even without ordinary polygon crossings.
 					{
 						// Ignore status return value as we're just about to return anyway.
 						appendPortals(apexIndex, i, closestEndPos, path,
@@ -251,7 +265,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findStraightPath(const float* s
 				else
 				{
 					// Append portals along the current straight path segment.
-					if (options & (BTS_GROUND_QUERY_STRAIGHTPATH_AREA_CROSSINGS | BTS_GROUND_QUERY_STRAIGHTPATH_ALL_CROSSINGS))
+					// Selected actions must be emitted even without ordinary polygon crossings.
 					{
 						stat = appendPortals(apexIndex, leftIndex, portalLeft, path,
 											 straightPath, straightPathFlags, straightPathRefs,
@@ -302,7 +316,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findStraightPath(const float* s
 				else
 				{
 					// Append portals along the current straight path segment.
-					if (options & (BTS_GROUND_QUERY_STRAIGHTPATH_AREA_CROSSINGS | BTS_GROUND_QUERY_STRAIGHTPATH_ALL_CROSSINGS))
+					// Selected actions must be emitted even without ordinary polygon crossings.
 					{
 						stat = appendPortals(apexIndex, rightIndex, portalRight, path,
 											 straightPath, straightPathFlags, straightPathRefs,
@@ -342,7 +356,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findStraightPath(const float* s
 		}
 
 		// Append portals along the current straight path segment.
-		if (options & (BTS_GROUND_QUERY_STRAIGHTPATH_AREA_CROSSINGS | BTS_GROUND_QUERY_STRAIGHTPATH_ALL_CROSSINGS))
+		// Selected actions must be emitted even without ordinary polygon crossings.
 		{
 			stat = appendPortals(apexIndex, pathSize-1, closestEndPos, path,
 								 straightPath, straightPathFlags, straightPathRefs,

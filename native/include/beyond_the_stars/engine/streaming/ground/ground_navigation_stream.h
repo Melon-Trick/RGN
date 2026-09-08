@@ -15,6 +15,9 @@ namespace beyond_the_stars {
 /// Spatial partitioning, defensive budgets and progressive refinement policy for Ground streaming.
 struct GroundStreamingSettings {
     float tileSize{configuration::defaults::ground::streaming::tileSize};
+    /// Minimum capture border. With generated links, synchronize expands it to cover jump reach
+    /// plus both endpoint raster supports at coarse resolution. Tile/reference/cell budgets apply
+    /// to that effective border; a budget refusal preserves the previous publication.
     float tileBorder{configuration::defaults::ground::streaming::tileBorder};
     float coarseCellScale{configuration::defaults::ground::streaming::coarseCellScale};
     std::size_t maximumTiles{configuration::defaults::ground::streaming::maximumTiles};

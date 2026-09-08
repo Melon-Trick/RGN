@@ -6,6 +6,7 @@
 #include <beyond_the_stars/world/topology/navigation_transition_portal.h>
 
 #include <memory>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -24,12 +25,13 @@ struct PortalConnection {
     NavProviderId toProvider{};
     Vec3 entry{};
     Vec3 exit{};
-    NavigationTransitionPortal portal;
+    /// Empty for a zero-distance handoff at an attached traversal endpoint in the tile overlap.
+    std::optional<NavigationTransitionPortal> portal;
 
     bool operator==(const PortalConnection&) const noexcept = default;
 };
 
-/// Generates reciprocal continuous apertures from compatible detailed-surface seam intervals.
+/// Generates reciprocal continuous apertures and zero-distance action-endpoint handoffs.
 /// Simplified polygon vertices are not a height oracle on nonplanar terrain. Capture uses the
 /// same immutable detail triangulation as queries, independently of mutable renderer traces.
 /// Exactly collinear touching intervals within one cell are merged, preserving its full aperture
@@ -38,8 +40,14 @@ struct PortalConnection {
 /// disconnected surfaces are never joined by nearest-point projection. Separate passages and
 /// floors are retained without a per-seam sample cap. Height compatibility follows maximumClimb;
 /// point projections must remain at the selected seam location.
+/// Fully attached links crossing that boundary additionally contribute their snapped endpoints.
+/// A point handoff is admitted only if both providers project it to the same XYZ within numerical
+/// tolerance. It contributes no action: the local provider must still traverse the directed link.
+/// No midpoint is invented over a void. Endpoints are sorted/deduplicated without a sample cap.
 ///
-/// Capture is O(V+D+C) for vertices, detail triangles and cells, bounded by the baked mesh.
+/// Surface capture is O(V+D+C) for vertices, detail triangles and cells, bounded by the baked mesh.
+/// Link capture scans their adjacency lists once. L crossing links add O(L log L) sorting and
+/// O(L) point projections/output per seam; the expanded graph can increase query cost.
 /// Tile lookup is O(T log T), with only east/north neighbors visited. Per seam, interval extraction
 /// and coalescing cost O(D log D); pairing costs O(A*B) worst-case for A/B surface intervals and
 /// retains O(A+B+P) scratch for P compatible intervals. The stream's baked-mesh budgets bound

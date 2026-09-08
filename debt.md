@@ -89,11 +89,9 @@ Les écarts suivants restent ouverts :
 
 - des succès streaming supplémentaires, des longueurs et des nombres d'actions
   différents ne sont pas encore validés géométriquement et physiquement ;
-- un probe de couture avec une marche de 1 m échoue en streaming malgré 112 links
-  attachés traversant la couture, contre un succès monolithique avec une action ;
-  un trou de 2 m placé sur la couture ne reçoit aucun link traversant dans les tuiles
-  avec une bordure de 2 m. Le générateur actuel cherche les ouvertures marchables
-  sur le plan de couture, pas les endpoints d'une action qui traverse ce plan.
+- les configurations générales de coutures avec actions, leur certification corporelle et
+  le coût des halos/connexions supplémentaires restent à auditer. Les deux probes précis
+  (marche de 1 m, trou de 2 m à la couture) sont corrigés par le lot ci-dessous.
 
 Le lot `ground-origin-projection` ferme le refus vertical reproduit sur `undulating`.
 `findNearestPoly` projetait correctement le départ à 3,60645247 m, puis le funnel
@@ -107,10 +105,25 @@ Ses 1 536 comparaisons passent sans trajet perdu ni origine hors du terrain dét
 les 44 succès supplémentaires et 55 différences de nombre d'actions subsistent.
 Cette correction ne ferme pas les autres écarts de STREAM-001 énumérés ci-dessus.
 
-Les deux probes locaux d'actions restent des diagnostics à transformer en régressions
-lors du correctif (`build/stream-seam-actions-{probe,detail}.log`). Le `.btscase`
-historique absent n'est pas remplacé par ce corpus. Aucun fallback monolithique en
-production, assouplissement de tolérance ni certification Minecraft n'est introduit.
+Le lot `ground-action-seams` remplace ces deux probes par 64 comparaisons permanentes.
+Le halo est dérivé de la portée de saut et de l'érosion raster coarse. Les endpoints
+réellement attachés d'un link traversant la couture autorisent un relais au même point,
+validé sur les deux providers ; l'action dirigée reste exécutée par son provider.
+L'extraction conserve désormais les deux extrémités des links colinéaires, que les
+intersections 2D pouvaient omettre. Le test lié à l'ancien extracteur reproduit le trou
+traversé avec zéro action et le refus vertical sur la marche/chute. Le correctif conserve
+l'identité et les endpoints jusqu'au `MotionPlan`, avec cache et refus de budget.
+
+Le corpus contrôle maintenant chaque occurrence de cellule d'action contre les marqueurs
+ordonnés du résultat, dans les deux sens du contrat. Les captures visuelles incluent
+triangles source, navmesh, corridors des snapshots et chemins, sans trajectoire physique
+inventée. Voir [ACTION_VALIDATION.md](test/fixtures/recast-v1.6.0/ACTION_VALIDATION.md)
+pour les résultats actuels, les images et les coûts/limites.
+
+Le `.btscase` historique absent n'est pas remplacé par ce corpus. Aucun fallback
+monolithique en production, assouplissement de tolérance ni certification Minecraft
+n'est introduit. Les feuilles Motion peuvent rester séparées si leur union n'est pas
+certifiée : conserver l'action ne prouve pas la fluidité du suivi.
 
 ## ARCH-001 — Finir la séparation sémantique Navigation / Planning
 
