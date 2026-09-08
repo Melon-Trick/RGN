@@ -51,6 +51,34 @@ python tools/visualization/render_ground_evidence.py \
 ```
 
 Rendu conservé : Python 3.12 ARM64 Windows, matplotlib 3.11.1, numpy 2.5.3, backend
-Agg, 2 240 × 1 120 pixels. Les captures viennent de la bibliothèque native Debug
+Agg, 2 560 × 1 760 pixels. Les captures viennent de la bibliothèque native Debug
 GCC 13.3 sous Ubuntu 24.04 WSL2 ARM64. Les [résultats et limites du lot](../ACTION_VALIDATION.md)
 complètent l'inspection visuelle.
+
+## Échelles et mesures affichées
+
+La projection est orthographique, avec un facteur vertical **fixe ×4** pour toutes
+les scènes. Le rapport de boîte vaut `(étendue X, étendue Y, 4 × étendue Z)` après
+marges en unités du monde. Les coordonnées, le relief et les graduations restent
+en mètres natifs ; seules les dimensions visuelles sont amplifiées. Les marges
+incluent aussi les hauteurs quantifiées du navmesh et du chemin, sans normaliser
+chaque relief vers une hauteur arbitraire. Une mise à l'échelle uniforme des données
+conserve donc les proportions affichées. Les triangles fins montrent la géométrie
+source ; les contours gris plus foncés montrent le navmesh.
+
+`timings_ms` contient des temps écoulés de `std::chrono::steady_clock` autour des
+appels natifs : construction du provider monolithique ; synchronisation streaming
+jusqu'au retour de `waitForRefinement` ; puis chaque `findPath`. L'export du debug,
+la sérialisation, MotionPlan et le rendu Python sont hors chronométrage. Ce sont des
+mesures uniques en Debug WSL ARM64, sans percentile ni seuil de performance.
+Le coût streaming comprend sa recherche multi-tuiles ; aucun débit extrapolé n'est
+affiché. Les captures montrées sont avant édition ; les deux fixtures ont également
+vérifié une synchronisation inchangée avant la recherche.
+
+Rejeu instrumenté : 64 comparaisons des fixtures et quatre comparaisons sur le
+terrain externe intact, seed 42, avant/après édition. Aucun parcours perdu,
+malformé, origine non supportée ou erreur de recherche sur ce rejeu. Les journaux
+locaux sont `build/visual-timed-{seam,undulating}.log`. Cela complète l'audit externe
+plus large conservé dans `ACTION_VALIDATION.md`, sans remplacer ses différences
+encore ouvertes. La longueur, le nombre de points, de cellules du corridor et
+les actions sont lus directement dans le résultat natif associé au chronométrage.

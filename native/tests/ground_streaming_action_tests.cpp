@@ -59,9 +59,14 @@ bool scenario(int kind, bool rotated, bool negative, const std::string& evidence
     for (int phase = 0; phase < 2; ++phase) {
         const auto triangles = geometry(phase != 0);
         const TriangleSoup mesh(triangles);
+        ground_test::Timings timings;
+        auto started = ground_test::Clock::now();
         const auto built = mono.build(mesh, bounds, build);
+        timings.referenceBuildMs = ground_test::elapsedMs(started);
+        started = ground_test::Clock::now();
         const auto update = stream.synchronize(mesh, bounds, build, settings);
         stream.waitForRefinement();
+        timings.streamBuildMs = ground_test::elapsedMs(started);
         if (!built || !update || stream.lastRefinementStatus() != GroundStreamingStatus::success
             || (phase != 0 && update.rebuiltTileCount >= update.activeTileCount)) {
             std::cerr << "action seam build/local edit failed: " << update.message << '\n';
@@ -78,8 +83,12 @@ bool scenario(int kind, bool rotated, bool negative, const std::string& evidence
             Vec3 goal = point(46, 3, gap ? 0.0F : 1.0F);
             if (reverse != 0)
                 std::swap(start, goal);
+            started = ground_test::Clock::now();
             const auto expected = mono.findPath(start, goal);
+            timings.referenceQueryMs = ground_test::elapsedMs(started);
+            started = ground_test::Clock::now();
             const auto actual = stream.findPath(start, goal);
+            timings.streamQueryMs = ground_test::elapsedMs(started);
             const bool reachable = kind != 3 && (kind != 2 || reverse != 0);
             const bool passed =
                 reachable
@@ -129,7 +138,8 @@ bool scenario(int kind, bool rotated, bool negative, const std::string& evidence
                                                expected.path,
                                                actual.path,
                                                settings.tileSize,
-                                               stream.debugSnapshot().polygons);
+                                               stream.debugSnapshot().polygons,
+                                               timings);
             }
             if (!passed) {
                 std::cerr << "action seam kind=" << kind << " rotated=" << rotated

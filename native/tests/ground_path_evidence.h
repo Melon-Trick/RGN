@@ -4,6 +4,7 @@
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 
+#include <chrono>
 #include <cstddef>
 #include <fstream>
 #include <iomanip>
@@ -13,6 +14,18 @@
 #include <string>
 
 namespace ground_test {
+
+using Clock = std::chrono::steady_clock;
+inline double elapsedMs(Clock::time_point start) {
+    return std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+}
+
+struct Timings {
+    double referenceBuildMs{};
+    double streamBuildMs{};
+    double referenceQueryMs{};
+    double streamQueryMs{};
+};
 
 // Check both directions of the contract: every selected transition cell has exactly one
 // action occurrence, and every action has the same snapshot identity and exact endpoints.
@@ -51,7 +64,8 @@ inline void writeEvidence(const std::string& filename,
                           const beyond_the_stars::Path& reference,
                           const beyond_the_stars::Path& streamed,
                           float tileSize,
-                          std::span<const beyond_the_stars::GroundDebugPolygon> navmesh) {
+                          std::span<const beyond_the_stars::GroundDebugPolygon> navmesh,
+                          const Timings& timings) {
     std::ofstream output(filename);
     output << std::setprecision(std::numeric_limits<float>::max_digits10);
     const auto point = [&](beyond_the_stars::Vec3 value) {
@@ -108,7 +122,11 @@ inline void writeEvidence(const std::string& filename,
         }
         output << "]}";
     };
-    output << "{\"tile_size\":" << tileSize << ",\"triangles\":[";
+    output << "{\"timings_ms\":{\"reference_build\":" << timings.referenceBuildMs
+           << ",\"stream_build\":" << timings.streamBuildMs
+           << ",\"reference_query\":" << timings.referenceQueryMs
+           << ",\"stream_query\":" << timings.streamQueryMs << "},\"tile_size\":" << tileSize
+           << ",\"triangles\":[";
     for (std::size_t i = 0; i < triangles.size(); ++i) {
         if (i != 0)
             output << ',';

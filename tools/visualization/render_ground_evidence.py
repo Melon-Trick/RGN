@@ -17,6 +17,7 @@ from matplotlib.collections import PolyCollection
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 from matplotlib.ticker import MaxNLocator
+from mpl_toolkits.mplot3d import proj3d
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 import numpy as np
 
@@ -29,9 +30,9 @@ def render(source, destination, title):
     origin[2] = 0
     triangles -= origin
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 10})
-    fig = plt.figure(figsize=(14, 7), facecolor="#f5f7fa")
-    ax = fig.add_axes((0.065, 0.22, 0.42, 0.62))
-    iso = fig.add_axes((0.53, 0.15, 0.42, 0.71), projection="3d", computed_zorder=False)
+    fig = plt.figure(figsize=(16, 11), facecolor="#f5f7fa")
+    ax = fig.add_axes((0.06, 0.34, 0.40, 0.53))
+    iso = fig.add_axes((0.49, 0.32, 0.47, 0.57), projection="3d", computed_zorder=False)
     heights = triangles[:, :, 2].mean(axis=1)
     norm = plt.Normalize(heights.min(), max(heights.max(), heights.min() + 0.1))
     colors = plt.get_cmap("Greys")(0.10 + 0.30 * norm(heights))
@@ -91,26 +92,74 @@ def render(source, destination, title):
     ax.set_xlabel("X (m)")
     ax.set_ylabel("Y (m)")
     ax.set_title("Maillage et corridors", loc="left", pad=16)
-    iso.set(xlim=(0, extent[0]), ylim=(0, extent[1]),
-            zlim=(triangles[:, :, 2].min() - 0.2, max(triangles[:, :, 2].max(), 1) + 0.2),
+    # Include quantized surface/path heights as well as source geometry. Padding and
+    # box dimensions use the same world units; no scene-dependent relief normalization.
+    xyz = np.concatenate([triangles.reshape(-1, 3)] + navmesh + [
+        np.asarray(data[name]["points"]) - origin for name in ("reference", "streamed")])
+    low, high = xyz.min(axis=0), xyz.max(axis=0)
+    span = high - low
+    padding = np.maximum(span * 0.04, max(span.max(), 1e-6) * 0.002)
+    low, high = low - padding, high + padding
+    vertical_scale = 4
+    iso.set(xlim=(low[0], high[0]), ylim=(low[1], high[1]), zlim=(low[2], high[2]),
             xlabel="X (m)", ylabel="Y (m)", zlabel="Z (m)")
-    zmin, zmax = iso.get_zlim()
-    ticks = MaxNLocator(nbins=3).tick_values(zmin, zmax)
-    iso.set_zticks([tick for tick in ticks if zmin <= tick <= zmax])
     iso.tick_params(axis="z", labelsize=9, pad=2)
     iso.set_zlabel("Z (m)", labelpad=8)
-    iso.set_box_aspect((extent[0], extent[1], max(zmax - zmin, extent[0] * 0.25)))
-    iso.view_init(elev=27, azim=-65)
-    iso.set_title("Vue 3D", pad=8)
-    fig.text(0.06, 0.94, title, fontsize=21, weight="bold", color="#18283b")
+    iso.set_box_aspect((high - low) * np.array([1, 1, vertical_scale]))
+    iso.set_proj_type("ortho")
+    iso.view_init(elev=32, azim=-65)
+    # Thin flat scenes have very little projected Z space. Retain only ticks whose
+    # labels fit on screen, rather than stretching their physical vertical scale.
+    fig.canvas.draw()
+    ticks = MaxNLocator(nbins=3).tick_values(low[2], high[2])
+    visible_ticks, previous = [], None
+    for tick in ticks:
+        if not low[2] <= tick <= high[2]:
+            continue
+        projected = proj3d.proj_transform(high[0], high[1], tick, iso.get_proj())
+        pixel = iso.transData.transform(projected[:2])
+        if previous is None or np.linalg.norm(pixel - previous) >= 18 * fig.dpi / 72:
+            visible_ticks.append(tick)
+            previous = pixel
+    iso.set_zticks(visible_ticks)
+    iso.set_title("Vue 3D · relief ×4, axes en mètres", pad=8)
+    fig.text(0.06, 0.94, title, fontsize=23, weight="bold", color="#18283b")
     handles = [Line2D([0], [0], color=color, lw=3, ls=style, label=label)
-               for color, style, label in (("#bd6d16", "-", "Monolithique : chemin calculé en un bloc"),
-                                            ("#007c91", "-", "Streaming : chemin calculé par tuiles"),
-                                            ("#c02669", ":", "Saut / chute : liaison entre deux appuis"))]
-    handles.extend([Line2D([0], [0], color="#59677a", lw=0.7, label="Navmesh : surfaces navigables"),
-                    Line2D([0], [0], color="#94a3b8", ls="--", label="Tuiles : découpage du terrain"),
-                    Patch(facecolor="#007c91", alpha=0.25, label="Corridors colorés : zones retenues pour le trajet")])
-    fig.legend(handles=handles, loc="lower left", bbox_to_anchor=(0.055, 0.025), ncol=3, frameon=False)
+               for color, style, label in (
+                   ("#bd6d16", "-", "Monolithique : trajet orange\ncalculé sur tout le terrain à la fois"),
+                   ("#007c91", "-", "Streaming : trajet bleu\ncalculé à travers les tuiles assemblées"),
+                   ("#c02669", ":", "Saut / chute : passage dans le vide\nle pointillé relie le départ à l'atterrissage"))]
+    handles.extend([
+        Line2D([0], [0], color="#59677a", lw=0.7,
+               label="Navmesh : polygones gris\nsurfaces où l'agent peut marcher"),
+        Line2D([0], [0], color="#94a3b8", ls="--",
+               label="Tuiles : limites en tirets\nzones construites séparément"),
+        Patch(facecolor="#007c91", alpha=0.25,
+              label="Corridors : surfaces colorées\npolygones retenus pour chaque trajet"),
+        Line2D([0], [0], color="#b8bec7", lw=0.7,
+               label="Maillage fin : triangles gris clairs\nrelief du terrain d'origine"),
+        Line2D([0], [0], color="#007c91", marker="o", ls="none",
+               label="Repères : cercle = départ\nétoile = arrivée")])
+    fig.legend(handles=handles, loc="lower left", bbox_to_anchor=(0.055, 0.025),
+               ncol=3, frameon=False, fontsize=10, labelspacing=1.1, columnspacing=2.8)
+    timings = data["timings_ms"]
+    fig.text(0.06, 0.285, f"Calcul natif · {len(triangles):,} triangles source".replace(",", " "),
+             fontsize=13, weight="bold", color="#18283b")
+    for name, column, color, label in (("reference", 0.06, "#bd6d16", "Monolithique"),
+                                      ("streamed", 0.51, "#007c91", "Streaming")):
+        key = "reference" if name == "reference" else "stream"
+        path = data[name]
+        fig.text(column, 0.25,
+                 f"{label}   Construction : {timings[key + '_build']:.2f} ms"
+                 f"   ·   Recherche : {timings[key + '_query']:.2f} ms",
+                 color=color, fontsize=11, weight="bold")
+        fig.text(column, 0.223,
+                 f"Trajet : {path['length']:.2f} m   ·   {len(path['points'])} points"
+                 f"   ·   {len(path['corridor'])} polygones   ·   {len(path['actions'])} saut(s) / chute(s)",
+                 fontsize=10, color="#34445a")
+    fig.text(0.06, 0.184,
+             "Temps écoulés · une mesure par opération · Debug, WSL ARM64 · construction avec raffinement",
+             fontsize=9, color="#52637a")
     destination.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(destination, dpi=160, facecolor=fig.get_facecolor())
     plt.close(fig)

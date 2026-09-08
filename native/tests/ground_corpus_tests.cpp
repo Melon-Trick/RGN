@@ -147,14 +147,24 @@ void compare(GroundNavigationProvider& reference,
              Vec3 goal,
              Counts& counts,
              std::span<const Triangle> triangles,
-             const std::string& evidence) {
+             const std::string& evidence,
+             ground_test::Timings timings) {
     QueryOptions options;
     options.search.allowPartial = false;
+    auto started = ground_test::Clock::now();
     const auto expected = reference.findPath(start, goal, options);
+    timings.referenceQueryMs = ground_test::elapsedMs(started);
+    started = ground_test::Clock::now();
     const auto actual = stream.findPath(start, goal, options);
+    timings.streamQueryMs = ground_test::elapsedMs(started);
     if (!evidence.empty() && expected && actual)
-        ground_test::writeEvidence(
-            evidence, triangles, expected.path, actual.path, 16, stream.debugSnapshot().polygons);
+        ground_test::writeEvidence(evidence,
+                                   triangles,
+                                   expected.path,
+                                   actual.path,
+                                   16,
+                                   stream.debugSnapshot().polygons,
+                                   timings);
     ++counts.queries;
     const bool reached = expected.status == PathStatus::success;
     const bool streamed = actual.status == PathStatus::success;
@@ -231,9 +241,14 @@ bool run(const std::string& filename,
                 throw std::runtime_error("local edit must remove a nonempty part of the corpus");
         }
         const TriangleSoup geometry(mesh.triangles);
+        ground_test::Timings timings;
+        auto started = ground_test::Clock::now();
         const auto built = reference.build(geometry, mesh.bounds, build);
+        timings.referenceBuildMs = ground_test::elapsedMs(started);
+        started = ground_test::Clock::now();
         const auto published = stream.synchronize(geometry, mesh.bounds, build, settings);
         stream.waitForRefinement();
+        timings.streamBuildMs = ground_test::elapsedMs(started);
         if (!built || !published || stream.lastRefinementStatus() != GroundStreamingStatus::success)
             throw std::runtime_error("corpus build/refinement failed: " + built.message + " "
                                      + published.message);
@@ -264,8 +279,8 @@ bool run(const std::string& filename,
                                   ? evidence + "-phase" + std::to_string(phase) + "-query"
                                         + std::to_string(index) + ".json"
                                   : "";
-            compare(reference, stream, start, goal, counts, mesh.triangles, file);
-            compare(reference, stream, goal, start, counts, mesh.triangles, "");
+            compare(reference, stream, start, goal, counts, mesh.triangles, file, timings);
+            compare(reference, stream, goal, start, counts, mesh.triangles, "", timings);
             ++index;
         }
         std::cout << "mesh=" << filename << " phase=" << phase << " links=" << links

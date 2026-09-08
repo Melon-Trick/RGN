@@ -199,3 +199,8 @@ ouverte parce que sa validation manque, écrire la validation manquante plutôt 
 « presque fini ». Priorité : défaut reproduit → correctif → régression → essai
 produit ; ensuite optimisation mesurée. Ne pas convertir le nombre de cases ou de
 commits en pourcentage artificiel d'avancement.
+
+### Présentation des preuves visuelles — 8 septembre 2026
+
+- [x] Expliquer chaque symbole dans les images, agrandir la vue 3D et conserver un facteur vertical fixe ×4 avec graduations en mètres pour toutes les scènes.
+- [x] Afficher les temps natifs de construction/recherche et les métriques du résultat correspondant ; rejouer les fixtures et le terrain Recast externe pour exporter des mesures réelles.
