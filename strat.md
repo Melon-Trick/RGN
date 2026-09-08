@@ -3302,5 +3302,14 @@ Engine et son ledger existant. L'insertion refuse avant de publier la nouvelle
 observation ; une mise à jour existante n'exige pas un nouveau nœud. Le retrait
 libère le nœud mais conserve la charge des buckets réutilisables jusqu'à leur
 libération réelle. La ressource survit à la map et les accès restent sérialisés
-par `operationMutex`. Les conteneurs et objets d'occlusions imbriqués demandent
-encore leur propre audit d'admission ; ce changement ne couvre pas la RSS.
+par `operationMutex`. Le lot `obstacle-owners` étend cette admission aux tableaux
+de propriétaires, objets `NavigationDynamicOcclusion` et entrées temporaires de
+remplacement, avec le même allocateur pour le tableau publié et sa préparation.
+Le budget couvre leur coexistence avant le swap transactionnel. Le constructeur
+privé du record exige la ressource : l'insertion ne peut pas oublier de la transmettre.
+
+Les voxels et nœuds de retrait différé peuvent survivre à l'Engine ; ils restent
+hors de cette extension et demandent une admission suivant leur propre durée de
+vie. Le test de destruction sous allocation refusée vérifie que le volume externe
+peut encore traiter le retrait et que le snapshot antérieur reste immuable. Ni le
+scratch profond Volume ni la RSS ne sont couverts par cette extension.

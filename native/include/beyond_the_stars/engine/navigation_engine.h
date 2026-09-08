@@ -209,7 +209,9 @@ public:
     /// observations retain their revisions; newly registered/replaced volumes are reconciled.
     /// Observation nodes and buckets use the shared retention budget; refusal throws bad_alloc
     /// before changing existing observations. Erasing a record releases its node; buckets remain
-    /// admitted until the map frees them. This admission excludes nested occlusion-owner storage.
+    /// admitted until the map frees them. Occlusion owner vectors/objects and replacement-entry
+    /// scratch share this admission, including old/new overlap. Deeper voxel/removal storage
+    /// remains separate. A failed promotion, movement or removal keeps the previous owners.
     [[nodiscard]] NavigationTemporaryObstacleState
     observeTemporaryObstacle(const NavigationTemporaryObstacleObservation& observation);
     bool removeTemporaryObstacle(NavigationTemporaryObstacleId obstacle);

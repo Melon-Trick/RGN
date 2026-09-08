@@ -5,6 +5,7 @@
 #include <beyond_the_stars/engine/session/service_planning.h>
 #include <beyond_the_stars/engine/temporary_obstacle_publication.h>
 #include <beyond_the_stars/engine/world/navigation_dynamic_occlusion.h>
+#include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/navigation_shape.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
@@ -227,13 +228,18 @@ bool engine_detail::TemporaryObstaclePublication::replace(NavigationEngineState&
         if (identical && matches == obstacle.volumeOcclusions.size())
             return false;
     }
-    std::vector<NavigationDynamicOcclusion::Replacement> updates;
+    // Prepare against the same resource as retained owners: old/new vectors and objects
+    // coexist until publication, and every admitted byte is returned if preparation throws.
+    // Equal allocators make the final swap non-allocating. Deeper voxel/removal storage has
+    // its own lifetime (possibly beyond Engine), so it cannot borrow this registry resource.
+    auto* resource = obstacle.volumeOcclusions.get_allocator().resource();
+    foundation_detail::BudgetVector<NavigationDynamicOcclusion::Replacement> updates(resource);
     updates.reserve(obstacle.volumeOcclusions.size());
     for (const auto& [handle, owner] : obstacle.volumeOcclusions) {
         static_cast<void>(handle);
         updates.push_back({owner.get(), {}});
     }
-    decltype(obstacle.volumeOcclusions) preparedOwners;
+    decltype(obstacle.volumeOcclusions) preparedOwners(resource);
     const NavigationShape shape = NavigationShape::orientedBox((bounds.max - bounds.min) * 0.5F);
     NavigationTransform transform;
     transform.translation = (bounds.min + bounds.max) * 0.5F;
@@ -243,7 +249,8 @@ bool engine_detail::TemporaryObstaclePublication::replace(NavigationEngineState&
             if (!binding || !binding->mutableVolume
                 || !binding->authoritativeBounds.intersects(bounds))
                 continue;
-            auto owner = std::make_unique<NavigationDynamicOcclusion>(binding->mutableVolume);
+            auto owner = foundation_detail::makeBudgetUnique<NavigationDynamicOcclusion>(
+                resource, binding->mutableVolume);
             auto voxels = owner->rasterize(
                 shape, transform, NavigationDynamicOcclusion::defaultMaximumVoxelTests);
             if (!voxels)
@@ -314,7 +321,8 @@ NavigationTemporaryObstacleState NavigationEngine::observeTemporaryObstacle(
     NavigationTemporaryObstacleState state = NavigationTemporaryObstacleState::observing;
     {
         std::scoped_lock operationLock(implementation_->operationMutex);
-        const auto [entry, inserted] = implementation_->obstacles.try_emplace(observation.id);
+        const auto [entry, inserted] = implementation_->obstacles.try_emplace(
+            observation.id, implementation_->registryMemory.get());
         auto& record = entry->second;
         const bool boundsChanged = !inserted && record.bounds.valid()
                                    && (record.bounds.min != observation.bounds.min

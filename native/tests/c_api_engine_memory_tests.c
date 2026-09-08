@@ -89,7 +89,77 @@ static int obstacle_admission(void) {
     return ok;
 }
 
+/* Measure setup admission, then recreate at that exact limit. Promoting an existing
+ * observation must fail at the real owner allocation boundary and preserve its timer. */
+static int obstacle_owner_admission(void) {
+    uint64_t setup_bytes = 0;
+    for (unsigned pass = 0; pass < 2; ++pass) {
+        BtsNavigationEngineCreateInfo settings = BTS_NAVIGATION_ENGINE_CREATE_INFO_INIT;
+        settings.worker_count = 1;
+        settings.maximum_retained_bytes = pass == 0 ? 65536 : setup_bytes;
+        BtsNavigationEngine* engine = NULL;
+        int ok = bts_navigation_engine_create(&settings, &engine) == BTS_NAVIGATION_SUCCESS;
+        BtsNavigationVolumeCreateInfo volume_settings = BTS_NAVIGATION_VOLUME_CREATE_INFO_INIT;
+        volume_settings.bounds = (BtsAabb){{0, 0, 0}, {8, 8, 8}};
+        volume_settings.voxel_size = 1;
+        volume_settings.maximum_voxels = 1024;
+        BtsNavigationEngineRegionInfo region = BTS_NAVIGATION_ENGINE_REGION_INFO_INIT;
+        ok &= bts_navigation_engine_build_volume(engine, NULL, 0, &volume_settings, &region)
+              == BTS_NAVIGATION_SUCCESS;
+        BtsNavigationTemporaryObstacleObservation observation =
+            BTS_NAVIGATION_TEMPORARY_OBSTACLE_OBSERVATION_INIT;
+        observation.id = 1;
+        observation.bounds = (BtsAabb){{2, 2, 2}, {3, 3, 3}};
+        observation.delta_seconds = 0;
+        BtsNavigationTemporaryObstacleState state = BTS_NAVIGATION_TEMPORARY_OBSTACLE_ABSENT;
+        /* Several observation nodes leave room for the earlier region-publication peak. */
+        for (uint64_t id = 1; id <= 8; ++id) {
+            observation.id = id;
+            ok &= bts_navigation_engine_observe_temporary_obstacle(engine, &observation, &state)
+                      == BTS_NAVIGATION_SUCCESS
+                  && state == BTS_NAVIGATION_TEMPORARY_OBSTACLE_OBSERVING;
+        }
+        observation.id = 1;
+        BtsNavigationEngineRuntimeStats before = BTS_NAVIGATION_ENGINE_RUNTIME_STATS_INIT;
+        BtsNavigationEngineRuntimeStats after = BTS_NAVIGATION_ENGINE_RUNTIME_STATS_INIT;
+        ok &= bts_navigation_engine_get_runtime_stats(engine, &before) == BTS_NAVIGATION_SUCCESS;
+        if (pass == 0) {
+            setup_bytes = before.retained_payload_bytes;
+            observation.delta_seconds = 100;
+            ok &= bts_navigation_engine_observe_temporary_obstacle(engine, &observation, &state)
+                      == BTS_NAVIGATION_SUCCESS
+                  && state == BTS_NAVIGATION_TEMPORARY_OBSTACLE_INTEGRATED;
+            ok &= bts_navigation_engine_get_runtime_stats(engine, &after) == BTS_NAVIGATION_SUCCESS
+                  && after.retained_payload_bytes > before.retained_payload_bytes;
+        } else {
+            observation.delta_seconds = 100;
+            state = BTS_NAVIGATION_TEMPORARY_OBSTACLE_ABSENT;
+            ok &= before.retained_payload_bytes == setup_bytes
+                  && bts_navigation_engine_observe_temporary_obstacle(engine, &observation, &state)
+                         == BTS_NAVIGATION_OUT_OF_MEMORY
+                  && state == BTS_NAVIGATION_TEMPORARY_OBSTACLE_ABSENT;
+            ok &= bts_navigation_engine_get_runtime_stats(engine, &after) == BTS_NAVIGATION_SUCCESS
+                  && after.retained_payload_bytes == before.retained_payload_bytes;
+            observation.delta_seconds = 0;
+            ok &= bts_navigation_engine_observe_temporary_obstacle(engine, &observation, &state)
+                      == BTS_NAVIGATION_SUCCESS
+                  && state == BTS_NAVIGATION_TEMPORARY_OBSTACLE_OBSERVING;
+            ok &= bts_navigation_engine_remove_temporary_obstacle(engine, observation.id)
+                  == BTS_NAVIGATION_SUCCESS;
+        }
+        bts_navigation_engine_destroy(engine);
+        if (!ok) {
+            fputs("occlusion owner admission must preserve C output and observation state\n",
+                  stderr);
+            return 0;
+        }
+    }
+    return 1;
+}
+
 int main(void) {
+    if (!obstacle_owner_admission())
+        return EXIT_FAILURE;
     if (!obstacle_admission())
         return EXIT_FAILURE;
     if (!destination_admission())

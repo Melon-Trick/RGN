@@ -73,10 +73,15 @@ struct AgentBinding {
 };
 
 struct TemporaryObstacleRecord {
+    explicit TemporaryObstacleRecord(foundation_detail::BudgetMemoryResource* resource)
+        : volumeOcclusions(resource) {}
+
     Aabb bounds{};
     float stationaryTime{};
     bool integrated{};
-    std::vector<std::pair<NavigationRegionHandle, std::unique_ptr<NavigationDynamicOcclusion>>>
+    foundation_detail::BudgetVector<
+        std::pair<NavigationRegionHandle,
+                  foundation_detail::BudgetUniquePtr<NavigationDynamicOcclusion>>>
         volumeOcclusions;
 };
 
@@ -104,8 +109,9 @@ struct NavigationEngineState {
     foundation_detail::BudgetVector<NavigationRegionHandle> liveRegions;
     foundation_detail::BudgetVector<NavigationEngineAgentHandle> liveAgents;
     // Nodes and rehash buckets share registry admission under operationMutex. The resource
-    // outlives this map, including retained buckets after erase; nested occlusion owners are
-    // separate allocations. Admission failure preserves the previous observations.
+    // outlives this map, its owner vectors/objects and retained buckets after erase. Pending
+    // voxel removals can outlive Engine and must not borrow this resource. Admission failure
+    // preserves the previous observations.
     foundation_detail::BudgetMap<NavigationTemporaryObstacleId, TemporaryObstacleRecord> obstacles;
     std::optional<Aabb> pendingGroundRebuildBounds;
     bool groundRebuildScheduled{};

@@ -1,7 +1,8 @@
 # Travail restant — BeyondTheStars
 
 État au **8 septembre 2026**, avec les lots `ground-turn`, `replay-refinement`,
-`ground-detail-portals` et `ground-origin-projection` validés dans les périmètres
+`ground-detail-portals`, `ground-origin-projection`, `ground-streaming-actions`,
+`obstacle-admission` et `obstacle-owners` validés dans les périmètres
 décrits ci-dessous.
 
 Ce fichier est la checklist de clôture de l'objectif complet. Les stratégies et leurs
@@ -148,7 +149,9 @@ et snapshots. Il faut vérifier les trous restants, pas créer un second ledger.
 
 - [ ] Cartographier allocations persistantes, scratch, copies et générations simultanées par pipeline ; distinguer payload admis et mémoire totale du processus.
 - [x] Admettre les records/buckets d'observations d'obstacles dans le ledger Engine existant ; refus atomique, retrait, réutilisation et destruction vérifiés en C++ et ABI C.
-- [ ] Admettre les conteneurs et objets propriétaires d'occlusions imbriqués dans les observations d'obstacles.
+- [x] Admettre les tableaux et objets propriétaires d'occlusions des observations, ainsi que les entrées temporaires de remplacement. Preuve : `engine_obstacle_publication_tests.cpp::ownerAdmissionSweep`, six combinaisons promotion/déplacement/retrait × volumes distincts/aliasés, refus atomique, relance et charge exacte ; `c_api_engine_memory_tests.c::obstacle_owner_admission` vérifie le refus de promotion avec sortie et temps d'observation préservés.
+- [x] Vérifier la destruction des propriétaires admis sous allocation refusée, avec retrait différé dans un volume qui survit à l'Engine et snapshot ancien inchangé : `admittedOwnerDeferredLifetime`.
+- [ ] Admettre les nœuds de retrait différé, leurs ensembles de voxels et le scratch profond de rasterisation/publication Volume, en respectant leur durée de vie au-delà de l'Engine.
 - [ ] Fermer l'admission des préparations/reconstructions Volume et Ground restantes, y compris le chevauchement ancien/nouveau et les propriétaires différés.
 - [ ] Auditer les caches de clearance, la sélection temporaire des volumes, le post-processing, les résultats/batches et les copies sous mutation concurrente.
 - [ ] Auditer les allocations imbriquées et les getters/retours publics encore hors couverture ; tenir compte des objets et control blocks, pas seulement des tableaux principaux.
@@ -161,6 +164,9 @@ Preuve avant correction : `build/obstacle-admission-before.log`. Régressions pe
 `engine_obstacle_publication_tests.cpp` et `c_api_engine_memory_tests.c`. Validation :
 75/75 tests natifs hors corpus, suite Java ABI, Valgrind sans erreur ni fuite
 (`build/obstacle-admission-valgrind.log`). Le budget reste distinct de la mémoire totale du processus.
+Le lot `obstacle-owners` passe également les 75 tests hors corpus et Java ABI ;
+Valgrind C++/C vérifie 274 486 / 123 987 allocations-libérations sans erreur ni fuite.
+Preuves : `build/obstacle-owners-{native-final,java-abi,valgrind-final,c-valgrind}.log`.
 
 ## 7. Algorithmes et performances mesurées
 

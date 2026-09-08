@@ -89,13 +89,142 @@ bool observationStorageLifetime() {
     const auto ledger = state->retention->retainedBudget;
     const auto before = ledger->used();
     for (std::size_t id = 1; id <= 1'024; ++id)
-        state->obstacles.try_emplace(id);
+        state->obstacles.try_emplace(id, state->registryMemory.get());
     const auto populated = ledger->used();
     state->obstacles.clear();
     const auto cleared = ledger->used();
     state.reset();
     return require(populated > cleared && cleared > before && ledger->used() == 0,
                    "cleared observation buckets stay charged until Engine destruction");
+}
+
+// Exercise real shared-budget pressure across promotion, movement and removal in
+// two volumes, including aliasing regions. Scalar-new injection misses PMR storage.
+bool ownerAdmissionSweep(bool alias, int operation) {
+    bool sawRefusal{};
+    for (std::size_t headroom = 0; headroom <= 2'048; headroom += 16) {
+        NavigationEngineSettings settings;
+        settings.workerCount = 1;
+        settings.maximumRetainedBytes = 1'048'576;
+        NavigationEngineState state(settings);
+        const auto ledger = state.retention->retainedBudget;
+        std::array<std::shared_ptr<Volume>, 2> volumes;
+        for (std::size_t index = 0; index < volumes.size(); ++index) {
+            const auto built = alias && index == 1
+                                   ? BuildResult{volumes[0], BuildError::none, {}}
+                                   : Volume::empty({{0, 0, 0}, {8, 8, 8}}, {1, 0, 1'024});
+            if (!built)
+                return false;
+            volumes[index] = built.volume;
+            RegionBinding binding;
+            binding.mutableVolume = built.volume;
+            binding.authoritativeBounds = built.volume->volumeBounds();
+            const auto region = state.regions.insert(std::move(binding));
+            if (!region)
+                return false;
+            state.liveRegions.push_back(*region);
+        }
+        TemporaryObstacleRecord obstacle(state.registryMemory.get());
+        const Aabb original{{2, 2, 2}, {3, 3, 3}};
+        const Aabb destination{{4, 2, 2}, {5, 3, 3}};
+        const auto baseline = ledger->used();
+        if (operation != 0) {
+            if (!TemporaryObstaclePublication::replace(state, obstacle, original, true))
+                return false;
+            obstacle.bounds = original;
+            obstacle.integrated = true;
+        }
+        const auto retained = ledger->used();
+        const auto firstOwner = obstacle.volumeOcclusions.empty()
+                                    ? nullptr
+                                    : obstacle.volumeOcclusions.front().second.get();
+        const std::array revisions{volumes[0]->revision(), volumes[1]->revision()};
+        auto pressure = ledger->tryReserve(ledger->maximum() - retained - headroom);
+        if (!pressure)
+            return false;
+        const auto charged = ledger->used();
+        bool refused{};
+        try {
+            static_cast<void>(TemporaryObstaclePublication::replace(
+                state, obstacle, destination, operation != 2));
+        } catch (const std::bad_alloc&) {
+            refused = true;
+        }
+        if (refused) {
+            sawRefusal = true;
+            if (!require(ledger->used() == charged
+                             && obstacle.volumeOcclusions.size() == (operation == 0 ? 0 : 2)
+                             && (operation == 0
+                                 || obstacle.volumeOcclusions.front().second.get() == firstOwner),
+                         "owner admission refusal must return scratch and retain exact owners"))
+                return false;
+            for (std::size_t index = 0; index < volumes.size(); ++index) {
+                const auto oldCell = volumes[index]->worldToVoxel({2.5F, 2.5F, 2.5F});
+                const auto newCell = volumes[index]->worldToVoxel({4.5F, 2.5F, 2.5F});
+                if (!require(oldCell && newCell && volumes[index]->revision() == revisions[index]
+                                 && volumes[index]->occupied(*oldCell) == (operation != 0)
+                                 && !volumes[index]->occupied(*newCell),
+                             "owner admission refusal mutated live volume occupancy"))
+                    return false;
+            }
+        }
+        pressure.reset();
+        if (refused)
+            static_cast<void>(TemporaryObstaclePublication::replace(
+                state, obstacle, destination, operation != 2));
+        using OwnerEntry = decltype(obstacle.volumeOcclusions)::value_type;
+        const auto expectedBytes =
+            baseline + obstacle.volumeOcclusions.capacity() * sizeof(OwnerEntry)
+            + obstacle.volumeOcclusions.size() * sizeof(NavigationDynamicOcclusion);
+        if (!require(ledger->used() == expectedBytes,
+                     "owner objects and retained vector capacity must be charged exactly"))
+            return false;
+        for (const auto& volume : volumes) {
+            const auto oldCell = volume->worldToVoxel({2.5F, 2.5F, 2.5F});
+            const auto newCell = volume->worldToVoxel({4.5F, 2.5F, 2.5F});
+            if (!oldCell || !newCell || volume->occupied(*oldCell)
+                || volume->occupied(*newCell) != (operation != 2))
+                return false;
+        }
+        static_cast<void>(
+            TemporaryObstaclePublication::replace(state, obstacle, destination, false));
+        if (!require(ledger->used() == baseline,
+                     "removing owners must release all admitted storage"))
+            return false;
+        if (!refused) {
+            std::cout << "owner_alias=" << alias << " operation=" << operation
+                      << " admitted_headroom=" << headroom << '\n';
+            return require(sawRefusal, "owner storage escaped shared-budget pressure");
+        }
+    }
+    return require(false, "owner admission sweep exhausted its bound");
+}
+
+bool admittedOwnerDeferredLifetime() {
+    NavigationEngineSettings settings;
+    settings.workerCount = 1;
+    auto state = std::make_unique<NavigationEngineState>(settings);
+    const auto ledger = state->retention->retainedBudget;
+    const auto built = Volume::empty({{0, 0, 0}, {8, 8, 8}}, {1, 0, 1'024});
+    if (!built)
+        return false;
+    RegionBinding binding;
+    binding.mutableVolume = built.volume;
+    binding.authoritativeBounds = built.volume->volumeBounds();
+    const auto region = state->regions.insert(std::move(binding));
+    if (!region)
+        return false;
+    state->liveRegions.push_back(*region);
+    auto& obstacle = state->obstacles.try_emplace(1, state->registryMemory.get()).first->second;
+    if (!TemporaryObstaclePublication::replace(*state, obstacle, {{2, 2, 2}, {3, 3, 3}}, true))
+        return false;
+    const auto frozen = built.volume->immutableSnapshot();
+    allocation_failure::armPersistent();
+    state.reset();
+    const bool deferred = allocation_failure::disarm();
+    return require(deferred && ledger->used() == 0 && !built.volume->occupied({2, 2, 2})
+                       && frozen->occupied({2, 2, 2}),
+                   "deferred voxel cleanup must survive admitted owner and Engine destruction");
 }
 
 bool publicationSweep(bool remove, bool alias) {
@@ -119,7 +248,7 @@ bool publicationSweep(bool remove, bool alias) {
                 return false;
             state.liveRegions.push_back(*region);
         }
-        TemporaryObstacleRecord obstacle;
+        TemporaryObstacleRecord obstacle(state.registryMemory.get());
         const Aabb original{{5, 2, 2}, {6, 3, 3}};
         const Aabb destination{{6, 2, 2}, {7, 3, 3}};
         if (!TemporaryObstaclePublication::replace(state, obstacle, original, true))
@@ -251,7 +380,7 @@ bool regionReconciliation() {
     if (!firstRegion)
         return false;
     state.liveRegions.push_back(*firstRegion);
-    TemporaryObstacleRecord obstacle;
+    TemporaryObstacleRecord obstacle(state.registryMemory.get());
     obstacle.bounds = {{2, 2, 2}, {3, 3, 3}};
     static_cast<void>(
         TemporaryObstaclePublication::replace(state, obstacle, obstacle.bounds, true));
@@ -481,7 +610,11 @@ bool deferredReleaseRetrySweep(bool replacement) {
 
 int main() {
     bool ok = observationAdmission();
+    for (const bool alias : {false, true})
+        for (int operation = 0; operation < 3; ++operation)
+            ok &= ownerAdmissionSweep(alias, operation);
     ok &= observationStorageLifetime();
+    ok &= admittedOwnerDeferredLifetime();
     ok &= publicationSweep(false, false);
     ok &= publicationSweep(true, false);
     ok &= publicationSweep(false, true);

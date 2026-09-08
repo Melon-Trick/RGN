@@ -18,8 +18,44 @@ obsolète est remplacée par cette pression sur le vrai budget, sans modifier l'
 Validation : 75/75 tests natifs hors corpus, suite Java ABI complète, clang-tidy,
 format de 501 fichiers et scan de 789 sources de production. Valgrind ABI C :
 123 639 allocations/libérations, zéro erreur et zéro octet retenu
-(`build/obstacle-admission-valgrind.log`). Les conteneurs/objets propriétaires
-d'occlusions imbriqués restent hors admission : cette dette demeure ouverte.
+(`build/obstacle-admission-valgrind.log`). Le lot suivant ferme les conteneurs et
+objets propriétaires décrits ci-dessous ; les voxels/retraits différés restent ouverts.
+
+### Admission des propriétaires d'occlusion — `obstacle-owners`
+
+Les tableaux de propriétaires, chaque objet `NavigationDynamicOcclusion` et les
+entrées temporaires de remplacement utilisent maintenant la ressource du registre
+Engine. Le refus intervient avant allocation et couvre le chevauchement entre
+anciens et nouveaux propriétaires ainsi que la croissance des tableaux. La
+publication transactionnelle des volumes est inchangée ; le swap final utilise
+des allocateurs identiques. Aucune seconde comptabilité n'est introduite.
+
+La régression permanente échoue avant correction sur les six combinaisons de
+promotion/déplacement/retrait et volumes distincts/aliasés
+(`build/obstacle-owners-before.log`). Elle exerce ensuite le budget réel, vérifie
+les identités des propriétaires, l'occupation et les révisions sur refus, relance
+après libération de la pression, puis vérifie la charge exacte et sa restitution.
+L'ABI C recrée un Engine avec le budget exact de son état initial : la promotion
+refusée conserve la sortie sentinelle, les octets admis et le temps d'observation.
+
+Un autre cas détruit l'Engine sous échec d'allocation persistant : les propriétaires
+et leur tableau rendent toute leur charge, le volume encore vivant traite le
+retrait différé et le snapshot antérieur conserve son occupation. Les nœuds de
+retrait différé et leurs ensembles de voxels restent hors de cette admission ; ils
+peuvent survivre à l'Engine et ne doivent pas emprunter sa ressource de registre.
+Le scratch profond de rasterisation/publication Volume reste aussi à auditer.
+
+Validation : 75/75 tests natifs hors corpus (20,19 s), suite Java ABI complète,
+clang-tidy sur le correctif et ses tests, format des 501 fichiers et scan des
+789 sources de production. Les six balayages
+admettent la promotion/déplacement/retrait à 272/416/128 octets libres sur ce build
+Linux ARM64, avec les mêmes frontières pour deux régions aliasées. Valgrind C++
+avec `--soname-synonyms=somalloc=nouserintercepts` préserve l'injecteur :
+274 486 allocations/libérations, aucune erreur ni fuite. L'ABI C compte
+123 987 allocations/libérations, aucune erreur ni fuite. Journaux :
+`build/obstacle-owners-{native-final,java-abi,valgrind-final,c-valgrind}.log`.
+Le premier passage Valgrind remplaçait l'injecteur et échouait aux assertions de
+faute injectée ; il n'est pas compté comme validation fonctionnelle.
 
 ## MC-001 — Fidélité du suivi et du plan présenté dans Minecraft
 
