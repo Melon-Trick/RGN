@@ -144,6 +144,8 @@ public:
     createAgent(const NavigationAgentSettings& settings = {});
     bool destroyAgent(NavigationEngineAgentHandle agent);
 
+    /// Prepares inputs before replacing the current request. Accepted search/fitting failures
+    /// return a terminal result with its request identity; error text is optional under pressure.
     [[nodiscard]] NavigationStartResult
     navigate(NavigationEngineAgentHandle agent, Vec3 currentPosition, Vec3 destination);
     [[nodiscard]] NavigationStartResult navigate(NavigationEngineAgentHandle agent,

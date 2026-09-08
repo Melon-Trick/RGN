@@ -216,7 +216,7 @@ bool NavigationService::cancel(NavigationAgentHandle agent) {
     selected->controller.clear();
     selected->plan.reset();
     selected->state = NavigationServiceState::cancelled;
-    selected->message = "navigation request cancelled";
+    Implementation::setDiagnostic(selected->message, "navigation request cancelled");
     return true;
 }
 

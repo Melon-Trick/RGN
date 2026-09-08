@@ -611,6 +611,11 @@ annule l'ancien calcul asynchrone et publie l'intention complète sans allocatio
 fitting restent dans `prepare`, la pose du plan dans `publish` : pas de second kernel pour les
 appels synchrones ou Java. Les erreurs de calcul après acceptation restent distinctes des refus
 d'admission ; aucune conservation du plan précédent n'est déduite dans ce cas (PUB-001).
+Elles sont capturées dans le travail préparé puis publiées avec son identité et les mêmes gardes
+d'obsolescence. L'échec mémoire, l'échec du provider et l'annulation ne peuvent pas laisser un agent
+en préparation indéfiniment ni conserver un segment partiellement activé. Les textes diagnostiques
+sont de la télémétrie facultative : leur allocation ne conditionne ni l'arrêt ni l'observation de
+l'état terminal. Les limites des copies publiques et du budget global restent explicites.
 
 Le contrat de génération est également partagé par Service et les registres Engine : une
 génération retirée augmente strictement jusqu'à `UINT32_MAX`, puis devient zéro définitivement.

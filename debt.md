@@ -454,6 +454,31 @@ Les quatre sources passent Clang-tidy, le format et le contrôle de documentatio
 Logs `build/sync-replacement-*` ; aucun gain CPU, plafond mémoire global ou résultat visuel
 en jeu n'est revendiqué.
 
+**Échecs après acceptation — `accepted-failure` :** le rejeu d'un provider qui lève dans la
+recherche montre un Service non terminal et un résultat asynchrone sans l'identité Service
+acceptée (`build/accepted-failure-before.log`). `ServicePlanning::prepare` transforme maintenant
+les exceptions en un résultat de travail publiable : mémoire → `budgetExceeded`, autre exception
+→ `invalidRequest`. Le lissage par oracle est vérifié avec un provider volumique ; Ground n'utilise
+pas cet oracle pour son fitting, et n'est pas déclaré couvert par ce scénario spécifique.
+
+Le commit normal vérifie toujours handle, requête et token. Une ancienne erreur ne peut donc
+pas écraser le nouveau plan. Une exception pendant la publication retire l'état exécutable
+partiel avant de publier l'échec ; l'annulation reste prioritaire. Diagnostic, journalisation et
+copie du texte dans le status sont facultatifs sous pression : perdre le texte ne doit pas perdre
+l'état ou l'identifiant. Les façades synchrones/asynchrones déplacent ensuite ce texte au lieu
+de le recopier. Aucun second système de statut n'est ajouté en C/Java.
+
+Les tests couvrent trois familles d'exceptions, recherche et oracle de fitting, Service puis
+Engine synchrone/asynchrone, reprise explicite, erreur obsolète, allocations de préparation,
+publication succès/échec/annulation et observation du status sous faute.
+Validation : 72/72 tests natifs Linux complets, 62/62 minimaux, 4/4 ciblés MSVC, suites Java/FFM
+Linux et Windows et 7/7 intégrations Minecraft. Valgrind vérifie 17 pannes de préparation après acceptation
+et 6 de publication, en plus des 4 refus avant acceptation : 5 792 allocations et libérations,
+zéro erreur ni fuite. Clang-tidy sur cinq sources, format et documentation publique passent.
+Les résultats sont dans `build/accepted-failure-*` ; pas de gain CPU ou validation visuelle revendiqué.
+Cela ne couvre pas toutes les allocations des getters/retours publics, notamment les copies
+des observations asynchrones et les allocations Java ; le budget global reste ouvert.
+
 Le chemin `NavigationEngine::cancelAll()` supprimait aussi les travaux de maintenance sans remettre
 `groundRebuildScheduled` à zéro. Le lot `engine-cancellation` reproduit le défaut en bloquant un
 worker dans une requête indépendante, puis en intégrant un obstacle Ground : l'annulation vidait

@@ -19,6 +19,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -77,8 +78,18 @@ struct NavigationService::Implementation {
         return slot.generation == handle.generation() ? slot.value.get() : nullptr;
     }
 
-    void log(NavigationLogLevel level, const std::string& message) {
+    void log(NavigationLogLevel level, std::string_view message) noexcept {
         diagnostics.log(level, "navigation-service", message);
+    }
+
+    // Diagnostics are optional under heap pressure; the terminal state is not. In particular,
+    // never let copying a provider's error message interrupt request publication or cancellation.
+    static void setDiagnostic(std::string& target, std::string_view message) noexcept {
+        try {
+            target.assign(message);
+        } catch (...) {
+            target.clear();
+        }
     }
 
     void stopAction(Agent& agent) {
@@ -149,12 +160,12 @@ struct NavigationService::Implementation {
         return true;
     }
 
-    void fail(Agent& agent, PathStatus pathStatus, std::string message) {
+    void fail(Agent& agent, PathStatus pathStatus, std::string_view message) {
         stopAction(agent);
         agent.controller.clear();
         agent.state = NavigationServiceState::failed;
         agent.pathStatus = pathStatus;
-        agent.message = std::move(message);
+        setDiagnostic(agent.message, message);
         log(NavigationLogLevel::error, agent.message);
     }
 
@@ -165,7 +176,7 @@ struct NavigationService::Implementation {
         result.movement = std::move(movement);
         if (!agent) {
             result.state = NavigationServiceState::failed;
-            result.message = "unknown or stale navigation agent";
+            setDiagnostic(result.message, "unknown or stale navigation agent");
             return result;
         }
         result.request = agent->request;
@@ -175,7 +186,7 @@ struct NavigationService::Implementation {
         result.destination = agent->destination;
         result.segmentIndex = agent->segmentIndex;
         result.segmentCount = agent->plan ? agent->plan->segmentCount() : 0;
-        result.message = agent->message;
+        setDiagnostic(result.message, agent->message);
         if (agent->state == NavigationServiceState::executingTransition && agent->plan)
             if (const auto* departure = agent->plan->departure(agent->segmentIndex))
                 result.transition = *departure;

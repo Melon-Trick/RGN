@@ -191,9 +191,8 @@ NavigationStartResult NavigationEngine::navigateThrough(NavigationEngineAgentHan
                                                       *preparedDestinations.current(),
                                                       std::move(requestSettings));
     if (!work) {
-        const NavigationServiceOutput output =
-            implementation_->service.status(binding->serviceAgent);
-        return {NavigationEngineStatus::noRoute, {}, output.pathStatus, output.message};
+        NavigationServiceOutput output = implementation_->service.status(binding->serviceAgent);
+        return {NavigationEngineStatus::noRoute, {}, output.pathStatus, std::move(output.message)};
     }
     // Service accepted the prepared request. Commit the complete host intent before search;
     // neither a late queue allocation nor an unaccepted replacement can discard the old request.
@@ -211,17 +210,20 @@ NavigationStartResult NavigationEngine::navigateThrough(NavigationEngineAgentHan
     engine_detail::ServicePlanning::prepare(implementation_->service, *work);
     static_cast<void>(
         engine_detail::ServicePlanning::publish(implementation_->service, std::move(*work)));
-    const NavigationServiceOutput output = implementation_->service.status(binding->serviceAgent);
+    NavigationServiceOutput output = implementation_->service.status(binding->serviceAgent);
     if (output.state == NavigationServiceState::failed)
         return {output.pathStatus == PathStatus::budgetExceeded
                     ? NavigationEngineStatus::budgetExceeded
                     : NavigationEngineStatus::noRoute,
                 request,
                 output.pathStatus,
-                output.message};
+                std::move(output.message)};
     if (output.state == NavigationServiceState::cancelled)
-        return {NavigationEngineStatus::cancelled, request, output.pathStatus, output.message};
-    return {NavigationEngineStatus::success, request, output.pathStatus, output.message};
+        return {NavigationEngineStatus::cancelled,
+                request,
+                output.pathStatus,
+                std::move(output.message)};
+    return {NavigationEngineStatus::success, request, output.pathStatus, std::move(output.message)};
 }
 
 NavigationEngineRequest NavigationEngine::navigateAsync(NavigationEngineAgentHandle agent,

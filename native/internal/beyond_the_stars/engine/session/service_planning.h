@@ -15,6 +15,9 @@ namespace beyond_the_stars::engine_detail {
 /// generational agent handle and request identity, so cancellation/replacement cannot resurrect it.
 /// begin stages all allocating input copies before acceptance; a preparation refusal leaves the
 /// previous request intact. Errors during prepare/publish occur after acceptance, not before it.
+/// prepare captures computation failures into Work without touching live state. publish commits
+/// a terminal failure only if its identity is still current; cancelled/superseded work cannot
+/// overwrite another request. Error-message allocation is best effort, never required to stop.
 struct ServicePlanning {
     struct Work {
         NavigationAgentHandle agent;

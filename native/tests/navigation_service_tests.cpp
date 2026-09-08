@@ -5,6 +5,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdlib>
+#include <exception>
 #include <iostream>
 #include <memory>
 #include <new>
@@ -24,6 +25,15 @@ bool require(bool condition, const char* message) {
 
 class BoxProvider final : public beyond_the_stars::INavigationProvider {
 public:
+    enum class Fault {
+        none,
+        allocation,
+        provider,
+        unknown
+    };
+    Fault queryFault{};
+    Fault motionFault{};
+
     BoxProvider(beyond_the_stars::Aabb bounds, beyond_the_stars::NavDomain domain)
         : bounds_(bounds), domain_(domain) {}
 
@@ -40,6 +50,7 @@ public:
                                           beyond_the_stars::Vec3 goal,
                                           const beyond_the_stars::QueryOptions&) const override {
         using namespace beyond_the_stars;
+        inject(queryFault);
         if (!bounds_.contains(start, 1.0e-4F) || !bounds_.contains(goal, 1.0e-4F))
             return {PathStatus::noPath, {}, "outside provider"};
         Path path;
@@ -49,7 +60,25 @@ public:
         return {PathStatus::success, std::move(path), {}};
     }
 
+    std::shared_ptr<const beyond_the_stars::TrajectoryConstraint>
+    captureMotionConstraint(const beyond_the_stars::Path& path) const override {
+        inject(motionFault);
+        return INavigationProvider::captureMotionConstraint(path);
+    }
+
 private:
+    static void inject(Fault fault) {
+        switch (fault) {
+            case Fault::none:
+                return;
+            case Fault::allocation:
+                throw std::bad_alloc{};
+            case Fault::provider:
+                throw std::exception{};
+            case Fault::unknown:
+                throw 7;
+        }
+    }
     beyond_the_stars::Aabb bounds_;
     beyond_the_stars::NavDomain domain_;
 };
@@ -207,12 +236,199 @@ bool requestPreparationFailures() {
     return require(ok && failures >= 3, "preparation sweep must exercise token, profile and flags");
 }
 
+bool acceptedFailuresAreTerminal() {
+    using namespace beyond_the_stars;
+    bool ok = true;
+    for (const auto fault : {BoxProvider::Fault::allocation,
+                             BoxProvider::Fault::provider,
+                             BoxProvider::Fault::unknown}) {
+        for (const bool fitting : {false, true}) {
+            const auto domain = fitting ? navigation_domains::volume : navigation_domains::ground;
+            NavigationAgentSettings agentSettings;
+            agentSettings.domains = {domain};
+            const auto provider =
+                std::make_shared<BoxProvider>(Aabb{{-2, -2, -2}, {10, 2, 2}}, domain);
+            (fitting ? provider->motionFault : provider->queryFault) = fault;
+            NavigationService service;
+            const auto region = service.registerProvider(provider);
+            const auto agent = service.registerAgent(agentSettings.profile());
+            if (!region || !agent)
+                return false;
+            bool threw = false;
+            std::optional<NavigationMoveRequestId> request;
+            try {
+                request = service.navigate(*agent, {}, {8, 0, 0});
+            } catch (...) {
+                threw = true;
+            }
+            const auto output = service.status(*agent);
+            const auto expected = fault == BoxProvider::Fault::allocation
+                                      ? PathStatus::budgetExceeded
+                                      : PathStatus::invalidRequest;
+            ok &=
+                require(!threw && request && output.request == *request
+                            && output.state == NavigationServiceState::failed
+                            && output.pathStatus == expected
+                            && !service.update(*agent, {}, 0.05F).movement.valid,
+                        "accepted query/fitting exception must publish a terminal Service failure");
+            for (const bool asynchronous : {false, true}) {
+                NavigationEngine engine;
+                const auto engineRegion = engine.registerProvider(provider);
+                const auto engineAgent = engine.createAgent(agentSettings);
+                if (!engineRegion || !engineAgent)
+                    return false;
+                NavigationStartResult result;
+                threw = false;
+                try {
+                    if (asynchronous) {
+                        const auto handle = engine.navigateAsync(*engineAgent, {}, {8, 0, 0});
+                        if (!handle.waitFor(std::chrono::seconds(5)) || !handle.result())
+                            return false;
+                        result = *handle.result();
+                    } else {
+                        result = engine.navigate(*engineAgent, {}, {8, 0, 0});
+                    }
+                } catch (...) {
+                    threw = true;
+                }
+                const auto frame = engine.update(*engineAgent, {}, 0.05F);
+                ok &= require(
+                    !threw && result.request != 0 && result.pathStatus == expected
+                        && frame.state == NavigationEngineAgentState::failed
+                        && frame.request == result.request && !frame.movement.valid,
+                    "Engine must expose the same failed request identity in sync/async modes");
+                provider->queryFault = provider->motionFault = BoxProvider::Fault::none;
+                ok &= require(static_cast<bool>(engine.navigate(*engineAgent, {}, {6, 0, 0})),
+                              "explicit retry must recover after an accepted computation failure");
+                (fitting ? provider->motionFault : provider->queryFault) = fault;
+            }
+        }
+    }
+    return ok;
+}
+
+bool acceptedAllocationFailures() {
+    using namespace beyond_the_stars;
+    bool ok = true;
+    std::size_t preparationFailures = 0, publicationFailures = 0;
+    for (std::size_t ordinal = 0; ordinal < 48; ++ordinal) {
+        NavigationService service;
+        const auto region = service.registerProvider(std::make_shared<BoxProvider>(
+            Aabb{{-2, -2, -2}, {10, 2, 2}}, navigation_domains::ground));
+        const auto agent = service.registerAgent({});
+        if (!region || !agent)
+            return false;
+        auto work = engine_detail::ServicePlanning::begin(service, *agent, {}, {8, 0, 0}, {});
+        if (!work)
+            return false;
+        bool threw = false;
+        allocation_failure::arm(ordinal);
+        try {
+            engine_detail::ServicePlanning::prepare(service, *work);
+        } catch (...) {
+            threw = true;
+        }
+        const bool injected = allocation_failure::disarm();
+        preparationFailures += static_cast<std::size_t>(injected);
+        ok &= require(!threw && engine_detail::ServicePlanning::publish(service, std::move(*work)),
+                      "accepted allocation failure must remain publishable");
+        const auto output = service.status(*agent);
+        ok &= require(output.state == NavigationServiceState::followingPath
+                          || (output.state == NavigationServiceState::failed
+                              && output.pathStatus == PathStatus::budgetExceeded),
+                      "allocation failure must not leave an idle or misclassified request");
+    }
+    // Losing optional error/cancellation/log text must not change the prepared outcome.
+    for (int outcome = 0; outcome < 3; ++outcome) {
+        for (std::size_t ordinal = 0; ordinal < 8; ++ordinal) {
+            NavigationService service;
+            const auto region = service.registerProvider(std::make_shared<BoxProvider>(
+                Aabb{{-2, -2, -2}, {10, 2, 2}}, navigation_domains::ground));
+            const auto agent = service.registerAgent({});
+            if (!region || !agent)
+                return false;
+            auto work = engine_detail::ServicePlanning::begin(service, *agent, {}, {8, 0, 0}, {});
+            if (!work)
+                return false;
+            engine_detail::ServicePlanning::prepare(service, *work);
+            if (outcome == 1) {
+                work->route = {};
+                work->route.query.status = PathStatus::noPath;
+                work->route.query.message =
+                    "fixture: no executable route through the supplied provider";
+                work->plan.reset();
+            } else if (outcome == 2) {
+                static_cast<void>(service.cancel(*agent));
+            }
+            bool threw = false, published = false;
+            allocation_failure::arm(ordinal);
+            try {
+                published = engine_detail::ServicePlanning::publish(service, std::move(*work));
+            } catch (...) {
+                threw = true;
+            }
+            publicationFailures += static_cast<std::size_t>(allocation_failure::disarm());
+            const auto output = service.status(*agent);
+            const auto expected = outcome == 0   ? NavigationServiceState::followingPath
+                                  : outcome == 1 ? NavigationServiceState::failed
+                                                 : NavigationServiceState::cancelled;
+            ok &= require(!threw && published && output.state == expected,
+                          "publication diagnostics must not change the prepared outcome");
+            bool observationThrew = false;
+            NavigationServiceOutput observed;
+            allocation_failure::arm(0);
+            try {
+                observed = service.status(*agent);
+            } catch (...) {
+                observationThrew = true;
+            }
+            static_cast<void>(allocation_failure::disarm());
+            ok &= require(!observationThrew && observed.state == expected
+                              && observed.request == output.request
+                              && observed.pathStatus == output.pathStatus,
+                          "losing diagnostic text must not prevent observing terminal state");
+        }
+    }
+    std::cout << "Accepted allocation faults: preparation=" << preparationFailures
+              << " publication=" << publicationFailures << '\n';
+    return ok
+           && require(preparationFailures > 0 && publicationFailures > 0,
+                      "both accepted-request stages must be fault exercised");
+}
+
+bool stalePreparationFailure() {
+    using namespace beyond_the_stars;
+    NavigationService service;
+    const auto provider =
+        std::make_shared<BoxProvider>(Aabb{{-2, -2, -2}, {10, 2, 2}}, navigation_domains::ground);
+    const auto region = service.registerProvider(provider);
+    const auto agent = service.registerAgent({});
+    if (!region || !agent)
+        return false;
+    auto old = engine_detail::ServicePlanning::begin(service, *agent, {}, {8, 0, 0}, {});
+    if (!old)
+        return false;
+    provider->queryFault = BoxProvider::Fault::allocation;
+    engine_detail::ServicePlanning::prepare(service, *old);
+    provider->queryFault = BoxProvider::Fault::none;
+    const auto replacement = service.navigate(*agent, {}, {6, 0, 0});
+    const bool obsolete = engine_detail::ServicePlanning::publish(service, std::move(*old));
+    const auto output = service.status(*agent);
+    return require(!obsolete && replacement && output.request == *replacement
+                       && output.state == NavigationServiceState::followingPath
+                       && output.destination.x == 6,
+                   "late failure must not overwrite an accepted replacement");
+}
+
 } // namespace
 
 int main() {
     using namespace beyond_the_stars;
     bool ok = true;
     ok &= requestPreparationFailures();
+    ok &= acceptedFailuresAreTerminal();
+    ok &= acceptedAllocationFailures();
+    ok &= stalePreparationFailure();
     ok &= actionMemoryAdmission();
     NavigationService service;
     const auto first = service.registerProvider(std::make_shared<BoxProvider>(

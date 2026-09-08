@@ -13,10 +13,13 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <exception>
 #include <limits>
 #include <memory>
 #include <mutex>
+#include <new>
 #include <optional>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 
@@ -83,23 +86,39 @@ engine_detail::ServicePlanning::begin(NavigationService& service,
 void engine_detail::ServicePlanning::prepare(NavigationService& service, Work& work) {
     auto* implementation_ = service.implementation_.get();
     const auto& query = work.query;
-    work.route = AgentRoutePlanner(implementation_->planner).findPath(query);
-    auto& route = work.route;
+    const auto failed = [&](PathStatus status, std::string_view message) noexcept {
+        work.route = {};
+        work.plan.reset();
+        work.route.query.status = status;
+        NavigationService::Implementation::setDiagnostic(work.route.query.message, message);
+    };
+    try {
+        work.route = AgentRoutePlanner(implementation_->planner).findPath(query);
+        auto& route = work.route;
 
-    // Fitting may be expensive. Do not hold requestMutex: cancellation must remain callable while
-    // preparing a plan, and the cancellation check below prevents publishing abandoned work.
-    if (route && !route.segments.empty() && !query.pathfinding.execution.cancellationRequested())
-        work.plan = MotionPlan::buildRoute(
-            route,
-            std::max(query.agent.radius, query.pathfinding.traversal.agentRadius),
-            query.agent.height,
-            work.motionSettings,
-            query.pathfinding.execution,
-            [&](NavProviderId providerId, const Path& path) {
-                const auto provider = implementation_->planner.provider(providerId);
-                return provider ? provider->captureMotionConstraint(path) : nullptr;
-            },
-            implementation_->retainedBudget);
+        // Fitting may be expensive. Do not hold requestMutex: cancellation must remain callable
+        // while preparing a plan, and the cancellation check below prevents publishing abandoned
+        // work.
+        if (route && !route.segments.empty()
+            && !query.pathfinding.execution.cancellationRequested())
+            work.plan = MotionPlan::buildRoute(
+                route,
+                std::max(query.agent.radius, query.pathfinding.traversal.agentRadius),
+                query.agent.height,
+                work.motionSettings,
+                query.pathfinding.execution,
+                [&](NavProviderId providerId, const Path& path) {
+                    const auto provider = implementation_->planner.provider(providerId);
+                    return provider ? provider->captureMotionConstraint(path) : nullptr;
+                },
+                implementation_->retainedBudget);
+    } catch (const std::bad_alloc&) {
+        failed(PathStatus::budgetExceeded, {});
+    } catch (const std::exception& failure) {
+        failed(PathStatus::invalidRequest, failure.what());
+    } catch (...) {
+        failed(PathStatus::invalidRequest, "unhandled navigation preparation failure");
+    }
 }
 
 bool engine_detail::ServicePlanning::publish(NavigationService& service, Work work) {
@@ -114,49 +133,72 @@ bool engine_detail::ServicePlanning::publish(NavigationService& service, Work wo
     auto& route = work.route;
     auto& prepared = work.plan;
     selected->planningCancellation.reset();
-    if (query.pathfinding.execution.cancellationRequested()
-        || route.query.status == PathStatus::cancelled) {
-        selected->route = {};
-        selected->pathStatus = PathStatus::cancelled;
-        selected->state = NavigationServiceState::cancelled;
-        selected->message = "navigation request cancelled during planning";
+    const auto failed = [&](PathStatus status, std::string_view message) {
+        // Publication may already have moved a route or activated its first segment. Remove
+        // that partial executable state before reporting failure, without allocating again.
+        implementation_->resetRequest(*selected);
+        if (query.pathfinding.execution.cancellationRequested()) {
+            status = PathStatus::cancelled;
+            message = "navigation request cancelled during publication";
+        }
+        implementation_->fail(*selected, status, message);
+        if (status == PathStatus::cancelled)
+            selected->state = NavigationServiceState::cancelled;
+    };
+    try {
+        if (query.pathfinding.execution.cancellationRequested()
+            || route.query.status == PathStatus::cancelled) {
+            selected->route = {};
+            selected->pathStatus = PathStatus::cancelled;
+            selected->state = NavigationServiceState::cancelled;
+            NavigationService::Implementation::setDiagnostic(
+                selected->message, "navigation request cancelled during planning");
+            return true;
+        }
+        if (std::chrono::steady_clock::now() >= query.pathfinding.execution.deadline) {
+            implementation_->fail(*selected,
+                                  PathStatus::timedOut,
+                                  "navigation deadline expired during motion preparation");
+            return true;
+        }
+        if (prepared && prepared->status() == MotionPlanStatus::budgetExceeded) {
+            implementation_->fail(*selected,
+                                  PathStatus::budgetExceeded,
+                                  "MotionPlan retained-payload budget exceeded");
+            return true;
+        }
+        if (route && !implementation_->routeCurrent(route)) {
+            implementation_->fail(*selected,
+                                  PathStatus::staleVolume,
+                                  "provider or transition changed while preparing the motion plan");
+            return true;
+        }
+        selected->route = std::move(route);
+        selected->plan = std::move(prepared);
+        selected->pathStatus = selected->route.query.status;
+        if (!selected->route) {
+            const std::string_view message = selected->route.query.message.empty()
+                                                 ? std::string_view{"navigation route failed"}
+                                                 : selected->route.query.message;
+            implementation_->fail(*selected, selected->route.query.status, message);
+            return true;
+        }
+        if (selected->route.segments.empty() || !implementation_->activateSegment(*selected, 0)) {
+            implementation_->fail(*selected,
+                                  PathStatus::invalidRequest,
+                                  "route contains no executable provider segment");
+            return true;
+        }
+        selected->message.clear();
+        implementation_->log(NavigationLogLevel::information, "navigation route accepted");
         return true;
+    } catch (const std::bad_alloc&) {
+        failed(PathStatus::budgetExceeded, {});
+    } catch (const std::exception& failure) {
+        failed(PathStatus::invalidRequest, failure.what());
+    } catch (...) {
+        failed(PathStatus::invalidRequest, "unhandled navigation publication failure");
     }
-    if (std::chrono::steady_clock::now() >= query.pathfinding.execution.deadline) {
-        implementation_->fail(*selected,
-                              PathStatus::timedOut,
-                              "navigation deadline expired during motion preparation");
-        return true;
-    }
-    if (prepared && prepared->status() == MotionPlanStatus::budgetExceeded) {
-        implementation_->fail(
-            *selected, PathStatus::budgetExceeded, "MotionPlan retained-payload budget exceeded");
-        return true;
-    }
-    if (route && !implementation_->routeCurrent(route)) {
-        implementation_->fail(*selected,
-                              PathStatus::staleVolume,
-                              "provider or transition changed while preparing the motion plan");
-        return true;
-    }
-    selected->route = std::move(route);
-    selected->plan = std::move(prepared);
-    selected->pathStatus = selected->route.query.status;
-    if (!selected->route) {
-        implementation_->fail(*selected,
-                              selected->route.query.status,
-                              selected->route.query.message.empty()
-                                  ? "navigation route failed"
-                                  : selected->route.query.message);
-        return true;
-    }
-    if (selected->route.segments.empty() || !implementation_->activateSegment(*selected, 0)) {
-        implementation_->fail(
-            *selected, PathStatus::invalidRequest, "route contains no executable provider segment");
-        return true;
-    }
-    selected->message.clear();
-    implementation_->log(NavigationLogLevel::information, "navigation route accepted");
     return true;
 }
 

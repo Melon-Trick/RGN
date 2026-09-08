@@ -64,24 +64,24 @@ std::shared_ptr<AsyncRequestState> scheduleAgentRequest(NavigationEngineState& s
                 rejectCancelled();
                 return;
             }
-            const auto output = state.service.status(current->serviceAgent);
+            auto output = state.service.status(current->serviceAgent);
             if (output.state == NavigationServiceState::cancelled || async->cancelled()) {
                 async->reject({NavigationEngineStatus::cancelled,
                                output.request,
                                PathStatus::cancelled,
-                               output.message});
+                               std::move(output.message)});
             } else if (output.state == NavigationServiceState::failed) {
                 async->reject({output.pathStatus == PathStatus::budgetExceeded
                                    ? NavigationEngineStatus::budgetExceeded
                                    : NavigationEngineStatus::noRoute,
                                output.request,
                                output.pathStatus,
-                               output.message});
+                               std::move(output.message)});
             } else {
                 async->complete({NavigationEngineStatus::success,
                                  output.request,
                                  output.pathStatus,
-                                 output.message});
+                                 std::move(output.message)});
             }
         });
     if (request)

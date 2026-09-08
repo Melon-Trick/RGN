@@ -23,7 +23,7 @@ class RetainedMemoryBudget;
 namespace engine_detail {
 struct ServicePlanning;
 struct RegionPublication;
-}
+} // namespace engine_detail
 
 struct NavigationServiceAgentTag;
 /// Stable, stale-safe identity of an agent owned by NavigationService.
@@ -120,6 +120,8 @@ public:
     bool unregisterProviderLinkHandler(NavDomain domain);
 
     /// Plans immediately and installs the first provider segment for path following.
+    /// Input preparation may throw without replacing the previous request. After acceptance,
+    /// search/fitting exceptions become terminal status results; diagnostic text is best effort.
     [[nodiscard]] std::optional<NavigationMoveRequestId>
     navigate(NavigationAgentHandle agent,
              Vec3 currentPosition,
