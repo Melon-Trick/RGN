@@ -580,7 +580,7 @@ l'insertion du registre sous le même verrou. Les workers sont joints avant dest
 qu'ils observent. L'erreur d'allocation possède une issue typée sans diagnostic alloué, y compris
 si c'est la construction du diagnostic initial qui échoue. Cette garantie n'admet pas implicitement
 les captures, résultats, piles de threads ou l'autre scheduler autonome ; PUB-001 les conserve
-ouverts, avec le remplacement transactionnel d'une requête déjà active. Aucun gain de débit
+ouverts, avec les frontières de remplacement détaillées dans PUB-001. Aucun gain de débit
 ou plafond mémoire processus n'est inféré de la seule suppression des copies de tâches.
 
 L'annulation utilisateur et le shutdown n'ont pas la même portée : `cancelAll()` de l'Engine
@@ -594,6 +594,16 @@ L'annulation abandonne également les destinations restantes : une route conserv
 n'est pas une intention de repartir. Les invalidations ignorent les files de destinations vides.
 Les replays natifs et C/Java vérifient qu'aucun replan ne ressuscite un déplacement arrêté ; seul
 un nouvel ordre explicite relance le suivi.
+
+Pour les remplacements asynchrones, préparer les destinations et les réglages avant de demander
+une place au scheduler. L'acceptation précède un commit sans allocation sous le verrou Engine :
+swap de la queue préparée, déplacement des réglages et annulation de l'ancien travail. Une
+soumission refusée ne change donc ni l'intention de récupération ni les waypoints suivants.
+Le cas à un waypoint emprunte exactement ce chemin, sans étape intermédiaire. Les propriétaires
+de résultats FFI doivent être préparés avant l'appel publiant la requête ; les résultats acceptés
+ne peuvent pas dépendre d'une allocation C tardive. Les tests incluent une vraie pression par
+handles publics retenus, pas seulement un quota approximatif. La préparation synchrone Service
+et les erreurs de calcul après acceptation restent des frontières distinctes (PUB-001).
 
 Le contrat de génération est également partagé par Service et les registres Engine : une
 génération retirée augmente strictement jusqu'à `UINT32_MAX`, puis devient zéro définitivement.

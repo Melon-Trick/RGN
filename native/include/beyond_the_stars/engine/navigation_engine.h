@@ -151,6 +151,7 @@ public:
                                                  Vec3 destination,
                                                  const NavigationRequestSettings& settings);
     /// Queues planning on the Engine scheduler. Higher priority work runs first.
+    /// Rejected submissions preserve the previous request, destinations and recovery settings.
     [[nodiscard]] NavigationEngineRequest
     navigateAsync(NavigationEngineAgentHandle agent,
                   Vec3 currentPosition,

@@ -25,8 +25,11 @@
 #include <iostream>
 #include <memory>
 #include <mutex>
+#include <new>
 #include <thread>
 #include <utility>
+
+#include "allocation_failure.h"
 
 namespace {
 using namespace beyond_the_stars;
@@ -224,6 +227,88 @@ bool boundedQueueRecovery() {
                    "capacity recovery must retry once admitted, without reviving a queued cancel");
 }
 
+bool replacementAtCapacity(bool multiple) {
+    NavigationEngineSettings settings;
+    settings.workerCount = 1;
+    settings.maximumQueuedJobs = 1;
+    NavigationEngine engine(settings);
+    const auto provider = std::make_shared<GatedProvider>();
+    const auto region = engine.registerProvider(provider);
+    const auto agent = engine.createAgent(), other = engine.createAgent();
+    if (!region || !agent || !other)
+        return false;
+    provider->arm();
+    const auto original = engine.navigateAsync(*agent, {0, 0, 0}, {8, 0, 0});
+    bool ok =
+        require(original.valid() && provider->entered(), "replacement fixture must gate old query");
+    const auto queued = engine.navigateAsync(*other, {0, 0, 0}, {4, 0, 0});
+    try {
+        const std::array<Vec3, 2> goals{{{2, 0, 0}, {3, 0, 0}}};
+        const auto refused = multiple ? engine.navigateThroughAsync(*agent, {0, 0, 0}, goals)
+                                      : engine.navigateAsync(*agent, {0, 0, 0}, goals.front());
+        ok &= require(queued.valid() && !refused.valid() && engine.status(*agent).destination.x == 8
+                          && engine.runtimeStats().submittedJobs == 2,
+                      "queue refusal must preserve the old request and its destination");
+    } catch (...) {
+        provider->release();
+        throw;
+    }
+    provider->release();
+    return require(ok && original.waitFor(std::chrono::seconds(5))
+                       && original.state() == NavigationEngineRequestState::succeeded
+                       && queued.waitFor(std::chrono::seconds(5)),
+                   "refused replacement must not cancel the previously accepted query");
+}
+
+bool replacementAllocationFailures(bool multiple) {
+    std::size_t failures = 0;
+    for (std::size_t ordinal = 0; ordinal < 16; ++ordinal) {
+        NavigationEngine engine;
+        const auto region = engine.registerProvider(std::make_shared<GatedProvider>());
+        const auto agent = engine.createAgent();
+        const std::array<Vec3, 2> original{{{1, 0, 0}, {8, 0, 0}}};
+        const std::array<Vec3, 2> goals{{{2, 0, 0}, {3, 0, 0}}};
+        if (!region || !agent || !engine.navigateThrough(*agent, {0, 0, 0}, original))
+            return false;
+        NavigationEngineRequest replacement;
+        bool threw = false;
+        allocation_failure::arm(ordinal);
+        try {
+            replacement = multiple ? engine.navigateThroughAsync(*agent, {0, 0, 0}, goals)
+                                   : engine.navigateAsync(*agent, {0, 0, 0}, goals.front());
+        } catch (const std::bad_alloc&) {
+            threw = true;
+        }
+        const bool injected = allocation_failure::disarm();
+        if (!require(injected == threw && (!threw || !replacement.valid()),
+                     "allocation refusal must not return a published replacement"))
+            return false;
+        if (!injected)
+            continue;
+        ++failures;
+        engine.notifyNavigationChanged({{-1, -1, -1}, {9, 1, 1}});
+        MovementState movement;
+        auto frame = engine.update(*agent, movement, 0.05F);
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+        while (frame.state == NavigationEngineAgentState::awaitingPath
+               && std::chrono::steady_clock::now() < deadline) {
+            std::this_thread::yield();
+            frame = engine.update(*agent, movement, 0.05F);
+        }
+        if (!require(frame.state == NavigationEngineAgentState::moving && frame.destination.x == 1,
+                     "allocation failure must preserve the old destination through recovery"))
+            return false;
+        movement.position = original.front();
+        frame = engine.update(*agent, movement, 0.05F);
+        if (!require(frame.state == NavigationEngineAgentState::awaitingPath
+                         && frame.destination.x == 8,
+                     "allocation refusal must preserve the remaining waypoint queue"))
+            return false;
+    }
+    std::cout << "replacement multiple=" << multiple << " failures=" << failures << '\n';
+    return require(failures >= 4, "replacement sweep must cover multiple preparation allocations");
+}
+
 bool cancelledAgentDoesNotRecover(bool all) {
     NavigationEngine engine;
     const auto provider = std::make_shared<GatedProvider>();
@@ -304,6 +389,10 @@ int main() {
     ok &= independentUpdatesAndSupersession(true);
     ok &= automaticRecovery();
     ok &= boundedQueueRecovery();
+    ok &= replacementAtCapacity(false);
+    ok &= replacementAtCapacity(true);
+    ok &= replacementAllocationFailures(false);
+    ok &= replacementAllocationFailures(true);
     ok &= cancelledAgentDoesNotRecover(false);
     ok &= cancelledAgentDoesNotRecover(true);
 #if defined(BEYONDTHESTARS_HAS_GROUND)

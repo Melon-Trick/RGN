@@ -400,9 +400,37 @@ captures retirées sans allocation, pression/reprise, maintenance détachée, du
 diagnostic en panne mémoire et construction partielle des workers. Les captures de fonctions,
 messages/résultats imbriqués, piles et blocs internes des threads/conditions standard restent hors
 de cette admission. Le scheduler de snapshots autonome utilise la suppression sans copie commune,
-mais ses autres stockages restent à raccorder. Le remplacement public d'une requête d'agent
-modifie encore des paramètres/annule la précédente avant l'admission : ce contrat de remplacement
-reste à rendre transactionnel. PUB-001 n'est pas fermé et aucun plafond RSS n'est revendiqué.
+mais ses autres stockages restent à raccorder. Le remplacement public modifiait les paramètres
+et annulait la précédente avant admission ; le chemin asynchrone est repris par `async-replacement`
+ci-dessous. PUB-001 n'est pas fermé et aucun plafond RSS n'est revendiqué.
+
+**Remplacement asynchrone — `async-replacement` :** les replays de file pleine et de panne
+scalaire montrent une destination écrasée et une requête précédemment acceptée annulée par la
+demande refusée (`build/async-replacement-before.log`). Les destinations et réglages sont maintenant
+préparés avant la soumission ; après acceptation, move/swap non levants publient l'intention entière
+sous le verrou Engine, puis annulent l'ancien travail. `navigateAsync` délègue au même chemin que
+`navigateThroughAsync` : suppression du vecteur intermédiaire et de la publication provisoire d'une
+seule destination. Le propriétaire C du résultat est également alloué avant la publication native.
+Le compteur de workers actifs ne devient nul qu'après retrait des métadonnées de requêtes.
+
+Les tests de faute vérifient l'ancienne destination après un replan et la conservation de la suite
+des waypoints ; la file pleine doit laisser la requête déjà en cours réussir. Le scénario C/Java
+retient réellement des handles terminés jusqu'au refus du ledger, refuse un remplacement, libère
+la pression puis vérifie une récupération vers l'ancienne destination. Cela concerne le refus de
+soumission native, pas une erreur de calcul après acceptation ni un épuisement du heap Java.
+Le chemin synchrone reste à reprendre : `NavigationEngine::navigate` annule encore la requête
+asynchrone avant `ServicePlanning::begin`, et ce dernier réinitialise l'agent avant certaines
+copies fallibles (profil/réglages de mouvement/flags). Les parcours synchrones à plusieurs
+destinations affectent encore leur queue après calcul. Ces frontières restent ouvertes.
+
+Validation `async-replacement` : 72/72 tests natifs Linux complets, 62/62 minimaux,
+4/4 ciblés MSVC, suites Java/FFM Linux et Windows et 7/7 intégrations Minecraft. Sous Valgrind,
+les 18 refus scalaires de remplacement (9 par variante) sont vérifiés ; l'exécutable
+asynchrone libère ses 8 702 allocations, le scheduler ses 261, sans erreur ni fuite.
+Clang-tidy sur les quatre sources modifiées, formats C++/Java et documentation publique
+passent. Logs : `build/async-replacement-*`. Aucun gain de vitesse ni validation visuelle
+en jeu n'est revendiqué par ce lot.
+
 Le chemin `NavigationEngine::cancelAll()` supprimait aussi les travaux de maintenance sans remettre
 `groundRebuildScheduled` à zéro. Le lot `engine-cancellation` reproduit le défaut en bloquant un
 worker dans une requête indépendante, puis en intégrant un obstacle Ground : l'annulation vidait

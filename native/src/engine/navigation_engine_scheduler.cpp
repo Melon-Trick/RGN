@@ -236,12 +236,13 @@ void NavigationEngineScheduler::worker(std::stop_token stopToken) {
         } catch (...) {
             rejectFailure(job.request, "unhandled asynchronous navigation failure");
         }
-        running_.fetch_sub(1, std::memory_order_relaxed);
         completed_.fetch_add(1, std::memory_order_relaxed);
         if (job.request && job.request->state() == NavigationEngineRequestState::cancelled)
             cancelled_.fetch_add(1, std::memory_order_relaxed);
         if (job.request)
             retireRequest(job.request->id());
+        // An idle observation must not precede release of the active-request metadata charge.
+        running_.fetch_sub(1, std::memory_order_relaxed);
     }
 }
 

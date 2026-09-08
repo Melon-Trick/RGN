@@ -1,3 +1,4 @@
+#include <beyond_the_stars/engine/agents/destination_queue.h>
 #include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
 #include <beyond_the_stars/engine/navigation_engine_scheduler.h>
@@ -20,8 +21,8 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <type_traits>
 #include <utility>
-#include <vector>
 
 namespace beyond_the_stars {
 namespace {
@@ -206,28 +207,8 @@ NavigationEngineRequest NavigationEngine::navigateAsync(NavigationEngineAgentHan
                                                         Vec3 currentPosition,
                                                         Vec3 destination,
                                                         const NavigationRequestSettings& settings) {
-    if (!implementation_ || !currentPosition.finite() || !destination.finite() || !settings.valid())
-        return {};
-    const auto priorBinding = implementation_->agents.resolve(agent);
-    if (priorBinding && priorBinding->runtime) {
-        const auto previousRequest =
-            priorBinding->runtime->asyncRequest.load(std::memory_order_acquire);
-        if (previousRequest && !previousRequest->ready())
-            static_cast<void>(previousRequest->cancel());
-    }
-    std::scoped_lock operationLock(implementation_->operationMutex);
-    const auto binding = implementation_->agents.resolve(agent);
-    if (!binding || !binding->runtime)
-        return {};
-    binding->runtime->lastPosition = currentPosition;
-    binding->runtime->requestSettings = settings;
-    binding->runtime->pendingRepath = false;
-    static_cast<void>(binding->runtime->destinations.reset(destination));
-    auto request = engine_detail::scheduleAgentRequest(
-        *implementation_, agent, currentPosition, destination, settings);
-    if (!request)
-        return {};
-    return NavigationEngineRequest(std::move(request));
+    return navigateThroughAsync(
+        agent, currentPosition, std::span<const Vec3>{&destination, 1}, settings);
 }
 
 NavigationStartResult NavigationEngine::navigateThrough(NavigationEngineAgentHandle agent,
@@ -255,19 +236,35 @@ NavigationEngine::navigateThroughAsync(NavigationEngineAgentHandle agent,
                                        Vec3 currentPosition,
                                        std::span<const Vec3> destinations,
                                        const NavigationRequestSettings& settings) {
-    if (destinations.empty()
-        || std::ranges::any_of(destinations, [](Vec3 point) { return !point.finite(); }))
+    if (!implementation_ || !currentPosition.finite() || !settings.valid())
         return {};
-    std::vector<Vec3> owned(destinations.begin(), destinations.end());
-    NavigationEngineRequest request =
-        navigateAsync(agent, currentPosition, owned.front(), settings);
-    if (!request.valid())
-        return request;
+    // All potentially allocating input preparation precedes publication. The same path handles
+    // single and multiple destinations; no intermediate one-waypoint request becomes visible.
+    runtime_detail::DestinationQueue preparedDestinations;
+    if (!preparedDestinations.reset(destinations))
+        return {};
+    NavigationRequestSettings preparedSettings = settings;
+    static_assert(std::is_nothrow_move_assignable_v<NavigationRequestSettings>);
     std::scoped_lock operationLock(implementation_->operationMutex);
     const auto binding = implementation_->agents.resolve(agent);
-    if (binding && binding->runtime)
-        static_cast<void>(binding->runtime->destinations.reset(owned));
-    return request;
+    if (!binding || !binding->runtime)
+        return {};
+    const auto previous = binding->runtime->asyncRequest.load(std::memory_order_acquire);
+    auto request = engine_detail::scheduleAgentRequest(*implementation_,
+                                                       agent,
+                                                       currentPosition,
+                                                       *preparedDestinations.current(),
+                                                       preparedSettings);
+    if (!request)
+        return {};
+    // The worker cannot enter the agent until operationMutex is released. Commit is non-allocating.
+    binding->runtime->requestSettings = std::move(preparedSettings);
+    binding->runtime->destinations.swap(preparedDestinations);
+    binding->runtime->lastPosition = currentPosition;
+    binding->runtime->pendingRepath = false;
+    if (previous && !previous->ready())
+        static_cast<void>(previous->cancel());
+    return NavigationEngineRequest(std::move(request));
 }
 
 bool NavigationEngine::appendDestination(NavigationEngineAgentHandle agent, Vec3 destination) {

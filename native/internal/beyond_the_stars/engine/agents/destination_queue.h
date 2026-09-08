@@ -62,6 +62,11 @@ public:
     void clear() noexcept {
         destinations_.clear();
     }
+    /// Publishes an already prepared queue without allocating or losing the previous queue on
+    /// failure.
+    void swap(DestinationQueue& other) noexcept {
+        destinations_.swap(other.destinations_);
+    }
 
 private:
     std::deque<Vec3> destinations_;

@@ -61,11 +61,13 @@ bts_navigation_engine_navigate_async(BtsNavigationEngine* engine,
         || !agentHandle(*agent).valid())
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid asynchronous Engine request");
     return protect([&]() -> BtsNavigationStatus {
+        // Prepare the C owner before native publication: allocation refusal must not strand
+        // an accepted replacement whose observer could not be returned to the caller.
+        auto output = std::make_unique<BtsNavigationEngineRequest>();
         NavigationEngineRequest request = engine->value->navigateAsync(
             agentHandle(*agent), convert(*currentPosition), convert(*destination));
         if (!request.valid())
             return fail(BTS_NAVIGATION_BUDGET_EXCEEDED, "asynchronous Engine request was rejected");
-        auto output = std::make_unique<BtsNavigationEngineRequest>();
         output->value = std::move(request);
         *outputRequest = output.release();
         return BTS_NAVIGATION_SUCCESS;

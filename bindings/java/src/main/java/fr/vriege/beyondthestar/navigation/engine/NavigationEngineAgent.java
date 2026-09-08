@@ -38,6 +38,7 @@ public final class NavigationEngineAgent implements AutoCloseable {
 
     /**
      * Plans on the native Engine worker pool without blocking the calling thread.
+     * Rejected native submissions leave the previous navigation and its destinations intact.
      *
      * @param currentPosition observed host position
      * @param destination requested destination
