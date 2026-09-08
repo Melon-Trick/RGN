@@ -139,10 +139,10 @@ struct DistancePropagation::Implementation {
     }
 
     void push(std::int64_t priority, Int3 coordinate) {
-        Cell& cell = cells.write(index(coordinate));
-        if (priority >= cell.queuedPriority)
+        const std::size_t cellIndex = index(coordinate);
+        if (priority >= cells.read(cellIndex).queuedPriority)
             return;
-        cell.queuedPriority = priority;
+        cells.write(cellIndex).queuedPriority = priority;
         open.push({priority, coordinate});
     }
 
@@ -168,14 +168,16 @@ struct DistancePropagation::Implementation {
     void raise(Int3 coordinate) {
         Cell& cell = cells.write(index(coordinate));
         forEachNeighbour(coordinate, [&](Int3 neighbour) {
-            Cell& candidate = cells.write(index(neighbour));
+            const std::size_t neighbourIndex = index(neighbour);
+            const Cell candidate = cells.read(neighbourIndex);
             if (!validCoordinate(candidate.closest) || candidate.needsRaise)
                 return;
             if (!sourceOccupied(candidate.closest)) {
                 const std::int64_t oldDistance = candidate.distanceSquared4;
-                candidate.closest = invalidCoordinate;
-                candidate.distanceSquared4 = maximumDistanceSquared4;
-                candidate.needsRaise = true;
+                Cell& changed = cells.write(neighbourIndex);
+                changed.closest = invalidCoordinate;
+                changed.distanceSquared4 = maximumDistanceSquared4;
+                changed.needsRaise = true;
                 push(oldDistance, neighbour);
             } else {
                 push(candidate.distanceSquared4, neighbour);
@@ -189,14 +191,18 @@ struct DistancePropagation::Implementation {
         if (!validCoordinate(source.closest) || !sourceOccupied(source.closest))
             return;
         forEachNeighbour(coordinate, [&](Int3 neighbour) {
-            Cell& candidate = cells.write(index(neighbour));
+            // Inspect first: requesting mutable access clones a shared page even when this
+            // neighbour cannot improve. Only accepted updates may detach transactional storage.
+            const std::size_t neighbourIndex = index(neighbour);
+            const Cell& candidate = cells.read(neighbourIndex);
             if (candidate.needsRaise)
                 return;
             const std::int64_t distance = surfaceDistanceSquared4(neighbour, source.closest);
             if (distance >= candidate.distanceSquared4)
                 return;
-            candidate.closest = source.closest;
-            candidate.distanceSquared4 = distance;
+            Cell& changed = cells.write(neighbourIndex);
+            changed.closest = source.closest;
+            changed.distanceSquared4 = distance;
             push(distance, neighbour);
         });
     }
@@ -265,10 +271,10 @@ void DistancePropagation::update() {
     while (!implementation_->open.empty()) {
         const Implementation::QueueEntry entry = implementation_->pop();
         const Int3 coordinate = entry.coordinate;
-        Implementation::Cell& cell =
-            implementation_->cells.write(implementation_->index(coordinate));
-        if (entry.priority != cell.queuedPriority)
+        const auto cellIndex = implementation_->index(coordinate);
+        if (entry.priority != implementation_->cells.read(cellIndex).queuedPriority)
             continue;
+        Implementation::Cell& cell = implementation_->cells.write(cellIndex);
         cell.queuedPriority = std::numeric_limits<std::int64_t>::max();
         ++implementation_->lastWorkItemCount;
         if (cell.needsRaise)

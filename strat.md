@@ -642,6 +642,24 @@ Ce choix peut recalculer une requête qui aurait évité la zone ; il privilégi
 ses dépendances spatiales ne sont pas connues. La préparation des occlusions et des reconstructions
 Ground exige encore une stratégie native transactionnelle de propagation/reprise (PUB-001).
 
+Les mutations d'occupation Volume suivent la même frontière : préparer une génération privée
+avec les conteneurs paginés existants, réparer ensemble occupation/hiérarchie/clearance, puis
+publier par échange de pointeur sans allocation. Un simple verrou ne suffit pas : il faut aussi
+laisser l'ancien état cohérent quand une allocation échoue. L'ancienne optimisation « modifier
+sur place si aucun snapshot n'existe » est retirée ; elle pouvait publier une page incomplète.
+La propagation lit les voisins avant de demander un accès mutable pour ne copier que les pages
+qui reçoivent effectivement une mise à jour. Conserver les mêmes critères de distance et d'ordre.
+Mesurer les mutations sans snapshots en plus du premier write partagé : le coût COW supplémentaire
+est réel, et l'admission de ces générations dans le ledger global reste à compléter. La garantie
+est mono-Volume ; elle ne rend pas atomique l'intégration Engine d'un obstacle dans plusieurs volumes.
+Le lot `volume-atomic` mesure explicitement son prix : cinq triplets GCC Release sur CPU 0,
+scène snapshot-cow à 8 192 voxels occupés, 128 éditions sans snapshot de la génération active.
+Le coût médian passe de 522,731 à 556,302 µs/édition. Les inspections en lecture réduisent de
+61 560 832 à 56 315 904 les octets cumulés alloués par la version transactionnelle, mais l'ancienne
+version en place n'en allouait que 37 168. Ne pas confondre cet allègement du staging avec un gain
+global sur la version non sûre. Réduire les copies de métadonnées/pages et admettre le stockage
+temporaire reste nécessaire avant de revendiquer un budget mémoire complet ou une latence bornée.
+
 Le contrat de génération est également partagé par Service et les registres Engine : une
 génération retirée augmente strictement jusqu'à `UINT32_MAX`, puis devient zéro définitivement.
 Zéro est déjà invalide dans les handles publics. La fonction privée de Foundation n'alloue rien ;

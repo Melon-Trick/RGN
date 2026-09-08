@@ -114,6 +114,40 @@ de l'accélération/du jerk, ni l'exécution Minecraft ; les limites KIN-001 res
 ## PUB-001 — Rollback de publication Ground et échec du raffinement
 
 Statut : rollback Ground et diagnostic Engine/C/Java implémentés ; limites transversales ci-dessous.
+
+**Volume — `volume-atomic` :** une injection pendant l'insertion d'une page pouvait laisser un
+pointeur nul dans l'occupation publiée ; la lecture suivante plantait (`build/volume-atomic-before-gdb.log`).
+La mutation commune prépare désormais une génération privée paginée, puis échange son pointeur
+après occupation, hiérarchie, distances et révision. Sans snapshot aussi, une panne laisse la
+génération précédente lisible et réessayable. Les huit balayages couvrent ajout/retrait statique,
+déplacement/clear dynamique, avec et sans snapshot, et vérifient occupation, masques, distances,
+révision et propriété de l'occlusion. Les inspections de voisins n'exigent plus d'accès mutable
+quand aucun changement de distance/priorité n'est accepté, évitant des copies COW sans effet.
+
+Ce n'est pas encore une transaction multi-régions Engine. La préparation d'un obstacle peut
+réussir dans un Volume puis échouer dans le suivant. Le destructeur et l'affectation move de
+NavigationDynamicOcclusion ignorent encore un échec de clear(), ce qui peut abandonner une
+occupation sans propriétaire réessayable. Leur suppression sans allocation reste à traiter.
+L'admission globale du stockage temporaire des générations Volume reste ouverte. Le benchmark
+snapshot-cow mesure maintenant aussi 128 mutations sans snapshot : le surcoût de cette garantie
+doit rester visible, et les octets cumulés de new ne sont ni la mémoire retenue ni le RSS.
+
+Validation `volume-atomic` : 73/73 tests natifs complets, 63/63 minimaux, 4/4 ciblés MSVC,
+suites Java/FFM Linux/Windows et 7/7 intégrations Minecraft. Les huit balayages injectent 63 ou 73
+refus par scénario avant réussite, vérifient la reprise et les anciens snapshots. Valgrind :
+110 615 allocations/libérations, zéro erreur et zéro octet restant. Les quatre sources passent
+Clang-tidy ; la documentation publique et le format passent. Logs `build/volume-atomic-*`.
+
+Cinq triplets Release GCC, CPU 0 hors builds/tests concurrents : sur 128 éditions répétées de
+la scène à 8 192 voxels occupés, médiane par édition 522,731 µs avant, 565,061 µs avec staging,
+556,302 µs après suppression des accès mutables inutiles. Le lot est une correction de sûreté,
+pas une accélération globale. Les allocations cumulées passent de 37 168 octets/901 appels à
+61 560 832/7 744 avec staging ; la lecture avant écriture réduit ce dernier coût à
+56 315 904/7 616 (8,52 % d'octets en moins par rapport au staging non optimisé). Cette hausse
+par rapport aux mutations en place reste une dette de performance/mémoire temporaire mesurée.
+Le contrat du benchmark vérifie volumes, captures, mutations et checksum ; temps et allocations
+restent de la télémétrie, pas encore des seuils de régression portables.
+
 La régression initiale reproduisait une suppression publiée pendant le déroulement d'une exception.
 `GraphTransaction` exige désormais `commit()` : sans lui, les conteneurs et politiques sont restaurés
 sans allocation. Le graphe public reste inchangé tant que sa construction complète n'a pas réussi.

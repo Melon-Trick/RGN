@@ -1,6 +1,10 @@
-occupied_voxels=8192
-snapshot_count=20000
-snapshot_capture_average_ns=193.217
-first_detach_and_write_us=501.493
-first_dynamic_detach_and_write_us=474.16
-revision_checksum=20000
+occupied_voxels==8192
+snapshot_count==20000
+snapshot_capture_average_ns=168.567
+first_detach_and_write_us=462.212
+first_dynamic_detach_and_write_us=388.133
+unique_mutation_count==128
+unique_mutation_average_us=556.302
+unique_mutation_allocations=7616
+unique_mutation_allocated_bytes=56315904
+revision_checksum==20000

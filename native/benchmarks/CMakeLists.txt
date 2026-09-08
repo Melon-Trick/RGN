@@ -31,6 +31,7 @@ bts_add_native_benchmark(kinematic-pathfinding kinematic_pathfinding_benchmark.c
 bts_add_native_benchmark(runtime-scalability runtime_scalability_benchmark.cpp)
 bts_add_native_benchmark(world-state world_state_benchmark.cpp)
 bts_add_native_benchmark(snapshot-cow snapshot_cow_benchmark.cpp)
+target_sources(beyond-the-stars.snapshot-cow-benchmark PRIVATE allocation_probe.cpp)
 bts_add_native_benchmark(production-runtime production_runtime_benchmark.cpp)
 bts_add_native_benchmark(volume-query volume_query_benchmark.cpp)
 bts_add_native_benchmark(surface-navigation surface_navigation_benchmark.cpp)

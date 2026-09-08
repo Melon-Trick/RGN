@@ -8,6 +8,8 @@
 #include <ratio>
 #include <vector>
 
+#include "allocation_probe.h"
+
 int main() {
     using namespace beyond_the_stars;
     using Clock = std::chrono::steady_clock;
@@ -58,6 +60,28 @@ int main() {
     const double firstDynamicDetachUs =
         std::chrono::duration<double, std::micro>(dynamicDetachElapsed).count();
 
+    // Neither retained snapshot owns the latest generation. Exercise repeated writes without
+    // snapshots too: a benchmark of first-detach alone hides the cost of atomic publication.
+    constexpr std::size_t mutationCount = 128;
+    const Int3 uniqueWrite{3, 1, 1};
+    const auto uniqueRevision = built.volume->revision();
+    allocation_probe::allocations = 0;
+    allocation_probe::allocatedBytes = 0;
+    allocation_probe::measuring = true;
+    const auto mutationStart = Clock::now();
+    bool mutationsValid = true;
+    for (std::size_t index = 0; index < mutationCount; ++index)
+        mutationsValid &= built.volume->setOccupied(uniqueWrite, index % 2 == 0);
+    const auto mutationElapsed = Clock::now() - mutationStart;
+    allocation_probe::measuring = false;
+    if (!mutationsValid || built.volume->occupied(uniqueWrite)
+        || built.volume->revision() != uniqueRevision + mutationCount
+        || snapshots.front()->occupied(uniqueWrite) || beforeDynamic->occupied(uniqueWrite))
+        return EXIT_FAILURE;
+    const double uniqueMutationUs =
+        std::chrono::duration<double, std::micro>(mutationElapsed).count()
+        / static_cast<double>(mutationCount);
+
     std::uint64_t checksum{};
     for (const auto& snapshot : snapshots)
         checksum += snapshot->revision();
@@ -67,6 +91,10 @@ int main() {
               << "snapshot_capture_average_ns=" << captureAverageNs << '\n'
               << "first_detach_and_write_us=" << firstDetachUs << '\n'
               << "first_dynamic_detach_and_write_us=" << firstDynamicDetachUs << '\n'
+              << "unique_mutation_count=" << mutationCount << '\n'
+              << "unique_mutation_average_us=" << uniqueMutationUs << '\n'
+              << "unique_mutation_allocations=" << allocation_probe::allocations << '\n'
+              << "unique_mutation_allocated_bytes=" << allocation_probe::allocatedBytes << '\n'
               << "revision_checksum=" << checksum << '\n';
     return snapshots.size() == captureCount && checksum != 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }

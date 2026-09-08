@@ -149,9 +149,10 @@ struct BuildResult {
 ///
 /// @par Publication and replacement
 /// Readers retain immutable shared state while a mutation prepares a new revision. No query
-/// observes partially updated occupancy/hierarchy. Full-build storage may be replaced by a
-/// Morton/radix layout only after archive, query, incremental-update and bytes-per-active-node
-/// oracles remain green.
+/// observes partially updated occupancy/hierarchy. A failed occupancy mutation preserves the
+/// previous revision and can be retried, even when no snapshot exists. Full-build storage may be
+/// replaced by a Morton/radix layout only after archive, query, incremental-update and
+/// bytes-per-active-node oracles remain green.
 class Volume final {
 public:
     /// Voxelizes triangles from @p geometry inside @p volumeBounds.

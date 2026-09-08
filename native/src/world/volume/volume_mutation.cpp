@@ -14,11 +14,6 @@
 
 namespace beyond_the_stars::detail {
 
-void VolumeMutation::detach(std::shared_ptr<Volume::State>& state) {
-    if (state.use_count() != 1)
-        state = std::make_shared<Volume::State>(*state);
-}
-
 std::size_t VolumeMutation::apply(std::shared_ptr<Volume::State>& state,
                                   Int3 dimensions,
                                   const OccupancyDelta& delta) {
@@ -47,23 +42,28 @@ std::size_t VolumeMutation::apply(std::shared_ptr<Volume::State>& state,
     for (const Int3 coordinate : affected)
         before.push_back(occupancyBefore.occupied(coordinate));
 
-    detach(state);
+    // Prepare one unpublished generation even without external snapshots. Occupancy pages,
+    // hierarchy repair and clearance propagation can all allocate; mutating the live state
+    // first would expose a partial generation after a refusal. Existing paged COW storage
+    // shares untouched data. The final pointer swap is the only publication and cannot allocate.
+    auto replacement = std::make_shared<Volume::State>(*state);
     for (const auto& change : delta.staticChanges) {
         if (change.occupied)
-            static_cast<void>(state->occupied.insert(change.coordinate));
+            static_cast<void>(replacement->occupied.insert(change.coordinate));
         else
-            static_cast<void>(state->occupied.erase(change.coordinate));
+            static_cast<void>(replacement->occupied.erase(change.coordinate));
     }
     for (const auto& change : delta.dynamicChanges) {
         if (change.delta > 0)
-            state->dynamicOcclusionCounts.increment(change.coordinate);
+            replacement->dynamicOcclusionCounts.increment(change.coordinate);
         else
-            static_cast<void>(state->dynamicOcclusionCounts.decrement(change.coordinate));
+            static_cast<void>(replacement->dynamicOcclusionCounts.decrement(change.coordinate));
     }
 
     if (delta.rebuildDerivedState) {
-        rebuildDerived(*state, dimensions);
-        ++state->revision;
+        rebuildDerived(*replacement, dimensions);
+        ++replacement->revision;
+        state.swap(replacement);
         return changeCount;
     }
 
@@ -88,7 +88,7 @@ std::size_t VolumeMutation::apply(std::shared_ptr<Volume::State>& state,
             maximum->z = std::max(maximum->z, coordinate.z);
         };
 
-    const auto occupancyAfter = state->occupancyView();
+    const auto occupancyAfter = replacement->occupancyView();
     for (std::size_t index = 0; index < affected.size(); ++index) {
         const bool after = occupancyAfter.occupied(affected[index]);
         if (before[index] == after)
@@ -101,19 +101,20 @@ std::size_t VolumeMutation::apply(std::shared_ptr<Volume::State>& state,
     }
 
     if (removedMinimum)
-        state->clearanceField.invalidate(*removedMinimum, *removedMaximum);
+        replacement->clearanceField.invalidate(*removedMinimum, *removedMaximum);
     if (addedMinimum)
-        state->clearanceField.invalidate(*addedMinimum, *addedMaximum);
+        replacement->clearanceField.invalidate(*addedMinimum, *addedMaximum);
     if (!effectiveChanges.empty()) {
-        state->clearanceField.updateOccupancy(effectiveChanges);
+        replacement->clearanceField.updateOccupancy(effectiveChanges);
         std::vector<Int3> hierarchyChanges;
         hierarchyChanges.reserve(effectiveChanges.size());
         for (const auto& change : effectiveChanges)
             hierarchyChanges.push_back(change.first);
-        updateHierarchy(*state, hierarchyChanges);
+        updateHierarchy(*replacement, hierarchyChanges);
     }
 
-    ++state->revision;
+    ++replacement->revision;
+    state.swap(replacement);
     return changeCount;
 }
 

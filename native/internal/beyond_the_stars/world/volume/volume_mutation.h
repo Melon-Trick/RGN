@@ -28,6 +28,8 @@ class VolumeMutation final {
 public:
     // The caller owns exclusive access to the state, or the state has not yet
     // been published to another thread.
+    // Fallible preparation never changes that state. Occupancy, hierarchy, clearance and
+    // revision publish together; an exception leaves the previous generation retryable.
     [[nodiscard]] static std::size_t
     apply(std::shared_ptr<Volume::State>& state, Int3 dimensions, const OccupancyDelta& delta);
 
@@ -35,7 +37,6 @@ public:
     static void rebuildDerived(Volume::State& state, Int3 dimensions);
 
 private:
-    static void detach(std::shared_ptr<Volume::State>& state);
     static void rebuildClearance(Volume::State& state);
     static void updateHierarchy(Volume::State& state, std::span<const Int3> changedCoordinates);
 };

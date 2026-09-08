@@ -9,8 +9,8 @@
 
 namespace beyond_the_stars {
 
-// One coherent navigation generation. Snapshots share this object and the
-// live volume clones it exactly once before the first subsequent mutation.
+// One coherent navigation generation. Snapshots share this object; each mutation prepares
+// a replacement before publication. Paged storage shares data untouched by the transaction.
 struct Volume::State {
     State(Aabb volumeBounds,
           Aabb navigationBounds,
