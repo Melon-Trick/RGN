@@ -488,12 +488,26 @@ La cible de test lie les objets ABI de production dans un exécutable isolé pou
 allocations aussi sous MSVC, sans dépendre de l'interposition des symboles à travers une DLL.
 Les tests C/Java habituels continuent, eux, d'utiliser la bibliothèque partagée.
 
-Reste ouvert : une protection d'exception n'est pas une transaction du monde. Le retrait d'un
-obstacle est déjà commis si la copie de route nécessaire à l'invalidation échoue ensuite ; le test
-vérifie explicitement cette absence et la possibilité de rejouer l'invalidation. Supprimer ces
-copies et garantir la propagation des changements après mutation reste à faire. La préparation
-des occlusions temporaires peut aussi modifier l'état avant une panne tardive. Aucun rollback
-global, plafond mémoire complet ou audit exhaustif de tous les exports n'est revendiqué ici.
+Le lot suivant `invalidation-view` supprime la copie de route qui pouvait échouer après le retrait
+d'un obstacle. Le contrat privé ServicePlanning inspecte le chemin source sous son verrou sans
+allocation ni emprunt échappant à l'appel. L'injection vérifie la propagation à plusieurs agents,
+la conservation d'une route hors zone et l'absence de reprise d'un agent annulé.
+Les requêtes non publiées, en file ou en calcul, sont désormais annulées et détachées quand une
+région enregistrée est touchée : elles n'ont pas encore de corridor à intersecter. L'intention
+reste disponible pour le prochain update ; le résultat tardif échoue au garde d'identité.
+Un changement hors des régions enregistrées ne déclenche pas cette annulation conservatrice.
+
+Reste ouvert : une protection d'exception n'est pas une transaction du monde. La préparation
+des occlusions temporaires et les étapes de reconstruction Ground peuvent encore échouer après
+mutation. L'intersection des routes publiées conserve les AABB des segments sources, pas un test
+exact de volume balayé du MotionPlan. Aucun rollback global, plafond mémoire complet ou audit
+exhaustif de tous les exports n'est revendiqué ici.
+
+Validation `invalidation-view` : 73/73 tests Linux complets, 63/63 minimaux, 3/3 ciblés MSVC,
+50 répétitions du scénario asynchrone, suites Java/FFM Linux et Windows et 7/7 intégrations Minecraft.
+Valgrind conserve les hooks d'injection : ABI 369 allocations/libérations, publication asynchrone
+8 089, aucune erreur ni fuite. Les quatre sources passent Clang-tidy ; formats et documentation
+publique passent. Logs : `build/invalidation-view-*`. Aucun gain de latence ni essai en jeu déduit.
 
 Validation `abi-exceptions` : 73/73 tests natifs Linux complets, 63/63 minimaux,
 3/3 tests ABI ciblés MSVC, suites Java/FFM Linux et Windows, 7/7 intégrations Minecraft.

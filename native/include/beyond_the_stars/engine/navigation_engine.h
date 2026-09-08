@@ -196,6 +196,8 @@ public:
 
     /// Invalidates cached queries intersecting changed world geometry and schedules affected
     /// active routes for automatic replanning from their next observed position.
+    /// A change intersecting a registered region also cancels unpublished asynchronous queries
+    /// conservatively: they have no corridor yet. Destinations are retained for the next update.
     void notifyNavigationChanged(Aabb changedBounds);
     [[nodiscard]] NavigationEngineCacheStats cacheStats() const noexcept;
     [[nodiscard]] NavigationEngineRuntimeStats runtimeStats() const noexcept;

@@ -2,6 +2,7 @@
 
 #include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 
 #include <atomic>
 #include <memory>
@@ -36,6 +37,12 @@ struct ServicePlanning {
                                      NavigationServiceRequestSettings settings);
     static void prepare(NavigationService& service, Work& work);
     static bool publish(NavigationService& service, Work work);
+    /// Examines the published source path under the request lock, without copying its storage.
+    /// Caller holds the session owner lock. Conservative segment AABBs preserve invalidation
+    /// semantics; no borrowed route pointer escapes this call.
+    static bool routeIntersects(const NavigationService& service,
+                                NavigationAgentHandle agent,
+                                const Aabb& bounds);
 };
 
 } // namespace beyond_the_stars::engine_detail

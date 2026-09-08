@@ -2,6 +2,7 @@
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
+#include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/native_api.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
@@ -9,6 +10,7 @@
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 
+#include <array>
 #include <chrono>
 #include <cstdlib>
 #include <iostream>
@@ -64,6 +66,54 @@ bool refusesInsideAbi(Call&& call, const char* message) {
     return require(injected && !escaped && status == BTS_NAVIGATION_OUT_OF_MEMORY, message);
 }
 
+template <typename Call>
+bool succeedsWithoutAllocation(Call&& call, const char* message) {
+    allocation_failure::arm(0);
+    const auto status = call();
+    const bool allocated = allocation_failure::disarm();
+    return require(!allocated && status == BTS_NAVIGATION_SUCCESS, message);
+}
+
+bool invalidationReachesEveryAgent() {
+    BtsNavigationEngine engine{std::make_unique<NavigationEngine>()};
+    const auto region = engine.value->registerProvider(std::make_shared<Provider>());
+    if (!region)
+        return false;
+    const std::array<Vec3, 4> starts{{{1, 1, 1}, {1, 1.5F, 1}, {1, 6, 1}, {1, 1, 1}}};
+    std::array<NavigationEngineAgentHandle, 4> agents;
+    for (std::size_t index = 0; index < agents.size(); ++index) {
+        const auto agent = engine.value->createAgent();
+        if (!agent || !engine.value->navigate(*agent, starts[index], starts[index] + Vec3{8, 0, 0}))
+            return false;
+        agents[index] = *agent;
+    }
+    static_cast<void>(engine.value->cancel(agents.back()));
+    const auto untouchedRequest = engine.value->status(agents[2]).request;
+    const BtsAabb changed{{4, 0, 0}, {6, 2, 2}};
+    bool ok = succeedsWithoutAllocation(
+        [&] { return bts_navigation_engine_notify_changed(&engine, &changed); },
+        "world invalidation must inspect all routes without allocating");
+    for (std::size_t index = 0; index < agents.size(); ++index) {
+        MovementState observed;
+        observed.position = starts[index];
+        const auto frame = engine.value->update(agents[index], observed, 0.05F);
+        if (index < 2)
+            ok &= require(frame.state == NavigationEngineAgentState::awaitingPath
+                              && !frame.movement.valid,
+                          "every affected agent must stop following until its route is replanned");
+        else if (index == 2)
+            ok &= require(frame.state == NavigationEngineAgentState::moving
+                              && frame.request == untouchedRequest,
+                          "a disjoint route must not be reset by invalidation");
+        else
+            ok &= require(frame.state == NavigationEngineAgentState::cancelled,
+                          "invalidation must not restart a cancelled destination");
+    }
+    return ok
+           && require(engine.value->runtimeStats().automaticRepaths == 2,
+                      "only the two intersecting live routes must request a replan");
+}
+
 bool resultObservation() {
     BtsNavigationEngine engine{std::make_unique<NavigationEngine>()};
     auto provider = std::make_shared<Provider>();
@@ -96,12 +146,9 @@ bool worldMutation() {
     if (!region || !agent || !engine.value->navigate(*agent, {1, 1, 1}, {9, 1, 1}))
         return false;
     const BtsAabb bounds{{4, 0, 0}, {6, 2, 2}};
-    bool ok =
-        refusesInsideAbi([&] { return bts_navigation_engine_notify_changed(&engine, &bounds); },
-                         "world invalidation allocation escaped the C boundary");
-    ok &= require(bts_navigation_engine_notify_changed(&engine, &bounds) == BTS_NAVIGATION_SUCCESS
-                      && engine.value->route(*agent).has_value(),
-                  "world invalidation must remain retryable after an observation-copy failure");
+    bool ok = succeedsWithoutAllocation(
+        [&] { return bts_navigation_engine_notify_changed(&engine, &bounds); },
+        "world invalidation must not copy route buffers");
 
     BtsNavigationTemporaryObstacleObservation obstacle =
         BTS_NAVIGATION_TEMPORARY_OBSTACLE_OBSERVATION_INIT;
@@ -124,21 +171,19 @@ bool worldMutation() {
     if (bts_navigation_engine_observe_temporary_obstacle(&engine, &obstacle, &state)
         != BTS_NAVIGATION_SUCCESS)
         return false;
-    ok &= refusesInsideAbi(
+    ok &= succeedsWithoutAllocation(
         [&] { return bts_navigation_engine_remove_temporary_obstacle(&engine, obstacle.id); },
-        "obstacle invalidation allocation escaped the C boundary");
-    // Removal commits before invalidation. Containing the exception does not promise rollback.
+        "obstacle removal must propagate invalidation without copying routes");
     ok &= require(bts_navigation_engine_remove_temporary_obstacle(&engine, obstacle.id)
-                          == BTS_NAVIGATION_INVALID_ARGUMENT
-                      && bts_navigation_engine_notify_changed(&engine, &bounds)
-                             == BTS_NAVIGATION_SUCCESS,
-                  "committed removal must remain observable and invalidation retryable");
+                      == BTS_NAVIGATION_INVALID_ARGUMENT,
+                  "the obstacle must be absent after successful removal and invalidation");
     return ok;
 }
 } // namespace
 
 int main() {
     bool ok = resultObservation();
+    ok &= invalidationReachesEveryAgent();
     ok &= worldMutation();
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

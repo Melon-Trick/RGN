@@ -86,6 +86,9 @@ public final class NavigationEngine extends NativeResource {
 
     /**
      * Invalidates cached paths touching host geometry that changed in these bounds.
+     * A change intersecting a registered region also cancels unpublished native queries
+     * conservatively because they have no corridor yet. Their destinations are retained;
+     * the next agent update schedules a replacement. Existing request observers stay cancelled.
      *
      * @param changedBounds authoritative world-space changed area
      */

@@ -2,11 +2,11 @@
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
 #include <beyond_the_stars/engine/navigation_engine_state.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
+#include <beyond_the_stars/engine/session/service_planning.h>
 #include <beyond_the_stars/engine/world/navigation_dynamic_occlusion.h>
 #include <beyond_the_stars/navigation/foundation/navigation_shape.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
-#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     #include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
@@ -18,7 +18,6 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
-#include <cstddef>
 #include <memory>
 #include <mutex>
 #include <utility>
@@ -26,25 +25,6 @@
 
 namespace beyond_the_stars {
 namespace {
-
-bool pathIntersects(const Path& path, const Aabb& bounds) noexcept {
-    if (!bounds.valid() || path.points.empty())
-        return false;
-    if (path.points.size() == 1)
-        return bounds.contains(path.points.front().position);
-    for (std::size_t index = 1; index < path.points.size(); ++index) {
-        const Vec3 first = path.points[index - 1].position;
-        const Vec3 second = path.points[index].position;
-        const Aabb segment{
-            {std::min(first.x, second.x), std::min(first.y, second.y), std::min(first.z, second.z)},
-            {std::max(first.x, second.x),
-             std::max(first.y, second.y),
-             std::max(first.z, second.z)}};
-        if (segment.intersects(bounds))
-            return true;
-    }
-    return false;
-}
 
 Aabb padded(Aabb bounds, float amount) noexcept {
     const Vec3 padding{amount, amount, amount};
@@ -167,17 +147,28 @@ void integrateVolumeObstacle(engine_detail::NavigationEngineState& state,
 void invalidateNavigationLocked(engine_detail::NavigationEngineState& state,
                                 Aabb changedBounds,
                                 bool recordMetric) {
+    bool affectedRegion = false;
     for (const NavigationRegionHandle handle : state.liveRegions) {
         const auto binding = state.regions.resolve(handle);
-        if (binding && binding->managed && binding->authoritativeBounds.intersects(changedBounds))
+        if (binding && binding->managed && binding->authoritativeBounds.intersects(changedBounds)) {
+            affectedRegion = true;
             binding->managed->invalidate(changedBounds);
+        }
     }
     for (const NavigationEngineAgentHandle handle : state.liveAgents) {
         const auto binding = state.agents.resolve(handle);
         if (!binding || !binding->runtime || binding->runtime->destinations.empty())
             continue;
-        const auto route = state.service.route(binding->serviceAgent);
-        if (route && pathIntersects(route->query.path, changedBounds))
+        const auto request = binding->runtime->asyncRequest.load(std::memory_order_acquire);
+        if (affectedRegion && request && !request->ready()) {
+            // An unpublished query has no corridor to intersect yet. Conservatively retire it
+            // after changes in a registered region; its late result fails the identity guard.
+            // Keep intent and recovery settings so update() can dispatch a fresh request.
+            static_cast<void>(request->cancel());
+            binding->runtime->asyncRequest.store({}, std::memory_order_release);
+            binding->runtime->pendingRepath = true;
+        } else if (engine_detail::ServicePlanning::routeIntersects(
+                       state.service, binding->serviceAgent, changedBounds))
             binding->runtime->pendingRepath = true;
     }
     if (recordMetric)

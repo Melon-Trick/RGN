@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cstddef>
 #include <exception>
 #include <limits>
 #include <memory>
@@ -25,6 +26,32 @@
 #include <utility>
 
 namespace beyond_the_stars {
+
+bool engine_detail::ServicePlanning::routeIntersects(const NavigationService& service,
+                                                     NavigationAgentHandle agent,
+                                                     const Aabb& bounds) {
+    auto* selected = service.implementation_ ? service.implementation_->resolve(agent) : nullptr;
+    if (!selected || !bounds.valid())
+        return false;
+    std::scoped_lock lock(selected->requestMutex);
+    const auto& path = selected->route.query.path;
+    if (!selected->route || path.points.empty())
+        return false;
+    if (path.points.size() == 1)
+        return bounds.contains(path.points.front().position);
+    for (std::size_t index = 1; index < path.points.size(); ++index) {
+        const Vec3 first = path.points[index - 1].position;
+        const Vec3 second = path.points[index].position;
+        const Aabb segment{
+            {std::min(first.x, second.x), std::min(first.y, second.y), std::min(first.z, second.z)},
+            {std::max(first.x, second.x),
+             std::max(first.y, second.y),
+             std::max(first.z, second.z)}};
+        if (segment.intersects(bounds))
+            return true;
+    }
+    return false;
+}
 
 std::optional<NavigationMoveRequestId>
 NavigationService::navigate(NavigationAgentHandle agent,

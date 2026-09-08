@@ -142,6 +142,46 @@ bool independentUpdatesAndSupersession(bool cancel) {
     return ok;
 }
 
+bool invalidationSupersedesUnpublished(bool queued) {
+    NavigationEngineSettings settings;
+    settings.workerCount = 1;
+    NavigationEngine engine(settings);
+    const auto provider = std::make_shared<GatedProvider>();
+    const auto region = engine.registerProvider(provider);
+    const auto blockerAgent = engine.createAgent();
+    const auto target = queued ? engine.createAgent() : blockerAgent;
+    if (!region || !blockerAgent || !target)
+        return false;
+    provider->arm();
+    const auto blocker = engine.navigateAsync(*blockerAgent, {}, {8, 0, 0});
+    bool ok =
+        require(blocker.valid() && provider->entered(), "invalidation fixture must gate a worker");
+    const auto original = queued ? engine.navigateAsync(*target, {}, {8, 0, 0}) : blocker;
+    engine.notifyNavigationChanged({{100, 100, 100}, {101, 101, 101}});
+    ok &= require(original.valid() && !original.ready(),
+                  "changes outside all registered regions must not cancel unpublished queries");
+    engine.notifyNavigationChanged({{3, -1, -1}, {5, 1, 1}});
+    const auto pending = engine.update(*target, MovementState{}, 0.05F);
+    ok &= require(pending.state == NavigationEngineAgentState::awaitingPath
+                      && !pending.movement.valid,
+                  "invalidated unpublished work must wait for a fresh query");
+    provider->release();
+    ok &= require(original.waitFor(std::chrono::seconds(5))
+                      && original.state() == NavigationEngineRequestState::cancelled,
+                  "a queued or running pre-invalidation result must never publish");
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    auto frame = engine.update(*target, MovementState{}, 0.05F);
+    while (frame.state == NavigationEngineAgentState::awaitingPath
+           && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::yield();
+        frame = engine.update(*target, MovementState{}, 0.05F);
+    }
+    return require(
+        ok && frame.state == NavigationEngineAgentState::moving && frame.destination.x == 8
+            && engine.runtimeStats().automaticRepaths == 1,
+        "invalidation must preserve the destination and automatically issue a fresh query");
+}
+
 bool automaticRecovery() {
     NavigationEngine engine;
     const auto provider = std::make_shared<GatedProvider>();
@@ -421,6 +461,8 @@ bool cancellationPreservesWorldMaintenance() {
 int main() {
     bool ok = independentUpdatesAndSupersession(false);
     ok &= independentUpdatesAndSupersession(true);
+    ok &= invalidationSupersedesUnpublished(false);
+    ok &= invalidationSupersedesUnpublished(true);
     ok &= automaticRecovery();
     ok &= boundedQueueRecovery();
     ok &= replacementAtCapacity(false);
