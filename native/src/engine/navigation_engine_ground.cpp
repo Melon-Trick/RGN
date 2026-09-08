@@ -8,7 +8,7 @@
     #include <beyond_the_stars/engine/navigation_engine_types.h>
     #include <beyond_the_stars/engine/region_publication.h>
     #include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
-    #include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
+    #include <beyond_the_stars/engine/temporary_obstacle_publication.h>
     #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
     #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
     #include <beyond_the_stars/navigation/foundation/navigation_types.h>
@@ -376,8 +376,8 @@ NavigationEngine::synchronizeGroundStream(NavigationRegionHandle region,
         geometry, streamingSettings.maximumInputTriangles, *implementation_->retention, failure);
     if (!geometrySnapshot)
         return failure;
-    GroundStreamingUpdate update =
-        stream->synchronize(*geometrySnapshot, bounds, buildSettings, streamingSettings);
+    GroundStreamingUpdate update = engine_detail::TemporaryObstaclePublication::synchronizeGround(
+        *implementation_, *stream, *geometrySnapshot, bounds, buildSettings, streamingSettings);
     if (update) {
         binding->groundGeometry = std::move(geometrySnapshot);
         binding->groundBuildSettings = buildSettings;

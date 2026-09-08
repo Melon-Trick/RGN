@@ -12,8 +12,9 @@
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     #include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
-    #include <beyond_the_stars/world/geometry/triangle_soup.h>
+    #include <beyond_the_stars/world/geometry/geometry_provider.h>
 
+    #include <functional>
     #include <limits>
 #endif
 
@@ -26,7 +27,6 @@
 #include <optional>
 #include <stdexcept>
 #include <utility>
-#include <vector>
 
 namespace beyond_the_stars {
 namespace {
@@ -74,7 +74,7 @@ int localRebuildPriority(const engine_detail::NavigationEngineState& state,
     return state.settings.localRebuildPriority + boost;
 }
 
-void appendBox(std::vector<Triangle>& triangles, Aabb bounds) {
+void visitBox(const std::function<void(const Triangle&)>& visitor, Aabb bounds) {
     const Vec3 p000{bounds.min.x, bounds.min.y, bounds.min.z};
     const Vec3 p001{bounds.min.x, bounds.min.y, bounds.max.z};
     const Vec3 p010{bounds.min.x, bounds.max.y, bounds.min.z};
@@ -84,8 +84,8 @@ void appendBox(std::vector<Triangle>& triangles, Aabb bounds) {
     const Vec3 p110{bounds.max.x, bounds.max.y, bounds.min.z};
     const Vec3 p111{bounds.max.x, bounds.max.y, bounds.max.z};
     const auto face = [&](Vec3 a, Vec3 b, Vec3 c, Vec3 d) {
-        triangles.push_back({a, b, c});
-        triangles.push_back({a, c, d});
+        visitor({a, b, c});
+        visitor({a, c, d});
     };
     face(p000, p100, p110, p010);
     face(p001, p011, p111, p101);
@@ -94,6 +94,32 @@ void appendBox(std::vector<Triangle>& triangles, Aabb bounds) {
     face(p000, p010, p011, p001);
     face(p100, p101, p111, p110);
 }
+
+// Borrowed only during synchronous partitioning under operationMutex. Generated boxes flow
+// directly into the stream's bounded capture, without another materialized source-sized copy.
+class GroundObstacleGeometry final : public GeometryProvider {
+public:
+    GroundObstacleGeometry(const engine_detail::NavigationEngineState& state,
+                           const GeometryProvider& source,
+                           Aabb bounds)
+        : state_(state), source_(source), bounds_(bounds) {}
+
+    void forEachTriangle(const std::function<void(const Triangle&)>& visitor) const override {
+        visitGeometryTriangles(source_, visitor);
+        for (const auto& [id, obstacle] : state_.obstacles) {
+            static_cast<void>(id);
+            if (obstacle.integrated && obstacle.bounds.intersects(bounds_))
+                visitBox(
+                    visitor,
+                    padded(obstacle.bounds, state_.settings.temporaryObstacles.geometryPadding));
+        }
+    }
+
+private:
+    const engine_detail::NavigationEngineState& state_;
+    const GeometryProvider& source_;
+    Aabb bounds_;
+};
 
 bool rebuildAffectedGround(engine_detail::NavigationEngineState& state, Aabb changedBounds) {
     bool complete = true;
@@ -107,18 +133,13 @@ bool rebuildAffectedGround(engine_detail::NavigationEngineState& state, Aabb cha
             std::dynamic_pointer_cast<const GroundNavigationStream>(binding->implementation);
         if (!stream)
             continue;
-        std::vector<Triangle> geometry = binding->groundGeometry->triangles();
-        for (const auto& [id, obstacle] : state.obstacles) {
-            static_cast<void>(id);
-            if (obstacle.integrated && obstacle.bounds.intersects(binding->authoritativeBounds))
-                appendBox(
-                    geometry,
-                    padded(obstacle.bounds, state.settings.temporaryObstacles.geometryPadding));
-        }
-        const auto update = stream->synchronize(TriangleSoup(std::move(geometry)),
-                                                binding->authoritativeBounds,
-                                                *binding->groundBuildSettings,
-                                                *binding->groundStreamingSettings);
+        const auto update = engine_detail::TemporaryObstaclePublication::synchronizeGround(
+            state,
+            *stream,
+            *binding->groundGeometry,
+            binding->authoritativeBounds,
+            *binding->groundBuildSettings,
+            *binding->groundStreamingSettings);
         // A returned refusal is as retryable as an exception. Keep processing other regions;
         // successful publications remain valid and their unchanged geometry is reused on retry.
         complete &= static_cast<bool>(update);
@@ -207,6 +228,24 @@ void scheduleGroundRebuild(engine_detail::NavigationEngineState& state,
 #endif
 
 } // namespace
+
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+GroundStreamingUpdate engine_detail::TemporaryObstaclePublication::synchronizeGround(
+    const NavigationEngineState& state,
+    const GroundNavigationStream& stream,
+    const GeometryProvider& source,
+    Aabb bounds,
+    const GroundBuildSettings& build,
+    const GroundStreamingSettings& streaming) {
+    const bool hasObstacles = std::ranges::any_of(state.obstacles, [&](const auto& entry) {
+        return entry.second.integrated && entry.second.bounds.intersects(bounds);
+    });
+    if (!hasObstacles)
+        return stream.synchronize(source, bounds, build, streaming);
+    const GroundObstacleGeometry combined(state, source, bounds);
+    return stream.synchronize(combined, bounds, build, streaming);
+}
+#endif
 
 bool engine_detail::TemporaryObstaclePublication::replace(NavigationEngineState& state,
                                                           TemporaryObstacleRecord& obstacle,

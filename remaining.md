@@ -2,9 +2,8 @@
 
 État au **8 septembre 2026**, avec les lots `ground-turn`, `replay-refinement`,
 `ground-detail-portals`, `ground-origin-projection`, `ground-streaming-actions`,
-`obstacle-admission`, `obstacle-owners`, `occlusion-voxels` et `ground-maintenance-retry`
-validés dans les périmètres
-décrits ci-dessous.
+`obstacle-admission`, `obstacle-owners`, `occlusion-voxels`, `ground-maintenance-retry`
+et `ground-obstacle-sync` validés dans les périmètres décrits ci-dessous.
 
 Ce fichier est la checklist de clôture de l'objectif complet. Les stratégies et leurs
 justifications restent dans [strat.md](strat.md), les défauts détaillés dans
@@ -128,6 +127,12 @@ verts (`build/replay-refinement-final-tests.log`).
   - [ ] Multi-waypoints jusqu'à C/Java, remplacement et annulation sans résurrection de destinations.
 
 - [x] Conserver et reprendre les synchronisations Ground d'obstacles refusées, fusionner les notifications et réutiliser les régions déjà réussies. Preuve : `engine_async_publication_tests.cpp` — mur bloquant après reprise du budget, passage rétabli après retrait, deux régions avec refus partiel, tâche unique en file et repos après succès ; reproduction rouge `build/ground-maintenance-before.log`. Validation : 75/75 tests natifs hors corpus, 31 intégrations Minecraft, Java ABI et Valgrind sans erreur ni fuite (`build/ground-maintenance-{native,minecraft,java-abi,valgrind}.log`).
+
+- [x] Conserver les obstacles intégrés dans une synchronisation Ground, inclure leurs triangles dans la limite d'entrée et garder la source hôte séparée. Preuve : `engine_async_publication_tests.cpp::groundSynchronizationPreservesObstacles`, échec avant correction (`build/ground-obstacle-sync-before.log`), puis routes dans les deux sens, source modifiée, génération inchangée réutilisée, refus atomique, déplacement et retrait sans boîte fantôme. L'intégration dans de nouvelles régions et les frontières avec padding restent ouvertes.
+
+Validation du lot `ground-obstacle-sync` : 75/75 tests natifs hors corpus, 31
+intégrations Minecraft, Java ABI, Valgrind sans erreur ni fuite et clang-tidy
+verts (`build/ground-obstacle-sync-{native,minecraft,java-abi,valgrind,tidy-final}.log`).
 
 ## 5. Architecture, configuration et suppression de dette
 

@@ -3349,3 +3349,27 @@ reprendre l'ancien travail sans élargir ses bornes. `operationMutex` protège l
 fusion et le drapeau de tâche en file ; il est relâché avant de passer de
 l'invalidation publique à l'ordonnancement. Une fois la tâche réussie, les mêmes
 observations/invalidation ne programment plus de reconstruction.
+
+### Synchronisation Ground avec obstacles — 8 septembre 2026
+
+Le snapshot hôte et les boîtes d'obstacles sont deux sources distinctes. Une
+synchronisation publique doit assembler les deux avant la publication du stream,
+exactement comme la maintenance différée. Ne pas publier d'abord le terrain nu
+puis programmer une correction : une requête pourrait traverser l'obstacle entre
+ces deux publications, et aucune reprise ne serait due si la maintenance était
+déjà au repos.
+
+`TemporaryObstaclePublication::synchronizeGround` porte cet assemblage sous
+`operationMutex`. Son fournisseur emprunté visite le snapshot puis les douze
+triangles de chaque boîte intégrée intersectant les bornes ; la partition du
+stream applique sa limite au total. Sans obstacle concerné, le chemin contigu
+existant est conservé. Le fournisseur ne matérialise pas de copie supplémentaire
+de tout le terrain ; sa durée de vie se termine après la capture synchrone.
+
+La source, les paramètres et les bornes Engine ne changent qu'après réussite.
+Les boîtes ne sont jamais enregistrées dans le snapshot hôte : déplacement et
+retrait réassemblent depuis la dernière source acceptée, sans obstacles fantômes.
+Un refus garde la génération précédente et ses paramètres. Le hash du stream
+réutilise la génération si source et obstacles sont inchangés. Cette règle couvre
+les synchronisations des régions existantes ; l'admission de nouvelles régions
+avec des obstacles déjà présents reste un audit séparé.

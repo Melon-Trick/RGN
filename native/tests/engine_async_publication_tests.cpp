@@ -479,6 +479,77 @@ bool rejectedGroundMaintenanceIsRetried() {
     return ok;
 }
 
+bool groundSynchronizationPreservesObstacles() {
+    NavigationEngineSettings settings;
+    settings.workerCount = 1;
+    NavigationEngine engine(settings);
+    const TriangleSoup floor(
+        {{{0, 0, 0}, {32, 32, 0}, {0, 32, 0}}, {{0, 0, 0}, {32, 0, 0}, {32, 32, 0}}});
+    const Aabb bounds{{0, 0, -1}, {32, 32, 4}};
+    GroundBuildSettings build;
+    build.maximumGeneratedLinks = 0;
+    GroundStreamingSettings streaming;
+    streaming.tileSize = 32;
+    streaming.coarseCellScale = 1;
+    streaming.asynchronousRefinement = false;
+    const auto ground = engine.buildGroundStream(floor, bounds, build, streaming);
+    const auto agent = engine.createAgent();
+    if (!ground || !agent)
+        return false;
+    NavigationRequestSettings query;
+    query.pathfinding.search.allowPartial = false;
+    const auto blocked = [&] {
+        const auto forward = engine.navigate(*agent, {3, 16, 0}, {29, 16, 0}, query);
+        const auto reverse = engine.navigate(*agent, {29, 16, 0}, {3, 16, 0}, query);
+        return !forward && forward.pathStatus == PathStatus::noPath && !reverse
+               && reverse.pathStatus == PathStatus::noPath;
+    };
+    static_cast<void>(engine.observeTemporaryObstacle(
+        {1, {{14, -1, 0}, {18, 33, 3}}, 0, settings.temporaryObstacles.stationarySeconds}));
+    if (!waitForMaintenance(engine) || !blocked())
+        return require(false, "integrated wall must initially block both directions");
+    const auto previous = engine.groundStreamState(ground.region);
+    if (!engine.synchronizeGroundStream(ground.region, floor, bounds, build, streaming)
+        || !waitForMaintenance(engine))
+        return false;
+    bool ok = require(blocked(), "source synchronization must preserve the integrated wall");
+    const auto unchanged = engine.groundStreamState(ground.region);
+    ok &= require(previous && unchanged && previous->revision == unchanged->revision,
+                  "unchanged source plus obstacles must reuse the published generation");
+    const TriangleSoup raisedFloor({{{0, 0, 0.5F}, {32, 32, 0.5F}, {0, 32, 0.5F}},
+                                    {{0, 0, 0.5F}, {32, 0, 0.5F}, {32, 32, 0.5F}}});
+    if (!engine.synchronizeGroundStream(ground.region, raisedFloor, bounds, build, streaming)
+        || !waitForMaintenance(engine))
+        return false;
+    ok &= require(blocked(), "edited source must retain the wall in the same publication");
+    const auto edited = engine.groundStreamState(ground.region);
+    streaming.maximumInputTriangles = 2;
+    const auto refused =
+        engine.synchronizeGroundStream(ground.region, floor, bounds, build, streaming);
+    ok &=
+        require(!refused && refused.status == GroundStreamingStatus::budgetExceeded && blocked(),
+                "capture budget must include obstacles and preserve the blocked route on refusal");
+    const auto afterRefusal = engine.groundStreamState(ground.region);
+    ok &= require(edited && afterRefusal && afterRefusal->revision == edited->revision,
+                  "refused combined capture must keep the previous generation");
+    static_cast<void>(engine.observeTemporaryObstacle({1, {{10, -1, 0}, {14, 33, 3}}, 0, 0}));
+    ok &= require(
+        waitForMaintenance(engine) && blocked()
+            && static_cast<bool>(engine.navigate(*agent, {17, 16, 0.5F}, {29, 16, 0.5F}, query)),
+        "movement after refused synchronization must use prior settings and remove the old wall");
+    // Removal must use the original source and the last successful settings, without baked ghosts.
+    ok &= require(engine.removeTemporaryObstacle(1) && waitForMaintenance(engine)
+                      && static_cast<bool>(engine.navigate(*agent, {3, 16, 0}, {29, 16, 0}, query))
+                      && static_cast<bool>(engine.navigate(*agent, {29, 16, 0}, {3, 16, 0}, query)),
+                  "removal after source synchronization must restore both crossing routes");
+    const auto restored = engine.navigate(*agent, {3, 16, 0.5F}, {29, 16, 0.5F}, query);
+    const auto route = engine.route(*agent);
+    ok &= require(restored && route && !route->path.points.empty()
+                      && route->path.points.front().position.z >= 0.5F,
+                  "maintenance must retain the accepted raised source after a refused replacement");
+    return ok;
+}
+
 bool partialGroundMaintenanceKeepsDirty() {
     NavigationEngineSettings settings;
     settings.workerCount = 1;
@@ -606,6 +677,7 @@ int main() {
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     ok &= cancellationPreservesWorldMaintenance();
     ok &= rejectedGroundMaintenanceIsRetried();
+    ok &= groundSynchronizationPreservesObstacles();
     ok &= partialGroundMaintenanceKeepsDirty();
 #endif
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

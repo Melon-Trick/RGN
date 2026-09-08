@@ -134,6 +134,41 @@ maintenance reste asynchrone et son statut d'échec détaillé n'est pas exposé
 un nouveau diagnostic public. Cette correction ne certifie pas la physique du
 corps ni la cohérence de toutes les reprises LOD/streaming.
 
+### Obstacles conservés pendant une synchronisation Ground — `ground-obstacle-sync`
+
+Le lot précédent reprenait les maintenances refusées, mais une synchronisation
+publique réussie remplaçait encore une génération contenant des obstacles par
+le seul terrain hôte. Quand aucune maintenance n'était en attente, le mur
+disparaissait définitivement. La régression avant correction échoue sur la route
+redevenue traversable, la révision inutilement changée et le budget qui ignore
+les triangles d'obstacles (`build/ground-obstacle-sync-before.log`).
+
+La synchronisation publique et la maintenance utilisent désormais le même
+assemblage terrain/obstacles, avant publication. La limite d'entrée inclut les
+boîtes ; un refus conserve source, paramètres et génération précédents. La
+source hôte reste séparée, pour retirer ou déplacer une boîte sans la réintroduire
+à la reconstruction suivante. Le fournisseur emprunté supprime aussi la copie
+intermédiaire du terrain dans la maintenance ; aucun gain CPU/RSS n'est revendiqué.
+
+`groundSynchronizationPreservesObstacles` vérifie les routes dans les deux sens,
+la réutilisation sur synchronisation inchangée, un sol surélevé, le refus d'un
+remplacement sous limite de deux triangles, le déplacement puis le retrait du
+mur et la hauteur de la source acceptée après reprise. Ce périmètre ne clôt pas
+l'intégration d'obstacles antérieurs à l'enregistrement de nouvelles régions,
+les frontières avec padding ni l'audit général des obstacles/LOD.
+
+Validation : 75/75 tests natifs hors corpus Ground (26,08 s), 31 intégrations
+Minecraft natives (14 replay, 17 navigation) et architecture Minecraft verts.
+Valgrind vérifie 18 015 allocations/libérations, zéro erreur et zéro octet retenu.
+Clang-tidy est propre sur les trois unités C++ ; format de 502 fichiers, contrôle
+de dette de 790 sources et baseline des 109 valeurs numériques validés.
+La suite Java ABI complète passe aussi (balayage : 121 refus, 364 acceptations).
+Après le nettoyage des includes, le binaire final et sa régression sont recompilés
+et vérifiés (`build/ground-obstacle-sync-final-{build,targeted}.log`).
+Journaux : `build/ground-obstacle-sync-{native,minecraft,java-abi,valgrind,tidy-final}.log`.
+Le blocage temporaire de connexion WSL a été résolu par son redémarrage avant
+l'exécution de ces suites ; ce n'était pas un échec fonctionnel du moteur.
+
 ## MC-001 — Fidélité du suivi et du plan présenté dans Minecraft
 
 Statut : partiel. `NativeRouteFollower.ordinaryIntent` recalculait l'orientation

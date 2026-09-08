@@ -99,6 +99,8 @@ public:
                    Aabb bounds,
                    std::span<const NavigationGroundLodLevel> levels);
     /// Synchronizes geometry into a persistent Ground world without replacing its region handle.
+    /// Includes currently integrated obstacles in the same publication and input triangle limit.
+    /// Retains the host source separately so later obstacle movement/removal leaves no baked boxes.
     /// A capture-budget rejection preserves the existing region and its source snapshot.
     [[nodiscard]] GroundStreamingUpdate
     synchronizeGroundStream(NavigationRegionHandle region,
