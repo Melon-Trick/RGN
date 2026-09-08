@@ -63,10 +63,20 @@ enum class NavigationTrajectoryBuildStatus {
 ///
 /// @par Resource and failure policy
 /// maximumSamples and maximumRepairIterations bound memory/work. Invalid tangents are reduced
-/// locally; failure returns a NavigationTrajectoryBuildStatus and never publishes a partially
+/// locally. An interior fitting knot may try two opposite bisector candidates defined by the
+/// midpoint of equal-length incident legs, at most once, to leave a corridor boundary. Each
+/// displacement is bounded by the shorter source leg; endpoints and the complete source Path remain
+/// unchanged. Both incident chords must pass the oracle before the candidate is retained, and all
+/// cubic spans are then recertified with shared knot tangents. There is no new provider search.
+/// Scratch remains O(source points + samples); knot repair adds at most four swept-chord checks
+/// per interior source point over the whole build, within the existing repair iterations.
+/// Failure returns a NavigationTrajectoryBuildStatus and never publishes a partially
 /// validated curve. Samples are addressed by arc length so look-ahead is independent of mesh point
 /// density. TrajectoryConstraint supplies the swept-chord oracle for each domain without
 /// duplicating the fitting algorithm. Its snapshot stamp is checked before publication.
+/// Ground regression: ground-trajectory (rasterized L, mirror/reverse/translation/narrow corridor,
+/// convex boundary, impossible inset and sample exhaustion). Common-oracle regression:
+/// trajectory-shape. This geometric correction makes no latency or physical-execution claim.
 class NavigationTrajectory final {
 public:
     NavigationTrajectory();

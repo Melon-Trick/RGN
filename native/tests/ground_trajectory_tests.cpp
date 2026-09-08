@@ -4,6 +4,7 @@
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
+#include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_corridor.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
@@ -17,10 +18,12 @@
     #include <beyond_the_stars/world/geometry/triangle_soup.h>
 #endif
 
+#include <algorithm>
 #include <cstdlib>
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -217,7 +220,152 @@ bool multiSnapshotUnion() {
     return ok;
 }
 
+bool sameSourcePoints(const Path& left, const Path& right) {
+    const auto fields = [](const PathPoint& point) {
+        return std::tie(point.position,
+                        point.volume,
+                        point.voxel,
+                        point.direction,
+                        point.facingDirection,
+                        point.clearance,
+                        point.curvature,
+                        point.recommendedSpeed,
+                        point.referenceFrame);
+    };
+    return std::ranges::equal(left.points, right.points, {}, fields, fields);
+}
+
+bool certifiedSamples(const MotionPlan& plan, const Path& source, bool requireTurn) {
+    if (!require(plan.trajectory() && plan.constraint(), "certified plan needs curve and oracle"))
+        return false;
+    bool ok = require(sameSourcePoints(plan.path(), source), "fitting must preserve source points");
+    const auto& curve = *plan.trajectory();
+    auto previous = curve.sampleNormalized(0);
+    if (!require(previous && previous->position == source.points.front().position,
+                 "curve must preserve the exact start"))
+        return false;
+    float maximumCurvature{};
+    float minimumTangentDot = 1;
+    for (int index = 1; index <= 2000; ++index) {
+        const auto sample = curve.sampleNormalized(static_cast<float>(index) / 2000);
+        if (!require(sample && sample->valid(), "curve samples must be finite and regular"))
+            return false;
+        ok &= require(
+            plan.constraint()->contains(sample->position)
+                && plan.constraint()->permitsSegment(previous->position, sample->position, 0),
+            "sampled turn and its chords must stay inside the selected corridor");
+        maximumCurvature = std::max(maximumCurvature, sample->curvature);
+        minimumTangentDot = std::min(minimumTangentDot, dot(previous->tangent, sample->tangent));
+        ok &= require(
+            dot(sample->tangent, source.points.back().position - source.points.front().position)
+                > 0,
+            "the turn must not introduce a loop or reverse progress");
+        previous = sample;
+    }
+    ok &= require(previous->position == source.points.back().position,
+                  "curve must preserve the exact destination");
+    ok &= require(minimumTangentDot > 0.98F, "ordinary spans must not break tangent continuity");
+    ok &= require(!requireTurn || maximumCurvature > 0.001F,
+                  "the regression must exercise a curved turn");
+    std::cout << "turn samples=2001 max_curvature=" << maximumCurvature
+              << " min_tangent_dot=" << minimumTangentDot << '\n';
+    return ok;
+}
+
+bool convexBoundaryTurn() {
+    auto support = corridor();
+    support->bakedAgentRadius = 0.2F;
+    support->bakedAgentHeight = 1.8F;
+    addQuad(*support, 0, 0, 2, 2);
+    Path source;
+    source.points = {{{1, 0.25F, 0}}, {{0, 0, 0}}, {{0.25F, 1, 0}}};
+    source.topology.push_back({0, 2, support});
+    const auto plan = MotionPlan::buildGround(source, 0.2F, 1.8F);
+    bool ok = require(plan.status() == MotionPlanStatus::certifiedGround,
+                      "convex boundary must try the supported side of the bisector");
+    if (plan.trajectory())
+        ok &= certifiedSamples(plan, source, false);
+    MotionPlanSettings impossible;
+    impossible.fitting.agentRadius = 0.3F;
+    const auto refused = MotionPlan::buildGround(source, 0.2F, 1.8F, impossible);
+    ok &= require(refused.status() == MotionPlanStatus::fittingFailed && !refused.trajectory()
+                      && refused.fittingStatus()
+                             == NavigationTrajectoryBuildStatus::noCollisionFreeCurve
+                      && sameSourcePoints(refused.path(), source),
+                  "an impossible endpoint inset must keep an explicit unmodified fallback");
+    return ok;
+}
+
 #if defined(BEYONDTHESTARS_HAS_GROUND)
+bool previewGroundTurn(float halfWidth, Vec3 translation, bool mirror, bool reverse) {
+    // halfWidth=2, untranslated/unmirrored/forward is the exact Minecraft preview fixture.
+    const auto transform = [&](Vec3 p) {
+        if (mirror)
+            p.x = -p.x;
+        return p + translation;
+    };
+    TriangleSoup floor;
+    const auto quad = [&](float x0, float y0, float x1, float y1) {
+        Vec3 a = transform({x0, y0, 0});
+        Vec3 b = transform({x1, y0, 0});
+        Vec3 c = transform({x1, y1, 0});
+        Vec3 d = transform({x0, y1, 0});
+        floor.add(mirror ? Triangle{a, d, c} : Triangle{a, c, d});
+        floor.add(mirror ? Triangle{a, c, b} : Triangle{a, b, c});
+    };
+    quad(-4, -halfWidth, halfWidth, halfWidth);
+    quad(-halfWidth, halfWidth, halfWidth, 8);
+    GroundBuildSettings settings;
+    settings.cellSize = 0.25F;
+    settings.cellHeight = 0.1F;
+    settings.agentHeight = 1.8F;
+    settings.agentRadius = 0.2F;
+    settings.maximumClimb = 0.25F;
+    settings.maximumJumpRise = 1.25F;
+    settings.maximumJumpDistance = 3;
+    settings.maximumFallDistance = 2;
+    settings.minimumRegionSize = 0;
+    settings.mergedRegionSize = 0;
+    settings.maximumGeneratedLinks = 0;
+    GroundNavigationProvider provider;
+    const Vec3 lower = transform({mirror ? halfWidth : -4, -halfWidth, -1});
+    const Vec3 upper = transform({mirror ? -4 : halfWidth, 8, 3});
+    if (!require(static_cast<bool>(provider.build(floor, {lower, upper}, settings)),
+                 "preview L must build"))
+        return false;
+    Vec3 start = transform({-3, 0, 0});
+    Vec3 goal = transform({0, 7, 0});
+    if (reverse)
+        std::swap(start, goal);
+    const auto query = provider.findPath(start, goal);
+    if (!require(query && query.path.topology.size() == 1 && query.path.discontinuities.empty(),
+                 "preview L must find one continuous selected corridor with no links"))
+        return false;
+    const auto plan =
+        MotionPlan::buildGround(query.path, settings.agentRadius, settings.agentHeight);
+    if (!require(plan.status() == MotionPlanStatus::certifiedGround && plan.trajectory(),
+                 "preview L must certify its realizable continuous turn")) {
+        std::cerr << "halfWidth=" << halfWidth << " mirror=" << mirror << " reverse=" << reverse
+                  << " translation=" << translation.x << ',' << translation.y << ','
+                  << translation.z << " fitting=" << static_cast<int>(*plan.fittingStatus())
+                  << '\n';
+        return false;
+    }
+    bool ok = certifiedSamples(plan, query.path, true);
+    MotionPlanSettings limited;
+    limited.fitting.maximumSamples = 2;
+    const auto exhausted =
+        MotionPlan::buildGround(query.path, settings.agentRadius, settings.agentHeight, limited);
+    ok &= require(exhausted.status() == MotionPlanStatus::fittingFailed && !exhausted.trajectory()
+                      && exhausted.fittingStatus()
+                             == NavigationTrajectoryBuildStatus::sampleBudgetExceeded
+                      && sameSourcePoints(exhausted.path(), query.path)
+                      && exhausted.path().topology.front().geometry.snapshot
+                             == query.path.topology.front().geometry.snapshot,
+                  "exhausted fitting must retain the exact discrete route and corridor");
+    return ok;
+}
+
 class PrematureSuccess final : public INavigationActionHandler {
 public:
     bool begin(const NavigationActionContext&) noexcept override {
@@ -284,6 +432,7 @@ int main() {
     bool ok = true;
     ok &= multiSnapshotUnion();
     ok &= fallbackSteering();
+    ok &= convexBoundaryTurn();
     auto surface = corridor();
     surface->bakedAgentRadius = 0.3F;
     surface->bakedAgentHeight = 2.0F;
@@ -466,6 +615,11 @@ int main() {
                   "a host success callback must not resume Ground movement at the wrong landing");
     ok &= require(validatesLanding(false),
                   "a host success callback at the supported landing must resume Ground movement");
+    for (const float halfWidth : {2.0F, 0.75F})
+        for (const Vec3 translation : {Vec3{}, Vec3{64, -32, 4}})
+            for (const bool mirror : {false, true})
+                for (const bool reverse : {false, true})
+                    ok &= previewGroundTurn(halfWidth, translation, mirror, reverse);
     TriangleSoup floor({
         {{-4, -4, 0}, {4, 4, 0}, {-4, 4, 0}},
         {{-4, -4, 0}, {4, -4, 0}, {4, 4, 0}},

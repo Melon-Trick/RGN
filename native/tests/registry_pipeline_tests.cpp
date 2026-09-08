@@ -1,5 +1,5 @@
-#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
 #include <beyond_the_stars/navigation/navigation.h>
+#include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
 
 #include <cstdlib>
 #include <iostream>

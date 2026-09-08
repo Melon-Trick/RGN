@@ -150,6 +150,10 @@ public:
 	/// 
 	/// @param[in]		category	The category of the message.
 	/// @param[in]		format		The message.
+    // Include the implicit this parameter when checking this printf-style member.
+#if defined(__GNUC__) || defined(__clang__)
+    __attribute__((format(printf, 3, 4)))
+#endif
 	void log(btsGroundBuildLogCategory category, const char* format, ...);
 
 	/// Enables or disables the performance timers.

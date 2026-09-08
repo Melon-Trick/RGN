@@ -112,27 +112,70 @@ NavigationTrajectoryBuildStatus appendFlattened(const CurveSegment& segment,
     return appendFlattened(segment, middleT, middle, t1, p1, settings, constraint, output);
 }
 
-std::vector<Vec3> baseTangents(const Path& path, float tangentScale) {
-    std::vector<Vec3> result(path.points.size());
-    if (path.points.size() < 2)
+std::vector<Vec3> baseTangents(const std::vector<Vec3>& points, float tangentScale) {
+    std::vector<Vec3> result(points.size());
+    if (points.size() < 2)
         return result;
-    result.front() = (path.points[1].position - path.points[0].position) * tangentScale;
-    result.back() =
-        (path.points.back().position - path.points[path.points.size() - 2].position) * tangentScale;
-    for (std::size_t index = 1; index + 1 < path.points.size(); ++index)
-        result[index] = (path.points[index + 1].position - path.points[index - 1].position)
-                        * (0.5F * tangentScale);
+    result.front() = (points[1] - points[0]) * tangentScale;
+    result.back() = (points.back() - points[points.size() - 2]) * tangentScale;
+    for (std::size_t index = 1; index + 1 < points.size(); ++index)
+        result[index] = (points[index + 1] - points[index - 1]) * (0.5F * tangentScale);
     return result;
 }
 
-CurveSegment makeSegment(const Path& path,
+CurveSegment makeSegment(const std::vector<Vec3>& points,
                          const std::vector<Vec3>& tangents,
                          const std::vector<float>& tangentFactors,
                          std::size_t index) {
-    return {path.points[index].position,
-            path.points[index + 1].position,
+    return {points[index],
+            points[index + 1],
             tangents[index] * tangentFactors[index],
             tangents[index + 1] * tangentFactors[index + 1]};
+}
+
+bool repairBoundaryKnots(const Path& source,
+                         std::vector<Vec3>& points,
+                         const std::vector<std::uint8_t>& invalid,
+                         std::vector<std::uint8_t>& attempted,
+                         const TrajectoryConstraint& constraint,
+                         float radius) {
+    bool changed = false;
+    for (std::size_t index = 1; index + 1 < points.size(); ++index) {
+        if (!invalid[index] || attempted[index])
+            continue;
+        const Vec3 origin = source.points[index].position;
+        const Vec3 previous = points[index - 1] - origin;
+        const Vec3 next = points[index + 1] - origin;
+        const float previousLength = previous.length();
+        const float nextLength = next.length();
+        if (previousLength <= trajectoryEpsilon || nextLength <= trajectoryEpsilon)
+            continue;
+        // The midpoint of equal-length incident legs defines two opposite bisector candidates,
+        // each at most the shorter leg away. Prefer the outside of a concave turn, then try the
+        // inside for a convex boundary. No world-scale tolerance or new search is involved.
+        // Try this pair once per interior knot; endpoints and diagnostic Path stay fixed.
+        // Tangent shrinking alone cannot free a knot sitting on a corridor boundary.
+        const float legLength = std::min({previousLength,
+                                          nextLength,
+                                          distance(source.points[index - 1].position, origin),
+                                          distance(source.points[index + 1].position, origin)});
+        const Vec3 offset = (previous / previousLength + next / nextLength) * (0.5F * legLength);
+        // Densified straight boundary runs have no bisector until a neighboring corner moves.
+        // Do not consume their one attempt on a numerically zero offset.
+        if (offset.lengthSquared() <= trajectoryEpsilon * trajectoryEpsilon)
+            continue;
+        attempted[index] = 1;
+        for (const Vec3 candidate : {origin - offset, origin + offset}) {
+            if (candidate.finite() && constraint.contains(candidate)
+                && constraint.permitsSegment(points[index - 1], candidate, radius)
+                && constraint.permitsSegment(candidate, points[index + 1], radius)) {
+                points[index] = candidate;
+                changed = true;
+                break;
+            }
+        }
+    }
+    return changed;
 }
 
 NavigationTrajectoryBuildStatus validateAndFlatten(const CurveSegment& segment,
@@ -214,12 +257,17 @@ NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
     implementation->settings = settings;
     implementation->source = path;
     implementation->stamp = constraint.stamp();
-    const std::vector<Vec3> tangents = baseTangents(path, settings.tangentScale);
+    std::vector<Vec3> points;
+    points.reserve(path.points.size());
+    for (const auto& point : path.points)
+        points.push_back(point.position);
+    std::vector<std::uint8_t> knotRepairAttempted(points.size(), 0);
     std::vector<float> tangentFactors(path.points.size(), 1.0F);
     std::vector<std::pair<float, Vec3>> flattened;
     NavigationTrajectoryBuildStatus failure = NavigationTrajectoryBuildStatus::noCollisionFreeCurve;
 
     for (std::size_t repair = 0; repair <= settings.maximumRepairIterations; ++repair) {
+        const auto tangents = baseTangents(points, settings.tangentScale);
         implementation->segments.clear();
         implementation->samples.clear();
         implementation->length = 0.0F;
@@ -227,7 +275,7 @@ NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
         bool allValid = true;
         implementation->samples.push_back({path.points.front().position, 0.0F, 0.0F, 0});
         for (std::size_t index = 0; index + 1 < path.points.size(); ++index) {
-            const CurveSegment segment = makeSegment(path, tangents, tangentFactors, index);
+            const CurveSegment segment = makeSegment(points, tangents, tangentFactors, index);
             const auto status = validateAndFlatten(segment, constraint, settings, flattened);
             if (status != NavigationTrajectoryBuildStatus::success) {
                 allValid = false;
@@ -265,6 +313,9 @@ NavigationTrajectoryBuildResult NavigationTrajectory::build(const Path& path,
             return {{}, failure, "trajectory sample budget exceeded"};
         if (repair == settings.maximumRepairIterations)
             break;
+        if (repairBoundaryKnots(
+                path, points, invalid, knotRepairAttempted, constraint, settings.agentRadius))
+            continue;
         for (std::size_t index = 0; index < tangentFactors.size(); ++index)
             if (invalid[index])
                 tangentFactors[index] *= 0.5F;

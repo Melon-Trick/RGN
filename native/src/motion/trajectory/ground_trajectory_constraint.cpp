@@ -47,7 +47,7 @@ struct Point2 {
 };
 
 Point2 xy(Vec3 point) noexcept {
-    return {point.x, point.y};
+    return {static_cast<double>(point.x), static_cast<double>(point.y)};
 }
 
 Point2 boundaryPoint(const BoundaryEdge& edge, double fraction) noexcept {

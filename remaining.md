@@ -1,6 +1,6 @@
 # Travail restant — BeyondTheStars
 
-État au **8 septembre 2026**, après `5bf9dab3`.
+État au **8 septembre 2026**, avec le lot natif `ground-turn` validé.
 
 Ce fichier est la checklist de clôture de l'objectif complet. Les stratégies et leurs
 justifications restent dans [strat.md](strat.md), les défauts détaillés dans
@@ -28,14 +28,20 @@ fluidité en jeu, la parité Mercuna ou un plafond mémoire de tout le processus
 
 ### Lissage Ground sur un virage en L
 
-- [ ] Extraire un test natif minimal du fixture `previewPreservesATurnAndTheExplicitDiscreteFallback` : Ground en L, links désactivés, départ `(-3, 0, 0)`, arrivée `(0, 7, 0)` en coordonnées natives.
-- [ ] Expliquer pourquoi les réglages par défaut retournent `FITTING_FAILED / NO_COLLISION_FREE_CURVE` : vérifier corridor sélectionné, support, prédicats et réparation des tangentes, sans présumer de la cause.
-- [ ] Corriger la cause sans désactiver les contrôles de collision, augmenter arbitrairement les tolérances ou maquiller le fallback en certification.
-- [ ] Démontrer un virage continu contenu dans le corridor quand il est géométriquement réalisable ; conserver un refus/fallback explicite quand il ne l'est pas.
-- [ ] Ajouter les variantes inversées, translatées, étroites, avec coins concaves/convexes et avec budget de fitting épuisé.
+- [x] Extraire un test natif minimal du fixture `previewPreservesATurnAndTheExplicitDiscreteFallback` : Ground en L, links désactivés, départ `(-3, 0, 0)`, arrivée `(0, 7, 0)` en coordonnées natives. Preuve : `ground_trajectory_tests.cpp::previewGroundTurn`, géométrie/profil identiques ; reproduction rouge `build/ground-turn-before.log`.
+- [x] Expliquer pourquoi les réglages par défaut retournent `FITTING_FAILED / NO_COLLISION_FREE_CURVE` : vérifier corridor sélectionné, support, prédicats et réparation des tangentes, sans présumer de la cause. Preuve : `build/ground-turn-probe.log` ; sommet du bord intérieur `(-1.5, 2.25, 0.1)`, segments de rayon nul admis, enveloppes positives refusées malgré les 12 réductions de tangentes. Voir `ground-turn` dans `strat.md`.
+- [x] Corriger la cause sans désactiver les contrôles de collision, augmenter arbitrairement les tolérances ou maquiller le fallback en certification. Preuve : réparation locale bornée dans `navigation_trajectory.cpp`, oracle inchangé ; `ground-trajectory` passe les 16 variantes du L.
+- [x] Démontrer un virage continu contenu dans le corridor quand il est géométriquement réalisable ; conserver un refus/fallback explicite quand il ne l'est pas. Preuve : `certifiedSamples`, 2 001 échantillons par variante, support/cordes/progression/tangentes vérifiés ; `convexBoundaryTurn` conserve un refus explicite pour un inset impossible.
+- [x] Ajouter les variantes inversées, translatées, étroites, avec coins concaves/convexes et avec budget de fitting épuisé. Preuve : `ground-trajectory`, matrice 2 largeurs × 2 translations × 2 miroirs × 2 sens, bord convexe et 16 épuisements de budget ; `build/ground-turn-variants.log`.
 
-Preuve actuelle : `build/plan-preview-turn.log`. Le test Minecraft vérifie
-aujourd'hui la fidélité du fallback, **pas la résolution du lissage du L**.
+Le lot `ground-turn` ferme le défaut natif reproduit ; le test Minecraft exige
+maintenant `CERTIFIED_GROUND` avec le budget normal. La validation du confort et
+de la physique en jeu reste ouverte dans la section 2. Les preuves natives et
+leurs limites sont détaillées dans `strat.md` ; pas de gain CPU revendiqué.
+Validation : 74/74 tests natifs complets, 64/64 minimaux, suite Java ABI et 30 tests
+du module Minecraft sous Linux ; deux régressions de kernels sous Windows ARM64.
+La DLL Engine Windows reste à valider avec une bibliothèque C++ fournissant
+`atomic<shared_ptr>` ; le contrôle global Windows de la section 8 reste ouvert.
 
 ### Divergence streaming / monolithique
 

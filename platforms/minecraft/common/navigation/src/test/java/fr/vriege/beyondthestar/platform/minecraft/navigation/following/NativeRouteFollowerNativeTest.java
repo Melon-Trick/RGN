@@ -80,7 +80,7 @@ final class NativeRouteFollowerNativeTest {
                     assertFalse(preview.truncated());
                     assertEquals(1, preview.segments().size());
                     var points = preview.segments().getFirst().points();
-                    if (exhaustFitting || leaf.plan().info().status() == MotionPlanStatus.FITTING_FAILED) {
+                    if (exhaustFitting) {
                         assertFalse(preview.segments().getFirst().curveSamples());
                         assertEquals(
                                 MotionPlanStatus.FITTING_FAILED,

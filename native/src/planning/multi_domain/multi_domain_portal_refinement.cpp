@@ -181,8 +181,8 @@ void refineRun(const MultiDomainGraph& graph,
     // Keep the original paths until the entire proposed run has passed validation and scoring.
     foundation_detail::BudgetVector<Path> replacement{memory};
     replacement.reserve(portals.size() + 1);
-    double oldCost = suffix.cost;
-    double oldLength = suffix.length;
+    double oldCost = static_cast<double>(suffix.cost);
+    double oldLength = static_cast<double>(suffix.length);
     double newCost{};
     double newLength{};
     Vec3 current = start;
@@ -207,11 +207,11 @@ void refineRun(const MultiDomainGraph& graph,
         replacement.push_back(std::move(path.path));
         if (!last) {
             const auto& step = steps[index];
-            const double oldCrossing = distance(step.entry, step.exit);
+            const double oldCrossing = static_cast<double>(distance(step.entry, step.exit));
             oldCost += static_cast<double>(step.incomingPath.cost) + oldCrossing;
             oldLength += static_cast<double>(step.incomingPath.length) + oldCrossing;
             current = crossings[index - begin].second;
-            const double newCrossing = distance(target, current);
+            const double newCrossing = static_cast<double>(distance(target, current));
             newCost += newCrossing;
             newLength += newCrossing;
         }

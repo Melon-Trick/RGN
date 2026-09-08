@@ -468,7 +468,7 @@ bool btsGroundBuildBuildRegions(btsGroundBuildContext* ctx, btsGroundBuildCompac
 		// If overlapping regions were found during merging, split those regions.
 		if (overlaps.size() > 0)
 		{
-			ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildRegions: %d overlapping regions.", overlaps.size());
+			ctx->log(BTS_GROUND_BUILD_LOG_ERROR, "btsGroundBuildBuildRegions: %lld overlapping regions.", static_cast<long long>(overlaps.size()));
 		}
 	}
 

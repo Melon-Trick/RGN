@@ -62,7 +62,8 @@ Les paramètres `preview.sample-distance` (0,25 par défaut) et `preview.maximum
 ne changent pas le calcul du chemin. Le plafond est global aux points de dessin d'une capture :
 le preview affiche un préfixe et indique sa troncature, sans relier la coupure à la destination.
 Les cordes rendues approchent la courbe ; elles ne sont pas des preuves physiques indépendantes.
-La fluidité en jeu et le refus de fitting du fixture Ground en L restent ouverts dans MC-001.
+Le refus de fitting du fixture Ground en L est corrigé par `ground-turn` ci-dessous.
+La fluidité en jeu reste ouverte dans MC-001.
 
 ## Invariant produit : mouvement toujours naturel
 
@@ -2992,6 +2993,82 @@ injection, mesures et validation : `build/graph-mutation-*`. Ce lot ne ferme pas
 métadonnées du graphe dans le ledger, ni l'atomicité de toutes les mutations Engine/World.
 Les deux consommateurs du SDK installé passent également. Le contrôle Valgrind final, avec
 injection active, compte 42 183 allocations/libérations, aucune erreur et aucun octet restant.
+
+### Réparation des points de fitting au bord Ground — `ground-turn`, 8 septembre 2026
+
+**Décision : adopter, correctif géométrique sans gain CPU revendiqué.** Le fixture
+Minecraft `previewPreservesATurnAndTheExplicitDiscreteFallback` est extrait dans
+`native/tests/ground_trajectory_tests.cpp::previewGroundTurn`. Géométrie de quatre
+triangles, links désactivés, rayon 0,2, hauteur 1,8, raster 0,25 × 0,1, départ
+`(-3, 0, 0)` et arrivée `(0, 7, 0)` : le test natif reproduit le refus initial.
+
+L'oracle est cohérent : le chemin sélectionné contient le sommet du bord intérieur
+`(-1.5, 2.25, 0.1)`. Ses segments de rayon nul sont supportés ; leur enveloppe
+cubique, même réduite d'environ 0,0108 à 0,0000026, touche encore la frontière.
+Les douze réductions de tangentes gardent ce point fixe. Le corridor, le support
+et les prédicats de collision ne sont donc pas assouplis pour contourner le refus.
+
+Le fitter commun garde le Path source complet et prépare séparément ses points
+internes. Lors d'un échec, il essaie deux positions sur la bissectrice de jambes
+incidentes de même longueur : d'abord vers l'extérieur du virage concave, puis
+vers l'intérieur pour un bord convexe. Le déplacement est borné par la plus
+courte jambe source. Chaque point dispose d'une seule paire de candidats non nuls,
+dans les itérations de réparation existantes ; les extrémités restent exactes.
+Les voisins déjà réparés permettent de dégager les points densifiés d'un bord droit.
+Un déplacement nul ne consomme pas cette tentative. Les deux segments incidents
+sont contrôlés avant de retenir le candidat ; toute la courbe est ensuite refittée
+et recertifiée, avec une tangente commune à chaque raccord. La réduction des
+tangentes reprend lorsqu'aucun point ne bouge. Aucun résultat partiel n'est publié.
+
+Coût : scratch O(points source + échantillons), au plus quatre vérifications de
+segments supplémentaires par point intérieur pour la paire de candidats. Le
+plafond d'itérations borne la propagation sur les longs bords ; ce correctif n'est
+pas un solveur complet de toutes les courbes géométriquement réalisables. Le
+budget d'échantillons, l'inset corporel, les trous, les étages et les changements
+de stamp gardent leurs refus explicites. Aucun changement ABI ou réglage produit.
+Le contrat normatif est dans `navigation_trajectory.h`.
+
+Validation géométrique : 16 L rasterisés (demi-largeur 2 ou 0,75 ; translation
+nulle ou `(64, -32, 4)` ; miroir ou non ; parcours dans les deux sens), plus le
+bord convexe synthétique. Chaque courbe contrôle 2 001 échantillons : support,
+cordes, endpoints exacts, absence de retour en arrière et tangentes régulières.
+Sur les L, courbure maximale mesurée entre 3,672 et 20,584 et produit scalaire
+minimal entre tangentes successives supérieur à 0,99863. Ce sont des mesures
+spatiales, pas des bornes de jerk ou une preuve de confort physique. La courbe
+convexe se simplifie en droite. L'inset impossible conserve `fittingFailed`, et
+les 16 budgets de deux échantillons conservent `sampleBudgetExceeded` avec la route
+et le snapshot source intacts. Le test Java n'accepte plus un échec de fitting
+imprévu dans la branche au budget normal.
+
+Reproduction et résultats locaux : `build/ground-turn-before.log`,
+`build/ground-turn-probe.log`, `build/ground-turn-variants.log`. Le fixture et ses
+assertions sont versionnés ; les logs ne sont pas nécessaires pour le rejouer.
+La suite native complète GCC 13/WSL passe 74/74 tests, et la configuration minimale
+Release sans Ground/avoidance passe 64/64 tests. Java 25 passe sa suite ABI réelle ;
+le module Minecraft passe 17 tests natifs et 13 tests ordinaires, zéro échec/ignoré.
+Le test renforcé exerce bien la branche certifiée et la branche au budget épuisé.
+Le format complet passe sur 496 fichiers avec clang-format 22 ; clang-tidy 22 ne
+signale aucun défaut first-party dans le fitter, l'oracle Ground, le raffinement
+des portails et la régression. Les 99 headers/14 contrats documentés sont vérifiés.
+Preuves : `build/ground-turn-final-tests.log`, `build/ground-turn-minimal-final-tests.log`,
+`build/ground-turn-bindings-final.log`, `build/ground-turn-java-tests.log`,
+`build/ground-turn-tidy22.log`, `build/ground-turn-format-full.log`.
+
+Les régressions `ground-trajectory` et `trajectory-shape` passent aussi comme
+exécutables Windows ARM64, liés aux kernels sans Engine, avec LLVM-MinGW 20260826
+(Clang 23). La compilation de la DLL Engine reste bloquée par l'absence de
+`atomic<shared_ptr>` dans sa libc++ : ni ABI Java Windows ni suite Windows complète
+annoncée pour ce lot. Logs : `build/ground-turn-windows-ground.log`,
+`build/ground-turn-windows-shape.log`, `build/ground-turn-windows-current.log`.
+
+Cette validation a révélé six promotions float → double implicites, un include
+`cstddef` manquant dans le backend avoidance et un contrat printf absent du logger
+Ground. Les promotions sont rendues explicites ; l'attribut de format vérifie les
+appels et a permis de corriger `%d` appliqué à un compteur de taille pointeur.
+Le compteur est désormais transporté en `long long` avec `%lld`, sans troncature.
+Deux ordres d'includes de tests ont également été normalisés. Aucun warning n'est
+désactivé pour ces corrections. L'audit global du linter, la validation Minecraft
+réelle et les autres obligations de MC-001 restent ouverts.
 
 ## Corpus de référence
 

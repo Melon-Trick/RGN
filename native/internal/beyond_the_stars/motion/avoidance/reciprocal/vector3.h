@@ -10,6 +10,7 @@
  * @brief Contains the Vector3 class.
  */
 
+#include <cstddef>
 #include <iosfwd>
 
 namespace beyond_the_stars::avoidance_detail {

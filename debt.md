@@ -43,12 +43,14 @@ points de dessin, pas toute la mémoire Java ni les données de route diagnostiq
 
 **Deux suites prioritaires, pas une fermeture de MC-001 :**
 
-- le fixture en L de `previewPreservesATurnAndTheExplicitDiscreteFallback` retourne
-  `FITTING_FAILED / NO_COLLISION_FREE_CURVE` avec les réglages natifs par défaut,
-  même sans links générés (`build/plan-preview-turn.log`). Le rendu ne doit pas
-  masquer ce résultat ; analyser la certification/le fitter Ground avant de revendiquer
-  un suivi naturel sur les virages. Le test d'adaptateur accepte le fallback explicite,
-  il ne prouve pas que le lissage du L est résolu ;
+- le fixture en L est corrigé par le lot `ground-turn` : le point de fitting restait
+  fixé sur le sommet du bord intérieur, rendant toute enveloppe de courbe positive
+  inadmissible. Le fitter répare localement les points internes dans le corridor,
+  puis recertifie tous les spans avec l'oracle inchangé. Le test natif couvre
+  16 variantes réelles (largeur, translation, miroir, sens), un bord convexe, un
+  inset impossible et le budget épuisé. Le test d'adaptateur exige désormais la
+  certification au budget normal. Les preuves et limites sont dans `strat.md` ;
+  la fluidité et la physique Minecraft restent à valider en jeu ;
 - le dernier btscase est relu avec le nouveau codec, mais son premier build streaming
   ne trouve pas de corridor, alors que le diagnostic monolithique trouve 211 points
   (`build/plan-preview-legacy-replay.log`). Le runner ne reproduit pas encore la reprise
