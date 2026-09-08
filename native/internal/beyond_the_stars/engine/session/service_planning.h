@@ -13,6 +13,8 @@ namespace beyond_the_stars::engine_detail {
 /// prepare touches only owned query data and the query-safe planner, never live agent state.
 /// The owner keeps the service alive until preparation returns. Publication checks both the
 /// generational agent handle and request identity, so cancellation/replacement cannot resurrect it.
+/// begin stages all allocating input copies before acceptance; a preparation refusal leaves the
+/// previous request intact. Errors during prepare/publish occur after acceptance, not before it.
 struct ServicePlanning {
     struct Work {
         NavigationAgentHandle agent;

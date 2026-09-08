@@ -6,6 +6,7 @@
 #include <beyond_the_stars/engine/navigation_engine_state.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
 #include <beyond_the_stars/engine/session/navigation_service.h>
+#include <beyond_the_stars/engine/session/service_planning.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
@@ -14,7 +15,6 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
-#include <algorithm>
 #include <atomic>
 #include <memory>
 #include <mutex>
@@ -156,17 +156,28 @@ NavigationStartResult NavigationEngine::navigate(NavigationEngineAgentHandle age
                                                  Vec3 currentPosition,
                                                  Vec3 destination,
                                                  const NavigationRequestSettings& settings) {
-    if (!implementation_ || !currentPosition.finite() || !destination.finite() || !settings.valid())
+    return navigateThrough(
+        agent, currentPosition, std::span<const Vec3>{&destination, 1}, settings);
+}
+
+NavigationStartResult NavigationEngine::navigateThrough(NavigationEngineAgentHandle agent,
+                                                        Vec3 currentPosition,
+                                                        std::span<const Vec3> destinations,
+                                                        const NavigationRequestSettings& settings) {
+    if (!implementation_ || !currentPosition.finite() || !settings.valid())
         return {NavigationEngineStatus::invalidInput,
                 {},
                 PathStatus::invalidRequest,
                 "agent, positions or request settings are invalid"};
-    const auto priorBinding = implementation_->agents.resolve(agent);
-    if (priorBinding && priorBinding->runtime) {
-        const auto request = priorBinding->runtime->asyncRequest.load(std::memory_order_acquire);
-        if (request && !request->ready())
-            static_cast<void>(request->cancel());
-    }
+    runtime_detail::DestinationQueue preparedDestinations;
+    if (!preparedDestinations.reset(destinations))
+        return {NavigationEngineStatus::invalidInput,
+                0,
+                PathStatus::invalidRequest,
+                "multi-waypoint request is empty or contains a non-finite destination"};
+    NavigationRequestSettings preparedSettings = settings;
+    NavigationServiceRequestSettings requestSettings{settings.pathfinding, settings.routing};
+    static_assert(std::is_nothrow_move_assignable_v<NavigationRequestSettings>);
     std::scoped_lock operationLock(implementation_->operationMutex);
     const auto binding = implementation_->agents.resolve(agent);
     if (!binding)
@@ -174,33 +185,43 @@ NavigationStartResult NavigationEngine::navigate(NavigationEngineAgentHandle age
                 {},
                 PathStatus::invalidRequest,
                 "unknown or stale navigation agent"};
-    if (binding->runtime)
-        binding->runtime->asyncRequest.store({}, std::memory_order_release);
-    NavigationServiceRequestSettings requestSettings{settings.pathfinding, settings.routing};
-    const auto request = implementation_->service.navigate(
-        binding->serviceAgent, currentPosition, destination, std::move(requestSettings));
-    if (!request) {
+    auto work = engine_detail::ServicePlanning::begin(implementation_->service,
+                                                      binding->serviceAgent,
+                                                      currentPosition,
+                                                      *preparedDestinations.current(),
+                                                      std::move(requestSettings));
+    if (!work) {
         const NavigationServiceOutput output =
             implementation_->service.status(binding->serviceAgent);
         return {NavigationEngineStatus::noRoute, {}, output.pathStatus, output.message};
     }
-    const NavigationServiceOutput output = implementation_->service.status(binding->serviceAgent);
+    // Service accepted the prepared request. Commit the complete host intent before search;
+    // neither a late queue allocation nor an unaccepted replacement can discard the old request.
+    const auto request = work->request;
     if (binding->runtime) {
+        const auto previous = binding->runtime->asyncRequest.load(std::memory_order_acquire);
+        if (previous && !previous->ready())
+            static_cast<void>(previous->cancel());
+        binding->runtime->asyncRequest.store({}, std::memory_order_release);
         binding->runtime->lastPosition = currentPosition;
-        binding->runtime->requestSettings = settings;
+        binding->runtime->requestSettings = std::move(preparedSettings);
         binding->runtime->pendingRepath = false;
-        static_cast<void>(binding->runtime->destinations.reset(destination));
+        binding->runtime->destinations.swap(preparedDestinations);
     }
+    engine_detail::ServicePlanning::prepare(implementation_->service, *work);
+    static_cast<void>(
+        engine_detail::ServicePlanning::publish(implementation_->service, std::move(*work)));
+    const NavigationServiceOutput output = implementation_->service.status(binding->serviceAgent);
     if (output.state == NavigationServiceState::failed)
         return {output.pathStatus == PathStatus::budgetExceeded
                     ? NavigationEngineStatus::budgetExceeded
                     : NavigationEngineStatus::noRoute,
-                *request,
+                request,
                 output.pathStatus,
                 output.message};
     if (output.state == NavigationServiceState::cancelled)
-        return {NavigationEngineStatus::cancelled, *request, output.pathStatus, output.message};
-    return {NavigationEngineStatus::success, *request, output.pathStatus, output.message};
+        return {NavigationEngineStatus::cancelled, request, output.pathStatus, output.message};
+    return {NavigationEngineStatus::success, request, output.pathStatus, output.message};
 }
 
 NavigationEngineRequest NavigationEngine::navigateAsync(NavigationEngineAgentHandle agent,
@@ -209,26 +230,6 @@ NavigationEngineRequest NavigationEngine::navigateAsync(NavigationEngineAgentHan
                                                         const NavigationRequestSettings& settings) {
     return navigateThroughAsync(
         agent, currentPosition, std::span<const Vec3>{&destination, 1}, settings);
-}
-
-NavigationStartResult NavigationEngine::navigateThrough(NavigationEngineAgentHandle agent,
-                                                        Vec3 currentPosition,
-                                                        std::span<const Vec3> destinations,
-                                                        const NavigationRequestSettings& settings) {
-    if (destinations.empty()
-        || std::ranges::any_of(destinations, [](Vec3 point) { return !point.finite(); }))
-        return {NavigationEngineStatus::invalidInput,
-                0,
-                PathStatus::invalidRequest,
-                "multi-waypoint request is empty or contains a non-finite destination"};
-    NavigationStartResult result = navigate(agent, currentPosition, destinations.front(), settings);
-    if (!result)
-        return result;
-    std::scoped_lock operationLock(implementation_->operationMutex);
-    const auto binding = implementation_->agents.resolve(agent);
-    if (binding && binding->runtime)
-        static_cast<void>(binding->runtime->destinations.reset(destinations));
-    return result;
 }
 
 NavigationEngineRequest

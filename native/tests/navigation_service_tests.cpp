@@ -1,3 +1,4 @@
+#include <beyond_the_stars/engine/session/service_planning.h>
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/navigation.h>
 
@@ -6,9 +7,12 @@
 #include <cstdlib>
 #include <iostream>
 #include <memory>
+#include <new>
 #include <optional>
 #include <thread>
 #include <utility>
+
+#include "allocation_failure.h"
 
 namespace {
 
@@ -166,11 +170,49 @@ bool actionMemoryAdmission() {
     return service.cancel(*agent) && ok;
 }
 
+bool requestPreparationFailures() {
+    using namespace beyond_the_stars;
+    std::size_t failures = 0;
+    bool ok = true;
+    for (std::size_t ordinal = 0; ordinal < 12; ++ordinal) {
+        NavigationService service;
+        const auto provider = service.registerProvider(std::make_shared<BoxProvider>(
+            Aabb{{-2, -2, -2}, {10, 2, 2}}, navigation_domains::ground));
+        NavigationAgentProfile profile;
+        static_cast<void>(profile.actions.allow(NavAction::fromName("test.preparation")));
+        const auto agent = service.registerAgent(profile);
+        if (!provider || !agent || !service.navigate(*agent, {}, {8, 0, 0}))
+            return false;
+        const auto before = service.status(*agent);
+        std::optional<engine_detail::ServicePlanning::Work> work;
+        bool threw = false;
+        allocation_failure::arm(ordinal);
+        try {
+            work = engine_detail::ServicePlanning::begin(service, *agent, {}, {2, 0, 0}, {});
+        } catch (const std::bad_alloc&) {
+            threw = true;
+        }
+        const bool injected = allocation_failure::disarm();
+        ok &= require(injected == threw, "preparation fault must be propagated before acceptance");
+        if (!injected)
+            continue;
+        ++failures;
+        const auto after = service.status(*agent);
+        ok &= require(!work && after.request == before.request && after.destination.x == 8
+                          && after.state == NavigationServiceState::followingPath
+                          && service.update(*agent, {}, 0.05F).movement.valid,
+                      "refused Service preparation must preserve the active request and motion");
+    }
+    std::cout << "Service preparation failures=" << failures << '\n';
+    return require(ok && failures >= 3, "preparation sweep must exercise token, profile and flags");
+}
+
 } // namespace
 
 int main() {
     using namespace beyond_the_stars;
     bool ok = true;
+    ok &= requestPreparationFailures();
     ok &= actionMemoryAdmission();
     NavigationService service;
     const auto first = service.registerProvider(std::make_shared<BoxProvider>(

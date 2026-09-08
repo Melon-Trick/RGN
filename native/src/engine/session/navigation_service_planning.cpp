@@ -17,6 +17,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <type_traits>
 #include <utility>
 
 namespace beyond_the_stars {
@@ -52,10 +53,21 @@ engine_detail::ServicePlanning::begin(NavigationService& service,
 
     const auto cancellation = std::make_shared<std::atomic_bool>(false);
     Work work;
+    static_assert(std::is_nothrow_move_constructible_v<Work>);
     work.agent = agent;
     work.cancellation = cancellation;
+    auto& query = work.query;
+    query.start = start;
+    query.goal = destination;
+    query.pathfinding = std::move(settings.pathfinding);
+    query.pathfinding.execution.addRuntimeCancellationFlag(cancellation);
+    query.routing = std::move(settings.routing);
     {
         std::scoped_lock lock(selected->requestMutex);
+        // Stage every owning copy before cancelling/resetting the live request. Returning Work
+        // after the acceptance boundary is a non-allocating move, including its optional owner.
+        query.agent = selected->profile;
+        work.motionSettings = selected->motionSettings;
         if (selected->planningCancellation)
             selected->planningCancellation->store(true, std::memory_order_relaxed);
         implementation_->resetRequest(*selected);
@@ -63,16 +75,8 @@ engine_detail::ServicePlanning::begin(NavigationService& service,
         selected->destination = destination;
         selected->planningCancellation = cancellation;
         work.request = selected->request;
-        work.query.agent = selected->profile;
-        work.motionSettings = selected->motionSettings;
         selected->state = NavigationServiceState::idle;
     }
-    auto& query = work.query;
-    query.start = start;
-    query.goal = destination;
-    query.pathfinding = std::move(settings.pathfinding);
-    query.pathfinding.execution.addRuntimeCancellationFlag(cancellation);
-    query.routing = std::move(settings.routing);
     return work;
 }
 

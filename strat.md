@@ -602,8 +602,15 @@ soumission refusée ne change donc ni l'intention de récupération ni les waypo
 Le cas à un waypoint emprunte exactement ce chemin, sans étape intermédiaire. Les propriétaires
 de résultats FFI doivent être préparés avant l'appel publiant la requête ; les résultats acceptés
 ne peuvent pas dépendre d'une allocation C tardive. Les tests incluent une vraie pression par
-handles publics retenus, pas seulement un quota approximatif. La préparation synchrone Service
-et les erreurs de calcul après acceptation restent des frontières distinctes (PUB-001).
+handles publics retenus, pas seulement un quota approximatif.
+
+La même frontière vaut pour l'admission synchrone : `ServicePlanning::begin` prépare toutes
+les copies d'entrée avant de réinitialiser la requête vivante. Son retour par move ne peut pas
+allouer. L'Engine prépare d'abord les destinations/réglages, appelle `begin`, puis seulement
+annule l'ancien calcul asynchrone et publie l'intention complète sans allocation. Recherche et
+fitting restent dans `prepare`, la pose du plan dans `publish` : pas de second kernel pour les
+appels synchrones ou Java. Les erreurs de calcul après acceptation restent distinctes des refus
+d'admission ; aucune conservation du plan précédent n'est déduite dans ce cas (PUB-001).
 
 Le contrat de génération est également partagé par Service et les registres Engine : une
 génération retirée augmente strictement jusqu'à `UINT32_MAX`, puis devient zéro définitivement.

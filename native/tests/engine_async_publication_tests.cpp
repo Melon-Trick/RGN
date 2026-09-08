@@ -309,6 +309,40 @@ bool replacementAllocationFailures(bool multiple) {
     return require(failures >= 4, "replacement sweep must cover multiple preparation allocations");
 }
 
+bool refusedSynchronousReplacement(bool multiple) {
+    NavigationEngine engine;
+    const auto provider = std::make_shared<GatedProvider>();
+    const auto region = engine.registerProvider(provider);
+    const auto agent = engine.createAgent();
+    if (!region || !agent)
+        return false;
+    provider->arm();
+    const auto original = engine.navigateAsync(*agent, {}, {8, 0, 0});
+    bool ok = require(original.valid() && provider->entered(), "sync fixture must gate old query");
+    const std::array<Vec3, 2> goals{{{2, 0, 0}, {3, 0, 0}}};
+    bool threw = false;
+    allocation_failure::arm(0);
+    try {
+        if (multiple)
+            static_cast<void>(engine.navigateThrough(*agent, {}, goals));
+        else
+            static_cast<void>(engine.navigate(*agent, {}, goals.front()));
+    } catch (const std::bad_alloc&) {
+        threw = true;
+    } catch (...) {
+        static_cast<void>(allocation_failure::disarm());
+        provider->release();
+        throw;
+    }
+    const bool injected = allocation_failure::disarm();
+    provider->release();
+    ok &= require(injected && threw && original.waitFor(std::chrono::seconds(5))
+                      && original.state() == NavigationEngineRequestState::succeeded
+                      && engine.status(*agent).destination.x == 8,
+                  "refused synchronous replacement must not cancel previously accepted work");
+    return ok;
+}
+
 bool cancelledAgentDoesNotRecover(bool all) {
     NavigationEngine engine;
     const auto provider = std::make_shared<GatedProvider>();
@@ -393,6 +427,8 @@ int main() {
     ok &= replacementAtCapacity(true);
     ok &= replacementAllocationFailures(false);
     ok &= replacementAllocationFailures(true);
+    ok &= refusedSynchronousReplacement(false);
+    ok &= refusedSynchronousReplacement(true);
     ok &= cancelledAgentDoesNotRecover(false);
     ok &= cancelledAgentDoesNotRecover(true);
 #if defined(BEYONDTHESTARS_HAS_GROUND)

@@ -418,10 +418,8 @@ des waypoints ; la file pleine doit laisser la requête déjà en cours réussir
 retient réellement des handles terminés jusqu'au refus du ledger, refuse un remplacement, libère
 la pression puis vérifie une récupération vers l'ancienne destination. Cela concerne le refus de
 soumission native, pas une erreur de calcul après acceptation ni un épuisement du heap Java.
-Le chemin synchrone reste à reprendre : `NavigationEngine::navigate` annule encore la requête
-asynchrone avant `ServicePlanning::begin`, et ce dernier réinitialise l'agent avant certaines
-copies fallibles (profil/réglages de mouvement/flags). Les parcours synchrones à plusieurs
-destinations affectent encore leur queue après calcul. Ces frontières restent ouvertes.
+Le chemin synchrone présentait encore ces défauts après ce lot ; il est traité séparément
+par `sync-replacement` ci-dessous. Les erreurs après acceptation restent une autre frontière.
 
 Validation `async-replacement` : 72/72 tests natifs Linux complets, 62/62 minimaux,
 4/4 ciblés MSVC, suites Java/FFM Linux et Windows et 7/7 intégrations Minecraft. Sous Valgrind,
@@ -430,6 +428,31 @@ asynchrone libère ses 8 702 allocations, le scheduler ses 261, sans erreur ni f
 Clang-tidy sur les quatre sources modifiées, formats C++/Java et documentation publique
 passent. Logs : `build/async-replacement-*`. Aucun gain de vitesse ni validation visuelle
 en jeu n'est revendiqué par ce lot.
+
+**Admission synchrone — `sync-replacement` :** les tests reproduisent une ancienne route effacée
+par une faute dans `ServicePlanning::begin`, et l'annulation d'un calcul asynchrone en cours par
+un remplacement synchrone refusé (`build/sync-replacement-before.log`). Le Service prépare
+maintenant token, profil, réglages et flags avant de toucher à la requête vivante ; le retour
+du travail préparé est un move non levant vérifié à la compilation. L'Engine utilise cette
+frontière d'acceptation avant d'annuler le précédent calcul et de publier par move/swap la file
+complète de destinations. `navigate` et `navigateThrough` partagent ce chemin : plus de seconde
+affectation fallible après recherche. Aucun nouveau planner ni wrapper Java n'est ajouté.
+
+La régression Service injecte les allocations de `begin` séparément du calcul et exige que le
+même identifiant, la destination et le mouvement survivent au refus. La régression Engine bloque
+une ancienne requête dans le provider puis refuse un remplacement mono/multi-destination :
+l'ancienne doit finir avec succès. Les erreurs dans la recherche, le fitting, la publication
+ou la copie du résultat après acceptation ne sont pas des refus d'admission. Elles ne sont pas
+couvertes par cette garantie ; les allocations imbriquées et le token Service restent à raccorder
+au ledger global.
+
+Validation `sync-replacement` : 72/72 tests natifs Linux complets, 62/62 minimaux,
+4/4 ciblés MSVC, 50 répétitions du scénario concurrent sous Windows, suites Java/FFM Linux et Windows
+et 7/7 intégrations Minecraft. Valgrind vérifie les 4 pannes de préparation Service et les
+replays Engine : 1 227/1 227 et 9 044/9 044 allocations/libérations, zéro erreur ni fuite.
+Les quatre sources passent Clang-tidy, le format et le contrôle de documentation sont verts.
+Logs `build/sync-replacement-*` ; aucun gain CPU, plafond mémoire global ou résultat visuel
+en jeu n'est revendiqué.
 
 Le chemin `NavigationEngine::cancelAll()` supprimait aussi les travaux de maintenance sans remettre
 `groundRebuildScheduled` à zéro. Le lot `engine-cancellation` reproduit le défaut en bloquant un
