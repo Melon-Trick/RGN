@@ -2,6 +2,7 @@
 #include <beyond_the_stars/navigation/foundation/navigation_shape.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/world/occupancy/deferred_occlusion_removal.h>
 #include <beyond_the_stars/world/volume/volume.h>
 #include <beyond_the_stars/world/volume/volume_mutation.h>
 // NOLINTNEXTLINE(misc-include-cleaner): completes the private Volume::State used below.
@@ -48,14 +49,16 @@ bool NavigationDynamicOcclusion::publish(std::span<Replacement> replacements) {
     };
     std::vector<PreparedVolume> prepared;
     prepared.reserve(volumes.size());
-    for (auto* volume : volumes)
+    for (auto* volume : volumes) {
         prepared.push_back({std::unique_lock(volume->mutex_), volume->state_, {}});
+        volume->collectPendingRemovals(prepared.back().delta);
+    }
     for (const auto& replacement : replacements) {
         auto* volume = replacement.owner->volume_.get();
         const auto index = static_cast<std::size_t>(
             std::lower_bound(volumes.begin(), volumes.end(), volume, before) - volumes.begin());
         auto& delta = prepared[index].delta;
-        const auto& previous = replacement.owner->voxels_;
+        const auto& previous = replacement.owner->removal_->voxels;
         for (const Int3 coordinate : previous) {
             if (replacement.voxels.contains(coordinate))
                 continue;
@@ -75,34 +78,51 @@ bool NavigationDynamicOcclusion::publish(std::span<Replacement> replacements) {
     // Volume until both generations and ownership have committed. Failed preparation only
     // destroys unpublished generations; it never requires an allocating rollback.
     static_assert(std::is_nothrow_swappable_v<decltype(Replacement::voxels)>);
-    for (std::size_t index = 0; index < volumes.size(); ++index)
+    for (std::size_t index = 0; index < volumes.size(); ++index) {
         volumes[index]->state_.swap(prepared[index].generation);
+        volumes[index]->discardPendingRemovals();
+    }
     for (auto& replacement : replacements)
-        replacement.owner->voxels_.swap(replacement.voxels);
+        replacement.owner->removal_->voxels.swap(replacement.voxels);
     return true;
 }
 
 NavigationDynamicOcclusion::NavigationDynamicOcclusion(std::shared_ptr<Volume> volume)
-    : volume_(std::move(volume)) {}
+    : volume_(std::move(volume)),
+      removal_(volume_ ? std::make_unique<detail::DeferredOcclusionRemoval>() : nullptr) {}
 
 NavigationDynamicOcclusion::~NavigationDynamicOcclusion() {
-    static_cast<void>(clear());
+    release();
 }
 
 NavigationDynamicOcclusion::NavigationDynamicOcclusion(NavigationDynamicOcclusion&& other) noexcept
-    : volume_(std::move(other.volume_)), voxels_(std::move(other.voxels_)) {
-    other.voxels_.clear();
-}
+    : volume_(std::move(other.volume_)), removal_(std::move(other.removal_)) {}
 
 NavigationDynamicOcclusion&
 NavigationDynamicOcclusion::operator=(NavigationDynamicOcclusion&& other) noexcept {
     if (this == &other)
         return *this;
-    static_cast<void>(clear());
+    release();
     volume_ = std::move(other.volume_);
-    voxels_ = std::move(other.voxels_);
-    other.voxels_.clear();
+    removal_ = std::move(other.removal_);
     return *this;
+}
+
+void NavigationDynamicOcclusion::release() noexcept {
+    if (clear())
+        return;
+    // clear() leaves both ownership and the live generation intact on refusal. Transfer the
+    // already reserved node, rather than allocating a rollback or abandoning occupied cells.
+    std::unique_lock lock(volume_->mutex_);
+    removal_->next = std::move(volume_->pendingRemovals_);
+    volume_->pendingRemovals_ = std::move(removal_);
+}
+
+const std::unordered_set<Int3, Int3Hash>& NavigationDynamicOcclusion::voxels() const {
+    if (removal_)
+        return removal_->voxels;
+    static const std::unordered_set<Int3, Int3Hash> empty;
+    return empty;
 }
 
 bool NavigationDynamicOcclusion::update(const std::vector<Int3>& occupiedVoxels) {
@@ -196,7 +216,7 @@ std::optional<std::unordered_set<Int3, Int3Hash>> NavigationDynamicOcclusion::ra
 }
 
 bool NavigationDynamicOcclusion::clear() noexcept {
-    if (!volume_ || voxels_.empty())
+    if (!volume_ || removal_->voxels.empty())
         return true;
     try {
         Replacement update{this, {}};

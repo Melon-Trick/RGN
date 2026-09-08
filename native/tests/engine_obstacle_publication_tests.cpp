@@ -11,7 +11,11 @@
 #include <iostream>
 #include <memory>
 #include <new>
+#include <optional>
+#include <sstream>
+#include <thread>
 #include <utility>
+#include <vector>
 
 #include "allocation_failure.h"
 
@@ -227,6 +231,183 @@ bool extremeShapeBounds() {
                   "finite distant shapes must clip before integer coordinate conversion");
     return ok;
 }
+
+bool failedOwnerRelease(bool moveAssignment) {
+    const auto built = Volume::empty({{0, 0, 0}, {8, 8, 8}}, {1, 0, 1'024});
+    if (!built)
+        return false;
+    std::optional<NavigationDynamicOcclusion> owner(std::in_place, built.volume);
+    NavigationDynamicOcclusion incoming(built.volume);
+    NavigationDynamicOcclusion overlapping(built.volume);
+    if (!owner->update({{2, 2, 2}, {4, 2, 2}}) || !incoming.update({{3, 2, 2}})
+        || !overlapping.update({{4, 2, 2}}))
+        return false;
+    const auto frozen = built.volume->immutableSnapshot();
+    const auto revision = built.volume->revision();
+    allocation_failure::armPersistent();
+    if (moveAssignment)
+        *owner = std::move(incoming);
+    else
+        owner.reset();
+    const bool releaseRefused = allocation_failure::disarm();
+    bool readRefused{};
+    allocation_failure::arm(0);
+    try {
+        static_cast<void>(built.volume->occupied({2, 2, 2}));
+    } catch (const std::bad_alloc&) {
+        readRefused = true;
+    }
+    const bool retryRefused = allocation_failure::disarm();
+    bool ok = require(releaseRefused && retryRefused && readRefused,
+                      "failed owner release must retain retriable removal, not stale occupancy");
+    ok &=
+        require(!built.volume->occupied({2, 2, 2}) && built.volume->occupied({3, 2, 2})
+                    && built.volume->occupied({4, 2, 2}) && built.volume->revision() == revision + 1
+                    && frozen->occupied({2, 2, 2}) && frozen->revision() == revision,
+                "deferred removal must preserve snapshots, overlap and incoming ownership");
+    ok &= require(overlapping.clear() && !built.volume->occupied({4, 2, 2}),
+                  "deferred removal must decrement the overlapping cell exactly once");
+    return ok;
+}
+
+bool deferredReleaseEntryPoints() {
+    const std::array<void (*)(Volume&), 10> accessors{
+        [](Volume& volume) { static_cast<void>(volume.traversable({2, 2, 2})); },
+        [](Volume& volume) { static_cast<void>(volume.clearance({2, 2, 2}, 2)); },
+        [](Volume& volume) { static_cast<void>(volume.leafMask({0, 0, 0})); },
+        [](Volume& volume) { static_cast<void>(volume.revision()); },
+        [](Volume& volume) { static_cast<void>(volume.immutableSnapshot()); },
+        [](Volume& volume) { static_cast<void>(volume.stats()); },
+        [](Volume& volume) { static_cast<void>(volume.closestFree({2.5F, 2.5F, 2.5F})); },
+        [](Volume& volume) { static_cast<void>(volume.setOccupied(Int3{1, 1, 1}, true)); },
+        [](Volume& volume) {
+            std::ostringstream archive;
+            static_cast<void>(volume.serialize(archive));
+        },
+        [](Volume& volume) { volume.clearClearanceFieldCache(); }};
+    for (const auto access : accessors) {
+        const auto built = Volume::empty({{0, 0, 0}, {8, 8, 8}}, {1, 0, 1'024});
+        if (!built)
+            return false;
+        auto owner = std::make_unique<NavigationDynamicOcclusion>(built.volume);
+        if (!owner->update({{2, 2, 2}}))
+            return false;
+        allocation_failure::arm(0);
+        owner.reset();
+        if (!allocation_failure::disarm())
+            return false;
+        bool refused{};
+        allocation_failure::arm(0);
+        try {
+            access(*built.volume);
+        } catch (const std::bad_alloc&) {
+            refused = true;
+        }
+        const bool injected = allocation_failure::disarm();
+        if (!require(refused && injected, "state access bypassed a pending removal"))
+            return false;
+        access(*built.volume);
+        if (!require(!built.volume->occupied({2, 2, 2}), "state access lost the queued removal"))
+            return false;
+    }
+    return true;
+}
+
+bool deferredReleaseBatch() {
+    auto built = Volume::empty({{0, 0, 0}, {8, 8, 8}}, {1, 0, 1'024});
+    if (!built)
+        return false;
+    std::vector<std::unique_ptr<NavigationDynamicOcclusion>> owners;
+    for (std::size_t index = 0; index < 64; ++index) {
+        auto owner = std::make_unique<NavigationDynamicOcclusion>(built.volume);
+        if (!owner->update({{2, 2, 2}}))
+            return false;
+        owners.push_back(std::move(owner));
+    }
+    const auto frozen = built.volume->immutableSnapshot();
+    const auto revision = built.volume->revision();
+    for (auto& owner : owners) {
+        allocation_failure::armPersistent();
+        owner.reset();
+        if (!allocation_failure::disarm())
+            return false;
+    }
+    // Concurrent readers race to flush, but each observes the same committed generation.
+    std::array<bool, 4> released{};
+    std::array<std::thread, 4> readers;
+    for (std::size_t index = 0; index < readers.size(); ++index)
+        readers[index] = std::thread([&, index] {
+            released[index] =
+                !built.volume->occupied({2, 2, 2}) && built.volume->revision() == revision + 1;
+        });
+    for (auto& reader : readers)
+        reader.join();
+    for (const bool success : released)
+        if (!require(success, "concurrent readers must publish a deferred batch exactly once"))
+            return false;
+    return require(frozen->occupied({2, 2, 2}) && frozen->revision() == revision,
+                   "deferred batch changed a previously acquired snapshot");
+}
+
+bool abandonedVolumeRelease() {
+    auto built = Volume::empty({{0, 0, 0}, {8, 8, 8}}, {1, 0, 1'024});
+    if (!built)
+        return false;
+    auto owner = std::make_unique<NavigationDynamicOcclusion>(built.volume);
+    if (!owner->update({{2, 2, 2}}))
+        return false;
+    const auto frozen = built.volume->immutableSnapshot();
+    allocation_failure::armPersistent();
+    owner.reset();
+    const bool releaseRefused = allocation_failure::disarm();
+    allocation_failure::armPersistent();
+    built.volume.reset();
+    const bool allocated = allocation_failure::disarm();
+    return require(releaseRefused && !allocated && frozen->occupied({2, 2, 2}),
+                   "dead Volume cleanup must not allocate, leak ownership or mutate a snapshot");
+}
+
+bool deferredReleaseRetrySweep(bool replacement) {
+    for (std::size_t ordinal = 0; ordinal < 256; ++ordinal) {
+        const auto built = Volume::empty({{0, 0, 0}, {8, 8, 8}}, {1, 0, 1'024});
+        if (!built)
+            return false;
+        auto owner = std::make_unique<NavigationDynamicOcclusion>(built.volume);
+        NavigationDynamicOcclusion survivor(built.volume);
+        if (!owner->update({{2, 2, 2}}) || !survivor.update({{3, 2, 2}}))
+            return false;
+        const auto frozen = built.volume->immutableSnapshot();
+        allocation_failure::arm(0);
+        owner.reset();
+        if (!allocation_failure::disarm())
+            return false;
+        bool refused{};
+        allocation_failure::arm(ordinal);
+        try {
+            if (replacement)
+                static_cast<void>(survivor.clear());
+            else
+                static_cast<void>(built.volume->occupied({2, 2, 2}));
+        } catch (const std::bad_alloc&) {
+            refused = true;
+        }
+        const bool injected = allocation_failure::disarm();
+        if (!require((replacement || refused == injected) && frozen->occupied({2, 2, 2})
+                         && !built.volume->occupied({2, 2, 2})
+                         && built.volume->occupied({3, 2, 2}) == (injected || !replacement),
+                     "failed flush/publication lost queued removal or surviving ownership"))
+            return false;
+        if (!require(survivor.clear() && !built.volume->occupied({3, 2, 2}),
+                     "flush/publication retry lost surviving ownership"))
+            return false;
+        if (!injected) {
+            std::cout << "deferred_replacement=" << replacement
+                      << " refused_allocations=" << ordinal << '\n';
+            return require(ordinal > 8, "deferred sweep missed fallible generation repair");
+        }
+    }
+    return require(false, "deferred sweep exhausted its allocation bound");
+}
 } // namespace
 
 int main() {
@@ -238,5 +419,12 @@ int main() {
     ok &= observationFailureSweep(true);
     ok &= regionReconciliation();
     ok &= extremeShapeBounds();
+    ok &= failedOwnerRelease(false);
+    ok &= failedOwnerRelease(true);
+    ok &= deferredReleaseEntryPoints();
+    ok &= deferredReleaseBatch();
+    ok &= deferredReleaseRetrySweep(false);
+    ok &= deferredReleaseRetrySweep(true);
+    ok &= abandonedVolumeRelease();
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -1,6 +1,7 @@
 #include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
+#include <beyond_the_stars/engine/world/navigation_dynamic_occlusion.h>
 #include <beyond_the_stars/ffi/native_api_internal.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/native_api.h>
@@ -10,6 +11,7 @@
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
+#include <beyond_the_stars/world/volume/volume.h>
 
 #include <array>
 #include <chrono>
@@ -200,6 +202,27 @@ bool volumeObstacleRemoval() {
                   "refused removal must preserve its record and support exactly one retry");
     return ok;
 }
+
+bool deferredVolumeRemoval() {
+    const auto built = Volume::empty({{0, 0, 0}, {8, 8, 8}}, {1, 0, 1'024});
+    if (!built)
+        return false;
+    BtsNavigationVolume volume{built.volume};
+    auto owner = std::make_unique<NavigationDynamicOcclusion>(built.volume);
+    if (!owner->update({{2, 2, 2}}))
+        return false;
+    allocation_failure::armPersistent();
+    owner.reset();
+    if (!allocation_failure::disarm())
+        return false;
+    bool ok = refusesInsideAbi(
+        [&] { return bts_navigation_volume_set_occupied(&volume, 1, 1, 1, 1); },
+        "deferred Volume cleanup must contain preparation failures at the C boundary");
+    ok &= require(bts_navigation_volume_set_occupied(&volume, 1, 1, 1, 1) == BTS_NAVIGATION_SUCCESS
+                      && !built.volume->occupied({2, 2, 2}) && built.volume->occupied({1, 1, 1}),
+                  "C mutation must retry deferred cleanup before applying the requested change");
+    return ok;
+}
 } // namespace
 
 int main() {
@@ -207,5 +230,6 @@ int main() {
     ok &= invalidationReachesEveryAgent();
     ok &= worldMutation();
     ok &= volumeObstacleRemoval();
+    ok &= deferredVolumeRemoval();
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -1,6 +1,7 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/world/clearance/volume_clearance_field.h>
 #include <beyond_the_stars/world/geometry/voxel_grid_geometry.h>
+#include <beyond_the_stars/world/occupancy/deferred_occlusion_removal.h>
 #include <beyond_the_stars/world/persistence/volume_archive_codec.h>
 #include <beyond_the_stars/world/query/volume_reachability.h>
 #include <beyond_the_stars/world/query/volume_traversal_query.h>
@@ -106,7 +107,54 @@ Volume::Volume(VolumeId id,
       maximumPropagatedVoxelCount_(maximumPropagatedVoxelCount),
       maximumPropagatedDistance_(maximumPropagatedDistance) {}
 
-Volume::~Volume() = default;
+Volume::~Volume() {
+    // No observer remains. Release queued ownership iteratively, without rebuilding a dead
+    // world or recursively destroying a potentially long chain under memory pressure.
+    discardPendingRemovals();
+}
+
+void Volume::collectPendingRemovals(detail::OccupancyDelta& delta) const {
+    for (const auto* node = pendingRemovals_.get(); node; node = node->next.get())
+        for (const Int3 coordinate : node->voxels)
+            delta.dynamicChanges.push_back({coordinate, -1});
+}
+
+void Volume::discardPendingRemovals() const noexcept {
+    while (pendingRemovals_) {
+        auto node = std::move(pendingRemovals_);
+        pendingRemovals_ = std::move(node->next);
+    }
+}
+
+void Volume::flushPendingRemovals() const {
+    if (!pendingRemovals_)
+        return;
+    detail::OccupancyDelta delta;
+    collectPendingRemovals(delta);
+    static_cast<void>(detail::VolumeMutation::apply(state_, dimensions_, delta));
+    discardPendingRemovals();
+}
+
+std::shared_lock<std::shared_mutex> Volume::readLock() const {
+    std::shared_lock lock(mutex_);
+    // Upgrade by releasing/reacquiring, then recheck under the read lock: another owner may
+    // have queued a release in between. No mutable generation escapes a failed flush.
+    while (pendingRemovals_) {
+        lock.unlock();
+        {
+            std::unique_lock write(mutex_);
+            flushPendingRemovals();
+        }
+        lock.lock();
+    }
+    return lock;
+}
+
+std::unique_lock<std::shared_mutex> Volume::writeLock() const {
+    std::unique_lock lock(mutex_);
+    flushPendingRemovals();
+    return lock;
+}
 
 bool Volume::contains(Int3 coordinate) const noexcept {
     return detail::gridContains(dimensions_, coordinate);
@@ -126,7 +174,7 @@ Aabb Volume::voxelBounds(Int3 coordinate) const noexcept {
 bool Volume::occupied(Int3 coordinate) const {
     if (!contains(coordinate))
         return true;
-    std::shared_lock lock(mutex_);
+    auto lock = readLock();
     return occupiedLocked(coordinate);
 }
 
@@ -135,7 +183,7 @@ bool Volume::occupiedLocked(Int3 coordinate) const {
 }
 
 bool Volume::traversable(Int3 coordinate, float radius) const {
-    std::shared_lock lock(mutex_);
+    auto lock = readLock();
     const detail::VolumeTraversalQuery query{volumeBounds_,
                                              navigationBounds_,
                                              dimensions_,
@@ -149,7 +197,7 @@ float Volume::clearance(Int3 coordinate, float maximumDistance) const {
     if (!contains(coordinate) || !std::isfinite(maximumDistance) || maximumDistance <= 0.0F)
         return 0.0F;
 
-    std::shared_lock lock(mutex_);
+    auto lock = readLock();
     return state_->clearanceField.clearance(coordinate, maximumDistance, state_->occupancyView());
 }
 
@@ -160,7 +208,7 @@ float Volume::clearanceAt(Vec3 position, float maximumDistance) const {
     const auto coordinate = worldToVoxel(position);
     if (!coordinate)
         return 0.0F;
-    std::shared_lock lock(mutex_);
+    auto lock = readLock();
     return state_->clearanceField.clearanceAt(
         position, *coordinate, maximumDistance, state_->occupancyView());
 }
@@ -168,17 +216,17 @@ float Volume::clearanceAt(Vec3 position, float maximumDistance) const {
 Vec3 Volume::clearanceGradient(Int3 coordinate, float maximumDistance) const {
     if (!contains(coordinate) || !std::isfinite(maximumDistance) || maximumDistance <= 0.0F)
         return {};
-    std::shared_lock lock(mutex_);
+    auto lock = readLock();
     return state_->clearanceField.gradient(coordinate, maximumDistance, state_->occupancyView());
 }
 
 ClearanceFieldStats Volume::clearanceFieldStats() const {
-    std::shared_lock lock(mutex_);
+    auto lock = readLock();
     return state_->clearanceField.stats();
 }
 
 void Volume::clearClearanceFieldCache() const {
-    std::shared_lock lock(mutex_);
+    auto lock = readLock();
     state_->clearanceField.clear();
 }
 
@@ -186,7 +234,7 @@ std::span<const Int3> Volume::freeNeighbours(Int3 coordinate,
                                              std::span<Int3, 26> storage,
                                              int connectivity,
                                              float radius) const {
-    std::shared_lock lock(mutex_);
+    auto lock = readLock();
     const detail::VolumeTraversalQuery query{volumeBounds_,
                                              navigationBounds_,
                                              dimensions_,
@@ -204,7 +252,7 @@ std::optional<Int3> Volume::closestFree(Vec3 point,
     // In particular, a scratch-budget reclaimer may call back into this Volume safely.
     std::shared_ptr<State> snapshot;
     {
-        std::shared_lock lock(mutex_);
+        auto lock = readLock();
         snapshot = state_;
     }
     const detail::VolumeTraversalQuery query{volumeBounds_,
@@ -217,7 +265,7 @@ std::optional<Int3> Volume::closestFree(Vec3 point,
 }
 
 std::vector<Int3> Volume::occupiedVoxels() const {
-    std::shared_lock lock(mutex_);
+    auto lock = readLock();
     const auto occupancy = state_->occupancyView();
     std::vector<Int3> result;
     result.reserve(occupancy.size());
@@ -226,34 +274,34 @@ std::vector<Int3> Volume::occupiedVoxels() const {
 }
 
 std::uint64_t Volume::leafMask(Int3 leafCoordinate) const {
-    std::shared_lock lock(mutex_);
+    auto lock = readLock();
     return state_->hierarchy.leafMask(leafCoordinate);
 }
 
 std::size_t Volume::hierarchyLayerCount() const {
-    std::shared_lock lock(mutex_);
+    auto lock = readLock();
     return state_->hierarchy.layerCount();
 }
 
 std::uint8_t Volume::occupiedChildrenMask(LayerIndex layer, SpatialCode parentCode) const {
-    std::shared_lock lock(mutex_);
+    auto lock = readLock();
     return state_->hierarchy.occupiedChildrenMask(layer, parentCode);
 }
 
 std::uint8_t Volume::fullyOccupiedChildrenMask(LayerIndex layer, SpatialCode parentCode) const {
-    std::shared_lock lock(mutex_);
+    auto lock = readLock();
     return state_->hierarchy.fullyOccupiedChildrenMask(layer, parentCode);
 }
 
 std::vector<HierarchyLayerStats> Volume::hierarchyStats() const {
-    std::shared_lock lock(mutex_);
+    auto lock = readLock();
     return state_->hierarchy.stats();
 }
 
 bool Volume::setOccupied(Int3 coordinate, bool value) {
     if (!contains(coordinate))
         return false;
-    std::unique_lock lock(mutex_);
+    auto lock = writeLock();
     if (state_->occupied.contains(coordinate) == value)
         return false;
     detail::OccupancyDelta delta;
@@ -268,7 +316,7 @@ std::size_t Volume::setOccupied(const Aabb& area, bool value) {
     const auto last = worldToVoxel(navigationBounds_.closestPoint(area.max));
     if (!first || !last)
         return 0;
-    std::unique_lock lock(mutex_);
+    auto lock = writeLock();
     detail::OccupancyDelta delta;
     collectOccupancyChanges(
         state_->occupied,
@@ -296,7 +344,7 @@ std::size_t Volume::replaceOccupied(const Aabb& area, std::span<const Int3> occu
     if (!first || !last)
         return 0;
 
-    std::unique_lock lock(mutex_);
+    auto lock = writeLock();
     detail::OccupancyDelta delta;
     collectOccupancyChanges(
         state_->occupied,
@@ -312,7 +360,7 @@ std::size_t Volume::replaceOccupied(const Aabb& area, std::span<const Int3> occu
 ReachabilityPruneResult Volume::retainReachableFrom(std::span<const Vec3> seeds,
                                                     float agentRadius,
                                                     std::size_t maximumVisitedVoxels) {
-    std::unique_lock lock(mutex_);
+    auto lock = writeLock();
     const detail::VolumeTraversalQuery query{volumeBounds_,
                                              navigationBounds_,
                                              dimensions_,
@@ -338,7 +386,7 @@ ReachabilityPruneResult Volume::retainReachableFrom(std::span<const Vec3> seeds,
 }
 
 SvoStats Volume::stats() const {
-    std::shared_lock lock(mutex_);
+    auto lock = readLock();
     const std::size_t occupiedCount = state_->occupancyView().size();
     return {dimensions_,
             static_cast<std::uint64_t>(dimensions_.x) * static_cast<std::uint64_t>(dimensions_.y)
@@ -353,12 +401,12 @@ SvoStats Volume::stats() const {
 }
 
 std::uint64_t Volume::revision() const {
-    std::shared_lock lock(mutex_);
+    auto lock = readLock();
     return state_->revision;
 }
 
 std::shared_ptr<const Volume> Volume::immutableSnapshot() const {
-    std::shared_lock lock(mutex_);
+    auto lock = readLock();
     auto result = std::shared_ptr<Volume>(new Volume(id_,
                                                      volumeBounds_,
                                                      navigationBounds_,

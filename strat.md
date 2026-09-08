@@ -671,7 +671,22 @@ Revoir une même observation ne doit ni rerasteriser ni avancer la révision. Co
 les handles/identités des volumes, car le streaming peut changer les destinataires sans changer
 les bounds. Le fixture exige zéro allocation pour ce chemin et teste la réconciliation des régions.
 Cela n'impose pas une cohérence globale aux snapshots capturés séparément autour d'un commit.
-Les budgets de préparation et la destruction autonome sans allocation restent à compléter.
+Les budgets de préparation restent à compléter.
+
+`occlusion-release` conserve aussi le retrait lorsque clear échoue pendant une destruction ou
+une affectation move autonome. Chaque owner réserve le nœud portant ses cellules avant toute
+publication, sans second conteneur de secours. En cas de panne, ce nœud passe au Volume sans
+allocation et sans cycle de
+propriété. Les accès à l'état passent par deux portes privées communes (lecture/écriture) qui
+vident la file sous verrou exclusif, via la même mutation transactionnelle. Un refus de préparation
+remonte à l'appelant et conserve la file ; il ne doit pas retourner un obstacle fantôme comme état
+courant. Les snapshots déjà capturés restent sur leur génération. La publication multi-volumes
+fusionne ces retraits à ses deltas avant commit, puis libère les nœuds. À la destruction du Volume,
+la file est simplement libérée itérativement : aucune reconstruction d'un monde sans lecteur.
+La vérification inclut panne persistante, chevauchement, move, retry, accès C et lecteurs concurrents.
+Le chemin sans retrait ajoute un test de pointeur sous le verrou existant ; aucune promesse de
+gain de temps. Le nœud réservé par owner, les cellules en attente et le staging restent à admettre
+au ledger global ; ce mécanisme ne ferme ni la limite RSS ni la reconstruction Ground.
 
 Le contrat de génération est également partagé par Service et les registres Engine : une
 génération retirée augmente strictement jusqu'à `UINT32_MAX`, puis devient zéro définitivement.

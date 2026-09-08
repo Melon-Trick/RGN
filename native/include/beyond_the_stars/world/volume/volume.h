@@ -8,6 +8,7 @@
 #include <iosfwd>
 #include <memory>
 #include <memory_resource>
+#include <mutex>
 #include <optional>
 #include <shared_mutex>
 #include <span>
@@ -19,6 +20,8 @@ namespace beyond_the_stars {
 namespace detail {
 class VolumeArchiveCodec;
 class VolumeMutation;
+struct DeferredOcclusionRemoval;
+struct OccupancyDelta;
 } // namespace detail
 
 /// Machine-readable volume construction/archive failure.
@@ -152,6 +155,9 @@ struct BuildResult {
 /// previous revision and can be retried, even when no snapshot exists. Full-build storage may be
 /// replaced by a Morton/radix layout only after archive, query, incremental-update and
 /// bytes-per-active-node oracles remain green.
+/// Failed automatic obstacle releases remain owned by this Volume. The next state read or write
+/// retries their atomic removal before accessing live data; allocation failure propagates instead
+/// of reporting obsolete occupancy as current. Previously acquired snapshots are unaffected.
 class Volume final {
 public:
     /// Voxelizes triangles from @p geometry inside @p volumeBounds.
@@ -318,6 +324,11 @@ private:
     static BuildResult create(Aabb volumeBounds, VolumeBuildSettings settings);
     static void reserveId(VolumeId id) noexcept;
     [[nodiscard]] bool occupiedLocked(Int3 coordinate) const;
+    [[nodiscard]] std::shared_lock<std::shared_mutex> readLock() const;
+    [[nodiscard]] std::unique_lock<std::shared_mutex> writeLock() const;
+    void collectPendingRemovals(detail::OccupancyDelta& delta) const;
+    void discardPendingRemovals() const noexcept;
+    void flushPendingRemovals() const;
 
     VolumeId id_{};
     Aabb volumeBounds_{};
@@ -325,7 +336,8 @@ private:
     float voxelSize_{};
     Int3 dimensions_{};
     mutable std::shared_mutex mutex_;
-    std::shared_ptr<State> state_;
+    mutable std::shared_ptr<State> state_;
+    mutable std::unique_ptr<detail::DeferredOcclusionRemoval> pendingRemovals_;
     std::uint64_t maximumPropagatedVoxelCount_{};
     float maximumPropagatedDistance_{};
 };

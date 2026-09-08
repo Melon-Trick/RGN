@@ -124,10 +124,9 @@ déplacement/clear dynamique, avec et sans snapshot, et vérifient occupation, m
 révision et propriété de l'occlusion. Les inspections de voisins n'exigent plus d'accès mutable
 quand aucun changement de distance/priorité n'est accepté, évitant des copies COW sans effet.
 
-Ce lot mono-Volume sert de base à la publication multi-volumes décrite ci-dessous. Le destructeur
-et l'affectation move autonomes de
-NavigationDynamicOcclusion ignorent encore un échec de clear(), ce qui peut abandonner une
-occupation sans propriétaire réessayable. Leur suppression sans allocation reste à traiter.
+Ce lot mono-Volume sert de base à la publication multi-volumes décrite ci-dessous. La perte de
+propriétaire après échec de clear dans un destructeur/move autonome est reprise par le lot
+`occlusion-release` décrit ci-dessous ; la suppression n'est pas forcée sur un snapshot partagé.
 L'admission globale du stockage temporaire des générations Volume reste ouverte. Le benchmark
 snapshot-cow mesure maintenant aussi 128 mutations sans snapshot : le surcoût de cette garantie
 doit rester visible, et les octets cumulés de new ne sont ni la mémoire retenue ni le RSS.
@@ -176,11 +175,44 @@ Les journaux `build/obstacle-atomic-{full,minimal,windows}-tests.log` et les jou
 conservent ces résultats locaux ; Clang, formatage Java et contrôle des contrats documentés passent.
 Ces vérifications ne sont ni un test de navigation Minecraft en jeu ni une mesure de latence.
 
-Restent ouverts : admission globale du stockage de préparation, reconstruction Ground post-commit,
-suppression autonome/noexcept d'une occlusion sous panne mémoire et nettoyage à la fermeture.
+Restent ouverts : admission globale du stockage de préparation et reconstruction Ground post-commit.
 Les lecteurs sont exclus de chaque Volume pendant le commit, mais des snapshots acquis séparément
 avant/après celui-ci ne constituent pas une capture globale atomique du monde. Aucun gain de temps
 ni fluidité en jeu n'est déduit de ces régressions ; le chemin inchangé reste O(régions × owners).
+
+**Cycle de vie — `occlusion-release` :** le test initial reproduit la perte de propriétaire à la
+destruction et au move après refus de clear (`build/occlusion-release-before.log`). Un nœud de
+retrait réservé avant publication porte désormais l'unique ensemble de cellules de l'owner et passe
+au Volume sans copie ni allocation. Aucune référence vers le Volume ne crée de cycle. Les accès à son état
+partagent une barrière lecture/écriture qui prépare et publie les retraits en attente avant toute
+lecture courante ; une panne conserve la file et propage l'erreur. Les snapshots antérieurs restent
+inchangés. La transaction multi-volumes compose également les retraits en attente dans ses deltas.
+Le Volume mort libère la file itérativement, sans tentative de reconstruction ni allocation.
+
+La régression utilise des refus persistants pendant destruction/move, des refus successifs pendant
+réparation, les obstacles superposés, dix points d'entrée, quatre lecteurs concurrents et le passage
+C d'une mutation après retrait différé. Ce dernier conserve le statut d'échec mémoire existant ;
+aucun second algorithme Java ni nouvelle disposition de structure C n'est introduit.
+Coût restant à comptabiliser : un nœud réservé par owner, les cellules retenues jusqu'au retry et
+les générations de préparation. Une lecture peut maintenant subir ce travail après une panne de
+nettoyage ; aucune borne de latence ou de mémoire globale n'est revendiquée. Le cas de panne mémoire
+ne doit pas être confondu avec le streaming/rebuild Ground ni avec une panne de verrou système.
+Mesure de layout GCC x64 sur les headers avant/après : owner de 72 à 24 octets, mais le nouveau
+nœud alloué séparément occupe 64 octets ; total structurel 88 contre 72 octets par owner valide,
+hors cellules, buckets et métadonnées de l'allocateur. Volume passe de 160 à 168 octets.
+Il s'agit d'un coût de robustesse, pas d'une réduction de mémoire totale ; déplacer l'ensemble
+dans le nœud évite seulement un second conteneur vide (`build/occlusion-release-layout-*.log`).
+L'accesseur C++ voxels() n'est plus noexcept : l'ensemble vide partagé des owners invalides peut
+allouer à sa première utilisation selon la bibliothèque standard ; un owner valide emprunte
+directement son stockage. Les contrats C/Java ne changent pas.
+
+Validation finale : 74/74 tests Linux complets, 64/64 minimaux, build MSVC complet et six tests
+Windows ciblés, Java/FFM Linux et Windows, sept tests d'intégration Minecraft réussis (sans jeu
+interactif). Clang passe sur les sept unités vérifiées, ainsi que formatage et documentation.
+Valgrind : zéro erreur et zéro octet retenu pour les obstacles (243 549 allocations/libérations)
+et le test C ABI (832 allocations/libérations), journaux `build/occlusion-release-verified-*`.
+La compilation complète Windows a aussi révélé quatre arguments entiers destinés à un paramètre
+float dans multi_domain_tests.cpp : les littéraux deviennent 1.0F, sans désactiver C4244/Werror.
 
 La régression initiale reproduisait une suppression publiée pendant le déroulement d'une exception.
 `GraphTransaction` exige désormais `commit()` : sans lui, les conteneurs et politiques sont restaurés

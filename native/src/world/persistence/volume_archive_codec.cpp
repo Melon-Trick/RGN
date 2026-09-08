@@ -15,7 +15,6 @@
 #include <limits>
 #include <mutex>
 #include <ostream>
-#include <shared_mutex>
 #include <vector>
 
 namespace beyond_the_stars::detail {
@@ -28,7 +27,7 @@ constexpr std::uint32_t currentVersion = 2;
 
 bool VolumeArchiveCodec::write(const Volume& volume, std::ostream& output) {
     static_assert(sizeof(float) == sizeof(std::uint32_t));
-    std::shared_lock lock(volume.mutex_);
+    auto lock = volume.readLock();
     LittleEndianWriter writer(output);
     if (!writer.bytes(currentMagic) || !writer.u32(currentVersion) || !writer.u64(volume.id_))
         return false;
