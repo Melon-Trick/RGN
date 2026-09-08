@@ -98,9 +98,45 @@ struct Counts {
     std::size_t extraRoutes{};
     std::size_t actionDifferences{};
     std::size_t malformedRoutes{};
+    std::size_t unsupportedOrigins{};
     std::size_t queryErrors{};
     float maximumLengthRatio{1};
 };
+
+bool supportedOrigin(const Path& path) {
+    if (!wellFormed(path))
+        return false;
+    const Vec3 point = path.points.front().position;
+    // Independent interpolation of the retained detailed triangles. Only the origin is checked:
+    // this is not a swept-body or full-route certificate. Coordinates are rebased before products.
+    const auto cross = [](Vec3 a, Vec3 b) {
+        return static_cast<double>(a.x) * static_cast<double>(b.y)
+               - static_cast<double>(a.y) * static_cast<double>(b.x);
+    };
+    for (const auto& span : path.topology) {
+        if (span.firstPathPoint != 0)
+            continue;
+        const auto& vertices = span.geometry.snapshot->vertices;
+        for (const auto& triangle : span.geometry.triangles()) {
+            const Vec3 a = vertices[triangle[0]];
+            const Vec3 ab = vertices[triangle[1]] - a;
+            const Vec3 ac = vertices[triangle[2]] - a;
+            const Vec3 ap = point - a;
+            const double determinant = cross(ab, ac);
+            if (determinant == 0)
+                continue;
+            const double u = cross(ap, ac) / determinant;
+            const double v = cross(ab, ap) / determinant;
+            const double height = static_cast<double>(a.z) + u * static_cast<double>(ab.z)
+                                  + v * static_cast<double>(ac.z);
+            // Numerical allowances for float mesh coordinates, not the raster height band.
+            if (u >= -1.0e-5 && v >= -1.0e-5 && u + v <= 1.0 + 1.0e-5
+                && std::abs(height - static_cast<double>(point.z)) <= 1.0e-3)
+                return true;
+        }
+    }
+    return false;
+}
 
 void compare(GroundNavigationProvider& reference,
              GroundNavigationStream& stream,
@@ -130,6 +166,10 @@ void compare(GroundNavigationProvider& reference,
                   << " reference_reason=" << expected.message << '\n';
     counts.malformedRoutes += static_cast<std::size_t>(reached && !wellFormed(expected.path));
     counts.malformedRoutes += static_cast<std::size_t>(streamed && !wellFormed(actual.path));
+    counts.unsupportedOrigins +=
+        static_cast<std::size_t>(reached && !supportedOrigin(expected.path));
+    counts.unsupportedOrigins +=
+        static_cast<std::size_t>(streamed && !supportedOrigin(actual.path));
     if (reached && streamed) {
         counts.actionDifferences += static_cast<std::size_t>(expected.path.discontinuities.size()
                                                              != actual.path.discontinuities.size());
@@ -221,13 +261,14 @@ bool run(const std::string& filename,
                   << " lost_routes=" << counts.lostRoutes << " extra_routes=" << counts.extraRoutes
                   << " action_differences=" << counts.actionDifferences
                   << " malformed_routes=" << counts.malformedRoutes
+                  << " unsupported_origins=" << counts.unsupportedOrigins
                   << " query_errors=" << counts.queryErrors
                   << " max_length_ratio=" << counts.maximumLengthRatio << '\n'
                   << std::flush;
         // A success in the monolithic oracle establishes reachability to preserve. Extra routes
         // and length/action differences remain explicit audit results, not an equivalence claim.
         ok &= counts.referenceSuccess > 0 && counts.lostRoutes == 0 && counts.malformedRoutes == 0
-              && counts.queryErrors == 0;
+              && counts.unsupportedOrigins == 0 && counts.queryErrors == 0;
     }
     return ok;
 }

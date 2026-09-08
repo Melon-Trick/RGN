@@ -83,12 +83,10 @@ pas une preuve de couverture du budget mémoire global.
 
 Le [corpus externe et son rapport](test/fixtures/recast-v1.6.0/VALIDATION.md) couvrent
 trois scènes intactes, 1 536 comparaisons, deux sens, deux modes de links et une édition
-locale. Bilan : quatre refus sur `undulating`, 44 succès streaming supplémentaires
+locale. Bilan historique sur `f67d25e9` : quatre refus sur `undulating`, 44 succès streaming supplémentaires
 et 55 différences de nombre d'actions. Le donjon devient une régression CTest.
 Les écarts suivants restent ouverts :
 
-- `undulating` peut encore refuser un trajet avec `ground surface path contains an
-  unsupported vertical discontinuity` après la correction des portails ;
 - des succès streaming supplémentaires, des longueurs et des nombres d'actions
   différents ne sont pas encore validés géométriquement et physiquement ;
 - un probe de couture avec une marche de 1 m échoue en streaming malgré 112 links
@@ -96,6 +94,18 @@ Les écarts suivants restent ouverts :
   un trou de 2 m placé sur la couture ne reçoit aucun link traversant dans les tuiles
   avec une bordure de 2 m. Le générateur actuel cherche les ouvertures marchables
   sur le plan de couture, pas les endpoints d'une action qui traverse ce plan.
+
+Le lot `ground-origin-projection` ferme le refus vertical reproduit sur `undulating`.
+`findNearestPoly` projetait correctement le départ à 3,60645247 m, puis le funnel
+le rabattait sur un bord simplifié à 2,1250968 m. Le premier échantillon détaillé
+à 3,54595947 m provoquait alors une fausse marche de plus de 1,3 m. L'origine est
+désormais reprojetée sur le polygone détaillé avant estimation et échantillonnage.
+Le contrôle vertical et les enveloppes de saut restent inchangés. Les deux modes
+du corpus deviennent des régressions CTest ; le support des origines est vérifié
+indépendamment dans les snapshots. Voir le [nouvel audit](test/fixtures/recast-v1.6.0/ORIGIN_VALIDATION.md).
+Ses 1 536 comparaisons passent sans trajet perdu ni origine hors du terrain détaillé ;
+les 44 succès supplémentaires et 55 différences de nombre d'actions subsistent.
+Cette correction ne ferme pas les autres écarts de STREAM-001 énumérés ci-dessus.
 
 Les deux probes locaux d'actions restent des diagnostics à transformer en régressions
 lors du correctif (`build/stream-seam-actions-{probe,detail}.log`). Le `.btscase`

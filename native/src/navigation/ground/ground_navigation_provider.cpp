@@ -260,6 +260,18 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
                               PathStatus::noPath,
                               "ground straight-path query produced no points");
 
+    // The funnel clamps boundary endpoints using simplified polygon edges. Their height can
+    // differ from the detailed walkable surface, even after findNearestPoly projected correctly.
+    // Restore the detailed origin before estimating or sampling: otherwise the first sample
+    // invents a vertical step. This is one bounded polygon projection, not a relaxed climb limit.
+    float surfaceStart[3]{};
+    if (btsGroundQueryStatusFailed(implementation_->query->closestPointOnPoly(
+            startReference, straight.data(), surfaceStart, nullptr)))
+        return failExtraction(GroundPathExtractionFailure::surfaceProjection,
+                              PathStatus::noPath,
+                              "ground surface projection failed at the path origin");
+    std::copy(surfaceStart, surfaceStart + 3, straight.begin());
+
     const bool containsTraversalLink =
         std::ranges::any_of(flags.begin(), flags.begin() + straightCount, [](unsigned char flag) {
             return (flag & BTS_GROUND_QUERY_STRAIGHTPATH_OFFMESH_CONNECTION) != 0;

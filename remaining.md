@@ -1,7 +1,8 @@
 # Travail restant — BeyondTheStars
 
-État au **8 septembre 2026**, avec les lots `ground-turn`, `replay-refinement` et
-`ground-detail-portals` validés dans les périmètres décrits ci-dessous.
+État au **8 septembre 2026**, avec les lots `ground-turn`, `replay-refinement`,
+`ground-detail-portals` et `ground-origin-projection` validés dans les périmètres
+décrits ci-dessous.
 
 Ce fichier est la checklist de clôture de l'objectif complet. Les stratégies et leurs
 justifications restent dans [strat.md](strat.md), les défauts détaillés dans
@@ -54,7 +55,8 @@ La DLL Engine Windows reste à valider avec une bibliothèque C++ fournissant
 - [x] Séparer le temps de requête du coût du diagnostic monolithique et des copies/debug dans le runner. Preuve : `NavigationReplayResult` expose `queryAttempts`, `snapshotMilliseconds` et `diagnosticMilliseconds` ; horloge contrôlée sur succès, échec et reprises natives, `build/replay-refinement-parity-tests.log`. `query_ms` ne mesure que les appels streaming `agent.navigate`.
 - [x] Corriger les rejets de portails dus aux hauteurs des polygones simplifiés sur terrain non planaire. Preuve : `ground-detail-portals`, capture des triangles détaillés, coalescence des intervalles colinéaires d'une même cellule et régression externe `ground-corpus.dungeon` ; [résultats et protocole](test/fixtures/recast-v1.6.0/VALIDATION.md).
 - [x] Versionner un corpus externe reproductible et exécuter les comparaisons dans les deux sens, après raffinement et édition locale, avec/sans links. Preuve : trois scènes Recast v1.6.0 intactes, licence et SHA-256 vérifiés par CMake ; [audit de 1 536 comparaisons](test/fixtures/recast-v1.6.0/VALIDATION.md), divergences conservées explicitement.
-- [ ] Fermer le refus d'extraction verticale sur `undulating`, les coutures traversées par une action et les routes supplémentaires/différences d'actions du corpus. Les contrôles structurels du corpus ne prouvent pas la validité corporelle ni l'exécution physique ; voir STREAM-001 dans `debt.md`.
+- [x] Fermer le refus d'extraction verticale sur `undulating` sans assouplir le contrôle des marches. Preuve : reprojection détaillée de l'origine après le funnel, régressions CTest `ground-corpus.undulating-{walk,links}` dans les deux sens et après édition, et interpolation indépendante du support des origines ; [rapport](test/fixtures/recast-v1.6.0/ORIGIN_VALIDATION.md).
+- [ ] Fermer les coutures traversées par une action et les routes supplémentaires/différences d'actions du corpus. Le support des origines et les contrôles structurels ne prouvent pas la validité corporelle de toute la route ni l'exécution physique ; voir STREAM-001 dans `debt.md`.
 
 Preuve historique : `build/plan-preview-legacy-replay.log` rapportait un échec
 streaming contre 211 points monolithiques. Le `.btscase` correspondant est absent

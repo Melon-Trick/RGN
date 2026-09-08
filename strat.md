@@ -3256,3 +3256,34 @@ STREAM-001. Les contrôles structurels ne suffisent pas à les fermer.
 
 Protocole, résultats chiffrés, suites complètes, Valgrind et benchmark existant :
 [test/fixtures/recast-v1.6.0/VALIDATION.md](test/fixtures/recast-v1.6.0/VALIDATION.md).
+
+
+### Origine Ground projetée sur le terrain détaillé — `ground-origin-projection`
+
+Le refus vertical restant sur le corpus externe `undulating` était créé avant le
+premier pas. La projection initiale du provider trouvait la bonne hauteur détaillée
+(3,60645247 m), puis `findStraightPath` utilisait son contrat de bord simplifié et
+remplaçait cette hauteur par 2,1250968 m. Le premier échantillon à 3,54595947 m était
+refusé par la limite de 1,3 m, sans marche réelle correspondante.
+
+Le provider restaure l'origine sur le même polygone détaillé après le funnel et
+avant l'estimation ou la matérialisation. La primitive du kernel conserve son
+contrat documenté de hauteur simplifiée ; aucun consommateur externe de cette
+primitive n'est modifié. Le coût supplémentaire est une projection sur le premier
+polygone, O(nombre de triangles détaillés de cette cellule), avec un tableau de
+pile de trois floats et aucune nouvelle allocation. Un échec de projection reste
+un refus explicite. Le contrôle des différences verticales et les enveloppes des
+actions restent inchangés ; les endpoints ordonnés des links restent exacts.
+
+Les CTest externes `ground-corpus.undulating-walk` et `ground-corpus.undulating-links`
+reprennent les 14 premières paires du seed 42, dont la paire 13 fautive, dans les
+deux sens et après édition locale. L'audit complet conserve 64 paires par scène et
+par mode. En complément de la structure et de la joignabilité, le test interpole
+indépendamment les triangles des snapshots pour vérifier le support des origines
+à 1 mm près, avec une marge numérique de 1e-5 sur les coordonnées barycentriques.
+Ces tolérances de test ne changent aucun prédicat de production. Ce contrôle du
+premier point ne certifie pas les cordes, le gabarit, les sauts ou l'exécution en jeu.
+
+Le [rapport du lot](test/fixtures/recast-v1.6.0/ORIGIN_VALIDATION.md) conserve le
+rejeu rouge avec l'ancien provider, les résultats complets et leurs limites.
+Les autres dettes de coutures avec actions et de parité restent dans STREAM-001.

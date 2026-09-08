@@ -1,5 +1,8 @@
 # Ground detail portals — validation du 8 septembre 2026
 
+Rapport historique du commit `f67d25e9`. Le correctif suivant et les résultats
+actualisés sont dans [ORIGIN_VALIDATION.md](ORIGIN_VALIDATION.md).
+
 Le correctif conserve les trajets que l'ancien générateur perdait sur le donjon
 Recast. L'audit complet reste **partiellement en échec** : la parité générale
 streaming/monolithique n'est pas démontrée.

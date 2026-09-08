@@ -262,6 +262,15 @@ if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
             "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj" 64)
     set_tests_properties(beyond-the-stars.ground-corpus.dungeon PROPERTIES
         LABELS "corpus;ground" TIMEOUT 600)
+    # Seed 42, pair 13 starts on a nonplanar polygon boundary. The previous funnel height
+    # caused an artificial vertical discontinuity; keep both traversal modes in regression.
+    foreach(mode walk links)
+        add_test(NAME beyond-the-stars.ground-corpus.undulating-${mode}
+            COMMAND beyond-the-stars.ground-corpus
+                "${recast_corpus}/undulating.obj" 14 "${mode}" 42)
+        set_tests_properties(beyond-the-stars.ground-corpus.undulating-${mode} PROPERTIES
+            LABELS "corpus;ground" TIMEOUT 600)
+    endforeach()
     beyond_the_stars_native_test(beyond-the-stars.ground-refinement-cache ground_refinement_cache_tests.cpp)
     target_include_directories(beyond-the-stars.ground-refinement-cache PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
     set_tests_properties(beyond-the-stars.ground-refinement-cache PROPERTIES TIMEOUT 30)
