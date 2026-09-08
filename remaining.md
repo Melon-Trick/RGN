@@ -1,0 +1,170 @@
+# Travail restant — BeyondTheStars
+
+État au **8 septembre 2026**, après `5bf9dab3`.
+
+Ce fichier est la checklist de clôture de l'objectif complet. Les stratégies et leurs
+justifications restent dans [strat.md](strat.md), les défauts détaillés dans
+[debt.md](debt.md). Il n'existe plus de pourcentage global fiable.
+
+Une case non cochée signifie **non terminé ou non démontré**, pas nécessairement
+« absent du code ». Auditer l'existant avant de créer une nouvelle abstraction.
+Une case ne se coche qu'avec une preuve correspondant à son périmètre : commit,
+test/scénario, résultat et, pour une optimisation, mesure avant/après.
+
+## Point de départ acquis — ne pas refaire
+
+- [x] Corriger le transport du facing natif dans Minecraft sans remplacer les touches de déplacement (`ae7864b8`).
+- [x] Afficher les échantillons des feuilles certifiées du MotionPlan en low/medium, conserver les fallbacks discrets et supprimer les paraboles de saut inventées (`5bf9dab3`).
+- [x] Déporter cette capture visuelle sur le worker ; configurer son pas et son plafond de points, signaler les préfixes tronqués dans le HUD et les rapports (`5bf9dab3`).
+- [x] Séparer le compteur de spans Motion natifs du nombre d'arêtes de dessin dans le runner de replay (`5bf9dab3`).
+
+Les cinq racines de packages, MotionPlan, l'ABI C/Java, les snapshots, le streaming,
+les LOD, le scheduler, les actions et plusieurs admissions mémoire existent déjà.
+Cela ne clôt pas leur intégration ni leur validation complète. Les 82 tests du
+dernier lot concernent ce lot et ses consommateurs ; ils ne prouvent pas la
+fluidité en jeu, la parité Mercuna ou un plafond mémoire de tout le processus.
+
+## 1. Priorité immédiate — résoudre les défauts reproduits
+
+### Lissage Ground sur un virage en L
+
+- [ ] Extraire un test natif minimal du fixture `previewPreservesATurnAndTheExplicitDiscreteFallback` : Ground en L, links désactivés, départ `(-3, 0, 0)`, arrivée `(0, 7, 0)` en coordonnées natives.
+- [ ] Expliquer pourquoi les réglages par défaut retournent `FITTING_FAILED / NO_COLLISION_FREE_CURVE` : vérifier corridor sélectionné, support, prédicats et réparation des tangentes, sans présumer de la cause.
+- [ ] Corriger la cause sans désactiver les contrôles de collision, augmenter arbitrairement les tolérances ou maquiller le fallback en certification.
+- [ ] Démontrer un virage continu contenu dans le corridor quand il est géométriquement réalisable ; conserver un refus/fallback explicite quand il ne l'est pas.
+- [ ] Ajouter les variantes inversées, translatées, étroites, avec coins concaves/convexes et avec budget de fitting épuisé.
+
+Preuve actuelle : `build/plan-preview-turn.log`. Le test Minecraft vérifie
+aujourd'hui la fidélité du fallback, **pas la résolution du lissage du L**.
+
+### Divergence streaming / monolithique
+
+- [ ] Rejouer `BTS-20260904-150823.822-3236-3.btscase` en conservant géométrie, profil et réglages identiques.
+- [ ] Aligner le runner sur le cycle de reprise après raffinement du client, ou exposer explicitement les deux modes de test ; éviter deux politiques de reprise divergentes.
+- [ ] Déterminer si l'échec vient du stade coarse, des coutures/portails, de la sélection du corridor ou d'une différence d'intégration.
+- [ ] Corriger le défaut établi et transformer le cas en régression ; ne pas remplacer silencieusement le streaming par un build monolithique en production.
+- [ ] Comparer existence, validité, actions et longueur du trajet streamé/monolithique après raffinement, puis après édition locale.
+- [ ] Séparer le temps de requête du coût du diagnostic monolithique et des copies/debug dans le runner.
+
+Preuve actuelle : `build/plan-preview-legacy-replay.log`. Le premier essai streaming
+échoue ; le diagnostic monolithique trouve 211 points. Le runner ne reproduit pas
+encore toute la reprise du client : **la cause native n'est pas établie**.
+
+## 2. MotionPlan, suivi naturel et exécution réelle
+
+- [ ] Auditer la certification Ground sur tout le corridor sélectionné, y compris les unions de snapshots, les coutures, les étages et les dégagements supplémentaires.
+- [ ] Vérifier la continuité de tangente des spans ordinaires ; mesurer les ruptures, courbures et à-coups au lieu de juger uniquement le statut de succès.
+- [ ] Vérifier que le curseur ne saute aucune action, ne reboucle pas sur un segment proche et progresse correctement sur les chemins qui se croisent.
+- [ ] Valider le look-ahead sur virages serrés, faible vitesse, arrêt, reprise et changements de segment ; il ne doit pas provoquer de raccourci hors corridor.
+- [ ] Vérifier les enveloppes de vitesse, accélération, freinage et jerk avec les limites réelles de l'agent, sans arrêt superflu à chaque waypoint.
+- [ ] Fermer les lacunes d'atterrissage de KIN-001 : support physique, gabarits non sphériques, observation fraîche et mutations du monde après publication.
+- [ ] Vérifier toute la chaîne des sauts Ground utilisée par Minecraft ; ne pas confondre les tests du helper balistique C++ avec cette chaîne.
+- [ ] Tester les routes multi-providers et multi-actions dans les deux sens, les transitions sans déplacement, les annulations et les nouvelles destinations pendant une action.
+- [ ] Définir puis implémenter le contrat corporel de Surface : rayon positif, support, plis, bords, trous et `captureMotionConstraint` retenu/révisionné (SURF-001).
+- [ ] Valider le suivi Surface et Volume jusqu'à Engine/C/Java sans annoncer une certification de corps à partir d'un simple point-agent.
+
+### Minecraft — preuves en jeu, pas positions téléportées par un test
+
+- [ ] Exécuter des parcours complets avec les entrées Minecraft ordinaires, sans position/vitesse injectée pour contourner un échec.
+- [ ] Couvrir plaine, forêt/canopée, escaliers, diagonales, sauts, descentes, passages d'un bloc, coins, lave interdite et changements de chunks.
+- [ ] Vérifier absence de jitter, marche arrière inutile, mini-boucles, 360° et oscillations de touches sur ces parcours.
+- [ ] Vérifier visuellement caméra yaw/pitch, interpolation entre ticks, entrée/sortie d'action et changements de vitesse ; conserver son indépendance avec l'actuation.
+- [ ] Capturer des rapports avec la version native actuelle et transformer les échecs nouveaux en reproductions minimisées.
+
+## 3. Corridors et visualisation fidèles
+
+- [ ] Vérifier en jeu que corridor, route source, courbe affichée et action appartiennent à la même requête/génération.
+- [ ] Vérifier le rafraîchissement du visuel après replanification, mutation, raffinement et changement de segment ; retirer les anciens snapshots au bon moment.
+- [ ] Vérifier la fidélité géométrique des cordes d'affichage sur les virages étroits : les échantillons natifs ne certifient pas automatiquement chaque corde dessinée.
+- [ ] Distinguer clairement courbe certifiée, fallback discret et connexion d'action ; ne pas dessiner un arc physique sans données natives correspondantes.
+- [ ] Couvrir low/medium/high, preview sans mouvement, annulation et troncature avec absence de jonction artificielle entre spans.
+- [ ] Mesurer coût de capture, allocations et coût de rendu sur les grandes routes ; utiliser un transport bulk si les appels d'échantillonnage individuels deviennent dominants.
+- [ ] Vérifier que le budget visuel ne dégrade jamais le plan exécuté et que les rapports restent exploitables sous troncature.
+
+## 4. Engine, C et Java — contrats complets et responsabilités
+
+- [ ] Établir la matrice C++ → C → Java des fonctionnalités publiques : configuration, régions, agents, requêtes, MotionPlan, actions, corridors, diagnostics et budgets.
+- [ ] Fermer les écarts réels de cette matrice et leurs tests de layout, ownership, fermeture, exceptions, annulation et durée de vie des snapshots.
+- [ ] Décider explicitement de l'exposition du générateur balistique avec son oracle complet ; ne pas exposer un helper partiellement sûr comme une garantie d'exécution.
+- [ ] Vérifier que les bindings transportent les contrats sans refaire recherche, fitting, progression, déviation ou replanification générique.
+- [ ] Vérifier que Minecraft fournit géométrie/physique observée, entrées et présentation, sans devenir un second kernel de navigation.
+- [ ] Auditer les sept capacités déjà engagées de bout en bout, puis corriger uniquement les manques établis :
+  - [ ] Requêtes Engine asynchrones, annulation et résultat périmé.
+  - [ ] Recalcul automatique après édition locale et réutilisation du préfixe/suffixe encore valide.
+  - [ ] Ordonnancement build/query unifié, priorités autour des agents et absence de famine.
+  - [ ] LOD superposés : choix selon l'agent, changement de LOD et validité des caches.
+  - [ ] Streaming hiérarchique longue distance et continuité lors du chargement/déchargement.
+  - [ ] Obstacles temporairement immobiles : insertion, déplacement, retrait et reconstruction Ground cohérente.
+  - [ ] Multi-waypoints jusqu'à C/Java, remplacement et annulation sans résurrection de destinations.
+
+## 5. Architecture, configuration et suppression de dette
+
+- [ ] Terminer l'audit sémantique des cinq propriétaires : `world`, `navigation`, `planning`, `motion`, `engine` (ARCH-001).
+- [ ] Vérifier headers publics/privés, dépendances de liaison et sources : une migration de noms ne suffit pas à éliminer un couplage.
+- [ ] Consolider les patterns réellement communs derrière les contrats existants ; supprimer les variantes remplacées et leurs appels morts, sans créer des helpers globaux sans usage commun démontré.
+- [ ] Auditer les chemins de production qui reconstruiraient encore tout le monde ou un Engine par requête ; garder le monolithique comme oracle de test.
+- [ ] Finir l'audit des valeurs de politique : budgets, subdivisions, réparations, coutures, batches et tolérances configurables ; laisser locales les constantes mathématiques et de format.
+- [ ] Remplacer le vocabulaire fermé de `NavSemantic` par des identités extensibles et des règles de composition déterministes, sans allocation par expansion (SEM-001).
+- [ ] Migrer les consommateurs C++/C/Java et tester catégories personnalisées, combinaisons, restrictions, priorités, coûts et limites de ressources.
+- [ ] Lire et traiter le résultat complet du linter sur le périmètre first-party, pas seulement les fichiers du dernier patch ; justifier toute suppression ciblée.
+- [ ] Réconcilier les sections historiques de `strat.md` et `debt.md` avec l'état courant, corriger les liens obsolètes et supprimer les instructions contradictoires.
+- [ ] Documenter chaque stratégie dans le code propriétaire : invariant, coût, borne, hypothèses et condition de fallback.
+
+Le nettoyage vise les implémentations redondantes ou remplacées, pas les notices
+de licence requises, qui ne sont pas une dette d'architecture.
+
+## 6. Budget mémoire transversal et low-memory
+
+L'admission existante couvre déjà plusieurs registres, graphes, agents, requêtes
+et snapshots. Il faut vérifier les trous restants, pas créer un second ledger.
+
+- [ ] Cartographier allocations persistantes, scratch, copies et générations simultanées par pipeline ; distinguer payload admis et mémoire totale du processus.
+- [ ] Admettre les records/buckets d'observations d'obstacles : le probe actuel constate une allocation sans augmentation de `retainedPayloadBytes`.
+- [ ] Fermer l'admission des préparations/reconstructions Volume et Ground restantes, y compris le chevauchement ancien/nouveau et les propriétaires différés.
+- [ ] Auditer les caches de clearance, la sélection temporaire des volumes, le post-processing, les résultats/batches et les copies sous mutation concurrente.
+- [ ] Auditer les allocations imbriquées et les getters/retours publics encore hors couverture ; tenir compte des objets et control blocks, pas seulement des tableaux principaux.
+- [ ] Définir et mesurer séparément la mémoire Java : captures, conversions, snapshots visuels, rapports et files de résultats.
+- [ ] Prouver l'éviction sous pression, le maintien des entrées actives et la libération après fermeture des dernières vues, y compris après destruction de l'Engine.
+- [ ] Vérifier les refus de budget et leur rollback sur les chemins nouvellement couverts, sans repartir dans un audit illimité de tous les cas d'OOM au détriment du produit.
+- [ ] Mesurer le pic réel sur streaming prolongé, plusieurs agents, éditions répétées et millions de triangles ; expliciter l'écart entre budget contractuel et RSS/working set.
+
+Preuve de la lacune obstacles : `build/engine_obstacle_memory_probe.cpp` et
+`build/obstacle-memory-before.log` ; reproduction locale, pas régression CI fermée.
+
+## 7. Algorithmes et performances mesurées
+
+- [ ] Vérifier l'état réel du full build SVO Morton/radix prévu ; conserver les réparations incrémentales et comparer les résultats sur le même corpus.
+- [ ] Vérifier binning spatial, buffers réutilisés, rejet par révision/hash et travail limité aux tuiles sales, sans éliminer de géométrie nécessaire.
+- [ ] Auditer les prédicats topologiques sensibles aux epsilon ; introduire le repli adaptatif/exact là où une reproduction le justifie.
+- [ ] Vérifier la réparation incrémentale du chemin et la validité du suffixe retenu après modification locale.
+- [ ] Actualiser les benchmarks Ground, Surface, SVO/vol, multi-domain et avoidance ; chaque scénario vérifie aussi la validité et les fonctionnalités du résultat.
+- [ ] Ajouter/maintenir scènes de millions de triangles, longues distances, coutures, canopée, diagonales, goulets, LOD, éditions locales et foules.
+- [ ] Séparer capture → normalisation → rasterisation → régions → contours → polymesh → detail mesh → links → query → corridor → MotionPlan → publication.
+- [ ] Mesurer p50/p95/p99, débit, allocations, octets copiés, mémoire persistante et pic scratch sur une machine/configuration identifiée, avec cold/warm/dirty séparés.
+- [ ] Vérifier zéro rebuild sur monde inchangé et travail proportionnel à la zone modifiée sur le chemin dirty.
+- [ ] Démontrer les cibles de `strat.md` sur les scénarios définis : dirty-tile < 20 ms p95, query locale < 2 ms p95, MotionPlan < 1 ms p95.
+- [ ] Mesurer explicitement l'objectif 250 000 triangles / pipeline < 20 ms ; ne pas confondre cache hit, temps de requête et premier build complet.
+- [ ] Publier octets/m² Ground, octets/nœud SVO, octets/route et pic global ; inclure la durée de vie des snapshots retenus.
+- [ ] Reprendre les flamegraphs sur les goulets mesurés, vérifier avant/après à fonctionnalités égales et committer les gains avec `perf(flamegraph): <amélioration> <gain mesuré> and why`.
+- [ ] Ajouter des seuils de régression appropriés aux machines de référence ; un schéma de benchmark valide n'est pas une preuve de performance.
+
+## 8. Conditions de clôture de l'objectif
+
+- [ ] Chaque report exploitable possède un rejeu déterministe ; les défauts corrigés ont une régression minimisée et versionnée.
+- [ ] La matrice de scénarios couvre déterminisme, diagonales, descentes, escaliers, chunks, coutures, LOD, révisions, actions et destinations mobiles.
+- [ ] Les tests vérifient qualité du chemin et exécution, pas seulement `SUCCESS` : sortie de corridor, boucles, demi-tours, actions, vitesse et progression.
+- [ ] Rejouer les suites natives complète/minimale, Windows/Linux, les contrôles ABI/C/Java et les intégrations Minecraft sur le commit final applicable.
+- [ ] Vérifier format, lint complet, documentation, frontières d'architecture et tests mémoire/concurrence appropriés aux changements.
+- [ ] Faire une validation Minecraft réelle sur la version finale : rapport, scénario et observation visuelle conservés.
+- [ ] Réactiver/valider les gates CI quand le quota le permet ; distinguer impossibilité d'exécuter la CI et échec réel du code.
+- [ ] Supprimer les chemins remplacés, fermer les dettes prouvées résolues et conserver explicitement toute limite restante.
+- [ ] Committer tous les lots validés et vérifier l'état Git final ; ne pas inclure accidentellement logs, rapports volumineux ou outils générés.
+- [ ] Réaliser l'audit final exigence par exigence. Ne déclarer l'objectif terminé que lorsque toutes ses obligations sont démontrées, sans revendication non mesurée de supériorité sur Mercuna/Nav3D.
+
+## Règle de suivi
+
+Pour fermer une case, ajouter la référence de preuve à sa ligne. Si une tâche reste
+ouverte parce que sa validation manque, écrire la validation manquante plutôt que
+« presque fini ». Priorité : défaut reproduit → correctif → régression → essai
+produit ; ensuite optimisation mesurée. Ne pas convertir le nombre de cases ou de
+commits en pourcentage artificiel d'avancement.
