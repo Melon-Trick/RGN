@@ -3,6 +3,7 @@
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/engine/navigation_engine_state.h>
 #include <beyond_the_stars/engine/temporary_obstacle_publication.h>
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/foundation/navigation_shape.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
 #include <beyond_the_stars/world/volume/volume.h>
@@ -176,8 +177,9 @@ bool ownerAdmissionSweep(bool alias, int operation) {
         const auto expectedBytes =
             baseline + obstacle.volumeOcclusions.capacity() * sizeof(OwnerEntry)
             + obstacle.volumeOcclusions.size() * sizeof(NavigationDynamicOcclusion);
-        if (!require(ledger->used() == expectedBytes,
-                     "owner objects and retained vector capacity must be charged exactly"))
+        if (!require(ledger->used() >= expectedBytes
+                         && (operation == 2 || ledger->used() > expectedBytes),
+                     "owner, deferred node and voxel storage must all be admitted"))
             return false;
         for (const auto& volume : volumes) {
             const auto oldCell = volume->worldToVoxel({2.5F, 2.5F, 2.5F});
@@ -222,9 +224,73 @@ bool admittedOwnerDeferredLifetime() {
     allocation_failure::armPersistent();
     state.reset();
     const bool deferred = allocation_failure::disarm();
-    return require(deferred && ledger->used() == 0 && !built.volume->occupied({2, 2, 2})
-                       && frozen->occupied({2, 2, 2}),
+    return require(deferred && ledger->used() > 0 && !built.volume->occupied({2, 2, 2})
+                       && ledger->used() == 0 && frozen->occupied({2, 2, 2}),
                    "deferred voxel cleanup must survive admitted owner and Engine destruction");
+}
+
+bool voxelStorageAdmission() {
+    const auto built = Volume::empty({{0, 0, 0}, {8, 8, 8}}, {1, 0, 1'024});
+    if (!built)
+        return false;
+    RetainedMemoryBudget denied(0);
+    bool deniedNode{};
+    try {
+        NavigationDynamicOcclusion refusedOwner(built.volume, &denied);
+    } catch (const std::bad_alloc&) {
+        deniedNode = true;
+    }
+    if (!require(deniedNode && denied.used() == 0,
+                 "deferred node construction must refuse before retaining any storage"))
+        return false;
+    auto ledger = std::make_unique<RetainedMemoryBudget>(65'536);
+    auto owner = std::make_unique<NavigationDynamicOcclusion>(built.volume, ledger.get());
+    const auto nodeBytes = ledger->used();
+    bool ok = require(nodeBytes > 0, "deferred node must be admitted before voxel insertion");
+    const std::vector<Int3> small{{2, 2, 2}};
+    ok &= owner->update(small);
+    const auto populatedBytes = ledger->used();
+    ok &= require(populatedBytes > nodeBytes, "voxel nodes and buckets must increase admission");
+    const auto revision = built.volume->revision();
+    std::vector<Int3> large;
+    for (int x = 1; x < 7; ++x)
+        for (int y = 1; y < 7; ++y)
+            for (int z = 1; z < 7; ++z)
+                large.push_back({x, y, z});
+    auto pressure = ledger->tryReserve(ledger->maximum() - populatedBytes);
+    const auto before = ledger->used();
+    bool refused{};
+    try {
+        static_cast<void>(owner->update(large));
+    } catch (const std::bad_alloc&) {
+        refused = true;
+    }
+    ok &=
+        require(pressure && refused && ledger->used() == before && owner->voxels().size() == 1
+                    && owner->voxels().contains({2, 2, 2}) && built.volume->revision() == revision,
+                "voxel growth refusal must preserve exact ownership, revision and admission");
+    pressure.reset();
+    ok &= owner->update(large);
+    const auto grownBytes = ledger->used();
+    ok &= require(grownBytes > populatedBytes && owner->voxels().size() == large.size(),
+                  "voxel growth retry must account for the larger set");
+    ok &= owner->clear();
+    const auto clearedBytes = ledger->used();
+    ok &= require(clearedBytes < grownBytes && clearedBytes >= nodeBytes,
+                  "clear releases voxel storage while retaining the deferred node");
+    // Clearing must preserve the allocator for the next update, not swap in an unbudgeted set.
+    ok &= owner->update(small);
+    ok &= require(ledger->used() > clearedBytes, "update after clear lost its voxel allocator");
+    auto copy = owner->voxels();
+    const auto copiedBytes = ledger->used();
+    owner.reset();
+    ok &=
+        require(ledger->used() > 0 && ledger->used() < copiedBytes,
+                "a copied public voxel set must retain its own admission after owner destruction");
+    ledger.reset();
+    copy.insert({3, 3, 3});
+    return require(ok && copy.contains({2, 2, 2}) && copy.contains({3, 3, 3}),
+                   "public voxel copies must remain usable after the ledger object disappears");
 }
 
 bool publicationSweep(bool remove, bool alias) {
@@ -615,6 +681,7 @@ int main() {
             ok &= ownerAdmissionSweep(alias, operation);
     ok &= observationStorageLifetime();
     ok &= admittedOwnerDeferredLifetime();
+    ok &= voxelStorageAdmission();
     ok &= publicationSweep(false, false);
     ok &= publicationSweep(true, false);
     ok &= publicationSweep(false, true);

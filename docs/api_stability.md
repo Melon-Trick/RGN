@@ -5,6 +5,27 @@ Product `0.2.x` may continue to improve its C++ source API, while the exported
 C ABI has its own append-only `1.x` contract. Java, JavaScript, Rust, C#, Python
 and other bindings should target the C ABI, not the compiler-specific C++ ABI.
 
+## C++ occlusion voxel-set migration (0.2.0 unreleased)
+
+`NavigationDynamicOcclusion::voxels()` now returns `const OcclusionVoxelSet&`.
+Replace explicit references to `std::unordered_set<Int3, Int3Hash>` with
+`const OcclusionVoxelSet&` or `const auto&`. Include
+`beyond_the_stars/world/occupancy/occlusion_voxel_set.h` when naming the alias.
+Recompile C++ consumers; no compiler-specific C++ binary compatibility is promised.
+The C ABI, its structure layouts and Java bindings remain unchanged.
+
+The set uses the existing shared ledger allocator, now installed as a public header.
+Copy construction retains the source allocator; assignment follows the destination
+allocator, as with ordinary allocator-aware containers. An explicitly default-constructed
+set remains unbudgeted. Native preparation always derives its allocator from the owner,
+including empty replacements, so clear/update cannot silently lose admission.
+
+The original one-argument occlusion constructor remains available. The additional
+`(std::shared_ptr<Volume>, const RetainedMemoryBudget*)` overload admits the deferred
+node/control block and voxel nodes/buckets before allocation. The pointer is borrowed
+only during construction; retained atomic state follows the storage after owner or
+Engine destruction. Volume-generation/publication scratch is not covered by this overload.
+
 ## Stability tiers
 
 ABI 1.27 appends `engine_connect_guided_regions` to the function table. Its borrowed

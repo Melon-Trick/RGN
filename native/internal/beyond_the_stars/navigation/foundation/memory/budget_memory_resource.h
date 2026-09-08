@@ -11,14 +11,6 @@
 
 namespace beyond_the_stars::foundation_detail {
 
-/// Distinguishes admission refusal from an upstream allocator failure.
-class MemoryBudgetExceeded final : public std::bad_alloc {
-public:
-    [[nodiscard]] const char* what() const noexcept override {
-        return "shared memory admission budget exceeded";
-    }
-};
-
 /// Single-owner PMR admission adapter. Separate resources may share the atomic ledger across jobs.
 /// Charges allocation requests before forwarding, including vector growth's old/new overlap and
 /// unordered-container buckets. Deallocation and upstream exceptions release the exact charge.

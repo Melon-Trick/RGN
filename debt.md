@@ -19,7 +19,8 @@ Validation : 75/75 tests natifs hors corpus, suite Java ABI complète, clang-tid
 format de 501 fichiers et scan de 789 sources de production. Valgrind ABI C :
 123 639 allocations/libérations, zéro erreur et zéro octet retenu
 (`build/obstacle-admission-valgrind.log`). Le lot suivant ferme les conteneurs et
-objets propriétaires décrits ci-dessous ; les voxels/retraits différés restent ouverts.
+objets propriétaires décrits ci-dessous ; `occlusion-voxels` ferme ensuite les
+voxels/retraits différés. Le scratch profond Volume reste ouvert.
 
 ### Admission des propriétaires d'occlusion — `obstacle-owners`
 
@@ -40,9 +41,9 @@ refusée conserve la sortie sentinelle, les octets admis et le temps d'observati
 
 Un autre cas détruit l'Engine sous échec d'allocation persistant : les propriétaires
 et leur tableau rendent toute leur charge, le volume encore vivant traite le
-retrait différé et le snapshot antérieur conserve son occupation. Les nœuds de
-retrait différé et leurs ensembles de voxels restent hors de cette admission ; ils
-peuvent survivre à l'Engine et ne doivent pas emprunter sa ressource de registre.
+retrait différé et le snapshot antérieur conserve son occupation. Ce lot laissait
+les nœuds de retrait différé et leurs ensembles hors admission ; `occlusion-voxels`
+ci-dessous ferme ce périmètre avec une durée de vie indépendante du registre.
 Le scratch profond de rasterisation/publication Volume reste aussi à auditer.
 
 Validation : 75/75 tests natifs hors corpus (20,19 s), suite Java ABI complète,
@@ -56,6 +57,44 @@ avec `--soname-synonyms=somalloc=nouserintercepts` préserve l'injecteur :
 `build/obstacle-owners-{native-final,java-abi,valgrind-final,c-valgrind}.log`.
 Le premier passage Valgrind remplaçait l'injecteur et échouait aux assertions de
 faute injectée ; il n'est pas compté comme validation fonctionnelle.
+
+### Voxels et retraits différés — `occlusion-voxels`
+
+Le nœud de retrait et son control block sont maintenant admis par
+`allocate_shared` avec l'allocateur du ledger existant. Ses ensembles de voxels
+utilisent le même état atomique pour admettre chaque nœud, bucket et croissance
+avant allocation. La préparation conserve simultanément anciens et nouveaux
+ensembles ; un refus conserve l'occupation, la révision et les propriétaires.
+Le retrait transfère le nœud préalloué au Volume sans allocation et sa charge
+reste présente après destruction de l'Engine, jusqu'au traitement ou à la
+destruction du Volume. La chaîne est toujours libérée de manière itérative.
+
+Le test de durée de vie exige désormais une charge positive entre destruction
+de l'Engine et traitement du retrait, puis zéro après libération. Il échoue sur
+le code précédent (`build/occlusion-voxels-before.log`). Les vérifications ajoutées
+couvrent le budget nul à la construction, la croissance refusée puis relancée,
+le cycle clear/update qui doit garder son allocateur, et une copie publique de
+l'ensemble de voxels qui survit à son propriétaire et à l'objet ledger.
+
+Le getter C++ `voxels()` renvoie désormais `const OcclusionVoxelSet&` : les
+consommateurs explicitant l'ancien `std::unordered_set` doivent utiliser ce type
+ou `const auto&`, et les consommateurs C++ doivent être recompilés. L'allocateur
+partagé existant est installé parmi les headers publics ; aucune dépendance à
+un header privé n'est ajoutée. L'ABI C/Java n'est pas modifiée. Le constructeur
+C++ historique reste disponible ; un overload permet une admission explicite.
+
+Le scratch profond de publication/reconstruction Volume reste ouvert : cette
+extension couvre l'ownership des voxels, pas toute la mémoire des générations,
+ni la RSS. Les mesures du lot précédent restent des résultats historiques.
+
+Validation locale : 75/75 tests natifs hors corpus (21,26 s), dont les contrats
+C ABI et d'architecture ; deux consommateurs du SDK installé passent sans headers
+privés. Clang-tidy sur les trois unités modifiées est propre ; format de 502 fichiers
+et scan de 791 sources de production validés. Journaux :
+`build/occlusion-voxels-{native,consumer,tidy-final}.log`.
+La suite Java ABI complète passe également. Valgrind, avec l'injecteur natif
+préservé, vérifie 344 885 allocations/libérations : zéro erreur et zéro octet
+retenu (`build/occlusion-voxels-{java-abi,valgrind}.log`).
 
 ## MC-001 — Fidélité du suivi et du plan présenté dans Minecraft
 

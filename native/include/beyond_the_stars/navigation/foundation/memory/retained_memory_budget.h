@@ -3,15 +3,24 @@
 #include <atomic>
 #include <cstddef>
 #include <memory>
+#include <new>
 #include <optional>
 #include <utility>
 
 namespace beyond_the_stars {
 
 namespace foundation_detail {
+/// Distinguishes admission refusal from an upstream allocator failure.
+class MemoryBudgetExceeded final : public std::bad_alloc {
+public:
+    [[nodiscard]] const char* what() const noexcept override {
+        return "shared memory admission budget exceeded";
+    }
+};
+
 template <typename T>
 class SharedBudgetAllocator;
-}
+} // namespace foundation_detail
 
 /// Shared admission ledger for retained allocations, not process RSS or heap bookkeeping.
 /// Reservations follow storage ownership, including snapshots that outlive Engine. Atomic

@@ -110,8 +110,8 @@ struct NavigationEngineState {
     foundation_detail::BudgetVector<NavigationEngineAgentHandle> liveAgents;
     // Nodes and rehash buckets share registry admission under operationMutex. The resource
     // outlives this map, its owner vectors/objects and retained buckets after erase. Pending
-    // voxel removals can outlive Engine and must not borrow this resource. Admission failure
-    // preserves the previous observations.
+    // voxel removals retain atomic ledger state independently and do not borrow this resource.
+    // Failure preserves the previous observations.
     foundation_detail::BudgetMap<NavigationTemporaryObstacleId, TemporaryObstacleRecord> obstacles;
     std::optional<Aabb> pendingGroundRebuildBounds;
     bool groundRebuildScheduled{};

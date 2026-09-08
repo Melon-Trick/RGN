@@ -1,15 +1,21 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
+#include <beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/world/occupancy/occlusion_voxel_set.h>
 
 #include <memory>
-#include <unordered_set>
 
 namespace beyond_the_stars::detail {
 // Sole voxel storage, reserved by the owner before publishing occupancy. Destruction can
-// transfer the node itself to Volume without allocating. It never retains the Volume itself.
+// transfer the node itself to Volume without allocating. allocate_shared admits its control
+// block too; nodes retain only atomic budget state, never Engine, resource or Volume.
 struct DeferredOcclusionRemoval {
-    std::unordered_set<Int3, Int3Hash> voxels;
-    std::unique_ptr<DeferredOcclusionRemoval> next;
+    explicit DeferredOcclusionRemoval(const RetainedMemoryBudget* budget)
+        : voxels(foundation_detail::SharedBudgetAllocator<Int3>(budget)) {}
+
+    OcclusionVoxelSet voxels;
+    std::shared_ptr<DeferredOcclusionRemoval> next;
 };
 } // namespace beyond_the_stars::detail

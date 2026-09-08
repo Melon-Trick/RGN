@@ -231,13 +231,13 @@ bool engine_detail::TemporaryObstaclePublication::replace(NavigationEngineState&
     // Prepare against the same resource as retained owners: old/new vectors and objects
     // coexist until publication, and every admitted byte is returned if preparation throws.
     // Equal allocators make the final swap non-allocating. Deeper voxel/removal storage has
-    // its own lifetime (possibly beyond Engine), so it cannot borrow this registry resource.
+    // its own atomic ledger allocator, because that storage can outlive this registry resource.
     auto* resource = obstacle.volumeOcclusions.get_allocator().resource();
     foundation_detail::BudgetVector<NavigationDynamicOcclusion::Replacement> updates(resource);
     updates.reserve(obstacle.volumeOcclusions.size());
     for (const auto& [handle, owner] : obstacle.volumeOcclusions) {
         static_cast<void>(handle);
-        updates.push_back({owner.get(), {}});
+        updates.emplace_back(owner.get());
     }
     decltype(obstacle.volumeOcclusions) preparedOwners(resource);
     const NavigationShape shape = NavigationShape::orientedBox((bounds.max - bounds.min) * 0.5F);
@@ -250,7 +250,7 @@ bool engine_detail::TemporaryObstaclePublication::replace(NavigationEngineState&
                 || !binding->authoritativeBounds.intersects(bounds))
                 continue;
             auto owner = foundation_detail::makeBudgetUnique<NavigationDynamicOcclusion>(
-                resource, binding->mutableVolume);
+                resource, binding->mutableVolume, state.retention->retainedBudget.get());
             auto voxels = owner->rasterize(
                 shape, transform, NavigationDynamicOcclusion::defaultMaximumVoxelTests);
             if (!voxels)

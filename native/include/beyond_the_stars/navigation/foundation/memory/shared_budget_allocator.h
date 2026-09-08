@@ -1,6 +1,5 @@
 #pragma once
 
-#include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 
 #include <atomic>

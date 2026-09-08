@@ -337,7 +337,7 @@ private:
     Int3 dimensions_{};
     mutable std::shared_mutex mutex_;
     mutable std::shared_ptr<State> state_;
-    mutable std::unique_ptr<detail::DeferredOcclusionRemoval> pendingRemovals_;
+    mutable std::shared_ptr<detail::DeferredOcclusionRemoval> pendingRemovals_;
     std::uint64_t maximumPropagatedVoxelCount_{};
     float maximumPropagatedDistance_{};
 };

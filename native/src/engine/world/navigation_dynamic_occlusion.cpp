@@ -1,4 +1,6 @@
 #include <beyond_the_stars/engine/world/navigation_dynamic_occlusion.h>
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
+#include <beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/navigation_shape.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
@@ -19,7 +21,6 @@
 #include <shared_mutex>
 #include <span>
 #include <type_traits>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -87,9 +88,21 @@ bool NavigationDynamicOcclusion::publish(std::span<Replacement> replacements) {
     return true;
 }
 
+NavigationDynamicOcclusion::Replacement::Replacement(NavigationDynamicOcclusion* value)
+    : owner(value), voxels(value->removal_->voxels.get_allocator()) {}
+
 NavigationDynamicOcclusion::NavigationDynamicOcclusion(std::shared_ptr<Volume> volume)
+    : NavigationDynamicOcclusion(std::move(volume), nullptr) {}
+
+NavigationDynamicOcclusion::NavigationDynamicOcclusion(std::shared_ptr<Volume> volume,
+                                                       const RetainedMemoryBudget* budget)
     : volume_(std::move(volume)),
-      removal_(volume_ ? std::make_unique<detail::DeferredOcclusionRemoval>() : nullptr) {}
+      removal_(volume_
+                   ? std::allocate_shared<detail::DeferredOcclusionRemoval>(
+                         foundation_detail::SharedBudgetAllocator<detail::DeferredOcclusionRemoval>(
+                             budget),
+                         budget)
+                   : nullptr) {}
 
 NavigationDynamicOcclusion::~NavigationDynamicOcclusion() {
     release();
@@ -118,17 +131,17 @@ void NavigationDynamicOcclusion::release() noexcept {
     volume_->pendingRemovals_ = std::move(removal_);
 }
 
-const std::unordered_set<Int3, Int3Hash>& NavigationDynamicOcclusion::voxels() const {
+const OcclusionVoxelSet& NavigationDynamicOcclusion::voxels() const {
     if (removal_)
         return removal_->voxels;
-    static const std::unordered_set<Int3, Int3Hash> empty;
+    static const OcclusionVoxelSet empty;
     return empty;
 }
 
 bool NavigationDynamicOcclusion::update(const std::vector<Int3>& occupiedVoxels) {
     if (!volume_)
         return false;
-    std::unordered_set<Int3, Int3Hash> replacement;
+    OcclusionVoxelSet replacement(removal_->voxels.get_allocator());
     replacement.reserve(occupiedVoxels.size());
     for (const Int3 coordinate : occupiedVoxels) {
         if (!volume_->contains(coordinate))
@@ -149,7 +162,7 @@ bool NavigationDynamicOcclusion::updateShape(NavigationShape shape,
     return publish({&update, 1});
 }
 
-std::optional<std::unordered_set<Int3, Int3Hash>> NavigationDynamicOcclusion::rasterize(
+std::optional<OcclusionVoxelSet> NavigationDynamicOcclusion::rasterize(
     NavigationShape shape, NavigationTransform transform, std::size_t maximumVoxelTests) const {
     if (!volume_ || !shape.valid() || !transform.valid() || maximumVoxelTests == 0)
         return std::nullopt;
@@ -186,7 +199,7 @@ std::optional<std::unordered_set<Int3, Int3Hash>> NavigationDynamicOcclusion::ra
                               * static_cast<std::size_t>(maximum.z - minimum.z + 1);
     if (tests > maximumVoxelTests)
         return std::nullopt;
-    std::unordered_set<Int3, Int3Hash> occupied;
+    OcclusionVoxelSet occupied(removal_->voxels.get_allocator());
     occupied.reserve(tests);
     for (std::int32_t z = minimum.z; z <= maximum.z; ++z)
         for (std::int32_t y = minimum.y; y <= maximum.y; ++y)
@@ -219,7 +232,7 @@ bool NavigationDynamicOcclusion::clear() noexcept {
     if (!volume_ || removal_->voxels.empty())
         return true;
     try {
-        Replacement update{this, {}};
+        Replacement update(this);
         return publish({&update, 1});
     } catch (...) {
         return false;

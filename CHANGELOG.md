@@ -8,6 +8,12 @@ independently as documented in `docs/api_stability.md`.
 
 ### Changed
 
+- Engine obstacle voxel sets and deferred removal nodes now retain shared memory admission
+  until their storage is actually released, including cleanup after Engine destruction.
+  `NavigationDynamicOcclusion::voxels()` returns `const OcclusionVoxelSet&`; C++ callers using
+  the old concrete `std::unordered_set` type must use this alias or `const auto&` and rebuild.
+  A constructor overload accepts a retention budget. C ABI layouts and Java are unchanged.
+
 - Native Planning and Engine headers/implementations move to `planning/` and `engine/`.
   Search, core route contracts, post-processing, semantic and tactical policies remain grouped
   under Planning. Old include paths are removed without forwarding headers. C ABI layouts,

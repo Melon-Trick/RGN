@@ -3308,8 +3308,29 @@ remplacement, avec le même allocateur pour le tableau publié et sa préparatio
 Le budget couvre leur coexistence avant le swap transactionnel. Le constructeur
 privé du record exige la ressource : l'insertion ne peut pas oublier de la transmettre.
 
-Les voxels et nœuds de retrait différé peuvent survivre à l'Engine ; ils restent
-hors de cette extension et demandent une admission suivant leur propre durée de
-vie. Le test de destruction sous allocation refusée vérifie que le volume externe
+Le lot `obstacle-owners` laissait les voxels et nœuds de retrait différé hors
+admission, car ils peuvent survivre à l'Engine. Le lot `occlusion-voxels` ci-dessous
+traite cette durée de vie indépendamment du registre. Le test de destruction sous allocation refusée vérifie que le volume externe
 peut encore traiter le retrait et que le snapshot antérieur reste immuable. Ni le
 scratch profond Volume ni la RSS ne sont couverts par cette extension.
+
+### Admission des voxels après destruction de l'Engine — 8 septembre 2026
+
+`occlusion-voxels` réutilise `SharedBudgetAllocator` pour les nœuds/buckets des
+ensembles de voxels et pour l'allocation commune du nœud de retrait et de son
+control block. Le conteneur et l'allocateur de l'allocation partagée ne retiennent
+que l'état atomique du ledger. Ils ne retiennent ni Engine ni ressource de registre,
+et le nœud de retrait ne retient pas le Volume : aucun cycle n'est créé.
+
+Toutes les préparations reprennent l'allocateur de l'ensemble publié, y compris
+l'ensemble vide de clear/retrait. Le swap final reste sans allocation et le cycle
+clear/update ne peut pas remplacer silencieusement le budget par l'allocateur par
+défaut. Les copies publiques conservent leur propre charge jusqu'à leur libération,
+y compris au-delà de la durée de vie de l'objet ledger. La liste de retraits garde
+un propriétaire logique unique malgré l'allocation partagée et sa destruction
+itérative reste nécessaire pour les longues chaînes.
+
+L'alias public `OcclusionVoxelSet` remplace le type concret du getter C++ ; un
+consommateur du SDK installé vérifie cette exposition sans racine private/internal.
+L'ABI C/Java reste inchangée. Le scratch de publication et de réparation des
+volumes doit encore être admis séparément ; ne pas assimiler ce contrat à la RSS.

@@ -1,10 +1,12 @@
 #include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
+#include <beyond_the_stars/engine/world/navigation_dynamic_occlusion.h>
 #include <beyond_the_stars/motion/actions/navigation_action_system.h>
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/models/navigation_motion_model.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/providers/navigation_kinematic_link_builder.h>
@@ -12,6 +14,7 @@
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
+#include <beyond_the_stars/world/occupancy/occlusion_voxel_set.h>
 #include <beyond_the_stars/world/spatial/spatial_math.h>
 #include <beyond_the_stars/world/volume/volume.h>
 
@@ -47,6 +50,19 @@ int main() {
     const auto world = Volume::empty({{-1, -1, -1}, {6, 2, 2}});
     if (!world)
         return 1;
+    {
+        RetainedMemoryBudget budget(65'536);
+        {
+            NavigationDynamicOcclusion obstacle(world.volume, &budget);
+            if (!obstacle.update({{0, 0, 0}}))
+                return 1;
+            const OcclusionVoxelSet& occupied = obstacle.voxels();
+            if (!occupied.contains({0, 0, 0}) || budget.used() == 0 || !obstacle.clear())
+                return 1;
+        }
+        if (budget.used() != 0)
+            return 1;
+    }
     const VolumeTrajectoryConstraint collision(world.volume->immutableSnapshot());
     const auto guided = NavigationKinematicLinkBuilder::buildGuided(
         1, 2, collision, {{0, 0, 0}, {4, 0, 0}}, 4, 0.1F);

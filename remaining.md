@@ -2,7 +2,7 @@
 
 État au **8 septembre 2026**, avec les lots `ground-turn`, `replay-refinement`,
 `ground-detail-portals`, `ground-origin-projection`, `ground-streaming-actions`,
-`obstacle-admission` et `obstacle-owners` validés dans les périmètres
+`obstacle-admission`, `obstacle-owners` et `occlusion-voxels` validés dans les périmètres
 décrits ci-dessous.
 
 Ce fichier est la checklist de clôture de l'objectif complet. Les stratégies et leurs
@@ -151,7 +151,8 @@ et snapshots. Il faut vérifier les trous restants, pas créer un second ledger.
 - [x] Admettre les records/buckets d'observations d'obstacles dans le ledger Engine existant ; refus atomique, retrait, réutilisation et destruction vérifiés en C++ et ABI C.
 - [x] Admettre les tableaux et objets propriétaires d'occlusions des observations, ainsi que les entrées temporaires de remplacement. Preuve : `engine_obstacle_publication_tests.cpp::ownerAdmissionSweep`, six combinaisons promotion/déplacement/retrait × volumes distincts/aliasés, refus atomique, relance et charge exacte ; `c_api_engine_memory_tests.c::obstacle_owner_admission` vérifie le refus de promotion avec sortie et temps d'observation préservés.
 - [x] Vérifier la destruction des propriétaires admis sous allocation refusée, avec retrait différé dans un volume qui survit à l'Engine et snapshot ancien inchangé : `admittedOwnerDeferredLifetime`.
-- [ ] Admettre les nœuds de retrait différé, leurs ensembles de voxels et le scratch profond de rasterisation/publication Volume, en respectant leur durée de vie au-delà de l'Engine.
+- [x] Admettre les nœuds/control blocks de retrait différé et les nœuds/buckets des ensembles de voxels, y compris leur préparation par rasterisation et leur durée de vie au-delà de l'Engine. Preuves : `admittedOwnerDeferredLifetime` rouge avant correction, puis `voxelStorageAdmission` (budget nul, croissance refusée/relancée, clear/update, copie survivant au ledger).
+- [ ] Admettre le scratch profond de publication/reconstruction Volume et le chevauchement de ses générations ; ne pas le confondre avec les ensembles de voxels des propriétaires.
 - [ ] Fermer l'admission des préparations/reconstructions Volume et Ground restantes, y compris le chevauchement ancien/nouveau et les propriétaires différés.
 - [ ] Auditer les caches de clearance, la sélection temporaire des volumes, le post-processing, les résultats/batches et les copies sous mutation concurrente.
 - [ ] Auditer les allocations imbriquées et les getters/retours publics encore hors couverture ; tenir compte des objets et control blocks, pas seulement des tableaux principaux.
@@ -167,6 +168,11 @@ Preuve avant correction : `build/obstacle-admission-before.log`. Régressions pe
 Le lot `obstacle-owners` passe également les 75 tests hors corpus et Java ABI ;
 Valgrind C++/C vérifie 274 486 / 123 987 allocations-libérations sans erreur ni fuite.
 Preuves : `build/obstacle-owners-{native-final,java-abi,valgrind-final,c-valgrind}.log`.
+Le lot `occlusion-voxels` valide 75/75 tests hors corpus et deux consommateurs
+du SDK installé (`build/occlusion-voxels-{native,consumer}.log`). La migration
+du type C++ est documentée dans `docs/api_stability.md` ; ABI C/Java inchangée.
+Suite Java ABI validée ; Valgrind : 344 885 allocations/libérations, aucune erreur
+ni fuite (`build/occlusion-voxels-{java-abi,valgrind}.log`).
 
 ## 7. Algorithmes et performances mesurées
 
