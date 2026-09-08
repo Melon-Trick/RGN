@@ -15,6 +15,9 @@ import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementState;
 import fr.vriege.beyondthestar.navigation.movement.MovementSupport;
+import fr.vriege.beyondthestar.navigation.trajectory.MotionPlanStatus;
+import fr.vriege.beyondthestar.navigation.trajectory.TrajectoryConfig;
+import fr.vriege.beyondthestar.platform.minecraft.contract.config.MinecraftNavigationSettings;
 import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementIntent;
 import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementMode;
 import fr.vriege.beyondthestar.platform.minecraft.contract.movement.PlayerMovementCapabilities;
@@ -36,10 +39,123 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Real ABI/Engine and event routing, simulated positions: not a test of Minecraft's physics. */
 @Tag("native")
 final class NativeRouteFollowerNativeTest {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void previewPreservesATurnAndTheExplicitDiscreteFallback(boolean exhaustFitting) {
+        try (NavigationEngine engine = NativeLibraryBootstrap.load().createNavigationEngine()) {
+            engine.buildGround(
+                    new TriangleMesh(new float[] {
+                        -4, -2, 0, 2, 2, 0, -4, 2, 0, -4, -2, 0, 2, -2, 0, 2, 2, 0,
+                        -2, 2, 0, 2, 8, 0, -2, 8, 0, -2, 2, 0, 2, 2, 0, 2, 8, 0
+                    }),
+                    new Bounds3(new Vec3(-4, -2, -1), new Vec3(2, 8, 3)),
+                    config().withMaximumGeneratedLinks(0));
+            var controller = MovementControllerConfig.defaults();
+            if (exhaustFitting) {
+                var fitting = controller.motionPlan().fitting();
+                controller = controller.withMotionPlan(controller
+                        .motionPlan()
+                        .withFitting(new TrajectoryConfig(
+                                fitting.agentRadius(),
+                                fitting.tangentScale(),
+                                fitting.maximumChordLength(),
+                                fitting.maximumCurveDeviation(),
+                                2,
+                                fitting.maximumRepairIterations())));
+            }
+            try (var agent = engine.createAgent(MinecraftNavigationProfile.agent(config()), controller)) {
+                agent.navigate(new Vec3(-3, 0, 0), new Vec3(0, 7, 0));
+                try (var plan = agent.motionPlan();
+                        var leaf = plan.segment(0)) {
+                    assertEquals(1, plan.segmentCount());
+                    var preview = MinecraftMotionPlanMapper.capture(
+                            plan,
+                            PlayerMovementCapabilities.vanilla(),
+                            new MinecraftNavigationSettings.Preview(0.1F, 256));
+                    assertFalse(preview.truncated());
+                    assertEquals(1, preview.segments().size());
+                    var points = preview.segments().getFirst().points();
+                    if (exhaustFitting || leaf.plan().info().status() == MotionPlanStatus.FITTING_FAILED) {
+                        assertFalse(preview.segments().getFirst().curveSamples());
+                        assertEquals(
+                                MotionPlanStatus.FITTING_FAILED,
+                                leaf.plan().info().status());
+                        assertEquals(preview.route(), points, "fallback must preserve the original route verbatim");
+                    } else {
+                        assertEquals(
+                                MotionPlanStatus.CERTIFIED_GROUND,
+                                leaf.plan().info().status(),
+                                leaf.plan().diagnostics() + " route=" + preview.route());
+                        boolean curved = false;
+                        for (int sample = 0; sample < points.size() - 1; sample++) {
+                            var nativeSample = leaf.plan().sample((float) (sample * (double) 0.1F));
+                            assertEquals(point(nativeSample.position()), points.get(sample));
+                            curved |= nativeSample.curvature() > 0.001F;
+                        }
+                        assertTrue(curved, "the fixture must actually exercise a curved native turn");
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void previewSamplesNativeLeavesWithoutJoiningAcrossTheJump() {
+        try (NavigationEngine engine = engine();
+                var agent = engine.createAgent(
+                        MinecraftNavigationProfile.agent(config()), MovementControllerConfig.defaults())) {
+            agent.navigate(new Vec3(-2, 0, 0), new Vec3(2, 0, 0));
+            try (var plan = agent.motionPlan()) {
+                var settings = new MinecraftNavigationSettings.Preview(0.1F, 128);
+                var preview = MinecraftMotionPlanMapper.capture(plan, PlayerMovementCapabilities.vanilla(), settings);
+                assertFalse(preview.truncated());
+                assertEquals(3, preview.segments().size());
+                for (int index = 0; index < 2; index++) {
+                    try (var leaf = plan.segment(index)) {
+                        var displayed = preview.segments().get(index * 2);
+                        assertTrue(displayed.curveSamples());
+                        assertEquals(MovementMode.WALK, displayed.mode());
+                        assertTrue(
+                                displayed.points().size() > 2,
+                                "the display must sample the curve, not its raw endpoints");
+                        assertEquals(point(leaf.plan().sample(0).position()), displayed.from());
+                        assertEquals(
+                                point(leaf.plan().sample(0.1F).position()),
+                                displayed.points().get(1));
+                        assertEquals(
+                                point(leaf.plan()
+                                        .sample(leaf.plan().info().curve().length())
+                                        .position()),
+                                displayed.to());
+                    }
+                }
+                var departure = plan.departure(0).orElseThrow();
+                var displayedAction = preview.segments().get(1);
+                assertEquals(MovementMode.JUMP, displayedAction.mode());
+                assertFalse(displayedAction.curveSamples());
+                assertEquals(List.of(point(departure.takeoff()), point(departure.landing())), displayedAction.points());
+                assertEquals(preview.segments().get(0).to(), displayedAction.from());
+                assertEquals(displayedAction.to(), preview.segments().get(2).from());
+
+                var limited = MinecraftMotionPlanMapper.capture(
+                        plan, PlayerMovementCapabilities.vanilla(), new MinecraftNavigationSettings.Preview(0.1F, 3));
+                assertTrue(limited.truncated());
+                assertEquals(1, limited.segments().size());
+                assertEquals(
+                        preview.segments().getFirst().points().subList(0, 3),
+                        limited.segments().getFirst().points());
+                assertTrue(agent.pendingAction().isEmpty(), "rendering must not start an action or advance execution");
+                var repeated = MinecraftMotionPlanMapper.capture(plan, PlayerMovementCapabilities.vanilla(), settings);
+                assertEquals(preview, repeated, "a truncated capture must not mutate the native plan");
+            }
+        }
+    }
+
     @ParameterizedTest
     @CsvSource({"0,0", "90,0", "-90,0", "179,0", "-179,0", "0,30", "0,-30"})
     void preservesNativeFacingInsteadOfLookingAtTheSteeringTarget(float yaw, float pitch) {
@@ -114,7 +230,11 @@ final class NativeRouteFollowerNativeTest {
             try (PlannedNavigation prepared = new PlannedNavigation(agent, agent.route());
                     var plan = agent.motionPlan()) {
                 assertEquals(2, plan.segmentCount());
-                var segments = MinecraftMotionPlanMapper.segments(plan, PlayerMovementCapabilities.vanilla());
+                var segments = MinecraftMotionPlanMapper.capture(
+                                plan,
+                                PlayerMovementCapabilities.vanilla(),
+                                MinecraftNavigationSettings.Preview.defaults())
+                        .segments();
                 assertEquals(
                         1,
                         segments.stream()

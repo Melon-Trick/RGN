@@ -39,7 +39,7 @@ tasks.register<JavaExec>("runCase") {
 
 tasks.register<JavaExec>("runCorpus") {
     group = "verification"
-    description = "Replays every captured .btscase in a directory and validates host executability."
+    description = "Replays every captured .btscase through native planning; does not simulate host physics."
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass.set("fr.vriege.beyondthestar.platform.minecraft.replay.NavigationReplayCorpusCommand")
     jvmArgs("--enable-native-access=ALL-UNNAMED")

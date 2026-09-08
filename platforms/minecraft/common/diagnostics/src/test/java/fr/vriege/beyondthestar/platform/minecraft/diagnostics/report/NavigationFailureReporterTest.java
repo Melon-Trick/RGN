@@ -97,7 +97,7 @@ final class NavigationFailureReporterTest {
                         List.of(),
                         List.of(new NavigationMeshLink(start, goal, 0.5, 73L, false, false, true, true, false)))));
         runtime.publish(new NavigationExecutionPlanEvent(
-                12L, 7L, List.of(new MovementPlanSegment(0, start, goal, MovementMode.JUMP))));
+                12L, 7L, List.of(new MovementPlanSegment(0, start, goal, MovementMode.JUMP)), true));
         runtime.publish(new MovementGuidanceEvent(13L, guidance));
         runtime.publish(new MovementActuationEvent(13L, new MovementActuation(1.0F, 0.0F, true, false, false, true)));
         runtime.publish(new MovementKeyChordEvent(13L, new MovementKeyChord(1, 0)));
@@ -117,6 +117,8 @@ final class NavigationFailureReporterTest {
                 .anyMatch(frame -> frame.contains("NavigationFailureReporterTest")));
         assertEquals(start, report.playerFrame().position());
         assertEquals(List.of(start, goal), report.route());
+        assertTrue(report.executionPlanTruncated());
+        assertEquals(List.of(start, goal), report.executionPlan().getFirst().points());
         assertEquals(guidance, report.guidance());
         assertNotNull(report.navigationMesh());
         assertEquals(1L, report.navigationMesh().detachedLinkCount());

@@ -17,7 +17,8 @@ public record MinecraftNavigationSettings(
         Agent agent,
         Following following,
         Streaming streaming,
-        Recovery recovery) {
+        Recovery recovery,
+        Preview preview) {
     public static final int SCHEMA_VERSION = 7;
 
     public MinecraftNavigationSettings {
@@ -27,7 +28,8 @@ public record MinecraftNavigationSettings(
                 || agent == null
                 || following == null
                 || streaming == null
-                || recovery == null) {
+                || recovery == null
+                || preview == null) {
             throw new NullPointerException("Minecraft navigation setting groups must not be null");
         }
         if (groundMesh.maximumTriangles() < capture.maximumTriangles()) {
@@ -43,7 +45,8 @@ public record MinecraftNavigationSettings(
                 Agent.defaults(),
                 Following.defaults(),
                 Streaming.defaults(),
-                Recovery.defaults());
+                Recovery.defaults(),
+                Preview.defaults());
     }
 
     /** Stable names used by configuration files and failure-report environments. */
@@ -57,7 +60,25 @@ public record MinecraftNavigationSettings(
         following.appendTo(values);
         streaming.appendTo(values);
         recovery.appendTo(values);
+        preview.appendTo(values);
         return Map.copyOf(values);
+    }
+
+    /** Render-only arc-length sampling, independently bounded from search and motion quality. */
+    public record Preview(float sampleDistance, int maximumPoints) {
+        public Preview {
+            requireRange(sampleDistance, 0.01F, 4.0F, "preview.sample-distance");
+            requireRange(maximumPoints, 2, 65_536, "preview.maximum-points");
+        }
+
+        public static Preview defaults() {
+            return new Preview(0.25F, 8_192);
+        }
+
+        private void appendTo(Map<String, String> values) {
+            values.put("preview.sample-distance", Float.toString(sampleDistance));
+            values.put("preview.maximum-points", Integer.toString(maximumPoints));
+        }
     }
 
     public record Capture(

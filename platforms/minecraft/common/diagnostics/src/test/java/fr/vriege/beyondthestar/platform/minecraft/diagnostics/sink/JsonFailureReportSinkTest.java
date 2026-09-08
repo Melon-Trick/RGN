@@ -65,6 +65,7 @@ final class JsonFailureReportSinkTest {
                 debugSnapshot(),
                 List.of(),
                 List.of(),
+                true,
                 null,
                 MovementActuation.idle(),
                 MovementKeyChord.idle(),
@@ -76,6 +77,7 @@ final class JsonFailureReportSinkTest {
 
         Path output = Path.of(destination);
         String json = Files.readString(output);
+        assertTrue(json.contains("\"executionPlanTruncated\": true"));
         assertEquals(output.toAbsolutePath().normalize(), Path.of(destination));
         assertTrue(json.contains("\"reportId\": \"BTS-test\""));
         assertTrue(json.contains("\"operation\": \"movement-plan\""));

@@ -59,13 +59,16 @@ public final class NavigationSettingsStore {
         MinecraftNavigationSettings.Following following = following(values, defaults.following());
         MinecraftNavigationSettings.Streaming streaming = streaming(values, defaults.streaming());
         MinecraftNavigationSettings.Recovery recovery = recovery(values, defaults.recovery());
+        MinecraftNavigationSettings.Preview preview = new MinecraftNavigationSettings.Preview(
+                values.decimal("preview.sample-distance", defaults.preview().sampleDistance(), 0.01F, 4.0F),
+                values.integer("preview.maximum-points", defaults.preview().maximumPoints(), 2, 65_536));
         List<String> warnings = new ArrayList<>(values.warnings());
         if (groundBudgetRaised) {
             warnings.add(
                     "ground.maximum-triangles is below capture.maximum-triangles; using " + capture.maximumTriangles());
         }
         MinecraftNavigationSettings settings =
-                new MinecraftNavigationSettings(capture, ground, query, agent, following, streaming, recovery);
+                new MinecraftNavigationSettings(capture, ground, query, agent, following, streaming, recovery, preview);
         if (migrated) {
             warnings.add("legacy navigation settings migrated to schema-version="
                     + MinecraftNavigationSettings.SCHEMA_VERSION

@@ -124,6 +124,8 @@ public final class NavigationReplayCaseCodec {
         data.writeInt(settings.streaming().maximumCachedRegions());
         data.writeInt(settings.recovery().maximumAttempts());
         data.writeFloat(settings.recovery().nativeOperationTimeoutSeconds());
+        data.writeFloat(settings.preview().sampleDistance());
+        data.writeInt(settings.preview().maximumPoints());
     }
 
     private static MinecraftNavigationSettings readSettings(DataInputStream data, int schemaVersion)
@@ -179,7 +181,10 @@ public final class NavigationReplayCaseCodec {
                 : MinecraftNavigationSettings.Streaming.defaults();
         MinecraftNavigationSettings.Recovery recovery =
                 new MinecraftNavigationSettings.Recovery(data.readInt(), data.readFloat());
-        return new MinecraftNavigationSettings(capture, ground, query, agent, following, streaming, recovery);
+        MinecraftNavigationSettings.Preview preview = schemaVersion >= 6
+                ? new MinecraftNavigationSettings.Preview(data.readFloat(), data.readInt())
+                : MinecraftNavigationSettings.Preview.defaults();
+        return new MinecraftNavigationSettings(capture, ground, query, agent, following, streaming, recovery, preview);
     }
 
     private static void writeGeometry(DataOutputStream data, WorldGeometry geometry) throws IOException {

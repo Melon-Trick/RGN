@@ -47,6 +47,7 @@ public final class NavigationFailureReportJson {
         navigation.put("nativeMesh", nativeMesh(report.navigationMesh()));
         navigation.put("route", vectors(report.route()));
         navigation.put("executionPlan", segments(report.executionPlan()));
+        navigation.put("executionPlanTruncated", report.executionPlanTruncated());
         root.put("navigation", navigation);
 
         root.put("player", player(report.playerFrame()));
@@ -295,6 +296,12 @@ public final class NavigationFailureReportJson {
             value.put("from", vector(segment.from()));
             value.put("to", vector(segment.to()));
             value.put("mode", segment.mode().name());
+            value.put("curveSamples", segment.curveSamples());
+            value.put(
+                    "points",
+                    segment.points().stream()
+                            .map(NavigationFailureReportJson::vector)
+                            .toList());
             result.add(value);
         }
         return result;

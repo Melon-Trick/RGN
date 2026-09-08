@@ -9,7 +9,7 @@ public record NavigationReplayResult(
         long polygonCount,
         long generatedLinkCount,
         long pathPointCount,
-        long executableSegmentCount,
+        long motionSegmentCount,
         boolean cacheHit,
         double buildMilliseconds,
         double queryMilliseconds) {}

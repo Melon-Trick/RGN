@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import fr.vriege.beyondthestar.platform.minecraft.contract.config.MinecraftNavigationSettings;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -35,6 +36,8 @@ final class NavigationSettingsStoreTest {
                 "capture.maximum-triangles=500000\n"
                         + "ground.maximum-triangles=500000\n"
                         + "ground.cell-size=0.2\n"
+                        + "preview.sample-distance=0.125\n"
+                        + "preview.maximum-points=256\n"
                         + "capture.blocks-per-tick=not-a-number\n");
 
         NavigationSettingsStore.LoadResult result = NavigationSettingsStore.loadOrCreate(path);
@@ -42,6 +45,9 @@ final class NavigationSettingsStoreTest {
         assertEquals(500_000, result.settings().capture().maximumTriangles());
         assertEquals(500_000L, result.settings().groundMesh().maximumTriangles());
         assertEquals(0.2F, result.settings().groundMesh().cellSize());
+        assertEquals(
+                new MinecraftNavigationSettings.Preview(0.125F, 256),
+                result.settings().preview());
         assertEquals(30_000, result.settings().capture().blocksPerTick());
         assertFalse(result.warnings().isEmpty());
     }

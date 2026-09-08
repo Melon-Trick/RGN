@@ -22,11 +22,40 @@ natifs au total, 13 tests navigation ordinaires et 32 tests caméra/testkit rejo
 aucun échec ni test ignoré (`build/facing-transport-verified.log`). Cela prouve le
 transport du contrat, pas le confort visuel ni la physique réelle de Minecraft.
 
-À terminer : `MinecraftNavigationModule` publie encore le chemin discret pour le
-preview et `MinecraftMotionPlanMapper.segments` copie les arêtes de ce chemin, pas
-les courbes certifiées de chaque segment du MotionPlan. Le rendu doit distinguer
-cette géométrie diagnostique du plan exécuté et échantillonner les courbes natives,
-sans fabriquer une spline Java ni traverser les discontinuités d'action.
+Le lot `plan-preview` ferme ce raccordement : capture sur le worker des échantillons
+natifs par segment, rendu identique en low/medium, chemin discret réservé aux
+diagnostics high ou aux fallbacks natifs. La parabole de saut fabriquée dans le
+présenteur est supprimée : les départs Ground restent des endpoints explicites.
+`preview.sample-distance` et `preview.maximum-points` bornent le travail visuel ;
+un dépassement affiche un préfixe signalé comme tronqué, jamais une jonction au goal.
+Les rapports conservent les points, leur provenance `curveSamples` et la troncature
+(JSON 5). Le codec btscase 6 conserve la politique et lit les anciens formats.
+Les métriques de replay comptent maintenant les spans Motion natifs, pas les arêtes
+de dessin prétendument « exécutables » ; aucun suivi physique n'est simulé par ce compteur.
+
+Validation : 82 tests rejoués (17 ABI/Engine, 13 navigation, 18 présentation,
+5 diagnostics, 22 testkit, 7 Fabric), zéro échec/ignoré ; compilation stricte Java 25
+et architecture validées (`build/plan-preview-verified.log`). Les tests comparent
+les points au sampler natif, séparent le saut, conservent le fallback et vérifient
+qu'une troncature ne modifie pas le plan. Les cordes d'affichage sont des approximations
+visuelles, pas des certificats de collision supplémentaires. Le budget couvre les
+points de dessin, pas toute la mémoire Java ni les données de route diagnostiques.
+
+**Deux suites prioritaires, pas une fermeture de MC-001 :**
+
+- le fixture en L de `previewPreservesATurnAndTheExplicitDiscreteFallback` retourne
+  `FITTING_FAILED / NO_COLLISION_FREE_CURVE` avec les réglages natifs par défaut,
+  même sans links générés (`build/plan-preview-turn.log`). Le rendu ne doit pas
+  masquer ce résultat ; analyser la certification/le fitter Ground avant de revendiquer
+  un suivi naturel sur les virages. Le test d'adaptateur accepte le fallback explicite,
+  il ne prouve pas que le lissage du L est résolu ;
+- le dernier btscase est relu avec le nouveau codec, mais son premier build streaming
+  ne trouve pas de corridor, alors que le diagnostic monolithique trouve 211 points
+  (`build/plan-preview-legacy-replay.log`). Le runner ne reproduit pas encore la reprise
+  après raffinement du client : isoler cette différence avant d'attribuer la panne au
+  graphe natif. Le temps `query_ms` de cette branche inclut le diagnostic monolithique,
+  ce n'est pas un benchmark isolé de requête.
+
 Les derniers reports locaux datent du 4 septembre (ABI 1.15) : ils restent des
 reproductions historiques, pas une validation du suivi actuel en jeu.
 

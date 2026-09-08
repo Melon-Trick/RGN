@@ -15,7 +15,6 @@ import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.Navigatio
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationMeshDebugSnapshot;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationProjectionOutcome;
 import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.NavigationQueryDiagnostics;
-import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementPlanSegment;
 import fr.vriege.beyondthestar.platform.minecraft.contract.navigation.NavigationPhase;
 import fr.vriege.beyondthestar.platform.minecraft.contract.navigation.NavigationStatus;
 import fr.vriege.beyondthestar.platform.minecraft.contract.player.PlayerFrame;
@@ -299,7 +298,8 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                                                         prepared.streaming())
                                                 : null,
                                         details,
-                                        performance),
+                                        performance,
+                                        null),
                                 epoch);
                     }
                     return;
@@ -310,8 +310,11 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                     planned.close();
                 } else {
                     List<NavigationCorridorMesh> corridors;
-                    try {
+                    MinecraftMotionPlanMapper.Preview preview;
+                    try (MotionPlan plan = planned.agent().motionPlan()) {
                         corridors = SelectedCorridorMapper.capture(planned.path());
+                        preview = MinecraftMotionPlanMapper.capture(
+                                plan, start.movementCapabilities(), settings.preview());
                     } catch (RuntimeException | Error failure) {
                         planned.close();
                         throw failure;
@@ -342,7 +345,8 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                                                         prepared.streaming())
                                                 + " · "
                                                 + info.generatedLinkCount()
-                                                + " links"),
+                                                + " links",
+                                        preview),
                                 epoch);
                     } catch (RuntimeException | Error failure) {
                         planned.close();
@@ -361,7 +365,8 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                                 null,
                                 null,
                                 FailureDetails.from(failure),
-                                performance(captureNanos, System.nanoTime() - buildStarted, 0L, false, null)),
+                                performance(captureNanos, System.nanoTime() - buildStarted, 0L, false, null),
+                                null),
                         epoch);
             }
         } finally {
@@ -417,13 +422,11 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
         long pointCount = result.planned.path().pointCount();
         publisher.publish(new NavigationCorridorEvent(event.sequence(), result.requestId, result.corridors));
         activeSegmentFinal = result.finalTarget;
-        try (PlannedNavigation planned = result.planned;
-                MotionPlan plan = planned.agent().motionPlan()) {
-            List<WorldVector> route = MinecraftMotionPlanMapper.route(planned.path());
-            List<MovementPlanSegment> executionSegments =
-                    MinecraftMotionPlanMapper.segments(plan, latestFrame.movementCapabilities());
-            publisher.publish(new NavigationRouteEvent(event.sequence(), activeRequest, route, activeSegmentFinal));
-            publisher.publish(new NavigationExecutionPlanEvent(event.sequence(), activeRequest, executionSegments));
+        try (PlannedNavigation planned = result.planned) {
+            publisher.publish(new NavigationRouteEvent(
+                    event.sequence(), activeRequest, result.preview.route(), activeSegmentFinal));
+            publisher.publish(new NavigationExecutionPlanEvent(
+                    event.sequence(), activeRequest, result.preview.segments(), result.preview.truncated()));
             if (requestMode == NavigationRequestMode.PREVIEW) {
                 movement.clear();
                 update(
@@ -697,7 +700,8 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
             NavigationQueryDiagnostics diagnostics,
             NavigationMeshDebugSnapshot debugSnapshot,
             FailureDetails failure,
-            String performance) {
+            String performance,
+            MinecraftMotionPlanMapper.Preview preview) {
         private void close() {
             if (planned != null) {
                 planned.close();

@@ -54,6 +54,16 @@ Les échantillons de rasterisation et les croisements de chaque polygone sont de
 doivent piloter ni le joueur ni le rendu `medium`. Cette séparation reproduit le principe visible
 dans Mercuna : la recherche trouve un chemin, puis une courbe lissée est produite et suivie.
 
+Raccordement Minecraft vérifié (`plan-preview`) : le worker échantillonne chaque feuille certifiée
+du MotionPlan via le sampler C/Java existant, sans fitter Java. Low et medium consomment ces spans
+séparés ; high conserve aussi le chemin source pour comparaison. Un fallback natif reste discret,
+un départ Ground reste une connexion d'endpoints, jamais une parabole inventée par le rendu.
+Les paramètres `preview.sample-distance` (0,25 par défaut) et `preview.maximum-points` (8 192)
+ne changent pas le calcul du chemin. Le plafond est global aux points de dessin d'une capture :
+le preview affiche un préfixe et indique sa troncature, sans relier la coupure à la destination.
+Les cordes rendues approchent la courbe ; elles ne sont pas des preuves physiques indépendantes.
+La fluidité en jeu et le refus de fitting du fixture Ground en L restent ouverts dans MC-001.
+
 ## Invariant produit : mouvement toujours naturel
 
 Un chemin techniquement valide mais visuellement robotique est un échec. Toute route publiée pour

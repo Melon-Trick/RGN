@@ -77,6 +77,7 @@ public final class NavigationDebugPresenter implements PlatformModule {
     private long activeRequestId;
     private List<WorldVector> route = List.of();
     private List<MovementPlanSegment> executionSegments = List.of();
+    private boolean previewTruncated;
     private List<WorldCaptureChunk> captureChunks = List.of();
     private List<WorldTriangle> mediumGeometryTriangles = List.of();
     private List<WorldTriangle> highGeometryTriangles = List.of();
@@ -171,6 +172,9 @@ public final class NavigationDebugPresenter implements PlatformModule {
         if (status.phase() == NavigationPhase.CAPTURING_WORLD) {
             panel.progress(captureProgress, phaseColor(status.phase()));
         }
+        if (previewTruncated) {
+            panel.text("Preview truncated · navigation unchanged", PROJECTION_FAILURE_COLOR);
+        }
         if (diagnostics != null && diagnostics.outcome() != NavigationProjectionOutcome.SUCCESS) {
             int projectionColor = diagnostics.outcome() == NavigationProjectionOutcome.SUCCESS
                     ? PROJECTION_SUCCESS_COLOR
@@ -234,13 +238,13 @@ public final class NavigationDebugPresenter implements PlatformModule {
         if (status.target() != null) {
             scene.marker(status.target(), GOAL_COLOR, 0.55F, 2.5F, WorldRenderDepth.ALWAYS_ON_TOP);
         }
-        if (!level.includes(NavigationDebugLevel.MEDIUM) || executionSegments.isEmpty()) {
+        if (executionSegments.isEmpty() && !previewTruncated) {
             scene.polyline(route, PATH_COLOR, 3.0F, WorldRenderDepth.DEPTH_TESTED);
         }
+        for (MovementPlanSegment segment : executionSegments) {
+            appendExecutionSegment(scene, segment);
+        }
         if (level.includes(NavigationDebugLevel.MEDIUM)) {
-            for (MovementPlanSegment segment : executionSegments) {
-                appendExecutionSegment(scene, segment);
-            }
             appendMovementGuidance(scene);
             appendQueryDiagnostics(scene, level == NavigationDebugLevel.HIGH);
             if (level == NavigationDebugLevel.HIGH) {
@@ -251,23 +255,8 @@ public final class NavigationDebugPresenter implements PlatformModule {
     }
 
     private static void appendExecutionSegment(WorldScene.Builder scene, MovementPlanSegment segment) {
-        if (segment.mode() != MovementMode.JUMP) {
-            scene.line(segment.from(), segment.to(), modeColor(segment.mode()), 4.0F, WorldRenderDepth.DEPTH_TESTED);
-            return;
-        }
-        final int subdivisions = 12;
-        double verticalDifference = Math.abs(segment.to().y() - segment.from().y());
-        double arcHeight = Math.max(0.6, 0.45 + verticalDifference * 0.25);
-        List<WorldVector> arc = new ArrayList<>(subdivisions + 1);
-        for (int index = 0; index <= subdivisions; ++index) {
-            double alpha = (double) index / subdivisions;
-            double inverse = 1.0 - alpha;
-            arc.add(new WorldVector(
-                    segment.from().x() * inverse + segment.to().x() * alpha,
-                    segment.from().y() * inverse + segment.to().y() * alpha + 4.0 * alpha * inverse * arcHeight,
-                    segment.from().z() * inverse + segment.to().z() * alpha));
-        }
-        scene.polyline(arc, modeColor(segment.mode()), 4.0F, WorldRenderDepth.DEPTH_TESTED);
+        // Samples are copied from the native curve. Endpoint-only actions stay endpoint-only.
+        scene.polyline(segment.points(), modeColor(segment.mode()), 4.0F, WorldRenderDepth.DEPTH_TESTED);
     }
 
     private WorldScene cache(WorldScene scene) {
@@ -280,6 +269,7 @@ public final class NavigationDebugPresenter implements PlatformModule {
         activeRequestId = event.sequence();
         route = List.of();
         executionSegments = List.of();
+        previewTruncated = false;
         planningTarget = null;
         captureChunks = List.of();
         mediumGeometryTriangles = List.of();
@@ -320,6 +310,7 @@ public final class NavigationDebugPresenter implements PlatformModule {
     private void onExecutionPlan(NavigationExecutionPlanEvent event, EventPublisher publisher) {
         if (event.requestId() == activeRequestId) {
             executionSegments = event.segments();
+            previewTruncated = event.truncated();
             sceneDirty = true;
         }
     }

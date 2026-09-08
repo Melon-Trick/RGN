@@ -33,12 +33,13 @@ public record NavigationFailureReport(
         NavigationMeshDebugSnapshot navigationMesh,
         List<WorldVector> route,
         List<MovementPlanSegment> executionPlan,
+        boolean executionPlanTruncated,
         MovementGuidance guidance,
         MovementActuation actuation,
         MovementKeyChord keyChord,
         NavigationBlockedEvent blockage,
         NavigationReplayCase replayCase) {
-    public static final int CURRENT_SCHEMA_VERSION = 4;
+    public static final int CURRENT_SCHEMA_VERSION = 5;
 
     public NavigationFailureReport {
         if (schemaVersion <= 0 || sequence < 0L) {

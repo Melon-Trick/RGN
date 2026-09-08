@@ -59,6 +59,7 @@ public final class NavigationFailureReporter implements PlatformModule {
     private NavigationMeshDebugSnapshot navigationMesh;
     private List<WorldVector> route = List.of();
     private List<MovementPlanSegment> executionPlan = List.of();
+    private boolean executionPlanTruncated;
     private MovementGuidance guidance;
     private MovementActuation actuation = MovementActuation.idle();
     private MovementKeyChord keyChord = MovementKeyChord.idle();
@@ -103,8 +104,10 @@ public final class NavigationFailureReporter implements PlatformModule {
         router.subscribe(
                 NavigationMeshDebugEvent.class, PRIORITY, (event, publisher) -> navigationMesh = event.snapshot());
         router.subscribe(NavigationRouteEvent.class, PRIORITY, (event, publisher) -> route = event.points());
-        router.subscribe(
-                NavigationExecutionPlanEvent.class, PRIORITY, (event, publisher) -> executionPlan = event.segments());
+        router.subscribe(NavigationExecutionPlanEvent.class, PRIORITY, (event, publisher) -> {
+            executionPlan = event.segments();
+            executionPlanTruncated = event.truncated();
+        });
         router.subscribe(MovementGuidanceEvent.class, PRIORITY, (event, publisher) -> guidance = event.guidance());
         router.subscribe(MovementActuationEvent.class, PRIORITY, (event, publisher) -> actuation = event.actuation());
         router.subscribe(MovementKeyChordEvent.class, PRIORITY, (event, publisher) -> keyChord = event.chord());
@@ -175,6 +178,7 @@ public final class NavigationFailureReporter implements PlatformModule {
                 navigationMesh,
                 route,
                 executionPlan,
+                executionPlanTruncated,
                 guidance,
                 actuation,
                 keyChord,
@@ -204,6 +208,7 @@ public final class NavigationFailureReporter implements PlatformModule {
         navigationMesh = null;
         route = List.of();
         executionPlan = List.of();
+        executionPlanTruncated = false;
         guidance = null;
         actuation = MovementActuation.idle();
         keyChord = MovementKeyChord.idle();

@@ -51,6 +51,34 @@ import org.junit.jupiter.api.Test;
 
 final class NavigationDebugPresenterTest {
     @Test
+    void lowAndMediumUseNativeSamplesAndNeverBridgeATruncatedPreview() {
+        NavigationDebugPresenter presenter = new NavigationDebugPresenter();
+        PlatformRuntime runtime = PlatformRuntime.builder().install(presenter).build();
+        WorldVector start = new WorldVector(0, 64, 0);
+        WorldVector bend = new WorldVector(1, 64, 2);
+        WorldVector end = new WorldVector(3, 64, 3);
+        WorldVector goal = new WorldVector(10, 64, 0);
+        runtime.publish(new NavigationStatusEvent(
+                1, new NavigationStatus(5, NavigationPhase.FOLLOWING_PATH, goal, "tracking")));
+        runtime.publish(new NavigationRouteEvent(2, 5, List.of(start, goal), true));
+        runtime.publish(new NavigationExecutionPlanEvent(
+                3, 5, List.of(new MovementPlanSegment(0, List.of(start, bend, end), MovementMode.WALK)), true));
+        for (var level : List.of(NavigationDebugLevel.LOW, NavigationDebugLevel.MEDIUM)) {
+            presenter.setLevel(level);
+            var paths = presenter.scene().primitives().stream()
+                    .filter(WorldPolyline.class::isInstance)
+                    .map(WorldPolyline.class::cast)
+                    .toList();
+            assertEquals(1, paths.size());
+            assertEquals(List.of(start, bend, end), paths.getFirst().points());
+        }
+        assertTrue(presenter.panel().elements().stream()
+                .filter(HudText.class::isInstance)
+                .map(HudText.class::cast)
+                .anyMatch(text -> text.value().contains("Preview truncated")));
+    }
+
+    @Test
     void keepsTheActiveMinecraftKeysVisibleWithoutTechnicalStatusDetails() {
         NavigationDebugPresenter presenter = new NavigationDebugPresenter();
         PlatformRuntime runtime = PlatformRuntime.builder().install(presenter).build();
@@ -117,7 +145,10 @@ final class NavigationDebugPresenterTest {
                 .findFirst()
                 .orElseThrow();
         assertEquals(WorldRenderDepth.DEPTH_TESTED, executionSegment.depth());
-        assertEquals(13, executionSegment.points().size());
+        assertEquals(
+                List.of(WorldVector.ZERO, goal),
+                executionSegment.points(),
+                "a Ground jump has endpoints, not a certified parabola invented by the renderer");
         assertTrue(presenter.scene().primitives().stream().anyMatch(WorldArrow.class::isInstance));
         assertFalse(presenter.panel().elements().stream()
                 .filter(HudText.class::isInstance)

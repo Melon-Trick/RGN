@@ -21,7 +21,6 @@ import fr.vriege.beyondthestar.navigation.trajectory.MotionPlan;
 import fr.vriege.beyondthestar.platform.minecraft.contract.capture.WorldGeometry;
 import fr.vriege.beyondthestar.platform.minecraft.diagnostics.model.NavigationReplayCase;
 import fr.vriege.beyondthestar.platform.minecraft.navigation.config.MinecraftNavigationProfile;
-import fr.vriege.beyondthestar.platform.minecraft.navigation.following.MinecraftMotionPlanMapper;
 import fr.vriege.beyondthestar.platform.minecraft.navigation.session.GroundNavigationSession;
 import fr.vriege.beyondthestar.platform.minecraft.world.coordinate.MinecraftNavigationCoordinates;
 import java.util.ArrayList;
@@ -78,8 +77,6 @@ public final class NavigationReplayRunner {
                             replayCase.playerFrame(), geometry, config, replayCase.settings()));
                     try (NavigationPath path = agent.route();
                             MotionPlan plan = agent.motionPlan()) {
-                        var segments = MinecraftMotionPlanMapper.segments(
-                                plan, replayCase.playerFrame().movementCapabilities());
                         return new NavigationReplayResult(
                                 true,
                                 "SUCCESS",
@@ -88,7 +85,7 @@ public final class NavigationReplayRunner {
                                 info.polygonCount(),
                                 info.generatedLinkCount(),
                                 path.pointCount(),
-                                segments.size(),
+                                plan.segmentCount(),
                                 prepared.cacheHit(),
                                 buildMilliseconds,
                                 elapsedMilliseconds(queryStarted));

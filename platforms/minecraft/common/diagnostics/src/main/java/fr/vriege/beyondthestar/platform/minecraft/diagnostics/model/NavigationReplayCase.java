@@ -19,7 +19,7 @@ public record NavigationReplayCase(
         double arrivalTolerance,
         MinecraftNavigationSettings settings) {
     public static final int MINIMUM_SCHEMA_VERSION = 1;
-    public static final int CURRENT_SCHEMA_VERSION = 5;
+    public static final int CURRENT_SCHEMA_VERSION = 6;
     public static final String MINECRAFT_GROUND_PROFILE = "minecraft-ground-v1";
 
     public NavigationReplayCase {

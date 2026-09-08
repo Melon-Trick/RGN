@@ -21,6 +21,16 @@ final class NavigationReplayCaseCodecTest {
         WorldGeometry geometry = new WorldGeometry(
                 new WorldVector(0.0, 60.0, -4.0), new WorldVector(8.0, 70.0, 8.0), target, true, triangles);
         PlayerFrame player = new PlayerFrame(42L, 0.05F, start, WorldVector.ZERO, 90.0F, -5.0F, true, false, true);
+        var defaults = MinecraftNavigationSettings.defaults();
+        var settings = new MinecraftNavigationSettings(
+                defaults.capture(),
+                defaults.groundMesh(),
+                defaults.query(),
+                defaults.agent(),
+                defaults.following(),
+                defaults.streaming(),
+                defaults.recovery(),
+                new MinecraftNavigationSettings.Preview(0.125F, 256));
         NavigationReplayCase original = new NavigationReplayCase(
                 NavigationReplayCase.CURRENT_SCHEMA_VERSION,
                 "BTS-case",
@@ -31,7 +41,7 @@ final class NavigationReplayCaseCodecTest {
                 player,
                 target,
                 0.35,
-                MinecraftNavigationSettings.defaults());
+                settings);
 
         ByteArrayOutputStream encoded = new ByteArrayOutputStream();
         NavigationReplayCaseCodec.write(encoded, original);

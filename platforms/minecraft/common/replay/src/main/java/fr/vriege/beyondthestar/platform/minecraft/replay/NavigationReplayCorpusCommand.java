@@ -35,7 +35,7 @@ public final class NavigationReplayCorpusCommand {
         NavigationReplayRunner runner = new NavigationReplayRunner(sdk);
         int succeeded = 0;
         int skipped = 0;
-        long executableSegments = 0L;
+        long motionSegments = 0L;
         double buildMilliseconds = 0.0;
         double queryMilliseconds = 0.0;
         for (Path path : cases) {
@@ -50,7 +50,7 @@ public final class NavigationReplayCorpusCommand {
             }
             NavigationReplayResult result = runner.run(replayCase);
             succeeded += result.succeeded() ? 1 : 0;
-            executableSegments += result.executableSegmentCount();
+            motionSegments += result.motionSegmentCount();
             buildMilliseconds += result.buildMilliseconds();
             queryMilliseconds += result.queryMilliseconds();
             System.out.printf(
@@ -59,7 +59,7 @@ public final class NavigationReplayCorpusCommand {
                     replayCase.sourceReportId(),
                     result.succeeded(),
                     result.pathPointCount(),
-                    result.executableSegmentCount(),
+                    result.motionSegmentCount(),
                     result.buildMilliseconds(),
                     result.queryMilliseconds(),
                     result.status());
@@ -72,7 +72,7 @@ public final class NavigationReplayCorpusCommand {
         System.out.printf(Locale.ROOT, "corpus_skipped=%d%n", skipped);
         int failed = cases.size() - succeeded - skipped;
         System.out.printf(Locale.ROOT, "corpus_failed=%d%n", failed);
-        System.out.printf(Locale.ROOT, "corpus_executable_segments=%d%n", executableSegments);
+        System.out.printf(Locale.ROOT, "corpus_motion_segments=%d%n", motionSegments);
         System.out.printf(Locale.ROOT, "corpus_build_ms=%.3f%n", buildMilliseconds);
         System.out.printf(Locale.ROOT, "corpus_query_ms=%.3f%n", queryMilliseconds);
         if (failed != 0) {
