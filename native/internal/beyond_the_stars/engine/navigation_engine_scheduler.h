@@ -2,6 +2,7 @@
 
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
 #include <beyond_the_stars/engine/scheduling/priority_work_queue.h>
+#include <beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h>
 
 #include <atomic>
 #include <chrono>
@@ -20,7 +21,10 @@ namespace beyond_the_stars::engine_detail {
 
 class AsyncRequestState final {
 public:
-    explicit AsyncRequestState(std::uint64_t id) : id_(id) {}
+    explicit AsyncRequestState(
+        std::uint64_t id,
+        const foundation_detail::SharedBudgetAllocator<std::atomic_bool>& allocator = {})
+        : id_(id), cancellation_(std::allocate_shared<std::atomic_bool>(allocator, false)) {}
 
     [[nodiscard]] std::uint64_t id() const noexcept {
         return id_;
@@ -40,7 +44,7 @@ public:
 private:
     std::uint64_t id_{};
     std::atomic<NavigationEngineRequestState> state_{NavigationEngineRequestState::queued};
-    std::shared_ptr<std::atomic_bool> cancellation_{std::make_shared<std::atomic_bool>(false)};
+    std::shared_ptr<std::atomic_bool> cancellation_;
     mutable std::mutex mutex_;
     mutable std::condition_variable condition_;
     std::optional<NavigationStartResult> result_;
@@ -56,7 +60,9 @@ struct EngineSchedulerStats {
 
 class NavigationEngineScheduler final {
 public:
-    NavigationEngineScheduler(std::size_t workerCount, std::size_t maximumQueuedJobs);
+    NavigationEngineScheduler(std::size_t workerCount,
+                              std::size_t maximumQueuedJobs,
+                              const RetainedMemoryBudget* budget = nullptr);
     ~NavigationEngineScheduler();
     NavigationEngineScheduler(const NavigationEngineScheduler&) = delete;
     NavigationEngineScheduler& operator=(const NavigationEngineScheduler&) = delete;
@@ -82,17 +88,26 @@ private:
     void retireRequest(std::uint64_t id) noexcept;
 
     const std::size_t maximumQueuedJobs_;
+    // Shared allocator state outlives this scheduler when callers retain requests or tokens.
+    foundation_detail::SharedBudgetAllocator<AsyncRequestState> requestAllocator_;
     mutable std::mutex mutex_;
     std::condition_variable_any condition_;
-    runtime_detail::PriorityWorkQueue<Job> jobs_;
-    std::unordered_map<std::uint64_t, std::weak_ptr<AsyncRequestState>> activeRequests_;
-    std::vector<std::jthread> workers_;
+    runtime_detail::PriorityWorkQueue<Job, foundation_detail::SharedBudgetAllocator<Job>> jobs_;
+    using ActiveRequest = std::pair<const std::uint64_t, std::weak_ptr<AsyncRequestState>>;
+    std::unordered_map<std::uint64_t,
+                       std::weak_ptr<AsyncRequestState>,
+                       std::hash<std::uint64_t>,
+                       std::equal_to<>,
+                       foundation_detail::SharedBudgetAllocator<ActiveRequest>>
+        activeRequests_;
     std::uint64_t nextId_{1};
     std::uint64_t nextSequence_{};
     std::atomic_size_t running_;
     std::atomic_uint64_t submitted_;
     std::atomic_uint64_t completed_;
     std::atomic_uint64_t cancelled_;
+    // Join before destroying counters/queues, including partial constructor unwinding.
+    std::vector<std::jthread, foundation_detail::SharedBudgetAllocator<std::jthread>> workers_;
 };
 
 } // namespace beyond_the_stars::engine_detail

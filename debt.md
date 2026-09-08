@@ -379,6 +379,42 @@ Windows. Valgrind termine sans erreur ni fuite sur la publication (14 pannes sca
 Les logs `build/shared-agent-budget-*` conservent les preuves. Aucun plafond RSS ni gain CPU
 mesuré n'est déduit de cette extension d'admission ; aucun essai visuel en jeu n'est revendiqué.
 
+**Ordonnancement Engine — `scheduler-budget` :** le même ledger admet désormais les blocs
+objet/contrôle des requêtes et des jetons d'annulation, le tas de priorité, les nodes/buckets du
+registre actif et le tableau des workers. Les handles et jetons peuvent survivre au scheduler ;
+leur charge suit le dernier propriétaire réel. Les capacités conservées après une tentative
+restent comptées : abandonner une soumission ne prétend pas désallouer les buckets réutilisables.
+
+La soumission publie registre et file sous le même verrou, puis seulement son identifiant et ses
+compteurs. Une panne ne laisse pas de tâche exécutable sans handle retourné. La file commune utilise
+un tas sur vecteur à déplacements non levants : retirer/annuler un travail ne copie plus ses
+captures `std::function` et n'alloue pas. L'ordre priorité puis FIFO reste identique. Les workers
+sont détruits avant leurs compteurs/files, y compris lors d'une construction partielle du pool.
+Un refus mémoire pendant le travail ou la construction de son diagnostic termine la requête avec
+`budgetExceeded`, sans exiger une nouvelle chaîne. La publication du marqueur de rebuild Ground
+suit l'acceptation effective du job ; une exception conserve les bornes sales pour une nouvelle
+notification, sans laisser le marqueur bloqué à vrai.
+
+La régression `engine-scheduler-memory` couvre les pannes scalaires de soumission, les grandes
+captures retirées sans allocation, pression/reprise, maintenance détachée, durées de vie des tokens,
+diagnostic en panne mémoire et construction partielle des workers. Les captures de fonctions,
+messages/résultats imbriqués, piles et blocs internes des threads/conditions standard restent hors
+de cette admission. Le scheduler de snapshots autonome utilise la suppression sans copie commune,
+mais ses autres stockages restent à raccorder. Le remplacement public d'une requête d'agent
+modifie encore des paramètres/annule la précédente avant l'admission : ce contrat de remplacement
+reste à rendre transactionnel. PUB-001 n'est pas fermé et aucun plafond RSS n'est revendiqué.
+Autre chemin à reprendre : `NavigationEngine::cancelAll()` vide aussi les travaux de maintenance
+mais ne remet pas `groundRebuildScheduled` à zéro. Une maintenance supprimée avant exécution
+peut donc bloquer les notifications suivantes ; le contrat doit distinguer arrêt des déplacements
+et abandon/reprise du travail sale, avec une régression dédiée.
+
+Validation du lot : 72/72 tests natifs Linux complets, 62/62 minimaux et six tests ciblés MSVC.
+Java/FFM passe sous Windows et Linux, ainsi que les sept scénarios d'intégration native Minecraft
+(pas d'essai visuel en jeu). Clang ciblé, format et documentation publique passent. Valgrind ne
+trouve aucune erreur ni fuite dans le nouveau test (234 allocations/libérations), ni dans les
+régressions de publication (14 pannes d'agents et 352 pannes régions/LOD). Preuves dans
+`build/scheduler-budget-*`. Aucun gain de performance chiffré n'est revendiqué.
+
 **Non-résurrection — `generation-retirement` :** le retour Service à 1 après saturation est
 supprimé. Service et `SlotRegistry` partagent désormais `retireSlotGeneration`, primitive privée
 de Foundation sans dépendance entre Runtime et Registry. Pour `0 < g < UINT32_MAX`, le retrait

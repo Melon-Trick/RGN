@@ -571,6 +571,18 @@ réservations existantes ; elle ne déclenche pas de callbacks sous les verrous 
 `AgentRuntime` est le premier consommateur ; les buffers imbriqués et les autres objets doivent
 être raccordés explicitement. Les tests de propriété, concurrence et refus sont suivis dans PUB-001.
 
+`scheduler-budget` raccorde les requêtes Engine, leurs jetons indépendants, le registre actif,
+la file et le tableau de workers au même allocateur partagé. Pour un tas de `n` travaux, insertion
+et extraction conservent un coût `O(log n)` ; l'extraction déplace les captures et n'effectue aucune
+allocation. La priorité décroissante et le numéro de soumission croissant donnent l'ordre stable.
+La file ne publie aucun travail avant que ses métadonnées soient préparées, et un refus annule
+l'insertion du registre sous le même verrou. Les workers sont joints avant destruction de l'état
+qu'ils observent. L'erreur d'allocation possède une issue typée sans diagnostic alloué, y compris
+si c'est la construction du diagnostic initial qui échoue. Cette garantie n'admet pas implicitement
+les captures, résultats, piles de threads ou l'autre scheduler autonome ; PUB-001 les conserve
+ouverts, avec le remplacement transactionnel d'une requête déjà active. Aucun gain de débit
+ou plafond mémoire processus n'est inféré de la seule suppression des copies de tâches.
+
 Le contrat de génération est également partagé par Service et les registres Engine : une
 génération retirée augmente strictement jusqu'à `UINT32_MAX`, puis devient zéro définitivement.
 Zéro est déjà invalide dans les handles publics. La fonction privée de Foundation n'alloue rien ;

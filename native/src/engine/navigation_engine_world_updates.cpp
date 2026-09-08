@@ -185,6 +185,18 @@ void invalidateNavigationLocked(engine_detail::NavigationEngineState& state,
 }
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
+// Called under operationMutex. Preserve dirty work on failure so the next invalidation can retry;
+// neither queue refusal nor a failed rebuild may permanently latch groundRebuildScheduled.
+void executeGroundRebuildLocked(engine_detail::NavigationEngineState& state) {
+    state.groundRebuildScheduled = false;
+    if (!state.pendingGroundRebuildBounds)
+        return;
+    const Aabb dirtyBounds = *state.pendingGroundRebuildBounds;
+    rebuildAffectedGround(state, dirtyBounds);
+    invalidateNavigationLocked(state, dirtyBounds, false);
+    state.pendingGroundRebuildBounds.reset();
+}
+
 void scheduleGroundRebuild(engine_detail::NavigationEngineState& state, Aabb changedBounds) {
     std::scoped_lock operationLock(state.operationMutex);
     if (!hasAffectedGround(state, changedBounds))
@@ -194,28 +206,14 @@ void scheduleGroundRebuild(engine_detail::NavigationEngineState& state, Aabb cha
                                          : changedBounds;
     if (state.groundRebuildScheduled)
         return;
-    state.groundRebuildScheduled = true;
     const int priority = localRebuildPriority(state, *state.pendingGroundRebuildBounds);
     const bool accepted = state.scheduler.submitDetached(priority, [&state] {
         std::scoped_lock lock(state.operationMutex);
-        if (!state.pendingGroundRebuildBounds) {
-            state.groundRebuildScheduled = false;
-            return;
-        }
-        const Aabb dirtyBounds = *state.pendingGroundRebuildBounds;
-        state.pendingGroundRebuildBounds.reset();
-        rebuildAffectedGround(state, dirtyBounds);
-        // Queries may have populated the cache while this job was queued.
-        invalidateNavigationLocked(state, dirtyBounds, false);
-        state.groundRebuildScheduled = false;
+        executeGroundRebuildLocked(state);
     });
-    if (!accepted) {
-        const Aabb dirtyBounds = *state.pendingGroundRebuildBounds;
-        state.pendingGroundRebuildBounds.reset();
-        rebuildAffectedGround(state, dirtyBounds);
-        invalidateNavigationLocked(state, dirtyBounds, false);
-        state.groundRebuildScheduled = false;
-    }
+    state.groundRebuildScheduled = accepted;
+    if (!accepted)
+        executeGroundRebuildLocked(state);
 }
 #endif
 

@@ -88,7 +88,8 @@ struct NavigationEngineState {
           service(serviceSettingsFrom(settings), retention->retainedBudget),
           regions(registryMemory.get()), agents(registryMemory.get()),
           liveRegions(registryMemory.get()), liveAgents(registryMemory.get()),
-          scheduler(settings.workerCount, settings.maximumQueuedJobs) {}
+          scheduler(
+              settings.workerCount, settings.maximumQueuedJobs, retention->retainedBudget.get()) {}
 
     NavigationEngineSettings settings;
     std::shared_ptr<NavigationRetentionState> retention;

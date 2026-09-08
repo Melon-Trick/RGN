@@ -1,6 +1,7 @@
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
 #include <beyond_the_stars/engine/navigation_engine_scheduler.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
 #include <atomic>
@@ -12,12 +13,25 @@
 #include <limits>
 #include <memory>
 #include <mutex>
+#include <new>
 #include <optional>
 #include <stop_token>
 #include <thread>
 #include <utility>
 
 namespace beyond_the_stars::engine_detail {
+namespace {
+void rejectFailure(const std::shared_ptr<AsyncRequestState>& request, const char* message) {
+    if (!request)
+        return;
+    try {
+        request->reject({NavigationEngineStatus::noRoute, 0, PathStatus::invalidRequest, message});
+    } catch (const std::bad_alloc&) {
+        request->reject(
+            {NavigationEngineStatus::budgetExceeded, 0, PathStatus::budgetExceeded, {}});
+    }
+}
+} // namespace
 
 NavigationEngineRequestState AsyncRequestState::state() const noexcept {
     return state_.load(std::memory_order_acquire);
@@ -102,8 +116,10 @@ std::shared_ptr<const std::atomic_bool> AsyncRequestState::cancellationFlag() co
 }
 
 NavigationEngineScheduler::NavigationEngineScheduler(std::size_t workerCount,
-                                                     std::size_t maximumQueuedJobs)
-    : maximumQueuedJobs_(maximumQueuedJobs) {
+                                                     std::size_t maximumQueuedJobs,
+                                                     const RetainedMemoryBudget* budget)
+    : maximumQueuedJobs_(maximumQueuedJobs), requestAllocator_(budget), jobs_(requestAllocator_),
+      activeRequests_(requestAllocator_), workers_(requestAllocator_) {
     workers_.reserve(workerCount);
     for (std::size_t index = 0; index < workerCount; ++index) {
         static_cast<void>(index);
@@ -123,12 +139,22 @@ std::shared_ptr<AsyncRequestState> NavigationEngineScheduler::submit(
     if (!task)
         return {};
     std::scoped_lock lock(mutex_);
-    if (jobs_.atCapacity(maximumQueuedJobs_)
-        || nextId_ == std::numeric_limits<std::uint64_t>::max())
+    if (jobs_.atCapacity(maximumQueuedJobs_) || nextId_ == std::numeric_limits<std::uint64_t>::max()
+        || nextSequence_ == std::numeric_limits<std::uint64_t>::max())
         return {};
-    auto request = std::make_shared<AsyncRequestState>(nextId_++);
-    jobs_.push({priority, nextSequence_++, request, std::move(task), {}});
+    auto request =
+        std::allocate_shared<AsyncRequestState>(requestAllocator_, nextId_, requestAllocator_);
+    // Metadata and heap insertion are one publication under the queue lock. On allocation
+    // refusal no worker may execute a task whose submitter did not receive its request.
     activeRequests_.emplace(request->id(), request);
+    try {
+        jobs_.push({priority, nextSequence_, request, std::move(task), {}});
+    } catch (...) {
+        activeRequests_.erase(request->id());
+        throw;
+    }
+    ++nextId_;
+    ++nextSequence_;
     submitted_.fetch_add(1, std::memory_order_relaxed);
     condition_.notify_one();
     return request;
@@ -138,9 +164,11 @@ bool NavigationEngineScheduler::submitDetached(int priority, std::function<void(
     if (!task)
         return false;
     std::scoped_lock lock(mutex_);
-    if (jobs_.atCapacity(maximumQueuedJobs_))
+    if (jobs_.atCapacity(maximumQueuedJobs_)
+        || nextSequence_ == std::numeric_limits<std::uint64_t>::max())
         return false;
-    jobs_.push({priority, nextSequence_++, {}, {}, std::move(task)});
+    jobs_.push({priority, nextSequence_, {}, {}, std::move(task)});
+    ++nextSequence_;
     submitted_.fetch_add(1, std::memory_order_relaxed);
     condition_.notify_one();
     return true;
@@ -191,18 +219,15 @@ void NavigationEngineScheduler::worker(std::stop_token stopToken) {
                 job.task(job.request);
             else
                 job.detachedTask();
+        } catch (const std::bad_alloc&) {
+            // Error reporting must remain possible when admission or the upstream heap fails.
+            if (job.request)
+                job.request->reject(
+                    {NavigationEngineStatus::budgetExceeded, 0, PathStatus::budgetExceeded, {}});
         } catch (const std::exception& failure) {
-            if (job.request)
-                job.request->reject({NavigationEngineStatus::noRoute,
-                                     0,
-                                     PathStatus::invalidRequest,
-                                     failure.what()});
+            rejectFailure(job.request, failure.what());
         } catch (...) {
-            if (job.request)
-                job.request->reject({NavigationEngineStatus::noRoute,
-                                     0,
-                                     PathStatus::invalidRequest,
-                                     "unhandled asynchronous navigation failure"});
+            rejectFailure(job.request, "unhandled asynchronous navigation failure");
         }
         running_.fetch_sub(1, std::memory_order_relaxed);
         completed_.fetch_add(1, std::memory_order_relaxed);

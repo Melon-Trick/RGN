@@ -80,6 +80,10 @@ target_include_directories(beyond-the-stars.multi-domain PRIVATE "${PROJECT_SOUR
 target_include_directories(beyond-the-stars.query-scratch-memory PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 beyond_the_stars_native_test(beyond-the-stars.route-publication route_publication_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.engine-async-publication engine_async_publication_tests.cpp)
+beyond_the_stars_native_test(beyond-the-stars.engine-scheduler-memory engine_scheduler_memory_tests.cpp)
+target_sources(beyond-the-stars.engine-scheduler-memory PRIVATE src/allocation_failure.cpp)
+target_include_directories(beyond-the-stars.engine-scheduler-memory PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+set_tests_properties(beyond-the-stars.engine-scheduler-memory PROPERTIES TIMEOUT 30)
 beyond_the_stars_kernel_test(beyond-the-stars.kinematic-link-builder kinematic_link_builder_tests.cpp
     bts_foundation bts_world bts_planning bts_providers)
 beyond_the_stars_native_test(beyond-the-stars.path-composition path_composition_tests.cpp)

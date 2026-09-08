@@ -1,9 +1,12 @@
 #pragma once
 
+#include <algorithm>
+#include <cassert>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
-#include <queue>
+#include <memory>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -26,9 +29,15 @@ struct StablePriorityOrder {
     }
 };
 
-template <PrioritizedWork Work>
+template <PrioritizedWork Work, typename Allocator = std::allocator<Work>>
 class PriorityWorkQueue final {
 public:
+    // Removal is used during cancellation and shutdown: it must never copy task captures or
+    // allocate. Nothrow moves also preserve the heap when vector growth is refused.
+    static_assert(std::is_nothrow_move_constructible_v<Work>
+                  && std::is_nothrow_move_assignable_v<Work>);
+    explicit PriorityWorkQueue(const Allocator& allocator = {}) : pending_(allocator) {}
+
     [[nodiscard]] bool empty() const noexcept {
         return pending_.empty();
     }
@@ -40,17 +49,20 @@ public:
     }
 
     void push(Work work) {
-        pending_.push(std::move(work));
+        pending_.push_back(std::move(work));
+        std::push_heap(pending_.begin(), pending_.end(), StablePriorityOrder<Work>{});
     }
 
-    [[nodiscard]] Work pop() {
-        Work work = pending_.top();
-        pending_.pop();
+    [[nodiscard]] Work pop() noexcept {
+        assert(!pending_.empty());
+        std::pop_heap(pending_.begin(), pending_.end(), StablePriorityOrder<Work>{});
+        Work work = std::move(pending_.back());
+        pending_.pop_back();
         return work;
     }
 
 private:
-    std::priority_queue<Work, std::vector<Work>, StablePriorityOrder<Work>> pending_;
+    std::vector<Work, Allocator> pending_;
 };
 
 } // namespace beyond_the_stars::runtime_detail
