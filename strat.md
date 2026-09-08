@@ -3334,3 +3334,18 @@ L'alias public `OcclusionVoxelSet` remplace le type concret du getter C++ ; un
 consommateur du SDK installé vérifie cette exposition sans racine private/internal.
 L'ABI C/Java reste inchangée. Le scratch de publication et de réparation des
 volumes doit encore être admis séparément ; ne pas assimiler ce contrat à la RSS.
+
+### Reprise de maintenance Ground — 8 septembre 2026
+
+Une reconstruction n'est achevée que si chaque `synchronize` retourne un succès.
+Conserver les bornes sales sur refus, comme sur exception, et continuer les autres
+régions en cas de refus retourné. Les régions publiées avec succès sont réutilisées
+par le hash/révision du stream lors d'une reprise avec la même géométrie.
+
+L'invalidation et l'observation hôte sont les déclencheurs de reprise ; le worker
+ne doit jamais s'auto-alimenter sous budget insuffisant. Distinguer nouvelles
+bornes sales et simple demande de reprise : une notification ailleurs peut
+reprendre l'ancien travail sans élargir ses bornes. `operationMutex` protège la
+fusion et le drapeau de tâche en file ; il est relâché avant de passer de
+l'invalidation publique à l'ordonnancement. Une fois la tâche réussie, les mêmes
+observations/invalidation ne programment plus de reconstruction.

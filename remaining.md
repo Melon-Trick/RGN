@@ -2,7 +2,8 @@
 
 État au **8 septembre 2026**, avec les lots `ground-turn`, `replay-refinement`,
 `ground-detail-portals`, `ground-origin-projection`, `ground-streaming-actions`,
-`obstacle-admission`, `obstacle-owners` et `occlusion-voxels` validés dans les périmètres
+`obstacle-admission`, `obstacle-owners`, `occlusion-voxels` et `ground-maintenance-retry`
+validés dans les périmètres
 décrits ci-dessous.
 
 Ce fichier est la checklist de clôture de l'objectif complet. Les stratégies et leurs
@@ -125,6 +126,8 @@ verts (`build/replay-refinement-final-tests.log`).
   - [ ] Streaming hiérarchique longue distance et continuité lors du chargement/déchargement.
   - [ ] Obstacles temporairement immobiles : insertion, déplacement, retrait et reconstruction Ground cohérente.
   - [ ] Multi-waypoints jusqu'à C/Java, remplacement et annulation sans résurrection de destinations.
+
+- [x] Conserver et reprendre les synchronisations Ground d'obstacles refusées, fusionner les notifications et réutiliser les régions déjà réussies. Preuve : `engine_async_publication_tests.cpp` — mur bloquant après reprise du budget, passage rétabli après retrait, deux régions avec refus partiel, tâche unique en file et repos après succès ; reproduction rouge `build/ground-maintenance-before.log`. Validation : 75/75 tests natifs hors corpus, 31 intégrations Minecraft, Java ABI et Valgrind sans erreur ni fuite (`build/ground-maintenance-{native,minecraft,java-abi,valgrind}.log`).
 
 ## 5. Architecture, configuration et suppression de dette
 

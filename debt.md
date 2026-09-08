@@ -96,6 +96,44 @@ La suite Java ABI complète passe également. Valgrind, avec l'injecteur natif
 préservé, vérifie 344 885 allocations/libérations : zéro erreur et zéro octet
 retenu (`build/occlusion-voxels-{java-abi,valgrind}.log`).
 
+### Reprise des reconstructions Ground refusées — `ground-maintenance-retry`
+
+Une reconstruction d'obstacles ignorait le `GroundStreamingUpdate` retourné par
+`synchronize`. Un refus de budget vidait donc les bornes sales comme un succès.
+Le scénario permanent dans `engine_async_publication_tests.cpp` échoue avant
+correction sur trois assertions : observation inchangée sans reprise, invalidation
+sans reprise, puis mur absent malgré le rétablissement du budget
+(`build/ground-maintenance-before.log`).
+
+Le lot conserve les bornes tant que toutes les régions concernées n'ont pas réussi.
+Un refus retourné n'empêche pas les autres régions de publier ; leur géométrie
+inchangée reste réutilisable lors de la reprise. Une observation valide, même
+inchangée, ou une invalidation relance le travail conservé, y compris lorsque les
+nouvelles bornes sont ailleurs. Les notifications fusionnent dans l'unique tâche
+en file. Une réussite vide le travail restant ; aucun worker ne se reprogramme
+lui-même en boucle sous pression permanente.
+
+Les scénarios vérifient une route réelle qui traverse initialement le terrain,
+le maintien de la génération sur refus, le blocage par le mur après reprise,
+puis le retour du passage après retrait. Un autre cas combine deux régions dont
+une seule refuse, puis exige que la région déjà reconstruite garde sa révision.
+Le test de maintenance pendant une annulation vérifie aussi la fusion des
+observations/invalidation en file. Le compteur de tâches achevées sert à attendre
+la fin effective, sans confondre l'intervalle dequeue/démarrage avec une file au repos.
+
+Validation : 75/75 tests natifs hors corpus Ground (25,11 s), 31 tests
+d'intégration Minecraft via le natif (14 replay, 17 navigation), architecture
+Minecraft et suite Java ABI complète verts. Valgrind : 13 034 allocations et
+libérations, zéro erreur et zéro octet retenu, avec l'injecteur natif préservé.
+Journaux : `build/ground-maintenance-{native,minecraft,java-abi,valgrind}.log`.
+Clang-tidy est propre sur les deux unités modifiées ; clang-format vérifie
+502 fichiers et le contrôle de dette 790 sources sans marqueur explicite.
+
+Limites : les publications de régions ne sont pas atomiques entre elles ; la
+maintenance reste asynchrone et son statut d'échec détaillé n'est pas exposé par
+un nouveau diagnostic public. Cette correction ne certifie pas la physique du
+corps ni la cohérence de toutes les reprises LOD/streaming.
+
 ## MC-001 — Fidélité du suivi et du plan présenté dans Minecraft
 
 Statut : partiel. `NativeRouteFollower.ordinaryIntent` recalculait l'orientation

@@ -406,6 +406,131 @@ bool cancelledAgentDoesNotRecover(bool all) {
 }
 
 #if defined(BEYONDTHESTARS_HAS_GROUND)
+bool waitForMaintenance(NavigationEngine& engine) {
+    const auto submitted = engine.runtimeStats().submittedJobs;
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    do {
+        const auto stats = engine.runtimeStats();
+        if (stats.completedJobs >= submitted && stats.queuedJobs == 0 && stats.runningJobs == 0)
+            return true;
+        std::this_thread::yield();
+    } while (std::chrono::steady_clock::now() < deadline);
+    return require(false, "Ground maintenance did not finish before watchdog");
+}
+
+bool rejectedGroundMaintenanceIsRetried() {
+    NavigationEngineSettings settings;
+    settings.workerCount = 1;
+    NavigationEngine engine(settings);
+    const TriangleSoup floor(
+        {{{0, 0, 0}, {32, 32, 0}, {0, 32, 0}}, {{0, 0, 0}, {32, 0, 0}, {32, 32, 0}}});
+    const Aabb bounds{{0, 0, -1}, {32, 32, 4}};
+    GroundBuildSettings build;
+    build.maximumGeneratedLinks = 0;
+    GroundStreamingSettings streaming;
+    streaming.tileSize = 32;
+    streaming.coarseCellScale = 1;
+    streaming.asynchronousRefinement = false;
+    streaming.maximumInputTriangles = floor.triangles().size();
+    const auto ground = engine.buildGroundStream(floor, bounds, build, streaming);
+    const auto agent = engine.createAgent();
+    if (!ground || !agent || !engine.navigate(*agent, {3, 16, 0}, {29, 16, 0}))
+        return require(false, "retry fixture must initially admit a crossing route");
+    const auto before = engine.groundStreamState(ground.region);
+    const NavigationTemporaryObstacleObservation observation{
+        1, {{14, -1, 0}, {18, 33, 3}}, 0, settings.temporaryObstacles.stationarySeconds};
+    if (engine.observeTemporaryObstacle(observation) != NavigationTemporaryObstacleState::integrated
+        || !waitForMaintenance(engine))
+        return false;
+    const auto rejected = engine.groundStreamState(ground.region);
+    bool ok = require(before && rejected && rejected->revision == before->revision,
+                      "refused obstacle capture must retain the previous Ground generation");
+    const auto submitted = engine.runtimeStats().submittedJobs;
+    static_cast<void>(engine.observeTemporaryObstacle(observation));
+    if (!waitForMaintenance(engine))
+        return false;
+    ok &= require(engine.runtimeStats().submittedJobs == submitted + 1,
+                  "unchanged observation must retry a refused Ground rebuild once");
+    const auto afterRetry = engine.runtimeStats().submittedJobs;
+    engine.notifyNavigationChanged({{100, 100, 0}, {101, 101, 1}});
+    if (!waitForMaintenance(engine))
+        return false;
+    ok &= require(engine.runtimeStats().submittedJobs == afterRetry + 1,
+                  "invalidation must retry retained dirty work even outside the new bounds");
+    streaming.maximumInputTriangles = 64;
+    if (!engine.synchronizeGroundStream(ground.region, floor, bounds, build, streaming)
+        || !waitForMaintenance(engine))
+        return false;
+    const auto rebuilt = engine.groundStreamState(ground.region);
+    NavigationRequestSettings query;
+    query.pathfinding.search.allowPartial = false;
+    const auto blocked = engine.navigate(*agent, {3, 16, 0}, {29, 16, 0}, query);
+    ok &= require(rebuilt && before && rebuilt->revision > before->revision && !blocked
+                      && blocked.pathStatus == PathStatus::noPath,
+                  "restoring capture budget must publish the retained wall and block the route");
+    const auto settled = engine.runtimeStats().submittedJobs;
+    static_cast<void>(engine.observeTemporaryObstacle(observation));
+    engine.notifyNavigationChanged(bounds);
+    ok &= require(waitForMaintenance(engine) && engine.runtimeStats().submittedJobs == settled,
+                  "successful maintenance must clear dirty work and stay idle when unchanged");
+    ok &= require(engine.removeTemporaryObstacle(observation.id) && waitForMaintenance(engine)
+                      && static_cast<bool>(engine.navigate(*agent, {3, 16, 0}, {29, 16, 0}, query)),
+                  "removing the obstacle must restore the crossing route");
+    return ok;
+}
+
+bool partialGroundMaintenanceKeepsDirty() {
+    NavigationEngineSettings settings;
+    settings.workerCount = 1;
+    NavigationEngine engine(settings);
+    GroundBuildSettings build;
+    build.maximumGeneratedLinks = 0;
+    GroundStreamingSettings streaming;
+    streaming.tileSize = 32;
+    streaming.coarseCellScale = 1;
+    streaming.asynchronousRefinement = false;
+    std::array<NavigationRegionHandle, 2> regions;
+    std::array<std::uint64_t, 2> revisions;
+    const TriangleSoup first(
+        {{{0, 0, 0}, {32, 32, 0}, {0, 32, 0}}, {{0, 0, 0}, {32, 0, 0}, {32, 32, 0}}});
+    const TriangleSoup second(
+        {{{64, 0, 0}, {96, 32, 0}, {64, 32, 0}}, {{64, 0, 0}, {96, 0, 0}, {96, 32, 0}}});
+    for (std::size_t index = 0; index < regions.size(); ++index) {
+        const float offset = index == 0 ? 0.0F : 64.0F;
+        streaming.maximumInputTriangles = index == 0 ? 2 : 64;
+        const auto region = engine.buildGroundStream(
+            index == 0 ? first : second, {{offset, 0, -1}, {offset + 32, 32, 4}}, build, streaming);
+        if (!region)
+            return false;
+        regions[index] = region.region;
+        const auto state = engine.groundStreamState(region.region);
+        if (!state)
+            return false;
+        revisions[index] = state->revision;
+    }
+    const NavigationTemporaryObstacleObservation obstacle{
+        9, {{14, -1, 0}, {82, 33, 3}}, 0, settings.temporaryObstacles.stationarySeconds};
+    static_cast<void>(engine.observeTemporaryObstacle(obstacle));
+    if (!waitForMaintenance(engine))
+        return false;
+    const auto failed = engine.groundStreamState(regions[0]);
+    const auto succeeded = engine.groundStreamState(regions[1]);
+    bool ok = require(failed && succeeded && failed->revision == revisions[0]
+                          && succeeded->revision > revisions[1],
+                      "one refused region must not prevent publishing another affected region");
+    streaming.maximumInputTriangles = 64;
+    if (!engine.synchronizeGroundStream(
+            regions[0], first, {{0, 0, -1}, {32, 32, 4}}, build, streaming)
+        || !waitForMaintenance(engine))
+        return false;
+    const auto recovered = engine.groundStreamState(regions[0]);
+    const auto reused = engine.groundStreamState(regions[1]);
+    return require(
+        ok && recovered && reused && succeeded && recovered->revision > revisions[0]
+            && reused->revision == succeeded->revision,
+        "partial retry must recover the failed region and reuse unchanged successful geometry");
+}
+
 bool cancellationPreservesWorldMaintenance() {
     NavigationEngineSettings settings;
     settings.workerCount = 1;
@@ -434,6 +559,11 @@ bool cancellationPreservesWorldMaintenance() {
         ok &= require(obstacle == NavigationTemporaryObstacleState::integrated
                           && engine.runtimeStats().queuedJobs == 1,
                       "temporary obstacle must queue one rebuild behind the running query");
+        static_cast<void>(
+            engine.observeTemporaryObstacle({1, {{110, 110, 0}, {114, 114, 3}}, 0, 0}));
+        engine.notifyNavigationChanged({{110, 110, 0}, {114, 114, 3}});
+        ok &= require(engine.runtimeStats().queuedJobs == 1,
+                      "repeated observations and invalidations must coalesce queued maintenance");
         engine.cancelAll();
         ok &= require(engine.runtimeStats().queuedJobs == 1,
                       "cancelAll must stop agent requests without discarding world maintenance");
@@ -475,6 +605,8 @@ int main() {
     ok &= cancelledAgentDoesNotRecover(true);
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     ok &= cancellationPreservesWorldMaintenance();
+    ok &= rejectedGroundMaintenanceIsRetried();
+    ok &= partialGroundMaintenanceKeepsDirty();
 #endif
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

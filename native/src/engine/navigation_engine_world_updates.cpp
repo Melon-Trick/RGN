@@ -23,6 +23,7 @@
 #include <cstddef>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -94,7 +95,8 @@ void appendBox(std::vector<Triangle>& triangles, Aabb bounds) {
     face(p100, p101, p111, p110);
 }
 
-void rebuildAffectedGround(engine_detail::NavigationEngineState& state, Aabb changedBounds) {
+bool rebuildAffectedGround(engine_detail::NavigationEngineState& state, Aabb changedBounds) {
+    bool complete = true;
     for (const NavigationRegionHandle handle : state.liveRegions) {
         auto binding = state.regions.resolve(handle);
         if (!binding || !binding->groundGeometry || !binding->groundBuildSettings
@@ -113,11 +115,15 @@ void rebuildAffectedGround(engine_detail::NavigationEngineState& state, Aabb cha
                     geometry,
                     padded(obstacle.bounds, state.settings.temporaryObstacles.geometryPadding));
         }
-        static_cast<void>(stream->synchronize(TriangleSoup(std::move(geometry)),
-                                              binding->authoritativeBounds,
-                                              *binding->groundBuildSettings,
-                                              *binding->groundStreamingSettings));
+        const auto update = stream->synchronize(TriangleSoup(std::move(geometry)),
+                                                binding->authoritativeBounds,
+                                                *binding->groundBuildSettings,
+                                                *binding->groundStreamingSettings);
+        // A returned refusal is as retryable as an exception. Keep processing other regions;
+        // successful publications remain valid and their unchanged geometry is reused on retry.
+        complete &= static_cast<bool>(update);
     }
+    return complete;
 }
 
 bool hasAffectedGround(const engine_detail::NavigationEngineState& state, Aabb changedBounds) {
@@ -169,18 +175,24 @@ void executeGroundRebuildLocked(engine_detail::NavigationEngineState& state) {
     if (!state.pendingGroundRebuildBounds)
         return;
     const Aabb dirtyBounds = *state.pendingGroundRebuildBounds;
-    rebuildAffectedGround(state, dirtyBounds);
+    const bool complete = rebuildAffectedGround(state, dirtyBounds);
     invalidateNavigationLocked(state, dirtyBounds, false);
-    state.pendingGroundRebuildBounds.reset();
+    if (complete)
+        state.pendingGroundRebuildBounds.reset();
 }
 
-void scheduleGroundRebuild(engine_detail::NavigationEngineState& state, Aabb changedBounds) {
+void scheduleGroundRebuild(engine_detail::NavigationEngineState& state,
+                           std::optional<Aabb> changedBounds = std::nullopt) {
     std::scoped_lock operationLock(state.operationMutex);
-    if (!hasAffectedGround(state, changedBounds))
+    if (changedBounds && hasAffectedGround(state, *changedBounds))
+        state.pendingGroundRebuildBounds =
+            state.pendingGroundRebuildBounds
+                ? merged(*state.pendingGroundRebuildBounds, *changedBounds)
+                : *changedBounds;
+    // Retry only on a host observation/invalidation, never by requeueing ourselves in a loop.
+    // A new notification outside Ground must not discard or prevent older dirty work.
+    if (!state.pendingGroundRebuildBounds)
         return;
-    state.pendingGroundRebuildBounds =
-        state.pendingGroundRebuildBounds ? merged(*state.pendingGroundRebuildBounds, changedBounds)
-                                         : changedBounds;
     if (state.groundRebuildScheduled)
         return;
     const int priority = localRebuildPriority(state, *state.pendingGroundRebuildBounds);
@@ -268,8 +280,13 @@ bool engine_detail::TemporaryObstaclePublication::replace(NavigationEngineState&
 void NavigationEngine::notifyNavigationChanged(Aabb changedBounds) {
     if (!implementation_ || !changedBounds.valid())
         return;
-    std::scoped_lock operationLock(implementation_->operationMutex);
-    invalidateNavigationLocked(*implementation_, changedBounds, true);
+    {
+        std::scoped_lock operationLock(implementation_->operationMutex);
+        invalidateNavigationLocked(*implementation_, changedBounds, true);
+    }
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    scheduleGroundRebuild(*implementation_);
+#endif
 }
 
 NavigationEngineCacheStats NavigationEngine::cacheStats() const noexcept {
@@ -362,11 +379,10 @@ NavigationTemporaryObstacleState NavigationEngine::observeTemporaryObstacle(
         if (navigationChanged)
             invalidateNavigationLocked(*implementation_, changedBounds, true);
     }
-    if (navigationChanged) {
 #if defined(BEYONDTHESTARS_HAS_GROUND)
-        scheduleGroundRebuild(*implementation_, changedBounds);
+    scheduleGroundRebuild(*implementation_,
+                          navigationChanged ? std::optional(changedBounds) : std::nullopt);
 #endif
-    }
     return state;
 }
 

@@ -207,12 +207,14 @@ public:
     /// Volume occupancy and observation metadata are preserved if preparation fails. Ground
     /// rebuilding is scheduled after that commit and may fail independently. Unchanged Volume
     /// observations retain their revisions; newly registered/replaced volumes are reconciled.
-    /// Observation nodes and buckets use the shared retention budget; refusal throws bad_alloc
-    /// before changing existing observations. Erasing a record releases its node; buckets remain
-    /// admitted until the map frees them. Occlusion owner vectors/objects and replacement-entry
-    /// scratch share this admission, including old/new overlap. Deferred nodes and voxel sets
-    /// retain their charge beyond Engine destruction until cleanup releases them. Volume
-    /// publication scratch remains separate. Failed mutation keeps the previous owners.
+    /// Failed Ground rebuilds retain dirty work for the next valid observation or invalidation.
+    /// Retries coalesce while queued; success clears the pending work, with no background retry
+    /// loop. Observation nodes and buckets use the shared retention budget; refusal throws
+    /// bad_alloc before changing existing observations. Erasing a record releases its node; buckets
+    /// remain admitted until the map frees them. Occlusion owner vectors/objects and
+    /// replacement-entry scratch share this admission, including old/new overlap. Deferred nodes
+    /// and voxel sets retain their charge beyond Engine destruction until cleanup releases them.
+    /// Volume publication scratch remains separate. Failed mutation keeps the previous owners.
     [[nodiscard]] NavigationTemporaryObstacleState
     observeTemporaryObstacle(const NavigationTemporaryObstacleObservation& observation);
     bool removeTemporaryObstacle(NavigationTemporaryObstacleId obstacle);
