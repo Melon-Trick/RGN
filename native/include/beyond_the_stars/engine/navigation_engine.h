@@ -168,7 +168,10 @@ public:
                          std::span<const Vec3> destinations,
                          const NavigationRequestSettings& settings = {});
     bool appendDestination(NavigationEngineAgentHandle agent, Vec3 destination);
+    /// Stops the agent and discards its remaining destinations. A new navigate call may restart it.
     bool cancel(NavigationEngineAgentHandle agent);
+    /// Stops all agents and discards their destinations/requests; world maintenance stays
+    /// scheduled.
     void cancelAll();
 
     [[nodiscard]] NavigationEngineFrame

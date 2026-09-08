@@ -58,6 +58,59 @@ bool allocationFreePop() {
                    "heap removal must move large captures without allocating and retain order");
 }
 
+bool allocationFreeSelectiveCancellation() {
+    runtime_detail::PriorityWorkQueue<Work> queue;
+    std::array<std::size_t, 128> capture{};
+    std::size_t executed = 0;
+    for (std::uint64_t sequence = 0; sequence < 7; ++sequence)
+        queue.push({sequence == 5 ? 4 : 1, sequence, [capture, &executed] {
+                        executed += 1 + capture[0];
+                    }});
+    allocation_failure::arm(0);
+    const auto removed =
+        queue.eraseIf([](const Work& work) noexcept { return work.sequence % 2 == 0; });
+    bool ordered = true;
+    for (const auto sequence : {5U, 1U, 3U}) {
+        if (queue.empty()) {
+            ordered = false;
+            break;
+        }
+        auto work = queue.pop();
+        ordered &= work.sequence == sequence;
+        work.task();
+    }
+    const bool allocated = allocation_failure::disarm();
+    return require(!allocated && removed == 4 && ordered && executed == 3 && queue.empty(),
+                   "selective cancellation must keep survivor priority/FIFO without allocations");
+}
+
+bool cancellationPolicies() {
+    RetainedMemoryBudget budget(65'536);
+    NavigationEngineScheduler scheduler(0, 16, &budget);
+    const auto first = scheduler.submit(1, [](const auto&) {});
+    const bool detached = scheduler.submitDetached(5, [] {});
+    const auto second = scheduler.submit(2, [](const auto&) {});
+    if (!first || !second || !detached || !second->cancel())
+        return false;
+    auto pressure = budget.tryReserve(budget.maximum() - budget.used());
+    allocation_failure::arm(0);
+    scheduler.cancelRequests();
+    scheduler.cancelRequests();
+    const bool allocated = allocation_failure::disarm();
+    const auto stats = scheduler.stats();
+    if (!require(pressure && !allocated && stats.queued == 1 && stats.cancelled == 2
+                     && first->cancelled() && first->ready() && second->ready(),
+                 "request-only cancellation must retain maintenance and count each removal once"))
+        return false;
+    pressure.reset();
+    const auto retry = scheduler.submit(1, [](const auto&) {});
+    scheduler.cancelAll();
+    return require(
+        retry && retry->cancelled() && scheduler.stats().queued == 0
+            && scheduler.stats().cancelled == 4,
+        "shutdown must discard remaining maintenance, and cancelled capacity must be reusable");
+}
+
 bool submissionFailures() {
     std::size_t failures = 0;
     for (std::size_t ordinal = 0; ordinal < 10; ++ordinal) {
@@ -209,7 +262,8 @@ bool partialWorkerConstruction() {
 } // namespace
 
 int main() try {
-    const bool ok = allocationFreePop() && submissionFailures() && pressureAndLifetime()
+    const bool ok = allocationFreePop() && allocationFreeSelectiveCancellation()
+                    && cancellationPolicies() && submissionFailures() && pressureAndLifetime()
                     && workerFailures() && partialWorkerConstruction();
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 } catch (const std::exception& error) {

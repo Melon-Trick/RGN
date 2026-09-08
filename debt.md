@@ -403,12 +403,34 @@ de cette admission. Le scheduler de snapshots autonome utilise la suppression sa
 mais ses autres stockages restent à raccorder. Le remplacement public d'une requête d'agent
 modifie encore des paramètres/annule la précédente avant l'admission : ce contrat de remplacement
 reste à rendre transactionnel. PUB-001 n'est pas fermé et aucun plafond RSS n'est revendiqué.
-Autre chemin à reprendre : `NavigationEngine::cancelAll()` vide aussi les travaux de maintenance
-mais ne remet pas `groundRebuildScheduled` à zéro. Une maintenance supprimée avant exécution
-peut donc bloquer les notifications suivantes ; le contrat doit distinguer arrêt des déplacements
-et abandon/reprise du travail sale, avec une régression dédiée.
+Le chemin `NavigationEngine::cancelAll()` supprimait aussi les travaux de maintenance sans remettre
+`groundRebuildScheduled` à zéro. Le lot `engine-cancellation` reproduit le défaut en bloquant un
+worker dans une requête indépendante, puis en intégrant un obstacle Ground : l'annulation vidait
+la file et la révision du stream restait inchangée (`build/engine-cancellation-before.log`).
+Le contrat distingue maintenant arrêt des déplacements et arrêt du scheduler. L'Engine annule
+les requêtes mais garde les maintenances ; seul le shutdown les abandonne. La suppression sélective
+du tas est sans allocation ni copie de captures, en O(n), et conserve les priorités et numéros
+d'ordre des survivants. Les requêtes déjà annulées par leur handle sont comptées une seule fois
+lors de leur retrait effectif.
 
-Validation du lot : 72/72 tests natifs Linux complets, 62/62 minimaux et six tests ciblés MSVC.
+Le second rejeu (`build/engine-cancellation-resurrection-before.log`) montre qu'une invalidation
+postérieure à `cancel(agent)` ou `cancelAll()` réactivait les destinations conservées et relançait
+l'agent. L'annulation vide désormais sa file de destinations ; l'invalidation ne prépare pas de
+replan pour une file vide. La route historique reste disponible pour le diagnostic, mais ne porte
+plus d'intention de mouvement. Les tests couvrent plusieurs destinations, annulation individuelle
+et globale, absence de replan, et redémarrage explicite. Le cas C/Java appelle le même kernel, sans
+recréer une politique de suivi dans le binding. Ces corrections ferment les deux défauts reproduits,
+pas le remplacement transactionnel d'une navigation active ni le budget global.
+
+Validation de `engine-cancellation` : 72/72 tests natifs Linux complets, 62/62 minimaux,
+cinq tests ciblés MSVC, Java/FFM Linux et Windows (incluant la non-résurrection et le redémarrage
+explicite), sept scénarios d'intégration Minecraft. Format C++/Java, Clang sur les cinq unités
+modifiées et documentation publique passent. Valgrind termine sans erreur ni fuite sur le
+scheduler (261 allocations/libérations) et la publication asynchrone/Ground (3 645). Les deux
+échecs avant correction et les validations sont conservés dans `build/engine-cancellation-*`.
+Aucun gain CPU chiffré ni essai visuel en jeu n'est revendiqué.
+
+Validation de `scheduler-budget` : 72/72 tests natifs Linux complets, 62/62 minimaux et six tests ciblés MSVC.
 Java/FFM passe sous Windows et Linux, ainsi que les sept scénarios d'intégration native Minecraft
 (pas d'essai visuel en jeu). Clang ciblé, format et documentation publique passent. Valgrind ne
 trouve aucune erreur ni fuite dans le nouveau test (234 allocations/libérations), ni dans les

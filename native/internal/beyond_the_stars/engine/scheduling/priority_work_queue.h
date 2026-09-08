@@ -5,6 +5,7 @@
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <type_traits>
 #include <utility>
@@ -59,6 +60,17 @@ public:
         Work work = std::move(pending_.back());
         pending_.pop_back();
         return work;
+    }
+
+    /// Cancel a subset in O(n), without allocating or copying task payloads. Rebuild the heap
+    /// once, retaining each survivor's original priority/sequence rather than resubmitting it.
+    template <typename Predicate>
+        requires std::is_nothrow_invocable_r_v<bool, Predicate&, const Work&>
+    std::size_t eraseIf(Predicate predicate) noexcept {
+        const auto removed = std::erase_if(pending_, std::ref(predicate));
+        if (removed != 0)
+            std::make_heap(pending_.begin(), pending_.end(), StablePriorityOrder<Work>{});
+        return removed;
     }
 
 private:

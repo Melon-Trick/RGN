@@ -73,6 +73,9 @@ public:
     submit(int priority, std::function<void(const std::shared_ptr<AsyncRequestState>&)> task);
     /// Schedules Engine maintenance on the same priority queue as path requests.
     [[nodiscard]] bool submitDetached(int priority, std::function<void()> task);
+    /// Cancels agent planning while preserving world maintenance and its priority/sequence.
+    void cancelRequests() noexcept;
+    /// Shutdown policy: also discards pending maintenance. Running maintenance is joined.
     void cancelAll() noexcept;
     [[nodiscard]] EngineSchedulerStats stats() const noexcept;
 
@@ -86,6 +89,7 @@ private:
     };
     void worker(std::stop_token stopToken);
     void retireRequest(std::uint64_t id) noexcept;
+    void cancelWork(bool discardMaintenance) noexcept;
 
     const std::size_t maximumQueuedJobs_;
     // Shared allocator state outlives this scheduler when callers retain requests or tokens.

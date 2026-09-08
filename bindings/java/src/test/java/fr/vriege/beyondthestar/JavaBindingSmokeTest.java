@@ -9,6 +9,7 @@ import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.SearchAlgorithm;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgent;
+import fr.vriege.beyondthestar.navigation.engine.NavigationEngineAgentState;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineConfig;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineFrame;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineRequest;
@@ -203,6 +204,23 @@ public final class JavaBindingSmokeTest {
                         engine.observeTemporaryObstacle(obstacle) == TemporaryObstacleState.INTEGRATED,
                         "stationary obstacles must be integrated by native policy");
                 engine.removeTemporaryObstacle(obstacle.id());
+                engineAgent.cancel();
+                long replansBefore = engine.runtimeStats().automaticRepaths();
+                engine.notifyChanged(bounds);
+                require(
+                        engineAgent
+                                                .update(MovementState.stationaryAt(request.start()), 0.1F)
+                                                .state()
+                                        == NavigationEngineAgentState.CANCELLED
+                                && engineAgent
+                                                .update(MovementState.stationaryAt(request.start()), 0.1F)
+                                                .state()
+                                        == NavigationEngineAgentState.CANCELLED
+                                && engine.runtimeStats().automaticRepaths() == replansBefore,
+                        "C/Java cancellation must discard waypoints and survive later world invalidation");
+                require(
+                        engineAgent.navigate(request.start(), request.goal()).requestId() != 0L,
+                        "an explicit new navigation must remain possible after cancellation");
             }
             engine.removeRegion(engineRegion);
             engine.removeRegion(builtVolumeRegion);

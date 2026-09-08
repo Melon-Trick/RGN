@@ -9,6 +9,13 @@
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    #include <beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h>
+    #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
+    #include <beyond_the_stars/world/geometry/triangle_soup.h>
+#endif
+
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -216,6 +223,80 @@ bool boundedQueueRecovery() {
                               == NavigationEngineAgentState::cancelled,
                    "capacity recovery must retry once admitted, without reviving a queued cancel");
 }
+
+bool cancelledAgentDoesNotRecover(bool all) {
+    NavigationEngine engine;
+    const auto provider = std::make_shared<GatedProvider>();
+    const auto region = engine.registerProvider(provider);
+    const auto agent = engine.createAgent();
+    const std::array<Vec3, 2> destinations{{{8, 0, 0}, {4, 0, 0}}};
+    if (!region || !agent || !engine.navigateThrough(*agent, {0, 0, 0}, destinations))
+        return false;
+    if (all)
+        engine.cancelAll();
+    else if (!engine.cancel(*agent))
+        return false;
+    engine.notifyNavigationChanged({{0, -1, -1}, {8, 1, 1}});
+    MovementState movement;
+    const auto first = engine.update(*agent, movement, 0.05F);
+    const auto second = engine.update(*agent, movement, 0.05F);
+    return require(first.state == NavigationEngineAgentState::cancelled
+                       && second.state == NavigationEngineAgentState::cancelled
+                       && engine.runtimeStats().automaticRepaths == 0,
+                   "world invalidation must not resurrect a cancelled destination queue");
+}
+
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+bool cancellationPreservesWorldMaintenance() {
+    NavigationEngineSettings settings;
+    settings.workerCount = 1;
+    NavigationEngine engine(settings);
+    const auto provider = std::make_shared<GatedProvider>();
+    const auto providerRegion = engine.registerProvider(provider);
+    const auto agent = engine.createAgent();
+    const TriangleSoup floor({{{100, 100, 0}, {132, 132, 0}, {100, 132, 0}},
+                              {{100, 100, 0}, {132, 100, 0}, {132, 132, 0}}});
+    GroundStreamingSettings streaming;
+    streaming.tileSize = 32;
+    streaming.coarseCellScale = 1;
+    streaming.asynchronousRefinement = false;
+    const auto ground = engine.buildGroundStream(
+        floor, {{100, 100, -1}, {132, 132, 4}}, GroundBuildSettings{}, streaming);
+    if (!providerRegion || !agent || !ground)
+        return require(false, "maintenance fixture must build its independent Ground region");
+    const auto before = engine.groundStreamState(ground.region);
+    provider->arm();
+    const auto request = engine.navigateAsync(*agent, {0, 0, 0}, {8, 0, 0});
+    bool ok =
+        require(request.valid() && provider->entered(), "maintenance fixture must gate worker");
+    try {
+        const auto obstacle = engine.observeTemporaryObstacle(
+            {1, {{110, 110, 0}, {114, 114, 3}}, 0, settings.temporaryObstacles.stationarySeconds});
+        ok &= require(obstacle == NavigationTemporaryObstacleState::integrated
+                          && engine.runtimeStats().queuedJobs == 1,
+                      "temporary obstacle must queue one rebuild behind the running query");
+        engine.cancelAll();
+        ok &= require(engine.runtimeStats().queuedJobs == 1,
+                      "cancelAll must stop agent requests without discarding world maintenance");
+    } catch (...) {
+        provider->release();
+        throw;
+    }
+    provider->release();
+    ok &= require(request.waitFor(std::chrono::seconds(5))
+                      && request.state() == NavigationEngineRequestState::cancelled,
+                  "running agent request must still be cancelled");
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    auto after = engine.groundStreamState(ground.region);
+    while (before && after && after->revision == before->revision
+           && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::yield();
+        after = engine.groundStreamState(ground.region);
+    }
+    return require(ok && before && after && after->revision > before->revision,
+                   "cancelled navigation must not prevent publishing the obstacle into Ground");
+}
+#endif
 } // namespace
 
 int main() {
@@ -223,5 +304,10 @@ int main() {
     ok &= independentUpdatesAndSupersession(true);
     ok &= automaticRecovery();
     ok &= boundedQueueRecovery();
+    ok &= cancelledAgentDoesNotRecover(false);
+    ok &= cancelledAgentDoesNotRecover(true);
+#if defined(BEYONDTHESTARS_HAS_GROUND)
+    ok &= cancellationPreservesWorldMaintenance();
+#endif
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

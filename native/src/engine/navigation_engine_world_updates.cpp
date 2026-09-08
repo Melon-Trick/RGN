@@ -174,7 +174,7 @@ void invalidateNavigationLocked(engine_detail::NavigationEngineState& state,
     }
     for (const NavigationEngineAgentHandle handle : state.liveAgents) {
         const auto binding = state.agents.resolve(handle);
-        if (!binding || !binding->runtime)
+        if (!binding || !binding->runtime || binding->runtime->destinations.empty())
             continue;
         const auto route = state.service.route(binding->serviceAgent);
         if (route && pathIntersects(route->query.path, changedBounds))

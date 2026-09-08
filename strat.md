@@ -583,6 +583,18 @@ les captures, résultats, piles de threads ou l'autre scheduler autonome ; PUB-0
 ouverts, avec le remplacement transactionnel d'une requête déjà active. Aucun gain de débit
 ou plafond mémoire processus n'est inféré de la seule suppression des copies de tâches.
 
+L'annulation utilisateur et le shutdown n'ont pas la même portée : `cancelAll()` de l'Engine
+arrête les agents et leurs recherches, sans supprimer les mises à jour du monde. La maintenance
+reste dans le tas avec sa priorité et son ordre initiaux ; elle ne repasse pas par l'admission.
+La primitive de suppression sélective compacte le vecteur puis reconstruit le tas en O(n), sans
+allocation ni copie des captures. L'arrêt du scheduler réutilise cette primitive pour tout retirer,
+puis joint les workers. Le rejeu obstacle Ground + worker bloqué vérifie une véritable nouvelle
+révision du navmesh après annulation, et pas seulement un compteur de tâches.
+L'annulation abandonne également les destinations restantes : une route conservée pour diagnostic
+n'est pas une intention de repartir. Les invalidations ignorent les files de destinations vides.
+Les replays natifs et C/Java vérifient qu'aucun replan ne ressuscite un déplacement arrêté ; seul
+un nouvel ordre explicite relance le suivi.
+
 Le contrat de génération est également partagé par Service et les registres Engine : une
 génération retirée augmente strictement jusqu'à `UINT32_MAX`, puis devient zéro définitivement.
 Zéro est déjà invalide dans les handles publics. La fonction privée de Foundation n'alloue rien ;

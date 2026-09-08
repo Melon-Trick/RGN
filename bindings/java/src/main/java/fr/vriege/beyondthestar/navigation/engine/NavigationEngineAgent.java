@@ -146,7 +146,7 @@ public final class NavigationEngineAgent implements AutoCloseable {
         engine.completeAction(index, generation, action, outcome);
     }
 
-    /** Cancels the active request. */
+    /** Stops this agent and discards its remaining destinations; world maintenance continues. */
     public void cancel() {
         requireOpen();
         engine.cancel(index, generation);

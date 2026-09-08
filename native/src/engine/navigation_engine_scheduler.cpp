@@ -174,18 +174,25 @@ bool NavigationEngineScheduler::submitDetached(int priority, std::function<void(
     return true;
 }
 
+void NavigationEngineScheduler::cancelRequests() noexcept {
+    cancelWork(false);
+}
+
 void NavigationEngineScheduler::cancelAll() noexcept {
+    cancelWork(true);
+}
+
+void NavigationEngineScheduler::cancelWork(bool discardMaintenance) noexcept {
     std::scoped_lock lock(mutex_);
-    while (!jobs_.empty()) {
-        const auto request = jobs_.pop().request;
-        if (!request || request->cancel())
-            cancelled_.fetch_add(1, std::memory_order_relaxed);
-    }
     for (const auto& [id, weakRequest] : activeRequests_) {
         static_cast<void>(id);
         if (const auto request = weakRequest.lock(); request && !request->ready())
             static_cast<void>(request->cancel());
     }
+    const auto removed = jobs_.eraseIf([discardMaintenance](const Job& job) noexcept {
+        return discardMaintenance || static_cast<bool>(job.request);
+    });
+    cancelled_.fetch_add(static_cast<std::uint64_t>(removed), std::memory_order_relaxed);
     activeRequests_.clear();
 }
 

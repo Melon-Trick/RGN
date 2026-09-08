@@ -294,6 +294,7 @@ bool NavigationEngine::cancel(NavigationEngineAgentHandle agent) {
     std::scoped_lock operationLock(implementation_->operationMutex);
     if (binding->runtime) {
         binding->runtime->pendingRepath = false;
+        binding->runtime->destinations.clear();
         binding->runtime->asyncRequest.store({}, std::memory_order_release);
     }
     return implementation_->service.cancel(binding->serviceAgent);
@@ -301,13 +302,14 @@ bool NavigationEngine::cancel(NavigationEngineAgentHandle agent) {
 
 void NavigationEngine::cancelAll() {
     if (implementation_) {
-        implementation_->scheduler.cancelAll();
+        implementation_->scheduler.cancelRequests();
         std::scoped_lock operationLock(implementation_->operationMutex);
         implementation_->service.cancelAll();
         for (const auto handle : implementation_->liveAgents)
             if (const auto binding = implementation_->agents.resolve(handle);
                 binding && binding->runtime) {
                 binding->runtime->pendingRepath = false;
+                binding->runtime->destinations.clear();
                 binding->runtime->asyncRequest.store({}, std::memory_order_release);
             }
     }

@@ -1523,6 +1523,7 @@ bts_navigation_engine_navigate(BtsNavigationEngine* engine,
                                const BtsVec3* current_position,
                                const BtsVec3* destination,
                                BtsNavigationEngineStartInfo* output_start);
+/** Stops the agent and discards its remaining destinations; world maintenance continues. */
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
 bts_navigation_engine_cancel(BtsNavigationEngine* engine, const BtsNavigationEngineHandle* agent);
 BTS_NATIVE_API BtsNavigationStatus BTS_NATIVE_CALL
