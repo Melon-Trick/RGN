@@ -241,6 +241,27 @@ if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
     target_include_directories(beyond-the-stars.ground PRIVATE
         "${PROJECT_SOURCE_DIR}/native/internal/beyond_the_stars/navigation/ground/query")
     beyond_the_stars_native_test(beyond-the-stars.ground-streaming ground_streaming_tests.cpp)
+    # The external oracle must use the reviewed upstream bytes on every host.
+    set(recast_corpus "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0")
+    file(READ "${recast_corpus}/manifest.json" recast_manifest)
+    string(JSON recast_file_count LENGTH "${recast_manifest}" files)
+    math(EXPR recast_last_file "${recast_file_count} - 1")
+    foreach(index RANGE 0 ${recast_last_file})
+        string(JSON upstream_path GET "${recast_manifest}" files ${index} path)
+        string(JSON expected_hash GET "${recast_manifest}" files ${index} sha256)
+        get_filename_component(corpus_filename "${upstream_path}" NAME)
+        file(SHA256 "${recast_corpus}/${corpus_filename}" actual_hash)
+        if(NOT actual_hash STREQUAL expected_hash)
+            message(FATAL_ERROR "Recast corpus checksum mismatch: ${corpus_filename}")
+        endif()
+    endforeach()
+    add_executable(beyond-the-stars.ground-corpus ground_corpus_tests.cpp)
+    target_link_libraries(beyond-the-stars.ground-corpus PRIVATE BeyondTheStars::Native)
+    add_test(NAME beyond-the-stars.ground-corpus.dungeon
+        COMMAND beyond-the-stars.ground-corpus
+            "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj" 64)
+    set_tests_properties(beyond-the-stars.ground-corpus.dungeon PROPERTIES
+        LABELS "corpus;ground" TIMEOUT 600)
     beyond_the_stars_native_test(beyond-the-stars.ground-refinement-cache ground_refinement_cache_tests.cpp)
     target_include_directories(beyond-the-stars.ground-refinement-cache PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
     set_tests_properties(beyond-the-stars.ground-refinement-cache PROPERTIES TIMEOUT 30)

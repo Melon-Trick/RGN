@@ -56,3 +56,6 @@ compile_commands.json
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Upstream text meshes used by native corpus validation.
+!/test/fixtures/recast-v1.6.0/*.obj

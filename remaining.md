@@ -1,6 +1,7 @@
 # Travail restant — BeyondTheStars
 
-État au **8 septembre 2026**, avec les lots `ground-turn` et `replay-refinement` validés.
+État au **8 septembre 2026**, avec les lots `ground-turn`, `replay-refinement` et
+`ground-detail-portals` validés dans les périmètres décrits ci-dessous.
 
 Ce fichier est la checklist de clôture de l'objectif complet. Les stratégies et leurs
 justifications restent dans [strat.md](strat.md), les défauts détaillés dans
@@ -51,6 +52,9 @@ La DLL Engine Windows reste à valider avec une bibliothèque C++ fournissant
 - [ ] Corriger le défaut établi et transformer le cas en régression ; ne pas remplacer silencieusement le streaming par un build monolithique en production.
 - [ ] Comparer existence, validité, actions et longueur du trajet streamé/monolithique après raffinement, puis après édition locale.
 - [x] Séparer le temps de requête du coût du diagnostic monolithique et des copies/debug dans le runner. Preuve : `NavigationReplayResult` expose `queryAttempts`, `snapshotMilliseconds` et `diagnosticMilliseconds` ; horloge contrôlée sur succès, échec et reprises natives, `build/replay-refinement-parity-tests.log`. `query_ms` ne mesure que les appels streaming `agent.navigate`.
+- [x] Corriger les rejets de portails dus aux hauteurs des polygones simplifiés sur terrain non planaire. Preuve : `ground-detail-portals`, capture des triangles détaillés, coalescence des intervalles colinéaires d'une même cellule et régression externe `ground-corpus.dungeon` ; [résultats et protocole](test/fixtures/recast-v1.6.0/VALIDATION.md).
+- [x] Versionner un corpus externe reproductible et exécuter les comparaisons dans les deux sens, après raffinement et édition locale, avec/sans links. Preuve : trois scènes Recast v1.6.0 intactes, licence et SHA-256 vérifiés par CMake ; [audit de 1 536 comparaisons](test/fixtures/recast-v1.6.0/VALIDATION.md), divergences conservées explicitement.
+- [ ] Fermer le refus d'extraction verticale sur `undulating`, les coutures traversées par une action et les routes supplémentaires/différences d'actions du corpus. Les contrôles structurels du corpus ne prouvent pas la validité corporelle ni l'exécution physique ; voir STREAM-001 dans `debt.md`.
 
 Preuve historique : `build/plan-preview-legacy-replay.log` rapportait un échec
 streaming contre 211 points monolithiques. Le `.btscase` correspondant est absent
@@ -65,7 +69,7 @@ est légitime. Aucun gain CPU n'est déduit de ces chronomètres désormais dist
 La comparaison streaming raffiné/monolithique passe sur un passage étroit déplacé
 localement, links désactivés : existence, longueur, absence d'action et cordes sur
 le sol du fixture. Cela ne clôt pas l'équivalence générale aux coutures, avec actions
-ni le cas historique ; les quatre autres cases restent ouvertes.
+ni le cas historique ; les quatre cases générales de cette section restent ouvertes.
 Validation du lot : 66 tests (14 replay ABI, 17 navigation ABI, 13 navigation,
 22 testkit), zéro échec/ignoré ; compilation stricte Java 25, Spotless et architecture
 verts (`build/replay-refinement-final-tests.log`).

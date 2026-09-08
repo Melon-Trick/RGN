@@ -214,6 +214,7 @@ set(BEYONDTHESTARS_NATIVE_GROUND_SOURCES
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_navigation_debug.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/ground_query_trace_scope.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/topology/ground_portal_generator.cpp"
+      "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/topology/ground_portal_surface.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/traversal/ground_traversal_candidate_generator.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/navigation/ground/traversal/ground_traversal_link_builder.cpp")
 

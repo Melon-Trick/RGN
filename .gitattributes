@@ -27,3 +27,7 @@ CMakeLists.txt text eol=lf
 *.jpeg binary
 *.gif binary
 *.pdf binary
+
+# Preserve exact upstream corpus bytes, including CRLF/trailing spaces, for SHA-256 checks.
+test/fixtures/recast-v1.6.0/*.obj -text -whitespace
+test/fixtures/recast-v1.6.0/License.txt -text -whitespace

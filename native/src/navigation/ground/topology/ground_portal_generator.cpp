@@ -1,7 +1,9 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/navigation/ground/topology/ground_portal_generator.h>
+#include <beyond_the_stars/navigation/ground/topology/ground_portal_surface.h>
 #include <beyond_the_stars/navigation/ground/topology/ground_tile_coordinate.h>
+#include <beyond_the_stars/planning/core/navigation_corridor.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/world/topology/navigation_transition_portal.h>
@@ -11,6 +13,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <span>
 #include <tuple>
 #include <utility>
@@ -21,10 +24,11 @@ namespace {
 
 struct PreparedTile {
     const PortalTile* tile{};
-    std::vector<GroundDebugPolygon> polygons;
+    std::shared_ptr<const NavigationCorridorSnapshot> surface;
 };
 
 struct SeamInterval {
+    std::uint64_t cell{};
     Vec3 first{};
     Vec3 last{};
     float minimum{};
@@ -47,7 +51,7 @@ std::vector<PreparedTile> prepare(std::span<const PortalTile> tiles) {
     for (const PortalTile& tile : tiles) {
         PreparedTile item{&tile, {}};
         if (tile.provider)
-            item.polygons = tile.provider->debugSnapshot().polygons;
+            item.surface = SurfaceAccess::capture(*tile.provider);
         prepared.push_back(std::move(item));
     }
     std::ranges::sort(prepared, {}, [](const PreparedTile& item) {
@@ -66,43 +70,75 @@ Vec3 pointAt(const SeamInterval& interval, float value) noexcept {
 }
 
 std::vector<SeamInterval>
-intervals(std::span<const GroundDebugPolygon> polygons, bool xSeam, float seam, float epsilon) {
+intervals(const NavigationCorridorSnapshot& surface, bool xSeam, float seam, float epsilon) {
     std::vector<SeamInterval> result;
-    for (const GroundDebugPolygon& polygon : polygons) {
-        if (polygon.vertexCount < 3)
-            continue;
-        SeamInterval interval;
-        bool found = false;
-        const auto append = [&](Vec3 point) {
-            const float value = tangent(point, xSeam);
-            if (!found || value < interval.minimum) {
-                interval.minimum = value;
-                interval.first = point;
+    for (const auto& cell : surface.cells) {
+        for (std::size_t triangleIndex = cell.firstTriangle;
+             triangleIndex < cell.firstTriangle + cell.triangleCount;
+             ++triangleIndex) {
+            const auto& triangle = surface.triangles[triangleIndex];
+            SeamInterval interval;
+            interval.cell = cell.reference;
+            bool found = false;
+            const auto append = [&](Vec3 point) {
+                const float value = tangent(point, xSeam);
+                if (!found || value < interval.minimum) {
+                    interval.minimum = value;
+                    interval.first = point;
+                }
+                if (!found || value > interval.maximum) {
+                    interval.maximum = value;
+                    interval.last = point;
+                }
+                found = true;
+            };
+            for (std::size_t index = 0; index < triangle.size(); ++index) {
+                const Vec3 start = surface.vertices[triangle[index]];
+                const Vec3 end = surface.vertices[triangle[(index + 1U) % triangle.size()]];
+                const float startNormal = xSeam ? start.x : start.y;
+                const float endNormal = xSeam ? end.x : end.y;
+                if (std::abs(startNormal - seam) <= epsilon)
+                    append(start);
+                // Strictly crossing edges complement the vertices already on the plane.
+                if ((startNormal < seam && endNormal > seam)
+                    || (startNormal > seam && endNormal < seam)) {
+                    const float alpha = (seam - startNormal) / (endNormal - startNormal);
+                    append(start + (end - start) * alpha);
+                }
             }
-            if (!found || value > interval.maximum) {
-                interval.maximum = value;
-                interval.last = point;
-            }
-            found = true;
-        };
-        for (std::size_t index = 0; index < polygon.vertexCount; ++index) {
-            const Vec3 start = polygon.vertices[index];
-            const Vec3 end = polygon.vertices[(index + 1U) % polygon.vertexCount];
-            const float startNormal = xSeam ? start.x : start.y;
-            const float endNormal = xSeam ? end.x : end.y;
-            if (std::abs(startNormal - seam) <= epsilon)
-                append(start);
-            // Strictly crossing edges complement the vertices already on the plane.
-            if ((startNormal < seam && endNormal > seam)
-                || (startNormal > seam && endNormal < seam)) {
-                const float alpha = (seam - startNormal) / (endNormal - startNormal);
-                append(start + (end - start) * alpha);
-            }
+            // A point contact has no traversable aperture.
+            if (found && interval.maximum - interval.minimum > epsilon)
+                result.push_back(interval);
         }
-        // A point contact has no traversable aperture.
-        if (found && interval.maximum - interval.minimum > epsilon)
-            result.push_back(interval);
     }
+    // Detail triangulation must not split a flat polygon's aperture into competing graph edges.
+    // Merge only exactly collinear, touching/overlapping intervals in the SAME navigable cell.
+    // Different cells, height kinks and positive gaps retain separate evidence.
+    const auto lineKey = [](const SeamInterval& interval) {
+        const double slope =
+            (static_cast<double>(interval.last.z) - static_cast<double>(interval.first.z))
+            / (static_cast<double>(interval.maximum) - static_cast<double>(interval.minimum));
+        const double intercept =
+            static_cast<double>(interval.first.z) - slope * static_cast<double>(interval.minimum);
+        return std::tuple{interval.cell, slope, intercept};
+    };
+    std::ranges::sort(result, [&](const SeamInterval& left, const SeamInterval& right) {
+        return std::tuple{lineKey(left), left.minimum, left.maximum}
+               < std::tuple{lineKey(right), right.minimum, right.maximum};
+    });
+    std::size_t count{};
+    for (const auto& interval : result) {
+        if (count != 0 && lineKey(result[count - 1]) == lineKey(interval)
+            && interval.minimum <= result[count - 1].maximum) {
+            if (interval.maximum > result[count - 1].maximum) {
+                result[count - 1].maximum = interval.maximum;
+                result[count - 1].last = interval.last;
+            }
+        } else {
+            result[count++] = interval;
+        }
+    }
+    result.resize(count);
     std::ranges::sort(result, [](const SeamInterval& left, const SeamInterval& right) {
         return std::tie(left.minimum, left.maximum, left.first.z, left.last.z)
                < std::tie(right.minimum, right.maximum, right.first.z, right.last.z);
@@ -143,8 +179,8 @@ std::vector<Candidate> candidates(const PreparedTile& first,
     const float seam = xSeam ? first.tile->coreBounds.max.x : first.tile->coreBounds.max.y;
     const float epsilon =
         settings.cellSize * 1.0e-4F; // Numerical tolerance, not a crossing radius.
-    const auto left = intervals(first.polygons, xSeam, seam, epsilon);
-    const auto right = intervals(second.polygons, xSeam, seam, epsilon);
+    const auto left = intervals(*first.surface, xSeam, seam, epsilon);
+    const auto right = intervals(*second.surface, xSeam, seam, epsilon);
     std::vector<Candidate> result;
     for (const SeamInterval& a : left) {
         for (const SeamInterval& b : right) {

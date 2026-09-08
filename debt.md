@@ -65,6 +65,43 @@ points de dessin, pas toute la mémoire Java ni les données de route diagnostiq
 Les derniers reports locaux datent du 4 septembre (ABI 1.15) : ils restent des
 reproductions historiques, pas une validation du suivi actuel en jeu.
 
+## STREAM-001 — Coutures Ground détaillées et parité du streaming
+
+Statut : partiel, lot `ground-detail-portals` du 8 septembre 2026. La publication
+interpolait les hauteurs des polygones simplifiés alors que les requêtes projettent
+sur le detail mesh. Sur la publication fine d'`undulating.obj` de Recast v1.6.0,
+310 candidats sur 395 étaient rejetés pour cette différence de hauteur. Le générateur
+capture désormais la même triangulation immuable que les corridors ; les contrôles
+de projection, de largeur et de montée restent inchangés.
+
+La coalescence des intervalles exactement colinéaires d'une même cellule préserve
+l'ouverture complète des polygones plats. Elle conserve cellules distinctes, ruptures
+de hauteur et trous. La première version qui séparait toutes les facettes détaillées
+régressait sur le test existant des coutures continues ; elle a été corrigée avant
+validation. La capture ajoute du scratch proportionnel au mesh publié ; elle n'est
+pas une preuve de couverture du budget mémoire global.
+
+Le [corpus externe et son rapport](test/fixtures/recast-v1.6.0/VALIDATION.md) couvrent
+trois scènes intactes, 1 536 comparaisons, deux sens, deux modes de links et une édition
+locale. Bilan : quatre refus sur `undulating`, 44 succès streaming supplémentaires
+et 55 différences de nombre d'actions. Le donjon devient une régression CTest.
+Les écarts suivants restent ouverts :
+
+- `undulating` peut encore refuser un trajet avec `ground surface path contains an
+  unsupported vertical discontinuity` après la correction des portails ;
+- des succès streaming supplémentaires, des longueurs et des nombres d'actions
+  différents ne sont pas encore validés géométriquement et physiquement ;
+- un probe de couture avec une marche de 1 m échoue en streaming malgré 112 links
+  attachés traversant la couture, contre un succès monolithique avec une action ;
+  un trou de 2 m placé sur la couture ne reçoit aucun link traversant dans les tuiles
+  avec une bordure de 2 m. Le générateur actuel cherche les ouvertures marchables
+  sur le plan de couture, pas les endpoints d'une action qui traverse ce plan.
+
+Les deux probes locaux d'actions restent des diagnostics à transformer en régressions
+lors du correctif (`build/stream-seam-actions-{probe,detail}.log`). Le `.btscase`
+historique absent n'est pas remplacé par ce corpus. Aucun fallback monolithique en
+production, assouplissement de tolérance ni certification Minecraft n'est introduit.
+
 ## ARCH-001 — Finir la séparation sémantique Navigation / Planning
 
 Statut : ouvert. Les cinq racines publiques et d'implémentation existent, mais cela ne prouve

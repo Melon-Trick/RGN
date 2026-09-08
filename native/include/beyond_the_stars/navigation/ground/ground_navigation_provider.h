@@ -15,6 +15,10 @@ namespace beyond_the_stars {
 
 class RetainedMemoryBudget;
 
+namespace ground::portal_detail {
+struct SurfaceAccess;
+}
+
 /// Region construction algorithm selected for a ground navigation build.
 enum class GroundRegionPartitioning : std::uint32_t {
     /// Highest-quality watershed regions; requires a distance field.
@@ -242,6 +246,7 @@ public:
     [[nodiscard]] GroundDebugSnapshot debugSnapshot() const;
 
 private:
+    friend struct ground::portal_detail::SurfaceAccess;
     [[nodiscard]] PathResult
     findPathInternal(Vec3 start, Vec3 goal, const QueryOptions& options, bool materialize) const;
     struct Implementation;

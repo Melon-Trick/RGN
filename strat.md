@@ -3205,3 +3205,54 @@ Supprimer un commentaire, un test ou un rapport ne rembourse jamais une dette. L
 quand la cause est remplacée, tous les consommateurs migrés et l'ancien chemin retiré. Chaque lot de
 migration reste petit, compilable et réversible par Git ; une réécriture globale non mesurable est
 interdite.
+
+
+### Portails Ground sur terrain détaillé — `ground-detail-portals`, 8 septembre 2026
+
+**Défaut établi.** Un polygone Ground simplifié peut couvrir un terrain non planaire.
+Interpoler ses seuls sommets au passage de la couture ne donne pas la hauteur du
+detail mesh utilisé par les requêtes. Le contrôle de projection rejetait alors des
+connexions : 310 candidats sur 395 rejetés pour hauteur sur la publication fine
+Recast `undulating`, sans rejet XY dans ce probe. Ce constat concerne ce corpus,
+pas le fichier `.btscase` historique absent.
+
+**Correction propriétaire.** `navigation/ground/topology` capture les polygones
+marchables via l'extracteur de corridor existant, sans cellules off-mesh ni données
+de rendu. Le snapshot immuable fournit les triangles détaillés ; leurs intersections
+avec le plan de couture produisent les intervalles de hauteur. Les intervalles
+exactement colinéaires qui se touchent dans une même cellule sont coalescés avant
+appariement : une tessellation plane conserve ainsi l'ouverture de son polygone.
+Les cellules distinctes, trous positifs et ruptures de hauteur restent séparés.
+La projection XY/Z et les limites de montée gardent leurs tolérances précédentes.
+Engine conserve la publication transactionnelle et le choix du corridor ; aucun
+fallback de build monolithique n'est ajouté.
+
+**Coût et compromis.** La capture recopie O(V+D+C) données des tuiles candidates ;
+l'extraction/coalescence est O(D log D) par couture, l'appariement O(A*B) au pire.
+Le mesh construit borne les entrées, mais cette copie n'est pas une nouvelle garantie
+d'admission de toute la mémoire du processus. Un échec d'allocation interrompt la
+publication. La séparation naïve de chaque facette régressait sur le test existant
+qui exige un trajet décalé continu à travers les coutures ; la coalescence corrige
+cette régression et son surcoût de recherche sur le benchmark plan. Les mesures
+avant/après finales sont conservées dans le rapport ; aucun objectif de latence
+Release ni gain général n'est déduit d'une exécution Debug locale.
+
+**Preuve externe.** Le dépôt contient les trois OBJ intacts de Recast Navigation
+v1.6.0, leur licence, provenance et SHA-256 contrôlés à la configuration CMake.
+`ground-corpus` compare 64 paires dans les deux sens, après raffinement puis retrait
+local de triangles, avec/sans links : 1 536 comparaisons au total. Il conserve les
+mêmes points et le même profil pour streaming/monolithique. Le donjon est la
+régression CTest ; les autres scènes restent des audits explicites dont les échecs
+sont publiés. Le test vérifie la conservation des succès monolithiques, les statuts,
+la structure des résultats et le rebuild local ; il mesure également les routes
+supplémentaires, nombres d'actions et ratios de longueur.
+
+**Limites restantes.** L'audit révèle un refus d'extraction verticale sur `undulating`,
+des routes supplémentaires et des différences d'actions. Des probes locaux confirment
+aussi des coutures traversées par une action que la découverte d'ouvertures marchables
+ne raccorde pas. La validité corporelle des routes supplémentaires, l'identité et
+l'exécution physique des actions, ainsi que le cas historique restent ouverts dans
+STREAM-001. Les contrôles structurels ne suffisent pas à les fermer.
+
+Protocole, résultats chiffrés, suites complètes, Valgrind et benchmark existant :
+[test/fixtures/recast-v1.6.0/VALIDATION.md](test/fixtures/recast-v1.6.0/VALIDATION.md).

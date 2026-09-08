@@ -1,0 +1,26 @@
+{
+  "repository": "https://github.com/recastnavigation/recastnavigation",
+  "ref": "v1.6.0",
+  "files": [
+    {
+      "path": "RecastDemo/Bin/Meshes/dungeon.obj",
+      "sha256": "6b157db01f8eaa4b0290d18bd8d6515e969f674213de6f3a3e014f82ae1facc4",
+      "bytes": 390446
+    },
+    {
+      "path": "RecastDemo/Bin/Meshes/nav_test.obj",
+      "sha256": "ed27fc1a85ef73faa4d0621d640b67842e9081606e732267c662327c35fabc0f",
+      "bytes": 115059
+    },
+    {
+      "path": "RecastDemo/Bin/Meshes/undulating.obj",
+      "sha256": "3207fee6720faa45f9a677e2a64e1be516318efee94cb0c7ef15a55c288fa2ff",
+      "bytes": 149833
+    },
+    {
+      "path": "License.txt",
+      "sha256": "ffad87821cce7cfd3be00b63ffadd01b04e83a4c6a0bcc68f06362ffd42d705e",
+      "bytes": 877
+    }
+  ]
+}
