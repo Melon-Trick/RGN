@@ -149,9 +149,11 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_request_wait(
     if (!request
         || timeoutMilliseconds > static_cast<uint64_t>(std::numeric_limits<int64_t>::max()))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid Engine request wait");
-    return request->value.waitFor(std::chrono::milliseconds(timeoutMilliseconds))
-               ? BTS_NAVIGATION_SUCCESS
-               : fail(BTS_NAVIGATION_NOT_READY, "Engine request wait elapsed");
+    return protect([&]() -> BtsNavigationStatus {
+        return request->value.waitFor(std::chrono::milliseconds(timeoutMilliseconds))
+                   ? BTS_NAVIGATION_SUCCESS
+                   : fail(BTS_NAVIGATION_NOT_READY, "Engine request wait elapsed");
+    });
 }
 
 BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_request_get_result(
@@ -159,16 +161,20 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_request_get_result(
     using namespace beyond_the_stars::ffi_detail;
     if (!request || !validStructure(outputStart, engineStartInfoSize))
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid Engine request result output");
-    const auto result = request->value.result();
-    if (!result)
-        return fail(BTS_NAVIGATION_NOT_READY, "Engine request result is not available");
-    copyStart(*result, *outputStart);
-    const BtsNavigationStatus status = convertEngineStatus(result->status);
-    return status == BTS_NAVIGATION_SUCCESS
-               ? status
-               : fail(status,
-                      result->message.empty() ? "asynchronous Engine navigation failed"
-                                              : result->message);
+    return protect([&]() -> BtsNavigationStatus {
+        // The result owns its diagnostic string. Copy before writing caller storage; a refused
+        // observation must not alter either that output or the retained terminal result.
+        const auto result = request->value.result();
+        if (!result)
+            return fail(BTS_NAVIGATION_NOT_READY, "Engine request result is not available");
+        copyStart(*result, *outputStart);
+        const BtsNavigationStatus status = convertEngineStatus(result->status);
+        return status == BTS_NAVIGATION_SUCCESS
+                   ? status
+                   : fail(status,
+                          result->message.empty() ? "asynchronous Engine navigation failed"
+                                                  : result->message);
+    });
 }
 
 BtsNavigationStatus BTS_NATIVE_CALL
@@ -180,8 +186,10 @@ bts_navigation_engine_notify_changed(BtsNavigationEngine* engine, const BtsAabb*
     const Aabb converted{convert(changedBounds->min), convert(changedBounds->max)};
     if (!converted.valid())
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "changed navigation bounds are invalid");
-    engine->value->notifyNavigationChanged(converted);
-    return BTS_NAVIGATION_SUCCESS;
+    return protect([&]() -> BtsNavigationStatus {
+        engine->value->notifyNavigationChanged(converted);
+        return BTS_NAVIGATION_SUCCESS;
+    });
 }
 
 BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_get_runtime_stats(
@@ -230,9 +238,11 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_navigation_engine_observe_temporary_obst
     converted.enabled = observation->enabled != 0;
     if (!converted.valid())
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "temporary obstacle observation is invalid");
-    *outputState = static_cast<BtsNavigationTemporaryObstacleState>(
-        engine->value->observeTemporaryObstacle(converted));
-    return BTS_NAVIGATION_SUCCESS;
+    return protect([&]() -> BtsNavigationStatus {
+        *outputState = static_cast<BtsNavigationTemporaryObstacleState>(
+            engine->value->observeTemporaryObstacle(converted));
+        return BTS_NAVIGATION_SUCCESS;
+    });
 }
 
 BtsNavigationStatus BTS_NATIVE_CALL
@@ -240,9 +250,11 @@ bts_navigation_engine_remove_temporary_obstacle(BtsNavigationEngine* engine, uin
     using namespace beyond_the_stars::ffi_detail;
     if (!engine || !engine->value || obstacleId == 0)
         return fail(BTS_NAVIGATION_INVALID_ARGUMENT, "invalid temporary obstacle identifier");
-    return engine->value->removeTemporaryObstacle(obstacleId)
-               ? BTS_NAVIGATION_SUCCESS
-               : fail(BTS_NAVIGATION_INVALID_ARGUMENT, "temporary obstacle was not found");
+    return protect([&]() -> BtsNavigationStatus {
+        return engine->value->removeTemporaryObstacle(obstacleId)
+                   ? BTS_NAVIGATION_SUCCESS
+                   : fail(BTS_NAVIGATION_INVALID_ARGUMENT, "temporary obstacle was not found");
+    });
 }
 
 } // extern "C"

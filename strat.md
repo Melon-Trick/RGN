@@ -628,6 +628,13 @@ Ces admissions atomiques n'appellent aucun récupérateur sous les verrous des p
 Le Navigator autonome sans ledger, les captures, les réglages imbriqués et les résultats restent
 hors de cette fermeture ciblée. Aucun plafond RSS ni gain de vitesse n'en est déduit.
 
+Aux frontières étrangères, contenir toute exception d'une opération fallible avec la protection
+ABI existante. Une observation qui copie un diagnostic prépare cette copie avant d'écrire les
+champs de sortie ; son échec ne consomme pas le résultat conservé. Tester l'injection dans les
+objets de production, puis les consommateurs réels de la DLL/SO. Distinguer cette garantie de
+confinement des exceptions de l'atomicité des mutations : une invalidation peut échouer après le
+retrait d'un obstacle, ce qui exige encore une stratégie native de propagation/reprise (PUB-001).
+
 Le contrat de génération est également partagé par Service et les registres Engine : une
 génération retirée augmente strictement jusqu'à `UINT32_MAX`, puis devient zéro définitivement.
 Zéro est déjà invalide dans les handles publics. La fonction privée de Foundation n'alloue rien ;

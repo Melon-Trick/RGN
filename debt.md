@@ -467,8 +467,8 @@ calibration, sans relever arbitrairement le plafond. La pression scratch est inj
 `begin` pour continuer à vérifier le refus de recherche, distinct du refus de préparation.
 Les allocations imbriquées des profils/réglages, captures, résultats et événements restent ouvertes.
 La revue a également relevé des appels FFI voisins non protégés (`request_get_result`,
-`notify_changed`, observations d'obstacles) : leur audit d'exceptions et leurs régressions restent
-à faire ; la correction de l'append ne clôt pas la sûreté de toute l'ABI.
+`notify_changed`, observations d'obstacles). Le lot `abi-exceptions` ci-dessous corrige ces
+frontières particulières ; cela ne clôt pas la sûreté de toute l'ABI.
 
 Validation `request-memory` : 72/72 tests natifs Linux complets, 62/62 minimaux,
 7/7 ciblés MSVC, suites Java/FFM Linux et Windows et 7/7 intégrations Minecraft. Le rejeu
@@ -477,6 +477,29 @@ Valgrind : scheduler 437/437, Service 5 832/5 832 et publication asynchrone 8 19
 allocations/libérations, zéro erreur ni fuite. Clang contrôle les huit sources C++ et le test C ;
 formats C++/Java et documentation publique passent. Logs : `build/request-memory-*`.
 Aucun gain de temps ni validation visuelle en jeu n'est revendiqué.
+
+**Exceptions ABI — `abi-exceptions` :** quatre injections reproduisent une exception C++ sortant
+de la lecture de résultat asynchrone, de l'invalidation du monde et de l'observation/retrait
+d'obstacles (`build/abi-exceptions-before.log`). Ces appels, ainsi que l'attente conditionnelle,
+utilisent maintenant `protect`, sans nouvelle hiérarchie d'erreurs ni duplication côté Java.
+La lecture prépare sa copie avant de toucher au buffer de sortie : une panne laisse le résultat
+terminal, son diagnostic et le buffer de l'appelant intacts ; une nouvelle lecture reste possible.
+La cible de test lie les objets ABI de production dans un exécutable isolé pour injecter les
+allocations aussi sous MSVC, sans dépendre de l'interposition des symboles à travers une DLL.
+Les tests C/Java habituels continuent, eux, d'utiliser la bibliothèque partagée.
+
+Reste ouvert : une protection d'exception n'est pas une transaction du monde. Le retrait d'un
+obstacle est déjà commis si la copie de route nécessaire à l'invalidation échoue ensuite ; le test
+vérifie explicitement cette absence et la possibilité de rejouer l'invalidation. Supprimer ces
+copies et garantir la propagation des changements après mutation reste à faire. La préparation
+des occlusions temporaires peut aussi modifier l'état avant une panne tardive. Aucun rollback
+global, plafond mémoire complet ou audit exhaustif de tous les exports n'est revendiqué ici.
+
+Validation `abi-exceptions` : 73/73 tests natifs Linux complets, 63/63 minimaux,
+3/3 tests ABI ciblés MSVC, suites Java/FFM Linux et Windows, 7/7 intégrations Minecraft.
+Valgrind vérifie les quatre pannes et leur reprise : 174 allocations/libérations, zéro erreur
+ni fuite. Les deux sources passent Clang-tidy et clang-format ; la documentation publique
+reste valide. Logs : `build/abi-exceptions-*`. Aucune amélioration de vitesse n'est revendiquée.
 
 Validation `sync-replacement` : 72/72 tests natifs Linux complets, 62/62 minimaux,
 4/4 ciblés MSVC, 50 répétitions du scénario concurrent sous Windows, suites Java/FFM Linux et Windows
