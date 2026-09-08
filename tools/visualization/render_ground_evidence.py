@@ -158,7 +158,7 @@ def render(source, destination, title):
                  f"   ·   {len(path['corridor'])} polygones   ·   {len(path['actions'])} saut(s) / chute(s)",
                  fontsize=10, color="#34445a")
     fig.text(0.06, 0.184,
-             "Temps écoulés · une mesure par opération · Debug, WSL ARM64 · construction avec raffinement",
+             "Debug · WSL ARM64",
              fontsize=9, color="#52637a")
     destination.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(destination, dpi=160, facecolor=fig.get_facecolor())
