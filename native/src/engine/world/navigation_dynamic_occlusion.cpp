@@ -11,13 +11,76 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
+#include <shared_mutex>
+#include <span>
+#include <type_traits>
 #include <unordered_set>
 #include <utility>
 #include <vector>
 
 namespace beyond_the_stars {
+
+bool NavigationDynamicOcclusion::publish(std::span<Replacement> replacements) {
+    if (replacements.empty())
+        return true;
+    std::vector<Volume*> volumes;
+    volumes.reserve(replacements.size());
+    for (const auto& replacement : replacements) {
+        if (!replacement.owner || !replacement.owner->volume_)
+            return false;
+        auto* volume = replacement.owner->volume_.get();
+        for (const Int3 coordinate : replacement.voxels)
+            if (!volume->contains(coordinate))
+                return false;
+        volumes.push_back(volume);
+    }
+    const std::less<> before;
+    std::sort(volumes.begin(), volumes.end(), before);
+    volumes.erase(std::unique(volumes.begin(), volumes.end()), volumes.end());
+    struct PreparedVolume {
+        std::unique_lock<std::shared_mutex> lock;
+        std::shared_ptr<Volume::State> generation;
+        detail::OccupancyDelta delta;
+    };
+    std::vector<PreparedVolume> prepared;
+    prepared.reserve(volumes.size());
+    for (auto* volume : volumes)
+        prepared.push_back({std::unique_lock(volume->mutex_), volume->state_, {}});
+    for (const auto& replacement : replacements) {
+        auto* volume = replacement.owner->volume_.get();
+        const auto index = static_cast<std::size_t>(
+            std::lower_bound(volumes.begin(), volumes.end(), volume, before) - volumes.begin());
+        auto& delta = prepared[index].delta;
+        const auto& previous = replacement.owner->voxels_;
+        for (const Int3 coordinate : previous) {
+            if (replacement.voxels.contains(coordinate))
+                continue;
+            if (!volume->state_->dynamicOcclusionCounts.contains(coordinate))
+                return false;
+            delta.dynamicChanges.push_back({coordinate, -1});
+        }
+        for (const Int3 coordinate : replacement.voxels)
+            if (!previous.contains(coordinate))
+                delta.dynamicChanges.push_back({coordinate, 1});
+    }
+    for (std::size_t index = 0; index < volumes.size(); ++index)
+        static_cast<void>(detail::VolumeMutation::apply(
+            prepared[index].generation, volumes[index]->dimensions_, prepared[index].delta));
+
+    // No allocating work below this boundary. Readers remain excluded from every affected
+    // Volume until both generations and ownership have committed. Failed preparation only
+    // destroys unpublished generations; it never requires an allocating rollback.
+    static_assert(std::is_nothrow_swappable_v<decltype(Replacement::voxels)>);
+    for (std::size_t index = 0; index < volumes.size(); ++index)
+        volumes[index]->state_.swap(prepared[index].generation);
+    for (auto& replacement : replacements)
+        replacement.owner->voxels_.swap(replacement.voxels);
+    return true;
+}
 
 NavigationDynamicOcclusion::NavigationDynamicOcclusion(std::shared_ptr<Volume> volume)
     : volume_(std::move(volume)) {}
@@ -52,17 +115,24 @@ bool NavigationDynamicOcclusion::update(const std::vector<Int3>& occupiedVoxels)
             return false;
         replacement.insert(coordinate);
     }
-    if (!volume_->replaceDynamicOcclusion(voxels_, replacement))
-        return false;
-    voxels_ = std::move(replacement);
-    return true;
+    Replacement update{this, std::move(replacement)};
+    return publish({&update, 1});
 }
 
 bool NavigationDynamicOcclusion::updateShape(NavigationShape shape,
                                              NavigationTransform transform,
                                              std::size_t maximumVoxelTests) {
-    if (!volume_ || !shape.valid() || !transform.valid() || maximumVoxelTests == 0)
+    auto voxels = rasterize(shape, transform, maximumVoxelTests);
+    if (!voxels)
         return false;
+    Replacement update{this, std::move(*voxels)};
+    return publish({&update, 1});
+}
+
+std::optional<std::unordered_set<Int3, Int3Hash>> NavigationDynamicOcclusion::rasterize(
+    NavigationShape shape, NavigationTransform transform, std::size_t maximumVoxelTests) const {
+    if (!volume_ || !shape.valid() || !transform.valid() || maximumVoxelTests == 0)
+        return std::nullopt;
     const float radius = shape.boundingRadius();
     const Aabb affected{{transform.translation.x - radius,
                          transform.translation.y - radius,
@@ -70,6 +140,8 @@ bool NavigationDynamicOcclusion::updateShape(NavigationShape shape,
                         {transform.translation.x + radius,
                          transform.translation.y + radius,
                          transform.translation.z + radius}};
+    if (!affected.valid())
+        return std::nullopt;
     // Grid coordinates are anchored to the power-of-two navigation bounds,
     // which may be substantially larger than the requested volume on its
     // shorter axes. Using volumeBounds() here selects unrelated cells in
@@ -78,9 +150,10 @@ bool NavigationDynamicOcclusion::updateShape(NavigationShape shape,
     const float voxel = volume_->voxelSize();
     const Int3 dimensions = volume_->dimensions();
     auto coordinate = [&](float value, float minimum, std::int32_t count) {
-        return std::clamp(static_cast<std::int32_t>(std::floor((value - minimum) / voxel)),
-                          std::int32_t{0},
-                          count - 1);
+        const double grid = (static_cast<double>(value) - static_cast<double>(minimum))
+                            / static_cast<double>(voxel);
+        return static_cast<std::int32_t>(
+            std::floor(std::clamp(grid, 0.0, static_cast<double>(count - 1))));
     };
     const Int3 minimum{coordinate(affected.min.x, bounds.min.x, dimensions.x),
                        coordinate(affected.min.y, bounds.min.y, dimensions.y),
@@ -92,8 +165,8 @@ bool NavigationDynamicOcclusion::updateShape(NavigationShape shape,
                               * static_cast<std::size_t>(maximum.y - minimum.y + 1)
                               * static_cast<std::size_t>(maximum.z - minimum.z + 1);
     if (tests > maximumVoxelTests)
-        return false;
-    std::vector<Int3> occupied;
+        return std::nullopt;
+    std::unordered_set<Int3, Int3Hash> occupied;
     occupied.reserve(tests);
     for (std::int32_t z = minimum.z; z <= maximum.z; ++z)
         for (std::int32_t y = minimum.y; y <= maximum.y; ++y)
@@ -117,53 +190,20 @@ bool NavigationDynamicOcclusion::updateShape(NavigationShape shape,
                              && std::abs(dot(local, up)) <= shape.halfExtents.z;
                 }
                 if (inside)
-                    occupied.push_back(cell);
+                    occupied.insert(cell);
             }
-    return update(occupied);
+    return occupied;
 }
 
 bool NavigationDynamicOcclusion::clear() noexcept {
     if (!volume_ || voxels_.empty())
         return true;
     try {
-        const std::unordered_set<Int3, Int3Hash> empty;
-        if (!volume_->replaceDynamicOcclusion(voxels_, empty))
-            return false;
-        voxels_.clear();
-        return true;
+        Replacement update{this, {}};
+        return publish({&update, 1});
     } catch (...) {
         return false;
     }
-}
-
-bool Volume::replaceDynamicOcclusion(const std::unordered_set<Int3, Int3Hash>& previous,
-                                     const std::unordered_set<Int3, Int3Hash>& replacement) {
-    for (const Int3 coordinate : replacement)
-        if (!contains(coordinate))
-            return false;
-
-    std::unique_lock lock(mutex_);
-    for (const Int3 coordinate : previous) {
-        if (replacement.contains(coordinate))
-            continue;
-        if (!state_->dynamicOcclusionCounts.contains(coordinate))
-            return false;
-    }
-    detail::OccupancyDelta delta;
-    for (const Int3 coordinate : previous) {
-        if (replacement.contains(coordinate))
-            continue;
-        delta.dynamicChanges.push_back({coordinate, -1});
-    }
-    for (const Int3 coordinate : replacement) {
-        if (previous.contains(coordinate))
-            continue;
-        delta.dynamicChanges.push_back({coordinate, 1});
-    }
-    if (delta.dynamicChanges.empty())
-        return true;
-    static_cast<void>(detail::VolumeMutation::apply(state_, dimensions_, delta));
-    return true;
 }
 
 } // namespace beyond_the_stars

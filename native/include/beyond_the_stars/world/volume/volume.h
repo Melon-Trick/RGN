@@ -12,7 +12,6 @@
 #include <shared_mutex>
 #include <span>
 #include <string>
-#include <unordered_set>
 #include <vector>
 
 namespace beyond_the_stars {
@@ -319,9 +318,6 @@ private:
     static BuildResult create(Aabb volumeBounds, VolumeBuildSettings settings);
     static void reserveId(VolumeId id) noexcept;
     [[nodiscard]] bool occupiedLocked(Int3 coordinate) const;
-    [[nodiscard]] bool
-    replaceDynamicOcclusion(const std::unordered_set<Int3, Int3Hash>& previous,
-                            const std::unordered_set<Int3, Int3Hash>& replacement);
 
     VolumeId id_{};
     Aabb volumeBounds_{};

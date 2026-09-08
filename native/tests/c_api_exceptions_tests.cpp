@@ -9,6 +9,7 @@
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/world/geometry/triangle_soup.h>
 
 #include <array>
 #include <chrono>
@@ -179,11 +180,32 @@ bool worldMutation() {
                   "the obstacle must be absent after successful removal and invalidation");
     return ok;
 }
+
+bool volumeObstacleRemoval() {
+    BtsNavigationEngine engine{std::make_unique<NavigationEngine>()};
+    if (!engine.value->buildVolume(TriangleSoup{}, {{0, 0, 0}, {8, 8, 8}}, {1, 0, 1'024}))
+        return false;
+    if (engine.value->observeTemporaryObstacle({1, {{2, 2, 2}, {3, 3, 3}}, 0, 100})
+        != NavigationTemporaryObstacleState::integrated)
+        return false;
+    const auto invalidations = engine.value->runtimeStats().localInvalidations;
+    bool ok = refusesInsideAbi(
+        [&] { return bts_navigation_engine_remove_temporary_obstacle(&engine, 1); },
+        "Volume obstacle removal must contain preparation failures");
+    ok &= require(engine.value->runtimeStats().localInvalidations == invalidations
+                      && bts_navigation_engine_remove_temporary_obstacle(&engine, 1)
+                             == BTS_NAVIGATION_SUCCESS
+                      && bts_navigation_engine_remove_temporary_obstacle(&engine, 1)
+                             == BTS_NAVIGATION_INVALID_ARGUMENT,
+                  "refused removal must preserve its record and support exactly one retry");
+    return ok;
+}
 } // namespace
 
 int main() {
     bool ok = resultObservation();
     ok &= invalidationReachesEveryAgent();
     ok &= worldMutation();
+    ok &= volumeObstacleRemoval();
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -204,6 +204,9 @@ public:
 
     /// Promotes a stationary obstacle into local Ground/Volume navigation and removes it when it
     /// moves again. Ground streams rebuild only changed cached tiles.
+    /// Volume occupancy and observation metadata are preserved if preparation fails. Ground
+    /// rebuilding is scheduled after that commit and may fail independently. Unchanged Volume
+    /// observations retain their revisions; newly registered/replaced volumes are reconciled.
     [[nodiscard]] NavigationTemporaryObstacleState
     observeTemporaryObstacle(const NavigationTemporaryObstacleObservation& observation);
     bool removeTemporaryObstacle(NavigationTemporaryObstacleId obstacle);

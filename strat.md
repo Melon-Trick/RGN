@@ -650,8 +650,8 @@ sur place si aucun snapshot n'existe » est retirée ; elle pouvait publier une 
 La propagation lit les voisins avant de demander un accès mutable pour ne copier que les pages
 qui reçoivent effectivement une mise à jour. Conserver les mêmes critères de distance et d'ordre.
 Mesurer les mutations sans snapshots en plus du premier write partagé : le coût COW supplémentaire
-est réel, et l'admission de ces générations dans le ledger global reste à compléter. La garantie
-est mono-Volume ; elle ne rend pas atomique l'intégration Engine d'un obstacle dans plusieurs volumes.
+est réel, et l'admission de ces générations dans le ledger global reste à compléter. Cette primitive
+mono-Volume constitue la base de la transaction d'obstacles multi-volumes décrite ci-dessous.
 Le lot `volume-atomic` mesure explicitement son prix : cinq triplets GCC Release sur CPU 0,
 scène snapshot-cow à 8 192 voxels occupés, 128 éditions sans snapshot de la génération active.
 Le coût médian passe de 522,731 à 556,302 µs/édition. Les inspections en lecture réduisent de
@@ -659,6 +659,19 @@ Le coût médian passe de 522,731 à 556,302 µs/édition. Les inspections en le
 version en place n'en allouait que 37 168. Ne pas confondre cet allègement du staging avec un gain
 global sur la version non sûre. Réduire les copies de métadonnées/pages et admettre le stockage
 temporaire reste nécessaire avant de revendiquer un budget mémoire complet ou une latence bornée.
+
+Pour les obstacles, composer les deltas par Volume réel avant d'appliquer cette primitive. Acquérir
+les verrous dans un ordre total, préparer toutes les générations et tous les propriétaires, puis
+publier par échanges sans allocation. Ne pas utiliser clear/destruction comme rollback : leur
+propre mutation peut échouer. `obstacle-atomic` retire la voie de remplacement destructrice et
+réutilise la même publication privée pour les appels unitaires et l'Engine. L'observation et son
+compteur restent inchangés si la préparation échoue ; l'invalidation suit le commit sous le verrou
+Engine. Ground reste une reconstruction séparée après publication des occupations Volume.
+Revoir une même observation ne doit ni rerasteriser ni avancer la révision. Comparer également
+les handles/identités des volumes, car le streaming peut changer les destinataires sans changer
+les bounds. Le fixture exige zéro allocation pour ce chemin et teste la réconciliation des régions.
+Cela n'impose pas une cohérence globale aux snapshots capturés séparément autour d'un commit.
+Les budgets de préparation et la destruction autonome sans allocation restent à compléter.
 
 Le contrat de génération est également partagé par Service et les registres Engine : une
 génération retirée augmente strictement jusqu'à `UINT32_MAX`, puis devient zéro définitivement.

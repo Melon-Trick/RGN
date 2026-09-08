@@ -124,8 +124,8 @@ déplacement/clear dynamique, avec et sans snapshot, et vérifient occupation, m
 révision et propriété de l'occlusion. Les inspections de voisins n'exigent plus d'accès mutable
 quand aucun changement de distance/priorité n'est accepté, évitant des copies COW sans effet.
 
-Ce n'est pas encore une transaction multi-régions Engine. La préparation d'un obstacle peut
-réussir dans un Volume puis échouer dans le suivant. Le destructeur et l'affectation move de
+Ce lot mono-Volume sert de base à la publication multi-volumes décrite ci-dessous. Le destructeur
+et l'affectation move autonomes de
 NavigationDynamicOcclusion ignorent encore un échec de clear(), ce qui peut abandonner une
 occupation sans propriétaire réessayable. Leur suppression sans allocation reste à traiter.
 L'admission globale du stockage temporaire des générations Volume reste ouverte. Le benchmark
@@ -147,6 +147,40 @@ pas une accélération globale. Les allocations cumulées passent de 37 168 octe
 par rapport aux mutations en place reste une dette de performance/mémoire temporaire mesurée.
 Le contrat du benchmark vérifie volumes, captures, mutations et checksum ; temps et allocations
 restent de la télémétrie, pas encore des seuils de régression portables.
+
+**Obstacles — `obstacle-atomic` :** le rejeu initial reproduit déplacement partiel, retrait avec
+perte d'ownership et promotion marquée malgré une allocation refusée (`build/obstacle-atomic-before.log`).
+Une unique primitive privée sert désormais update/shape/clear et l'Engine : elle groupe les deltas
+par Volume réel, verrouille les volumes dans un ordre total, prépare toutes les générations, puis
+échange états et ensembles de cellules sans allocation. Deux régions partageant le même Volume
+publient une seule révision. Les nouveaux propriétaires restent vides jusqu'au commit ; l'échec
+d'une préparation ne demande donc aucun rollback par destruction d'une occlusion déjà appliquée.
+Le compteur d'immobilité, les bounds et le flag integrated ne changent qu'après succès. Une nouvelle
+entrée de registre est retirée si sa première préparation échoue. Le retrait explicite Engine
+prépare la libération avant d'effacer le propriétaire et invalide sous le verrou Engine.
+
+L'observation inchangée conserve les révisions sans allocation dans le fixture ; elle vérifie les
+handles et les identités des volumes pour intégrer un nouvel arrivant, transférer un remplacement
+ou libérer une région retirée lors de l'observation suivante. Le rasteriseur refuse des bornes
+dérivées non finies et borne les coordonnées avant conversion entière. La voie destructrice
+Volume::replaceDynamicOcclusion est supprimée ; Java relaie le contrat sans second algorithme.
+
+Validation du lot : 74/74 tests Linux complets, 64/64 minimaux, cinq tests ciblés MSVC,
+Java/FFM Windows et Linux, et les tâches Minecraft test/nativeIntegrationTest réussissent.
+Le balayage des refus couvre déplacement/retrait sur deux volumes distincts et sur deux régions
+aliasant un même volume, puis première observation/promotion et relance après échec. Les tests
+vérifient aussi les snapshots antérieurs, les révisions et les bornes de forme extrêmes.
+Valgrind sur le test final : zéro erreur, zéro octet retenu, 201 780 allocations/libérations
+(`build/obstacle-atomic-valgrind-final.log`) ; le test C ABI passe également sans erreur ni fuite.
+Les journaux `build/obstacle-atomic-{full,minimal,windows}-tests.log` et les journaux Java/Minecraft
+conservent ces résultats locaux ; Clang, formatage Java et contrôle des contrats documentés passent.
+Ces vérifications ne sont ni un test de navigation Minecraft en jeu ni une mesure de latence.
+
+Restent ouverts : admission globale du stockage de préparation, reconstruction Ground post-commit,
+suppression autonome/noexcept d'une occlusion sous panne mémoire et nettoyage à la fermeture.
+Les lecteurs sont exclus de chaque Volume pendant le commit, mais des snapshots acquis séparément
+avant/après celui-ci ne constituent pas une capture globale atomique du monde. Aucun gain de temps
+ni fluidité en jeu n'est déduit de ces régressions ; le chemin inchangé reste O(régions × owners).
 
 La régression initiale reproduisait une suppression publiée pendant le déroulement d'une exception.
 `GraphTransaction` exige désormais `commit()` : sans lui, les conteneurs et politiques sont restaurés

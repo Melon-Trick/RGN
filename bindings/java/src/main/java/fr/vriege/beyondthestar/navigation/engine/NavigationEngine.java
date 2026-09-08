@@ -130,6 +130,9 @@ public final class NavigationEngine extends NativeResource {
 
     /**
      * Feeds one moving-object observation to native stationary-obstacle promotion.
+     * Volume preparation failures preserve the previous occupancy and observation state.
+     * Unchanged observations retain Volume revisions; Ground rebuilding is scheduled separately
+     * after the native commit and may fail independently.
      *
      * @param observation authoritative host observation
      * @return current promotion lifecycle state

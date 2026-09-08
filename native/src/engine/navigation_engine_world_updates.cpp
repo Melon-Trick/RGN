@@ -3,6 +3,7 @@
 #include <beyond_the_stars/engine/navigation_engine_state.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
 #include <beyond_the_stars/engine/session/service_planning.h>
+#include <beyond_the_stars/engine/temporary_obstacle_publication.h>
 #include <beyond_the_stars/engine/world/navigation_dynamic_occlusion.h>
 #include <beyond_the_stars/navigation/foundation/navigation_shape.h>
 #include <beyond_the_stars/navigation/foundation/navigation_transform.h>
@@ -18,8 +19,10 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <cstddef>
 #include <memory>
 #include <mutex>
+#include <stdexcept>
 #include <utility>
 #include <vector>
 
@@ -126,24 +129,6 @@ bool hasAffectedGround(const engine_detail::NavigationEngineState& state, Aabb c
 }
 #endif
 
-void integrateVolumeObstacle(engine_detail::NavigationEngineState& state,
-                             engine_detail::TemporaryObstacleRecord& obstacle) {
-    obstacle.volumeOcclusions.clear();
-    const Aabb bounds = padded(obstacle.bounds, state.settings.temporaryObstacles.geometryPadding);
-    const Vec3 halfExtents = (bounds.max - bounds.min) * 0.5F;
-    const NavigationShape shape = NavigationShape::orientedBox(halfExtents);
-    NavigationTransform transform;
-    transform.translation = (bounds.min + bounds.max) * 0.5F;
-    for (const NavigationRegionHandle handle : state.liveRegions) {
-        const auto binding = state.regions.resolve(handle);
-        if (!binding || !binding->mutableVolume || !binding->authoritativeBounds.intersects(bounds))
-            continue;
-        auto occlusion = std::make_unique<NavigationDynamicOcclusion>(binding->mutableVolume);
-        if (occlusion->updateShape(shape, transform))
-            obstacle.volumeOcclusions.emplace_back(handle, std::move(occlusion));
-    }
-}
-
 void invalidateNavigationLocked(engine_detail::NavigationEngineState& state,
                                 Aabb changedBounds,
                                 bool recordMetric) {
@@ -210,6 +195,69 @@ void scheduleGroundRebuild(engine_detail::NavigationEngineState& state, Aabb cha
 
 } // namespace
 
+bool engine_detail::TemporaryObstaclePublication::replace(NavigationEngineState& state,
+                                                          TemporaryObstacleRecord& obstacle,
+                                                          Aabb requestedBounds,
+                                                          bool integrated) {
+    const bool hadOwners = !obstacle.volumeOcclusions.empty();
+    if (!integrated && !hadOwners)
+        return false;
+    const Aabb bounds = padded(requestedBounds, state.settings.temporaryObstacles.geometryPadding);
+    // Reobserving unchanged geometry must not rerasterize, churn revisions or force repaths.
+    // Check region identity as well: a newly streamed/replaced Volume still needs this obstacle.
+    if (integrated && obstacle.integrated && requestedBounds.min == obstacle.bounds.min
+        && requestedBounds.max == obstacle.bounds.max) {
+        std::size_t matches{};
+        bool identical = true;
+        for (const auto handle : state.liveRegions) {
+            const auto binding = state.regions.resolve(handle);
+            if (!binding || !binding->mutableVolume
+                || !binding->authoritativeBounds.intersects(bounds))
+                continue;
+            const auto found =
+                std::ranges::find_if(obstacle.volumeOcclusions, [&](const auto& owner) {
+                    return owner.first == handle && owner.second->volume_ == binding->mutableVolume;
+                });
+            if (found == obstacle.volumeOcclusions.end()) {
+                identical = false;
+                break;
+            }
+            ++matches;
+        }
+        if (identical && matches == obstacle.volumeOcclusions.size())
+            return false;
+    }
+    std::vector<NavigationDynamicOcclusion::Replacement> updates;
+    updates.reserve(obstacle.volumeOcclusions.size());
+    for (const auto& [handle, owner] : obstacle.volumeOcclusions) {
+        static_cast<void>(handle);
+        updates.push_back({owner.get(), {}});
+    }
+    decltype(obstacle.volumeOcclusions) preparedOwners;
+    const NavigationShape shape = NavigationShape::orientedBox((bounds.max - bounds.min) * 0.5F);
+    NavigationTransform transform;
+    transform.translation = (bounds.min + bounds.max) * 0.5F;
+    if (integrated) {
+        for (const NavigationRegionHandle handle : state.liveRegions) {
+            const auto binding = state.regions.resolve(handle);
+            if (!binding || !binding->mutableVolume
+                || !binding->authoritativeBounds.intersects(bounds))
+                continue;
+            auto owner = std::make_unique<NavigationDynamicOcclusion>(binding->mutableVolume);
+            auto voxels = owner->rasterize(
+                shape, transform, NavigationDynamicOcclusion::defaultMaximumVoxelTests);
+            if (!voxels)
+                throw std::runtime_error("temporary obstacle voxelization refused");
+            updates.push_back({owner.get(), std::move(*voxels)});
+            preparedOwners.emplace_back(handle, std::move(owner));
+        }
+    }
+    if (!NavigationDynamicOcclusion::publish(updates))
+        throw std::runtime_error("temporary obstacle ownership is inconsistent");
+    obstacle.volumeOcclusions.swap(preparedOwners);
+    return hadOwners || !obstacle.volumeOcclusions.empty();
+}
+
 void NavigationEngine::notifyNavigationChanged(Aabb changedBounds) {
     if (!implementation_ || !changedBounds.valid())
         return;
@@ -266,11 +314,12 @@ NavigationTemporaryObstacleState NavigationEngine::observeTemporaryObstacle(
     NavigationTemporaryObstacleState state = NavigationTemporaryObstacleState::observing;
     {
         std::scoped_lock operationLock(implementation_->operationMutex);
-        auto& record = implementation_->obstacles[observation.id];
-        const bool boundsChanged = record.bounds.valid()
+        const auto [entry, inserted] = implementation_->obstacles.try_emplace(observation.id);
+        auto& record = entry->second;
+        const bool boundsChanged = !inserted && record.bounds.valid()
                                    && (record.bounds.min != observation.bounds.min
                                        || record.bounds.max != observation.bounds.max);
-        if (record.bounds.valid()) {
+        if (!inserted && record.bounds.valid()) {
             changedBounds.min.x = std::min(changedBounds.min.x, record.bounds.min.x);
             changedBounds.min.y = std::min(changedBounds.min.y, record.bounds.min.y);
             changedBounds.min.z = std::min(changedBounds.min.z, record.bounds.min.z);
@@ -278,29 +327,34 @@ NavigationTemporaryObstacleState NavigationEngine::observeTemporaryObstacle(
             changedBounds.max.y = std::max(changedBounds.max.y, record.bounds.max.y);
             changedBounds.max.z = std::max(changedBounds.max.z, record.bounds.max.z);
         }
-        record.bounds = observation.bounds;
-        if (!observation.enabled || observation.speed > settings.stationarySpeedThreshold) {
-            navigationChanged = record.integrated;
-            record.integrated = false;
-            record.stationaryTime = 0.0F;
-            record.volumeOcclusions.clear();
-            if (!observation.enabled)
-                state = NavigationTemporaryObstacleState::absent;
-        } else {
-            record.stationaryTime += observation.deltaSeconds;
-            if (!record.integrated && record.stationaryTime >= settings.stationarySeconds) {
-                record.integrated = true;
-                navigationChanged = true;
-            }
-            if (record.integrated) {
-                navigationChanged = navigationChanged || boundsChanged;
-                integrateVolumeObstacle(*implementation_, record);
-                state = NavigationTemporaryObstacleState::integrated;
-            }
+        const bool moving =
+            !observation.enabled || observation.speed > settings.stationarySpeedThreshold;
+        const float stationaryTime =
+            moving ? 0.0F : record.stationaryTime + observation.deltaSeconds;
+        const bool integrated =
+            !moving && (record.integrated || stationaryTime >= settings.stationarySeconds);
+        navigationChanged = record.integrated != integrated || (integrated && boundsChanged);
+        try {
+            navigationChanged = engine_detail::TemporaryObstaclePublication::replace(
+                                    *implementation_, record, observation.bounds, integrated)
+                                || navigationChanged;
+        } catch (...) {
+            // A newly admitted map node has no prior observation to retain. Existing records
+            // keep their timer, bounds, integration state and owners when preparation fails.
+            if (inserted)
+                implementation_->obstacles.erase(entry);
+            throw;
         }
+        record.bounds = observation.bounds;
+        record.stationaryTime = stationaryTime;
+        record.integrated = integrated;
+        state = !observation.enabled ? NavigationTemporaryObstacleState::absent
+                                     : (integrated ? NavigationTemporaryObstacleState::integrated
+                                                   : NavigationTemporaryObstacleState::observing);
+        if (navigationChanged)
+            invalidateNavigationLocked(*implementation_, changedBounds, true);
     }
     if (navigationChanged) {
-        notifyNavigationChanged(changedBounds);
 #if defined(BEYONDTHESTARS_HAS_GROUND)
         scheduleGroundRebuild(*implementation_, changedBounds);
 #endif
@@ -320,10 +374,13 @@ bool NavigationEngine::removeTemporaryObstacle(NavigationTemporaryObstacleId obs
             return false;
         changedBounds = found->second.bounds;
         integrated = found->second.integrated;
+        static_cast<void>(engine_detail::TemporaryObstaclePublication::replace(
+            *implementation_, found->second, changedBounds, false));
         implementation_->obstacles.erase(found);
+        if (integrated)
+            invalidateNavigationLocked(*implementation_, changedBounds, true);
     }
     if (integrated) {
-        notifyNavigationChanged(changedBounds);
 #if defined(BEYONDTHESTARS_HAS_GROUND)
         scheduleGroundRebuild(*implementation_, changedBounds);
 #endif
