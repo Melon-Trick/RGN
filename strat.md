@@ -538,7 +538,20 @@ avant l'enregistrement Service, puis publier le handle sans allocation. Le rejeu
 reproduit auparavant un agent inaccessible. La réservation géométrique commune conserve une
 croissance amortie pour les petites publications de régions/agents au lieu de recopier leur table
 à chaque ajout ; son test couvre refus d'allocation et conservation des données. L'admission
-globale de ces tables reste un chantier séparé, suivi dans PUB-001 avec les preuves de validation.
+globale de ces tables était un chantier séparé, suivi dans PUB-001 avec les preuves de validation.
+
+Le lot `registry-budget` raccorde les slots Engine, listes de handles et staging au ledger
+existant, avec une seule ressource dont la durée de vie et la sérialisation sont explicites.
+La capacité réutilisable reste une charge réelle ; suppression/abandon ne réclament pas une
+nouvelle allocation. Les tests saturent le budget partagé et conservent un état publié utilisable.
+Un refus de retrait a aussi révélé que restaurer une copie ne restaure pas nécessairement la
+capacité initiale. Le checkpoint garde donc les conteneurs d'origine et le writer utilise des
+copies : rollback = restitution des buffers originaux. Pour un vecteur de taille `n` et capacité
+`c`, la copie demande `min(c, 2n)` emplacements (calcul saturé), afin de garder une marge amortie
+sans doubler un ancien pic creux. L'original reste vivant jusqu'au commit/abandon et les deux
+allocations sont admises simultanément. Les tests vérifient les données et le cas creux ; aucun
+gain CPU ni plafond RSS n'est déduit de cette seule borne. Les tables Service et payloads imbriqués
+restent à admettre ; les validations et limites sont détaillées dans PUB-001.
 
 ### Qualité
 

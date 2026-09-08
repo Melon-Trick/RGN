@@ -127,6 +127,12 @@ void MultiDomainPlanner::beginTransaction() {
             activeGraphTransactions.pop_back();
             throw;
         }
+        // Store preparation succeeded; all swaps are non-allocating. Retain exact originals
+        // rather than restoring copies with potentially different bucket/capacity footprints.
+        auto& checkpoint = *implementation_->checkpoint;
+        implementation_->automaticTransitions.swap(checkpoint.automaticTransitions);
+        implementation_->generatedTransitions.swap(checkpoint.generatedTransitions);
+        std::swap(implementation_->lastGenerationReport, checkpoint.lastGenerationReport);
         implementation_->rollbackOnly = false;
     }
     ++implementation_->transactionDepth;

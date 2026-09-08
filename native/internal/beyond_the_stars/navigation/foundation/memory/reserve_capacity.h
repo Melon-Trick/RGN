@@ -18,4 +18,16 @@ void reserveGeometrically(std::vector<T, Allocator>& values, std::size_t require
     values.reserve(std::max(required, capacity + growth));
 }
 
+/// Clone writer storage with at most one live-size of spare capacity. Do not duplicate a large
+/// high-water allocation after most entries were removed. The caller keeps the original buffers
+/// as a rollback checkpoint; successful mutations may release excess headroom.
+template <typename T, typename Allocator>
+std::vector<T, Allocator> copyWithBoundedHeadroom(const std::vector<T, Allocator>& source) {
+    std::vector<T, Allocator> result(source.get_allocator());
+    const auto maximum = source.size() + std::min(source.size(), source.max_size() - source.size());
+    result.reserve(std::min(source.capacity(), maximum));
+    result.insert(result.end(), source.begin(), source.end());
+    return result;
+}
+
 } // namespace beyond_the_stars::foundation_detail

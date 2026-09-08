@@ -1,5 +1,7 @@
 #pragma once
 
+#include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
+#include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
 #include <beyond_the_stars/navigation/foundation/memory/reserve_capacity.h>
 
 #include <algorithm>
@@ -19,6 +21,11 @@ namespace beyond_the_stars::registry_detail {
 template <typename Value, typename Handle>
 class SlotRegistry final {
 public:
+    /// The borrowed resource must outlive the registry and batches. All resource use is under
+    /// the writer lock; callers sharing it with other owners must serialize those owners too.
+    explicit SlotRegistry(foundation_detail::BudgetMemoryResource* resource = nullptr)
+        : slots_(resource), free_(resource) {}
+
     /// Serializes writers while readers continue seeing the old registry until commit. Handles
     /// are provisional; values are staged privately. Capacity for commit and handle retirement
     /// is reserved before staging. Neither commit nor rollback allocates. In particular, const
@@ -81,7 +88,8 @@ public:
     private:
         friend class SlotRegistry;
         InsertionBatch(SlotRegistry& owner, std::size_t count)
-            : writerLock_(owner.writerMutex_), owner_(&owner), maximum_(count) {
+            : writerLock_(owner.writerMutex_), owner_(&owner), maximum_(count),
+              pending_(owner.slots_.get_allocator().resource()) {
             std::unique_lock lock(owner.mutex_);
             constexpr auto limit =
                 static_cast<std::size_t>(std::numeric_limits<std::uint32_t>::max());
@@ -104,7 +112,7 @@ public:
         std::unique_lock<std::mutex> writerLock_;
         SlotRegistry* owner_;
         std::size_t maximum_;
-        std::vector<Pending> pending_;
+        foundation_detail::BudgetVector<Pending> pending_;
     };
 
     [[nodiscard]] InsertionBatch beginInsertion(std::size_t count) {
@@ -222,8 +230,8 @@ private:
 
     std::mutex writerMutex_;
     mutable std::shared_mutex mutex_;
-    std::vector<Slot> slots_;
-    std::vector<std::uint32_t> free_;
+    foundation_detail::BudgetVector<Slot> slots_;
+    foundation_detail::BudgetVector<std::uint32_t> free_;
     std::size_t size_{};
 };
 

@@ -23,17 +23,33 @@ import java.util.List;
 final class JavaEngineCacheTest {
     private JavaEngineCacheTest() {}
 
+    private static boolean canPrepare(BeyondTheStars sdk, AgentProfile profile, long bytes) {
+        try (var engine = sdk.createNavigationEngine(
+                        NavigationEngineConfig.defaults().withMaximumRetainedBytes(bytes));
+                var agent = engine.createAgent(profile, MovementControllerConfig.defaults())) {
+            addRegion(engine, 0);
+            return agent != null;
+        } catch (NativeException failure) {
+            if (failure.status() == NativeStatus.BUDGET_EXCEEDED || failure.status() == NativeStatus.OUT_OF_MEMORY)
+                return false;
+            throw failure;
+        }
+    }
+
     static void run() {
         BeyondTheStars sdk = BeyondTheStars.loadDefault();
         sharedVolumeSearch(sdk);
         sharedVolumeProjection(sdk);
         sharedGroundRetention(sdk);
         AgentProfile profile = AgentProfile.defaults().withDomains(List.of(NavigationDomains.VOLUME));
-        long registrationBudget;
-        try (var calibration = sdk.createNavigationEngine()) {
-            long emptyMetadata = calibration.runtimeStats().retainedPayloadBytes();
-            addRegion(calibration, 0);
-            registrationBudget = calibration.runtimeStats().retainedPayloadBytes() + 2 * emptyMetadata;
+        // Include agent/region construction peaks and transaction scratch, not just steady bytes.
+        long lower = 0;
+        long registrationBudget = 1024 * 1024;
+        require(canPrepare(sdk, profile, registrationBudget), "no-plan fixture must be constructible");
+        while (lower < registrationBudget) {
+            long middle = lower + (registrationBudget - lower) / 2;
+            if (canPrepare(sdk, profile, middle)) registrationBudget = middle;
+            else lower = middle + 1;
         }
         try (var noPlan = sdk.createNavigationEngine(
                         NavigationEngineConfig.defaults().withMaximumRetainedBytes(registrationBudget));

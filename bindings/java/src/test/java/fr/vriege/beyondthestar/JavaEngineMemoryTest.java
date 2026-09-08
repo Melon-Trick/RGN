@@ -2,9 +2,11 @@ package fr.vriege.beyondthestar;
 
 import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.Vec3;
+import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngineConfig;
 import fr.vriege.beyondthestar.navigation.engine.NavigationRegion;
+import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.world.VolumeConfig;
 import fr.vriege.beyondthestar.runtime.NativeException;
 import fr.vriege.beyondthestar.runtime.NativeStatus;
@@ -42,6 +44,19 @@ final class JavaEngineMemoryTest {
                         }
                     }
                     if (first == null) continue;
+                    // Consume the slack left by a refused region batch with competing agent tables.
+                    for (int index = 0; index < 128; ++index) {
+                        try {
+                            // Engine owns these idle agents until close.
+                            engine.createAgent(AgentProfile.defaults(), MovementControllerConfig.defaults());
+                        } catch (NativeException failure) {
+                            check(
+                                    failure.status() == NativeStatus.BUDGET_EXCEEDED
+                                            || failure.status() == NativeStatus.OUT_OF_MEMORY,
+                                    "unexpected competing-agent admission failure");
+                            break;
+                        }
+                    }
                     long before = engine.runtimeStats().retainedPayloadBytes();
                     try {
                         engine.removeRegion(first);

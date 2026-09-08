@@ -465,19 +465,33 @@ int main() {
     VolumeBuildSettings noPlanVolumeSettings;
     noPlanVolumeSettings.voxelSize = 1.0F;
     noPlanVolumeSettings.maximumVoxelCount = 64;
-    NavigationEngine noPlanCalibration(noPlanSettings);
-    const auto calibrationBaseline = noPlanCalibration.runtimeStats().retainedPayloadBytes;
-    const auto calibrationRegion =
-        noPlanCalibration.buildVolume(TriangleSoup{}, {{0, 0, 0}, {4, 4, 4}}, noPlanVolumeSettings);
-    ok &= require(static_cast<bool>(calibrationRegion), "no-plan fixture must calibrate metadata");
-    // Empty hash-table storage varies by STL. Allow its checkpoint overlap, but not query scratch.
-    noPlanSettings.maximumRetainedBytes =
-        noPlanCalibration.runtimeStats().retainedPayloadBytes + 2 * calibrationBaseline;
+    NavigationAgentSettings noPlanAgentSettings;
+    noPlanAgentSettings.domains = {navigation_domains::volume};
+    // Include construction peaks and transaction scratch, not just steady bytes after publication.
+    const auto canPrepare = [&](std::size_t bytes) {
+        auto probeSettings = noPlanSettings;
+        probeSettings.maximumRetainedBytes = bytes;
+        try {
+            NavigationEngine probe(probeSettings);
+            return probe.buildVolume(TriangleSoup{}, {{0, 0, 0}, {4, 4, 4}}, noPlanVolumeSettings)
+                   && probe.createAgent(noPlanAgentSettings).has_value();
+        } catch (const std::bad_alloc&) {
+            return false;
+        }
+    };
+    std::size_t lower{}, upper = 1'048'576;
+    ok &= require(canPrepare(upper), "no-plan fixture must be constructible before calibration");
+    while (lower < upper) {
+        const auto middle = lower + (upper - lower) / 2;
+        if (canPrepare(middle))
+            upper = middle;
+        else
+            lower = middle + 1;
+    }
+    noPlanSettings.maximumRetainedBytes = upper;
     NavigationEngine noPlanEngine(noPlanSettings);
     const auto noPlanRegion =
         noPlanEngine.buildVolume(TriangleSoup{}, {{0, 0, 0}, {4, 4, 4}}, noPlanVolumeSettings);
-    NavigationAgentSettings noPlanAgentSettings;
-    noPlanAgentSettings.domains = {navigation_domains::volume};
     const auto noPlanAgent = noPlanEngine.createAgent(noPlanAgentSettings);
     const auto noPlanMetadata = noPlanEngine.runtimeStats().retainedPayloadBytes;
     ok &= require(noPlanRegion && noPlanAgent, "budget fixture must have a navigable Volume");

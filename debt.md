@@ -301,7 +301,39 @@ tests complets et 61/61 minimaux ; les cinq tests ciblés Windows, Java/FFM Linu
 passent. Valgrind termine sans erreur ni fuite avec les 23 pannes de création d'agents et les
 365 pannes de publication régions/LOD. Les logs `build/agent-publication-*` conservent les
 résultats, dont le rejeu avant correction ; aucune validation visuelle Minecraft n'est revendiquée.
-Le budget des tables Service/Engine, objets d'agents et payloads imbriqués reste à raccorder.
+Le budget des tables Service/Engine, objets d'agents et payloads imbriqués restait à raccorder.
+
+**Admission des registres — `registry-budget` :** les slots, emplacements recyclables, records
+de batch et listes de handles vivants de l'Engine utilisent désormais le même ledger que les
+providers et requêtes. Le contrat d'allocateur existant est réutilisé ; aucun second budget ou
+registre d'allocations n'est créé. Les capacités persistantes restent comptées après un vidage,
+les records temporaires sont libérés après commit/abandon et la destruction libère les charges.
+La ressource précède ses emprunteurs dans l'état Engine ; son utilisation est sérialisée par
+`operationMutex`. Un registre autonome sans ressource conserve son allocation standard.
+
+Le test C sous pression a reproduit un autre défaut : après un retrait refusé au plafond de
+9 920 octets, l'empreinte passait de 9 256 à 9 208 octets (`registry-budget-c-probe.log`). Le
+checkpoint du planner/store conserve maintenant les conteneurs d'origine, avec leurs capacités
+et buckets, et travaille sur des copies. L'abandon restitue les originaux sans allocation.
+Les copies de vecteurs demandent au plus deux fois leur taille vivante, sans dupliquer une
+ancienne capacité très creuse ; ce choix borne le stockage demandé, pas la mémoire physique du
+processus. Un commit peut donc relâcher l'excès de capacité, mais un retrait refusé ne le fait pas.
+
+Les fixtures C++/Java calibrent leur plafond sur le pic réel de construction agent+région,
+pas seulement les octets au repos. Les tests C/Java saturent aussi les tables d'agents pour
+maintenir une vraie pression sur les retraits. Les assertions de refus, de nouvelle tentative,
+d'empreinte inchangée et de conservation des handles restent exigées. Validation : 71/71 tests
+Linux complets, 61/61 minimaux, cinq tests ciblés MSVC, suites Java/FFM Linux et Windows,
+sept scénarios d'intégration Minecraft, format et Clang ciblé sur sept unités. Les balayages C/Java
+Linux comptent 231 retraits refusés et 255 acceptés ; Java Windows en compte 297 et 162.
+Valgrind termine sans erreur ni fuite pour le test C et la publication : 18 pannes injectées
+d'agents, 352 pannes régions/LOD dont quatre reprises internes réussies. L'injection scalaire
+ne couvre pas les allocations alignées du nouvel allocateur ; les tests de quota couvrent
+séparément leur admission. Les résultats sont dans `build/registry-budget-*`. La suite Java
+Linux a terminé après une requête Volume longue, sans mesurer ici de gain CPU ni de latence.
+Ces tests ne remplacent pas un essai visuel Minecraft.
+Restent hors couverture les tables du Service, objets d'agents et allocations imbriquées,
+ainsi que les autres charges déjà ouvertes dans PUB-001. Ce lot ne ferme pas le budget global.
 
 Le lot `surface-scratch` propage le ledger Engine/planner dans le contexte des requêtes et admet
 les records, frontier, backtrace, portails et coins temporaires de Surface avant allocation.

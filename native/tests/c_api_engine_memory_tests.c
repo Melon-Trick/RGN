@@ -40,6 +40,19 @@ int main(void) {
                 first = region;
         }
         if (count != 0) {
+            /* Competing agent tables consume slack left by a refused region batch. This keeps
+             * removal pressure real when registry growth needs more scratch than removal. */
+            const BtsNavigationAgentProfile profile = BTS_NAVIGATION_AGENT_PROFILE_INIT;
+            const BtsMovementControllerSettings movement = BTS_MOVEMENT_CONTROLLER_SETTINGS_INIT;
+            for (unsigned index = 0; index < 128; ++index) {
+                BtsNavigationEngineHandle agent = {0, 0};
+                status = bts_navigation_engine_agent_create(engine, &profile, &movement, &agent);
+                if (status != BTS_NAVIGATION_SUCCESS) {
+                    ok &= status == BTS_NAVIGATION_BUDGET_EXCEEDED
+                          || status == BTS_NAVIGATION_OUT_OF_MEMORY;
+                    break;
+                }
+            }
             BtsNavigationEngineRuntimeStats before = BTS_NAVIGATION_ENGINE_RUNTIME_STATS_INIT;
             BtsNavigationEngineRuntimeStats after = BTS_NAVIGATION_ENGINE_RUNTIME_STATS_INIT;
             ok &=
@@ -59,6 +72,13 @@ int main(void) {
                       && bts_navigation_engine_remove_region(engine, &first.handle)
                              == BTS_NAVIGATION_INVALID_ARGUMENT;
             }
+            if (!ok)
+                printf("budget=%llu regions=%u status=%d before=%llu after=%llu\n",
+                       (unsigned long long)budget,
+                       count,
+                       status,
+                       (unsigned long long)before.retained_payload_bytes,
+                       (unsigned long long)after.retained_payload_bytes);
         }
         bts_navigation_engine_destroy(engine);
     }

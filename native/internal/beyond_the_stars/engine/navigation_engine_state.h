@@ -8,6 +8,8 @@
 #include <beyond_the_stars/engine/registry/slot_registry.h>
 #include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/engine/world/navigation_dynamic_occlusion.h>
+#include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
+#include <beyond_the_stars/navigation/foundation/memory/owned_budget_memory_resource.h>
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 
@@ -82,17 +84,22 @@ struct NavigationEngineState {
         : settings(std::move(engineSettings)),
           retention(makeNavigationRetentionState(settings.maximumCachedPathBytes,
                                                  settings.maximumRetainedBytes)),
+          registryMemory(retention->retainedBudget),
           service(serviceSettingsFrom(settings), retention->retainedBudget),
+          regions(registryMemory.get()), agents(registryMemory.get()),
+          liveRegions(registryMemory.get()), liveAgents(registryMemory.get()),
           scheduler(settings.workerCount, settings.maximumQueuedJobs) {}
 
     NavigationEngineSettings settings;
     std::shared_ptr<NavigationRetentionState> retention;
+    // Declared before borrowers; operationMutex serializes their allocations and batch teardown.
+    foundation_detail::OwnedBudgetMemoryResource registryMemory;
     mutable std::mutex operationMutex;
     NavigationService service;
     registry_detail::SlotRegistry<RegionBinding, NavigationRegionHandle> regions;
     registry_detail::SlotRegistry<AgentBinding, NavigationEngineAgentHandle> agents;
-    std::vector<NavigationRegionHandle> liveRegions;
-    std::vector<NavigationEngineAgentHandle> liveAgents;
+    foundation_detail::BudgetVector<NavigationRegionHandle> liveRegions;
+    foundation_detail::BudgetVector<NavigationEngineAgentHandle> liveAgents;
     std::unordered_map<NavigationTemporaryObstacleId, TemporaryObstacleRecord> obstacles;
     std::optional<Aabb> pendingGroundRebuildBounds;
     bool groundRebuildScheduled{};

@@ -1,4 +1,5 @@
 #include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
+#include <beyond_the_stars/navigation/foundation/memory/reserve_capacity.h>
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
@@ -56,7 +57,14 @@ void MultiDomainStore::beginTransaction() {
     std::lock_guard lock(mutex_);
     // Copy metadata only once per outer writer. Providers/meshes remain shared; rollback swaps
     // already allocated containers and never reconstructs them under allocation pressure.
-    checkpoint_.emplace(Checkpoint{providers_, providerIndex_, transitions_});
+    checkpoint_.emplace(Checkpoint{foundation_detail::copyWithBoundedHeadroom(providers_),
+                                   providerIndex_,
+                                   foundation_detail::copyWithBoundedHeadroom(transitions_)});
+    // Keep the original buffers, including capacity/buckets, in the checkpoint. Restoring a
+    // copy can shrink metadata and change admission/retry behavior after a refused publication.
+    providers_.swap(checkpoint_->providers);
+    providerIndex_.swap(checkpoint_->providerIndex);
+    transitions_.swap(checkpoint_->transitions);
 }
 
 void MultiDomainStore::commitTransaction() {

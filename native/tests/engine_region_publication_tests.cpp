@@ -1,8 +1,11 @@
 #include <beyond_the_stars/engine/navigation_engine.h>
+#include <beyond_the_stars/engine/navigation_engine_runtime.h>
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
 #include <beyond_the_stars/engine/registry/slot_registry.h>
+#include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
 #include <beyond_the_stars/navigation/foundation/memory/reserve_capacity.h>
+#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
@@ -11,6 +14,7 @@
 
 #include <array>
 #include <cstdlib>
+#include <exception>
 #include <iostream>
 #include <memory>
 #include <new>
@@ -141,6 +145,103 @@ bool slotCleanupWithoutAllocation(bool batched) {
                    "reusing cleared slots must not revive old handles");
 }
 
+bool engineRegistryAdmission() {
+    NavigationEngineSettings settings;
+    settings.maximumRetainedBytes = 4096;
+    NavigationEngine engine(settings);
+    std::array<NavigationEngineAgentHandle, 128> handles;
+    std::size_t count{};
+    bool refused = false;
+    for (; count < handles.size(); ++count) {
+        try {
+            const auto handle = engine.createAgent();
+            if (!handle)
+                return require(false, "valid agent must publish or report admission refusal");
+            handles[count] = *handle;
+        } catch (const foundation_detail::MemoryBudgetExceeded&) {
+            refused = true;
+            break;
+        }
+    }
+    bool ok =
+        require(refused && count > 0 && engine.agentCount() == count
+                    && engine.runtimeStats().retainedPayloadBytes > 0
+                    && engine.runtimeStats().retainedPayloadBytes <= settings.maximumRetainedBytes,
+                "Engine agent tables must compete for the configured shared budget");
+    for (std::size_t index = 0; index < count; ++index)
+        ok &= engine.destroyAgent(handles[index]);
+    ok &= require(engine.agentCount() == 0, "admission refusal must not strand existing agents");
+    settings.maximumRetainedBytes = 0;
+    std::unique_ptr<NavigationEngine> disabled;
+    refused = false;
+    try {
+        // Some standard libraries allocate empty graph containers during Engine construction.
+        disabled = std::make_unique<NavigationEngine>(settings);
+        static_cast<void>(disabled->createAgent());
+    } catch (const foundation_detail::MemoryBudgetExceeded&) {
+        refused = true;
+    }
+    return require(ok && refused
+                       && (!disabled
+                           || (disabled->agentCount() == 0
+                               && disabled->runtimeStats().retainedPayloadBytes == 0)),
+                   "a zero-byte ledger must reject agent tables without publishing an agent");
+}
+
+bool registryAdmission() {
+    RetainedMemoryBudget budget(4096);
+    foundation_detail::BudgetMemoryResource resource(budget);
+    bool ok = true;
+    {
+        registry_detail::SlotRegistry<int, NavigationRegionHandle> registry(&resource);
+        const auto original = registry.insert(7);
+        const auto spare = registry.insert(8);
+        if (!original || !spare || !registry.erase(*spare))
+            return false;
+        const auto persistent = budget.used();
+        ok &= require(persistent > 0, "registry slot and retirement capacity must be admitted");
+        for (const bool commit : {false, true}) {
+            NavigationRegionHandle provisional;
+            std::optional<RetainedMemoryBudget::Reservation> pressure;
+            {
+                auto batch = registry.beginInsertion(1);
+                const auto staged = batch.insert(9);
+                if (!staged)
+                    return false;
+                provisional = *staged;
+                ok &= require(budget.used() > persistent && registry.size() == 1,
+                              "staging must be admitted without publishing its values");
+                pressure = budget.tryReserve(budget.maximum() - budget.used());
+                if (!pressure)
+                    return false;
+                if (commit)
+                    batch.commit();
+            }
+            pressure.reset();
+            ok &= require(budget.used() == persistent && registry.resolve(*original) == 7
+                              && registry.contains(provisional) == commit,
+                          "batch teardown must release all staging charges under pressure");
+            if (commit)
+                ok &= registry.erase(provisional);
+        }
+        auto pressure = budget.tryReserve(budget.maximum() - budget.used());
+        bool refused = false;
+        try {
+            auto batch = registry.beginInsertion(4);
+        } catch (const foundation_detail::MemoryBudgetExceeded&) {
+            refused = true;
+        }
+        ok &=
+            require(pressure && refused && registry.size() == 1 && registry.resolve(*original) == 7,
+                    "refused registry growth must preserve the old values");
+        registry.clear();
+        pressure.reset();
+        ok &= require(registry.size() == 0 && budget.used() == persistent,
+                      "clear must reuse its admitted capacity even under a saturated ledger");
+    }
+    return require(ok && budget.used() == 0, "registry destruction must release every charge");
+}
+
 bool reservationGrowth() {
     std::vector<int> values;
     std::size_t growths{};
@@ -165,7 +266,13 @@ bool reservationGrowth() {
     bool intact = values.size() == 1024;
     for (std::size_t index = 0; index < values.size(); ++index)
         intact &= values[index] == static_cast<int>(index);
-    return require(growths <= 11 && refused && injected && !unnecessary && intact,
+    values.reserve(values.capacity() + 1);
+    const auto copy = foundation_detail::copyWithBoundedHeadroom(values);
+    const bool copied = copy == values && copy.capacity() >= values.size();
+    values.resize(1);
+    const auto sparseCopy = foundation_detail::copyWithBoundedHeadroom(values);
+    return require(growths <= 11 && refused && injected && !unnecessary && intact && copied
+                       && sparseCopy == values && sparseCopy.capacity() <= 2,
                    "publication capacity must grow logarithmically and survive refusal");
 }
 
@@ -320,8 +427,10 @@ bool saturatedLodRollback() {
 #endif
 } // namespace
 
-int main() {
+int main() try {
     bool ok = slotRollback();
+    ok &= engineRegistryAdmission();
+    ok &= registryAdmission();
     ok &= reservationGrowth();
     ok &= slotCleanupWithoutAllocation(false);
     ok &= slotCleanupWithoutAllocation(true);
@@ -345,4 +454,8 @@ int main() {
     ok &= saturatedLodRollback();
 #endif
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
+} catch (const std::exception& error) {
+    static_cast<void>(allocation_failure::disarm());
+    std::cerr << "unexpected publication test exception: " << error.what() << '\n';
+    return EXIT_FAILURE;
 }
