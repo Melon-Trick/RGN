@@ -1,5 +1,35 @@
 # Dette technique suivie
 
+## Vérification du 8 septembre 2026 — admission des observations
+
+Le probe local `build/engine_obstacle_memory_probe.cpp` confirme qu'une observation
+d'obstacle en état `observing`, même sans région, ne fait pas augmenter
+`runtimeStats().retainedPayloadBytes`. Les records et buckets ne sont donc pas tous
+admis dans le budget Engine (`build/obstacle-memory-before.log`). Cette dette reste
+ouverte ; le probe rouge n'est pas enregistré comme une régression CI validée.
+
+## MC-001 — Fidélité du suivi et du plan présenté dans Minecraft
+
+Statut : partiel. `NativeRouteFollower.ordinaryIntent` recalculait l'orientation
+depuis la cible de déplacement, ignorant `MovementCommand.desiredForward` et donc
+la consigne d'orientation produite par Motion. Le test ABI réel reproduit ce défaut
+sur cinq yaw avant correction (`build/facing-transport-before.log`). L'adaptateur
+transporte maintenant le facing natif ; la cible positionnelle n'est qu'un secours
+pour un facing nul. La direction de déplacement et les touches restent distinctes.
+
+Validation : sept orientations (dont yaw ±179° et pitch ±30°), 14 tests d'intégration
+natifs au total, 13 tests navigation ordinaires et 32 tests caméra/testkit rejoués,
+aucun échec ni test ignoré (`build/facing-transport-verified.log`). Cela prouve le
+transport du contrat, pas le confort visuel ni la physique réelle de Minecraft.
+
+À terminer : `MinecraftNavigationModule` publie encore le chemin discret pour le
+preview et `MinecraftMotionPlanMapper.segments` copie les arêtes de ce chemin, pas
+les courbes certifiées de chaque segment du MotionPlan. Le rendu doit distinguer
+cette géométrie diagnostique du plan exécuté et échantillonner les courbes natives,
+sans fabriquer une spline Java ni traverser les discontinuités d'action.
+Les derniers reports locaux datent du 4 septembre (ABI 1.15) : ils restent des
+reproductions historiques, pas une validation du suivi actuel en jeu.
+
 ## ARCH-001 — Finir la séparation sémantique Navigation / Planning
 
 Statut : ouvert. Les cinq racines publiques et d'implémentation existent, mais cela ne prouve

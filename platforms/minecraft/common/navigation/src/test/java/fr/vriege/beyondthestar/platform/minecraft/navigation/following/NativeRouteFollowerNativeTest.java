@@ -13,6 +13,8 @@ import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionPolicy;
 import fr.vriege.beyondthestar.navigation.engine.actions.NavigationActionTarget;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
+import fr.vriege.beyondthestar.navigation.movement.MovementState;
+import fr.vriege.beyondthestar.navigation.movement.MovementSupport;
 import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementIntent;
 import fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementMode;
 import fr.vriege.beyondthestar.platform.minecraft.contract.movement.PlayerMovementCapabilities;
@@ -32,11 +34,76 @@ import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
 /** Real ABI/Engine and event routing, simulated positions: not a test of Minecraft's physics. */
 @Tag("native")
 final class NativeRouteFollowerNativeTest {
+    @ParameterizedTest
+    @CsvSource({"0,0", "90,0", "-90,0", "179,0", "-179,0", "0,30", "0,-30"})
+    void preservesNativeFacingInsteadOfLookingAtTheSteeringTarget(float yaw, float pitch) {
+        try (NavigationEngine engine = engine();
+                var reference = engine.createAgent(
+                        MinecraftNavigationProfile.agent(config()), MovementControllerConfig.defaults());
+                NativeRouteFollower follower = new NativeRouteFollower(RouteFollowerConfig.defaults())) {
+            var agent =
+                    engine.createAgent(MinecraftNavigationProfile.agent(config()), MovementControllerConfig.defaults());
+            Vec3 start = new Vec3(-2, -1, 0);
+            Vec3 goal = new Vec3(-1, 1, 0);
+            reference.navigate(start, goal);
+            agent.navigate(start, goal);
+            follower.follow(agent, 12, 5.612F, 0.35, config().cellHeight());
+
+            double radians = Math.toRadians(yaw);
+            double pitchRadians = Math.toRadians(pitch);
+            var expected = reference
+                    .update(
+                            new MovementState(
+                                    start,
+                                    new Vec3(0, 0, 0),
+                                    new Vec3(0, 0, 0),
+                                    new Vec3(
+                                            (float) (-Math.sin(radians) * Math.cos(pitchRadians)),
+                                            (float) (Math.cos(radians) * Math.cos(pitchRadians)),
+                                            (float) -Math.sin(pitchRadians)),
+                                    new Vec3(0, 0, 1),
+                                    MovementSupport.SUPPORTED),
+                            0.05F)
+                    .movement();
+            assertTrue(expected.valid());
+            WorldVector expectedFacing = point(expected.desiredForward()).normalized();
+            WorldVector steeringFacing =
+                    point(expected.target()).subtract(point(start)).normalized();
+            assertTrue(
+                    expectedFacing.subtract(steeringFacing).lengthSquared() > 0.01,
+                    "fixture must separate native facing from the positional steering target");
+
+            List<MovementIntent> intents = new ArrayList<>();
+            List<NavigationFailureEvent> failures = new ArrayList<>();
+            EventRouter router = new EventRouter();
+            follower.install(router);
+            router.subscribe(MovementIntentEvent.class, 0, (event, publisher) -> intents.add(event.intent()));
+            router.subscribe(NavigationFailureEvent.class, 0, (event, publisher) -> failures.add(event));
+            router.seal();
+            router.publish(new PlayerFrameEvent(
+                    0, new PlayerFrame(0, 0.05F, point(start), WorldVector.ZERO, yaw, pitch, true, false, true)));
+            assertTrue(failures.isEmpty(), failures.toString());
+            assertEquals(1, intents.size());
+            var intent = intents.getFirst();
+            assertTrue(intent.active());
+            assertTrue(
+                    intent.cameraSupportDirection().subtract(expectedFacing).lengthSquared() < 1.0E-10,
+                    "Minecraft must preserve the native facing, including its turn-rate limit");
+            assertTrue(
+                    intent.worldDirection()
+                                    .subtract(point(expected.desiredDirection()).normalizedHorizontal())
+                                    .lengthSquared()
+                            < 1.0E-10,
+                    "camera anticipation must not replace the travel direction");
+        }
+    }
+
     @Test
     void transfersThePreparedAgentAndExecutesALevelGapBeforeCompletingTheWholeRoute() {
         try (NavigationEngine engine = engine();

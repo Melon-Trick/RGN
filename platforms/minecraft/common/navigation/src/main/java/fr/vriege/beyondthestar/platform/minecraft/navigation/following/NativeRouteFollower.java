@@ -224,9 +224,11 @@ public final class NativeRouteFollower implements PlatformModule, AutoCloseable 
             return MovementIntent.idle();
         }
         WorldVector direction = point(command.desiredDirection()).normalizedHorizontal();
-        WorldVector camera = point(command.target()).subtract(frame.position()).normalized();
+        // Facing already carries the native trajectory's anticipation and turn-rate policy.
+        // The positional target is constrained for steering, not a replacement camera heading.
+        WorldVector camera = point(command.desiredForward()).normalized();
         if (camera.equals(WorldVector.ZERO)) {
-            camera = point(command.desiredForward()).normalized();
+            camera = point(command.target()).subtract(frame.position()).normalized();
         }
         float speed = MovementActuationPolicy.normalizedSpeed(command.desiredSpeed(), maximumSpeed, 1.0F);
         return new MovementIntent(
