@@ -6,6 +6,8 @@
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
+#include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
+#include <beyond_the_stars/navigation/foundation/memory/owned_budget_memory_resource.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
@@ -51,14 +53,15 @@ struct NavigationService::Implementation {
 
     struct AgentSlot {
         std::uint32_t generation{1};
-        std::unique_ptr<Agent> value;
+        foundation_detail::BudgetUniquePtr<Agent> value;
     };
 
     explicit Implementation(NavigationServiceSettings selected,
                             std::shared_ptr<RetainedMemoryBudget> budget)
         : settings(std::move(selected)), planner(settings.automaticTransitions, budget),
           actions(budget), diagnostics(settings.maximumDiagnosticRecords),
-          retainedBudget(std::move(budget)) {}
+          retainedBudget(std::move(budget)), agentMemory(retainedBudget),
+          agents(agentMemory.get()) {}
 
     [[nodiscard]] Agent* resolve(NavigationAgentHandle handle) {
         if (!handle || handle.index() >= agents.size())
@@ -184,7 +187,10 @@ struct NavigationService::Implementation {
     NavigationActionSystem actions;
     NavigationDiagnostics diagnostics;
     std::shared_ptr<RetainedMemoryBudget> retainedBudget;
-    std::vector<AgentSlot> agents;
+    // Single-owner mutation contract covers allocation and destruction; cancel does not touch
+    // these buffers. Declare the resource before all borrowers so it outlives their deallocation.
+    foundation_detail::OwnedBudgetMemoryResource agentMemory;
+    foundation_detail::BudgetVector<AgentSlot> agents;
     NavigationMoveRequestId nextRequest{1};
     std::size_t liveAgents{};
 };

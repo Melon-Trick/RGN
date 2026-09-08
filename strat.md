@@ -553,6 +553,15 @@ allocations sont admises simultanément. Les tests vérifient les données et le
 gain CPU ni plafond RSS n'est déduit de cette seule borne. Les tables Service et payloads imbriqués
 restent à admettre ; les validations et limites sont détaillées dans PUB-001.
 
+`service-budget` étend ensuite le même ledger à la table d'agents du Service et à leurs objets
+à ownership unique. La fabrique privée s'appuie sur `BudgetAllocator` : admission avant
+construction, alignement conservé, libération après destruction et rollback sur exception.
+Les slots recyclés admettent eux aussi chaque nouvel objet ; ils ne constituent pas une exemption
+de quota. Déplacer le profil déjà possédé supprime la copie supplémentaire du chemin recyclé.
+Les allocations imbriquées des profils, routes et messages restent distinctes de la taille de
+l'objet lui-même et ne sont pas déclarées couvertes par cette étape. PUB-001 garde les preuves
+et la liste des charges restantes ; aucun gain temporel n'est revendiqué sans mesure.
+
 ### Qualité
 
 - 100 % des reports rejouables deviennent des tests déterministes ;

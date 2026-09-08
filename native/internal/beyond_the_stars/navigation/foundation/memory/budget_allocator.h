@@ -52,6 +52,36 @@ private:
     BudgetMemoryResource* resource_{};
 };
 
+/// Unique ownership using the same admission and alignment contract as budgeted containers.
+/// The borrowed resource must outlive the object, including moves of its owning pointer.
+template <typename T>
+struct BudgetObjectDeleter {
+    BudgetAllocator<T> allocator;
+    void operator()(T* value) noexcept {
+        std::destroy_at(value);
+        allocator.deallocate(value, 1);
+    }
+};
+
+template <typename T>
+using BudgetUniquePtr = std::unique_ptr<T, BudgetObjectDeleter<T>>;
+
+/// Admit before constructing; constructor/upstream failure returns the exact charge. Only the
+/// object's allocation is covered here, not nested storage using a different allocator.
+template <typename T, typename... Arguments>
+[[nodiscard]] BudgetUniquePtr<T> makeBudgetUnique(BudgetMemoryResource* resource,
+                                                  Arguments&&... arguments) {
+    BudgetAllocator<T> allocator(resource);
+    T* value = allocator.allocate(1);
+    try {
+        std::construct_at(value, std::forward<Arguments>(arguments)...);
+    } catch (...) {
+        allocator.deallocate(value, 1);
+        throw;
+    }
+    return BudgetUniquePtr<T>(value, BudgetObjectDeleter<T>{allocator});
+}
+
 template <typename T>
 using BudgetVector = std::vector<T, BudgetAllocator<T>>;
 template <typename Key, typename Value, typename Hash = std::hash<Key>>

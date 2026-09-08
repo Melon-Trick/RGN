@@ -335,6 +335,33 @@ Ces tests ne remplacent pas un essai visuel Minecraft.
 Restent hors couverture les tables du Service, objets d'agents et allocations imbriquées,
 ainsi que les autres charges déjà ouvertes dans PUB-001. Ce lot ne ferme pas le budget global.
 
+**Agents Service — `service-budget` :** le rejeu `build/service-budget-before.log` confirme
+que la création d'agents, y compris sur slots recyclés, contournait un ledger entièrement occupé.
+La table Service utilise maintenant l'allocateur budgété existant. Les objets restent possédés
+uniquement ; `makeBudgetUnique` partage le contrat d'admission/alignement des conteneurs et
+restitue sa charge si l'allocation ou le constructeur échoue. Aucun registre annexe ni compteur
+estimatif n'est ajouté. La ressource Service vit jusqu'après la destruction des objets et tables ;
+elle suit le contrat existant de mutation mono-propriétaire. Le recyclage évite aussi une copie
+inutile du profil en déplaçant le paramètre possédé vers le nouvel agent.
+Les régressions distinguent capacité de table persistante et stockage libéré à la destruction
+d'un agent, puis exigent refus sans publication, reprise et rejet des anciens handles. Les tests
+du helper couvrent suralignement, exception du constructeur, échec de l'allocateur amont et
+déplacement d'ownership. Validation : 71/71 tests Linux complets, 61/61 minimaux, six tests
+ciblés MSVC, Java/FFM Linux et Windows, sept scénarios d'intégration Minecraft, format et Clang
+ciblé. Les balayages C/Java Linux comptent 303 retraits refusés et 183 acceptés ; Java Windows
+en compte 367 et 92. Valgrind termine sans erreur ni fuite sur publication, objets/scratch et
+retrait C. Les 14 pannes scalaires de création d'agents et 352 pannes régions/LOD restent couvertes ;
+les allocations budgétées alignées sont vérifiées séparément par les tests de quota, de constructeur
+et d'allocateur amont. Les logs `build/service-budget-*` conservent ces preuves et le rejeu avant
+correction. Aucun essai visuel en jeu ni gain CPU mesuré n'est revendiqué par ce lot.
+Restent non admis les buffers imbriqués des profils/routes/messages, les objets AgentRuntime
+de la façade et les autres postes de PUB-001. L'admission de `sizeof(Agent)` inclut ses membres
+en place, pas les allocations qu'ils possèdent indirectement.
+
+Audit associé : le Service recycle encore ses générations avec retour à 1 après saturation,
+contrairement au retrait définitif de `SlotRegistry`. Ce défaut de non-résurrection à très long
+terme reste à corriger/tester ; le test de simple recyclage ci-dessus ne prouve pas ce cas limite.
+
 Le lot `surface-scratch` propage le ledger Engine/planner dans le contexte des requêtes et admet
 les records, frontier, backtrace, portails et coins temporaires de Surface avant allocation.
 Pression, annulation et relance sont testées, ainsi que la remontée du refus provider en C/Java.

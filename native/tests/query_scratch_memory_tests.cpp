@@ -141,6 +141,61 @@ class FailingResource final : public std::pmr::memory_resource {
     }
 };
 
+bool objectAdmission() {
+    struct alignas(64) Object {
+        std::array<std::byte, 64> bytes{};
+        explicit Object(bool& attempted, bool fail) {
+            attempted = true;
+            if (fail)
+                throw std::runtime_error("fixture construction failure");
+        }
+    };
+    RetainedMemoryBudget budget(sizeof(Object));
+    BudgetMemoryResource resource(budget);
+    bool attempted = false;
+    bool failed = false;
+    try {
+        static_cast<void>(foundation_detail::makeBudgetUnique<Object>(&resource, attempted, true));
+    } catch (const std::runtime_error&) {
+        failed = true;
+    }
+    bool ok = require(attempted && failed && budget.used() == 0,
+                      "failed object construction must release its admitted allocation");
+    auto first = foundation_detail::makeBudgetUnique<Object>(&resource, attempted, false);
+    ok &= require(budget.used() == sizeof(Object)
+                      && reinterpret_cast<std::uintptr_t>(first.get()) % alignof(Object) == 0,
+                  "object allocation must preserve alignment and charge its storage");
+    attempted = false;
+    failed = false;
+    try {
+        static_cast<void>(foundation_detail::makeBudgetUnique<Object>(&resource, attempted, false));
+    } catch (const MemoryBudgetExceeded&) {
+        failed = true;
+    }
+    ok &= require(failed && !attempted && budget.used() == sizeof(Object),
+                  "object admission must fail before invoking its constructor");
+    auto moved = std::move(first);
+    ok &= require(!first && moved && budget.used() == sizeof(Object),
+                  "moving ownership must preserve the allocation and its charge");
+    moved.reset();
+    auto unbudgeted = foundation_detail::makeBudgetUnique<Object>(nullptr, attempted, false);
+    ok &= require(unbudgeted && budget.used() == 0,
+                  "null resource must keep standalone object ownership unbudgeted");
+    FailingResource upstream;
+    BudgetMemoryResource failing(budget, BudgetMemoryResource::Reclamation::forbidden, &upstream);
+    attempted = false;
+    failed = false;
+    try {
+        static_cast<void>(foundation_detail::makeBudgetUnique<Object>(&failing, attempted, false));
+    } catch (const MemoryBudgetExceeded&) {
+        return false;
+    } catch (const std::bad_alloc&) {
+        failed = true;
+    }
+    return require(ok && failed && !attempted && budget.used() == 0,
+                   "upstream object failure must release admission before construction");
+}
+
 bool upstreamFailureReleasesAdmission() {
     RetainedMemoryBudget budget(256);
     FailingResource upstream;
@@ -252,6 +307,7 @@ int main() {
     ok &= growthAndAlignment<std::pmr::vector>();
     ok &= growthAndAlignment<foundation_detail::BudgetVector>();
     ok &= upstreamFailureReleasesAdmission();
+    ok &= objectAdmission();
     ok &= explicitReclamation();
     ok &= concurrentJobsShareLimit();
     ok &= queryLifetimes();

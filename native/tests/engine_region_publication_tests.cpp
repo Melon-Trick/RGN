@@ -3,6 +3,7 @@
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
 #include <beyond_the_stars/engine/registry/slot_registry.h>
+#include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
 #include <beyond_the_stars/navigation/foundation/memory/reserve_capacity.h>
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
@@ -143,6 +144,52 @@ bool slotCleanupWithoutAllocation(bool batched) {
         stale &= !registry.contains(handle);
     return require(stale && registry.size() == handles.size(),
                    "reusing cleared slots must not revive old handles");
+}
+
+bool serviceAgentAdmission() {
+    auto budget = std::make_shared<RetainedMemoryBudget>(65'536);
+    bool ok = true;
+    {
+        NavigationService service({}, budget);
+        const auto baseline = budget->used();
+        const auto original = service.registerAgent({});
+        if (!original)
+            return false;
+        const auto occupied = budget->used();
+        ok &= require(occupied > baseline,
+                      "Service agent storage must be admitted before publication");
+        auto pressure = budget->tryReserve(budget->maximum() - budget->used());
+        bool refused = false;
+        try {
+            static_cast<void>(service.registerAgent({}));
+        } catch (const foundation_detail::MemoryBudgetExceeded&) {
+            refused = true;
+        }
+        ok &= require(pressure && refused && service.agentCount() == 1,
+                      "saturated Service must refuse a new agent without partial publication");
+        ok &= service.unregisterAgent(*original);
+        pressure.reset();
+        const auto vacant = budget->used();
+        ok &=
+            require(vacant < occupied && vacant > baseline,
+                    "agent destruction must release its object but retain reusable table capacity");
+        pressure = budget->tryReserve(budget->maximum() - budget->used());
+        refused = false;
+        try {
+            static_cast<void>(service.registerAgent({}));
+        } catch (const foundation_detail::MemoryBudgetExceeded&) {
+            refused = true;
+        }
+        ok &= require(pressure && refused && service.agentCount() == 0,
+                      "reusing a Service slot must still admit its new agent object");
+        pressure.reset();
+        const auto replacement = service.registerAgent({});
+        ok &= require(replacement && *replacement != *original && service.agentCount() == 1
+                          && !service.unregisterAgent(*original),
+                      "Service must recover from admission refusal without reviving stale handles");
+    }
+    return require(ok && budget->used() == 0,
+                   "Service destruction must release agent storage charges");
 }
 
 bool engineRegistryAdmission() {
@@ -432,6 +479,7 @@ int main() try {
     ok &= engineRegistryAdmission();
     ok &= registryAdmission();
     ok &= reservationGrowth();
+    ok &= serviceAgentAdmission();
     ok &= slotCleanupWithoutAllocation(false);
     ok &= slotCleanupWithoutAllocation(true);
     {

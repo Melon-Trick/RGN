@@ -6,6 +6,7 @@
 #include <beyond_the_stars/motion/agent/agent_profile.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
+#include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
@@ -140,7 +141,8 @@ NavigationService::registerAgent(NavigationAgentProfile profile,
         auto& slot = implementation_->agents[index];
         if (slot.value)
             continue;
-        slot.value = std::make_unique<Implementation::Agent>(profile, movementSettings);
+        slot.value = foundation_detail::makeBudgetUnique<Implementation::Agent>(
+            implementation_->agentMemory.get(), std::move(profile), movementSettings);
         ++implementation_->liveAgents;
         return NavigationAgentHandle{static_cast<std::uint32_t>(index), slot.generation};
     }
@@ -148,7 +150,8 @@ NavigationService::registerAgent(NavigationAgentProfile profile,
         >= static_cast<std::size_t>(NavigationAgentHandle::invalidIndex))
         return std::nullopt;
     Implementation::AgentSlot slot;
-    slot.value = std::make_unique<Implementation::Agent>(std::move(profile), movementSettings);
+    slot.value = foundation_detail::makeBudgetUnique<Implementation::Agent>(
+        implementation_->agentMemory.get(), std::move(profile), movementSettings);
     implementation_->agents.push_back(std::move(slot));
     ++implementation_->liveAgents;
     const auto index = static_cast<std::uint32_t>(implementation_->agents.size() - 1);
