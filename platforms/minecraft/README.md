@@ -204,11 +204,18 @@ facade without launching the game:
   -PnativeLibrary=C:\absolute\path\beyond_the_stars_c.dll
 ```
 
-The command prints stable result fields plus build and query timings. Cases
-promoted into source control become regression fixtures; automatic captures
-remain observations until their expected result has been reviewed.
+The runner shares the live client's bounded refinement retry: after a failed query
+with refinement pending, synchronize once and make one final attempt. Cancellation
+is never retried. Monolithic builds are failure diagnostics only.
 
-Replay and physically validate every capture in one directory with one command:
+The command reports `query_attempts` and separate phase timings: `build_ms` includes
+refinement, `query_ms` sums only streaming `agent.navigate` calls, `snapshot_ms`
+measures route/plan copies, and `diagnostic_ms` includes debug and the monolithic
+comparison. Agent setup and teardown are excluded. These fields are also aggregated
+by the corpus command. Cases promoted into source control become regression fixtures;
+automatic captures remain observations until their expected result has been reviewed.
+
+Replay native planning for every capture in one directory with one command:
 
 ```powershell
 .\gradlew.bat :common:replay:runCorpus `
@@ -216,11 +223,14 @@ Replay and physically validate every capture in one directory with one command:
   -PnativeLibrary=C:\absolute\path\beyond_the_stars_c.dll
 ```
 
-The corpus fails if any grounded native route cannot be compiled into Minecraft movement
-primitives. Captures taken while the player is airborne are reported separately as skipped: the
-live Ground lifecycle waits for ground contact before querying instead of widening projection
-until it can accidentally select a floor through another surface. The summary separates build
-time, query time and the number of physically executable segments.
+The corpus fails if a grounded capture cannot produce a native route and MotionPlan.
+Captures taken while the player is airborne are reported separately as skipped: the
+live Ground lifecycle waits for ground contact before querying. Motion segment counts
+report native plan structure; replay does not execute Minecraft physics.
+
+Run the native replay regressions with `:common:replay:nativeIntegrationTest` and
+`-PnativeLibrary` pointing to the current library. They cover refinement, cancellation,
+isolated timings and a local passage edit; they do not replace the captured-case corpus.
 
 ## Navigation configuration
 

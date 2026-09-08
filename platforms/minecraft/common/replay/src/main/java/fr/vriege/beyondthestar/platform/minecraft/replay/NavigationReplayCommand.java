@@ -44,5 +44,8 @@ public final class NavigationReplayCommand {
         System.out.printf(Locale.ROOT, "%scache_hit=%s%n", prefix, result.cacheHit());
         System.out.printf(Locale.ROOT, "%sbuild_ms=%.3f%n", prefix, result.buildMilliseconds());
         System.out.printf(Locale.ROOT, "%squery_ms=%.3f%n", prefix, result.queryMilliseconds());
+        System.out.printf(Locale.ROOT, "%ssnapshot_ms=%.3f%n", prefix, result.snapshotMilliseconds());
+        System.out.printf(Locale.ROOT, "%sdiagnostic_ms=%.3f%n", prefix, result.diagnosticMilliseconds());
+        System.out.printf(Locale.ROOT, "%squery_attempts=%d%n", prefix, result.queryAttempts());
     }
 }

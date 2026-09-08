@@ -12,7 +12,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
-/** Replays a directory of captured reports as one host-executability regression corpus. */
+/** Replays a directory of captured reports as one native-planning regression corpus. */
 public final class NavigationReplayCorpusCommand {
     private NavigationReplayCorpusCommand() {}
 
@@ -38,6 +38,9 @@ public final class NavigationReplayCorpusCommand {
         long motionSegments = 0L;
         double buildMilliseconds = 0.0;
         double queryMilliseconds = 0.0;
+        double snapshotMilliseconds = 0.0;
+        double diagnosticMilliseconds = 0.0;
+        int queryAttempts = 0;
         for (Path path : cases) {
             NavigationReplayCase replayCase = read(path);
             if (!replayCase.playerFrame().onGround()) {
@@ -53,15 +56,21 @@ public final class NavigationReplayCorpusCommand {
             motionSegments += result.motionSegmentCount();
             buildMilliseconds += result.buildMilliseconds();
             queryMilliseconds += result.queryMilliseconds();
+            snapshotMilliseconds += result.snapshotMilliseconds();
+            diagnosticMilliseconds += result.diagnosticMilliseconds();
+            queryAttempts += result.queryAttempts();
             System.out.printf(
                     Locale.ROOT,
-                    "case=%s succeeded=%s points=%d segments=%d build_ms=%.3f query_ms=%.3f status=%s%n",
+                    "case=%s succeeded=%s points=%d segments=%d build_ms=%.3f query_ms=%.3f snapshot_ms=%.3f diagnostic_ms=%.3f query_attempts=%d status=%s%n",
                     replayCase.sourceReportId(),
                     result.succeeded(),
                     result.pathPointCount(),
                     result.motionSegmentCount(),
                     result.buildMilliseconds(),
                     result.queryMilliseconds(),
+                    result.snapshotMilliseconds(),
+                    result.diagnosticMilliseconds(),
+                    result.queryAttempts(),
                     result.status());
             if (!result.succeeded()) {
                 System.out.printf(Locale.ROOT, "failure=%s%n", result.message());
@@ -75,6 +84,9 @@ public final class NavigationReplayCorpusCommand {
         System.out.printf(Locale.ROOT, "corpus_motion_segments=%d%n", motionSegments);
         System.out.printf(Locale.ROOT, "corpus_build_ms=%.3f%n", buildMilliseconds);
         System.out.printf(Locale.ROOT, "corpus_query_ms=%.3f%n", queryMilliseconds);
+        System.out.printf(Locale.ROOT, "corpus_snapshot_ms=%.3f%n", snapshotMilliseconds);
+        System.out.printf(Locale.ROOT, "corpus_diagnostic_ms=%.3f%n", diagnosticMilliseconds);
+        System.out.printf(Locale.ROOT, "corpus_query_attempts=%d%n", queryAttempts);
         if (failed != 0) {
             System.exit(1);
         }

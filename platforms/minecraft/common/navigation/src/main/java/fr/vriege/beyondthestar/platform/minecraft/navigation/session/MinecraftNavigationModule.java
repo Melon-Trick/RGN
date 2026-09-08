@@ -242,27 +242,22 @@ public final class MinecraftNavigationModule implements PlatformModule, AutoClos
                         GroundNavigationEvidence.collect(prepared.worldTriangles(), start.position(), config, info);
                 long queryStarted = System.nanoTime();
                 PathQuery query = MinecraftNavigationProfile.query(start, geometry, config, settings);
-                PlannedNavigation planned = null;
-                RuntimeException queryFailure = null;
-                for (int attempt = 0; attempt < 2; ++attempt) {
-                    try {
-                        nativeOperationStage = NativeOperationStage.QUERYING;
-                        planned = navigate(prepared, query, config);
-                        queryFailure = null;
-                        break;
-                    } catch (RuntimeException failure) {
-                        queryFailure = failure;
-                        if (attempt != 0 || prepared.streaming().pendingRefinementCount() == 0L) {
-                            break;
-                        }
-                        nativeOperationStage = NativeOperationStage.REFINING_GROUND;
-                        prepared = groundSession().prepare(geometry, start, settings);
-                        config = prepared.config();
-                        info = prepared.info();
-                        evidence = GroundNavigationEvidence.collect(
-                                prepared.worldTriangles(), start.position(), config, info);
-                    }
-                }
+                var outcome = GroundNavigationQuery.run(
+                        prepared,
+                        () -> {
+                            nativeOperationStage = NativeOperationStage.REFINING_GROUND;
+                            return groundSession().prepare(geometry, start, settings);
+                        },
+                        publication -> {
+                            nativeOperationStage = NativeOperationStage.QUERYING;
+                            return navigate(publication, query, publication.config());
+                        });
+                prepared = outcome.prepared();
+                config = prepared.config();
+                info = prepared.info();
+                evidence = GroundNavigationEvidence.collect(prepared.worldTriangles(), start.position(), config, info);
+                PlannedNavigation planned = outcome.value();
+                RuntimeException queryFailure = outcome.failure();
                 if (queryFailure != null) {
                     if (!Thread.currentThread().isInterrupted() && request == activeRequest) {
                         NavigationQueryDiagnostics diagnostics = evidence.diagnostics(

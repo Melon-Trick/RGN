@@ -3070,6 +3070,53 @@ Deux ordres d'includes de tests ont également été normalisés. Aucun warning 
 désactivé pour ces corrections. L'audit global du linter, la validation Minecraft
 réelle et les autres obligations de MC-001 restent ouverts.
 
+### Reprise Ground partagée et métriques de replay — `replay-refinement`, 8 septembre 2026
+
+Constat : le client synchronisait une fois les raffinements en attente après un
+échec de requête ; le runner abandonnait dès cet échec. Son chronomètre de requête
+incluait en outre copies de route/plan, debug et diagnostic monolithique. Le fichier
+historique à 211 points n'est pas disponible sur cette machine ; aucune conclusion
+sur son corridor natif n'est possible.
+
+Décision **adopter** : `GroundNavigationQuery` possède ce cycle unique côté
+adaptateur : essai initial, synchronisation seulement après échec avec raffinement
+en attente, dernier essai. La publication finale et son exception sont conservées.
+Une annulation, une interruption ou une erreur de liaison ne déclenche aucune
+reprise supplémentaire. Les callbacks conservent l'ownership des agents : toute
+tentative échouée ferme ses ressources avant la synchronisation. Cette politique
+ne fait ni recherche ni fitting Java ; le natif conserve le raffinement et le plan.
+
+Le runner conserve `build_ms` pour les préparations, raffinement compris, et
+`query_ms` pour les seuls appels streaming `agent.navigate`, succès ou échec.
+`snapshot_ms` mesure les copies route/MotionPlan, `diagnostic_ms` le debug et la
+comparaison monolithique. `query_attempts` rend visible la reprise. La création et
+la fermeture d'agent ne sont pas incluses dans ces temps de phase. Le diagnostic
+utilise maintenant la même politique d'atterrissage et le même contrôleur que le
+client ; il ne remplace jamais un résultat streaming échoué. Un échec de capture
+debug n'écrase plus l'exception de la requête.
+
+Scène : deux salles reliées par six mètres de sol étroit, six triangles. La baseline
+échauffée avec l'ancien runner échoue en coarse tandis que le monolithique trouve
+102 points. Le nouveau runner réussit ; la télémétrie confirme deux appels sur les
+reprises échauffées. Le raffinement étant asynchrone, sa publication peut devancer
+le premier appel et permettre un succès immédiat. Les régressions ne dépendent donc
+pas de la vitesse du scheduler pour imposer cet ordonnancement : la limite de reprise
+et les exceptions sont également testées avec des métadonnées contrôlées.
+
+Validation : 14 tests replay sur la vraie ABI Linux couvrent quatre largeurs de
+0,8 à 1,1 bloc, succès et échec, cache, annulations, limite stricte et chronomètres
+avec horloge contrôlée. Avec links désactivés, un passage de largeur 1 déplacé de
+2 blocs conserve la même longueur en streaming raffiné et en monolithique (tolérance
+0,01), aucune action et des cordes échantillonnées contenues dans le sol. Cette
+scène d'une tuile ne certifie ni un corps continu, ni les coutures, ni les actions.
+Preuves : `build/replay-refinement-probe.log`, `build/replay-refinement-before.log`,
+`build/replay-refinement-after.log`, `build/replay-refinement-parity-tests.log`.
+La validation finale compte 66 tests : 14 replay ABI, 17 navigation ABI, 13 navigation
+et 22 testkit, zéro échec/ignoré ; compilation stricte Java 25, Spotless et architecture
+verts (`build/replay-refinement-final-tests.log`).
+Aucun gain CPU ni validation physique en jeu n'est revendiqué ; les temps avant/après
+ne sont pas comparables, puisque le diagnostic est désormais séparé.
+
 ## Corpus de référence
 
 Ce corpus privilégie les documentations des produits et les publications originales. Une technique

@@ -14,6 +14,9 @@ dependencies {
     implementation(project(":common:movement"))
     implementation(project(":common:world"))
     implementation("fr.vriege.beyondthestar:navigation:0.2.0-SNAPSHOT")
+    testImplementation(platform("org.junit:junit-bom:5.13.4"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 val selectedReplayCase = providers.gradleProperty("replayCase")
@@ -46,6 +49,25 @@ tasks.register<JavaExec>("runCorpus") {
     argumentProviders.add(objects.newInstance(NavigationReplayCorpusArguments::class.java).apply {
         getReplayCorpus().set(selectedReplayCorpus)
     })
+    jvmArgumentProviders.add(objects.newInstance(NativeLibraryJvmArgument::class.java).apply {
+        getLibraryPath().set(selectedNativeLibrary)
+    })
+}
+
+tasks.named<Test>("test") {
+    useJUnitPlatform { excludeTags("native") }
+}
+
+tasks.register<Test>("nativeIntegrationTest") {
+    group = "verification"
+    description = "Checks replay refinement and isolated metrics against the real native engine."
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags("native") }
+    inputs.file(selectedNativeLibrary)
+        .withPropertyName("nativeLibraryBinary")
+        .withPathSensitivity(PathSensitivity.NONE)
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
     jvmArgumentProviders.add(objects.newInstance(NativeLibraryJvmArgument::class.java).apply {
         getLibraryPath().set(selectedNativeLibrary)
     })

@@ -14,26 +14,33 @@ import fr.vriege.beyondthestar.navigation.ground.GroundDebugLink;
 import fr.vriege.beyondthestar.navigation.ground.GroundDebugPolygon;
 import fr.vriege.beyondthestar.navigation.ground.GroundDebugSnapshot;
 import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
-import fr.vriege.beyondthestar.navigation.ground.GroundNavigationInfo;
-import fr.vriege.beyondthestar.navigation.movement.MovementControllerConfig;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.trajectory.MotionPlan;
 import fr.vriege.beyondthestar.platform.minecraft.contract.capture.WorldGeometry;
 import fr.vriege.beyondthestar.platform.minecraft.diagnostics.model.NavigationReplayCase;
 import fr.vriege.beyondthestar.platform.minecraft.navigation.config.MinecraftNavigationProfile;
+import fr.vriege.beyondthestar.platform.minecraft.navigation.session.GroundNavigationQuery;
 import fr.vriege.beyondthestar.platform.minecraft.navigation.session.GroundNavigationSession;
 import fr.vriege.beyondthestar.platform.minecraft.world.coordinate.MinecraftNavigationCoordinates;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.LongSupplier;
+import java.util.function.Supplier;
 
 /** Replays captured geometry through the same Engine facade and profile as the live client. */
 public final class NavigationReplayRunner {
     private final BeyondTheStars sdk;
+    private final LongSupplier clock;
 
     public NavigationReplayRunner(BeyondTheStars sdk) {
+        this(sdk, System::nanoTime);
+    }
+
+    NavigationReplayRunner(BeyondTheStars sdk, LongSupplier clock) {
         this.sdk = Objects.requireNonNull(sdk, "sdk");
+        this.clock = Objects.requireNonNull(clock, "clock");
     }
 
     public NavigationReplayResult run(NavigationReplayCase replayCase) {
@@ -59,68 +66,121 @@ public final class NavigationReplayRunner {
 
     private NavigationReplayResult run(NavigationReplayCase replayCase, GroundNavigationSession session) {
         WorldGeometry geometry = replayCase.geometry();
-        long buildStarted = System.nanoTime();
+        Timings timings = new Timings();
+        GroundNavigationSession.PreparedGroundRegion prepared = null;
         try {
-            GroundNavigationSession.PreparedGroundRegion prepared =
-                    session.prepare(geometry, replayCase.playerFrame(), replayCase.settings());
-            double buildMilliseconds = elapsedMilliseconds(buildStarted);
-            GroundNavigationConfig config = prepared.config();
-            GroundNavigationInfo info = prepared.info();
-            long queryStarted = System.nanoTime();
-            try {
-                try (NavigationEngineAgent agent = prepared.navigation()
-                        .createAgent(
-                                MinecraftNavigationProfile.agent(config, replayCase.settings()),
-                                MinecraftNavigationProfile.controller(
-                                        replayCase.settings().following()))) {
-                    agent.navigate(MinecraftNavigationProfile.query(
-                            replayCase.playerFrame(), geometry, config, replayCase.settings()));
-                    try (NavigationPath path = agent.route();
-                            MotionPlan plan = agent.motionPlan()) {
-                        return new NavigationReplayResult(
-                                true,
-                                "SUCCESS",
-                                "route found",
-                                geometry.triangleCount(),
-                                info.polygonCount(),
-                                info.generatedLinkCount(),
-                                path.pointCount(),
-                                plan.segmentCount(),
-                                prepared.cacheHit(),
-                                buildMilliseconds,
-                                elapsedMilliseconds(queryStarted));
-                    }
-                }
-            } catch (RuntimeException | LinkageError failure) {
-                GroundDebugSnapshot debug = prepared.navigation().captureGroundDebug(prepared.region());
-                return failure(
-                        failure,
-                        debugSummary(debug) + monolithicDiagnostic(replayCase, geometry, config),
-                        geometry.triangleCount(),
-                        info.polygonCount(),
-                        info.generatedLinkCount(),
-                        prepared.cacheHit(),
-                        buildMilliseconds,
-                        elapsedMilliseconds(queryStarted));
+            prepared = timings.measure(
+                    Phase.BUILD, () -> session.prepare(geometry, replayCase.playerFrame(), replayCase.settings()));
+            var outcome = GroundNavigationQuery.run(
+                    prepared,
+                    () -> timings.measure(
+                            Phase.BUILD,
+                            () -> session.prepare(geometry, replayCase.playerFrame(), replayCase.settings())),
+                    publication -> query(replayCase, publication, timings));
+            prepared = outcome.prepared();
+            if (outcome.failure() != null) {
+                return failed(replayCase, prepared, outcome.failure(), timings);
             }
+            Counts counts = outcome.value();
+            return result(replayCase, prepared, true, "SUCCESS", "route found", counts, timings);
         } catch (RuntimeException | LinkageError failure) {
-            return failure(
-                    failure, "", geometry.triangleCount(), 0L, 0L, false, elapsedMilliseconds(buildStarted), 0.0);
+            return failed(replayCase, prepared, failure, timings);
         }
+    }
+
+    private Counts query(
+            NavigationReplayCase replayCase, GroundNavigationSession.PreparedGroundRegion prepared, Timings timings) {
+        try (NavigationEngineAgent agent = prepared.navigation()
+                .createAgent(
+                        MinecraftNavigationProfile.agent(prepared.config(), replayCase.settings()),
+                        MinecraftNavigationProfile.controller(
+                                replayCase.settings().following()))) {
+            var query = MinecraftNavigationProfile.query(
+                    replayCase.playerFrame(), replayCase.geometry(), prepared.config(), replayCase.settings());
+            ++timings.attempts;
+            timings.measure(Phase.QUERY, () -> {
+                agent.navigate(query);
+                return null;
+            });
+            return timings.measure(Phase.SNAPSHOT, () -> {
+                try (NavigationPath path = agent.route();
+                        MotionPlan plan = agent.motionPlan()) {
+                    return new Counts(path.pointCount(), plan.segmentCount());
+                }
+            });
+        }
+    }
+
+    private NavigationReplayResult failed(
+            NavigationReplayCase replayCase,
+            GroundNavigationSession.PreparedGroundRegion prepared,
+            Throwable failure,
+            Timings timings) {
+        String suffix = prepared == null
+                ? ""
+                : timings.measure(
+                        Phase.DIAGNOSTIC,
+                        () -> streamingDiagnostic(prepared)
+                                + monolithicDiagnostic(replayCase, replayCase.geometry(), prepared.config()));
+        return result(
+                replayCase,
+                prepared,
+                false,
+                failure.getClass().getName(),
+                failureMessage(failure) + suffix,
+                new Counts(0L, 0L),
+                timings);
+    }
+
+    private static String streamingDiagnostic(GroundNavigationSession.PreparedGroundRegion prepared) {
+        try {
+            return debugSummary(prepared.navigation().captureGroundDebug(prepared.region()));
+        } catch (RuntimeException | LinkageError failure) {
+            return ", streaming-debug=failed(" + failureMessage(failure) + ")";
+        }
+    }
+
+    private static NavigationReplayResult result(
+            NavigationReplayCase replayCase,
+            GroundNavigationSession.PreparedGroundRegion prepared,
+            boolean succeeded,
+            String status,
+            String message,
+            Counts counts,
+            Timings timings) {
+        return new NavigationReplayResult(
+                succeeded,
+                status,
+                message,
+                replayCase.geometry().triangleCount(),
+                prepared == null ? 0L : prepared.info().polygonCount(),
+                prepared == null ? 0L : prepared.info().generatedLinkCount(),
+                counts.points(),
+                counts.segments(),
+                prepared != null && prepared.cacheHit(),
+                timings.milliseconds(Phase.BUILD),
+                timings.milliseconds(Phase.QUERY),
+                timings.milliseconds(Phase.SNAPSHOT),
+                timings.milliseconds(Phase.DIAGNOSTIC),
+                timings.attempts);
     }
 
     private String monolithicDiagnostic(
             NavigationReplayCase replayCase, WorldGeometry geometry, GroundNavigationConfig config) {
-        float[] triangles = MinecraftNavigationCoordinates.toNavigationTriangleSoup(geometry.triangles());
-        Bounds3 bounds = new Bounds3(nativePoint(geometry.minimum()), nativePoint(geometry.maximum()));
         try (NavigationEngine engine = sdk.createNavigationEngine()) {
+            float[] triangles = MinecraftNavigationCoordinates.toNavigationTriangleSoup(geometry.triangles());
+            Bounds3 bounds = new Bounds3(nativePoint(geometry.minimum()), nativePoint(geometry.maximum()));
             engine.actions()
-                    .register(NavigationActionTarget.DOMAIN, NavigationDomains.GROUND, NavigationActionPolicy.DEFAULT);
+                    .register(
+                            NavigationActionTarget.DOMAIN,
+                            NavigationDomains.GROUND,
+                            NavigationActionPolicy.DEFAULT.withLandingSupport(true));
             NavigationRegion region = engine.geometry().ground(new TriangleMesh(triangles), bounds, config);
             try {
                 try (NavigationEngineAgent agent = engine.createAgent(
                         MinecraftNavigationProfile.agent(config, replayCase.settings()),
-                        MovementControllerConfig.defaults())) {
+                        MinecraftNavigationProfile.controller(
+                                replayCase.settings().following()))) {
                     agent.navigate(MinecraftNavigationProfile.query(
                             replayCase.playerFrame(), geometry, config, replayCase.settings()));
                     try (NavigationPath path = agent.route()) {
@@ -146,28 +206,8 @@ public final class NavigationReplayRunner {
         return new Vec3((float) point.x(), (float) point.z(), (float) point.y());
     }
 
-    private static NavigationReplayResult failure(
-            Throwable failure,
-            String diagnosticSuffix,
-            int triangleCount,
-            long polygonCount,
-            long generatedLinkCount,
-            boolean cacheHit,
-            double buildMilliseconds,
-            double queryMilliseconds) {
-        return new NavigationReplayResult(
-                false,
-                failure.getClass().getName(),
-                (failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage())
-                        + diagnosticSuffix,
-                triangleCount,
-                polygonCount,
-                generatedLinkCount,
-                0L,
-                0L,
-                cacheHit,
-                buildMilliseconds,
-                queryMilliseconds);
+    private static String failureMessage(Throwable failure) {
+        return failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage();
     }
 
     private static String debugSummary(GroundDebugSnapshot debug) {
@@ -260,7 +300,30 @@ public final class NavigationReplayRunner {
         return new Vec3(x * scale, y * scale, z * scale);
     }
 
-    private static double elapsedMilliseconds(long started) {
-        return (System.nanoTime() - started) / 1_000_000.0;
+    private record Counts(long points, long segments) {}
+
+    private enum Phase {
+        BUILD,
+        QUERY,
+        SNAPSHOT,
+        DIAGNOSTIC
+    }
+
+    private final class Timings {
+        private final long[] nanos = new long[Phase.values().length];
+        private int attempts;
+
+        <T> T measure(Phase phase, Supplier<T> operation) {
+            long started = clock.getAsLong();
+            try {
+                return operation.get();
+            } finally {
+                nanos[phase.ordinal()] += clock.getAsLong() - started;
+            }
+        }
+
+        double milliseconds(Phase phase) {
+            return nanos[phase.ordinal()] / 1_000_000.0;
+        }
     }
 }

@@ -1,6 +1,6 @@
 # Travail restant — BeyondTheStars
 
-État au **8 septembre 2026**, avec le lot natif `ground-turn` validé.
+État au **8 septembre 2026**, avec les lots `ground-turn` et `replay-refinement` validés.
 
 Ce fichier est la checklist de clôture de l'objectif complet. Les stratégies et leurs
 justifications restent dans [strat.md](strat.md), les défauts détaillés dans
@@ -46,15 +46,29 @@ La DLL Engine Windows reste à valider avec une bibliothèque C++ fournissant
 ### Divergence streaming / monolithique
 
 - [ ] Rejouer `BTS-20260904-150823.822-3236-3.btscase` en conservant géométrie, profil et réglages identiques.
-- [ ] Aligner le runner sur le cycle de reprise après raffinement du client, ou exposer explicitement les deux modes de test ; éviter deux politiques de reprise divergentes.
+- [x] Aligner le runner sur le cycle de reprise après raffinement du client, ou exposer explicitement les deux modes de test ; éviter deux politiques de reprise divergentes. Preuve : `GroundNavigationQuery` partagé, 14 régressions replay natives dans `build/replay-refinement-parity-tests.log` ; au plus une synchronisation supplémentaire, annulations non relancées.
 - [ ] Déterminer si l'échec vient du stade coarse, des coutures/portails, de la sélection du corridor ou d'une différence d'intégration.
 - [ ] Corriger le défaut établi et transformer le cas en régression ; ne pas remplacer silencieusement le streaming par un build monolithique en production.
 - [ ] Comparer existence, validité, actions et longueur du trajet streamé/monolithique après raffinement, puis après édition locale.
-- [ ] Séparer le temps de requête du coût du diagnostic monolithique et des copies/debug dans le runner.
+- [x] Séparer le temps de requête du coût du diagnostic monolithique et des copies/debug dans le runner. Preuve : `NavigationReplayResult` expose `queryAttempts`, `snapshotMilliseconds` et `diagnosticMilliseconds` ; horloge contrôlée sur succès, échec et reprises natives, `build/replay-refinement-parity-tests.log`. `query_ms` ne mesure que les appels streaming `agent.navigate`.
 
-Preuve actuelle : `build/plan-preview-legacy-replay.log`. Le premier essai streaming
-échoue ; le diagnostic monolithique trouve 211 points. Le runner ne reproduit pas
-encore toute la reprise du client : **la cause native n'est pas établie**.
+Preuve historique : `build/plan-preview-legacy-replay.log` rapportait un échec
+streaming contre 211 points monolithiques. Le `.btscase` correspondant est absent
+de cette machine : **la cause native de ce cas reste non établie**.
+
+Le lot `replay-refinement` ferme la différence de reprise et de métriques. Un fixture
+local à six triangles reproduit l'échec du runner précédent alors que le monolithique
+trouve 102 points (`build/replay-refinement-before.log`) ; le runner corrigé réussit,
+avec reprise observée sur les appels échauffés (`build/replay-refinement-after.log`).
+Le raffinement asynchrone peut aussi finir avant le premier appel : un succès initial
+est légitime. Aucun gain CPU n'est déduit de ces chronomètres désormais distincts.
+La comparaison streaming raffiné/monolithique passe sur un passage étroit déplacé
+localement, links désactivés : existence, longueur, absence d'action et cordes sur
+le sol du fixture. Cela ne clôt pas l'équivalence générale aux coutures, avec actions
+ni le cas historique ; les quatre autres cases restent ouvertes.
+Validation du lot : 66 tests (14 replay ABI, 17 navigation ABI, 13 navigation,
+22 testkit), zéro échec/ignoré ; compilation stricte Java 25, Spotless et architecture
+verts (`build/replay-refinement-final-tests.log`).
 
 ## 2. MotionPlan, suivi naturel et exécution réelle
 

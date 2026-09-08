@@ -53,10 +53,14 @@ points de dessin, pas toute la mémoire Java ni les données de route diagnostiq
   la fluidité et la physique Minecraft restent à valider en jeu ;
 - le dernier btscase est relu avec le nouveau codec, mais son premier build streaming
   ne trouve pas de corridor, alors que le diagnostic monolithique trouve 211 points
-  (`build/plan-preview-legacy-replay.log`). Le runner ne reproduit pas encore la reprise
-  après raffinement du client : isoler cette différence avant d'attribuer la panne au
-  graphe natif. Le temps `query_ms` de cette branche inclut le diagnostic monolithique,
-  ce n'est pas un benchmark isolé de requête.
+  (`build/plan-preview-legacy-replay.log`). Le lot `replay-refinement` partage désormais
+  la reprise bornée entre client et runner et sépare requête, copies et diagnostic.
+  Le fixture local à six triangles reproduit l'échec de l'ancien runner, puis réussit
+  avec le nouveau (102 points, `build/replay-refinement-{before,after}.log`). Les
+  14 régressions replay couvrent quatre largeurs, refus, cache, annulation, limite
+  de reprise, métriques et comparaison après édition d'un passage sans actions.
+  Le fichier historique est absent de cette machine : sa cause native, les coutures
+  et la parité générale avec actions restent ouverts. Aucun gain CPU n'est revendiqué.
 
 Les derniers reports locaux datent du 4 septembre (ABI 1.15) : ils restent des
 reproductions historiques, pas une validation du suivi actuel en jeu.
