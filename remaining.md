@@ -147,7 +147,8 @@ L'admission existante couvre déjà plusieurs registres, graphes, agents, requê
 et snapshots. Il faut vérifier les trous restants, pas créer un second ledger.
 
 - [ ] Cartographier allocations persistantes, scratch, copies et générations simultanées par pipeline ; distinguer payload admis et mémoire totale du processus.
-- [ ] Admettre les records/buckets d'observations d'obstacles : le probe actuel constate une allocation sans augmentation de `retainedPayloadBytes`.
+- [x] Admettre les records/buckets d'observations d'obstacles dans le ledger Engine existant ; refus atomique, retrait, réutilisation et destruction vérifiés en C++ et ABI C.
+- [ ] Admettre les conteneurs et objets propriétaires d'occlusions imbriqués dans les observations d'obstacles.
 - [ ] Fermer l'admission des préparations/reconstructions Volume et Ground restantes, y compris le chevauchement ancien/nouveau et les propriétaires différés.
 - [ ] Auditer les caches de clearance, la sélection temporaire des volumes, le post-processing, les résultats/batches et les copies sous mutation concurrente.
 - [ ] Auditer les allocations imbriquées et les getters/retours publics encore hors couverture ; tenir compte des objets et control blocks, pas seulement des tableaux principaux.
@@ -156,8 +157,10 @@ et snapshots. Il faut vérifier les trous restants, pas créer un second ledger.
 - [ ] Vérifier les refus de budget et leur rollback sur les chemins nouvellement couverts, sans repartir dans un audit illimité de tous les cas d'OOM au détriment du produit.
 - [ ] Mesurer le pic réel sur streaming prolongé, plusieurs agents, éditions répétées et millions de triangles ; expliciter l'écart entre budget contractuel et RSS/working set.
 
-Preuve de la lacune obstacles : `build/engine_obstacle_memory_probe.cpp` et
-`build/obstacle-memory-before.log` ; reproduction locale, pas régression CI fermée.
+Preuve avant correction : `build/obstacle-admission-before.log`. Régressions permanentes :
+`engine_obstacle_publication_tests.cpp` et `c_api_engine_memory_tests.c`. Validation :
+75/75 tests natifs hors corpus, suite Java ABI, Valgrind sans erreur ni fuite
+(`build/obstacle-admission-valgrind.log`). Le budget reste distinct de la mémoire totale du processus.
 
 ## 7. Algorithmes et performances mesurées
 

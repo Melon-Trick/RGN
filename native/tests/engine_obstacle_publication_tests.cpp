@@ -1,5 +1,6 @@
 #include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
+#include <beyond_the_stars/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/engine/navigation_engine_state.h>
 #include <beyond_the_stars/engine/temporary_obstacle_publication.h>
 #include <beyond_the_stars/navigation/foundation/navigation_shape.h>
@@ -27,6 +28,74 @@ bool require(bool condition, const char* message) {
     if (!condition)
         std::cerr << message << '\n';
     return condition;
+}
+
+bool observationAdmission() {
+    NavigationEngineSettings settings;
+    settings.workerCount = 1;
+    settings.maximumRetainedBytes = 65'536;
+    NavigationEngine engine(settings);
+    const auto initial = engine.runtimeStats().retainedPayloadBytes;
+    std::size_t accepted{};
+    for (std::size_t index = 1; index <= 8'192; ++index) {
+        NavigationTemporaryObstacleObservation observation{index, {{0, 0, 0}, {1, 1, 1}}, 0, 0};
+        const auto before = engine.runtimeStats().retainedPayloadBytes;
+        try {
+            if (engine.observeTemporaryObstacle(observation)
+                != NavigationTemporaryObstacleState::observing)
+                return false;
+        } catch (const std::bad_alloc&) {
+            if (!require(accepted > 32 && engine.runtimeStats().retainedPayloadBytes == before
+                             && !engine.removeTemporaryObstacle(observation.id),
+                         "refused observation must preserve records and exact admission"))
+                return false;
+            const NavigationTemporaryObstacleObservation existing{1, {{2, 2, 2}, {3, 3, 3}}, 0, 0};
+            allocation_failure::arm(0);
+            const auto state = engine.observeTemporaryObstacle(existing);
+            const bool allocated = allocation_failure::disarm();
+            if (!require(
+                    !allocated && state == NavigationTemporaryObstacleState::observing
+                        && engine.runtimeStats().retainedPayloadBytes == before,
+                    "updating an existing observation must work without allocation at capacity"))
+                return false;
+            for (std::size_t id = 1; id <= accepted; ++id)
+                if (!engine.removeTemporaryObstacle(id))
+                    return false;
+            const auto emptied = engine.runtimeStats().retainedPayloadBytes;
+            if (!require(
+                    emptied >= initial && emptied < before
+                        && engine.observeTemporaryObstacle(observation)
+                               == NavigationTemporaryObstacleState::observing,
+                    "removal must release nodes and allow admission again; buckets stay charged"))
+                return false;
+            std::cout << "observation_budget=" << settings.maximumRetainedBytes
+                      << " accepted=" << accepted << " full_bytes=" << before
+                      << " empty_bytes=" << emptied << '\n';
+            return true;
+        }
+        const auto after = engine.runtimeStats().retainedPayloadBytes;
+        if (!require(after > before && after <= settings.maximumRetainedBytes,
+                     "every new observation must charge node and bucket storage"))
+            return false;
+        ++accepted;
+    }
+    return require(false, "observations escaped their shared Engine budget");
+}
+
+bool observationStorageLifetime() {
+    NavigationEngineSettings settings;
+    settings.workerCount = 1;
+    auto state = std::make_unique<NavigationEngineState>(settings);
+    const auto ledger = state->retention->retainedBudget;
+    const auto before = ledger->used();
+    for (std::size_t id = 1; id <= 1'024; ++id)
+        state->obstacles.try_emplace(id);
+    const auto populated = ledger->used();
+    state->obstacles.clear();
+    const auto cleared = ledger->used();
+    state.reset();
+    return require(populated > cleared && cleared > before && ledger->used() == 0,
+                   "cleared observation buckets stay charged until Engine destruction");
 }
 
 bool publicationSweep(bool remove, bool alias) {
@@ -411,7 +480,9 @@ bool deferredReleaseRetrySweep(bool replacement) {
 } // namespace
 
 int main() {
-    bool ok = publicationSweep(false, false);
+    bool ok = observationAdmission();
+    ok &= observationStorageLifetime();
+    ok &= publicationSweep(false, false);
     ok &= publicationSweep(true, false);
     ok &= publicationSweep(false, true);
     ok &= publicationSweep(true, true);

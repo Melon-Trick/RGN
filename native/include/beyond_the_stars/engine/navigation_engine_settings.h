@@ -129,7 +129,8 @@ struct NavigationEngineSettings {
     /// MotionPlan/curve arrays, deduplicated corridors, action executions and registered link
     /// rails, World projection scratch, and multi-domain plus Surface and SVO fine/coarse
     /// search/reconstruction scratch (admitted before allocation, including capacity-growth
-    /// overlap), registry/graph index and checkpoint containers. Excludes constraint
+    /// overlap), registry/graph index, obstacle observation nodes/buckets and checkpoint
+    /// containers. Excludes nested obstacle occlusion-owner containers/objects, constraint
     /// implementations, owner/control-block overhead, generation-report/export buffers, nested
     /// query paths/results, clearance caches, other provider/build/fitting scratch and allocator
     /// metadata; not a process cap. Ground admission occurs before publication, not before build.

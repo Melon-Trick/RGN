@@ -3294,3 +3294,13 @@ premier point ne certifie pas les cordes, le gabarit, les sauts ou l'exécution 
 Le [rapport du lot](test/fixtures/recast-v1.6.0/ORIGIN_VALIDATION.md) conserve le
 rejeu rouge avec l'ancien provider, les résultats complets et leurs limites.
 Les autres dettes de coutures avec actions et de parité restent dans STREAM-001.
+
+### Admission des observations d'obstacles — 8 septembre 2026
+
+Les nœuds et buckets de la map d'observations utilisent la ressource du registre
+Engine et son ledger existant. L'insertion refuse avant de publier la nouvelle
+observation ; une mise à jour existante n'exige pas un nouveau nœud. Le retrait
+libère le nœud mais conserve la charge des buckets réutilisables jusqu'à leur
+libération réelle. La ressource survit à la map et les accès restent sérialisés
+par `operationMutex`. Les conteneurs et objets d'occlusions imbriqués demandent
+encore leur propre audit d'admission ; ce changement ne couvre pas la RSS.

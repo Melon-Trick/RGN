@@ -2,11 +2,24 @@
 
 ## Vérification du 8 septembre 2026 — admission des observations
 
-Le probe local `build/engine_obstacle_memory_probe.cpp` confirme qu'une observation
-d'obstacle en état `observing`, même sans région, ne fait pas augmenter
-`runtimeStats().retainedPayloadBytes`. Les records et buckets ne sont donc pas tous
-admis dans le budget Engine (`build/obstacle-memory-before.log`). Cette dette reste
-ouverte ; le probe rouge n'est pas enregistré comme une régression CI validée.
+La lacune des records/buckets est fermée : la map utilise maintenant le même
+`BudgetMap` et la ressource du registre Engine, sous `operationMutex`. Le probe
+avant correction restait à 16 octets après insertion ; les régressions permanentes
+échouent aussi sur l'ancien code (`build/obstacle-admission-before.log`).
+
+Avec 65 536 octets de budget, le fixture C++ admet 786 observations (65 480 octets),
+refuse atomiquement la suivante, permet de mettre à jour une entrée sans allocation,
+puis de retirer et réinsérer. Les buckets vides restent comptés (8 888 octets) ; la
+destruction restitue tout au ledger. L'ABI C vérifie également refus `OUT_OF_MEMORY`,
+sentinelle de sortie intacte, état antérieur et relance sous budget de 4 096 octets.
+L'ancien injecteur scalar-new ne voit pas l'allocation PMR alignée ; son assertion
+obsolète est remplacée par cette pression sur le vrai budget, sans modifier l'injecteur.
+
+Validation : 75/75 tests natifs hors corpus, suite Java ABI complète, clang-tidy,
+format de 501 fichiers et scan de 789 sources de production. Valgrind ABI C :
+123 639 allocations/libérations, zéro erreur et zéro octet retenu
+(`build/obstacle-admission-valgrind.log`). Les conteneurs/objets propriétaires
+d'occlusions imbriqués restent hors admission : cette dette demeure ouverte.
 
 ## MC-001 — Fidélité du suivi et du plan présenté dans Minecraft
 

@@ -207,6 +207,9 @@ public:
     /// Volume occupancy and observation metadata are preserved if preparation fails. Ground
     /// rebuilding is scheduled after that commit and may fail independently. Unchanged Volume
     /// observations retain their revisions; newly registered/replaced volumes are reconciled.
+    /// Observation nodes and buckets use the shared retention budget; refusal throws bad_alloc
+    /// before changing existing observations. Erasing a record releases its node; buckets remain
+    /// admitted until the map frees them. This admission excludes nested occlusion-owner storage.
     [[nodiscard]] NavigationTemporaryObstacleState
     observeTemporaryObstacle(const NavigationTemporaryObstacleObservation& observation);
     bool removeTemporaryObstacle(NavigationTemporaryObstacleId obstacle);

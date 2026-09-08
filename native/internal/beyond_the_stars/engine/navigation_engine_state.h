@@ -22,7 +22,6 @@
 #include <mutex>
 #include <optional>
 #include <string>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -90,6 +89,7 @@ struct NavigationEngineState {
           service(serviceSettingsFrom(settings), retention->retainedBudget),
           regions(registryMemory.get()), agents(registryMemory.get()),
           liveRegions(registryMemory.get()), liveAgents(registryMemory.get()),
+          obstacles(registryMemory.get()),
           scheduler(
               settings.workerCount, settings.maximumQueuedJobs, retention->retainedBudget.get()) {}
 
@@ -103,7 +103,10 @@ struct NavigationEngineState {
     registry_detail::SlotRegistry<AgentBinding, NavigationEngineAgentHandle> agents;
     foundation_detail::BudgetVector<NavigationRegionHandle> liveRegions;
     foundation_detail::BudgetVector<NavigationEngineAgentHandle> liveAgents;
-    std::unordered_map<NavigationTemporaryObstacleId, TemporaryObstacleRecord> obstacles;
+    // Nodes and rehash buckets share registry admission under operationMutex. The resource
+    // outlives this map, including retained buckets after erase; nested occlusion owners are
+    // separate allocations. Admission failure preserves the previous observations.
+    foundation_detail::BudgetMap<NavigationTemporaryObstacleId, TemporaryObstacleRecord> obstacles;
     std::optional<Aabb> pendingGroundRebuildBounds;
     bool groundRebuildScheduled{};
     std::atomic_uint64_t automaticRepaths;

@@ -159,17 +159,13 @@ bool worldMutation() {
     obstacle.bounds = bounds;
     obstacle.delta_seconds = 0.1F;
     BtsNavigationTemporaryObstacleState state = BTS_NAVIGATION_TEMPORARY_OBSTACLE_ABSENT;
-    ok &= refusesInsideAbi(
-        [&] {
-            return bts_navigation_engine_observe_temporary_obstacle(&engine, &obstacle, &state);
-        },
-        "obstacle admission allocation escaped the C boundary");
-    ok &=
-        require(state == BTS_NAVIGATION_TEMPORARY_OBSTACLE_ABSENT
-                    && bts_navigation_engine_observe_temporary_obstacle(&engine, &obstacle, &state)
-                           == BTS_NAVIGATION_SUCCESS
-                    && state == BTS_NAVIGATION_TEMPORARY_OBSTACLE_OBSERVING,
-                "failed obstacle admission must preserve the output and permit retry");
+    // Observation nodes now use the budget resource's aligned upstream allocation, outside
+    // this fixture's scalar-new injector. c-api-engine-memory exercises real budget refusal,
+    // unchanged output, absent rejected records and recovery through this same ABI entry point.
+    ok &= require(bts_navigation_engine_observe_temporary_obstacle(&engine, &obstacle, &state)
+                          == BTS_NAVIGATION_SUCCESS
+                      && state == BTS_NAVIGATION_TEMPORARY_OBSTACLE_OBSERVING,
+                  "observation admission must preserve the C state contract");
     obstacle.delta_seconds = 100;
     if (bts_navigation_engine_observe_temporary_obstacle(&engine, &obstacle, &state)
         != BTS_NAVIGATION_SUCCESS)

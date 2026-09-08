@@ -39,7 +39,59 @@ static int destination_admission(void) {
     return ok;
 }
 
+static int obstacle_admission(void) {
+    BtsNavigationEngineCreateInfo settings = BTS_NAVIGATION_ENGINE_CREATE_INFO_INIT;
+    settings.maximum_retained_bytes = 4096;
+    settings.worker_count = 1;
+    BtsNavigationEngine* engine = NULL;
+    if (bts_navigation_engine_create(&settings, &engine) != BTS_NAVIGATION_SUCCESS)
+        return 0;
+    BtsNavigationTemporaryObstacleObservation observation =
+        BTS_NAVIGATION_TEMPORARY_OBSTACLE_OBSERVATION_INIT;
+    observation.bounds.max = (BtsVec3){1, 1, 1};
+    observation.delta_seconds = 0;
+    unsigned accepted = 0;
+    int refused = 0;
+    int ok = 1;
+    for (unsigned id = 1; id <= 1024; ++id) {
+        observation.id = id;
+        BtsNavigationEngineRuntimeStats before = BTS_NAVIGATION_ENGINE_RUNTIME_STATS_INIT;
+        BtsNavigationEngineRuntimeStats after = BTS_NAVIGATION_ENGINE_RUNTIME_STATS_INIT;
+        ok &= bts_navigation_engine_get_runtime_stats(engine, &before) == BTS_NAVIGATION_SUCCESS;
+        BtsNavigationTemporaryObstacleState state = BTS_NAVIGATION_TEMPORARY_OBSTACLE_ABSENT;
+        const BtsNavigationStatus status =
+            bts_navigation_engine_observe_temporary_obstacle(engine, &observation, &state);
+        ok &= bts_navigation_engine_get_runtime_stats(engine, &after) == BTS_NAVIGATION_SUCCESS;
+        if (status != BTS_NAVIGATION_SUCCESS) {
+            refused = 1;
+            ok &= status == BTS_NAVIGATION_OUT_OF_MEMORY
+                  && state == BTS_NAVIGATION_TEMPORARY_OBSTACLE_ABSENT
+                  && before.retained_payload_bytes == after.retained_payload_bytes
+                  && bts_navigation_engine_remove_temporary_obstacle(engine, id)
+                         == BTS_NAVIGATION_INVALID_ARGUMENT;
+            break;
+        }
+        ++accepted;
+        ok &= state == BTS_NAVIGATION_TEMPORARY_OBSTACLE_OBSERVING
+              && after.retained_payload_bytes > before.retained_payload_bytes
+              && after.retained_payload_bytes <= settings.maximum_retained_bytes;
+    }
+    ok &= refused && accepted > 0;
+    for (unsigned id = 1; id <= accepted; ++id)
+        ok &= bts_navigation_engine_remove_temporary_obstacle(engine, id) == BTS_NAVIGATION_SUCCESS;
+    BtsNavigationTemporaryObstacleState state = BTS_NAVIGATION_TEMPORARY_OBSTACLE_ABSENT;
+    ok &= bts_navigation_engine_observe_temporary_obstacle(engine, &observation, &state)
+              == BTS_NAVIGATION_SUCCESS
+          && state == BTS_NAVIGATION_TEMPORARY_OBSTACLE_OBSERVING;
+    bts_navigation_engine_destroy(engine);
+    if (!ok)
+        fputs("obstacle admission must return a C status, roll back and permit recovery\n", stderr);
+    return ok;
+}
+
 int main(void) {
+    if (!obstacle_admission())
+        return EXIT_FAILURE;
     if (!destination_admission())
         return EXIT_FAILURE;
     BtsNavigationVolume* volume = NULL;
