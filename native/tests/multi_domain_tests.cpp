@@ -125,9 +125,9 @@ bool linkPayloadAdmission() {
     MultiDomainPlanner planner(NavigationTransitionGenerationSettings{}, budget);
     planner.disableAutomaticTransitions();
     const auto from = planner.registerProvider(std::make_shared<BoxProvider>(
-        navigation_domains::ground, Aabb{{0, 0, 0}, {1, 1, 1}}, 1, 1, 1));
+        navigation_domains::ground, Aabb{{0, 0, 0}, {1, 1, 1}}, 1, 1, 1.0F));
     const auto to = planner.registerProvider(std::make_shared<BoxProvider>(
-        navigation_domains::ground, Aabb{{2, 0, 0}, {3, 1, 1}}, 2, 1, 1));
+        navigation_domains::ground, Aabb{{2, 0, 0}, {3, 1, 1}}, 2, 1, 1.0F));
     if (!from || !to)
         return false;
     NavDomainTransition link;
@@ -180,9 +180,9 @@ bool retainedLinkSnapshots() {
     {
         multi_domain_detail::MultiDomainStore store(budget);
         const auto from = store.registerProvider(std::make_shared<BoxProvider>(
-            navigation_domains::ground, Aabb{{0, 0, 0}, {1, 1, 1}}, 1, 1, 1));
+            navigation_domains::ground, Aabb{{0, 0, 0}, {1, 1, 1}}, 1, 1, 1.0F));
         const auto to = store.registerProvider(std::make_shared<BoxProvider>(
-            navigation_domains::ground, Aabb{{2, 0, 0}, {3, 1, 1}}, 2, 1, 1));
+            navigation_domains::ground, Aabb{{2, 0, 0}, {3, 1, 1}}, 2, 1, 1.0F));
         if (!from || !to)
             return false;
         NavDomainTransition link;
