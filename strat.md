@@ -562,6 +562,13 @@ Les allocations imbriquées des profils, routes et messages restent distinctes d
 l'objet lui-même et ne sont pas déclarées couvertes par cette étape. PUB-001 garde les preuves
 et la liste des charges restantes ; aucun gain temporel n'est revendiqué sans mesure.
 
+Le contrat de génération est également partagé par Service et les registres Engine : une
+génération retirée augmente strictement jusqu'à `UINT32_MAX`, puis devient zéro définitivement.
+Zéro est déjà invalide dans les handles publics. La fonction privée de Foundation n'alloue rien ;
+chaque propriétaire doit exclure les slots épuisés de ses candidats de réutilisation. Cela ferme
+le retour à 1 du Service, qui pouvait aliaser un ancien handle, et unifie erase/clear/rollback sans
+faire dépendre Runtime de Registry. Les tests de borne et les validations sont dans PUB-001.
+
 ### Qualité
 
 - 100 % des reports rejouables deviennent des tests déterministes ;

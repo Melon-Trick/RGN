@@ -11,6 +11,7 @@
 #include <beyond_the_stars/navigation/foundation/navigation_action.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/foundation/slot_generation.h>
 #include <beyond_the_stars/navigation/providers/volume_navigation_provider.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
@@ -24,7 +25,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <limits>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -139,7 +139,7 @@ NavigationService::registerAgent(NavigationAgentProfile profile,
         return std::nullopt;
     for (std::size_t index = 0; index < implementation_->agents.size(); ++index) {
         auto& slot = implementation_->agents[index];
-        if (slot.value)
+        if (slot.value || slot.generation == 0)
             continue;
         slot.value = foundation_detail::makeBudgetUnique<Implementation::Agent>(
             implementation_->agentMemory.get(), std::move(profile), movementSettings);
@@ -166,8 +166,7 @@ bool NavigationService::unregisterAgent(NavigationAgentHandle agent) {
         return false;
     implementation_->stopAction(*slot.value);
     slot.value.reset();
-    slot.generation =
-        slot.generation == std::numeric_limits<std::uint32_t>::max() ? 1 : slot.generation + 1;
+    static_cast<void>(foundation_detail::retireSlotGeneration(slot.generation));
     --implementation_->liveAgents;
     return true;
 }

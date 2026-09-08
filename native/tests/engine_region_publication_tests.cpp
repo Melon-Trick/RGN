@@ -9,14 +9,17 @@
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/navigation/foundation/slot_generation.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 
 #include <array>
+#include <cstdint>
 #include <cstdlib>
 #include <exception>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <new>
 #include <optional>
@@ -144,6 +147,24 @@ bool slotCleanupWithoutAllocation(bool batched) {
         stale &= !registry.contains(handle);
     return require(stale && registry.size() == handles.size(),
                    "reusing cleared slots must not revive old handles");
+}
+
+bool generationRetirement() {
+    constexpr auto maximum = std::numeric_limits<std::uint32_t>::max();
+    std::uint32_t ordinary = 1;
+    bool ok = require(foundation_detail::retireSlotGeneration(ordinary) && ordinary == 2,
+                      "ordinary retirement must advance without reviving an issued generation");
+    std::uint32_t last = maximum - 1;
+    ok &= require(foundation_detail::retireSlotGeneration(last) && last == maximum,
+                  "the last representable generation must remain available exactly once");
+    const NavigationRegionHandle issued{7, last};
+    ok &= require(!foundation_detail::retireSlotGeneration(last) && last == 0
+                      && !NavigationRegionHandle{issued.index(), last}.valid(),
+                  "saturation must retire a slot instead of wrapping to generation one");
+    for (unsigned attempt = 0; attempt < 8; ++attempt)
+        ok &= require(!foundation_detail::retireSlotGeneration(last) && last == 0,
+                      "retirement of an exhausted slot must be idempotent");
+    return ok;
 }
 
 bool serviceAgentAdmission() {
@@ -480,6 +501,7 @@ int main() try {
     ok &= registryAdmission();
     ok &= reservationGrowth();
     ok &= serviceAgentAdmission();
+    ok &= generationRetirement();
     ok &= slotCleanupWithoutAllocation(false);
     ok &= slotCleanupWithoutAllocation(true);
     {

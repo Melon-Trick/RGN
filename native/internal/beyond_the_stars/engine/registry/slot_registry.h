@@ -3,6 +3,7 @@
 #include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
 #include <beyond_the_stars/navigation/foundation/memory/reserve_capacity.h>
+#include <beyond_the_stars/navigation/foundation/slot_generation.h>
 
 #include <algorithm>
 #include <cassert>
@@ -42,15 +43,12 @@ public:
                 for (const auto& pending : pending_) {
                     const auto handle = pending.handle;
                     if (handle.index() == owner_->slots_.size()) {
-                        owner_->slots_.push_back({2U, std::nullopt});
+                        owner_->slots_.push_back({handle.generation(), std::nullopt});
                         owner_->free_.push_back(handle.index());
-                    } else {
-                        auto& generation = owner_->slots_[handle.index()].generation;
-                        if (generation == std::numeric_limits<std::uint32_t>::max())
-                            std::erase(owner_->free_, handle.index());
-                        else
-                            ++generation;
                     }
+                    if (!foundation_detail::retireSlotGeneration(
+                            owner_->slots_[handle.index()].generation))
+                        std::erase(owner_->free_, handle.index());
                 }
             }
         }
@@ -148,10 +146,8 @@ private:
         Slot* slot = findLocked(handle);
         if (!slot)
             return false;
-        if (slot->generation != std::numeric_limits<std::uint32_t>::max()) {
+        if (foundation_detail::retireSlotGeneration(slot->generation))
             free_.push_back(handle.index());
-            ++slot->generation;
-        }
         slot->value.reset();
         --size_;
         return true;
@@ -199,9 +195,9 @@ public:
         free_.clear();
         for (std::size_t index = 0; index < slots_.size(); ++index) {
             Slot& slot = slots_[index];
-            if (slot.value && slot.generation != std::numeric_limits<std::uint32_t>::max())
-                ++slot.generation;
-            if (slot.generation != std::numeric_limits<std::uint32_t>::max())
+            if (slot.value)
+                static_cast<void>(foundation_detail::retireSlotGeneration(slot.generation));
+            if (slot.generation != 0)
                 free_.push_back(static_cast<std::uint32_t>(index));
             slot.value.reset();
         }

@@ -358,9 +358,22 @@ Restent non admis les buffers imbriqués des profils/routes/messages, les objets
 de la façade et les autres postes de PUB-001. L'admission de `sizeof(Agent)` inclut ses membres
 en place, pas les allocations qu'ils possèdent indirectement.
 
-Audit associé : le Service recycle encore ses générations avec retour à 1 après saturation,
-contrairement au retrait définitif de `SlotRegistry`. Ce défaut de non-résurrection à très long
-terme reste à corriger/tester ; le test de simple recyclage ci-dessus ne prouve pas ce cas limite.
+**Non-résurrection — `generation-retirement` :** le retour Service à 1 après saturation est
+supprimé. Service et `SlotRegistry` partagent désormais `retireSlotGeneration`, primitive privée
+de Foundation sans dépendance entre Runtime et Registry. Pour `0 < g < UINT32_MAX`, le retrait
+donne `g + 1` ; au maximum il donne zéro, état absorbant non réutilisable. Le Service exclut ces
+slots de sa recherche ; erase, clear et abandon des batches retirent les générations avec la
+même règle. Le dernier identifiant représentable reste utilisable une fois, sans être confondu
+avec un slot épuisé. Aucun champ, allocation, verrou ou changement de layout C/Java n'est ajouté.
+Les tests vérifient directement les deux dernières générations et les retraits répétés de zéro,
+en plus des scénarios intégrés de suppression, clear, abandon et réutilisation sous panne. Ils
+ne prétendent pas exécuter quatre milliards de cycles Service. Validation : 71/71 tests Linux
+complets, 61/61 minimaux, cinq tests ciblés Windows, suite Java/FFM Windows et sept scénarios
+Minecraft. Format, Clang ciblé et contrôle des frontières passent. Le test de publication et ses
+14 pannes scalaires d'agents / 352 pannes régions-LOD passent sous Valgrind sans erreur ni fuite
+(`build/generation-retirement-*`). La suite Java Linux n'est pas rejouée pour cette modification
+interne sans changement d'ABI ; son dernier passage est celui du lot `service-budget`.
+Cette correction ferme le retour de génération Service, pas les allocations imbriquées de PUB-001.
 
 Le lot `surface-scratch` propage le ledger Engine/planner dans le contexte des requêtes et admet
 les records, frontier, backtrace, portails et coins temporaires de Surface avant allocation.
