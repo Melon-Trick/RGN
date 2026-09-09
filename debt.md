@@ -241,6 +241,11 @@ Complément visuel du 9 septembre : `ground-obstacle-visual` vérifie 24 recherc
 directionnelles et quatre conservations de génération, puis exporte douze états
 natifs. Trois planches 2D/3D montrent les cycles mur/marge, sans chemin fictif sur
 échec. [Captures, images et protocole](test/fixtures/engine-obstacles/evidence/README.md).
+La génération capture/rendu est maintenant raccordée à CMake/CTest via l'option
+`BEYONDTHESTARS_NATIVE_VISUAL_EVIDENCE`, et son archivage est configuré dans la CI
+native. Le pied de page provient des métadonnées du calcul. Les images ne sont
+publiées qu'après succès des assertions et du rendu ; la relecture graphique
+reste manuelle, sans comparaison automatique de pixels.
 Ces fixtures Engine ne remplacent pas les preuves physiques Minecraft ci-dessous.
 
 Statut : partiel. `NativeRouteFollower.ordinaryIntent` recalculait l'orientation

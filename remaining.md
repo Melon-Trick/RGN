@@ -246,3 +246,16 @@ Pour les prochains lots géométriques, compléter les régressions par des capt
 visuelles lorsque le scénario s'y prête, avec légendes brèves et métriques natives.
 Validation : 76/76 tests natifs hors corpus, clang-tidy et rendu des archives gzip
 verts (`build/obstacle-visual-{native,tidy-final}.log`).
+
+### Automatisation des preuves visuelles — 9 septembre 2026
+
+- [x] Raccorder assertions natives, capture et rendu des obstacles à une commande CMake et à CTest, avec dépendances Python optionnelles. Preuve : cible `beyond-the-stars.visual-evidence` exécutée sous WSL ARM64, 12 captures et trois PNG relus (`build/visual-automation-target.log`).
+- [x] Configurer l'archivage CI des PNG/JSON uniquement pour un lot terminé, préserver l'environnement du calcul et empêcher la réutilisation d'anciennes images après échec. Workflow `native.yml` raccordé ; son exécution distante reste à constater après push. [Commande et protocole](test/fixtures/engine-obstacles/evidence/README.md).
+
+Contrôles d'échec : processus natif refusé, dépendances de rendu absentes, route
+incohérente sous Python optimisé et configurations sans dépendances/Ground.
+Les cinq contrôles passent, sans sorties périmées ni suppression de fichier tiers
+(`build/visual-automation-failures.log`). Rendu gzip relancé ; format de 503 fichiers,
+scan de 790 sources de production et syntaxe YAML vérifiés.
+Suite complète : 80/80 tests natifs en 418,40 s, dont les trois essais du corpus
+Recast externe et la génération CTest en 7,75 s (`build/visual-automation-native.log`).

@@ -35,13 +35,16 @@ def load(directory, name):
     for frame in manifest["frames"]:
         frame["data"] = read(directory / frame["file"])
         path = frame["data"]["streamed"]
-        assert bool(path["points"]) == frame["clear"], "stale or missing native route"
-        assert not frame["clear"] or path["corridor"], "missing retained corridor"
-        assert frame["data"]["navigation_mesh"], "missing published mesh"
+        if bool(path["points"]) != frame["clear"]:
+            raise ValueError("stale or missing native route")
+        if frame["clear"] and not path["corridor"]:
+            raise ValueError("missing retained corridor")
+        if not frame["data"]["navigation_mesh"]:
+            raise ValueError("missing published mesh")
     return manifest
 
 
-def legend(fig, vertical=False):
+def legend(fig, environment, vertical=False):
     handles = [
         Line2D([], [], color="#c6d2df", lw=1, label="Grille · repères de 1 m"),
         Line2D([], [], color="#60738b", ls="--", label="Région · limite de navigation"),
@@ -54,7 +57,7 @@ def legend(fig, vertical=False):
     ]
     fig.legend(handles=handles, loc="lower left", bbox_to_anchor=(.035, .035),
                frameon=False, ncol=4, fontsize=10, columnspacing=2.1, labelspacing=1.0)
-    fig.text(.04, .015, "Debug · WSL ARM64" + ("   ·   Z ×4" if vertical else ""),
+    fig.text(.04, .015, environment + ("   ·   Z ×4" if vertical else ""),
              fontsize=9, color="#61728a")
 
 
@@ -110,7 +113,7 @@ def plan(ax, frame, padding, margin):
         spine.set_color("#c7d3df")
 
 
-def sheet(manifest, destination):
+def sheet(manifest, destination, environment):
     margin = manifest["scenario"] == "margin"
     fig = plt.figure(figsize=(19, 8 if margin else 12), facecolor=BG)
     fig.text(.04, .952, "Une marge extérieure qui bloque le passage" if margin
@@ -130,7 +133,7 @@ def sheet(manifest, destination):
         fig.text(x, status_y, "PASSAGE LIBRE" if frame["clear"] else "BLOQUÉ",
                  fontsize=10, weight="bold", color=TEAL if frame["clear"] else RED)
         fig.text(x, metrics_y, metrics(frame), fontsize=9.5, color="#52677e", linespacing=1.6, va="top")
-    legend(fig)
+    legend(fig, environment)
     fig.savefig(destination, dpi=160, facecolor=BG)
     plt.close(fig)
 
@@ -142,7 +145,7 @@ def cube(low, high):
                                        [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3])]
 
 
-def comparison(wall, margin, destination):
+def comparison(wall, margin, destination, environment):
     fig = plt.figure(figsize=(19, 11), facecolor=BG)
     fig.text(.04, .945, "Maillage, obstacles et corridors en 3D", fontsize=25, weight="bold", color=INK)
     cases = [(wall, 1, "Mur intégré"), (margin, 1, "Marge à la frontière"),
@@ -207,7 +210,7 @@ def comparison(wall, margin, destination):
         ax.tick_params(labelsize=8)
         fig.text(.05 + index * .33, .86, title, fontsize=15, weight="bold", color=INK)
         fig.text(.05 + index * .33, .215, metrics(frame), fontsize=10, color="#52677e", linespacing=1.5, va="top")
-    legend(fig, vertical=True)
+    legend(fig, environment, vertical=True)
     fig.savefig(destination, dpi=160, facecolor=BG)
     plt.close(fig)
 
@@ -218,8 +221,10 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
+    metadata = args.directory / "environment.json"
+    environment = read(metadata)["label"] if metadata.exists() else "Environnement non renseigné"
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 10, "text.color": INK})
     wall, margin = load(args.directory, "wall"), load(args.directory, "margin")
-    sheet(wall, args.output / "obstacle-cycle.png")
-    sheet(margin, args.output / "obstacle-margin.png")
-    comparison(wall, margin, args.output / "obstacle-3d.png")
+    sheet(wall, args.output / "obstacle-cycle.png", environment)
+    sheet(margin, args.output / "obstacle-margin.png", environment)
+    comparison(wall, margin, args.output / "obstacle-3d.png", environment)

@@ -1,0 +1,6 @@
+{
+  "label": "Debug · WSL ARM64",
+  "configuration": "Debug",
+  "system": "WSL",
+  "architecture": "ARM64"
+}

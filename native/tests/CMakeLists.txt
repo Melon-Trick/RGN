@@ -243,6 +243,27 @@ if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
     beyond_the_stars_native_test(beyond-the-stars.ground-streaming ground_streaming_tests.cpp)
     beyond_the_stars_native_test(beyond-the-stars.ground-streaming-actions ground_streaming_action_tests.cpp)
     beyond_the_stars_native_test(beyond-the-stars.ground-obstacle-visual ground_obstacle_visual_tests.cpp)
+    if(BEYONDTHESTARS_NATIVE_VISUAL_EVIDENCE)
+        find_package(Python3 REQUIRED COMPONENTS Interpreter)
+        execute_process(COMMAND "${Python3_EXECUTABLE}" -c "import matplotlib, numpy"
+            RESULT_VARIABLE visual_dependencies_result OUTPUT_QUIET ERROR_QUIET)
+        if(NOT visual_dependencies_result EQUAL 0)
+            message(FATAL_ERROR
+                "Visual evidence needs matplotlib and numpy: ${Python3_EXECUTABLE} -m pip install -r ${PROJECT_SOURCE_DIR}/tools/visualization/requirements.txt")
+        endif()
+        set(visual_evidence_command "${Python3_EXECUTABLE}"
+            "${PROJECT_SOURCE_DIR}/tools/visualization/run_obstacle_evidence.py"
+            --executable "$<TARGET_FILE:beyond-the-stars.ground-obstacle-visual>"
+            --output "${PROJECT_BINARY_DIR}/visual-evidence/$<CONFIG>"
+            --configuration "$<CONFIG>")
+        add_test(NAME beyond-the-stars.ground-obstacle-images COMMAND ${visual_evidence_command})
+        set_tests_properties(beyond-the-stars.ground-obstacle-images PROPERTIES
+            LABELS "ground;visual" TIMEOUT 180)
+        add_custom_target(beyond-the-stars.visual-evidence
+            COMMAND ${visual_evidence_command}
+            DEPENDS beyond-the-stars.ground-obstacle-visual
+            USES_TERMINAL VERBATIM)
+    endif()
     set_tests_properties(beyond-the-stars.ground-streaming-actions PROPERTIES TIMEOUT 600)
     # The external oracle must use the reviewed upstream bytes on every host.
     set(recast_corpus "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0")

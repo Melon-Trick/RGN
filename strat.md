@@ -3434,3 +3434,15 @@ l'attente de maintenance est incluse dans le temps d'opération, l'export en est
 exclu. La caméra 3D utilise des bornes communes calculées depuis les données et
 un facteur vertical fixe ×4. Relire les images pour détecter les chevauchements
 de graduations, légendes et mesures avant de les livrer.
+
+### Génération automatique des preuves — 9 septembre 2026
+
+L'option native `BEYONDTHESTARS_NATIVE_VISUAL_EVIDENCE` ajoute une chaîne CTest
+et une cible de compilation qui exécutent les assertions natives, exportent les
+états puis lancent le renderer. Les consommateurs du paquet minimal ne doivent
+pas dépendre de matplotlib. La CI complète active cette option et conserve les
+artefacts du lot terminé ; un échec ne doit jamais réutiliser les anciennes
+images. Conserver la configuration et l'hôte avec les captures pour ne pas
+attribuer des temps Linux x86_64 à WSL ARM64. L'automatisation valide les données
+et la génération ; la qualité visuelle reste relue, sans comparaison de pixels
+ni revendication de certification physique.

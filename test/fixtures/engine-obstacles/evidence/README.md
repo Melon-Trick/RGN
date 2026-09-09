@@ -38,18 +38,47 @@ pas une simulation ou une certification physique Minecraft.
 
 ## Reproduire
 
-Depuis la racine, après compilation native :
+Depuis la racine, activer une fois le rendu automatique (Python 3 avec matplotlib
+et numpy ; un environnement virtuel convient) :
 
 ```sh
-mkdir -p build/obstacle-visual
-build/native-dev/native/tests/beyond-the-stars.ground-obstacle-visual build/obstacle-visual
-python tools/visualization/render_obstacle_evidence.py build/obstacle-visual build/obstacle-images
+python3 -m venv build/visual-venv
+build/visual-venv/bin/python -m pip install -r tools/visualization/requirements.txt
+cmake --preset native-dev -DBEYONDTHESTARS_NATIVE_VISUAL_EVIDENCE=ON \
+  -DPython3_EXECUTABLE="$PWD/build/visual-venv/bin/python"
+cmake --build build/native-dev --target beyond-the-stars.visual-evidence --parallel 4
 ```
+
+Cette dernière commande compile le test, vérifie ses 24 recherches et quatre
+révisions, capture les 12 états et rend les trois PNG dans
+`build/native-dev/visual-evidence/Debug/`. Elle relance le calcul à chaque appel.
+Sur Windows, utiliser le Python de `build/visual-venv/Scripts/` et passer
+`--config Debug` à la compilation pour un générateur multiconfiguration.
+
+L'option ajoute aussi le test CTest `beyond-the-stars.ground-obstacle-images`
+(label `visual`) : après compilation, `ctest --test-dir build/native-dev -L visual
+--output-on-failure` exécute la même chaîne. Le CTest natif sans images reste
+disponible sans Python ni activation de l'option. Ground et les tests natifs sont
+requis. Ne pas lancer la cible et le CTest simultanément dans le même répertoire.
+
+La chaîne invalide ses anciens fichiers nommés, travaille dans un répertoire
+temporaire et ne publie les captures/images qu'après succès du test et du rendu.
+`complete.json`, écrit en dernier, identifie un lot complet. Les erreurs de test,
+de dépendance ou de rendu font échouer la commande. `environment.json` conserve
+la configuration et l'hôte du calcul pour le pied de page, même lors d'un rendu
+ultérieur sur une autre machine. Les nombres de temps peuvent varier à chaque run.
+
+Le job `full-and-sanitized` de `.github/workflows/native.yml` active ce CTest sur
+les push/PR. Il archive les PNG, JSON et métadonnées pendant 14 jours, sous
+`engine-obstacle-evidence-linux`, uniquement si `complete.json` existe. Le rendu
+automatique ne compare pas les pixels à une image de référence et ne remplace pas
+la relecture visuelle des axes/légendes. Les archives présentes dans Git ne sont
+pas réécrites par les tests.
 
 Pour reproduire les images archivées sans relancer les chronomètres :
 
 ```sh
-python tools/visualization/render_obstacle_evidence.py test/fixtures/engine-obstacles/evidence build/obstacle-images
+build/visual-venv/bin/python tools/visualization/render_obstacle_evidence.py test/fixtures/engine-obstacles/evidence build/obstacle-images
 ```
 
 Le renderer accepte JSON brut ou gzip, vérifie que les routes/corridors correspondent
@@ -60,3 +89,13 @@ Validation : 76/76 tests natifs hors corpus Ground en 19,54 s
 (`build/obstacle-visual-native.log`), clang-tidy propre sur l'exporteur
 (`build/obstacle-visual-tidy-final.log`). Le rendu depuis les archives gzip a été
 exécuté ; aucune relance du moteur n'est nécessaire pour reproduire ces planches.
+
+Validation de l'automatisation : cible CMake complète réussie, 80/80 CTests natifs
+en 418,40 s (corpus Recast externe inclus ; génération des images en 7,75 s).
+Les trois nouvelles sorties ont été relues. Les contrôles de processus natif
+en échec et de dépendances de rendu absentes ne laissent aucune preuve périmée
+et préservent un fichier tiers dans le dossier de sortie. Une route incohérente
+est rejetée même avec `python -O`. Les configurations sans Ground ou sans les
+modules Python requis sont refusées explicitement. Journaux :
+`build/visual-automation-{target,native,failures}.log`. Le workflow distant est
+configuré mais n'a pas été exécuté depuis ce commit local.

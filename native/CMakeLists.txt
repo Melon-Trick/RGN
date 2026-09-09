@@ -6,6 +6,12 @@ option(BEYONDTHESTARS_NATIVE_ENABLE_GROUND
     "Enable integrated ground navigation" ${BEYONDTHESTARS_NATIVE_STANDALONE})
 option(BEYONDTHESTARS_NATIVE_BUILD_TESTS
     "Build native package tests" ${BEYONDTHESTARS_NATIVE_STANDALONE})
+option(BEYONDTHESTARS_NATIVE_VISUAL_EVIDENCE
+    "Run native obstacle captures and render images with Python during tests" OFF)
+if(BEYONDTHESTARS_NATIVE_VISUAL_EVIDENCE AND
+   (NOT BEYONDTHESTARS_NATIVE_BUILD_TESTS OR NOT BEYONDTHESTARS_NATIVE_ENABLE_GROUND))
+    message(FATAL_ERROR "Visual evidence requires native tests and Ground navigation")
+endif()
 option(BEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS
     "Build native performance benchmarks" OFF)
 option(BEYONDTHESTARS_NATIVE_VERIFY_BENCHMARKS
@@ -120,7 +126,10 @@ endfunction()
 function(bts_enable_directory_owned_warnings)
     get_property(_bts_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
     foreach(_bts_target IN LISTS _bts_targets)
-        bts_enable_owned_warnings(${_bts_target})
+        get_target_property(_bts_target_type ${_bts_target} TYPE)
+        if(NOT _bts_target_type STREQUAL "UTILITY")
+            bts_enable_owned_warnings(${_bts_target})
+        endif()
     endforeach()
 endfunction()
 
