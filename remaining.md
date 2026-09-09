@@ -237,3 +237,12 @@ commits en pourcentage artificiel d'avancement.
 
 - [x] Expliquer chaque symbole dans les images, agrandir la vue 3D et conserver un facteur vertical fixe ×4 avec graduations en mètres pour toutes les scènes.
 - [x] Afficher les temps natifs de construction/recherche et les métriques du résultat correspondant ; rejouer les fixtures et le terrain Recast externe pour exporter des mesures réelles.
+
+### Tests visuels supplémentaires — 9 septembre 2026
+
+- [x] Exporter les états réels des obstacles Engine et produire des planches avant/après avec grille, navmesh, corridors retenus, boîtes/marges, temps de calcul et révisions. Preuve : `ground-obstacle-visual`, 24 recherches directionnelles et quatre conservations de révision ; [12 captures et trois planches relues](test/fixtures/engine-obstacles/evidence/README.md).
+
+Pour les prochains lots géométriques, compléter les régressions par des captures
+visuelles lorsque le scénario s'y prête, avec légendes brèves et métriques natives.
+Validation : 76/76 tests natifs hors corpus, clang-tidy et rendu des archives gzip
+verts (`build/obstacle-visual-{native,tidy-final}.log`).

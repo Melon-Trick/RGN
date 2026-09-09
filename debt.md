@@ -237,6 +237,12 @@ et zéro octet retenu. La suite Java ABI complète passe également (balayage :
 
 ## MC-001 — Fidélité du suivi et du plan présenté dans Minecraft
 
+Complément visuel du 9 septembre : `ground-obstacle-visual` vérifie 24 recherches
+directionnelles et quatre conservations de génération, puis exporte douze états
+natifs. Trois planches 2D/3D montrent les cycles mur/marge, sans chemin fictif sur
+échec. [Captures, images et protocole](test/fixtures/engine-obstacles/evidence/README.md).
+Ces fixtures Engine ne remplacent pas les preuves physiques Minecraft ci-dessous.
+
 Statut : partiel. `NativeRouteFollower.ordinaryIntent` recalculait l'orientation
 depuis la cible de déplacement, ignorant `MovementCommand.desiredForward` et donc
 la consigne d'orientation produite par Motion. Le test ABI réel reproduit ce défaut

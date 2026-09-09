@@ -3417,3 +3417,20 @@ avant/après chargement. Le corps brut est hors région ; sa marge coupe une voi
 de quatre mètres. Les routes sont vérifiées dans les deux sens après intégration,
 synchronisation, déplacement extérieur, retour et retrait. Cette matrice ne vaut
 pas certification physique générale ni preuve de tous les voisinages LOD/3D.
+
+### Preuves visuelles des mutations Engine — 9 septembre 2026
+
+Un test natif dédié exerce six états pour un mur et pour une marge extérieure :
+terrain initial, insertion, source resynchronisée, refus de capture, déplacement
+hors région et retrait. Chaque état vérifie les recherches aller/retour avant
+d'être conservé comme preuve. L'export optionnel capture le navmesh publié et
+le corridor du résultat aller courant ; un échec exporte une route vide, jamais
+l'ancienne route de l'agent. Les images doivent conserver les états bloqués.
+
+Les JSON gzip permettent de rerendre sans changer les chronomètres. Le renderer
+montre une grille métrique distincte du maillage, les boîtes brutes et élargies,
+les cellules de corridor et le trajet natif. Les métriques viennent du même état ;
+l'attente de maintenance est incluse dans le temps d'opération, l'export en est
+exclu. La caméra 3D utilise des bornes communes calculées depuis les données et
+un facteur vertical fixe ×4. Relire les images pour détecter les chevauchements
+de graduations, légendes et mesures avant de les livrer.
