@@ -63,3 +63,18 @@ Preparation/update timings are telemetry, not a Minecraft end-to-end latency cla
 When running this allocation probe under Valgrind, use
 `--soname-synonyms=somalloc=nouserintercepts` so its replacement `operator new`
 continues observing allocations while Memcheck checks the underlying libc storage.
+
+The `trajectory-retarget` benchmark adds 10,000 target observations across 1,000
+fresh trackers. Each cycle includes accepted targets, repeated refusals, cumulative
+sub-threshold movement and an external endpoint change. Every observation checks
+its status, retained endpoint and volume stamp. Its reviewed contract requires
+3,000 retargets, 3,000 replan requests, 4,000 current results and zero inconsistencies.
+Timing covers tracker updates only; initial fixture construction, external edits
+and independent result checks are excluded. Existing trajectory/path-following
+benchmarks retain their original workload and correctness counters.
+
+When adding workloads, rerun the relevant legacy tests and benchmark contracts.
+Compare timing before/after on the same host and build configuration with repeated,
+alternating runs. Never relax an old invariant to accept a new scenario, or claim
+a speed gain against an old run that skipped required work and returned an invalid
+result. See [the retarget-cache validation](reports/retarget-cache/README.md).

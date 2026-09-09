@@ -99,6 +99,7 @@ avec les cinq contrôles d'échec de génération ; clang-tidy, format et scan d
 sont verts (`build/motion-loop-{final-targeted,visual-failures,tidy-final-clean}.log`).
 
 - [ ] Valider le look-ahead sur virages serrés, faible vitesse, arrêt, reprise et changements de segment ; il ne doit pas provoquer de raccourci hors corridor.
+- [x] Conserver le dernier endpoint accepté comme référence de maintenance : refus rejouables, petits déplacements cumulés et invalidation après retarget externe. Preuve : `trajectory-shape::retargetCache` rouge avant correction ; `trajectory-retarget` passe de 8 000 observations incohérentes sur 10 000 à zéro, avec régression par le contrôleur et 77/77 tests natifs hors corpus. [Rapport, comparaison historique et limites](test/benchmarks/reports/retarget-cache/README.md). Le recadrage du curseur après raccourcissement et les croisements restent à auditer.
 - [ ] Vérifier les enveloppes de vitesse, accélération, freinage et jerk avec les limites réelles de l'agent, sans arrêt superflu à chaque waypoint.
 - [ ] Fermer les lacunes d'atterrissage de KIN-001 : support physique, gabarits non sphériques, observation fraîche et mutations du monde après publication.
 - [ ] Vérifier toute la chaîne des sauts Ground utilisée par Minecraft ; ne pas confondre les tests du helper balistique C++ avec cette chaîne.
@@ -221,6 +222,7 @@ ni fuite (`build/occlusion-voxels-{java-abi,valgrind}.log`).
 - [ ] Vérifier zéro rebuild sur monde inchangé et travail proportionnel à la zone modifiée sur le chemin dirty.
 - [ ] Démontrer les cibles de `strat.md` sur les scénarios définis : dirty-tile < 20 ms p95, query locale < 2 ms p95, MotionPlan < 1 ms p95.
 - [ ] Mesurer explicitement l'objectif 250 000 triangles / pipeline < 20 ms ; ne pas confondre cache hit, temps de requête et premier build complet.
+- [ ] Résoudre le dépassement historique `ground-streaming` sous WSL ARM64 Release : 352,832–393,597 ms pour 32 recherches contre un plafond inchangé de 320 ms. L'exécutable est identique avant/après la correction du cache de cible ; voir PERF-001 et le [rapport](test/benchmarks/reports/retarget-cache/README.md).
 - [ ] Publier octets/m² Ground, octets/nœud SVO, octets/route et pic global ; inclure la durée de vie des snapshots retenus.
 - [ ] Reprendre les flamegraphs sur les goulets mesurés, vérifier avant/après à fonctionnalités égales et committer les gains avec `perf(flamegraph): <amélioration> <gain mesuré> and why`.
 - [ ] Ajouter des seuils de régression appropriés aux machines de référence ; un schéma de benchmark valide n'est pas une preuve de performance.
@@ -245,6 +247,12 @@ ouverte parce que sa validation manque, écrire la validation manquante plutôt 
 « presque fini ». Priorité : défaut reproduit → correctif → régression → essai
 produit ; ensuite optimisation mesurée. Ne pas convertir le nombre de cases ou de
 commits en pourcentage artificiel d'avancement.
+
+Pour chaque nouveau benchmark ou élargissement de scénario, rejouer les anciens
+tests et contrats de benchmark concernés, en conservant leurs vérifications de
+validité. Comparer avant/après sur la même machine et la même configuration ;
+publier les gains seulement s'ils sont mesurés, sans masquer une régression ni
+assouplir une baseline pour faire passer le nouveau code.
 
 ### Présentation des preuves visuelles — 8 septembre 2026
 

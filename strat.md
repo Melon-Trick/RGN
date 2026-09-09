@@ -3464,3 +3464,21 @@ sa boucle préfixe. Ces observations échantillonnées testent le suivi natif ; 
 ne simulent pas le déplacement physique du joueur. La projection aux croisements
 internes reste à auditer. La planche `motion-loop.png` rejoint la chaîne visuelle
 automatique existante, avec mesures natives et environnement conservé.
+
+### Maintenance de cible ancrée sur le résultat accepté — 9 septembre 2026
+
+Le cache du tracker représente la cible effectivement reconstruite, et non la
+dernière observation. Il ne change qu'après succès du fitter. Un refus reste
+donc une demande de replanification lors des observations suivantes, et les
+petits déplacements s'accumulent depuis le dernier endpoint accepté jusqu'au
+seuil configuré. Une modification externe de l'endpoint invalide cet état avant
+de décider que la cible est courante. La projection et le contrôle de révision
+gardent leurs politiques existantes ; le changement n'ajoute pas de conteneur.
+
+Le benchmark `trajectory-retarget` vérifie chaque statut, l'endpoint conservé
+et la révision sur 10 000 observations. Il complète les anciens benchmarks,
+sans remplacer leurs compteurs ni leurs seuils. Les comparaisons historiques
+utilisent les exécutables avant/après, en ordre alterné sur la même configuration.
+Le coût d'un recalcul désormais effectué correctement ne doit pas être présenté
+comme une régression par rapport à un appel ancien qui déclarait faussement la
+cible courante. Les temps anciens ne sont comparables qu'à travail valide égal.

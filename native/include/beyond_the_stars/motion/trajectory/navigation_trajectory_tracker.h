@@ -15,6 +15,8 @@ enum class NavigationTrajectoryTrackingStatus {
 /// Deviation, target movement and bounded projection policy.
 struct NavigationTrajectoryTrackingSettings {
     float maximumDeviation{1.0F};
+    /// Cumulative movement from the last successfully fitted target. Failed fits do
+    /// not update this anchor; external endpoint changes invalidate its cached state.
     float targetMovementThreshold{0.25F};
     float projectionSpacing{0.25F};
     std::size_t maximumProjectionSamples{4'096};

@@ -49,11 +49,56 @@ public:
     float translationY{};
 };
 
+bool retargetCache() {
+    using namespace beyond_the_stars;
+    const auto volume = Volume::empty({{0, 0, 0}, {8, 8, 4}}, {0.5F, 0, 32'768});
+    if (!volume)
+        return false;
+    Path path;
+    path.points = {{{1, 1, 1}}, {{6, 1, 1}}};
+    bool ok = true;
+    for (const bool primed : {false, true}) {
+        auto built = NavigationTrajectory::build(path, *volume.volume);
+        if (!built)
+            return false;
+        auto& trajectory = *built.trajectory;
+        NavigationTrajectoryTracker tracker;
+        const auto update = [&](Vec3 target) {
+            return tracker.update(trajectory, *volume.volume, path.points.front().position, target);
+        };
+        if (primed)
+            ok &= require(update({6, 1, 1}) == NavigationTrajectoryTrackingStatus::retargeted,
+                          "the first accepted target must establish the tracking cache");
+        for (int attempt = 0; attempt < 3; ++attempt)
+            ok &= require(update({10, 1, 1}) == NavigationTrajectoryTrackingStatus::replanRequired
+                              && trajectory.sourcePath().points.back().position == Vec3{6, 1, 1},
+                          "a refused target must never become current on a later observation");
+        ok &= require(update({10.1F, 1, 1}) == NavigationTrajectoryTrackingStatus::replanRequired,
+                      "a target near a refused target must still require replanning");
+        ok &= require(update({6, 2, 1}) == NavigationTrajectoryTrackingStatus::retargeted
+                          && update({6, 2, 1}) == NavigationTrajectoryTrackingStatus::current,
+                      "a later valid target must recover and then reuse its accepted curve");
+        ok &= require(
+            update({6, 2.1F, 1}) == NavigationTrajectoryTrackingStatus::current
+                && update({6, 2.2F, 1}) == NavigationTrajectoryTrackingStatus::current
+                && update({6, 2.3F, 1}) == NavigationTrajectoryTrackingStatus::retargeted
+                && trajectory.sourcePath().points.back().position == Vec3{6, 2.3F, 1},
+            "small target movements must accumulate relative to the last accepted endpoint");
+        ok &= require(trajectory.retarget(*volume.volume, {6, 4, 1})
+                              == NavigationTrajectoryBuildStatus::success
+                          && update({6, 2.3F, 1}) == NavigationTrajectoryTrackingStatus::retargeted
+                          && trajectory.sourcePath().points.back().position == Vec3{6, 2.3F, 1},
+                      "external retargeting must invalidate the remembered endpoint");
+    }
+    return ok;
+}
+
 } // namespace
 
 int main() {
     using namespace beyond_the_stars;
     bool ok = true;
+    ok &= retargetCache();
 
     NarrowBandConstraint band;
     Path straight;
@@ -176,6 +221,14 @@ int main() {
         controller.maintainTrajectory(*built.volume, path.points.front().position, retargetedGoal)
             == NavigationTrajectoryTrackingStatus::retargeted,
         "movement controllers must maintain moving trajectory targets automatically");
+    ok &= require(controller.retargetTrajectory(*built.volume, {7.25F, 3.0F, 1.0F})
+                          == NavigationTrajectoryBuildStatus::success
+                      && controller.maintainTrajectory(
+                             *built.volume, path.points.front().position, retargetedGoal)
+                             == NavigationTrajectoryTrackingStatus::retargeted
+                      && controller.trajectory()->sourcePath().points.back().position
+                             == retargetedGoal,
+                  "controller maintenance must detect a successful direct retarget after caching");
     MovementState movement;
     movement.position = path.points.front().position;
     const MovementCommand command = controller.update(movement, 0.05F);

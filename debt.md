@@ -1,5 +1,35 @@
 # Dette technique suivie
 
+## MOT-002 — Cache de cible après retarget refusé ou progressif
+
+Défaut reproduit le 9 septembre : le tracker enregistrait la cible avant de
+connaître le résultat du retarget, et même quand le déplacement restait sous le
+seuil. Une cible refusée devenait ensuite `current`, une dérive par petits pas
+n'atteignait jamais le seuil, et une mutation directe de la courbe laissait un
+cache périmé. `trajectory-shape::retargetCache` reproduit les trois cas, avec
+et sans première cible déjà acceptée (`build/retarget-cache-repro.log`).
+
+Le cache est maintenant publié après succès uniquement et comparé à l'endpoint
+réel avant réutilisation. `trajectory-retarget` ajoute un contrat sur 10 000
+observations, sans modifier les baselines historiques. Son état avant correction
+compte 8 000 observations dont le statut ou l'endpoint est incohérent.
+Après correction : zéro incohérence, 77/77 tests natifs hors corpus et les
+régressions par le contrôleur passent. Memcheck final : zéro erreur/fuite sur
+687 allocations/libérations. [Mesures et limites](test/benchmarks/reports/retarget-cache/README.md).
+Le transfert de progression après raccourcissement d'une courbe reste distinct
+et non fermé par ce lot ; aucune garantie de suivi physique n'est ajoutée.
+
+## PERF-001 — Plafond streaming dépassé sous WSL ARM64
+
+Le 9 septembre, les anciens contrats rejoués avec `native-performance` Release
+donnent 20/21 succès : `ground-streaming` demande 352,832 puis 368,571 ms pour
+32 recherches, au-dessus du plafond existant de 320 ms. Une archive contenant
+le tracker d'avant MOT-002 produit le même exécutable streaming octet pour octet,
+et son exécution dépasse aussi le plafond (393,597 ms). Ce lot n'en est pas la
+cause. Le seuil n'est pas assoupli ; profiler les recherches et vérifier les
+résultats/compteurs avant de revendiquer une amélioration sur cette machine.
+[Preuve et configuration](test/benchmarks/reports/retarget-cache/README.md).
+
 ## MOT-001 — Arrivée prématurée sur une courbe en boucle
 
 Défaut reproduit puis corrigé le 9 septembre : `followTrajectory` validait l'arrivée

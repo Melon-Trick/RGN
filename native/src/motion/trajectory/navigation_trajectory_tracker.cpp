@@ -1,6 +1,7 @@
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory.h>
 #include <beyond_the_stars/motion/trajectory/navigation_trajectory_tracker.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/world/volume/volume.h>
 
 #include <algorithm>
@@ -51,16 +52,19 @@ NavigationTrajectoryTracker::update(NavigationTrajectory& trajectory,
     deviation_ = std::sqrt(bestSquared);
     if (!std::isfinite(deviation_) || deviation_ > settings_.maximumDeviation)
         return NavigationTrajectoryTrackingStatus::replanRequired;
-    const bool moved =
-        !hasTarget_ || distance(target_, targetPosition) >= settings_.targetMovementThreshold;
-    target_ = targetPosition;
-    hasTarget_ = true;
+    // Anchor hysteresis to the last successfully fitted endpoint, not the latest
+    // observation. Failed requests cannot become current, and small movements must
+    // accumulate. An externally retargeted curve invalidates this anchor as well.
+    const bool moved = !hasTarget_ || trajectory.sourcePath().points.back().position != target_
+                       || distance(target_, targetPosition) >= settings_.targetMovementThreshold;
     if (!moved)
         return NavigationTrajectoryTrackingStatus::current;
     const auto status = trajectory.retarget(volume, targetPosition);
-    return status == NavigationTrajectoryBuildStatus::success
-               ? NavigationTrajectoryTrackingStatus::retargeted
-               : NavigationTrajectoryTrackingStatus::replanRequired;
+    if (status != NavigationTrajectoryBuildStatus::success)
+        return NavigationTrajectoryTrackingStatus::replanRequired;
+    target_ = targetPosition;
+    hasTarget_ = true;
+    return NavigationTrajectoryTrackingStatus::retargeted;
 }
 void NavigationTrajectoryTracker::reset() noexcept {
     target_ = {};
