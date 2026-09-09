@@ -1,0 +1,227 @@
+{
+  "date": "2026-09-09",
+  "upstream_commit": "46ae198fc11cda80e817acbc5f5908d7c2de7032",
+  "version": "0.10.8",
+  "platform": "WSL Ubuntu ARM64",
+  "executable": "checksum-verified upstream release, not a local source build",
+  "index": {
+    "project": "mnt-c-Users-vriegert-v-BeyondTheStars",
+    "mode": "full",
+    "nodes": 52615,
+    "edges": 231960,
+    "elapsed_ms": 105335,
+    "parse_partial_count": 1090,
+    "skipped_count": 0,
+    "not_indexed_files_count": 129
+  },
+  "mcp": {
+    "windows_launcher": "passed",
+    "linux_launcher": "passed",
+    "tools_discovered": 15,
+    "server": {
+      "name": "codebase-memory-mcp",
+      "version": "0.10.8"
+    },
+    "checked": [
+      "initialize",
+      "tools/list",
+      "search_graph",
+      "check_index_coverage",
+      "trace_path",
+      "get_code_snippet"
+    ],
+    "required_caller": "retargetCache",
+    "current_source_marker": "target_ = targetPosition;"
+  },
+  "tracker_coverage": [
+    {
+      "requested_path": "native/src/motion/trajectory/navigation_trajectory_tracker.cpp",
+      "path": "native/src/motion/trajectory/navigation_trajectory_tracker.cpp",
+      "status": "no_recorded_issue",
+      "freshness": "metadata_match",
+      "recommended_action": "use_graph_with_best_effort_caveat",
+      "coverage": []
+    }
+  ],
+  "tracker_trace": {
+    "function": "mnt-c-Users-vriegert-v-BeyondTheStars.native.src.motion.trajectory.navigation_trajectory_tracker.NavigationTrajectoryTracker.update",
+    "direction": "both",
+    "callees_total": 12,
+    "callees": {
+      "cols": [
+        "name",
+        "hop",
+        "strategy",
+        "confidence"
+      ],
+      "groups": [
+        {
+          "qn_prefix": "mnt-c-Users-vriegert-v-BeyondTheStars.native.include.beyond_the_stars.native_api.BtsAabb",
+          "rows": [
+            [
+              "min",
+              1,
+              "heuristic",
+              0.21
+            ]
+          ]
+        },
+        {
+          "qn_prefix": "mnt-c-Users-vriegert-v-BeyondTheStars.native.src.planning.core.query_options.TrajectoryPolicy",
+          "rows": [
+            [
+              "valid",
+              1,
+              "heuristic",
+              0.85
+            ]
+          ]
+        },
+        {
+          "qn_prefix": "mnt-c-Users-vriegert-v-BeyondTheStars.native.src.motion.trajectory.navigation_trajectory.beyond_the_stars.ArcSample",
+          "rows": [
+            [
+              "distance",
+              1,
+              "heuristic",
+              0.08
+            ]
+          ]
+        },
+        {
+          "qn_prefix": "mnt-c-Users-vriegert-v-BeyondTheStars.native.src.motion.trajectory.navigation_trajectory.beyond_the_stars.NavigationTrajectory::Implementation",
+          "rows": [
+            [
+              "length",
+              1,
+              "heuristic",
+              0.09
+            ]
+          ]
+        },
+        {
+          "qn_prefix": "mnt-c-Users-vriegert-v-BeyondTheStars.native.src.motion.trajectory.navigation_trajectory.NavigationTrajectory",
+          "rows": [
+            [
+              "validFor",
+              1,
+              "heuristic",
+              0.38
+            ],
+            [
+              "sourcePath",
+              1,
+              "heuristic",
+              0.85
+            ],
+            [
+              "sample",
+              1,
+              "heuristic",
+              0.21
+            ],
+            [
+              "retarget",
+              1,
+              "heuristic",
+              0.1
+            ]
+          ]
+        },
+        {
+          "qn_prefix": "mnt-c-Users-vriegert-v-BeyondTheStars.native.internal.beyond_the_stars.navigation.ground.build.ground_builder_allocation.btsGroundBuildVectorBase",
+          "rows": [
+            [
+              "back",
+              1,
+              "heuristic",
+              0.1
+            ]
+          ]
+        },
+        {
+          "qn_prefix": "mnt-c-Users-vriegert-v-BeyondTheStars.native.src.navigation.foundation.navigation_types.Vec3",
+          "rows": [
+            [
+              "finite",
+              1,
+              "heuristic",
+              0.21
+            ]
+          ]
+        },
+        {
+          "qn_prefix": "mnt-c-Users-vriegert-v-BeyondTheStars.native.src.navigation.foundation.navigation_types.beyond_the_stars",
+          "rows": [
+            [
+              "distanceSquared",
+              1,
+              "heuristic",
+              0.21
+            ]
+          ]
+        },
+        {
+          "qn_prefix": "mnt-c-Users-vriegert-v-BeyondTheStars.native.src.motion.trajectory.navigation_trajectory_tracker.NavigationTrajectoryTracker",
+          "rows": [
+            [
+              "valid",
+              1,
+              "lsp",
+              0.95
+            ]
+          ]
+        }
+      ]
+    },
+    "callers_total": 3,
+    "callers": {
+      "cols": [
+        "name",
+        "hop",
+        "strategy",
+        "confidence"
+      ],
+      "groups": [
+        {
+          "qn_prefix": "mnt-c-Users-vriegert-v-BeyondTheStars.native.benchmarks.trajectory_retarget_benchmark",
+          "rows": [
+            [
+              "main",
+              1,
+              "heuristic",
+              0.85
+            ]
+          ]
+        },
+        {
+          "qn_prefix": "mnt-c-Users-vriegert-v-BeyondTheStars.native.tests.spatial_runtime_tests",
+          "rows": [
+            [
+              "main",
+              1,
+              "heuristic",
+              0.85
+            ]
+          ]
+        },
+        {
+          "qn_prefix": "mnt-c-Users-vriegert-v-BeyondTheStars.native.tests.trajectory_shape_tests",
+          "rows": [
+            [
+              "retargetCache",
+              1,
+              "heuristic",
+              0.85
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "confirmed_limits": [
+    "MovementController::maintainTrajectory is absent from the returned callers despite its source call at native/src/motion/control/movement_controller.cpp:231.",
+    "The std::min call is incorrectly associated with BtsAabb::min by a heuristic edge."
+  ],
+  "setup_rerun_preserves_source": true
+}

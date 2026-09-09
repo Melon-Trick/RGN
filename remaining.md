@@ -240,6 +240,10 @@ ni fuite (`build/occlusion-voxels-{java-abi,valgrind}.log`).
 - [ ] Committer tous les lots validés et vérifier l'état Git final ; ne pas inclure accidentellement logs, rapports volumineux ou outils générés.
 - [ ] Réaliser l'audit final exigence par exigence. Ne déclarer l'objectif terminé que lorsque toutes ses obligations sont démontrées, sans revendication non mesurée de supériorité sur Mercuna/Nav3D.
 
+## Outillage de lecture du code — 9 septembre 2026
+
+- [x] Préparer un fork local modifiable de Codebase Memory dans `tools/`, avec version source et archive épinglées, lanceurs WSL/PowerShell et exclusions du graphe. Index réel et protocole MCP testés sur le dépôt ; [installation, preuves et limites C++](tools/codebase-memory-mcp/README.md). Le branchement dans la configuration d'un client et la correction des relations heuristiques ne sont pas revendiqués.
+
 ## Règle de suivi
 
 Pour fermer une case, ajouter la référence de preuve à sa ligne. Si une tâche reste

@@ -1,5 +1,17 @@
 # Dette technique suivie
 
+## TOOL-001 — Relations C++ heuristiques de Codebase Memory
+
+L'intégration locale de `v0.10.8` indexe effectivement le dépôt et répond via MCP.
+Sur `NavigationTrajectoryTracker::update`, elle retrouve le test `retargetCache`
+mais omet l'appel depuis `MovementController::maintainTrajectory` et associe
+`std::min` à `BtsAabb::min`. Le fichier tracker est pourtant déclaré sans problème
+de couverture enregistré : cette métadonnée n'est donc pas une garantie de
+résolution sémantique. Garder la lecture des sources et `rg` pour confirmer les
+relations ou une absence de résultat. [Reproduction et validation](tools/codebase-memory-mcp/README.md).
+L'amélioration du résolveur dans le fork local reste ouverte ; aucune modification
+des sources upstream n'est revendiquée par cette première intégration.
+
 ## MOT-002 — Cache de cible après retarget refusé ou progressif
 
 Défaut reproduit le 9 septembre : le tracker enregistrait la cible avant de

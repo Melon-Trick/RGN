@@ -3482,3 +3482,13 @@ utilisent les exécutables avant/après, en ordre alterné sur la même configur
 Le coût d'un recalcul désormais effectué correctement ne doit pas être présenté
 comme une régression par rapport à un appel ancien qui déclarait faussement la
 cible courante. Les temps anciens ne sont comparables qu'à travail valide égal.
+
+### Graphe de code local, complément de navigation — 9 septembre 2026
+
+`tools/codebase-memory-mcp` contient une installation reproductible épinglée et un
+clone Git local modifiable. L'index est un artefact d'outillage, indépendant du
+runtime, des builds et des interfaces publiques BeyondTheStars. Les requêtes de
+symboles, de couverture et de relations ont été exercées via MCP sur le dépôt
+réel. Les relations heuristiques restent à confirmer dans les sources ; les
+exemples manquants/erronés sont suivis dans TOOL-001. Aucun client global n'est
+configuré automatiquement par notre installation.
