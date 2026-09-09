@@ -3396,3 +3396,24 @@ le niveau refusé et les mises à jour du préfixe tenté. Le retrait ultérieur
 depuis la source hôte et rouvre le passage sans boîte fantôme. Le verrou est détenu
 pendant la construction synchrone ; ce lot ne promet pas une baisse de latence ni
 une admission des obstacles pour les builders Ground monolithiques.
+
+### Marge des obstacles aux frontières — 9 septembre 2026
+
+La région concernée est déterminée par la boîte effectivement générée, donc après
+application de `geometryPadding`. Utiliser ces mêmes bornes pour le chemin rapide
+sans obstacle et pour le fournisseur composé ; autrement un obstacle extérieur
+peut être ignoré alors que sa marge ferme un passage intérieur.
+
+Pour une observation modifiée, fusionner d'abord les anciennes et nouvelles bornes
+brutes, puis appliquer la marge une seule fois avant invalidation et ordonnancement.
+Le retrait utilise lui aussi les anciennes bornes élargies. Le record garde toujours
+les bornes brutes : les rasterisations futures ne doivent pas cumuler les marges.
+Avec une marge constante, élargir cette union équivaut à l'union des deux boîtes
+générées. Les tâches en attente fusionnent ces bornes déjà élargies sans les élargir
+à nouveau ; les autres notifications de monde conservent leurs propres bornes.
+
+La preuve Ground couvre huit cas : axe X/Y × signe positif/négatif × obstacle
+avant/après chargement. Le corps brut est hors région ; sa marge coupe une voie
+de quatre mètres. Les routes sont vérifiées dans les deux sens après intégration,
+synchronisation, déplacement extérieur, retour et retrait. Cette matrice ne vaut
+pas certification physique générale ni preuve de tous les voisinages LOD/3D.

@@ -75,6 +75,7 @@ struct NavigationTemporaryObstacleSettings {
     float stationarySpeedThreshold{
         configuration::defaults::runtime::engine::stationaryObstacleSpeed};
     float stationarySeconds{configuration::defaults::runtime::engine::stationaryObstacleSeconds};
+    /// Expands generated boxes, region selection and dirty bounds on insertion/movement/removal.
     float geometryPadding{configuration::defaults::runtime::engine::temporaryObstaclePadding};
 
     [[nodiscard]] bool valid() const noexcept;

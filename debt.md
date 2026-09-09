@@ -204,6 +204,37 @@ sur les trois unités modifiées ; format de 502 fichiers et contrôle de dette 
 retrait : 121 refus, 364 acceptations). Journaux :
 `build/ground-obstacle-registration-{native,minecraft,java-abi,valgrind,tidy-final}.log`.
 
+### Marge des obstacles Ground aux frontières — `ground-obstacle-padding`
+
+Les boîtes étaient élargies lors de leur émission, mais filtrées par leurs bornes
+brutes lors de la sélection des régions. Invalidation et maintenance utilisaient
+également les bornes brutes. Un obstacle situé juste dehors pouvait donc bloquer
+géométriquement un passage sans déclencher de reconstruction ni être capturé.
+
+La régression `paddedGroundObstacleAtBoundary` échoue avant correction sur les
+huit combinaisons axe X/Y, signe et chargement avant/après observation : 24
+assertions rouges sur intégration, synchronisation et retour de l'obstacle
+(`build/ground-obstacle-padding-before.log`). La voie initiale est traversable.
+
+Le filtrage utilise désormais la boîte élargie. Les notifications d'obstacle
+invalident et reconstruisent l'union des anciennes/nouvelles empreintes élargies ;
+le retrait efface la même empreinte. Le record conserve ses bornes brutes pour
+éviter de cumuler la marge lors des observations suivantes. Les huit cas exigent
+le blocage dans les deux sens, puis le retour du passage après déplacement
+extérieur et retrait, avec une synchronisation intermédiaire.
+
+Ce lot ferme la sélection et la maintenance de ces empreintes Ground. Les builders
+monolithiques, tous les voisinages LOD/3D et l'exécution physique restent à valider ;
+il ne clôt pas l'audit général des obstacles ni une borne RSS.
+
+Validation : 75/75 tests natifs hors corpus Ground (25,45 s), 31 intégrations
+Minecraft natives (14 replay, 17 navigation), architecture Minecraft, clang-tidy
+sur les deux unités modifiées, format de 502 fichiers et contrôle de dette de
+790 sources verts. Valgrind vérifie 59 201 allocations/libérations, zéro erreur
+et zéro octet retenu. La suite Java ABI complète passe également (balayage :
+121 refus, 364 acceptations). Journaux :
+`build/ground-obstacle-padding-{native,minecraft,java-abi,valgrind,tidy}.log`.
+
 ## MC-001 — Fidélité du suivi et du plan présenté dans Minecraft
 
 Statut : partiel. `NativeRouteFollower.ordinaryIntent` recalculait l'orientation

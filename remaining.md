@@ -1,10 +1,10 @@
 # Travail restant — BeyondTheStars
 
-État au **8 septembre 2026**, avec les lots `ground-turn`, `replay-refinement`,
+État au **9 septembre 2026**, avec les lots `ground-turn`, `replay-refinement`,
 `ground-detail-portals`, `ground-origin-projection`, `ground-streaming-actions`,
 `obstacle-admission`, `obstacle-owners`, `occlusion-voxels`, `ground-maintenance-retry`,
-`ground-obstacle-sync` et `ground-obstacle-registration` validés dans les périmètres
-décrits ci-dessous.
+`ground-obstacle-sync`, `ground-obstacle-registration` et `ground-obstacle-padding`
+validés dans les périmètres décrits ci-dessous.
 
 Ce fichier est la checklist de clôture de l'objectif complet. Les stratégies et leurs
 justifications restent dans [strat.md](strat.md), les défauts détaillés dans
@@ -129,17 +129,23 @@ verts (`build/replay-refinement-final-tests.log`).
 
 - [x] Conserver et reprendre les synchronisations Ground d'obstacles refusées, fusionner les notifications et réutiliser les régions déjà réussies. Preuve : `engine_async_publication_tests.cpp` — mur bloquant après reprise du budget, passage rétabli après retrait, deux régions avec refus partiel, tâche unique en file et repos après succès ; reproduction rouge `build/ground-maintenance-before.log`. Validation : 75/75 tests natifs hors corpus, 31 intégrations Minecraft, Java ABI et Valgrind sans erreur ni fuite (`build/ground-maintenance-{native,minecraft,java-abi,valgrind}.log`).
 
-- [x] Conserver les obstacles intégrés dans une synchronisation Ground, inclure leurs triangles dans la limite d'entrée et garder la source hôte séparée. Preuve : `engine_async_publication_tests.cpp::groundSynchronizationPreservesObstacles`, échec avant correction (`build/ground-obstacle-sync-before.log`), puis routes dans les deux sens, source modifiée, génération inchangée réutilisée, refus atomique, déplacement et retrait sans boîte fantôme. Le chargement de nouveaux streams/LOD est traité ci-dessous ; les frontières avec padding restent ouvertes.
+- [x] Conserver les obstacles intégrés dans une synchronisation Ground, inclure leurs triangles dans la limite d'entrée et garder la source hôte séparée. Preuve : `engine_async_publication_tests.cpp::groundSynchronizationPreservesObstacles`, échec avant correction (`build/ground-obstacle-sync-before.log`), puis routes dans les deux sens, source modifiée, génération inchangée réutilisée, refus atomique, déplacement et retrait sans boîte fantôme. Le chargement de nouveaux streams/LOD et la maintenance des marges sont traités ci-dessous.
 
 Validation du lot `ground-obstacle-sync` : 75/75 tests natifs hors corpus, 31
 intégrations Minecraft, Java ABI, Valgrind sans erreur ni fuite et clang-tidy
 verts (`build/ground-obstacle-sync-{native,minecraft,java-abi,valgrind,tidy-final}.log`).
 
-- [x] Inclure les obstacles antérieurs au chargement initial des streams Ground et de tous les niveaux d'un lot LOD, avant publication. Preuve : `engine_async_publication_tests.cpp::groundRegistrationIncludesExistingObstacles`, deux échecs avant correction (`build/ground-obstacle-registration-before.log`), refus typé du second LOD sans région partielle, budget restitué, région distante préservée, capture de 14 triangles par stream, blocage immédiat dans les deux sens puis retrait sans boîte fantôme. Les builders monolithiques et les frontières avec padding restent ouverts.
+- [x] Inclure les obstacles antérieurs au chargement initial des streams Ground et de tous les niveaux d'un lot LOD, avant publication. Preuve : `engine_async_publication_tests.cpp::groundRegistrationIncludesExistingObstacles`, deux échecs avant correction (`build/ground-obstacle-registration-before.log`), refus typé du second LOD sans région partielle, budget restitué, région distante préservée, capture de 14 triangles par stream, blocage immédiat dans les deux sens puis retrait sans boîte fantôme. Les builders monolithiques restent ouverts ; la sélection et la maintenance des marges sont traitées ci-dessous.
 
 Validation du lot `ground-obstacle-registration` : 75/75 tests natifs hors corpus,
 31 intégrations Minecraft, Java ABI, Valgrind sans erreur ni fuite et clang-tidy
 verts (`build/ground-obstacle-registration-{native,minecraft,java-abi,valgrind,tidy-final}.log`).
+
+- [x] Sélectionner et reconstruire les régions Ground touchées uniquement par la marge d'un obstacle, y compris après déplacement/retrait. Preuve : `engine_async_publication_tests.cpp::paddedGroundObstacleAtBoundary`, huit cas axe/signe/ordre de chargement, 24 assertions rouges avant correction (`build/ground-obstacle-padding-before.log`), puis routes dans les deux sens, synchronisation, déplacement extérieur, retour et retrait verts (`build/ground-obstacle-padding-targeted.log`). Les voisinages LOD/3D généraux restent à valider.
+
+Validation du lot `ground-obstacle-padding` : 75/75 tests natifs hors corpus,
+31 intégrations Minecraft, Java ABI, Valgrind sans erreur ni fuite et clang-tidy
+verts (`build/ground-obstacle-padding-{native,minecraft,java-abi,valgrind,tidy}.log`).
 
 ## 5. Architecture, configuration et suppression de dette
 

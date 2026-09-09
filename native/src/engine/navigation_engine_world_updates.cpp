@@ -108,10 +108,10 @@ public:
         visitGeometryTriangles(source_, visitor);
         for (const auto& [id, obstacle] : state_.obstacles) {
             static_cast<void>(id);
-            if (obstacle.integrated && obstacle.bounds.intersects(bounds_))
-                visitBox(
-                    visitor,
-                    padded(obstacle.bounds, state_.settings.temporaryObstacles.geometryPadding));
+            const Aabb geometryBounds =
+                padded(obstacle.bounds, state_.settings.temporaryObstacles.geometryPadding);
+            if (obstacle.integrated && geometryBounds.intersects(bounds_))
+                visitBox(visitor, geometryBounds);
         }
     }
 
@@ -238,7 +238,9 @@ GroundStreamingUpdate engine_detail::TemporaryObstaclePublication::synchronizeGr
     const GroundBuildSettings& build,
     const GroundStreamingSettings& streaming) {
     const bool hasObstacles = std::ranges::any_of(state.obstacles, [&](const auto& entry) {
-        return entry.second.integrated && entry.second.bounds.intersects(bounds);
+        return entry.second.integrated
+               && padded(entry.second.bounds, state.settings.temporaryObstacles.geometryPadding)
+                      .intersects(bounds);
     });
     if (!hasObstacles)
         return stream.synchronize(source, bounds, build, streaming);
@@ -415,8 +417,12 @@ NavigationTemporaryObstacleState NavigationEngine::observeTemporaryObstacle(
         state = !observation.enabled ? NavigationTemporaryObstacleState::absent
                                      : (integrated ? NavigationTemporaryObstacleState::integrated
                                                    : NavigationTemporaryObstacleState::observing);
-        if (navigationChanged)
+        if (navigationChanged) {
+            // Dirty work follows generated geometry, including the old and new padding.
+            // A raw observation can be outside a region while its box margin blocks a route.
+            changedBounds = padded(changedBounds, settings.geometryPadding);
             invalidateNavigationLocked(*implementation_, changedBounds, true);
+        }
     }
 #if defined(BEYONDTHESTARS_HAS_GROUND)
     scheduleGroundRebuild(*implementation_,
@@ -440,8 +446,11 @@ bool NavigationEngine::removeTemporaryObstacle(NavigationTemporaryObstacleId obs
         static_cast<void>(engine_detail::TemporaryObstaclePublication::replace(
             *implementation_, found->second, changedBounds, false));
         implementation_->obstacles.erase(found);
-        if (integrated)
+        if (integrated) {
+            changedBounds =
+                padded(changedBounds, implementation_->settings.temporaryObstacles.geometryPadding);
             invalidateNavigationLocked(*implementation_, changedBounds, true);
+        }
     }
     if (integrated) {
 #if defined(BEYONDTHESTARS_HAS_GROUND)

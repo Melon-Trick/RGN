@@ -15,6 +15,7 @@
     #include <beyond_the_stars/world/geometry/triangle_soup.h>
 #endif
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <chrono>
@@ -28,6 +29,7 @@
 #include <new>
 #include <thread>
 #include <utility>
+#include <vector>
 
 #include "allocation_failure.h"
 
@@ -638,6 +640,81 @@ bool groundRegistrationIncludesExistingObstacles(bool lod) {
     return ok;
 }
 
+bool paddedGroundObstacleAtBoundary(bool beforeLoad, bool swapAxes, float sign) {
+    NavigationEngineSettings settings;
+    settings.workerCount = 1;
+    settings.temporaryObstacles.geometryPadding = 4;
+    NavigationEngine engine(settings);
+    const auto point = [&](float x, float y, float z) {
+        return swapAxes ? Vec3{sign * y, x, z} : Vec3{x, sign * y, z};
+    };
+    const auto box = [&](Vec3 first, Vec3 second) {
+        return Aabb{{std::min(first.x, second.x), std::min(first.y, second.y), first.z},
+                    {std::max(first.x, second.x), std::max(first.y, second.y), second.z}};
+    };
+    // Reflection changes winding; keep upward-facing source triangles in all four orientations.
+    const auto a = point(0, 28, 0), b = point(32, 28, 0);
+    const auto c = point(32, 32, 0), d = point(0, 32, 0);
+    const bool reverseWinding = swapAxes != (sign < 0);
+    const TriangleSoup floor(reverseWinding ? std::vector<Triangle>{{a, c, b}, {a, d, c}}
+                                            : std::vector<Triangle>{{a, b, c}, {a, c, d}});
+    const Aabb bounds = box(point(0, 0, -1), point(32, 32, 4));
+    NavigationTemporaryObstacleObservation obstacle{1,
+                                                    box(point(14, 32.25F, 0), point(18, 34, 3)),
+                                                    0,
+                                                    settings.temporaryObstacles.stationarySeconds};
+    if (!require(!bounds.intersects(obstacle.bounds),
+                 "fixture raw obstacle must be outside Ground"))
+        return false;
+    GroundBuildSettings build;
+    build.maximumGeneratedLinks = 0;
+    GroundStreamingSettings streaming;
+    streaming.tileSize = 32;
+    streaming.coarseCellScale = 1;
+    streaming.asynchronousRefinement = false;
+    if (beforeLoad)
+        static_cast<void>(engine.observeTemporaryObstacle(obstacle));
+    const auto ground = engine.buildGroundStream(floor, bounds, build, streaming);
+    const auto agent = engine.createAgent();
+    if (!ground || !agent)
+        return false;
+    NavigationRequestSettings query;
+    query.pathfinding.search.allowPartial = false;
+    const auto start = point(3, 30, 0), goal = point(29, 30, 0);
+    const auto crosses = [&] {
+        return engine.navigate(*agent, start, goal, query)
+               && engine.navigate(*agent, goal, start, query);
+    };
+    const auto blocked = [&] {
+        const auto forward = engine.navigate(*agent, start, goal, query);
+        const auto backward = engine.navigate(*agent, goal, start, query);
+        return !forward && forward.pathStatus == PathStatus::noPath && !backward
+               && backward.pathStatus == PathStatus::noPath;
+    };
+    if (!beforeLoad) {
+        if (!require(crosses(), "boundary lane must initially be traversable"))
+            return false;
+        static_cast<void>(engine.observeTemporaryObstacle(obstacle));
+    }
+    bool ok = require(waitForMaintenance(engine) && blocked(),
+                      "padding alone must block Ground across the region boundary");
+    ok &= require(engine.synchronizeGroundStream(ground.region, floor, bounds, build, streaming)
+                      && blocked(),
+                  "source synchronization must retain boundary padding");
+    const auto original = obstacle.bounds;
+    obstacle.bounds = box(point(50, 32.25F, 0), point(54, 34, 3));
+    static_cast<void>(engine.observeTemporaryObstacle(obstacle));
+    ok &= require(waitForMaintenance(engine) && crosses(),
+                  "moving outside must clear the old padded footprint");
+    obstacle.bounds = original;
+    static_cast<void>(engine.observeTemporaryObstacle(obstacle));
+    ok &= require(waitForMaintenance(engine) && blocked(),
+                  "moving back must rebuild the padded footprint");
+    ok &= require(engine.removeTemporaryObstacle(1) && waitForMaintenance(engine) && crosses(),
+                  "removal must invalidate and clear the padded footprint");
+    return ok;
+}
+
 bool partialGroundMaintenanceKeepsDirty() {
     NavigationEngineSettings settings;
     settings.workerCount = 1;
@@ -768,6 +845,10 @@ int main() {
     ok &= groundSynchronizationPreservesObstacles();
     ok &= groundRegistrationIncludesExistingObstacles(false);
     ok &= groundRegistrationIncludesExistingObstacles(true);
+    for (bool beforeLoad : {false, true})
+        for (bool swapAxes : {false, true})
+            for (float sign : {-1.0F, 1.0F})
+                ok &= paddedGroundObstacleAtBoundary(beforeLoad, swapAxes, sign);
     ok &= partialGroundMaintenanceKeepsDirty();
 #endif
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
