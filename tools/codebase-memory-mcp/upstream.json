@@ -2,7 +2,7 @@
   "repository": "https://github.com/DeusData/codebase-memory-mcp.git",
   "tag": "v0.10.8",
   "commit": "46ae198fc11cda80e817acbc5f5908d7c2de7032",
-  "local_branch": "codex/beyond-the-stars",
+  "local_branch": "main",
   "license": "MIT",
   "archives": {
     "linux-arm64": "e2804a20f5a6fc392af361525a232703e351b7d1aacb81b88eef806eec5959fa",

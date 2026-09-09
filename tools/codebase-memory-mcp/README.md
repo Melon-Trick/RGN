@@ -3,7 +3,7 @@
 [Dépôt upstream](https://github.com/DeusData/codebase-memory-mcp), licence MIT.
 Version épinglée : `v0.10.8`, commit `46ae198fc11cda80e817acbc5f5908d7c2de7032`.
 
-`source/` est un vrai clone Git modifiable, sur `codex/beyond-the-stars`, avec le
+`source/` est un vrai clone Git modifiable, sur `main`, avec le
 remote `upstream`. Le projet principal versionne l'installation reproductible et
 ses empreintes ; le clone, ses objets Git, les exécutables et les caches restent
 locaux et ignorés. Aucun fork distant n'est créé. Les licences upstream et tierces
