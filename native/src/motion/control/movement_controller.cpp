@@ -94,7 +94,10 @@ NavigationDesiredMotion followTrajectory(const NavigationTrajectory& trajectory,
     const auto endpoint = trajectory.sample(length);
     if (!endpoint)
         return result;
-    if (distance(position, endpoint->position) <= settings.waypointTolerance) {
+    // Endpoint proximity is ambiguous on loops and returning spans. Consume the
+    // ordered arc before accepting arrival; a nearby endpoint cannot skip its prefix.
+    if (length - cursor <= settings.waypointTolerance
+        && distance(position, endpoint->position) <= settings.waypointTolerance) {
         cursor = length;
         result.target = endpoint->position;
         result.facingDirection = endpoint->facing;

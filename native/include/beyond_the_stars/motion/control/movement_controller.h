@@ -92,6 +92,8 @@ public:
     [[nodiscard]] const NavigationAgentProfile& agent() const noexcept {
         return agent_;
     }
+    /// Certified-curve arrival requires both endpoint proximity and ordered arc progress.
+    /// Proximity alone cannot consume a loop or a returning span's untraversed prefix.
     [[nodiscard]] MovementCommand update(const MovementState& state, float deltaTime);
     [[nodiscard]] NavigationProgressSnapshot progress() const noexcept {
         return progressMonitor_.snapshot();

@@ -19,10 +19,15 @@
 #endif
 
 #include <algorithm>
+#include <chrono>
+#include <cmath>
 #include <cstdlib>
+#include <fstream>
+#include <iomanip>
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <ratio>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -57,6 +62,146 @@ auto corridor() {
     data->domain = navigation_domains::ground;
     data->source = 1;
     return data;
+}
+
+void evidencePoint(std::ostream& output, Vec3 point) {
+    output << '[' << point.x << ',' << point.y << ',' << point.z << ']';
+}
+
+bool loopCompletionCase(
+    float offset, Vec3 translation, float mirror, bool reverse, std::ostream* evidence) {
+    bool ok = true;
+    auto support = corridor();
+    support->bakedAgentRadius = 0.3F;
+    support->bakedAgentHeight = 2.0F;
+    addQuad(*support,
+            translation.x - 8,
+            translation.y - 8,
+            translation.x + 8,
+            translation.y + 8,
+            translation.z,
+            translation.z);
+    Path path;
+    path.points = {{{0, 0, 0}}, {{4, 0, 0}}, {{4, 4, 0}}, {{0, 4, 0}}, {{offset, 0, 0}}};
+    for (auto& point : path.points) {
+        point.position.x *= mirror;
+        point.position += translation;
+    }
+    if (reverse)
+        std::reverse(path.points.begin(), path.points.end());
+    path.topology = {{0, path.points.size() - 1, support}};
+    const auto buildStarted = std::chrono::steady_clock::now();
+    const auto plan = MotionPlan::buildGround(path, 0.3F, 1.8F);
+    const auto buildMilliseconds =
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - buildStarted)
+            .count();
+    if (!require(plan.status() == MotionPlanStatus::certifiedGround && plan.trajectory(),
+                 "loop completion fixture must retain a certified Ground curve"))
+        return false;
+    for (const bool direct : {false, true}) {
+        auto* capture = direct ? nullptr : evidence;
+        MovementController controller;
+        if (direct) {
+            NavigationTrajectorySettings fitting;
+            fitting.agentRadius = plan.clearanceRadius();
+            auto built = NavigationTrajectory::build(path, *plan.constraint(), fitting);
+            if (!require(built.trajectory && controller.setTrajectory(std::move(*built.trajectory)),
+                         "direct trajectory must exercise the same ordered completion contract"))
+                return false;
+        } else if (!controller.setMotionPlan(plan)) {
+            return false;
+        }
+        const auto* trajectory = controller.trajectory();
+        const float length = trajectory->length();
+        if (capture) {
+            *capture << "{\"length\":" << length << ",\"build_ms\":" << buildMilliseconds
+                     << ",\"source\":[";
+            for (std::size_t index = 0; index < path.points.size(); ++index) {
+                if (index != 0)
+                    *capture << ',';
+                evidencePoint(*capture, path.points[index].position);
+            }
+            *capture << "],\"corridor\":[";
+            for (std::size_t index = 0; index < support->vertices.size(); ++index) {
+                if (index != 0)
+                    *capture << ',';
+                evidencePoint(*capture, support->vertices[index]);
+            }
+            *capture << ']';
+        }
+        MovementState state;
+        state.position = path.points.front().position;
+        for (std::size_t frame = 0; frame < 10; ++frame) {
+            const auto initial = controller.update(state, 0.05F);
+            if (capture && frame == 0)
+                *capture << ",\"initial\":{\"remaining\":" << initial.remainingDistance
+                         << ",\"arrived\":" << (initial.reachedPathEnd ? "true" : "false")
+                         << "},\"samples\":[";
+            ok &=
+                require(initial.valid && !initial.reachedPathEnd && initial.remainingDistance > 10,
+                        "proximity to the endpoint must not complete an untraversed loop");
+        }
+        float previousRemaining = length;
+        for (std::size_t index = 1; index <= 500; ++index) {
+            const float traversed = length * static_cast<float>(index) / 500;
+            const auto sample = trajectory->sample(traversed);
+            if (!sample)
+                return false;
+            state.position = sample->position;
+            const auto started = std::chrono::steady_clock::now();
+            const auto command = controller.update(state, 0.05F);
+            const auto milliseconds = std::chrono::duration<double, std::milli>(
+                                          std::chrono::steady_clock::now() - started)
+                                          .count();
+            if (capture) {
+                if (index != 1)
+                    *capture << ',';
+                *capture << "{\"arc\":" << traversed << ",\"position\":";
+                evidencePoint(*capture, state.position);
+                *capture << ",\"remaining\":" << command.remainingDistance
+                         << ",\"arrived\":" << (command.reachedPathEnd ? "true" : "false")
+                         << ",\"update_ms\":" << milliseconds << '}';
+            }
+            ok &= require(command.valid && command.remainingDistance <= previousRemaining + 0.001F,
+                          "ordered loop observations must preserve monotone progress");
+            if (length - traversed > 0.3F)
+                ok &= require(
+                    !command.reachedPathEnd
+                        && std::abs(command.remainingDistance - (length - traversed)) < 0.1F,
+                    "loop progress must follow the observed arc without jumping to its end");
+            if (index == 500)
+                ok &=
+                    require(command.reachedPathEnd && command.remainingDistance == 0,
+                            "a fully consumed loop must still complete at its supported endpoint");
+            previousRemaining = command.remainingDistance;
+        }
+        if (capture)
+            *capture << "]}\n";
+        if (!controller.setMotionPlan(plan))
+            return false;
+        const auto restarted =
+            controller.update(MovementState{path.points.front().position}, 0.05F);
+        ok &= require(restarted.valid && !restarted.reachedPathEnd
+                          && restarted.remainingDistance > 10,
+                      "replacing a completed loop must reset its ordered arrival state");
+    }
+    return ok;
+}
+
+bool loopCompletion(std::ostream* evidence) {
+    bool ok = true;
+    for (const float offset : {0.0F, 0.1F})
+        for (const Vec3 translation : {Vec3{}, Vec3{64, -32, 4}})
+            for (const float mirror : {-1.0F, 1.0F})
+                for (const bool reverse : {false, true})
+                    ok &= loopCompletionCase(
+                        offset,
+                        translation,
+                        mirror,
+                        reverse,
+                        offset == 0 && translation == Vec3{} && mirror == 1 && !reverse ? evidence
+                                                                                        : nullptr);
+    return ok;
 }
 
 bool fallbackSteering() {
@@ -427,10 +572,21 @@ bool validatesLanding(bool misplaced) {
 #endif
 } // namespace
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc > 2)
+        return EXIT_FAILURE;
+    std::ofstream evidence;
+    if (argc == 2) {
+        evidence.open(argv[1]);
+        if (!evidence)
+            return EXIT_FAILURE;
+        evidence << std::setprecision(std::numeric_limits<float>::max_digits10);
+    }
     using namespace beyond_the_stars;
     bool ok = true;
     ok &= multiSnapshotUnion();
+    ok &= loopCompletion(argc == 2 ? &evidence : nullptr);
+    ok &= argc != 2 || static_cast<bool>(evidence);
     ok &= fallbackSteering();
     ok &= convexBoundaryTurn();
     auto surface = corridor();
@@ -474,6 +630,22 @@ int main() {
     ok &= require(arrivalController.setMotionPlan(plan)
                       && !arrivalController.update(arrivalState, 0.05F).valid,
                   "arrival tolerance must not bypass observed support on a certified curve");
+    // Exercise support at arrival after consuming the curve in order. Initial
+    // endpoint proximity alone is not evidence that its prefix was traversed.
+    if (plan.trajectory()) {
+        for (std::size_t index = 0; index < 200; ++index) {
+            const auto sample =
+                plan.trajectory()->sampleNormalized(static_cast<float>(index) / 200);
+            if (!sample)
+                return EXIT_FAILURE;
+            arrivalState.position = sample->position;
+            ok &= require(arrivalController.update(arrivalState, 0.05F).valid,
+                          "supported observations must progress along the certified curve");
+        }
+    }
+    arrivalState.position = {7, 3, 0.4F};
+    ok &= require(!arrivalController.update(arrivalState, 0.05F).valid,
+                  "reaching the final arc must not bypass arrival support validation");
     arrivalState.position = path.points.back().position;
     const auto supportedArrival = arrivalController.update(arrivalState, 0.05F);
     ok &= require(supportedArrival.valid && supportedArrival.reachedPathEnd,

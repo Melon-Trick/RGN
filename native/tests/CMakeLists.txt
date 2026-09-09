@@ -254,14 +254,15 @@ if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
         set(visual_evidence_command "${Python3_EXECUTABLE}"
             "${PROJECT_SOURCE_DIR}/tools/visualization/run_obstacle_evidence.py"
             --executable "$<TARGET_FILE:beyond-the-stars.ground-obstacle-visual>"
+            --trajectory-executable "$<TARGET_FILE:beyond-the-stars.ground-trajectory>"
             --output "${PROJECT_BINARY_DIR}/visual-evidence/$<CONFIG>"
             --configuration "$<CONFIG>")
         add_test(NAME beyond-the-stars.ground-obstacle-images COMMAND ${visual_evidence_command})
         set_tests_properties(beyond-the-stars.ground-obstacle-images PROPERTIES
-            LABELS "ground;visual" TIMEOUT 180)
+            LABELS "ground;visual" TIMEOUT 360)
         add_custom_target(beyond-the-stars.visual-evidence
             COMMAND ${visual_evidence_command}
-            DEPENDS beyond-the-stars.ground-obstacle-visual
+            DEPENDS beyond-the-stars.ground-obstacle-visual beyond-the-stars.ground-trajectory
             USES_TERMINAL VERBATIM)
     endif()
     set_tests_properties(beyond-the-stars.ground-streaming-actions PROPERTIES TIMEOUT 600)

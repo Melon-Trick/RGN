@@ -3446,3 +3446,21 @@ images. Conserver la configuration et l'hôte avec les captures pour ne pas
 attribuer des temps Linux x86_64 à WSL ARM64. L'automatisation valide les données
 et la génération ; la qualité visuelle reste relue, sans comparaison de pixels
 ni revendication de certification physique.
+
+### Arrivée ordonnée sur une courbe — 9 septembre 2026
+
+Le contrôleur de courbe exige simultanément une distance restante sur l'arc et
+une distance à l'endpoint inférieures à la tolérance d'arrivée existante. La
+proximité spatiale seule était ambiguë sur une boucle : elle validait toute la
+feuille et pouvait libérer l'action suivante dès le départ. Le contrôle de support
+reste exécuté avant la projection et l'arrivée ; aucun seuil supplémentaire ni
+scan global n'est ajouté. La vérification supplémentaire est O(1), sans allocation.
+
+Les 32 variantes couvrent boucle fermée/arrivée voisine, miroir, sens inverse,
+translation en XYZ, installation par MotionPlan ou trajectoire directe. Elles
+vérifient attente, progression monotone, arrivée finale et remise à zéro après
+remplacement. Le service vérifie séparément qu'un lien Ground attend la fin de
+sa boucle préfixe. Ces observations échantillonnées testent le suivi natif ; elles
+ne simulent pas le déplacement physique du joueur. La projection aux croisements
+internes reste à auditer. La planche `motion-loop.png` rejoint la chaîne visuelle
+automatique existante, avec mesures natives et environnement conservé.

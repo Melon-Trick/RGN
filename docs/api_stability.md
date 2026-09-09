@@ -250,6 +250,13 @@ machine-readable error category. Destruction functions accept null handles.
 
 ## Versioning and deprecation
 
+Curve-following arrival requires ordered progress to the final arc as well as
+endpoint proximity. A newly installed curve that loops back near its start no
+longer completes immediately or dispatches its following action. Hosts must
+feed successive movement observations; placing an initial observation at the
+endpoint alone does not consume the curve. This corrects arrival behavior without
+changing C++ signatures or the C/Java ABI. Discrete-path following is unchanged.
+
 `BTS_PRODUCT_VERSION_*` identifies the product. `BTS_NATIVE_ABI_VERSION_*`
 identifies the C binary contract. A binding must reject an unsupported ABI
 major, negotiate optional behavior through capability flags, and ignore

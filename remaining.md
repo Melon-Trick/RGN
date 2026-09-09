@@ -3,7 +3,8 @@
 État au **9 septembre 2026**, avec les lots `ground-turn`, `replay-refinement`,
 `ground-detail-portals`, `ground-origin-projection`, `ground-streaming-actions`,
 `obstacle-admission`, `obstacle-owners`, `occlusion-voxels`, `ground-maintenance-retry`,
-`ground-obstacle-sync`, `ground-obstacle-registration` et `ground-obstacle-padding`
+`ground-obstacle-sync`, `ground-obstacle-registration`, `ground-obstacle-padding`
+et `motion-loop`
 validés dans les périmètres décrits ci-dessous.
 
 Ce fichier est la checklist de clôture de l'objectif complet. Les stratégies et leurs
@@ -85,6 +86,18 @@ verts (`build/replay-refinement-final-tests.log`).
 - [ ] Auditer la certification Ground sur tout le corridor sélectionné, y compris les unions de snapshots, les coutures, les étages et les dégagements supplémentaires.
 - [ ] Vérifier la continuité de tangente des spans ordinaires ; mesurer les ruptures, courbures et à-coups au lieu de juger uniquement le statut de succès.
 - [ ] Vérifier que le curseur ne saute aucune action, ne reboucle pas sur un segment proche et progresse correctement sur les chemins qui se croisent.
+- [x] Empêcher une arrivée prématurée lorsqu'une courbe revient près de son départ, ainsi que le déclenchement anticipé de l'action suivante. Preuve : `ground-trajectory` reproduit deux boucles terminées au premier appel avant correction (`build/motion-loop-before.log`) ; 32 variantes, 16 000 observations ordonnées, attente initiale et réinstallation ; `provider-link-motion::loopBeforeAction` vérifie la frontière d'action dans le service. Les croisements internes et la projection générale restent ouverts.
+
+Validation `motion-loop` : 77/77 tests natifs hors corpus en 22,62 s, suite Java
+ABI et 31 intégrations Minecraft (14 replay, 17 navigation). Valgrind : 279 623
+allocations/libérations pour Ground et 6 827 pour les actions, aucune erreur ni
+fuite (`build/motion-loop-{final-native,java-abi,minecraft,valgrind,actions-valgrind}.log`).
+La [planche et sa capture](test/fixtures/motion-loop/evidence/README.md) sont
+générées par la chaîne CMake/CTest existante, désormais quatre images par lot.
+Les trois tests concernés sont rejoués après les dernières corrections d'export,
+avec les cinq contrôles d'échec de génération ; clang-tidy, format et scan de dette
+sont verts (`build/motion-loop-{final-targeted,visual-failures,tidy-final-clean}.log`).
+
 - [ ] Valider le look-ahead sur virages serrés, faible vitesse, arrêt, reprise et changements de segment ; il ne doit pas provoquer de raccourci hors corridor.
 - [ ] Vérifier les enveloppes de vitesse, accélération, freinage et jerk avec les limites réelles de l'agent, sans arrêt superflu à chaque waypoint.
 - [ ] Fermer les lacunes d'atterrissage de KIN-001 : support physique, gabarits non sphériques, observation fraîche et mutations du monde après publication.

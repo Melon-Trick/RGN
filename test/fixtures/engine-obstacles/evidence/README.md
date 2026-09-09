@@ -49,9 +49,12 @@ cmake --preset native-dev -DBEYONDTHESTARS_NATIVE_VISUAL_EVIDENCE=ON \
 cmake --build build/native-dev --target beyond-the-stars.visual-evidence --parallel 4
 ```
 
-Cette dernière commande compile le test, vérifie ses 24 recherches et quatre
-révisions, capture les 12 états et rend les trois PNG dans
+Cette dernière commande compile les tests, vérifie les 24 recherches et quatre
+révisions d'obstacles, puis la progression des boucles Ground. Elle capture les
+12 états et la boucle de référence, et rend quatre PNG dans
 `build/native-dev/visual-evidence/Debug/`. Elle relance le calcul à chaque appel.
+La quatrième planche, `motion-loop.png`, montre la courbe et la progression
+mesurée du contrôleur : [protocole de suivi](../../motion-loop/evidence/README.md).
 Sur Windows, utiliser le Python de `build/visual-venv/Scripts/` et passer
 `--config Debug` à la compilation pour un générateur multiconfiguration.
 

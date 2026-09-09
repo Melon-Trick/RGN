@@ -1,5 +1,20 @@
 # Dette technique suivie
 
+## MOT-001 — Arrivée prématurée sur une courbe en boucle
+
+Défaut reproduit puis corrigé le 9 septembre : `followTrajectory` validait l'arrivée
+sur la seule proximité de l'endpoint. Deux courbes Ground certifiées revenant au
+départ ou à 0,1 m étaient déclarées terminées au premier appel
+(`build/motion-loop-before.log`). Le contrôleur exige maintenant aussi que le
+curseur ait consommé l'arc jusqu'à la tolérance finale existante. Le support reste
+contrôlé avant toute arrivée. Une observation initiale directement à l'endpoint
+ne constitue plus à elle seule une preuve de parcours de la courbe.
+
+Les régressions couvrent 32 variantes et la libération d'une action Ground par
+`NavigationService` après sa boucle préfixe. La projection sur les croisements
+internes, le suivi discret du Navigator et l'exécution physique ne sont pas clos
+par ce correctif. [Preuve visuelle et protocole](test/fixtures/motion-loop/evidence/README.md).
+
 ## Vérification du 8 septembre 2026 — admission des observations
 
 La lacune des records/buckets est fermée : la map utilise maintenant le même

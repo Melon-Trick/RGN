@@ -8,6 +8,7 @@
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -185,6 +186,72 @@ bool followsContinuousSnapshots() {
     ok &= require(service.update(*agent, state, 0.05F).state == NavigationServiceState::succeeded,
                   "the actual destination must still terminate the route");
     return ok;
+}
+
+bool loopBeforeAction() {
+    auto path = fixture();
+    path.points = {{{3, 1, 0}},
+                   {{1, 1, 0}},
+                   {{1, 3, 0}},
+                   {{3, 3, 0}},
+                   {{3, 1, 0}},
+                   {{7, 1, 0}},
+                   {{9, 1, 0}},
+                   {{13, 1, 0}},
+                   {{15, 1, 0}}};
+    path.topology.front().lastPathPoint = path.points.size() - 1;
+    for (auto& action : path.discontinuities) {
+        action.entryPathPoint += 3;
+        action.exitPathPoint += 3;
+    }
+    NavigationService service;
+    if (!service.registerProvider(std::make_shared<LinkProvider>(path))
+        || !service.registerProviderLinkHandler(navigation_domains::ground,
+                                                NavigationActionRegistration::external()))
+        return false;
+    NavigationAgentProfile profile;
+    profile.radius = 0.3F;
+    profile.height = 1.8F;
+    static_cast<void>(profile.actions.allow(navigation_actions::groundLink));
+    const auto agent = service.registerAgent(profile);
+    if (!agent
+        || !service.navigate(*agent, path.points.front().position, path.points.back().position))
+        return false;
+    const auto plan = service.motionPlan(*agent);
+    const auto leaf = plan ? plan->segment(0) : std::optional<MotionPlan>{};
+    if (!require(leaf && leaf->trajectory() && leaf->status() == MotionPlanStatus::certifiedGround,
+                 "the prefix before the action must be a certified Ground loop"))
+        return false;
+    MovementState state;
+    state.position = path.points.front().position;
+    for (std::size_t index = 0; index < 10; ++index) {
+        const auto output = service.update(*agent, state, 0.05F);
+        if (!require(output.state == NavigationServiceState::followingPath
+                         && !service.pendingAction(*agent),
+                     "standing at a loop's future takeoff must not dispatch its action"))
+            return false;
+    }
+    const float length = leaf->trajectory()->length();
+    for (std::size_t index = 1; index <= 500; ++index) {
+        const float traversed = length * static_cast<float>(index) / 500;
+        const auto sample = leaf->trajectory()->sample(traversed);
+        if (!sample)
+            return false;
+        state.position = sample->position;
+        const auto output = service.update(*agent, state, 0.05F);
+        if (output.state == NavigationServiceState::executingTransition) {
+            const auto action = service.pendingAction(*agent);
+            return require(length - traversed <= 0.3F && action
+                               && action->execution.traversal.providerLink
+                               && action->execution.traversal.providerLink->reference == 2,
+                           "the first action may dispatch only after its loop prefix is consumed");
+        }
+        if (!require(output.state == NavigationServiceState::followingPath
+                         && !service.pendingAction(*agent),
+                     "loop traversal must retain its pending action boundary"))
+            return false;
+    }
+    return require(false, "the loop must eventually release its first action");
 }
 
 class RecordingAction final : public INavigationActionHandler {
@@ -616,6 +683,7 @@ int main() {
                   "a standalone controller must reject an unsplit link path");
     ok &= require(executes(true, true, false),
                   "service must execute both local links and resume each floor");
+    ok &= loopBeforeAction();
     ok &= require(executes(true, true, true),
                   "host success on the wrong floor must fail landing admission");
     ok &= require(
