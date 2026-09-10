@@ -10,13 +10,6 @@
 
 namespace beyond_the_stars::pathfinding_detail {
 
-bool PendingSearchNodeOrder::operator()(const PendingSearchNode& lhs,
-                                        const PendingSearchNode& rhs) const noexcept {
-    if (lhs.estimatedTotalCost != rhs.estimatedTotalCost)
-        return lhs.estimatedTotalCost > rhs.estimatedTotalCost;
-    return lhs.pathCost < rhs.pathCost;
-}
-
 SearchContext makeSearchContext(const PreparedPathQuery& query) {
     SearchContext context(query.scratch);
     context.bestCoordinate = query.start;

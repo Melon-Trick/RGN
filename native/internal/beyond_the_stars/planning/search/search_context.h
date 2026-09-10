@@ -2,6 +2,7 @@
 
 #include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
 #include <beyond_the_stars/planning/search/path_query.h>
+#include <beyond_the_stars/planning/search/search_frontier_order.h>
 
 #include <limits>
 #include <queue>
@@ -21,10 +22,7 @@ struct PendingSearchNode {
     Int3 coordinate{};
 };
 
-struct PendingSearchNodeOrder {
-    [[nodiscard]] bool operator()(const PendingSearchNode& lhs,
-                                  const PendingSearchNode& rhs) const noexcept;
-};
+using PendingSearchNodeOrder = SearchFrontierOrder<PendingSearchNode>;
 
 using SearchNodeRecords = foundation_detail::BudgetMap<Int3, SearchNodeRecord, Int3Hash>;
 using SearchFrontier = std::priority_queue<PendingSearchNode,

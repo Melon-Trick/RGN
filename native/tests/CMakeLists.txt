@@ -30,6 +30,7 @@ endfunction()
 
 beyond_the_stars_native_test(beyond-the-stars.math-svo math_svo_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.pathfinding pathfinding_tests.cpp)
+target_include_directories(beyond-the-stars.pathfinding PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 beyond_the_stars_native_test(beyond-the-stars.registry-pipeline registry_pipeline_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.path-following path_following_tests.cpp)
 beyond_the_stars_native_test(beyond-the-stars.dynamic-navigation dynamic_navigation_tests.cpp)

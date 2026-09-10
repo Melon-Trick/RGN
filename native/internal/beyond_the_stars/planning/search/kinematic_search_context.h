@@ -3,6 +3,7 @@
 #include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
 #include <beyond_the_stars/planning/search/kinematic_state.h>
 #include <beyond_the_stars/planning/search/path_query.h>
+#include <beyond_the_stars/planning/search/search_frontier_order.h>
 
 #include <limits>
 #include <queue>
@@ -22,10 +23,7 @@ struct PendingKinematicState {
     KinematicState state{};
 };
 
-struct PendingKinematicStateOrder {
-    [[nodiscard]] bool operator()(const PendingKinematicState& lhs,
-                                  const PendingKinematicState& rhs) const noexcept;
-};
+using PendingKinematicStateOrder = SearchFrontierOrder<PendingKinematicState>;
 
 using KinematicSearchNodeRecords =
     foundation_detail::BudgetMap<KinematicState, KinematicSearchNodeRecord, KinematicStateHash>;

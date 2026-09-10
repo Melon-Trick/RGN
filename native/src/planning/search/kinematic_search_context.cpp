@@ -10,13 +10,6 @@
 
 namespace beyond_the_stars::pathfinding_detail {
 
-bool PendingKinematicStateOrder::operator()(const PendingKinematicState& lhs,
-                                            const PendingKinematicState& rhs) const noexcept {
-    if (lhs.estimatedTotalCost != rhs.estimatedTotalCost)
-        return lhs.estimatedTotalCost > rhs.estimatedTotalCost;
-    return lhs.pathCost < rhs.pathCost;
-}
-
 KinematicSearchContext makeKinematicSearchContext(const PreparedPathQuery& query) {
     KinematicSearchContext context(query.scratch);
     context.start = {query.start,

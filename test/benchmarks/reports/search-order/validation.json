@@ -1,0 +1,318 @@
+{
+  "date": "2026-09-10",
+  "base_commit": "d4e02244",
+  "configuration": "Windows ARM64 Release / LLVM MinGW 20260826 / Clang 23.1.0",
+  "frontier_contract": {
+    "permutations": 1440,
+    "extractions": 8640,
+    "frontier_types": [
+      "grid",
+      "kinematic"
+    ],
+    "before": {
+      "passed": 1,
+      "failed": 0,
+      "seconds": 0.19
+    },
+    "after_in_native_suite": true,
+    "additional_cases": [
+      "signed zeros",
+      "equal infinite estimates"
+    ],
+    "hierarchy_covered_by": "existing complete pathfinding tests; comparator template shared"
+  },
+  "native": {
+    "passed": 83,
+    "failed": 0,
+    "seconds": 17.66
+  },
+  "benchmarks": {
+    "passed": 21,
+    "failed": 0,
+    "seconds": 9.58
+  },
+  "benchmarks_parallel": 1,
+  "benchmark_baselines_changed": false,
+  "non_timing_metrics_identical": 168,
+  "streaming": {
+    "triangles": 250000,
+    "tiles": 128,
+    "cold_publish_ms": 27.6802,
+    "cold_partition_ms": 11.2526,
+    "cold_coarse_build_ms": 10.9254,
+    "cold_graph_publication_ms": 5.4269,
+    "refinement_ms": 24.1159,
+    "warm_sync_ms": 10.573,
+    "warm_rebuilt_tiles": 0.0,
+    "dirty_sync_ms": 18.7409,
+    "dirty_rebuilt_tiles": 1.0,
+    "query_repetitions": 32.0,
+    "query_total_ms": 206.016,
+    "query_average_ms": 6.43801,
+    "path_points": 1140.0,
+    "query_checksum": 38496.0
+  },
+  "minecraft": {
+    "navigation": {
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "replay": {
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "minecraft_architecture": "passed",
+  "camera_testkit": "35 existing tests remain up-to-date in Gradle; not rerun for this native-only change",
+  "lint": {
+    "files": 266,
+    "passed": 249,
+    "failed": 17,
+    "unique_diagnostics": 94,
+    "same_diagnostics_as_previous": true,
+    "changed_translation_units": {
+      "native/src/planning/search/hierarchy_corridor.cpp": 0,
+      "native/src/planning/search/kinematic_search_context.cpp": 0,
+      "native/src/planning/search/search_context.cpp": 0,
+      "native/tests/pathfinding_tests.cpp": 0
+    }
+  },
+  "duplication": {
+    "before": {
+      "files": 915,
+      "methods": 4916,
+      "method_cpp_production_exact_at_least_30_tokens": 10
+    },
+    "methods_after": {
+      "files": 916,
+      "methods": 4915,
+      "files_with_parse_errors": 88,
+      "groups": {
+        "exact": {
+          "production/cpp/empty": 1,
+          "production/cpp/short": 62,
+          "production/cpp/substantial": 9,
+          "production/java/empty": 1,
+          "production/java/short": 19,
+          "production/java/substantial": 2,
+          "support/cpp/empty": 1,
+          "support/cpp/short": 2,
+          "verification/cpp/empty": 1,
+          "verification/cpp/short": 18,
+          "verification/cpp/substantial": 2,
+          "verification/java/empty": 1,
+          "verification/java/short": 2,
+          "verification/java/substantial": 1
+        },
+        "normalized": {
+          "production/cpp/empty": 1,
+          "production/cpp/short": 124,
+          "production/cpp/substantial": 55,
+          "production/java/empty": 1,
+          "production/java/short": 77,
+          "production/java/substantial": 32,
+          "support/cpp/empty": 1,
+          "support/cpp/short": 5,
+          "verification/cpp/empty": 1,
+          "verification/cpp/short": 16,
+          "verification/cpp/substantial": 4,
+          "verification/java/empty": 1,
+          "verification/java/short": 4,
+          "verification/java/substantial": 1
+        }
+      }
+    },
+    "cpd_after": [
+      {
+        "language": "cpp",
+        "scope": "production",
+        "mode": "exact",
+        "pmd_version": "7.27.0",
+        "files": 449,
+        "minimum_tokens": 100,
+        "zero_token_files": 5,
+        "groups": 22,
+        "exit_code": 4,
+        "report_sha256": "6abf60f18337dd218ebc9cbd52dac45f87339029ea48442b3cd664b55a182cb7"
+      },
+      {
+        "language": "cpp",
+        "scope": "production",
+        "mode": "normalized",
+        "pmd_version": "7.27.0",
+        "files": 449,
+        "minimum_tokens": 100,
+        "zero_token_files": 5,
+        "groups": 226,
+        "exit_code": 4,
+        "report_sha256": "bc496c4646e04dc76bb63a9b6423e8c1ec1516764755605642c08aa405571221"
+      },
+      {
+        "language": "cpp",
+        "scope": "verification",
+        "mode": "exact",
+        "pmd_version": "7.27.0",
+        "files": 113,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 9,
+        "exit_code": 4,
+        "report_sha256": "3f2a491d0e8947a4031437f157448feebcbcfd76e523b2e094b26aa33847c383"
+      },
+      {
+        "language": "cpp",
+        "scope": "verification",
+        "mode": "normalized",
+        "pmd_version": "7.27.0",
+        "files": 113,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 132,
+        "exit_code": 4,
+        "report_sha256": "19a91788fe84e628df43f094373f14a5ab6b06f6a3749c2996d9ada58f8a1325"
+      },
+      {
+        "language": "cpp",
+        "scope": "support",
+        "mode": "exact",
+        "pmd_version": "7.27.0",
+        "files": 16,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 0,
+        "exit_code": 0,
+        "report_sha256": "deeaef47e80c63728b09ecb23f7b76447df23444973a4a8e01b96b63316d6d1f"
+      },
+      {
+        "language": "cpp",
+        "scope": "support",
+        "mode": "normalized",
+        "pmd_version": "7.27.0",
+        "files": 16,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 2,
+        "exit_code": 4,
+        "report_sha256": "66a6fa6f9feca583c6301b90b7b9b76f7bc888e2ebdc16396eaa788e4d83df5d"
+      },
+      {
+        "language": "java",
+        "scope": "production",
+        "mode": "exact",
+        "pmd_version": "7.27.0",
+        "files": 291,
+        "minimum_tokens": 100,
+        "zero_token_files": 15,
+        "groups": 0,
+        "exit_code": 0,
+        "report_sha256": "f5bb929a0c1b6f8a6a8a249b7094ff011bcf7087ddc650aca7d11cf1fb40f3be"
+      },
+      {
+        "language": "java",
+        "scope": "production",
+        "mode": "normalized",
+        "pmd_version": "7.27.0",
+        "files": 291,
+        "minimum_tokens": 100,
+        "zero_token_files": 15,
+        "groups": 122,
+        "exit_code": 4,
+        "report_sha256": "fa2578365a5ee755c3f9307e192e611fa75456ca40a7d6dc6046ff95d4d21ed3"
+      },
+      {
+        "language": "java",
+        "scope": "verification",
+        "mode": "exact",
+        "pmd_version": "7.27.0",
+        "files": 42,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 2,
+        "exit_code": 4,
+        "report_sha256": "7111b0f5194b4971778c7843a6fd18dcf1f5674f65ed7015d537cae2b1ce0cee"
+      },
+      {
+        "language": "java",
+        "scope": "verification",
+        "mode": "normalized",
+        "pmd_version": "7.27.0",
+        "files": 42,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 10,
+        "exit_code": 4,
+        "report_sha256": "dfb5096b8347051acc7ce2648f3477439df3e5a4ea598a6db26f8c8addb0face"
+      },
+      {
+        "language": "java",
+        "scope": "support",
+        "mode": "exact",
+        "pmd_version": "7.27.0",
+        "files": 5,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 0,
+        "exit_code": 0,
+        "report_sha256": "3f591a5a2dc58e1de4549967d14ca9ef3290b24b0fd23d078efe491455b9cee6"
+      },
+      {
+        "language": "java",
+        "scope": "support",
+        "mode": "normalized",
+        "pmd_version": "7.27.0",
+        "files": 5,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 0,
+        "exit_code": 0,
+        "report_sha256": "0053d1c8ac91af292c896707d041929064da9bde9de8b72623b9d8b94384b9a4"
+      }
+    ],
+    "jscpd": {
+      "lines": 73504,
+      "tokens": 739215,
+      "sources": 694,
+      "clones": 0,
+      "duplicatedLines": 0,
+      "duplicatedTokens": 0,
+      "percentage": 0,
+      "percentageTokens": 0,
+      "newDuplicatedLines": 0,
+      "newClones": 0
+    }
+  },
+  "source_sha256": {
+    "native/internal/beyond_the_stars/planning/search/search_frontier_order.h": "6eff9c7f4e385dcf1801124990e5dd14df2a7b1fa1b4423f92e94321b438f383",
+    "native/internal/beyond_the_stars/planning/search/search_context.h": "619f0af1645bef91a371354ad35fece044d0879defea0c564dfea3f0bd9a1bdb",
+    "native/internal/beyond_the_stars/planning/search/kinematic_search_context.h": "bed830ab4cdfb904a60838a89a5daa87b0d069480f8be4c1e2a31e98f0308e44",
+    "native/src/planning/search/search_context.cpp": "29008c0c82ce9c0fb5080a59e7945873f6c3f0c6fddd88530ad1f7ea76c494cf",
+    "native/src/planning/search/kinematic_search_context.cpp": "93d10d760dfc0e07746460edb11ba0e46da043399076883042c22b98ee510247",
+    "native/src/planning/search/hierarchy_corridor.cpp": "a6a25a71a06eaff5359594e681abbac80dde18495a7797ad0479ae67167e7bd4",
+    "native/tests/pathfinding_tests.cpp": "7da2deb717b594c52544bb419ac3c956292e0e40402e11eed88790471235615f",
+    "native/tests/CMakeLists.txt": "acb465403b54e5c75a184759ae5b819b248b46f5bd49652f0a4ce158d465f575"
+  },
+  "native_dll_sha256": "b40b843f9574beac978bd7aecc5a2aa1530ad43b5e9c4da368a27cd48a01482c",
+  "visuals": {
+    "motion-loop.png": "ea5f99f4a2bb9bff2ab62958273b4ad01831eb78e0cbe5dae7e2582f42f95361",
+    "obstacle-3d.png": "b6347ae667d4c1b17838833a37c5695acd2e43a7ebcc1c7ce67fd267997e67c1",
+    "obstacle-cycle.png": "31eb46eb9d2a89ca1eeac9768274d03f3c6d0eba0c3ebcbabf881d8731878c71",
+    "obstacle-margin.png": "59e342602c99923d231e4e30ecfd0745cf1f982a7027381e55d2c2fa96a4f241"
+  },
+  "visually_reviewed": [
+    "motion-loop.png"
+  ],
+  "format_files": 508,
+  "explicit_debt_scan_files": 793,
+  "limitations": [
+    "No global zero-duplication claim; 88 files with Tree-sitter parse errors and normalized candidates remain",
+    "Native Linux not rerun",
+    "Minecraft integrations use simulated observations",
+    "No performance gain inferred from single samples",
+    "The heap contract assumes non-NaN costs; this extraction does not introduce a total order for NaNs",
+    "Metric identity compares printed benchmark values, not every intermediate state or trajectory point"
+  ]
+}

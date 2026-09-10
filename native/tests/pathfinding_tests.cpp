@@ -1,6 +1,8 @@
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/navigation.h>
 #include <beyond_the_stars/planning/core/navigation_query_observer.h>
+#include <beyond_the_stars/planning/search/kinematic_search_context.h>
+#include <beyond_the_stars/planning/search/search_context.h>
 
 #include <algorithm>
 #include <array>
@@ -12,6 +14,7 @@
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <queue>
 #include <vector>
 
 namespace {
@@ -54,6 +57,54 @@ public:
     std::shared_ptr<std::atomic_bool> cancel;
     std::size_t observedCharge{};
 };
+
+template <class Pending, class Order>
+bool frontierPriorityContract() {
+    // Expected extraction order: smallest estimate, then deepest path for equal estimates.
+    const std::array<float, 6> estimates{0.0F,
+                                         std::numeric_limits<float>::denorm_min(),
+                                         1.0F,
+                                         1.0F,
+                                         std::nextafter(1.0F, 2.0F),
+                                         std::numeric_limits<float>::max()};
+    const std::array<float, 6> costs{0.0F, 0.0F, 0.75F, 0.25F, 1.0F, 2.0F};
+    std::array<std::size_t, 6> insertion{0, 1, 2, 3, 4, 5};
+    std::size_t permutations{};
+    do {
+        std::priority_queue<Pending, std::vector<Pending>, Order> frontier;
+        for (const auto index : insertion) {
+            Pending node{};
+            node.estimatedTotalCost = estimates[index];
+            node.pathCost = costs[index];
+            frontier.push(node);
+        }
+        for (std::size_t index = 0; index < estimates.size(); ++index) {
+            const auto node = frontier.top();
+            frontier.pop();
+            if (!require(node.estimatedTotalCost == estimates[index]
+                             && node.pathCost == costs[index],
+                         "frontier extraction must preserve priority for every insertion order"))
+                return false;
+        }
+        ++permutations;
+    } while (std::next_permutation(insertion.begin(), insertion.end()));
+
+    Pending lhs{};
+    Pending rhs{};
+    lhs.estimatedTotalCost = -0.0F;
+    rhs.estimatedTotalCost = 0.0F;
+    lhs.pathCost = 0.0F;
+    rhs.pathCost = -0.0F;
+    const Order order;
+    bool ok = require(permutations == 720 && !order(lhs, rhs) && !order(rhs, lhs),
+                      "equal costs and signed zeros must remain equivalent priorities");
+    lhs.estimatedTotalCost = rhs.estimatedTotalCost = std::numeric_limits<float>::infinity();
+    lhs.pathCost = 1.0F;
+    rhs.pathCost = 2.0F;
+    ok &= require(order(lhs, rhs) && !order(rhs, lhs),
+                  "equal infinite estimates must retain the path-cost tie break");
+    return ok;
+}
 
 bool volumeScratchAdmission() {
     using namespace beyond_the_stars;
@@ -189,6 +240,10 @@ bool blockedProjectionAdmission() {
 int main() {
     using namespace beyond_the_stars;
     bool ok = volumeScratchAdmission();
+    ok &= frontierPriorityContract<pathfinding_detail::PendingSearchNode,
+                                   pathfinding_detail::PendingSearchNodeOrder>();
+    ok &= frontierPriorityContract<pathfinding_detail::PendingKinematicState,
+                                   pathfinding_detail::PendingKinematicStateOrder>();
     ok &= blockedProjectionAdmission();
     const auto built =
         Volume::empty({{-4.0F, -4.0F, -4.0F}, {4.0F, 4.0F, 4.0F}}, {1.0F, 0.0F, 1024});

@@ -3662,3 +3662,19 @@ contrats historiques. Le noyau C++ reste inchangé ; ce partage ne crée pas
 un utilitaire global pour les règles d'autres domaines. Les surcharges typées
 et les vecteurs de repères distincts restent à examiner selon leurs contrats.
 [Résultats et limites](test/benchmarks/reports/camera-validation/README.md).
+
+### Ordre des files de recherche — 10 septembre 2026
+
+Le comparateur des recherches classique, cinématique et hiérarchique appartient
+au module planning/search. Les trois files minimisent le coût total estimé et,
+à égalité, favorisent le coût déjà parcouru le plus élevé. Un comparateur typé
+partagé conserve cette règle ; les nœuds, états cinématiques, coordonnées et
+allocateurs restent propres à chaque recherche. Des priorités égales ne sont
+pas départagées par un nouvel ordre de coordonnées ou de cap.
+
+Vérifier l'extraction des files sur toutes les permutations d'un jeu de priorités
+contenant égalités, valeurs adjacentes et extrêmes, avant et après consolidation.
+Rejouer les recherches complètes et comparer aussi les résultats non temporels
+des benchmarks historiques : réussir leurs seuils ne suffit pas à établir
+l'identité des résultats. Aucun gain CPU ne se déduit d'un passage isolé.
+[Contrats et résultats](test/benchmarks/reports/search-order/README.md).

@@ -4,6 +4,7 @@
 #include <beyond_the_stars/planning/search/hierarchy_corridor.h>
 #include <beyond_the_stars/planning/search/path_query.h>
 #include <beyond_the_stars/planning/search/search_cost.h>
+#include <beyond_the_stars/planning/search/search_frontier_order.h>
 #include <beyond_the_stars/world/spatial/spatial_math.h>
 #include <beyond_the_stars/world/volume/volume.h>
 
@@ -31,14 +32,7 @@ struct PendingHierarchyNode {
     Int3 coordinate{};
 };
 
-struct PendingHierarchyNodeOrder {
-    [[nodiscard]] bool operator()(const PendingHierarchyNode& lhs,
-                                  const PendingHierarchyNode& rhs) const noexcept {
-        if (lhs.estimatedTotalCost != rhs.estimatedTotalCost)
-            return lhs.estimatedTotalCost > rhs.estimatedTotalCost;
-        return lhs.pathCost < rhs.pathCost;
-    }
-};
+using PendingHierarchyNodeOrder = SearchFrontierOrder<PendingHierarchyNode>;
 
 using HierarchyNodeRecords = foundation_detail::BudgetMap<Int3, HierarchyNodeRecord, Int3Hash>;
 using HierarchyFrontier = std::priority_queue<PendingHierarchyNode,
