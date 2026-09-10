@@ -228,6 +228,8 @@ static void plugin_unload(void* plugin_data) {
     (void)plugin_data;
 }
 
+// Loaded by symbol name from the shared library; internal linkage would break plugin discovery.
+// NOLINTBEGIN(misc-use-internal-linkage)
 BTS_PLUGIN_EXPORT BtsPluginStatus BTS_PLUGIN_CALL
 bts_plugin_get_descriptor(BtsPluginDescriptor* descriptor) {
     if (descriptor == NULL || descriptor->struct_size < sizeof(BtsPluginDescriptor))
@@ -261,10 +263,14 @@ bts_plugin_get_descriptor(BtsPluginDescriptor* descriptor) {
 #else
         descriptor->id = (BtsPluginStringView)STRING_VIEW("test.fixture");
     descriptor->name = (BtsPluginStringView)STRING_VIEW("Reference fixture");
-    descriptor->capabilities = BTS_PLUGIN_CAPABILITY_PLANNER | BTS_PLUGIN_CAPABILITY_TRAVERSAL_COST
-                               | BTS_PLUGIN_CAPABILITY_CONSTRAINT | BTS_PLUGIN_CAPABILITY_HEURISTIC
-                               | BTS_PLUGIN_CAPABILITY_PROVIDER | BTS_PLUGIN_CAPABILITY_GEOMETRY
-                               | BTS_PLUGIN_CAPABILITY_ACTION | BTS_PLUGIN_CAPABILITY_MOTION_MODEL;
+    descriptor->capabilities = (BtsPluginCapabilityFlags)BTS_PLUGIN_CAPABILITY_PLANNER
+                               | (BtsPluginCapabilityFlags)BTS_PLUGIN_CAPABILITY_TRAVERSAL_COST
+                               | (BtsPluginCapabilityFlags)BTS_PLUGIN_CAPABILITY_CONSTRAINT
+                               | (BtsPluginCapabilityFlags)BTS_PLUGIN_CAPABILITY_HEURISTIC
+                               | (BtsPluginCapabilityFlags)BTS_PLUGIN_CAPABILITY_PROVIDER
+                               | (BtsPluginCapabilityFlags)BTS_PLUGIN_CAPABILITY_GEOMETRY
+                               | (BtsPluginCapabilityFlags)BTS_PLUGIN_CAPABILITY_ACTION
+                               | (BtsPluginCapabilityFlags)BTS_PLUGIN_CAPABILITY_MOTION_MODEL;
 #endif
     descriptor->version_major = 1;
     descriptor->version_minor = 2;
@@ -273,3 +279,4 @@ bts_plugin_get_descriptor(BtsPluginDescriptor* descriptor) {
     descriptor->unload = plugin_unload;
     return BTS_PLUGIN_SUCCESS;
 }
+// NOLINTEND(misc-use-internal-linkage)

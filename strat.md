@@ -3592,3 +3592,18 @@ l'adaptateur. Cette frontière ne remplace pas la validation physique des action
 Le balayage complet supprime les 28 alertes d'includes, avec 222 fichiers propres
 sur 265. Les suites natives et les contrats historiques passent sans modifier
 leurs seuils ; [preuves du lot](test/benchmarks/reports/clang-tidy-23/includes.md).
+
+### Flags et frontières binaires — 10 septembre 2026
+
+Les constantes publiques de flags gardent leur représentation et leur valeur.
+Les décalages et combinaisons utilisent explicitement l'arithmétique non signée,
+en convertissant les opérandes enum lorsque C les représente par des entiers
+signés. Les prototypes C restent stricts et les symboles chargés dynamiquement
+gardent leur linkage externe ; seuls les helpers réellement privés deviennent
+locaux à leur fichier. Une suppression ciblée du lint doit citer ce contrat et
+être vérifiée par le consommateur existant.
+
+Le lot compare les constantes en C17/C++20 et les noms/ordinaux des cinq DLL
+avant/après, puis rejoue signatures, layouts, plugins et suites d'intégration.
+Les 44 diagnostics traités ne changent ni les seuils historiques ni la portée
+des assertions C ; [rapport et inventaire](test/benchmarks/reports/clang-tidy-23/api.md).

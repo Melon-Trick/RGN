@@ -83,10 +83,11 @@ int main(int argc, char** argv) {
     ok &= require(
         info.id == "test.fixture" && info.version == NavigationPluginVersion{1, 2, 3}
             && info.capabilities
-                   == (BTS_PLUGIN_CAPABILITY_PLANNER | BTS_PLUGIN_CAPABILITY_TRAVERSAL_COST
-                       | BTS_PLUGIN_CAPABILITY_CONSTRAINT | BTS_PLUGIN_CAPABILITY_HEURISTIC
-                       | BTS_PLUGIN_CAPABILITY_PROVIDER | BTS_PLUGIN_CAPABILITY_GEOMETRY
-                       | BTS_PLUGIN_CAPABILITY_ACTION | BTS_PLUGIN_CAPABILITY_MOTION_MODEL)
+                   == (BtsPluginCapabilityFlags{BTS_PLUGIN_CAPABILITY_PLANNER}
+                       | BTS_PLUGIN_CAPABILITY_TRAVERSAL_COST | BTS_PLUGIN_CAPABILITY_CONSTRAINT
+                       | BTS_PLUGIN_CAPABILITY_HEURISTIC | BTS_PLUGIN_CAPABILITY_PROVIDER
+                       | BTS_PLUGIN_CAPABILITY_GEOMETRY | BTS_PLUGIN_CAPABILITY_ACTION
+                       | BTS_PLUGIN_CAPABILITY_MOTION_MODEL)
             && info.extensions.planners.size() == 1 && info.extensions.costs.size() == 1
             && info.extensions.constraints.size() == 1 && info.extensions.heuristics.size() == 1
             && info.extensions.providers.size() == 1 && info.extensions.geometry.size() == 1

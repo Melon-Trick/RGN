@@ -44,7 +44,8 @@ int main(void) {
     ground[1].maximum_vertices_per_polygon = 3;
     BtsNavigationStatus status =
         api.engine_build_ground_lod(engine, triangles, 2, &bounds, levels, 2, &info);
-    if ((version.capabilities & BTS_NATIVE_CAPABILITY_GROUND_STREAMING) == 0) {
+    if ((version.capabilities & (BtsNativeCapabilityFlags)BTS_NATIVE_CAPABILITY_GROUND_STREAMING)
+        == 0) {
         bts_navigation_engine_destroy(engine);
         return status == BTS_NAVIGATION_NOT_SUPPORTED && regions[0].handle.generation == 0
                        && regions[1].handle.generation == 0

@@ -73,6 +73,7 @@ std::optional<SearchAlgorithm> convertAlgorithm(BtsNavigationSearchAlgorithm alg
     }
 }
 
+namespace {
 std::optional<Heuristic> convertHeuristic(BtsNavigationHeuristic heuristic) noexcept {
     switch (heuristic) {
         case BTS_NAVIGATION_HEURISTIC_EUCLIDEAN:
@@ -83,6 +84,8 @@ std::optional<Heuristic> convertHeuristic(BtsNavigationHeuristic heuristic) noex
             return std::nullopt;
     }
 }
+
+} // namespace
 
 std::optional<QueryOptions> convertQuery(const BtsNavigationPathQuery* query) noexcept {
     if (!validStructure(query, legacyPathQuerySize) || query->maximum_expanded_nodes == 0
@@ -284,7 +287,7 @@ BtsNavigationQueryState convertQueryState(NavigationQueryState state) noexcept {
 
 extern "C" {
 
-uint32_t BTS_NATIVE_CALL bts_native_api_version(void) {
+uint32_t BTS_NATIVE_CALL bts_native_api_version() {
     return BTS_NATIVE_ABI_VERSION_MAJOR;
 }
 
@@ -296,13 +299,14 @@ BtsNavigationStatus BTS_NATIVE_CALL bts_native_get_version(BtsNativeVersionInfo*
     versionInfo->api_minor = BTS_NATIVE_ABI_VERSION_MINOR;
     versionInfo->api_patch = BTS_NATIVE_ABI_VERSION_PATCH;
     versionInfo->capabilities =
-        BTS_NATIVE_CAPABILITY_VOLUME_QUERY | BTS_NATIVE_CAPABILITY_CLEARANCE
-        | BTS_NATIVE_CAPABILITY_KINEMATIC_QUERY | BTS_NATIVE_CAPABILITY_SNAPSHOTS
-        | BTS_NATIVE_CAPABILITY_ASYNC_QUERIES | BTS_NATIVE_CAPABILITY_TRAJECTORIES
-        | BTS_NATIVE_CAPABILITY_MOVEMENT | BTS_NATIVE_CAPABILITY_DIAGNOSTICS
-        | BTS_NATIVE_CAPABILITY_VERSIONED_DISPATCH | BTS_NATIVE_CAPABILITY_ENGINE;
+        BtsNativeCapabilityFlags{BTS_NATIVE_CAPABILITY_VOLUME_QUERY}
+        | BTS_NATIVE_CAPABILITY_CLEARANCE | BTS_NATIVE_CAPABILITY_KINEMATIC_QUERY
+        | BTS_NATIVE_CAPABILITY_SNAPSHOTS | BTS_NATIVE_CAPABILITY_ASYNC_QUERIES
+        | BTS_NATIVE_CAPABILITY_TRAJECTORIES | BTS_NATIVE_CAPABILITY_MOVEMENT
+        | BTS_NATIVE_CAPABILITY_DIAGNOSTICS | BTS_NATIVE_CAPABILITY_VERSIONED_DISPATCH
+        | BTS_NATIVE_CAPABILITY_ENGINE;
 #if defined(BEYONDTHESTARS_HAS_GROUND)
-    versionInfo->capabilities |= BTS_NATIVE_CAPABILITY_GROUND_NAVIGATION
+    versionInfo->capabilities |= BtsNativeCapabilityFlags{BTS_NATIVE_CAPABILITY_GROUND_NAVIGATION}
                                  | BTS_NATIVE_CAPABILITY_GROUND_DEBUG
                                  | BTS_NATIVE_CAPABILITY_GROUND_STREAMING;
 #endif

@@ -86,3 +86,6 @@ Aucun résultat WSL ni validation physique Minecraft n'est revendiqué par ce lo
 Suite : le [lot des includes](includes.md) retire les 28 diagnostics de
 dépendances directes ; son nouveau balayage compte 222 fichiers propres sur 265.
 Les chiffres et l'inventaire ci-dessus restent ceux du premier lot.
+
+Suite suivante : [API C et plugins](api.md), 44 diagnostics traités avec
+comparaison des constantes et des exports ; 243 fichiers propres sur 265.

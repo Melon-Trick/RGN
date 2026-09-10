@@ -20,8 +20,9 @@ static int test_version_and_dispatch(void) {
         || version.api_minor != BTS_NATIVE_ABI_VERSION_MINOR
         || version.product_major != BTS_PRODUCT_VERSION_MAJOR
         || version.product_minor != BTS_PRODUCT_VERSION_MINOR
-        || (version.capabilities & BTS_NATIVE_CAPABILITY_ASYNC_QUERIES) == 0
-        || (version.capabilities & BTS_NATIVE_CAPABILITY_MOVEMENT) == 0)
+        || (version.capabilities & (BtsNativeCapabilityFlags)BTS_NATIVE_CAPABILITY_ASYNC_QUERIES)
+               == 0
+        || (version.capabilities & (BtsNativeCapabilityFlags)BTS_NATIVE_CAPABILITY_MOVEMENT) == 0)
         return 1;
 
     ExtendedVersionInfo extended = {BTS_NATIVE_VERSION_INFO_INIT, UINT64_C(0)};
@@ -51,7 +52,7 @@ static int test_version_and_dispatch(void) {
         || api.motion_plan_get_departure == NULL
         || api.motion_plan_get_departure_guide_point == NULL
         || api.engine_get_ground_stream_state == NULL
-        || (version.capabilities & BTS_NATIVE_CAPABILITY_ENGINE) == 0)
+        || (version.capabilities & (BtsNativeCapabilityFlags)BTS_NATIVE_CAPABILITY_ENGINE) == 0)
         return 5;
     if (bts_native_get_api(BTS_NATIVE_ABI_VERSION_MAJOR + 1U, &api)
         != BTS_NAVIGATION_INCOMPATIBLE_ABI)
@@ -531,7 +532,8 @@ static int test_ground_capture_budget(void) {
     BtsNativeVersionInfo version = BTS_NATIVE_VERSION_INFO_INIT;
     if (bts_native_get_version(&version) != BTS_NAVIGATION_SUCCESS)
         return 200;
-    if ((version.capabilities & BTS_NATIVE_CAPABILITY_GROUND_STREAMING) == 0) {
+    if ((version.capabilities & (BtsNativeCapabilityFlags)BTS_NATIVE_CAPABILITY_GROUND_STREAMING)
+        == 0) {
         BtsGroundStreamingState unsupported = BTS_GROUND_STREAMING_STATE_INIT;
         return bts_navigation_engine_get_ground_stream_state(NULL, NULL, &unsupported)
                        == BTS_NAVIGATION_NOT_SUPPORTED
