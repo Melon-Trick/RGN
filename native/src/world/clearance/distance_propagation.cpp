@@ -5,6 +5,7 @@
 
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/world/clearance/distance_propagation.h>
+#include <beyond_the_stars/world/geometry/voxel_grid_geometry.h>
 
 #include <array>
 #include <cmath>
@@ -121,9 +122,7 @@ struct DistancePropagation::Implementation {
     }
 
     [[nodiscard]] bool contains(Int3 coordinate) const noexcept {
-        return coordinate.x >= 0 && coordinate.y >= 0 && coordinate.z >= 0
-               && coordinate.x < dimensions.x && coordinate.y < dimensions.y
-               && coordinate.z < dimensions.z;
+        return detail::gridContains(dimensions, coordinate);
     }
 
     [[nodiscard]] std::size_t index(Int3 coordinate) const noexcept {

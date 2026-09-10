@@ -4,6 +4,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "c_api_test_check.h"
+
 /* Exercise the actual C boundary: allocation failures must be statuses, not C++ exceptions. */
 static int destination_admission(void) {
     BtsNavigationEngineCreateInfo settings = BTS_NAVIGATION_ENGINE_CREATE_INFO_INIT;
@@ -26,12 +28,16 @@ static int destination_admission(void) {
                 break;
         }
         BtsNavigationEngineRuntimeStats stats = BTS_NAVIGATION_ENGINE_RUNTIME_STATS_INIT;
-        ok &= added > 0 && added < 8192 && status == BTS_NAVIGATION_OUT_OF_MEMORY
-              && bts_navigation_engine_get_runtime_stats(engine, &stats) == BTS_NAVIGATION_SUCCESS
-              && stats.retained_payload_bytes <= settings.maximum_retained_bytes;
-        ok &= bts_navigation_engine_cancel(engine, &agent) == BTS_NAVIGATION_SUCCESS
-              && bts_navigation_engine_append_destination(engine, &agent, &destination)
-                     == BTS_NAVIGATION_SUCCESS;
+        bts_test_accumulate(&ok,
+                            added > 0 && added < 8192 && status == BTS_NAVIGATION_OUT_OF_MEMORY
+                                && bts_navigation_engine_get_runtime_stats(engine, &stats)
+                                       == BTS_NAVIGATION_SUCCESS
+                                && stats.retained_payload_bytes <= settings.maximum_retained_bytes);
+        bts_test_accumulate(
+            &ok,
+            bts_navigation_engine_cancel(engine, &agent) == BTS_NAVIGATION_SUCCESS
+                && bts_navigation_engine_append_destination(engine, &agent, &destination)
+                       == BTS_NAVIGATION_SUCCESS);
     }
     bts_navigation_engine_destroy(engine);
     if (!ok)
@@ -57,32 +63,41 @@ static int obstacle_admission(void) {
         observation.id = id;
         BtsNavigationEngineRuntimeStats before = BTS_NAVIGATION_ENGINE_RUNTIME_STATS_INIT;
         BtsNavigationEngineRuntimeStats after = BTS_NAVIGATION_ENGINE_RUNTIME_STATS_INIT;
-        ok &= bts_navigation_engine_get_runtime_stats(engine, &before) == BTS_NAVIGATION_SUCCESS;
+        bts_test_accumulate(&ok,
+                            bts_navigation_engine_get_runtime_stats(engine, &before)
+                                == BTS_NAVIGATION_SUCCESS);
         BtsNavigationTemporaryObstacleState state = BTS_NAVIGATION_TEMPORARY_OBSTACLE_ABSENT;
         const BtsNavigationStatus status =
             bts_navigation_engine_observe_temporary_obstacle(engine, &observation, &state);
-        ok &= bts_navigation_engine_get_runtime_stats(engine, &after) == BTS_NAVIGATION_SUCCESS;
+        bts_test_accumulate(
+            &ok, bts_navigation_engine_get_runtime_stats(engine, &after) == BTS_NAVIGATION_SUCCESS);
         if (status != BTS_NAVIGATION_SUCCESS) {
             refused = 1;
-            ok &= status == BTS_NAVIGATION_OUT_OF_MEMORY
-                  && state == BTS_NAVIGATION_TEMPORARY_OBSTACLE_ABSENT
-                  && before.retained_payload_bytes == after.retained_payload_bytes
-                  && bts_navigation_engine_remove_temporary_obstacle(engine, id)
-                         == BTS_NAVIGATION_INVALID_ARGUMENT;
+            bts_test_accumulate(&ok,
+                                status == BTS_NAVIGATION_OUT_OF_MEMORY
+                                    && state == BTS_NAVIGATION_TEMPORARY_OBSTACLE_ABSENT
+                                    && before.retained_payload_bytes == after.retained_payload_bytes
+                                    && bts_navigation_engine_remove_temporary_obstacle(engine, id)
+                                           == BTS_NAVIGATION_INVALID_ARGUMENT);
             break;
         }
         ++accepted;
-        ok &= state == BTS_NAVIGATION_TEMPORARY_OBSTACLE_OBSERVING
-              && after.retained_payload_bytes > before.retained_payload_bytes
-              && after.retained_payload_bytes <= settings.maximum_retained_bytes;
+        bts_test_accumulate(&ok,
+                            state == BTS_NAVIGATION_TEMPORARY_OBSTACLE_OBSERVING
+                                && after.retained_payload_bytes > before.retained_payload_bytes
+                                && after.retained_payload_bytes <= settings.maximum_retained_bytes);
     }
-    ok &= refused && accepted > 0;
+    bts_test_accumulate(&ok, refused && accepted > 0);
     for (unsigned id = 1; id <= accepted; ++id)
-        ok &= bts_navigation_engine_remove_temporary_obstacle(engine, id) == BTS_NAVIGATION_SUCCESS;
+        bts_test_accumulate(&ok,
+                            bts_navigation_engine_remove_temporary_obstacle(engine, id)
+                                == BTS_NAVIGATION_SUCCESS);
     BtsNavigationTemporaryObstacleState state = BTS_NAVIGATION_TEMPORARY_OBSTACLE_ABSENT;
-    ok &= bts_navigation_engine_observe_temporary_obstacle(engine, &observation, &state)
-              == BTS_NAVIGATION_SUCCESS
-          && state == BTS_NAVIGATION_TEMPORARY_OBSTACLE_OBSERVING;
+    bts_test_accumulate(
+        &ok,
+        bts_navigation_engine_observe_temporary_obstacle(engine, &observation, &state)
+                == BTS_NAVIGATION_SUCCESS
+            && state == BTS_NAVIGATION_TEMPORARY_OBSTACLE_OBSERVING);
     bts_navigation_engine_destroy(engine);
     if (!ok)
         fputs("obstacle admission must return a C status, roll back and permit recovery\n", stderr);
@@ -104,8 +119,10 @@ static int obstacle_owner_admission(void) {
         volume_settings.voxel_size = 1;
         volume_settings.maximum_voxels = 1024;
         BtsNavigationEngineRegionInfo region = BTS_NAVIGATION_ENGINE_REGION_INFO_INIT;
-        ok &= bts_navigation_engine_build_volume(engine, NULL, 0, &volume_settings, &region)
-              == BTS_NAVIGATION_SUCCESS;
+        bts_test_accumulate(
+            &ok,
+            bts_navigation_engine_build_volume(engine, NULL, 0, &volume_settings, &region)
+                == BTS_NAVIGATION_SUCCESS);
         BtsNavigationTemporaryObstacleObservation observation =
             BTS_NAVIGATION_TEMPORARY_OBSTACLE_OBSERVATION_INIT;
         observation.id = 1;
@@ -115,37 +132,53 @@ static int obstacle_owner_admission(void) {
         /* Several observation nodes leave room for the earlier region-publication peak. */
         for (uint64_t id = 1; id <= 8; ++id) {
             observation.id = id;
-            ok &= bts_navigation_engine_observe_temporary_obstacle(engine, &observation, &state)
-                      == BTS_NAVIGATION_SUCCESS
-                  && state == BTS_NAVIGATION_TEMPORARY_OBSTACLE_OBSERVING;
+            bts_test_accumulate(
+                &ok,
+                bts_navigation_engine_observe_temporary_obstacle(engine, &observation, &state)
+                        == BTS_NAVIGATION_SUCCESS
+                    && state == BTS_NAVIGATION_TEMPORARY_OBSTACLE_OBSERVING);
         }
         observation.id = 1;
         BtsNavigationEngineRuntimeStats before = BTS_NAVIGATION_ENGINE_RUNTIME_STATS_INIT;
         BtsNavigationEngineRuntimeStats after = BTS_NAVIGATION_ENGINE_RUNTIME_STATS_INIT;
-        ok &= bts_navigation_engine_get_runtime_stats(engine, &before) == BTS_NAVIGATION_SUCCESS;
+        bts_test_accumulate(&ok,
+                            bts_navigation_engine_get_runtime_stats(engine, &before)
+                                == BTS_NAVIGATION_SUCCESS);
         if (pass == 0) {
             setup_bytes = before.retained_payload_bytes;
             observation.delta_seconds = 100;
-            ok &= bts_navigation_engine_observe_temporary_obstacle(engine, &observation, &state)
-                      == BTS_NAVIGATION_SUCCESS
-                  && state == BTS_NAVIGATION_TEMPORARY_OBSTACLE_INTEGRATED;
-            ok &= bts_navigation_engine_get_runtime_stats(engine, &after) == BTS_NAVIGATION_SUCCESS
-                  && after.retained_payload_bytes > before.retained_payload_bytes;
+            bts_test_accumulate(
+                &ok,
+                bts_navigation_engine_observe_temporary_obstacle(engine, &observation, &state)
+                        == BTS_NAVIGATION_SUCCESS
+                    && state == BTS_NAVIGATION_TEMPORARY_OBSTACLE_INTEGRATED);
+            bts_test_accumulate(
+                &ok,
+                bts_navigation_engine_get_runtime_stats(engine, &after) == BTS_NAVIGATION_SUCCESS
+                    && after.retained_payload_bytes > before.retained_payload_bytes);
         } else {
             observation.delta_seconds = 100;
             state = BTS_NAVIGATION_TEMPORARY_OBSTACLE_ABSENT;
-            ok &= before.retained_payload_bytes == setup_bytes
-                  && bts_navigation_engine_observe_temporary_obstacle(engine, &observation, &state)
-                         == BTS_NAVIGATION_OUT_OF_MEMORY
-                  && state == BTS_NAVIGATION_TEMPORARY_OBSTACLE_ABSENT;
-            ok &= bts_navigation_engine_get_runtime_stats(engine, &after) == BTS_NAVIGATION_SUCCESS
-                  && after.retained_payload_bytes == before.retained_payload_bytes;
+            bts_test_accumulate(&ok,
+                                before.retained_payload_bytes == setup_bytes
+                                    && bts_navigation_engine_observe_temporary_obstacle(
+                                           engine, &observation, &state)
+                                           == BTS_NAVIGATION_OUT_OF_MEMORY
+                                    && state == BTS_NAVIGATION_TEMPORARY_OBSTACLE_ABSENT);
+            bts_test_accumulate(
+                &ok,
+                bts_navigation_engine_get_runtime_stats(engine, &after) == BTS_NAVIGATION_SUCCESS
+                    && after.retained_payload_bytes == before.retained_payload_bytes);
             observation.delta_seconds = 0;
-            ok &= bts_navigation_engine_observe_temporary_obstacle(engine, &observation, &state)
-                      == BTS_NAVIGATION_SUCCESS
-                  && state == BTS_NAVIGATION_TEMPORARY_OBSTACLE_OBSERVING;
-            ok &= bts_navigation_engine_remove_temporary_obstacle(engine, observation.id)
-                  == BTS_NAVIGATION_SUCCESS;
+            bts_test_accumulate(
+                &ok,
+                bts_navigation_engine_observe_temporary_obstacle(engine, &observation, &state)
+                        == BTS_NAVIGATION_SUCCESS
+                    && state == BTS_NAVIGATION_TEMPORARY_OBSTACLE_OBSERVING);
+            bts_test_accumulate(
+                &ok,
+                bts_navigation_engine_remove_temporary_obstacle(engine, observation.id)
+                    == BTS_NAVIGATION_SUCCESS);
         }
         bts_navigation_engine_destroy(engine);
         if (!ok) {
@@ -177,7 +210,7 @@ int main(void) {
         BtsNavigationEngine* engine = NULL;
         BtsNavigationStatus status = bts_navigation_engine_create(&settings, &engine);
         if (status == BTS_NAVIGATION_OUT_OF_MEMORY) {
-            ok &= engine == NULL;
+            bts_test_accumulate(&ok, engine == NULL);
             continue;
         }
         if (status != BTS_NAVIGATION_SUCCESS || engine == NULL) {
@@ -190,8 +223,9 @@ int main(void) {
             BtsNavigationEngineRegionInfo region = BTS_NAVIGATION_ENGINE_REGION_INFO_INIT;
             status = bts_navigation_engine_add_volume(engine, volume, &region);
             if (status != BTS_NAVIGATION_SUCCESS) {
-                ok &= status == BTS_NAVIGATION_BUDGET_EXCEEDED
-                      || status == BTS_NAVIGATION_OUT_OF_MEMORY;
+                bts_test_accumulate(&ok,
+                                    status == BTS_NAVIGATION_BUDGET_EXCEEDED
+                                        || status == BTS_NAVIGATION_OUT_OF_MEMORY);
                 break;
             }
             if (count == 0)
@@ -206,29 +240,36 @@ int main(void) {
                 BtsNavigationEngineHandle agent = {0, 0};
                 status = bts_navigation_engine_agent_create(engine, &profile, &movement, &agent);
                 if (status != BTS_NAVIGATION_SUCCESS) {
-                    ok &= status == BTS_NAVIGATION_BUDGET_EXCEEDED
-                          || status == BTS_NAVIGATION_OUT_OF_MEMORY;
+                    bts_test_accumulate(&ok,
+                                        status == BTS_NAVIGATION_BUDGET_EXCEEDED
+                                            || status == BTS_NAVIGATION_OUT_OF_MEMORY);
                     break;
                 }
             }
             BtsNavigationEngineRuntimeStats before = BTS_NAVIGATION_ENGINE_RUNTIME_STATS_INIT;
             BtsNavigationEngineRuntimeStats after = BTS_NAVIGATION_ENGINE_RUNTIME_STATS_INIT;
-            ok &=
-                bts_navigation_engine_get_runtime_stats(engine, &before) == BTS_NAVIGATION_SUCCESS;
+            bts_test_accumulate(&ok,
+                                bts_navigation_engine_get_runtime_stats(engine, &before)
+                                    == BTS_NAVIGATION_SUCCESS);
             status = bts_navigation_engine_remove_region(engine, &first.handle);
             if (status == BTS_NAVIGATION_OUT_OF_MEMORY) {
                 ++refused_removals;
-                ok &= bts_navigation_engine_get_runtime_stats(engine, &after)
-                          == BTS_NAVIGATION_SUCCESS
-                      && before.retained_payload_bytes == after.retained_payload_bytes;
+                bts_test_accumulate(&ok,
+                                    bts_navigation_engine_get_runtime_stats(engine, &after)
+                                            == BTS_NAVIGATION_SUCCESS
+                                        && before.retained_payload_bytes
+                                               == after.retained_payload_bytes);
                 /* The refused transaction must not retire the region handle. */
-                ok &= bts_navigation_engine_remove_region(engine, &first.handle)
-                      == BTS_NAVIGATION_OUT_OF_MEMORY;
+                bts_test_accumulate(&ok,
+                                    bts_navigation_engine_remove_region(engine, &first.handle)
+                                        == BTS_NAVIGATION_OUT_OF_MEMORY);
             } else {
                 ++accepted_removals;
-                ok &= status == BTS_NAVIGATION_SUCCESS
-                      && bts_navigation_engine_remove_region(engine, &first.handle)
-                             == BTS_NAVIGATION_INVALID_ARGUMENT;
+                bts_test_accumulate(
+                    &ok,
+                    status == BTS_NAVIGATION_SUCCESS
+                        && bts_navigation_engine_remove_region(engine, &first.handle)
+                               == BTS_NAVIGATION_INVALID_ARGUMENT);
             }
             if (!ok)
                 printf("budget=%llu regions=%u status=%d before=%llu after=%llu\n",

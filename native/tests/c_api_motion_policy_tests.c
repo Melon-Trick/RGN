@@ -7,6 +7,7 @@
 #include <stdlib.h>
 
 #include "c_api_test_buffer.h"
+#include "c_api_test_check.h"
 
 static int accepts(const BtsMovementControllerSettings* settings, int expected) {
     BtsNavigationAgentProfile agent = BTS_NAVIGATION_AGENT_PROFILE_INIT;
@@ -25,30 +26,30 @@ int main(void) {
     int ok = accepts(&defaults, 1);
     BtsMovementControllerSettings settings = defaults;
     settings.motion_plan.maximum_corridor_triangles = 0;
-    ok &= accepts(&settings, 0);
+    bts_test_accumulate(&ok, accepts(&settings, 0));
     settings = defaults;
     settings.motion_plan.maximum_steering_refinements = 0;
-    ok &= accepts(&settings, 0);
+    bts_test_accumulate(&ok, accepts(&settings, 0));
     settings = defaults;
     settings.motion_plan.maximum_surface_deviation = NAN;
-    ok &= accepts(&settings, 0);
+    bts_test_accumulate(&ok, accepts(&settings, 0));
     settings.motion_plan.maximum_surface_deviation = -1.0F;
-    ok &= accepts(&settings, 0);
+    bts_test_accumulate(&ok, accepts(&settings, 0));
     settings = defaults;
     settings.motion_plan.fitting.maximum_samples = 1;
-    ok &= accepts(&settings, 0);
+    bts_test_accumulate(&ok, accepts(&settings, 0));
     settings = defaults;
     settings.motion_plan.fitting.struct_version = UINT32_MAX;
-    ok &= accepts(&settings, 0);
+    bts_test_accumulate(&ok, accepts(&settings, 0));
     settings = defaults;
     settings.motion_plan.struct_version = UINT32_MAX;
-    ok &= accepts(&settings, 0);
+    bts_test_accumulate(&ok, accepts(&settings, 0));
     settings = defaults;
     settings.motion_plan.struct_size = sizeof(BtsMotionPlanSettings) - 1;
-    ok &= accepts(&settings, 0);
+    bts_test_accumulate(&ok, accepts(&settings, 0));
     settings = defaults;
     settings.struct_size = sizeof(BtsMovementControllerSettings) - 1;
-    ok &= accepts(&settings, 0);
+    bts_test_accumulate(&ok, accepts(&settings, 0));
 
     // A genuinely shorter allocation catches accidental reads of the omitted tail under Memcheck.
     const size_t prefix_size = offsetof(BtsMovementControllerSettings, motion_plan);
@@ -58,13 +59,13 @@ int main(void) {
         bts_test_copy_prefix(&settings, sizeof(settings), prefix_size);
     if (!legacy)
         return EXIT_FAILURE;
-    ok &= accepts(legacy, 1);
+    bts_test_accumulate(&ok, accepts(legacy, 1));
     free(legacy);
 
     settings = defaults;
     settings.motion_plan.maximum_surface_deviation = 0.0F;
     settings.motion_plan.maximum_corridor_triangles = 1;
     settings.motion_plan.maximum_steering_refinements = 1;
-    ok &= accepts(&settings, 1);
+    bts_test_accumulate(&ok, accepts(&settings, 1));
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

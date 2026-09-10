@@ -3607,3 +3607,26 @@ Le lot compare les constantes en C17/C++20 et les noms/ordinaux des cinq DLL
 avant/après, puis rejoue signatures, layouts, plugins et suites d'intégration.
 Les 44 diagnostics traités ne changent ni les seuils historiques ni la portée
 des assertions C ; [rapport et inventaire](test/benchmarks/reports/clang-tidy-23/api.md).
+
+### Duplication mesurée et consolidations propriétaires — 10 septembre 2026
+
+Croiser les blocs lexicaux jscpd/CPD avec les corps de fonctions Tree-sitter,
+puis lire les contrats et consommateurs. Conserver les cas courts, les surcharges,
+les tables et les erreurs de parse dans l'inventaire : un seuil vert ne prouve pas
+l'absence de logique répétée. Les candidats normalisés perdent volontairement des
+différences de noms et de constantes ; leur classification reste manuelle.
+
+L'union et le padding de boîtes appartiennent à `Aabb`, l'appartenance d'un indice
+à la géométrie de grille, et les deux passes SAT au même prédicat Ground local.
+Ces consolidations gardent les opérations, tolérances, ordres de comparaison et
+interfaces hôtes. Les corpus externes et 21 contrats historiques inchangés passent,
+avec 120 000 comparaisons SAT identiques à l'ancienne implémentation. Aucun gain
+de temps n'est revendiqué. Les patterns Ground et validations caméra encore
+répétés restent dans DUP-001 ; l'audit global demeure ouvert.
+
+Les assertions C partagent également un helper limité aux tests. Évaluer la
+condition en argument garantit son exécution avant l'accumulation, même si un
+échec a déjà eu lieu. La suite ABI vérifie les séquences de résultats et rejette
+les mutations qui court-circuitent, répètent ou effacent un résultat. Cela ferme
+95 alertes supplémentaires sans suppression de lint.
+[Périmètre, preuves, outils et limites](test/benchmarks/reports/duplication/README.md).

@@ -233,6 +233,8 @@ struct Aabb {
     [[nodiscard]] bool contains(Vec3 point, float epsilon = 0.0F) const noexcept;
     [[nodiscard]] bool intersects(const Aabb& other, float epsilon = 0.0F) const noexcept;
     [[nodiscard]] Aabb expanded(float amount) const noexcept;
+    /// Smallest enclosing box of two valid boxes; preserves operand order for ties.
+    [[nodiscard]] Aabb merged(const Aabb& other) const noexcept;
     [[nodiscard]] Vec3 closestPoint(Vec3 point) const noexcept;
 };
 

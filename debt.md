@@ -14,7 +14,8 @@ Aucun budget de production ni assertion de refus/rollback/libération ne change.
 
 Validation Windows Release : 80/80 tests fonctionnels, dont trois corpus Recast,
 21/21 contrats historiques inchangés, 31/31 intégrations Minecraft avec la DLL
-reconstruite, quatre images générées. WSL reste bloqué ; la branche GCC et une
+reconstruite, quatre images générées. WSL était bloqué lors de ce lot ; il répond
+de nouveau pour l'audit de duplication. La branche GCC et une
 session physique Minecraft restent à vérifier. [Rapport et preuve visuelle](test/benchmarks/reports/windows-engine/README.md).
 
 ## LINT-001 — Huit diagnostics Clang-tidy 23 dans les headers — corrigé
@@ -35,16 +36,17 @@ global sont suivis séparément dans LINT-002. [Rapport](test/benchmarks/reports
 ## LINT-002 — Résultat global Clang-tidy 23 à traiter
 
 Le dernier balayage du 10 septembre analyse les **265 fichiers first-party** de
-la base Windows Release avec les exclusions du runner existant : **243 passent,
-22 échouent**. Après les 28 alertes d'includes, le lot API C/plugins traite
-**44 diagnostics supplémentaires** : conversions de flags, prototypes C et
-linkage. Les 31 flags et quatre tailles de types restent identiques en C17/C++20,
-comme les 117 noms/ordinaux exportés de la DLL C et les quatre entrées de plugins.
-Les 80 tests natifs, 21 contrats historiques et 31 intégrations Minecraft passent,
-avec quatre images régénérées. [Validation et inventaire actuels](test/benchmarks/reports/clang-tidy-23/api.md).
+la base Windows Release avec les exclusions du runner existant : **249 passent,
+16 échouent**. Après les lots includes et API C/plugins, les assertions C traitent
+**95 diagnostics supplémentaires** : 94 accumulations booléennes et un masque
+de capacité. Le helper partagé évalue chaque condition une fois, même après échec.
+Les expressions sont conservées ; trois mutants fautifs sont détectés par le test
+ABI réel. Les 80 tests natifs, 21 contrats historiques et 31 intégrations Minecraft
+passent, avec quatre images régénérées.
+[Validation et inventaire actuels](test/benchmarks/reports/duplication/README.md).
 
-Les **189 diagnostics uniques restants** comprennent 169 alertes bitwise (tests C,
-hiérarchie et headers Ground), huit opérations mémoire de fixtures et
+Les **94 diagnostics uniques restants** comprennent 74 alertes bitwise
+(hiérarchie et headers Ground), huit opérations mémoire de fixtures et
 12 autres diagnostics. L'[inventaire initial](test/benchmarks/reports/clang-tidy-23/lint-inventory.json)
 conserve l'état précédent : 261 diagnostics et 53 fichiers en échec.
 
@@ -54,8 +56,29 @@ toutes les assertions C. L'alerte de noms des paramètres de replacement new/del
 vise les déclarations libc++ ; reprendre des noms réservés de STL dans le code
 applicatif ne serait pas une correction portable. Les headers des kernels
 importés restent visibles depuis les fichiers first-party, même si leurs sources
-sont exclues de ce runner. Aucun des 189 diagnostics restants n'est supprimé ou présenté
+sont exclues de ce runner. Aucun des 94 diagnostics restants n'est supprimé ou présenté
 comme un défaut d'exécution établi par ce seul inventaire. WSL reste à rejouer.
+
+## DUP-001 — Répétitions de code encore à consolider
+
+L'audit croisé du 10 septembre couvre 911 fichiers C/C++/Java et 4 909 corps,
+avec les tests et le support identifiés séparément. Le jscpd historique passe de
+1 groupe à zéro, mais CPD conserve **24 groupes C/C++ de production** à 100 tokens,
+et l'analyse des corps exacts conserve **11 groupes C/C++ et 4 Java** de production
+d'au moins 30 tokens. Les cas courts, tables, surcharges et candidats normalisés
+restent inventoriés ; ces compteurs ne sont pas autant de défauts indépendants.
+
+Corrigés : union de boîtes dans `Aabb`, padding via `expanded`, appartenance à la
+grille via `gridContains`, et boucle d'axes SAT partagée. Restent notamment les
+deux `paintRectRegion`, le sweep Ground monotone/layer et les validations des
+profils de caméra. Examiner les contrats avant de partager les primitives et
+comparateurs des kernels. Les adaptateurs const/mutables et les systèmes de
+coordonnées distincts ne doivent pas perdre leur interface pour réduire un score.
+
+**Zéro duplication global n'est pas établi** : 88 fichiers ont un signal de parse
+Tree-sitter, les macros ne sont pas développées et les candidats normalisés n'ont
+pas tous été revus. Les kernels intégrés restent inclus dans les détecteurs.
+[Périmètre, occurrences, classification et validations](test/benchmarks/reports/duplication/README.md).
 
 ## MOT-003 — Curseur hors arc après raccourcissement
 
@@ -93,6 +116,13 @@ résolution sémantique. Garder la lecture des sources et `rg` pour confirmer le
 relations ou une absence de résultat. [Reproduction et validation](tools/codebase-memory-mcp/README.md).
 L'amélioration du résolveur dans le fork local reste ouverte ; aucune modification
 des sources upstream n'est revendiquée par cette première intégration.
+
+Nouvel essai pendant l'audit de duplication : le CLI annonce 53 230 nœuds et
+233 213 arêtes, puis `list_projects` retourne zéro projet. Une session MCP neuve
+réussit l'initialisation et la découverte des outils, mais son indexation échoue
+avec `Pipeline failed`. Aucun contrôle de duplication sémantique réussi n'est
+déduit de cet index annoncé ; cette disponibilité reste à corriger en plus de
+la précision des relations. Les détecteurs CPD et Tree-sitter terminent sous WSL.
 
 ## MOT-002 — Cache de cible après retarget refusé ou progressif
 

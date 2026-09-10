@@ -31,21 +31,7 @@
 namespace beyond_the_stars {
 namespace {
 
-Aabb padded(Aabb bounds, float amount) noexcept {
-    const Vec3 padding{amount, amount, amount};
-    return {bounds.min - padding, bounds.max + padding};
-}
-
 #if defined(BEYONDTHESTARS_HAS_GROUND)
-Aabb merged(Aabb first, Aabb second) noexcept {
-    return {{std::min(first.min.x, second.min.x),
-             std::min(first.min.y, second.min.y),
-             std::min(first.min.z, second.min.z)},
-            {std::max(first.max.x, second.max.x),
-             std::max(first.max.y, second.max.y),
-             std::max(first.max.z, second.max.z)}};
-}
-
 float distanceToBounds(Vec3 point, Aabb bounds) noexcept {
     const auto axisDistance = [](float value, float minimum, float maximum) {
         return value < minimum ? minimum - value : (value > maximum ? value - maximum : 0.0F);
@@ -109,7 +95,7 @@ public:
         for (const auto& [id, obstacle] : state_.obstacles) {
             static_cast<void>(id);
             const Aabb geometryBounds =
-                padded(obstacle.bounds, state_.settings.temporaryObstacles.geometryPadding);
+                obstacle.bounds.expanded(state_.settings.temporaryObstacles.geometryPadding);
             if (obstacle.integrated && geometryBounds.intersects(bounds_))
                 visitBox(visitor, geometryBounds);
         }
@@ -208,7 +194,7 @@ void scheduleGroundRebuild(engine_detail::NavigationEngineState& state,
     if (changedBounds && hasAffectedGround(state, *changedBounds))
         state.pendingGroundRebuildBounds =
             state.pendingGroundRebuildBounds
-                ? merged(*state.pendingGroundRebuildBounds, *changedBounds)
+                ? state.pendingGroundRebuildBounds->merged(*changedBounds)
                 : *changedBounds;
     // Retry only on a host observation/invalidation, never by requeueing ourselves in a loop.
     // A new notification outside Ground must not discard or prevent older dirty work.
@@ -239,7 +225,7 @@ GroundStreamingUpdate engine_detail::TemporaryObstaclePublication::synchronizeGr
     const GroundStreamingSettings& streaming) {
     const bool hasObstacles = std::ranges::any_of(state.obstacles, [&](const auto& entry) {
         return entry.second.integrated
-               && padded(entry.second.bounds, state.settings.temporaryObstacles.geometryPadding)
+               && entry.second.bounds.expanded(state.settings.temporaryObstacles.geometryPadding)
                       .intersects(bounds);
     });
     if (!hasObstacles)
@@ -256,7 +242,7 @@ bool engine_detail::TemporaryObstaclePublication::replace(NavigationEngineState&
     const bool hadOwners = !obstacle.volumeOcclusions.empty();
     if (!integrated && !hadOwners)
         return false;
-    const Aabb bounds = padded(requestedBounds, state.settings.temporaryObstacles.geometryPadding);
+    const Aabb bounds = requestedBounds.expanded(state.settings.temporaryObstacles.geometryPadding);
     // Reobserving unchanged geometry must not rerasterize, churn revisions or force repaths.
     // Check region identity as well: a newly streamed/replaced Volume still needs this obstacle.
     if (integrated && obstacle.integrated && requestedBounds.min == obstacle.bounds.min
@@ -420,7 +406,7 @@ NavigationTemporaryObstacleState NavigationEngine::observeTemporaryObstacle(
         if (navigationChanged) {
             // Dirty work follows generated geometry, including the old and new padding.
             // A raw observation can be outside a region while its box margin blocks a route.
-            changedBounds = padded(changedBounds, settings.geometryPadding);
+            changedBounds = changedBounds.expanded(settings.geometryPadding);
             invalidateNavigationLocked(*implementation_, changedBounds, true);
         }
     }
@@ -447,8 +433,8 @@ bool NavigationEngine::removeTemporaryObstacle(NavigationTemporaryObstacleId obs
             *implementation_, found->second, changedBounds, false));
         implementation_->obstacles.erase(found);
         if (integrated) {
-            changedBounds =
-                padded(changedBounds, implementation_->settings.temporaryObstacles.geometryPadding);
+            changedBounds = changedBounds.expanded(
+                implementation_->settings.temporaryObstacles.geometryPadding);
             invalidateNavigationLocked(*implementation_, changedBounds, true);
         }
     }

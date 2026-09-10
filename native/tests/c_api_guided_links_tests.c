@@ -5,6 +5,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "c_api_test_check.h"
+
 struct CollisionState {
     int mode;
     int stamps;
@@ -83,9 +85,10 @@ int main(void) {
         collision.contains = collision_contains;
         collision.permits_segment = collision_sweep;
         uint64_t id = 0;
-        ok &= api.engine_connect_guided_regions(engine, &link, &collision, 0.2F, &id)
-                  == BTS_NAVIGATION_SUCCESS
-              && id != 0 && state.sweeps == 4;
+        bts_test_accumulate(&ok,
+                            api.engine_connect_guided_regions(engine, &link, &collision, 0.2F, &id)
+                                    == BTS_NAVIGATION_SUCCESS
+                                && id != 0 && state.sweeps == 4);
         const uint64_t first = id;
         for (int mode = 1; mode <= 6; ++mode) {
             state.mode = mode;
@@ -93,43 +96,53 @@ int main(void) {
             id = 99;
             const BtsNavigationStatus status =
                 api.engine_connect_guided_regions(engine, &link, &collision, 0.2F, &id);
-            ok &= status
-                      == ((mode <= 3 || mode == 5) ? BTS_NAVIGATION_INTERNAL_ERROR
-                                                   : BTS_NAVIGATION_INVALID_ARGUMENT)
-                  && id == 0;
+            bts_test_accumulate(&ok,
+                                status
+                                        == ((mode <= 3 || mode == 5)
+                                                ? BTS_NAVIGATION_INTERNAL_ERROR
+                                                : BTS_NAVIGATION_INVALID_ARGUMENT)
+                                    && id == 0);
         }
         state.mode = 0;
         collision.struct_size = sizeof(BtsStructureHeader);
         id = 99;
-        ok &= api.engine_connect_guided_regions(engine, &link, &collision, 0.2F, &id)
-                  == BTS_NAVIGATION_INVALID_ARGUMENT
-              && id == 0;
+        bts_test_accumulate(&ok,
+                            api.engine_connect_guided_regions(engine, &link, &collision, 0.2F, &id)
+                                    == BTS_NAVIGATION_INVALID_ARGUMENT
+                                && id == 0);
         collision.struct_size = sizeof(collision);
         collision.contains = NULL;
-        ok &= api.engine_connect_guided_regions(engine, &link, &collision, 0.2F, &id)
-              == BTS_NAVIGATION_INVALID_ARGUMENT;
+        bts_test_accumulate(&ok,
+                            api.engine_connect_guided_regions(engine, &link, &collision, 0.2F, &id)
+                                == BTS_NAVIGATION_INVALID_ARGUMENT);
         collision.contains = collision_contains;
-        ok &= api.engine_connect_guided_regions(engine, &link, &collision, NAN, &id)
-              == BTS_NAVIGATION_INVALID_ARGUMENT;
-        ok &= api.engine_connect_guided_regions(engine, &link, &collision, 0.2F, NULL)
-              == BTS_NAVIGATION_INVALID_ARGUMENT;
+        bts_test_accumulate(&ok,
+                            api.engine_connect_guided_regions(engine, &link, &collision, NAN, &id)
+                                == BTS_NAVIGATION_INVALID_ARGUMENT);
+        bts_test_accumulate(&ok,
+                            api.engine_connect_guided_regions(engine, &link, &collision, 0.2F, NULL)
+                                == BTS_NAVIGATION_INVALID_ARGUMENT);
         link.exit.x = 4.5F;
-        ok &= api.engine_connect_guided_regions(engine, &link, &collision, 0.2F, &id)
-              == BTS_NAVIGATION_INVALID_ARGUMENT;
+        bts_test_accumulate(&ok,
+                            api.engine_connect_guided_regions(engine, &link, &collision, 0.2F, &id)
+                                == BTS_NAVIGATION_INVALID_ARGUMENT);
         link.exit = points[2];
-        ok &= api.engine_connect_guided_regions(engine, &link, &collision, 0.2F, &id)
-                  == BTS_NAVIGATION_SUCCESS
-              && id == first + 1;
+        bts_test_accumulate(&ok,
+                            api.engine_connect_guided_regions(engine, &link, &collision, 0.2F, &id)
+                                    == BTS_NAVIGATION_SUCCESS
+                                && id == first + 1);
         BtsNavigationEngine* limited = NULL;
         settings.maximum_retained_bytes = 8192;
-        ok &= bts_navigation_engine_create(&settings, &limited) == BTS_NAVIGATION_SUCCESS;
+        bts_test_accumulate(
+            &ok, bts_navigation_engine_create(&settings, &limited) == BTS_NAVIGATION_SUCCESS);
         if (limited) {
             BtsNavigationEngineRegionInfo limited_from = BTS_NAVIGATION_ENGINE_REGION_INFO_INIT;
             BtsNavigationEngineRegionInfo limited_to = BTS_NAVIGATION_ENGINE_REGION_INFO_INIT;
-            ok &= bts_navigation_engine_add_volume(limited, left, &limited_from)
-                      == BTS_NAVIGATION_SUCCESS
-                  && bts_navigation_engine_add_volume(limited, right, &limited_to)
-                         == BTS_NAVIGATION_SUCCESS;
+            bts_test_accumulate(&ok,
+                                bts_navigation_engine_add_volume(limited, left, &limited_from)
+                                        == BTS_NAVIGATION_SUCCESS
+                                    && bts_navigation_engine_add_volume(limited, right, &limited_to)
+                                           == BTS_NAVIGATION_SUCCESS);
             link.from_region = limited_from.handle;
             link.to_region = limited_to.handle;
             BtsVec3 oversized_rail[1024];
@@ -138,19 +151,23 @@ int main(void) {
             link.guide_points = oversized_rail;
             link.guide_point_count = 1024;
             id = 99;
-            ok &= api.engine_connect_regions(limited, &link, &id) == BTS_NAVIGATION_OUT_OF_MEMORY
-                  && id == 0;
+            bts_test_accumulate(&ok,
+                                api.engine_connect_regions(limited, &link, &id)
+                                        == BTS_NAVIGATION_OUT_OF_MEMORY
+                                    && id == 0);
             bts_navigation_engine_destroy(limited);
         }
         limited = NULL;
         settings.maximum_retained_bytes = 0;
         const BtsNavigationStatus empty_status = bts_navigation_engine_create(&settings, &limited);
-        ok &= (empty_status == BTS_NAVIGATION_OUT_OF_MEMORY && limited == NULL)
-              || (empty_status == BTS_NAVIGATION_SUCCESS && limited != NULL);
+        bts_test_accumulate(&ok,
+                            (empty_status == BTS_NAVIGATION_OUT_OF_MEMORY && limited == NULL)
+                                || (empty_status == BTS_NAVIGATION_SUCCESS && limited != NULL));
         if (limited) {
             BtsNavigationEngineRegionInfo denied = BTS_NAVIGATION_ENGINE_REGION_INFO_INIT;
-            ok &= bts_navigation_engine_add_volume(limited, left, &denied)
-                  == BTS_NAVIGATION_BUDGET_EXCEEDED;
+            bts_test_accumulate(&ok,
+                                bts_navigation_engine_add_volume(limited, left, &denied)
+                                    == BTS_NAVIGATION_BUDGET_EXCEEDED);
             bts_navigation_engine_destroy(limited);
         }
     }

@@ -306,41 +306,26 @@ bool btsGroundQueryOverlapPolyPoly2D(const float* polya, const int npolya,
 {
 	const float eps = 1e-4f;
 
-	for (int i = 0, j = npolya-1; i < npolya; j=i++)
+	// Test both edge sets while retaining A/B projection order and the original tolerance.
+	const auto overlapsOnEdges = [&](const float* edges, const int count)
 	{
-		const float* va = btsGroundQueryTupleAt(polya, j, 3);
-		const float* vb = btsGroundQueryTupleAt(polya, i, 3);
-		const float n[3] = { vb[2]-va[2], 0.0f, -(vb[0]-va[0]) };
-		float amin = 0.0f;
-		float amax = 0.0f;
-		float bmin = 0.0f;
-		float bmax = 0.0f;
-		projectPoly(n, polya, npolya, amin,amax);
-		projectPoly(n, polyb, npolyb, bmin,bmax);
-		if (!overlapRange(amin,amax, bmin,bmax, eps))
+		for (int i = 0, j = count-1; i < count; j=i++)
 		{
-			// Found separating axis
-			return false;
+			const float* va = btsGroundQueryTupleAt(edges, j, 3);
+			const float* vb = btsGroundQueryTupleAt(edges, i, 3);
+			const float n[3] = { vb[2]-va[2], 0.0f, -(vb[0]-va[0]) };
+			float amin = 0.0f;
+			float amax = 0.0f;
+			float bmin = 0.0f;
+			float bmax = 0.0f;
+			projectPoly(n, polya, npolya, amin,amax);
+			projectPoly(n, polyb, npolyb, bmin,bmax);
+			if (!overlapRange(amin,amax, bmin,bmax, eps))
+				return false;
 		}
-	}
-	for (int i = 0, j = npolyb-1; i < npolyb; j=i++)
-	{
-		const float* va = btsGroundQueryTupleAt(polyb, j, 3);
-		const float* vb = btsGroundQueryTupleAt(polyb, i, 3);
-		const float n[3] = { vb[2]-va[2], 0.0f, -(vb[0]-va[0]) };
-		float amin = 0.0f;
-		float amax = 0.0f;
-		float bmin = 0.0f;
-		float bmax = 0.0f;
-		projectPoly(n, polya, npolya, amin,amax);
-		projectPoly(n, polyb, npolyb, bmin,bmax);
-		if (!overlapRange(amin,amax, bmin,bmax, eps))
-		{
-			// Found separating axis
-			return false;
-		}
-	}
-	return true;
+		return true;
+	};
+	return overlapsOnEdges(polya, npolya) && overlapsOnEdges(polyb, npolyb);
 }
 
 // Returns a random point in a convex polygon.

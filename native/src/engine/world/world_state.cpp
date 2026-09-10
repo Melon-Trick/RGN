@@ -14,17 +14,6 @@
 #include <vector>
 
 namespace beyond_the_stars::detail {
-namespace {
-Aabb combine(Aabb first, Aabb second) noexcept {
-    return {{std::min(first.min.x, second.min.x),
-             std::min(first.min.y, second.min.y),
-             std::min(first.min.z, second.min.z)},
-            {std::max(first.max.x, second.max.x),
-             std::max(first.max.y, second.max.y),
-             std::max(first.max.z, second.max.z)}};
-}
-} // namespace
-
 WorldSpatialIndex::WorldSpatialIndex(std::span<const NavigationSnapshotVolume> volumes) {
     if (volumes.empty())
         return;
@@ -48,7 +37,7 @@ std::uint32_t WorldSpatialIndex::build(std::vector<std::size_t>& indices,
 
     Aabb bounds = volumes[indices[begin]].bounds;
     for (std::size_t index = begin + 1; index < end; ++index)
-        bounds = combine(bounds, volumes[indices[index]].bounds);
+        bounds = bounds.merged(volumes[indices[index]].bounds);
     const Vec3 size = bounds.size();
     const int axis = size.y > size.x && size.y >= size.z  ? 1
                      : size.z > size.x && size.z > size.y ? 2
@@ -67,7 +56,7 @@ std::uint32_t WorldSpatialIndex::build(std::vector<std::size_t>& indices,
     const std::uint32_t first = build(indices, begin, middle, volumes);
     const std::uint32_t second = build(indices, middle, end, volumes);
     nodes_[nodeIndex] = {
-        combine(nodes_[first].bounds, nodes_[second].bounds), first, second, 0, false};
+        nodes_[first].bounds.merged(nodes_[second].bounds), first, second, 0, false};
     return nodeIndex;
 }
 

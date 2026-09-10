@@ -58,6 +58,11 @@ Aabb Aabb::expanded(float amount) const noexcept {
     const Vec3 delta{amount, amount, amount};
     return {min - delta, max + delta};
 }
+Aabb Aabb::merged(const Aabb& other) const noexcept {
+    return {
+        {std::min(min.x, other.min.x), std::min(min.y, other.min.y), std::min(min.z, other.min.z)},
+        {std::max(max.x, other.max.x), std::max(max.y, other.max.y), std::max(max.z, other.max.z)}};
+}
 Vec3 Aabb::closestPoint(Vec3 point) const noexcept {
     return {std::clamp(point.x, min.x, max.x),
             std::clamp(point.y, min.y, max.y),

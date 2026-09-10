@@ -6,6 +6,7 @@
 #include <stdlib.h>
 
 #include "c_api_test_buffer.h"
+#include "c_api_test_check.h"
 
 typedef struct ExtendedVersionInfo {
     BtsNativeVersionInfo base;
@@ -78,28 +79,46 @@ static int test_motion_segments(const BtsMotionPlan* plan) {
     BtsVec3 point = {0};
     int ok =
         bts_motion_plan_get_segment_count(plan, &count) == BTS_NAVIGATION_SUCCESS && count == 1;
-    ok &= bts_motion_plan_get_segment_count(NULL, &count) == BTS_NAVIGATION_INVALID_ARGUMENT;
-    ok &= bts_motion_plan_get_segment_count(plan, NULL) == BTS_NAVIGATION_INVALID_ARGUMENT;
-    ok &= bts_motion_plan_get_segment(plan, 0, &segment, &leaf) == BTS_NAVIGATION_SUCCESS
-          && leaf != NULL && segment.provider != 0 && segment.has_departure == 0;
+    bts_test_accumulate(
+        &ok, bts_motion_plan_get_segment_count(NULL, &count) == BTS_NAVIGATION_INVALID_ARGUMENT);
+    bts_test_accumulate(
+        &ok, bts_motion_plan_get_segment_count(plan, NULL) == BTS_NAVIGATION_INVALID_ARGUMENT);
+    bts_test_accumulate(&ok,
+                        bts_motion_plan_get_segment(plan, 0, &segment, &leaf)
+                                == BTS_NAVIGATION_SUCCESS
+                            && leaf != NULL && segment.provider != 0 && segment.has_departure == 0);
     bts_motion_plan_destroy(leaf);
     leaf = NULL;
-    ok &= bts_motion_plan_get_segment(plan, UINT64_MAX, &segment, &leaf)
-              == BTS_NAVIGATION_INVALID_ARGUMENT
-          && leaf == NULL;
-    ok &= bts_motion_plan_get_segment(NULL, 0, &segment, &leaf) == BTS_NAVIGATION_INVALID_ARGUMENT;
-    ok &= bts_motion_plan_get_segment(plan, 0, NULL, &leaf) == BTS_NAVIGATION_INVALID_ARGUMENT;
-    ok &= bts_motion_plan_get_segment(plan, 0, &segment, NULL) == BTS_NAVIGATION_INVALID_ARGUMENT;
-    ok &= bts_motion_plan_get_departure(plan, 0, &action) == BTS_NAVIGATION_NOT_READY;
-    ok &= bts_motion_plan_get_departure(plan, 1, &action) == BTS_NAVIGATION_INVALID_ARGUMENT;
-    ok &= bts_motion_plan_get_departure(NULL, 0, &action) == BTS_NAVIGATION_INVALID_ARGUMENT;
-    ok &= bts_motion_plan_get_departure(plan, 0, NULL) == BTS_NAVIGATION_INVALID_ARGUMENT;
-    ok &= bts_motion_plan_get_departure_guide_point(plan, 0, 0, &point)
-          == BTS_NAVIGATION_INVALID_ARGUMENT;
+    bts_test_accumulate(&ok,
+                        bts_motion_plan_get_segment(plan, UINT64_MAX, &segment, &leaf)
+                                == BTS_NAVIGATION_INVALID_ARGUMENT
+                            && leaf == NULL);
+    bts_test_accumulate(&ok,
+                        bts_motion_plan_get_segment(NULL, 0, &segment, &leaf)
+                            == BTS_NAVIGATION_INVALID_ARGUMENT);
+    bts_test_accumulate(
+        &ok, bts_motion_plan_get_segment(plan, 0, NULL, &leaf) == BTS_NAVIGATION_INVALID_ARGUMENT);
+    bts_test_accumulate(&ok,
+                        bts_motion_plan_get_segment(plan, 0, &segment, NULL)
+                            == BTS_NAVIGATION_INVALID_ARGUMENT);
+    bts_test_accumulate(
+        &ok, bts_motion_plan_get_departure(plan, 0, &action) == BTS_NAVIGATION_NOT_READY);
+    bts_test_accumulate(
+        &ok, bts_motion_plan_get_departure(plan, 1, &action) == BTS_NAVIGATION_INVALID_ARGUMENT);
+    bts_test_accumulate(
+        &ok, bts_motion_plan_get_departure(NULL, 0, &action) == BTS_NAVIGATION_INVALID_ARGUMENT);
+    bts_test_accumulate(
+        &ok, bts_motion_plan_get_departure(plan, 0, NULL) == BTS_NAVIGATION_INVALID_ARGUMENT);
+    bts_test_accumulate(&ok,
+                        bts_motion_plan_get_departure_guide_point(plan, 0, 0, &point)
+                            == BTS_NAVIGATION_INVALID_ARGUMENT);
     segment.struct_size = sizeof(uint32_t);
     action.struct_size = sizeof(uint32_t);
-    ok &= bts_motion_plan_get_segment(plan, 0, &segment, &leaf) == BTS_NAVIGATION_INVALID_ARGUMENT;
-    ok &= bts_motion_plan_get_departure(plan, 0, &action) == BTS_NAVIGATION_INVALID_ARGUMENT;
+    bts_test_accumulate(&ok,
+                        bts_motion_plan_get_segment(plan, 0, &segment, &leaf)
+                            == BTS_NAVIGATION_INVALID_ARGUMENT);
+    bts_test_accumulate(
+        &ok, bts_motion_plan_get_departure(plan, 0, &action) == BTS_NAVIGATION_INVALID_ARGUMENT);
     return ok;
 }
 
@@ -122,12 +141,17 @@ static int test_motion_diagnostics(BtsNavigationEngine* engine,
              && info.constraint_revision != UINT64_MAX;
     uint32_t status = BTS_MOTION_PLAN_INVALID;
     BtsNavigationTrajectoryInfo trajectory = BTS_NAVIGATION_TRAJECTORY_INFO_INIT;
-    ok &= bts_motion_plan_get_info(plan, &status, &trajectory) == BTS_NAVIGATION_SUCCESS
-          && status == BTS_MOTION_PLAN_CERTIFIED_PROVIDER && trajectory.sample_count > 1;
-    ok &= bts_motion_plan_get_diagnostics(NULL, &info) == BTS_NAVIGATION_INVALID_ARGUMENT;
-    ok &= bts_motion_plan_get_diagnostics(plan, NULL) == BTS_NAVIGATION_INVALID_ARGUMENT;
+    bts_test_accumulate(
+        &ok,
+        bts_motion_plan_get_info(plan, &status, &trajectory) == BTS_NAVIGATION_SUCCESS
+            && status == BTS_MOTION_PLAN_CERTIFIED_PROVIDER && trajectory.sample_count > 1);
+    bts_test_accumulate(
+        &ok, bts_motion_plan_get_diagnostics(NULL, &info) == BTS_NAVIGATION_INVALID_ARGUMENT);
+    bts_test_accumulate(
+        &ok, bts_motion_plan_get_diagnostics(plan, NULL) == BTS_NAVIGATION_INVALID_ARGUMENT);
     info.struct_version = UINT32_MAX;
-    ok &= bts_motion_plan_get_diagnostics(plan, &info) == BTS_NAVIGATION_INVALID_ARGUMENT;
+    bts_test_accumulate(
+        &ok, bts_motion_plan_get_diagnostics(plan, &info) == BTS_NAVIGATION_INVALID_ARGUMENT);
     // A real short allocation verifies rejection before touching absent output fields.
     const size_t prefix_size = offsetof(BtsMotionPlanDiagnostics, fitting_status);
     BtsMotionPlanDiagnostics prefix_source = BTS_MOTION_PLAN_DIAGNOSTICS_INIT;
@@ -135,7 +159,9 @@ static int test_motion_diagnostics(BtsNavigationEngine* engine,
     BtsMotionPlanDiagnostics* short_info =
         bts_test_copy_prefix(&prefix_source, sizeof(prefix_source), prefix_size);
     if (short_info) {
-        ok &= bts_motion_plan_get_diagnostics(plan, short_info) == BTS_NAVIGATION_INVALID_ARGUMENT;
+        bts_test_accumulate(&ok,
+                            bts_motion_plan_get_diagnostics(plan, short_info)
+                                == BTS_NAVIGATION_INVALID_ARGUMENT);
         free(short_info);
     } else {
         ok = 0;
@@ -145,8 +171,10 @@ static int test_motion_diagnostics(BtsNavigationEngine* engine,
         uint64_t sentinel;
     } extended = {BTS_MOTION_PLAN_DIAGNOSTICS_INIT, UINT64_MAX};
     extended.base.struct_size = sizeof(extended);
-    ok &= bts_motion_plan_get_diagnostics(plan, &extended.base) == BTS_NAVIGATION_SUCCESS
-          && extended.sentinel == UINT64_MAX;
+    bts_test_accumulate(&ok,
+                        bts_motion_plan_get_diagnostics(plan, &extended.base)
+                                == BTS_NAVIGATION_SUCCESS
+                            && extended.sentinel == UINT64_MAX);
     bts_motion_plan_destroy(plan);
     return ok;
 }
@@ -590,7 +618,31 @@ static int test_ground_capture_budget(void) {
     return valid ? 0 : 202;
 }
 
+static int test_check_accumulation(void) {
+    // All initial states and sequences of three results: later checks must still run once.
+    for (unsigned sequence = 0; sequence < 16; ++sequence) {
+        int ok = sequence % 2U != 0;
+        unsigned remaining = sequence / 2U;
+        unsigned evaluations = 0;
+        for (unsigned step = 0; step < 3; ++step) {
+            const int condition = remaining % 2U != 0;
+            remaining /= 2U;
+            bts_test_accumulate(&ok, ++evaluations > 0 && condition);
+            if (evaluations != step + 1U || (!condition && ok))
+                return 0;
+        }
+        if (ok != (sequence == 15))
+            return 0;
+    }
+    return 1;
+}
+
 int main(void) {
+    if (!test_check_accumulation()) {
+        fputs("C checks must run once after failures and preserve the accumulated result\n",
+              stderr);
+        return EXIT_FAILURE;
+    }
     int result = test_version_and_dispatch();
     if (result != 0)
         return result;
