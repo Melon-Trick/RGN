@@ -61,6 +61,11 @@ constructeurs implicites des allocateurs, `MultiDomainGraph`,
 ont été corrigés ; aucune règle n'est désactivée. Il faut distinguer les conversions
 intentionnelles d'allocateurs des conversions accidentelles avant d'ajouter `explicit`.
 
+Suite du même jour : ces huit alertes sont corrigées dans le
+[lot Clang-tidy 23](../clang-tidy-23/README.md), qui conserve aussi l'inventaire
+des autres diagnostics du balayage global. Les résultats ci-dessus restent ceux
+de la campagne WIN-001.
+
 Les résultats, compteurs et SHA-256 sont dans [validation.json](validation.json).
 Journaux et probes : `build/engine-windows-*`. DLL validée :
 `build/Windows/native-dev/native/libbeyond_the_stars_c.dll`.

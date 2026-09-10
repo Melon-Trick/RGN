@@ -26,6 +26,7 @@
 #include <optional>
 #include <stdexcept>
 #include <thread>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -33,6 +34,13 @@ namespace {
 using namespace beyond_the_stars;
 using foundation_detail::BudgetMemoryResource;
 using foundation_detail::MemoryBudgetExceeded;
+
+static_assert(
+    std::is_convertible_v<BudgetMemoryResource*, foundation_detail::BudgetAllocator<int>>);
+static_assert(std::is_convertible_v<foundation_detail::BudgetAllocator<int>,
+                                    foundation_detail::BudgetAllocator<std::byte>>);
+static_assert(std::is_convertible_v<foundation_detail::SharedBudgetAllocator<int>,
+                                    foundation_detail::SharedBudgetAllocator<std::byte>>);
 
 bool require(bool condition, const char* message) {
     if (!condition)

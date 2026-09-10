@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
@@ -17,11 +18,54 @@ bool require(bool condition, const char* message) {
         std::cerr << message << '\n';
     return condition;
 }
+
+bool packedOccupancyAndRegions() {
+    using namespace beyond_the_stars;
+    // Test every byte mask and every possible child input, including invalid indices.
+    for (unsigned mask = 0; mask < 256; ++mask) {
+        NavigationNode node;
+        node.occupiedChildrenMask = static_cast<std::uint8_t>(mask);
+        for (unsigned child = 0; child < 256; ++child) {
+            const bool expected = child < 8 && (mask / (1U << child)) % 2U != 0;
+            if (!require(node.childOccupied(static_cast<std::uint8_t>(child)) == expected,
+                         "child occupancy must preserve all masks and reject invalid indices"))
+                return false;
+        }
+    }
+
+    // Keep all 65,536 valid region/volume pairs live together to detect key collisions.
+    VolumeRegionMatrix matrix;
+    for (unsigned region = 0; region <= VolumeRegionMatrix::maximumRegionId; ++region)
+        for (unsigned volume = 0; volume <= VolumeRegionMatrix::maximumVolumeId; ++volume)
+            if (!matrix.setReferenceMask(static_cast<std::uint8_t>(region),
+                                         static_cast<std::uint16_t>(volume),
+                                         region * 1024U + volume + 1U))
+                return require(false, "every valid region/volume pair must be accepted");
+    if (!require(matrix.relationCount() == 65536, "packed region keys must not collide"))
+        return false;
+    for (unsigned region = 0; region <= VolumeRegionMatrix::maximumRegionId; ++region) {
+        const auto local = static_cast<std::uint8_t>(region);
+        const auto volumes = matrix.referencedVolumes(local);
+        if (!require(volumes.size() == 1024, "every region must decode all referenced volumes"))
+            return false;
+        for (unsigned volume = 0; volume <= VolumeRegionMatrix::maximumVolumeId; ++volume)
+            if (!require(volumes[volume] == volume
+                             && matrix.referenceMask(local, static_cast<std::uint16_t>(volume))
+                                    == region * 1024U + volume + 1U,
+                         "region masks and decoded volume order must round-trip"))
+                return false;
+        if (!require(matrix.clearRegionReferences(local)
+                         && matrix.relationCount() == std::size_t{63U - region} * 1024U,
+                     "clearing one region must preserve every other region"))
+            return false;
+    }
+    return true;
+}
 } // namespace
 
 int main() {
     using namespace beyond_the_stars;
-    bool ok = true;
+    bool ok = packedOccupancyAndRegions();
     const NodeAddress address{3, 1234, 27};
     ok &= require(NodeAddress{address.packed()} == address, "packed address must round-trip");
     const NodeAddress boundary{14, NodeAddress::maximumNodeIndex, NodeAddress::maximumSubNodeIndex};

@@ -40,9 +40,9 @@ struct OrientedTransition {
 
 class MultiDomainGraph final {
 public:
-    MultiDomainGraph(std::span<const ProviderEntry> providers = {},
-                     std::span<const RegisteredTransition> transitions = {},
-                     std::shared_ptr<RetainedMemoryBudget> budget = {});
+    explicit MultiDomainGraph(std::span<const ProviderEntry> providers = {},
+                              std::span<const RegisteredTransition> transitions = {},
+                              std::shared_ptr<RetainedMemoryBudget> budget = {});
 
     /// Borrowed ownership entry; callers retaining a reference must retain this graph snapshot.
     [[nodiscard]] const std::shared_ptr<const INavigationProvider>&

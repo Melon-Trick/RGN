@@ -24,9 +24,13 @@ class BudgetAllocator {
 public:
     using value_type = T;
     BudgetAllocator() = default;
-    BudgetAllocator(BudgetMemoryResource* resource) noexcept : resource_(resource) {}
+    // Container constructors accept the owner's resource directly, like a PMR allocator.
+    explicit(false) BudgetAllocator(BudgetMemoryResource* resource) noexcept
+        : resource_(resource) {}
+    // Rebinding changes the value type without changing the borrowed resource.
     template <typename U>
-    BudgetAllocator(const BudgetAllocator<U>& other) noexcept : resource_(other.resource()) {}
+    explicit(false) BudgetAllocator(const BudgetAllocator<U>& other) noexcept
+        : resource_(other.resource()) {}
 
     [[nodiscard]] T* allocate(std::size_t count) {
         if (count > std::numeric_limits<std::size_t>::max() / sizeof(T))

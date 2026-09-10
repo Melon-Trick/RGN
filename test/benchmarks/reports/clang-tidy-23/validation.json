@@ -1,0 +1,95 @@
+{
+  "date": "2026-09-10",
+  "base_commit": "1126109a",
+  "environment": {
+    "os": "Windows ARM64",
+    "configuration": "Release",
+    "compiler": "Clang 23.1.0 / LLVM MinGW 20260826 / libc++",
+    "java": "Microsoft OpenJDK 25.0.3 ARM64"
+  },
+  "build_exit": 0,
+  "initial_header_diagnostics_fixed": 8,
+  "lint_rules_changed": false,
+  "native": {
+    "passed": 80,
+    "failed": 0,
+    "seconds": 17.18,
+    "external_recast_corpus_tests": 3,
+    "concurrent_clang_tidy": true
+  },
+  "final_math_test": {
+    "passed": 1,
+    "failed": 0,
+    "seconds": 0.08,
+    "child_mask_index_combinations": 65536,
+    "simultaneously_retained_region_volume_pairs": 65536
+  },
+  "public_and_allocator_conversion_static_asserts": 5,
+  "benchmark_contracts": {
+    "passed": 21,
+    "failed": 0,
+    "seconds": 10.77,
+    "baselines_modified": false,
+    "parallel": 1,
+    "concurrent_build_or_lint": false
+  },
+  "streaming_metrics": {
+    "triangles": 250000,
+    "tiles": 128,
+    "cold_publish_ms": 26.2021,
+    "cold_partition_ms": 11.7933,
+    "cold_coarse_build_ms": 10.0453,
+    "cold_graph_publication_ms": 4.3019,
+    "refinement_ms": 22.6846,
+    "warm_sync_ms": 10.8605,
+    "warm_rebuilt_tiles": 0.0,
+    "dirty_sync_ms": 19.5915,
+    "dirty_rebuilt_tiles": 1.0,
+    "query_repetitions": 32.0,
+    "query_total_ms": 227.375,
+    "query_average_ms": 7.10546,
+    "path_points": 1140.0,
+    "query_checksum": 38496.0
+  },
+  "minecraft_native_integration": {
+    "navigation": {
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "replay": {
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "minecraft_architecture": "passed",
+  "dll_sha256": "d4aea2b19e45754aa72fe274facd9dc3b36392d574e3dd62d0fb84136e419c42",
+  "visual_images_sha256": {
+    "motion-loop.png": "e4bd082d210b4e0a32e8f7e6bf8b84d31fea19b728c17822983281cfdb0a6c46",
+    "obstacle-3d.png": "f901b36076d05a919eab42c6f48588aadb9cd86e23e8e9690977e5423ea0a058",
+    "obstacle-cycle.png": "53c056f2726e17cedca8fce9c8d5902a77ebebdac49407c1417277d662e7fe03",
+    "obstacle-margin.png": "ebc1f56209b7a40067af8cbd445042e996380812f31805227c68b9023e18b007"
+  },
+  "images_visually_reviewed": [
+    "obstacle-3d.png",
+    "motion-loop.png"
+  ],
+  "clang_format_files": 504,
+  "production_debt_sources": 790,
+  "lint": {
+    "file_invocations": 265,
+    "passed": 212,
+    "failed": 53,
+    "unique_diagnostics": 261,
+    "inventory": "lint-inventory.json"
+  },
+  "limitations": [
+    "Linux/WSL not rerun",
+    "Minecraft tests use simulated observations, not real gameplay",
+    "No performance improvement inferred from individual timing samples",
+    "Global clang-tidy still fails; initial eight-header scope only is closed"
+  ]
+}

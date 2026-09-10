@@ -26,8 +26,10 @@ public:
     SharedBudgetAllocator() = default;
     explicit SharedBudgetAllocator(const RetainedMemoryBudget* budget) noexcept
         : state_(budget ? budget->state_ : nullptr) {}
+    // Preserve implicit rebinding for callers passing allocators across value types.
     template <typename U>
-    SharedBudgetAllocator(const SharedBudgetAllocator<U>& other) noexcept : state_(other.state_) {}
+    explicit(false) SharedBudgetAllocator(const SharedBudgetAllocator<U>& other) noexcept
+        : state_(other.state_) {}
 
     [[nodiscard]] T* allocate(std::size_t count) {
         if (count > std::numeric_limits<std::size_t>::max() / sizeof(T))

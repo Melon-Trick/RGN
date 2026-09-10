@@ -15,9 +15,10 @@ public:
     /// Constructs an invalid/default region until bounds are assigned through reconstruction.
     VolumeBuildRegion() = default;
     /// Constructs a region with owned settings and diagnostic label.
-    VolumeBuildRegion(Aabb bounds,
-                      PartitionedVolumeBuildSettings settings = {},
-                      std::string label = {});
+    /// Bounds alone implicitly describe a region using the default build settings.
+    explicit(false) VolumeBuildRegion(Aabb bounds,
+                                      PartitionedVolumeBuildSettings settings = {},
+                                      std::string label = {});
 
     /// Returns source world-space bounds.
     [[nodiscard]] const Aabb& bounds() const noexcept {

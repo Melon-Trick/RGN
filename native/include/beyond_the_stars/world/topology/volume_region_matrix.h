@@ -37,7 +37,7 @@ private:
     }
     [[nodiscard]] static constexpr std::uint16_t encodeKey(std::uint8_t localRegionId,
                                                            std::uint16_t targetVolumeId) noexcept {
-        return static_cast<std::uint16_t>((targetVolumeId << 6U) | localRegionId);
+        return static_cast<std::uint16_t>((std::uint32_t{targetVolumeId} << 6U) | localRegionId);
     }
     static constexpr void decodeKey(std::uint16_t key,
                                     std::uint8_t& localRegionId,

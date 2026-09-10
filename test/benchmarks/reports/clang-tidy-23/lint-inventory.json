@@ -1,0 +1,1617 @@
+{
+  "date": "2026-09-10",
+  "base_commit": "1126109a",
+  "toolchain": "LLVM MinGW 20260826 / clang-tidy 23.1.0 / Windows ARM64",
+  "database": "build/Windows/native-dev/compile_commands.json",
+  "config": ".clang-tidy",
+  "selection": "Same owned/external source patterns as tools/lint/run_clang_tidy.ps1; unique file paths, all associated compile commands handled by clang-tidy",
+  "file_invocations": 265,
+  "initial_scan_failed": 54,
+  "final_rerun": "math_svo_tests.cpp passed after correcting the size_t multiplication in its new exhaustive test; no other source changed after the full scan",
+  "passed": 212,
+  "failed": 53,
+  "unique_diagnostics": 261,
+  "unique_diagnostics_by_rule": {
+    "bugprone-empty-catch": 2,
+    "bugprone-signed-bitwise": 209,
+    "bugprone-std-exception-baseclass": 2,
+    "cppcoreguidelines-no-malloc": 8,
+    "misc-explicit-constructor": 2,
+    "misc-include-cleaner": 28,
+    "misc-use-internal-linkage": 2,
+    "modernize-redundant-void-arg": 2,
+    "performance-inefficient-vector-operation": 2,
+    "performance-use-std-move": 2,
+    "readability-inconsistent-declaration-parameter-name": 2
+  },
+  "files": [
+    {
+      "source": "native/benchmarks/advanced_runtime_benchmark.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/benchmarks/allocation_probe.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 2
+    },
+    {
+      "source": "native/benchmarks/avoidance_benchmark.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/benchmarks/clearance_benchmark.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/benchmarks/ground_navigation_benchmark.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/benchmarks/ground_scenarios_benchmark.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/benchmarks/ground_streaming_benchmark.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/benchmarks/kinematic_pathfinding_benchmark.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/benchmarks/multi_domain_benchmark.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/benchmarks/navigation_engine_benchmark.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/benchmarks/navigation_pipeline_benchmark.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/benchmarks/path_following_benchmark.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/benchmarks/production_runtime_benchmark.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/benchmarks/registry_pipeline_benchmark.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/benchmarks/runtime_scalability_benchmark.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/benchmarks/snapshot_cow_benchmark.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/benchmarks/surface_navigation_benchmark.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/benchmarks/trajectory_benchmark.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/benchmarks/trajectory_retarget_benchmark.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/benchmarks/volume_query_benchmark.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/benchmarks/world_state_benchmark.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/agents/navigation_navigator.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/agents/navigator_query_pipeline.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/agents/navigator_state_machine.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/diagnostics/navigation_diagnostics.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/events/navigation_event_stream.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/managed_navigation_provider.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 1
+    },
+    {
+      "source": "native/src/engine/navigation_engine.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/navigation_engine_agents.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/navigation_engine_ground.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/navigation_engine_requests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/navigation_engine_runtime.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/navigation_engine_scheduler.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/navigation_engine_world_updates.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/persistence/navigation_world_archive.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/plugins/navigation_plugin_host.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 32
+    },
+    {
+      "source": "native/src/engine/region_publication.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/registry/compiled_query_pipeline.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/registry/navigation_motion_model_registry.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/registry/navigation_planner_registry.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/registry/navigation_policy_registries.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/registry/navigation_provider_registry.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/routing/agent_route_planner.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/routing/agent_route_policy_compiler.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/routing/navigation_kinematic_link_generator.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/scheduling/navigation_query_scheduler.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/scheduling/query/navigation_query_control_block.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/scheduling/query/navigation_query_executor.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/scheduling/query/navigation_query_handle.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/scheduling/query/navigation_query_metrics.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/scheduling/query/navigation_query_queue.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/session/navigation_service.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 2
+    },
+    {
+      "source": "native/src/engine/session/navigation_service_planning.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/streaming/chunk_world_assembler.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/streaming/ground/ground_navigation_stream.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/streaming/ground/ground_navigation_stream_build.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/streaming/ground/ground_navigation_stream_partition.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/streaming/ground/ground_navigation_stream_refinement.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/streaming/ground/ground_portal_publication.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/streaming/navigation_resolution_system.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/streaming/navigation_streaming_system.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/streaming/surface_navigation_runtime.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/world/navigation_dynamic_occlusion.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/world/navigation_modifier_system.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/world/navigation_reference_frame_system.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/world/navigation_snapshot.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/world/volume_registry.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/engine/world/world_state.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/ffi/native_api_actions.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 24
+    },
+    {
+      "source": "native/src/ffi/native_api_core.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 28
+    },
+    {
+      "source": "native/src/ffi/native_api_corridor.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 24
+    },
+    {
+      "source": "native/src/ffi/native_api_dispatch.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 24
+    },
+    {
+      "source": "native/src/ffi/native_api_engine.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 24
+    },
+    {
+      "source": "native/src/ffi/native_api_engine_links.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 24
+    },
+    {
+      "source": "native/src/ffi/native_api_engine_regions.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 24
+    },
+    {
+      "source": "native/src/ffi/native_api_engine_runtime.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 24
+    },
+    {
+      "source": "native/src/ffi/native_api_ground.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 24
+    },
+    {
+      "source": "native/src/ffi/native_api_motion.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 24
+    },
+    {
+      "source": "native/src/ffi/native_api_motion_plan.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 24
+    },
+    {
+      "source": "native/src/ffi/native_api_movement_policy.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 24
+    },
+    {
+      "source": "native/src/ffi/native_api_runtime.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 24
+    },
+    {
+      "source": "native/src/motion/actions/navigation_action_system.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 1
+    },
+    {
+      "source": "native/src/motion/agent/agent_profile.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/motion/avoidance/context_steering.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/motion/avoidance/local_avoidance.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/motion/avoidance/reciprocal/agent.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/motion/avoidance/reciprocal/kd_tree.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/motion/avoidance/reciprocal/plane.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/motion/avoidance/reciprocal/reciprocal_simulator.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/motion/avoidance/reciprocal/vector3.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/motion/avoidance/steering/steering_neighbourhood_builder.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/motion/avoidance/steering/steering_recovery_integrator.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/motion/avoidance/steering/steering_velocity_solver.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/motion/control/movement_controller.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/motion/following/navigation_path_follower.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/motion/following/navigation_progress_monitor.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/motion/models/navigation_motion_model.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/motion/trajectory/ground_trajectory_constraint.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/motion/trajectory/motion_plan.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/motion/trajectory/motion_route_layout.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/motion/trajectory/navigation_trajectory.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/motion/trajectory/navigation_trajectory_tracker.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/navigation/foundation/memory/retained_memory_budget.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/navigation/foundation/navigation_shape.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/navigation/foundation/navigation_transform.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/navigation/foundation/navigation_types.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/navigation/ground/ground_corridor_capture.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/navigation/ground/ground_navigation_builder.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/navigation/ground/ground_navigation_debug.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/navigation/ground/ground_navigation_provider.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/navigation/ground/ground_query_trace_scope.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/navigation/ground/topology/ground_portal_generator.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/navigation/ground/topology/ground_portal_surface.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/navigation/ground/traversal/ground_traversal_candidate_generator.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/navigation/ground/traversal/ground_traversal_link_builder.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/navigation/providers/navigation_kinematic_link_builder.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/navigation/providers/volume_navigation_provider.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/navigation/surface/surface_geometry.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/navigation/surface/surface_graph_builder.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/navigation/surface/surface_navigation_provider.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 1
+    },
+    {
+      "source": "native/src/navigation/surface/surface_pathfinder.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/navigation/surface/surface_route_builder.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/core/i_navigation_provider.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/core/navigation_corridor.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/core/navigation_domain_route.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/core/navigation_domain_transition.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/core/navigation_path.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/core/navigation_planner.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 1
+    },
+    {
+      "source": "native/src/planning/core/path_composer.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/core/path_query_engine.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 1
+    },
+    {
+      "source": "native/src/planning/core/query_options.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/dynamic/navigation_dynamic_replanner.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/multi_domain/multi_domain_graph.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/multi_domain/multi_domain_path_assembler.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/multi_domain/multi_domain_planner.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 1
+    },
+    {
+      "source": "native/src/planning/multi_domain/multi_domain_portal_refinement.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/multi_domain/multi_domain_route_search.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/multi_domain/multi_domain_store.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 1
+    },
+    {
+      "source": "native/src/planning/multi_domain/navigation_transition_generator.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/post_processing/navigation_path_post_processor.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/post_processing/path_annotation_stages.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/post_processing/path_optimization_stages.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/post_processing/path_segment_evaluator.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/queries/navigation_reachability_query.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/search/hierarchy_corridor.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/search/kinematic_motion.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/search/kinematic_path_reconstruction.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/search/kinematic_search_context.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/search/kinematic_state.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/search/navigation_a_star.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/search/navigation_kinematic_a_star.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/search/navigation_lazy_theta_star.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/search/navigation_path_heuristic_calculator.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/search/navigation_path_traversal_cost_calculator.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/search/navigation_query_filter.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/search/navigation_theta_star.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/search/path_query.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/search/path_reconstruction.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/search/search_context.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/search/search_cost.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/search/search_strategy.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/semantic/navigation_semantic.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/tactical/navigation_tactical_data_converter.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/planning/tactical/navigation_tactical_reasoning.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/world/clearance/distance_propagation.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/world/clearance/volume_clearance_field.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/world/geometry/trajectory_constraint.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/world/geometry/triangle_box_intersection.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/world/geometry/triangle_soup.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/world/hierarchy/volume_hierarchy.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 28
+    },
+    {
+      "source": "native/src/world/persistence/volume_archive_codec.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/world/query/navigation_spatial_query.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/world/query/volume_reachability.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/world/query/volume_traversal_query.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/world/raycasting/navigation_multi_chunk_cone_caster.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/world/raycasting/navigation_multi_chunk_raycaster.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/world/raycasting/navigation_raycaster.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/world/spatial/spatial_math.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 12
+    },
+    {
+      "source": "native/src/world/streaming/navigation_chunk.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/world/streaming/navigation_chunk_builder.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/world/streaming/navigation_chunk_incremental_builder.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/world/topology/navigation_connectivity_graph.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/world/topology/volume_region_matrix.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/world/volume/volume.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/world/volume/volume_build_region.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/world/volume/volume_build_settings.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/world/volume/volume_builder.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/src/world/volume/volume_mutation.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/action_lifecycle_tests.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 2
+    },
+    {
+      "source": "native/tests/agent_route_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/archive_fuzz_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/avoidance_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/c_api_corridor_tests.c",
+      "exit_code": 1,
+      "diagnostic_count": 42
+    },
+    {
+      "source": "native/tests/c_api_engine_memory_tests.c",
+      "exit_code": 1,
+      "diagnostic_count": 48
+    },
+    {
+      "source": "native/tests/c_api_exceptions_tests.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 24
+    },
+    {
+      "source": "native/tests/c_api_ground_lod_tests.c",
+      "exit_code": 1,
+      "diagnostic_count": 31
+    },
+    {
+      "source": "native/tests/c_api_guided_links_tests.c",
+      "exit_code": 1,
+      "diagnostic_count": 36
+    },
+    {
+      "source": "native/tests/c_api_motion_policy_tests.c",
+      "exit_code": 1,
+      "diagnostic_count": 34
+    },
+    {
+      "source": "native/tests/c_api_signature_tests.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 24
+    },
+    {
+      "source": "native/tests/c_api_tests.c",
+      "exit_code": 1,
+      "diagnostic_count": 47
+    },
+    {
+      "source": "native/tests/c_api_v1_consumer.c",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/continuous_portals_tests.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 1
+    },
+    {
+      "source": "native/tests/core_api_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/corridor_view_tests.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 24
+    },
+    {
+      "source": "native/tests/dynamic_navigation_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/engine_async_publication_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/engine_ground_memory_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/engine_obstacle_publication_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/engine_region_publication_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/engine_scheduler_memory_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/graph_metadata_memory_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/ground_build_ownership_tests.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 8
+    },
+    {
+      "source": "native/tests/ground_contour_tests.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 7
+    },
+    {
+      "source": "native/tests/ground_corpus_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/ground_obstacle_visual_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/ground_portal_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/ground_publication_failure_tests.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 15
+    },
+    {
+      "source": "native/tests/ground_refinement_cache_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/ground_streaming_action_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/ground_streaming_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/ground_tests.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 28
+    },
+    {
+      "source": "native/tests/ground_trajectory_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/ground_traversal_memory_tests.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 6
+    },
+    {
+      "source": "native/tests/incremental_topology_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/java_abi_layout.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 24
+    },
+    {
+      "source": "native/tests/kinematic_link_builder_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/managed_cache_tests.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 2
+    },
+    {
+      "source": "native/tests/math_svo_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/motion_route_tests.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 1
+    },
+    {
+      "source": "native/tests/movement_controller_tests.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 2
+    },
+    {
+      "source": "native/tests/multi_domain_publication_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/multi_domain_tests.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 1
+    },
+    {
+      "source": "native/tests/navigation_engine_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/navigation_service_tests.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 1
+    },
+    {
+      "source": "native/tests/navigator_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/occupancy_delta_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/path_composition_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/path_following_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/pathfinding_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/plugin_fixture.c",
+      "exit_code": 1,
+      "diagnostic_count": 33
+    },
+    {
+      "source": "native/tests/plugin_host_tests.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 33
+    },
+    {
+      "source": "native/tests/production_runtime_tests.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 25
+    },
+    {
+      "source": "native/tests/provider_link_motion_tests.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 24
+    },
+    {
+      "source": "native/tests/public_contracts_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/query_scheduler_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/query_scratch_memory_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/registry_pipeline_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/route_publication_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/runtime_scalability_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/semantic_navigation_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/snapshot_cow_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/spatial_runtime_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/src/allocation_failure.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 2
+    },
+    {
+      "source": "native/tests/src/navigation_path_test.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/src/navigation_raycaster_test.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/src/navigation_test_volume.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/surface_navigation_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/tactical_navigation_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/topology_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/trajectory_shape_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/upstream_parity_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/volume_motion_tests.cpp",
+      "exit_code": 1,
+      "diagnostic_count": 8
+    },
+    {
+      "source": "native/tests/volume_query_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tests/world_state_tests.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    },
+    {
+      "source": "native/tools/navigation_simulator.cpp",
+      "exit_code": 0,
+      "diagnostic_count": 0
+    }
+  ],
+  "diagnostics": [
+    "build/toolchains/llvm-mingw-20260826-ucrt-aarch64/include/c++/v1/__new/global_new_delete.h:30:54: error: function 'operator new' has a definition with different parameter names [readability-inconsistent-declaration-parameter-name,-warnings-as-errors]",
+    "build/toolchains/llvm-mingw-20260826-ucrt-aarch64/include/c++/v1/__new/global_new_delete.h:33:35: error: function 'operator delete' has a definition with different parameter names [readability-inconsistent-declaration-parameter-name,-warnings-as-errors]",
+    "native/include/beyond_the_stars/native_api.h:100:54: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/native_api.h:101:58: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/native_api.h:102:57: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/native_api.h:103:53: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/native_api.h:104:56: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/native_api.h:105:63: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/native_api.h:106:62: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/native_api.h:107:57: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/native_api.h:108:51: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/native_api.h:109:61: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/native_api.h:1254:64: error: redundant void argument list [modernize-redundant-void-arg,-warnings-as-errors]",
+    "native/include/beyond_the_stars/native_api.h:564:56: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/native_api.h:565:56: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/native_api.h:566:53: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/native_api.h:567:52: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/native_api.h:568:56: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/native_api.h:573:58: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/native_api.h:574:53: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/native_api.h:575:59: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/native_api.h:576:57: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/native_api.h:577:61: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/native_api.h:97:57: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/native_api.h:98:54: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/native_api.h:99:60: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/plugin_api.h:54:52: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/plugin_api.h:55:59: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/plugin_api.h:56:55: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/plugin_api.h:57:54: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/plugin_api.h:58:53: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/plugin_api.h:59:53: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/plugin_api.h:60:51: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/include/beyond_the_stars/plugin_api.h:61:57: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/build/ground_builder.h:1259:26: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/build/ground_builder.h:1268:16: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/build/ground_builder.h:1277:16: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/build/ground_builder.h:1287:15: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/build/ground_builder.h:129:9: error: single-argument constructors must be marked explicit to avoid unintentional implicit conversions [misc-explicit-constructor,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/build/ground_builder.h:304:54: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/build/ground_builder_allocation.h:389:2: error: 'operator type-parameter-0-0 *' must be marked explicit to avoid unintentional implicit conversions [misc-explicit-constructor,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_mesh.h:173:55: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_mesh.h:173:70: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_mesh.h:173:83: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_mesh.h:176:111: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_mesh.h:176:82: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_mesh.h:176:97: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_mesh.h:179:62: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_mesh.h:182:63: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_mesh.h:312:22: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_mesh.h:312:9: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_mesh.h:65:51: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_mesh.h:65:61: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_mesh.h:65:71: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_mesh.h:71:57: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_mesh.h:71:67: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_mesh.h:71:77: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_status.h:25:60: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_status.h:26:60: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_status.h:27:64: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_status.h:31:58: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_status.h:32:60: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_status.h:33:60: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_status.h:34:60: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_status.h:35:63: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_status.h:36:59: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_status.h:37:61: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_status.h:38:63: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_status.h:39:60: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/world/spatial/spatial_index_2d.h:114:38: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/world/spatial/spatial_index_2d.h:173:14: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/world/spatial/spatial_index_2d.h:54:28: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/world/spatial/spatial_index_2d.h:54:55: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/world/spatial/spatial_index_2d.h:55:42: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/world/spatial/spatial_index_3d.h:123:38: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/world/spatial/spatial_index_3d.h:190:14: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/world/spatial/spatial_index_3d.h:265:39: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/world/spatial/spatial_index_3d.h:57:28: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/world/spatial/spatial_index_3d.h:58:43: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/world/spatial/spatial_index_3d.h:59:45: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/internal/beyond_the_stars/world/spatial/spatial_index_3d.h:60:45: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/engine/managed_navigation_provider.cpp:15:1: error: included header cmath is not used directly [misc-include-cleaner,-warnings-as-errors]",
+    "native/src/engine/session/navigation_service.cpp:10:1: error: included header budget_memory_resource.h is not used directly [misc-include-cleaner,-warnings-as-errors]",
+    "native/src/engine/session/navigation_service.cpp:347:39: error: no header providing \"beyond_the_stars::foundation_detail::MemoryBudgetExceeded\" is directly included [misc-include-cleaner,-warnings-as-errors]",
+    "native/src/ffi/native_api_core.cpp:287:49: error: redundant void argument list [modernize-redundant-void-arg,-warnings-as-errors]",
+    "native/src/ffi/native_api_core.cpp:299:9: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/ffi/native_api_core.cpp:305:34: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/ffi/native_api_core.cpp:76:26: error: function 'convertHeuristic' can be made static or moved into an anonymous namespace to enforce internal linkage [misc-use-internal-linkage,-warnings-as-errors]",
+    "native/src/motion/actions/navigation_action_system.cpp:3:1: error: included header budget_memory_resource.h is not used directly [misc-include-cleaner,-warnings-as-errors]",
+    "native/src/navigation/surface/surface_navigation_provider.cpp:107:39: error: no header providing \"beyond_the_stars::foundation_detail::MemoryBudgetExceeded\" is directly included [misc-include-cleaner,-warnings-as-errors]",
+    "native/src/planning/core/navigation_planner.cpp:112:35: error: no header providing \"beyond_the_stars::foundation_detail::MemoryBudgetExceeded\" is directly included [misc-include-cleaner,-warnings-as-errors]",
+    "native/src/planning/core/path_query_engine.cpp:85:39: error: no header providing \"beyond_the_stars::foundation_detail::MemoryBudgetExceeded\" is directly included [misc-include-cleaner,-warnings-as-errors]",
+    "native/src/planning/multi_domain/multi_domain_planner.cpp:412:39: error: no header providing \"beyond_the_stars::foundation_detail::MemoryBudgetExceeded\" is directly included [misc-include-cleaner,-warnings-as-errors]",
+    "native/src/planning/multi_domain/multi_domain_store.cpp:1:1: error: included header budget_memory_resource.h is not used directly [misc-include-cleaner,-warnings-as-errors]",
+    "native/src/world/hierarchy/volume_hierarchy.cpp:111:39: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/world/hierarchy/volume_hierarchy.cpp:111:40: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/world/hierarchy/volume_hierarchy.cpp:111:56: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/world/hierarchy/volume_hierarchy.cpp:111:57: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/world/hierarchy/volume_hierarchy.cpp:111:79: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/world/hierarchy/volume_hierarchy.cpp:111:80: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/world/hierarchy/volume_hierarchy.cpp:26:49: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/world/hierarchy/volume_hierarchy.cpp:26:70: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/world/hierarchy/volume_hierarchy.cpp:26:71: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/world/hierarchy/volume_hierarchy.cpp:27:51: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/world/hierarchy/volume_hierarchy.cpp:27:52: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/world/hierarchy/volume_hierarchy.cpp:48:39: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/world/hierarchy/volume_hierarchy.cpp:48:40: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/world/hierarchy/volume_hierarchy.cpp:48:55: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/world/hierarchy/volume_hierarchy.cpp:48:56: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/world/hierarchy/volume_hierarchy.cpp:48:77: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/world/hierarchy/volume_hierarchy.cpp:48:78: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/world/hierarchy/volume_hierarchy.cpp:58:39: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/world/hierarchy/volume_hierarchy.cpp:58:40: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/world/hierarchy/volume_hierarchy.cpp:58:55: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/world/hierarchy/volume_hierarchy.cpp:58:56: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/world/hierarchy/volume_hierarchy.cpp:58:77: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/world/hierarchy/volume_hierarchy.cpp:58:78: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/world/hierarchy/volume_hierarchy.cpp:93:49: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/world/hierarchy/volume_hierarchy.cpp:93:70: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/world/hierarchy/volume_hierarchy.cpp:93:71: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/world/hierarchy/volume_hierarchy.cpp:94:51: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/src/world/hierarchy/volume_hierarchy.cpp:94:52: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_corridor_tests.c:20:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_corridor_tests.c:21:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_corridor_tests.c:23:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_corridor_tests.c:24:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_corridor_tests.c:27:9: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_corridor_tests.c:30:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_corridor_tests.c:33:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_corridor_tests.c:35:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_corridor_tests.c:37:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_corridor_tests.c:39:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_corridor_tests.c:41:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_corridor_tests.c:43:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_corridor_tests.c:45:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_corridor_tests.c:46:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_corridor_tests.c:53:9: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_corridor_tests.c:64:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_corridor_tests.c:73:34: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_corridor_tests.c:93:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_corridor_tests.c:96:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_engine_memory_tests.c:107:9: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_engine_memory_tests.c:118:13: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_engine_memory_tests.c:125:9: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_engine_memory_tests.c:129:13: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_engine_memory_tests.c:132:13: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_engine_memory_tests.c:137:13: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_engine_memory_tests.c:141:13: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_engine_memory_tests.c:144:13: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_engine_memory_tests.c:147:13: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_engine_memory_tests.c:180:13: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_engine_memory_tests.c:193:17: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_engine_memory_tests.c:209:21: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_engine_memory_tests.c:216:13: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_engine_memory_tests.c:221:17: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_engine_memory_tests.c:225:17: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_engine_memory_tests.c:229:17: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_engine_memory_tests.c:29:9: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_engine_memory_tests.c:32:9: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_engine_memory_tests.c:60:9: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_engine_memory_tests.c:64:9: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_engine_memory_tests.c:67:13: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_engine_memory_tests.c:75:9: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_engine_memory_tests.c:79:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_engine_memory_tests.c:81:9: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_engine_memory_tests.c:83:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_ground_lod_tests.c:47:33: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_ground_lod_tests.c:59:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_ground_lod_tests.c:67:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_ground_lod_tests.c:70:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_ground_lod_tests.c:78:9: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_ground_lod_tests.c:81:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_ground_lod_tests.c:86:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_ground_lod_tests.c:90:9: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_guided_links_tests.c:104:9: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_guided_links_tests.c:109:9: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_guided_links_tests.c:112:9: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_guided_links_tests.c:114:9: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_guided_links_tests.c:117:9: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_guided_links_tests.c:120:9: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_guided_links_tests.c:125:9: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_guided_links_tests.c:129:13: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_guided_links_tests.c:141:13: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_guided_links_tests.c:148:9: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_guided_links_tests.c:152:13: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_guided_links_tests.c:86:9: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_guided_links_tests.c:96:13: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_motion_policy_tests.c:28:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_motion_policy_tests.c:31:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_motion_policy_tests.c:34:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_motion_policy_tests.c:36:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_motion_policy_tests.c:39:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_motion_policy_tests.c:42:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_motion_policy_tests.c:45:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_motion_policy_tests.c:48:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_motion_policy_tests.c:51:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_motion_policy_tests.c:61:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_motion_policy_tests.c:68:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_tests.c:100:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_tests.c:101:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_tests.c:124:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_tests.c:126:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_tests.c:127:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_tests.c:129:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_tests.c:137:9: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_tests.c:147:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_tests.c:23:36: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_tests.c:24:36: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_tests.c:534:33: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_tests.c:54:36: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_tests.c:80:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_tests.c:81:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_tests.c:82:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_tests.c:86:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_tests.c:89:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_tests.c:90:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_tests.c:91:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_tests.c:92:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_tests.c:93:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_tests.c:94:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_tests.c:95:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/c_api_tests.c:96:5: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/continuous_portals_tests.cpp:128:15: error: 'transition' could be moved here [performance-use-std-move,-warnings-as-errors]",
+    "native/tests/ground_build_ownership_tests.cpp:23:20: error: do not manage memory manually; consider a container or a smart pointer [cppcoreguidelines-no-malloc,-warnings-as-errors]",
+    "native/tests/ground_build_ownership_tests.cpp:44:9: error: do not manage memory manually; use RAII [cppcoreguidelines-no-malloc,-warnings-as-errors]",
+    "native/tests/ground_build_ownership_tests.cpp:52:24: error: do not manage memory manually; consider a container or a smart pointer [cppcoreguidelines-no-malloc,-warnings-as-errors]",
+    "native/tests/ground_build_ownership_tests.cpp:58:5: error: do not manage memory manually; use RAII [cppcoreguidelines-no-malloc,-warnings-as-errors]",
+    "native/tests/ground_build_ownership_tests.cpp:62:5: error: do not manage memory manually; use RAII [cppcoreguidelines-no-malloc,-warnings-as-errors]",
+    "native/tests/ground_build_ownership_tests.cpp:69:15: error: no header providing \"beyond_the_stars::Aabb\" is directly included [misc-include-cleaner,-warnings-as-errors]",
+    "native/tests/ground_publication_failure_tests.cpp:127:5: error: no header providing \"beyond_the_stars::GroundBuildSettings\" is directly included [misc-include-cleaner,-warnings-as-errors]",
+    "native/tests/ground_publication_failure_tests.cpp:15:1: error: included header utility is not used directly [misc-include-cleaner,-warnings-as-errors]",
+    "native/tests/ground_publication_failure_tests.cpp:165:11: error: empty catch statements hide issues; to handle exceptions appropriately, consider re-throwing, handling, or avoiding catch altogether [bugprone-empty-catch,-warnings-as-errors]",
+    "native/tests/ground_publication_failure_tests.cpp:221:24: error: do not manage memory manually; consider a container or a smart pointer [cppcoreguidelines-no-malloc,-warnings-as-errors]",
+    "native/tests/ground_publication_failure_tests.cpp:226:5: error: do not manage memory manually; use RAII [cppcoreguidelines-no-malloc,-warnings-as-errors]",
+    "native/tests/ground_publication_failure_tests.cpp:229:5: error: do not manage memory manually; use RAII [cppcoreguidelines-no-malloc,-warnings-as-errors]",
+    "native/tests/ground_publication_failure_tests.cpp:48:23: error: no header providing \"beyond_the_stars::NavDomain\" is directly included [misc-include-cleaner,-warnings-as-errors]",
+    "native/tests/ground_publication_failure_tests.cpp:49:54: error: no header providing \"beyond_the_stars::navigation_domains::ground\" is directly included [misc-include-cleaner,-warnings-as-errors]",
+    "native/tests/ground_publication_failure_tests.cpp:54:23: error: no header providing \"beyond_the_stars::Aabb\" is directly included [misc-include-cleaner,-warnings-as-errors]",
+    "native/tests/ground_publication_failure_tests.cpp:57:23: error: no header providing \"beyond_the_stars::PathResult\" is directly included [misc-include-cleaner,-warnings-as-errors]",
+    "native/tests/ground_publication_failure_tests.cpp:57:61: error: no header providing \"beyond_the_stars::Vec3\" is directly included [misc-include-cleaner,-warnings-as-errors]",
+    "native/tests/ground_publication_failure_tests.cpp:59:67: error: no header providing \"beyond_the_stars::QueryOptions\" is directly included [misc-include-cleaner,-warnings-as-errors]",
+    "native/tests/ground_publication_failure_tests.cpp:98:11: error: empty catch statements hide issues; to handle exceptions appropriately, consider re-throwing, handling, or avoiding catch altogether [bugprone-empty-catch,-warnings-as-errors]",
+    "native/tests/managed_cache_tests.cpp:145:9: error: 'emplace_back' is called inside a loop; consider pre-allocating the container capacity before the loop [performance-inefficient-vector-operation,-warnings-as-errors]",
+    "native/tests/managed_cache_tests.cpp:172:9: error: 'emplace_back' is called inside a loop; consider pre-allocating the container capacity before the loop [performance-inefficient-vector-operation,-warnings-as-errors]",
+    "native/tests/motion_route_tests.cpp:134:33: error: 'departure' could be moved here [performance-use-std-move,-warnings-as-errors]",
+    "native/tests/movement_controller_tests.cpp:77:17: error: no header providing \"beyond_the_stars::MotionPlan\" is directly included [misc-include-cleaner,-warnings-as-errors]",
+    "native/tests/movement_controller_tests.cpp:80:26: error: no header providing \"beyond_the_stars::MotionPlanStatus\" is directly included [misc-include-cleaner,-warnings-as-errors]",
+    "native/tests/multi_domain_tests.cpp:291:15: error: throwing an exception whose type 'int' is not derived from 'std::exception' [bugprone-std-exception-baseclass,-warnings-as-errors]",
+    "native/tests/navigation_service_tests.cpp:79:23: error: throwing an exception whose type 'int' is not derived from 'std::exception' [bugprone-std-exception-baseclass,-warnings-as-errors]",
+    "native/tests/plugin_fixture.c:232:1: error: function 'bts_plugin_get_descriptor' can be made static to enforce internal linkage [misc-use-internal-linkage,-warnings-as-errors]",
+    "native/tests/plugin_fixture.c:264:32: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/plugin_host_tests.cpp:86:24: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/production_runtime_tests.cpp:87:42: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+    "native/tests/volume_motion_tests.cpp:102:57: error: no header providing \"beyond_the_stars::navigation_domains::surface\" is directly included [misc-include-cleaner,-warnings-as-errors]",
+    "native/tests/volume_motion_tests.cpp:28:45: error: no header providing \"beyond_the_stars::Int3\" is directly included [misc-include-cleaner,-warnings-as-errors]",
+    "native/tests/volume_motion_tests.cpp:4:1: error: included header i_navigation_provider.h is not used directly [misc-include-cleaner,-warnings-as-errors]",
+    "native/tests/volume_motion_tests.cpp:69:15: error: no header providing \"beyond_the_stars::Aabb\" is directly included [misc-include-cleaner,-warnings-as-errors]",
+    "native/tests/volume_motion_tests.cpp:75:24: error: no header providing \"beyond_the_stars::distance\" is directly included [misc-include-cleaner,-warnings-as-errors]",
+    "native/tests/volume_motion_tests.cpp:90:5: error: no header providing \"beyond_the_stars::MultiDomainPathResult\" is directly included [misc-include-cleaner,-warnings-as-errors]",
+    "native/tests/volume_motion_tests.cpp:92:47: error: no header providing \"beyond_the_stars::navigation_domains::volume\" is directly included [misc-include-cleaner,-warnings-as-errors]",
+    "native/tests/volume_motion_tests.cpp:94:46: error: no header providing \"beyond_the_stars::NavProviderId\" is directly included [misc-include-cleaner,-warnings-as-errors]"
+  ]
+}

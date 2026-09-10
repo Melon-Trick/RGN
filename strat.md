@@ -3555,3 +3555,22 @@ La campagne Windows Release valide 80 tests natifs, 21 contrats et 31 intégrati
 Minecraft, avec les quatre rendus automatiques. Elle complète les preuves Linux
 antérieures ; elle ne remplace ni la reprise WSL du code courant ni la mesure
 alternée de PERF-001. [Rapport](test/benchmarks/reports/windows-engine/README.md).
+
+### Conversions intentionnelles et encodages bornés — 10 septembre 2026
+
+Une alerte sur un constructeur doit conduire à choisir son contrat, pas à
+interdire mécaniquement toutes les conversions. Les allocateurs conservent
+leur adaptation implicite de ressource et de type ; les deux adaptateurs publics
+de configuration conservent leurs valeurs par défaut. `explicit(false)` exprime
+ces choix et les assertions de convertibilité préviennent une rupture de source.
+Le snapshot privé `MultiDomainGraph`, qui alloue et retient des providers, exige
+au contraire une construction explicite.
+
+Les encodages de masques font leurs décalages en arithmétique non signée, après
+validation des indices. Leur représentation reste identique : tester tout le
+domaine fini des octets et des paires région/volume vérifie les bornes, les
+collisions et l'effacement sélectif. Les corpus externes et les contrats de
+performance existants restent les contrôles du comportement des pipelines.
+Le lint porte sur tous les fichiers first-party du build configuré, avec un
+inventaire des diagnostics restants plutôt qu'une conclusion fondée seulement
+sur les sources modifiées. [Rapport](test/benchmarks/reports/clang-tidy-23/README.md).

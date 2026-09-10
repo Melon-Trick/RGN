@@ -92,7 +92,7 @@ struct NavigationNode {
         return firstChild.valid();
     }
     [[nodiscard]] constexpr bool childOccupied(std::uint8_t child) const noexcept {
-        return child < 8 && (occupiedChildrenMask & (std::uint8_t{1} << child)) != 0;
+        return child < 8 && (occupiedChildrenMask & (std::uint32_t{1} << child)) != 0;
     }
 };
 

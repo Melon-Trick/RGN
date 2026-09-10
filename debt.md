@@ -17,17 +17,39 @@ Validation Windows Release : 80/80 tests fonctionnels, dont trois corpus Recast,
 reconstruite, quatre images générées. WSL reste bloqué ; la branche GCC et une
 session physique Minecraft restent à vérifier. [Rapport et preuve visuelle](test/benchmarks/reports/windows-engine/README.md).
 
-## LINT-001 — Diagnostics Clang-tidy 23 dans des headers préexistants
+## LINT-001 — Huit diagnostics Clang-tidy 23 dans les headers — corrigé
 
-Le contrôle Windows du lot WIN-001 conserve huit diagnostics dans des headers
-inchangés : `misc-explicit-constructor` sur les allocateurs, `MultiDomainGraph`,
-`NavigationModifierQueryFilter` et `VolumeBuildRegion`, et `bugprone-signed-bitwise`
-sur `navigation_types.h` / `volume_region_matrix.h`. Les deux includes inutilisés
-des sources/tests du lot ont été retirés ; aucune règle n'est désactivée.
-Auditer les conversions intentionnelles des allocateurs avant tout ajout aveugle
-d'`explicit`, et distinguer les promotions intégrales sûres d'un défaut effectif.
-Le lint global reste ouvert. Journaux : `build/engine-windows-tidy-final.log` et
-`build/engine-windows-scheduler-tidy.log` ; [résultats](test/benchmarks/reports/windows-engine/validation.json).
+Les conversions d'allocateurs et des deux adaptateurs publics gardent leur
+compatibilité implicite, déclarée avec `explicit(false)` et vérifiée par cinq
+assertions de compilation. Le snapshot privé `MultiDomainGraph` exige une
+construction explicite. Les décalages d'occupation et de clés région/volume
+utilisent des opérandes non signés, sans changer les valeurs représentables.
+La régression balaie 65 536 couples masque/indice et 65 536 paires région/volume,
+avec détection des collisions et contrôle de l'effacement sélectif.
+
+Validation Windows Release : 80/80 tests natifs, trois corpus Recast inclus,
+21/21 contrats historiques inchangés, 31/31 intégrations Minecraft, quatre images
+et lint propre sur les trois tests modifiés. Les autres diagnostics du balayage
+global sont suivis séparément dans LINT-002. [Rapport](test/benchmarks/reports/clang-tidy-23/README.md).
+
+## LINT-002 — Résultat global Clang-tidy 23 à traiter
+
+Le balayage du 10 septembre analyse les **265 fichiers first-party** de la base
+Windows Release avec les exclusions du runner existant. Après correction de
+LINT-001 et du dernier avertissement du nouveau test, **212 passent, 53 échouent**.
+Les **261 diagnostics uniques** sont conservés avec leur fichier, position et
+règle dans l'[inventaire complet](test/benchmarks/reports/clang-tidy-23/lint-inventory.json).
+Ils comprennent 209 alertes bitwise (API C, tests C, hiérarchie et headers Ground),
+28 includes, huit opérations mémoire de fixtures, et 16 autres diagnostics.
+
+Traiter les contrats avant les suppressions : conserver les prototypes stricts
+C, les symboles exportés de plugins, les injections de pannes et l'évaluation de
+toutes les assertions C. L'alerte de noms des paramètres de replacement new/delete
+vise les déclarations libc++ ; reprendre des noms réservés de STL dans le code
+applicatif ne serait pas une correction portable. Les headers des kernels
+importés restent visibles depuis les fichiers first-party, même si leurs sources
+sont exclues de ce runner. Aucun des 261 diagnostics n'est supprimé ou présenté
+comme un défaut d'exécution établi par ce seul inventaire. WSL reste à rejouer.
 
 ## MOT-003 — Curseur hors arc après raccourcissement
 

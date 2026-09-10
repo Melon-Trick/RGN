@@ -77,8 +77,10 @@ private:
 class NavigationModifierQueryFilter final : public NavigationQueryFilter {
 public:
     /// Retains a snapshot and copies the usage policy.
-    NavigationModifierQueryFilter(std::shared_ptr<const NavigationModifierSnapshot> snapshot,
-                                  NavigationUsagePolicy policy = {});
+    /// Implicit snapshot adaptation preserves the public default-policy conversion.
+    explicit(false)
+        NavigationModifierQueryFilter(std::shared_ptr<const NavigationModifierSnapshot> snapshot,
+                                      NavigationUsagePolicy policy = {});
 
     [[nodiscard]] bool valid() const noexcept;
     [[nodiscard]] bool allow(const Volume& volume, Int3 from, Int3 to) const noexcept override;
