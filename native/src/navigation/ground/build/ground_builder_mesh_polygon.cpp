@@ -106,6 +106,21 @@ int btsGroundBuildMeshInternal::getPolyMergeValue(unsigned short* pa, unsigned s
 	return dx*dx + dy*dy;
 }
 
+btsGroundBuildMeshInternal::PolyMergeCandidate
+btsGroundBuildMeshInternal::findBestPolyMerge(unsigned short* polygons, int count, const unsigned short* vertices, int nvp) {
+    PolyMergeCandidate best;
+    for (int j = 0; j < count - 1; ++j) {
+        unsigned short* pj = bufferAt(polygons, j, nvp);
+        for (int k = j + 1; k < count; ++k) {
+            unsigned short* pk = bufferAt(polygons, k, nvp);
+            int ea = -1, eb = -1;
+            const int value = getPolyMergeValue(pj, pk, vertices, ea, eb, nvp);
+            if (value > best.value) best = {value, j, k, ea, eb};
+        }
+    }
+    return best;
+}
+
 void btsGroundBuildMeshInternal::mergePolyVerts(unsigned short* pa, unsigned short* pb, int ea, int eb,
                                                 unsigned short* tmp, const int nvp)
 {

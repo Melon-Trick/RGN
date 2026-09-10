@@ -5,10 +5,13 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
+#include <fstream>
 #include <initializer_list>
 #include <iostream>
 #include <memory>
+#include <string_view>
 #include <vector>
 
 #include "ground_query.h"
@@ -80,10 +83,17 @@ bool reportsQueryStateAllocationFailure() {
            && btsGroundQueryStatusDetail(status, BTS_GROUND_QUERY_OUT_OF_MEMORY);
 }
 
-btsGroundQueryNavMeshDataStatus
-createSimpleTileData(unsigned char** data, int* dataSize, const bool buildBoundingVolumeTree) {
+btsGroundQueryNavMeshDataStatus createSimpleTileData(unsigned char** data,
+                                                     int* dataSize,
+                                                     const bool buildBoundingVolumeTree,
+                                                     const bool clockwise = false) {
     const unsigned short vertices[] = {0, 0, 0, 4, 0, 0, 0, 0, 4};
-    const unsigned short polygons[] = {0, 1, 2, 0, 0, 0};
+    const unsigned short polygons[] = {0,
+                                       static_cast<unsigned short>(clockwise ? 2 : 1),
+                                       static_cast<unsigned short>(clockwise ? 1 : 2),
+                                       0,
+                                       0,
+                                       0};
     const unsigned short flags[] = {1};
     const unsigned char areas[] = {0};
     btsGroundQueryNavMeshCreateParams parameters{};
@@ -107,6 +117,65 @@ createSimpleTileData(unsigned char** data, int* dataSize, const bool buildBoundi
     parameters.ch = 1.0F;
     parameters.buildBvTree = buildBoundingVolumeTree;
     return btsGroundQueryCreateNavMeshData(&parameters, data, dataSize);
+}
+
+std::uint32_t samplingState = 0;
+std::size_t samplingDraws = 0;
+float samplingRandom() {
+    ++samplingDraws;
+    samplingState = samplingState * 1664525U + 1013904223U;
+    return static_cast<float>(samplingState >> 8U) / 16777216.0F;
+}
+
+bool randomPolygonContract(const char* capturePath = nullptr) {
+    unsigned char* data{};
+    int size{};
+    if (createSimpleTileData(&data, &size, true, true) != BTS_GROUND_QUERY_NAVMESH_DATA_SUCCESS)
+        return false;
+    btsGroundQueryNavMesh mesh;
+    if (btsGroundQueryStatusFailed(mesh.init(data, size, BTS_GROUND_QUERY_TILE_FREE_DATA))) {
+        btsGroundQueryFree(data);
+        return false;
+    }
+    btsGroundQueryNavMeshQuery query;
+    if (btsGroundQueryStatusFailed(query.init(&mesh, 128)))
+        return false;
+    const btsGroundQueryNavMesh& immutable = mesh;
+    const auto base = mesh.getPolyRefBase(immutable.getTile(0));
+    const btsGroundQueryQueryFilter filter;
+    const float center[] = {1, 0, 1};
+    std::ofstream capture;
+    if (capturePath) {
+        capture.open(capturePath, std::ios::binary);
+        if (!capture)
+            return false;
+    }
+    for (const bool aroundCircle : {false, true}) {
+        samplingState = 0x51a94e3bU;
+        samplingDraws = 0;
+        double xSum = 0, zSum = 0;
+        for (unsigned sample = 0; sample < 10000; ++sample) {
+            btsGroundQueryPolyRef reference{};
+            float point[3]{};
+            const auto status =
+                aroundCircle ? query.findRandomPointAroundCircle(
+                                   base, center, 20, &filter, samplingRandom, &reference, point)
+                             : query.findRandomPoint(&filter, samplingRandom, &reference, point);
+            if (btsGroundQueryStatusFailed(status) || reference != base || !std::isfinite(point[0])
+                || !std::isfinite(point[2]) || point[1] != 0 || point[0] < 0 || point[2] < 0
+                || point[0] + point[2] > 4.00001F)
+                return false;
+            xSum += static_cast<double>(point[0]);
+            zSum += static_cast<double>(point[2]);
+            if (capture.is_open())
+                capture.write(reinterpret_cast<const char*>(point), sizeof(point));
+        }
+        if (samplingDraws != (aroundCircle ? 30000U : 40000U)
+            || std::abs(xSum / 10000 - 4.0 / 3.0) > 0.04
+            || std::abs(zSum / 10000 - 4.0 / 3.0) > 0.04)
+            return false;
+    }
+    return !capture.is_open() || static_cast<bool>(capture);
 }
 
 bool layeredTileLookupContract() {
@@ -302,9 +371,12 @@ void appendHorizontalQuad(std::vector<beyond_the_stars::Triangle>& triangles,
 }
 } // namespace
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc == 3 && std::string_view(argv[1]) == "--random-capture")
+        return randomPolygonContract(argv[2]) ? EXIT_SUCCESS : EXIT_FAILURE;
     using namespace beyond_the_stars;
-    bool ok = true;
+    bool ok = require(randomPolygonContract(),
+                      "random polygon samples preserve bounds, centroid and RNG consumption");
     ok &= require(layeredTileLookupContract(),
                   "tile lookup must preserve layered order, capacity guards and hash filtering");
     ok &= require(rejectsBoundingVolumeAllocationFailure(),

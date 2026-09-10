@@ -32,9 +32,20 @@ public final class NativeAbiLayoutTest {
         }
     }
 
-    private static Map<String, Long> execute(Path tool) {
+    public static long requestStagingBytes() {
+        Long bytes = execute(Path.of(System.getProperty(TOOL_PROPERTY, "")), "--request-staging-bytes")
+                .get("request.staging.bytes");
+        if (bytes == null || bytes <= 0) throw new AssertionError("missing native request staging calibration");
+        return bytes;
+    }
+
+    private static Map<String, Long> execute(Path tool, String... arguments) {
         try {
-            Process process = new ProcessBuilder(tool.toAbsolutePath().toString())
+            Process process = new ProcessBuilder(java.util.stream.Stream.concat(
+                                    java.util.stream.Stream.of(
+                                            tool.toAbsolutePath().toString()),
+                                    java.util.Arrays.stream(arguments))
+                            .toList())
                     .redirectErrorStream(true)
                     .start();
             String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);

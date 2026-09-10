@@ -457,9 +457,7 @@ public final class NativeFunctions {
     }
 
     public long pathCount(MemorySegment path, Arena arena) {
-        MemorySegment output = arena.allocate(JAVA_LONG);
-        check(intCall(pathGetCount, path, output));
-        return output.get(JAVA_LONG, 0);
+        return readCount(pathGetCount, path, arena);
     }
 
     public void pathPoint(MemorySegment path, long index, MemorySegment output) {

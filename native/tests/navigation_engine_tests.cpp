@@ -1,18 +1,16 @@
-#include <beyond_the_stars/engine/agents/destination_queue.h>
 #include <beyond_the_stars/engine/navigation_engine.h>
 #include <beyond_the_stars/engine/navigation_engine_runtime.h>
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
 #include <beyond_the_stars/motion/control/movement_controller.h>
 #include <beyond_the_stars/motion/trajectory/motion_plan.h>
-#include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
-#include <beyond_the_stars/navigation/foundation/memory/shared_budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/navigation_domain.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_domain_route.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 #include <beyond_the_stars/planning/core/query_options.h>
+#include <beyond_the_stars/test/navigation_retention_test.h>
 #include <beyond_the_stars/world/geometry/trajectory_constraint.h>
 #include <beyond_the_stars/world/geometry/triangle_soup.h>
 #include <beyond_the_stars/world/volume/volume_build_settings.h>
@@ -255,16 +253,6 @@ bool engineMetadataAdmission() {
                    "Engine sweep must cross refused and admitted registrations");
 }
 
-std::size_t requestStagingBytes() {
-    using namespace beyond_the_stars;
-    RetainedMemoryBudget ledger(1'048'576);
-    runtime_detail::DestinationQueue queue(&ledger);
-    static_cast<void>(queue.reset({1, 0, 0}));
-    const auto token = std::allocate_shared<std::atomic_bool>(
-        foundation_detail::SharedBudgetAllocator<std::atomic_bool>(&ledger), false);
-    return ledger.used();
-}
-
 bool engineCacheCeiling() {
     using namespace beyond_the_stars;
     NavigationEngine calibration;
@@ -286,7 +274,7 @@ bool engineCacheCeiling() {
     // The old destination queue and new token coexist with the accepted request until publication.
     // Measure implementation-specific deque/control-block storage rather than hardcode STL sizes.
     settings.maximumRetainedBytes =
-        entryBytes * 2 + planBytes + metadataBytes + requestStagingBytes();
+        entryBytes * 2 + planBytes + metadataBytes + test::requestStagingBytes();
     NavigationEngine bounded(settings);
     const auto agent = bounded.createAgent();
     if (!agent)
@@ -506,7 +494,7 @@ int main() {
         else
             lower = middle + 1;
     }
-    noPlanSettings.maximumRetainedBytes = upper + requestStagingBytes();
+    noPlanSettings.maximumRetainedBytes = upper + test::requestStagingBytes();
     NavigationEngine noPlanEngine(noPlanSettings);
     const auto noPlanRegion =
         noPlanEngine.buildVolume(TriangleSoup{}, {{0, 0, 0}, {4, 4, 4}}, noPlanVolumeSettings);

@@ -87,27 +87,20 @@ bool mergeContours(btsGroundBuildContour& ca, btsGroundBuildContour& cb, int ia,
 
     int nv = 0;
 
-    // Copy contour A.
-    for (int i = 0; i <= ca.nverts; ++i) {
-        int* dst = btsGroundBuildMeshInternal::bufferAt(verts, nv, 4);
-        const int* src = btsGroundBuildMeshInternal::bufferAt(ca.verts, ((ia + i) % ca.nverts), 4);
-        dst[0] = src[0];
-        dst[1] = src[1];
-        dst[2] = src[2];
-        dst[3] = src[3];
-        nv++;
-    }
-
-    // Copy contour B
-    for (int i = 0; i <= cb.nverts; ++i) {
-        int* dst = btsGroundBuildMeshInternal::bufferAt(verts, nv, 4);
-        const int* src = btsGroundBuildMeshInternal::bufferAt(cb.verts, ((ib + i) % cb.nverts), 4);
-        dst[0] = src[0];
-        dst[1] = src[1];
-        dst[2] = src[2];
-        dst[3] = src[3];
-        nv++;
-    }
+    const auto appendContour = [&](const btsGroundBuildContour& contour, int start) {
+        for (int i = 0; i <= contour.nverts; ++i) {
+            int* dst = btsGroundBuildMeshInternal::bufferAt(verts, nv, 4);
+            const int* src = btsGroundBuildMeshInternal::bufferAt(
+                contour.verts, ((start + i) % contour.nverts), 4);
+            dst[0] = src[0];
+            dst[1] = src[1];
+            dst[2] = src[2];
+            dst[3] = src[3];
+            nv++;
+        }
+    };
+    appendContour(ca, ia);
+    appendContour(cb, ib);
 
     btsGroundBuildFree(ca.verts);
     ca.verts = verts;

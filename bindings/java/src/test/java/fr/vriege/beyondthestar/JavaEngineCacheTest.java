@@ -4,6 +4,7 @@ import fr.vriege.beyondthestar.geometry.Bounds3;
 import fr.vriege.beyondthestar.geometry.TriangleMesh;
 import fr.vriege.beyondthestar.geometry.Vec3;
 import fr.vriege.beyondthestar.geometry.VoxelCoordinate;
+import fr.vriege.beyondthestar.internal.NativeAbiLayoutTest;
 import fr.vriege.beyondthestar.navigation.AgentProfile;
 import fr.vriege.beyondthestar.navigation.NavigationDomains;
 import fr.vriege.beyondthestar.navigation.engine.NavigationEngine;
@@ -101,13 +102,15 @@ final class JavaEngineCacheTest {
         }
         NavigationEngineConfig defaults = NavigationEngineConfig.defaults();
         long budget = 2 * entryBytes;
+        // Old destinations/token coexist with their replacement until request acceptance.
+        // Match the C++ cache contract using measured native allocation, not a guessed margin.
         NavigationEngineConfig config = new NavigationEngineConfig(
                 defaults.maximumDiagnosticRecords(),
                 defaults.workerCount(),
                 defaults.maximumQueuedJobs(),
                 defaults.maximumCachedPaths(),
                 budget + entryBytes,
-                budget + planBytes + metadataBytes,
+                budget + planBytes + metadataBytes + NativeAbiLayoutTest.requestStagingBytes(),
                 defaults.localRebuildPriority(),
                 defaults.nearAgentPriorityBoost(),
                 defaults.nearAgentDistance(),

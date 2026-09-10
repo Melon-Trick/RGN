@@ -41,7 +41,7 @@ public record FailureDetails(String type, String message, List<String> stackTrac
         return new FailureDetails(type, replacement, stackTrace);
     }
 
-    private static String safeMessage(Throwable failure) {
+    public static String safeMessage(Throwable failure) {
         return failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage();
     }
 }

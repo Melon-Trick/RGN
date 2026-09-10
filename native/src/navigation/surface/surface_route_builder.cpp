@@ -6,11 +6,11 @@
 #include <beyond_the_stars/navigation/surface/surface_route_builder.h>
 #include <beyond_the_stars/planning/core/navigation_corridor.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/query_interruption.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 
 #include <algorithm>
 #include <array>
-#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <memory>
@@ -130,11 +130,7 @@ unfold(const Chart& previous, const Triangle& next, Vec3 first, Vec3 second, Por
 }
 
 PathStatus interruption(const QueryOptions& options) {
-    if (options.execution.cancellationRequested())
-        return PathStatus::cancelled;
-    if (std::chrono::steady_clock::now() >= options.execution.deadline)
-        return PathStatus::timedOut;
-    return PathStatus::success;
+    return query_detail::interruptionStatus(options.execution);
 }
 
 // Funnel over ordered portals of the unfolded strip. The strip need not remain horizontal in

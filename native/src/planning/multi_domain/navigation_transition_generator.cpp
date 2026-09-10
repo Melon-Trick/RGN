@@ -3,6 +3,7 @@
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
 #include <beyond_the_stars/planning/multi_domain/navigation_transition_generator.h>
+#include <beyond_the_stars/world/spatial/spatial_math.h>
 
 #include <algorithm>
 #include <cmath>
@@ -13,13 +14,6 @@
 
 namespace beyond_the_stars {
 namespace {
-
-float boundsDistance(const Aabb& first, const Aabb& second) noexcept {
-    const float dx = std::max({first.min.x - second.max.x, second.min.x - first.max.x, 0.0F});
-    const float dy = std::max({first.min.y - second.max.y, second.min.y - first.max.y, 0.0F});
-    const float dz = std::max({first.min.z - second.max.z, second.min.z - first.max.z, 0.0F});
-    return std::sqrt(dx * dx + dy * dy + dz * dz);
-}
 
 Vec3 insetTowards(Vec3 point, Vec3 target, float amount) noexcept {
     const Vec3 delta = target - point;
@@ -92,7 +86,7 @@ generateTransitions(MultiDomainPlanner& planner,
             }
             const Aabb firstBounds = first->bounds();
             const Aabb secondBounds = second->bounds();
-            const float gap = boundsDistance(firstBounds, secondBounds);
+            const float gap = boxDistance(firstBounds, secondBounds);
             if (gap > settings.maximumGap) {
                 ++report.rejectedByDistance;
                 continue;

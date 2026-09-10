@@ -163,53 +163,34 @@ void KdTree::queryAgentTreeRecursive(Agent *agent, float &rangeSq,
       agent->insertAgentNeighbor(agents_[i], rangeSq);
     }
   } else {
+    const auto distanceToChild = [&](std::size_t childIndex) {
+        const auto& child = agentTree_[childIndex];
     const float distSqLeftMinX =
-        std::max(0.0F, agentTree_[agentTree_[node].left].minCoord[0] -
+        std::max(0.0F, child.minCoord[0] -
                            agent->position_.x());
     const float distSqLeftMaxX =
         std::max(0.0F, agent->position_.x() -
-                           agentTree_[agentTree_[node].left].maxCoord[0]);
+                           child.maxCoord[0]);
     const float distSqLeftMinY =
-        std::max(0.0F, agentTree_[agentTree_[node].left].minCoord[1] -
+        std::max(0.0F, child.minCoord[1] -
                            agent->position_.y());
     const float distSqLeftMaxY =
         std::max(0.0F, agent->position_.y() -
-                           agentTree_[agentTree_[node].left].maxCoord[1]);
+                           child.maxCoord[1]);
     const float distSqLeftMinZ =
-        std::max(0.0F, agentTree_[agentTree_[node].left].minCoord[2] -
+        std::max(0.0F, child.minCoord[2] -
                            agent->position_.z());
     const float distSqLeftMaxZ =
         std::max(0.0F, agent->position_.z() -
-                           agentTree_[agentTree_[node].left].maxCoord[2]);
+                           child.maxCoord[2]);
 
-    const float distSqLeft =
+    return
         distSqLeftMinX * distSqLeftMinX + distSqLeftMaxX * distSqLeftMaxX +
         distSqLeftMinY * distSqLeftMinY + distSqLeftMaxY * distSqLeftMaxY +
         distSqLeftMinZ * distSqLeftMinZ + distSqLeftMaxZ * distSqLeftMaxZ;
-
-    const float distSqRightMinX =
-        std::max(0.0F, agentTree_[agentTree_[node].right].minCoord[0] -
-                           agent->position_.x());
-    const float distSqRightMaxX =
-        std::max(0.0F, agent->position_.x() -
-                           agentTree_[agentTree_[node].right].maxCoord[0]);
-    const float distSqRightMinY =
-        std::max(0.0F, agentTree_[agentTree_[node].right].minCoord[1] -
-                           agent->position_.y());
-    const float distSqRightMaxY =
-        std::max(0.0F, agent->position_.y() -
-                           agentTree_[agentTree_[node].right].maxCoord[1]);
-    const float distSqRightMinZ =
-        std::max(0.0F, agentTree_[agentTree_[node].right].minCoord[2] -
-                           agent->position_.z());
-    const float distSqRightMaxZ =
-        std::max(0.0F, agent->position_.z() -
-                           agentTree_[agentTree_[node].right].maxCoord[2]);
-
-    const float distSqRight =
-        distSqRightMinX * distSqRightMinX + distSqRightMaxX * distSqRightMaxX +
-        distSqRightMinY * distSqRightMinY + distSqRightMaxY * distSqRightMaxY +
-        distSqRightMinZ * distSqRightMinZ + distSqRightMaxZ * distSqRightMaxZ;
+    };
+    const float distSqLeft = distanceToChild(agentTree_[node].left);
+    const float distSqRight = distanceToChild(agentTree_[node].right);
 
     if (distSqLeft < distSqRight) {
       if (distSqLeft < rangeSq) {

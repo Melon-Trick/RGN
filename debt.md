@@ -35,9 +35,11 @@ global sont suivis séparément dans LINT-002. [Rapport](test/benchmarks/reports
 
 ## LINT-002 — Résultat global Clang-tidy 23 à traiter
 
-Le dernier balayage du 10 septembre analyse les **267 fichiers first-party** de
+Le dernier balayage du 10 septembre analyse les **268 fichiers first-party** de
 la base Windows Release avec les exclusions du runner existant : **249 passent,
-18 échouent**. Le nouveau test vectoriel voit les six alertes préexistantes
+19 échouent**. Le test Morton supplémentaire retrouve uniquement des alertes déjà
+comptées dans les headers ; les 94 diagnostics uniques restent inchangés lors de
+la clôture de DUP-001. Le test vectoriel voit les six alertes préexistantes
 du header builder. Ses 18 diagnostics supplémentaires dans le header query
 ont été corrigés : déclarations, initialisations et opérandes bit à bit.
 Le bilan conserve les mêmes 94 diagnostics uniques, avec des lignes déplacées. Après les lots includes et API C/plugins, les assertions C traitent
@@ -63,47 +65,41 @@ importés restent visibles depuis les fichiers first-party, même si leurs sourc
 sont exclues de ce runner. Aucun des 94 diagnostics restants n'est supprimé ou présenté
 comme un défaut d'exécution établi par ce seul inventaire. WSL reste à rejouer.
 
-## DUP-001 — Répétitions de code encore à consolider
+## DUP-001 — Audit de duplication clos dans son périmètre
 
-L'audit croisé du 10 septembre couvre 920 fichiers C/C++/Java et 4 937 corps,
-avec les tests et le support identifiés séparément. Le jscpd historique passe de
-1 groupe à zéro, mais CPD conserve **22 groupes C/C++ de production** à 100 tokens,
-et l'analyse des corps exacts conserve **0 groupe C/C++ et 0 Java** de production
-d'au moins 30 tokens. Les cas courts, tables, surcharges et candidats normalisés
-restent inventoriés ; ces compteurs ne sont pas autant de défauts indépendants.
+Clôturé le 10 septembre 2026 : **925 fichiers C/C++/Java, 4 947 corps**,
+avec tests/support identifiés séparément et seuils inchangés. Les répétitions
+algorithmiques confirmées ont été consolidées dans leurs propriétaires.
+Le jscpd historique passe ; les corps exacts de production d’au moins 30 tokens
+restent à zéro en C++ et Java. CPD exact conserve **13 groupes C++ de production** :
+douze séquences de tables Morton et le préfixe des phases distinctes de demi-arêtes.
 
-Corrigés : union de boîtes dans `Aabb`, padding via `expanded`, appartenance à la
-grille via `gridContains`, boucle d'axes SAT, peinture des régions et sweep Ground
-monotone/layer partagés. Ces deux derniers passent 54 cas externes avec 3 346 668
-IDs de spans identiques avant/après. Les quatre validations positives caméra
-partagent désormais un contrat, avec les 16 champs float/double vérifiés avant/après.
-Les trois comparateurs des files de recherche classique, cinématique et
-hiérarchique partagent aussi leur politique de coût sans changer leurs nœuds.
-Neuf primitives vectorielles Ground partagent leur implémentation : 1 770 472
-composantes identiques bit à bit et les 3 346 668 IDs des corpus conservés.
-Les wrappers builder/query restent présents pour préserver leurs points d'entrée.
-Les surcharges de bornes et endian partagent leurs opérations typées ; les deux
-accès aux tuiles utilisent la collecte existante, validation et hash inclus.
-La surcharge const privée et inutilisée du lookup de contexte est supprimée.
-Les deux types vectoriels Java partagent la validation de leurs composantes,
-en gardant leurs repères et conversions distincts. Les bornes int utilisent
-la validation long existante par élargissement exact ; la surcharge privée
-remplacée est supprimée. Les 19 paramètres entiers conservent leurs limites
-inclusives et diagnostics, vérifiés avant/après via les constructeurs publics.
-Examiner les contrats avant de partager les primitives et
-comparateurs des kernels. Les adaptateurs const/mutables et les systèmes de
-coordonnées distincts ne doivent pas perdre leur interface pour réduire un score.
+Les **965 candidats restants**, toutes tailles et tous détecteurs confondus,
+ont une décision de maintien liée aux occurrences exactes dans
+[le registre de revue](tools/lint/duplication-review.json). Les façades typées,
+constantes, schémas ABI, oracles de tests et conventions géométriques différentes
+restent explicites. Les nouveaux candidats et rapports périmés font échouer
+le contrôle ajouté à la CI ; aucune approbation n’est renouvelée automatiquement.
 
-**Zéro duplication global n'est pas établi** : 88 fichiers ont un signal de parse
-Tree-sitter, les macros ne sont pas développées et les candidats normalisés n'ont
-pas tous été revus. Les kernels intégrés restent inclus dans les détecteurs.
-[Audit initial](test/benchmarks/reports/duplication/README.md) et
-[consolidation Ground](test/benchmarks/reports/ground-regions/README.md), puis
-[validations caméra](test/benchmarks/reports/camera-validation/README.md) et
-[ordre des recherches](test/benchmarks/reports/search-order/README.md), puis
-[primitives Ground](test/benchmarks/reports/ground-vectors/README.md) et
-[surcharges typées](test/benchmarks/reports/typed-helpers/README.md), puis
-[contrats Java et inventaire actuel](test/benchmarks/reports/java-value-contracts/README.md).
+Les **88 fichiers signalés par Tree-sitter** restent visibles dans le rapport brut.
+Le supplément libclang les compile tous et inventorie leurs corps : **88 succès,
+zéro erreur**. Il a révélé puis permis de corriger les includes directs manquants
+`Path` et `QueryOptions` d’un header public. La couverture compilateur est celle
+des branches Linux actives ; CPD conserve aussi le texte des branches inactives.
+**Zéro duplication global n’est pas établi**, et les outils ne prouvent pas
+l’équivalence sémantique des programmes.
+
+Validation : **85 tests natifs, 21 benchmarks, 168 métriques hors temps inchangées**,
+78 tests Java common, 31 intégrations Minecraft et la suite native du SDK.
+Les corpus Recast gardent 3 346 668 IDs ; 1 770 472 composantes vectorielles et
+60 000 composantes de tirages Ground sont identiques bit à bit. Les décodeurs
+Morton passent 1 131 264 cas sous UBSan après correction de leur borne de décalage.
+Les 94 diagnostics clang-tidy préexistants restent suivis dans LINT-002.
+
+[Rapport de clôture](test/benchmarks/reports/duplication-closure/README.md),
+[preuves structurées](test/benchmarks/reports/duplication-closure/validation.json)
+et [rejeu automatisé](tools/lint/DUPLICATION.md).
+Les rapports des lots précédents restent archivés sous `test/benchmarks/reports/`.
 
 ## MOT-003 — Curseur hors arc après raccourcissement
 

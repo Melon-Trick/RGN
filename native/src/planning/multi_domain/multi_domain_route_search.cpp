@@ -3,6 +3,7 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/i_navigation_provider.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/query_interruption.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_graph.h>
 #include <beyond_the_stars/planning/multi_domain/multi_domain_planner.h>
@@ -10,7 +11,6 @@
 #include <beyond_the_stars/planning/multi_domain/provider_query_read_set.h>
 
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <limits>
@@ -55,11 +55,8 @@ struct QueueGreater {
 };
 
 std::optional<PathStatus> interrupted(const QueryOptions& options) {
-    if (options.execution.cancellationRequested())
-        return PathStatus::cancelled;
-    if (std::chrono::steady_clock::now() >= options.execution.deadline)
-        return PathStatus::timedOut;
-    return std::nullopt;
+    const auto status = query_detail::interruptionStatus(options.execution);
+    return status == PathStatus::success ? std::nullopt : std::optional{status};
 }
 
 DomainRouteSearchResult interruptionResult(PathStatus status, std::size_t expansions) {

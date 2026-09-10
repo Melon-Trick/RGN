@@ -3731,3 +3731,29 @@ Supprimer la surcharge privée remplacée ; conserver le contrôle float distinc
 Vérifier les limites et leur voisinage, les extrêmes des types, les valeurs
 stockées et l'ordre d'échec par les constructeurs publics, avant et après.
 [Contrats et preuves](test/benchmarks/reports/java-value-contracts/README.md).
+
+
+### Clôture de DUP-001 — 10 septembre 2026
+
+Le critère de clôture est la correction des répétitions algorithmiques confirmées,
+la décision explicite sur les candidats conservés et la couverture des échecs du
+premier parser. Il ne consiste pas à supprimer les façades, constantes et oracles
+jusqu’à obtenir artificiellement un score nul.
+
+Les opérations de recherche, registre, géométrie, construction Ground et lecture
+native ont rejoint leurs propriétaires ; les conventions de signe, précision,
+annulation, RNG et ordre de parcours sont préservées. La boucle Morton 3D partage
+maintenant un parcours borné aux bits existants. Une calibration ancienne du test
+SDK a été corrigée avec le même mesureur d’allocations que le contrat C++.
+
+Le registre conserve 965 décisions sur 925 fichiers et 4 947 corps. Libclang couvre
+les 88 fichiers signalés par Tree-sitter, dont les erreurs brutes restent visibles.
+Le runner et la CI rejettent un candidat ajouté/modifié, une décision obsolète,
+un fichier omis ou un rapport périmé. Toute nouvelle décision demande une revue
+explicite des occurrences ; aucun script du dépôt ne l’accorde automatiquement.
+
+Les 85 tests natifs, 21 benchmarks et 168 métriques hors temps, le SDK, les 78 tests
+Java common et les 31 intégrations passent. Les captures externes Recast, les
+vecteurs et les tirages RNG sont identiques avant/après ; quatre images ont été
+régénérées. Les 94 diagnostics LINT-002 sont inchangés et restent un point distinct.
+[Clôture, méthode et limites](test/benchmarks/reports/duplication-closure/README.md).

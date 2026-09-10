@@ -10,16 +10,12 @@
 #include <optional>
 
 namespace beyond_the_stars::pathfinding_detail {
-namespace {
-
 [[nodiscard]] Vec3 normalizedDirection(Int3 direction) noexcept {
     return Vec3{static_cast<float>(direction.x),
                 static_cast<float>(direction.y),
                 static_cast<float>(direction.z)}
         .normalized();
 }
-
-} // namespace
 
 std::size_t KinematicStateHash::operator()(const KinematicState& state) const noexcept {
     const std::size_t coordinateHash = Int3Hash{}(state.coordinate);

@@ -22,6 +22,25 @@
 
 #include <string.h> // for memcpy and memset
 
+namespace {
+struct GridFootprint { int minX, minY, minZ, maxX, maxY, maxZ; };
+bool gridFootprint(const float* minimum, const float* maximum,
+                   const btsGroundBuildCompactHeightfield& field, GridFootprint& out) {
+    out = {static_cast<int>((minimum[0] - field.bmin[0]) / field.cs),
+           static_cast<int>((minimum[1] - field.bmin[1]) / field.ch),
+           static_cast<int>((minimum[2] - field.bmin[2]) / field.cs),
+           static_cast<int>((maximum[0] - field.bmin[0]) / field.cs),
+           static_cast<int>((maximum[1] - field.bmin[1]) / field.ch),
+           static_cast<int>((maximum[2] - field.bmin[2]) / field.cs)};
+    if (out.maxX < 0 || out.minX >= field.width || out.maxZ < 0 || out.minZ >= field.height) return false;
+    if (out.minX < 0) out.minX = 0;
+    if (out.maxX >= field.width) out.maxX = field.width - 1;
+    if (out.minZ < 0) out.minZ = 0;
+    if (out.maxZ >= field.height) out.maxZ = field.height - 1;
+    return true;
+}
+}
+
 /// Sorts the given data in-place using insertion sort.
 ///
 /// @param	data		The data to sort
@@ -379,28 +398,12 @@ void btsGroundBuildMarkBoxArea(btsGroundBuildContext* context, const float* boxM
 	btsGroundBuildScopedTimer timer(context, BTS_GROUND_BUILD_TIMER_MARK_BOX_AREA);
 
 	const int xSize = compactHeightfield.width;
-	const int zSize = compactHeightfield.height;
 	const int zStride = xSize; // For readability
 
 	// Find the footprint of the box area in grid cell coordinates. 
-	int minX = static_cast<int>((boxMinBounds[0] - compactHeightfield.bmin[0]) / compactHeightfield.cs);
-	int minY = static_cast<int>((boxMinBounds[1] - compactHeightfield.bmin[1]) / compactHeightfield.ch);
-	int minZ = static_cast<int>((boxMinBounds[2] - compactHeightfield.bmin[2]) / compactHeightfield.cs);
-	int maxX = static_cast<int>((boxMaxBounds[0] - compactHeightfield.bmin[0]) / compactHeightfield.cs);
-	int maxY = static_cast<int>((boxMaxBounds[1] - compactHeightfield.bmin[1]) / compactHeightfield.ch);
-	int maxZ = static_cast<int>((boxMaxBounds[2] - compactHeightfield.bmin[2]) / compactHeightfield.cs);
-
-	// Early-out if the box is outside the bounds of the grid.
-	if (maxX < 0) { return; }
-	if (minX >= xSize) { return; }
-	if (maxZ < 0) { return; }
-	if (minZ >= zSize) { return; }
-
-	// Clamp relevant bound coordinates to the grid.
-	if (minX < 0) { minX = 0; }
-	if (maxX >= xSize) { maxX = xSize - 1; }
-	if (minZ < 0) { minZ = 0; }
-	if (maxZ >= zSize) { maxZ = zSize - 1; }
+	GridFootprint footprint;
+	if (!gridFootprint(boxMinBounds, boxMaxBounds, compactHeightfield, footprint)) return;
+	const auto [minX, minY, minZ, maxX, maxY, maxZ] = footprint;
 
 	// Mark relevant cells.
 	for (int z = minZ; z <= maxZ; ++z)
@@ -441,7 +444,6 @@ void btsGroundBuildMarkConvexPolyArea(btsGroundBuildContext* context, const floa
 	btsGroundBuildScopedTimer timer(context, BTS_GROUND_BUILD_TIMER_MARK_CONVEXPOLY_AREA);
 
 	const int xSize = compactHeightfield.width;
-	const int zSize = compactHeightfield.height;
 	const int zStride = xSize; // For readability
 
 	// Compute the bounding box of the polygon
@@ -458,24 +460,9 @@ void btsGroundBuildMarkConvexPolyArea(btsGroundBuildContext* context, const floa
 	bmax[1] = maxY;
 
 	// Compute the grid footprint of the polygon 
-	int minx = static_cast<int>((bmin[0] - compactHeightfield.bmin[0]) / compactHeightfield.cs);
-	int miny = static_cast<int>((bmin[1] - compactHeightfield.bmin[1]) / compactHeightfield.ch);
-	int minz = static_cast<int>((bmin[2] - compactHeightfield.bmin[2]) / compactHeightfield.cs);
-	int maxx = static_cast<int>((bmax[0] - compactHeightfield.bmin[0]) / compactHeightfield.cs);
-	int maxy = static_cast<int>((bmax[1] - compactHeightfield.bmin[1]) / compactHeightfield.ch);
-	int maxz = static_cast<int>((bmax[2] - compactHeightfield.bmin[2]) / compactHeightfield.cs);
-
-	// Early-out if the polygon lies entirely outside the grid.
-	if (maxx < 0) { return; }
-    if (minx >= xSize) { return; }
-    if (maxz < 0) { return; }
-    if (minz >= zSize) { return; }
-
-	// Clamp the polygon footprint to the grid
-    if (minx < 0) { minx = 0; }
-    if (maxx >= xSize) { maxx = xSize - 1; }
-    if (minz < 0) { minz = 0; }
-    if (maxz >= zSize) { maxz = zSize - 1; }
+	GridFootprint footprint;
+	if (!gridFootprint(bmin, bmax, compactHeightfield, footprint)) return;
+	const auto [minx, miny, minz, maxx, maxy, maxz] = footprint;
 
 	for (int z = minz; z <= maxz; ++z)
 	{
@@ -641,7 +628,6 @@ void btsGroundBuildMarkCylinderArea(btsGroundBuildContext* context, const float*
 	btsGroundBuildScopedTimer timer(context, BTS_GROUND_BUILD_TIMER_MARK_CYLINDER_AREA);
 
 	const int xSize = compactHeightfield.width;
-	const int zSize = compactHeightfield.height;
 	const int zStride = xSize; // For readability
 
 	// Compute the bounding box of the cylinder
@@ -659,24 +645,9 @@ void btsGroundBuildMarkCylinderArea(btsGroundBuildContext* context, const float*
 	};
 
 	// Compute the grid footprint of the cylinder
-	int minx = static_cast<int>((cylinderBBMin[0] - compactHeightfield.bmin[0]) / compactHeightfield.cs);
-	int miny = static_cast<int>((cylinderBBMin[1] - compactHeightfield.bmin[1]) / compactHeightfield.ch);
-	int minz = static_cast<int>((cylinderBBMin[2] - compactHeightfield.bmin[2]) / compactHeightfield.cs);
-	int maxx = static_cast<int>((cylinderBBMax[0] - compactHeightfield.bmin[0]) / compactHeightfield.cs);
-	int maxy = static_cast<int>((cylinderBBMax[1] - compactHeightfield.bmin[1]) / compactHeightfield.ch);
-	int maxz = static_cast<int>((cylinderBBMax[2] - compactHeightfield.bmin[2]) / compactHeightfield.cs);
-
-	// Early-out if the cylinder is completely outside the grid bounds.
-    if (maxx < 0) { return; }
-    if (minx >= xSize) { return; }
-    if (maxz < 0) { return; }
-    if (minz >= zSize) { return; }
-
-	// Clamp the cylinder bounds to the grid.
-    if (minx < 0) { minx = 0; }
-    if (maxx >= xSize) { maxx = xSize - 1; }
-    if (minz < 0) { minz = 0; }
-    if (maxz >= zSize) { maxz = zSize - 1; }
+	GridFootprint footprint;
+	if (!gridFootprint(cylinderBBMin, cylinderBBMax, compactHeightfield, footprint)) return;
+	const auto [minx, miny, minz, maxx, maxy, maxz] = footprint;
 
 	const float radiusSq = radius * radius;
 

@@ -63,3 +63,46 @@ Codebase Memory peut aider à explorer les appels, mais ses erreurs de couvertur
 et de résolution empêchent de l'utiliser comme preuve d'absence de duplication.
 
 [Audit du 10 septembre 2026](../../test/benchmarks/reports/duplication/README.md).
+
+## Clôture et contrôle des décisions
+
+[Clôture de DUP-001](../../test/benchmarks/reports/duplication-closure/README.md).
+Le registre `duplication-review.json` conserve les décisions pour les occurrences
+examinées, y compris les corps courts/vides, les tests et le support. Il ne déclare
+pas que les candidats normalisés sont équivalents ni que le dépôt n'a plus aucune
+répétition. Les décisions gardent les façades typées, schémas ABI, tables, oracles
+et parcours dont les conventions diffèrent.
+
+Installer le supplément compilateur avec
+`pip install -r tools/lint/requirements-compiler-coverage.txt` dans le venv et
+libclang 18 (`libclang-18-dev` sous Ubuntu 24.04). Puis :
+
+```sh
+cmake --preset native-dev -G Ninja -DBEYONDTHESTARS_NATIVE_INSTALL=OFF
+bash tools/lint/run_reviewed_duplication_audit.sh
+```
+
+Le runner accepte `AUDIT_PYTHON`, `PMD_HOME`, `LIBCLANG_LIBRARY` et
+`COMPILE_COMMANDS`, ainsi qu'un répertoire de sortie en premier argument.
+Il exécute les tests des outils, Tree-sitter, le supplément libclang, les douze
+passes CPD, le contrôle des décisions et le jscpd historique. La CI Source quality
+utilise le même runner ; elle conserve les rapports même après un échec.
+
+Libclang compile séparément tous les fichiers signalés par Tree-sitter avec les
+racines d'inclusion du build et inventorie leurs corps. Les erreurs brutes restent
+visibles. Ce contrôle couvre les branches actives de l'hôte C17/C++20 ; CPD couvre
+aussi les branches inactives du texte source. Ce n'est ni une vérification du
+linker, ni une preuve que toutes les expansions possibles de macros sont couvertes.
+Les déclarations sans corps, fonctions supprimées/defaultées et listes
+d'initialisation ne sont pas des corps de méthode dans ces inventaires.
+
+Le garde-fou refuse les rapports périmés, fichiers omis, erreurs compilateur,
+versions/seuils CPD modifiés, candidats nouveaux/modifiés et décisions devenues
+obsolètes. Les identifiants incluent les fragments de toutes les occurrences ;
+un déplacement de lignes seul ne change pas une décision. Certains groupes CPD
+qui couvrent exactement les mêmes lignes sont réunis dans le registre, mais les
+comptages et XML bruts restent disponibles.
+
+Pour traiter un échec, lire les occurrences indiquées, corriger le doublon ou
+justifier précisément le maintien de ses contrats, puis modifier explicitement
+le registre. Aucun runner ne renouvelle automatiquement les approbations.

@@ -2,6 +2,7 @@
 #include <beyond_the_stars/planning/search/navigation_query_filter.h> // IWYU pragma: keep
 #include <beyond_the_stars/planning/search/search_context.h>
 #include <beyond_the_stars/planning/search/search_cost.h>
+#include <beyond_the_stars/planning/search/search_frontier_order.h>
 #include <beyond_the_stars/world/volume/volume.h>
 
 #include <cmath>
@@ -24,17 +25,7 @@ SearchContext makeSearchContext(const PreparedPathQuery& query) {
 }
 
 bool takeNextNode(SearchContext& context, PendingSearchNode& pending, SearchNodeRecord*& record) {
-    while (!context.frontier.empty()) {
-        pending = context.frontier.top();
-        context.frontier.pop();
-        const auto found = context.records.find(pending.coordinate);
-        if (found == context.records.end() || found->second.closed
-            || pending.pathCost > found->second.pathCost + 1.0e-5F)
-            continue;
-        record = &found->second;
-        return true;
-    }
-    return false;
+    return takeNextFrontier(context, pending, record, &PendingSearchNode::coordinate);
 }
 
 void closeSearchNode(const PreparedPathQuery& query,

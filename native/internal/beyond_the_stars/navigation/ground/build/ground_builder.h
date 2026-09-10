@@ -802,10 +802,7 @@ inline float btsGroundBuildVdistSqr(const float* v1, const float* v2)
 /// @param[in,out]	v	The vector to normalize. [(x, y, z)]
 inline void btsGroundBuildVnormalize(float* v)
 {
-	float d = 1.0f / btsGroundBuildSqrt(btsGroundBuildSqr(v[0]) + btsGroundBuildSqr(v[1]) + btsGroundBuildSqr(v[2]));
-	v[0] *= d;
-	v[1] *= d;
-	v[2] *= d;
+	beyond_the_stars::ground_detail::normalize<btsGroundBuildSqrt>(v);
 }
 
 /// @}

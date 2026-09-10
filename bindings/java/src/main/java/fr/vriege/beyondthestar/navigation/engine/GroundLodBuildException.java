@@ -9,9 +9,13 @@ import java.util.OptionalLong;
 /** Failed atomic LOD build, retaining native phase and attempted-level diagnostics. */
 public final class GroundLodBuildException extends NativeException {
     private static final long serialVersionUID = 1L;
+    /** Last native build phase reached. */
     private final GroundLodBuildStage stage;
+    /** Failed level index, or -1 for a failure shared by all levels. */
     private final long failedLevel;
+    /** Triangle count captured before the failure. */
     private final long inputTriangleCount;
+    /** Diagnostic results for the levels attempted before failure. */
     private final ArrayList<GroundStreamingUpdate> attemptedUpdates;
 
     GroundLodBuildException(

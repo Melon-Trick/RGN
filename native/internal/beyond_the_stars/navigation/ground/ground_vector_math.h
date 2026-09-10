@@ -75,4 +75,17 @@ inline void maximum(float* mx, const float* v) {
     mx[2] = (mx[2] > v[2] ? mx[2] : v[2]);
 }
 
+inline float distanceSquaredXZ(const float* v1, const float* v2) {
+    const float dx = v2[0] - v1[0];
+    const float dz = v2[2] - v1[2];
+    return dx * dx + dz * dz;
+}
+template <auto SquareRoot>
+inline void normalize(float* v) {
+    const float d = 1.0F / SquareRoot(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    v[0] *= d;
+    v[1] *= d;
+    v[2] *= d;
+}
+
 } // namespace beyond_the_stars::ground_detail

@@ -16,6 +16,7 @@
 //    misrepresented as being the original software.
 // 3. This notice may not be removed or altered from any source distribution.
 //
+#include <beyond_the_stars/navigation/ground/ground_vector_math.h>
 #include "ground_builder.h"
 #include "ground_builder_mesh_detail_geometry.h"
 #include "ground_builder_mesh_internal.h"
@@ -34,13 +35,6 @@ constexpr int TRIANGLE_COMPONENT_COUNT = 4;
 float dot2(const float* first, const float* second) noexcept
 {
 	return first[0]*second[0] + first[2]*second[2];
-}
-
-float distanceSquared2(const float* first, const float* second) noexcept
-{
-	const float deltaX = second[0] - first[0];
-	const float deltaZ = second[2] - first[2];
-	return deltaX*deltaX + deltaZ*deltaZ;
 }
 
 float pointTriangleDistance(const float* point,
@@ -88,7 +82,7 @@ float cross2(const float* first, const float* second, const float* third) noexce
 
 float distance2(const float* first, const float* second) noexcept
 {
-	return std::sqrt(distanceSquared2(first, second));
+	return std::sqrt(beyond_the_stars::ground_detail::distanceSquaredXZ(first, second));
 }
 
 bool circumcircle(const float* first,

@@ -1,6 +1,7 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/tactical/navigation_tactical_data_converter.h>
 #include <beyond_the_stars/world/raycasting/navigation_raycaster.h>
+#include <beyond_the_stars/world/spatial/spatial_math.h>
 #include <beyond_the_stars/world/volume/volume.h>
 
 #include <algorithm>
@@ -36,12 +37,6 @@ bool boxAvailable(const std::unordered_set<Int3, Int3Hash>& free, Int3 first, In
     return true;
 }
 
-float separation(const Aabb& lhs, const Aabb& rhs) {
-    const float x = std::max({lhs.min.x - rhs.max.x, rhs.min.x - lhs.max.x, 0.0F});
-    const float y = std::max({lhs.min.y - rhs.max.y, rhs.min.y - lhs.max.y, 0.0F});
-    const float z = std::max({lhs.min.z - rhs.max.z, rhs.min.z - lhs.max.z, 0.0F});
-    return std::sqrt(x * x + y * y + z * z);
-}
 } // namespace
 
 TacticalBuildResult
@@ -143,7 +138,7 @@ NavigationTacticalDataConverter::build(const Volume& volume,
     const float adjacencyTolerance = volume.voxelSize() * 1.01F;
     for (std::size_t first = 0; first < data.regions.size(); ++first)
         for (std::size_t second = first + 1; second < data.regions.size(); ++second) {
-            if (separation(data.regions[first].bounds, data.regions[second].bounds)
+            if (boxDistance(data.regions[first].bounds, data.regions[second].bounds)
                 <= adjacencyTolerance) {
                 data.regions[first].adjacent.push_back(data.regions[second].id);
                 data.regions[second].adjacent.push_back(data.regions[first].id);

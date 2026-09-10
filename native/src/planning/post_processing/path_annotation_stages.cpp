@@ -1,5 +1,6 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/path_point_geometry.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/planning/post_processing/path_annotation_stages.h>
 #include <beyond_the_stars/planning/post_processing/path_segment_evaluator.h>
@@ -66,12 +67,9 @@ void PathAnnotationStages::annotateTrajectory(Path& path,
         PathPoint& point = path.points[index];
         if (const auto coordinate = volume.worldToVoxel(point.position))
             point.voxel = *coordinate;
-        const Vec3 previous = index == 0 ? point.position : path.points[index - 1].position;
-        const Vec3 next =
-            index + 1 == path.points.size() ? point.position : path.points[index + 1].position;
-        const Vec3 incoming = (point.position - previous).normalized();
-        const Vec3 outgoing = (next - point.position).normalized();
-        point.direction = index + 1 < path.points.size() ? outgoing : incoming;
+        const auto [previous, next, incoming, outgoing, direction] =
+            path_detail::pointGeometry(path, index);
+        point.direction = direction;
         point.clearance = volume.clearanceAt(point.position, horizon);
         point.curvature = 0.0F;
         if (index > 0 && index + 1 < path.points.size()) {

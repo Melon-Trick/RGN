@@ -35,23 +35,13 @@ std::optional<NavigationCostHandle> NavigationCostRegistry::registerCost(
     std::shared_ptr<const NavigationPathTraversalCostCalculator> cost) {
     if (!cost)
         return std::nullopt;
-    const auto handle = impl_->entries.insert(std::move(cost));
-    if (handle)
-        registry_detail::emitRegistryEvent(impl_->events,
-                                           NavigationRegistryKind::cost,
-                                           NavigationRegistryEventPhase::registered,
-                                           *handle);
-    return handle;
+    return registry_detail::insertAndNotify(
+        impl_->entries, impl_->events, NavigationRegistryKind::cost, std::move(cost));
 }
 
 bool NavigationCostRegistry::unregisterCost(NavigationCostHandle handle) {
-    const bool removed = impl_->entries.erase(handle);
-    if (removed)
-        registry_detail::emitRegistryEvent(impl_->events,
-                                           NavigationRegistryKind::cost,
-                                           NavigationRegistryEventPhase::unregistered,
-                                           handle);
-    return removed;
+    return registry_detail::eraseAndNotify(
+        impl_->entries, impl_->events, NavigationRegistryKind::cost, handle);
 }
 
 std::shared_ptr<const NavigationPathTraversalCostCalculator>
@@ -65,10 +55,7 @@ std::size_t NavigationCostRegistry::size() const {
 }
 
 void NavigationCostRegistry::clear() {
-    const bool hadEntries = impl_->entries.size() != 0;
-    impl_->entries.clear();
-    if (hadEntries)
-        registry_detail::emitRegistryCleared(impl_->events, NavigationRegistryKind::cost);
+    registry_detail::clearAndNotify(impl_->entries, impl_->events, NavigationRegistryKind::cost);
 }
 
 struct NavigationConstraintRegistry::Impl {
@@ -94,23 +81,13 @@ std::optional<NavigationConstraintHandle> NavigationConstraintRegistry::register
     std::shared_ptr<const NavigationQueryFilter> constraint) {
     if (!constraint)
         return std::nullopt;
-    const auto handle = impl_->entries.insert(std::move(constraint));
-    if (handle)
-        registry_detail::emitRegistryEvent(impl_->events,
-                                           NavigationRegistryKind::constraint,
-                                           NavigationRegistryEventPhase::registered,
-                                           *handle);
-    return handle;
+    return registry_detail::insertAndNotify(
+        impl_->entries, impl_->events, NavigationRegistryKind::constraint, std::move(constraint));
 }
 
 bool NavigationConstraintRegistry::unregisterConstraint(NavigationConstraintHandle handle) {
-    const bool removed = impl_->entries.erase(handle);
-    if (removed)
-        registry_detail::emitRegistryEvent(impl_->events,
-                                           NavigationRegistryKind::constraint,
-                                           NavigationRegistryEventPhase::unregistered,
-                                           handle);
-    return removed;
+    return registry_detail::eraseAndNotify(
+        impl_->entries, impl_->events, NavigationRegistryKind::constraint, handle);
 }
 
 std::shared_ptr<const NavigationQueryFilter>
@@ -124,10 +101,8 @@ std::size_t NavigationConstraintRegistry::size() const {
 }
 
 void NavigationConstraintRegistry::clear() {
-    const bool hadEntries = impl_->entries.size() != 0;
-    impl_->entries.clear();
-    if (hadEntries)
-        registry_detail::emitRegistryCleared(impl_->events, NavigationRegistryKind::constraint);
+    registry_detail::clearAndNotify(
+        impl_->entries, impl_->events, NavigationRegistryKind::constraint);
 }
 
 struct NavigationHeuristicRegistry::Impl {
@@ -153,23 +128,13 @@ std::optional<NavigationHeuristicHandle> NavigationHeuristicRegistry::registerHe
     std::shared_ptr<const NavigationPathHeuristicCalculator> heuristic) {
     if (!heuristic)
         return std::nullopt;
-    const auto handle = impl_->entries.insert(std::move(heuristic));
-    if (handle)
-        registry_detail::emitRegistryEvent(impl_->events,
-                                           NavigationRegistryKind::heuristic,
-                                           NavigationRegistryEventPhase::registered,
-                                           *handle);
-    return handle;
+    return registry_detail::insertAndNotify(
+        impl_->entries, impl_->events, NavigationRegistryKind::heuristic, std::move(heuristic));
 }
 
 bool NavigationHeuristicRegistry::unregisterHeuristic(NavigationHeuristicHandle handle) {
-    const bool removed = impl_->entries.erase(handle);
-    if (removed)
-        registry_detail::emitRegistryEvent(impl_->events,
-                                           NavigationRegistryKind::heuristic,
-                                           NavigationRegistryEventPhase::unregistered,
-                                           handle);
-    return removed;
+    return registry_detail::eraseAndNotify(
+        impl_->entries, impl_->events, NavigationRegistryKind::heuristic, handle);
 }
 
 std::shared_ptr<const NavigationPathHeuristicCalculator>
@@ -183,10 +148,8 @@ std::size_t NavigationHeuristicRegistry::size() const {
 }
 
 void NavigationHeuristicRegistry::clear() {
-    const bool hadEntries = impl_->entries.size() != 0;
-    impl_->entries.clear();
-    if (hadEntries)
-        registry_detail::emitRegistryCleared(impl_->events, NavigationRegistryKind::heuristic);
+    registry_detail::clearAndNotify(
+        impl_->entries, impl_->events, NavigationRegistryKind::heuristic);
 }
 
 } // namespace beyond_the_stars

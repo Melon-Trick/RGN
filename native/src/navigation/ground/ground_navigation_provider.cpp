@@ -5,6 +5,8 @@
 #include <beyond_the_stars/navigation/ground/ground_query_trace_scope.h>
 #include <beyond_the_stars/planning/core/navigation_path.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/path_point_geometry.h>
+#include <beyond_the_stars/planning/core/query_interruption.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/world/geometry/geometry_provider.h>
 
@@ -42,9 +44,10 @@ std::uint64_t nextGroundSource() {
 }
 
 [[nodiscard]] std::optional<PathResult> interruptedQuery(const QueryOptions& options) {
-    if (options.execution.cancellationRequested())
+    const auto status = query_detail::interruptionStatus(options.execution);
+    if (status == PathStatus::cancelled)
         return PathResult{PathStatus::cancelled, {}, "ground query cancelled"};
-    if (std::chrono::steady_clock::now() >= options.execution.deadline)
+    if (status == PathStatus::timedOut)
         return PathResult{PathStatus::timedOut, {}, "ground query deadline exceeded"};
     return std::nullopt;
 }
@@ -511,12 +514,9 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
     std::size_t nextClearanceSample = clearanceSamples.size() > 1 ? 1 : 0;
     for (std::size_t index = 0; index < path.points.size(); ++index) {
         PathPoint& point = path.points[index];
-        const Vec3 previous = index == 0 ? point.position : path.points[index - 1].position;
-        const Vec3 next =
-            index + 1 == path.points.size() ? point.position : path.points[index + 1].position;
-        const Vec3 incoming = (point.position - previous).normalized();
-        const Vec3 outgoing = (next - point.position).normalized();
-        point.direction = index + 1 < path.points.size() ? outgoing : incoming;
+        const auto [previous, next, incoming, outgoing, direction] =
+            path_detail::pointGeometry(path, index);
+        point.direction = direction;
         point.facingDirection = point.direction;
 
         while (nextClearanceSample + 1 < clearanceSamples.size()

@@ -1,4 +1,5 @@
 #include <beyond_the_stars/native_api.h>
+#include <beyond_the_stars/test/navigation_retention_test.h>
 
 #include <cstddef>
 #include <iostream>
@@ -16,6 +17,10 @@ void emit(std::string_view name, std::size_t value) {
 } // namespace
 
 int main(int argumentCount, char** arguments) {
+    if (argumentCount == 2 && std::string_view(arguments[1]) == "--request-staging-bytes") {
+        emit("request.staging.bytes", beyond_the_stars::test::requestStagingBytes());
+        return 0;
+    }
     const bool abi17 = argumentCount == 2 && std::string_view(arguments[1]) == "--abi-1.7";
     emit("pointer.size", sizeof(void*));
 

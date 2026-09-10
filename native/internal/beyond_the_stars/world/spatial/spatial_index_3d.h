@@ -187,7 +187,7 @@ inline coord morton3D_DecodeCoord_LUT256(const morton m,
     morton a = 0;
     unsigned int loops = (sizeof(morton) <= 4) ? 4 : 7; // ceil for 32bit, floor for 64bit
     for (unsigned int i = 0; i < loops; ++i) {
-        a |= (LUT[(m >> ((i * 9) + startshift)) & NINEBITMASK] << (3 * i));
+        a |= (static_cast<morton>(LUT[(m >> ((i * 9) + startshift)) & NINEBITMASK]) << (3U * i));
     }
     return static_cast<coord>(a);
 }
@@ -277,40 +277,40 @@ inline void m3D_d_magicbits(const morton m, coord& x, coord& y, coord& z) {
 }
 
 // DECODE 3D Morton code : For loop
+// Read only existing Morton bits, including a partial final XYZ triplet.
+// Both decode policies retain their own iteration bound.
 template <typename morton, typename coord>
-inline void m3D_d_for(const morton m, coord& x, coord& y, coord& z) {
+inline void
+m3D_d_for_bits(const morton m, coord& x, coord& y, coord& z, const unsigned int bitCount) {
     x = 0;
     y = 0;
     z = 0;
-    unsigned int checkbits = static_cast<unsigned int>(floor((sizeof(morton) * 8.0f / 3.0f)));
-    for (unsigned int i = 0; i <= checkbits; ++i) {
-        morton selector = 1;
-        unsigned int shift_selector = 3 * i;
-        unsigned int shiftback = 2 * i;
-        x |= (m & (selector << shift_selector)) >> (shiftback);
-        y |= (m & (selector << (shift_selector + 1))) >> (shiftback + 1);
-        z |= (m & (selector << (shift_selector + 2))) >> (shiftback + 2);
+    for (unsigned int bit = 0; bit < bitCount; ++bit) {
+        const coord value = static_cast<coord>((m >> bit) & morton{1}) << (bit / 3);
+        switch (bit % 3) {
+            case 0:
+                x |= value;
+                break;
+            case 1:
+                y |= value;
+                break;
+            default:
+                z |= value;
+                break;
+        }
     }
+}
+
+template <typename morton, typename coord>
+inline void m3D_d_for(const morton m, coord& x, coord& y, coord& z) {
+    m3D_d_for_bits(m, x, y, z, static_cast<unsigned int>(sizeof(morton) * 8));
 }
 
 // DECODE 3D Morton code : For loop (Early termination version)
 template <typename morton, typename coord>
 inline void m3D_d_for_ET(const morton m, coord& x, coord& y, coord& z) {
-    x = 0;
-    y = 0;
-    z = 0;
-    unsigned long firstbit_location = 0;
-    if (!findFirstSetBit<morton>(m, &firstbit_location))
-        return;
-    const unsigned long defaultbits = (sizeof(morton) * 8UL) / 3UL;
-    const unsigned int checkbits =
-        static_cast<unsigned int>(min(defaultbits, firstbit_location / 3UL));
-    for (unsigned int i = 0; i <= checkbits; ++i) {
-        morton selector = 1;
-        unsigned int shift_selector = 3 * i;
-        unsigned int shiftback = 2 * i;
-        x |= (m & (selector << shift_selector)) >> (shiftback);
-        y |= (m & (selector << (shift_selector + 1))) >> (shiftback + 1);
-        z |= (m & (selector << (shift_selector + 2))) >> (shiftback + 2);
-    }
+    unsigned int bitCount = 0;
+    for (morton remaining = m; remaining != 0; remaining >>= 1)
+        ++bitCount;
+    m3D_d_for_bits(m, x, y, z, bitCount);
 }

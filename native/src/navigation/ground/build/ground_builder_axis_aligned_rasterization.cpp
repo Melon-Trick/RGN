@@ -5,15 +5,6 @@
 
 namespace {
 
-[[nodiscard]] bool overlapBounds(const float* firstMinimum,
-                                 const float* firstMaximum,
-                                 const float* secondMinimum,
-                                 const float* secondMaximum) noexcept {
-    return firstMinimum[0] <= secondMaximum[0] && firstMaximum[0] >= secondMinimum[0]
-           && firstMinimum[1] <= secondMaximum[1] && firstMaximum[1] >= secondMinimum[1]
-           && firstMinimum[2] <= secondMaximum[2] && firstMaximum[2] >= secondMinimum[2];
-}
-
 [[nodiscard]] bool sameVertex(const float* first, const float* second) noexcept {
     return first[0] == second[0] && first[1] == second[1] && first[2] == second[2];
 }
@@ -26,7 +17,7 @@ rasterizeBounds(const float* minimum,
                 float inverseCellSize,
                 float inverseCellHeight,
                 int mergeThreshold) {
-    if (!overlapBounds(minimum, maximum, heightfield.bmin, heightfield.bmax))
+    if (!btsGroundBuildRasterizationDetail::overlapBounds(minimum, maximum, heightfield.bmin, heightfield.bmax))
         return btsGroundBuildAxisAlignedQuadResult::success;
     const float heightRange = heightfield.bmax[1] - heightfield.bmin[1];
     float spanMinimum = minimum[1] - heightfield.bmin[1];

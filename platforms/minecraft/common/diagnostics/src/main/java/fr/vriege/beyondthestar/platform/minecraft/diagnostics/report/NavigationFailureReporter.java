@@ -190,7 +190,7 @@ public final class NavigationFailureReporter implements PlatformModule {
                     new NavigationFailureReportPublishedEvent(event.sequence(), reportId, destination, true, "saved"));
         } catch (IOException | RuntimeException persistenceFailure) {
             publisher.publish(new NavigationFailureReportPublishedEvent(
-                    event.sequence(), reportId, "", false, safeMessage(persistenceFailure)));
+                    event.sequence(), reportId, "", false, FailureDetails.safeMessage(persistenceFailure)));
         }
         announcedFailure = null;
     }
@@ -218,10 +218,6 @@ public final class NavigationFailureReporter implements PlatformModule {
         arrivalTolerance = 0.0;
         announcedFailure = null;
         lastFailureFingerprint = "";
-    }
-
-    private static String safeMessage(Throwable failure) {
-        return failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage();
     }
 
     private static String replayFailureType(FailureDetails failure, String operation) {

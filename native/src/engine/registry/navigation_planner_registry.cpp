@@ -66,23 +66,13 @@ std::optional<NavigationPlannerHandle>
 NavigationPlannerRegistry::registerPlanner(NavigationPlannerDescriptor descriptor) {
     if (!descriptor.valid())
         return std::nullopt;
-    const auto handle = impl_->entries.insert(std::move(descriptor));
-    if (handle)
-        registry_detail::emitRegistryEvent(impl_->events,
-                                           NavigationRegistryKind::planner,
-                                           NavigationRegistryEventPhase::registered,
-                                           *handle);
-    return handle;
+    return registry_detail::insertAndNotify(
+        impl_->entries, impl_->events, NavigationRegistryKind::planner, std::move(descriptor));
 }
 
 bool NavigationPlannerRegistry::unregisterPlanner(NavigationPlannerHandle handle) {
-    const bool removed = impl_->entries.erase(handle);
-    if (removed)
-        registry_detail::emitRegistryEvent(impl_->events,
-                                           NavigationRegistryKind::planner,
-                                           NavigationRegistryEventPhase::unregistered,
-                                           handle);
-    return removed;
+    return registry_detail::eraseAndNotify(
+        impl_->entries, impl_->events, NavigationRegistryKind::planner, handle);
 }
 
 std::optional<NavigationPlannerDescriptor>
@@ -99,10 +89,7 @@ std::size_t NavigationPlannerRegistry::size() const {
 }
 
 void NavigationPlannerRegistry::clear() {
-    const bool hadEntries = impl_->entries.size() != 0;
-    impl_->entries.clear();
-    if (hadEntries)
-        registry_detail::emitRegistryCleared(impl_->events, NavigationRegistryKind::planner);
+    registry_detail::clearAndNotify(impl_->entries, impl_->events, NavigationRegistryKind::planner);
 }
 
 } // namespace beyond_the_stars

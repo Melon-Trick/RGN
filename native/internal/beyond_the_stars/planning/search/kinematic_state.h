@@ -22,6 +22,7 @@ struct KinematicStateHash {
     [[nodiscard]] std::size_t operator()(const KinematicState& state) const noexcept;
 };
 
+[[nodiscard]] Vec3 normalizedDirection(Int3 direction) noexcept;
 [[nodiscard]] const std::array<Int3, 26>& kinematicDirections() noexcept;
 [[nodiscard]] Vec3 directionForHeading(KinematicHeading heading) noexcept;
 [[nodiscard]] KinematicHeading closestKinematicHeading(Vec3 direction) noexcept;

@@ -417,31 +417,9 @@ bool btsGroundBuildMeshInternal::removeVertex(btsGroundBuildContext* ctx, btsGro
 	{
 		for (;;)
 		{
-			// Find best polygons to merge.
-			int bestMergeVal = 0;
-			int bestPa = 0, bestPb = 0, bestEa = 0, bestEb = 0;
-
-			for (int j = 0; j < npolys-1; ++j)
-			{
-				unsigned short* pj = bufferAt(polygonBuffer, j, nvp);
-				for (int k = j+1; k < npolys; ++k)
-				{
-					unsigned short* pk = bufferAt(polygonBuffer, k, nvp);
-					int ea = -1;
-					int eb = -1;
-					int v = getPolyMergeValue(pj, pk, mesh.verts, ea, eb, nvp);
-					if (v > bestMergeVal)
-					{
-						bestMergeVal = v;
-						bestPa = j;
-						bestPb = k;
-						bestEa = ea;
-						bestEb = eb;
-					}
-				}
-			}
-
-			if (bestMergeVal > 0)
+			const auto [bestMergeVal, bestPa, bestPb, bestEa, bestEb] =
+                    btsGroundBuildMeshInternal::findBestPolyMerge(polygonBuffer, npolys, mesh.verts, nvp);
+                if (bestMergeVal > 0)
 			{
 				// Found best, merge.
 				unsigned short* pa = bufferAt(polygonBuffer, bestPa, nvp);

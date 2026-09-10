@@ -1,5 +1,7 @@
 #pragma once
 
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+#include <beyond_the_stars/planning/core/query_options.h>
 #include <beyond_the_stars/world/query/navigation_spatial_query.h>
 
 #include <optional>

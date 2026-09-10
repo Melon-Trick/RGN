@@ -49,6 +49,26 @@ float distancePtSeg(
     return dx * dx + dz * dz;
 }
 
+void insertContourPoint(const btsGroundBuildTempVector<int>& points,
+                        btsGroundBuildTempVector<int>& simplified,
+                        int after,
+                        int sourceIndex) {
+    // Add space for the new point.
+    simplified.resize(simplified.size() + 4);
+    const int n = static_cast<int>(simplified.size()) / 4;
+    for (int j = n - 1; j > after; --j) {
+        simplified[j * 4 + 0] = simplified[(j - 1) * 4 + 0];
+        simplified[j * 4 + 1] = simplified[(j - 1) * 4 + 1];
+        simplified[j * 4 + 2] = simplified[(j - 1) * 4 + 2];
+        simplified[j * 4 + 3] = simplified[(j - 1) * 4 + 3];
+    }
+    // Add the point.
+    simplified[(after + 1) * 4 + 0] = points[sourceIndex * 4 + 0];
+    simplified[(after + 1) * 4 + 1] = points[sourceIndex * 4 + 1];
+    simplified[(after + 1) * 4 + 2] = points[sourceIndex * 4 + 2];
+    simplified[(after + 1) * 4 + 3] = sourceIndex;
+}
+
 } // namespace
 
 bool simplifyContour(btsGroundBuildTempVector<int>& points,
@@ -177,20 +197,7 @@ bool simplifyContour(btsGroundBuildTempVector<int>& points,
         // If the max deviation is larger than accepted error,
         // add new point, else continue to next segment.
         if (maxi != -1 && maxd > (maxError * maxError)) {
-            // Add space for the new point.
-            simplified.resize(simplified.size() + 4);
-            const int n = static_cast<int>(simplified.size()) / 4;
-            for (int j = n - 1; j > i; --j) {
-                simplified[j * 4 + 0] = simplified[(j - 1) * 4 + 0];
-                simplified[j * 4 + 1] = simplified[(j - 1) * 4 + 1];
-                simplified[j * 4 + 2] = simplified[(j - 1) * 4 + 2];
-                simplified[j * 4 + 3] = simplified[(j - 1) * 4 + 3];
-            }
-            // Add the point.
-            simplified[(i + 1) * 4 + 0] = points[maxi * 4 + 0];
-            simplified[(i + 1) * 4 + 1] = points[maxi * 4 + 1];
-            simplified[(i + 1) * 4 + 2] = points[maxi * 4 + 2];
-            simplified[(i + 1) * 4 + 3] = maxi;
+            insertContourPoint(points, simplified, i, maxi);
         } else {
             ++i;
         }
@@ -247,20 +254,7 @@ bool simplifyContour(btsGroundBuildTempVector<int>& points,
             // If the max deviation is larger than accepted error,
             // add new point, else continue to next segment.
             if (maxi != -1) {
-                // Add space for the new point.
-                simplified.resize(simplified.size() + 4);
-                const int n = static_cast<int>(simplified.size()) / 4;
-                for (int j = n - 1; j > i; --j) {
-                    simplified[j * 4 + 0] = simplified[(j - 1) * 4 + 0];
-                    simplified[j * 4 + 1] = simplified[(j - 1) * 4 + 1];
-                    simplified[j * 4 + 2] = simplified[(j - 1) * 4 + 2];
-                    simplified[j * 4 + 3] = simplified[(j - 1) * 4 + 3];
-                }
-                // Add the point.
-                simplified[(i + 1) * 4 + 0] = points[maxi * 4 + 0];
-                simplified[(i + 1) * 4 + 1] = points[maxi * 4 + 1];
-                simplified[(i + 1) * 4 + 2] = points[maxi * 4 + 2];
-                simplified[(i + 1) * 4 + 3] = maxi;
+                insertContourPoint(points, simplified, i, maxi);
             } else {
                 ++i;
             }

@@ -29,6 +29,10 @@ function(beyond_the_stars_kernel_test name source)
 endfunction()
 
 beyond_the_stars_native_test(beyond-the-stars.math-svo math_svo_tests.cpp)
+add_executable(beyond-the-stars.morton-decode morton_decode_tests.cpp)
+target_include_directories(beyond-the-stars.morton-decode PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
+target_compile_features(beyond-the-stars.morton-decode PRIVATE cxx_std_20)
+add_test(NAME beyond-the-stars.morton-decode COMMAND beyond-the-stars.morton-decode)
 beyond_the_stars_native_test(beyond-the-stars.pathfinding pathfinding_tests.cpp)
 target_include_directories(beyond-the-stars.pathfinding PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
 beyond_the_stars_native_test(beyond-the-stars.registry-pipeline registry_pipeline_tests.cpp)
@@ -194,8 +198,10 @@ set_tests_properties(beyond-the-stars.c-api-v1-consumer PROPERTIES
         "PATH=path_list_prepend:$<TARGET_FILE_DIR:beyond_the_stars_c>")
 
 add_executable(beyond-the-stars.java-abi-layout java_abi_layout.cpp)
-target_link_libraries(beyond-the-stars.java-abi-layout PRIVATE BeyondTheStars::PluginSDK)
+target_link_libraries(beyond-the-stars.java-abi-layout PRIVATE BeyondTheStars::PluginSDK BeyondTheStars::Native)
 target_compile_features(beyond-the-stars.java-abi-layout PRIVATE cxx_std_20)
+target_include_directories(beyond-the-stars.java-abi-layout PRIVATE
+    "${PROJECT_SOURCE_DIR}/native/internal" "${CMAKE_CURRENT_SOURCE_DIR}/include")
 add_test(NAME beyond-the-stars.java-abi-layout
     COMMAND beyond-the-stars.java-abi-layout)
 add_test(NAME beyond-the-stars.c-api-v1-7-layout

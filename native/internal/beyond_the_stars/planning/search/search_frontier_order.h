@@ -13,4 +13,20 @@ struct SearchFrontierOrder {
     }
 };
 
+// Discard missing, closed and stale queue entries without changing tie tolerance.
+template <class Context, class Pending, class Record, class Key>
+bool takeNextFrontier(Context& context, Pending& pending, Record*& record, Key key) {
+    while (!context.frontier.empty()) {
+        pending = context.frontier.top();
+        context.frontier.pop();
+        const auto found = context.records.find(pending.*key);
+        if (found == context.records.end() || found->second.closed
+            || pending.pathCost > found->second.pathCost + 1.0e-5F)
+            continue;
+        record = &found->second;
+        return true;
+    }
+    return false;
+}
+
 } // namespace beyond_the_stars::pathfinding_detail

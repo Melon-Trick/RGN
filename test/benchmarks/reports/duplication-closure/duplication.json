@@ -1,0 +1,729 @@
+{
+  "methods": {
+    "files": 925,
+    "methods": 4947,
+    "files_with_parse_errors": 88,
+    "groups": {
+      "exact": {
+        "production/cpp/empty": 1,
+        "production/cpp/short": 73,
+        "production/java/empty": 1,
+        "production/java/short": 17,
+        "support/cpp/empty": 1,
+        "support/cpp/short": 2,
+        "verification/cpp/empty": 1,
+        "verification/cpp/short": 18,
+        "verification/cpp/substantial": 2,
+        "verification/java/empty": 1,
+        "verification/java/short": 2,
+        "verification/java/substantial": 1
+      },
+      "normalized": {
+        "production/cpp/empty": 1,
+        "production/cpp/short": 128,
+        "production/cpp/substantial": 34,
+        "production/java/empty": 1,
+        "production/java/short": 76,
+        "production/java/substantial": 30,
+        "support/cpp/empty": 1,
+        "support/cpp/short": 5,
+        "verification/cpp/empty": 1,
+        "verification/cpp/short": 16,
+        "verification/cpp/substantial": 4,
+        "verification/java/empty": 1,
+        "verification/java/short": 4,
+        "verification/java/substantial": 1
+      }
+    }
+  },
+  "cpd": [
+    {
+      "language": "cpp",
+      "scope": "production",
+      "mode": "exact",
+      "pmd_version": "7.27.0",
+      "files": 452,
+      "minimum_tokens": 100,
+      "zero_token_files": 5,
+      "groups": 13,
+      "exit_code": 4,
+      "report_sha256": "4057653d172978f593a9048317fec227f1c5da2ab8a86febfd4061461f658035"
+    },
+    {
+      "language": "cpp",
+      "scope": "production",
+      "mode": "normalized",
+      "pmd_version": "7.27.0",
+      "files": 452,
+      "minimum_tokens": 100,
+      "zero_token_files": 5,
+      "groups": 205,
+      "exit_code": 4,
+      "report_sha256": "ae3c7f96c6e78057dc4239108fe85c940961d674a2b6820a3f216ed5a788f6d9"
+    },
+    {
+      "language": "cpp",
+      "scope": "verification",
+      "mode": "exact",
+      "pmd_version": "7.27.0",
+      "files": 116,
+      "minimum_tokens": 100,
+      "zero_token_files": 0,
+      "groups": 9,
+      "exit_code": 4,
+      "report_sha256": "d6ff56d2a8a5be20414e3c69f5138027b0022701d0390ca5e45f39200f419fbe"
+    },
+    {
+      "language": "cpp",
+      "scope": "verification",
+      "mode": "normalized",
+      "pmd_version": "7.27.0",
+      "files": 116,
+      "minimum_tokens": 100,
+      "zero_token_files": 0,
+      "groups": 132,
+      "exit_code": 4,
+      "report_sha256": "82baedd169d51790e9266ccf75ad1af5acc3c3483a52956e10622c5199332dbe"
+    },
+    {
+      "language": "cpp",
+      "scope": "support",
+      "mode": "exact",
+      "pmd_version": "7.27.0",
+      "files": 16,
+      "minimum_tokens": 100,
+      "zero_token_files": 0,
+      "groups": 0,
+      "exit_code": 0,
+      "report_sha256": "764cc2accdfc7d4d0a4d3457935e10828ca4249ab4ef220a11c2bb9c806f3b41"
+    },
+    {
+      "language": "cpp",
+      "scope": "support",
+      "mode": "normalized",
+      "pmd_version": "7.27.0",
+      "files": 16,
+      "minimum_tokens": 100,
+      "zero_token_files": 0,
+      "groups": 2,
+      "exit_code": 4,
+      "report_sha256": "18fcd120f3bd638f12e8e98365bb367623787aac2470115fe7f3655352ea0476"
+    },
+    {
+      "language": "java",
+      "scope": "production",
+      "mode": "exact",
+      "pmd_version": "7.27.0",
+      "files": 293,
+      "minimum_tokens": 100,
+      "zero_token_files": 15,
+      "groups": 0,
+      "exit_code": 0,
+      "report_sha256": "58626e96c1fe7b11f8cd5d34d583d5e454540e1e9a8ee4a6578d5357fbb45e93"
+    },
+    {
+      "language": "java",
+      "scope": "production",
+      "mode": "normalized",
+      "pmd_version": "7.27.0",
+      "files": 293,
+      "minimum_tokens": 100,
+      "zero_token_files": 15,
+      "groups": 122,
+      "exit_code": 4,
+      "report_sha256": "2910531e9efc50187c055ee50b6a8c7e1b66cfe6ac3ef31619ba18974fd321a9"
+    },
+    {
+      "language": "java",
+      "scope": "verification",
+      "mode": "exact",
+      "pmd_version": "7.27.0",
+      "files": 43,
+      "minimum_tokens": 100,
+      "zero_token_files": 0,
+      "groups": 2,
+      "exit_code": 4,
+      "report_sha256": "fa3ac7adfe99dd1d87ecc943d0c26c69aa6681b27d6e41ff4d2d5d57625c03f8"
+    },
+    {
+      "language": "java",
+      "scope": "verification",
+      "mode": "normalized",
+      "pmd_version": "7.27.0",
+      "files": 43,
+      "minimum_tokens": 100,
+      "zero_token_files": 0,
+      "groups": 11,
+      "exit_code": 4,
+      "report_sha256": "6d9de81d558592831ce2110bed7dc945684e2efc01ca1bb183c425aaa557de62"
+    },
+    {
+      "language": "java",
+      "scope": "support",
+      "mode": "exact",
+      "pmd_version": "7.27.0",
+      "files": 5,
+      "minimum_tokens": 100,
+      "zero_token_files": 0,
+      "groups": 0,
+      "exit_code": 0,
+      "report_sha256": "4ca29a521e40c0381a153b60339a630cd8f17edf166d2948a2af8f2cf6b02480"
+    },
+    {
+      "language": "java",
+      "scope": "support",
+      "mode": "normalized",
+      "pmd_version": "7.27.0",
+      "files": 5,
+      "minimum_tokens": 100,
+      "zero_token_files": 0,
+      "groups": 0,
+      "exit_code": 0,
+      "report_sha256": "a1ce88ce761ee4f9180920b69f68aa343dfee674b0fa8b1affc5b61c2c773903"
+    }
+  ],
+  "compiler_files": [
+    {
+      "file": "native/include/beyond_the_stars/engine/agents/navigation_navigator.h",
+      "sha256": "2c2193d18449fccc2b554bc4372a5c9d7874d2c4cabff3b5cbb4e02230fd2178",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/diagnostics/navigation_diagnostics.h",
+      "sha256": "0d117f45dd985692410ca93982df778eba0559175a84cd89c7514dd76fdcbc81",
+      "bodies": 2,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/navigation_engine.h",
+      "sha256": "8cb1908db76a581d7acd81911396a6eeb0ef8253d78301cb0b944609f2b2439c",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/persistence/navigation_world_archive.h",
+      "sha256": "d7c4c8daf79683c1699b898ad161cf45a52b3f092cadb0be0a918342de1e5eb5",
+      "bodies": 2,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/registry/navigation_planner_registry.h",
+      "sha256": "1a493483043aa16eb37229fdb01c6fe056e884b5b08acb40cbbf79eec29d0018",
+      "bodies": 1,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/registry/navigation_policy_registries.h",
+      "sha256": "adf0ecf77a7b2b34d1ccb9f1eb39b4bac1ed0febd0ea94a5e497c02c6e3a7e62",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/registry/navigation_provider_registry.h",
+      "sha256": "43e03b6f6ac4ec03ca51451b0ee40904c35d85104e6528ffb8d639a8fcd48638",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/routing/navigation_kinematic_link_generator.h",
+      "sha256": "3a34b352db86af46d9268231798ea25cb9e6a6aae1073c9d19461e1b6fe3e21c",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/scheduling/navigation_query_scheduler.h",
+      "sha256": "9735c16522b655e82759c3743fec81482f057d199bc9580d70b6d61065cce77d",
+      "bodies": 1,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/session/navigation_service.h",
+      "sha256": "52bfda13fad77ba4bb5df87ac8326e9d669c420157c585a32efbeff5bef1dfa0",
+      "bodies": 2,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/streaming/ground/ground_navigation_stream.h",
+      "sha256": "e5f3f3ac92febaa67d92e7ec48279ff0db4655eb8a925ce8405a9da0c7dec9d2",
+      "bodies": 1,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/streaming/navigation_resolution_system.h",
+      "sha256": "bd3cacff34cff08f1b269e8da727d42517f74cba0c61fe5467530f4d7475a923",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/streaming/navigation_streaming_system.h",
+      "sha256": "a5e1cde993d5a2f01fc5a09e968272c100ead0af5cf0d80dad1ffaa70a956245",
+      "bodies": 3,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/streaming/surface_navigation_runtime.h",
+      "sha256": "93d0e5f2c0a57bdf8584577bffb6b4b128225ad37b0da065a1b771b22eadf999",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/world/navigation_dynamic_occlusion.h",
+      "sha256": "57c599d0c3d963cb508ea46cda780aa6a836a9c0c82f83c927d83eef0fc3b10a",
+      "bodies": 3,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/world/navigation_modifier_system.h",
+      "sha256": "7790a85ebf806a56fffc1ee5bf063e458a66ce410777c51bc1f658886448e5bd",
+      "bodies": 3,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/world/navigation_reference_frame_system.h",
+      "sha256": "1fbbd6f83822566b95d7a3924e1242136d33d8dff2a08d3d58850714628d169a",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/world/navigation_snapshot.h",
+      "sha256": "f2c8f51ed5aa3b31c9b5da297e11f4844d71cd7651ee66ccba497b4bbb892529",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/engine/world/volume_registry.h",
+      "sha256": "1097d9acd38646d8770e878695f48b879e5171118daace75e886328f3ac26545",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/motion/actions/navigation_action_system.h",
+      "sha256": "88523fb527f30458b5b22ea2ba70ab0be0f15735ed54f0f23439c43ba65b8999",
+      "bodies": 2,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/motion/avoidance/context_steering.h",
+      "sha256": "5507fd76ffa23826ca13c236bbb765591f4470f156693e0dba3f463829f1b4d6",
+      "bodies": 2,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/motion/avoidance/local_avoidance.h",
+      "sha256": "27b6c7594731c7a51ca27906a3410b100a800d617fef96140420f27a4b115a9e",
+      "bodies": 1,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/motion/control/movement_controller.h",
+      "sha256": "8071bd8173835896754b8314d41b6199cebb8d40a8d78767006cfd2c7d1389f7",
+      "bodies": 7,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/motion/following/navigation_path_follower.h",
+      "sha256": "5ad9b8345fb3efa74fe01f0d9ad2165996bbf1033b53f58b68d2cb07de3342c3",
+      "bodies": 4,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/motion/following/navigation_progress_monitor.h",
+      "sha256": "7555c19c7994b42820b1d54c174609e04fb0a4fe11d7865bb1bb9b3362093bc1",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/motion/models/navigation_motion_model.h",
+      "sha256": "c3ab04f801cf9c511a0277b1ff19c98dafa04c99cd43b599326a8880b7164371",
+      "bodies": 1,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/motion/trajectory/motion_plan.h",
+      "sha256": "b50ab9265f9911cfe158d2a9f8c43dde3e9e7779ee407d201e15559bf67dff12",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/motion/trajectory/navigation_trajectory.h",
+      "sha256": "658a537705098bb003b4cf1c89f91835a03c73dcdb7f7c99b3b1c4c5d6644fec",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/motion/trajectory/navigation_trajectory_tracker.h",
+      "sha256": "2709b69accebc5dab67ebd66731d14c90dfb7c587e74af5d4ce3d0b36e065af3",
+      "bodies": 2,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/native_api.h",
+      "sha256": "4e5c81ad755b2e7f5eb6ce8ff1d20a37512c3d37047e546eaa28c7b0052eb4ec",
+      "bodies": 1,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/navigation/foundation/navigation_shape.h",
+      "sha256": "98d49a742000ab5db91c9fe2b11076371e092f572a8647f79aad4a7ee04c05d3",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/navigation/ground/ground_navigation_provider.h",
+      "sha256": "ae227dae1eeb53b89f9564d5002ee4c1baca9b504c15123f233f81652de33c50",
+      "bodies": 2,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/navigation/providers/navigation_kinematic_link_builder.h",
+      "sha256": "dde9c97ae582874523dc82d580569960b3976c0350ac71ece421ce4ba7fa778b",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/navigation/providers/volume_navigation_provider.h",
+      "sha256": "f7efdf41b29ae097dccecb1e734b449d5a9f2dcb48700b79eac034b3375b53ff",
+      "bodies": 1,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/navigation/surface/surface_navigation_provider.h",
+      "sha256": "1c72c8a0e769e9389f232ee957def3d5a972ca972ce2990fcb13fad6e0c13cec",
+      "bodies": 1,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/planning/core/i_navigation_provider.h",
+      "sha256": "5e4b1d673cc97da2cc18fb4a5aad2374ee630f56b546bdc34d57d15edc2ff8a7",
+      "bodies": 1,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/planning/core/navigation_planner.h",
+      "sha256": "56497a586fcea789892a0f04de1ddad8bbca15a5db9dff35cccfbc878795f745",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/planning/dynamic/navigation_dynamic_replanner.h",
+      "sha256": "8e811992cfbe09980b6a1b9913300ce69e812001f04a9985a65598cc9c6eee8e",
+      "bodies": 1,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/planning/multi_domain/multi_domain_planner.h",
+      "sha256": "c411aed5ffeb22bf85ab9fcd56fdd2d8f767b062bb3900ad56d63d752acd9cbb",
+      "bodies": 1,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/planning/multi_domain/navigation_transition_generator.h",
+      "sha256": "9e9f404b056a9fd3f26f8bc276d3560f44648d0ce8b7cf082d8c77e3d8d3a9da",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/planning/queries/navigation_reachability_query.h",
+      "sha256": "7180675aae3ed37f8476fd0e6bd0f301aea347b4f19c1e48003721eac0799dcb",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/planning/semantic/navigation_semantic.h",
+      "sha256": "e79873f036f565f8062e8bac5840a7ec78d7d81d5621830729931c22859c64a5",
+      "bodies": 2,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/planning/tactical/navigation_tactical_data_converter.h",
+      "sha256": "e8c14f4ee43e6b433348886a6b633a91b3028034acc17936e979664889d00d37",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/planning/tactical/navigation_tactical_reasoning.h",
+      "sha256": "b8cc848f2e9bb1385954dc20b7d42a3bae764a7fd0bc66ff76dca484bbe4d9c6",
+      "bodies": 1,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/plugin_api.h",
+      "sha256": "20eb263e7628d655d7770b85f00229b6c710c29131305bd27caab7d9d224e726",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/world/query/navigation_spatial_query.h",
+      "sha256": "fced6d740edf1bef35ced889ae9720d2ef1e31b006e10dec3e722df7a35d8ba8",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/world/streaming/navigation_chunk.h",
+      "sha256": "e7dbfa48f1085f2a0cbf6d2d5d6b785354733b7fffec84f115da51a7c2a1d717",
+      "bodies": 5,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/world/streaming/navigation_chunk_builder.h",
+      "sha256": "d405433be9b7a816b5eef61e867bbfe8c9cb96d58db5dfb43d290ed856b488c5",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/world/volume/volume.h",
+      "sha256": "11ab16f48849f482acc3227f1e322f95e81a9a96a2a0a29cd38c9b14001befc2",
+      "bodies": 6,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/world/volume/volume_build_region.h",
+      "sha256": "6a365b22b920ac1de6a16396d611fdab72711a023869da3bcfe1ae8802795ad9",
+      "bodies": 5,
+      "errors": []
+    },
+    {
+      "file": "native/include/beyond_the_stars/world/volume/volume_builder.h",
+      "sha256": "3163c174bf40125085691901e98a3fbc031836b45020b0d589f9fd37ad20a40f",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/internal/beyond_the_stars/engine/agents/navigator_state_machine.h",
+      "sha256": "847c341df87b85c2cfc583a60164b05934b5b42aea8cd1d13a292d5b08a86c00",
+      "bodies": 2,
+      "errors": []
+    },
+    {
+      "file": "native/internal/beyond_the_stars/engine/managed_navigation_provider.h",
+      "sha256": "3017d69de9d58b6bdb2a3a06621efe168d6416b3fb707b8537deba2765367967",
+      "bodies": 1,
+      "errors": []
+    },
+    {
+      "file": "native/internal/beyond_the_stars/engine/navigation_engine_scheduler.h",
+      "sha256": "202209812470c43d09ab5768c889806cc7c83e347b8fc6a0594013cde6442b89",
+      "bodies": 2,
+      "errors": []
+    },
+    {
+      "file": "native/internal/beyond_the_stars/engine/region_publication.h",
+      "sha256": "b01c036b5d8d067776edbe8419b5699c1df9f9e30d22d5d15810252ce08b19e6",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/internal/beyond_the_stars/engine/scheduling/priority_work_queue.h",
+      "sha256": "2339282e40f688b7ef12097efee8ae9943a1a4aeeb4ffceb9538a1b037b242d0",
+      "bodies": 8,
+      "errors": []
+    },
+    {
+      "file": "native/internal/beyond_the_stars/engine/session/navigation_service_state.h",
+      "sha256": "c7e52bf3c0db35cc052834afe11eaffdd0ba2baf8168b76c83f73fcbb5279e58",
+      "bodies": 14,
+      "errors": []
+    },
+    {
+      "file": "native/internal/beyond_the_stars/engine/streaming/ground/ground_navigation_stream_build.h",
+      "sha256": "5af71989defde9f668be8c5500b1e858bd6c81e6bf045f7d1a8cef69f817ed7b",
+      "bodies": 1,
+      "errors": []
+    },
+    {
+      "file": "native/internal/beyond_the_stars/motion/following/steering_visibility.h",
+      "sha256": "2ba0b0ae5e920b1c6b3f10d45e5cfcdd7471cde78a2a2df8713d5a2ee634676e",
+      "bodies": 2,
+      "errors": []
+    },
+    {
+      "file": "native/internal/beyond_the_stars/navigation/ground/build/ground_builder.h",
+      "sha256": "37b844b29b0edb1de137139da907a14191ce53d896a18ec909038a982e7567ad",
+      "bodies": 39,
+      "errors": []
+    },
+    {
+      "file": "native/internal/beyond_the_stars/navigation/ground/build/ground_builder_assertions.h",
+      "sha256": "b7f0bde496eefbaf7c69c33bb59303cfaab254e50f768851f4e0acc53eb75742",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/internal/beyond_the_stars/navigation/ground/query/ground_query_assertions.h",
+      "sha256": "5fbf35abf1ee7d98bc59b19bad99be69909b100b86f2f0fb362d0eb1165490cf",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/internal/beyond_the_stars/planning/multi_domain/multi_domain_graph.h",
+      "sha256": "a82fc9119209383c530fde9bf488b35494b1e12923a4ee4395ffe6f9905f5ee2",
+      "bodies": 3,
+      "errors": []
+    },
+    {
+      "file": "native/internal/beyond_the_stars/planning/multi_domain/multi_domain_store.h",
+      "sha256": "0c8a0e5eddcfe12fb7c2d63d10062c11e8ec3ee69885dff9a2d2541e918faf04",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/src/engine/plugins/navigation_plugin_host.cpp",
+      "sha256": "086ba93072077ab2f4e6d6831224b9d92772f2504e34945d5d98f8f07664532a",
+      "bodies": 87,
+      "errors": []
+    },
+    {
+      "file": "native/src/ffi/native_api_actions.cpp",
+      "sha256": "67f84eacb8d216080b9446b310d992751e4a6b44479152435e19e3ddae8d3f4f",
+      "bodies": 8,
+      "errors": []
+    },
+    {
+      "file": "native/src/ffi/native_api_core.cpp",
+      "sha256": "70b6bd3b2f2db6ac83879e40ef901783099eee9e87d27e81b9f5c318ffbd9d91",
+      "bodies": 30,
+      "errors": []
+    },
+    {
+      "file": "native/src/ffi/native_api_corridor.cpp",
+      "sha256": "bb0487b1082f695fbaed79489b4e24523370dec89ae139285e69c0c732a8102b",
+      "bodies": 8,
+      "errors": []
+    },
+    {
+      "file": "native/src/ffi/native_api_dispatch.cpp",
+      "sha256": "e50d4a74d1a4ecb8e143500905458ecfe7bab78c488c20fddcfe87e70ef90e62",
+      "bodies": 1,
+      "errors": []
+    },
+    {
+      "file": "native/src/ffi/native_api_engine.cpp",
+      "sha256": "34150bcaa3ca5f8dedc6446afc95e07839c7429a2b250bc53d181a3a196617c9",
+      "bodies": 12,
+      "errors": []
+    },
+    {
+      "file": "native/src/ffi/native_api_engine_links.cpp",
+      "sha256": "4945d1296aab1eda4cb2eabe792f009dfd0e9970f0dce5a5bfe5c99f3885c307",
+      "bodies": 9,
+      "errors": []
+    },
+    {
+      "file": "native/src/ffi/native_api_engine_regions.cpp",
+      "sha256": "6e4909e20723e62ea00ab5fea71e1515f9c9b38a1d7426d9d3f21661c741fb87",
+      "bodies": 13,
+      "errors": []
+    },
+    {
+      "file": "native/src/ffi/native_api_engine_runtime.cpp",
+      "sha256": "9c4866c163d755ed9e46f47f936bbb33028ef4a66a0f0a43c7ddc2cfcf43da6b",
+      "bodies": 15,
+      "errors": []
+    },
+    {
+      "file": "native/src/ffi/native_api_ground.cpp",
+      "sha256": "916c2714857ec6f2772b08007e4dee7a76be3b79adf109fa37c3d87adcc02b6f",
+      "bodies": 10,
+      "errors": []
+    },
+    {
+      "file": "native/src/ffi/native_api_motion.cpp",
+      "sha256": "31f786c20e83f3f7f63b2b069d6f67900d0ea0db5e6d3d9572b834b91d6b69f0",
+      "bodies": 13,
+      "errors": []
+    },
+    {
+      "file": "native/src/ffi/native_api_motion_plan.cpp",
+      "sha256": "b30dc96d6fff9080729dd2c489d4ef01c70042786e5f3dc5f79778b59a59a408",
+      "bodies": 11,
+      "errors": []
+    },
+    {
+      "file": "native/src/ffi/native_api_runtime.cpp",
+      "sha256": "a0fd9055d59e8a0bd08dfd6217c39bc0302f8de5db0dc7552844791f02e6dd99",
+      "bodies": 19,
+      "errors": []
+    },
+    {
+      "file": "native/src/navigation/ground/query/ground_query_mesh_lifecycle.cpp",
+      "sha256": "27d1e6b13b193fa9ab0a473c176f748556bddffdc592466972e6c98aa2d50dcb",
+      "bodies": 8,
+      "errors": []
+    },
+    {
+      "file": "native/tests/action_lifecycle_tests.cpp",
+      "sha256": "f1d2c239733e44391723bcfe0616f7061fc1596811bd173899372643aa3fa01e",
+      "bodies": 18,
+      "errors": []
+    },
+    {
+      "file": "native/tests/c_api_guided_links_tests.c",
+      "sha256": "4395a3428abb51cd1fd8b0803798fa84b5bc52ae0a9ba56bf6eb2190e9f923ad",
+      "bodies": 4,
+      "errors": []
+    },
+    {
+      "file": "native/tests/compat/v1/beyond_the_stars/native_api.h",
+      "sha256": "3c99722b325af7534ee16da3ea4a61a98a211e54bef1e1034c5c9fa95e03d488",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/tests/consumer/plugin.c",
+      "sha256": "436e0500a48f6cd53be45d9615d87512e6aa44d9c0bec58484da25203460f067",
+      "bodies": 3,
+      "errors": []
+    },
+    {
+      "file": "native/tests/engine_region_publication_tests.cpp",
+      "sha256": "6facc75b68a754f0b684026694d2720ad0cc9d53c0ab35d7a1fb7205922b7f4d",
+      "bodies": 16,
+      "errors": []
+    },
+    {
+      "file": "native/tests/include/beyond_the_stars/test/navigation_path_test.h",
+      "sha256": "4a2adb16cac480b2091316a324532b15d64b702775fa01233f60fdd4c8bcf33c",
+      "bodies": 0,
+      "errors": []
+    },
+    {
+      "file": "native/tests/include/beyond_the_stars/test/navigation_test_volume.h",
+      "sha256": "643a93ef89d8d5b6d07a167d25792642a9906983b7e89b81d2f5e93a600f77af",
+      "bodies": 3,
+      "errors": []
+    },
+    {
+      "file": "native/tests/plugin_fixture.c",
+      "sha256": "fec58926948695bcdfc6c0e915fe6d42d3fe0cca6b024e73d3ee9e0ea85ebd93",
+      "bodies": 15,
+      "errors": []
+    },
+    {
+      "file": "native/tests/route_publication_tests.cpp",
+      "sha256": "3fcfd8f8c4983782a6248697012b72afa46559139ea66c19de04fc0bc5d633d9",
+      "bodies": 17,
+      "errors": []
+    },
+    {
+      "file": "native/tests/spatial_runtime_tests.cpp",
+      "sha256": "edd031bbf3a7881716d90766918c849c246f69cc76a2eac34959a1a0125038fd",
+      "bodies": 13,
+      "errors": []
+    }
+  ],
+  "review": {
+    "passed": true,
+    "candidates": 965,
+    "detectors": {
+      "tree-sitter/exact": 120,
+      "tree-sitter/normalized": 303,
+      "libclang/exact": 19,
+      "libclang/normalized": 34,
+      "cpd/exact": 24,
+      "cpd/normalized": 465
+    },
+    "review_sha256": "3fafe0f92df3e26868db04f579be74349fadd7d78486fbad6deeb4ceaa4b25f4",
+    "claim": "All candidates in this audit have an explicit retained-contract decision; not global zero duplication."
+  }
+}

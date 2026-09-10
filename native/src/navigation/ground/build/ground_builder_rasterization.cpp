@@ -38,14 +38,6 @@ constexpr int CLIPPING_BUFFER_COUNT = 4;
 /// @param[in]	bMin	Min axis extents of bounding box B
 /// @param[in]	bMax	Max axis extents of bounding box B
 /// @returns true if the two bounding boxes overlap.  False otherwise.
-bool overlapBounds(const float* aMin, const float* aMax, const float* bMin, const float* bMax)
-{
-	return
-		aMin[0] <= bMax[0] && aMax[0] >= bMin[0] &&
-		aMin[1] <= bMax[1] && aMax[1] >= bMin[1] &&
-		aMin[2] <= bMax[2] && aMax[2] >= bMin[2];
-}
-
 } // namespace
 
 enum btsGroundBuildAxis
@@ -172,7 +164,7 @@ bool rasterizeTri(const float* v0, const float* v1, const float* v2,
 	btsGroundBuildVmax(triBBMax, v2);
 
 	// If the triangle does not touch the bounding box of the heightfield, skip the triangle.
-	if (!overlapBounds(triBBMin, triBBMax, heightfieldBBMin, heightfieldBBMax))
+	if (!btsGroundBuildRasterizationDetail::overlapBounds(triBBMin, triBBMax, heightfieldBBMin, heightfieldBBMax))
 	{
 		return true;
 	}

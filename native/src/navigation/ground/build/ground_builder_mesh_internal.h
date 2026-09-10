@@ -143,6 +143,9 @@ int getPolyMergeValue(unsigned short* pa,
                       int& eb,
                       int nvp);
 
+struct PolyMergeCandidate { int value{}, first{}, second{}, firstEdge{}, secondEdge{}; };
+PolyMergeCandidate findBestPolyMerge(unsigned short* polygons, int count, const unsigned short* vertices, int nvp);
+
 void mergePolyVerts(unsigned short* pa,
                     unsigned short* pb,
                     int ea,

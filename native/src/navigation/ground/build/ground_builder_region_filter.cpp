@@ -97,13 +97,7 @@ bool canMergeWithRegion(const btsGroundBuildRegion& rega, const btsGroundBuildRe
 	}
 	return true;
 }
-void addUniqueFloorRegion(btsGroundBuildRegion& reg, int n)
-{
-	for (const int floor : reg.floors)
-		if (floor == n)
-			return;
-	reg.floors.push_back(n);
-}
+
 
 bool mergeRegions(btsGroundBuildRegion& rega, btsGroundBuildRegion& regb)
 {
@@ -158,7 +152,7 @@ bool mergeRegions(btsGroundBuildRegion& rega, btsGroundBuildRegion& regb)
 	removeAdjacentNeighbours(rega);
 
 	for (const int floor : regb.floors)
-		addUniqueFloorRegion(rega, floor);
+		btsGroundBuildRegionsInternal::addUniqueFloorRegion(rega, floor);
 	rega.spanCount += regb.spanCount;
 	regb.spanCount = 0;
 	regb.connections.resize(0);
@@ -329,7 +323,7 @@ bool btsGroundBuildRegionsInternal::mergeAndFilterRegions(
 						continue;
 					if (floorId == r)
 						reg.overlap = true;
-					addUniqueFloorRegion(reg, floorId);
+					btsGroundBuildRegionsInternal::addUniqueFloorRegion(reg, floorId);
 				}
 
 				// Have found contour
@@ -491,38 +485,7 @@ bool btsGroundBuildRegionsInternal::mergeAndFilterRegions(
 	while (mergeCount > 0);
 
 	// Compress region Ids.
-	for (int i = 0; i < nreg; ++i)
-	{
-		regions[i].remap = false;
-		if (regions[i].id == 0) continue;       // Skip nil regions.
-		if (regions[i].id & BTS_GROUND_BUILD_BORDER_REG) continue;    // Skip external regions.
-		regions[i].remap = true;
-	}
-
-	unsigned short regIdGen = 0;
-	for (int i = 0; i < nreg; ++i)
-	{
-		if (!regions[i].remap)
-			continue;
-		unsigned short oldId = regions[i].id;
-		unsigned short newId = ++regIdGen;
-		for (int j = i; j < nreg; ++j)
-		{
-			if (regions[j].id == oldId)
-			{
-				regions[j].id = newId;
-				regions[j].remap = false;
-			}
-		}
-	}
-	maxRegionId = regIdGen;
-
-	// Remap regions.
-	for (int i = 0; i < chf.spanCount; ++i)
-	{
-		if ((srcReg[i] & BTS_GROUND_BUILD_BORDER_REG) == 0)
-			srcReg[i] = regions[srcReg[i]].id;
-	}
+	remapRegions(regions, nreg, maxRegionId, chf, srcReg);
 
 	// Return regions that we found to be overlapping.
 	for (int i = 0; i < nreg; ++i)

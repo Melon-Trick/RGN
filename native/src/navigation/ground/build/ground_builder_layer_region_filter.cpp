@@ -49,13 +49,7 @@ void addUniqueConnection(btsGroundBuildRegion& reg, int n)
 	reg.connections.push_back(n);
 }
 
-void addUniqueFloorRegion(btsGroundBuildRegion& reg, int n)
-{
-	for (const int floor : reg.floors)
-		if (floor == n)
-			return;
-	reg.floors.push_back(n);
-}
+
 
 }  // namespace
 
@@ -131,8 +125,8 @@ bool btsGroundBuildRegionsInternal::mergeAndFilterLayerRegions(
 					{
 						btsGroundBuildRegion& ri = regions[lregs[i]];
 						btsGroundBuildRegion& rj = regions[lregs[j]];
-						addUniqueFloorRegion(ri, lregs[j]);
-						addUniqueFloorRegion(rj, lregs[i]);
+						btsGroundBuildRegionsInternal::addUniqueFloorRegion(ri, lregs[j]);
+						btsGroundBuildRegionsInternal::addUniqueFloorRegion(rj, lregs[i]);
 					}
 				}
 			}
@@ -200,7 +194,7 @@ bool btsGroundBuildRegionsInternal::mergeAndFilterLayerRegions(
 				regn.id = layerId;
 				// Merge current layers to root.
 				for (const int floor : regn.floors)
-					addUniqueFloorRegion(root, floor);
+					btsGroundBuildRegionsInternal::addUniqueFloorRegion(root, floor);
 				root.ymin = btsGroundBuildMin(root.ymin, regn.ymin);
 				root.ymax = btsGroundBuildMax(root.ymax, regn.ymax);
 				root.spanCount += regn.spanCount;
@@ -225,38 +219,7 @@ bool btsGroundBuildRegionsInternal::mergeAndFilterLayerRegions(
 	}
 
 	// Compress region Ids.
-	for (int i = 0; i < nreg; ++i)
-	{
-		regions[i].remap = false;
-		if (regions[i].id == 0) continue;				// Skip nil regions.
-		if (regions[i].id & BTS_GROUND_BUILD_BORDER_REG) continue;    // Skip external regions.
-		regions[i].remap = true;
-	}
-
-	unsigned short regIdGen = 0;
-	for (int i = 0; i < nreg; ++i)
-	{
-		if (!regions[i].remap)
-			continue;
-		unsigned short oldId = regions[i].id;
-		unsigned short newId = ++regIdGen;
-		for (int j = i; j < nreg; ++j)
-		{
-			if (regions[j].id == oldId)
-			{
-				regions[j].id = newId;
-				regions[j].remap = false;
-			}
-		}
-	}
-	maxRegionId = regIdGen;
-
-	// Remap regions.
-	for (int i = 0; i < chf.spanCount; ++i)
-	{
-		if ((srcReg[i] & BTS_GROUND_BUILD_BORDER_REG) == 0)
-			srcReg[i] = regions[srcReg[i]].id;
-	}
+	remapRegions(regions, nreg, maxRegionId, chf, srcReg);
 
 	return true;
 }

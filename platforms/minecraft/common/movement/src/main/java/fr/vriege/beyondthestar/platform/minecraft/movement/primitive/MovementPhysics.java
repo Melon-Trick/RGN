@@ -1,5 +1,7 @@
 package fr.vriege.beyondthestar.platform.minecraft.movement.primitive;
 
+import static fr.vriege.beyondthestar.platform.minecraft.contract.movement.MovementParameterValidation.requireNonnegative;
+
 import fr.vriege.beyondthestar.platform.minecraft.contract.movement.PlayerMovementCapabilities;
 
 /** Live host-physics limits supplied to native building and selected-action execution. */
@@ -42,11 +44,5 @@ public record MovementPhysics(
             velocity = (velocity - gravity) * 0.98;
         }
         return height;
-    }
-
-    private static void requireNonnegative(double value, String name) {
-        if (!Double.isFinite(value) || value < 0.0) {
-            throw new IllegalArgumentException(name + " must be finite and nonnegative");
-        }
     }
 }

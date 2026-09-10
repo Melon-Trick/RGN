@@ -247,19 +247,14 @@ inline float btsGroundQueryVdist2D(const float* v1, const float* v2)
 /// @return The square of the distance between the point on the xz-plane.
 inline float btsGroundQueryVdist2DSqr(const float* v1, const float* v2)
 {
-	const float dx = v2[0] - v1[0];
-	const float dz = v2[2] - v1[2];
-	return dx*dx + dz*dz;
+	return beyond_the_stars::ground_detail::distanceSquaredXZ(v1, v2);
 }
 
 /// Normalizes the vector.
 ///  @param[in,out]	v	The vector to normalize. [(x, y, z)]
 inline void btsGroundQueryVnormalize(float* v)
 {
-	float d = 1.0f / btsGroundQueryMathSqrtf(btsGroundQuerySqr(v[0]) + btsGroundQuerySqr(v[1]) + btsGroundQuerySqr(v[2]));
-	v[0] *= d;
-	v[1] *= d;
-	v[2] *= d;
+	beyond_the_stars::ground_detail::normalize<btsGroundQueryMathSqrtf>(v);
 }
 
 /// Performs a 'sloppy' colocation check of the specified points.

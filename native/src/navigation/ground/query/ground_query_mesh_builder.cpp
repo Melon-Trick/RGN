@@ -37,35 +37,14 @@ struct BVItem
 	int i;
 };
 
-int compareItemX(const void* va, const void* vb)
+template <int Axis>
+int compareItem(const void* va, const void* vb)
 {
 	const BVItem* a = static_cast<const BVItem*>(va);
 	const BVItem* b = static_cast<const BVItem*>(vb);
-	if (a->bmin[0] < b->bmin[0])
+	if (a->bmin[Axis] < b->bmin[Axis])
 		return -1;
-	if (a->bmin[0] > b->bmin[0])
-		return 1;
-	return 0;
-}
-
-int compareItemY(const void* va, const void* vb)
-{
-	const BVItem* a = static_cast<const BVItem*>(va);
-	const BVItem* b = static_cast<const BVItem*>(vb);
-	if (a->bmin[1] < b->bmin[1])
-		return -1;
-	if (a->bmin[1] > b->bmin[1])
-		return 1;
-	return 0;
-}
-
-int compareItemZ(const void* va, const void* vb)
-{
-	const BVItem* a = static_cast<const BVItem*>(va);
-	const BVItem* b = static_cast<const BVItem*>(vb);
-	if (a->bmin[2] < b->bmin[2])
-		return -1;
-	if (a->bmin[2] > b->bmin[2])
+	if (a->bmin[Axis] > b->bmin[Axis])
 		return 1;
 	return 0;
 }
@@ -142,17 +121,17 @@ void subdivide(BVItem* items, int imin, int imax, int& curNode, btsGroundQueryBV
 		if (axis == 0)
 		{
 			// Sort along x-axis
-			qsort(items+imin, static_cast<size_t>(inum), sizeof(BVItem), compareItemX);
+			qsort(items+imin, static_cast<size_t>(inum), sizeof(BVItem), compareItem<0>);
 		}
 		else if (axis == 1)
 		{
 			// Sort along y-axis
-			qsort(items+imin, static_cast<size_t>(inum), sizeof(BVItem), compareItemY);
+			qsort(items+imin, static_cast<size_t>(inum), sizeof(BVItem), compareItem<1>);
 		}
 		else
 		{
 			// Sort along z-axis
-			qsort(items+imin, static_cast<size_t>(inum), sizeof(BVItem), compareItemZ);
+			qsort(items+imin, static_cast<size_t>(inum), sizeof(BVItem), compareItem<2>);
 		}
 
 		int isplit = imin+inum/2;

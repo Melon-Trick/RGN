@@ -45,6 +45,7 @@ using btsGroundBuildMeshInternal::vequal;
 
 // Returns T iff (v_i, v_j) is a proper internal *or* external
 // diagonal of P, *ignoring edges incident to v_i and v_j*.
+template <auto Intersects>
 bool diagonalie(int i, int j, int n, const int* verts, int* indices)
 {
 	const int* d0 = vertexAt(verts, indices[i]);
@@ -63,7 +64,7 @@ bool diagonalie(int i, int j, int n, const int* verts, int* indices)
 			if (vequal(d0, p0) || vequal(d1, p0) || vequal(d0, p1) || vequal(d1, p1))
 				continue;
 
-			if (intersect(d0, d1, p0, p1))
+			if (Intersects(d0, d1, p0, p1))
 				return false;
 		}
 	}
@@ -72,6 +73,7 @@ bool diagonalie(int i, int j, int n, const int* verts, int* indices)
 
 // Returns true iff the diagonal (i,j) is strictly internal to the
 // polygon P in the neighborhood of the i endpoint.
+template <auto ConvexLeft>
 bool inCone(int i, int j, int n, const int* verts, int* indices)
 {
 	const int* pi = vertexAt(verts, indices[i]);
@@ -81,7 +83,7 @@ bool inCone(int i, int j, int n, const int* verts, int* indices)
 
 	// If P[i] is a convex vertex [ i+1 left or on (i-1,i) ].
 	if (leftOn(pin1, pi, pi1))
-		return left(pi, pj, pin1) && left(pj, pi, pi1);
+		return ConvexLeft(pi, pj, pin1) && ConvexLeft(pj, pi, pi1);
 	// Assume (i-1,i,i+1) not collinear.
 	// else P[i] is reflex.
 	return !(leftOn(pi, pj, pi1) && leftOn(pj, pi, pin1));
@@ -91,53 +93,17 @@ bool inCone(int i, int j, int n, const int* verts, int* indices)
 // diagonal of P.
 bool diagonal(int i, int j, int n, const int* verts, int* indices)
 {
-	return inCone(i, j, n, verts, indices) && diagonalie(i, j, n, verts, indices);
+	return inCone<left>(i, j, n, verts, indices) && diagonalie<intersect>(i, j, n, verts, indices);
 }
 
 
-bool diagonalieLoose(int i, int j, int n, const int* verts, int* indices)
-{
-	const int* d0 = vertexAt(verts, indices[i]);
-	const int* d1 = vertexAt(verts, indices[j]);
 
-	// For each edge (k,k+1) of P
-	for (int k = 0; k < n; k++)
-	{
-		int k1 = next(k, n);
-		// Skip edges incident to i or j
-		if (k != i && k1 != i && k != j && k1 != j)
-		{
-			const int* p0 = vertexAt(verts, indices[k]);
-			const int* p1 = vertexAt(verts, indices[k1]);
 
-			if (vequal(d0, p0) || vequal(d1, p0) || vequal(d0, p1) || vequal(d1, p1))
-				continue;
 
-			if (intersectProp(d0, d1, p0, p1))
-				return false;
-		}
-	}
-	return true;
-}
-
-bool inConeLoose(int i, int j, int n, const int* verts, int* indices)
-{
-	const int* pi = vertexAt(verts, indices[i]);
-	const int* pj = vertexAt(verts, indices[j]);
-	const int* pi1 = vertexAt(verts, indices[next(i, n)]);
-	const int* pin1 = vertexAt(verts, indices[prev(i, n)]);
-
-	// If P[i] is a convex vertex [ i+1 left or on (i-1,i) ].
-	if (leftOn(pin1, pi, pi1))
-		return leftOn(pi, pj, pin1) && leftOn(pj, pi, pi1);
-	// Assume (i-1,i,i+1) not collinear.
-	// else P[i] is reflex.
-	return !(leftOn(pi, pj, pi1) && leftOn(pj, pi, pin1));
-}
 
 bool diagonalLoose(int i, int j, int n, const int* verts, int* indices)
 {
-	return inConeLoose(i, j, n, verts, indices) && diagonalieLoose(i, j, n, verts, indices);
+	return inCone<leftOn>(i, j, n, verts, indices) && diagonalie<intersectProp>(i, j, n, verts, indices);
 }
 
 }  // namespace

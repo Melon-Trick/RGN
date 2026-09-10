@@ -18,12 +18,6 @@ namespace {
 
 constexpr float comparisonTolerance = 1.0e-5F;
 
-[[nodiscard]] Vec3 movementDirection(Int3 offset) noexcept {
-    return Vec3{
-        static_cast<float>(offset.x), static_cast<float>(offset.y), static_cast<float>(offset.z)}
-        .normalized();
-}
-
 } // namespace
 
 std::optional<KinematicTransition> evaluateKinematicTransition(const PreparedPathQuery& query,
@@ -36,7 +30,7 @@ std::optional<KinematicTransition> evaluateKinematicTransition(const PreparedPat
         return std::nullopt;
 
     const Int3 offset = neighbour - current.coordinate;
-    const Vec3 movement = movementDirection(offset);
+    const Vec3 movement = normalizedDirection(offset);
     const float pitch = std::asin(std::clamp(std::abs(movement.z), 0.0F, 1.0F));
     if (pitch > query.options.kinematic.maximumPitchRadians + comparisonTolerance)
         return std::nullopt;

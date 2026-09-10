@@ -11,7 +11,15 @@ on:
       - "platforms/minecraft/common/**"
       - "platforms/minecraft/fabric-26.1/**"
       - ".jscpd.json"
-      - "tools/lint/run_duplication_audit.sh"
+      - "tools/lint/**"
+      - "native/tests/**"
+      - "native/benchmarks/**"
+      - "native/tools/**"
+      - "test/lab/**"
+      - "test/benchmarks/**"
+      - "tools/rerun/src/**"
+      - "bindings/java/src/**"
+      - "platforms/minecraft/buildSrc/src/**"
       - ".github/workflows/source-quality.yml"
   pull_request:
     paths:
@@ -22,7 +30,15 @@ on:
       - "platforms/minecraft/common/**"
       - "platforms/minecraft/fabric-26.1/**"
       - ".jscpd.json"
-      - "tools/lint/run_duplication_audit.sh"
+      - "tools/lint/**"
+      - "native/tests/**"
+      - "native/benchmarks/**"
+      - "native/tools/**"
+      - "test/lab/**"
+      - "test/benchmarks/**"
+      - "tools/rerun/src/**"
+      - "bindings/java/src/**"
+      - "platforms/minecraft/buildSrc/src/**"
       - ".github/workflows/source-quality.yml"
 
 permissions:
@@ -30,13 +46,37 @@ permissions:
 
 jobs:
   duplication:
-    name: No duplicated source contracts
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    name: Reviewed duplication candidates
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
-      - name: Audit first-party source duplication
-        run: bash tools/lint/run_duplication_audit.sh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install pinned audit dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libclang-18-dev ninja-build
+          python -m venv build/duplication-tools-venv
+          build/duplication-tools-venv/bin/python -m pip install -r tools/lint/requirements-compiler-coverage.txt
+          mkdir -p build/duplication-tools
+          curl --fail --location --retry 3 https://github.com/pmd/pmd/releases/download/pmd_releases/7.27.0/pmd-dist-7.27.0-bin.zip -o build/duplication-tools/pmd.zip
+          echo '4ae396ffaf2b0d3ef0b73a10b2925e77066f73d57a4ce9078c60e7302bcddec9  build/duplication-tools/pmd.zip' | sha256sum --check
+          unzip -q build/duplication-tools/pmd.zip -d build/duplication-tools
+      - name: Configure compiler source coverage
+        run: cmake --preset native-dev -G Ninja -DBEYONDTHESTARS_NATIVE_INSTALL=OFF
+      - name: Check all candidates and parser coverage
+        run: bash tools/lint/run_reviewed_duplication_audit.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: duplication-audit
+          path: build/duplication-audit

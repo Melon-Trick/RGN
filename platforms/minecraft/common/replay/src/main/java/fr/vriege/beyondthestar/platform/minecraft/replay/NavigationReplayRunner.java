@@ -17,6 +17,7 @@ import fr.vriege.beyondthestar.navigation.ground.GroundNavigationConfig;
 import fr.vriege.beyondthestar.navigation.query.NavigationPath;
 import fr.vriege.beyondthestar.navigation.trajectory.MotionPlan;
 import fr.vriege.beyondthestar.platform.minecraft.contract.capture.WorldGeometry;
+import fr.vriege.beyondthestar.platform.minecraft.contract.diagnostics.FailureDetails;
 import fr.vriege.beyondthestar.platform.minecraft.diagnostics.model.NavigationReplayCase;
 import fr.vriege.beyondthestar.platform.minecraft.navigation.config.MinecraftNavigationProfile;
 import fr.vriege.beyondthestar.platform.minecraft.navigation.session.GroundNavigationQuery;
@@ -127,7 +128,7 @@ public final class NavigationReplayRunner {
                 prepared,
                 false,
                 failure.getClass().getName(),
-                failureMessage(failure) + suffix,
+                FailureDetails.safeMessage(failure) + suffix,
                 new Counts(0L, 0L),
                 timings);
     }
@@ -136,7 +137,7 @@ public final class NavigationReplayRunner {
         try {
             return debugSummary(prepared.navigation().captureGroundDebug(prepared.region()));
         } catch (RuntimeException | LinkageError failure) {
-            return ", streaming-debug=failed(" + failureMessage(failure) + ")";
+            return ", streaming-debug=failed(" + FailureDetails.safeMessage(failure) + ")";
         }
     }
 
@@ -204,10 +205,6 @@ public final class NavigationReplayRunner {
 
     private static Vec3 nativePoint(fr.vriege.beyondthestar.platform.minecraft.contract.world.WorldVector point) {
         return new Vec3((float) point.x(), (float) point.z(), (float) point.y());
-    }
-
-    private static String failureMessage(Throwable failure) {
-        return failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage();
     }
 
     private static String debugSummary(GroundDebugSnapshot debug) {

@@ -25,6 +25,28 @@ bool intervalsOverlap(std::int64_t firstMinimum,
     return firstMaximum >= secondMinimum && secondMaximum >= firstMinimum;
 }
 
+float exactObstacleDistance(Vec3 position,
+                            Int3 coordinate,
+                            float result,
+                            float voxelSize,
+                            Int3 dimensions,
+                            Vec3 origin,
+                            const VolumeOccupancyView& occupancy) {
+    const auto radiusInVoxels = static_cast<std::int32_t>(std::ceil(result / voxelSize)) + 1;
+    for (std::int32_t z = -radiusInVoxels; z <= radiusInVoxels; ++z)
+        for (std::int32_t y = -radiusInVoxels; y <= radiusInVoxels; ++y)
+            for (std::int32_t x = -radiusInVoxels; x <= radiusInVoxels; ++x) {
+                const Int3 sample = coordinate + Int3{x, y, z};
+                if (!gridContains(dimensions, sample) || !occupancy.occupied(sample))
+                    continue;
+                result = std::min(
+                    result,
+                    distance(position,
+                             gridVoxelBounds(origin, voxelSize, sample).closestPoint(position)));
+            }
+    return result;
+}
+
 } // namespace
 
 VolumeClearanceField::VolumeClearanceField(Aabb volumeBounds,
@@ -89,20 +111,13 @@ float VolumeClearanceField::clearance(Int3 coordinate,
             if (const auto propagated = propagatedDistance(coordinate, result)) {
                 result = std::min(result, *propagated);
             } else {
-                const auto radiusInVoxels =
-                    static_cast<std::int32_t>(std::ceil(result / voxelSize_)) + 1;
-                for (std::int32_t z = -radiusInVoxels; z <= radiusInVoxels; ++z)
-                    for (std::int32_t y = -radiusInVoxels; y <= radiusInVoxels; ++y)
-                        for (std::int32_t x = -radiusInVoxels; x <= radiusInVoxels; ++x) {
-                            const Int3 sample = coordinate + Int3{x, y, z};
-                            if (!gridContains(dimensions_, sample) || !occupancy.occupied(sample))
-                                continue;
-                            result = std::min(
-                                result,
-                                distance(center,
-                                         gridVoxelBounds(navigationOrigin_, voxelSize_, sample)
-                                             .closestPoint(center)));
-                        }
+                result = exactObstacleDistance(center,
+                                               coordinate,
+                                               result,
+                                               voxelSize_,
+                                               dimensions_,
+                                               navigationOrigin_,
+                                               occupancy);
             }
         }
     }
@@ -142,18 +157,8 @@ float VolumeClearanceField::clearanceAt(Vec3 position,
             }
         }
     }
-    const auto radiusInVoxels = static_cast<std::int32_t>(std::ceil(result / voxelSize_)) + 1;
-    for (std::int32_t z = -radiusInVoxels; z <= radiusInVoxels; ++z)
-        for (std::int32_t y = -radiusInVoxels; y <= radiusInVoxels; ++y)
-            for (std::int32_t x = -radiusInVoxels; x <= radiusInVoxels; ++x) {
-                const Int3 sample = coordinate + Int3{x, y, z};
-                if (!gridContains(dimensions_, sample) || !occupancy.occupied(sample))
-                    continue;
-                result = std::min(result,
-                                  distance(position,
-                                           gridVoxelBounds(navigationOrigin_, voxelSize_, sample)
-                                               .closestPoint(position)));
-            }
+    result = exactObstacleDistance(
+        position, coordinate, result, voxelSize_, dimensions_, navigationOrigin_, occupancy);
     return std::clamp(result, 0.0F, maximumDistance);
 }
 

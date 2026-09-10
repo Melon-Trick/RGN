@@ -28,15 +28,11 @@ public:
     }
 
     [[nodiscard]] bool u32(std::uint32_t value) {
-        for (unsigned shift = 0; shift < 32; shift += 8)
-            output_.put(static_cast<char>(value >> shift));
-        return static_cast<bool>(output_);
+        return unsignedInteger(value);
     }
 
     [[nodiscard]] bool u64(std::uint64_t value) {
-        for (unsigned shift = 0; shift < 64; shift += 8)
-            output_.put(static_cast<char>(value >> shift));
-        return static_cast<bool>(output_);
+        return unsignedInteger(value);
     }
 
     [[nodiscard]] bool i32(std::int32_t value) {
@@ -57,6 +53,12 @@ public:
     }
 
 private:
+    template <class UInt>
+    bool unsignedInteger(UInt value) {
+        for (unsigned shift = 0; shift < std::numeric_limits<UInt>::digits; shift += 8)
+            output_.put(static_cast<char>(value >> shift));
+        return static_cast<bool>(output_);
+    }
     std::ostream& output_;
 };
 
@@ -80,25 +82,11 @@ public:
     }
 
     [[nodiscard]] bool u32(std::uint32_t& value) {
-        value = 0;
-        for (unsigned shift = 0; shift < 32; shift += 8) {
-            std::uint8_t byte{};
-            if (!u8(byte))
-                return false;
-            value |= static_cast<std::uint32_t>(byte) << shift;
-        }
-        return true;
+        return unsignedInteger(value);
     }
 
     [[nodiscard]] bool u64(std::uint64_t& value) {
-        value = 0;
-        for (unsigned shift = 0; shift < 64; shift += 8) {
-            std::uint8_t byte{};
-            if (!u8(byte))
-                return false;
-            value |= static_cast<std::uint64_t>(byte) << shift;
-        }
-        return true;
+        return unsignedInteger(value);
     }
 
     [[nodiscard]] bool i32(std::int32_t& value) {
@@ -122,6 +110,17 @@ public:
     }
 
 private:
+    template <class UInt>
+    bool unsignedInteger(UInt& value) {
+        value = 0;
+        for (unsigned shift = 0; shift < std::numeric_limits<UInt>::digits; shift += 8) {
+            std::uint8_t byte{};
+            if (!u8(byte))
+                return false;
+            value |= static_cast<UInt>(byte) << shift;
+        }
+        return true;
+    }
     std::istream& input_;
 };
 

@@ -3,6 +3,7 @@
 #include <beyond_the_stars/planning/search/kinematic_search_context.h>
 #include <beyond_the_stars/planning/search/kinematic_state.h>
 #include <beyond_the_stars/planning/search/search_cost.h>
+#include <beyond_the_stars/planning/search/search_frontier_order.h>
 #include <beyond_the_stars/world/volume/volume.h>
 
 #include <algorithm>
@@ -28,17 +29,7 @@ KinematicSearchContext makeKinematicSearchContext(const PreparedPathQuery& query
 bool takeNextKinematicState(KinematicSearchContext& context,
                             PendingKinematicState& pending,
                             KinematicSearchNodeRecord*& record) {
-    while (!context.frontier.empty()) {
-        pending = context.frontier.top();
-        context.frontier.pop();
-        const auto found = context.records.find(pending.state);
-        if (found == context.records.end() || found->second.closed
-            || pending.pathCost > found->second.pathCost + 1.0e-5F)
-            continue;
-        record = &found->second;
-        return true;
-    }
-    return false;
+    return takeNextFrontier(context, pending, record, &PendingKinematicState::state);
 }
 
 void closeKinematicState(const PreparedPathQuery& query,

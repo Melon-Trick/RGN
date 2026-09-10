@@ -24,6 +24,8 @@ def main():
         parser.error("--pmd-home must contain the extracted PMD lib directory")
     args.output.mkdir(parents=True, exist_ok=True)
     files = source_files()
+    fingerprints = [{"file": p, "sha256": hashlib.sha256((ROOT / p).read_bytes()).hexdigest()}
+                    for p in files]
     summary = []
     for language in ("cpp", "java"):
         for kind in ("production", "verification", "support"):
@@ -62,6 +64,10 @@ def main():
                          "report_sha256": hashlib.sha256(report.read_bytes()).hexdigest()}
                 summary.append(entry)
                 print(json.dumps(entry), flush=True)
+    for entry in fingerprints:
+        if hashlib.sha256((ROOT / entry['file']).read_bytes()).hexdigest() != entry['sha256']:
+            raise RuntimeError(f"source changed during CPD scan: {entry['file']}")
+    (args.output / "sources.json").write_text(json.dumps(fingerprints, indent=2) + "\n", encoding="utf-8")
     (args.output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
 
 

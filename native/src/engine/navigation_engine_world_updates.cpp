@@ -372,12 +372,7 @@ NavigationTemporaryObstacleState NavigationEngine::observeTemporaryObstacle(
                                    && (record.bounds.min != observation.bounds.min
                                        || record.bounds.max != observation.bounds.max);
         if (!inserted && record.bounds.valid()) {
-            changedBounds.min.x = std::min(changedBounds.min.x, record.bounds.min.x);
-            changedBounds.min.y = std::min(changedBounds.min.y, record.bounds.min.y);
-            changedBounds.min.z = std::min(changedBounds.min.z, record.bounds.min.z);
-            changedBounds.max.x = std::max(changedBounds.max.x, record.bounds.max.x);
-            changedBounds.max.y = std::max(changedBounds.max.y, record.bounds.max.y);
-            changedBounds.max.z = std::max(changedBounds.max.z, record.bounds.max.z);
+            changedBounds = changedBounds.merged(record.bounds);
         }
         const bool moving =
             !observation.enabled || observation.speed > settings.stationarySpeedThreshold;

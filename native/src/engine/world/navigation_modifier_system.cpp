@@ -53,12 +53,7 @@ NavigationModifierSnapshot::NavigationModifierSnapshot(
         return;
     Aabb aggregate = volumes_.front().bounds;
     for (const auto& volume : volumes_) {
-        aggregate.min.x = std::min(aggregate.min.x, volume.bounds.min.x);
-        aggregate.min.y = std::min(aggregate.min.y, volume.bounds.min.y);
-        aggregate.min.z = std::min(aggregate.min.z, volume.bounds.min.z);
-        aggregate.max.x = std::max(aggregate.max.x, volume.bounds.max.x);
-        aggregate.max.y = std::max(aggregate.max.y, volume.bounds.max.y);
-        aggregate.max.z = std::max(aggregate.max.z, volume.bounds.max.z);
+        aggregate = aggregate.merged(volume.bounds);
     }
     const Vec3 extent = aggregate.max - aggregate.min;
     const float longestAxis = std::max({extent.x, extent.y, extent.z});

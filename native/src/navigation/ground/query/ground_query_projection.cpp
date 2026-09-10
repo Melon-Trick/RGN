@@ -26,6 +26,33 @@
 #include "ground_query_assertions.h"
 #include "ground_query_status.h"
 
+namespace {
+float polygonArea(const btsGroundQueryMeshTile* tile, const btsGroundQueryPoly* poly) {
+    float area = 0.0f;
+    for (int j = 2; j < poly->vertCount; ++j) {
+        const float* a = btsGroundQueryTupleAt(tile->verts, poly->verts[0], 3);
+        const float* b = btsGroundQueryTupleAt(tile->verts, poly->verts[j-1], 3);
+        const float* c = btsGroundQueryTupleAt(tile->verts, poly->verts[j], 3);
+        area += btsGroundQueryTriArea2D(a,b,c);
+    }
+    return area;
+}
+void randomPointOnPolygon(const btsGroundQueryMeshTile* tile, const btsGroundQueryPoly* poly,
+                          float (*frand)(), float* point) {
+    const float* v = btsGroundQueryTupleAt(tile->verts, poly->verts[0], 3);
+    float verts[3*BTS_GROUND_QUERY_VERTS_PER_POLYGON]{};
+    float areas[BTS_GROUND_QUERY_VERTS_PER_POLYGON]{};
+    btsGroundQueryVcopy(verts,v);
+    for (int j = 1; j < poly->vertCount; ++j) {
+        v = btsGroundQueryTupleAt(tile->verts, poly->verts[j], 3);
+        btsGroundQueryVcopy(btsGroundQueryTupleAt(verts, j, 3),v);
+    }
+    const float s = frand();
+    const float t = frand();
+    btsGroundQueryRandomPointInConvexPoly(verts, poly->vertCount, areas, s, t, point);
+}
+}
+
 btsGroundQueryStatus btsGroundQueryNavMeshQuery::findRandomPoint(const btsGroundQueryQueryFilter* filter, float (*frand)(),
 										 btsGroundQueryPolyRef* randomRef, float* randomPt) const
 {
@@ -70,15 +97,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findRandomPoint(const btsGround
 			continue;
 
 		// Calc area of the polygon.
-		float polyArea = 0.0f;
-		for (int j = 2; j < p->vertCount; ++j)
-		{
-			const float* va = btsGroundQueryTupleAt(tile->verts, p->verts[0], 3);
-			const float* vb = btsGroundQueryTupleAt(tile->verts, p->verts[j-1], 3);
-			const float* vc = btsGroundQueryTupleAt(tile->verts, p->verts[j], 3);
-			polyArea += btsGroundQueryTriArea2D(va,vb,vc);
-		}
-
+		const float polyArea = polygonArea(tile, p);
 		// Choose random polygon weighted by area, using reservoir sampling.
 		areaSum += polyArea;
 		const float u = frand();
@@ -93,21 +112,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findRandomPoint(const btsGround
 		return BTS_GROUND_QUERY_FAILURE;
 
 	// Randomly pick point on polygon.
-	const float* v = btsGroundQueryTupleAt(tile->verts, poly->verts[0], 3);
-	float verts[3*BTS_GROUND_QUERY_VERTS_PER_POLYGON]{};
-	float areas[BTS_GROUND_QUERY_VERTS_PER_POLYGON]{};
-	btsGroundQueryVcopy(verts,v);
-	for (int j = 1; j < poly->vertCount; ++j)
-	{
-		v = btsGroundQueryTupleAt(tile->verts, poly->verts[j], 3);
-		btsGroundQueryVcopy(btsGroundQueryTupleAt(verts, j, 3),v);
-	}
-
-	const float s = frand();
-	const float t = frand();
-
 	float pt[3]{};
-	btsGroundQueryRandomPointInConvexPoly(verts, poly->vertCount, areas, s, t, pt);
+	randomPointOnPolygon(tile, poly, frand, pt);
 
 	const btsGroundQueryStatus projectionStatus = closestPointOnPoly(polyRef, pt, pt, nullptr);
 	if (btsGroundQueryStatusFailed(projectionStatus))
@@ -182,14 +188,7 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findRandomPointAroundCircle(bts
 		if (bestPoly->getType() == BTS_GROUND_QUERY_POLYTYPE_GROUND)
 		{
 			// Calc area of the polygon.
-			float polyArea = 0.0f;
-			for (int j = 2; j < bestPoly->vertCount; ++j)
-			{
-				const float* va = btsGroundQueryTupleAt(bestTile->verts, bestPoly->verts[0], 3);
-				const float* vb = btsGroundQueryTupleAt(bestTile->verts, bestPoly->verts[j-1], 3);
-				const float* vc = btsGroundQueryTupleAt(bestTile->verts, bestPoly->verts[j], 3);
-				polyArea += btsGroundQueryTriArea2D(va,vb,vc);
-			}
+			const float polyArea = polygonArea(bestTile, bestPoly);
 			// Choose random polygon weighted by area, using reservoir sampling.
 			areaSum += polyArea;
 			const float u = frand();
@@ -265,21 +264,8 @@ btsGroundQueryStatus btsGroundQueryNavMeshQuery::findRandomPointAroundCircle(bts
 		return BTS_GROUND_QUERY_FAILURE;
 
 	// Randomly pick point on polygon.
-	const float* v = btsGroundQueryTupleAt(randomTile->verts, randomPoly->verts[0], 3);
-	float verts[3*BTS_GROUND_QUERY_VERTS_PER_POLYGON]{};
-	float areas[BTS_GROUND_QUERY_VERTS_PER_POLYGON]{};
-	btsGroundQueryVcopy(verts,v);
-	for (int j = 1; j < randomPoly->vertCount; ++j)
-	{
-		v = btsGroundQueryTupleAt(randomTile->verts, randomPoly->verts[j], 3);
-		btsGroundQueryVcopy(btsGroundQueryTupleAt(verts, j, 3),v);
-	}
-
-	const float s = frand();
-	const float t = frand();
-
 	float pt[3]{};
-	btsGroundQueryRandomPointInConvexPoly(verts, randomPoly->vertCount, areas, s, t, pt);
+	randomPointOnPolygon(randomTile, randomPoly, frand, pt);
 
 	const btsGroundQueryStatus projectionStatus = closestPointOnPoly(randomPolyRef, pt, pt, nullptr);
 	if (btsGroundQueryStatusFailed(projectionStatus))
