@@ -36,9 +36,12 @@ int computeTileHash(int x, int y, const int mask)
 }
 
 template <typename TilePointer>
-int collectTilesAt(btsGroundQueryMeshTile* tile, const int x, const int y,
+int collectTilesAt(btsGroundQueryMeshTile* const* lookup, const int mask, const int x, const int y,
 				   TilePointer* tiles, const int maxTiles)
 {
+	if (!lookup || !tiles || maxTiles <= 0)
+		return 0;
+	btsGroundQueryMeshTile* tile = lookup[computeTileHash(x, y, mask)];
 	int count = 0;
 	while (tile)
 	{
@@ -289,10 +292,7 @@ int btsGroundQueryNavMesh::getNeighbourTilesAt(const int x, const int y, const i
 
 int btsGroundQueryNavMesh::getTilesAt(const int x, const int y, btsGroundQueryMeshTile** tiles, const int maxTiles) const
 {
-	if (!m_posLookup || !tiles || maxTiles <= 0)
-		return 0;
-	const int hash = computeTileHash(x, y, m_tileLutMask);
-	return collectTilesAt(m_posLookup[hash], x, y, tiles, maxTiles);
+	return collectTilesAt(m_posLookup, m_tileLutMask, x, y, tiles, maxTiles);
 }
 
 /// @par
@@ -301,10 +301,7 @@ int btsGroundQueryNavMesh::getTilesAt(const int x, const int y, btsGroundQueryMe
 /// entire result set.  It will simply fill the array to capacity.
 int btsGroundQueryNavMesh::getTilesAt(const int x, const int y, btsGroundQueryMeshTile const** tiles, const int maxTiles) const
 {
-	if (!m_posLookup || !tiles || maxTiles <= 0)
-		return 0;
-	const int hash = computeTileHash(x, y, m_tileLutMask);
-	return collectTilesAt(m_posLookup[hash], x, y, tiles, maxTiles);
+	return collectTilesAt(m_posLookup, m_tileLutMask, x, y, tiles, maxTiles);
 }
 
 

@@ -18,6 +18,24 @@ bool require(bool condition, const char* message) {
 int main() {
     using namespace beyond_the_stars;
     bool ok = true;
+    {
+        ContextSteeringSystem context;
+        const ContextSteeringSystem& view = context;
+        const auto firstId = context.addAgent({1, 0, 0});
+        const auto middleId = context.addAgent({2, 0, 0});
+        const auto lastId = context.addAgent({3, 0, 0});
+        if (!firstId || !middleId || !lastId)
+            return EXIT_FAILURE;
+        ok &= require(context.removeAgent(*firstId) && !view.state(*firstId)
+                          && !context.setPosition(*firstId, {7, 0, 0})
+                          && context.setPosition(*lastId, {9, 0, 0}),
+                      "context lookup must reject removed IDs and mutate the compacted last agent");
+        const auto lastState = view.state(*lastId);
+        const auto middleState = view.state(*middleId);
+        ok &= require(lastState && lastState->position.x == 9 && middleState
+                          && middleState->position.x == 2 && view.agentCount() == 2,
+                      "const context observation must retain the surviving agents' identities");
+    }
     LocalAvoidanceSystem avoidance;
     ILocalAvoidance& interface = avoidance;
     const auto first = avoidance.addAgent({-1.0F, 0.0F, 0.0F});

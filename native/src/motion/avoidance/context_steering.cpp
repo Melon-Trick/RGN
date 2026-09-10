@@ -52,11 +52,6 @@ struct ContextSteeringSystem::Implementation {
         return found == indices.end() ? nullptr : &agents[found->second];
     }
 
-    [[nodiscard]] const steering_detail::SteeringAgent* find(AgentId id) const {
-        const auto found = indices.find(id);
-        return found == indices.end() ? nullptr : &agents[found->second];
-    }
-
     ContextSteeringSettings settings;
     AgentId nextId{1};
     std::vector<steering_detail::SteeringAgent> agents;

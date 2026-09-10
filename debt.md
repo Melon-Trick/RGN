@@ -46,7 +46,7 @@ de capacité. Le helper partagé évalue chaque condition une fois, même après
 Les expressions sont conservées ; trois mutants fautifs sont détectés par le test
 ABI réel. Les 84 tests natifs, 21 contrats historiques et 31 intégrations Minecraft
 passent, avec quatre images régénérées.
-[Validation actuelle et localisations des diagnostics](test/benchmarks/reports/ground-vectors/README.md),
+[Validation actuelle et localisations des diagnostics](test/benchmarks/reports/typed-helpers/README.md),
 [inventaire historique](test/benchmarks/reports/duplication/validation.json).
 
 Les **94 diagnostics uniques restants** comprennent 74 alertes bitwise
@@ -65,10 +65,10 @@ comme un défaut d'exécution établi par ce seul inventaire. WSL reste à rejou
 
 ## DUP-001 — Répétitions de code encore à consolider
 
-L'audit croisé du 10 septembre couvre 918 fichiers C/C++/Java et 4 928 corps,
+L'audit croisé du 10 septembre couvre 918 fichiers C/C++/Java et 4 931 corps,
 avec les tests et le support identifiés séparément. Le jscpd historique passe de
 1 groupe à zéro, mais CPD conserve **22 groupes C/C++ de production** à 100 tokens,
-et l'analyse des corps exacts conserve **4 groupes C/C++ et 2 Java** de production
+et l'analyse des corps exacts conserve **0 groupe C/C++ et 2 Java** de production
 d'au moins 30 tokens. Les cas courts, tables, surcharges et candidats normalisés
 restent inventoriés ; ces compteurs ne sont pas autant de défauts indépendants.
 
@@ -82,6 +82,9 @@ hiérarchique partagent aussi leur politique de coût sans changer leurs nœuds.
 Neuf primitives vectorielles Ground partagent leur implémentation : 1 770 472
 composantes identiques bit à bit et les 3 346 668 IDs des corpus conservés.
 Les wrappers builder/query restent présents pour préserver leurs points d'entrée.
+Les surcharges de bornes et endian partagent leurs opérations typées ; les deux
+accès aux tuiles utilisent la collecte existante, validation et hash inclus.
+La surcharge const privée et inutilisée du lookup de contexte est supprimée.
 Les deux groupes exacts Java restants sont les constructeurs de vecteurs dans
 des repères distincts et les surcharges typées de `requireRange`. Examiner les
 contrats avant de partager les primitives et
@@ -95,7 +98,8 @@ pas tous été revus. Les kernels intégrés restent inclus dans les détecteurs
 [consolidation Ground](test/benchmarks/reports/ground-regions/README.md), puis
 [validations caméra](test/benchmarks/reports/camera-validation/README.md) et
 [ordre des recherches](test/benchmarks/reports/search-order/README.md), puis
-[primitives Ground et inventaire actuel](test/benchmarks/reports/ground-vectors/README.md).
+[primitives Ground](test/benchmarks/reports/ground-vectors/README.md) et
+[surcharges typées et inventaire actuel](test/benchmarks/reports/typed-helpers/README.md).
 
 ## MOT-003 — Curseur hors arc après raccourcissement
 

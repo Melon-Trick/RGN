@@ -3697,3 +3697,22 @@ et les métriques non temporelles des benchmarks historiques. Le test consomme
 les deux headers directement avec les avertissements stricts : expliciter les
 conversions nécessaires, sans masquer les diagnostics des kernels.
 [Preuves et périmètre](test/benchmarks/reports/ground-vectors/README.md).
+
+### Surcharges typées et accès privés — 10 septembre 2026
+
+Les bornes quantifiées et flottantes gardent leurs types et leur prédicat
+historique : le contact compte comme chevauchement, et une comparaison non
+ordonnée ne devient pas une nouvelle cause de rejet. Les cinq interfaces endian
+conservent leurs signatures ; leur helper échange des octets sur les largeurs
+existantes de deux ou quatre octets, sans conversion numérique des flottants.
+
+Intégrer la validation et le calcul du hash au collecteur de tuiles déjà partagé.
+Préserver la capacité de sortie, l'ordre de la liste et le filtrage des collisions
+pour les accès publics const et privés mutables. Une surcharge const privée
+sans appel réel doit être supprimée, plutôt que conservée derrière une nouvelle
+abstraction ; le lookup de contexte est exercé après compaction des agents.
+
+Un compteur nul de corps exacts C++ longs ne clôt pas DUP-001 : les blocs
+partiels, wrappers courts, tables et résultats normalisés restent à examiner.
+Conserver les seuils et publier les limites de couverture avec les résultats.
+[Contrats et preuves](test/benchmarks/reports/typed-helpers/README.md).

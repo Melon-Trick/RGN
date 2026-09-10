@@ -338,6 +338,20 @@ inline float btsGroundQueryTriArea2D(const float* a, const float* b, const float
 	return acx*abz - abx*acz;
 }
 
+namespace btsGroundQueryDetail
+{
+template <typename Component>
+inline bool overlapBounds(const Component* amin, const Component* amax,
+                          const Component* bmin, const Component* bmax)
+{
+	bool overlap = true;
+	overlap = (amin[0] > bmax[0] || amax[0] < bmin[0]) ? false : overlap;
+	overlap = (amin[1] > bmax[1] || amax[1] < bmin[1]) ? false : overlap;
+	overlap = (amin[2] > bmax[2] || amax[2] < bmin[2]) ? false : overlap;
+	return overlap;
+}
+} // namespace btsGroundQueryDetail
+
 /// Determines if two axis-aligned bounding boxes overlap.
 ///  @param[in]		amin	Minimum bounds of box A. [(x, y, z)]
 ///  @param[in]		amax	Maximum bounds of box A. [(x, y, z)]
@@ -348,11 +362,7 @@ inline float btsGroundQueryTriArea2D(const float* a, const float* b, const float
 inline bool btsGroundQueryOverlapQuantBounds(const unsigned short amin[3], const unsigned short amax[3],
 								 const unsigned short bmin[3], const unsigned short bmax[3])
 {
-	bool overlap = true;
-	overlap = (amin[0] > bmax[0] || amax[0] < bmin[0]) ? false : overlap;
-	overlap = (amin[1] > bmax[1] || amax[1] < bmin[1]) ? false : overlap;
-	overlap = (amin[2] > bmax[2] || amax[2] < bmin[2]) ? false : overlap;
-	return overlap;
+	return btsGroundQueryDetail::overlapBounds(amin, amax, bmin, bmax);
 }
 
 /// Determines if two axis-aligned bounding boxes overlap.
@@ -365,11 +375,7 @@ inline bool btsGroundQueryOverlapQuantBounds(const unsigned short amin[3], const
 inline bool btsGroundQueryOverlapBounds(const float* amin, const float* amax,
 							const float* bmin, const float* bmax)
 {
-	bool overlap = true;
-	overlap = (amin[0] > bmax[0] || amax[0] < bmin[0]) ? false : overlap;
-	overlap = (amin[1] > bmax[1] || amax[1] < bmin[1]) ? false : overlap;
-	overlap = (amin[2] > bmax[2] || amax[2] < bmin[2]) ? false : overlap;
-	return overlap;
+	return btsGroundQueryDetail::overlapBounds(amin, amax, bmin, bmax);
 }
 
 /// Derives the closest point on a triangle from the specified reference point.
@@ -463,34 +469,40 @@ inline void btsGroundQuerySwapByte(unsigned char* a, unsigned char* b)
 	*b = tmp;
 }
 
+namespace btsGroundQueryDetail
+{
+template <size_t Width>
+inline void swapEndianBytes(unsigned char* bytes)
+{
+	static_assert(Width == 2 || Width == 4);
+	for (size_t index = 0; index < Width / 2; ++index)
+		btsGroundQuerySwapByte(bytes + index, bytes + Width - index - 1);
+}
+} // namespace btsGroundQueryDetail
+
 inline void btsGroundQuerySwapEndian(unsigned short* v)
 {
-	unsigned char* x = reinterpret_cast<unsigned char*>(v);
-	btsGroundQuerySwapByte(x+0, x+1);
+	btsGroundQueryDetail::swapEndianBytes<2>(reinterpret_cast<unsigned char*>(v));
 }
 
 inline void btsGroundQuerySwapEndian(short* v)
 {
-	unsigned char* x = reinterpret_cast<unsigned char*>(v);
-	btsGroundQuerySwapByte(x+0, x+1);
+	btsGroundQueryDetail::swapEndianBytes<2>(reinterpret_cast<unsigned char*>(v));
 }
 
 inline void btsGroundQuerySwapEndian(unsigned int* v)
 {
-	unsigned char* x = reinterpret_cast<unsigned char*>(v);
-	btsGroundQuerySwapByte(x+0, x+3); btsGroundQuerySwapByte(x+1, x+2);
+	btsGroundQueryDetail::swapEndianBytes<4>(reinterpret_cast<unsigned char*>(v));
 }
 
 inline void btsGroundQuerySwapEndian(int* v)
 {
-	unsigned char* x = reinterpret_cast<unsigned char*>(v);
-	btsGroundQuerySwapByte(x+0, x+3); btsGroundQuerySwapByte(x+1, x+2);
+	btsGroundQueryDetail::swapEndianBytes<4>(reinterpret_cast<unsigned char*>(v));
 }
 
 inline void btsGroundQuerySwapEndian(float* v)
 {
-	unsigned char* x = reinterpret_cast<unsigned char*>(v);
-	btsGroundQuerySwapByte(x+0, x+3); btsGroundQuerySwapByte(x+1, x+2);
+	btsGroundQueryDetail::swapEndianBytes<4>(reinterpret_cast<unsigned char*>(v));
 }
 
 void btsGroundQueryRandomPointInConvexPoly(const float* pts, int npts, float* areas,

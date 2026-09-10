@@ -1,0 +1,52 @@
+{
+  "method_production_exact_at_least_30_tokens": [
+    {
+      "scope": "production",
+      "language": "java",
+      "size": "substantial",
+      "hash": "0e976daa98eba97e8ca4f3c79692fb7dc0476eb1069cd936d18488a4815bf3ac",
+      "occurrences": [
+        {
+          "file": "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/world/WorldVector.java",
+          "line": 6,
+          "end_line": 10,
+          "name": "WorldVector",
+          "tokens": 39,
+          "body_parse_error": false
+        },
+        {
+          "file": "platforms/minecraft/common/world/src/main/java/fr/vriege/beyondthestar/platform/minecraft/world/coordinate/NavigationVector.java",
+          "line": 4,
+          "end_line": 8,
+          "name": "NavigationVector",
+          "tokens": 39,
+          "body_parse_error": false
+        }
+      ]
+    },
+    {
+      "scope": "production",
+      "language": "java",
+      "size": "substantial",
+      "hash": "2208a798134e1ccdcf83dbe7fde9f92577490ed830d7ea982c3aed7ca8a85d17",
+      "occurrences": [
+        {
+          "file": "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/config/MinecraftNavigationSettings.java",
+          "line": 298,
+          "end_line": 302,
+          "name": "requireRange",
+          "tokens": 37,
+          "body_parse_error": false
+        },
+        {
+          "file": "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/config/MinecraftNavigationSettings.java",
+          "line": 304,
+          "end_line": 308,
+          "name": "requireRange",
+          "tokens": 37,
+          "body_parse_error": false
+        }
+      ]
+    }
+  ]
+}

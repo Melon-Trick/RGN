@@ -3,8 +3,10 @@
 #include <beyond_the_stars/planning/core/navigation_corridor.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
+#include <initializer_list>
 #include <iostream>
 #include <memory>
 #include <vector>
@@ -105,6 +107,62 @@ createSimpleTileData(unsigned char** data, int* dataSize, const bool buildBoundi
     parameters.ch = 1.0F;
     parameters.buildBvTree = buildBoundingVolumeTree;
     return btsGroundQueryCreateNavMeshData(&parameters, data, dataSize);
+}
+
+bool layeredTileLookupContract() {
+    btsGroundQueryNavMesh mesh;
+    std::array<const btsGroundQueryMeshTile*, 4> tiles{};
+    if (mesh.getTilesAt(0, 0, tiles.data(), 4) != 0)
+        return false;
+    btsGroundQueryNavMeshParams parameters{};
+    parameters.tileWidth = 4;
+    parameters.tileHeight = 4;
+    parameters.maxTiles = 8;
+    parameters.maxPolys = 1;
+    if (btsGroundQueryStatusFailed(mesh.init(&parameters)))
+        return false;
+    const auto add = [&](int x, int layer) {
+        unsigned char* data{};
+        int size{};
+        if (createSimpleTileData(&data, &size, false) != BTS_GROUND_QUERY_NAVMESH_DATA_SUCCESS)
+            return false;
+        auto* header = reinterpret_cast<btsGroundQueryMeshHeader*>(data);
+        header->x = x;
+        header->layer = layer;
+        if (btsGroundQueryStatusFailed(
+                mesh.addTile(data, size, BTS_GROUND_QUERY_TILE_FREE_DATA, 0, nullptr))) {
+            btsGroundQueryFree(data);
+            return false;
+        }
+        return true;
+    };
+    if (!add(0, 0) || !add(0, 1) || !add(0, 2) || !add(8, 0) || !add(-8, 0))
+        return false;
+    // Other coordinates collide in the same hash bucket; layers retain insertion order.
+    const auto check = [&](std::initializer_list<int> layers) {
+        for (int capacity : {-1, 0, 1, 2, 3, 4}) {
+            tiles.fill(nullptr);
+            const int expected = std::max(0, std::min(capacity, static_cast<int>(layers.size())));
+            if (mesh.getTilesAt(0, 0, tiles.data(), capacity) != expected)
+                return false;
+            for (std::size_t index = 0; index < tiles.size(); ++index) {
+                const auto* wanted = index < static_cast<std::size_t>(expected)
+                                         ? mesh.getTileAt(0, 0, layers.begin()[index])
+                                         : nullptr;
+                if (tiles[index] != wanted)
+                    return false;
+            }
+        }
+        tiles.fill(nullptr);
+        return mesh.getTilesAt(17, 9, tiles.data(), 4) == 0
+               && mesh.getTilesAt(0, 0, static_cast<const btsGroundQueryMeshTile**>(nullptr), 4)
+                      == 0;
+    };
+    if (!check({2, 1, 0})
+        || btsGroundQueryStatusFailed(mesh.removeTile(mesh.getTileRefAt(0, 0, 1), nullptr, nullptr))
+        || !check({2, 0}) || !add(0, 1))
+        return false;
+    return check({1, 2, 0});
 }
 
 bool rejectsBoundingVolumeAllocationFailure() {
@@ -247,6 +305,8 @@ void appendHorizontalQuad(std::vector<beyond_the_stars::Triangle>& triangles,
 int main() {
     using namespace beyond_the_stars;
     bool ok = true;
+    ok &= require(layeredTileLookupContract(),
+                  "tile lookup must preserve layered order, capacity guards and hash filtering");
     ok &= require(rejectsBoundingVolumeAllocationFailure(),
                   "Ground tile serialization must report a rejected BV-tree allocation");
     ok &= require(reportsQueryStateAllocationFailure(),

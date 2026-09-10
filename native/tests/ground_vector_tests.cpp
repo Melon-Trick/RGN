@@ -3,6 +3,7 @@
 
 #include <array>
 #include <bit>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -46,17 +47,79 @@ using Capture = std::array<std::uint32_t, 59>;
 
 template <class T>
 bool endianContract() {
-    std::array<unsigned char, sizeof(T)> bytes{};
-    for (std::size_t index = 0; index < bytes.size(); ++index)
-        bytes[index] = static_cast<unsigned char>(0x12U + index * 0x21U);
-    T value = std::bit_cast<T>(bytes);
-    btsGroundQuerySwapEndian(&value);
-    const auto swapped = std::bit_cast<decltype(bytes)>(value);
-    for (std::size_t index = 0; index < bytes.size(); ++index)
-        if (swapped[index] != bytes[bytes.size() - index - 1])
+    for (unsigned int pattern = 0; pattern < 65536U; ++pattern) {
+        std::array<unsigned char, sizeof(T)> bytes{};
+        const unsigned int encoded = pattern | ((pattern ^ 0xffffU) << 16U);
+        for (std::size_t index = 0; index < bytes.size(); ++index)
+            bytes[index] = static_cast<unsigned char>((encoded >> (index * 8U)) & 0xffU);
+        T value = std::bit_cast<T>(bytes);
+        btsGroundQuerySwapEndian(&value);
+        const auto swapped = std::bit_cast<decltype(bytes)>(value);
+        for (std::size_t index = 0; index < bytes.size(); ++index)
+            if (swapped[index] != bytes[bytes.size() - index - 1])
+                return false;
+        btsGroundQuerySwapEndian(&value);
+        if (std::bit_cast<decltype(bytes)>(value) != bytes)
             return false;
-    btsGroundQuerySwapEndian(&value);
-    return std::bit_cast<decltype(bytes)>(value) == bytes;
+    }
+    return true;
+}
+
+bool boundsContracts() {
+    struct Interval {
+        unsigned short minimum;
+        unsigned short maximum;
+        unsigned int mask;
+    };
+    std::array<Interval, 10> intervals{};
+    std::size_t count{};
+    for (unsigned short minimum = 0; minimum < 4; ++minimum)
+        for (unsigned short maximum = minimum; maximum < 4; ++maximum) {
+            unsigned int mask{};
+            for (unsigned int value = minimum; value <= maximum; ++value)
+                mask |= 1U << value;
+            intervals[count++] = {minimum, maximum, mask};
+        }
+    for (unsigned int combination = 0; combination < 1000000U; ++combination) {
+        std::array<unsigned short, 3> amin{}, amax{}, bmin{}, bmax{};
+        unsigned int remainder = combination;
+        bool expected = true;
+        for (std::size_t axis = 0; axis < 3; ++axis) {
+            const Interval a = intervals[remainder % 10U];
+            remainder /= 10U;
+            const Interval b = intervals[remainder % 10U];
+            remainder /= 10U;
+            amin[axis] = a.minimum;
+            amax[axis] = a.maximum;
+            bmin[axis] = b.minimum;
+            bmax[axis] = b.maximum;
+            expected = expected && ((a.mask & b.mask) != 0U);
+        }
+        if (btsGroundQueryOverlapQuantBounds(amin.data(), amax.data(), bmin.data(), bmax.data())
+            != expected)
+            return false;
+        for (float scale : {0.25F, 1.0F, 1024.0F}) {
+            Vector fa{}, fax{}, fb{}, fbx{};
+            for (std::size_t axis = 0; axis < 3; ++axis) {
+                fa[axis] = static_cast<float>(amin[axis]) * scale;
+                fax[axis] = static_cast<float>(amax[axis]) * scale;
+                fb[axis] = static_cast<float>(bmin[axis]) * scale;
+                fbx[axis] = static_cast<float>(bmax[axis]) * scale;
+            }
+            if (btsGroundQueryOverlapBounds(fa.data(), fax.data(), fb.data(), fbx.data())
+                != expected)
+                return false;
+        }
+    }
+    Vector amin{0, 0, 0}, amax{1, 1, 1}, bmin{1, 1, 1}, bmax{2, 2, 2};
+    // Contact at a corner overlaps; an adjacent representable value opens a gap.
+    if (!btsGroundQueryOverlapBounds(amin.data(), amax.data(), bmin.data(), bmax.data()))
+        return false;
+    bmin[0] = std::nextafter(1.0F, 2.0F);
+    if (btsGroundQueryOverlapBounds(amin.data(), amax.data(), bmin.data(), bmax.data()))
+        return false;
+    bmin[0] = std::numeric_limits<float>::quiet_NaN();
+    return btsGroundQueryOverlapBounds(amin.data(), amax.data(), bmin.data(), bmax.data());
 }
 
 bool integerContracts() {
@@ -142,7 +205,7 @@ Capture evaluate(const Operations& operations, Vector a, Vector b, float scale) 
 } // namespace
 
 int main(int argc, char** argv) {
-    if (!integerContracts())
+    if (!integerContracts() || !boundsContracts())
         return EXIT_FAILURE;
     std::ofstream output;
     if (argc > 1) {
