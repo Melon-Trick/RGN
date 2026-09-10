@@ -3574,3 +3574,21 @@ performance existants restent les contrôles du comportement des pipelines.
 Le lint porte sur tous les fichiers first-party du build configuré, avec un
 inventaire des diagnostics restants plutôt qu'une conclusion fondée seulement
 sur les sources modifiées. [Rapport](test/benchmarks/reports/clang-tidy-23/README.md).
+
+### Dépendances directes des consommateurs — 10 septembre 2026
+
+Chaque source inclut le header propriétaire des types qu'elle utilise, sans
+dépendre d'une chaîne transitive accidentelle. Les consommateurs de
+`MemoryBudgetExceeded` nomment ainsi `retained_memory_budget.h` ; les tests Motion
+et Ground nomment les contrats de géométrie, domaine, chemin et plan utilisés.
+Les includes devenus inutiles sont retirés. Aucun déplacement de responsabilité,
+nouvel algorithme ou changement de politique d'un monde n'est introduit.
+
+Le noyau reste consommateur de géométrie et de capacités d'agents indépendantes
+du jeu. Une reproduction issue de Minecraft doit conduire à une correction
+générique ; les identités de blocs, règles vanilla et entrées restent dans
+l'adaptateur. Cette frontière ne remplace pas la validation physique des actions.
+
+Le balayage complet supprime les 28 alertes d'includes, avec 222 fichiers propres
+sur 265. Les suites natives et les contrats historiques passent sans modifier
+leurs seuils ; [preuves du lot](test/benchmarks/reports/clang-tidy-23/includes.md).

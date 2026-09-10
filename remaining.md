@@ -174,6 +174,7 @@ verts (`build/ground-obstacle-padding-{native,minecraft,java-abi,valgrind,tidy}.
 - [ ] Migrer les consommateurs C++/C/Java et tester catégories personnalisées, combinaisons, restrictions, priorités, coûts et limites de ressources.
 - [ ] Lire et traiter le résultat complet du linter sur le périmètre first-party, pas seulement les fichiers du dernier patch ; justifier toute suppression ciblée.
 - [x] Corriger les huit alertes de headers LINT-001 en conservant les conversions publiques, puis inventorier le lint global Windows : 265 fichiers analysés, 212 propres, 53 en échec et 261 diagnostics uniques suivis dans LINT-002. Régressions exhaustives des masques/clés, 80 tests natifs, 21 contrats historiques, 31 intégrations Minecraft et quatre images ; [rapport](test/benchmarks/reports/clang-tidy-23/README.md). Le traitement global reste ouvert.
+- [x] Corriger les 28 diagnostics d'includes de LINT-002 avec les dépendances propriétaires directes, sans modifier d'algorithme : nouveau balayage des 265 fichiers, 222 propres, 43 en échec et 233 diagnostics restants ; 80 tests natifs, 21 contrats historiques, 31 intégrations Minecraft et quatre images validés. [Rapport](test/benchmarks/reports/clang-tidy-23/includes.md).
 - [ ] Réconcilier les sections historiques de `strat.md` et `debt.md` avec l'état courant, corriger les liens obsolètes et supprimer les instructions contradictoires.
 - [ ] Documenter chaque stratégie dans le code propriétaire : invariant, coût, borne, hypothèses et condition de fallback.
 

@@ -34,13 +34,17 @@ global sont suivis séparément dans LINT-002. [Rapport](test/benchmarks/reports
 
 ## LINT-002 — Résultat global Clang-tidy 23 à traiter
 
-Le balayage du 10 septembre analyse les **265 fichiers first-party** de la base
-Windows Release avec les exclusions du runner existant. Après correction de
-LINT-001 et du dernier avertissement du nouveau test, **212 passent, 53 échouent**.
-Les **261 diagnostics uniques** sont conservés avec leur fichier, position et
-règle dans l'[inventaire complet](test/benchmarks/reports/clang-tidy-23/lint-inventory.json).
-Ils comprennent 209 alertes bitwise (API C, tests C, hiérarchie et headers Ground),
-28 includes, huit opérations mémoire de fixtures, et 16 autres diagnostics.
+Le dernier balayage du 10 septembre analyse les **265 fichiers first-party** de
+la base Windows Release avec les exclusions du runner existant : **222 passent,
+43 échouent**. Le lot des dépendances directes corrige les **28 alertes d'includes**
+dans huit sources de production et quatre tests, sans changer d'instruction
+exécutée. Les 80 tests natifs, 21 contrats historiques et 31 intégrations Minecraft
+passent, avec quatre images régénérées. [Validation et inventaire actuels](test/benchmarks/reports/clang-tidy-23/includes.md).
+
+Les **233 diagnostics uniques restants** comprennent 209 alertes bitwise (API C,
+tests C, hiérarchie et headers Ground), huit opérations mémoire de fixtures et
+16 autres diagnostics. L'[inventaire initial](test/benchmarks/reports/clang-tidy-23/lint-inventory.json)
+conserve l'état précédent : 261 diagnostics et 53 fichiers en échec.
 
 Traiter les contrats avant les suppressions : conserver les prototypes stricts
 C, les symboles exportés de plugins, les injections de pannes et l'évaluation de
@@ -48,7 +52,7 @@ toutes les assertions C. L'alerte de noms des paramètres de replacement new/del
 vise les déclarations libc++ ; reprendre des noms réservés de STL dans le code
 applicatif ne serait pas une correction portable. Les headers des kernels
 importés restent visibles depuis les fichiers first-party, même si leurs sources
-sont exclues de ce runner. Aucun des 261 diagnostics n'est supprimé ou présenté
+sont exclues de ce runner. Aucun des 233 diagnostics restants n'est supprimé ou présenté
 comme un défaut d'exécution établi par ce seul inventaire. WSL reste à rejouer.
 
 ## MOT-003 — Curseur hors arc après raccourcissement

@@ -82,3 +82,7 @@ Les compteurs, métriques et empreintes SHA-256 sont dans
 [validation.json](validation.json). Journaux locaux : `build/lint23-*`.
 La clôture des huit alertes ne signifie pas que le lint global est vert.
 Aucun résultat WSL ni validation physique Minecraft n'est revendiqué par ce lot.
+
+Suite : le [lot des includes](includes.md) retire les 28 diagnostics de
+dépendances directes ; son nouveau balayage compte 222 fichiers propres sur 265.
+Les chiffres et l'inventaire ci-dessus restent ceux du premier lot.

@@ -89,6 +89,14 @@ evolve under their documented compatibility contracts.
 
 The language boundary does not move navigation policy out of the kernel:
 
+The kernel consumes geometry, navigation domains and agent capabilities rather than game-specific
+world objects. Each host translates its world representation and observed movement limits into
+these contracts. A regression captured in Minecraft may motivate a native correction, but that
+correction must express a reusable geometric or navigation invariant; block identities, vanilla
+physics rules and input handling belong to the platform adapter. Independence from a host is not
+proof that every generated action is executable under arbitrary physics: that validation remains
+part of the host's integration contract.
+
 | Layer | Owns | Does not own |
 | --- | --- | --- |
 | Native kernel | world-independent navigation algorithms, routes, trajectories, movement-controller state, generic progress/stall classification and recovery diagnostics | host controls, camera, rendering or Minecraft block semantics |
