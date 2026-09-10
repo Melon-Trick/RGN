@@ -283,6 +283,16 @@ if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
     endforeach()
     add_executable(beyond-the-stars.ground-corpus ground_corpus_tests.cpp)
     target_link_libraries(beyond-the-stars.ground-corpus PRIVATE BeyondTheStars::Native)
+    add_executable(beyond-the-stars.ground-regions ground_region_tests.cpp)
+    target_link_libraries(beyond-the-stars.ground-regions PRIVATE BeyondTheStars::Native)
+    target_include_directories(beyond-the-stars.ground-regions PRIVATE
+        "${PROJECT_SOURCE_DIR}/native/internal/beyond_the_stars/navigation/ground/build")
+    foreach(mesh dungeon nav_test undulating)
+        add_test(NAME beyond-the-stars.ground-regions.${mesh}
+            COMMAND beyond-the-stars.ground-regions "${recast_corpus}/${mesh}.obj")
+        set_tests_properties(beyond-the-stars.ground-regions.${mesh} PROPERTIES
+            LABELS "corpus;ground" TIMEOUT 600)
+    endforeach()
     add_test(NAME beyond-the-stars.ground-corpus.dungeon
         COMMAND beyond-the-stars.ground-corpus
             "${PROJECT_SOURCE_DIR}/test/fixtures/recast-v1.6.0/dungeon.obj" 64)

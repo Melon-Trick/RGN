@@ -4,6 +4,10 @@
 jscpd passe désormais à zéro, mais CPD et l'analyse des corps de méthodes trouvent
 encore des répétitions. Les seuils et les exclusions historiques n'ont pas changé.
 
+Suivi : le [lot régions Ground](../ground-regions/README.md) consolide ensuite
+`paintRectRegion` et le sweep monotone/layer. Les chiffres ci-dessous conservent
+l'état de cet audit initial ; le rapport suivant fournit les nouvelles mesures.
+
 Base : `44141a13`, branche `main`. Les résultats portent sur les corrections de
 géométrie et les assertions C livrées avec ce rapport. Les sources et leurs hashes
 sont conservés dans [source-inventory.json](source-inventory.json), les mesures

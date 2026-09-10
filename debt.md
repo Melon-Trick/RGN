@@ -35,15 +35,17 @@ global sont suivis séparément dans LINT-002. [Rapport](test/benchmarks/reports
 
 ## LINT-002 — Résultat global Clang-tidy 23 à traiter
 
-Le dernier balayage du 10 septembre analyse les **265 fichiers first-party** de
+Le dernier balayage du 10 septembre analyse les **266 fichiers first-party** de
 la base Windows Release avec les exclusions du runner existant : **249 passent,
-16 échouent**. Après les lots includes et API C/plugins, les assertions C traitent
+17 échouent**. Le test de régions ajouté voit les mêmes alertes de header Ground,
+sans nouveau diagnostic unique. Après les lots includes et API C/plugins, les assertions C traitent
 **95 diagnostics supplémentaires** : 94 accumulations booléennes et un masque
 de capacité. Le helper partagé évalue chaque condition une fois, même après échec.
 Les expressions sont conservées ; trois mutants fautifs sont détectés par le test
-ABI réel. Les 80 tests natifs, 21 contrats historiques et 31 intégrations Minecraft
+ABI réel. Les 83 tests natifs, 21 contrats historiques et 31 intégrations Minecraft
 passent, avec quatre images régénérées.
-[Validation et inventaire actuels](test/benchmarks/reports/duplication/README.md).
+[Validation actuelle](test/benchmarks/reports/ground-regions/README.md),
+[inventaire des diagnostics inchangés](test/benchmarks/reports/duplication/validation.json).
 
 Les **94 diagnostics uniques restants** comprennent 74 alertes bitwise
 (hiérarchie et headers Ground), huit opérations mémoire de fixtures et
@@ -61,24 +63,26 @@ comme un défaut d'exécution établi par ce seul inventaire. WSL reste à rejou
 
 ## DUP-001 — Répétitions de code encore à consolider
 
-L'audit croisé du 10 septembre couvre 911 fichiers C/C++/Java et 4 909 corps,
+L'audit croisé du 10 septembre couvre 913 fichiers C/C++/Java et 4 914 corps,
 avec les tests et le support identifiés séparément. Le jscpd historique passe de
-1 groupe à zéro, mais CPD conserve **24 groupes C/C++ de production** à 100 tokens,
-et l'analyse des corps exacts conserve **11 groupes C/C++ et 4 Java** de production
+1 groupe à zéro, mais CPD conserve **22 groupes C/C++ de production** à 100 tokens,
+et l'analyse des corps exacts conserve **10 groupes C/C++ et 4 Java** de production
 d'au moins 30 tokens. Les cas courts, tables, surcharges et candidats normalisés
 restent inventoriés ; ces compteurs ne sont pas autant de défauts indépendants.
 
 Corrigés : union de boîtes dans `Aabb`, padding via `expanded`, appartenance à la
-grille via `gridContains`, et boucle d'axes SAT partagée. Restent notamment les
-deux `paintRectRegion`, le sweep Ground monotone/layer et les validations des
-profils de caméra. Examiner les contrats avant de partager les primitives et
+grille via `gridContains`, boucle d'axes SAT, peinture des régions et sweep Ground
+monotone/layer partagés. Ces deux derniers passent 54 cas externes avec 3 346 668
+IDs de spans identiques avant/après. Restent notamment les validations des profils
+de caméra. Examiner les contrats avant de partager les primitives et
 comparateurs des kernels. Les adaptateurs const/mutables et les systèmes de
 coordonnées distincts ne doivent pas perdre leur interface pour réduire un score.
 
 **Zéro duplication global n'est pas établi** : 88 fichiers ont un signal de parse
 Tree-sitter, les macros ne sont pas développées et les candidats normalisés n'ont
 pas tous été revus. Les kernels intégrés restent inclus dans les détecteurs.
-[Périmètre, occurrences, classification et validations](test/benchmarks/reports/duplication/README.md).
+[Audit initial](test/benchmarks/reports/duplication/README.md) et
+[consolidation Ground, occurrences actuelles et validations](test/benchmarks/reports/ground-regions/README.md).
 
 ## MOT-003 — Curseur hors arc après raccourcissement
 

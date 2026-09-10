@@ -5,6 +5,11 @@
 namespace btsGroundBuildRegionsInternal
 {
 
+// Paint the half-open rectangle in an already bounded compact field; null-area spans stay null.
+// Shared by watershed and both sweep policies, with border corners overwritten in caller order.
+void paintRectRegion(int minx, int maxx, int miny, int maxy, unsigned short regId,
+                     btsGroundBuildCompactHeightfield& chf, unsigned short* srcReg);
+
 bool mergeAndFilterRegions(btsGroundBuildContext* ctx,
                            int minRegionArea,
                            int mergeRegionSize,

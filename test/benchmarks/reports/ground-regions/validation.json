@@ -1,0 +1,360 @@
+{
+  "date": "2026-09-10",
+  "base_commit": "ed82e538",
+  "configuration": "Windows ARM64 Release / LLVM MinGW 20260826 / Clang 23.1.0",
+  "matrix": {
+    "partitions": [
+      "watershed",
+      "monotone",
+      "layers"
+    ],
+    "borders": [
+      0,
+      1,
+      3
+    ],
+    "min_merge_pairs": [
+      [
+        0,
+        0
+      ],
+      [
+        64,
+        400
+      ]
+    ],
+    "cell_size": 0.3,
+    "cell_height": 0.2,
+    "walkable_height_voxels": 10,
+    "climb_voxels": 4,
+    "erosion_voxels": 2,
+    "scope": "layer filtering does not use mergeRegionArea"
+  },
+  "captures": {
+    "dungeon": {
+      "cases": 18,
+      "compared_spans": 423252,
+      "bytes": 977653,
+      "before_sha256": "9046b75ec12fb646735fb7ea51608a87188cd8176cd5b4f24ecd97431e53bd50",
+      "after_sha256": "9046b75ec12fb646735fb7ea51608a87188cd8176cd5b4f24ecd97431e53bd50",
+      "byte_equal": true,
+      "mesh_sha256": "6b157db01f8eaa4b0290d18bd8d6515e969f674213de6f3a3e014f82ae1facc4"
+    },
+    "nav_test": {
+      "cases": 18,
+      "compared_spans": 1022310,
+      "bytes": 2542507,
+      "before_sha256": "c99f8871383a71d54a6e9293dc174c06b23dde22f4cc1e8d0b3daffe39de6b61",
+      "after_sha256": "c99f8871383a71d54a6e9293dc174c06b23dde22f4cc1e8d0b3daffe39de6b61",
+      "byte_equal": true,
+      "mesh_sha256": "ed27fc1a85ef73faa4d0621d640b67842e9081606e732267c662327c35fabc0f"
+    },
+    "undulating": {
+      "cases": 18,
+      "compared_spans": 1901106,
+      "bytes": 4810389,
+      "before_sha256": "16d055f7664b9791cf7c29deb7fd4a8bfdbf3a68e5c7aeb52014672b3a61e9cb",
+      "after_sha256": "16d055f7664b9791cf7c29deb7fd4a8bfdbf3a68e5c7aeb52014672b3a61e9cb",
+      "byte_equal": true,
+      "mesh_sha256": "3207fee6720faa45f9a677e2a64e1be516318efee94cb0c7ef15a55c288fa2ff"
+    }
+  },
+  "total_cases": 54,
+  "total_compared_spans": 3346668,
+  "early_allocation_failures": {
+    "policies": 2,
+    "allocation_positions": [
+      0,
+      1
+    ],
+    "cases": 4,
+    "leaked_allocations": 0,
+    "region_ids_and_metadata_preserved": true
+  },
+  "native": {
+    "passed": 83,
+    "failed": 0,
+    "seconds": 20.94
+  },
+  "benchmarks": {
+    "passed": 21,
+    "failed": 0,
+    "seconds": 9.62
+  },
+  "benchmarks_parallel": 1,
+  "benchmark_baselines_changed": false,
+  "streaming": {
+    "triangles": 250000,
+    "tiles": 128,
+    "cold_publish_ms": 25.2577,
+    "cold_partition_ms": 11.6969,
+    "cold_coarse_build_ms": 8.5056,
+    "cold_graph_publication_ms": 4.9756,
+    "refinement_ms": 22.2733,
+    "warm_sync_ms": 10.6394,
+    "warm_rebuilt_tiles": 0.0,
+    "dirty_sync_ms": 19.8229,
+    "dirty_rebuilt_tiles": 1.0,
+    "query_repetitions": 32.0,
+    "query_total_ms": 213.67,
+    "query_average_ms": 6.67718,
+    "path_points": 1140.0,
+    "query_checksum": 38496.0
+  },
+  "minecraft": {
+    "navigation": {
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "replay": {
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "minecraft_architecture": "passed",
+  "lint": {
+    "files": 266,
+    "passed": 249,
+    "failed": 17,
+    "unique_diagnostics": 94,
+    "same_diagnostics_as_previous": true,
+    "new_test_own_diagnostics": 0,
+    "note": "The additional failed translation unit includes the existing Ground header diagnostics."
+  },
+  "duplication": {
+    "before": {
+      "cpd_cpp_production_exact": 24,
+      "method_cpp_production_exact_at_least_30_tokens": 11
+    },
+    "cpd_after": [
+      {
+        "language": "cpp",
+        "scope": "production",
+        "mode": "exact",
+        "pmd_version": "7.27.0",
+        "files": 448,
+        "minimum_tokens": 100,
+        "zero_token_files": 5,
+        "groups": 22,
+        "exit_code": 4,
+        "report_sha256": "bf31678c0d5b39c26458854e5d9b4823f0b8659df24a5ac41f46a89938940d4f"
+      },
+      {
+        "language": "cpp",
+        "scope": "production",
+        "mode": "normalized",
+        "pmd_version": "7.27.0",
+        "files": 448,
+        "minimum_tokens": 100,
+        "zero_token_files": 5,
+        "groups": 226,
+        "exit_code": 4,
+        "report_sha256": "915ba45f26de8ef06a45bc873df3939a787b93727d74ac96b29a939593dbed96"
+      },
+      {
+        "language": "cpp",
+        "scope": "verification",
+        "mode": "exact",
+        "pmd_version": "7.27.0",
+        "files": 113,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 9,
+        "exit_code": 4,
+        "report_sha256": "1f52cd773ea2806448fea993426f6527c093b29e57990a6dd94ee58cb5e81aef"
+      },
+      {
+        "language": "cpp",
+        "scope": "verification",
+        "mode": "normalized",
+        "pmd_version": "7.27.0",
+        "files": 113,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 132,
+        "exit_code": 4,
+        "report_sha256": "58de217cc5f70941cf456abaf062cc58ae207065e2b37a57c87db1b25ff3ee47"
+      },
+      {
+        "language": "cpp",
+        "scope": "support",
+        "mode": "exact",
+        "pmd_version": "7.27.0",
+        "files": 16,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 0,
+        "exit_code": 0,
+        "report_sha256": "178ddd562561e4dc7535de8484d73f74ce4d0a4251ce5763f36e29aa7dfae077"
+      },
+      {
+        "language": "cpp",
+        "scope": "support",
+        "mode": "normalized",
+        "pmd_version": "7.27.0",
+        "files": 16,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 2,
+        "exit_code": 4,
+        "report_sha256": "bbfb1d6e5cb00ab19194c9f77c843140ef384645364ad9707c2551201e261382"
+      },
+      {
+        "language": "java",
+        "scope": "production",
+        "mode": "exact",
+        "pmd_version": "7.27.0",
+        "files": 290,
+        "minimum_tokens": 100,
+        "zero_token_files": 15,
+        "groups": 0,
+        "exit_code": 0,
+        "report_sha256": "4252119c1f0eb0033b6ce04d6f419ac0756e8d528ab941682e7524491bd86b97"
+      },
+      {
+        "language": "java",
+        "scope": "production",
+        "mode": "normalized",
+        "pmd_version": "7.27.0",
+        "files": 290,
+        "minimum_tokens": 100,
+        "zero_token_files": 15,
+        "groups": 122,
+        "exit_code": 4,
+        "report_sha256": "a74bf50ba9947ad81ea67dbc01a64662a98996e92e443e62e3268153c53e7d6c"
+      },
+      {
+        "language": "java",
+        "scope": "verification",
+        "mode": "exact",
+        "pmd_version": "7.27.0",
+        "files": 41,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 2,
+        "exit_code": 4,
+        "report_sha256": "e466d294e0a0541233bf6cbae65d7f99185ecd3a4639086c88def9a3db983039"
+      },
+      {
+        "language": "java",
+        "scope": "verification",
+        "mode": "normalized",
+        "pmd_version": "7.27.0",
+        "files": 41,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 10,
+        "exit_code": 4,
+        "report_sha256": "169dda8724c3033a82caff75645b6c0c371822a0527c0deb2786851746a9856f"
+      },
+      {
+        "language": "java",
+        "scope": "support",
+        "mode": "exact",
+        "pmd_version": "7.27.0",
+        "files": 5,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 0,
+        "exit_code": 0,
+        "report_sha256": "46585fa3b25a8c6d51477ede7a672b9773e961c032d7287a052aef87595c6e39"
+      },
+      {
+        "language": "java",
+        "scope": "support",
+        "mode": "normalized",
+        "pmd_version": "7.27.0",
+        "files": 5,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 0,
+        "exit_code": 0,
+        "report_sha256": "a75f5c3239e9fadf72a63379ff2b98077c2f6f95f262aac3205cb8e398798140"
+      }
+    ],
+    "methods_after": {
+      "files": 913,
+      "methods": 4914,
+      "files_with_parse_errors": 88,
+      "groups": {
+        "exact": {
+          "production/cpp/empty": 1,
+          "production/cpp/short": 62,
+          "production/cpp/substantial": 10,
+          "production/java/empty": 1,
+          "production/java/short": 19,
+          "production/java/substantial": 4,
+          "support/cpp/empty": 1,
+          "support/cpp/short": 2,
+          "verification/cpp/empty": 1,
+          "verification/cpp/short": 18,
+          "verification/cpp/substantial": 2,
+          "verification/java/empty": 1,
+          "verification/java/short": 2,
+          "verification/java/substantial": 1
+        },
+        "normalized": {
+          "production/cpp/empty": 1,
+          "production/cpp/short": 124,
+          "production/cpp/substantial": 56,
+          "production/java/empty": 1,
+          "production/java/short": 77,
+          "production/java/substantial": 33,
+          "support/cpp/empty": 1,
+          "support/cpp/short": 5,
+          "verification/cpp/empty": 1,
+          "verification/cpp/short": 16,
+          "verification/cpp/substantial": 4,
+          "verification/java/empty": 1,
+          "verification/java/short": 4,
+          "verification/java/substantial": 1
+        }
+      }
+    },
+    "jscpd": {
+      "lines": 73401,
+      "tokens": 737978,
+      "sources": 691,
+      "clones": 0,
+      "duplicatedLines": 0,
+      "duplicatedTokens": 0,
+      "percentage": 0,
+      "percentageTokens": 0,
+      "newDuplicatedLines": 0,
+      "newClones": 0
+    }
+  },
+  "source_sha256": {
+    "native/src/navigation/ground/build/ground_builder_regions.cpp": "9d830c50c5a3800d4fef6f286a6bb3054de09ece15c57619ce2899021c757688",
+    "native/src/navigation/ground/build/ground_builder_region_growth.cpp": "ab3a8a92d691d72c3c47b98cb4f3fa017338b07f869113d5b8a793dff9cb9af6",
+    "native/src/navigation/ground/build/ground_builder_regions_internal.h": "06342b06b3260b38c6b025aa19027e9729cb0b224db15c6a5a37121290c69b15",
+    "native/tests/ground_region_tests.cpp": "49ffbc8d4dcce581c6088cf746d37e17505fb18564bd3b5db18d79b5926bc89b",
+    "native/tests/ground_contour_tests.cpp": "8ed9a1dd3ba71fcc95650af0201d367844879bdb38fc182cf2f25876bd48df11",
+    "native/tests/ground_corpus_mesh.h": "c46ad33d3b562a40900927eb1c47721e7c2f46f0b570d3ec591061d85d7d2ac0",
+    "native/tests/ground_corpus_tests.cpp": "28e2ade5653f8a22f6335ff690f554775c8261889637d75e7595f5fcacdf6453",
+    "native/tests/CMakeLists.txt": "74ee6479157e7e7b42069d4d28b24a92c49a9da8c10f2978db45f5a5eb8bf3e9"
+  },
+  "visuals": {
+    "motion-loop.png": "d85f4e1df4e6fba953e4be7a4afeeb865e48d06354b4a49248d9c34dd741368c",
+    "obstacle-3d.png": "4c3abd8f7be223297d0108afaeba8e67cb79390a904b94a8904581dca969921a",
+    "obstacle-cycle.png": "aef97bedb95b51b9289bb1be9f202634665acca38315571a610e75c19fa4e9ed",
+    "obstacle-margin.png": "f527484c5926f4a817c534f91d46f0f3de6c0e272ebf58100fe8c6f8ebedecb2"
+  },
+  "visually_reviewed": [
+    "obstacle-3d.png"
+  ],
+  "format_files": 507,
+  "explicit_debt_scan_files": 790,
+  "limitations": [
+    "No global zero-duplication claim",
+    "88 files with Tree-sitter parse errors",
+    "Native Linux not rerun",
+    "Minecraft tests use simulated observations",
+    "No performance gain inferred from single samples",
+    "Early OOM tests cover two scratch allocations, not every region-filter allocation"
+  ]
+}

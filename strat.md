@@ -3630,3 +3630,19 @@ condition en argument garantit son exécution avant l'accumulation, même si un
 les mutations qui court-circuitent, répètent ou effacent un résultat. Cela ferme
 95 alertes supplémentaires sans suppression de lint.
 [Périmètre, preuves, outils et limites](test/benchmarks/reports/duplication/README.md).
+
+### Régions Ground — 10 septembre 2026
+
+Les partitions monotone et layers produisent les mêmes IDs intermédiaires par
+parcours de lignes. Partager ce parcours, sa mémoire temporaire et sa publication
+finale ; conserver la sélection du filtre de régions ou de couches dans le
+propriétaire Ground. Watershed réutilise le même peintre de rectangles. L'ordre
+des coins, des voisins et des réattributions reste déterministe et inchangé.
+
+Comparer chaque ID de span sur les données externes avant/après, avec bordures
+nulles et positives et deux réglages de filtrage. Réutiliser l'importeur OBJ des
+tests de corridors pour éviter de créer une seconde politique de chargement.
+Les refus des premières allocations ne doivent publier ni région ni métadonnée.
+Le lot passe 54 cas externes, 83 tests natifs et les 21 contrats historiques ;
+aucun gain CPU n'est inféré d'une mesure isolée.
+[Protocole et résultats](test/benchmarks/reports/ground-regions/README.md).

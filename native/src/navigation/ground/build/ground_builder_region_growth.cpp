@@ -308,23 +308,7 @@ void appendStacks(const btsGroundBuildTempVector<LevelStackEntry>& srcStack,
 }
 
 
-void paintRectRegion(int minx, int maxx, int miny, int maxy, unsigned short regId,
-							btsGroundBuildCompactHeightfield& chf, unsigned short* srcReg)
-{
-	const int w = chf.width;
-	for (int y = miny; y < maxy; ++y)
-	{
-		for (int x = minx; x < maxx; ++x)
-		{
-			const btsGroundBuildCompactCell& c = chf.cells[x+y*w];
-			for (int i = static_cast<int>(c.index), ni = (c.index+c.count); i < ni; ++i)
-			{
-				if (chf.areas[i] != BTS_GROUND_BUILD_NULL_AREA)
-					srcReg[i] = regId;
-			}
-		}
-	}
-}
+
 
 }  // namespace
 
@@ -394,10 +378,10 @@ bool btsGroundBuildBuildRegions(btsGroundBuildContext* ctx, btsGroundBuildCompac
 		const int bh = btsGroundBuildMin(h, borderSize);
 
 		// Paint regions
-		paintRectRegion(0, bw, 0, h, regionId|BTS_GROUND_BUILD_BORDER_REG, chf, srcReg); regionId++;
-		paintRectRegion(w-bw, w, 0, h, regionId|BTS_GROUND_BUILD_BORDER_REG, chf, srcReg); regionId++;
-		paintRectRegion(0, w, 0, bh, regionId|BTS_GROUND_BUILD_BORDER_REG, chf, srcReg); regionId++;
-		paintRectRegion(0, w, h-bh, h, regionId|BTS_GROUND_BUILD_BORDER_REG, chf, srcReg); regionId++;
+		btsGroundBuildRegionsInternal::paintRectRegion(0, bw, 0, h, regionId|BTS_GROUND_BUILD_BORDER_REG, chf, srcReg); regionId++;
+		btsGroundBuildRegionsInternal::paintRectRegion(w-bw, w, 0, h, regionId|BTS_GROUND_BUILD_BORDER_REG, chf, srcReg); regionId++;
+		btsGroundBuildRegionsInternal::paintRectRegion(0, w, 0, bh, regionId|BTS_GROUND_BUILD_BORDER_REG, chf, srcReg); regionId++;
+		btsGroundBuildRegionsInternal::paintRectRegion(0, w, h-bh, h, regionId|BTS_GROUND_BUILD_BORDER_REG, chf, srcReg); regionId++;
 	}
 
 	chf.borderSize = borderSize;

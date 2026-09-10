@@ -137,6 +137,38 @@ bool removesConsecutiveDuplicates() {
     return points.size() == 16;
 }
 
+bool regionScratchFailuresRollBack() {
+    // Both sweep policies must free the first buffer if the second allocation fails,
+    // and must not publish region IDs or metadata on either early failure.
+    for (const bool layers : {false, true}) {
+        for (const int budget : {0, 1}) {
+            btsGroundBuildCompactHeightfield field;
+            if (!makeField(field, false))
+                return false;
+            field.borderSize = 123;
+            field.maxRegions = 99;
+            btsGroundBuildContext context(false);
+            allocationBudget = budget;
+            allocationCount = 0;
+            btsGroundBuildAllocSetCustom(trackedAllocate, trackedFree);
+            const bool built = layers
+                                   ? btsGroundBuildBuildLayerRegions(&context, field, 1, 0)
+                                   : btsGroundBuildBuildRegionsMonotone(&context, field, 1, 0, 0);
+            btsGroundBuildAllocSetCustom(nullptr, nullptr);
+            if (built || liveAllocations != 0 || allocationCount != budget
+                || field.borderSize != 123 || field.maxRegions != 99)
+                return false;
+            for (int z = 0; z < field.height; ++z) {
+                for (int x = 0; x < field.width; ++x) {
+                    if (field.spans[x + z * field.width].reg != (activeCell(x, z, false) ? 1 : 0))
+                        return false;
+                }
+            }
+        }
+    }
+    return true;
+}
+
 bool longContourCloses() {
     btsGroundBuildCompactHeightfield field;
     if (!makeField(field, false, 12000, 2))
@@ -153,8 +185,10 @@ int main() {
     const bool growth = allocationFailuresRollBack(true);
     const bool duplicates = removesConsecutiveDuplicates();
     const bool longContour = longContourCloses();
-    if (!holes || !growth || !duplicates || !longContour)
+    const bool regions = regionScratchFailuresRollBack();
+    if (!holes || !growth || !duplicates || !longContour || !regions)
         std::cerr << "Contour regression: holes=" << holes << " growth=" << growth
-                  << " duplicates=" << duplicates << " long=" << longContour << '\n';
-    return holes && growth && duplicates && longContour ? EXIT_SUCCESS : EXIT_FAILURE;
+                  << " duplicates=" << duplicates << " long=" << longContour
+                  << " regions=" << regions << '\n';
+    return holes && growth && duplicates && longContour && regions ? EXIT_SUCCESS : EXIT_FAILURE;
 }

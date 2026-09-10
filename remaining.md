@@ -25,7 +25,7 @@ test/scénario, résultat et, pour une optimisation, mesure avant/après.
 
 Les cinq racines de packages, MotionPlan, l'ABI C/Java, les snapshots, le streaming,
 les LOD, le scheduler, les actions et plusieurs admissions mémoire existent déjà.
-Cela ne clôt pas leur intégration ni leur validation complète. Les 80 tests du
+Cela ne clôt pas leur intégration ni leur validation complète. Les 83 tests du
 dernier lot concernent ce lot et ses consommateurs ; ils ne prouvent pas la
 fluidité en jeu, la parité Mercuna ou un plafond mémoire de tout le processus.
 
@@ -169,7 +169,8 @@ verts (`build/ground-obstacle-padding-{native,minecraft,java-abi,valgrind,tidy}.
 - [ ] Vérifier headers publics/privés, dépendances de liaison et sources : une migration de noms ne suffit pas à éliminer un couplage.
 - [ ] Consolider les patterns réellement communs derrière les contrats existants ; supprimer les variantes remplacées et leurs appels morts, sans créer des helpers globaux sans usage commun démontré.
 - [x] Croiser jscpd, PMD CPD et l'inventaire des corps sur 911 fichiers C/C++/Java, avec tests/support séparés, puis consolider union/padding de boîtes, appartenance à la grille et boucles SAT. Les seuils sont conservés ; 80 tests natifs, 21 contrats historiques, 31 intégrations Minecraft, quatre images et 120 000 comparaisons SAT passent. [Audit et occurrences restantes](test/benchmarks/reports/duplication/README.md).
-- [ ] Traiter les répétitions restantes de DUP-001, notamment `paintRectRegion`, sweep monotone/layer et validations caméra ; terminer la classification des candidats normalisés et la couverture des fichiers à erreurs de parse. Le zéro de jscpd ne clôt pas l'audit sémantique.
+- [x] Partager `paintRectRegion` et le sweep Ground monotone/layer en conservant les filtres distincts : 54 cas sur les trois maillages Recast, 3 346 668 IDs de spans identiques avant/après, quatre refus d'allocation sans fuite/publication. Suite élargie : 83 tests natifs, 21 contrats historiques, 31 intégrations Minecraft et quatre images ; CPD exact de production passe de 24 à 22 groupes. [Preuves](test/benchmarks/reports/ground-regions/README.md).
+- [ ] Traiter les répétitions restantes de DUP-001, notamment les validations caméra, primitives et comparateurs ; terminer la classification des candidats normalisés et la couverture des fichiers à erreurs de parse. Le zéro de jscpd ne clôt pas l'audit sémantique.
 - [ ] Auditer les chemins de production qui reconstruiraient encore tout le monde ou un Engine par requête ; garder le monolithique comme oracle de test.
 - [ ] Finir l'audit des valeurs de politique : budgets, subdivisions, réparations, coutures, batches et tolérances configurables ; laisser locales les constantes mathématiques et de format.
 - [ ] Remplacer le vocabulaire fermé de `NavSemantic` par des identités extensibles et des règles de composition déterministes, sans allocation par expansion (SEM-001).

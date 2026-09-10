@@ -1,0 +1,917 @@
+{
+  "cpd_production_exact": [
+    {
+      "language": "cpp",
+      "tokens": 511,
+      "lines": 8,
+      "occurrences": [
+        {
+          "begintoken": "93595",
+          "column": "5",
+          "endcolumn": "99",
+          "endline": "147",
+          "endtoken": "94105",
+          "line": "140",
+          "path": "native/internal/beyond_the_stars/world/spatial/spatial_index_3d_tables.h"
+        },
+        {
+          "begintoken": "94107",
+          "column": "5",
+          "endcolumn": "99",
+          "endline": "155",
+          "endtoken": "94617",
+          "line": "148",
+          "path": "native/internal/beyond_the_stars/world/spatial/spatial_index_3d_tables.h"
+        }
+      ]
+    },
+    {
+      "language": "cpp",
+      "tokens": 511,
+      "lines": 8,
+      "occurrences": [
+        {
+          "begintoken": "94629",
+          "column": "5",
+          "endcolumn": "99",
+          "endline": "165",
+          "endtoken": "95139",
+          "line": "158",
+          "path": "native/internal/beyond_the_stars/world/spatial/spatial_index_3d_tables.h"
+        },
+        {
+          "begintoken": "95141",
+          "column": "5",
+          "endcolumn": "99",
+          "endline": "173",
+          "endtoken": "95651",
+          "line": "166",
+          "path": "native/internal/beyond_the_stars/world/spatial/spatial_index_3d_tables.h"
+        }
+      ]
+    },
+    {
+      "language": "cpp",
+      "tokens": 256,
+      "lines": 4,
+      "occurrences": [
+        {
+          "begintoken": "95663",
+          "column": "5",
+          "endcolumn": "100",
+          "endline": "179",
+          "endtoken": "95918",
+          "line": "176",
+          "path": "native/internal/beyond_the_stars/world/spatial/spatial_index_3d_tables.h"
+        },
+        {
+          "begintoken": "95919",
+          "column": "5",
+          "endcolumn": "100",
+          "endline": "183",
+          "endtoken": "96174",
+          "line": "180",
+          "path": "native/internal/beyond_the_stars/world/spatial/spatial_index_3d_tables.h"
+        }
+      ]
+    },
+    {
+      "language": "cpp",
+      "tokens": 256,
+      "lines": 5,
+      "occurrences": [
+        {
+          "begintoken": "96174",
+          "column": "99",
+          "endcolumn": "99",
+          "endline": "187",
+          "endtoken": "96429",
+          "line": "183",
+          "path": "native/internal/beyond_the_stars/world/spatial/spatial_index_3d_tables.h"
+        },
+        {
+          "begintoken": "96430",
+          "column": "99",
+          "endcolumn": "99",
+          "endline": "191",
+          "endtoken": "96685",
+          "line": "187",
+          "path": "native/internal/beyond_the_stars/world/spatial/spatial_index_3d_tables.h"
+        }
+      ]
+    },
+    {
+      "language": "cpp",
+      "tokens": 255,
+      "lines": 6,
+      "occurrences": [
+        {
+          "begintoken": "88319",
+          "column": "5",
+          "endcolumn": "35",
+          "endline": "65",
+          "endtoken": "88573",
+          "line": "60",
+          "path": "native/internal/beyond_the_stars/world/spatial/spatial_index_2d_tables.h"
+        },
+        {
+          "begintoken": "88575",
+          "column": "37",
+          "endcolumn": "67",
+          "endline": "70",
+          "endtoken": "88829",
+          "line": "65",
+          "path": "native/internal/beyond_the_stars/world/spatial/spatial_index_2d_tables.h"
+        }
+      ]
+    },
+    {
+      "language": "cpp",
+      "tokens": 228,
+      "lines": 19,
+      "occurrences": [
+        {
+          "begintoken": "237821",
+          "column": "55",
+          "endcolumn": "6",
+          "endline": "197",
+          "endtoken": "238048",
+          "line": "179",
+          "path": "native/src/navigation/ground/build/ground_builder_contours_simplify.cpp"
+        },
+        {
+          "begintoken": "238408",
+          "column": "27",
+          "endcolumn": "10",
+          "endline": "267",
+          "endtoken": "238635",
+          "line": "249",
+          "path": "native/src/navigation/ground/build/ground_builder_contours_simplify.cpp"
+        }
+      ]
+    },
+    {
+      "language": "cpp",
+      "tokens": 209,
+      "lines": 32,
+      "occurrences": [
+        {
+          "begintoken": "244300",
+          "column": "2",
+          "endcolumn": "3",
+          "endline": "259",
+          "endtoken": "244508",
+          "line": "228",
+          "path": "native/src/navigation/ground/build/ground_builder_layer_region_filter.cpp"
+        },
+        {
+          "begintoken": "275998",
+          "column": "2",
+          "endcolumn": "3",
+          "endline": "525",
+          "endtoken": "276206",
+          "line": "494",
+          "path": "native/src/navigation/ground/build/ground_builder_region_filter.cpp"
+        }
+      ]
+    },
+    {
+      "language": "cpp",
+      "tokens": 193,
+      "lines": 4,
+      "occurrences": [
+        {
+          "begintoken": "94692",
+          "column": "99",
+          "endcolumn": "100",
+          "endline": "161",
+          "endtoken": "94884",
+          "line": "158",
+          "path": "native/internal/beyond_the_stars/world/spatial/spatial_index_3d_tables.h"
+        },
+        {
+          "begintoken": "95140",
+          "column": "99",
+          "endcolumn": "100",
+          "endline": "168",
+          "endtoken": "95332",
+          "line": "165",
+          "path": "native/internal/beyond_the_stars/world/spatial/spatial_index_3d_tables.h"
+        }
+      ]
+    },
+    {
+      "language": "cpp",
+      "tokens": 192,
+      "lines": 4,
+      "occurrences": [
+        {
+          "begintoken": "94884",
+          "column": "99",
+          "endcolumn": "99",
+          "endline": "164",
+          "endtoken": "95075",
+          "line": "161",
+          "path": "native/internal/beyond_the_stars/world/spatial/spatial_index_3d_tables.h"
+        },
+        {
+          "begintoken": "95460",
+          "column": "99",
+          "endcolumn": "99",
+          "endline": "173",
+          "endtoken": "95651",
+          "line": "170",
+          "path": "native/internal/beyond_the_stars/world/spatial/spatial_index_3d_tables.h"
+        }
+      ]
+    },
+    {
+      "language": "cpp",
+      "tokens": 158,
+      "lines": 19,
+      "occurrences": [
+        {
+          "begintoken": "266827",
+          "column": "16",
+          "endcolumn": "8",
+          "endline": "66",
+          "endtoken": "266984",
+          "line": "48",
+          "path": "native/src/navigation/ground/build/ground_builder_mesh_triangulation.cpp"
+        },
+        {
+          "begintoken": "267202",
+          "column": "21",
+          "endcolumn": "8",
+          "endline": "116",
+          "endtoken": "267359",
+          "line": "98",
+          "path": "native/src/navigation/ground/build/ground_builder_mesh_triangulation.cpp"
+        }
+      ]
+    },
+    {
+      "language": "cpp",
+      "tokens": 129,
+      "lines": 3,
+      "occurrences": [
+        {
+          "begintoken": "95012",
+          "column": "99",
+          "endcolumn": "100",
+          "endline": "165",
+          "endtoken": "95140",
+          "line": "163",
+          "path": "native/internal/beyond_the_stars/world/spatial/spatial_index_3d_tables.h"
+        },
+        {
+          "begintoken": "95396",
+          "column": "99",
+          "endcolumn": "100",
+          "endline": "171",
+          "endtoken": "95524",
+          "line": "169",
+          "path": "native/internal/beyond_the_stars/world/spatial/spatial_index_3d_tables.h"
+        }
+      ]
+    },
+    {
+      "language": "cpp",
+      "tokens": 128,
+      "lines": 3,
+      "occurrences": [
+        {
+          "begintoken": "88841",
+          "column": "5",
+          "endcolumn": "67",
+          "endline": "75",
+          "endtoken": "88968",
+          "line": "73",
+          "path": "native/internal/beyond_the_stars/world/spatial/spatial_index_2d_tables.h"
+        },
+        {
+          "begintoken": "88969",
+          "column": "69",
+          "endcolumn": "35",
+          "endline": "78",
+          "endtoken": "89096",
+          "line": "75",
+          "path": "native/internal/beyond_the_stars/world/spatial/spatial_index_2d_tables.h"
+        }
+      ]
+    },
+    {
+      "language": "cpp",
+      "tokens": 128,
+      "lines": 3,
+      "occurrences": [
+        {
+          "begintoken": "89096",
+          "column": "34",
+          "endcolumn": "99",
+          "endline": "80",
+          "endtoken": "89223",
+          "line": "78",
+          "path": "native/internal/beyond_the_stars/world/spatial/spatial_index_2d_tables.h"
+        },
+        {
+          "begintoken": "89224",
+          "column": "99",
+          "endcolumn": "67",
+          "endline": "83",
+          "endtoken": "89351",
+          "line": "80",
+          "path": "native/internal/beyond_the_stars/world/spatial/spatial_index_2d_tables.h"
+        }
+      ]
+    },
+    {
+      "language": "cpp",
+      "tokens": 128,
+      "lines": 2,
+      "occurrences": [
+        {
+          "begintoken": "94629",
+          "column": "5",
+          "endcolumn": "100",
+          "endline": "159",
+          "endtoken": "94756",
+          "line": "158",
+          "path": "native/internal/beyond_the_stars/world/spatial/spatial_index_3d_tables.h"
+        },
+        {
+          "begintoken": "94757",
+          "column": "5",
+          "endcolumn": "100",
+          "endline": "161",
+          "endtoken": "94884",
+          "line": "160",
+          "path": "native/internal/beyond_the_stars/world/spatial/spatial_index_3d_tables.h"
+        },
+        {
+          "begintoken": "95269",
+          "column": "5",
+          "endcolumn": "100",
+          "endline": "169",
+          "endtoken": "95396",
+          "line": "168",
+          "path": "native/internal/beyond_the_stars/world/spatial/spatial_index_3d_tables.h"
+        }
+      ]
+    },
+    {
+      "language": "cpp",
+      "tokens": 128,
+      "lines": 3,
+      "occurrences": [
+        {
+          "begintoken": "95396",
+          "column": "99",
+          "endcolumn": "99",
+          "endline": "171",
+          "endtoken": "95523",
+          "line": "169",
+          "path": "native/internal/beyond_the_stars/world/spatial/spatial_index_3d_tables.h"
+        },
+        {
+          "begintoken": "95524",
+          "column": "99",
+          "endcolumn": "99",
+          "endline": "173",
+          "endtoken": "95651",
+          "line": "171",
+          "path": "native/internal/beyond_the_stars/world/spatial/spatial_index_3d_tables.h"
+        }
+      ]
+    },
+    {
+      "language": "cpp",
+      "tokens": 120,
+      "lines": 11,
+      "occurrences": [
+        {
+          "begintoken": "385101",
+          "column": "17",
+          "endcolumn": "42",
+          "endline": "102",
+          "endtoken": "385220",
+          "line": "92",
+          "path": "native/src/world/clearance/volume_clearance_field.cpp"
+        },
+        {
+          "begintoken": "385459",
+          "column": "5",
+          "endcolumn": "44",
+          "endline": "153",
+          "endtoken": "385578",
+          "line": "145",
+          "path": "native/src/world/clearance/volume_clearance_field.cpp"
+        }
+      ]
+    },
+    {
+      "language": "cpp",
+      "tokens": 109,
+      "lines": 13,
+      "occurrences": [
+        {
+          "begintoken": "228985",
+          "column": "35",
+          "endcolumn": "45",
+          "endline": "478",
+          "endtoken": "229093",
+          "line": "466",
+          "path": "native/src/navigation/ground/build/ground_builder_areas.cpp"
+        },
+        {
+          "begintoken": "230249",
+          "column": "44",
+          "endcolumn": "45",
+          "endline": "679",
+          "endtoken": "230357",
+          "line": "667",
+          "path": "native/src/navigation/ground/build/ground_builder_areas.cpp"
+        }
+      ]
+    },
+    {
+      "language": "cpp",
+      "tokens": 109,
+      "lines": 8,
+      "occurrences": [
+        {
+          "begintoken": "290232",
+          "column": "46",
+          "endcolumn": "15",
+          "endline": "520",
+          "endtoken": "290340",
+          "line": "513",
+          "path": "native/src/navigation/ground/ground_navigation_provider.cpp"
+        },
+        {
+          "begintoken": "368932",
+          "column": "38",
+          "endcolumn": "15",
+          "endline": "75",
+          "endtoken": "369040",
+          "line": "68",
+          "path": "native/src/planning/post_processing/path_annotation_stages.cpp"
+        }
+      ]
+    },
+    {
+      "language": "cpp",
+      "tokens": 102,
+      "lines": 10,
+      "occurrences": [
+        {
+          "begintoken": "91634",
+          "column": "92",
+          "endcolumn": "2",
+          "endline": "294",
+          "endtoken": "91735",
+          "line": "285",
+          "path": "native/internal/beyond_the_stars/world/spatial/spatial_index_3d.h"
+        },
+        {
+          "begintoken": "91833",
+          "column": "75",
+          "endcolumn": "2",
+          "endline": "316",
+          "endtoken": "91934",
+          "line": "307",
+          "path": "native/internal/beyond_the_stars/world/spatial/spatial_index_3d.h"
+        }
+      ]
+    },
+    {
+      "language": "cpp",
+      "tokens": 102,
+      "lines": 9,
+      "occurrences": [
+        {
+          "begintoken": "250683",
+          "column": "2",
+          "endcolumn": "10",
+          "endline": "68",
+          "endtoken": "250784",
+          "line": "60",
+          "path": "native/src/navigation/ground/build/ground_builder_mesh_connectivity.cpp"
+        },
+        {
+          "begintoken": "250903",
+          "column": "2",
+          "endcolumn": "10",
+          "endline": "93",
+          "endtoken": "251004",
+          "line": "85",
+          "path": "native/src/navigation/ground/build/ground_builder_mesh_connectivity.cpp"
+        }
+      ]
+    },
+    {
+      "language": "cpp",
+      "tokens": 102,
+      "lines": 10,
+      "occurrences": [
+        {
+          "begintoken": "267007",
+          "column": "12",
+          "endcolumn": "9",
+          "endline": "84",
+          "endtoken": "267108",
+          "line": "75",
+          "path": "native/src/navigation/ground/build/ground_builder_mesh_triangulation.cpp"
+        },
+        {
+          "begintoken": "267382",
+          "column": "17",
+          "endcolumn": "9",
+          "endline": "132",
+          "endtoken": "267483",
+          "line": "123",
+          "path": "native/src/navigation/ground/build/ground_builder_mesh_triangulation.cpp"
+        }
+      ]
+    },
+    {
+      "language": "cpp",
+      "tokens": 101,
+      "lines": 18,
+      "occurrences": [
+        {
+          "begintoken": "249481",
+          "column": "12",
+          "endcolumn": "15",
+          "endline": "236",
+          "endtoken": "249581",
+          "line": "219",
+          "path": "native/src/navigation/ground/build/ground_builder_mesh.cpp"
+        },
+        {
+          "begintoken": "270758",
+          "column": "14",
+          "endcolumn": "14",
+          "endline": "430",
+          "endtoken": "270858",
+          "line": "413",
+          "path": "native/src/navigation/ground/build/ground_builder_mesh_vertex_removal.cpp"
+        }
+      ]
+    }
+  ],
+  "method_production_exact_at_least_30_tokens": [
+    {
+      "scope": "production",
+      "language": "cpp",
+      "size": "substantial",
+      "hash": "02d1eb27a12ae051f8360f29b5b96c7aa86f892c29cb344c17c0aaf292c887f3",
+      "occurrences": [
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/query/ground_query_common.h",
+          "line": 495,
+          "end_line": 499,
+          "name": "btsGroundQuerySwapEndian(unsigned int* v)",
+          "tokens": 36,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/query/ground_query_common.h",
+          "line": 501,
+          "end_line": 505,
+          "name": "btsGroundQuerySwapEndian(int* v)",
+          "tokens": 36,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/query/ground_query_common.h",
+          "line": 507,
+          "end_line": 511,
+          "name": "btsGroundQuerySwapEndian(float* v)",
+          "tokens": 36,
+          "body_parse_error": false
+        }
+      ]
+    },
+    {
+      "scope": "production",
+      "language": "cpp",
+      "size": "substantial",
+      "hash": "23cfbba980b158860471da250a61099637607cd406fb1148ba4a31e55d4b520b",
+      "occurrences": [
+        {
+          "file": "native/src/navigation/ground/query/ground_query_mesh.cpp",
+          "line": 290,
+          "end_line": 296,
+          "name": "btsGroundQueryNavMesh::getTilesAt(const int x, const int y, btsGroundQueryMeshTile** tiles, const int maxTiles) const",
+          "tokens": 47,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/navigation/ground/query/ground_query_mesh.cpp",
+          "line": 302,
+          "end_line": 308,
+          "name": "btsGroundQueryNavMesh::getTilesAt(const int x, const int y, btsGroundQueryMeshTile const** tiles, const int maxTiles) const",
+          "tokens": 47,
+          "body_parse_error": false
+        }
+      ]
+    },
+    {
+      "scope": "production",
+      "language": "cpp",
+      "size": "substantial",
+      "hash": "37b95c364bb1ed196d80300991ea89471fd98a8667cf94864572218dbc3bccae",
+      "occurrences": [
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/query/ground_query_common.h",
+          "line": 363,
+          "end_line": 371,
+          "name": "btsGroundQueryOverlapQuantBounds(const unsigned short amin[3], const unsigned short amax[3],\n\t\t\t\t\t\t\t\t const unsigned short bmin[3], const unsigned short bmax[3])",
+          "tokens": 94,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/query/ground_query_common.h",
+          "line": 380,
+          "end_line": 388,
+          "name": "btsGroundQueryOverlapBounds(const float* amin, const float* amax,\n\t\t\t\t\t\t\tconst float* bmin, const float* bmax)",
+          "tokens": 94,
+          "body_parse_error": false
+        }
+      ]
+    },
+    {
+      "scope": "production",
+      "language": "cpp",
+      "size": "substantial",
+      "hash": "674077c275031d2867416aa2df7c0a55016631da0ce2c98d1a9a76280e4bcf76",
+      "occurrences": [
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/build/ground_builder.h",
+          "line": 744,
+          "end_line": 749,
+          "name": "btsGroundBuildVadd(float* dest, const float* v1, const float* v2)",
+          "tokens": 47,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/query/ground_query_common.h",
+          "line": 137,
+          "end_line": 142,
+          "name": "btsGroundQueryVadd(float* dest, const float* v1, const float* v2)",
+          "tokens": 47,
+          "body_parse_error": false
+        }
+      ]
+    },
+    {
+      "scope": "production",
+      "language": "cpp",
+      "size": "substantial",
+      "hash": "8850fed86daf63a726f97c01d61c683d785732b1edbb0be97648a5c185f417bf",
+      "occurrences": [
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/build/ground_builder.h",
+          "line": 755,
+          "end_line": 760,
+          "name": "btsGroundBuildVsub(float* dest, const float* v1, const float* v2)",
+          "tokens": 47,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/query/ground_query_common.h",
+          "line": 148,
+          "end_line": 153,
+          "name": "btsGroundQueryVsub(float* dest, const float* v1, const float* v2)",
+          "tokens": 47,
+          "body_parse_error": false
+        }
+      ]
+    },
+    {
+      "scope": "production",
+      "language": "cpp",
+      "size": "substantial",
+      "hash": "92edeecd368415250855c1c139a5b4a54283b3ae9f06df531e800810f92b2aab",
+      "occurrences": [
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/build/ground_builder.h",
+          "line": 733,
+          "end_line": 738,
+          "name": "btsGroundBuildVmad(float* dest, const float* v1, const float* v2, const float s)",
+          "tokens": 53,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/query/ground_query_common.h",
+          "line": 114,
+          "end_line": 119,
+          "name": "btsGroundQueryVmad(float* dest, const float* v1, const float* v2, const float s)",
+          "tokens": 53,
+          "body_parse_error": false
+        }
+      ]
+    },
+    {
+      "scope": "production",
+      "language": "cpp",
+      "size": "substantial",
+      "hash": "9df7cfd1711c56f954241b52dd4c414907134dd0e0d981170dcc8f42e03e8930",
+      "occurrences": [
+        {
+          "file": "native/src/planning/search/hierarchy_corridor.cpp",
+          "line": 35,
+          "end_line": 40,
+          "name": "operator()(const PendingHierarchyNode& lhs,\n                                  const PendingHierarchyNode& rhs) const noexcept",
+          "tokens": 30,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/planning/search/kinematic_search_context.cpp",
+          "line": 13,
+          "end_line": 18,
+          "name": "PendingKinematicStateOrder::operator()(const PendingKinematicState& lhs,\n                                            const PendingKinematicState& rhs) const noexcept",
+          "tokens": 30,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/planning/search/search_context.cpp",
+          "line": 13,
+          "end_line": 18,
+          "name": "PendingSearchNodeOrder::operator()(const PendingSearchNode& lhs,\n                                        const PendingSearchNode& rhs) const noexcept",
+          "tokens": 30,
+          "body_parse_error": false
+        }
+      ]
+    },
+    {
+      "scope": "production",
+      "language": "cpp",
+      "size": "substantial",
+      "hash": "d2b0d60e61663e9ff0814255087df02e0edf194ee33262f4f67f9a61c4b4cfb7",
+      "occurrences": [
+        {
+          "file": "native/src/motion/avoidance/context_steering.cpp",
+          "line": 50,
+          "end_line": 53,
+          "name": "* find(AgentId id)",
+          "tokens": 32,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/motion/avoidance/context_steering.cpp",
+          "line": 55,
+          "end_line": 58,
+          "name": "* find(AgentId id) const",
+          "tokens": 32,
+          "body_parse_error": false
+        }
+      ]
+    },
+    {
+      "scope": "production",
+      "language": "cpp",
+      "size": "substantial",
+      "hash": "d38418c29985b2e685a42bc1858ddb22bc71d1557a7ee15088917f747d1413e7",
+      "occurrences": [
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/build/ground_builder.h",
+          "line": 712,
+          "end_line": 717,
+          "name": "btsGroundBuildVcross(float* dest, const float* v1, const float* v2)",
+          "tokens": 77,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/query/ground_query_common.h",
+          "line": 93,
+          "end_line": 98,
+          "name": "btsGroundQueryVcross(float* dest, const float* v1, const float* v2)",
+          "tokens": 77,
+          "body_parse_error": false
+        }
+      ]
+    },
+    {
+      "scope": "production",
+      "language": "cpp",
+      "size": "substantial",
+      "hash": "f7cf9483011d866c1ceb712413f225407abb3260fc39bf6858f639a25156491d",
+      "occurrences": [
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/build/ground_builder.h",
+          "line": 723,
+          "end_line": 726,
+          "name": "btsGroundBuildVdot(const float* v1, const float* v2)",
+          "tokens": 33,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/query/ground_query_common.h",
+          "line": 104,
+          "end_line": 107,
+          "name": "btsGroundQueryVdot(const float* v1, const float* v2)",
+          "tokens": 33,
+          "body_parse_error": false
+        }
+      ]
+    },
+    {
+      "scope": "production",
+      "language": "java",
+      "size": "substantial",
+      "hash": "0e976daa98eba97e8ca4f3c79692fb7dc0476eb1069cd936d18488a4815bf3ac",
+      "occurrences": [
+        {
+          "file": "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/world/WorldVector.java",
+          "line": 6,
+          "end_line": 10,
+          "name": "WorldVector",
+          "tokens": 39,
+          "body_parse_error": false
+        },
+        {
+          "file": "platforms/minecraft/common/world/src/main/java/fr/vriege/beyondthestar/platform/minecraft/world/coordinate/NavigationVector.java",
+          "line": 4,
+          "end_line": 8,
+          "name": "NavigationVector",
+          "tokens": 39,
+          "body_parse_error": false
+        }
+      ]
+    },
+    {
+      "scope": "production",
+      "language": "java",
+      "size": "substantial",
+      "hash": "2208a798134e1ccdcf83dbe7fde9f92577490ed830d7ea982c3aed7ca8a85d17",
+      "occurrences": [
+        {
+          "file": "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/config/MinecraftNavigationSettings.java",
+          "line": 298,
+          "end_line": 302,
+          "name": "requireRange",
+          "tokens": 37,
+          "body_parse_error": false
+        },
+        {
+          "file": "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/config/MinecraftNavigationSettings.java",
+          "line": 304,
+          "end_line": 308,
+          "name": "requireRange",
+          "tokens": 37,
+          "body_parse_error": false
+        }
+      ]
+    },
+    {
+      "scope": "production",
+      "language": "java",
+      "size": "substantial",
+      "hash": "279c560648cc50dcd2417339e6c4f1b514636dd2a1feeb36f3b63340ea1ee898",
+      "occurrences": [
+        {
+          "file": "platforms/minecraft/common/camera/src/main/java/fr/vriege/beyondthestar/platform/minecraft/camera/rotation/RotationConstraints.java",
+          "line": 20,
+          "end_line": 24,
+          "name": "requirePositive",
+          "tokens": 32,
+          "body_parse_error": false
+        },
+        {
+          "file": "platforms/minecraft/common/camera/src/main/java/fr/vriege/beyondthestar/platform/minecraft/camera/rotation/RotationSmoothingProfile.java",
+          "line": 70,
+          "end_line": 74,
+          "name": "requirePositive",
+          "tokens": 32,
+          "body_parse_error": false
+        }
+      ]
+    },
+    {
+      "scope": "production",
+      "language": "java",
+      "size": "substantial",
+      "hash": "2e8036a3f9cf2ccd3e413ce3b05f997f77ae1bb65c281cd1f492e64707232127",
+      "occurrences": [
+        {
+          "file": "platforms/minecraft/common/camera/src/main/java/fr/vriege/beyondthestar/platform/minecraft/camera/config/CameraFollowConfig.java",
+          "line": 68,
+          "end_line": 72,
+          "name": "requirePositive",
+          "tokens": 32,
+          "body_parse_error": false
+        },
+        {
+          "file": "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/camera/CameraIntent.java",
+          "line": 24,
+          "end_line": 28,
+          "name": "requirePositive",
+          "tokens": 32,
+          "body_parse_error": false
+        }
+      ]
+    }
+  ]
+}
