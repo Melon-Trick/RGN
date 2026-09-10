@@ -1,0 +1,156 @@
+{
+  "method_production_exact_at_least_30_tokens": [
+    {
+      "scope": "production",
+      "language": "cpp",
+      "size": "substantial",
+      "hash": "23cfbba980b158860471da250a61099637607cd406fb1148ba4a31e55d4b520b",
+      "occurrences": [
+        {
+          "file": "native/src/navigation/ground/query/ground_query_mesh.cpp",
+          "line": 290,
+          "end_line": 296,
+          "name": "btsGroundQueryNavMesh::getTilesAt(const int x, const int y, btsGroundQueryMeshTile** tiles, const int maxTiles) const",
+          "tokens": 47,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/navigation/ground/query/ground_query_mesh.cpp",
+          "line": 302,
+          "end_line": 308,
+          "name": "btsGroundQueryNavMesh::getTilesAt(const int x, const int y, btsGroundQueryMeshTile const** tiles, const int maxTiles) const",
+          "tokens": 47,
+          "body_parse_error": false
+        }
+      ]
+    },
+    {
+      "scope": "production",
+      "language": "cpp",
+      "size": "substantial",
+      "hash": "37b95c364bb1ed196d80300991ea89471fd98a8667cf94864572218dbc3bccae",
+      "occurrences": [
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/query/ground_query_common.h",
+          "line": 348,
+          "end_line": 356,
+          "name": "btsGroundQueryOverlapQuantBounds(const unsigned short amin[3], const unsigned short amax[3],\n\t\t\t\t\t\t\t\t const unsigned short bmin[3], const unsigned short bmax[3])",
+          "tokens": 94,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/query/ground_query_common.h",
+          "line": 365,
+          "end_line": 373,
+          "name": "btsGroundQueryOverlapBounds(const float* amin, const float* amax,\n\t\t\t\t\t\t\tconst float* bmin, const float* bmax)",
+          "tokens": 94,
+          "body_parse_error": false
+        }
+      ]
+    },
+    {
+      "scope": "production",
+      "language": "cpp",
+      "size": "substantial",
+      "hash": "d2b0d60e61663e9ff0814255087df02e0edf194ee33262f4f67f9a61c4b4cfb7",
+      "occurrences": [
+        {
+          "file": "native/src/motion/avoidance/context_steering.cpp",
+          "line": 50,
+          "end_line": 53,
+          "name": "* find(AgentId id)",
+          "tokens": 32,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/src/motion/avoidance/context_steering.cpp",
+          "line": 55,
+          "end_line": 58,
+          "name": "* find(AgentId id) const",
+          "tokens": 32,
+          "body_parse_error": false
+        }
+      ]
+    },
+    {
+      "scope": "production",
+      "language": "cpp",
+      "size": "substantial",
+      "hash": "f833539cba5cc2a0e4f45fca422db64200bd5af2898acda7544c7a33d9660337",
+      "occurrences": [
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/query/ground_query_common.h",
+          "line": 478,
+          "end_line": 482,
+          "name": "btsGroundQuerySwapEndian(unsigned int* v)",
+          "tokens": 39,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/query/ground_query_common.h",
+          "line": 484,
+          "end_line": 488,
+          "name": "btsGroundQuerySwapEndian(int* v)",
+          "tokens": 39,
+          "body_parse_error": false
+        },
+        {
+          "file": "native/internal/beyond_the_stars/navigation/ground/query/ground_query_common.h",
+          "line": 490,
+          "end_line": 494,
+          "name": "btsGroundQuerySwapEndian(float* v)",
+          "tokens": 39,
+          "body_parse_error": false
+        }
+      ]
+    },
+    {
+      "scope": "production",
+      "language": "java",
+      "size": "substantial",
+      "hash": "0e976daa98eba97e8ca4f3c79692fb7dc0476eb1069cd936d18488a4815bf3ac",
+      "occurrences": [
+        {
+          "file": "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/world/WorldVector.java",
+          "line": 6,
+          "end_line": 10,
+          "name": "WorldVector",
+          "tokens": 39,
+          "body_parse_error": false
+        },
+        {
+          "file": "platforms/minecraft/common/world/src/main/java/fr/vriege/beyondthestar/platform/minecraft/world/coordinate/NavigationVector.java",
+          "line": 4,
+          "end_line": 8,
+          "name": "NavigationVector",
+          "tokens": 39,
+          "body_parse_error": false
+        }
+      ]
+    },
+    {
+      "scope": "production",
+      "language": "java",
+      "size": "substantial",
+      "hash": "2208a798134e1ccdcf83dbe7fde9f92577490ed830d7ea982c3aed7ca8a85d17",
+      "occurrences": [
+        {
+          "file": "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/config/MinecraftNavigationSettings.java",
+          "line": 298,
+          "end_line": 302,
+          "name": "requireRange",
+          "tokens": 37,
+          "body_parse_error": false
+        },
+        {
+          "file": "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/config/MinecraftNavigationSettings.java",
+          "line": 304,
+          "end_line": 308,
+          "name": "requireRange",
+          "tokens": 37,
+          "body_parse_error": false
+        }
+      ]
+    }
+  ]
+}

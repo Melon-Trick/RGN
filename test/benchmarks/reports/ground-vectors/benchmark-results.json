@@ -1,0 +1,217 @@
+{
+  "baseline_commit": "c99b690d",
+  "non_timing_metrics": 168,
+  "all_equal": true,
+  "results": {
+    "clearance": {
+      "queries": "21952",
+      "cached_tiles": "2744",
+      "cached_samples": "21952",
+      "invalidated_tiles": "216",
+      "propagation_work_items": "12409",
+      "incremental_hits": "20224",
+      "incremental_misses": "1728",
+      "checksum_before": "87808.00",
+      "checksum_after": "86711.01"
+    },
+    "registry-pipeline": {
+      "compile_iterations": "100000",
+      "query_iterations": "100",
+      "compile_checksum": "100000",
+      "direct_checksum": "139900",
+      "compiled_checksum": "139900"
+    },
+    "navigation-pipeline": {
+      "raw_points": "89",
+      "processed_points": "21",
+      "raw_length": "88.00",
+      "processed_length": "74.08",
+      "corridor_samples": "80",
+      "accepted_shortcuts": "6",
+      "accepted_smooth_segments": "2",
+      "shortest_clearance": "0.50",
+      "large_agent_clearance": "1.50",
+      "short_repair_nodes": "165",
+      "short_full_replan_nodes": "513",
+      "repair_nodes": "556",
+      "full_replan_nodes": "15784",
+      "reused_path_points": "65",
+      "validated_segments": "65"
+    },
+    "kinematic-pathfinding": {
+      "iterations": "200",
+      "detour_successful": "200",
+      "detour_point_checksum": "3600",
+      "detour_expanded_checksum": "86000",
+      "detour_cost_checksum": "4047.5",
+      "reverse_successful": "200",
+      "reverse_point_checksum": "1600",
+      "reverse_expanded_checksum": "1800",
+      "reverse_cost_checksum": "2800"
+    },
+    "runtime-scalability": {
+      "async_queries": "24",
+      "async_completed": "24",
+      "crowd_agents": "200",
+      "crowd_steps": "10",
+      "crowd_checksum": "407.158"
+    },
+    "world-state": {
+      "volumes": "128",
+      "checksum": "64"
+    },
+    "snapshot-cow": {
+      "occupied_voxels": "8192",
+      "snapshot_count": "20000",
+      "unique_mutation_count": "128",
+      "unique_mutation_allocations": "7616",
+      "unique_mutation_allocated_bytes": "56215552",
+      "revision_checksum": "20000"
+    },
+    "production-runtime": {
+      "archive_chunks": "256",
+      "chunk_topology_boundary_voxels": "14336",
+      "chunk_topology_connections": "24480",
+      "chunk_topology_spatial_buckets": "24560",
+      "chunk_topology_candidate_pairs": "51000",
+      "chunk_topology_workers": "8",
+      "chunk_topology_naive_pairs": "205520896",
+      "chunk_incremental_rebuilt": "3",
+      "chunk_incremental_evaluated": "5",
+      "chunk_incremental_reused": "253",
+      "chunk_incremental_candidate_pairs": "800",
+      "archive_bytes": "689700",
+      "graph_nodes": "256",
+      "graph_routes": "1000",
+      "graph_checksum": "256000",
+      "explicit_world_volumes": "256",
+      "explicit_world_portals": "255",
+      "modifiers": "4096",
+      "modifier_lookups": "100000",
+      "modifier_checksum": "200000"
+    },
+    "volume-query": {
+      "reachable_voxels": "16384",
+      "pruned_voxels": "15360",
+      "local_iterations": "10000",
+      "neighbour_checksum": "260000",
+      "neighbour_allocations": "0",
+      "neighbour_bytes": "0",
+      "free_point_checksum": "10000",
+      "free_point_allocations": "0",
+      "free_point_bytes": "0"
+    },
+    "surface-navigation": {
+      "surface_patches": "8192",
+      "surface_edges": "12160",
+      "queries": "50",
+      "queries_succeeded": "50",
+      "checksum": "62150",
+      "retained_corridors": "50",
+      "maximum_length_error": "6.10352e-05",
+      "query_budget_bytes": "4194304",
+      "query_retained_bytes": "0"
+    },
+    "navigation-engine": {
+      "regions": "2",
+      "agents": "1",
+      "queries": "1000",
+      "successful_queries": "1000",
+      "route_checksum": "66000",
+      "svo_regions": "1",
+      "svo_queries": "10",
+      "svo_successful_queries": "10",
+      "svo_certified_queries": "10",
+      "svo_route_checksum": "30"
+    },
+    "ground-navigation": {
+      "ground_polygons": "52",
+      "ground_generated_links": "294",
+      "queries": "100",
+      "queries_succeeded": "100",
+      "traversal_stress_platforms": "256",
+      "traversal_stress_polygons": "256",
+      "traversal_stress_generated_links": "2003",
+      "traversal_stress_limit_reached": "0",
+      "minecraft_250k_triangles": "250000",
+      "minecraft_250k_spans": "409842",
+      "minecraft_250k_polygons": "38",
+      "minecraft_250k_generated_links": "94",
+      "minecraft_250k_query_success": "1",
+      "minecraft_250k_path_points": "771",
+      "checksum": "9041500"
+    },
+    "ground-streaming": {
+      "triangles": "250000",
+      "tiles": "128",
+      "warm_rebuilt_tiles": "0",
+      "dirty_rebuilt_tiles": "1",
+      "query_repetitions": "32",
+      "path_points": "1140",
+      "query_checksum": "38496"
+    },
+    "ground-scenarios": {
+      "scenarios": "54",
+      "passed": "54",
+      "failed": "0",
+      "full_paths": "27",
+      "partial_paths": "9",
+      "rejected_paths": "9",
+      "maximum_horizontal_transition": "1.25",
+      "maximum_vertical_transition": "1"
+    },
+    "avoidance": {
+      "steps": "20",
+      "checksum": "160712981"
+    },
+    "multi-domain": {
+      "providers": "896",
+      "spine_providers": "128",
+      "decoy_branch_depth": "6",
+      "transitions": "895",
+      "queries": "50",
+      "queries_succeeded": "50",
+      "high_level_expansions_average": "128",
+      "checksum": "38250"
+    },
+    "link-publication": {
+      "links": "64",
+      "guide_points_per_link": "4096",
+      "publications": "30",
+      "publication_allocations": "1080",
+      "publication_allocated_bytes": "450000",
+      "forward_reverse_points_verified": "4096"
+    },
+    "trajectory": {
+      "iterations": "100",
+      "mean_samples": "1455",
+      "checksum": "200808",
+      "ground_certified_plans": "20",
+      "ground_corridor_triangles": "128",
+      "ground_corridor_bytes": "9832"
+    },
+    "trajectory-retarget": {
+      "retarget_updates": "10000",
+      "retargeted": "3000",
+      "replan_required": "3000",
+      "current": "4000",
+      "failures": "0"
+    },
+    "path-following": {
+      "points": "10000",
+      "prepare_iterations": "1000",
+      "prepare_allocations": "0",
+      "prepare_bytes": "0",
+      "follow_updates": "10000",
+      "follow_allocations": "0",
+      "follow_bytes": "0",
+      "remaining_checksum": "49995000"
+    },
+    "advanced-runtime": {
+      "motion_steps": "100000",
+      "spatial_queries": "1000",
+      "projected": "16000",
+      "checksum": "1.64257e+06"
+    }
+  }
+}

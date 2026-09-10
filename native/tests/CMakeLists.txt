@@ -315,6 +315,8 @@ if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
         bts_foundation bts_world bts_planning bts_ground bts_ground_detail)
     target_include_directories(beyond-the-stars.ground-portals PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
     beyond_the_stars_native_test(beyond-the-stars.ground-contours ground_contour_tests.cpp)
+    beyond_the_stars_native_test(beyond-the-stars.ground-vectors ground_vector_tests.cpp)
+    target_include_directories(beyond-the-stars.ground-vectors PRIVATE "${PROJECT_SOURCE_DIR}/native/internal")
     target_include_directories(beyond-the-stars.ground-contours PRIVATE
         "${PROJECT_SOURCE_DIR}/native/internal/beyond_the_stars/navigation/ground/build")
 endif()

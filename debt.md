@@ -35,17 +35,19 @@ global sont suivis séparément dans LINT-002. [Rapport](test/benchmarks/reports
 
 ## LINT-002 — Résultat global Clang-tidy 23 à traiter
 
-Le dernier balayage du 10 septembre analyse les **266 fichiers first-party** de
+Le dernier balayage du 10 septembre analyse les **267 fichiers first-party** de
 la base Windows Release avec les exclusions du runner existant : **249 passent,
-17 échouent**. Le test de régions ajouté voit les mêmes alertes de header Ground,
-sans nouveau diagnostic unique. Après les lots includes et API C/plugins, les assertions C traitent
+18 échouent**. Le nouveau test vectoriel voit les six alertes préexistantes
+du header builder. Ses 18 diagnostics supplémentaires dans le header query
+ont été corrigés : déclarations, initialisations et opérandes bit à bit.
+Le bilan conserve les mêmes 94 diagnostics uniques, avec des lignes déplacées. Après les lots includes et API C/plugins, les assertions C traitent
 **95 diagnostics supplémentaires** : 94 accumulations booléennes et un masque
 de capacité. Le helper partagé évalue chaque condition une fois, même après échec.
 Les expressions sont conservées ; trois mutants fautifs sont détectés par le test
-ABI réel. Les 83 tests natifs, 21 contrats historiques et 31 intégrations Minecraft
+ABI réel. Les 84 tests natifs, 21 contrats historiques et 31 intégrations Minecraft
 passent, avec quatre images régénérées.
-[Validation actuelle](test/benchmarks/reports/ground-regions/README.md),
-[inventaire des diagnostics inchangés](test/benchmarks/reports/duplication/validation.json).
+[Validation actuelle et localisations des diagnostics](test/benchmarks/reports/ground-vectors/README.md),
+[inventaire historique](test/benchmarks/reports/duplication/validation.json).
 
 Les **94 diagnostics uniques restants** comprennent 74 alertes bitwise
 (hiérarchie et headers Ground), huit opérations mémoire de fixtures et
@@ -63,10 +65,10 @@ comme un défaut d'exécution établi par ce seul inventaire. WSL reste à rejou
 
 ## DUP-001 — Répétitions de code encore à consolider
 
-L'audit croisé du 10 septembre couvre 916 fichiers C/C++/Java et 4 915 corps,
+L'audit croisé du 10 septembre couvre 918 fichiers C/C++/Java et 4 928 corps,
 avec les tests et le support identifiés séparément. Le jscpd historique passe de
 1 groupe à zéro, mais CPD conserve **22 groupes C/C++ de production** à 100 tokens,
-et l'analyse des corps exacts conserve **9 groupes C/C++ et 2 Java** de production
+et l'analyse des corps exacts conserve **4 groupes C/C++ et 2 Java** de production
 d'au moins 30 tokens. Les cas courts, tables, surcharges et candidats normalisés
 restent inventoriés ; ces compteurs ne sont pas autant de défauts indépendants.
 
@@ -77,6 +79,9 @@ IDs de spans identiques avant/après. Les quatre validations positives caméra
 partagent désormais un contrat, avec les 16 champs float/double vérifiés avant/après.
 Les trois comparateurs des files de recherche classique, cinématique et
 hiérarchique partagent aussi leur politique de coût sans changer leurs nœuds.
+Neuf primitives vectorielles Ground partagent leur implémentation : 1 770 472
+composantes identiques bit à bit et les 3 346 668 IDs des corpus conservés.
+Les wrappers builder/query restent présents pour préserver leurs points d'entrée.
 Les deux groupes exacts Java restants sont les constructeurs de vecteurs dans
 des repères distincts et les surcharges typées de `requireRange`. Examiner les
 contrats avant de partager les primitives et
@@ -89,7 +94,8 @@ pas tous été revus. Les kernels intégrés restent inclus dans les détecteurs
 [Audit initial](test/benchmarks/reports/duplication/README.md) et
 [consolidation Ground](test/benchmarks/reports/ground-regions/README.md), puis
 [validations caméra](test/benchmarks/reports/camera-validation/README.md) et
-[ordre des recherches, inventaire actuel](test/benchmarks/reports/search-order/README.md).
+[ordre des recherches](test/benchmarks/reports/search-order/README.md), puis
+[primitives Ground et inventaire actuel](test/benchmarks/reports/ground-vectors/README.md).
 
 ## MOT-003 — Curseur hors arc après raccourcissement
 

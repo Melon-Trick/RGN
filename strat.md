@@ -3678,3 +3678,22 @@ Rejouer les recherches complètes et comparer aussi les résultats non temporels
 des benchmarks historiques : réussir leurs seuils ne suffit pas à établir
 l'identité des résultats. Aucun gain CPU ne se déduit d'un passage isolé.
 [Contrats et résultats](test/benchmarks/reports/search-order/README.md).
+
+### Primitives vectorielles Ground — 10 septembre 2026
+
+Partager la géométrie brute dans un header interne au propriétaire Ground,
+indépendant des types de monde et des politiques de jeu. Builder et query
+gardent leurs wrappers et signatures ; les produits, sommes, copies, distances
+carrées et bornes composante par composante utilisent une seule implémentation.
+Conserver l'ordre des expressions et écritures, sans changer la politique de
+racine carrée ni introduire de temporaires qui élargiraient les garanties
+d'aliasing du produit vectoriel. Min/max gardent leur sélection du second
+opérande à égalité et pour les comparaisons non ordonnées.
+
+Comparer les bits avant/après sur trois échelles et les valeurs limites, avec
+les destinations séparées ou identiques aux opérandes pour les opérations qui
+le permettent. Conserver aussi les IDs des partitions sur les vrais maillages
+et les métriques non temporelles des benchmarks historiques. Le test consomme
+les deux headers directement avec les avertissements stricts : expliciter les
+conversions nécessaires, sans masquer les diagnostics des kernels.
+[Preuves et périmètre](test/benchmarks/reports/ground-vectors/README.md).

@@ -19,6 +19,8 @@
 #ifndef BTS_GROUND_QUERY_COMMON_H
 #define BTS_GROUND_QUERY_COMMON_H
 
+#include "../ground_vector_math.h"
+
 #include "ground_query_math.h"
 #include <stddef.h>
 
@@ -92,9 +94,7 @@ template<class T> inline T btsGroundQueryClamp(T v, T mn, T mx) { return v < mn 
 ///  @param[in]		v2		A vector [(x, y, z)]
 inline void btsGroundQueryVcross(float* dest, const float* v1, const float* v2)
 {
-	dest[0] = v1[1]*v2[2] - v1[2]*v2[1];
-	dest[1] = v1[2]*v2[0] - v1[0]*v2[2];
-	dest[2] = v1[0]*v2[1] - v1[1]*v2[0]; 
+	beyond_the_stars::ground_detail::cross(dest, v1, v2);
 }
 
 /// Derives the dot product of two vectors. (@p v1 . @p v2)
@@ -103,7 +103,7 @@ inline void btsGroundQueryVcross(float* dest, const float* v1, const float* v2)
 /// @return The dot product.
 inline float btsGroundQueryVdot(const float* v1, const float* v2)
 {
-	return v1[0]*v2[0] + v1[1]*v2[1] + v1[2]*v2[2];
+	return beyond_the_stars::ground_detail::dot(v1, v2);
 }
 
 /// Performs a scaled vector addition. (@p v1 + (@p v2 * @p s))
@@ -113,9 +113,7 @@ inline float btsGroundQueryVdot(const float* v1, const float* v2)
 ///  @param[in]		s		The amount to scale @p v2 by before adding to @p v1.
 inline void btsGroundQueryVmad(float* dest, const float* v1, const float* v2, const float s)
 {
-	dest[0] = v1[0]+v2[0]*s;
-	dest[1] = v1[1]+v2[1]*s;
-	dest[2] = v1[2]+v2[2]*s;
+	beyond_the_stars::ground_detail::multiplyAdd(dest, v1, v2, s);
 }
 
 /// Performs a linear interpolation between two vectors. (@p v1 toward @p v2)
@@ -136,9 +134,7 @@ inline void btsGroundQueryVlerp(float* dest, const float* v1, const float* v2, c
 ///  @param[in]		v2		The vector to add to @p v1. [(x, y, z)]
 inline void btsGroundQueryVadd(float* dest, const float* v1, const float* v2)
 {
-	dest[0] = v1[0]+v2[0];
-	dest[1] = v1[1]+v2[1];
-	dest[2] = v1[2]+v2[2];
+	beyond_the_stars::ground_detail::add(dest, v1, v2);
 }
 
 /// Performs a vector subtraction. (@p v1 - @p v2)
@@ -147,9 +143,7 @@ inline void btsGroundQueryVadd(float* dest, const float* v1, const float* v2)
 ///  @param[in]		v2		The vector to subtract from @p v1. [(x, y, z)]
 inline void btsGroundQueryVsub(float* dest, const float* v1, const float* v2)
 {
-	dest[0] = v1[0]-v2[0];
-	dest[1] = v1[1]-v2[1];
-	dest[2] = v1[2]-v2[2];
+	beyond_the_stars::ground_detail::subtract(dest, v1, v2);
 }
 
 /// Scales the vector by the specified value. (@p v * @p t)
@@ -168,9 +162,7 @@ inline void btsGroundQueryVscale(float* dest, const float* v, const float t)
 ///  @param[in]	v	A vector. [(x, y, z)]
 inline void btsGroundQueryVmin(float* mn, const float* v)
 {
-	mn[0] = btsGroundQueryMin(mn[0], v[0]);
-	mn[1] = btsGroundQueryMin(mn[1], v[1]);
-	mn[2] = btsGroundQueryMin(mn[2], v[2]);
+	beyond_the_stars::ground_detail::minimum(mn, v);
 }
 
 /// Selects the maximum value of each element from the specified vectors.
@@ -178,9 +170,7 @@ inline void btsGroundQueryVmin(float* mn, const float* v)
 ///  @param[in]		v	A vector. [(x, y, z)]
 inline void btsGroundQueryVmax(float* mx, const float* v)
 {
-	mx[0] = btsGroundQueryMax(mx[0], v[0]);
-	mx[1] = btsGroundQueryMax(mx[1], v[1]);
-	mx[2] = btsGroundQueryMax(mx[2], v[2]);
+	beyond_the_stars::ground_detail::maximum(mx, v);
 }
 
 /// Sets the vector elements to the specified values.
@@ -198,9 +188,7 @@ inline void btsGroundQueryVset(float* dest, const float x, const float y, const 
 ///  @param[in]		a		The vector to copy. [(x, y, z)]
 inline void btsGroundQueryVcopy(float* dest, const float* a)
 {
-	dest[0] = a[0];
-	dest[1] = a[1];
-	dest[2] = a[2];
+	beyond_the_stars::ground_detail::copy(dest, a);
 }
 
 /// Derives the scalar length of the vector.
@@ -237,10 +225,7 @@ inline float btsGroundQueryVdist(const float* v1, const float* v2)
 /// @return The square of the distance between the two points.
 inline float btsGroundQueryVdistSqr(const float* v1, const float* v2)
 {
-	const float dx = v2[0] - v1[0];
-	const float dy = v2[1] - v1[1];
-	const float dz = v2[2] - v1[2];
-	return dx*dx + dy*dy + dz*dz;
+	return beyond_the_stars::ground_detail::distanceSquared(v1, v2);
 }
 
 /// Derives the distance between the specified points on the xz-plane.
@@ -418,9 +403,9 @@ bool btsGroundQueryIntersectSegSeg2D(const float* ap, const float* aq,
 ///  @param[in]		verts	The polygon vertices. [(x, y, z) * @p nverts]
 ///  @param[in]		nverts	The number of vertices. [Limit: >= 3]
 /// @return True if the point is inside the polygon.
-bool btsGroundQueryPointInPolygon(const float* pt, const float* verts, const int nverts);
+bool btsGroundQueryPointInPolygon(const float* pt, const float* verts, int nverts);
 
-bool btsGroundQueryDistancePtPolyEdgesSqr(const float* pt, const float* verts, const int nverts,
+bool btsGroundQueryDistancePtPolyEdgesSqr(const float* pt, const float* verts, int nverts,
 							float* ed, float* et);
 
 float btsGroundQueryDistancePtSegSqr2D(const float* pt, const float* p, const float* q, float& t);
@@ -438,8 +423,8 @@ void btsGroundQueryCalcPolyCenter(float* tc, const unsigned short* idx, int nidx
 ///  @param[in]		polyb		Polygon B vertices.	[(x, y, z) * @p npolyb]
 ///  @param[in]		npolyb		The number of vertices in polygon B.
 /// @return True if the two polygons overlap.
-bool btsGroundQueryOverlapPolyPoly2D(const float* polya, const int npolya,
-						 const float* polyb, const int npolyb);
+bool btsGroundQueryOverlapPolyPoly2D(const float* polya, int npolya,
+						 const float* polyb, int npolyb);
 
 /// @}
 /// @name Miscellanious functions.
@@ -448,30 +433,28 @@ bool btsGroundQueryOverlapPolyPoly2D(const float* polya, const int npolya,
 inline unsigned int btsGroundQueryNextPow2(unsigned int v)
 {
 	v--;
-	v |= v >> 1;
-	v |= v >> 2;
-	v |= v >> 4;
-	v |= v >> 8;
-	v |= v >> 16;
+	v |= v >> 1U;
+	v |= v >> 2U;
+	v |= v >> 4U;
+	v |= v >> 8U;
+	v |= v >> 16U;
 	v++;
 	return v;
 }
 
 inline unsigned int btsGroundQueryIlog2(unsigned int v)
 {
-	unsigned int r;
-	unsigned int shift;
-	r = (v > 0xffff) << 4; v >>= r;
-	shift = (v > 0xff) << 3; v >>= shift; r |= shift;
-	shift = (v > 0xf) << 2; v >>= shift; r |= shift;
-	shift = (v > 0x3) << 1; v >>= shift; r |= shift;
-	r |= (v >> 1);
+	unsigned int r = static_cast<unsigned int>(v > 0xffffU) << 4U; v >>= r;
+	unsigned int shift = static_cast<unsigned int>(v > 0xffU) << 3U; v >>= shift; r |= shift;
+	shift = static_cast<unsigned int>(v > 0xfU) << 2U; v >>= shift; r |= shift;
+	shift = static_cast<unsigned int>(v > 0x3U) << 1U; v >>= shift; r |= shift;
+	r |= (v >> 1U);
 	return r;
 }
 
-inline int btsGroundQueryAlign4(int x) { return (x+3) & ~3; }
+inline int btsGroundQueryAlign4(int x) { return static_cast<int>(static_cast<unsigned int>(x+3) & ~3U); }
 
-inline int btsGroundQueryOppositeTile(int side) { return (side+4) & 0x7; }
+inline int btsGroundQueryOppositeTile(int side) { return static_cast<int>(static_cast<unsigned int>(side+4) & 0x7U); }
 
 inline void btsGroundQuerySwapByte(unsigned char* a, unsigned char* b)
 {
@@ -482,36 +465,36 @@ inline void btsGroundQuerySwapByte(unsigned char* a, unsigned char* b)
 
 inline void btsGroundQuerySwapEndian(unsigned short* v)
 {
-	unsigned char* x = (unsigned char*)v;
+	unsigned char* x = reinterpret_cast<unsigned char*>(v);
 	btsGroundQuerySwapByte(x+0, x+1);
 }
 
 inline void btsGroundQuerySwapEndian(short* v)
 {
-	unsigned char* x = (unsigned char*)v;
+	unsigned char* x = reinterpret_cast<unsigned char*>(v);
 	btsGroundQuerySwapByte(x+0, x+1);
 }
 
 inline void btsGroundQuerySwapEndian(unsigned int* v)
 {
-	unsigned char* x = (unsigned char*)v;
+	unsigned char* x = reinterpret_cast<unsigned char*>(v);
 	btsGroundQuerySwapByte(x+0, x+3); btsGroundQuerySwapByte(x+1, x+2);
 }
 
 inline void btsGroundQuerySwapEndian(int* v)
 {
-	unsigned char* x = (unsigned char*)v;
+	unsigned char* x = reinterpret_cast<unsigned char*>(v);
 	btsGroundQuerySwapByte(x+0, x+3); btsGroundQuerySwapByte(x+1, x+2);
 }
 
 inline void btsGroundQuerySwapEndian(float* v)
 {
-	unsigned char* x = (unsigned char*)v;
+	unsigned char* x = reinterpret_cast<unsigned char*>(v);
 	btsGroundQuerySwapByte(x+0, x+3); btsGroundQuerySwapByte(x+1, x+2);
 }
 
-void btsGroundQueryRandomPointInConvexPoly(const float* pts, const int npts, float* areas,
-							   const float s, const float t, float* out);
+void btsGroundQueryRandomPointInConvexPoly(const float* pts, int npts, float* areas,
+							   float s, float t, float* out);
 
 template<typename TypeToRetrieveAs>
 TypeToRetrieveAs* btsGroundQueryGetThenAdvanceBufferPointer(const unsigned char*& buffer, const size_t distanceToAdvance)
