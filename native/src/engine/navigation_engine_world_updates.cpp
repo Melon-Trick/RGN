@@ -172,13 +172,13 @@ void invalidateNavigationLocked(engine_detail::NavigationEngineState& state,
         const auto binding = state.agents.resolve(handle);
         if (!binding || !binding->runtime || binding->runtime->destinations.empty())
             continue;
-        const auto request = binding->runtime->asyncRequest.load(std::memory_order_acquire);
+        const auto request = binding->runtime->asyncRequest.load();
         if (affectedRegion && request && !request->ready()) {
             // An unpublished query has no corridor to intersect yet. Conservatively retire it
             // after changes in a registered region; its late result fails the identity guard.
             // Keep intent and recovery settings so update() can dispatch a fresh request.
             static_cast<void>(request->cancel());
-            binding->runtime->asyncRequest.store({}, std::memory_order_release);
+            binding->runtime->asyncRequest.store({});
             binding->runtime->pendingRepath = true;
         } else if (engine_detail::ServicePlanning::routeIntersects(
                        state.service, binding->serviceAgent, changedBounds))

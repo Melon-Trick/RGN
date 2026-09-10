@@ -1,5 +1,34 @@
 # Dette technique suivie
 
+## WIN-001 — Publication atomique Engine indisponible dans libc++ — corrigé
+
+Reproduit le 10 septembre sous LLVM MinGW `20260826` / Clang 23.1.0 / Windows
+ARM64 : Engine instancie directement `atomic<shared_ptr<AsyncRequestState>>`,
+spécialisation absente de cette libc++. Le propriétaire utilise maintenant le
+wrapper `AtomicSharedPtr` existant, avec les mêmes ordres acquire/release.
+Deux conversions implicites sont explicitées pour le build strict. Le test de
+propriété des destinations avait aussi un budget de fixture de 4 096 octets
+inférieur aux 4 100 octets réellement admis pour sa petite deque libc++ ; il
+dispose maintenant de 8 192 octets, et refuse toujours le lot de 12 288 octets.
+Aucun budget de production ni assertion de refus/rollback/libération ne change.
+
+Validation Windows Release : 80/80 tests fonctionnels, dont trois corpus Recast,
+21/21 contrats historiques inchangés, 31/31 intégrations Minecraft avec la DLL
+reconstruite, quatre images générées. WSL reste bloqué ; la branche GCC et une
+session physique Minecraft restent à vérifier. [Rapport et preuve visuelle](test/benchmarks/reports/windows-engine/README.md).
+
+## LINT-001 — Diagnostics Clang-tidy 23 dans des headers préexistants
+
+Le contrôle Windows du lot WIN-001 conserve huit diagnostics dans des headers
+inchangés : `misc-explicit-constructor` sur les allocateurs, `MultiDomainGraph`,
+`NavigationModifierQueryFilter` et `VolumeBuildRegion`, et `bugprone-signed-bitwise`
+sur `navigation_types.h` / `volume_region_matrix.h`. Les deux includes inutilisés
+des sources/tests du lot ont été retirés ; aucune règle n'est désactivée.
+Auditer les conversions intentionnelles des allocateurs avant tout ajout aveugle
+d'`explicit`, et distinguer les promotions intégrales sûres d'un défaut effectif.
+Le lint global reste ouvert. Journaux : `build/engine-windows-tidy-final.log` et
+`build/engine-windows-scheduler-tidy.log` ; [résultats](test/benchmarks/reports/windows-engine/validation.json).
+
 ## MOT-003 — Curseur hors arc après raccourcissement
 
 Reproduit le 10 septembre sur `trajectory-shape` : un agent observé à 5 m sur une
@@ -80,6 +109,11 @@ deux échecs conservés (`runtime-scalability` et `ground-streaming`). La fin de
 clang-tidy et les intégrations Minecraft de ce lot restent aussi à vérifier.
 Les tentatives d'arrêt WSL sont bloquées et le redémarrage du service est refusé
 faute de droits. [Preuves et reprise](test/benchmarks/reports/streaming-query/README.md).
+
+La reprise WIN-001 passe les 21 contrats sous Windows ARM64 Release, dont
+`ground-streaming` à 229,754 ms avec 1 140 points et checksum 38 496. Ce résultat
+ne clôt pas le plafond WSL et ne constitue pas une comparaison de performances
+entre systèmes. [Campagne Windows](test/benchmarks/reports/windows-engine/README.md).
 
 ## MOT-001 — Arrivée prématurée sur une courbe en boucle
 

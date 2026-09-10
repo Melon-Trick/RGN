@@ -8,7 +8,6 @@
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
 
-#include <atomic>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -37,7 +36,7 @@ std::shared_ptr<AsyncRequestState> scheduleAgentRequest(NavigationEngineState& s
                 std::scoped_lock lock(state.operationMutex);
                 const auto current = state.agents.resolve(agent);
                 if (async->cancelled() || !current || !current->runtime
-                    || current->runtime->asyncRequest.load(std::memory_order_acquire) != async) {
+                    || current->runtime->asyncRequest.load() != async) {
                     rejectCancelled();
                     return;
                 }
@@ -58,8 +57,7 @@ std::shared_ptr<AsyncRequestState> scheduleAgentRequest(NavigationEngineState& s
             ServicePlanning::prepare(state.service, *work);
             std::scoped_lock lock(state.operationMutex);
             const auto current = state.agents.resolve(agent);
-            if (!current || !current->runtime
-                || current->runtime->asyncRequest.load(std::memory_order_acquire) != async
+            if (!current || !current->runtime || current->runtime->asyncRequest.load() != async
                 || !ServicePlanning::publish(state.service, std::move(*work))) {
                 rejectCancelled();
                 return;
@@ -85,7 +83,7 @@ std::shared_ptr<AsyncRequestState> scheduleAgentRequest(NavigationEngineState& s
             }
         });
     if (request)
-        binding->runtime->asyncRequest.store(request, std::memory_order_release);
+        binding->runtime->asyncRequest.store(request);
     return request;
 }
 

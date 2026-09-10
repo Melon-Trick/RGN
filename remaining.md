@@ -4,7 +4,7 @@
 `ground-detail-portals`, `ground-origin-projection`, `ground-streaming-actions`,
 `obstacle-admission`, `obstacle-owners`, `occlusion-voxels`, `ground-maintenance-retry`,
 `ground-obstacle-sync`, `ground-obstacle-registration`, `ground-obstacle-padding`,
-`motion-loop`, `retarget-cache`, `retarget-short` et `streaming-query`
+`motion-loop`, `retarget-cache`, `retarget-short`, `streaming-query` et `windows-engine`
 validés dans les périmètres décrits ci-dessous.
 
 Ce fichier est la checklist de clôture de l'objectif complet. Les stratégies et leurs
@@ -25,7 +25,7 @@ test/scénario, résultat et, pour une optimisation, mesure avant/après.
 
 Les cinq racines de packages, MotionPlan, l'ABI C/Java, les snapshots, le streaming,
 les LOD, le scheduler, les actions et plusieurs admissions mémoire existent déjà.
-Cela ne clôt pas leur intégration ni leur validation complète. Les 82 tests du
+Cela ne clôt pas leur intégration ni leur validation complète. Les 80 tests du
 dernier lot concernent ce lot et ses consommateurs ; ils ne prouvent pas la
 fluidité en jeu, la parité Mercuna ou un plafond mémoire de tout le processus.
 
@@ -45,8 +45,9 @@ de la physique en jeu reste ouverte dans la section 2. Les preuves natives et
 leurs limites sont détaillées dans `strat.md` ; pas de gain CPU revendiqué.
 Validation : 74/74 tests natifs complets, 64/64 minimaux, suite Java ABI et 30 tests
 du module Minecraft sous Linux ; deux régressions de kernels sous Windows ARM64.
-La DLL Engine Windows reste à valider avec une bibliothèque C++ fournissant
-`atomic<shared_ptr>` ; le contrôle global Windows de la section 8 reste ouvert.
+La DLL Engine passe désormais sous Windows ARM64 avec le wrapper atomique portable
+existant : [lot `windows-engine`](test/benchmarks/reports/windows-engine/README.md).
+Le contrôle multiplateforme global de la section 8 reste ouvert.
 
 ### Divergence streaming / monolithique
 
@@ -235,6 +236,7 @@ ni fuite (`build/occlusion-voxels-{java-abi,valgrind}.log`).
 - [ ] La matrice de scénarios couvre déterminisme, diagonales, descentes, escaliers, chunks, coutures, LOD, révisions, actions et destinations mobiles.
 - [ ] Les tests vérifient qualité du chemin et exécution, pas seulement `SUCCESS` : sortie de corridor, boucles, demi-tours, actions, vitesse et progression.
 - [ ] Rejouer les suites natives complète/minimale, Windows/Linux, les contrôles ABI/C/Java et les intégrations Minecraft sur le commit final applicable.
+- [x] Débloquer Engine avec libc++ sous Windows ARM64 et rejouer la suite complète Release : wrapper atomique existant, conversions explicites, fixture deque portée sans retrait d'assertion. Preuve : 80/80 tests natifs dont trois corpus Recast, 21/21 contrats historiques inchangés, 31/31 intégrations Minecraft et quatre images ; [rapport `windows-engine`](test/benchmarks/reports/windows-engine/README.md). La reprise Linux/WSL et le lint global restent ouverts.
 - [ ] Vérifier format, lint complet, documentation, frontières d'architecture et tests mémoire/concurrence appropriés aux changements.
 - [ ] Faire une validation Minecraft réelle sur la version finale : rapport, scénario et observation visuelle conservés.
 - [ ] Réactiver/valider les gates CI quand le quota le permet ; distinguer impossibilité d'exécuter la CI et échec réel du code.

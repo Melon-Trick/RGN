@@ -8,6 +8,7 @@
 #include <beyond_the_stars/engine/registry/slot_registry.h>
 #include <beyond_the_stars/engine/session/navigation_service.h>
 #include <beyond_the_stars/engine/world/navigation_dynamic_occlusion.h>
+#include <beyond_the_stars/navigation/foundation/atomic_shared_ptr.h>
 #include <beyond_the_stars/navigation/foundation/memory/budget_allocator.h>
 #include <beyond_the_stars/navigation/foundation/memory/owned_budget_memory_resource.h>
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
@@ -63,7 +64,7 @@ struct AgentRuntime {
     NavigationRequestSettings requestSettings;
     runtime_detail::DestinationQueue destinations;
     Vec3 lastPosition{};
-    std::atomic<std::shared_ptr<AsyncRequestState>> asyncRequest;
+    foundation_detail::AtomicSharedPtr<AsyncRequestState> asyncRequest{nullptr};
     bool pendingRepath{};
 };
 

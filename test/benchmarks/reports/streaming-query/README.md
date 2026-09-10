@@ -95,3 +95,13 @@ ctest --test-dir build/native-dev -E benchmark-contract --output-on-failure --pa
 
 Le plafond du pipeline complet 250 000 triangles / 20 ms, les autres scénarios
 de performance et la validation physique Minecraft restent des travaux séparés.
+
+## Reprise Windows du 10 septembre
+
+Le [lot `windows-engine`](../windows-engine/README.md) débloque le build Engine
+avec libc++ et fournit 80/80 tests natifs, 21/21 contrats Release et 31/31
+intégrations Minecraft sous Windows ARM64. Le streaming mesure 229,754 ms,
+avec 1 140 points et checksum 38 496. Les baselines sont inchangées.
+Cette validation Windows complète la campagne ; PERF-001, la série alternée
+et les contrôles spécifiques Linux restent ouverts. Clang-tidy 23 signale huit
+diagnostics préexistants dans des headers, suivis par LINT-001.

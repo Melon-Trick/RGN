@@ -29,7 +29,8 @@ bool suffixDistances() {
     for (std::size_t index = 0; index < route.points.size(); index += 31) {
         const auto position = route.points[index].position;
         static_cast<void>(follower.follow(position, {}, 0.1F));
-        double expected = distance(position, route.points[follower.cursor()].position);
+        double expected =
+            static_cast<double>(distance(position, route.points[follower.cursor()].position));
         for (std::size_t next = follower.cursor() + 1; next < route.points.size(); ++next)
             expected += static_cast<double>(
                 distance(route.points[next - 1].position, route.points[next].position));

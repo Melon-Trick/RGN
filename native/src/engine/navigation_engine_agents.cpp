@@ -133,7 +133,7 @@ bool NavigationEngine::destroyAgent(NavigationEngineAgentHandle agent) {
     if (!binding)
         return false;
     if (binding->runtime) {
-        const auto request = binding->runtime->asyncRequest.load(std::memory_order_acquire);
+        const auto request = binding->runtime->asyncRequest.load();
         if (request && !request->ready()) {
             static_cast<void>(request->cancel());
             request->wait();
@@ -200,10 +200,10 @@ NavigationStartResult NavigationEngine::navigateThrough(NavigationEngineAgentHan
     // neither a late queue allocation nor an unaccepted replacement can discard the old request.
     const auto request = work->request;
     if (binding->runtime) {
-        const auto previous = binding->runtime->asyncRequest.load(std::memory_order_acquire);
+        const auto previous = binding->runtime->asyncRequest.load();
         if (previous && !previous->ready())
             static_cast<void>(previous->cancel());
-        binding->runtime->asyncRequest.store({}, std::memory_order_release);
+        binding->runtime->asyncRequest.store({});
         binding->runtime->lastPosition = currentPosition;
         binding->runtime->requestSettings = std::move(preparedSettings);
         binding->runtime->pendingRepath = false;
@@ -255,7 +255,7 @@ NavigationEngine::navigateThroughAsync(NavigationEngineAgentHandle agent,
     const auto binding = implementation_->agents.resolve(agent);
     if (!binding || !binding->runtime)
         return {};
-    const auto previous = binding->runtime->asyncRequest.load(std::memory_order_acquire);
+    const auto previous = binding->runtime->asyncRequest.load();
     auto request = engine_detail::scheduleAgentRequest(*implementation_,
                                                        agent,
                                                        currentPosition,
@@ -290,7 +290,7 @@ bool NavigationEngine::cancel(NavigationEngineAgentHandle agent) {
     if (!binding)
         return false;
     if (binding->runtime) {
-        const auto request = binding->runtime->asyncRequest.load(std::memory_order_acquire);
+        const auto request = binding->runtime->asyncRequest.load();
         if (request && !request->ready())
             static_cast<void>(request->cancel());
     }
@@ -298,7 +298,7 @@ bool NavigationEngine::cancel(NavigationEngineAgentHandle agent) {
     if (binding->runtime) {
         binding->runtime->pendingRepath = false;
         binding->runtime->destinations.clear();
-        binding->runtime->asyncRequest.store({}, std::memory_order_release);
+        binding->runtime->asyncRequest.store({});
     }
     return implementation_->service.cancel(binding->serviceAgent);
 }
@@ -313,7 +313,7 @@ void NavigationEngine::cancelAll() {
                 binding && binding->runtime) {
                 binding->runtime->pendingRepath = false;
                 binding->runtime->destinations.clear();
-                binding->runtime->asyncRequest.store({}, std::memory_order_release);
+                binding->runtime->asyncRequest.store({});
             }
     }
 }
@@ -329,17 +329,17 @@ NavigationEngineFrame NavigationEngine::update(NavigationEngineAgentHandle agent
         return failedFrame(agent, "unknown or stale navigation agent");
     if (binding->runtime) {
         binding->runtime->lastPosition = state.position;
-        const auto request = binding->runtime->asyncRequest.load(std::memory_order_acquire);
+        const auto request = binding->runtime->asyncRequest.load();
         if (request) {
             if (!request->ready() || request->state() != NavigationEngineRequestState::succeeded) {
                 auto frame = requestFrame(agent, *binding->runtime, *request);
                 if (request->ready() && frame.pathStatus == PathStatus::staleVolume) {
                     binding->runtime->pendingRepath = true;
-                    binding->runtime->asyncRequest.store({}, std::memory_order_release);
+                    binding->runtime->asyncRequest.store({});
                 }
                 return frame;
             }
-            binding->runtime->asyncRequest.store({}, std::memory_order_release);
+            binding->runtime->asyncRequest.store({});
         }
     }
     if (binding->runtime && binding->runtime->pendingRepath
@@ -396,9 +396,8 @@ NavigationEngineFrame NavigationEngine::status(NavigationEngineAgentHandle agent
     const auto binding = implementation_->agents.resolve(agent);
     if (!binding)
         return failedFrame(agent, "unknown or stale navigation agent");
-    const auto request = binding->runtime
-                             ? binding->runtime->asyncRequest.load(std::memory_order_acquire)
-                             : std::shared_ptr<engine_detail::AsyncRequestState>{};
+    const auto request = binding->runtime ? binding->runtime->asyncRequest.load()
+                                          : std::shared_ptr<engine_detail::AsyncRequestState>{};
     if (request
         && (!request->ready() || request->state() != NavigationEngineRequestState::succeeded))
         return requestFrame(agent, *binding->runtime, *request);

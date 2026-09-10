@@ -4,7 +4,6 @@
 #include <beyond_the_stars/engine/navigation_engine_settings.h>
 #include <beyond_the_stars/engine/navigation_engine_types.h>
 #include <beyond_the_stars/engine/scheduling/priority_work_queue.h>
-#include <beyond_the_stars/navigation/foundation/memory/budget_memory_resource.h>
 #include <beyond_the_stars/navigation/foundation/memory/retained_memory_budget.h>
 #include <beyond_the_stars/navigation/foundation/navigation_types.h>
 #include <beyond_the_stars/planning/core/navigation_pathing_types.h>
@@ -271,7 +270,10 @@ bool destinationAdmission() {
 }
 
 bool destinationOwnership() {
-    RetainedMemoryBudget first(4096), second(4096);
+    // libc++ uses a roughly 4 KiB deque block plus its map for even one destination.
+    // Admit the small fixtures on each STL; the 1024-point payload still exceeds 8 KiB.
+    constexpr std::size_t queueBudget = 8192;
+    RetainedMemoryBudget first(queueBudget), second(queueBudget);
     std::optional<runtime_detail::DestinationQueue> a(std::in_place, &first);
     std::optional<runtime_detail::DestinationQueue> b(std::in_place, &second);
     const std::array<Vec3, 2> original{{{1, 2, 3}, {4, 5, 6}}};
@@ -306,7 +308,7 @@ bool destinationOwnership() {
     if (!require(first.used() == 0, "the last queue owner must release every admitted block"))
         return false;
     {
-        RetainedMemoryBudget temporary(4096);
+        RetainedMemoryBudget temporary(queueBudget);
         a.emplace(&temporary);
         if (!a->append({1, 2, 3}))
             return false;

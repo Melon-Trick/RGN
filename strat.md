@@ -3532,3 +3532,26 @@ Les mesures exploratoires justifient une campagne de performance, mais ne fermen
 pas le plafond de PERF-001 : WSL a bloqué la série alternée et les contrats Release.
 Le [rapport](test/benchmarks/reports/streaming-query/README.md) conserve les preuves
 obtenues, les deux échecs de contrats en Debug et les validations manquantes.
+
+### Publication des requêtes Engine sur les STL supportées — 10 septembre 2026
+
+Le pointeur de requête asynchrone d'un agent est une publication d'ownership :
+sa lecture doit retenir la requête pendant les contrôles de statut, et son
+remplacement ne doit pas libérer un état encore utilisé par un worker.
+`AtomicSharedPtr` centralise déjà ce contrat. Engine l'utilise désormais aussi,
+avec lecture acquire et écriture release. Sur les bibliothèques qui fournissent
+la spécialisation C++20, il emploie `atomic<shared_ptr<T>>` ; sinon, les fonctions
+atomiques standard du shared_ptr assurent la même publication. Aucun verrou
+supplémentaire propre à Engine ni changement de l'identité des requêtes n'est ajouté.
+
+Les tests de budget doivent admettre leur petite fixture sur chaque STL avant
+de vérifier un refus : libc++ consomme 4 100 octets pour la petite deque de
+destinations. Un budget de test de 8 192 octets laisse la construction réussir
+tout en refusant les 12 288 octets du lot surdimensionné. Les vérifications de
+rollback, swap sans allocation et retour des charges gardent leur portée.
+Les budgets de production restent inchangés.
+
+La campagne Windows Release valide 80 tests natifs, 21 contrats et 31 intégrations
+Minecraft, avec les quatre rendus automatiques. Elle complète les preuves Linux
+antérieures ; elle ne remplace ni la reprise WSL du code courant ni la mesure
+alternée de PERF-001. [Rapport](test/benchmarks/reports/windows-engine/README.md).

@@ -179,10 +179,18 @@
   "clang_format_files": 504,
   "production_debt_sources": 790,
   "pending": [
-    "eight alternating Release timing pairs and all 21 Release contracts",
-    "Minecraft native integrations with rebuilt library",
-    "clang-tidy exit status (both sources started, no completed status)",
+    "eight alternating WSL Release timing pairs and all 21 WSL Release contracts",
+    "Linux Minecraft native integrations with rebuilt library (31 Windows integrations passed in follow-up)",
+    "Linux clang-tidy completion; Windows follow-up tracks eight pre-existing header diagnostics in LINT-001",
     "Memcheck on the extended 29-case streaming probe"
   ],
+  "windows_follow_up": {
+    "report": "../windows-engine/validation.json",
+    "native_passed": 80,
+    "release_contracts_passed": 21,
+    "minecraft_native_integration_passed": 31,
+    "streaming_query_total_ms": 229.754,
+    "closes_wsl_performance_debt": false
+  },
   "blocker": "WSL unresponsive; terminate Ubuntu and shutdown hang; restarting WSLService denied by Windows permissions."
 }
