@@ -295,12 +295,7 @@ public record MinecraftNavigationSettings(
         }
     }
 
-    private static void requireRange(int value, int minimum, int maximum, String name) {
-        if (value < minimum || value > maximum) {
-            throw new IllegalArgumentException(name + " must be in [" + minimum + ", " + maximum + "]");
-        }
-    }
-
+    // Integral callers widen exactly to long; floating-point policies keep their separate check.
     private static void requireRange(long value, long minimum, long maximum, String name) {
         if (value < minimum || value > maximum) {
             throw new IllegalArgumentException(name + " must be in [" + minimum + ", " + maximum + "]");

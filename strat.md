@@ -3716,3 +3716,18 @@ Un compteur nul de corps exacts C++ longs ne clôt pas DUP-001 : les blocs
 partiels, wrappers courts, tables et résultats normalisés restent à examiner.
 Conserver les seuils et publier les limites de couverture avec les résultats.
 [Contrats et preuves](test/benchmarks/reports/typed-helpers/README.md).
+
+### Validité des valeurs Java — 10 septembre 2026
+
+Partager le prédicat de finitude des vecteurs dans le module contracts, sans
+fusionner `WorldVector` et `NavigationVector`. La validité des composantes est
+indépendante du repère ; les permutations d'axes et le changement de winding
+restent la responsabilité de l'adaptateur de coordonnées. Le contrôle ne doit
+ni allouer un vecteur intermédiaire ni normaliser les valeurs ou les zéros signés.
+
+Les bornes int de configuration peuvent utiliser directement le contrôle long
+existant : la promotion est exacte et les messages décimaux restent identiques.
+Supprimer la surcharge privée remplacée ; conserver le contrôle float distinct.
+Vérifier les limites et leur voisinage, les extrêmes des types, les valeurs
+stockées et l'ordre d'échec par les constructeurs publics, avant et après.
+[Contrats et preuves](test/benchmarks/reports/java-value-contracts/README.md).

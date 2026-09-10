@@ -4,9 +4,7 @@ public record WorldVector(double x, double y, double z) {
     public static final WorldVector ZERO = new WorldVector(0.0, 0.0, 0.0);
 
     public WorldVector {
-        if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) {
-            throw new IllegalArgumentException("vector components must be finite");
-        }
+        VectorComponentValidation.requireFinite(x, y, z);
     }
 
     public WorldVector add(WorldVector other) {

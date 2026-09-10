@@ -65,10 +65,10 @@ comme un défaut d'exécution établi par ce seul inventaire. WSL reste à rejou
 
 ## DUP-001 — Répétitions de code encore à consolider
 
-L'audit croisé du 10 septembre couvre 918 fichiers C/C++/Java et 4 931 corps,
+L'audit croisé du 10 septembre couvre 920 fichiers C/C++/Java et 4 937 corps,
 avec les tests et le support identifiés séparément. Le jscpd historique passe de
 1 groupe à zéro, mais CPD conserve **22 groupes C/C++ de production** à 100 tokens,
-et l'analyse des corps exacts conserve **0 groupe C/C++ et 2 Java** de production
+et l'analyse des corps exacts conserve **0 groupe C/C++ et 0 Java** de production
 d'au moins 30 tokens. Les cas courts, tables, surcharges et candidats normalisés
 restent inventoriés ; ces compteurs ne sont pas autant de défauts indépendants.
 
@@ -85,9 +85,12 @@ Les wrappers builder/query restent présents pour préserver leurs points d'entr
 Les surcharges de bornes et endian partagent leurs opérations typées ; les deux
 accès aux tuiles utilisent la collecte existante, validation et hash inclus.
 La surcharge const privée et inutilisée du lookup de contexte est supprimée.
-Les deux groupes exacts Java restants sont les constructeurs de vecteurs dans
-des repères distincts et les surcharges typées de `requireRange`. Examiner les
-contrats avant de partager les primitives et
+Les deux types vectoriels Java partagent la validation de leurs composantes,
+en gardant leurs repères et conversions distincts. Les bornes int utilisent
+la validation long existante par élargissement exact ; la surcharge privée
+remplacée est supprimée. Les 19 paramètres entiers conservent leurs limites
+inclusives et diagnostics, vérifiés avant/après via les constructeurs publics.
+Examiner les contrats avant de partager les primitives et
 comparateurs des kernels. Les adaptateurs const/mutables et les systèmes de
 coordonnées distincts ne doivent pas perdre leur interface pour réduire un score.
 
@@ -99,7 +102,8 @@ pas tous été revus. Les kernels intégrés restent inclus dans les détecteurs
 [validations caméra](test/benchmarks/reports/camera-validation/README.md) et
 [ordre des recherches](test/benchmarks/reports/search-order/README.md), puis
 [primitives Ground](test/benchmarks/reports/ground-vectors/README.md) et
-[surcharges typées et inventaire actuel](test/benchmarks/reports/typed-helpers/README.md).
+[surcharges typées](test/benchmarks/reports/typed-helpers/README.md), puis
+[contrats Java et inventaire actuel](test/benchmarks/reports/java-value-contracts/README.md).
 
 ## MOT-003 — Curseur hors arc après raccourcissement
 
