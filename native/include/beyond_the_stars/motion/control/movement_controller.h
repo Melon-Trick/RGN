@@ -94,6 +94,8 @@ public:
     }
     /// Certified-curve arrival requires both endpoint proximity and ordered arc progress.
     /// Proximity alone cannot consume a loop or a returning span's untraversed prefix.
+    /// After shortening, arc progress is bounded by the new length; endpoint distance
+    /// keeps steering active until the host observation satisfies arrival tolerance.
     [[nodiscard]] MovementCommand update(const MovementState& state, float deltaTime);
     [[nodiscard]] NavigationProgressSnapshot progress() const noexcept {
         return progressMonitor_.snapshot();

@@ -3492,3 +3492,19 @@ symboles, de couverture et de relations ont été exercées via MCP sur le dép�
 réel. Les relations heuristiques restent à confirmer dans les sources ; les
 exemples manquants/erronés sont suivis dans TOOL-001. Aucun client global n'est
 configuré automatiquement par notre installation.
+
+### Curseur borné après raccourcissement — 10 septembre 2026
+
+Avant toute projection locale, borner le curseur à `[0, longueur actuelle]` rend
+l'intervalle ordonné après retarget et évite la conversion d'un nombre négatif de
+pas en `size_t`. Le curseur reste monotone sur une même courbe ; sa borne peut
+diminuer quand la nouvelle courbe est plus courte.
+
+La distance utilisée pour le freinage est `max(longueur - curseur, distance à
+l'endpoint)`. La distance euclidienne est un plancher, pas une nouvelle mesure
+exacte du trajet : elle évite l'arrêt quand l'arc est épuisé mais que l'observation
+de l'agent reste éloignée. L'arrivée exige toujours progression d'arc et proximité
+dans la tolérance existante, avec support et visibilité vérifiés avant commande.
+Le coût ajouté est constant et sans allocation ; une seule distance à l'endpoint
+est partagée entre arrivée et freinage. Aucune accélération CPU n'est revendiquée.
+Ce bornage ne remplace pas une future correspondance géométrique entre courbes.

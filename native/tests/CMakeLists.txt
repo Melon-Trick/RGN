@@ -116,6 +116,7 @@ beyond_the_stars_native_test(
     beyond-the-stars.public-contracts public_contracts_tests.cpp)
 beyond_the_stars_native_test(
     beyond-the-stars.trajectory-shape trajectory_shape_tests.cpp)
+set_tests_properties(beyond-the-stars.trajectory-shape PROPERTIES TIMEOUT 30)
 beyond_the_stars_native_test(
     beyond-the-stars.ground-trajectory ground_trajectory_tests.cpp)
 beyond_the_stars_native_test(

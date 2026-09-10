@@ -1,10 +1,10 @@
 # Travail restant — BeyondTheStars
 
-État au **9 septembre 2026**, avec les lots `ground-turn`, `replay-refinement`,
+État au **10 septembre 2026**, avec les lots `ground-turn`, `replay-refinement`,
 `ground-detail-portals`, `ground-origin-projection`, `ground-streaming-actions`,
 `obstacle-admission`, `obstacle-owners`, `occlusion-voxels`, `ground-maintenance-retry`,
-`ground-obstacle-sync`, `ground-obstacle-registration`, `ground-obstacle-padding`
-et `motion-loop`
+`ground-obstacle-sync`, `ground-obstacle-registration`, `ground-obstacle-padding`,
+`motion-loop`, `retarget-cache` et `retarget-short`
 validés dans les périmètres décrits ci-dessous.
 
 Ce fichier est la checklist de clôture de l'objectif complet. Les stratégies et leurs
@@ -99,7 +99,8 @@ avec les cinq contrôles d'échec de génération ; clang-tidy, format et scan d
 sont verts (`build/motion-loop-{final-targeted,visual-failures,tidy-final-clean}.log`).
 
 - [ ] Valider le look-ahead sur virages serrés, faible vitesse, arrêt, reprise et changements de segment ; il ne doit pas provoquer de raccourci hors corridor.
-- [x] Conserver le dernier endpoint accepté comme référence de maintenance : refus rejouables, petits déplacements cumulés et invalidation après retarget externe. Preuve : `trajectory-shape::retargetCache` rouge avant correction ; `trajectory-retarget` passe de 8 000 observations incohérentes sur 10 000 à zéro, avec régression par le contrôleur et 77/77 tests natifs hors corpus. [Rapport, comparaison historique et limites](test/benchmarks/reports/retarget-cache/README.md). Le recadrage du curseur après raccourcissement et les croisements restent à auditer.
+- [x] Conserver le dernier endpoint accepté comme référence de maintenance : refus rejouables, petits déplacements cumulés et invalidation après retarget externe. Preuve : `trajectory-shape::retargetCache` rouge avant correction ; `trajectory-retarget` passe de 8 000 observations incohérentes sur 10 000 à zéro, avec régression par le contrôleur et 77/77 tests natifs hors corpus. [Rapport, comparaison historique et limites](test/benchmarks/reports/retarget-cache/README.md). Le transfert géométrique général du curseur et les croisements restent à auditer.
+- [x] Borner la projection après raccourcissement et maintenir la commande de retour tant que l'endpoint reste distant. Preuve : `trajectory-shape::shortenedTrajectory`, 48 variantes XYZ/sens/translation/longueur/mode, conversion hors plage et arrêt prématuré reproduits avant correction puis absents après ; [protocole et validation](test/benchmarks/reports/retarget-short/README.md). Le suivi physique et le transfert général entre courbes déformées restent ouverts.
 - [ ] Vérifier les enveloppes de vitesse, accélération, freinage et jerk avec les limites réelles de l'agent, sans arrêt superflu à chaque waypoint.
 - [ ] Fermer les lacunes d'atterrissage de KIN-001 : support physique, gabarits non sphériques, observation fraîche et mutations du monde après publication.
 - [ ] Vérifier toute la chaîne des sauts Ground utilisée par Minecraft ; ne pas confondre les tests du helper balistique C++ avec cette chaîne.

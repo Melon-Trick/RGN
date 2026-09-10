@@ -1,5 +1,30 @@
 # Dette technique suivie
 
+## MOT-003 — Curseur hors arc après raccourcissement
+
+Reproduit le 10 septembre sur `trajectory-shape` : un agent observé à 5 m sur une
+courbe de 6 m reçoit une nouvelle arrivée à 1 m ou 4,5 m. Le curseur conserve sa
+valeur ancienne ; la fenêtre de projection peut s'inverser et son nombre de pas
+négatif est converti en `size_t`. GCC ARM64 avec `float-cast-overflow` signale
+`-24 is outside the range of representable values of type 'long unsigned int'`.
+Le passage ordinaire termine sur cette machine, mais le contrôleur demande une
+vitesse nulle loin de l'arrivée : 144 refus de reprise et 3 408 observations de
+retour sans vitesse dans la matrice de 48 cas. Aucun blocage n'est revendiqué
+comme observé ici.
+
+Le curseur est maintenant borné à la longueur actuelle avant projection. Le
+freinage conserve comme plancher la distance euclidienne à l'endpoint : consommer
+l'arc ne suffit plus à annuler la vitesse lorsque l'agent doit encore revenir.
+Le sanitizer et les 48 variantes passent après correction. Les tolérances,
+limites cinématiques, vérifications de support et de visibilité restent actives.
+Cette correction ne résout pas le transfert général de progression entre deux
+courbes déformées ni la projection aux croisements. [Protocole et résultats](test/benchmarks/reports/retarget-short/README.md).
+
+Validation : 77/77 tests natifs hors corpus, 31/31 intégrations Minecraft, quatre
+images existantes régénérées ; zéro erreur/fuite Memcheck sur 3 073 allocations.
+20/21 contrats Release passent. PERF-001 persiste à 364,288 ms contre 320 ms,
+avec le même exécutable streaming qu'avant ce lot ; seuil inchangé.
+
 ## TOOL-001 — Relations C++ heuristiques de Codebase Memory
 
 L'intégration locale de `v0.10.8` indexe effectivement le dépôt et répond via MCP.
@@ -28,8 +53,9 @@ compte 8 000 observations dont le statut ou l'endpoint est incohérent.
 Après correction : zéro incohérence, 77/77 tests natifs hors corpus et les
 régressions par le contrôleur passent. Memcheck final : zéro erreur/fuite sur
 687 allocations/libérations. [Mesures et limites](test/benchmarks/reports/retarget-cache/README.md).
-Le transfert de progression après raccourcissement d'une courbe reste distinct
-et non fermé par ce lot ; aucune garantie de suivi physique n'est ajoutée.
+Le bornage après raccourcissement et la reprise vers l'endpoint sont traités par
+MOT-003. Le transfert géométrique général de progression reste ouvert ; aucune
+garantie de suivi physique n'est ajoutée.
 
 ## PERF-001 — Plafond streaming dépassé sous WSL ARM64
 

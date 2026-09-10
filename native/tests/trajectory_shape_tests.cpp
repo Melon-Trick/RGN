@@ -93,12 +93,82 @@ bool retargetCache() {
     return ok;
 }
 
+bool shortenedTrajectory() {
+    using namespace beyond_the_stars;
+    const auto volume = Volume::empty({{-8, -8, -8}, {10, 10, 10}}, {0.5F, 0, 262'144});
+    if (!require(static_cast<bool>(volume), "shortening fixture volume must be available"))
+        return false;
+    bool ok = true;
+    for (const Vec3 axis : {Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{0, 0, 1}})
+        for (const float sign : {-1.0F, 1.0F})
+            for (const Vec3 origin : {Vec3{1, 1, 1}, Vec3{-1, 2, 2}})
+                for (const float newLength : {1.0F, 4.5F})
+                    for (const bool maintained : {false, true}) {
+                        const Vec3 direction = axis * sign;
+                        Path path;
+                        path.points = {{origin}, {origin + direction * 6.0F}};
+                        auto built = NavigationTrajectory::build(path, *volume.volume);
+                        MovementController controller;
+                        if (!require(built
+                                         && controller.setTrajectory(std::move(*built.trajectory)),
+                                     "shortening fixture curve must be available"))
+                            return false;
+                        MovementState state;
+                        // Consume the old curve through ordered host observations.
+                        for (int step = 0; step <= 40; ++step) {
+                            state.position = origin + direction * (static_cast<float>(step) / 8);
+                            ok &= require(controller.update(state, 0.05F).valid,
+                                          "the original trajectory must remain followable");
+                        }
+                        const Vec3 destination = origin + direction * newLength;
+                        if (maintained)
+                            ok &= require(controller.maintainTrajectory(
+                                              *volume.volume, state.position, destination)
+                                              == NavigationTrajectoryTrackingStatus::retargeted,
+                                          "maintenance must accept the shorter curve");
+                        else
+                            ok &= require(controller.retargetTrajectory(*volume.volume, destination)
+                                              == NavigationTrajectoryBuildStatus::success,
+                                          "direct retargeting must accept the shorter curve");
+                        // Repeated stationary observations must keep requesting a return,
+                        // even when the new arc is exhausted but its endpoint is still distant.
+                        for (int repeat = 0; repeat < 3; ++repeat) {
+                            const auto command = controller.update(state, 0.05F);
+                            ok &= require(
+                                command.valid && !command.reachedPathEnd
+                                    && command.remainingDistance >= 5.0F - newLength - 0.001F
+                                    && dot(command.desiredVelocity, direction) < 0,
+                                "a shortened trajectory must keep steering to its endpoint");
+                        }
+                        for (int step = 1; step <= 100; ++step) {
+                            state.position =
+                                origin
+                                + direction
+                                      * (5.0F
+                                         + (newLength - 5.0F) * static_cast<float>(step) / 100);
+                            const auto command = controller.update(state, 0.05F);
+                            const float remaining = distance(state.position, destination);
+                            ok &= require(command.valid && command.desiredVelocity.finite(),
+                                          "return observations must produce finite commands");
+                            if (remaining > MovementControllerSettings{}.waypointTolerance)
+                                ok &= require(!command.reachedPathEnd && command.desiredSpeed > 0,
+                                              "arrival must wait for endpoint proximity");
+                            if (step == 100)
+                                ok &= require(
+                                    command.reachedPathEnd && command.remainingDistance == 0,
+                                    "the new endpoint must eventually complete the curve");
+                        }
+                    }
+    return ok;
+}
+
 } // namespace
 
 int main() {
     using namespace beyond_the_stars;
     bool ok = true;
     ok &= retargetCache();
+    ok &= shortenedTrajectory();
 
     NarrowBandConstraint band;
     Path straight;

@@ -70,6 +70,9 @@ NavigationDesiredMotion followTrajectory(const NavigationTrajectory& trajectory,
             constraint, position, trajectory.clearanceRadius()))
         return result;
     const float length = trajectory.length();
+    // A successful retarget may shorten the arc below the old cursor. Keep the
+    // projection interval ordered before converting its sample count to size_t.
+    cursor = std::clamp(cursor, 0.0F, length);
     const float searchStart = std::max(0.0F, cursor - settings.lookAheadDistance);
     const float searchEnd = std::min(
         length, cursor + settings.lookAheadDistance * 2.0F + currentVelocity.length() * deltaTime);
@@ -94,10 +97,11 @@ NavigationDesiredMotion followTrajectory(const NavigationTrajectory& trajectory,
     const auto endpoint = trajectory.sample(length);
     if (!endpoint)
         return result;
+    const float endpointDistance = distance(position, endpoint->position);
     // Endpoint proximity is ambiguous on loops and returning spans. Consume the
     // ordered arc before accepting arrival; a nearby endpoint cannot skip its prefix.
     if (length - cursor <= settings.waypointTolerance
-        && distance(position, endpoint->position) <= settings.waypointTolerance) {
+        && endpointDistance <= settings.waypointTolerance) {
         cursor = length;
         result.target = endpoint->position;
         result.facingDirection = endpoint->facing;
@@ -121,7 +125,9 @@ NavigationDesiredMotion followTrajectory(const NavigationTrajectory& trajectory,
     Vec3 direction = (target->position - position).normalized();
     if (direction.lengthSquared() < 0.5F)
         direction = target->tangent;
-    result.remainingDistance = std::max(0.0F, length - cursor);
+    // Exhausting the arc does not imply physical arrival (overshoot or a moved
+    // endpoint). Keep braking tied to the distance still separating the agent.
+    result.remainingDistance = std::max(endpointDistance, length - cursor);
     const float slowdown =
         std::clamp(result.remainingDistance / settings.slowdownDistance, 0.0F, 1.0F);
     float maximumSpeed = agent.maximumSpeed;
