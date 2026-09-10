@@ -232,6 +232,11 @@ MultiDomainRouteSearch::find(const MultiDomainGraph& graph,
             if (const auto status = interrupted(queryOptions))
                 return interruptionResult(*status, expansions);
 
+            // Closed states cannot be relaxed. A partial query may still find a useful
+            // local frontier on this edge, so retain those provider estimates.
+            if (records[nextNode].closed && !queryOptions.search.allowPartial)
+                continue;
+
             const OrientedTransition& orientation = graph.orientations()[orientationIndex];
             PathEstimate segment = readSet.estimate(currentNode.provider,
                                                     currentProvider,

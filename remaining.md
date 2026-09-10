@@ -4,7 +4,7 @@
 `ground-detail-portals`, `ground-origin-projection`, `ground-streaming-actions`,
 `obstacle-admission`, `obstacle-owners`, `occlusion-voxels`, `ground-maintenance-retry`,
 `ground-obstacle-sync`, `ground-obstacle-registration`, `ground-obstacle-padding`,
-`motion-loop`, `retarget-cache` et `retarget-short`
+`motion-loop`, `retarget-cache`, `retarget-short` et `streaming-query`
 validés dans les périmètres décrits ci-dessous.
 
 Ce fichier est la checklist de clôture de l'objectif complet. Les stratégies et leurs
@@ -223,7 +223,8 @@ ni fuite (`build/occlusion-voxels-{java-abi,valgrind}.log`).
 - [ ] Vérifier zéro rebuild sur monde inchangé et travail proportionnel à la zone modifiée sur le chemin dirty.
 - [ ] Démontrer les cibles de `strat.md` sur les scénarios définis : dirty-tile < 20 ms p95, query locale < 2 ms p95, MotionPlan < 1 ms p95.
 - [ ] Mesurer explicitement l'objectif 250 000 triangles / pipeline < 20 ms ; ne pas confondre cache hit, temps de requête et premier build complet.
-- [ ] Résoudre le dépassement historique `ground-streaming` sous WSL ARM64 Release : 352,832–393,597 ms pour 32 recherches contre un plafond inchangé de 320 ms. L'exécutable est identique avant/après la correction du cache de cible ; voir PERF-001 et le [rapport](test/benchmarks/reports/retarget-cache/README.md).
+- [ ] Résoudre le dépassement historique `ground-streaming` sous WSL ARM64 Release : plafond inchangé de 320 ms pour 32 recherches. Le candidat du 10 septembre donne 307,354 ms sur un passage exploratoire, mais la série de huit paires et les 21 contrats Release restent à exécuter après rétablissement de WSL. PERF-001 reste ouvert ; [preuves et commandes de reprise](test/benchmarks/reports/streaming-query/README.md).
+- [x] Retirer la remise à zéro des queues de buffers Ground et les estimations vers les états fermés des recherches complètes, sans changer les capacités ni élaguer les frontiers partiels. Preuve : 29 variantes avant/après avec 2 199 278 octets de routes/corridors identiques, 80 résultats fonctionnels `Passed` dont les trois corpus Recast, quatre images régénérées, Memcheck Ground/multi-domain sans erreur. La validation de performance reste sur la case précédente ; [rapport](test/benchmarks/reports/streaming-query/README.md).
 - [ ] Publier octets/m² Ground, octets/nœud SVO, octets/route et pic global ; inclure la durée de vie des snapshots retenus.
 - [ ] Reprendre les flamegraphs sur les goulets mesurés, vérifier avant/après à fonctionnalités égales et committer les gains avec `perf(flamegraph): <amélioration> <gain mesuré> and why`.
 - [ ] Ajouter des seuils de régression appropriés aux machines de référence ; un schéma de benchmark valide n'est pas une preuve de performance.

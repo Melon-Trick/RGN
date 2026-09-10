@@ -49,8 +49,8 @@ std::uint64_t nextGroundSource() {
     return std::nullopt;
 }
 
-[[nodiscard]] std::size_t estimatedSurfacePointCapacity(const std::vector<float>& straight,
-                                                        const std::vector<unsigned char>& flags,
+[[nodiscard]] std::size_t estimatedSurfacePointCapacity(std::span<const float> straight,
+                                                        std::span<const unsigned char> flags,
                                                         int straightCount,
                                                         float cellSize,
                                                         std::size_t maximumPoints) {
@@ -182,7 +182,10 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
         std::min({implementation_->settings.maximumPathPolygons,
                   options.search.maximumExpandedNodes,
                   static_cast<std::size_t>(std::numeric_limits<int>::max())});
-    std::vector<btsGroundQueryPolyRef> corridor(polygonBudget);
+    // Query kernels initialize their output prefix. Keep the configured capacities,
+    // but avoid zeroing the unused tails on every local route estimate.
+    auto corridorStorage = std::make_unique_for_overwrite<btsGroundQueryPolyRef[]>(polygonBudget);
+    std::span corridor(corridorStorage.get(), polygonBudget);
     int corridorCount{};
     const btsGroundQueryStatus corridorStatus =
         implementation_->query->findPath(startReference,
@@ -228,9 +231,15 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
     const std::size_t straightBudget =
         std::min(implementation_->settings.maximumStraightPathPoints,
                  static_cast<std::size_t>(std::numeric_limits<int>::max()));
-    std::vector<float> straight(straightBudget * 3U);
-    std::vector<unsigned char> flags(straightBudget);
-    std::vector<btsGroundQueryPolyRef> references(straightBudget);
+    // Link lookup must search only initialized references, not the unused capacity.
+    corridor = corridor.first(static_cast<std::size_t>(corridorCount));
+    auto straightStorage = std::make_unique_for_overwrite<float[]>(straightBudget * 3U);
+    auto flagsStorage = std::make_unique_for_overwrite<unsigned char[]>(straightBudget);
+    auto referencesStorage =
+        std::make_unique_for_overwrite<btsGroundQueryPolyRef[]>(straightBudget);
+    std::span straight(straightStorage.get(), straightBudget * 3U);
+    std::span flags(flagsStorage.get(), straightBudget);
+    std::span references(referencesStorage.get(), straightBudget);
     int straightCount{};
     const btsGroundQueryStatus straightStatus =
         implementation_->query->findStraightPath(nearestStart,

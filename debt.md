@@ -68,6 +68,19 @@ cause. Le seuil n'est pas assoupli ; profiler les recherches et vérifier les
 résultats/compteurs avant de revendiquer une amélioration sur cette machine.
 [Preuve et configuration](test/benchmarks/reports/retarget-cache/README.md).
 
+Le 10 septembre, le candidat retire la remise à zéro des buffers de sortie Ground
+et les estimations vers les états déjà fermés pour les routes complètes. Les
+recherches partielles conservent ces appels. Les 29 variantes de route comparées
+aux bibliothèques avant/après sont identiques ; 80 résultats fonctionnels passent,
+corpus Recast compris, et les tests Ground/multi-domain passent Memcheck.
+Un passage Release exploratoire donne 404,130 ms avant et 307,354 ms après.
+**PERF-001 reste ouvert** : WSL s'est bloqué avant la série alternée et les
+21 contrats Release. Les contrats accidentellement lancés en Debug comptent
+deux échecs conservés (`runtime-scalability` et `ground-streaming`). La fin de
+clang-tidy et les intégrations Minecraft de ce lot restent aussi à vérifier.
+Les tentatives d'arrêt WSL sont bloquées et le redémarrage du service est refusé
+faute de droits. [Preuves et reprise](test/benchmarks/reports/streaming-query/README.md).
+
 ## MOT-001 — Arrivée prématurée sur une courbe en boucle
 
 Défaut reproduit puis corrigé le 9 septembre : `followTrajectory` validait l'arrivée

@@ -3508,3 +3508,27 @@ dans la tolérance existante, avec support et visibilité vérifiés avant comma
 Le coût ajouté est constant et sans allocation ; une seule distance à l'endpoint
 est partagée entre arrivée et freinage. Aucune accélération CPU n'est revendiquée.
 Ce bornage ne remplace pas une future correspondance géométrique entre courbes.
+
+### Buffers Ground et états fermés — 10 septembre 2026
+
+Les kernels Ground écrivent leurs buffers de sortie avant d'en publier le nombre
+d'éléments. Le provider conserve les capacités configurées, mais alloue ces
+tableaux sans initialiser leurs queues inutilisées. Toute lecture reste bornée
+au préfixe écrit ; en particulier, la recherche d'une connexion off-mesh s'arrête
+à `corridorCount`, et non à la capacité allouée. Les erreurs et budgets sont
+contrôlés avant extraction. Le scratch reste local à l'appel : aucune nouvelle
+mémoire partagée, admission globale ou réutilisation inter-requêtes n'est ajoutée.
+
+Dans la recherche multi-domaines, un état fermé ne peut plus être relaxé par
+l'algorithme existant. Pour une demande de route complète, vérifier cet état
+avant l'estimation locale économise une requête dont le résultat serait écarté.
+Le contrôle d'annulation/deadline reste avant ce raccourci. Lorsque les résultats
+partiels sont autorisés, garder l'estimation : son frontier peut servir de résultat
+final même si l'état de destination du graphe est fermé. La matérialisation,
+les contrôles de révision et les capacités de recherche gardent leurs contrats.
+
+Les 29 variantes natives avant/après conservent les mêmes routes et corridors.
+Les mesures exploratoires justifient une campagne de performance, mais ne ferment
+pas le plafond de PERF-001 : WSL a bloqué la série alternée et les contrats Release.
+Le [rapport](test/benchmarks/reports/streaming-query/README.md) conserve les preuves
+obtenues, les deux échecs de contrats en Debug et les validations manquantes.
