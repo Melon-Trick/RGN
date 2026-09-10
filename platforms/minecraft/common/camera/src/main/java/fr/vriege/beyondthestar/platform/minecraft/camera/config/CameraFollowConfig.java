@@ -1,5 +1,7 @@
 package fr.vriege.beyondthestar.platform.minecraft.camera.config;
 
+import static fr.vriege.beyondthestar.platform.minecraft.contract.camera.CameraParameterValidation.requirePositive;
+
 import fr.vriege.beyondthestar.platform.minecraft.camera.rotation.RotationSmoothingProfile;
 import java.util.Objects;
 
@@ -63,11 +65,5 @@ public record CameraFollowConfig(
                 maximumPitchJerkDegrees,
                 selectedYawProfile,
                 selectedPitchProfile);
-    }
-
-    private static void requirePositive(float value, String name) {
-        if (!Float.isFinite(value) || !(value > 0.0F)) {
-            throw new IllegalArgumentException(name + " must be positive");
-        }
     }
 }

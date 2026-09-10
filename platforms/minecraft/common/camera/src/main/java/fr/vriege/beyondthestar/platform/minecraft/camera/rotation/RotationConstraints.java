@@ -1,5 +1,7 @@
 package fr.vriege.beyondthestar.platform.minecraft.camera.rotation;
 
+import static fr.vriege.beyondthestar.platform.minecraft.contract.camera.CameraParameterValidation.requirePositive;
+
 /**
  * Angular tuning shared by strategies. Speed applies to every bounded follower; acceleration and jerk are strict
  * limits for the jerk-limited follower and response parameters for the physical followers. Snap intentionally ignores
@@ -15,11 +17,5 @@ public record RotationConstraints(
         requirePositive(maximumSpeedDegrees, "maximumSpeedDegrees");
         requirePositive(maximumAccelerationDegrees, "maximumAccelerationDegrees");
         requirePositive(maximumJerkDegrees, "maximumJerkDegrees");
-    }
-
-    private static void requirePositive(double value, String name) {
-        if (!Double.isFinite(value) || !(value > 0.0)) {
-            throw new IllegalArgumentException(name + " must be positive");
-        }
     }
 }

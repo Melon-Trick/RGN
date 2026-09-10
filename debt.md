@@ -63,18 +63,21 @@ comme un défaut d'exécution établi par ce seul inventaire. WSL reste à rejou
 
 ## DUP-001 — Répétitions de code encore à consolider
 
-L'audit croisé du 10 septembre couvre 913 fichiers C/C++/Java et 4 914 corps,
+L'audit croisé du 10 septembre couvre 915 fichiers C/C++/Java et 4 916 corps,
 avec les tests et le support identifiés séparément. Le jscpd historique passe de
 1 groupe à zéro, mais CPD conserve **22 groupes C/C++ de production** à 100 tokens,
-et l'analyse des corps exacts conserve **10 groupes C/C++ et 4 Java** de production
+et l'analyse des corps exacts conserve **10 groupes C/C++ et 2 Java** de production
 d'au moins 30 tokens. Les cas courts, tables, surcharges et candidats normalisés
 restent inventoriés ; ces compteurs ne sont pas autant de défauts indépendants.
 
 Corrigés : union de boîtes dans `Aabb`, padding via `expanded`, appartenance à la
 grille via `gridContains`, boucle d'axes SAT, peinture des régions et sweep Ground
 monotone/layer partagés. Ces deux derniers passent 54 cas externes avec 3 346 668
-IDs de spans identiques avant/après. Restent notamment les validations des profils
-de caméra. Examiner les contrats avant de partager les primitives et
+IDs de spans identiques avant/après. Les quatre validations positives caméra
+partagent désormais un contrat, avec les 16 champs float/double vérifiés avant/après.
+Les deux groupes exacts Java restants sont les constructeurs de vecteurs dans
+des repères distincts et les surcharges typées de `requireRange`. Examiner les
+contrats avant de partager les primitives et
 comparateurs des kernels. Les adaptateurs const/mutables et les systèmes de
 coordonnées distincts ne doivent pas perdre leur interface pour réduire un score.
 
@@ -82,7 +85,8 @@ coordonnées distincts ne doivent pas perdre leur interface pour réduire un sco
 Tree-sitter, les macros ne sont pas développées et les candidats normalisés n'ont
 pas tous été revus. Les kernels intégrés restent inclus dans les détecteurs.
 [Audit initial](test/benchmarks/reports/duplication/README.md) et
-[consolidation Ground, occurrences actuelles et validations](test/benchmarks/reports/ground-regions/README.md).
+[consolidation Ground](test/benchmarks/reports/ground-regions/README.md), puis
+[validations caméra et inventaire actuel](test/benchmarks/reports/camera-validation/README.md).
 
 ## MOT-003 — Curseur hors arc après raccourcissement
 

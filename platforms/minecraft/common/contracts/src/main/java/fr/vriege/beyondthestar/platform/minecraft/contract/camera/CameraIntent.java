@@ -1,5 +1,7 @@
 package fr.vriege.beyondthestar.platform.minecraft.contract.camera;
 
+import static fr.vriege.beyondthestar.platform.minecraft.contract.camera.CameraParameterValidation.requirePositive;
+
 import fr.vriege.beyondthestar.platform.minecraft.contract.world.WorldVector;
 import java.util.Objects;
 
@@ -19,11 +21,5 @@ public record CameraIntent(
     /** Returns an inactive intent that immediately releases host camera ownership. */
     public static CameraIntent idle() {
         return new CameraIntent(WorldVector.ZERO, 1.0F, 1.0F, 1.0F, false);
-    }
-
-    private static void requirePositive(float value, String name) {
-        if (!Float.isFinite(value) || !(value > 0.0F)) {
-            throw new IllegalArgumentException(name + " must be positive");
-        }
     }
 }

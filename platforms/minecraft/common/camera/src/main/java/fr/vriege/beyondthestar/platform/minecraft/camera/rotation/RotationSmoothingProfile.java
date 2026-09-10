@@ -1,5 +1,7 @@
 package fr.vriege.beyondthestar.platform.minecraft.camera.rotation;
 
+import static fr.vriege.beyondthestar.platform.minecraft.contract.camera.CameraParameterValidation.requirePositive;
+
 import java.util.Objects;
 
 /** Immutable algorithm selection and parameters independent from physical angular limits. */
@@ -65,12 +67,6 @@ public record RotationSmoothingProfile(
 
     private static RotationSmoothingProfile standard(RotationSmoothingMode mode) {
         return new RotationSmoothingProfile(mode, EasingCurve.SINE_IN_OUT, 0.35, 4.0, 1.0);
-    }
-
-    private static void requirePositive(double value, String name) {
-        if (!Double.isFinite(value) || !(value > 0.0)) {
-            throw new IllegalArgumentException(name + " must be positive");
-        }
     }
 
     private static void requireNonNegative(double value, String name) {

@@ -1,0 +1,371 @@
+{
+  "date": "2026-09-10",
+  "base_commit": "5c91476e",
+  "configuration": "Windows ARM64 / Microsoft OpenJDK 25.0.3; native Windows ARM64 Release",
+  "contract_matrix": {
+    "records": 4,
+    "positive_parameters": 16,
+    "rejected": 112,
+    "accepted": 80,
+    "damping_cases": 8,
+    "error_order_cases": 5,
+    "baseline_camera_tests": {
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "before_and_after_passed": true
+  },
+  "common_java": {
+    "contracts": {
+      "tests": 0,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "runtime": {
+      "tests": 0,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "commands": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "world": {
+      "tests": 0,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "movement": {
+      "tests": 0,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "camera": {
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "navigation": {
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "diagnostics": {
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "replay": {
+      "tests": 0,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "presentation": {
+      "tests": 18,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "testkit": {
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "common_java_total": 74,
+  "minecraft_integration": {
+    "navigation": {
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "replay": {
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "minecraft_integration_total": 31,
+  "java_strict_compilation": "passed",
+  "spotless_common_modules": 11,
+  "minecraft_architecture": "passed",
+  "native": {
+    "passed": 83,
+    "failed": 0,
+    "seconds": 10.22
+  },
+  "benchmarks": {
+    "passed": 21,
+    "failed": 0,
+    "seconds": 8.87
+  },
+  "benchmarks_parallel": 1,
+  "benchmark_baselines_changed": false,
+  "streaming": {
+    "triangles": 250000,
+    "tiles": 128,
+    "cold_publish_ms": 25.7522,
+    "cold_partition_ms": 11.3282,
+    "cold_coarse_build_ms": 9.8701,
+    "cold_graph_publication_ms": 4.5045,
+    "refinement_ms": 22.3911,
+    "warm_sync_ms": 9.8905,
+    "warm_rebuilt_tiles": 0.0,
+    "dirty_sync_ms": 18.0458,
+    "dirty_rebuilt_tiles": 1.0,
+    "query_repetitions": 32.0,
+    "query_total_ms": 211.068,
+    "query_average_ms": 6.59587,
+    "path_points": 1140.0,
+    "query_checksum": 38496.0
+  },
+  "native_dll": {
+    "sha256": "0ca06704068cff523ff14248fcfd1100b5e84fd079564dd6601a0ff432708c9a",
+    "unchanged": true
+  },
+  "duplication": {
+    "before": {
+      "files": 913,
+      "methods": 4914,
+      "method_java_production_exact_at_least_30_tokens": 4
+    },
+    "methods_after": {
+      "files": 915,
+      "methods": 4916,
+      "files_with_parse_errors": 88,
+      "groups": {
+        "exact": {
+          "production/cpp/empty": 1,
+          "production/cpp/short": 62,
+          "production/cpp/substantial": 10,
+          "production/java/empty": 1,
+          "production/java/short": 19,
+          "production/java/substantial": 2,
+          "support/cpp/empty": 1,
+          "support/cpp/short": 2,
+          "verification/cpp/empty": 1,
+          "verification/cpp/short": 18,
+          "verification/cpp/substantial": 2,
+          "verification/java/empty": 1,
+          "verification/java/short": 2,
+          "verification/java/substantial": 1
+        },
+        "normalized": {
+          "production/cpp/empty": 1,
+          "production/cpp/short": 124,
+          "production/cpp/substantial": 56,
+          "production/java/empty": 1,
+          "production/java/short": 77,
+          "production/java/substantial": 32,
+          "support/cpp/empty": 1,
+          "support/cpp/short": 5,
+          "verification/cpp/empty": 1,
+          "verification/cpp/short": 16,
+          "verification/cpp/substantial": 4,
+          "verification/java/empty": 1,
+          "verification/java/short": 4,
+          "verification/java/substantial": 1
+        }
+      }
+    },
+    "cpd_after": [
+      {
+        "language": "cpp",
+        "scope": "production",
+        "mode": "exact",
+        "pmd_version": "7.27.0",
+        "files": 448,
+        "minimum_tokens": 100,
+        "zero_token_files": 5,
+        "groups": 22,
+        "exit_code": 4,
+        "report_sha256": "588371419227f0972bdf6ce5b8d6e28621aefa0e705b850cef1dbc159ffa194f"
+      },
+      {
+        "language": "cpp",
+        "scope": "production",
+        "mode": "normalized",
+        "pmd_version": "7.27.0",
+        "files": 448,
+        "minimum_tokens": 100,
+        "zero_token_files": 5,
+        "groups": 226,
+        "exit_code": 4,
+        "report_sha256": "ca452e71787a5301bcba99d806c962f701b37add0c67ddfcef8bc121288d081a"
+      },
+      {
+        "language": "cpp",
+        "scope": "verification",
+        "mode": "exact",
+        "pmd_version": "7.27.0",
+        "files": 113,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 9,
+        "exit_code": 4,
+        "report_sha256": "66879105c82ab1d3934d81d62dd2ead889e90a055914f6b1cd7584442ae68103"
+      },
+      {
+        "language": "cpp",
+        "scope": "verification",
+        "mode": "normalized",
+        "pmd_version": "7.27.0",
+        "files": 113,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 132,
+        "exit_code": 4,
+        "report_sha256": "da80f5477510d627e491ae395e791b7003f91fc34b8e205cbdd3f96fd94ebe13"
+      },
+      {
+        "language": "cpp",
+        "scope": "support",
+        "mode": "exact",
+        "pmd_version": "7.27.0",
+        "files": 16,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 0,
+        "exit_code": 0,
+        "report_sha256": "6da894d1e5f1a59f32b83cff63b3ed2bc73f19307ee45119e90d9b4b8806bbee"
+      },
+      {
+        "language": "cpp",
+        "scope": "support",
+        "mode": "normalized",
+        "pmd_version": "7.27.0",
+        "files": 16,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 2,
+        "exit_code": 4,
+        "report_sha256": "41a7d93e417f85a77556feddd521ddcaa17ed6d46c7942f2d98d519cf14bd670"
+      },
+      {
+        "language": "java",
+        "scope": "production",
+        "mode": "exact",
+        "pmd_version": "7.27.0",
+        "files": 291,
+        "minimum_tokens": 100,
+        "zero_token_files": 15,
+        "groups": 0,
+        "exit_code": 0,
+        "report_sha256": "1b762fb7c608b517f99f82fcd4dec56a51e22727dee4ed500cdc3bb7418e741b"
+      },
+      {
+        "language": "java",
+        "scope": "production",
+        "mode": "normalized",
+        "pmd_version": "7.27.0",
+        "files": 291,
+        "minimum_tokens": 100,
+        "zero_token_files": 15,
+        "groups": 122,
+        "exit_code": 4,
+        "report_sha256": "213718ccae39301c5b1ebb4f0614f200eb6e995b7762a0acebe015a2de6d269d"
+      },
+      {
+        "language": "java",
+        "scope": "verification",
+        "mode": "exact",
+        "pmd_version": "7.27.0",
+        "files": 42,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 2,
+        "exit_code": 4,
+        "report_sha256": "c02cd215c0838529c3a10dcbc24705620a02ef423babf794181436dcdfd7d0c9"
+      },
+      {
+        "language": "java",
+        "scope": "verification",
+        "mode": "normalized",
+        "pmd_version": "7.27.0",
+        "files": 42,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 10,
+        "exit_code": 4,
+        "report_sha256": "18dad09ec263e9ac1f1e9ef41c83a1f1b3c97594bbf3ab87febfcb7a854c7349"
+      },
+      {
+        "language": "java",
+        "scope": "support",
+        "mode": "exact",
+        "pmd_version": "7.27.0",
+        "files": 5,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 0,
+        "exit_code": 0,
+        "report_sha256": "72696c81cdc39a71c034696751c2f4ba72cc4d0cd61b3e40e9b5a37be8bfd97f"
+      },
+      {
+        "language": "java",
+        "scope": "support",
+        "mode": "normalized",
+        "pmd_version": "7.27.0",
+        "files": 5,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 0,
+        "exit_code": 0,
+        "report_sha256": "1a540180b2723fd6cc9f492ae90fda8afb2cbbe70b65d25e9f7fe6e80cb80516"
+      }
+    ],
+    "jscpd": {
+      "lines": 73518,
+      "tokens": 739397,
+      "sources": 693,
+      "clones": 0,
+      "duplicatedLines": 0,
+      "duplicatedTokens": 0,
+      "percentage": 0,
+      "percentageTokens": 0,
+      "newDuplicatedLines": 0,
+      "newClones": 0
+    }
+  },
+  "source_sha256": {
+    "platforms/minecraft/common/camera/src/main/java/fr/vriege/beyondthestar/platform/minecraft/camera/config/CameraFollowConfig.java": "f5bcaada1c777ac1cc845505cb6808200f3cd2a08e08f45d8f138da82d297a85",
+    "platforms/minecraft/common/camera/src/main/java/fr/vriege/beyondthestar/platform/minecraft/camera/rotation/RotationConstraints.java": "d213b8da7d2ddcaf5e85e0489b8eb3b4f1f4928edf15b3ea9f6986ca4733b7a3",
+    "platforms/minecraft/common/camera/src/main/java/fr/vriege/beyondthestar/platform/minecraft/camera/rotation/RotationSmoothingProfile.java": "a828b73a8d6f4b87aa8bec4c4669e4c38b09b86f253169a313d6e982b444a5b2",
+    "platforms/minecraft/common/camera/src/test/java/fr/vriege/beyondthestar/platform/minecraft/camera/rotation/CameraParameterContractTest.java": "4508b11ec40fd6549d32a5b23a916a7f773ddee79fcaf8c6fe400bcc75be71ee",
+    "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/camera/CameraIntent.java": "bacc320cf95faec68e74bf975091e994f64afaea177266a7e20b59191d4d0d02",
+    "platforms/minecraft/common/contracts/src/main/java/fr/vriege/beyondthestar/platform/minecraft/contract/camera/CameraParameterValidation.java": "647fe9d77128a966349d33683ad8e809cbe94846a97b938c23d12c25153708dc"
+  },
+  "visuals": {
+    "motion-loop.png": "d85f4e1df4e6fba953e4be7a4afeeb865e48d06354b4a49248d9c34dd741368c",
+    "obstacle-3d.png": "3739afe2afcdc10c8a04380dc2e1c1372a7f91980898dc70a014238d84fd1a82",
+    "obstacle-cycle.png": "8f84b36bb632b47bbdf3f34e4c7c61f28a10e3c3934e5a975508be68796ae1c6",
+    "obstacle-margin.png": "6987b3ab8c5d8707d70f9e5a86e5b9c3d8eaec8f4ede34387b20e3774641e577"
+  },
+  "visually_reviewed": [
+    "obstacle-3d.png"
+  ],
+  "explicit_debt_scan_files": 792,
+  "limitations": [
+    "No global zero-duplication claim; 88 files with Tree-sitter parse errors and normalized candidates remain",
+    "Native C++ unchanged; global Clang-tidy not rerun for this Java change",
+    "Native Linux not rerun",
+    "Minecraft integrations use simulated observations; native images do not validate camera movement in game",
+    "No performance gain inferred from single samples",
+    "Some common modules have no standalone tests; consumers are covered through other modules"
+  ]
+}

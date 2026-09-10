@@ -3646,3 +3646,19 @@ Les refus des premières allocations ne doivent publier ni région ni métadonn�
 Le lot passe 54 cas externes, 83 tests natifs et les 21 contrats historiques ;
 aucun gain CPU n'est inféré d'une mesure isolée.
 [Protocole et résultats](test/benchmarks/reports/ground-regions/README.md).
+
+### Contrats de paramètres caméra — 10 septembre 2026
+
+La validation finie strictement positive appartient au contrat caméra partagé
+par les intentions et les profils de suivi. Une méthode en double accepte aussi
+les champs float par conversion exacte, sans modifier leur stockage, leurs
+constructeurs, leurs messages ni l'ordre de validation. L'amortissement garde
+son domaine local non négatif, qui accepte les deux zéros signés.
+
+Vérifier les constructeurs publics avant et après extraction : valeurs
+subnormales, bornes finies, infinis, NaN et ordre des erreurs. Rejouer les
+stratégies existantes, les consommateurs Java, les intégrations natives et les
+contrats historiques. Le noyau C++ reste inchangé ; ce partage ne crée pas
+un utilitaire global pour les règles d'autres domaines. Les surcharges typées
+et les vecteurs de repères distincts restent à examiner selon leurs contrats.
+[Résultats et limites](test/benchmarks/reports/camera-validation/README.md).
