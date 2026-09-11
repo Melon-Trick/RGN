@@ -6,11 +6,15 @@ from pathlib import Path
 import subprocess
 import sys
 
-from run_native_regression import ROOT, cache, manifest, sha
+from run_native_regression import ROOT, DEFAULT_POLICY
+from regression.cmake import cache, manifest
+from regression.core import digest as sha
+from regression.policy import load_policy
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--policy", type=Path, default=DEFAULT_POLICY)
     parser.add_argument("--build", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
@@ -25,11 +29,12 @@ def main():
     save()
     try:
         build = args.build.resolve()
-        config = cache(build)
+        policy = load_policy(args.policy)
+        config = cache(build, policy["build"])
         if Path(config["CMAKE_HOME_DIRECTORY"]).resolve() != ROOT:
             raise ValueError("Build must belong to the current source tree")
         compiler = config["CMAKE_CXX_COMPILER"]
-        binary = manifest(build)["ground-streaming"]
+        binary = manifest(build, policy["build"])["ground-streaming"][0]
         library = build / "native/libbeyond_the_stars_native.a"
         source_path = ROOT / "native/benchmarks/ground_streaming_benchmark.cpp"
         source = source_path.read_text(encoding="utf-8")
@@ -60,7 +65,9 @@ def main():
             result = subprocess.run([sys.executable, str(ROOT / "tools/test/compare_ground_streaming.py"),
                 "--before", binary, "--after", str(executable),
                 "--before-library", str(library), "--after-library", str(library),
-                "--compiler", compiler, "--rounds", "8", "--output", str(output / f"{name}-proof")],
+                "--compiler", compiler, "--rounds", str(policy["timing"]["rounds"]),
+                "--maximum-regression-percent", str(policy["timing"]["maximum_regression_percent"]),
+                "--warmups", str(policy["timing"]["warmups"]), "--output", str(output / f"{name}-proof")],
                 capture_output=True, text=True, timeout=240)
             log = result.stdout + result.stderr
             (output / f"{name}.log").write_text(log, encoding="utf-8")

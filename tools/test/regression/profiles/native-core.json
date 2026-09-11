@@ -1,0 +1,11 @@
+{
+  "extends": "native-common.json",
+  "name": "native-core",
+  "build": {
+    "required_cache": {
+      "BEYONDTHESTARS_NATIVE_ENABLE_GROUND": "OFF",
+      "BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE": "OFF",
+      "BEYONDTHESTARS_NATIVE_VISUAL_EVIDENCE": "OFF"
+    }
+  }
+}

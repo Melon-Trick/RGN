@@ -1,0 +1,58 @@
+{
+  "extends": "native-common.json",
+  "name": "native-full",
+  "systems": [
+    "Linux"
+  ],
+  "build": {
+    "required_cache": {
+      "BEYONDTHESTARS_NATIVE_ENABLE_GROUND": "ON",
+      "BEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE": "ON",
+      "BEYONDTHESTARS_NATIVE_VISUAL_EVIDENCE": "ON"
+    }
+  },
+  "tests": {
+    "required_patterns": [
+      "benchmark-contract[.]",
+      "ground-corpus[.]",
+      "ground-obstacle-images"
+    ]
+  },
+  "checks": {
+    "streaming": {
+      "command": [
+        "{python}",
+        "{tools}/compare_ground_streaming.py",
+        "--before",
+        "{reference_benchmarks[ground-streaming]}",
+        "--after",
+        "{candidate_benchmarks[ground-streaming]}",
+        "--before-library",
+        "{reference_build}/native/libbeyond_the_stars_native.a",
+        "--after-library",
+        "{candidate_build}/native/libbeyond_the_stars_native.a",
+        "--before-include",
+        "{reference_source}/native/include",
+        "--after-include",
+        "{candidate_source}/native/include",
+        "--compiler",
+        "{compiler}",
+        "--baseline",
+        "{reference_source}/test/benchmarks/baselines/native/ground-streaming.txt",
+        "--rounds",
+        "{rounds}",
+        "--maximum-regression-percent",
+        "{maximum_regression_percent}",
+        "--output",
+        "{output}/streaming",
+        "--warmups",
+        "{warmups}"
+      ],
+      "result_file": "streaming/comparison.json",
+      "success_path": [
+        "checks",
+        "passed"
+      ]
+    }
+  }
+}

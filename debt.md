@@ -1343,6 +1343,14 @@ défauts compilés sont refusés, ainsi que le véritable ancien binaire PERF-00
 Le workflow est raccordé ; son exécution distante et la protection de branche
 ne sont pas revendiquées. [Preuves et portée](test/benchmarks/reports/native-regression/README.md).
 
+Extension modulaire validée : le moteur et ses comparaisons ne dépendent plus de
+Ground. Trois profils JSON héritent d'une politique commune ; `native-all` assemble
+21 benchmarks et 20 scénarios de catalogues, `native-core` fonctionne avec les
+modules Ground/avoidance désactivés. Les campagnes complètes passent (86 tests par
+version pour all, 65 pour core), ainsi que 21 tests du framework sous Windows/WSL.
+Les seuils restent inchangés et les défauts compilés restent refusés.
+[Architecture, configuration et preuves](test/benchmarks/reports/modular-regression/README.md).
+
 ## SEM-001 — Sémantique de navigation fermée et imposée par le kernel
 
 - **Statut : ouverte**, constat vérifié le 5 septembre 2026.

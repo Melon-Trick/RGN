@@ -1,6 +1,7 @@
 """Mutation tests for the guard, alongside its replay of the real native suites."""
 
 import copy
+from functools import partial
 import json
 import os
 from pathlib import Path
@@ -10,7 +11,14 @@ import tempfile
 import unittest
 
 from compare_ground_streaming import performance_checks, relative_timing_check
-from run_native_regression import check_catalogs, check_junit, compare_metrics, parse_metrics, text_sha
+from regression.core import check_catalogs, check_junit, compare_metrics, parse_metrics, text_sha
+from regression.policy import load_policy
+from run_native_regression import DEFAULT_POLICY
+
+POLICY = load_policy(DEFAULT_POLICY)
+parse_metrics = partial(parse_metrics, rules=POLICY["metrics"])
+compare_metrics = partial(compare_metrics, rules=POLICY["metrics"])
+check_catalogs = partial(check_catalogs, required_patterns=POLICY["tests"]["required_patterns"])
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -107,7 +115,7 @@ class ComparisonTests(unittest.TestCase):
     def test_removed_disabled_and_missing_external_tests_fail(self):
         baseline = {"tests": [{"name": name} for name in (
             "beyond-the-stars.ground-corpus.dungeon", "beyond-the-stars.math-svo",
-            "beyond-the-stars.benchmark-contract.ground-streaming")]}
+            "beyond-the-stars.benchmark-contract.ground-streaming", "beyond-the-stars.ground-obstacle-images")]}
         self.assertEqual(check_catalogs(baseline, baseline)["removed"], [])
         for index in range(3):
             removed = copy.deepcopy(baseline)

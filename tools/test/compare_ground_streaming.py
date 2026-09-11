@@ -16,6 +16,8 @@ import statistics
 import subprocess
 from pathlib import Path
 
+from regression.core import digest, relative_timing_check
+
 
 ROOT = Path(__file__).resolve().parents[2]
 BENCHMARK = ROOT / "native/benchmarks/ground_streaming_benchmark.cpp"
@@ -119,10 +121,6 @@ QUERIES = r'''
 '''
 
 
-def digest(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
 def metrics(binary: Path) -> dict[str, float]:
     run = subprocess.run([str(binary)], check=True, text=True, capture_output=True, timeout=120)
     result = {}
@@ -137,23 +135,6 @@ def metrics(binary: Path) -> dict[str, float]:
         if key not in result:
             raise ValueError(f"Missing metric: {key}")
     return result
-
-
-def relative_timing_check(before, after, maximum_regression_percent, jitter_ms=0):
-    if not math.isfinite(maximum_regression_percent) or maximum_regression_percent < 0:
-        raise ValueError("The allowed median regression must be finite and nonnegative")
-    if not math.isfinite(jitter_ms) or jitter_ms < 0:
-        raise ValueError("The timing jitter allowance must be finite and nonnegative")
-    if (len(before) != len(after) or len(before) < 2
-            or any(not math.isfinite(value) or value <= 0 for value in before + after)):
-        raise ValueError("Expected equal nonempty pairs of positive finite query times")
-    reference = statistics.median(before)
-    candidate = statistics.median(after)
-    allowed = max(reference * (1 + maximum_regression_percent / 100), reference + jitter_ms)
-    return {"passed": candidate <= allowed, "reference_median_ms": reference,
-            "candidate_median_ms": candidate, "maximum_allowed_median_ms": allowed,
-            "maximum_median_regression_percent": maximum_regression_percent,
-            "jitter_allowance_ms": jitter_ms}
 
 
 def performance_checks(samples, baseline, maximum_regression_percent):
@@ -183,6 +164,7 @@ def main() -> None:
     parser.add_argument("--before-library", type=Path, required=True)
     parser.add_argument("--after-library", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--warmups", type=int, default=1)
     parser.add_argument("--rounds", type=int, default=8)
     parser.add_argument("--compiler", default="c++")
     parser.add_argument("--before-include", type=Path, default=ROOT / "native/include")
@@ -191,8 +173,8 @@ def main() -> None:
     parser.add_argument("--maximum-regression-percent", type=float, default=10.0)
     parser.add_argument("--routes-only", action="store_true")
     args = parser.parse_args()
-    if args.rounds < 2:
-        parser.error("At least two alternating pairs are required")
+    if args.rounds < 2 or args.warmups < 1:
+        parser.error("At least two alternating pairs and one warmup are required")
     args.output.mkdir(parents=True, exist_ok=True)
     report_path = args.output / "comparison.json"
     report_path.unlink(missing_ok=True)
@@ -222,10 +204,15 @@ def main() -> None:
         print(f"Native route data identical: {len(routes['before'])} bytes", flush=True)
         return
     samples = {name: [] for name in binaries}
-    warmups = {name: metrics(binary) for name, binary in binaries.items()}
-    reference = {key: warmups["before"][key] for key in INVARIANTS}
-    if {key: warmups["after"][key] for key in INVARIANTS} != reference:
-        raise ValueError("Benchmark invariants changed during warmup")
+    warmup_runs = []
+    reference = None
+    for _ in range(args.warmups):
+        warmups = {name: metrics(binary) for name, binary in binaries.items()}
+        if reference is None:
+            reference = {key: warmups["before"][key] for key in INVARIANTS}
+        if any({key: row[key] for key in INVARIANTS} != reference for row in warmups.values()):
+            raise ValueError("Benchmark invariants changed during warmup")
+        warmup_runs.append(warmups)
     for pair in range(args.rounds):
         for name in (("before", "after") if pair % 2 == 0 else ("after", "before")):
             sample = metrics(binaries[name])
@@ -234,11 +221,12 @@ def main() -> None:
                 raise ValueError(f"Benchmark invariants changed: {name}, pair {pair}")
             samples[name].append(sample)
             print(f"pair={pair + 1} {name} query_total_ms={sample['query_total_ms']}", flush=True)
+    checks = performance_checks(samples, args.baseline, args.maximum_regression_percent)
     summaries = {}
     for name, runs in samples.items():
         values = [run["query_total_ms"] for run in runs]
         summaries[name] = {"min_ms": min(values), "median_ms": statistics.median(values),
-                           "max_ms": max(values), "within_320_ms": sum(v <= 320 for v in values)}
+                           "max_ms": max(values), "within_ceiling": sum(v <= checks["ceiling_ms"] for v in values)}
     report = {
         "environment": platform.platform(),
         "compiler": subprocess.check_output([args.compiler, "--version"], text=True).splitlines()[0],
@@ -249,10 +237,10 @@ def main() -> None:
         "route_bytes": len(routes["before"]),
         "route_sha256": hashlib.sha256(routes["before"]).hexdigest(),
         "route_data_equal": True, "invariants": reference, "rounds": args.rounds,
-        "warmups": warmups, "samples": samples, "summary": summaries,
+        "warmups": warmups, "warmup_runs": warmup_runs, "samples": samples, "summary": summaries,
         "median_reduction_percent": 100 * (1 - summaries["after"]["median_ms"]
                                                / summaries["before"]["median_ms"]),
-        "checks": performance_checks(samples, args.baseline, args.maximum_regression_percent),
+        "checks": checks,
         "baseline_sha256": digest(args.baseline),
         "include_directories": {name: str(path) for name, path in includes.items()},
     }

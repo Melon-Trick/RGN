@@ -1,0 +1,36 @@
+{
+  "extends": "native-full.json",
+  "name": "native-all",
+  "checks": {
+    "avoidance-catalogs": {
+      "command": [
+        "{python}",
+        "{tools}/compare_avoidance_catalogs.py",
+        "--before-source",
+        "{reference_source}",
+        "--after-source",
+        "{candidate_source}",
+        "--before-library",
+        "{reference_build}/native/libbeyond_the_stars_native.a",
+        "--after-library",
+        "{candidate_build}/native/libbeyond_the_stars_native.a",
+        "--compiler",
+        "{compiler}",
+        "--rounds",
+        "{rounds}",
+        "--maximum-regression-percent",
+        "{maximum_regression_percent}",
+        "--jitter-ms",
+        "{jitter_ms}",
+        "--output",
+        "{output}/catalogs",
+        "--warmups",
+        "{warmups}"
+      ],
+      "result_file": "catalogs/regression.json",
+      "success_path": [
+        "passed"
+      ]
+    }
+  }
+}

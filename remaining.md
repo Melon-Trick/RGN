@@ -242,6 +242,7 @@ ni fuite (`build/occlusion-voxels-{java-abi,valgrind}.log`).
 - [ ] Publier octets/m² Ground, octets/nœud SVO, octets/route et pic global ; inclure la durée de vie des snapshots retenus.
 - [ ] Reprendre les flamegraphs sur les goulets mesurés, vérifier avant/après à fonctionnalités égales et committer les gains avec `perf(flamegraph): <amélioration> <gain mesuré> and why`.
 - [x] Valider le garde-fou automatique avant/après Release : 86/86 tests sur chaque version, 21/21 contrats, 20 benchmarks en huit paires, 162 compteurs par paire et 29 routes identiques. Les deux défauts compilés et le véritable ancien binaire PERF-001 sont rejetés ; 11 tests du garde-fou passent sous Windows et WSL. CI raccordée, exécution hébergée restant à constater. [Preuves et rejeu](test/benchmarks/reports/native-regression/README.md).
+- [x] Modulariser et assembler le garde-fou : moteur indépendant de Ground, profils JSON hérités/versionnés, 21 benchmarks natifs dont `link-publication`, 20 scénarios des catalogues avoidance et 29 variantes streaming. Profil complet : 86/86 tests par version ; profil core sans Ground/avoidance : 65/65 et 17 benchmarks. Les 21 tests du framework passent sous Windows/WSL et les deux défauts compilés sont rejetés. [Profils, mesures et preuves](test/benchmarks/reports/modular-regression/README.md).
 - [ ] Ajouter des seuils de régression appropriés aux machines de référence ; un schéma de benchmark valide n'est pas une preuve de performance.
 
 ## 8. Conditions de clôture de l'objectif

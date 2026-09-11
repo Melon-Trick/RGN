@@ -3816,3 +3816,30 @@ sanitizers, les autres plateformes ni les objectifs de percentiles encore ouvert
 Validation locale : 86/86 tests par version, 21/21 contrats, 20 benchmarks comparés
 et 29 variantes identiques. Les défauts compilés et le vrai ancien binaire PERF-001
 sont rejetés. [Rapport de clôture REG-001](test/benchmarks/reports/native-regression/README.md).
+
+### Assemblage modulaire des régressions — 11 septembre 2026
+
+Séparer le moteur de campagne, l'adaptateur CMake/CTest, les comparaisons communes
+et les contrôles spécialisés. Le moteur n'importe aucun adaptateur Ground ou
+avoidance ; les profils JSON déclarent leurs commandes et leurs preuves attendues.
+La configuration effective et son empreinte accompagnent chaque rapport.
+
+Le profil `native-all` assemble les 21 entrées natives, les 29 variantes streaming
+et les 20 scénarios des deux catalogues avoidance. Le profil `native-core` réutilise
+le même moteur avec les modules Ground/avoidance désactivés. Les profils héritent
+des seuils communs ; les variantes avec arguments sont déclarées dans l'inventaire.
+
+Les ratios de progression du laboratoire sont des résultats fonctionnels, comparés
+exactement, et non de la télémétrie de vitesse. Les catalogues existants conservent
+leurs contrôles natifs de déterminisme, de collision, de progression et de limites
+spatiales. Leurs scénarios sont comparés avant/après après chauffe.
+
+Une extension doit produire un nouveau JSON avec une approbation booléenne explicite.
+Les politiques mal formées, clés dupliquées, cycles d'héritage, seuils invalides et
+preuves périmées échouent. [Profils, extension et rejeu](tools/test/NATIVE_REGRESSION.md).
+
+Assemblage validé : 86 tests par version et 21 benchmarks pour `native-all`,
+65 tests et 17 benchmarks pour `native-core`, 20 scénarios de catalogues en huit
+paires et 29 variantes streaming identiques. Les 21 tests du framework passent
+sous Windows/WSL et les défauts compilés restent rejetés.
+[Rapport](test/benchmarks/reports/modular-regression/README.md).
