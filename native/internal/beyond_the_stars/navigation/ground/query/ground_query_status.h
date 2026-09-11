@@ -22,21 +22,21 @@
 typedef unsigned int btsGroundQueryStatus;
 
 // High level status.
-static const unsigned int BTS_GROUND_QUERY_FAILURE = 1u << 31;			// Operation failed.
-static const unsigned int BTS_GROUND_QUERY_SUCCESS = 1u << 30;			// Operation succeed.
-static const unsigned int BTS_GROUND_QUERY_IN_PROGRESS = 1u << 29;		// Operation still in progress.
+static const unsigned int BTS_GROUND_QUERY_FAILURE = 1U << 31U;			// Operation failed.
+static const unsigned int BTS_GROUND_QUERY_SUCCESS = 1U << 30U;			// Operation succeed.
+static const unsigned int BTS_GROUND_QUERY_IN_PROGRESS = 1U << 29U;		// Operation still in progress.
 
 // Detail information for status.
 static const unsigned int BTS_GROUND_QUERY_STATUS_DETAIL_MASK = 0x0ffffff;
-static const unsigned int BTS_GROUND_QUERY_WRONG_MAGIC = 1 << 0;		// Input data is not recognized.
-static const unsigned int BTS_GROUND_QUERY_WRONG_VERSION = 1 << 1;	// Input data is in wrong version.
-static const unsigned int BTS_GROUND_QUERY_OUT_OF_MEMORY = 1 << 2;	// Operation ran out of memory.
-static const unsigned int BTS_GROUND_QUERY_INVALID_PARAM = 1 << 3;	// An input parameter was invalid.
-static const unsigned int BTS_GROUND_QUERY_BUFFER_TOO_SMALL = 1 << 4;	// Result buffer for the query was too small to store all results.
-static const unsigned int BTS_GROUND_QUERY_OUT_OF_NODES = 1 << 5;		// Query ran out of nodes during search.
-static const unsigned int BTS_GROUND_QUERY_PARTIAL_RESULT = 1 << 6;	// Query did not reach the end location, returning best guess.
-static const unsigned int BTS_GROUND_QUERY_ALREADY_OCCUPIED = 1 << 7;	// A tile has already been assigned to the given x,y coordinate
-static const unsigned int BTS_GROUND_QUERY_QUERY_ABORTED = 1 << 8;		// The host requested that the active query stop.
+static const unsigned int BTS_GROUND_QUERY_WRONG_MAGIC = 1U << 0U;		// Input data is not recognized.
+static const unsigned int BTS_GROUND_QUERY_WRONG_VERSION = 1U << 1U;	// Input data is in wrong version.
+static const unsigned int BTS_GROUND_QUERY_OUT_OF_MEMORY = 1U << 2U;	// Operation ran out of memory.
+static const unsigned int BTS_GROUND_QUERY_INVALID_PARAM = 1U << 3U;	// An input parameter was invalid.
+static const unsigned int BTS_GROUND_QUERY_BUFFER_TOO_SMALL = 1U << 4U;	// Result buffer for the query was too small to store all results.
+static const unsigned int BTS_GROUND_QUERY_OUT_OF_NODES = 1U << 5U;		// Query ran out of nodes during search.
+static const unsigned int BTS_GROUND_QUERY_PARTIAL_RESULT = 1U << 6U;	// Query did not reach the end location, returning best guess.
+static const unsigned int BTS_GROUND_QUERY_ALREADY_OCCUPIED = 1U << 7U;	// A tile has already been assigned to the given x,y coordinate
+static const unsigned int BTS_GROUND_QUERY_QUERY_ABORTED = 1U << 8U;		// The host requested that the active query stop.
 
 
 // Returns true of status is success.

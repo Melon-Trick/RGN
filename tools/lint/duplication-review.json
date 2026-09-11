@@ -2811,17 +2811,6 @@
       ]
     },
     {
-      "id": "347dfdc6827430db8ba1c1f7cca4a88d3fd6288dc2bbac13e218bdf59b73d79c",
-      "decision": "short-contract",
-      "detector": "tree-sitter/normalized",
-      "scope": "production",
-      "size": "short",
-      "occurrences": [
-        "native/include/beyond_the_stars/world/spatial/spatial_math.h:20-22",
-        "native/internal/beyond_the_stars/navigation/ground/query/ground_query_mesh.h:182-182"
-      ]
-    },
-    {
       "id": "16e3459c5c6bcabc44dc887814117ba5014a6823debdbd01d33ecc763306b472",
       "decision": "short-contract",
       "detector": "tree-sitter/normalized",
@@ -9072,17 +9061,6 @@
       "occurrences": [
         "native/src/ffi/native_api_core.cpp:168-183",
         "native/src/ffi/native_api_core.cpp:199-212"
-      ]
-    },
-    {
-      "id": "e12d81062f911871d31504c797b1184e8c699f94c7cba7b2be893fd53cbcb3a5",
-      "decision": "hierarchy-aggregation",
-      "detector": "cpd/normalized",
-      "scope": "production",
-      "size": "partial",
-      "occurrences": [
-        "native/src/world/hierarchy/volume_hierarchy.cpp:45-52",
-        "native/src/world/hierarchy/volume_hierarchy.cpp:55-62"
       ]
     },
     {

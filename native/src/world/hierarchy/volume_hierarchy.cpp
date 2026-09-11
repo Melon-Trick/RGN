@@ -15,6 +15,16 @@
 #include <vector>
 
 namespace beyond_the_stars::detail {
+namespace {
+// Pack the local XYZ coordinates of an octant (1 bit/axis) or leaf (2 bits/axis).
+// Convert before masking so integer promotions cannot introduce signed shifts.
+unsigned localIndex(Int3 coordinate, unsigned bitsPerAxis) noexcept {
+    const unsigned mask = (1U << bitsPerAxis) - 1U;
+    return (static_cast<unsigned>(coordinate.x) & mask)
+           | ((static_cast<unsigned>(coordinate.y) & mask) << bitsPerAxis)
+           | ((static_cast<unsigned>(coordinate.z) & mask) << (2U * bitsPerAxis));
+}
+} // namespace
 
 void VolumeHierarchy::rebuild(const VolumeOccupancyView& occupancy, Int3 dimensions) {
     std::unordered_set<Int3, Int3Hash> occupied;
@@ -23,8 +33,7 @@ void VolumeHierarchy::rebuild(const VolumeOccupancyView& occupancy, Int3 dimensi
     PagedSpatialMap<std::uint64_t> leafMasks;
     for (const Int3 coordinate : occupied) {
         const Int3 leaf{coordinate.x / 4, coordinate.y / 4, coordinate.z / 4};
-        const auto bit = static_cast<unsigned>((coordinate.x & 3) + ((coordinate.y & 3) << 2)
-                                               + ((coordinate.z & 3) << 4));
+        const unsigned bit = localIndex(coordinate, 2);
         const SpatialCode code = spatialEncode(leaf);
         leafMasks.set(code, leafMasks.get(code).value_or(0) | (std::uint64_t{1} << bit));
     }
@@ -44,8 +53,7 @@ void VolumeHierarchy::rebuild(const VolumeOccupancyView& occupancy, Int3 dimensi
         parents.reserve(current.size());
         for (const Int3 node : current) {
             const Int3 parent{node.x / 2, node.y / 2, node.z / 2};
-            const auto child =
-                static_cast<unsigned>((node.x & 1) | ((node.y & 1) << 1) | ((node.z & 1) << 2));
+            const unsigned child = localIndex(node, 1);
             const SpatialCode code = spatialEncode(parent);
             layerChildMasks.set(
                 code,
@@ -54,8 +62,7 @@ void VolumeHierarchy::rebuild(const VolumeOccupancyView& occupancy, Int3 dimensi
         }
         for (const Int3 node : fullyOccupied) {
             const Int3 parent{node.x / 2, node.y / 2, node.z / 2};
-            const auto child =
-                static_cast<unsigned>((node.x & 1) | ((node.y & 1) << 1) | ((node.z & 1) << 2));
+            const unsigned child = localIndex(node, 1);
             const SpatialCode code = spatialEncode(parent);
             layerFullChildMasks.set(code,
                                     static_cast<std::uint8_t>(
@@ -90,8 +97,7 @@ std::size_t VolumeHierarchy::update(std::span<const Int3> changedCoordinates,
     for (const Int3 coordinate : unique) {
         const Int3 leaf{coordinate.x / 4, coordinate.y / 4, coordinate.z / 4};
         const SpatialCode leafCode = spatialEncode(leaf);
-        const auto bit = static_cast<unsigned>((coordinate.x & 3) + ((coordinate.y & 3) << 2)
-                                               + ((coordinate.z & 3) << 4));
+        const unsigned bit = localIndex(coordinate, 2);
         std::uint64_t mask = leafMasks_.get(leafCode).value_or(0);
         if (occupancy.occupied(coordinate))
             mask |= std::uint64_t{1} << bit;
@@ -107,8 +113,7 @@ std::size_t VolumeHierarchy::update(std::span<const Int3> changedCoordinates,
         bool fullChild = occupiedChild;
         for (std::size_t layer = 0; layer < childMasks_.size(); ++layer) {
             const Int3 parent{child.x / 2, child.y / 2, child.z / 2};
-            const auto childIndex =
-                static_cast<unsigned>((child.x & 1) | ((child.y & 1) << 1) | ((child.z & 1) << 2));
+            const unsigned childIndex = localIndex(child, 1);
             const auto childBit = static_cast<std::uint8_t>(1U << childIndex);
             const SpatialCode parentCode = spatialEncode(parent);
 

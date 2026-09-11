@@ -35,35 +35,36 @@ global sont suivis séparément dans LINT-002. [Rapport](test/benchmarks/reports
 
 ## LINT-002 — Résultat global Clang-tidy 23 à traiter
 
-Le dernier balayage du 10 septembre analyse les **268 fichiers first-party** de
-la base Windows Release avec les exclusions du runner existant : **249 passent,
-19 échouent**. Le test Morton supplémentaire retrouve uniquement des alertes déjà
-comptées dans les headers ; les 94 diagnostics uniques restent inchangés lors de
-la clôture de DUP-001. Le test vectoriel voit les six alertes préexistantes
-du header builder. Ses 18 diagnostics supplémentaires dans le header query
-ont été corrigés : déclarations, initialisations et opérandes bit à bit.
-Le bilan conserve les mêmes 94 diagnostics uniques, avec des lignes déplacées. Après les lots includes et API C/plugins, les assertions C traitent
-**95 diagnostics supplémentaires** : 94 accumulations booléennes et un masque
-de capacité. Le helper partagé évalue chaque condition une fois, même après échec.
-Les expressions sont conservées ; trois mutants fautifs sont détectés par le test
-ABI réel. Les 84 tests natifs, 21 contrats historiques et 31 intégrations Minecraft
-passent, avec quatre images régénérées.
-[Validation actuelle et localisations des diagnostics](test/benchmarks/reports/typed-helpers/README.md),
-[inventaire historique](test/benchmarks/reports/duplication/validation.json).
+Le balayage du **11 septembre 2026** analyse **269 unités first-party** de la base
+Windows Release avec les règles et exclusions du runner existant : **251 passent,
+18 échouent, 33 diagnostics uniques restent**. Le lot masques Ground/hiérarchie
+corrige **61 alertes bitwise** sans ajouter de suppression ni de nouveau diagnostic.
+Les opérandes sont convertis avant les promotions ; les valeurs sérialisées,
+statuts, connexions, indices locaux et masques d'occupation restent identiques.
+[Validation actuelle et inventaire](test/benchmarks/reports/packed-masks/README.md).
 
-Les **94 diagnostics uniques restants** comprennent 74 alertes bitwise
-(hiérarchie et headers Ground), huit opérations mémoire de fixtures et
-12 autres diagnostics. L'[inventaire initial](test/benchmarks/reports/clang-tidy-23/lint-inventory.json)
-conserve l'état précédent : 261 diagnostics et 53 fichiers en échec.
+Les **33 diagnostics restants** comprennent 13 alertes bitwise (Morton et une
+fixture), huit opérations mémoire de fixtures et 12 autres diagnostics.
+L'[inventaire initial](test/benchmarks/reports/clang-tidy-23/lint-inventory.json)
+conserve les 261 diagnostics et 53 unités en échec avant les lots includes,
+API C/plugins, assertions C, helpers puis masques. L'[état précédent](test/benchmarks/reports/duplication-closure/validation.json)
+comptait 94 diagnostics sur 268 unités.
 
-Traiter les contrats avant les suppressions : conserver les prototypes stricts
-C, les symboles exportés de plugins, les injections de pannes et l'évaluation de
-toutes les assertions C. L'alerte de noms des paramètres de replacement new/delete
-vise les déclarations libc++ ; reprendre des noms réservés de STL dans le code
-applicatif ne serait pas une correction portable. Les headers des kernels
-importés restent visibles depuis les fichiers first-party, même si leurs sources
-sont exclues de ce runner. Aucun des 94 diagnostics restants n'est supprimé ou présenté
-comme un défaut d'exécution établi par ce seul inventaire. WSL reste à rejouer.
+Validation actuelle : **86 tests natifs** passent sous Windows Release et GCC/WSL
+Debug ; les **21 benchmarks Windows** passent avec 168 métriques historiques
+identiques. WSL Debug passe 20/21 benchmarks : le plafond streaming échoue
+à 1 332,53 ms contre 320 ms, résultat suivi dans PERF-001 sans modifier le seuil.
+Le nouveau contrat est vérifié sur le code précédent et corrigé sous UBSan.
+Les 54 captures Recast, les vecteurs et les points aléatoires sont identiques
+avant/après ; SDK Java, 78 tests common, 31 intégrations et quatre images passent.
+
+Conserver les prototypes stricts C, les symboles exportés de plugins, les injections
+de pannes et l'évaluation de toutes les assertions C. L'alerte de noms des paramètres
+de replacement new/delete vise les déclarations libc++ : reprendre les noms réservés
+de STL dans le code applicatif ne serait pas une correction portable. Les headers
+des kernels importés restent visibles depuis les fichiers first-party même si
+leurs sources sont exclues du runner. Le seul inventaire lint ne démontre pas
+un défaut d'exécution pour chacun des diagnostics restants.
 
 ## DUP-001 — Audit de duplication clos dans son périmètre
 
@@ -193,6 +194,13 @@ La reprise WIN-001 passe les 21 contrats sous Windows ARM64 Release, dont
 `ground-streaming` à 229,754 ms avec 1 140 points et checksum 38 496. Ce résultat
 ne clôt pas le plafond WSL et ne constitue pas une comparaison de performances
 entre systèmes. [Campagne Windows](test/benchmarks/reports/windows-engine/README.md).
+
+Le 11 septembre, la suite native complète GCC/WSL Debug passe **86/86 tests**.
+Les contrats Debug donnent 20/21 succès : `ground-streaming` mesure 1 332,53 ms
+contre le plafond inchangé de 320 ms. Windows Release passe 21/21 contrats avec
+les 168 métriques historiques conservées. Cette mesure Debug ne clôt pas PERF-001
+et ne remplace pas la série Release alternée restant à faire.
+[Résultats du lot masques](test/benchmarks/reports/packed-masks/README.md).
 
 ## MOT-001 — Arrivée prématurée sur une courbe en boucle
 

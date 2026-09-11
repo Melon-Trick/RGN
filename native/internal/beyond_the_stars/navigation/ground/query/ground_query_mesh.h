@@ -62,13 +62,13 @@ static const int BTS_GROUND_QUERY_VERTS_PER_POLYGON = 6;
 ///
 
 /// A magic number used to detect compatibility of navigation tile data.
-static const int BTS_GROUND_QUERY_NAVMESH_MAGIC = 'D'<<24 | 'N'<<16 | 'A'<<8 | 'V';
+static const int BTS_GROUND_QUERY_NAVMESH_MAGIC = static_cast<int>((static_cast<unsigned int>('D') << 24U) | (static_cast<unsigned int>('N') << 16U) | (static_cast<unsigned int>('A') << 8U) | static_cast<unsigned int>('V'));
 
 /// A version number used to detect compatibility of navigation tile data.
 static const int BTS_GROUND_QUERY_NAVMESH_VERSION = 7;
 
 /// A magic number used to detect the compatibility of navigation tile states.
-static const int BTS_GROUND_QUERY_NAVMESH_STATE_MAGIC = 'D'<<24 | 'N'<<16 | 'M'<<8 | 'S';
+static const int BTS_GROUND_QUERY_NAVMESH_STATE_MAGIC = static_cast<int>((static_cast<unsigned int>('D') << 24U) | (static_cast<unsigned int>('N') << 16U) | (static_cast<unsigned int>('M') << 8U) | static_cast<unsigned int>('S'));
 
 /// A version number used to detect compatibility of navigation tile states.
 static const int BTS_GROUND_QUERY_NAVMESH_STATE_VERSION = 1;
@@ -170,16 +170,16 @@ struct btsGroundQueryPoly
 	unsigned char areaAndtype;
 
 	/// Sets the user defined area id. [Limit: < #BTS_GROUND_QUERY_MAX_AREAS]
-	inline void setArea(unsigned char a) { areaAndtype = (areaAndtype & 0xc0) | (a & 0x3f); }
+	inline void setArea(unsigned char a) { areaAndtype = static_cast<unsigned char>((static_cast<unsigned int>(areaAndtype) & 0xc0U) | (static_cast<unsigned int>(a) & 0x3fU)); }
 
 	/// Sets the polygon type. (See: #btsGroundQueryPolyTypes.)
-	inline void setType(unsigned char t) { areaAndtype = static_cast<unsigned char>((areaAndtype & 0x3f) | (t << 6)); }
+	inline void setType(unsigned char t) { areaAndtype = static_cast<unsigned char>((static_cast<unsigned int>(areaAndtype) & 0x3fU) | (static_cast<unsigned int>(t) << 6U)); }
 
 	/// Gets the user defined area id.
-	inline unsigned char getArea() const { return areaAndtype & 0x3f; }
+	inline unsigned char getArea() const { return static_cast<unsigned char>(static_cast<unsigned int>(areaAndtype) & 0x3fU); }
 
 	/// Gets the polygon type. (See: #btsGroundQueryPolyTypes)
-	inline unsigned char getType() const { return areaAndtype >> 6; }
+	inline unsigned char getType() const { return static_cast<unsigned char>(static_cast<unsigned int>(areaAndtype) >> 6U); }
 };
 
 /// Defines the location of detail sub-mesh data within a btsGroundQueryMeshTile.
@@ -309,7 +309,7 @@ struct btsGroundQueryMeshTile
 ///								returns flags for edge AB.
 inline int btsGroundQueryGetDetailTriEdgeFlags(unsigned char triFlags, int edgeIndex)
 {
-	return (triFlags >> (edgeIndex * 2)) & 0x3;
+	return static_cast<int>((static_cast<unsigned int>(triFlags) >> (static_cast<unsigned int>(edgeIndex) * 2U)) & 0x3U);
 }
 
 /// Configuration parameters used to define multi-tile navigation meshes.

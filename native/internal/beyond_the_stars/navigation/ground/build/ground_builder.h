@@ -303,7 +303,7 @@ struct btsGroundBuildConfig
 /// Defines the number of bits allocated to btsGroundBuildSpan::smin and btsGroundBuildSpan::smax.
 static const int BTS_GROUND_BUILD_SPAN_HEIGHT_BITS = 13;
 /// Defines the maximum value for btsGroundBuildSpan::smin and btsGroundBuildSpan::smax.
-static const int BTS_GROUND_BUILD_SPAN_MAX_HEIGHT = (1 << BTS_GROUND_BUILD_SPAN_HEIGHT_BITS) - 1;
+static const int BTS_GROUND_BUILD_SPAN_MAX_HEIGHT = static_cast<int>((1U << static_cast<unsigned int>(BTS_GROUND_BUILD_SPAN_HEIGHT_BITS)) - 1U);
 
 /// The number of spans allocated per span spool.
 /// @see btsGroundBuildSpanPool
@@ -1238,7 +1238,7 @@ inline void btsGroundBuildSetCon(btsGroundBuildCompactSpan& span, int direction,
 inline int btsGroundBuildGetCon(const btsGroundBuildCompactSpan& span, int direction)
 {
 	const unsigned int shift = static_cast<unsigned int>(direction) * 6U;
-	return static_cast<int>((span.con >> shift) & 0x3FU);
+	return static_cast<int>((static_cast<unsigned int>(span.con) >> shift) & 0x3FU);
 }
 
 /// Gets the standard width (x-axis) offset for the specified direction.
@@ -1247,7 +1247,7 @@ inline int btsGroundBuildGetCon(const btsGroundBuildCompactSpan& span, int direc
 inline int btsGroundBuildGetDirOffsetX(int direction)
 {
 	static const int offset[4] = { -1, 0, 1, 0, };
-	return offset[direction & 0x03];
+	return offset[static_cast<unsigned int>(direction) & 0x03U];
 }
 
 /// Gets the standard height (z-axis) offset for the specified direction.
@@ -1256,7 +1256,7 @@ inline int btsGroundBuildGetDirOffsetX(int direction)
 inline int btsGroundBuildGetDirOffsetZ(int direction)
 {
 	static const int offset[4] = { 0, 1, 0, -1 };
-	return offset[direction & 0x03];
+	return offset[static_cast<unsigned int>(direction) & 0x03U];
 }
 
 /// Gets the direction for the specified offset. One of x and y should be 0.
@@ -1266,7 +1266,7 @@ inline int btsGroundBuildGetDirOffsetZ(int direction)
 inline int btsGroundBuildGetDirForOffset(int offsetX, int offsetZ)
 {
 	static const int dirs[5] = { 3, 0, -1, 2, 1 };
-	return dirs[((offsetZ + 1) << 1) + offsetX];
+	return dirs[(offsetZ + 1) * 2 + offsetX];
 }
 
 /// @}

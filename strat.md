@@ -3757,3 +3757,18 @@ Java common et les 31 intégrations passent. Les captures externes Recast, les
 vecteurs et les tirages RNG sont identiques avant/après ; quatre images ont été
 régénérées. Les 94 diagnostics LINT-002 sont inchangés et restent un point distinct.
 [Clôture, méthode et limites](test/benchmarks/reports/duplication-closure/README.md).
+
+
+### Masques Ground et hiérarchie — 11 septembre 2026
+
+Convertir les octets, champs de bits et coordonnées vers le type non signé avant
+les opérations bit à bit. Une conversion du résultat ne corrige pas les promotions
+intermédiaires. Conserver les types stockés et les valeurs de format ; préférer
+l'arithmétique ordinaire pour les indices qui ne représentent pas un champ de bits.
+
+Partager le calcul des indices locaux entre reconstruction et mise à jour de la
+hiérarchie, puis comparer les deux chemins à un oracle indépendant de voxels.
+Rejouer aussi les corpus Recast et les 21 benchmarks historiques : les conversions
+ne doivent déplacer ni les partitions, ni les routes, ni les valeurs sérialisées.
+Les 61 alertes de ce lot sont closes ; les 33 diagnostics LINT-002 restants sont
+inventoriés séparément. [Preuves](test/benchmarks/reports/packed-masks/README.md).

@@ -1,0 +1,440 @@
+{
+  "date": "2026-09-11",
+  "baseline_commit": "116eed67",
+  "configuration": "Windows ARM64 Release / LLVM MinGW 20260826; WSL Ubuntu ARM64 Debug / GCC; Java Microsoft OpenJDK 25.0.3",
+  "native": {
+    "passed": 86,
+    "failed": 0,
+    "seconds": 9.8
+  },
+  "benchmarks": {
+    "passed": 21,
+    "failed": 0,
+    "seconds": 11.81
+  },
+  "wsl_native": {
+    "passed": 86,
+    "failed": 0,
+    "seconds": 48.3
+  },
+  "wsl_benchmarks": {
+    "passed": 20,
+    "failed": 1,
+    "failure": "ground-streaming: query_total_ms=1332.53, ceiling=320",
+    "configuration": "Debug",
+    "tracked_by": "PERF-001; Release performance remains to measure separately"
+  },
+  "benchmark_baselines_changed": false,
+  "non_timing_metrics_identical": 168,
+  "packed_masks": {
+    "polygon_updates": 131072,
+    "connection_updates": 16384,
+    "hierarchy_states": 630,
+    "hierarchies_per_state": 2,
+    "ubsan_before": "passed",
+    "ubsan_after": "passed",
+    "previous_code_commit": "116eed67"
+  },
+  "captures": {
+    "vectors": {
+      "identical": true,
+      "sha256": "ffb3e9945408c193e2392a8c33802a6994cbbdf1fae198fd44701f38a030fa94",
+      "bytes": 7081888
+    },
+    "sampling": {
+      "identical": true,
+      "sha256": "b3233f22def0043c3cf4a90a487b41359a65256814a627e2d0a2c381115d0746",
+      "bytes": 240000
+    },
+    "dungeon": {
+      "identical": true,
+      "sha256": "9046b75ec12fb646735fb7ea51608a87188cd8176cd5b4f24ecd97431e53bd50",
+      "bytes": 977653
+    },
+    "nav_test": {
+      "identical": true,
+      "sha256": "c99f8871383a71d54a6e9293dc174c06b23dde22f4cc1e8d0b3daffe39de6b61",
+      "bytes": 2542507
+    },
+    "undulating": {
+      "identical": true,
+      "sha256": "16d055f7664b9791cf7c29deb7fd4a8bfdbf3a68e5c7aeb52014672b3a61e9cb",
+      "bytes": 4810389
+    }
+  },
+  "external_recast_cases": 54,
+  "external_recast_span_ids": 3346668,
+  "vector_components": 1770472,
+  "random_points": 20000,
+  "common_java": {
+    "contracts": {
+      "tests": 0,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "runtime": {
+      "tests": 0,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "commands": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "world": {
+      "tests": 0,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "movement": {
+      "tests": 0,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "camera": {
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "navigation": {
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "diagnostics": {
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "replay": {
+      "tests": 0,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "presentation": {
+      "tests": 18,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "testkit": {
+      "tests": 26,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "common_java_total": 78,
+  "minecraft": {
+    "navigation": {
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "replay": {
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "minecraft_total": 31,
+  "sdk_check": "passed",
+  "sdk_native_suite": "passed",
+  "lint": {
+    "files": 269,
+    "passed": 251,
+    "failed": 18,
+    "previous_diagnostics": 94,
+    "fixed_diagnostics": 61,
+    "unique_diagnostics": 33,
+    "new_diagnostics": 0,
+    "suppression_added": false,
+    "remaining_diagnostics": [
+      "build/toolchains/llvm-mingw-20260826-ucrt-aarch64/include/c++/v1/__new/global_new_delete.h:30:54: error: function 'operator new' has a definition with different parameter names [readability-inconsistent-declaration-parameter-name,-warnings-as-errors]",
+      "build/toolchains/llvm-mingw-20260826-ucrt-aarch64/include/c++/v1/__new/global_new_delete.h:33:35: error: function 'operator delete' has a definition with different parameter names [readability-inconsistent-declaration-parameter-name,-warnings-as-errors]",
+      "native/internal/beyond_the_stars/navigation/ground/build/ground_builder.h:131:9: error: single-argument constructors must be marked explicit to avoid unintentional implicit conversions [misc-explicit-constructor,-warnings-as-errors]",
+      "native/internal/beyond_the_stars/navigation/ground/build/ground_builder_allocation.h:389:2: error: 'operator type-parameter-0-0 *' must be marked explicit to avoid unintentional implicit conversions [misc-explicit-constructor,-warnings-as-errors]",
+      "native/internal/beyond_the_stars/world/spatial/spatial_index_2d.h:114:38: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+      "native/internal/beyond_the_stars/world/spatial/spatial_index_2d.h:173:14: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+      "native/internal/beyond_the_stars/world/spatial/spatial_index_2d.h:54:28: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+      "native/internal/beyond_the_stars/world/spatial/spatial_index_2d.h:54:55: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+      "native/internal/beyond_the_stars/world/spatial/spatial_index_2d.h:55:42: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+      "native/internal/beyond_the_stars/world/spatial/spatial_index_3d.h:123:38: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+      "native/internal/beyond_the_stars/world/spatial/spatial_index_3d.h:265:39: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+      "native/internal/beyond_the_stars/world/spatial/spatial_index_3d.h:313:62: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+      "native/internal/beyond_the_stars/world/spatial/spatial_index_3d.h:57:28: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+      "native/internal/beyond_the_stars/world/spatial/spatial_index_3d.h:58:43: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+      "native/internal/beyond_the_stars/world/spatial/spatial_index_3d.h:59:45: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+      "native/internal/beyond_the_stars/world/spatial/spatial_index_3d.h:60:45: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]",
+      "native/tests/continuous_portals_tests.cpp:128:15: error: 'transition' could be moved here [performance-use-std-move,-warnings-as-errors]",
+      "native/tests/ground_build_ownership_tests.cpp:24:20: error: do not manage memory manually; consider a container or a smart pointer [cppcoreguidelines-no-malloc,-warnings-as-errors]",
+      "native/tests/ground_build_ownership_tests.cpp:45:9: error: do not manage memory manually; use RAII [cppcoreguidelines-no-malloc,-warnings-as-errors]",
+      "native/tests/ground_build_ownership_tests.cpp:53:24: error: do not manage memory manually; consider a container or a smart pointer [cppcoreguidelines-no-malloc,-warnings-as-errors]",
+      "native/tests/ground_build_ownership_tests.cpp:59:5: error: do not manage memory manually; use RAII [cppcoreguidelines-no-malloc,-warnings-as-errors]",
+      "native/tests/ground_build_ownership_tests.cpp:63:5: error: do not manage memory manually; use RAII [cppcoreguidelines-no-malloc,-warnings-as-errors]",
+      "native/tests/ground_publication_failure_tests.cpp:102:11: error: empty catch statements hide issues; to handle exceptions appropriately, consider re-throwing, handling, or avoiding catch altogether [bugprone-empty-catch,-warnings-as-errors]",
+      "native/tests/ground_publication_failure_tests.cpp:169:11: error: empty catch statements hide issues; to handle exceptions appropriately, consider re-throwing, handling, or avoiding catch altogether [bugprone-empty-catch,-warnings-as-errors]",
+      "native/tests/ground_publication_failure_tests.cpp:225:24: error: do not manage memory manually; consider a container or a smart pointer [cppcoreguidelines-no-malloc,-warnings-as-errors]",
+      "native/tests/ground_publication_failure_tests.cpp:230:5: error: do not manage memory manually; use RAII [cppcoreguidelines-no-malloc,-warnings-as-errors]",
+      "native/tests/ground_publication_failure_tests.cpp:233:5: error: do not manage memory manually; use RAII [cppcoreguidelines-no-malloc,-warnings-as-errors]",
+      "native/tests/managed_cache_tests.cpp:145:9: error: 'emplace_back' is called inside a loop; consider pre-allocating the container capacity before the loop [performance-inefficient-vector-operation,-warnings-as-errors]",
+      "native/tests/managed_cache_tests.cpp:172:9: error: 'emplace_back' is called inside a loop; consider pre-allocating the container capacity before the loop [performance-inefficient-vector-operation,-warnings-as-errors]",
+      "native/tests/motion_route_tests.cpp:134:33: error: 'departure' could be moved here [performance-use-std-move,-warnings-as-errors]",
+      "native/tests/multi_domain_tests.cpp:291:15: error: throwing an exception whose type 'int' is not derived from 'std::exception' [bugprone-std-exception-baseclass,-warnings-as-errors]",
+      "native/tests/navigation_service_tests.cpp:79:23: error: throwing an exception whose type 'int' is not derived from 'std::exception' [bugprone-std-exception-baseclass,-warnings-as-errors]",
+      "native/tests/production_runtime_tests.cpp:87:42: error: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise,-warnings-as-errors]"
+    ]
+  },
+  "duplication": {
+    "methods": {
+      "files": 926,
+      "methods": 4952,
+      "files_with_parse_errors": 88,
+      "groups": {
+        "exact": {
+          "production/cpp/empty": 1,
+          "production/cpp/short": 73,
+          "production/java/empty": 1,
+          "production/java/short": 17,
+          "support/cpp/empty": 1,
+          "support/cpp/short": 2,
+          "verification/cpp/empty": 1,
+          "verification/cpp/short": 18,
+          "verification/cpp/substantial": 2,
+          "verification/java/empty": 1,
+          "verification/java/short": 2,
+          "verification/java/substantial": 1
+        },
+        "normalized": {
+          "production/cpp/empty": 1,
+          "production/cpp/short": 127,
+          "production/cpp/substantial": 34,
+          "production/java/empty": 1,
+          "production/java/short": 76,
+          "production/java/substantial": 30,
+          "support/cpp/empty": 1,
+          "support/cpp/short": 5,
+          "verification/cpp/empty": 1,
+          "verification/cpp/short": 16,
+          "verification/cpp/substantial": 4,
+          "verification/java/empty": 1,
+          "verification/java/short": 4,
+          "verification/java/substantial": 1
+        }
+      }
+    },
+    "compiler": {
+      "passed": 88,
+      "failed": 0
+    },
+    "cpd": [
+      {
+        "language": "cpp",
+        "scope": "production",
+        "mode": "exact",
+        "pmd_version": "7.27.0",
+        "files": 452,
+        "minimum_tokens": 100,
+        "zero_token_files": 5,
+        "groups": 13,
+        "exit_code": 4,
+        "report_sha256": "84a89a44649f6e29961f3670d57760e5ffa17ca9571dabd2b5191d9bb1bbd24a"
+      },
+      {
+        "language": "cpp",
+        "scope": "production",
+        "mode": "normalized",
+        "pmd_version": "7.27.0",
+        "files": 452,
+        "minimum_tokens": 100,
+        "zero_token_files": 5,
+        "groups": 204,
+        "exit_code": 4,
+        "report_sha256": "0216dedd0d0ebb88a787fe4649172c91feadef34e80f2e6f48d0f539446a9a5c"
+      },
+      {
+        "language": "cpp",
+        "scope": "verification",
+        "mode": "exact",
+        "pmd_version": "7.27.0",
+        "files": 117,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 9,
+        "exit_code": 4,
+        "report_sha256": "b50ffc0d4b6f0afa56eacb98ac156d6b6eaaf76f05f730d5381e747c1194dccd"
+      },
+      {
+        "language": "cpp",
+        "scope": "verification",
+        "mode": "normalized",
+        "pmd_version": "7.27.0",
+        "files": 117,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 132,
+        "exit_code": 4,
+        "report_sha256": "94b7dd8caee304d27720a356210b5e9b5214808cd2733be4dd34d838f3a41c1e"
+      },
+      {
+        "language": "cpp",
+        "scope": "support",
+        "mode": "exact",
+        "pmd_version": "7.27.0",
+        "files": 16,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 0,
+        "exit_code": 0,
+        "report_sha256": "042c0021fda1b91f70d6f2ef527c3b5ac6e0ed26781b0d0713c0b6092fa8a739"
+      },
+      {
+        "language": "cpp",
+        "scope": "support",
+        "mode": "normalized",
+        "pmd_version": "7.27.0",
+        "files": 16,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 2,
+        "exit_code": 4,
+        "report_sha256": "d9e2ce424eef304c4d3e830e47a9185e7b0a06c0aef8ca666cdd6f0769fade61"
+      },
+      {
+        "language": "java",
+        "scope": "production",
+        "mode": "exact",
+        "pmd_version": "7.27.0",
+        "files": 293,
+        "minimum_tokens": 100,
+        "zero_token_files": 15,
+        "groups": 0,
+        "exit_code": 0,
+        "report_sha256": "c23439e517d6b5f76cab0f62599367c215191f71b8ba099a712ac960aa1119f0"
+      },
+      {
+        "language": "java",
+        "scope": "production",
+        "mode": "normalized",
+        "pmd_version": "7.27.0",
+        "files": 293,
+        "minimum_tokens": 100,
+        "zero_token_files": 15,
+        "groups": 122,
+        "exit_code": 4,
+        "report_sha256": "60a1671f9cda00839310129edd88c213e9fb065458de704d8fce92062ec8e4c8"
+      },
+      {
+        "language": "java",
+        "scope": "verification",
+        "mode": "exact",
+        "pmd_version": "7.27.0",
+        "files": 43,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 2,
+        "exit_code": 4,
+        "report_sha256": "9b547eeb2f15e517f651b1858dbd89beca683a99dd30b956e431e6ec1c156b11"
+      },
+      {
+        "language": "java",
+        "scope": "verification",
+        "mode": "normalized",
+        "pmd_version": "7.27.0",
+        "files": 43,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 11,
+        "exit_code": 4,
+        "report_sha256": "96dea1a7a2ec451b7354bcd59581af9e412d09cbcb10ee96b07cf9ecf2d4593c"
+      },
+      {
+        "language": "java",
+        "scope": "support",
+        "mode": "exact",
+        "pmd_version": "7.27.0",
+        "files": 5,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 0,
+        "exit_code": 0,
+        "report_sha256": "ff8315e339f2c8af98150db5967c9d1a8384977edea6478727871308b371eae3"
+      },
+      {
+        "language": "java",
+        "scope": "support",
+        "mode": "normalized",
+        "pmd_version": "7.27.0",
+        "files": 5,
+        "minimum_tokens": 100,
+        "zero_token_files": 0,
+        "groups": 0,
+        "exit_code": 0,
+        "report_sha256": "182c1252e10eb6e69e63b8de5ade529005f129077a7fcd010ce52f22d469f539"
+      }
+    ],
+    "review": {
+      "passed": true,
+      "candidates": 963,
+      "detectors": {
+        "tree-sitter/exact": 120,
+        "tree-sitter/normalized": 302,
+        "libclang/exact": 19,
+        "libclang/normalized": 34,
+        "cpd/exact": 24,
+        "cpd/normalized": 464
+      },
+      "review_sha256": "f89e4885cef7e4d3cc540ef866157bf57b9492c2e68ba95198ea9f6d183cdc2b",
+      "claim": "All candidates in this audit have an explicit retained-contract decision; not global zero duplication."
+    },
+    "jscpd": {
+      "lines": 73656,
+      "tokens": 740129,
+      "sources": 700,
+      "clones": 0,
+      "duplicatedLines": 0,
+      "duplicatedTokens": 0,
+      "percentage": 0,
+      "percentageTokens": 0,
+      "newDuplicatedLines": 0,
+      "newClones": 0
+    }
+  },
+  "visuals": {
+    "motion-loop.png": "1b6f84e44615ef28521aadaef5f848d982c57692d04c9ab44ee0d3f653cf7be2",
+    "obstacle-3d.png": "9f401b72e56aab0e1d750cd77508ee15959057e1a4ac9359542d9b07b7895374",
+    "obstacle-cycle.png": "937e1649bdc7ad7d303039a33dd75fe482e2d0402f39a8a92ba7fab5ef051615",
+    "obstacle-margin.png": "bed09e2423893338d9df8b22794257ce2536128aa99eaa87551516d448cc5950"
+  },
+  "visually_reviewed": [
+    "obstacle-3d.png"
+  ],
+  "native_dll_sha256": "5516f35d5a93398e552304a936dcaa431a61006a8c0ba172d92292b2c1e2d17e",
+  "changed_source_sha256": {
+    "native/src/world/hierarchy/volume_hierarchy.cpp": "9afd2dc8305eeb6c7ff147768c2b0c0e91b2b9a55af80bded78600bda7c013b3",
+    "native/internal/beyond_the_stars/navigation/ground/build/ground_builder.h": "64bac423663c7854b2dd7e2d0d5e6170a59b842dd2742f1fec0d1efdfb13204e",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_mesh.h": "39844238735becab4ea45811861185f1a4aa76ed21efe7825f350817b7f8ccc6",
+    "native/internal/beyond_the_stars/navigation/ground/query/ground_query_status.h": "7748b43204c5dcd3b51610cfd76d38c347e3e864030ed822401ef0e33aa6da97",
+    "native/tests/packed_masks_tests.cpp": "94c1cc7f99ac019bb913baad344f52837fa70e876ff8a04e14413ad462f1a8e3"
+  },
+  "limitations": [
+    "33 pre-existing lint diagnostics remain tracked in LINT-002",
+    "WSL Debug streaming exceeds the unchanged time ceiling; PERF-001 remains open and requires a Release campaign",
+    "No performance improvement inferred from single timings; concurrent verification jobs ran during this lot",
+    "Duplication review is scoped, not a proof of global zero duplication",
+    "Integration observations are simulated; no physical Minecraft session",
+    "GitHub hosted CI not executed here"
+  ]
+}
