@@ -1381,6 +1381,17 @@ relancer jusqu'à obtenir une série favorable ni convertir automatiquement un
 échec de chronométrage en succès sur la seule identité du fichier exécutable.
 [Échec, diagnostic et campagne de confirmation](test/benchmarks/reports/morton-lut/README.md).
 
+Le framework dispose désormais d'un contrôle borné de la référence autour de
+chaque mesure du candidat et d'une commande de calibration sur l'inventaire natif.
+Une incohérence des médianes de référence produit `inconclusive`, toujours
+bloquant ; aucun échantillon n'est retiré et aucun seuil n'est relevé. La
+calibration conserve tous les dépassements sans relance automatique.
+Ce contrôle des durées de processus ne détermine pas la cause système et ne
+remplace pas la caractérisation des machines ni les mesures internes aux
+extensions streaming/catalogues. L'entrée reste ouverte sur ces limites.
+[Protocole et portée](tools/test/NATIVE_REGRESSION.md#reference-controls-and-machine-calibration).
+[Calibration, campagnes et arrêts conservés](test/benchmarks/reports/timing-controls/README.md).
+
 ## SEM-001 — Sémantique de navigation fermée et imposée par le kernel
 
 - **Statut : ouverte**, constat vérifié le 5 septembre 2026.

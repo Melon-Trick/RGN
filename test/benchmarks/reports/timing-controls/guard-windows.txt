@@ -1,0 +1,11 @@
+check-failure0
+check-failure1
+check-failure2
+check-success
+timeout
+warmup-sample-1-reference
+...............................
+----------------------------------------------------------------------
+Ran 31 tests in 3.618s
+
+OK

@@ -124,8 +124,15 @@ def load_policy(path):
         if not isinstance(pattern, str) or not pattern:
             raise ValueError("Empty metric pattern")
         re.compile(pattern)
-    _keys(data["timing"], "rounds warmups maximum_regression_percent jitter_ms", "timing")
+    timing_keys = "rounds warmups maximum_regression_percent jitter_ms"
+    if isinstance(data["timing"], dict) and "reference_controls" in data["timing"]:
+        timing_keys += " reference_controls"
+        if type(data["timing"]["reference_controls"]) is not bool:
+            raise ValueError("reference_controls must be a boolean")
+    _keys(data["timing"], timing_keys, "timing")
     for key, value in data["timing"].items():
+        if key == "reference_controls":
+            continue
         _number(value, key, 2 if key == "rounds" else 1 if key == "warmups" else 0,
                 key in ("rounds", "warmups"))
     _keys(data["timeouts"], "build tests benchmark check", "timeouts")

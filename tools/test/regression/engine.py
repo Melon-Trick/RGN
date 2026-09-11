@@ -7,14 +7,16 @@ import re
 import sys
 
 from .cmake import cache, manifest, protected_files
-from .core import check_catalogs, check_junit, compare_metrics, digest, parse_metrics, relative_timing_check
+from .core import check_catalogs, check_junit, digest
 from .policy import command
+from .timing import environment, measure_benchmark
 
 
 def run_campaign(args, policy, report):
     if platform.system() not in policy["systems"]:
         raise ValueError(f"Policy {policy['name']} does not support {platform.system()}")
     data, run = report.data, report.run
+    data["timing_environment"] = environment()
     builds = {"reference": args.reference_build.resolve(), "candidate": args.candidate_build.resolve()}
     if builds["reference"] == builds["candidate"]:
         raise ValueError("Reference and candidate build trees must differ")
@@ -72,29 +74,11 @@ def run_campaign(args, policy, report):
     timing, rules = policy["timing"], policy["metrics"]
     data["benchmarks"] = {}
     for benchmark in manifests["reference"]:
-        entry = {"warmups": [], "samples": {"reference": [], "candidate": []},
-                 "elapsed_ms": {"reference": [], "candidate": []}}
-        data["benchmarks"][benchmark] = entry
-        for warmup in range(timing["warmups"]):
-            results = {version: parse_metrics(run(f"warmup-{benchmark}-{warmup + 1}-{version}",
-                        entries[benchmark], deadlines["benchmark"]), rules)
-                        for version, entries in manifests.items()}
-            entry["checked_metrics"] = compare_metrics(results["reference"], results["candidate"], rules)
-            entry["warmups"].append(results)
-        for pair in range(timing["rounds"]):
-            metrics = {}
-            order = ("reference", "candidate") if pair % 2 == 0 else ("candidate", "reference")
-            for version in order:
-                metrics[version] = parse_metrics(run(f"metrics-{benchmark}-{pair + 1}-{version}",
-                    manifests[version][benchmark], deadlines["benchmark"]), rules)
-                entry["elapsed_ms"][version].append(data["stages"][-1]["elapsed_ms"])
-                entry["samples"][version].append(metrics[version])
-            compare_metrics(metrics["reference"], metrics["candidate"], rules)
-        entry["timing"] = relative_timing_check(entry["elapsed_ms"]["reference"],
-            entry["elapsed_ms"]["candidate"], timing["maximum_regression_percent"], timing["jitter_ms"])
-        report.save()
+        entry = measure_benchmark(benchmark, {v: entries[benchmark] for v, entries in manifests.items()},
+                                  timing, rules, report, deadlines["benchmark"])
         if not entry["timing"]["passed"]:
-            raise ValueError(f"Median benchmark slowdown: {benchmark}; see regression.json")
+            data["timing_failure"] = {"benchmark": benchmark, "verdict": entry["timing"]["verdict"]}
+            raise ValueError(f"Benchmark timing {entry['timing']['verdict']}: {benchmark}; see regression.json")
     context = {"python": sys.executable, "tools": str(args.tools.resolve()), "output": str(report.output),
                "compiler": configs["candidate"]["CMAKE_CXX_COMPILER"], "configuration": configuration,
                "rounds": timing["rounds"], "maximum_regression_percent": timing["maximum_regression_percent"],

@@ -58,7 +58,8 @@
     "rounds": 8,
     "warmups": 1,
     "maximum_regression_percent": 10,
-    "jitter_ms": 5
+    "jitter_ms": 5,
+    "reference_controls": true
   },
   "timeouts": {
     "build": 1800,

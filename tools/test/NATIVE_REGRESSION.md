@@ -8,7 +8,8 @@ a required merge check is a repository setting, not configured by this script.
 ## Profiles and modules
 
 The CLI delegates to `regression/engine.py`; `core.py` owns process reports,
-metric comparisons and timing statistics. `cmake.py` owns CMake/CTest discovery.
+metric comparisons and timing statistics. `timing.py` schedules bounded measurements
+and reference controls shared with the calibration CLI. `cmake.py` owns CMake/CTest discovery.
 None of these modules imports a Ground implementation. Domain checks are ordinary
 processes registered in a policy and returning a fresh JSON approval.
 
@@ -19,6 +20,9 @@ flowchart LR
     Policy --> Engine
     Engine --> CMake[CMake / CTest adapter]
     Engine --> Core[Shared comparisons and reports]
+    Engine --> Timing[Measurements and reference controls]
+    Calibration[Calibration CLI] --> Timing
+    Timing --> Core
     Engine --> Ground[Streaming process]
     Engine --> Catalogs[Avoidance catalog process]
     Ground --> Core
@@ -87,6 +91,9 @@ timing campaign. The gate finishes both builds before collecting timing samples.
 - A median process duration above the reference median plus the larger of 10%
   or 5 ms, using the configured alternating pairs after warmup for every historical
   benchmark. The 5 ms allowance covers startup noise for small executables.
+- An unstable reference control: its median and the primary reference median
+  must satisfy the same limit in both directions. This produces an `inconclusive`
+  verdict and a nonzero exit, even if the candidate is faster.
 - Different serialized native routes in the 29 streaming query variants, a
   streaming median regression above 10%, or any measured streaming query series
   above its reviewed absolute ceiling (currently 320 ms for 32 queries).
@@ -140,7 +147,7 @@ The version 1 policy contains:
 | `tests` | Benchmark test pattern and required test families |
 | `protected_files` | Historical baseline/workload globs whose contents must stay unchanged |
 | `metrics` | Timing/resource metric patterns; other metrics require exact equality |
-| `timing` | Alternating pairs, warmups, maximum median regression, startup jitter allowance |
+| `timing` | Alternating pairs, warmups, maximum median regression, startup jitter allowance, optional boolean `reference_controls` |
 | `timeouts` | Build, test, benchmark and extension process limits in seconds |
 | `checks` | Named argument arrays, relative JSON result path and the keys leading to a literal `true` |
 
@@ -176,3 +183,52 @@ metrics exactly (including progress ratios and final-state hashes), and compares
 paired per-scenario times. It does not build or require the laboratory GUI/Jolt.
 All native programs, the `link-publication` variant and all 20 saved catalog
 scenarios are therefore assembled by the default profile.
+
+## Reference controls and machine calibration
+
+The supplied profiles enable `timing.reference_controls`. Every pair runs three
+processes: `reference, candidate, reference_control`, then the reverse order on
+the next pair. Both reference roles execute the same command. The candidate's
+limit still uses only the primary reference; the control cannot raise that limit.
+Eight pairs and one warmup produce 26 process invocations per benchmark. No sample
+is discarded, no retry is automatic, and an identical binary hash never bypasses
+a failure. Legacy profiles omitting this option retain two-process pairs.
+
+| Timing verdict | Meaning | Exit |
+| --- | --- | --- |
+| `passed` | Candidate within the original limit and reference control within tolerance | Gate succeeds only after all other checks pass |
+| `limit_exceeded` | Candidate exceeds the original limit; reference control did not flag instability | Nonzero |
+| `inconclusive` | Reference/control medians differ beyond tolerance | Nonzero |
+
+Functional errors remain errors regardless of timing. The report retains all
+samples, their order, reference/control comparisons, min/median/max and median
+absolute deviation, plus OS, architecture, CPU affinity where available and
+clock metadata. These controls detect some environmental variation; stable
+medians do not prove the absence of noise or establish the cause of a slowdown.
+
+For a bounded calibration of the current machine, run the real manifest inventory
+against the same build in all three roles:
+
+```sh
+python3 tools/test/calibrate_native_regression.py \
+  --build build/native-regression-candidate-build \
+  --policy tools/test/regression/profiles/native-all.json \
+  --output build/native-timing-calibration --jobs 2
+```
+
+Calibration rebuilds first and uses the policy's fixed sample count and limits.
+It completes the benchmark inventory after timing failures, retaining each one;
+process/functional failures still abort. Its `regression.json` has
+`purpose: timing-calibration`, source revision, compiler configuration and
+executable hashes. A successful calibration describes that campaign only; it
+does not approve a code change or automatically choose new thresholds.
+
+Reference controls currently cover whole-process manifest benchmarks. Streaming
+query phases and avoidance catalog scenario timings keep their existing paired
+checks and absolute limits; calibration does not run those extensions or CTest.
+Run the full regression gate for functional and domain validation.
+
+On WSL, prefer a Linux output directory such as `/tmp/native-timing-calibration`
+and copy the completed report afterward. Reading an active `regression.json`
+through Windows can prevent its atomic replacement on a `/mnt/c` filesystem;
+that remains an infrastructure failure, never a successful timing result.

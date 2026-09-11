@@ -1,0 +1,37 @@
+{
+  "base_commit": "22556a5a88b5c34896d0b59557e970f86eb66e52",
+  "visual_inspection": {
+    "count": 4,
+    "method": "Rendered PNG inspection with view_image",
+    "result": "Readable axes, legends and measurements; no clipping observed"
+  },
+  "framework_sha256_lf": {
+    "tools/test/calibrate_native_regression.py": "4c2b038e239d4568a146a5300f801c780ec473dd0b7752b65a16ec811878b17b",
+    "tools/test/regression/timing.py": "66bc22857acf16c8083677369cdd9c6f147db59f7b816517fda9b8d89a71dde5",
+    "tools/test/regression/engine.py": "f50eab8596415cbef3355d1081c9760437a762e88860a330d9c57b948e6db60a",
+    "tools/test/regression/policy.py": "bdb238b5d173caed198c80c9279037e08bad486f353f30fde56792dd50c77fa6",
+    "tools/test/regression/profiles/native-common.json": "ac9ad50a16ac7190ca9350946505bbb4b576cf081dfa91caeeaab6d357e9135d",
+    "tools/test/test_regression_timing.py": "300039967f5e54b031c19946cabf7ded4889a5bff5769deca60a867dd237ab9d"
+  },
+  "archives_sha256": {
+    "calibration.json.gz": "f6e5697926042a729f8f8f9879b8eff48b9f267250c14bff6fa480d882f504ca",
+    "core-benchmark-contracts.xml.gz": "521f2c6f13d1ea36fa9d0841df4e07960937a7d4b58e3bb074628dd1e9a0ae3c",
+    "core-functional-candidate.xml.gz": "cb0b35bac5034fc366c3c52e322cbd7c8e72eb5b79f9cf35f82bebfa940c6777",
+    "core-functional-reference.xml.gz": "3635172ef183c460b94db1515dfd4cbf7071718ec924ff0e524f6b6859cafa55",
+    "core-regression.json.gz": "d8a76a722eb5e5bad432e1f05a588784404c7c4b7daac70d4f01f82e30b8eac2",
+    "full-benchmark-contracts.xml.gz": "ce7a083546a7bb7775b0145835b83c114454d6146542bad356fd2e88f920b3de",
+    "full-functional-candidate.xml.gz": "7422955f13bf66804fc083e0da7cd1bb73158088f27b64d106ba625f535c7ca5",
+    "full-functional-reference.xml.gz": "717f28bfb8e13104dc8af77b42bfba6e9cf2beea9cb407cb4efe723aeadefaed",
+    "full-regression.json.gz": "012841c6e067f38d5385d858495659d17091da048dc9d51167d8c0e6a6910d59",
+    "mutations.json.gz": "e0dc804b5622e42867af193126158a552f6890b6741c1d239bd79df1d39f6bc7",
+    "preflight-timeout.json.gz": "a98d27969d09e26ed6d27d5e4d5b5a6e2c2835075d1c830cec4c1cedd6904498",
+    "report-write-failure.json.gz": "e8ed28a1a27a6e42ffe21cf6bc52a33174a287a51663e66362de8e4d700ce51e",
+    "visual-complete.json.gz": "a395ecfa14880c5697591f2e5d4913be81c558d55a3bbbc0bb6f259107b67234"
+  },
+  "visuals_sha256": {
+    "motion-loop.png": "b0482e90c2932b27d1fc23cfe7ad3545b6896610958b8cfc5e2cc063fdaec513",
+    "obstacle-3d.png": "d40831ee39674560df28f9a547b166aafa6f3089e41f9c4028e73665ca744639",
+    "obstacle-cycle.png": "e0368be556aa00febbc0b20655dabd7bd94678d434225d25e0cd887ea18bcf29",
+    "obstacle-margin.png": "1cdc60315c473a7fc9b954c7d2dbb88954422c7e5715f8f21800c99b6ac15f55"
+  }
+}

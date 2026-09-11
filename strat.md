@@ -3857,3 +3857,25 @@ indépendant sur 2 525 824 cas ; les façades de 32 bits conservent ce domaine m
 si leur type rapide est plus large. Garder le test historique des décodeurs 3D,
 les corpus externes et les benchmarks dans la campagne avant/après.
 [Reproduction, mesures et limites](test/benchmarks/reports/morton-lut/README.md).
+
+### Contrôles du chronométrage — 11 septembre 2026
+
+Encadrer chaque exécution mesurée du candidat par deux exécutions de la référence,
+en alternant l'ordre des deux rôles de référence. Garder huit paires, une chauffe
+et les seuils existants de 10 % / 5 ms. Comparer les médianes des deux rôles de
+référence dans les deux sens : si ce contrôle dépasse la tolérance, déclarer la
+mesure `inconclusive` et bloquer la campagne. Le contrôle ne relève jamais le
+plafond du candidat ; un résultat fonctionnel erroné reste un échec.
+
+Partager l'ordonnancement et les comparaisons avec une commande de calibration
+sur le même exécutable. Elle parcourt l'inventaire natif complet avec un nombre
+de mesures fixé avant exécution, conserve tous les refus et ne relance rien.
+Conserver l'environnement, les mesures brutes et leur dispersion dans le rapport.
+Ce diagnostic porte sur les durées de processus ; les contrôles spécialisés des
+requêtes streaming et des catalogues gardent leurs mesures et plafonds propres.
+
+Des médianes cohérentes ne prouvent pas l'absence de bruit. REG-002 reste ouverte
+pour caractériser les machines de référence ; aucun seuil n'est recalibré
+automatiquement à partir d'une série favorable.
+[Fonctionnement et commande](tools/test/NATIVE_REGRESSION.md#reference-controls-and-machine-calibration).
+[Validation locale et preuves](test/benchmarks/reports/timing-controls/README.md).
