@@ -3772,3 +3772,18 @@ Rejouer aussi les corpus Recast et les 21 benchmarks historiques : les conversio
 ne doivent déplacer ni les partitions, ni les routes, ni les valeurs sérialisées.
 Les 61 alertes de ce lot sont closes ; les 33 diagnostics LINT-002 restants sont
 inventoriés séparément. [Preuves](test/benchmarks/reports/packed-masks/README.md).
+
+
+### Clôture PERF-001 — 11 septembre 2026
+
+Les mesures de performance utilisent le preset Release dédié et attendent la fin
+des compilations. Chauffer chaque exécutable, alterner l'ordre avant/après et
+conserver toutes les paires avec les compteurs de validité. Comparer les routes
+exactes avant de conclure sur le temps ; conserver les résultats Memcheck dans
+leur mode d'exécution propre.
+
+La campagne WSL ARM64/GCC 13 valide le code déjà intégré : huit mesures sur huit
+sous 320 ms pour 32 requêtes, médiane 282,0985 ms contre 353,536 ms (−20,2 %),
+21 contrats Release et 29 variantes identiques. Aucun seuil n'est assoupli.
+PERF-001 est clos ; les objectifs de pipeline complet et de percentiles restent
+distincts. [Série, image et rejeu](test/benchmarks/reports/perf-001/README.md).

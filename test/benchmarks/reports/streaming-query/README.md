@@ -1,5 +1,10 @@
 # Recherches streaming — 10 septembre 2026
 
+**Suivi du 11 septembre : PERF-001 est clôturé.** Les huit paires Release WSL,
+les 21 contrats et Memcheck sur les 29 variantes sont maintenant terminés.
+[Résultats définitifs et image](../perf-001/README.md). Le rapport ci-dessous
+conserve l'état historique de la campagne interrompue.
+
 Deux travaux inutiles ont été retirés du chemin des requêtes : la remise à zéro
 des buffers Ground avant que le kernel écrive leur préfixe, et les estimations
 locales vers un état du graphe déjà fermé pour une recherche complète.

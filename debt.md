@@ -53,7 +53,8 @@ comptait 94 diagnostics sur 268 unités.
 Validation actuelle : **86 tests natifs** passent sous Windows Release et GCC/WSL
 Debug ; les **21 benchmarks Windows** passent avec 168 métriques historiques
 identiques. WSL Debug passe 20/21 benchmarks : le plafond streaming échoue
-à 1 332,53 ms contre 320 ms, résultat suivi dans PERF-001 sans modifier le seuil.
+à 1 332,53 ms contre 320 ms. Ce résultat Debug reste archivé ; PERF-001 est
+désormais clôturé dans sa configuration Release, sans modifier le seuil.
 Le nouveau contrat est vérifié sur le code précédent et corrigé sous UBSan.
 Les 54 captures Recast, les vecteurs et les points aléatoires sont identiques
 avant/après ; SDK Java, 78 tests common, 31 intégrations et quatre images passent.
@@ -124,8 +125,10 @@ courbes déformées ni la projection aux croisements. [Protocole et résultats](
 
 Validation : 77/77 tests natifs hors corpus, 31/31 intégrations Minecraft, quatre
 images existantes régénérées ; zéro erreur/fuite Memcheck sur 3 073 allocations.
-20/21 contrats Release passent. PERF-001 persiste à 364,288 ms contre 320 ms,
-avec le même exécutable streaming qu'avant ce lot ; seuil inchangé.
+Lors de ce lot, 20/21 contrats Release passaient et PERF-001 persistait à
+364,288 ms contre 320 ms, avec le même exécutable streaming qu'avant ce lot.
+Le seuil est resté inchangé ; la [campagne du 11 septembre](test/benchmarks/reports/perf-001/README.md)
+clôture depuis PERF-001.
 
 ## TOOL-001 — Relations C++ heuristiques de Codebase Memory
 
@@ -166,41 +169,33 @@ Le bornage après raccourcissement et la reprise vers l'endpoint sont traités p
 MOT-003. Le transfert géométrique général de progression reste ouvert ; aucune
 garantie de suivi physique n'est ajoutée.
 
-## PERF-001 — Plafond streaming dépassé sous WSL ARM64
+## PERF-001 — Plafond streaming WSL ARM64 Release — corrigé
 
-Le 9 septembre, les anciens contrats rejoués avec `native-performance` Release
-donnent 20/21 succès : `ground-streaming` demande 352,832 puis 368,571 ms pour
-32 recherches, au-dessus du plafond existant de 320 ms. Une archive contenant
-le tracker d'avant MOT-002 produit le même exécutable streaming octet pour octet,
-et son exécution dépasse aussi le plafond (393,597 ms). Ce lot n'en est pas la
-cause. Le seuil n'est pas assoupli ; profiler les recherches et vérifier les
-résultats/compteurs avant de revendiquer une amélioration sur cette machine.
-[Preuve et configuration](test/benchmarks/reports/retarget-cache/README.md).
+Clôturé le **11 septembre 2026** après reconstruction du preset
+`native-performance` : **GCC 13.3, WSL Ubuntu ARM64, Release `-O3 -DNDEBUG`**.
+La correction déjà intégrée est validée sans nouvelle modification du C++,
+du scénario ni du plafond **320 ms pour 32 recherches**.
 
-Le 10 septembre, le candidat retire la remise à zéro des buffers de sortie Ground
-et les estimations vers les états déjà fermés pour les routes complètes. Les
-recherches partielles conservent ces appels. Les 29 variantes de route comparées
-aux bibliothèques avant/après sont identiques ; 80 résultats fonctionnels passent,
-corpus Recast compris, et les tests Ground/multi-domain passent Memcheck.
-Un passage Release exploratoire donne 404,130 ms avant et 307,354 ms après.
-**PERF-001 reste ouvert** : WSL s'est bloqué avant la série alternée et les
-21 contrats Release. Les contrats accidentellement lancés en Debug comptent
-deux échecs conservés (`runtime-scalability` et `ground-streaming`). La fin de
-clang-tidy et les intégrations Minecraft de ce lot restent aussi à vérifier.
-Les tentatives d'arrêt WSL sont bloquées et le redémarrage du service est refusé
-faute de droits. [Preuves et reprise](test/benchmarks/reports/streaming-query/README.md).
+Les huit paires alternées, après une chauffe par exécutable et sans compilation
+concurrente, donnent **353,536 ms de médiane avant, 282,0985 ms après : −20,2 %**.
+La référence `08d3ca24` dépasse le plafond sur 8/8 mesures ; le code `339dfdc1`
+le respecte sur **8/8**, avec un maximum de **301,158 ms**.
+Les **21/21 contrats Release** passent ; le passage streaming de la suite donne
+279,942 ms, 1 140 points et checksum 38 496.
 
-La reprise WIN-001 passe les 21 contrats sous Windows ARM64 Release, dont
-`ground-streaming` à 229,754 ms avec 1 140 points et checksum 38 496. Ce résultat
-ne clôt pas le plafond WSL et ne constitue pas une comparaison de performances
-entre systèmes. [Campagne Windows](test/benchmarks/reports/windows-engine/README.md).
+Les 29 variantes de routes/corridors gardent **2 199 278 octets identiques**,
+avec la même empreinte que la campagne initiale. Memcheck avant/après termine
+avec **zéro erreur et zéro fuite** ; les captures instrumentées sont également
+identiques entre versions. Les binaires de référence et tous les résultats
+chronométrés sont identifiés par empreinte.
+[Clôture, série complète, image et rejeu](test/benchmarks/reports/perf-001/README.md).
 
-Le 11 septembre, la suite native complète GCC/WSL Debug passe **86/86 tests**.
-Les contrats Debug donnent 20/21 succès : `ground-streaming` mesure 1 332,53 ms
-contre le plafond inchangé de 320 ms. Windows Release passe 21/21 contrats avec
-les 168 métriques historiques conservées. Cette mesure Debug ne clôt pas PERF-001
-et ne remplace pas la série Release alternée restant à faire.
-[Résultats du lot masques](test/benchmarks/reports/packed-masks/README.md).
+L'historique reste archivé : les [premiers dépassements Release](test/benchmarks/reports/retarget-cache/README.md),
+la [correction et validation interrompue par WSL](test/benchmarks/reports/streaming-query/README.md),
+puis le [passage Windows et échec Debug WSL](test/benchmarks/reports/packed-masks/README.md).
+Le Debug n'est pas la configuration du plafond de performance. Cette clôture
+ne couvre ni une borne universelle/p95/p99, ni le pipeline complet de 250 000
+triangles en moins de 20 ms ; ces objectifs restent suivis séparément.
 
 ## MOT-001 — Arrivée prématurée sur une courbe en boucle
 
