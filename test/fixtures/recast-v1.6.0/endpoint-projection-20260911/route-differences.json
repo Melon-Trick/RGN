@@ -1,0 +1,172 @@
+{
+  "unchanged": 22,
+  "changed": [
+    {
+      "case": 12,
+      "before": {
+        "status": "result 0  ",
+        "metrics": "0x1.80aa84p+5 0x1.80aa84p+5 0x1p-2 5 0 0 \u000f 0 0 ",
+        "points": 102,
+        "start": [
+          31.0,
+          31.0,
+          0.20000001788139343
+        ],
+        "end": [
+          65.0,
+          65.0,
+          0.20000001788139343
+        ]
+      },
+      "after": {
+        "status": "result 0  ",
+        "metrics": "0x1.8bfadap+5 0x1.8bfadap+5 0x1p-2 7 0 0 \u000f 0 0 ",
+        "points": 103,
+        "start": [
+          31.0,
+          30.0,
+          0.20000001788139343
+        ],
+        "end": [
+          66.0,
+          65.0,
+          0.20000001788139343
+        ]
+      }
+    },
+    {
+      "case": 14,
+      "before": {
+        "status": "result 0  ",
+        "metrics": "0x1.80aa84p+5 0x1.80aa84p+5 0x1p-2 5 0 0 \u000f 0 0 ",
+        "points": 102,
+        "start": [
+          31.0,
+          31.0,
+          0.20000001788139343
+        ],
+        "end": [
+          65.0,
+          65.0,
+          0.20000001788139343
+        ]
+      },
+      "after": {
+        "status": "result 0  ",
+        "metrics": "0x1.8bfadap+5 0x1.8bfadap+5 0x1p-2 7 0 0 \u000f 0 0 ",
+        "points": 103,
+        "start": [
+          31.0,
+          30.0,
+          0.20000001788139343
+        ],
+        "end": [
+          66.0,
+          65.0,
+          0.20000001788139343
+        ]
+      }
+    },
+    {
+      "case": 15,
+      "before": {
+        "status": "result 1 partial multi-domain path to the nearest reachable frontier ",
+        "metrics": "0x1.e90128p+5 0x1.e90128p+5 0x1p-2 7 0 0 \u000f 0 0 ",
+        "points": 127,
+        "start": [
+          31.0,
+          31.0,
+          0.20000001788139343
+        ],
+        "end": [
+          67.25,
+          67.25,
+          0.20000001788139343
+        ]
+      },
+      "after": {
+        "status": "result 1 partial multi-domain path to the nearest reachable frontier ",
+        "metrics": "0x1.ec803cp+5 0x1.ec803cp+5 0x1p-2 8 0 0 \u000f 0 0 ",
+        "points": 128,
+        "start": [
+          31.0,
+          30.0,
+          0.20000001788139343
+        ],
+        "end": [
+          67.25,
+          67.25,
+          0.20000001788139343
+        ]
+      }
+    },
+    {
+      "case": 20,
+      "before": {
+        "status": "result 4 multi-domain expansion budget exhausted ",
+        "metrics": "0x0p+0 0x0p+0 0x0p+0 0 0 0 \u000f 0 0 ",
+        "points": 0,
+        "start": null,
+        "end": null
+      },
+      "after": {
+        "status": "result 2 no navigation surface projects the requested endpoint ",
+        "metrics": "0x0p+0 0x0p+0 0x0p+0 0 0 0 \u000f 0 0 ",
+        "points": 0,
+        "start": null,
+        "end": null
+      }
+    },
+    {
+      "case": 21,
+      "before": {
+        "status": "result 4 ground polygon budget exhausted ",
+        "metrics": "0x0p+0 0x0p+0 0x0p+0 0 0 0 \u000f 0 0 ",
+        "points": 0,
+        "start": null,
+        "end": null
+      },
+      "after": {
+        "status": "result 2 no navigation surface projects the requested endpoint ",
+        "metrics": "0x0p+0 0x0p+0 0x0p+0 0 0 0 \u000f 0 0 ",
+        "points": 0,
+        "start": null,
+        "end": null
+      }
+    },
+    {
+      "case": 24,
+      "before": {
+        "status": "result 4 multi-domain expansion budget exhausted ",
+        "metrics": "0x0p+0 0x0p+0 0x0p+0 0 0 0 \u000f 0 0 ",
+        "points": 0,
+        "start": null,
+        "end": null
+      },
+      "after": {
+        "status": "result 2 no navigation surface projects the requested endpoint ",
+        "metrics": "0x0p+0 0x0p+0 0x0p+0 0 0 0 \u000f 0 0 ",
+        "points": 0,
+        "start": null,
+        "end": null
+      }
+    },
+    {
+      "case": 25,
+      "before": {
+        "status": "result 4 ground polygon budget exhausted ",
+        "metrics": "0x0p+0 0x0p+0 0x0p+0 0 0 0 \u000f 0 0 ",
+        "points": 0,
+        "start": null,
+        "end": null
+      },
+      "after": {
+        "status": "result 2 no navigation surface projects the requested endpoint ",
+        "metrics": "0x0p+0 0x0p+0 0x0p+0 0 0 0 \u000f 0 0 ",
+        "points": 0,
+        "start": null,
+        "end": null
+      }
+    }
+  ]
+}

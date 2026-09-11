@@ -107,7 +107,20 @@ PathEstimate
 GroundNavigationProvider::estimatePath(Vec3 start, Vec3 goal, const QueryOptions& options) const {
     PathResult result = findPathInternal(start, goal, options, false);
     const Vec3 endpoint = result.path.points.empty() ? start : result.path.points.back().position;
-    return {result.status, result.path.cost, endpoint, std::nullopt, std::move(result.message)};
+    // Independently rasterized tiles can disagree within one voxel. Keep those projections
+    // eligible without admitting another navigable floor: two uncertainty intervals together
+    // span at most half the baked body clearance.
+    const float tolerance =
+        implementation_ ? std::min(std::hypot(std::sqrt(2.0F) * implementation_->settings.cellSize,
+                                              implementation_->settings.cellHeight),
+                                   implementation_->settings.agentHeight * 0.25F)
+                        : 0.0F;
+    return {result.status,
+            result.path.cost,
+            endpoint,
+            std::nullopt,
+            std::move(result.message),
+            tolerance};
 }
 
 PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
@@ -171,6 +184,15 @@ PathResult GroundNavigationProvider::findPathInternal(Vec3 start,
     trace.startReference = startReference;
     trace.projectedStart = {nearestStart[0], nearestStart[2], nearestStart[1]};
     trace.hasProjectedStart = true;
+    if (!materialize && start == goal) {
+        // A point projection needs neither a corridor search nor funnel buffers. findNearestPoly
+        // already returns the detailed surface point; retain the estimate's zero-length contract.
+        if (auto interruption = interruptedQuery(options))
+            return *interruption;
+        Path projected;
+        projected.points.push_back({trace.projectedStart});
+        return {PathStatus::success, std::move(projected), {}};
+    }
     if (btsGroundQueryStatusFailed(implementation_->query->findNearestPoly(
             goalPosition, extent, &filter, &goalReference, nearestGoal))
         || goalReference == 0) {

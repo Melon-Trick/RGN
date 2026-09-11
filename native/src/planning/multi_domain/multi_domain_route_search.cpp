@@ -110,10 +110,89 @@ MultiDomainRouteSearch::find(const MultiDomainGraph& graph,
         return provider && provider->valid() && settings.allowedDomains.allows(provider->domain());
     };
 
+    ProviderQueryReadSet readSet{memory};
+    struct EndpointProjection {
+        NavProviderId provider{};
+        float distance{};
+        float tolerance{};
+    };
+    const auto projectEndpoint = [&](Vec3 point, auto& projections) -> std::optional<PathStatus> {
+        if (!settings.nearestEndpointProjection)
+            return std::nullopt;
+        float nearestUpperBound = std::numeric_limits<float>::infinity();
+        std::optional<PathStatus> projectionFailure;
+        QueryOptions projectionOptions = queryOptions;
+        projectionOptions.search.allowPartial = false;
+        for (const ProviderEntry& entry : graph.providers()) {
+            if (!providerAllowed(entry.provider) || !entry.provider->bounds().contains(point))
+                continue;
+            if (const auto status = interrupted(queryOptions))
+                return status;
+            const auto projection =
+                readSet.estimate(entry.id, entry.provider, point, point, projectionOptions);
+            if (projection.status == PathStatus::cancelled
+                || projection.status == PathStatus::timedOut
+                || projection.status == PathStatus::budgetExceeded
+                || projection.status == PathStatus::staleVolume)
+                return projection.status;
+            if (projection.status != PathStatus::success || !projection.endpoint.finite()) {
+                if (projection.status == PathStatus::invalidRequest)
+                    projectionFailure = projection.status;
+                continue;
+            }
+            if (!std::isfinite(projection.endpointProjectionTolerance)
+                || projection.endpointProjectionTolerance < 0)
+                return PathStatus::invalidRequest;
+            const float separation = distance(point, projection.endpoint);
+            if (!std::isfinite(separation))
+                continue;
+            nearestUpperBound =
+                std::min(nearestUpperBound, separation + projection.endpointProjectionTolerance);
+            projections.push_back({entry.id, separation, projection.endpointProjectionTolerance});
+        }
+        // Compare uncertainty intervals from BOTH independent rasterizations. Reject a candidate
+        // only when its nearest possible distance exceeds another candidate's farthest possible
+        // distance. This is independent of registration order and route reachability. All reads
+        // belong to this pinned graph revision; a farther floor cannot win just by route cost.
+        std::erase_if(projections, [&](const EndpointProjection& projection) {
+            return projection.distance - projection.tolerance > nearestUpperBound + 1.0e-4F;
+        });
+        return projections.empty() ? projectionFailure : std::nullopt;
+    };
+    foundation_detail::BudgetVector<EndpointProjection> startProjections{memory};
+    foundation_detail::BudgetVector<EndpointProjection> goalProjections{memory};
+    for (const auto& [point, projections] :
+         {std::pair{start, &startProjections}, std::pair{goal, &goalProjections}}) {
+        if (const auto status = projectEndpoint(point, *projections))
+            return {*status, "multi-domain endpoint projection failed", {}, 0, {}};
+    }
+    if (settings.nearestEndpointProjection && startProjections.empty()) {
+        const bool inside = std::any_of(
+            graph.providers().begin(), graph.providers().end(), [&](const ProviderEntry& entry) {
+                return providerAllowed(entry.provider) && entry.provider->bounds().contains(start);
+            });
+        return {inside ? PathStatus::noPath : PathStatus::invalidRequest,
+                "no navigation surface projects the requested start",
+                {},
+                0,
+                {}};
+    }
+    if (settings.nearestEndpointProjection && goalProjections.empty()
+        && !queryOptions.search.allowPartial)
+        return {
+            PathStatus::noPath, "no navigation surface projects the requested endpoint", {}, 0, {}};
+    const auto admitsProjection = [&](NavProviderId provider, const auto& projections) {
+        return !settings.nearestEndpointProjection
+               || std::any_of(projections.begin(), projections.end(), [&](const auto& projection) {
+                      return projection.provider == provider;
+                  });
+    };
+
     foundation_detail::BudgetVector<SearchNode> nodes{memory};
     nodes.reserve(graph.providers().size() + graph.orientations().size());
     for (const ProviderEntry& entry : graph.providers()) {
-        if (providerAllowed(entry.provider) && entry.provider->bounds().contains(start))
+        if (providerAllowed(entry.provider) && entry.provider->bounds().contains(start)
+            && admitsProjection(entry.id, startProjections))
             nodes.push_back({entry.id, start, invalidIndex});
     }
     const std::size_t seedCount = nodes.size();
@@ -143,7 +222,6 @@ MultiDomainRouteSearch::find(const MultiDomainGraph& graph,
     }
 
     std::size_t expansions{};
-    ProviderQueryReadSet readSet{memory};
     float bestGoalCost = std::numeric_limits<float>::infinity();
     std::size_t bestGoalNode = invalidIndex;
     std::optional<Path> bestGoalPath;
@@ -203,7 +281,8 @@ MultiDomainRouteSearch::find(const MultiDomainGraph& graph,
         if (!currentProvider || !currentProvider->valid())
             continue;
 
-        if (currentProvider->bounds().contains(goal)) {
+        if (currentProvider->bounds().contains(goal)
+            && admitsProjection(currentNode.provider, goalProjections)) {
             PathEstimate finalPath = readSet.estimate(
                 currentNode.provider, currentProvider, currentNode.position, goal, queryOptions);
             if (finalPath.status == PathStatus::cancelled

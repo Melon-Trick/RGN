@@ -2,11 +2,15 @@
 #include <beyond_the_stars/navigation/navigation.h>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdlib>
 #include <iostream>
+#include <string>
 #include <utility>
 #include <vector>
+
+#include "ground_path_evidence.h"
 
 namespace {
 
@@ -37,6 +41,103 @@ std::vector<beyond_the_stars::Triangle> floorGeometry() {
             appendQuad(triangles, static_cast<float>(x), static_cast<float>(y));
     }
     return triangles;
+}
+
+bool overlappingCapturePreservesFloor(float offset,
+                                      float coarseScale,
+                                      const std::string& evidence) {
+    using namespace beyond_the_stars;
+    auto triangles = floorGeometry();
+    for (int x = 18; x < 27; ++x) {
+        for (int y = 18; y < 27; ++y)
+            appendQuad(triangles, static_cast<float>(x), static_cast<float>(y), 3.4F);
+    }
+    const Vec3 translation{offset, offset, 11.0F};
+    for (auto& triangle : triangles) {
+        triangle.a = triangle.a + translation;
+        triangle.b = triangle.b + translation;
+        triangle.c = triangle.c + translation;
+    }
+    GroundBuildSettings build;
+    build.cellSize = 0.3F;
+    build.cellHeight = 0.2F;
+    build.agentRadius = 0.6F;
+    build.agentHeight = 2.0F;
+    build.minimumRegionSize = 1;
+    build.mergedRegionSize = 4;
+    build.maximumGeneratedLinks = 0;
+    GroundStreamingSettings settings;
+    settings.tileSize = 16.0F;
+    settings.tileBorder = 3.0F;
+    settings.coarseCellScale = coarseScale;
+    settings.asynchronousRefinement = false;
+    const Aabb bounds{Vec3{0.0F, 0.0F, -1.0F} + translation,
+                      Vec3{32.0F, 32.0F, 6.0F} + translation};
+    GroundNavigationProvider monolithic;
+    GroundNavigationStream stream;
+    bool ok = true;
+    const Vec3 lower = Vec3{2.0F, 2.0F, 0.0F} + translation;
+    const Vec3 upper = Vec3{18.95F, 18.95F, 3.4F} + translation;
+    for (int phase = 0; phase < 2; ++phase) {
+        if (phase == 1)
+            appendQuad(triangles, offset + 10.0F, offset + 10.0F, translation.z + 0.4F);
+        const TriangleSoup geometry(triangles);
+        ground_test::Timings timings;
+        auto started = ground_test::Clock::now();
+        const auto published = stream.synchronize(geometry, bounds, build, settings);
+        stream.waitForRefinement();
+        timings.streamBuildMs = ground_test::elapsedMs(started);
+        started = ground_test::Clock::now();
+        const auto built = monolithic.build(geometry, bounds, build);
+        timings.referenceBuildMs = ground_test::elapsedMs(started);
+        if (!built || !published || stream.lastRefinementStatus() != GroundStreamingStatus::success)
+            return false;
+        if (phase == 1)
+            ok &= require(published.rebuiltTileCount > 0
+                              && published.rebuiltTileCount < published.activeTileCount,
+                          "endpoint regression must exercise local tile replacement");
+        QueryOptions oversized;
+        oversized.traversal.agentRadius = build.agentRadius * 2;
+        ok &= require(stream.findPath(lower, upper, oversized).status == PathStatus::invalidRequest,
+                      "projection selection must preserve rejection of an oversized query agent");
+        for (int reverse = 0; reverse < 2; ++reverse) {
+            const Vec3 start = reverse == 0 ? lower : upper;
+            const Vec3 goal = reverse == 0 ? upper : lower;
+            started = ground_test::Clock::now();
+            const auto reference = monolithic.findPath(start, goal);
+            timings.referenceQueryMs = ground_test::elapsedMs(started);
+            started = ground_test::Clock::now();
+            const auto actual = stream.findPath(start, goal);
+            timings.streamQueryMs = ground_test::elapsedMs(started);
+            if (!evidence.empty() && offset == 0 && coarseScale == 1 && phase == 0
+                && reverse == 0) {
+                const std::array endpoints{start, goal};
+                ground_test::writeEvidence(evidence,
+                                           triangles,
+                                           reference.path,
+                                           actual.path,
+                                           settings.tileSize,
+                                           stream.debugSnapshot().polygons,
+                                           timings,
+                                           endpoints);
+            }
+            ok &= require(reference.status == PathStatus::noPath,
+                          "stacked-floor fixture must have disconnected endpoints");
+            if (actual.status == PathStatus::success)
+                std::cerr << "Capture overlap changed floor: reverse=" << reverse
+                          << " actual start z=" << actual.path.points.front().position.z
+                          << " actual goal z=" << actual.path.points.back().position.z << '\n';
+            ok &= require(actual.status == PathStatus::noPath,
+                          "capture borders must not project an endpoint onto a different floor");
+            const Vec3 upperInterior = Vec3{23.0F, 23.0F, 3.4F} + translation;
+            const auto reachable = stream.findPath(reverse == 0 ? upper : upperInterior,
+                                                   reverse == 0 ? upperInterior : upper);
+            ok &= require(reachable && reachable.path.points.front().position.z > translation.z + 3
+                              && reachable.path.points.back().position.z > translation.z + 3,
+                          "endpoint ownership must preserve reachable upper-floor routes");
+        }
+    }
+    return ok;
 }
 
 bool seamMatchesMonolithic(bool rotated, float offset, bool stacked, bool gap) {
@@ -141,9 +242,16 @@ bool seamMatchesMonolithic(bool rotated, float offset, bool stacked, bool gap) {
 
 } // namespace
 
-int main() {
+int main(int argc, char** argv) {
     using namespace beyond_the_stars;
     bool ok = true;
+    if (argc > 2)
+        return EXIT_FAILURE;
+    const std::string evidence = argc == 2 ? argv[1] : "";
+    for (const float offset : {0.0F, -32.0F}) {
+        for (const float coarseScale : {1.0F, 2.0F})
+            ok &= overlappingCapturePreservesFloor(offset, coarseScale, evidence);
+    }
     ok &= require(seamMatchesMonolithic(false, 0.0F, false, false),
                   "X seam must retain all passages");
     ok &= require(seamMatchesMonolithic(true, -32.0F, false, false),

@@ -22,6 +22,10 @@ struct MultiDomainSettings {
     std::size_t maximumTransitions{4'096};
     NavigationDomainSet allowedDomains{NavigationDomainSet::all()};
     NavigationActionSet actions{NavigationActionSet::all()};
+    /// For overlapping providers of one space, compare point-to-itself estimates before search
+    /// and reject projections farther than another provider's uncertainty interval. This prevents
+    /// route cost from choosing a demonstrably farther surface. Default keeps independent domains.
+    bool nearestEndpointProjection{};
 
     [[nodiscard]] bool valid() const noexcept {
         return maximumHighLevelExpansions > 0 && maximumTransitions > 0 && !allowedDomains.empty();

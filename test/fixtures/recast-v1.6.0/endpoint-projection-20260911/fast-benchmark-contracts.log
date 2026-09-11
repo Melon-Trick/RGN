@@ -1,0 +1,61 @@
+Internal ctest changing into directory: /mnt/c/Users/vriegert/v/BeyondTheStars/build/Linux/native-performance
+Test project /mnt/c/Users/vriegert/v/BeyondTheStars/build/Linux/native-performance
+      Start  88: beyond-the-stars.benchmark-contract.clearance
+ 1/21 Test  #88: beyond-the-stars.benchmark-contract.clearance ...............   Passed    0.11 sec
+      Start  89: beyond-the-stars.benchmark-contract.registry-pipeline
+ 2/21 Test  #89: beyond-the-stars.benchmark-contract.registry-pipeline .......   Passed    1.67 sec
+      Start  90: beyond-the-stars.benchmark-contract.navigation-pipeline
+ 3/21 Test  #90: beyond-the-stars.benchmark-contract.navigation-pipeline .....   Passed    1.24 sec
+      Start  91: beyond-the-stars.benchmark-contract.kinematic-pathfinding
+ 4/21 Test  #91: beyond-the-stars.benchmark-contract.kinematic-pathfinding ...   Passed    4.27 sec
+      Start  92: beyond-the-stars.benchmark-contract.runtime-scalability
+ 5/21 Test  #92: beyond-the-stars.benchmark-contract.runtime-scalability .....   Passed    2.90 sec
+      Start  93: beyond-the-stars.benchmark-contract.world-state
+ 6/21 Test  #93: beyond-the-stars.benchmark-contract.world-state .............   Passed    0.07 sec
+      Start  94: beyond-the-stars.benchmark-contract.snapshot-cow
+ 7/21 Test  #94: beyond-the-stars.benchmark-contract.snapshot-cow ............   Passed    0.12 sec
+      Start  95: beyond-the-stars.benchmark-contract.production-runtime
+ 8/21 Test  #95: beyond-the-stars.benchmark-contract.production-runtime ......   Passed    0.16 sec
+      Start  96: beyond-the-stars.benchmark-contract.volume-query
+ 9/21 Test  #96: beyond-the-stars.benchmark-contract.volume-query ............   Passed    0.08 sec
+      Start  97: beyond-the-stars.benchmark-contract.surface-navigation
+10/21 Test  #97: beyond-the-stars.benchmark-contract.surface-navigation ......   Passed    0.08 sec
+      Start  98: beyond-the-stars.benchmark-contract.navigation-engine
+11/21 Test  #98: beyond-the-stars.benchmark-contract.navigation-engine .......   Passed    0.09 sec
+      Start  99: beyond-the-stars.benchmark-contract.ground-navigation
+12/21 Test  #99: beyond-the-stars.benchmark-contract.ground-navigation .......   Passed    0.23 sec
+      Start 100: beyond-the-stars.benchmark-contract.ground-streaming
+13/21 Test #100: beyond-the-stars.benchmark-contract.ground-streaming ........***Failed    0.64 sec
+CMake Error at /mnt/c/Users/vriegert/v/BeyondTheStars/native/benchmarks/run_benchmark_contract.cmake:98 (message):
+  Benchmark ceiling failed: query_total_ms=474.454, maximum 320
+
+
+
+      Start 101: beyond-the-stars.benchmark-contract.ground-scenarios
+14/21 Test #101: beyond-the-stars.benchmark-contract.ground-scenarios ........   Passed    0.07 sec
+      Start 102: beyond-the-stars.benchmark-contract.avoidance
+15/21 Test #102: beyond-the-stars.benchmark-contract.avoidance ...............   Passed    0.11 sec
+      Start 103: beyond-the-stars.benchmark-contract.multi-domain
+16/21 Test #103: beyond-the-stars.benchmark-contract.multi-domain ............   Passed    0.06 sec
+      Start 104: beyond-the-stars.benchmark-contract.link-publication
+17/21 Test #104: beyond-the-stars.benchmark-contract.link-publication ........   Passed    0.01 sec
+      Start 105: beyond-the-stars.benchmark-contract.trajectory
+18/21 Test #105: beyond-the-stars.benchmark-contract.trajectory ..............   Passed    1.21 sec
+      Start 106: beyond-the-stars.benchmark-contract.trajectory-retarget
+19/21 Test #106: beyond-the-stars.benchmark-contract.trajectory-retarget .....   Passed    0.48 sec
+      Start 107: beyond-the-stars.benchmark-contract.path-following
+20/21 Test #107: beyond-the-stars.benchmark-contract.path-following ..........   Passed    0.43 sec
+      Start 108: beyond-the-stars.benchmark-contract.advanced-runtime
+21/21 Test #108: beyond-the-stars.benchmark-contract.advanced-runtime ........   Passed    0.25 sec
+
+95% tests passed, 1 tests failed out of 21
+
+Label Time Summary:
+benchmark    =  14.27 sec*proc (21 tests)
+native       =  14.27 sec*proc (21 tests)
+
+Total Test time (real) =  14.52 sec
+
+The following tests FAILED:
+	100 - beyond-the-stars.benchmark-contract.ground-streaming (Failed)
+Errors while running CTest

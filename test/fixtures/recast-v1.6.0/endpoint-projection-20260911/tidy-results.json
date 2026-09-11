@@ -1,0 +1,27 @@
+[
+  {
+    "source": "native/src/navigation/ground/ground_navigation_provider.cpp",
+    "exit_code": 0,
+    "log": "build\\stream-001-endpoint\\tidy-ground_navigation_provider.cpp.log"
+  },
+  {
+    "source": "native/src/planning/multi_domain/multi_domain_route_search.cpp",
+    "exit_code": 0,
+    "log": "build\\stream-001-endpoint\\tidy-multi_domain_route_search.cpp.log"
+  },
+  {
+    "source": "native/src/engine/streaming/ground/ground_navigation_stream.cpp",
+    "exit_code": 0,
+    "log": "build\\stream-001-endpoint\\tidy-ground_navigation_stream.cpp.log"
+  },
+  {
+    "source": "native/tests/ground_streaming_tests.cpp",
+    "exit_code": 0,
+    "log": "build\\stream-001-endpoint\\tidy-ground_streaming_tests.cpp.log"
+  },
+  {
+    "source": "native/tests/ground_tests.cpp",
+    "exit_code": 0,
+    "log": "build\\stream-001-endpoint\\tidy-ground_tests.cpp.log"
+  }
+]

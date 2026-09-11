@@ -1,0 +1,74 @@
+{
+  "before": {
+    "compile": [
+      "c++",
+      "-std=c++20",
+      "-O3",
+      "-DNDEBUG",
+      "-DBEYONDTHESTARS_HAS_GROUND=1",
+      "-DBEYONDTHESTARS_HAS_AVOIDANCE=1",
+      "-I/mnt/c/Users/vriegert/v/BeyondTheStars/build/native-regression-reference/native/include",
+      "-I/mnt/c/Users/vriegert/v/BeyondTheStars/native/tests",
+      "/mnt/c/Users/vriegert/v/BeyondTheStars/native/tests/ground_streaming_tests.cpp",
+      "/mnt/c/Users/vriegert/v/BeyondTheStars/build/native-regression-reference-build/native/libbeyond_the_stars_native.a",
+      "-ldl",
+      "-pthread",
+      "-o",
+      "/mnt/c/Users/vriegert/v/BeyondTheStars/build/stream-001-endpoint/evidence-fast/before"
+    ],
+    "exit_code": 1,
+    "expected_exit_code": 1,
+    "library_sha256": "bfac97c66f8b7053fc4a243652fab410deae133e65134317274cd0fb3fd7cd3a"
+  },
+  "after": {
+    "compile": [
+      "c++",
+      "-std=c++20",
+      "-O3",
+      "-DNDEBUG",
+      "-DBEYONDTHESTARS_HAS_GROUND=1",
+      "-DBEYONDTHESTARS_HAS_AVOIDANCE=1",
+      "-I/mnt/c/Users/vriegert/v/BeyondTheStars/native/include",
+      "-I/mnt/c/Users/vriegert/v/BeyondTheStars/native/tests",
+      "/mnt/c/Users/vriegert/v/BeyondTheStars/native/tests/ground_streaming_tests.cpp",
+      "/mnt/c/Users/vriegert/v/BeyondTheStars/build/Linux/native-performance/native/libbeyond_the_stars_native.a",
+      "-ldl",
+      "-pthread",
+      "-o",
+      "/mnt/c/Users/vriegert/v/BeyondTheStars/build/stream-001-endpoint/evidence-fast/after"
+    ],
+    "exit_code": 0,
+    "expected_exit_code": 0,
+    "library_sha256": "778990c1941801f8fe9edfd6b3a7352c4d8d4490551f0594f4a610e9c0d7474a"
+  },
+  "source_sha256": {
+    "native/include/beyond_the_stars/planning/core/navigation_pathing_types.h": "c92d24631778a63a7eb2c1304d09173dff028fdb54ab0ee29fc5c6c4b0b47781",
+    "native/include/beyond_the_stars/planning/multi_domain/multi_domain_planner.h": "d347435092107341b47446f3835439b67f4df1b7d88504dadff357d65ed892db",
+    "native/src/engine/streaming/ground/ground_navigation_stream.cpp": "837040a26fd898da4084043199b5cf275916195438d9e0f78e160460e3b992fb",
+    "native/src/navigation/ground/ground_navigation_provider.cpp": "6d426b777e638f08ec73d30b18954fad66d1505d79ba482a642196106d72693c",
+    "native/src/planning/multi_domain/multi_domain_route_search.cpp": "fbc8204d14e1ae0cc6ff03f98821a12206745038cdc3b1941b730b31955e36cd",
+    "native/tests/ground_streaming_tests.cpp": "ed0f38c8e14c970ddaf1b1fad78a909374f332dc7bd6c5e89d2e486cb9a677e2",
+    "native/tests/multi_domain_tests.cpp": "5dd3b17c74a2f115e07259623e5aec7a66e9d1089699e531a5f20c6187eebcae",
+    "native/tests/ground_tests.cpp": "7d62965ffe208f79048c8712d9661328cc50a0eec580df112f57e480bccf303a",
+    "native/tests/ground_path_evidence.h": "df7cede766b72f459b785e984380709741fbbf27ed32896ba366f1161f92b9cf"
+  },
+  "tidy": {
+    "tidy-ground_navigation_provider.cpp.log": "39 warnings generated.\nSuppressed 39 warnings (39 in non-user code).\nUse -header-filter=.* or leave it as default to display errors from all non-system headers. Use -system-headers to display errors from system headers as well.\n",
+    "tidy-ground_navigation_stream.cpp.log": "39 warnings generated.\nSuppressed 39 warnings (39 in non-user code).\nUse -header-filter=.* or leave it as default to display errors from all non-system headers. Use -system-headers to display errors from system headers as well.\n",
+    "tidy-ground_streaming_tests.cpp.log": "39 warnings generated.\nSuppressed 39 warnings (39 in non-user code).\nUse -header-filter=.* or leave it as default to display errors from all non-system headers. Use -system-headers to display errors from system headers as well.\n",
+    "tidy-ground_tests.cpp.log": "39 warnings generated.\nSuppressed 42 warnings (39 in non-user code, 3 NOLINT).\nUse -header-filter=.* or leave it as default to display errors from all non-system headers. Use -system-headers to display errors from system headers as well.\n",
+    "tidy-multi_domain_route_search.cpp.log": "39 warnings generated.\nSuppressed 39 warnings (39 in non-user code).\nUse -header-filter=.* or leave it as default to display errors from all non-system headers. Use -system-headers to display errors from system headers as well.\n"
+  },
+  "source_text_sha256": {
+    "native/include/beyond_the_stars/planning/core/navigation_pathing_types.h": "c92d24631778a63a7eb2c1304d09173dff028fdb54ab0ee29fc5c6c4b0b47781",
+    "native/include/beyond_the_stars/planning/multi_domain/multi_domain_planner.h": "d347435092107341b47446f3835439b67f4df1b7d88504dadff357d65ed892db",
+    "native/src/engine/streaming/ground/ground_navigation_stream.cpp": "837040a26fd898da4084043199b5cf275916195438d9e0f78e160460e3b992fb",
+    "native/src/navigation/ground/ground_navigation_provider.cpp": "6d426b777e638f08ec73d30b18954fad66d1505d79ba482a642196106d72693c",
+    "native/src/planning/multi_domain/multi_domain_route_search.cpp": "fbc8204d14e1ae0cc6ff03f98821a12206745038cdc3b1941b730b31955e36cd",
+    "native/tests/ground_streaming_tests.cpp": "ed0f38c8e14c970ddaf1b1fad78a909374f332dc7bd6c5e89d2e486cb9a677e2",
+    "native/tests/multi_domain_tests.cpp": "5dd3b17c74a2f115e07259623e5aec7a66e9d1089699e531a5f20c6187eebcae",
+    "native/tests/ground_tests.cpp": "683aed110b8c6d7b9487d896c9f9ca1c89d0af2f13c1994b8e45d444b22ff7f7",
+    "native/tests/ground_path_evidence.h": "0bad8f5fe79f6fde3acb28f4062d923dfbfdcbc9eb16375451dc90f3aea49a13"
+  },
+  "source_text_hash_encoding": "UTF-8 with universal newlines (LF)"
+}

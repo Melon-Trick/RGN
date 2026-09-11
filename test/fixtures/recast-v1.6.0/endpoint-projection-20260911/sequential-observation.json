@@ -1,0 +1,21 @@
+{
+  "protocol": "One existing reference binary followed by one existing candidate binary, after corpus replay and before the core campaign; not a statistical performance approval.",
+  "reference": {
+    "triangles": 250000,
+    "tiles": 128,
+    "query_repetitions": 32,
+    "query_total_ms": 355.156,
+    "path_points": 1140,
+    "query_checksum": 38496
+  },
+  "candidate": {
+    "triangles": 250000,
+    "tiles": 128,
+    "query_repetitions": 32,
+    "query_total_ms": 362.204,
+    "path_points": 1140,
+    "query_checksum": 38496
+  },
+  "ceiling_ms": 320,
+  "passed": false
+}

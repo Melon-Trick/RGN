@@ -22,7 +22,7 @@ from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 import numpy as np
 
 
-def render(source, destination, title):
+def render(source, destination, title, context="Debug · WSL ARM64"):
     raw = gzip.decompress(source.read_bytes()) if source.suffix == ".gz" else source.read_bytes()
     data = json.loads(raw)
     triangles = np.asarray(data["triangles"], dtype=float)
@@ -64,9 +64,10 @@ def render(source, destination, title):
         ax.add_collection(PolyCollection([polygon[:, :2] for polygon in boundaries],
                                          facecolors="none", edgecolors=color,
                                          linewidths=1.0, alpha=0.8, zorder=3))
-        iso.add_collection3d(Poly3DCollection(detail, facecolors=color, edgecolors=color,
-                                             linewidths=0.25, alpha=0.22))
-        points = np.asarray(path["points"], dtype=float) - origin
+        if detail:
+            iso.add_collection3d(Poly3DCollection(detail, facecolors=color, edgecolors=color,
+                                                 linewidths=0.25, alpha=0.22))
+        points = np.asarray(path["points"], dtype=float).reshape(-1, 3) - origin
         actions = {(a["entry"], a["exit"]) for a in path["actions"]}
         # Plot each continuous edge separately; action endpoints are joined by a dotted chord.
         # This chord denotes an explicit discontinuity, never a simulated jump parabola.
@@ -77,16 +78,23 @@ def render(source, destination, title):
                       "lw": width, "ls": ":" if action else "-"}
             ax.plot(pair[:, 0], pair[:, 1], **kwargs, zorder=4)
             iso.plot(pair[:, 0], pair[:, 1], pair[:, 2], **kwargs, zorder=5)
-        if name == "streamed":
+        if name == "streamed" and len(points):
             for index, marker, label in ((0, "o", "Départ"), (-1, "*", "Arrivée")):
                 p = points[index]
                 ax.scatter(p[0], p[1], s=85, marker=marker, c=color,
                            edgecolors="white", zorder=6)
                 ax.annotate(label, p[:2], xytext=(6, 9), textcoords="offset points", color=color)
+                iso.scatter(p[0], p[1], p[2], s=85, marker=marker, c=color,
+                            edgecolors="white", depthshade=False, zorder=7)
             for action in path["actions"]:
                 pair = points[[action["entry"], action["exit"]]]
                 ax.scatter(pair[:, 0], pair[:, 1], s=32, c="#c02669", zorder=7)
                 iso.scatter(pair[:, 0], pair[:, 1], pair[:, 2], s=32, c="#c02669", depthshade=False)
+    requested = np.asarray(data.get("requested_endpoints", []), dtype=float).reshape(-1, 3) - origin
+    for point, marker in zip(requested, ("o", "*")):
+        ax.scatter(*point[:2], s=110, marker=marker, c="#793bb3", edgecolors="white", zorder=8)
+        iso.scatter(*point, s=110, marker=marker, c="#793bb3", edgecolors="white",
+                    depthshade=False, zorder=8)
     ax.autoscale_view()
     ax.set_aspect("equal", adjustable="box")
     ax.set_xlabel("X (m)")
@@ -94,8 +102,8 @@ def render(source, destination, title):
     ax.set_title("Maillage et corridors", loc="left", pad=16)
     # Include quantized surface/path heights as well as source geometry. Padding and
     # box dimensions use the same world units; no scene-dependent relief normalization.
-    xyz = np.concatenate([triangles.reshape(-1, 3)] + navmesh + [
-        np.asarray(data[name]["points"]) - origin for name in ("reference", "streamed")])
+    xyz = np.concatenate([triangles.reshape(-1, 3), requested] + navmesh + [
+        np.asarray(data[name]["points"]).reshape(-1, 3) - origin for name in ("reference", "streamed")])
     low, high = xyz.min(axis=0), xyz.max(axis=0)
     span = high - low
     padding = np.maximum(span * 0.04, max(span.max(), 1e-6) * 0.002)
@@ -140,6 +148,9 @@ def render(source, destination, title):
                label="Maillage fin : triangles gris clairs\nrelief du terrain d'origine"),
         Line2D([0], [0], color="#007c91", marker="o", ls="none",
                label="Repères : cercle = départ\nétoile = arrivée")])
+    if len(requested):
+        handles.append(Line2D([0], [0], color="#793bb3", marker="*", ls="none",
+                              label="Demande : positions visées\ncercle = départ, étoile = destination"))
     fig.legend(handles=handles, loc="lower left", bbox_to_anchor=(0.055, 0.025),
                ncol=3, frameon=False, fontsize=10, labelspacing=1.1, columnspacing=2.8)
     timings = data["timings_ms"]
@@ -158,7 +169,7 @@ def render(source, destination, title):
                  f"   ·   {len(path['corridor'])} polygones   ·   {len(path['actions'])} saut(s) / chute(s)",
                  fontsize=10, color="#34445a")
     fig.text(0.06, 0.184,
-             "Debug · WSL ARM64",
+             context,
              fontsize=9, color="#52637a")
     destination.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(destination, dpi=160, facecolor=fig.get_facecolor())
@@ -170,5 +181,6 @@ if __name__ == "__main__":
     parser.add_argument("capture", type=Path)
     parser.add_argument("image", type=Path)
     parser.add_argument("--title", default="Ground · preuve visuelle du test")
+    parser.add_argument("--context", default="Debug · WSL ARM64")
     args = parser.parse_args()
-    render(args.capture, args.image, args.title)
+    render(args.capture, args.image, args.title, args.context)

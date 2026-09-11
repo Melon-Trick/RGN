@@ -10,8 +10,9 @@ en complet, 66 en minimal, 21/17 benchmarks, 31 tests du framework Windows/WSL,
 
 ## Suite prioritaire
 
-1. **STREAM-001** : vérifier la sélection/projection de destination du témoin
-   `nav_test`, paire 8, puis corriger le défaut établi avec preuve et non-régression.
+1. **STREAM-001** : terminer la validation des performances et revoir les sept
+   variantes historiques modifiées par la sélection des projections ; examiner ensuite
+   les six succès supplémentaires et 49 différences d'actions du corpus.
 2. **LINT-002** : traiter les 21 diagnostics restants sans masquer les défauts.
 3. **SEM-001** : définir puis implémenter les identités sémantiques extensibles.
 
@@ -19,7 +20,7 @@ en complet, 66 en minimal, 21/17 benchmarks, 31 tests du framework Windows/WSL,
 
 | Ticket | Type | Statut | Acquis | Prochaine action / limite | Preuve |
 | --- | --- | --- | --- | --- | --- |
-| [STREAM-001](debt.md#stream-001) | bug | En cours | Rejeu : 1 536 comparaisons, zéro trajet perdu ; témoin nav_test paire 8 isolé avant/après édition | Vérifier la projection/sélection du goal : succès à 4,987696 m de la demande, à l'étage inférieur. 36 extras et 49 différences d'actions à examiner ; `.btscase` absent | [Audit et témoin](test/fixtures/recast-v1.6.0/audit-20260911/README.md) |
+| [STREAM-001](debt.md#stream-001) | bug | Partiel | Projection à l'étage inférieur corrigée ; test rouge/vert et images ; 1 536 comparaisons sans trajet perdu, 36 → 6 extras | Campagne globale en échec : plafond streaming et sept variantes modifiées ; 6 extras et 49 différences d'actions restent à examiner ; `.btscase` absent | [Correctif, preuves et limites](test/fixtures/recast-v1.6.0/endpoint-projection-20260911/README.md) |
 | [LINT-002](debt.md#lint-002) | qualité | Ouvert | 254/270 unités passent ; 21 diagnostics sur 16 unités restent | Traiter les diagnostics, conserver les contrats des fixtures et refaire le scan global | [Dernier état](test/benchmarks/reports/morton-lut/README.md) |
 | [REG-002](debt.md#reg-002) | validation | Partiel | Contrôles de référence bloquants ; calibration 21 benchmarks/546 exécutions conforme | Caractériser le bruit des machines ; cause système non établie. Pas de seuil recalibré automatiquement | [Campagnes et arrêts conservés](test/benchmarks/reports/timing-controls/README.md) |
 | [SEM-001](debt.md#sem-001) | architecture | Ouvert | Contrat fermé et critères de remplacement identifiés | Identités extensibles, composition déterministe, migration C++/C/Java, coût sans allocation par expansion | [Diagnostic et critères](debt.md#sem-001) |

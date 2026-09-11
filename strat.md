@@ -3880,3 +3880,25 @@ pour caractériser les machines de référence ; aucun seuil n'est recalibré
 automatiquement à partir d'une série favorable.
 [Fonctionnement et commande](tools/test/NATIVE_REGRESSION.md#reference-controls-and-machine-calibration).
 [Validation locale et preuves](test/benchmarks/reports/timing-controls/README.md).
+
+### Sélection des projections Ground — STREAM-001, 11 septembre 2026
+
+Une position demandée peut appartenir aux halos de plusieurs providers dont les
+surfaces diffèrent. Sélectionner les projections avant la recherche évite qu'un
+trajet moins coûteux gagne en déplaçant son arrivée sur un autre étage.
+Le planner expose cette politique en option ; Ground streaming l'active, les
+autres utilisateurs conservent leur politique actuelle.
+
+Comparer les intervalles d'incertitude des deux rasterisations, indépendamment de
+la connectivité et de l'ordre d'enregistrement. Ground borne chaque incertitude
+par la diagonale d'une cellule et le quart de la hauteur corporelle de construction.
+Les lectures des projections participent au suivi de révisions de la requête.
+Pour une estimation ponctuelle, la projection détaillée suffit : aucun corridor
+ni buffer de funnel n'est nécessaire. Les limites des portails/actions restent
+inchangées ; ce choix ne certifie pas physiquement les routes.
+
+La preuve fonctionnelle couvre le témoin Recast et un terrain à deux étages,
+plus le corpus complet. Le [rapport](test/fixtures/recast-v1.6.0/endpoint-projection-20260911/README.md)
+conserve aussi les approches rejetées, les sept variantes historiques modifiées
+et les dépassements de temps. La validation globale reste ouverte : ne pas
+réinitialiser silencieusement une baseline pour absorber le changement de contrat.

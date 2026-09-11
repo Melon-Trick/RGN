@@ -76,6 +76,102 @@ private:
     float minimumClearance_{};
 };
 
+class FloorProjectionProvider final : public beyond_the_stars::INavigationProvider {
+public:
+    explicit FloorProjectionProvider(float height, float tolerance = 0, bool projectionOnly = false)
+        : height_(height), tolerance_(tolerance), projectionOnly_(projectionOnly) {}
+    beyond_the_stars::NavDomain domain() const noexcept override {
+        return beyond_the_stars::navigation_domains::ground;
+    }
+    bool valid() const noexcept override {
+        return true;
+    }
+    beyond_the_stars::Aabb bounds() const noexcept override {
+        return {{-10, -10, -1}, {10, 10, 5}};
+    }
+    beyond_the_stars::PathResult findPath(beyond_the_stars::Vec3 start,
+                                          beyond_the_stars::Vec3 goal,
+                                          const beyond_the_stars::QueryOptions&) const override {
+        using namespace beyond_the_stars;
+        if (projectionOnly_ && distanceSquared(start, goal) > 0)
+            return {PathStatus::noPath, {}, "fixture surface is disconnected"};
+        start.z = height_;
+        goal.z = height_;
+        Path path;
+        path.points = {{start}, {goal}};
+        path.length = distance(start, goal);
+        path.cost = path.length;
+        return {PathStatus::success, std::move(path), {}};
+    }
+    beyond_the_stars::PathEstimate
+    estimatePath(beyond_the_stars::Vec3 start,
+                 beyond_the_stars::Vec3 goal,
+                 const beyond_the_stars::QueryOptions& options) const override {
+        auto estimate = INavigationProvider::estimatePath(start, goal, options);
+        estimate.endpointProjectionTolerance = tolerance_;
+        return estimate;
+    }
+
+private:
+    float height_;
+    float tolerance_;
+    bool projectionOnly_;
+};
+
+bool nearestProjectionPrecedesReachability() {
+    using namespace beyond_the_stars;
+    bool ok = true;
+    for (const bool reverse : {false, true}) {
+        MultiDomainPlanner planner;
+        planner.disableAutomaticTransitions();
+        const auto first = planner.registerProvider(
+            std::make_shared<FloorProjectionProvider>(reverse ? 3.0F : 0.0F));
+        const auto second = planner.registerProvider(
+            std::make_shared<FloorProjectionProvider>(reverse ? 0.0F : 3.0F));
+        if (!first || !second)
+            return false;
+        const Vec3 lower{-2, 0, 0};
+        const Vec3 upper{2, 0, 3};
+        MultiDomainSettings nearest;
+        nearest.nearestEndpointProjection = true;
+        ok &= require(planner.findPath(lower, upper).query.status == PathStatus::success,
+                      "default provider selection must preserve its projection contract");
+        ok &= require(planner.findPath(lower, upper, {}, nearest).query.status == PathStatus::noPath
+                          && planner.findPath(upper, lower, {}, nearest).query.status
+                                 == PathStatus::noPath,
+                      "nearest projection must not substitute a reachable but farther floor");
+        const auto sameFloor = planner.findPath(upper, {-2, 0, 3.1F}, {}, nearest);
+        ok &= require(sameFloor.query.status == PathStatus::success
+                          && sameFloor.query.path.points.back().position.z == 3,
+                      "nearest selection must retain normal endpoint projection on the same floor");
+        QueryOptions partial;
+        partial.search.allowPartial = true;
+        ok &= require(planner.findPath(lower, upper, partial, nearest).query.status
+                          != PathStatus::success,
+                      "partial admission must not manufacture success on a farther floor");
+        const auto frontier = planner.findPath(lower, {20, 0, 0}, partial, nearest);
+        ok &= require(frontier.query.status == PathStatus::partial
+                          && frontier.query.path.points.back().position.x == 10,
+                      "nearest selection must retain partial progress beyond loaded providers");
+        for (const float height : {0.3F, 3.0F}) {
+            MultiDomainPlanner uncertain;
+            uncertain.disableAutomaticTransitions();
+            const auto exact = std::make_shared<FloorProjectionProvider>(0, 0.2F, true);
+            const auto rasterized = std::make_shared<FloorProjectionProvider>(height, 0.2F);
+            if (!uncertain.registerProvider(reverse ? exact : rasterized)
+                || !uncertain.registerProvider(reverse ? rasterized : exact))
+                return false;
+            const auto result = uncertain.findPath(lower, {2, 0, 0}, {}, nearest);
+            ok &=
+                require((height < 1 && result.query.status == PathStatus::success
+                         && result.query.path.points.back().position.z == height)
+                            || (height > 1 && result.query.status == PathStatus::noPath),
+                        "both projection uncertainties must overlap to retain a farther candidate");
+        }
+    }
+    return ok;
+}
+
 class FailingProvider final : public beyond_the_stars::INavigationProvider {
 public:
     beyond_the_stars::NavDomain domain() const noexcept override {
@@ -252,6 +348,7 @@ bool retainedLinkSnapshots() {
 int main() {
     using namespace beyond_the_stars;
     bool ok = linkPayloadAdmission();
+    ok &= nearestProjectionPrecedesReachability();
     ok &= require(retainedLinkSnapshots(),
                   "link snapshots must share lifetime, capacity accounting and rollback");
     MultiDomainPlanner transactionalPlanner;

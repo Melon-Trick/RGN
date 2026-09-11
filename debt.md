@@ -375,11 +375,21 @@ de nombre d'actions (45 dans le rapport Debug du 8 septembre). La cause de cet
 écart historique n'est pas attribuée ; le dégagement et les actions des routes
 divergentes restent à examiner. [Sorties, empreintes et bilan](test/fixtures/recast-v1.6.0/audit-20260911/README.md).
 
-Premier témoin extrait : `nav_test`, walk, seed 42, paire 8 aller. Le streaming
-annonce un succès à 4,987696 m de la destination demandée, à l'étage inférieur,
-avant et après édition ; le monolithique refuse ce trajet. Les points natifs et
-la recette du probe sont conservés dans le même rapport. Vérifier maintenant le
-contrat et la sélection/projection des endpoints avant d'attribuer une cause.
+Le lot de projection du 11 septembre corrige le premier témoin : `nav_test`, walk,
+seed 42, paire 8 aller. Le coût du trajet pouvait faire choisir un provider dont le
+halo contenait la demande, mais dont la projection tombait sur l'étage inférieur,
+à 4,987696 m de la destination. Le streaming sélectionne désormais les projections
+avant la recherche, avec une incertitude bornée issue des paramètres de chaque tuile.
+Le même test à deux étages échoue sur la référence et passe sur le candidat ; les
+images et le rejeu externe sont conservés dans le [rapport du correctif](test/fixtures/recast-v1.6.0/endpoint-projection-20260911/README.md).
+Les 1 536 comparaisons conservent zéro trajet perdu, résultat mal formé, origine hors
+support et erreur ; les extras passent de 36 à 6, les 49 différences d'actions restent.
+
+La non-régression globale de ce lot n'est pas acquise : le plafond streaming de
+320 ms est dépassé, y compris par une mesure ultérieure de la référence, et sept
+des 29 variantes historiques changent de projection ou de statut d'échec anticipé.
+Les données et les échecs sont conservés ; les seuils et le comparateur restent
+inchangés. Terminer cette validation avant d'annoncer une nouvelle campagne verte.
 
 Statut : partiel, lot `ground-detail-portals` du 8 septembre 2026. La publication
 interpolait les hauteurs des polygones simplifiés alors que les requêtes projettent

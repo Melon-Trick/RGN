@@ -146,6 +146,10 @@ struct PathEstimate {
     Vec3 endpoint{};
     std::optional<Path> materializedPath;
     std::string message;
+    /// Spatial uncertainty of endpoint projection for nearest-provider selection, in world units.
+    /// Zero requests exact comparison. This is resolution metadata, not permission to bridge
+    /// missing geometry, and must remain tied to the same provider snapshot as the estimate.
+    float endpointProjectionTolerance{};
     [[nodiscard]] explicit operator bool() const noexcept {
         return status == PathStatus::success || status == PathStatus::partial;
     }

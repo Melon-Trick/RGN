@@ -483,7 +483,9 @@ GroundNavigationStream::findPath(Vec3 start, Vec3 goal, const QueryOptions& opti
     if (!implementation_)
         return {PathStatus::invalidRequest, {}, "Ground stream is not initialized"};
     const ground::detail::GroundQueryTraceSuppression suppressProviderTraces;
-    PathResult result = implementation_->planner.findPath(start, goal, options).query;
+    MultiDomainSettings settings;
+    settings.nearestEndpointProjection = true;
+    PathResult result = implementation_->planner.findPath(start, goal, options, settings).query;
     std::vector<Vec3> pathPoints;
     pathPoints.reserve(result.path.points.size());
     for (const PathPoint& point : result.path.points)

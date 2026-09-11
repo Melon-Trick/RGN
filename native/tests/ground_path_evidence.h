@@ -65,7 +65,8 @@ inline void writeEvidence(const std::string& filename,
                           const beyond_the_stars::Path& streamed,
                           float tileSize,
                           std::span<const beyond_the_stars::GroundDebugPolygon> navmesh,
-                          const Timings& timings) {
+                          const Timings& timings,
+                          std::span<const beyond_the_stars::Vec3> requestedEndpoints = {}) {
     std::ofstream output(filename);
     output << std::setprecision(std::numeric_limits<float>::max_digits10);
     const auto point = [&](beyond_the_stars::Vec3 value) {
@@ -152,6 +153,15 @@ inline void writeEvidence(const std::string& filename,
     }
     output << "],\"reference\":";
     path(reference);
+    if (!requestedEndpoints.empty()) {
+        output << ",\"requested_endpoints\":[";
+        for (std::size_t index = 0; index < requestedEndpoints.size(); ++index) {
+            if (index != 0)
+                output << ',';
+            point(requestedEndpoints[index]);
+        }
+        output << ']';
+    }
     output << ",\"streamed\":";
     path(streamed);
     output << "}\n";

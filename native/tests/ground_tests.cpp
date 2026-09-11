@@ -420,6 +420,15 @@ int main(int argc, char** argv) {
         estimate && !estimate.materializedPath
             && std::abs(estimate.cost - path.path.cost) < 1.0e-5F,
         "ground candidate estimation must preserve exact cost without materializing metadata");
+    for (const Vec3 requested : {Vec3{-3, -3, 0.7F}, Vec3{3, 3, 0}, Vec3{0, 0, 0.3F}}) {
+        const auto projected = generic.estimatePath(requested, requested);
+        const auto materialized = generic.findPath(requested, requested);
+        ok &= require(projected.status == materialized.status && projected && materialized
+                          && !projected.materializedPath && projected.cost == 0
+                          && distance(projected.endpoint, materialized.path.points.back().position)
+                                 < 1.0e-5F,
+                      "point estimates must match materialized surface projection without travel");
+    }
     for (const NavigationPathCorridorSample& sample : path.path.corridor)
         ok &= require(sample.availableRadius >= 0.0F,
                       "ground corridor samples must expose non-negative usable clearance");
