@@ -3787,3 +3787,32 @@ sous 320 ms pour 32 requêtes, médiane 282,0985 ms contre 353,536 ms (−20,2 %
 21 contrats Release et 29 variantes identiques. Aucun seuil n'est assoupli.
 PERF-001 est clos ; les objectifs de pipeline complet et de percentiles restent
 distincts. [Série, image et rejeu](test/benchmarks/reports/perf-001/README.md).
+
+### Garde-fou des changements de performance — 11 septembre 2026
+
+Pour une modification native, reconstruire le commit de référence et le candidat
+avec le même compilateur Release. Conserver les anciens tests CTest, vérifier leur
+exécution effective dans JUnit, puis rejouer les contrats de benchmark historiques
+et les tests visuels/Recast. Les nouveaux scénarios s'ajoutent à cette couverture.
+
+Comparer les compteurs fonctionnels et les ressources avant les temps. Mesurer
+huit paires alternées après chauffe, sans compilation concurrente : la médiane de
+chaque exécutable ne doit pas dépasser la référence de plus de 10 % ou 5 ms de
+bruit de démarrage. Les 32 requêtes streaming gardent leur plafond de 320 ms et
+leur contrôle relatif de 10 %, après comparaison exacte des 29 variantes de routes.
+
+Le contrôle échoue si des métriques sont invalides, si une baseline historique ou
+sa charge change, ou si un ancien test est retiré/ignoré. Une évolution légitime de
+contrat demande une revue et une référence adaptée ; aucun seuil ne doit être
+assoupli simplement pour faire passer le code. Les fins de ligne Git sont
+normalisées pour comparer les sources Windows/Linux, les valeurs restent intactes.
+
+La CI conserve les rapports d'échec et vérifie le garde-fou lui-même avec des
+résultats corrompus et deux copies compilées du benchmark réel, l'une incorrecte,
+l'autre ralentie. Ce contrôle couvre les scénarios retenus ; il ne remplace pas les
+sanitizers, les autres plateformes ni les objectifs de percentiles encore ouverts.
+[Commande, seuils et portée](tools/test/NATIVE_REGRESSION.md).
+
+Validation locale : 86/86 tests par version, 21/21 contrats, 20 benchmarks comparés
+et 29 variantes identiques. Les défauts compilés et le vrai ancien binaire PERF-001
+sont rejetés. [Rapport de clôture REG-001](test/benchmarks/reports/native-regression/README.md).

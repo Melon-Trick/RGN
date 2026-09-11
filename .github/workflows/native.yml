@@ -166,15 +166,60 @@ jobs:
         run: ctest --test-dir build/native-sanitize --output-on-failure
 
   benchmark-contracts:
-    runs-on: ubuntu-latest
+    name: Native behavior and performance regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: Configure optimized benchmark contracts
-        run: cmake --preset native-performance
-      - name: Build and verify every native benchmark
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install visual test dependencies
+        run: python -m pip install -r tools/visualization/requirements.txt
+      - name: Verify the regression guard itself
+        run: python -m unittest discover -s tools/test -p 'test_native_regression.py' -v
+      - name: Select the unchanged reference
+        env:
+          REFERENCE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ ! "$REFERENCE_SHA" =~ ^[0-9a-f]{40}$ || "$REFERENCE_SHA" =~ ^0+$ ]]; then
+            REFERENCE_SHA="$(git rev-parse HEAD^)"
+          fi
+          git worktree add --detach build/native-regression-reference "$REFERENCE_SHA"
+      - name: Configure both full Release stacks
+        run: |
+          cmake -S build/native-regression-reference -B build/native-regression-reference-build \
+            -DCMAKE_BUILD_TYPE=Release -DBEYONDTHESTARS_NATIVE_BUILD_TESTS=ON \
+            -DBEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS=ON -DBEYONDTHESTARS_NATIVE_VERIFY_BENCHMARKS=ON \
+            -DBEYONDTHESTARS_NATIVE_ENABLE_GROUND=ON -DBEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE=ON \
+            -DBEYONDTHESTARS_NATIVE_VISUAL_EVIDENCE=ON -DBEYONDTHESTARS_NATIVE_INSTALL=OFF
+          cmake -S . -B build/native-regression-candidate-build \
+            -DCMAKE_BUILD_TYPE=Release -DBEYONDTHESTARS_NATIVE_BUILD_TESTS=ON \
+            -DBEYONDTHESTARS_NATIVE_BUILD_BENCHMARKS=ON -DBEYONDTHESTARS_NATIVE_VERIFY_BENCHMARKS=ON \
+            -DBEYONDTHESTARS_NATIVE_ENABLE_GROUND=ON -DBEYONDTHESTARS_NATIVE_ENABLE_AVOIDANCE=ON \
+            -DBEYONDTHESTARS_NATIVE_VISUAL_EVIDENCE=ON -DBEYONDTHESTARS_NATIVE_INSTALL=OFF
+      - name: Reject functional, resource and timing regressions
         run: >-
-          cmake --build --preset native-performance --parallel 2
-          --target beyond-the-stars.verify-benchmarks
+          python tools/test/run_native_regression.py
+          --reference-build build/native-regression-reference-build
+          --candidate-build build/native-regression-candidate-build
+          --output build/native-regression-report --jobs 2
+      - name: Verify rejection of compiled native faults
+        run: >-
+          python tools/test/verify_native_regression_mutations.py
+          --build build/native-regression-candidate-build
+          --output build/native-regression-report/mutations
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-regression-report
+          path: |
+            build/native-regression-report/
+            build/native-regression-candidate-build/visual-evidence/Release/
+          if-no-files-found: warn
+          retention-days: 14
 
   thread-sanitized-runtime:
     runs-on: ubuntu-latest

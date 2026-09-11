@@ -23,6 +23,7 @@ INVARIANTS = (
     "triangles", "tiles", "warm_rebuilt_tiles", "dirty_rebuilt_tiles",
     "query_repetitions", "path_points", "query_checksum",
 )
+BASELINE = ROOT / "test/benchmarks/baselines/native/ground-streaming.txt"
 
 # Floating-point values use hexadecimal output, preserving exact float values.
 # Process-local topology source identities depend on asynchronous build ordering;
@@ -138,6 +139,43 @@ def metrics(binary: Path) -> dict[str, float]:
     return result
 
 
+def relative_timing_check(before, after, maximum_regression_percent, jitter_ms=0):
+    if not math.isfinite(maximum_regression_percent) or maximum_regression_percent < 0:
+        raise ValueError("The allowed median regression must be finite and nonnegative")
+    if not math.isfinite(jitter_ms) or jitter_ms < 0:
+        raise ValueError("The timing jitter allowance must be finite and nonnegative")
+    if (len(before) != len(after) or len(before) < 2
+            or any(not math.isfinite(value) or value <= 0 for value in before + after)):
+        raise ValueError("Expected equal nonempty pairs of positive finite query times")
+    reference = statistics.median(before)
+    candidate = statistics.median(after)
+    allowed = max(reference * (1 + maximum_regression_percent / 100), reference + jitter_ms)
+    return {"passed": candidate <= allowed, "reference_median_ms": reference,
+            "candidate_median_ms": candidate, "maximum_allowed_median_ms": allowed,
+            "maximum_median_regression_percent": maximum_regression_percent,
+            "jitter_allowance_ms": jitter_ms}
+
+
+def performance_checks(samples, baseline, maximum_regression_percent):
+    """Use the reviewed absolute ceiling and compare medians on the same host."""
+    limits = [float(line.split("<=", 1)[1])
+              for line in baseline.read_text(encoding="utf-8").splitlines()
+              if line.startswith("query_total_ms<=")]
+    if len(limits) != 1 or not math.isfinite(limits[0]) or limits[0] <= 0:
+        raise ValueError("Expected one positive finite query_total_ms ceiling")
+    before = [row["query_total_ms"] for row in samples["before"]]
+    after = [row["query_total_ms"] for row in samples["after"]]
+    relative = relative_timing_check(before, after, maximum_regression_percent)
+    errors = []
+    if max(after) > limits[0]:
+        errors.append(f"Absolute ceiling exceeded: {max(after):.3f} ms > {limits[0]:g} ms")
+    if not relative["passed"]:
+        errors.append(f"Median regression exceeded: {statistics.median(after):.3f} ms > "
+                      f"{relative['maximum_allowed_median_ms']:.3f} ms "
+                      f"({maximum_regression_percent:g}% allowed)")
+    return {**relative, "passed": not errors, "errors": errors, "ceiling_ms": limits[0]}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--before", type=Path, required=True)
@@ -147,6 +185,10 @@ def main() -> None:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--rounds", type=int, default=8)
     parser.add_argument("--compiler", default="c++")
+    parser.add_argument("--before-include", type=Path, default=ROOT / "native/include")
+    parser.add_argument("--after-include", type=Path, default=ROOT / "native/include")
+    parser.add_argument("--baseline", type=Path, default=BASELINE)
+    parser.add_argument("--maximum-regression-percent", type=float, default=10.0)
     parser.add_argument("--routes-only", action="store_true")
     args = parser.parse_args()
     if args.rounds < 2:
@@ -163,12 +205,13 @@ def main() -> None:
     routes = {}
     binaries = {"before": args.before.resolve(), "after": args.after.resolve()}
     libraries = {"before": args.before_library.resolve(), "after": args.after_library.resolve()}
+    includes = {"before": args.before_include.resolve(), "after": args.after_include.resolve()}
     for name, library in libraries.items():
         executable = (args.output / f"route-probe-{name}").resolve()
         subprocess.run([
             args.compiler, "-O3", "-DNDEBUG", "-std=c++20",
             "-DBEYONDTHESTARS_HAS_GROUND=1", "-DBEYONDTHESTARS_HAS_AVOIDANCE=1",
-            f"-I{ROOT / 'native/include'}", str(probe), str(library), "-ldl", "-o", str(executable),
+            f"-I{includes[name]}", str(probe), str(library), "-ldl", "-o", str(executable),
         ], check=True, timeout=120)
         output = subprocess.run([str(executable)], check=True, capture_output=True, timeout=120)
         (args.output / f"routes-{name}.txt").write_bytes(output.stdout)
@@ -178,15 +221,15 @@ def main() -> None:
     if args.routes_only:
         print(f"Native route data identical: {len(routes['before'])} bytes", flush=True)
         return
-    reference = None
     samples = {name: [] for name in binaries}
     warmups = {name: metrics(binary) for name, binary in binaries.items()}
+    reference = {key: warmups["before"][key] for key in INVARIANTS}
+    if {key: warmups["after"][key] for key in INVARIANTS} != reference:
+        raise ValueError("Benchmark invariants changed during warmup")
     for pair in range(args.rounds):
         for name in (("before", "after") if pair % 2 == 0 else ("after", "before")):
             sample = metrics(binaries[name])
             invariants = {key: sample[key] for key in INVARIANTS}
-            if reference is None:
-                reference = invariants
             if invariants != reference:
                 raise ValueError(f"Benchmark invariants changed: {name}, pair {pair}")
             samples[name].append(sample)
@@ -209,9 +252,14 @@ def main() -> None:
         "warmups": warmups, "samples": samples, "summary": summaries,
         "median_reduction_percent": 100 * (1 - summaries["after"]["median_ms"]
                                                / summaries["before"]["median_ms"]),
+        "checks": performance_checks(samples, args.baseline, args.maximum_regression_percent),
+        "baseline_sha256": digest(args.baseline),
+        "include_directories": {name: str(path) for name, path in includes.items()},
     }
     report_path.write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(summaries, indent=2))
+    if not report["checks"]["passed"]:
+        raise SystemExit("; ".join(report["checks"]["errors"]))
 
 
 if __name__ == "__main__":

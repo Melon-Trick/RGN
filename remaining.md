@@ -241,6 +241,7 @@ ni fuite (`build/occlusion-voxels-{java-abi,valgrind}.log`).
 - [x] Retirer la remise à zéro des queues de buffers Ground et les estimations vers les états fermés des recherches complètes, sans changer les capacités ni élaguer les frontiers partiels. Preuve : 29 variantes avant/après avec 2 199 278 octets de routes/corridors identiques, 80 résultats fonctionnels `Passed` dont les trois corpus Recast, quatre images régénérées, Memcheck Ground/multi-domain sans erreur. La validation de performance reste sur la case précédente ; [rapport](test/benchmarks/reports/streaming-query/README.md).
 - [ ] Publier octets/m² Ground, octets/nœud SVO, octets/route et pic global ; inclure la durée de vie des snapshots retenus.
 - [ ] Reprendre les flamegraphs sur les goulets mesurés, vérifier avant/après à fonctionnalités égales et committer les gains avec `perf(flamegraph): <amélioration> <gain mesuré> and why`.
+- [x] Valider le garde-fou automatique avant/après Release : 86/86 tests sur chaque version, 21/21 contrats, 20 benchmarks en huit paires, 162 compteurs par paire et 29 routes identiques. Les deux défauts compilés et le véritable ancien binaire PERF-001 sont rejetés ; 11 tests du garde-fou passent sous Windows et WSL. CI raccordée, exécution hébergée restant à constater. [Preuves et rejeu](test/benchmarks/reports/native-regression/README.md).
 - [ ] Ajouter des seuils de régression appropriés aux machines de référence ; un schéma de benchmark valide n'est pas une preuve de performance.
 
 ## 8. Conditions de clôture de l'objectif

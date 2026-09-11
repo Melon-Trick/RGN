@@ -1,0 +1,16 @@
+test_real_cmake_accepts_valid_boundaries (test_native_regression.BenchmarkContractTests.test_real_cmake_accepts_valid_boundaries) ... ok
+test_real_cmake_rejects_broken_function_and_slowdown (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_broken_function_and_slowdown) ... ok
+test_real_cmake_rejects_invalid_numeric_results (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_invalid_numeric_results) ... ok
+test_real_cmake_rejects_schema_and_baseline_corruption (test_native_regression.BenchmarkContractTests.test_real_cmake_rejects_schema_and_baseline_corruption) ... ok
+test_failure_invalidates_old_success_report (test_native_regression.ComparisonTests.test_failure_invalidates_old_success_report) ... ok
+test_functional_mutation_and_resource_regression (test_native_regression.ComparisonTests.test_functional_mutation_and_resource_regression) ... ok
+test_historical_real_benchmark_outputs (test_native_regression.ComparisonTests.test_historical_real_benchmark_outputs) ... ok
+test_junit_cannot_hide_skips_or_no_tests (test_native_regression.ComparisonTests.test_junit_cannot_hide_skips_or_no_tests) ... ok
+test_performance_gate_rejects_relative_and_absolute_slowdowns (test_native_regression.ComparisonTests.test_performance_gate_rejects_relative_and_absolute_slowdowns) ... ok
+test_removed_disabled_and_missing_external_tests_fail (test_native_regression.ComparisonTests.test_removed_disabled_and_missing_external_tests_fail) ... ok
+test_reviewed_text_ignores_checkout_newlines_but_not_changed_limits (test_native_regression.ComparisonTests.test_reviewed_text_ignores_checkout_newlines_but_not_changed_limits) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 2.000s
+
+OK

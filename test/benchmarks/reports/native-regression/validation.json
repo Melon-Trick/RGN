@@ -1,0 +1,268 @@
+{
+  "date": "2026-09-11",
+  "passed": true,
+  "environment": "Linux-6.6.87.2-microsoft-standard-WSL2-aarch64-with-glibc2.39",
+  "compiler": "c++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "source_commits": {
+    "reference": "9b09b57b250cd495e1cc8cffba81ef2a11c2a74b",
+    "candidate": "9b09b57b250cd495e1cc8cffba81ef2a11c2a74b"
+  },
+  "native_implementation_changed": false,
+  "coverage": {
+    "reference": 107,
+    "candidate": 107,
+    "added": [],
+    "removed": []
+  },
+  "functional_tests": {
+    "reference": 86,
+    "candidate": 86
+  },
+  "benchmark_contracts": 21,
+  "paired_benchmarks": 20,
+  "pairs_per_benchmark": 8,
+  "non_timing_metrics_per_pair": 162,
+  "benchmark_timings": {
+    "clearance": {
+      "passed": true,
+      "reference_median_ms": 21.87945799960289,
+      "candidate_median_ms": 21.97236200026964,
+      "maximum_allowed_median_ms": 26.87945799960289,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5
+    },
+    "registry-pipeline": {
+      "passed": true,
+      "reference_median_ms": 1236.3120274999346,
+      "candidate_median_ms": 1231.7022025004007,
+      "maximum_allowed_median_ms": 1359.943230249928,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5
+    },
+    "navigation-pipeline": {
+      "passed": true,
+      "reference_median_ms": 574.568720499883,
+      "candidate_median_ms": 578.0080084996371,
+      "maximum_allowed_median_ms": 632.0255925498714,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5
+    },
+    "kinematic-pathfinding": {
+      "passed": true,
+      "reference_median_ms": 2249.309024500235,
+      "candidate_median_ms": 2259.090728499814,
+      "maximum_allowed_median_ms": 2474.2399269502585,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5
+    },
+    "runtime-scalability": {
+      "passed": true,
+      "reference_median_ms": 2419.201638999766,
+      "candidate_median_ms": 2481.2342135001018,
+      "maximum_allowed_median_ms": 2661.1218028997428,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5
+    },
+    "world-state": {
+      "passed": true,
+      "reference_median_ms": 37.370849000581075,
+      "candidate_median_ms": 37.852500000553846,
+      "maximum_allowed_median_ms": 42.370849000581075,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5
+    },
+    "snapshot-cow": {
+      "passed": true,
+      "reference_median_ms": 85.56689849956456,
+      "candidate_median_ms": 86.1449990006804,
+      "maximum_allowed_median_ms": 94.12358834952103,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5
+    },
+    "production-runtime": {
+      "passed": true,
+      "reference_median_ms": 116.01179799981765,
+      "candidate_median_ms": 115.75319799976569,
+      "maximum_allowed_median_ms": 127.61297779979942,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5
+    },
+    "volume-query": {
+      "passed": true,
+      "reference_median_ms": 40.07409949917928,
+      "candidate_median_ms": 40.577099999609345,
+      "maximum_allowed_median_ms": 45.07409949917928,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5
+    },
+    "surface-navigation": {
+      "passed": true,
+      "reference_median_ms": 51.35839900049177,
+      "candidate_median_ms": 51.71434899966698,
+      "maximum_allowed_median_ms": 56.49423890054096,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5
+    },
+    "navigation-engine": {
+      "passed": true,
+      "reference_median_ms": 51.77869900035148,
+      "candidate_median_ms": 51.80389900033333,
+      "maximum_allowed_median_ms": 56.956568900386635,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5
+    },
+    "ground-navigation": {
+      "passed": true,
+      "reference_median_ms": 155.81069699965155,
+      "candidate_median_ms": 155.4130480008098,
+      "maximum_allowed_median_ms": 171.3917666996167,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5
+    },
+    "ground-streaming": {
+      "passed": true,
+      "reference_median_ms": 379.11288650047936,
+      "candidate_median_ms": 379.5345530006671,
+      "maximum_allowed_median_ms": 417.02417515052736,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5
+    },
+    "ground-scenarios": {
+      "passed": true,
+      "reference_median_ms": 16.71569249992899,
+      "candidate_median_ms": 16.562792499826173,
+      "maximum_allowed_median_ms": 21.71569249992899,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5
+    },
+    "avoidance": {
+      "passed": true,
+      "reference_median_ms": 52.43503600013355,
+      "candidate_median_ms": 52.71494000044186,
+      "maximum_allowed_median_ms": 57.67853960014691,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5
+    },
+    "multi-domain": {
+      "passed": true,
+      "reference_median_ms": 17.76119800069864,
+      "candidate_median_ms": 18.15073550096713,
+      "maximum_allowed_median_ms": 22.76119800069864,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5
+    },
+    "trajectory": {
+      "passed": true,
+      "reference_median_ms": 824.8513339995043,
+      "candidate_median_ms": 817.357170500145,
+      "maximum_allowed_median_ms": 907.3364673994548,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5
+    },
+    "trajectory-retarget": {
+      "passed": true,
+      "reference_median_ms": 213.7885575002656,
+      "candidate_median_ms": 211.9718615003876,
+      "maximum_allowed_median_ms": 235.16741325029219,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5
+    },
+    "path-following": {
+      "passed": true,
+      "reference_median_ms": 78.6060099999304,
+      "candidate_median_ms": 79.72498599974642,
+      "maximum_allowed_median_ms": 86.46661099992343,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5
+    },
+    "advanced-runtime": {
+      "passed": true,
+      "reference_median_ms": 34.55338800085883,
+      "candidate_median_ms": 35.04403349961649,
+      "maximum_allowed_median_ms": 39.55338800085883,
+      "maximum_median_regression_percent": 10,
+      "jitter_allowance_ms": 5
+    }
+  },
+  "streaming": {
+    "route_cases": 29,
+    "route_bytes": 2199278,
+    "route_sha256": "6596a27dba420b76942331a0b5681816378568999815660d6606d1087efcbcdd",
+    "route_data_equal": true,
+    "rounds": 8,
+    "summary": {
+      "before": {
+        "min_ms": 275.44,
+        "median_ms": 279.159,
+        "max_ms": 284.196,
+        "within_320_ms": 8
+      },
+      "after": {
+        "min_ms": 274.222,
+        "median_ms": 279.95050000000003,
+        "max_ms": 294.609,
+        "within_320_ms": 8
+      }
+    },
+    "checks": {
+      "passed": true,
+      "reference_median_ms": 279.159,
+      "candidate_median_ms": 279.95050000000003,
+      "maximum_allowed_median_ms": 307.0749,
+      "maximum_median_regression_percent": 10.0,
+      "jitter_allowance_ms": 0,
+      "errors": [],
+      "ceiling_ms": 320.0
+    }
+  },
+  "guard_tests": {
+    "Windows": 11,
+    "WSL": 11
+  },
+  "compiled_faults_rejected": [
+    "incorrect-result",
+    "slow-query"
+  ],
+  "historical_reversion": {
+    "source_commit": "08d3ca24",
+    "rejected": true,
+    "summary": {
+      "before": {
+        "min_ms": 275.152,
+        "median_ms": 278.105,
+        "max_ms": 295.623,
+        "within_320_ms": 8
+      },
+      "after": {
+        "min_ms": 346.552,
+        "median_ms": 352.7925,
+        "max_ms": 357.29,
+        "within_320_ms": 0
+      }
+    },
+    "checks": {
+      "passed": false,
+      "reference_median_ms": 278.105,
+      "candidate_median_ms": 352.7925,
+      "maximum_allowed_median_ms": 305.91550000000007,
+      "maximum_median_regression_percent": 10.0,
+      "jitter_allowance_ms": 0,
+      "errors": [
+        "Absolute ceiling exceeded: 357.290 ms > 320 ms",
+        "Median regression exceeded: 352.793 ms > 305.916 ms (10% allowed)"
+      ],
+      "ceiling_ms": 320.0
+    }
+  },
+  "full_report": "regression.json.gz",
+  "full_report_uncompressed_sha256": "3412f3a873d938c71d995ff556b539a0b6adba20196daf5db1f6dd6f43fc1642",
+  "visual_evidence": {
+    "png_count": 4,
+    "directory": "build/Linux/native-performance/visual-evidence/Release",
+    "inspected": [
+      "obstacle-3d.png",
+      "motion-loop.png"
+    ]
+  },
+  "hosted_ci_executed": false
+}

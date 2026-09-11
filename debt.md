@@ -1324,6 +1324,25 @@ compatible avec les révisions et le suivi des changements de normale ; tester p
 convexes, bords, trous, étages voisins, gabarits positifs et passage Engine/C/Java. Ne pas annoncer
 `certifiedProvider` pour Surface en conservant implicitement la sémantique d'un point sans corps.
 
+## REG-001 — Comparaison de performance non bloquante — corrigé
+
+Le comparateur streaming affichait les temps sans échouer sur une régression.
+Les contrats historiques `clé=valeur` ne contrôlaient que le schéma, et les bornes
+CMake ne rejetaient pas explicitement toutes les valeurs non numériques/non finies.
+
+Le contrôle Release reconstruit une référence et le candidat, conserve les anciens
+tests, vérifie les résultats JUnit, rejoue les contrats et compare les compteurs
+fonctionnels/ressources avant les temps. Huit paires alternées par benchmark et
+les 29 variantes de routes streaming précèdent l'acceptation. Les baselines et
+charges historiques restent inchangées ; les nouveaux tests s'ajoutent au contrôle.
+
+Validation WSL ARM64 : 86/86 tests de chaque côté, 21/21 contrats, 20 comparaisons
+de benchmark, 162 compteurs par paire, 8/8 séries streaming sous 320 ms. Les deux
+défauts compilés sont refusés, ainsi que le véritable ancien binaire PERF-001
+(médiane 352,7925 ms). Les 11 tests du garde-fou passent sous Windows et WSL.
+Le workflow est raccordé ; son exécution distante et la protection de branche
+ne sont pas revendiquées. [Preuves et portée](test/benchmarks/reports/native-regression/README.md).
+
 ## SEM-001 — Sémantique de navigation fermée et imposée par le kernel
 
 - **Statut : ouverte**, constat vérifié le 5 septembre 2026.
