@@ -1,5 +1,8 @@
 param(
-    [switch]$InstallSystem
+    [switch]$InstallSystem,
+    [string[]]$Tool = @(),
+    [switch]$All,
+    [switch]$List
 )
 
 $ErrorActionPreference = "Stop"
@@ -10,6 +13,11 @@ if (-not $wslPath) {
 }
 
 $arguments = @("$wslPath/bootstrap_analysis_tools.sh")
+foreach ($name in $Tool) {
+    $arguments += @("--tool", $name)
+}
+if ($All) { $arguments += "--all" }
+if ($List) { $arguments += "--list" }
 if ($InstallSystem) {
     $arguments += "--install-system"
 } else {

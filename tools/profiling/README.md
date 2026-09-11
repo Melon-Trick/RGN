@@ -4,11 +4,26 @@
 
 The repository pins every optional analysis tool by immutable commit in
 `analysis-tools.lock`. Fetching sources never changes the native dependency graph and stores all
-checkouts under the ignored `tools/profiling/.cache/` directory:
+checkouts under the ignored `tools/profiling/.cache/` directory. The default fetches only
+FlameGraph, which the profiling runner actually uses:
 
 ```powershell
 .\tools\profiling\bootstrap_analysis_tools.ps1
 ```
+
+The other pinned tools are optional, rather than dependencies of the benchmark framework.
+Fetch only the tools needed for a concrete investigation:
+
+```powershell
+.\tools\profiling\bootstrap_analysis_tools.ps1 -List
+.\tools\profiling\bootstrap_analysis_tools.ps1 -Tool heaptrack,Bloaty
+.\tools\profiling\bootstrap_analysis_tools.ps1 -All
+```
+
+Under Linux/WSL use `bootstrap_analysis_tools.sh --list`, repeated `--tool NAME`, or `--all`.
+Unknown names are rejected before installation or download. Existing cached checkouts are retained.
+Selection tests run without network access or system installation:
+`python3 tools/profiling/test_analysis_bootstrap.py` under Linux/WSL.
 
 On a fresh WSL installation, the same entry point can also install the system-side profilers and
 documentation tools:

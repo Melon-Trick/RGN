@@ -8,6 +8,9 @@ ou de corps ne prouve pas que deux contrats doivent être fusionnés.
 
 Depuis la racine du dépôt sous WSL, avec Python 3.12, Node et Java installés :
 
+Sous Windows, `tools/lint/run_duplication_audit.ps1` est l'entrée PowerShell du même
+audit jscpd. Les tests `test_*.py` sont découverts par `run_reviewed_duplication_audit.sh`.
+
 ```sh
 bash tools/lint/run_duplication_audit.sh
 python3 -m venv build/duplication-tools-venv

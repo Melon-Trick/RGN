@@ -269,6 +269,9 @@ ni fuite (`build/occlusion-voxels-{java-abi,valgrind}.log`).
 
 ## Règle de suivi
 
+- [x] Trier les outils par usages vérifiés, conserver les wrappers et tests découverts, rendre les sept analyseurs optionnels téléchargeables à la demande et corriger le chemin du simulateur de soak. [Inventaire du 11 septembre 2026](tools/README.md) ; six tests de sélection Linux/WSL passent sans réseau, y compris le verrou de versions en CRLF. La CI distante de soak reste à exécuter.
+- [x] Compléter `AGENTS.md` avec les conventions de travail, validations, visualisations et entretien des outils ; retirer la copie de référence des mappings Git locaux de l'IDE pour éviter l'historique affiché en double.
+
 Le tableau courant est [tickets.md](tickets.md). Les identifiants, types, statuts
 et titres de commit suivent [convention.md](convention.md).
 

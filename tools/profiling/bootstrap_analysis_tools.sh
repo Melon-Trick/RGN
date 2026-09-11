@@ -7,10 +7,13 @@ readonly cache_root="${script_dir}/.cache"
 readonly source_root="${cache_root}/sources"
 
 install_system=false
-fetch_sources=true
+all_tools=false
+list_tools=false
+selected_tools=()
 
 usage() {
-    echo "Usage: $0 [--fetch-only] [--install-system]"
+    echo "Usage: $0 [--fetch-only] [--install-system] [--tool NAME ... | --all] [--list]"
+    echo "Default: fetch only FlameGraph, used by run_flamegraphs.sh."
 }
 
 while (($# > 0)); do
@@ -20,6 +23,17 @@ while (($# > 0)); do
             ;;
         --install-system)
             install_system=true
+            ;;
+        --tool)
+            [[ $# -ge 2 ]] || { usage >&2; exit 2; }
+            selected_tools+=("$2")
+            shift
+            ;;
+        --all)
+            all_tools=true
+            ;;
+        --list)
+            list_tools=true
             ;;
         --help|-h)
             usage
@@ -33,6 +47,32 @@ while (($# > 0)); do
     shift
 done
 
+if [[ "${list_tools}" == true ]]; then
+    while IFS='|' read -r name repository ref revision; do
+        [[ -n "${name}" && "${name}" != \#* ]] || continue
+        echo "${name}"
+    done < "${lock_file}"
+    exit 0
+fi
+if [[ "${all_tools}" == true && ${#selected_tools[@]} -gt 0 ]]; then
+    echo "Choose --all or --tool, not both." >&2
+    exit 2
+fi
+if [[ "${all_tools}" == false && ${#selected_tools[@]} -eq 0 ]]; then
+    selected_tools=(FlameGraph)
+fi
+# Validate the complete selection before any installation, directory creation or network call.
+for requested in "${selected_tools[@]}"; do
+    found=false
+    while IFS='|' read -r name repository ref revision; do
+        [[ "${name}" == "${requested}" && "${name}" != \#* ]] && found=true
+    done < "${lock_file}"
+    if [[ "${found}" != true ]]; then
+        echo "Unknown analysis tool: ${requested}. Use --list." >&2
+        exit 2
+    fi
+done
+
 if [[ "${install_system}" == true ]]; then
     sudo apt-get update
     sudo apt-get install --yes \
@@ -41,10 +81,17 @@ if [[ "${install_system}" == true ]]; then
         doxygen graphviz
 fi
 
-if [[ "${fetch_sources}" == true ]]; then
+if [[ "${all_tools}" == true || ${#selected_tools[@]} -gt 0 ]]; then
     mkdir -p "${source_root}"
     while IFS='|' read -r name repository ref revision; do
         [[ -n "${name}" && "${name}" != \#* ]] || continue
+        selected="${all_tools}"
+        for requested in "${selected_tools[@]}"; do
+            [[ "${requested}" == "${name}" ]] && selected=true
+        done
+        [[ "${selected}" == true ]] || continue
+        # The checkout may have Windows line endings when this runner is invoked through WSL.
+        revision="${revision%$'\r'}"
         destination="${source_root}/${name}"
         if [[ -e "${destination}" && ! -d "${destination}/.git" ]]; then
             echo "Refusing to replace non-Git path: ${destination}" >&2
@@ -65,6 +112,6 @@ if [[ "${fetch_sources}" == true ]]; then
 fi
 
 cat <<'EOF'
-Analysis toolkit is ready under tools/profiling/.cache/sources.
+Selected analysis sources are ready under tools/profiling/.cache/sources.
 System packages are only installed when --install-system is explicitly supplied.
 EOF
