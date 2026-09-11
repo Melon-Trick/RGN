@@ -51,8 +51,11 @@ inline morton m2D_e_sLUT(const coord x, const coord y) {
     morton answer = 0;
     for (unsigned int i = sizeof(coord); i > 0; --i) {
         unsigned int shift = (i - 1) * 8;
-        answer = answer << 16 | Morton2D_encode_y_256[(y >> shift) & EIGHTBITMASK]
-                 | Morton2D_encode_x_256[(x >> shift) & EIGHTBITMASK];
+        answer = answer << 16U
+                 | static_cast<morton>(
+                     Morton2D_encode_y_256[(static_cast<morton>(y) >> shift) & EIGHTBITMASK])
+                 | static_cast<morton>(
+                     Morton2D_encode_x_256[(static_cast<morton>(x) >> shift) & EIGHTBITMASK]);
     }
     return answer;
 }
@@ -111,7 +114,7 @@ inline morton morton2D_SplitBy2Bits(const coord a) {
                               : reinterpret_cast<const morton*>(magicbit2D_masks64);
     morton x = a;
     if (sizeof(morton) > 4) {
-        x = (x | (uint_fast64_t)x << 32) & masks[0];
+        x = (x | (uint_fast64_t)x << 32U) & masks[0];
     }
     x = (x | x << 16) & masks[1];
     x = (x | x << 8) & masks[2];
@@ -170,7 +173,7 @@ inline coord morton2D_DecodeCoord_LUT256(const morton m,
     morton a = 0;
     unsigned int loops = sizeof(morton);
     for (unsigned int i = 0; i < loops; ++i) {
-        a |= (LUT[(m >> ((i * 8) + startshift)) & EIGHTBITMASK] << (4 * i));
+        a |= (static_cast<morton>(LUT[(m >> ((i * 8) + startshift)) & EIGHTBITMASK]) << (4 * i));
     }
     return static_cast<coord>(a);
 }

@@ -3843,3 +3843,17 @@ Assemblage validé : 86 tests par version et 21 benchmarks pour `native-all`,
 paires et 29 variantes streaming identiques. Les 21 tests du framework passent
 sous Windows/WSL et les défauts compilés restent rejetés.
 [Rapport](test/benchmarks/reports/modular-regression/README.md).
+
+### Portabilité des index Morton — 11 septembre 2026
+
+Vérifier les promotions entières des kernels avec les largeurs réelles des types
+de chaque plateforme. Une alerte lint peut cacher un résultat faux sans diagnostic
+UBSan : le décodeur LUT 2D étendait le signe d'un intermédiaire de 32 bits lorsque
+la coordonnée rapide Linux faisait 64 bits. Convertir avant le décalage corrige
+la valeur, sans changer les tables ni les codes spatiaux.
+
+Le contrat `morton-lut` confronte les encodeurs et décodeurs à un oracle arithmétique
+indépendant sur 2 525 824 cas ; les façades de 32 bits conservent ce domaine même
+si leur type rapide est plus large. Garder le test historique des décodeurs 3D,
+les corpus externes et les benchmarks dans la campagne avant/après.
+[Reproduction, mesures et limites](test/benchmarks/reports/morton-lut/README.md).

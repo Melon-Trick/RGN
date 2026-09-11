@@ -35,22 +35,24 @@ global sont suivis séparément dans LINT-002. [Rapport](test/benchmarks/reports
 
 ## LINT-002 — Résultat global Clang-tidy 23 à traiter
 
-Le balayage du **11 septembre 2026** analyse **269 unités first-party** de la base
-Windows Release avec les règles et exclusions du runner existant : **251 passent,
-18 échouent, 33 diagnostics uniques restent**. Le lot masques Ground/hiérarchie
-corrige **61 alertes bitwise** sans ajouter de suppression ni de nouveau diagnostic.
+Le balayage du **11 septembre 2026** analyse **270 unités first-party** de la base
+Windows Release avec les règles et exclusions du runner existant : **254 passent,
+16 échouent, 21 diagnostics uniques restent**. Après les 61 alertes bitwise du lot
+masques Ground/hiérarchie, le lot Morton en corrige **12 supplémentaires**, sans
+ajouter de suppression Clang-tidy ni de nouveau diagnostic.
 Les opérandes sont convertis avant les promotions ; les valeurs sérialisées,
 statuts, connexions, indices locaux et masques d'occupation restent identiques.
-[Validation actuelle et inventaire](test/benchmarks/reports/packed-masks/README.md).
+[Lot masques](test/benchmarks/reports/packed-masks/README.md) et
+[validation Morton actuelle](test/benchmarks/reports/morton-lut/README.md).
 
-Les **33 diagnostics restants** comprennent 13 alertes bitwise (Morton et une
-fixture), huit opérations mémoire de fixtures et 12 autres diagnostics.
+Les **21 diagnostics restants** comprennent une alerte bitwise dans une fixture,
+huit opérations mémoire de fixtures et 12 autres diagnostics.
 L'[inventaire initial](test/benchmarks/reports/clang-tidy-23/lint-inventory.json)
 conserve les 261 diagnostics et 53 unités en échec avant les lots includes,
 API C/plugins, assertions C, helpers puis masques. L'[état précédent](test/benchmarks/reports/duplication-closure/validation.json)
 comptait 94 diagnostics sur 268 unités.
 
-Validation actuelle : **86 tests natifs** passent sous Windows Release et GCC/WSL
+Validation du lot masques : **86 tests natifs** passent sous Windows Release et GCC/WSL
 Debug ; les **21 benchmarks Windows** passent avec 168 métriques historiques
 identiques. WSL Debug passe 20/21 benchmarks : le plafond streaming échoue
 à 1 332,53 ms contre 320 ms. Ce résultat Debug reste archivé ; PERF-001 est
@@ -66,6 +68,20 @@ de STL dans le code applicatif ne serait pas une correction portable. Les header
 des kernels importés restent visibles depuis les fichiers first-party même si
 leurs sources sont exclues du runner. Le seul inventaire lint ne démontre pas
 un défaut d'exécution pour chacun des diagnostics restants.
+
+## MORTON-001 — Extension du signe dans le décodeur LUT 2D — corrigé
+
+Le contrat ajouté pendant LINT-002 reproduit des coordonnées de 64 bits incorrectes
+sous WSL ARM64 : `uint_fast32_t` conserve l'extension du signe du calcul
+intermédiaire de 32 bits. L'octet de table est maintenant converti au type Morton
+avant son décalage. Les coordonnées et littéraux des opérations signalées sont
+également convertis avant les promotions ; les tables et signatures restent intactes.
+
+Le test `morton-lut` vérifie 2 525 824 cas par un oracle arithmétique indépendant,
+avec types fixes et types rapides, en 2D/3D. Il échoue sur la référence WSL puis
+passe après correction sous UBSan ; sous Windows ARM64, il passe sur les deux
+versions. La navigation du monde utilise le codec 3D : aucun échec de navigation
+3D n'est attribué à cette reproduction 2D. [Preuves et portée](test/benchmarks/reports/morton-lut/README.md).
 
 ## DUP-001 — Audit de duplication clos dans son périmètre
 
@@ -1350,6 +1366,20 @@ modules Ground/avoidance désactivés. Les campagnes complètes passent (86 test
 version pour all, 65 pour core), ainsi que 21 tests du framework sous Windows/WSL.
 Les seuils restent inchangés et les défauts compilés restent refusés.
 [Architecture, configuration et preuves](test/benchmarks/reports/modular-regression/README.md).
+
+## REG-002 — Variabilité du chronométrage sur la machine WSL — ouverte
+
+Le lot Morton produit un refus `world-state` avec deux exécutables de SHA-256
+identique : médianes 42,3013 / 48,0161 ms, limite 47,3013 ms. Le contrôle reste
+bloquant et les seuils ne sont pas assouplis. Trois séries indépendantes à binaire
+identique, depuis les chemins Windows et Linux, passent ensuite ; l'origine
+système précise de la variation n'est pas établie.
+
+Conserver les échecs et les contrôles, caractériser le bruit sur les machines de
+référence et distinguer une régression du programme d'une mesure instable. Ne pas
+relancer jusqu'à obtenir une série favorable ni convertir automatiquement un
+échec de chronométrage en succès sur la seule identité du fichier exécutable.
+[Échec, diagnostic et campagne de confirmation](test/benchmarks/reports/morton-lut/README.md).
 
 ## SEM-001 — Sémantique de navigation fermée et imposée par le kernel
 

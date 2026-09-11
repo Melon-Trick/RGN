@@ -1,10 +1,10 @@
 # Travail restant — BeyondTheStars
 
-État au **10 septembre 2026**, avec les lots `ground-turn`, `replay-refinement`,
+État au **11 septembre 2026**, avec les lots `ground-turn`, `replay-refinement`,
 `ground-detail-portals`, `ground-origin-projection`, `ground-streaming-actions`,
 `obstacle-admission`, `obstacle-owners`, `occlusion-voxels`, `ground-maintenance-retry`,
 `ground-obstacle-sync`, `ground-obstacle-registration`, `ground-obstacle-padding`,
-`motion-loop`, `retarget-cache`, `retarget-short`, `streaming-query` et `windows-engine`
+`motion-loop`, `retarget-cache`, `retarget-short`, `streaming-query`, `windows-engine` et `morton-lut`
 validés dans les périmètres décrits ci-dessous.
 
 Ce fichier est la checklist de clôture de l'objectif complet. Les stratégies et leurs
@@ -186,6 +186,7 @@ verts (`build/ground-obstacle-padding-{native,minecraft,java-abi,valgrind,tidy}.
 - [x] Traiter 44 diagnostics API C/plugins de LINT-002 sans changer les valeurs ABI : 31 flags/quatre tailles comparés en C17 et C++20, 117 exports C et quatre entrées de plugins conservés ; 80 tests natifs, 21 contrats historiques et 31 intégrations Minecraft passent. Balayage complet : 243/265 fichiers propres, 189 diagnostics restants ; [preuves et suppressions ciblées](test/benchmarks/reports/clang-tidy-23/api.md).
 - [x] Traiter 95 diagnostics des tests C sans perdre d'assertion après un échec : 94 expressions conservées, 16 séquences de résultats et trois mutants fautifs détectés par la suite ABI. Balayage complet : 249/265 fichiers propres, 94 diagnostics restants ; [preuves et non-régression](test/benchmarks/reports/duplication/README.md).
 - [x] Corriger les 61 alertes bitwise Ground/hiérarchie de LINT-002 sans suppression : indices locaux partagés, formats et masques conservés. 86 tests natifs passent sous Windows et GCC/WSL ; 21 benchmarks Windows, 168 métriques historiques et captures Recast identiques, contrats avant/après sous UBSan. WSL Debug : 20/21 benchmarks, plafond streaming suivi dans PERF-001. Scan complet : 269 unités, 251 propres, 33 diagnostics restants ; [preuves](test/benchmarks/reports/packed-masks/README.md).
+- [x] Corriger les 12 alertes Morton et le mauvais décodage LUT 2D reproduit sous WSL ARM64, sans changer les tables : 2 525 824 cas par oracle indépendant, avant/après Windows et UBSan WSL ; 87 tests Windows/WSL, 66 en core. Campagne complète de confirmation et campagne core conformes : 21/17 benchmarks, 29 routes identiques et 20 scénarios avoidance. Scan de 270 unités, 21 diagnostics restants ; duplication inchangée. Le premier refus chronométrique à binaires identiques reste archivé dans REG-002. [Preuves et limites](test/benchmarks/reports/morton-lut/README.md).
 - [ ] Réconcilier les sections historiques de `strat.md` et `debt.md` avec l'état courant, corriger les liens obsolètes et supprimer les instructions contradictoires.
 - [ ] Documenter chaque stratégie dans le code propriétaire : invariant, coût, borne, hypothèses et condition de fallback.
 
@@ -243,7 +244,7 @@ ni fuite (`build/occlusion-voxels-{java-abi,valgrind}.log`).
 - [ ] Reprendre les flamegraphs sur les goulets mesurés, vérifier avant/après à fonctionnalités égales et committer les gains avec `perf(flamegraph): <amélioration> <gain mesuré> and why`.
 - [x] Valider le garde-fou automatique avant/après Release : 86/86 tests sur chaque version, 21/21 contrats, 20 benchmarks en huit paires, 162 compteurs par paire et 29 routes identiques. Les deux défauts compilés et le véritable ancien binaire PERF-001 sont rejetés ; 11 tests du garde-fou passent sous Windows et WSL. CI raccordée, exécution hébergée restant à constater. [Preuves et rejeu](test/benchmarks/reports/native-regression/README.md).
 - [x] Modulariser et assembler le garde-fou : moteur indépendant de Ground, profils JSON hérités/versionnés, 21 benchmarks natifs dont `link-publication`, 20 scénarios des catalogues avoidance et 29 variantes streaming. Profil complet : 86/86 tests par version ; profil core sans Ground/avoidance : 65/65 et 17 benchmarks. Les 21 tests du framework passent sous Windows/WSL et les deux défauts compilés sont rejetés. [Profils, mesures et preuves](test/benchmarks/reports/modular-regression/README.md).
-- [ ] Ajouter des seuils de régression appropriés aux machines de référence ; un schéma de benchmark valide n'est pas une preuve de performance.
+- [ ] Ajouter des seuils de régression appropriés aux machines de référence ; un schéma de benchmark valide n'est pas une preuve de performance. REG-002 conserve un refus sur deux binaires identiques puis des contrôles conformes, sans assouplissement : caractériser la stabilité des mesures, [preuve](test/benchmarks/reports/morton-lut/README.md).
 
 ## 8. Conditions de clôture de l'objectif
 

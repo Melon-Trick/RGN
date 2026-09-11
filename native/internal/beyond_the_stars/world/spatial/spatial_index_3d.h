@@ -54,10 +54,13 @@ inline morton m3D_e_sLUT(const coord x, const coord y, const coord z) {
     morton answer = 0;
     for (unsigned int i = sizeof(coord); i > 0; --i) {
         unsigned int shift = (i - 1) * 8;
-        answer = answer << 24
-                 | (Morton3D_encode_z_256[(z >> shift) & EIGHTBITMASK]
-                    | Morton3D_encode_y_256[(y >> shift) & EIGHTBITMASK]
-                    | Morton3D_encode_x_256[(x >> shift) & EIGHTBITMASK]);
+        answer = answer << 24U
+                 | (static_cast<morton>(
+                        Morton3D_encode_z_256[(static_cast<morton>(z) >> shift) & EIGHTBITMASK])
+                    | static_cast<morton>(
+                        Morton3D_encode_y_256[(static_cast<morton>(y) >> shift) & EIGHTBITMASK])
+                    | static_cast<morton>(
+                        Morton3D_encode_x_256[(static_cast<morton>(x) >> shift) & EIGHTBITMASK]));
     }
     return answer;
 }
@@ -120,7 +123,7 @@ static inline morton morton3D_SplitBy3bits(const coord a) {
                               : reinterpret_cast<const morton*>(magicbit3D_masks64_encode);
     morton x = ((morton)a) & masks[0];
     if (sizeof(morton) == 8) {
-        x = (x | (uint_fast64_t)x << 32) & masks[1];
+        x = (x | (uint_fast64_t)x << 32U) & masks[1];
     } // for 64-bit case
     x = (x | x << 16) & masks[2];
     x = (x | x << 8) & masks[3];
@@ -262,7 +265,7 @@ static inline coord morton3D_GetThirdBits(const morton m) {
     x = (x ^ (x >> 8)) & masks[2];
     x = (x ^ (x >> 16)) & masks[1];
     if (sizeof(morton) > 4) {
-        x = (x ^ ((uint_fast64_t)x >> 32)) & masks[0];
+        x = (x ^ ((uint_fast64_t)x >> 32U)) & masks[0];
     }
     return static_cast<coord>(x);
 }
@@ -310,7 +313,7 @@ inline void m3D_d_for(const morton m, coord& x, coord& y, coord& z) {
 template <typename morton, typename coord>
 inline void m3D_d_for_ET(const morton m, coord& x, coord& y, coord& z) {
     unsigned int bitCount = 0;
-    for (morton remaining = m; remaining != 0; remaining >>= 1)
+    for (morton remaining = m; remaining != 0; remaining >>= 1U)
         ++bitCount;
     m3D_d_for_bits(m, x, y, z, bitCount);
 }
