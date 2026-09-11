@@ -18,6 +18,9 @@ migration rules are documented in
 [`docs/configuration_architecture.md`](docs/configuration_architecture.md). The complete navigation
 strategy, verified capability inventory and debt-exit criteria live in [`strat.md`](strat.md).
 
+Current issue status lives in [tickets.md](tickets.md). Follow [convention.md](convention.md)
+for ticket types, lifecycle, evidence and issue-prefixed commit titles.
+
 ## Native package
 
 The native module graph, ownership rules and long-term change protocol are documented in

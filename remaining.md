@@ -51,6 +51,8 @@ Le contrôle multiplateforme global de la section 8 reste ouvert.
 
 ### Divergence streaming / monolithique
 
+- [x] Actualiser le bilan du corpus sur la base `a69ea794` : 1 536 comparaisons Release, aucun trajet perdu ni contrôle structurel/origine en échec ; 36 routes supplémentaires et 49 différences d'actions restent à expliquer. [Rejeu et preuves du 11 septembre](test/fixtures/recast-v1.6.0/audit-20260911/README.md).
+
 - [ ] Rejouer `BTS-20260904-150823.822-3236-3.btscase` en conservant géométrie, profil et réglages identiques.
 - [x] Aligner le runner sur le cycle de reprise après raffinement du client, ou exposer explicitement les deux modes de test ; éviter deux politiques de reprise divergentes. Preuve : `GroundNavigationQuery` partagé, 14 régressions replay natives dans `build/replay-refinement-parity-tests.log` ; au plus une synchronisation supplémentaire, annulations non relancées.
 - [ ] Déterminer si l'échec vient du stade coarse, des coutures/portails, de la sélection du corridor ou d'une différence d'intégration.
@@ -241,7 +243,7 @@ ni fuite (`build/occlusion-voxels-{java-abi,valgrind}.log`).
 - [x] Résoudre PERF-001, dépassement historique `ground-streaming` sous WSL ARM64 Release : plafond inchangé de 320 ms pour 32 recherches, huit paires alternées avec 8/8 mesures conformes (maximum 301,158 ms), médiane 353,536 → 282,0985 ms (−20,2 %). 21/21 contrats Release passent, 29 variantes de routes identiques, Memcheck avant/après sans erreur ni fuite ; [clôture et preuve visuelle](test/benchmarks/reports/perf-001/README.md).
 - [x] Retirer la remise à zéro des queues de buffers Ground et les estimations vers les états fermés des recherches complètes, sans changer les capacités ni élaguer les frontiers partiels. Preuve : 29 variantes avant/après avec 2 199 278 octets de routes/corridors identiques, 80 résultats fonctionnels `Passed` dont les trois corpus Recast, quatre images régénérées, Memcheck Ground/multi-domain sans erreur. La validation de performance reste sur la case précédente ; [rapport](test/benchmarks/reports/streaming-query/README.md).
 - [ ] Publier octets/m² Ground, octets/nœud SVO, octets/route et pic global ; inclure la durée de vie des snapshots retenus.
-- [ ] Reprendre les flamegraphs sur les goulets mesurés, vérifier avant/après à fonctionnalités égales et committer les gains avec `perf(flamegraph): <amélioration> <gain mesuré> and why`.
+- [ ] Reprendre les flamegraphs sur les goulets mesurés, vérifier avant/après à fonctionnalités égales et committer les gains avec `[TICKET-ID] perf(flamegraph): <amélioration> <gain mesuré> et cause`, selon [convention.md](convention.md).
 - [x] Valider le garde-fou automatique avant/après Release : 86/86 tests sur chaque version, 21/21 contrats, 20 benchmarks en huit paires, 162 compteurs par paire et 29 routes identiques. Les deux défauts compilés et le véritable ancien binaire PERF-001 sont rejetés ; 11 tests du garde-fou passent sous Windows et WSL. CI raccordée, exécution hébergée restant à constater. [Preuves et rejeu](test/benchmarks/reports/native-regression/README.md).
 - [x] Modulariser et assembler le garde-fou : moteur indépendant de Ground, profils JSON hérités/versionnés, 21 benchmarks natifs dont `link-publication`, 20 scénarios des catalogues avoidance et 29 variantes streaming. Profil complet : 86/86 tests par version ; profil core sans Ground/avoidance : 65/65 et 17 benchmarks. Les 21 tests du framework passent sous Windows/WSL et les deux défauts compilés sont rejetés. [Profils, mesures et preuves](test/benchmarks/reports/modular-regression/README.md).
 - [x] Ajouter des contrôles bornés de la référence et une calibration partagée avec le moteur : 21 benchmarks réels, 546 exécutions avec chauffe, tous conformes sous WSL ARM64 Release ; 31 tests du framework passent sous Windows/WSL. Les profils complet (87 tests par version, 21 benchmarks) et minimal (66 tests, 17 benchmarks) passent, ainsi que les 29 variantes streaming et les 20 scénarios des catalogues ; deux défauts compilés restent rejetés. Une mesure instable reste bloquante, aucun seuil n'est relevé, les arrêts d'infrastructure restent archivés. [Protocole et preuves](test/benchmarks/reports/timing-controls/README.md).
@@ -266,6 +268,11 @@ ni fuite (`build/occlusion-voxels-{java-abi,valgrind}.log`).
 - [x] Préparer un fork local modifiable de Codebase Memory dans `tools/`, avec version source et archive épinglées, lanceurs WSL/PowerShell et exclusions du graphe. Index réel et protocole MCP testés sur le dépôt ; [installation, preuves et limites C++](tools/codebase-memory-mcp/README.md). Le branchement dans la configuration d'un client et la correction des relations heuristiques ne sont pas revendiqués.
 
 ## Règle de suivi
+
+Le tableau courant est [tickets.md](tickets.md). Les identifiants, types, statuts
+et titres de commit suivent [convention.md](convention.md).
+
+- [x] Centraliser les 10 tickets actifs de `debt.md` dans `tickets.md`, définir les conventions de tickets/commits dans `convention.md` et les relier aux consignes du dépôt ; retirer les tickets clos du suivi actif, avec historique dans Git et sans registre d'archives supplémentaire.
 
 Pour fermer une case, ajouter la référence de preuve à sa ligne. Si une tâche reste
 ouverte parce que sa validation manque, écrire la validation manquante plutôt que

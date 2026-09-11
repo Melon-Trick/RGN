@@ -1,0 +1,14 @@
+extra route start=19.4607,-8.60015,-2.26952 goal=4.86069,-17.8001,1.13048 reference_reason=ground polygon corridor does not reach the goal
+extra route start=4.86069,-17.8001,1.13048 goal=19.4607,-8.60015,-2.26952 reference_reason=ground polygon corridor does not reach the goal
+extra route start=4.86069,-17.8001,1.13048 goal=13.3357,3.42485,-2.26952 reference_reason=ground polygon corridor does not reach the goal
+extra route start=13.3357,3.42485,-2.26952 goal=4.86069,-17.8001,1.13048 reference_reason=ground polygon corridor does not reach the goal
+extra route start=-11.1893,25.2199,-2.26952 goal=4.86069,-17.8001,-2.26952 reference_reason=ground polygon corridor does not reach the goal
+extra route start=4.86069,-17.8001,-2.26952 goal=-11.1893,25.2199,-2.26952 reference_reason=ground polygon corridor does not reach the goal
+mesh=/mnt/c/Users/vriegert/v/BeyondTheStars/test/fixtures/recast-v1.6.0/nav_test.obj phase=0 links=1 seed=42 triangles=1612 removed=0 tiles=27 rebuilt=30 queries=128 reference_success=47 lost_routes=0 extra_routes=6 action_differences=7 malformed_routes=0 unsupported_origins=0 query_errors=0 max_length_ratio=1.02109
+extra route start=19.4607,-8.60015,-2.26952 goal=4.86069,-17.8001,1.13048 reference_reason=ground polygon corridor does not reach the goal
+extra route start=4.86069,-17.8001,1.13048 goal=19.4607,-8.60015,-2.26952 reference_reason=ground polygon corridor does not reach the goal
+extra route start=4.86069,-17.8001,1.13048 goal=13.3357,3.42485,-2.26952 reference_reason=ground polygon corridor does not reach the goal
+extra route start=13.3357,3.42485,-2.26952 goal=4.86069,-17.8001,1.13048 reference_reason=ground polygon corridor does not reach the goal
+extra route start=-11.1893,25.2199,-2.26952 goal=4.86069,-17.8001,-2.26952 reference_reason=ground polygon corridor does not reach the goal
+extra route start=4.86069,-17.8001,-2.26952 goal=-11.1893,25.2199,-2.26952 reference_reason=ground polygon corridor does not reach the goal
+mesh=/mnt/c/Users/vriegert/v/BeyondTheStars/test/fixtures/recast-v1.6.0/nav_test.obj phase=1 links=1 seed=42 triangles=1593 removed=19 tiles=27 rebuilt=4 queries=128 reference_success=47 lost_routes=0 extra_routes=6 action_differences=7 malformed_routes=0 unsupported_origins=0 query_errors=0 max_length_ratio=1.02109

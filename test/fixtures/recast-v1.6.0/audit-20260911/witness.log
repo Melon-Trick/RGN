@@ -1,0 +1,20 @@
+witness=/mnt/c/Users/vriegert/v/BeyondTheStars/build/stream-001-witness/extra-phase0-query8.json requested_start=19.4606857,-8.60015106,-2.26951694 actual_start=19.4606857,-8.60015106,-2.26951671 requested_goal=4.86068535,-17.8001499,1.13048327 actual_goal=2.28026724,-15.2197332,-2.26951671
+extra route start=19.4606857,-8.60015106,-2.26951694 goal=4.86068535,-17.8001499,1.13048327 reference_reason=ground polygon corridor does not reach the goal
+extra route start=4.86068535,-17.8001499,1.13048327 goal=19.4606857,-8.60015106,-2.26951694 reference_reason=ground polygon corridor does not reach the goal
+extra route start=-20.3393173,-14.8001499,-2.26951671 goal=6.71068525,5.69985008,-2.26951671 reference_reason=ground polygon corridor does not reach the goal
+extra route start=6.71068525,5.69985008,-2.26951671 goal=-20.3393173,-14.8001499,-2.26951671 reference_reason=ground polygon corridor does not reach the goal
+extra route start=4.86068535,-17.8001499,1.13048327 goal=13.3356857,3.42484999,-2.26951671 reference_reason=ground polygon corridor does not reach the goal
+extra route start=13.3356857,3.42484999,-2.26951671 goal=4.86068535,-17.8001499,1.13048327 reference_reason=ground polygon corridor does not reach the goal
+extra route start=-11.1893167,25.2198524,-2.26951671 goal=4.86068535,-17.8001499,-2.26951671 reference_reason=ground polygon corridor does not reach the goal
+extra route start=4.86068535,-17.8001499,-2.26951671 goal=-11.1893167,25.2198524,-2.26951671 reference_reason=ground polygon corridor does not reach the goal
+mesh=/mnt/c/Users/vriegert/v/BeyondTheStars/test/fixtures/recast-v1.6.0/nav_test.obj phase=0 links=0 seed=42 triangles=1612 removed=0 tiles=27 rebuilt=27 queries=128 reference_success=46 lost_routes=0 extra_routes=8 action_differences=0 malformed_routes=0 unsupported_origins=0 query_errors=0 max_length_ratio=1.0922
+witness=/mnt/c/Users/vriegert/v/BeyondTheStars/build/stream-001-witness/extra-phase1-query8.json requested_start=19.4606857,-8.60015106,-2.26951694 actual_start=19.4606857,-8.60015106,-2.26951671 requested_goal=4.86068535,-17.8001499,1.13048327 actual_goal=2.28026724,-15.2197332,-2.26951671
+extra route start=19.4606857,-8.60015106,-2.26951694 goal=4.86068535,-17.8001499,1.13048327 reference_reason=ground polygon corridor does not reach the goal
+extra route start=4.86068535,-17.8001499,1.13048327 goal=19.4606857,-8.60015106,-2.26951694 reference_reason=ground polygon corridor does not reach the goal
+extra route start=-20.3393173,-14.8001499,-2.26951671 goal=6.71068525,5.69985008,-2.26951671 reference_reason=ground polygon corridor does not reach the goal
+extra route start=6.71068525,5.69985008,-2.26951671 goal=-20.3393173,-14.8001499,-2.26951671 reference_reason=ground polygon corridor does not reach the goal
+extra route start=4.86068535,-17.8001499,1.13048327 goal=13.3356857,3.42484999,-2.26951671 reference_reason=ground polygon corridor does not reach the goal
+extra route start=13.3356857,3.42484999,-2.26951671 goal=4.86068535,-17.8001499,1.13048327 reference_reason=ground polygon corridor does not reach the goal
+extra route start=-11.1893167,25.2198524,-2.26951671 goal=4.86068535,-17.8001499,-2.26951671 reference_reason=ground polygon corridor does not reach the goal
+extra route start=4.86068535,-17.8001499,-2.26951671 goal=-11.1893167,25.2198524,-2.26951671 reference_reason=ground polygon corridor does not reach the goal
+mesh=/mnt/c/Users/vriegert/v/BeyondTheStars/test/fixtures/recast-v1.6.0/nav_test.obj phase=1 links=0 seed=42 triangles=1593 removed=19 tiles=27 rebuilt=4 queries=128 reference_success=46 lost_routes=0 extra_routes=8 action_differences=0 malformed_routes=0 unsupported_origins=0 query_errors=0 max_length_ratio=1.12433

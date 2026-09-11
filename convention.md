@@ -1,0 +1,94 @@
+# Conventions du dépôt
+
+## Titres des commits
+
+Pour un travail suivi dans [tickets.md](tickets.md), utiliser :
+
+```text
+[TICKET-ID] type(scope): changement concret
+```
+
+Le préfixe est obligatoire pour un travail rattaché à un ticket. Reprendre son
+identifiant exact : `STREAM-001`, `PERF-001`, `REG-002`, `LINT-002`, etc.
+Le scope est facultatif. Choisir **un seul type**, selon le changement réel :
+
+- `fix` : corriger un défaut établi.
+- `feat` : ajouter une fonctionnalité.
+- `perf` : améliorer une performance mesurée en conservant le comportement.
+- `test` : ajouter ou renforcer des tests et benchmarks.
+- `refactor` : réorganiser le code sans changer son comportement.
+- `docs`, `build`, `ci`, `chore` : documentation, compilation, CI, maintenance.
+
+Exemples :
+
+```text
+[STREAM-001] fix(ground): preserve action endpoints across tile seams
+[STREAM-001] test: retain divergent corpus routes for geometric review
+[PERF-001] perf(flamegraph): reduce streaming query median by 20.2% with closed-state pruning
+[REG-002] test: add bounded reference timing controls
+```
+
+Ne pas empiler les types (`feat: perf:`). Séparer les changements indépendants.
+Si un même changement indivisible traite plusieurs tickets, les citer dans un
+seul préfixe : `[STREAM-001, KIN-001] fix: ...`.
+Pour un travail sans ticket, `type(scope): description` reste admis ; ne pas
+inventer un identifiant de dette uniquement pour nommer un commit.
+
+Le corps explique le problème, le comportement obtenu, les validations utiles
+et les limites restantes. Un commit `perf` cite le scénario, la configuration et
+la mesure avant/après ; conserver les workloads, contrôles fonctionnels et seuils
+validés. Un préfixe rattache le commit au ticket, sans annoncer sa clôture.
+
+Cette convention s'applique aux nouveaux commits, sans réécrire l'historique.
+
+## Tickets : identité et type
+
+Un identifiant suit `DOMAINE-NNN`, avec un compteur par domaine. Il est stable,
+unique et jamais réutilisé, même après suppression du ticket clos. Chercher dans
+le suivi actif et l'historique Git avant d'en créer un.
+
+| Famille | Périmètre |
+| --- | --- |
+| `STREAM`, `SURF`, `KIN`, `MOT` | Streaming, Surface, cinématique, mouvement |
+| `PERF`, `REG` | Performances, contrôles de non-régression |
+| `LINT`, `DUP`, `ARCH`, `SEM` | Analyse statique, duplication, architecture, sémantique |
+| `PUB`, `WIN`, `MC`, `MORTON`, `TOOL` | Publication, Windows, Minecraft, codes spatiaux, outillage |
+
+Le **type du ticket** décrit son objectif : `bug`, `performance`, `fonctionnalité`,
+`architecture`, `qualité`, `validation` ou `outillage`. Il est indépendant du type
+de commit : un ticket `bug` peut recevoir des commits `test`, `fix` et `docs`.
+De nouvelles familles sont possibles si aucun propriétaire existant ne convient.
+
+## Statuts et preuves
+
+| Statut | Signification |
+| --- | --- |
+| Ouvert | Travail identifié, critères non satisfaits |
+| En cours | Lot actif ; préciser ce qui est réellement en exécution |
+| Partiel | Une partie est validée ; obligations restantes explicites |
+| Bloqué | Aucune suite utile possible sans une dépendance précisément nommée |
+| Clos | Critères du périmètre démontrés ; retirer le ticket du suivi actif dans le commit de clôture |
+
+Un fichier absent ne bloque pas tout un ticket si d'autres reproductions permettent
+d'avancer. Un test vert ou un correctif local ne ferme pas une garantie générale.
+Une régression confirmée restaure le ticket concerné avec son identifiant et sa reproduction.
+
+## Documents à maintenir
+
+- [tickets.md](tickets.md) : tickets actifs, type, statut, acquis, prochaine action et preuves.
+- [debt.md](debt.md) : diagnostic détaillé des tickets actifs, périmètre, critères et limites.
+- [remaining.md](remaining.md) : actions concrètes ; cocher uniquement le périmètre prouvé.
+- [strat.md](strat.md) : décisions d'architecture et stratégies retenues.
+
+À chaque lot, actualiser les lignes concernées, dater l'état et joindre le rapport
+ou la commande de rejeu. Conserver les résultats négatifs. Ne pas convertir le
+nombre de tickets ou de commits en pourcentage de maturité. Une clôture indique
+sa configuration et ses limites ; la présence d'une CI ne prouve pas son exécution.
+
+## Suppression des tickets clos
+
+Dès que le périmètre est entièrement validé, supprimer la ligne de `tickets.md`
+et la section correspondante de `debt.md` dans le commit de clôture. Ne pas créer
+une deuxième liste ou un fichier d'archive de tickets clos : Git conserve
+l'historique. Un ticket partiel reste actif avec ses obligations restantes.
+Mettre à jour les liens entrants et conserver les tests de non-régression utiles.

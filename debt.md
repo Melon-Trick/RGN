@@ -1,37 +1,6 @@
 # Dette technique suivie
 
-## WIN-001 — Publication atomique Engine indisponible dans libc++ — corrigé
-
-Reproduit le 10 septembre sous LLVM MinGW `20260826` / Clang 23.1.0 / Windows
-ARM64 : Engine instancie directement `atomic<shared_ptr<AsyncRequestState>>`,
-spécialisation absente de cette libc++. Le propriétaire utilise maintenant le
-wrapper `AtomicSharedPtr` existant, avec les mêmes ordres acquire/release.
-Deux conversions implicites sont explicitées pour le build strict. Le test de
-propriété des destinations avait aussi un budget de fixture de 4 096 octets
-inférieur aux 4 100 octets réellement admis pour sa petite deque libc++ ; il
-dispose maintenant de 8 192 octets, et refuse toujours le lot de 12 288 octets.
-Aucun budget de production ni assertion de refus/rollback/libération ne change.
-
-Validation Windows Release : 80/80 tests fonctionnels, dont trois corpus Recast,
-21/21 contrats historiques inchangés, 31/31 intégrations Minecraft avec la DLL
-reconstruite, quatre images générées. WSL était bloqué lors de ce lot ; il répond
-de nouveau pour l'audit de duplication. La branche GCC et une
-session physique Minecraft restent à vérifier. [Rapport et preuve visuelle](test/benchmarks/reports/windows-engine/README.md).
-
-## LINT-001 — Huit diagnostics Clang-tidy 23 dans les headers — corrigé
-
-Les conversions d'allocateurs et des deux adaptateurs publics gardent leur
-compatibilité implicite, déclarée avec `explicit(false)` et vérifiée par cinq
-assertions de compilation. Le snapshot privé `MultiDomainGraph` exige une
-construction explicite. Les décalages d'occupation et de clés région/volume
-utilisent des opérandes non signés, sans changer les valeurs représentables.
-La régression balaie 65 536 couples masque/indice et 65 536 paires région/volume,
-avec détection des collisions et contrôle de l'effacement sélectif.
-
-Validation Windows Release : 80/80 tests natifs, trois corpus Recast inclus,
-21/21 contrats historiques inchangés, 31/31 intégrations Minecraft, quatre images
-et lint propre sur les trois tests modifiés. Les autres diagnostics du balayage
-global sont suivis séparément dans LINT-002. [Rapport](test/benchmarks/reports/clang-tidy-23/README.md).
+<a id="lint-002"></a>
 
 ## LINT-002 — Résultat global Clang-tidy 23 à traiter
 
@@ -69,82 +38,7 @@ des kernels importés restent visibles depuis les fichiers first-party même si
 leurs sources sont exclues du runner. Le seul inventaire lint ne démontre pas
 un défaut d'exécution pour chacun des diagnostics restants.
 
-## MORTON-001 — Extension du signe dans le décodeur LUT 2D — corrigé
-
-Le contrat ajouté pendant LINT-002 reproduit des coordonnées de 64 bits incorrectes
-sous WSL ARM64 : `uint_fast32_t` conserve l'extension du signe du calcul
-intermédiaire de 32 bits. L'octet de table est maintenant converti au type Morton
-avant son décalage. Les coordonnées et littéraux des opérations signalées sont
-également convertis avant les promotions ; les tables et signatures restent intactes.
-
-Le test `morton-lut` vérifie 2 525 824 cas par un oracle arithmétique indépendant,
-avec types fixes et types rapides, en 2D/3D. Il échoue sur la référence WSL puis
-passe après correction sous UBSan ; sous Windows ARM64, il passe sur les deux
-versions. La navigation du monde utilise le codec 3D : aucun échec de navigation
-3D n'est attribué à cette reproduction 2D. [Preuves et portée](test/benchmarks/reports/morton-lut/README.md).
-
-## DUP-001 — Audit de duplication clos dans son périmètre
-
-Clôturé le 10 septembre 2026 : **925 fichiers C/C++/Java, 4 947 corps**,
-avec tests/support identifiés séparément et seuils inchangés. Les répétitions
-algorithmiques confirmées ont été consolidées dans leurs propriétaires.
-Le jscpd historique passe ; les corps exacts de production d’au moins 30 tokens
-restent à zéro en C++ et Java. CPD exact conserve **13 groupes C++ de production** :
-douze séquences de tables Morton et le préfixe des phases distinctes de demi-arêtes.
-
-Les **965 candidats restants**, toutes tailles et tous détecteurs confondus,
-ont une décision de maintien liée aux occurrences exactes dans
-[le registre de revue](tools/lint/duplication-review.json). Les façades typées,
-constantes, schémas ABI, oracles de tests et conventions géométriques différentes
-restent explicites. Les nouveaux candidats et rapports périmés font échouer
-le contrôle ajouté à la CI ; aucune approbation n’est renouvelée automatiquement.
-
-Les **88 fichiers signalés par Tree-sitter** restent visibles dans le rapport brut.
-Le supplément libclang les compile tous et inventorie leurs corps : **88 succès,
-zéro erreur**. Il a révélé puis permis de corriger les includes directs manquants
-`Path` et `QueryOptions` d’un header public. La couverture compilateur est celle
-des branches Linux actives ; CPD conserve aussi le texte des branches inactives.
-**Zéro duplication global n’est pas établi**, et les outils ne prouvent pas
-l’équivalence sémantique des programmes.
-
-Validation : **85 tests natifs, 21 benchmarks, 168 métriques hors temps inchangées**,
-78 tests Java common, 31 intégrations Minecraft et la suite native du SDK.
-Les corpus Recast gardent 3 346 668 IDs ; 1 770 472 composantes vectorielles et
-60 000 composantes de tirages Ground sont identiques bit à bit. Les décodeurs
-Morton passent 1 131 264 cas sous UBSan après correction de leur borne de décalage.
-Les 94 diagnostics clang-tidy préexistants restent suivis dans LINT-002.
-
-[Rapport de clôture](test/benchmarks/reports/duplication-closure/README.md),
-[preuves structurées](test/benchmarks/reports/duplication-closure/validation.json)
-et [rejeu automatisé](tools/lint/DUPLICATION.md).
-Les rapports des lots précédents restent archivés sous `test/benchmarks/reports/`.
-
-## MOT-003 — Curseur hors arc après raccourcissement
-
-Reproduit le 10 septembre sur `trajectory-shape` : un agent observé à 5 m sur une
-courbe de 6 m reçoit une nouvelle arrivée à 1 m ou 4,5 m. Le curseur conserve sa
-valeur ancienne ; la fenêtre de projection peut s'inverser et son nombre de pas
-négatif est converti en `size_t`. GCC ARM64 avec `float-cast-overflow` signale
-`-24 is outside the range of representable values of type 'long unsigned int'`.
-Le passage ordinaire termine sur cette machine, mais le contrôleur demande une
-vitesse nulle loin de l'arrivée : 144 refus de reprise et 3 408 observations de
-retour sans vitesse dans la matrice de 48 cas. Aucun blocage n'est revendiqué
-comme observé ici.
-
-Le curseur est maintenant borné à la longueur actuelle avant projection. Le
-freinage conserve comme plancher la distance euclidienne à l'endpoint : consommer
-l'arc ne suffit plus à annuler la vitesse lorsque l'agent doit encore revenir.
-Le sanitizer et les 48 variantes passent après correction. Les tolérances,
-limites cinématiques, vérifications de support et de visibilité restent actives.
-Cette correction ne résout pas le transfert général de progression entre deux
-courbes déformées ni la projection aux croisements. [Protocole et résultats](test/benchmarks/reports/retarget-short/README.md).
-
-Validation : 77/77 tests natifs hors corpus, 31/31 intégrations Minecraft, quatre
-images existantes régénérées ; zéro erreur/fuite Memcheck sur 3 073 allocations.
-Lors de ce lot, 20/21 contrats Release passaient et PERF-001 persistait à
-364,288 ms contre 320 ms, avec le même exécutable streaming qu'avant ce lot.
-Le seuil est resté inchangé ; la [campagne du 11 septembre](test/benchmarks/reports/perf-001/README.md)
-clôture depuis PERF-001.
+<a id="tool-001"></a>
 
 ## TOOL-001 — Relations C++ heuristiques de Codebase Memory
 
@@ -164,69 +58,6 @@ réussit l'initialisation et la découverte des outils, mais son indexation éch
 avec `Pipeline failed`. Aucun contrôle de duplication sémantique réussi n'est
 déduit de cet index annoncé ; cette disponibilité reste à corriger en plus de
 la précision des relations. Les détecteurs CPD et Tree-sitter terminent sous WSL.
-
-## MOT-002 — Cache de cible après retarget refusé ou progressif
-
-Défaut reproduit le 9 septembre : le tracker enregistrait la cible avant de
-connaître le résultat du retarget, et même quand le déplacement restait sous le
-seuil. Une cible refusée devenait ensuite `current`, une dérive par petits pas
-n'atteignait jamais le seuil, et une mutation directe de la courbe laissait un
-cache périmé. `trajectory-shape::retargetCache` reproduit les trois cas, avec
-et sans première cible déjà acceptée (`build/retarget-cache-repro.log`).
-
-Le cache est maintenant publié après succès uniquement et comparé à l'endpoint
-réel avant réutilisation. `trajectory-retarget` ajoute un contrat sur 10 000
-observations, sans modifier les baselines historiques. Son état avant correction
-compte 8 000 observations dont le statut ou l'endpoint est incohérent.
-Après correction : zéro incohérence, 77/77 tests natifs hors corpus et les
-régressions par le contrôleur passent. Memcheck final : zéro erreur/fuite sur
-687 allocations/libérations. [Mesures et limites](test/benchmarks/reports/retarget-cache/README.md).
-Le bornage après raccourcissement et la reprise vers l'endpoint sont traités par
-MOT-003. Le transfert géométrique général de progression reste ouvert ; aucune
-garantie de suivi physique n'est ajoutée.
-
-## PERF-001 — Plafond streaming WSL ARM64 Release — corrigé
-
-Clôturé le **11 septembre 2026** après reconstruction du preset
-`native-performance` : **GCC 13.3, WSL Ubuntu ARM64, Release `-O3 -DNDEBUG`**.
-La correction déjà intégrée est validée sans nouvelle modification du C++,
-du scénario ni du plafond **320 ms pour 32 recherches**.
-
-Les huit paires alternées, après une chauffe par exécutable et sans compilation
-concurrente, donnent **353,536 ms de médiane avant, 282,0985 ms après : −20,2 %**.
-La référence `08d3ca24` dépasse le plafond sur 8/8 mesures ; le code `339dfdc1`
-le respecte sur **8/8**, avec un maximum de **301,158 ms**.
-Les **21/21 contrats Release** passent ; le passage streaming de la suite donne
-279,942 ms, 1 140 points et checksum 38 496.
-
-Les 29 variantes de routes/corridors gardent **2 199 278 octets identiques**,
-avec la même empreinte que la campagne initiale. Memcheck avant/après termine
-avec **zéro erreur et zéro fuite** ; les captures instrumentées sont également
-identiques entre versions. Les binaires de référence et tous les résultats
-chronométrés sont identifiés par empreinte.
-[Clôture, série complète, image et rejeu](test/benchmarks/reports/perf-001/README.md).
-
-L'historique reste archivé : les [premiers dépassements Release](test/benchmarks/reports/retarget-cache/README.md),
-la [correction et validation interrompue par WSL](test/benchmarks/reports/streaming-query/README.md),
-puis le [passage Windows et échec Debug WSL](test/benchmarks/reports/packed-masks/README.md).
-Le Debug n'est pas la configuration du plafond de performance. Cette clôture
-ne couvre ni une borne universelle/p95/p99, ni le pipeline complet de 250 000
-triangles en moins de 20 ms ; ces objectifs restent suivis séparément.
-
-## MOT-001 — Arrivée prématurée sur une courbe en boucle
-
-Défaut reproduit puis corrigé le 9 septembre : `followTrajectory` validait l'arrivée
-sur la seule proximité de l'endpoint. Deux courbes Ground certifiées revenant au
-départ ou à 0,1 m étaient déclarées terminées au premier appel
-(`build/motion-loop-before.log`). Le contrôleur exige maintenant aussi que le
-curseur ait consommé l'arc jusqu'à la tolérance finale existante. Le support reste
-contrôlé avant toute arrivée. Une observation initiale directement à l'endpoint
-ne constitue plus à elle seule une preuve de parcours de la courbe.
-
-Les régressions couvrent 32 variantes et la libération d'une action Ground par
-`NavigationService` après sa boucle préfixe. La projection sur les croisements
-internes, le suivi discret du Navigator et l'exécution physique ne sont pas clos
-par ce correctif. [Preuve visuelle et protocole](test/fixtures/motion-loop/evidence/README.md).
 
 ## Vérification du 8 septembre 2026 — admission des observations
 
@@ -463,6 +294,8 @@ et zéro octet retenu. La suite Java ABI complète passe également (balayage :
 121 refus, 364 acceptations). Journaux :
 `build/ground-obstacle-padding-{native,minecraft,java-abi,valgrind,tidy}.log`.
 
+<a id="mc-001"></a>
+
 ## MC-001 — Fidélité du suivi et du plan présenté dans Minecraft
 
 Complément visuel du 9 septembre : `ground-obstacle-visual` vérifie 24 recherches
@@ -531,7 +364,22 @@ points de dessin, pas toute la mémoire Java ni les données de route diagnostiq
 Les derniers reports locaux datent du 4 septembre (ABI 1.15) : ils restent des
 reproductions historiques, pas une validation du suivi actuel en jeu.
 
+<a id="stream-001"></a>
+
 ## STREAM-001 — Coutures Ground détaillées et parité du streaming
+
+Actualisation du 11 septembre : le rejeu complet Release sur `a69ea794` conserve
+zéro trajet perdu, résultat mal formé, origine hors support et statut inattendu
+sur 1 536 comparaisons. Il rapporte 36 routes supplémentaires et 49 différences
+de nombre d'actions (45 dans le rapport Debug du 8 septembre). La cause de cet
+écart historique n'est pas attribuée ; le dégagement et les actions des routes
+divergentes restent à examiner. [Sorties, empreintes et bilan](test/fixtures/recast-v1.6.0/audit-20260911/README.md).
+
+Premier témoin extrait : `nav_test`, walk, seed 42, paire 8 aller. Le streaming
+annonce un succès à 4,987696 m de la destination demandée, à l'étage inférieur,
+avant et après édition ; le monolithique refuse ce trajet. Les points natifs et
+la recette du probe sont conservés dans le même rapport. Vérifier maintenant le
+contrat et la sélection/projection des endpoints avant d'attribuer une cause.
 
 Statut : partiel, lot `ground-detail-portals` du 8 septembre 2026. La publication
 interpolait les hauteurs des polygones simplifiés alors que les requêtes projettent
@@ -591,6 +439,8 @@ monolithique en production, assouplissement de tolérance ni certification Minec
 n'est introduit. Les feuilles Motion peuvent rester séparées si leur union n'est pas
 certifiée : conserver l'action ne prouve pas la fluidité du suivi.
 
+<a id="arch-001"></a>
+
 ## ARCH-001 — Finir la séparation sémantique Navigation / Planning
 
 Statut : ouvert. Les cinq racines publiques et d'implémentation existent, mais cela ne prouve
@@ -639,6 +489,8 @@ Cela ferme cette dépendance particulière, pas ARCH-001 dans son ensemble.
 Ce registre décrit des défauts constatés et leurs critères de résolution. Il complète
 [`strat.md`](strat.md), sans remplacer les contrats du code ni les tests. Ce n'est pas un audit
 exhaustif : l'absence d'une entrée ne prouve pas l'absence de dette.
+
+<a id="kin-001"></a>
 
 ## KIN-001 — Certification cinématique et exécution encore partielles
 
@@ -701,6 +553,8 @@ le fallback consulte désormais le support retenu et borne ses corrections de lo
 le suivi continu. Une arrivée proche mais hors support est refusée, de même que l'installation
 d'un plan connu incompatible ou mal formé. Cela ne certifie pas la trajectoire physique résultant
 de l'accélération/du jerk, ni l'exécution Minecraft ; les limites KIN-001 restent ouvertes.
+
+<a id="pub-001"></a>
 
 ## PUB-001 — Rollback de publication Ground et échec du raffinement
 
@@ -1327,6 +1181,8 @@ recyclent pas les tokens abandonnés. Les changements hors route ne périment pa
 Cette fermeture ne certifie pas la collision balistique et ne résout pas le budget global :
 chaque enregistrement/orientation/départ conserve un entier de provenance supplémentaire.
 
+<a id="surf-001"></a>
+
 ## SURF-001 — Corps et MotionPlan Surface non certifiés
 
 Statut : ouvert. Surface reconstruit un chemin intrinsèque sur les triangles, mais refuse un
@@ -1340,32 +1196,7 @@ compatible avec les révisions et le suivi des changements de normale ; tester p
 convexes, bords, trous, étages voisins, gabarits positifs et passage Engine/C/Java. Ne pas annoncer
 `certifiedProvider` pour Surface en conservant implicitement la sémantique d'un point sans corps.
 
-## REG-001 — Comparaison de performance non bloquante — corrigé
-
-Le comparateur streaming affichait les temps sans échouer sur une régression.
-Les contrats historiques `clé=valeur` ne contrôlaient que le schéma, et les bornes
-CMake ne rejetaient pas explicitement toutes les valeurs non numériques/non finies.
-
-Le contrôle Release reconstruit une référence et le candidat, conserve les anciens
-tests, vérifie les résultats JUnit, rejoue les contrats et compare les compteurs
-fonctionnels/ressources avant les temps. Huit paires alternées par benchmark et
-les 29 variantes de routes streaming précèdent l'acceptation. Les baselines et
-charges historiques restent inchangées ; les nouveaux tests s'ajoutent au contrôle.
-
-Validation WSL ARM64 : 86/86 tests de chaque côté, 21/21 contrats, 20 comparaisons
-de benchmark, 162 compteurs par paire, 8/8 séries streaming sous 320 ms. Les deux
-défauts compilés sont refusés, ainsi que le véritable ancien binaire PERF-001
-(médiane 352,7925 ms). Les 11 tests du garde-fou passent sous Windows et WSL.
-Le workflow est raccordé ; son exécution distante et la protection de branche
-ne sont pas revendiquées. [Preuves et portée](test/benchmarks/reports/native-regression/README.md).
-
-Extension modulaire validée : le moteur et ses comparaisons ne dépendent plus de
-Ground. Trois profils JSON héritent d'une politique commune ; `native-all` assemble
-21 benchmarks et 20 scénarios de catalogues, `native-core` fonctionne avec les
-modules Ground/avoidance désactivés. Les campagnes complètes passent (86 tests par
-version pour all, 65 pour core), ainsi que 21 tests du framework sous Windows/WSL.
-Les seuils restent inchangés et les défauts compilés restent refusés.
-[Architecture, configuration et preuves](test/benchmarks/reports/modular-regression/README.md).
+<a id="reg-002"></a>
 
 ## REG-002 — Variabilité du chronométrage sur la machine WSL — ouverte
 
@@ -1391,6 +1222,8 @@ remplace pas la caractérisation des machines ni les mesures internes aux
 extensions streaming/catalogues. L'entrée reste ouverte sur ces limites.
 [Protocole et portée](tools/test/NATIVE_REGRESSION.md#reference-controls-and-machine-calibration).
 [Calibration, campagnes et arrêts conservés](test/benchmarks/reports/timing-controls/README.md).
+
+<a id="sem-001"></a>
 
 ## SEM-001 — Sémantique de navigation fermée et imposée par le kernel
 

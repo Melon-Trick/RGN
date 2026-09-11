@@ -750,7 +750,8 @@ faire dépendre Runtime de Registry. Les tests de borne et les validations sont 
   octets par route et pic total du working set.
 
 Chaque optimisation issue d'un flamegraph doit conserver les oracles fonctionnels et produire un
-commit `perf(flamegraph): <amélioration> <gain> and why`. Une suppression de travail est valide
+commit `[TICKET-ID] perf(flamegraph): <amélioration> <gain mesuré> et cause`, selon
+[convention.md](convention.md). Une suppression de travail est valide
 uniquement si elle retire un calcul redondant, jamais une capacité.
 
 ## Ordre d'exécution
