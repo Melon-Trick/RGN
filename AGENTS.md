@@ -7,3 +7,41 @@ Update `tickets.md`, `remaining.md`, `debt.md` and `strat.md` as applicable; che
 whose scope is supported by retained validation evidence.
 Remove closed tickets from `tickets.md` and `debt.md` in the closing commit;
 do not maintain a separate closed-ticket archive. Preserve useful regression tests.
+
+## Working agreement
+
+- Work on `main` unless the user asks otherwise. Inspect the working tree first and preserve
+  unrelated edits. Commit completed, validated changes; push when requested.
+- Read `tickets.md`, then the relevant sections of `remaining.md`, `debt.md` and `strat.md`
+  before continuing tracked work. Keep the next concrete action and remaining limitations current.
+- Communicate briefly in French. Continue authorized work without repeatedly asking to proceed.
+- Keep native C++ generic across host worlds. Minecraft-specific integration belongs in
+  `platforms/minecraft`, not in native navigation or planning.
+- Do not modify `test/integrations/foxglove`.
+
+## Validation
+
+- Match validation to the change. For navigation behavior or performance changes, replay the
+  existing contracts and external Recast corpus, including edited worlds and both route directions.
+  Add a focused regression that fails before the fix. Synthetic fixtures supplement external cases.
+- Use the regression framework documented in `tools/test/NATIVE_REGRESSION.md` for changes that
+  affect benchmark behavior or performance. Preserve reference builds and recorded failures.
+  Investigate changed routes, resource metrics and timing failures; do not relax thresholds or
+  delete old tests merely to make a change pass. A timing result marked inconclusive is not a pass.
+- Generate visual evidence from native test outputs with `tools/visualization`. Inspect the images.
+  Keep labels brief, explain the legend, use consistent axis scaling and show measured metrics
+  when requested. Configuration labels must describe the actual run.
+- WSL Ubuntu is available for dependencies and native tests; the user has no Windows administrator
+  access. Write live WSL reports under Linux `/tmp`, then copy completed artifacts into the workspace
+  to avoid Windows/WSL file-lock conflicts during atomic report replacement.
+
+## Tools and local copies
+
+- Before retiring an entry point, check CMake, CI, scripts, imports, documentation and tests found
+  through discovery. A filename with no direct reference is not sufficient evidence of disuse.
+  Document retained optional tools and remove stale references alongside a confirmed removal.
+- `native/tools` still contains the CMake/CI soak simulator; it is not deprecated by its location.
+- Reference worktrees under `build/` are validation inputs. Do not register them as additional IDE
+  VCS roots: doing so displays the same Git history twice. Their detached HEAD can be intentional.
+- Keep vendored dependencies and generated outputs distinct from owned source when auditing
+  duplication, lint or storage. Check applicable local instructions before editing a subtree.
