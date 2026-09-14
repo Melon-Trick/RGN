@@ -1,0 +1,10 @@
+[
+  {
+    "Path": "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\Linux\\native-performance\\native\\libbeyond_the_stars_native.a",
+    "Identical": true
+  },
+  {
+    "Path": "C:\\Users\\vriegert\\v\\BeyondTheStars\\build\\Linux\\native-performance\\native\\benchmarks\\beyond-the-stars.ground-streaming-benchmark",
+    "Identical": true
+  }
+]

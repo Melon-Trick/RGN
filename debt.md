@@ -391,6 +391,17 @@ des 29 variantes historiques changent de projection ou de statut d'échec antici
 Les données et les échecs sont conservés ; les seuils et le comparateur restent
 inchangés. Terminer cette validation avant d'annoncer une nouvelle campagne verte.
 
+Au 14 septembre, les sept changements de contrat sont couverts par des assertions
+natives sur la configuration du benchmark (250 000 triangles, raffinement, édition,
+deux sens, budgets et partiels). Elles échouent sur `22556a5a` et passent sur
+`6051ec89`. Le découpage de l'algorithme de requête corrige aussi la configuration
+propre qui refusait un fichier Ground de 605 lignes. Les blocs déplacés et les
+29 captures restent identiques ; les 87 tests passent. Huit paires alternées donnent
+287,256 ms de médiane et 289,155 ms au maximum, sous le plafond inchangé de 320 ms.
+La campagne globale sur une référence au contrat corrigé reste à terminer ; les
+échecs historiques et la cause système non établie restent conservés.
+[Contrat, mesures et preuve de construction](test/fixtures/recast-v1.6.0/projection-contract-20260914/README.md).
+
 Statut : partiel, lot `ground-detail-portals` du 8 septembre 2026. La publication
 interpolait les hauteurs des polygones simplifiés alors que les requêtes projettent
 sur le detail mesh. Sur la publication fine d'`undulating.obj` de Recast v1.6.0,

@@ -3902,3 +3902,17 @@ plus le corpus complet. Le [rapport](test/fixtures/recast-v1.6.0/endpoint-projec
 conserve aussi les approches rejetées, les sept variantes historiques modifiées
 et les dépassements de temps. La validation globale reste ouverte : ne pas
 réinitialiser silencieusement une baseline pour absorber le changement de contrat.
+
+Le 14 septembre, des assertions natives reprennent la configuration du benchmark
+pour établir ce contrat : projections de bord proches, statuts de budget pour les
+destinations couvertes, refus précoce des destinations non couvertes et frontières
+partielles explicites. Elles rejettent la référence antérieure et acceptent le
+correctif `6051ec89`. Ce correctif devient donc la référence comportementale des
+comparaisons suivantes ; l'ancienne référence reste conservée pour la preuve rouge.
+Le comparateur d'égalité n'acquiert aucune exception et les plafonds restent fixes.
+
+Une configuration propre expose aussi la limite de taille dépassée du provider.
+Déplacer l'algorithme de requête et ses helpers privés dans une unité dédiée,
+textuellement identique, maintient la limite de 600 lignes. La façade conserve
+construction/destruction et points d'entrée publics ; le module et l'ABI restent
+inchangés. [Preuves](test/fixtures/recast-v1.6.0/projection-contract-20260914/README.md).

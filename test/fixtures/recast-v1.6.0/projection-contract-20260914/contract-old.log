@@ -1,0 +1,43 @@
+endpoint contract must not prefer a farther tile corner start
+endpoint contract must not prefer a farther tile corner goal
+endpoint contract must not prefer a farther tile corner start
+endpoint contract must not prefer a farther tile corner goal
+endpoint contract must not prefer a farther tile corner start
+endpoint contract must not prefer a farther tile corner goal
+endpoint contract must not prefer a farther tile corner goal
+uncovered endpoint must report no path before exhausting search budget
+uncovered endpoint must report no path before exhausting search budget
+uncovered endpoint must report no path before exhausting search budget
+uncovered endpoint must report no path before exhausting search budget
+Capture overlap changed floor: reverse=0 actual start z=11.2 actual goal z=11.2
+capture borders must not project an endpoint onto a different floor
+Capture overlap changed floor: reverse=1 actual start z=11.2 actual goal z=11.2
+capture borders must not project an endpoint onto a different floor
+Capture overlap changed floor: reverse=0 actual start z=11.2 actual goal z=11.2
+capture borders must not project an endpoint onto a different floor
+Capture overlap changed floor: reverse=1 actual start z=11.2 actual goal z=11.2
+capture borders must not project an endpoint onto a different floor
+Capture overlap changed floor: reverse=0 actual start z=11.2 actual goal z=11.2
+capture borders must not project an endpoint onto a different floor
+Capture overlap changed floor: reverse=1 actual start z=11.2 actual goal z=11.2
+capture borders must not project an endpoint onto a different floor
+Capture overlap changed floor: reverse=0 actual start z=11.2 actual goal z=11.2
+capture borders must not project an endpoint onto a different floor
+Capture overlap changed floor: reverse=1 actual start z=11.2 actual goal z=11.2
+capture borders must not project an endpoint onto a different floor
+Capture overlap changed floor: reverse=0 actual start z=11.2 actual goal z=11.2
+capture borders must not project an endpoint onto a different floor
+Capture overlap changed floor: reverse=1 actual start z=11.2 actual goal z=11.2
+capture borders must not project an endpoint onto a different floor
+Capture overlap changed floor: reverse=0 actual start z=11.2 actual goal z=11.2
+capture borders must not project an endpoint onto a different floor
+Capture overlap changed floor: reverse=1 actual start z=11.2 actual goal z=11.2
+capture borders must not project an endpoint onto a different floor
+Capture overlap changed floor: reverse=0 actual start z=11.2 actual goal z=11.2
+capture borders must not project an endpoint onto a different floor
+Capture overlap changed floor: reverse=1 actual start z=11.2 actual goal z=11.2
+capture borders must not project an endpoint onto a different floor
+Capture overlap changed floor: reverse=0 actual start z=11.2 actual goal z=11.2
+capture borders must not project an endpoint onto a different floor
+Capture overlap changed floor: reverse=1 actual start z=11.2 actual goal z=11.2
+capture borders must not project an endpoint onto a different floor

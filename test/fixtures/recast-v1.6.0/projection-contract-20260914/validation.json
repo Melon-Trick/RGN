@@ -1,0 +1,19 @@
+{
+  "reference_commit": "6051ec89",
+  "older_bug_reference_commit": "22556a5a",
+  "red_exit_code": 1,
+  "corrected_reference_exit_code": 0,
+  "functional_tests": 87,
+  "source_text_sha256": {
+    "native/src/navigation/ground/ground_navigation_provider.cpp": "53abdcfc1ef8535e99ed2088f3b231d7a4b2b645f4626dfd4519f1db8de614c8",
+    "native/src/navigation/ground/ground_navigation_query.cpp": "d08ba3364e2fcbc110cb996ea653f018f2a2956978edb4997d82b1ebc3219261",
+    "native/tests/ground_streaming_tests.cpp": "d6e2de2b71af3c9919a32e7b8418e1f7a0ac3774e0fbb3211fc81e21110f9248",
+    "native/cmake/sources.cmake": "38c2ec44cc7b75203b1b6fc1fb77e6099b3dedaf8759a01062de471db5ae1b65"
+  },
+  "tidy": {
+    "ground_navigation_provider.cpp.log": "39 warnings generated.\nSuppressed 39 warnings (39 in non-user code).\nUse -header-filter=.* or leave it as default to display errors from all non-system headers. Use -system-headers to display errors from system headers as well.\n",
+    "ground_navigation_query.cpp.log": "39 warnings generated.\nSuppressed 39 warnings (39 in non-user code).\nUse -header-filter=.* or leave it as default to display errors from all non-system headers. Use -system-headers to display errors from system headers as well.\n",
+    "ground_streaming_tests.cpp.log": "39 warnings generated.\nSuppressed 39 warnings (39 in non-user code).\nUse -header-filter=.* or leave it as default to display errors from all non-system headers. Use -system-headers to display errors from system headers as well.\n"
+  },
+  "visual_check": "Regenerated obstacle-3d.png inspected: readable mesh, corridors, obstacle and removal states; actual Release WSL ARM64 labels."
+}

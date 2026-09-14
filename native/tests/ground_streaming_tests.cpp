@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdlib>
 #include <iostream>
@@ -33,14 +34,100 @@ void appendQuad(std::vector<beyond_the_stars::Triangle>& triangles,
                          {minimumX + 1.0F, minimumY + 1.0F, height}});
 }
 
-std::vector<beyond_the_stars::Triangle> floorGeometry() {
+std::vector<beyond_the_stars::Triangle> floorGeometry(int width = 32, int height = 32) {
     std::vector<beyond_the_stars::Triangle> triangles;
-    triangles.reserve(std::size_t{32} * 32U * 2U);
-    for (int x = 0; x < 32; ++x) {
-        for (int y = 0; y < 32; ++y)
+    triangles.reserve(static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 2U);
+    for (int x = 0; x < width; ++x) {
+        for (int y = 0; y < height; ++y)
             appendQuad(triangles, static_cast<float>(x), static_cast<float>(y));
     }
     return triangles;
+}
+
+bool endpointProjectionContract() {
+    using namespace beyond_the_stars;
+    auto triangles = floorGeometry(500, 250);
+    TriangleSoup geometry(triangles);
+    GroundBuildSettings build;
+    build.cellSize = 0.5F;
+    build.cellHeight = 0.2F;
+    build.agentRadius = 0.25F;
+    build.minimumRegionSize = 1;
+    build.mergedRegionSize = 4;
+    build.regionPartitioning = GroundRegionPartitioning::monotone;
+    build.maximumGeneratedLinks = 0;
+    GroundStreamingSettings settings;
+    settings.tileSize = 32;
+    settings.tileBorder = 2;
+    settings.coarseCellScale = 2;
+    GroundNavigationStream stream;
+    const Aabb bounds{{0, 0, -1}, {500, 250, 2}};
+    if (!stream.synchronize(geometry, bounds, build, settings))
+        return false;
+    stream.waitForRefinement();
+    if (!stream.synchronize(geometry, bounds, build, settings))
+        return false;
+    triangles.front().a.z = 0.05F;
+    TriangleSoup changed(std::move(triangles));
+    if (!stream.synchronize(changed, bounds, build, settings))
+        return false;
+    stream.waitForRefinement();
+    bool ok = true;
+    // Same raster/seam configuration as historical benchmark cases 12-15. A one-axis
+    // boundary projection is admissible; choosing the diagonally displaced tile corner
+    // solely because its route is shorter is not. Test both route directions.
+    const auto nearEndpoint = [&](Vec3 actual, Vec3 requested) {
+        return std::abs(actual.x - requested.x) + std::abs(actual.y - requested.y)
+                   <= build.cellSize * 2 + 1.0e-4F
+               && std::abs(actual.z - build.cellHeight) < 1.0e-4F;
+    };
+    for (const bool reverse : {false, true}) {
+        const Vec3 start = reverse ? Vec3{66, 66, 0} : Vec3{30, 30, 0};
+        const Vec3 goal = reverse ? Vec3{30, 30, 0} : Vec3{66, 66, 0};
+        for (const bool partial : {false, true}) {
+            for (const bool limited : {false, true}) {
+                QueryOptions options;
+                options.search.allowPartial = partial;
+                if (limited)
+                    options.search.maximumExpandedNodes = 1;
+                const auto result = stream.findPath(start, goal, options);
+                const auto expected = !limited  ? PathStatus::success
+                                      : partial ? PathStatus::partial
+                                                : PathStatus::budgetExceeded;
+                if (result.status != expected)
+                    std::cerr << "endpoint contract reverse=" << reverse << " partial=" << partial
+                              << " limited=" << limited
+                              << " status=" << static_cast<int>(result.status)
+                              << " message=" << result.message << '\n';
+                ok &= require(result.status == expected,
+                              "endpoint contract must retain success, partial and budget status");
+                if (result && !result.path.points.empty()) {
+                    ok &= require(nearEndpoint(result.path.points.front().position, start),
+                                  "endpoint contract must not prefer a farther tile corner start");
+                    if (!limited)
+                        ok &=
+                            require(nearEndpoint(result.path.points.back().position, goal),
+                                    "endpoint contract must not prefer a farther tile corner goal");
+                }
+            }
+        }
+    }
+    // Cases 20/21/24/25: proving that no provider covers the goal needs no graph search.
+    // Budget exhaustion describes unfinished work, not this already established no-path result.
+    for (const Vec3 goal : {Vec3{550, 248, 0}, Vec3{498, 248, 50}}) {
+        for (const bool limited : {false, true}) {
+            QueryOptions options;
+            if (limited)
+                options.search.maximumExpandedNodes = 1;
+            ok &= require(stream.findPath({2, 2, 0}, goal, options).status == PathStatus::noPath,
+                          "uncovered endpoint must report no path before exhausting search budget");
+            options.search.allowPartial = true;
+            const auto frontier = stream.findPath({2, 2, 0}, goal, options);
+            ok &= require(frontier.status == PathStatus::partial && !frontier.path.points.empty(),
+                          "uncovered endpoint must still permit an explicitly requested frontier");
+        }
+    }
+    return ok;
 }
 
 bool overlappingCapturePreservesFloor(float offset,
@@ -244,7 +331,7 @@ bool seamMatchesMonolithic(bool rotated, float offset, bool stacked, bool gap) {
 
 int main(int argc, char** argv) {
     using namespace beyond_the_stars;
-    bool ok = true;
+    bool ok = endpointProjectionContract();
     if (argc > 2)
         return EXIT_FAILURE;
     const std::string evidence = argc == 2 ? argv[1] : "";
