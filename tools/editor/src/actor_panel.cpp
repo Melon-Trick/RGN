@@ -128,6 +128,7 @@ void drawActorInspector(Application& app) {
         app.changed();
     if (ImGui::SliderFloat("Vitesse", &actor->profile.maximumSpeed, .1F, 10, "%.1f m/s"))
         app.changed();
+    drawAgentCapabilities(app, *actor);
     ImGui::SeparatorText("Programme");
     if (ImGui::BeginCombo("Mode",
                           behaviorNames.at(static_cast<std::size_t>(actor->behavior.kind)))) {

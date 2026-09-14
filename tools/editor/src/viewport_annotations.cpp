@@ -19,7 +19,8 @@ void drawViewportAnnotations(const Application& app,
     draw->PushClipRect(origin, {origin.x + size.x, origin.y + size.y}, true);
     auto label = std::to_string(app.document.triangles.size()) + " triangles terrain";
     if (!app.terrainWorkspace && app.runner.current(app.document))
-        label += " | " + std::to_string(app.runner.regions().size()) + " triangles nav";
+        label += " | " + std::to_string(app.runner.regions(app.document.view.selectedActor).size())
+                 + " triangles nav";
     if (app.hiddenPrimitives > 0)
         label += " | " + std::to_string(app.hiddenPrimitives) + " hors budget";
     draw->AddText({origin.x + 12, origin.y + 12}, IM_COL32(190, 205, 220, 255), label.c_str());
@@ -27,11 +28,10 @@ void drawViewportAnnotations(const Application& app,
     if (!app.terrainWorkspace && options.show(Layer::path) && app.runner.current(app.document)
         && options.selectedActor >= 0
         && static_cast<std::size_t>(options.selectedActor) < app.runner.actors().size()) {
-        const auto& route =
-            app.runner.actors()[static_cast<std::size_t>(options.selectedActor)].route;
+        const auto& route = app.actorRoute(static_cast<std::size_t>(options.selectedActor));
         if (route && !route.path.points.empty()) {
             std::optional<ImVec4> previousLabel;
-            const auto annotate = [&](Vec3 point, const char* text) {
+            const auto annotate = [&](Vec3 point, const char* text, bool failed = false) {
                 const auto camera = transformPoint(view, point);
                 const float w = projection[3] * camera.x + projection[7] * camera.y
                                 + projection[11] * camera.z + projection[15];
@@ -53,14 +53,22 @@ void drawViewportAnnotations(const Application& app,
                     if (y + height > origin.y + size.y)
                         y = previousLabel->y - height - 6;
                 }
-                draw->AddCircleFilled(at, 4, IM_COL32(80, 210, 255, 255));
-                draw->AddLine(at, {x, y + height * .5F}, IM_COL32(80, 210, 255, 180));
+                const auto color =
+                    failed ? IM_COL32(255, 95, 75, 255) : IM_COL32(80, 210, 255, 255);
+                draw->AddCircleFilled(at, failed ? 7 : 4, color);
+                draw->AddLine(at, {x, y + height * .5F}, color);
                 draw->AddRectFilled({x, y}, {x + width, y + height}, IM_COL32(12, 18, 26, 230), 3);
-                draw->AddText({x + 5, y + 5}, IM_COL32(160, 230, 255, 255), text);
+                draw->AddText({x + 5, y + 5}, color, text);
                 previousLabel = {x, y, x + width, y + height};
             };
             annotate(route.path.points.front().position, "Depart trajet");
             annotate(route.path.points.back().position, "Cible");
+            const auto& reports = app.runner.report().agents;
+            const auto index = static_cast<std::size_t>(options.selectedActor);
+            if (index < reports.size() && reports[index].failure
+                && (!app.timelineFrame()
+                    || reports[index].failure->seconds <= app.timelineFrame()->seconds))
+                annotate(reports[index].failure->position, "Premier echec", true);
         }
     }
     draw->PopClipRect();

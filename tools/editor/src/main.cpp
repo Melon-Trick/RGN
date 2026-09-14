@@ -25,6 +25,7 @@ std::unique_ptr<bts_editor::Application> app;
 std::string initialFile;
 std::string capturePath;
 int simulationSteps{};
+int seekStep{-1};
 int initialTab{1};
 bts_editor::EditTarget initialInspector{bts_editor::EditTarget::none};
 int frameCount{};
@@ -36,7 +37,7 @@ void initialize() {
     simgui_desc_t gui{};
     gui.no_default_font = true;
     gui.logger.func = slog_func;
-    gui.ini_filename = capturePath.empty() ? "navigation-studio-v3.ini" : nullptr;
+    gui.ini_filename = capturePath.empty() ? "navigation-studio-v4.ini" : nullptr;
     simgui_setup(gui);
     ImGui::GetIO().Fonts->AddFontDefaultVector();
     ImGui::GetIO().ConfigFlags =
@@ -68,6 +69,20 @@ void initialize() {
             app->error = "Simulation interrompue";
             break;
         }
+    if (seekStep >= 0) {
+        const auto& frames = app->runner.timeline().frames();
+        const auto selected = std::lower_bound(
+            frames.begin(), frames.end(), seekStep, [](const auto& frame, int step) {
+                return frame.step < static_cast<std::size_t>(step);
+            });
+        if (selected == frames.end() || selected->step != static_cast<std::size_t>(seekStep))
+            app->error = "Image demandee absente de l'historique";
+        else {
+            app->timelineIndex = static_cast<int>(selected - frames.begin());
+            app->requestedTab = 0;
+            app->terrainWorkspace = false;
+        }
+    }
     if (!capturePath.empty() && !app->error.empty()) {
         std::cerr << app->error << '\n';
         std::_Exit(EXIT_FAILURE);
@@ -86,11 +101,26 @@ void frame() {
         initialInspector = bts_editor::EditTarget::none;
     }
     bts_editor::drawPanels(*app);
+    if (app->replaying) {
+        app->replayAccumulator += std::min(sapp_frame_duration(), .1) * app->speed;
+        const int last = static_cast<int>(app->runner.timeline().frames().size()) - 1;
+        while (app->replayAccumulator >= bts_editor::Runner::timeStep
+               && app->timelineIndex < last) {
+            ++app->timelineIndex;
+            app->replayAccumulator -= bts_editor::Runner::timeStep;
+        }
+        if (app->timelineIndex >= last)
+            app->replaying = false;
+    }
     if (app->playing) {
         app->accumulator += std::min(sapp_frame_duration(), .1) * app->speed;
         int steps = 0;
         while (app->accumulator >= bts_editor::Runner::timeStep && steps++ < 8) {
             if (!app->runner.step(app->document)) {
+                app->playing = false;
+                break;
+            }
+            if (app->pauseOnFailure && app->runner.report().failed()) {
                 app->playing = false;
                 break;
             }
@@ -108,6 +138,12 @@ void frame() {
     sg_end_pass();
     ++frameCount;
     if (!capturePath.empty() && frameCount == 5) {
+        if (seekStep >= 0
+            && (!app->timelineFrame()
+                || app->timelineFrame()->step != static_cast<std::size_t>(seekStep))) {
+            std::cerr << "La capture ne montre pas l'image demandee\n";
+            std::_Exit(EXIT_FAILURE);
+        }
         if (!bts_editor::captureFrame(capturePath)) {
             std::cerr << "Capture impossible\n";
             std::_Exit(EXIT_FAILURE);
@@ -132,13 +168,15 @@ sapp_desc sokol_main(int argc, char* argv[]) {
     for (int i = 1; i < argc; ++i) {
         if (std::string(argv[i]) == "--capture" && i + 1 < argc)
             capturePath = argv[++i];
-        else if (std::string(argv[i]) == "--steps" && i + 1 < argc) {
+        else if ((std::string(argv[i]) == "--steps" || std::string(argv[i]) == "--seek")
+                 && i + 1 < argc) {
+            const bool seeking = std::string(argv[i]) == "--seek";
             const std::string value = argv[++i];
-            const auto parsed =
-                std::from_chars(value.data(), value.data() + value.size(), simulationSteps);
-            if (parsed.ec != std::errc{} || parsed.ptr != value.data() + value.size()
-                || simulationSteps < 0 || simulationSteps > 100'000) {
-                std::cerr << "--steps attend un entier entre 0 et 100000\n";
+            auto& count = seeking ? seekStep : simulationSteps;
+            const auto parsed = std::from_chars(value.data(), value.data() + value.size(), count);
+            if (parsed.ec != std::errc{} || parsed.ptr != value.data() + value.size() || count < 0
+                || count > 100'000) {
+                std::cerr << "--steps / --seek attend un entier entre 0 et 100000\n";
                 std::_Exit(EXIT_FAILURE);
             }
         } else if (std::string(argv[i]) == "--view" && i + 1 < argc) {
@@ -155,7 +193,7 @@ sapp_desc sokol_main(int argc, char* argv[]) {
         } else if (std::string(argv[i]).starts_with("--") || !initialFile.empty()) {
             std::cerr << "Usage: beyond-the-stars.editor [scene.json|terrain.obj|capture.btscase] "
                          "[--capture image.ppm] [--steps 0..100000] [--view terrain|navigation] "
-                         "[--inspect agent|object]\n";
+                         "[--inspect agent|object] [--seek image]\n";
             std::_Exit(EXIT_FAILURE);
         } else
             initialFile = argv[i];

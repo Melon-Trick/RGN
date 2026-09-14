@@ -8,8 +8,11 @@
 #include <vector>
 
 #include <bts_editor/actor_body.h>
+#include <bts_editor/agent_capabilities.h>
 #include <bts_editor/behavior.h>
+#include <bts_editor/scene_json.h>
 #include <bts_editor/scene_object.h>
+#include <nlohmann/json_fwd.hpp>
 
 #include "settings_json.h" // IWYU pragma: keep -- ADL serializers for native policy values.
 #ifdef _WIN32
@@ -58,7 +61,13 @@ Document loadDocument(const std::filesystem::path& path) {
     std::ifstream input(path);
     if (!input)
         throw std::runtime_error("Lecture impossible");
-    const auto data = Json::parse(input);
+    auto data = Json::parse(input);
+    if (data.contains("report_schema")) {
+        if (data.at("report_schema") != 1)
+            throw std::runtime_error("Version de rapport inconnue");
+        auto scene = data.at("scene");
+        data = std::move(scene);
+    }
     if (!data.contains("editor_schema")) {
         const auto scenario = beyond_the_stars::test_lab::loadScenario(path);
         if (!scenario)
@@ -160,6 +169,10 @@ Document loadDocument(const std::filesystem::path& path) {
             throw std::runtime_error("Comportement invalide");
         if (a.contains("profile"))
             actor.profile = a.at("profile").get<beyond_the_stars::NavigationAgentProfile>();
+        if (a.contains("capabilities"))
+            actor.capabilities = a.at("capabilities").get<AgentCapabilities>();
+        if (!actor.capabilities.valid())
+            throw std::runtime_error("Capacites d'agent invalides");
         if (a.contains("controller"))
             actor.controller =
                 a.at("controller").get<beyond_the_stars::MovementControllerSettings>();
@@ -180,7 +193,7 @@ Document loadDocument(const std::filesystem::path& path) {
     result.view.selectedActorOnly = data.value("selected_actor_only", true);
     return result;
 }
-void saveDocument(const Document& document, const std::filesystem::path& path) {
+Json documentJson(const Document& document) {
     Json data = {{"editor_schema", 2},
                  {"name", document.name},
                  {"voxel_size", document.voxelSize},
@@ -220,6 +233,7 @@ void saveDocument(const Document& document, const std::filesystem::path& path) {
                                   {"enabled", a.enabled},
                                   {"body", static_cast<int>(a.body)},
                                   {"profile", a.profile},
+                                  {"capabilities", a.capabilities},
                                   {"controller", a.controller},
                                   {"query", a.query}});
         const auto& behavior = a.behavior;
@@ -240,6 +254,12 @@ void saveDocument(const Document& document, const std::filesystem::path& path) {
     for (std::size_t i = 0; i < layerDefinitions.size(); ++i)
         data["layers"][layerDefinitions[i].name] = document.view.visible[i];
     data["selected_actor_only"] = document.view.selectedActorOnly;
+    return data;
+}
+void saveDocument(const Document& document, const std::filesystem::path& path) {
+    writeJson(documentJson(document), path);
+}
+void writeJson(const Json& data, const std::filesystem::path& path) {
     auto temporary = path;
     temporary += ".tmp";
     {

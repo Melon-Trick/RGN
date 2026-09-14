@@ -1,0 +1,240 @@
+#include <array>
+#include <cstdlib>
+#include <exception>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <random>
+#include <span>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include <bts_editor/actor_body.h>
+#include <bts_editor/body_audit.h>
+#include <bts_editor/document.h>
+#include <bts_editor/run_report.h>
+#include <bts_editor/run_timeline.h>
+#include <bts_editor/runner.h>
+#include <nlohmann/json.hpp>
+
+#include "assertions.h"
+#include "capability_contracts.h"
+
+using editor_tests::require;
+using namespace bts_editor;
+namespace {
+void geometryContracts() {
+    Document document(InitialScene::empty);
+    document.addBox({0, 0, 2}, {.02F, 8, 4});
+    BodyAudit audit(document.triangles);
+    ActorDefinition actor;
+    for (const auto body : {BodyKind::capsule, BodyKind::box}) {
+        actor.body = body;
+        require(!audit.terrain(actor, {-3, 0, .2F}, {-3, 0, .2F}), "clear initial body");
+        require(!audit.terrain(actor, {3, 0, .2F}, {3, 0, .2F}), "clear final body");
+        for (int direction = 0; direction < 2; ++direction) {
+            const float sign = direction == 0 ? 1.F : -1.F;
+            const auto hit = audit.terrain(actor, {-3 * sign, 0, .2F}, {3 * sign, 0, .2F});
+            require(
+                hit && hit->fraction > 0 && hit->fraction < 1,
+                "thin obstacle crossed between two clear endpoints must fail in both directions");
+        }
+        require(audit.terrain(actor, {0, 0, .2F}, {0, 0, .2F}).has_value(),
+                "embedded body must fail");
+        require(!audit.terrain(actor, {-3, 0, 0}, {-3, 2, 0}),
+                "tangential ground contact is valid");
+        require(
+            BodyAudit::actors(actor, {-3, 0, .2F}, {3, 0, .2F}, actor, {3, 0, .2F}, {-3, 0, .2F})
+                .has_value(),
+            "relative sweep must detect actors exchanging positions");
+        require(
+            !BodyAudit::actors(actor, {-3, 0, .2F}, {-2, 0, .2F}, actor, {3, 0, .2F}, {4, 0, .2F}),
+            "parallel separated actors");
+    }
+}
+void timelineContracts() {
+    RunTimeline timeline;
+    ActorState actor;
+    actor.routeRevision = 1;
+    for (std::size_t step = 0; step <= RunTimeline::maximumFrames; ++step) {
+        actor.position.x = static_cast<float>(step);
+        timeline.record(std::span(&actor, 1), step, static_cast<double>(step) / 60);
+    }
+    require(timeline.frames().size() == RunTimeline::maximumFrames && timeline.truncated()
+                && timeline.frames().front().step == 1
+                && timeline.bytes() <= RunTimeline::maximumBytes,
+            "timeline must evict old frames within its storage limits");
+    require(timeline.frames().front().actors.front().route
+                == timeline.frames().back().actors.front().route,
+            "unchanged routes must share one snapshot");
+    const auto previous = timeline.frames().back().actors.front().route;
+    ++actor.routeRevision;
+    actor.route.message = "next leg";
+    timeline.record(std::span(&actor, 1), 18002, 300.1);
+    require(timeline.frames().back().actors.front().route != previous
+                && previous->result.message.empty(),
+            "new leg must preserve the old route for seeking");
+    timeline.clear();
+    require(timeline.frames().empty() && !timeline.truncated(),
+            "reset must discard the old timeline");
+}
+void finish(Runner& runner, const Document& document) {
+    for (int step = 0; step < 1800 && !runner.report().failed()
+                       && runner.report().navigation() == RunVerdict::running;
+         ++step)
+        if (!runner.step(document))
+            break;
+    runner.finishReport();
+}
+void runnerContracts(const std::filesystem::path& output) {
+    Document document(InitialScene::empty);
+    Runner runner;
+    require(runner.rebuild(document) && runner.report().navigation() == RunVerdict::empty,
+            "empty scene cannot claim a successful test");
+    document.actors.push_back({});
+    auto& actor = document.actors.front();
+    actor.start = {-12, 0, 0};
+    actor.goal = {12, 0, 0};
+    ++document.revision;
+    for (const auto body : {BodyKind::capsule, BodyKind::box}) {
+        actor.body = body;
+        for (int direction = 0; direction < 2; ++direction) {
+            require(runner.rebuild(document), "flat report build");
+            runner.finishReport();
+            require(runner.report().navigation() == RunVerdict::incomplete,
+                    "zero steps must remain incomplete");
+            require(runner.step(document), "resume incomplete run");
+            finish(runner, document);
+            if (runner.report().failed())
+                std::cerr << runner.report().agents.front().failure->explanation << '\n';
+            require(!runner.report().failed()
+                        && runner.report().navigation() == RunVerdict::succeeded,
+                    "flat arrival requires completed navigation and no body collision");
+            std::swap(actor.start, actor.goal);
+            ++document.revision;
+        }
+    }
+    require(runner.rebuild(document), "export build");
+    finish(runner, document);
+    const auto path = output / std::filesystem::path(u8"rapport-réussi-场景.json");
+    saveRunReport(document, runner, path);
+    std::ifstream input(path);
+    const auto json = nlohmann::json::parse(input);
+    require(json.at("navigation") == "succeeded" && json.at("verdict") == "unverified"
+                && json.at("physics") == "not_simulated"
+                && json.at("scene").at("editor_schema") == 2,
+            "a geometrical pass must never certify physics; retain replayable source scene");
+    const auto replay = loadDocument(path);
+    require(replay.triangles.size() == document.triangles.size()
+                && replay.actors.front().goal == document.actors.front().goal,
+            "report must import as a replayable scene without a separate companion file");
+    saveDocument(document, output / "flat.json");
+    document.sculpt({}, 8, 3);
+    actor.body = BodyKind::capsule;
+    require(runner.rebuild(document), "sculpted report build");
+    finish(runner, document);
+    std::cout << "Hill navigation=" << verdictName(runner.report().navigation())
+              << " failure=" << runner.report().failed() << '\n';
+    saveRunReport(document, runner, output / "hill-report.json");
+    saveDocument(document, output / "hill.json");
+    require(runner.report().agents.front().failure
+                && runner.report().agents.front().failure->code == "terrain_collision",
+            "accepted hill route must reveal the body collision");
+    const auto firstFailure = runner.report().agents.front().failure->step;
+    require(runner.step(document) && runner.report().agents.front().failure->step == firstFailure,
+            "continuing debug playback must preserve the first failure");
+    std::swap(actor.start, actor.goal);
+    ++document.revision;
+    require(runner.rebuild(document), "reverse hill build");
+    finish(runner, document);
+    require(runner.report().agents.front().failure
+                && runner.report().agents.front().failure->code == "terrain_collision",
+            "reverse accepted hill route must also reveal the body collision");
+    saveRunReport(document, runner, output / "hill-reverse-report.json");
+    // An oversized body on the same route clips the hill independently of the foot corridor.
+    ActorDefinition probe = actor;
+    probe.profile.radius = 2;
+    BodyAudit audit(document.triangles);
+    require(audit.terrain(probe, {0, 0, 1}, {0, 0, 1}).has_value(), "hill body penetration");
+    require(document.undo(), "undo sculpture");
+    require(runner.rebuild(document) && !runner.report().failed(),
+            "rebuild clears retained failures");
+    actor.goal = {1000, 1000, 0};
+    ++document.revision;
+    require(runner.rebuild(document) && runner.report().failed(), "unreachable goal must fail");
+    require(runner.report().agents.front().failure->code == "route_unavailable",
+            "route failure reason");
+    saveRunReport(document, runner, output / "unreachable-report.json");
+    ++document.revision;
+    bool refused = false;
+    try {
+        saveRunReport(document, runner, output / "stale.json");
+    } catch (const std::exception&) {
+        refused = true;
+    }
+    require(refused, "stale world cannot be paired with old evidence");
+}
+void corpusContracts(const std::filesystem::path& corpus, const std::filesystem::path& output) {
+    auto document = loadDocument(corpus);
+    Runner runner;
+    require(runner.rebuild(document), "external initial build");
+    std::vector<Vec3> centers;
+    for (const auto& polygon : runner.groundDebug().polygons) {
+        Vec3 center{};
+        for (std::size_t i = 0; i < polygon.vertexCount; ++i)
+            center += polygon.vertices[i];
+        centers.push_back(center / static_cast<float>(polygon.vertexCount));
+    }
+    require(!centers.empty(), "external regions required");
+    // Reproducible external corpus selection.
+    // NOLINTNEXTLINE(bugprone-random-generator-seed)
+    std::mt19937 random(42);
+    std::size_t executed{};
+    for (int pair = 0; pair < 8; ++pair) {
+        auto start = centers[random() % centers.size()];
+        auto goal = centers[random() % centers.size()];
+        for (int phase = 0; phase < 2; ++phase) {
+            if (phase == 1)
+                document.addBox((start + goal) * .5F + Vec3{0, 0, 1}, {2, 2, 2});
+            for (int direction = 0; direction < 2; ++direction) {
+                document.actors.front().start = start;
+                document.actors.front().goal = goal;
+                ++document.revision;
+                require(runner.rebuild(document), "Recast corpus report build");
+                executed += runner.actors().front().runnable ? 1 : 0;
+                finish(runner, document);
+                const auto name = "recast-" + std::to_string(pair) + "-" + std::to_string(phase)
+                                  + "-" + std::to_string(direction);
+                saveRunReport(document, runner, output / (name + ".json"));
+                require(runner.report().agents.front().bodyChecks > 0,
+                        "external geometry must be checked");
+                std::cout << name << " navigation=" << verdictName(runner.report().navigation())
+                          << " failed=" << runner.report().failed() << '\n';
+                std::swap(start, goal);
+            }
+            if (phase == 1)
+                require(document.undo(), "external edit undo");
+        }
+    }
+    require(executed > 0, "external cases must exercise executable native plans");
+    std::cout << "External executable plans=" << executed << "/32\n";
+}
+} // namespace
+int main(int argc, char* argv[]) {
+    try {
+        require(argc == 3, "expected external OBJ and output directory");
+        const std::filesystem::path output = argv[2];
+        std::filesystem::create_directories(output);
+        geometryContracts();
+        editor_tests::capabilityContracts(output);
+        timelineContracts();
+        runnerContracts(output);
+        corpusContracts(argv[1], output);
+        std::cout << "Run report contracts passed\n";
+        return EXIT_SUCCESS;
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return EXIT_FAILURE;
+    }
+}

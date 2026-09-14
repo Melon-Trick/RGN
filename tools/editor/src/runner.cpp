@@ -6,13 +6,16 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <limits>
 #include <memory>
 #include <utility>
 
 #include <bts_editor/actor_body.h>
 #include <bts_editor/behavior.h>
+#include <bts_editor/body_audit.h>
 #include <bts_editor/region_mesh.h>
+#include <bts_editor/run_report.h>
 #include <bts_editor/runner.h>
 #include <bts_editor/timing.h>
 
@@ -35,8 +38,13 @@ bool Runner::current(const Document& document) const {
 bool Runner::rebuild(const Document& document) {
     const auto start = Clock::now();
     ground_.reset();
+    report_ = {};
+    timeline_.clear();
+    reportRevision_ = document.revision;
+    bodyAudit_.reset();
     volume_.reset();
     actors_.clear();
+    agentGround_.clear();
     debug_ = {};
     regions_.clear();
     voxels_.clear();
@@ -56,7 +64,13 @@ bool Runner::rebuild(const Document& document) {
             ground_->build(TriangleSoup(document.triangles), document.bounds(), settings);
         message = result.message;
         if (!result) {
+            report_.error = result.message;
             ground_.reset();
+            buildMs = elapsedMilliseconds(start);
+            return false;
+        }
+        if (!buildAgentGround(document, settings)) {
+            report_.error = message;
             buildMs = elapsedMilliseconds(start);
             return false;
         }
@@ -67,6 +81,7 @@ bool Runner::rebuild(const Document& document) {
             VolumeBuilder{}.build(document.bounds(), TriangleSoup(document.triangles), settings);
         message = result.message;
         if (!result) {
+            report_.error = result.message;
             buildMs = elapsedMilliseconds(start);
             return false;
         }
@@ -75,6 +90,14 @@ bool Runner::rebuild(const Document& document) {
     }
     if (ground_)
         regions_ = captureRegions(*ground_);
+    try {
+        bodyAudit_ = std::make_unique<BodyAudit>(document.triangles);
+    } catch (const std::exception& error) {
+        report_.error = error.what();
+        message = report_.error;
+        buildMs = elapsedMilliseconds(start);
+        return false;
+    }
     buildMs = elapsedMilliseconds(start);
     revision_ = document.revision;
     return reset(document);
@@ -92,6 +115,10 @@ bool Runner::reset(const Document& document) {
     halted_ = false;
     for (const auto& definition : document.actors) {
         ActorState state;
+        state.groundProvider =
+            ground_ ? (agentGround_.at(actors_.size()) ? &agentGround_.at(actors_.size())->provider
+                                                       : ground_.get())
+                    : nullptr;
         state.position = definition.start;
         if (!definition.enabled) {
             state.status = "Desactive";
@@ -113,9 +140,23 @@ bool Runner::reset(const Document& document) {
     if (ground_)
         debug_ = ground_->debugSnapshot();
     message = "Navigation reconstruite";
+    resetReport(document);
+    timeline_.clear();
+    timeline_.record(actors_, report_.steps, seconds);
     return true;
 }
 bool Runner::step(const Document& document) {
+    if (!current(document))
+        return false;
+    report_.stopped = false;
+    if (stepFrame(document))
+        return true;
+    report_.stopped = true;
+    if (!report_.failed())
+        report_.error = "Execution interrompue : " + message;
+    return false;
+}
+bool Runner::stepFrame(const Document& document) {
     if (halted_ || !current(document) || !avoidance_ || actors_.size() != document.actors.size())
         return false;
     const auto started = Clock::now();
@@ -140,6 +181,9 @@ bool Runner::step(const Document& document) {
             actor.preferred = {};
             halted_ = true;
             message = "Commande invalide : reset necessaire";
+            report_.agents[index].navigation = RunVerdict::failed;
+            fail(index, "invalid_command", actor.status, actor.position);
+            report_.stopped = true;
             return false;
         } else {
             actor.preferred = command.desiredVelocity;
@@ -189,6 +233,10 @@ bool Runner::step(const Document& document) {
             ++blockedSteps;
             halted_ = true;
             message = "Pas refuse hors support : reset necessaire";
+            const auto index = static_cast<std::size_t>(&actor - actors_.data());
+            report_.agents[index].navigation = RunVerdict::failed;
+            fail(index, "support_exit", actor.status, *next - actor.avoidanceOffset);
+            report_.stopped = true;
             stepMs = elapsedMilliseconds(started);
             return false;
         }
@@ -219,6 +267,8 @@ bool Runner::step(const Document& document) {
             minimumSeparation = std::min(minimumSeparation, separation);
         }
     seconds += timeStep;
+    auditFrame(document, false);
+    timeline_.record(actors_, report_.steps, seconds);
     stepMs = elapsedMilliseconds(started);
     return true;
 }

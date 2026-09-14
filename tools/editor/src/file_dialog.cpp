@@ -15,6 +15,7 @@ std::filesystem::path pathFromUtf8(std::string_view value) {
     return {std::u8string(value.begin(), value.end())};
 }
 struct FileDialog::Implementation {
+    FileAction action{FileAction::saveScene};
     std::unique_ptr<pfd::open_file> open;
     std::unique_ptr<pfd::save_file> save;
 };
@@ -35,13 +36,14 @@ void FileDialog::request(FileAction action, const std::filesystem::path& current
         throw std::runtime_error(
             "Dialogue de fichiers indisponible : installer Zenity ou KDialog sous Linux");
     auto path = std::filesystem::absolute(current.empty() ? "navigation-scene.json" : current);
-    if (action == FileAction::saveScene) {
+    implementation_->action = action;
+    if (action != FileAction::importScene) {
         path.replace_extension(".json");
         const auto utf8 = path.u8string();
-        implementation_->save =
-            std::make_unique<pfd::save_file>("Enregistrer la scene",
-                                             std::string(utf8.begin(), utf8.end()),
-                                             std::vector<std::string>{"Scene JSON", "*.json"});
+        implementation_->save = std::make_unique<pfd::save_file>(
+            action == FileAction::saveReport ? "Exporter le rapport" : "Enregistrer la scene",
+            std::string(utf8.begin(), utf8.end()),
+            std::vector<std::string>{"Scene JSON", "*.json"});
     } else {
         const auto utf8 = path.parent_path().u8string();
         implementation_->open = std::make_unique<pfd::open_file>(
@@ -62,7 +64,7 @@ std::optional<FileSelection> FileDialog::poll() {
         const auto path = implementation_->save->result();
         implementation_->save.reset();
         if (!path.empty())
-            return FileSelection{FileAction::saveScene, pathFromUtf8(path)};
+            return FileSelection{implementation_->action, pathFromUtf8(path)};
     }
     return std::nullopt;
 }

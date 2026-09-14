@@ -1412,7 +1412,17 @@ debug ; trois vues prédéfinies et des calques groupés réduisent la surcharge
 Les chemins Unicode JSON/OBJ/`.btscase` sont également exercés avec les vrais imports.
 [Preuves du rendu et régressions](test/benchmarks/reports/editor-regions-20260914/README.md).
 
-Reste : streaming/chunks et hiérarchie complète, physique Jolt et exécution des
+Rapports : verdicts distincts arrivée/collision/physique non simulée, balayages
+Jolt sur triangles source et corps capsule/boîte, premier échec retenu et JSON
+autonome réimportable. La colline de 3 m révèle une collision corporelle au pas 329
+alors que le chemin est accepté. Chronologie bornée, poses/routes historiques
+partagées, sans rembobiner le contrôleur vivant. Droits marche/saut/chute et limites
+par agent ; bake partagé par configuration, refus d'une reprojection sous une
+rampe interdite. [Preuves, commandes et limites](test/benchmarks/reports/editor-reports-20260914/README.md).
+Le filtre final de droits peut refuser un chemin choisi sans explorer toutes les
+alternatives ; les liens autorisés restent non exécutables sans adaptateur.
+
+Reste : streaming/chunks et hiérarchie complète, dynamique Jolt et exécution des
 actions, inspection temporelle des télémétries et obstacles mobiles, puis retrait
 Rerun et des scripts remplacés ; packaging et exécution macOS, caméra/picking sur
 très grands mondes et builds asynchrones. ORCA peut bloquer deux acteurs symétriques :

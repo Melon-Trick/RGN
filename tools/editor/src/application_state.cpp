@@ -1,3 +1,5 @@
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+
 #include <cstddef>
 
 #include <bts_editor/application.h>
@@ -7,6 +9,8 @@ void Application::changed() {
     ++document.revision;
     playing = false;
     accumulator = 0;
+    timelineIndex = -1;
+    replaying = false;
 }
 ActorDefinition* Application::selectedActor() {
     const int index = document.view.selectedActor;
@@ -15,7 +19,27 @@ ActorDefinition* Application::selectedActor() {
                : nullptr;
 }
 Vec3 Application::actorPosition(std::size_t index) const {
+    if (!terrainWorkspace && runner.current(document))
+        if (const auto* frame = timelineFrame())
+            return frame->actors.at(index).position;
     return !terrainWorkspace && runner.current(document) ? runner.actors().at(index).position
                                                          : document.actors.at(index).start;
+}
+Vec3 Application::actorVelocity(std::size_t index) const {
+    if (const auto* frame = timelineFrame())
+        return frame->actors.at(index).velocity;
+    return runner.actors().at(index).velocity;
+}
+const beyond_the_stars::PathResult& Application::actorRoute(std::size_t index) const {
+    if (const auto* frame = timelineFrame())
+        return frame->actors.at(index).route->result;
+    return runner.actors().at(index).route;
+}
+const TimelineFrame* Application::timelineFrame() const {
+    const auto& frames = runner.timeline().frames();
+    return !terrainWorkspace && runner.current(document) && timelineIndex >= 0
+                   && static_cast<std::size_t>(timelineIndex) < frames.size()
+               ? &frames[static_cast<std::size_t>(timelineIndex)]
+               : nullptr;
 }
 } // namespace bts_editor

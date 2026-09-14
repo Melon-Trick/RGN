@@ -1,0 +1,18 @@
+{
+  "windows": {
+    "corpus_cases": 32,
+    "recorded_failures": 28,
+    "navigation": {
+      "failed": 28,
+      "succeeded": 4
+    }
+  },
+  "linux": {
+    "corpus_cases": 32,
+    "recorded_failures": 28,
+    "navigation": {
+      "failed": 28,
+      "succeeded": 4
+    }
+  }
+}

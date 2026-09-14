@@ -70,6 +70,26 @@ void emptyStartup() {
                 && app.document.geometryBounds().max.z == 0 && !app.document.undo(),
             "startup terrain is not flat or undo reveals the example");
 }
+void timelineSelection() {
+    Application app;
+    app.document.actors.push_back({});
+    app.document.actors.front().start = {-4, 0, 0};
+    app.document.actors.front().goal = {4, 0, 0};
+    require(app.runner.rebuild(app.document), "timeline build");
+    const auto initial = app.runner.actors().front().position;
+    for (int step = 0; step < 120; ++step)
+        require(app.runner.step(app.document), "timeline playback");
+    const auto live = app.runner.actors().front().position;
+    app.timelineIndex = 0;
+    require(app.actorPosition(0) == initial && app.runner.actors().front().position == live,
+            "seeking must show the old pose without rewinding or corrupting the simulation");
+    app.terrainWorkspace = true;
+    require(app.actorPosition(0) == app.document.actors.front().start,
+            "history must not change the editable start pose");
+    app.changed();
+    require(!app.timelineFrame() && app.timelineIndex == -1,
+            "world edits must invalidate the selected historical frame");
+}
 } // namespace
 int main() {
     ImGui::CreateContext();
@@ -80,7 +100,7 @@ int main() {
     io.BackendFlags = ImGuiBackendFlags_RendererHasTextures;
     io.Fonts->AddFontDefault();
     int failures{};
-    for (const auto test : {startPose, navigationReadOnly, emptyStartup}) {
+    for (const auto test : {startPose, navigationReadOnly, emptyStartup, timelineSelection}) {
         try {
             test();
         } catch (const std::exception& error) {

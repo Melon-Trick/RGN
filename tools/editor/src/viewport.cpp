@@ -143,7 +143,7 @@ void drawScene(Application& app, bool terrainEditor) {
         if (view.xray)
             sgl_load_pipeline(overlay[terrainEditor ? 1U : 0U]);
         sgl_begin_triangles();
-        for (const auto& triangle : app.runner.regions()) {
+        for (const auto& triangle : app.runner.regions(app.document.view.selectedActor)) {
             if (view.regionFilter >= 0
                 && triangle.region != static_cast<std::uint32_t>(view.regionFilter))
                 continue;
@@ -165,7 +165,7 @@ void drawScene(Application& app, bool terrainEditor) {
             if (!d.actors[i].enabled
                 || (view.selectedActorOnly && static_cast<int>(i) != view.selectedActor))
                 continue;
-            for (const auto& span : app.runner.actors()[i].route.path.topology) {
+            for (const auto& span : app.actorRoute(i).path.topology) {
                 if (!span.geometry.snapshot)
                     continue;
                 const auto& vertices = span.geometry.snapshot->vertices;
@@ -280,10 +280,10 @@ void drawScene(Application& app, bool terrainEditor) {
         }
     }
     if (app.runner.current(d)) {
-        const auto& debug = app.runner.groundDebug();
+        const auto& debug = app.runner.groundDebug(app.document.view.selectedActor);
         if (view.show(Layer::navmesh)) {
             color(Layer::navmesh);
-            for (const auto& triangle : app.runner.regions())
+            for (const auto& triangle : app.runner.regions(app.document.view.selectedActor))
                 if ((view.regionFilter < 0
                      || triangle.region == static_cast<std::uint32_t>(view.regionFilter))
                     && budget(6))
@@ -311,34 +311,39 @@ void drawScene(Application& app, bool terrainEditor) {
             if (view.selectedActorOnly && static_cast<int>(i) != view.selectedActor)
                 continue;
             const auto& a = app.runner.actors()[i];
+            const auto& route = app.actorRoute(i);
             if (!d.actors[i].enabled)
                 continue;
             actorColor(i);
             if (view.show(Layer::path)) {
                 color(Layer::path);
-                for (std::size_t j = 1; j < a.route.path.points.size(); ++j)
+                for (std::size_t j = 1; j < route.path.points.size(); ++j)
                     if (budget(2))
-                        line(a.route.path.points[j - 1].position + lift * 2,
-                             a.route.path.points[j].position + lift * 2);
+                        line(route.path.points[j - 1].position + lift * 2,
+                             route.path.points[j].position + lift * 2);
             }
             if (view.show(Layer::trails)) {
                 color(Layer::trails);
-                for (std::size_t j = 1; j < a.trail.size(); ++j)
+                for (std::size_t j = 1;
+                     j < (app.timelineFrame() ? app.timelineFrame()->actors[i].trailSize
+                                              : a.trail.size());
+                     ++j)
                     if (budget(2))
                         line(a.trail[j - 1] + lift * 3, a.trail[j] + lift * 3);
             }
             if (view.show(Layer::velocity) && budget(2)) {
                 color(Layer::velocity);
-                line(a.position + lift, a.position + lift + a.velocity);
+                line(app.actorPosition(i) + lift,
+                     app.actorPosition(i) + lift + app.actorVelocity(i));
             }
             if (view.show(Layer::avoidance) && budget(64)) {
                 color(Layer::avoidance);
-                ring(a.position + lift,
+                ring(app.actorPosition(i) + lift,
                      beyond_the_stars::AvoidanceAgentSettings{}.neighbourDistance);
             }
             if (view.show(Layer::corridorDetails)) {
                 color(Layer::corridor);
-                for (const auto& span : a.route.path.topology) {
+                for (const auto& span : route.path.topology) {
                     if (!span.geometry.snapshot)
                         continue;
                     const auto& vertices = span.geometry.snapshot->vertices;

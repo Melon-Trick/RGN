@@ -5,6 +5,77 @@ OpenGL sous Linux et Metal sous macOS. Sources tierces épinglées, licences et 
 dans `vendor/manifest.json`, sans téléchargement pendant la compilation.
 Les headers Sokol sont conservés sans modification.
 
+Navigation Studio est l'atelier de reproduction et de validation visuelle du projet.
+Son rôle est de conserver le lien entre terrain source, capacités de l'agent,
+navigation native, exécution observée et preuve d'échec. Une image seule ne suffit
+pas : exporter le rapport JSON permet de réimporter exactement la scène et ses
+politiques, puis de rejouer le défaut. Les tests moteur et les benchmarks restent
+les références automatisées ; cet outil permet de comprendre leurs résultats et
+de construire les cas manquants.
+
+## Rapports, chronologie et capacités
+
+Le panneau **Calques → Runner natif** affiche le verdict, l'arrivée et le premier
+échec par agent. **Pause au premier échec** est activée par défaut. **Exporter
+rapport JSON** ouvre le dialogue du système : le fichier contient la scène complète,
+les politiques des agents, les métriques mesurées, les traces et la position/heure
+de détection. Importer ce rapport recharge la scène pour un nouveau run ; il ne
+restaure pas un état de simulation physique.
+
+Le panneau inférieur **Chronologie** propose curseur, glissement sur la bande,
+pas précédent/suivant, lecture de l'historique et accès direct aux échecs rouges.
+Corps, vitesses, routes et corridors correspondent à l'image sélectionnée. Le
+terrain éditable garde les poses de départ. **Retour au direct** revient au dernier
+état calculé ; reprendre le calcul ne crée pas une branche depuis une ancienne
+image. Reconstruction/reset effacent l'historique. Conservation bornée à 18 001
+images (environ 5 min à 60 Hz) et 64 Mio de données comptabilisées, hors surcoûts
+d'allocateur ; un avertissement signale les images évincées. Les routes inchangées
+partagent une capture, sans recopier leurs corridors à chaque image.
+
+Dans la popup d'agent, **Capacités et droits** expose marche, saut et chute séparés,
+avec limites propres de pente, hauteur de marche, montée/portée de saut et chute.
+Sans limites propres, les valeurs numériques viennent de la scène. Activer un saut
+ou une chute active aussi la génération globale des liens si elle était désactivée ;
+les autres agents gardent leurs permissions. Les configurations identiques partagent
+leur maillage ; les calques montrent celui de l'agent sélectionné. Une cible ne peut
+pas être déplacée sur le sol sous une rampe pour contourner une restriction de pente.
+Accélération, freinage et jerk du contrôleur se règlent également dans cette popup.
+
+Les droits sont des autorisations de planification. Un lien interdit est refusé ;
+un lien autorisé reste **non exécutable** dans ce runner tant que son adaptateur
+physique manque. Escalade/échelles sont indiquées comme non raccordées. Le filtre
+final de droits est conservateur : il peut refuser un chemin choisi contenant une
+action interdite sans rechercher toutes les autres combinaisons de liens.
+
+### Sens des résultats
+
+- `navigation=succeeded` : programme fini, selon le contrôleur natif ; un programme
+  infini ou un budget de pas insuffisant reste incomplet.
+- `verdict=failed` : refus de route/support, blocage, capacité interdite, executeur
+  manquant, collision corporelle ou erreur de contrôle. Le premier échec est conservé,
+  même si l'on poursuit la lecture de debug.
+- `verdict=unverified`, `physics=not_simulated` : aucune certification physique.
+  Jolt 5.5.0 contrôle les chevauchements et balayages des capsules/boîtes contre les
+  triangles source et les déplacements relatifs des autres acteurs ; tolérance de
+  contact explicite de 1 mm. Il ne résout ici ni gravité, ni forces de support, ni
+  réactions aux contacts. Les vitesses/accélérations sont mesurées, pas une preuve
+  du respect de toutes les contraintes dynamiques.
+
+Automatisation sans fenêtre :
+
+```sh
+beyond-the-stars.editor-report scene.json rapport.json 7200
+```
+
+Codes de sortie : **1** échec détecté, **2** erreur d'entrée/export, **3** validation
+physique incomplète, même si l'arrivée réussit. Aucun code zéro ne certifie la physique.
+Le budget est exprimé en pas de 1/60 s, entre 0 et 100 000. Les rapports contiennent
+les échecs du corpus externe au même titre que les arrivées réussies.
+
+Captures reproductibles : `--steps 329 --seek 120 --view navigation --capture image.ppm`.
+`capture_scenarios.py` rejoue les contrats, les rapports et les vues natives ; son
+statut de capture ne doit pas être confondu avec une réussite physique du scénario.
+
 ```sh
 cmake --preset editor
 cmake --build --preset editor --parallel 4

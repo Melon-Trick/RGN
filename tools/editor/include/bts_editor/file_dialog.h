@@ -8,7 +8,8 @@ namespace bts_editor {
 [[nodiscard]] std::filesystem::path pathFromUtf8(std::string_view value);
 enum class FileAction {
     importScene,
-    saveScene
+    saveScene,
+    saveReport
 };
 struct FileSelection {
     FileAction action;

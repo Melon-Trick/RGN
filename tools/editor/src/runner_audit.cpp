@@ -1,0 +1,126 @@
+#include <beyond_the_stars/motion/following/navigation_progress_monitor.h>
+
+#include <algorithm>
+#include <chrono>
+#include <cstddef>
+#include <exception>
+#include <memory>
+#include <string>
+#include <utility>
+
+#include <bts_editor/document.h>
+#include <bts_editor/run_report.h>
+#include <bts_editor/runner.h>
+#include <bts_editor/timing.h>
+
+namespace bts_editor {
+void Runner::fail(std::size_t index,
+                  std::string code,
+                  std::string explanation,
+                  Vec3 position,
+                  float penetration) {
+    auto& actor = report_.agents.at(index);
+    if (!actor.failure)
+        actor.failure = RunFailure{
+            std::move(code), std::move(explanation), report_.steps, seconds, position, penetration};
+}
+void Runner::resetReport(const Document& document) {
+    report_ = {};
+    report_.agents.resize(actors_.size());
+    for (std::size_t i = 0; i < actors_.size(); ++i) {
+        auto& report = report_.agents[i];
+        const auto& actor = actors_[i];
+        report.lastPosition = actor.position;
+        if (!document.actors[i].enabled || actor.targets.empty())
+            continue;
+        report.navigation = actor.runnable ? RunVerdict::running : RunVerdict::failed;
+        if (!actor.runnable)
+            fail(i,
+                 actor.planningFailure.empty() ? "route_unavailable" : actor.planningFailure,
+                 actor.status,
+                 actor.position);
+    }
+    auditFrame(document, true);
+}
+void Runner::auditFrame(const Document& document, bool initial) {
+    const auto started = std::chrono::steady_clock::now();
+    if (!initial)
+        ++report_.steps;
+    try {
+        for (std::size_t i = 0; i < actors_.size(); ++i) {
+            const auto& state = actors_[i];
+            const auto& definition = document.actors[i];
+            auto& actor = report_.agents[i];
+            if (!definition.enabled)
+                continue;
+            if (!state.position.finite() || !state.velocity.finite()) {
+                fail(i, "non_finite_state", "Position ou vitesse non finie", state.position);
+                continue;
+            }
+            if (state.parked && state.arrived && actor.navigation != RunVerdict::failed)
+                actor.navigation = RunVerdict::succeeded;
+            if (!state.targets.empty() && !state.runnable) {
+                actor.navigation = RunVerdict::failed;
+                fail(i,
+                     state.planningFailure.empty() ? "route_unavailable" : state.planningFailure,
+                     state.status,
+                     state.position);
+            }
+            if (state.controller.progress().status
+                == beyond_the_stars::NavigationProgressStatus::stalled) {
+                actor.navigation = RunVerdict::failed;
+                fail(i, "stalled", "Progression bloquee selon le controleur natif", state.position);
+            }
+            if (!initial) {
+                actor.distance += (state.position - actor.lastPosition).length();
+                actor.maximumSpeed = std::max(actor.maximumSpeed, state.velocity.length());
+                actor.maximumAcceleration =
+                    std::max(actor.maximumAcceleration,
+                             (state.velocity - actor.lastVelocity).length() / timeStep);
+            }
+            if (bodyAudit_) {
+                ++actor.bodyChecks;
+                if (const auto hit =
+                        bodyAudit_->terrain(definition, actor.lastPosition, state.position)) {
+                    actor.bodyFailed = true;
+                    fail(i,
+                         "terrain_collision",
+                         "Le corps traverse le terrain source",
+                         hit->position,
+                         hit->penetration);
+                }
+                for (std::size_t j = i + 1; j < actors_.size(); ++j) {
+                    if (!document.actors[j].enabled)
+                        continue;
+                    if (const auto hit = BodyAudit::actors(definition,
+                                                           actor.lastPosition,
+                                                           state.position,
+                                                           document.actors[j],
+                                                           report_.agents[j].lastPosition,
+                                                           actors_[j].position)) {
+                        actor.bodyFailed = true;
+                        report_.agents[j].bodyFailed = true;
+                        fail(i,
+                             "actor_collision",
+                             "Collision avec l'agent " + std::to_string(j + 1),
+                             hit->position,
+                             hit->penetration);
+                        fail(j,
+                             "actor_collision",
+                             "Collision avec l'agent " + std::to_string(i + 1),
+                             hit->position,
+                             hit->penetration);
+                    }
+                }
+            }
+        }
+        for (std::size_t i = 0; i < actors_.size(); ++i) {
+            report_.agents[i].lastPosition = actors_[i].position;
+            report_.agents[i].lastVelocity = actors_[i].velocity;
+        }
+    } catch (const std::exception& error) {
+        report_.error = error.what();
+    }
+    report_.auditMs = elapsedMilliseconds(started);
+}
+} // namespace bts_editor

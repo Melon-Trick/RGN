@@ -17,6 +17,7 @@
 #include <vector>
 
 #include <bts_editor/actor_body.h>
+#include <bts_editor/agent_capabilities.h>
 #include <bts_editor/behavior.h>
 #include <bts_editor/scene_object.h>
 #include <bts_editor/terrain_brush.h>
@@ -90,6 +91,7 @@ struct ViewOptions {
     [[nodiscard]] bool show(Layer layer) const;
 };
 struct ActorDefinition {
+    AgentCapabilities capabilities;
     BodyKind body{BodyKind::capsule};
     Behavior behavior;
     std::string name{"Acteur"};

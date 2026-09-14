@@ -4041,3 +4041,30 @@ translucide reprend les surfaces de la route retenue ; ses arêtes détaillées 
 optionnelles. Les étiquettes de départ/cible réutilisent les matrices du viewport,
 sans changer l'échelle des axes. Les autres agents restent visibles même lorsque
 le filtre limite les routes au seul agent sélectionné.
+
+### Rapports, chronologie et droits — EDIT-001
+
+Navigation Studio est l'atelier de reproduction des problèmes du moteur : source
+importée/éditée, politiques d'agents, observations et preuves doivent rester liés.
+`BodyAudit` utilise les balayages/chevauchements Jolt sur le terrain source, sans
+réutiliser le navmesh comme oracle de collision. Les acteurs sont testés en mouvement
+relatif, y compris entre deux poses libres. La tolérance de contact de 1 mm est
+indépendante des cellules Recast. Cette vérification ne simule ni gravité ni réponse
+aux contacts : les rapports n'annoncent jamais une réussite physique globale.
+Le premier échec reste retenu même pendant une poursuite de debug.
+
+`RunReport` sépare résultats de navigation et contrôles corporels, avec mesures,
+code de cause, pas et position. `documentJson`/`writeJson` mutualisent scène et
+rapport atomique ; le rapport contient la scène pour sa réimportation. `RunTimeline`
+retient les poses/vitesses et partage une route immuable par étape ; une borne
+de 18 001 images/64 Mio de données comptabilisées limite la conservation. Les
+archives temporelles servent uniquement à l'observation : le contrôleur vivant ne
+reprend pas depuis un ancien index. Le retour au direct est explicite.
+
+`AgentCapabilities` applique les limites de pente/marche à des bakes partagés par
+configuration et les permissions saut/chute aux discontinuités retenues. La
+reprojection d'une cible sur un étage différent ne doit pas contourner une capacité
+interdite. Ce filtre final est conservateur et ne garantit pas la recherche de toutes
+les alternatives permises. Les liens autorisés nécessitent encore un exécuteur ;
+leur simple présence n'active pas une fausse animation physique. Le C++ natif et
+ses identités d'actions restent génériques et inchangés dans ce lot.

@@ -11,6 +11,7 @@
 
 #include <bts_editor/application.h>
 #include <bts_editor/file_dialog.h>
+#include <bts_editor/run_report.h>
 #include <bts_editor/scene_edit.h>
 
 #include "bts_editor/document.h"
@@ -20,6 +21,8 @@ namespace bts_editor {
 void Application::rebuild() {
     playing = false;
     accumulator = 0;
+    timelineIndex = -1;
+    replaying = false;
     try {
         if (!runner.rebuild(document))
             error = runner.message;
@@ -63,10 +66,12 @@ void layout() {
     auto center = id;
     const auto left = ImGui::DockBuilderSplitNode(center, ImGuiDir_Left, .23F, nullptr, &center);
     const auto right = ImGui::DockBuilderSplitNode(center, ImGuiDir_Right, .27F, nullptr, &center);
+    const auto bottom = ImGui::DockBuilderSplitNode(center, ImGuiDir_Down, .24F, nullptr, &center);
 
     ImGui::DockBuilderDockWindow("Scene", left);
     ImGui::DockBuilderDockWindow("Calques", right);
     ImGui::DockBuilderDockWindow("Espace 3D", center);
+    ImGui::DockBuilderDockWindow("Chronologie", bottom);
     ImGui::DockBuilderFinish(id);
 }
 void scenePanel(Application& app) {
@@ -94,13 +99,19 @@ void scenePanel(Application& app) {
             const std::string path(utf8.begin(), utf8.end());
             if (selection->action == FileAction::importScene)
                 app.open(path);
-            else {
+            else if (selection->action == FileAction::saveReport) {
+                saveRunReport(d, app.runner, selection->path);
+                app.error.clear();
+            } else {
                 saveDocument(d, selection->path);
                 app.error.clear();
             }
-            std::fill(app.filePath.begin(), app.filePath.end(), '\0');
-            std::copy_n(
-                path.data(), std::min(path.size(), app.filePath.size() - 1), app.filePath.data());
+            if (selection->action != FileAction::saveReport) {
+                std::fill(app.filePath.begin(), app.filePath.end(), '\0');
+                std::copy_n(path.data(),
+                            std::min(path.size(), app.filePath.size() - 1),
+                            app.filePath.data());
+            }
         }
     } catch (const std::exception& error) {
         app.error = error.what();
@@ -215,7 +226,8 @@ void layerPanel(Application& app) {
     if (view.show(Layer::regions)) {
         std::set<std::uint32_t> regions;
         if (app.runner.current(app.document))
-            for (const auto& polygon : app.runner.groundDebug().polygons)
+            for (const auto& polygon :
+                 app.runner.groundDebug(app.document.view.selectedActor).polygons)
                 regions.insert(polygon.region);
         ImGui::Text("%zu regions", regions.size());
         ImGui::SetNextItemWidth(120);
@@ -225,18 +237,47 @@ void layerPanel(Application& app) {
             ImGui::TextWrapped("Reconstruire pour afficher les regions.");
     }
     ImGui::SeparatorText("Runner natif");
+    if (app.timelineFrame())
+        ImGui::TextDisabled("Bilan du run complet (vue historique)");
+    const auto& report = app.runner.report();
+    const bool failed = report.failed();
+    ImGui::TextColored(failed ? ImVec4{1, .38F, .32F, 1} : ImVec4{1, .8F, .4F, 1},
+                       "%s",
+                       !app.runner.reportCurrent(app.document) ? "RAPPORT OBSOLETE"
+                       : failed                                ? "ECHEC DU TEST"
+                                                               : "VALIDATION PARTIELLE");
+    ImGui::Text("Navigation : %s", verdictLabel(report.navigation()));
+    ImGui::TextWrapped("Corps : balayages Jolt. Gravite / reactions : non simulees.");
+    ImGui::Checkbox("Pause au premier echec", &app.pauseOnFailure);
+    ImGui::BeginDisabled(app.fileDialog.active() || !app.runner.reportCurrent(app.document));
+    if (ImGui::Button("Exporter rapport JSON")) {
+        app.playing = false;
+        try {
+            app.fileDialog.request(FileAction::saveReport, "navigation-report.json");
+        } catch (const std::exception& error) {
+            app.error = error.what();
+        }
+    }
+    ImGui::EndDisabled();
     ImGui::BeginDisabled(!app.runner.current(app.document));
-    if (ImGui::Button(app.playing ? "Pause" : "Lecture"))
+    if (ImGui::Button(app.playing ? "Pause" : "Lecture")) {
+        app.timelineIndex = -1;
+        app.replaying = false;
         app.playing = !app.playing;
+    }
     ImGui::SameLine();
     if (ImGui::Button("Pas")) {
         app.playing = false;
+        app.timelineIndex = -1;
+        app.replaying = false;
         static_cast<void>(app.runner.step(app.document));
     }
     ImGui::SameLine();
     if (ImGui::Button("Reset")) {
         app.playing = false;
         app.accumulator = 0;
+        app.timelineIndex = -1;
+        app.replaying = false;
         static_cast<void>(app.runner.reset(app.document));
     }
     ImGui::EndDisabled();
@@ -256,6 +297,11 @@ void layerPanel(Application& app) {
             "#%zu | %.3f ms | %.2f m", i + 1, a.queryMs, static_cast<double>(a.route.path.length));
         ImGui::TextWrapped("%s", a.status.c_str());
         ImGui::Text("Etapes : %zu | Cycles : %zu", a.completedLegs, a.completedCycles);
+        if (i < report.agents.size() && report.agents[i].failure) {
+            const auto& failure = *report.agents[i].failure;
+            ImGui::TextColored({1, .38F, .32F, 1}, "ECHEC a %.2f s", failure.seconds);
+            ImGui::TextWrapped("%s", failure.explanation.c_str());
+        }
     }
     if (!app.error.empty())
         ImGui::TextWrapped("Erreur : %s", app.error.c_str());
@@ -270,5 +316,6 @@ void drawPanels(Application& app) {
     else
         layerPanel(app);
     drawViewport(app);
+    drawTimeline(app);
 }
 } // namespace bts_editor

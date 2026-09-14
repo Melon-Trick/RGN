@@ -32,6 +32,8 @@ def main():
 
     run('contracts', [contracts, ROOT / 'test/fixtures/recast-v1.6.0/dungeon.obj', fixture, output])
     run('input-contracts', [args.build.resolve() / ('beyond-the-stars.editor-input-tests' + suffix)])
+    run('report-contracts', [args.build.resolve() / ('beyond-the-stars.editor-report-tests' + suffix),
+                            ROOT / 'test/fixtures/recast-v1.6.0/dungeon.obj', output / 'reports'])
     for name, scene, steps, view in [('startup', None, 0, 'terrain'),
                                ('terrain', output / 'edited-terrain.json', 0, 'terrain'),
                                ('objects', output / 'object-gallery.json', 0, 'terrain'),
@@ -44,13 +46,21 @@ def main():
                                ('agents', output / 'agent-gallery.json', 600, 'navigation'),
                                ('circle', output / 'agent-circle.json', 600, 'navigation'),
                                ('agent-properties', output / 'agent-gallery.json', 0, 'terrain'),
-                               ('object-properties', output / 'object-gallery.json', 0, 'terrain')]:
+                               ('object-properties', output / 'object-gallery.json', 0, 'terrain'),
+                               ('report-failure', output / 'reports/hill.json', 329, 'navigation'),
+                               ('report-arrival', output / 'reports/flat.json', 1200, 'navigation'),
+                               ('timeline-history', output / 'reports/hill.json', 329, 'navigation'),
+                               ('capabilities', output / 'reports/jump-authorized.json', 0, 'terrain')]:
         image = output / (name + '.ppm')
         image.unlink(missing_ok=True)
         command = [editor] + ([scene] if scene else [])
         command.extend(['--steps', steps, '--view', view, '--capture', image])
         if name.endswith('-properties'):
             command.extend(['--inspect', name.split('-')[0]])
+        if name == 'capabilities':
+            command.extend(['--inspect', 'agent'])
+        if name == 'timeline-history':
+            command.extend(['--seek', 120])
         run(name, command)
         content = image.read_bytes()
         magic, dimensions, maximum, pixels = content.split(b'\n', 3)

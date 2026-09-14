@@ -9,11 +9,16 @@
 #include <string>
 #include <vector>
 
+#include <bts_editor/body_audit.h>
 #include <bts_editor/document.h>
 #include <bts_editor/region_mesh.h>
+#include <bts_editor/run_report.h>
+#include <bts_editor/run_timeline.h>
 
 namespace bts_editor {
 struct ActorState {
+    beyond_the_stars::GroundNavigationProvider* groundProvider{};
+    std::string planningFailure;
     beyond_the_stars::AgentId avoidanceId{};
     beyond_the_stars::PathResult route;
     beyond_the_stars::MovementController controller;
@@ -26,6 +31,7 @@ struct ActorState {
     bool runnable{}, arrived{}, parked{};
     std::string status;
     double queryMs{};
+    std::uint64_t routeRevision{};
 };
 class Runner {
 public:
@@ -34,15 +40,23 @@ public:
     bool reset(const Document& document);
     bool step(const Document& document);
     [[nodiscard]] bool current(const Document& document) const;
+    [[nodiscard]] const RunReport& report() const {
+        return report_;
+    }
+    [[nodiscard]] const RunTimeline& timeline() const {
+        return timeline_;
+    }
+    [[nodiscard]] bool reportCurrent(const Document& document) const {
+        return reportRevision_ == document.revision;
+    }
+    void finishReport() {
+        report_.stopped = true;
+    }
     [[nodiscard]] const std::vector<ActorState>& actors() const {
         return actors_;
     }
-    [[nodiscard]] const beyond_the_stars::GroundDebugSnapshot& groundDebug() const {
-        return debug_;
-    }
-    [[nodiscard]] const std::vector<RegionTriangle>& regions() const {
-        return regions_;
-    }
+    [[nodiscard]] const beyond_the_stars::GroundDebugSnapshot& groundDebug(int actor = 0) const;
+    [[nodiscard]] const std::vector<RegionTriangle>& regions(int actor = 0) const;
     [[nodiscard]] const std::shared_ptr<beyond_the_stars::Volume>& volume() const {
         return volume_;
     }
@@ -55,11 +69,31 @@ public:
     std::string message;
 
 private:
+    struct AgentGround {
+        beyond_the_stars::GroundNavigationProvider provider;
+        beyond_the_stars::GroundDebugSnapshot debug;
+        std::vector<RegionTriangle> regions;
+    };
+    std::vector<std::shared_ptr<AgentGround>> agentGround_;
+    bool buildAgentGround(const Document& document,
+                          const beyond_the_stars::GroundBuildSettings& worldSettings);
+    bool stepFrame(const Document& document);
+    void resetReport(const Document& document);
+    void auditFrame(const Document& document, bool initial);
+    void fail(std::size_t index,
+              std::string code,
+              std::string explanation,
+              Vec3 position,
+              float penetration = 0);
+    RunReport report_;
+    RunTimeline timeline_;
+    std::unique_ptr<BodyAudit> bodyAudit_;
     bool planLeg(ActorState& state, const ActorDefinition& definition, bool initial);
     bool advanceBehavior(ActorState& state, const ActorDefinition& definition);
     bool parkActor(ActorState& state, const ActorDefinition& definition);
     bool registerAvoidance(ActorState& state, const ActorDefinition& definition, bool moving);
     bool halted_{};
+    std::uint64_t reportRevision_{std::numeric_limits<std::uint64_t>::max()};
     std::uint64_t revision_{std::numeric_limits<std::uint64_t>::max()};
     std::unique_ptr<beyond_the_stars::GroundNavigationProvider> ground_;
     std::shared_ptr<beyond_the_stars::Volume> volume_;

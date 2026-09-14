@@ -1,0 +1,62 @@
+#pragma once
+#include <beyond_the_stars/planning/core/navigation_pathing_types.h>
+
+#include <cstddef>
+#include <cstdint>
+#include <deque>
+#include <memory>
+#include <span>
+#include <vector>
+
+namespace bts_editor {
+struct ActorState;
+struct TimelineBudget {
+    std::size_t bytes{};
+};
+struct TimelineRoute {
+    beyond_the_stars::PathResult result;
+    std::shared_ptr<TimelineBudget> budget;
+    std::size_t bytes{};
+    TimelineRoute(const beyond_the_stars::PathResult& route,
+                  std::shared_ptr<TimelineBudget> storage);
+    ~TimelineRoute();
+    TimelineRoute(const TimelineRoute&) = delete;
+    TimelineRoute& operator=(const TimelineRoute&) = delete;
+    TimelineRoute(TimelineRoute&&) = delete;
+    TimelineRoute& operator=(TimelineRoute&&) = delete;
+};
+struct TimelineActor {
+    beyond_the_stars::Vec3 position{}, velocity{};
+    std::shared_ptr<const TimelineRoute> route;
+    std::uint64_t routeRevision{};
+    std::size_t trailSize{};
+};
+struct TimelineFrame {
+    std::size_t step{};
+    double seconds{};
+    std::vector<TimelineActor> actors;
+};
+class RunTimeline {
+public:
+    static constexpr std::size_t maximumFrames = 18'001;
+    static constexpr std::size_t maximumBytes = std::size_t{64} * 1024 * 1024;
+    void clear();
+    void record(std::span<const ActorState> actors, std::size_t step, double seconds);
+    [[nodiscard]] const std::deque<TimelineFrame>& frames() const {
+        return frames_;
+    }
+    [[nodiscard]] std::size_t bytes() const {
+        return frameBytes_ + budget_->bytes;
+    }
+    [[nodiscard]] bool truncated() const {
+        return truncated_;
+    }
+
+private:
+    void discardOldest();
+    std::shared_ptr<TimelineBudget> budget_{std::make_shared<TimelineBudget>()};
+    std::deque<TimelineFrame> frames_;
+    std::size_t frameBytes_{};
+    bool truncated_{};
+};
+} // namespace bts_editor

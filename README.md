@@ -21,6 +21,22 @@ strategy, verified capability inventory and debt-exit criteria live in [`strat.m
 Current issue status lives in [tickets.md](tickets.md). Follow [convention.md](convention.md)
 for ticket types, lifecycle, evidence and issue-prefixed commit titles.
 
+## Navigation Studio — visual regression workbench
+
+[Navigation Studio](tools/editor/README.md) is the desktop workbench for reproducing
+navigation problems: edit or import the source terrain, configure individual agents,
+inspect native meshes/corridors, execute routes and seek through recorded states.
+It is a development and validation entry point, not just a demo renderer. A useful
+bug report includes its exported JSON, which embeds the scene, agent policies,
+measured run metrics and the first failure location.
+
+The editor checks capsule/box sweeps against source geometry and other agents with
+the internally retained Jolt library. Reports distinguish arrival, collision failures
+and missing physical validation. Gravity, contact response and jump/climb execution
+are not yet simulated by this runner; a successful route does not certify physics.
+The existing native/corpus/performance suites and the physical laboratory remain
+required. See the [tool replacement audit](tools/editor/TOOL_AUDIT.md).
+
 ## Native package
 
 The native module graph, ownership rules and long-term change protocol are documented in

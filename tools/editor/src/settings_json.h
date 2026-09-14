@@ -4,7 +4,21 @@
 #include <beyond_the_stars/navigation/ground/ground_navigation_provider.h>
 #include <beyond_the_stars/planning/core/query_options.h>
 
+#include <bts_editor/agent_capabilities.h>
 #include <nlohmann/json.hpp>
+
+namespace bts_editor {
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(AgentCapabilities,
+                                                walk,
+                                                jump,
+                                                drop,
+                                                customLimits,
+                                                slopeDegrees,
+                                                stepHeight,
+                                                jumpRise,
+                                                jumpDistance,
+                                                fallDistance)
+}
 
 // Tool-local serialization of numeric policies. Runtime pointers and plugin registrations
 // belong to the host session and are never serialized as document data.
