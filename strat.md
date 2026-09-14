@@ -3949,3 +3949,21 @@ contrôles avant de produire leur résumé. Le chemin matérialisé reste inchan
 L'ancien test de projection ponctuelle a détecté l'initialisation implicite à
 l'infini lors de cette transformation ; son échec est conservé et son assertion
 reste inchangée dans les [preuves du lot](test/benchmarks/reports/ground-estimates-20260914/README.md).
+
+
+### Audit du support discret — STREAM-001, 14 septembre 2026
+
+Partager l’interpolation indépendante de l’origine avec les contrôles des arrivées
+et points intermédiaires, en conservant ses tolérances. Le test corpus expose
+`--audit-support` : captures des extras dans les deux sens, première divergence de
+support par phase, positions demandées/réelles et compteurs explicites. Le mode
+strict retourne un échec sur un point non couvert par les triangles de sa plage ;
+le mode historique conserve ses obligations précédentes. Une mutation de couverture
+limitée à l’origine doit être refusée par la nouvelle régression.
+
+Ne pas confondre support d’un échantillon, attribution d’une plage et support de la
+corde ou du corps. Les 1 330 rejets d’undulating imposent d’examiner les connecteurs
+hors plages adjacentes et la précision près des arêtes à grandes coordonnées.
+Le lot ne change pas le planner et ne transforme pas les six extras en équivalence
+prouvée ; les preuves rouges et les limites temporelles restent conservées.
+[Rapport et images](test/fixtures/recast-v1.6.0/support-audit-20260914/README.md).

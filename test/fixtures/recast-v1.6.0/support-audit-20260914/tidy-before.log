@@ -1,0 +1,7 @@
+C:\Users\vriegert\v\BeyondTheStars\native\tests\ground_corpus_tests.cpp:95:27: error: no header providing "std::setprecision" is directly included [misc-include-cleaner,-warnings-as-errors]
+    9 |         std::cerr << std::setprecision(9) << "extra_capture=" << evidence;
+      |                           ^
+40 warnings generated.
+Suppressed 39 warnings (39 in non-user code).
+Use -header-filter=.* or leave it as default to display errors from all non-system headers. Use -system-headers to display errors from system headers as well.
+1 warning treated as error

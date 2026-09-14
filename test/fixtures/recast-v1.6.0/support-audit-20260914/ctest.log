@@ -1,0 +1,191 @@
+Internal ctest changing into directory: /mnt/c/Users/vriegert/v/BeyondTheStars/build/Linux/native-performance
+Test project /mnt/c/Users/vriegert/v/BeyondTheStars/build/Linux/native-performance
+      Start  1: beyond-the-stars.package-ownership
+      Start 77: beyond-the-stars.ground-obstacle-images
+ 1/88 Test #77: beyond-the-stars.ground-obstacle-images ...........   Passed   12.78 sec
+      Start 83: beyond-the-stars.ground-corpus.undulating-links
+ 2/88 Test #83: beyond-the-stars.ground-corpus.undulating-links ...   Passed    9.24 sec
+      Start 82: beyond-the-stars.ground-corpus.undulating-walk
+ 3/88 Test  #1: beyond-the-stars.package-ownership ................   Passed   24.42 sec
+      Start  4: beyond-the-stars.production-debt-contract
+ 4/88 Test #82: beyond-the-stars.ground-corpus.undulating-walk ....   Passed    3.34 sec
+      Start 17: beyond-the-stars.engine-obstacle-publication
+ 5/88 Test #17: beyond-the-stars.engine-obstacle-publication ......   Passed    1.23 sec
+      Start  3: beyond-the-stars.numeric-default-baseline
+ 6/88 Test  #4: beyond-the-stars.production-debt-contract .........   Passed    3.07 sec
+      Start 81: beyond-the-stars.ground-corpus.dungeon
+ 7/88 Test  #3: beyond-the-stars.numeric-default-baseline .........   Passed    1.22 sec
+      Start 16: beyond-the-stars.engine-region-publication
+ 8/88 Test #81: beyond-the-stars.ground-corpus.dungeon ............   Passed    1.00 sec
+      Start 75: beyond-the-stars.ground-streaming-actions
+ 9/88 Test #16: beyond-the-stars.engine-region-publication ........   Passed    1.05 sec
+      Start 68: beyond-the-stars.ground-publication-failure
+10/88 Test #75: beyond-the-stars.ground-streaming-actions .........   Passed    0.60 sec
+      Start 59: beyond-the-stars.c-api-engine-memory
+11/88 Test #68: beyond-the-stars.ground-publication-failure .......   Passed    0.34 sec
+      Start  6: beyond-the-stars.morton-decode
+12/88 Test #59: beyond-the-stars.c-api-engine-memory ..............   Passed    0.27 sec
+      Start 44: beyond-the-stars.occupancy-delta
+13/88 Test  #6: beyond-the-stars.morton-decode ....................   Passed    0.21 sec
+      Start 80: beyond-the-stars.ground-regions.undulating
+14/88 Test #44: beyond-the-stars.occupancy-delta ..................   Passed    0.19 sec
+      Start 11: beyond-the-stars.dynamic-navigation
+15/88 Test #80: beyond-the-stars.ground-regions.undulating ........   Passed    0.18 sec
+      Start  2: beyond-the-stars.configuration-contract
+16/88 Test #11: beyond-the-stars.dynamic-navigation ...............   Passed    0.17 sec
+      Start  8: beyond-the-stars.pathfinding
+17/88 Test  #2: beyond-the-stars.configuration-contract ...........   Passed    0.18 sec
+      Start 79: beyond-the-stars.ground-regions.nav_test
+18/88 Test  #8: beyond-the-stars.pathfinding ......................   Passed    0.15 sec
+      Start 37: beyond-the-stars.engine-async-publication
+19/88 Test #79: beyond-the-stars.ground-regions.nav_test ..........   Passed    0.13 sec
+      Start 71: beyond-the-stars.engine-ground-memory
+20/88 Test #37: beyond-the-stars.engine-async-publication .........   Passed    0.12 sec
+      Start 73: beyond-the-stars.ground-streaming
+21/88 Test #71: beyond-the-stars.engine-ground-memory .............   Passed    0.22 sec
+      Start 88: beyond-the-stars.packed-masks
+22/88 Test #88: beyond-the-stars.packed-masks .....................   Passed    0.13 sec
+      Start 52: beyond-the-stars.ground-trajectory
+23/88 Test #73: beyond-the-stars.ground-streaming .................   Passed    0.55 sec
+      Start 48: beyond-the-stars.archive-fuzz
+24/88 Test #52: beyond-the-stars.ground-trajectory ................   Passed    0.16 sec
+      Start 78: beyond-the-stars.ground-regions.dungeon
+25/88 Test #48: beyond-the-stars.archive-fuzz .....................   Passed    0.12 sec
+      Start 66: beyond-the-stars.c-api-exports
+26/88 Test #78: beyond-the-stars.ground-regions.dungeon ...........   Passed    0.10 sec
+      Start 32: beyond-the-stars.navigation-engine
+27/88 Test #32: beyond-the-stars.navigation-engine ................   Passed    0.10 sec
+      Start  7: beyond-the-stars.morton-lut
+28/88 Test  #7: beyond-the-stars.morton-lut .......................   Passed    0.06 sec
+      Start 24: beyond-the-stars.runtime-scalability
+29/88 Test #24: beyond-the-stars.runtime-scalability ..............   Passed    0.08 sec
+      Start 53: beyond-the-stars.spatial-runtime
+30/88 Test #53: beyond-the-stars.spatial-runtime ..................   Passed    0.10 sec
+      Start  5: beyond-the-stars.math-svo
+31/88 Test  #5: beyond-the-stars.math-svo .........................   Passed    0.07 sec
+      Start 55: beyond-the-stars.c-api
+32/88 Test #66: beyond-the-stars.c-api-exports ....................   Passed    0.51 sec
+      Start 25: beyond-the-stars.query-scheduler
+33/88 Test #55: beyond-the-stars.c-api ............................   Passed    0.07 sec
+      Start 46: beyond-the-stars.production-runtime
+34/88 Test #25: beyond-the-stars.query-scheduler ..................   Passed    0.05 sec
+      Start 64: beyond-the-stars.c-api-v1-7-layout
+35/88 Test #46: beyond-the-stars.production-runtime ...............   Passed    0.05 sec
+      Start 51: beyond-the-stars.trajectory-shape
+36/88 Test #64: beyond-the-stars.c-api-v1-7-layout ................   Passed    0.04 sec
+      Start 21: beyond-the-stars.surface-navigation
+37/88 Test #51: beyond-the-stars.trajectory-shape .................   Passed    0.04 sec
+      Start 54: beyond-the-stars.plugin-host
+38/88 Test #21: beyond-the-stars.surface-navigation ...............   Passed    0.04 sec
+      Start 85: beyond-the-stars.ground-portals
+39/88 Test #54: beyond-the-stars.plugin-host ......................   Passed    0.05 sec
+      Start 76: beyond-the-stars.ground-obstacle-visual
+40/88 Test #85: beyond-the-stars.ground-portals ...................   Passed    0.04 sec
+      Start 60: beyond-the-stars.c-api-exceptions
+41/88 Test #76: beyond-the-stars.ground-obstacle-visual ...........   Passed    0.03 sec
+      Start 30: beyond-the-stars.provider-link-motion
+42/88 Test #60: beyond-the-stars.c-api-exceptions .................   Passed    0.04 sec
+      Start 61: beyond-the-stars.c-api-ground-lod
+43/88 Test #30: beyond-the-stars.provider-link-motion .............   Passed    0.04 sec
+      Start 87: beyond-the-stars.ground-vectors
+44/88 Test #61: beyond-the-stars.c-api-ground-lod .................   Passed    0.03 sec
+      Start 27: beyond-the-stars.navigation-service
+45/88 Test #87: beyond-the-stars.ground-vectors ...................   Passed    0.03 sec
+      Start 23: beyond-the-stars.upstream-parity
+46/88 Test #27: beyond-the-stars.navigation-service ...............   Passed    0.03 sec
+      Start 58: beyond-the-stars.c-api-guided-links
+47/88 Test #23: beyond-the-stars.upstream-parity ..................   Passed    0.03 sec
+      Start 72: beyond-the-stars.ground
+48/88 Test #58: beyond-the-stars.c-api-guided-links ...............   Passed    0.03 sec
+      Start 36: beyond-the-stars.route-publication
+49/88 Test #72: beyond-the-stars.ground ...........................   Passed    0.03 sec
+      Start 38: beyond-the-stars.engine-scheduler-memory
+50/88 Test #36: beyond-the-stars.route-publication ................   Passed    0.03 sec
+      Start 15: beyond-the-stars.multi-domain-publication
+51/88 Test #38: beyond-the-stars.engine-scheduler-memory ..........   Passed    0.03 sec
+      Start 69: beyond-the-stars.ground-build-ownership
+52/88 Test #15: beyond-the-stars.multi-domain-publication .........   Passed    0.03 sec
+      Start 62: beyond-the-stars.c-api-v1-consumer
+53/88 Test #69: beyond-the-stars.ground-build-ownership ...........   Passed    0.03 sec
+      Start 41: beyond-the-stars.world-state
+54/88 Test #62: beyond-the-stars.c-api-v1-consumer ................   Passed    0.03 sec
+      Start 84: beyond-the-stars.ground-refinement-cache
+55/88 Test #41: beyond-the-stars.world-state ......................   Passed    0.03 sec
+      Start 42: beyond-the-stars.topology
+56/88 Test #84: beyond-the-stars.ground-refinement-cache ..........   Passed    0.02 sec
+      Start 35: beyond-the-stars.query-scratch-memory
+57/88 Test #42: beyond-the-stars.topology .........................   Passed    0.03 sec
+      Start 39: beyond-the-stars.kinematic-link-builder
+58/88 Test #35: beyond-the-stars.query-scratch-memory .............   Passed    0.05 sec
+      Start 43: beyond-the-stars.snapshot-cow
+59/88 Test #39: beyond-the-stars.kinematic-link-builder ...........   Passed    0.04 sec
+      Start 34: beyond-the-stars.managed-cache
+60/88 Test #43: beyond-the-stars.snapshot-cow .....................   Passed    0.04 sec
+      Start  9: beyond-the-stars.registry-pipeline
+61/88 Test #34: beyond-the-stars.managed-cache ....................   Passed    0.07 sec
+      Start 47: beyond-the-stars.incremental-topology
+62/88 Test  #9: beyond-the-stars.registry-pipeline ................   Passed    0.06 sec
+      Start 31: beyond-the-stars.corridor-view
+63/88 Test #47: beyond-the-stars.incremental-topology .............   Passed    0.04 sec
+      Start 26: beyond-the-stars.navigator
+64/88 Test #31: beyond-the-stars.corridor-view ....................   Passed    0.04 sec
+      Start 49: beyond-the-stars.core-api
+65/88 Test #26: beyond-the-stars.navigator ........................   Passed    0.03 sec
+      Start 45: beyond-the-stars.volume-query
+66/88 Test #49: beyond-the-stars.core-api .........................   Passed    0.03 sec
+      Start 22: beyond-the-stars.tactical-navigation
+67/88 Test #45: beyond-the-stars.volume-query .....................   Passed    0.03 sec
+      Start 18: beyond-the-stars.graph-metadata-memory
+68/88 Test #22: beyond-the-stars.tactical-navigation ..............   Passed    0.04 sec
+      Start 63: beyond-the-stars.java-abi-layout
+69/88 Test #18: beyond-the-stars.graph-metadata-memory ............   Passed    0.02 sec
+      Start 28: beyond-the-stars.action-lifecycle
+70/88 Test #63: beyond-the-stars.java-abi-layout ..................   Passed    0.02 sec
+      Start 33: beyond-the-stars.volume-motion
+71/88 Test #28: beyond-the-stars.action-lifecycle .................   Passed    0.03 sec
+      Start 14: beyond-the-stars.continuous-portals
+72/88 Test #33: beyond-the-stars.volume-motion ....................   Passed    0.04 sec
+      Start 12: beyond-the-stars.semantic-navigation
+73/88 Test #14: beyond-the-stars.continuous-portals ...............   Passed    0.11 sec
+      Start 65: beyond-the-stars.c-api-signatures
+74/88 Test #12: beyond-the-stars.semantic-navigation ..............   Passed    0.09 sec
+      Start 29: beyond-the-stars.motion-route
+75/88 Test #65: beyond-the-stars.c-api-signatures .................   Passed    0.17 sec
+      Start 57: beyond-the-stars.c-api-corridor
+76/88 Test #29: beyond-the-stars.motion-route .....................   Passed    0.10 sec
+      Start 19: beyond-the-stars.agent-route
+77/88 Test #57: beyond-the-stars.c-api-corridor ...................   Passed    0.02 sec
+      Start 86: beyond-the-stars.ground-contours
+78/88 Test #19: beyond-the-stars.agent-route ......................   Passed    0.05 sec
+      Start 20: beyond-the-stars.movement-controller
+79/88 Test #86: beyond-the-stars.ground-contours ..................   Passed    0.02 sec
+      Start 10: beyond-the-stars.path-following
+80/88 Test #20: beyond-the-stars.movement-controller ..............   Passed    0.02 sec
+      Start 67: beyond-the-stars.avoidance
+81/88 Test #10: beyond-the-stars.path-following ...................   Passed    0.02 sec
+      Start 40: beyond-the-stars.path-composition
+82/88 Test #67: beyond-the-stars.avoidance ........................   Passed    0.02 sec
+      Start 56: beyond-the-stars.c-api-motion-policy
+83/88 Test #40: beyond-the-stars.path-composition .................   Passed    0.02 sec
+      Start 50: beyond-the-stars.public-contracts
+84/88 Test #56: beyond-the-stars.c-api-motion-policy ..............   Passed    0.02 sec
+      Start 70: beyond-the-stars.ground-traversal-memory
+85/88 Test #50: beyond-the-stars.public-contracts .................   Passed    0.02 sec
+      Start 74: beyond-the-stars.ground-path-support
+86/88 Test #70: beyond-the-stars.ground-traversal-memory ..........   Passed    0.02 sec
+      Start 13: beyond-the-stars.multi-domain
+87/88 Test #74: beyond-the-stars.ground-path-support ..............   Passed    0.02 sec
+88/88 Test #13: beyond-the-stars.multi-domain .....................   Passed    0.02 sec
+
+100% tests passed, 0 tests failed out of 88
+
+Label Time Summary:
+architecture     =  29.16 sec*proc (11 tests)
+configuration    =   1.40 sec*proc (2 tests)
+corpus           =  13.99 sec*proc (6 tests)
+ground           =  26.78 sec*proc (7 tests)
+kernel           =   0.27 sec*proc (7 tests)
+quality          =   3.07 sec*proc (1 test)
+visual           =  12.78 sec*proc (1 test)
+
+Total Test time (real) =  32.68 sec

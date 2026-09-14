@@ -411,6 +411,20 @@ six extras et 49 différences d'actions. La campagne globale reste refusée par
 un chronométrage de catalogue d'évitement à binaire identique ; voir REG-002.
 [Sources, mesures, images et échecs](test/benchmarks/reports/ground-estimates-20260914/README.md).
 
+Le lot d’audit du 14 septembre conserve 88 tests fonctionnels verts et ajoute
+`--audit-support` au corpus natif. Sur 1 536 comparaisons et 280 973 points,
+ce mode strict **échoue sur 1 330 points d’undulating** : des connecteurs sont
+couverts par les triangles d’une plage voisine sans appartenir à cette plage ;
+un autre témoin dépasse une arête de quelques dixièmes de millimètre vers 5 000 m.
+Ces catégories ne prouvent pas encore une route physiquement invalide. Établir
+le contrat de support des jonctions et la part de l’arrondi avant de modifier
+composition ou projection ; les tolérances historiques restent inchangées.
+Les six extras sont trois paires dungeon/walk : deux avant édition et une après.
+Leurs 1 488 points sont couverts ; la paire éditée choisit des bords opposés de
+la coupure (projection monolithique à 2,25 m, streaming à 3,01 m). Connectivité,
+choix des candidats, cordes et dégagement corporel restent à démontrer, ainsi que
+les 49 différences d’actions. [Audit refusé, captures et rejeu](test/fixtures/recast-v1.6.0/support-audit-20260914/README.md).
+
 Statut : partiel, lot `ground-detail-portals` du 8 septembre 2026. La publication
 interpolait les hauteurs des polygones simplifiés alors que les requêtes projettent
 sur le detail mesh. Sur la publication fine d'`undulating.obj` de Recast v1.6.0,

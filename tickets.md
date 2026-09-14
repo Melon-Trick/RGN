@@ -11,7 +11,7 @@ en complet, 66 en minimal, 21/17 benchmarks, 31 tests du framework Windows/WSL,
 ## Suite prioritaire
 
 1. **REG-002** : établir une horloge de référence fiable après la divergence d'environ 9 % observée entre WSL et Windows, également hors du moteur ; ne pas relancer les campagnes jusqu'au vert ni recalibrer les seuils.
-   **STREAM-001** : examiner les six succès supplémentaires et 49 différences d'actions du corpus, travail fonctionnel indépendant de ce diagnostic temporel.
+   **STREAM-001** : traiter le support des jonctions et les écarts numériques révélés par l’audit strict ; examiner les trois paires supplémentaires et 49 différences d’actions, indépendamment du diagnostic temporel.
 2. **LINT-002** : traiter les 21 diagnostics restants sans masquer les défauts.
 3. **SEM-001** : définir puis implémenter les identités sémantiques extensibles.
 
@@ -19,7 +19,7 @@ en complet, 66 en minimal, 21/17 benchmarks, 31 tests du framework Windows/WSL,
 
 | Ticket | Type | Statut | Acquis | Prochaine action / limite | Preuve |
 | --- | --- | --- | --- | --- | --- |
-| [STREAM-001](debt.md#stream-001) | bug | Partiel | Contrat des sept variantes et construction propre réparés ; lot d'estimations : 87 tests par version, 21 benchmarks contrôlés et 29 routes conformes ; 110 551 allocations évitées, streaming −3,56 % sur huit paires | Nouvelle campagne refusée sur le contrat streaming à binaire inchangé (343,478 ms / 320 ms) ; 6 extras et 49 différences d'actions à examiner ; `.btscase` absent | [Dernier refus](test/benchmarks/reports/catalog-controls-20260914/README.md), [estimations](test/benchmarks/reports/ground-estimates-20260914/README.md) |
+| [STREAM-001](debt.md#stream-001) | bug | Partiel | 88 tests fonctionnels ; 1 536 comparaisons ; six extras localisés et leurs 1 488 points couverts ; audit strict intégré | Audit strict refusé sur 1 330 points d’undulating : plages de jonction et arrondis à examiner ; six extras, 49 écarts d’actions et campagne temporelle encore ouverts ; `.btscase` absent | [Audit et images](test/fixtures/recast-v1.6.0/support-audit-20260914/README.md), [estimations](test/benchmarks/reports/ground-estimates-20260914/README.md) |
 | [LINT-002](debt.md#lint-002) | qualité | Ouvert | 254/270 unités passent ; 21 diagnostics sur 16 unités restent | Traiter les diagnostics, conserver les contrats des fixtures et refaire le scan global | [Dernier état](test/benchmarks/reports/morton-lut/README.md) |
 | [REG-002](debt.md#reg-002) | validation | Partiel | Contrôles partagés et diagnostic de timer interne ; 42 tests Windows/WSL ; pic streaming reproduit, divergence WSL/Windows d'environ 9 % observée avec OpenSSL et attente | Établir une horloge de référence fiable ; ne pas déduire les attentes par CPU moins temps écoulé ni appliquer une correction empirique ; origine des pics non établie | [Mesures et expériences indépendantes](test/benchmarks/reports/stream-diagnostic-20260914/README.md), [catalogues](test/benchmarks/reports/catalog-controls-20260914/README.md) |
 | [SEM-001](debt.md#sem-001) | architecture | Ouvert | Contrat fermé et critères de remplacement identifiés | Identités extensibles, composition déterministe, migration C++/C/Java, coût sans allocation par expansion | [Diagnostic et critères](debt.md#sem-001) |

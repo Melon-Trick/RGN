@@ -253,6 +253,7 @@ if(BEYONDTHESTARS_NATIVE_ENABLE_GROUND)
     target_include_directories(beyond-the-stars.ground PRIVATE
         "${PROJECT_SOURCE_DIR}/native/internal/beyond_the_stars/navigation/ground/query")
     beyond_the_stars_native_test(beyond-the-stars.ground-streaming ground_streaming_tests.cpp)
+    beyond_the_stars_native_test(beyond-the-stars.ground-path-support ground_path_support_tests.cpp)
     beyond_the_stars_native_test(beyond-the-stars.ground-streaming-actions ground_streaming_action_tests.cpp)
     beyond_the_stars_native_test(beyond-the-stars.ground-obstacle-visual ground_obstacle_visual_tests.cpp)
     if(BEYONDTHESTARS_NATIVE_VISUAL_EVIDENCE)

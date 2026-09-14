@@ -1,0 +1,10 @@
+unsupported=reference file=build/stream001-extra-audit/unsupported-phase0-query0.json point=18 position=5002.34619,5010.83154,-1.49477994
+unsupported=stream file=build/stream001-extra-audit/unsupported-phase0-query0.json point=21 position=5008,5007.00732,-0.278155327 supported_span=0,20
+unsupported=stream file=build/stream001-extra-audit/unsupported-phase0-query0.json point=22 position=5008,5007.00732,-0.301794082 supported_span=23,40
+unsupported=stream file=build/stream001-extra-audit/unsupported-phase0-query0.json point=261 position=5056,5052.88232,3.27509809 supported_span=196,260
+mesh=test/fixtures/recast-v1.6.0/undulating.obj phase=0 links=0 seed=42 triangles=5202 removed=0 tiles=49 rebuilt=49 queries=128 reference_success=128 lost_routes=0 extra_routes=0 action_differences=0 malformed_routes=0 unsupported_origins=0 unsupported_points=280 query_errors=0 max_length_ratio=1.05335
+unsupported=reference file=build/stream001-extra-audit/unsupported-phase1-query0.json point=18 position=5002.34619,5010.83154,-1.49477994
+unsupported=stream file=build/stream001-extra-audit/unsupported-phase1-query0.json point=21 position=5008,5007.00732,-0.278155327 supported_span=0,20
+unsupported=stream file=build/stream001-extra-audit/unsupported-phase1-query0.json point=22 position=5008,5007.00732,-0.301794082 supported_span=23,40
+unsupported=stream file=build/stream001-extra-audit/unsupported-phase1-query0.json point=261 position=5056,5052.88232,3.27509809 supported_span=196,260
+mesh=test/fixtures/recast-v1.6.0/undulating.obj phase=1 links=0 seed=42 triangles=5184 removed=18 tiles=49 rebuilt=2 queries=128 reference_success=128 lost_routes=0 extra_routes=0 action_differences=0 malformed_routes=0 unsupported_origins=0 unsupported_points=297 query_errors=0 max_length_ratio=1.05668

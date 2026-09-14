@@ -1,10 +1,12 @@
 #include <beyond_the_stars/navigation/navigation.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdlib>
 #include <exception>
+#include <iomanip>
 #include <iostream>
 #include <random>
 #include <span>
@@ -15,6 +17,7 @@
 
 #include "ground_corpus_mesh.h"
 #include "ground_path_evidence.h"
+#include "ground_path_support.h"
 
 namespace {
 using namespace beyond_the_stars;
@@ -45,44 +48,11 @@ struct Counts {
     std::size_t actionDifferences{};
     std::size_t malformedRoutes{};
     std::size_t unsupportedOrigins{};
+    std::size_t checkedPoints{};
+    std::size_t unsupportedPoints{};
     std::size_t queryErrors{};
     float maximumLengthRatio{1};
 };
-
-bool supportedOrigin(const Path& path) {
-    if (!wellFormed(path))
-        return false;
-    const Vec3 point = path.points.front().position;
-    // Independent interpolation of the retained detailed triangles. Only the origin is checked:
-    // this is not a swept-body or full-route certificate. Coordinates are rebased before products.
-    const auto cross = [](Vec3 a, Vec3 b) {
-        return static_cast<double>(a.x) * static_cast<double>(b.y)
-               - static_cast<double>(a.y) * static_cast<double>(b.x);
-    };
-    for (const auto& span : path.topology) {
-        if (span.firstPathPoint != 0)
-            continue;
-        const auto& vertices = span.geometry.snapshot->vertices;
-        for (const auto& triangle : span.geometry.triangles()) {
-            const Vec3 a = vertices[triangle[0]];
-            const Vec3 ab = vertices[triangle[1]] - a;
-            const Vec3 ac = vertices[triangle[2]] - a;
-            const Vec3 ap = point - a;
-            const double determinant = cross(ab, ac);
-            if (determinant == 0)
-                continue;
-            const double u = cross(ap, ac) / determinant;
-            const double v = cross(ab, ap) / determinant;
-            const double height = static_cast<double>(a.z) + u * static_cast<double>(ab.z)
-                                  + v * static_cast<double>(ac.z);
-            // Numerical allowances for float mesh coordinates, not the raster height band.
-            if (u >= -1.0e-5 && v >= -1.0e-5 && u + v <= 1.0 + 1.0e-5
-                && std::abs(height - static_cast<double>(point.z)) <= 1.0e-3)
-                return true;
-        }
-    }
-    return false;
-}
 
 void compare(GroundNavigationProvider& reference,
              GroundNavigationStream& stream,
@@ -91,7 +61,8 @@ void compare(GroundNavigationProvider& reference,
              Counts& counts,
              std::span<const Triangle> triangles,
              const std::string& evidence,
-             ground_test::Timings timings) {
+             ground_test::Timings timings,
+             bool auditSupport = false) {
     QueryOptions options;
     options.search.allowPartial = false;
     auto started = ground_test::Clock::now();
@@ -100,14 +71,59 @@ void compare(GroundNavigationProvider& reference,
     started = ground_test::Clock::now();
     const auto actual = stream.findPath(start, goal, options);
     timings.streamQueryMs = ground_test::elapsedMs(started);
-    if (!evidence.empty() && expected && actual)
+    const auto capture = [&] {
         ground_test::writeEvidence(evidence,
                                    triangles,
                                    expected.path,
                                    actual.path,
                                    16,
                                    stream.debugSnapshot().polygons,
-                                   timings);
+                                   timings,
+                                   std::array{start, goal});
+    };
+    if (!evidence.empty() && expected && actual)
+        if (!auditSupport
+            || (counts.unsupportedPoints == 0
+                && (ground_test::unsupportedPathPoints(expected.path) != 0
+                    || ground_test::unsupportedPathPoints(actual.path) != 0)))
+            capture();
+    if (auditSupport && !evidence.empty() && !expected && actual)
+        capture();
+    if (auditSupport && !expected && actual) {
+        const auto emit = [](const char* name, Vec3 point) {
+            std::cerr << ' ' << name << '=' << point.x << ',' << point.y << ',' << point.z;
+        };
+        std::cerr << std::setprecision(9) << "extra_capture=" << evidence;
+        emit("requested_start", start);
+        emit("requested_goal", goal);
+        emit("actual_start", actual.path.points.front().position);
+        emit("actual_goal", actual.path.points.back().position);
+        for (const auto& [name, point] :
+             {std::pair{"reference_start", start}, {"reference_goal", goal}}) {
+            const auto projection = reference.estimatePath(point, point, options);
+            if (projection.status == PathStatus::success)
+                emit(name, projection.endpoint);
+        }
+        std::cerr << '\n';
+    }
+    if (auditSupport && counts.unsupportedPoints == 0) {
+        for (const auto& [name, result] :
+             {std::pair{"reference", &expected}, {"streamed", &actual}}) {
+            if (!*result)
+                continue;
+            std::size_t reported{};
+            for (std::size_t index = 0; index < result->path.points.size() && reported < 8;
+                 ++index) {
+                if (ground_test::supportedPathPoint(result->path, index))
+                    continue;
+                ++reported;
+                const Vec3 point = result->path.points[index].position;
+                std::cerr << std::setprecision(9) << "unsupported_sample=" << name
+                          << " capture=" << evidence << " index=" << index
+                          << " position=" << point.x << ',' << point.y << ',' << point.z << '\n';
+            }
+        }
+    }
     ++counts.queries;
     const bool reached = expected.status == PathStatus::success;
     const bool streamed = actual.status == PathStatus::success;
@@ -128,9 +144,17 @@ void compare(GroundNavigationProvider& reference,
     counts.malformedRoutes += static_cast<std::size_t>(reached && !wellFormed(expected.path));
     counts.malformedRoutes += static_cast<std::size_t>(streamed && !wellFormed(actual.path));
     counts.unsupportedOrigins +=
-        static_cast<std::size_t>(reached && !supportedOrigin(expected.path));
+        static_cast<std::size_t>(reached && !ground_test::supportedPathPoint(expected.path, 0));
     counts.unsupportedOrigins +=
-        static_cast<std::size_t>(streamed && !supportedOrigin(actual.path));
+        static_cast<std::size_t>(streamed && !ground_test::supportedPathPoint(actual.path, 0));
+    if (reached) {
+        counts.checkedPoints += expected.path.points.size();
+        counts.unsupportedPoints += ground_test::unsupportedPathPoints(expected.path);
+    }
+    if (streamed) {
+        counts.checkedPoints += actual.path.points.size();
+        counts.unsupportedPoints += ground_test::unsupportedPathPoints(actual.path);
+    }
     if (reached && streamed) {
         counts.actionDifferences += static_cast<std::size_t>(expected.path.discontinuities.size()
                                                              != actual.path.discontinuities.size());
@@ -144,7 +168,8 @@ bool run(const std::string& filename,
          std::size_t queryPairs,
          bool links,
          std::mt19937::result_type seed,
-         const std::string& evidence) {
+         const std::string& evidence,
+         bool auditSupport) {
     auto mesh = readObj(filename);
     GroundBuildSettings build;
     build.cellSize = 0.3F;
@@ -218,12 +243,32 @@ bool run(const std::string& filename,
         Counts counts;
         std::size_t index{};
         for (const auto& [start, goal] : queries) {
-            const auto file = !evidence.empty() && (index == 0 || index == 13)
+            const auto file = (!evidence.empty() && (index == 0 || index == 13))
+                                      || (auditSupport && !evidence.empty())
                                   ? evidence + "-phase" + std::to_string(phase) + "-query"
                                         + std::to_string(index) + ".json"
                                   : "";
-            compare(reference, stream, start, goal, counts, mesh.triangles, file, timings);
-            compare(reference, stream, goal, start, counts, mesh.triangles, "", timings);
+            compare(reference,
+                    stream,
+                    start,
+                    goal,
+                    counts,
+                    mesh.triangles,
+                    file,
+                    timings,
+                    auditSupport);
+            if (auditSupport)
+                compare(reference,
+                        stream,
+                        goal,
+                        start,
+                        counts,
+                        mesh.triangles,
+                        file.empty() ? "" : file + "-reverse.json",
+                        timings,
+                        true);
+            else
+                compare(reference, stream, goal, start, counts, mesh.triangles, "", timings);
             ++index;
         }
         std::cout << "mesh=" << filename << " phase=" << phase << " links=" << links
@@ -235,6 +280,8 @@ bool run(const std::string& filename,
                   << " action_differences=" << counts.actionDifferences
                   << " malformed_routes=" << counts.malformedRoutes
                   << " unsupported_origins=" << counts.unsupportedOrigins
+                  << " checked_points=" << counts.checkedPoints
+                  << " unsupported_points=" << counts.unsupportedPoints
                   << " query_errors=" << counts.queryErrors
                   << " max_length_ratio=" << counts.maximumLengthRatio << '\n'
                   << std::flush;
@@ -242,6 +289,10 @@ bool run(const std::string& filename,
         // and length/action differences remain explicit audit results, not an equivalence claim.
         ok &= counts.referenceSuccess > 0 && counts.lostRoutes == 0 && counts.malformedRoutes == 0
               && counts.unsupportedOrigins == 0 && counts.queryErrors == 0;
+        // Strict discrete support is an opt-in audit, not a swept-body certificate. Existing
+        // connectors may fall outside the adjacent span ranges; retain these findings explicitly.
+        if (auditSupport)
+            ok &= counts.unsupportedPoints == 0;
     }
     return ok;
 }
@@ -249,9 +300,9 @@ bool run(const std::string& filename,
 
 int main(int argc, char** argv) {
     try {
-        if (argc < 2 || argc > 6)
+        if (argc < 2 || argc > 7 || (argc == 7 && std::string(argv[6]) != "--audit-support"))
             throw std::runtime_error("expected OBJ path, optional query-pair count, links/walk, "
-                                     "seed and evidence output prefix");
+                                     "seed, evidence output prefix and --audit-support");
         const auto count = argc >= 3 ? std::stoull(argv[2]) : 64ULL;
         const std::string mode = argc >= 4 ? argv[3] : "walk";
         const auto seed = argc >= 5 ? std::stoull(argv[4]) : 42ULL;
@@ -262,7 +313,8 @@ int main(int argc, char** argv) {
                    static_cast<std::size_t>(count),
                    mode == "links",
                    static_cast<std::mt19937::result_type>(seed),
-                   argc == 6 ? argv[5] : "")
+                   argc >= 6 ? argv[5] : "",
+                   argc == 7)
                    ? EXIT_SUCCESS
                    : EXIT_FAILURE;
     } catch (const std::exception& failure) {

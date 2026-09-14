@@ -1,0 +1,76 @@
+-- Configuring done (27.3s)
+-- Generating done (11.3s)
+-- Build files have been written to: /mnt/c/Users/vriegert/v/BeyondTheStars/build/Linux/native-performance
+[  1%] Built target bts_avoidance_reciprocal
+[  2%] Built target bts_foundation
+[  2%] Built target beyond-the-stars.morton-decode
+[  2%] Built target beyond-the-stars.morton-lut
+[  2%] Built target beyond-the-stars.reference-plugin
+[  2%] Built target beyond-the-stars.incompatible-plugin
+[  2%] Built target beyond-the-stars.failing-plugin
+[  3%] Built target beyond-the-stars.legacy-plugin
+[  3%] Built target beyond-the-stars.c-api-signatures
+[ 15%] Built target bts_ground_detail
+[ 20%] Built target bts_world
+[ 21%] Built target bts_avoidance
+[ 31%] Built target bts_planning
+[ 33%] Built target bts_providers
+[ 35%] Built target bts_ground
+[ 35%] Built target bts_observability
+[ 36%] Built target beyond-the-stars.multi-domain
+[ 38%] Built target bts_motion
+[ 39%] Built target beyond-the-stars.multi-domain-publication
+[ 40%] Built target beyond-the-stars.graph-metadata-memory
+[ 40%] Built target beyond-the-stars.action-lifecycle
+[ 41%] Built target beyond-the-stars.motion-route
+[ 42%] Built target beyond-the-stars.kinematic-link-builder
+[ 42%] Built target beyond-the-stars.ground-portals
+[ 43%] Built target bts_ground_streaming
+[ 49%] Built target bts_runtime
+[ 50%] Built target bts_registry
+[ 50%] Built target bts_plugins
+[ 52%] Built target bts_engine
+[ 53%] Built target beyond_the_stars_native
+[ 54%] Built target beyond_the_stars_test_support
+[ 57%] Built target bts_c_api
+[ 57%] Built target beyond-the-stars.plugin-host
+[ 57%] Built target beyond-the-stars.java-abi-layout
+[ 58%] Built target beyond-the-stars.ground-publication-failure
+[ 59%] Built target beyond-the-stars.avoidance
+[ 60%] Built target beyond-the-stars.ground-build-ownership
+[ 60%] Built target beyond-the-stars.ground-traversal-memory
+[ 61%] Built target beyond-the-stars.engine-ground-memory
+[ 61%] Built target beyond-the-stars.ground
+[ 61%] Building CXX object native/tests/CMakeFiles/beyond-the-stars.ground-path-support.dir/ground_path_support_tests.cpp.o
+[ 62%] Built target beyond-the-stars.ground-streaming
+[ 62%] Built target beyond-the-stars.ground-streaming-actions
+[ 63%] Built target beyond-the-stars.ground-obstacle-visual
+[ 63%] Building CXX object native/tests/CMakeFiles/beyond-the-stars.ground-corpus.dir/ground_corpus_tests.cpp.o
+/mnt/c/Users/vriegert/v/BeyondTheStars/native/tests/ground_path_support_tests.cpp: In function ‘bool {anonymous}::sampledSupport(beyond_the_stars::Vec3, bool)’:
+/mnt/c/Users/vriegert/v/BeyondTheStars/native/tests/ground_path_support_tests.cpp:27:35: error: no matching function for call to ‘beyond_the_stars::TriangleSoup::TriangleSoup(const std::array<beyond_the_stars::Triangle, 2>&)’
+   27 |             TriangleSoup(triangles), {offset - Vec3{0, 0, 1}, offset + Vec3{16, 16, 4}}, build))
+      |                                   ^
+In file included from /mnt/c/Users/vriegert/v/BeyondTheStars/native/include/beyond_the_stars/navigation/navigation.h:86,
+                 from /mnt/c/Users/vriegert/v/BeyondTheStars/native/tests/ground_path_support_tests.cpp:1:
+/mnt/c/Users/vriegert/v/BeyondTheStars/native/include/beyond_the_stars/world/geometry/triangle_soup.h:16:14: note: candidate: ‘beyond_the_stars::TriangleSoup::TriangleSoup(std::vector<beyond_the_stars::Triangle>)’
+   16 |     explicit TriangleSoup(std::vector<Triangle> triangles) : triangles_(std::move(triangles)) {}
+      |              ^~~~~~~~~~~~
+/mnt/c/Users/vriegert/v/BeyondTheStars/native/include/beyond_the_stars/world/geometry/triangle_soup.h:16:49: note:   no known conversion for argument 1 from ‘const std::array<beyond_the_stars::Triangle, 2>’ to ‘std::vector<beyond_the_stars::Triangle>’
+   16 |     explicit TriangleSoup(std::vector<Triangle> triangles) : triangles_(std::move(triangles)) {}
+      |                           ~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~
+/mnt/c/Users/vriegert/v/BeyondTheStars/native/include/beyond_the_stars/world/geometry/triangle_soup.h:14:5: note: candidate: ‘constexpr beyond_the_stars::TriangleSoup::TriangleSoup()’
+   14 |     TriangleSoup() = default;
+      |     ^~~~~~~~~~~~
+/mnt/c/Users/vriegert/v/BeyondTheStars/native/include/beyond_the_stars/world/geometry/triangle_soup.h:14:5: note:   candidate expects 0 arguments, 1 provided
+/mnt/c/Users/vriegert/v/BeyondTheStars/native/include/beyond_the_stars/world/geometry/triangle_soup.h:11:7: note: candidate: ‘constexpr beyond_the_stars::TriangleSoup::TriangleSoup(const beyond_the_stars::TriangleSoup&)’
+   11 | class TriangleSoup final : public GeometryProvider {
+      |       ^~~~~~~~~~~~
+/mnt/c/Users/vriegert/v/BeyondTheStars/native/include/beyond_the_stars/world/geometry/triangle_soup.h:11:7: note:   no known conversion for argument 1 from ‘const std::array<beyond_the_stars::Triangle, 2>’ to ‘const beyond_the_stars::TriangleSoup&’
+/mnt/c/Users/vriegert/v/BeyondTheStars/native/include/beyond_the_stars/world/geometry/triangle_soup.h:11:7: note: candidate: ‘constexpr beyond_the_stars::TriangleSoup::TriangleSoup(beyond_the_stars::TriangleSoup&&)’
+/mnt/c/Users/vriegert/v/BeyondTheStars/native/include/beyond_the_stars/world/geometry/triangle_soup.h:11:7: note:   no known conversion for argument 1 from ‘const std::array<beyond_the_stars::Triangle, 2>’ to ‘beyond_the_stars::TriangleSoup&&’
+gmake[2]: *** [native/tests/CMakeFiles/beyond-the-stars.ground-path-support.dir/build.make:76: native/tests/CMakeFiles/beyond-the-stars.ground-path-support.dir/ground_path_support_tests.cpp.o] Error 1
+gmake[1]: *** [CMakeFiles/Makefile2:3659: native/tests/CMakeFiles/beyond-the-stars.ground-path-support.dir/all] Error 2
+gmake[1]: *** Waiting for unfinished jobs....
+[ 64%] Linking CXX executable beyond-the-stars.ground-corpus
+[ 64%] Built target beyond-the-stars.ground-corpus
+gmake: *** [Makefile:101: all] Error 2

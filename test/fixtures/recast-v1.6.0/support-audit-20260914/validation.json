@@ -1,0 +1,22 @@
+{
+  "totals": {
+    "queries": 1536,
+    "checked_points": 280973,
+    "unsupported_points": 1330,
+    "extra_routes": 6,
+    "action_differences": 49,
+    "lost_routes": 0
+  },
+  "strict_audit_passed": false,
+  "tests": 88,
+  "test_failures": 0,
+  "audit_executable_unchanged_after_include_fix": true,
+  "streaming_benchmark_sha256": "96b9e15bdcdbf79eb6fdc5507c03408318e21764e97eda5340a9b788abba2759",
+  "final_source_sha256": {
+    "native/tests/ground_corpus_tests.cpp": "f2746aed0ed34f0c02c865514002d7b69c6ec08b51a06efafdce5c3615d92176",
+    "native/tests/ground_path_support.h": "3dceac3a6337016f8bd18b1f4606fb0e9f8a1425d8a79b8f260e4f1b5b2a6d12",
+    "native/tests/ground_path_support_tests.cpp": "07b97df1d7ca4a27789172fe76e88c2a0b8d8d0d36109c34a7f37f3d6dc9a54a",
+    "native/tests/ground_path_evidence.h": "df7cede766b72f459b785e984380709741fbbf27ed32896ba366f1161f92b9cf"
+  },
+  "legacy_witness_replayed": true
+}
