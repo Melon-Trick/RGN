@@ -1230,6 +1230,28 @@ convexes, bords, trous, étages voisins, gabarits positifs et passage Engine/C/J
 
 ## REG-002 — Variabilité du chronométrage sur la machine WSL — ouverte
 
+Dernier diagnostic : 26 exécutions du binaire streaming inchangé reproduisent
+328,227 ms pour 320 ms, malgré des médianes et contrôles relatifs conformes.
+Le calibrateur vérifie désormais aussi un timer interne sélectionné, chauffe
+comprise ; 42 tests passent sur Windows/WSL. Une sonde distincte de 26 exécutions
+mesure le CPU du thread de requête et retrouve les compteurs fonctionnels, mais
+annonce jusqu'à 440,673 ms CPU pour 403,966 ms écoulées : ces horloges ne permettent
+pas de déduire une durée d'attente par soustraction sur cette machine.
+
+Le diagnostic indépendant reproduit cette divergence : OpenSSL mesure environ
+3 274 ms CPU pour 3 004 ms écoulées dans WSL. Des marqueurs excluant le démarrage
+de WSL donnent 3 274,294 ms côté Windows contre 3 004,400 ms Linux ; une attente
+sans calcul donne 3 284,782 contre 3 013,001 ms. L'écart d'environ 9 % est observable
+hors du moteur, avec une incertitude liée aux pipes. Horloge active :
+`hyperv_clocksource_tsc_page`, WSL 2.6.3.0 ARM64. L'origine précise dans la chaîne
+d'horloges et son lien éventuel avec les pics restent non établis.
+
+Prochaine action : établir une horloge de référence fiable avant de conclure
+sur les causes ou les performances. Aucun facteur de correction ni changement
+de plafond/source d'horloge n'est appliqué. Les travaux fonctionnels du corpus
+peuvent avancer indépendamment ; aucune calibration refusée n'est reclassée.
+[Mesures, expériences et rejeu](test/benchmarks/reports/stream-diagnostic-20260914/README.md).
+
 Le dernier lot ajoute les contrôles partagés aux temps internes des catalogues.
 Les 20 scénarios passent sur 52 exécutions, et les 36 tests du framework passent
 sous Windows/WSL. `bounded-wall-pressure-64` mesure 49,014 / 49,474 / 50,946 ms

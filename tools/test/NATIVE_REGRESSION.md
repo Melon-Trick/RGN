@@ -223,6 +223,30 @@ process/functional failures still abort. Its `regression.json` has
 executable hashes. A successful calibration describes that campaign only; it
 does not approve a code change or automatically choose new thresholds.
 
+For a fixed diagnostic of one emitted millisecond timer, select an exact manifest
+entry. The optional ceiling applies to **every** observation in all three roles,
+including warmups; stable process medians cannot excuse a slow internal phase.
+A missing/nonfinite/nonpositive timer is an error. The inventory remains complete
+when no selection is supplied. For example, using the existing streaming ceiling:
+
+```sh
+python3 tools/test/calibrate_native_regression.py \
+  --build build/Linux/native-performance --benchmark ground-streaming \
+  --metric-ms query_total_ms --ceiling-ms 320 --process-resources \
+  --output /tmp/streaming-calibration --jobs 2
+python3 tools/visualization/render_catalog_timing.py \
+  /tmp/streaming-calibration/regression.json build/streaming-calibration.png \
+  --benchmark ground-streaming --metric-ms query_total_ms --context 'Release · WSL ARM64'
+```
+
+`--process-resources` requires Linux/WSL and records `RUSAGE_CHILDREN` deltas for
+each sequential command: user/system CPU time, voluntary/involuntary context
+switches, minor/major page faults and I/O blocks. Counters describe the **whole
+process**, including reaped descendants, not the selected internal phase. Threaded
+work can accumulate more CPU time than wall time. These observations identify
+neither host CPU frequency nor the source of scheduling delays; they never change
+the verdict. The fixed diagnostic ceiling does not edit a benchmark baseline.
+
 Reference controls cover whole-process manifest benchmarks and each avoidance
 catalog scenario. Catalogs always use eight controlled triples by default (the
 configured round count is passed by the profile), retain warmups and raw samples,

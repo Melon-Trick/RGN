@@ -1,0 +1,36 @@
+{
+  "source_base": "850b7f32",
+  "source_hash_encoding": "UTF-8, LF",
+  "source_sha256": {
+    "tools/test/calibrate_native_regression.py": "e6704e4a05a78b4a8b5c43f419213256084429fae003f57e10fe2cd85c61e745",
+    "tools/test/regression/timing.py": "20cc58bd3c1da3fd66be6be7656cb66aa7fb233f193fe31d562fc1cb1a0b096d",
+    "tools/test/regression/telemetry.py": "d9d29183528d94463044747386f9a454181d722687a10e6afa8724c9b7f006b9",
+    "tools/test/test_regression_diagnostics.py": "b4bf7de62a001096fe20eb12242435ee88bf1b8f76406f756207427ffa4c4232",
+    "tools/visualization/render_catalog_timing.py": "0da8539a5abf81aae77d5b11f43e781bd8808291c73b38ab103575bc73c52c84"
+  },
+  "tests": {
+    "windows": 42,
+    "wsl": 42,
+    "passed": true
+  },
+  "calibration_passed": false,
+  "instrumented_experiment_passed": false,
+  "native_source_changed": false,
+  "binary_sha256": {
+    "ground-streaming": "96b9e15bdcdbf79eb6fdc5507c03408318e21764e97eda5340a9b788abba2759"
+  },
+  "observations_per_native_experiment": 26,
+  "instrumented_functional_observations_equal": 26,
+  "median_process_wall_ms": 384.5690300000797,
+  "median_process_cpu_ms": 535.2519999999995,
+  "catalog_image_unchanged": true,
+  "clocksource": "hyperv_clocksource_tsc_page",
+  "available_clocksources": [
+    "hyperv_clocksource_tsc_page",
+    "hyperv_clocksource_msr",
+    "arch_sys_counter"
+  ],
+  "CLK_TCK": 100,
+  "wsl_version": "Version WSL : 2.6.3.0\r\nVersion du noyau : 6.6.87.2-1\r\nVersion WSLg : 1.0.71\r\nVersion MSRDC : 1.2.6353\r\nVersion direct3D : 1.611.1-81528511\r\nVersion de DXCore : 10.0.26100.1-240331-1435.ge-release\r\nVersion de Windows : 10.0.26200.9445\r\n",
+  "limits": "Process CPU and guest/host clocks are not interchangeable here. No rescaling, threshold change or global approval."
+}

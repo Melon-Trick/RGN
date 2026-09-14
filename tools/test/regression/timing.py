@@ -1,6 +1,7 @@
 """Bounded paired measurements with same-reference controls; no automatic retries."""
 
 import os
+import math
 import platform
 import statistics
 import sys
@@ -50,6 +51,29 @@ def measurement_order(pair, reference, candidate, control=None):
     """Keep the candidate between reference roles and alternate primary-pair order."""
     versions = (reference, candidate, control) if control is not None else (reference, candidate)
     return versions if pair % 2 == 0 else tuple(reversed(versions))
+
+
+def assess_metric(entry, metric, timing, ceiling_ms=None):
+    """Assess an emitted millisecond timer, including every warmup in absolute checks."""
+    values = {role: [float(row[metric]) for row in samples] for role, samples in entry["samples"].items()}
+    check = assess(values["reference"], values["candidate"], timing, values.get("reference_control"))
+    observations = [("sample", role, index + 1, value) for role, rows in values.items()
+                    for index, value in enumerate(rows)]
+    observations.extend(("warmup", role, index + 1, float(row[metric]))
+                        for index, rows in enumerate(entry["warmups"]) for role, row in rows.items())
+    if any(not math.isfinite(value) or value <= 0 for _, _, _, value in observations):
+        raise ValueError("Expected positive finite internal timer observations")
+    if ceiling_ms is not None and (not math.isfinite(ceiling_ms) or ceiling_ms <= 0):
+        raise ValueError("The internal timer ceiling must be positive and finite")
+    check["metric"] = metric
+    check["ceiling_ms"] = ceiling_ms
+    check["ceiling_violations"] = [dict(phase=phase, role=role, iteration=index, value_ms=value)
+        for phase, role, index, value in observations if ceiling_ms is not None and value > ceiling_ms]
+    if check["ceiling_violations"]:
+        check["passed"] = False
+        if check["verdict"] != "inconclusive":
+            check["verdict"] = "ceiling_exceeded"
+    return check
 
 
 def measure_benchmark(name, commands, timing, rules, report, timeout):

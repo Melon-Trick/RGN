@@ -1,0 +1,15 @@
+{
+  "mode": "sleep",
+  "command": [
+    "/usr/bin/python3",
+    "-c",
+    "import time; time.sleep(3)"
+  ],
+  "linux_elapsed_ms": 3013.0012090000946,
+  "linux_cpu_ms": 13.745,
+  "exit_code": 0,
+  "output": "",
+  "windows_elapsed_ms": 3284.7819,
+  "windows_stopwatch_frequency": 10000000,
+  "scope": "One marker-delimited run, excluding WSL startup; includes pipe delivery uncertainty."
+}

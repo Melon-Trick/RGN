@@ -3884,6 +3884,20 @@ refus de temps sur l'inventaire fixé. Les erreurs fonctionnelles restent fatale
 Les empreintes identiques sont un diagnostic, jamais une exemption de seuil.
 [Protocole et preuves](test/benchmarks/reports/catalog-controls-20260914/README.md).
 
+Pour isoler une phase, le calibrateur peut sélectionner un timer émis en
+millisecondes et vérifier chaque observation contre un plafond explicite,
+chauffe comprise. Les médianes stables du processus ne doivent pas masquer un
+pic interne. La collecte facultative de compteurs Linux reste une observation
+du processus complet, sans effet sur le verdict.
+
+Ne pas assimiler temps CPU et temps écoulé sans vérifier leurs horloges. Le
+diagnostic du 14 septembre observe environ 9 % d'écart entre temps écoulé WSL et
+Windows, également avec OpenSSL et une attente sans calcul ; la sonde de requête
+annonce davantage de CPU de thread que de temps écoulé. Conserver les horloges,
+les marqueurs et leurs limites ; aucun recalage empirique des temps ou des
+baselines n'est autorisé par cette observation. La cause des pics n'en découle
+pas. [Expériences indépendantes](test/benchmarks/reports/stream-diagnostic-20260914/README.md).
+
 Des médianes cohérentes ne prouvent pas l'absence de bruit. REG-002 reste ouverte
 pour caractériser les machines de référence ; aucun seuil n'est recalibré
 automatiquement à partir d'une série favorable.
