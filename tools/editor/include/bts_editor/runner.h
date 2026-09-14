@@ -17,8 +17,12 @@ struct ActorState {
     beyond_the_stars::PathResult route;
     beyond_the_stars::MovementController controller;
     Vec3 position{}, velocity{}, preferred{};
+    Vec3 avoidanceOffset{};
     std::vector<Vec3> trail;
-    bool runnable{}, arrived{};
+    std::vector<Vec3> targets;
+    std::size_t targetIndex{}, completedLegs{}, completedCycles{};
+    float waitRemaining{};
+    bool runnable{}, arrived{}, parked{};
     std::string status;
     double queryMs{};
 };
@@ -47,6 +51,10 @@ public:
     std::string message;
 
 private:
+    bool planLeg(ActorState& state, const ActorDefinition& definition, bool initial);
+    bool advanceBehavior(ActorState& state, const ActorDefinition& definition);
+    bool parkActor(ActorState& state, const ActorDefinition& definition);
+    bool registerAvoidance(ActorState& state, const ActorDefinition& definition, bool moving);
     bool halted_{};
     std::uint64_t revision_{std::numeric_limits<std::uint64_t>::max()};
     std::unique_ptr<beyond_the_stars::GroundNavigationProvider> ground_;

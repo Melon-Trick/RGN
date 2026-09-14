@@ -4004,3 +4004,18 @@ origine, puis rétablir leur orientation. Conserver des intervalles stricts plut
 que masquer l'écart d'arrondi par un epsilon. Le cas capturé par une boucle du
 runner devient un contrat natif indépendant de l'éditeur.
 [Rouge/vert et métriques](test/benchmarks/reports/ground-shared-edge-20260914/README.md).
+
+### Corps, programmes et édition contextuelle — EDIT-001
+
+Les objectifs d'un programme restent des données ; chaque étape appelle le moteur
+depuis la position observée, sans téléportation. Les corps capsule/boîte utilisent
+les formes natives ORCA, avec une enveloppe de navigation conservatrice adaptée.
+La popup d'agent possède propriétés et points ; celle d'objet possède sa transformation.
+`scene_input` traduit la souris, `scene_edit` conserve l'ancrage d'un glissement et
+le checkpoint unique des objets. La sculpture réutilise l'historique de géométrie
+avec un checkpoint par geste. Les paramètres procéduraux sont sauvegardés.
+Parcours demandé, route calculée et trace exécutée ont des couleurs distinctes.
+Les anciens inspecteurs fixes et chemins d'interaction remplacés sont retirés ;
+les [preuves](test/benchmarks/reports/editor-agents-20260914/README.md) conservent
+les tests historiques et neuf vues natives par plateforme. Physique, timeline,
+streaming/hiérarchie et validation macOS restent les prochaines intégrations.

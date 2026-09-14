@@ -9,6 +9,7 @@
 #include <string>
 
 #include <bts_editor/application.h>
+#include <bts_editor/scene_edit.h>
 
 #include "bts_editor/document.h"
 #include "btscase_importer.h"
@@ -34,6 +35,9 @@ void Application::rebuild() {
 void Application::open(const std::string& path) {
     try {
         selectedObject = -1;
+        selection = EditTarget::none;
+        drag = {};
+        popup = EditTarget::none;
         gizmoEditing = false;
         inspectorEditing = false;
         document = std::filesystem::path(path).extension() == ".btscase"
@@ -90,12 +94,25 @@ void scenePanel(Application& app) {
     }
     if (app.terrainWorkspace) {
         drawObjectPalette(app);
+        drawActorList(app);
         ImGui::SeparatorText("Terrain");
         int resolution = static_cast<int>(d.procedural.terrain.resolution);
         if (ImGui::SliderInt("Resolution", &resolution, 9, 129))
             d.procedural.terrain.resolution = static_cast<std::size_t>(resolution);
         ImGui::SliderFloat("Amplitude", &d.procedural.terrain.amplitude, 0, 20, "%.1f m");
         ImGui::SliderFloat("Pas terrain", &d.procedural.terrain.cellSize, .25F, 4.F, "%.2f m");
+        if (ImGui::CollapsingHeader("Relief avance")) {
+            auto& terrain = d.procedural.terrain;
+            ImGui::DragFloat("Altitude", &terrain.baseHeight, .1F);
+            ImGui::SliderFloat("Frequence", &terrain.frequency, .001F, .5F, "%.3f");
+            int octaves = static_cast<int>(terrain.octaves);
+            if (ImGui::SliderInt("Octaves", &octaves, 1, 8))
+                terrain.octaves = static_cast<std::size_t>(octaves);
+            ImGui::SliderFloat("Persistance", &terrain.persistence, .05F, .95F);
+            ImGui::InputScalar("Graine", ImGuiDataType_U64, &d.procedural.seed);
+            if (ImGui::Button("Terrain plat"))
+                terrain.amplitude = 0;
+        }
         if (ImGui::Button("Generer")) {
             try {
                 d.generate();
@@ -107,14 +124,9 @@ void scenePanel(Application& app) {
             }
         }
 
-        if (app.tool == 3 || app.tool == 4) {
-            ImGui::SliderFloat("Rayon pinceau", &app.brushRadius, .25F, 15, "%.2f m");
-            ImGui::SliderFloat("Force", &app.brushStrength, .05F, 3, "%.2f m");
-        }
         ImGui::End();
         return;
     }
-    ImGui::Combo("Outil", &app.tool, "Selection\0Depart\0Arrivee\0");
     ImGui::SeparatorText("Navigation");
     if (ImGui::Checkbox("Ground (sinon volume 3D)", &d.groundMode))
         app.changed();
@@ -132,42 +144,7 @@ void scenePanel(Application& app) {
         app.rebuild();
     if (!app.runner.current(d))
         ImGui::TextColored({1, .7F, .3F, 1}, "Reconstruction requise");
-    ImGui::SeparatorText("Acteurs");
-    for (std::size_t i = 0; i < d.actors.size(); ++i) {
-        ImGui::PushID(static_cast<int>(i));
-        if (ImGui::Selectable(d.actors[i].name.c_str(),
-                              d.view.selectedActor == static_cast<int>(i)))
-            d.view.selectedActor = static_cast<int>(i);
-        ImGui::PopID();
-    }
-    if (ImGui::Button("Ajouter") && d.actors.size() < 128) {
-        ActorDefinition actor = d.actors.empty() ? ActorDefinition{} : d.actors.front();
-        std::swap(actor.start, actor.goal);
-        actor.start.y += static_cast<float>(d.actors.size()) * .9F;
-        actor.name = "Acteur " + std::to_string(d.actors.size() + 1);
-        d.actors.push_back(actor);
-        d.view.selectedActor = static_cast<int>(d.actors.size() - 1);
-        app.changed();
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Retirer") && !d.actors.empty()) {
-        d.actors.erase(d.actors.begin() + d.view.selectedActor);
-        d.view.selectedActor = 0;
-        app.changed();
-    }
-    if (!d.actors.empty()) {
-        auto& actor = d.actors.at(static_cast<std::size_t>(d.view.selectedActor));
-        if (ImGui::Checkbox("Actif", &actor.enabled))
-            app.changed();
-        if (ImGui::DragFloat3("Depart", &actor.start.x, .1F))
-            app.changed();
-        if (ImGui::DragFloat3("Arrivee", &actor.goal.x, .1F))
-            app.changed();
-        if (ImGui::SliderFloat("Rayon", &actor.profile.radius, .1F, 2, "%.2f m"))
-            app.changed();
-        if (ImGui::SliderFloat("Vitesse", &actor.profile.maximumSpeed, .1F, 10, "%.1f m/s"))
-            app.changed();
-    }
+    drawActorList(app);
     ImGui::End();
 }
 void layerPanel(Application& app) {
@@ -241,6 +218,7 @@ void layerPanel(Application& app) {
         ImGui::Text(
             "#%zu | %.3f ms | %.2f m", i + 1, a.queryMs, static_cast<double>(a.route.path.length));
         ImGui::TextWrapped("%s", a.status.c_str());
+        ImGui::Text("Etapes : %zu | Cycles : %zu", a.completedLegs, a.completedCycles);
     }
     if (!app.error.empty())
         ImGui::TextWrapped("Erreur : %s", app.error.c_str());

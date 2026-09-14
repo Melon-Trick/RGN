@@ -35,7 +35,7 @@
     "boundary-axes": "Énumération explicite des six faces et permutations d’axes d’une frontière. Les signes et plans changent ; la vérification géométrique commune est déjà la fonction connected/rangesOverlap.",
     "hierarchy-aggregation": "Agrégations distinctes des enfants présents et complètement occupés. Le premier parcours publie aussi l’ensemble des parents ; le second ne renseigne que leur masque de complétude. Conserver ces deux passes et leurs destinations distinctes ; le petit calcul parent/index est le préfixe commun signalé.",
     "java-record-contract": "Constructeurs et petits adaptateurs Java typés : nullité des champs, copie d’un record, conversion de coordonnées ou appel à un service précis. Les types, champs obligatoires et destinataires changent ; la normalisation efface ces contrats, sans révéler une même opération métier.",
-    "editor-layer-data": "Table déclarative des quatorze calques : chaque ligne possède un nom, une explication, une couleur et un état initial distincts. Le renderer et le panneau consomment cette unique table ; la normalisation CPD efface ces données et ne révèle aucun algorithme recopié.",
+    "editor-layer-data": "Table déclarative des seize calques : chaque ligne possède un nom, une explication, une couleur et un état initial distincts. Le renderer et le panneau consomment cette unique table ; la normalisation CPD efface ces données et ne révèle aucun algorithme recopié.",
     "query-interruption-results": "Les deux adaptateurs Ground et recherche partagent déjà query_detail::interruptionStatus pour décider annulation/délai. Ils publient des diagnostics de domaine différents dans PathResult ; la normalisation efface ces messages. Conserver cette traduction locale des résultats, sans seconde règle de décision.",
     "editor-json-macros": "Les macros nlohmann de sérialisation sont instanciées pour des politiques natives de types et champs distincts. La portée macro fournie par libclang ne contient pas de tokens de corps ordinaire ; le compilateur a validé les expansions. Le mapping est partagé par lecture et écriture, aucun sérialiseur parallèle manuscrit."
   },
@@ -12777,6 +12777,28 @@
         "tools/editor/include/bts_editor/runner.h:35-37",
         "tools/editor/include/bts_editor/runner.h:38-40",
         "tools/editor/include/bts_editor/runner.h:41-43"
+      ]
+    },
+    {
+      "id": "1563b68a64f9cc566e53e43533403a6b2516bef935c7cf02f8596d8136fd85ae",
+      "decision": "short-contract",
+      "detector": "libclang/normalized",
+      "scope": "support",
+      "size": "short",
+      "occurrences": [
+        "tools/editor/include/bts_editor/document.h:125-127",
+        "tools/editor/include/bts_editor/document.h:128-130"
+      ]
+    },
+    {
+      "id": "4740c6fdf2b954267339f5da91b51661e525d5bb65bcd2a3303bf7bb13e4270f",
+      "decision": "editor-layer-data",
+      "detector": "cpd/normalized",
+      "scope": "support",
+      "size": "partial",
+      "occurrences": [
+        "tools/editor/include/bts_editor/document.h:55-59",
+        "tools/editor/include/bts_editor/document.h:66-70"
       ]
     }
   ]

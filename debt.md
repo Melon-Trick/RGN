@@ -1384,8 +1384,16 @@ Les régions utilisent les IDs Recast retenus, filtrables dans la vue. Les rampe
 escaliers sont parcourus dans les deux sens par les contrats natifs ; les échelles
 restent géométriques. 90/90 contrats Linux et captures GPU Windows/Linux.
 [Preuves](test/benchmarks/reports/editor-objects-20260914/README.md).
-Demande suivante : agents plaçables, menu contextuel, corps visibles et programmes
-de déplacement (trajet, aller-retour, patrouille, boucle, cercle), en commits séparés.
+Troisième lot : agents plaçables et menu contextuel, corps capsule/boîte raccordés
+aux formes natives ORCA, six programmes, points éditables, pauses/cycles et persistance.
+Les six modes passent 6 000 pas chacun, avec répétition infinie, arrêt sur cible
+inaccessible et croisement mixte séparés ; les deux corps parcourent Volume dans les
+deux sens. Popups de propriétés, placement terrain, glissement direct et peinture
+continue avec undo groupé ; anciens inspecteurs retirés. Neuf captures GPU par plateforme ;
+[preuves et périmètre](test/benchmarks/reports/editor-agents-20260914/README.md).
+Le défaut d'arête révélé par une boucle est corrigé dans un commit STREAM-001
+distinct, avec [régression rouge/verte](test/benchmarks/reports/ground-shared-edge-20260914/README.md) ;
+cela ne requalifie pas les 2 110 refus historiques de l'audit strict.
 
 Reste : streaming/chunks et hiérarchie complète, physique Jolt et exécution des
 actions, inspection temporelle des télémétries et obstacles mobiles, puis retrait

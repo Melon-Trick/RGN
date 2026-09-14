@@ -4,6 +4,7 @@
 
 #include <bts_editor/document.h>
 #include <bts_editor/runner.h>
+#include <bts_editor/scene_edit.h>
 
 namespace bts_editor {
 struct Camera {
@@ -22,23 +23,38 @@ struct Application {
     std::string error;
     bool playing{}, viewportHovered{};
     float speed{1}, brushRadius{3}, brushStrength{1};
-    int tool{};
+    EditTool tool{EditTool::select};
+    EditTarget selection{EditTarget::none}, popup{EditTarget::none};
+    SceneDrag drag;
+    int pointToPlace{-1};
     int selectedObject{-1}, objectKind{}, gizmoOperation{}, requestedTab{-1};
     bool terrainWorkspace{}, gizmoEditing{}, inspectorEditing{}, snapEnabled{true}, localAxes{},
         grid{true};
     float gridSize{1};
     bool terrainWireframe{};
+    bool brushEditing{};
+    float brushHeight{};
+    std::optional<Vec3> brushHit;
     std::optional<SceneObject> preview;
+    bool rightOrbit{};
     double accumulator{};
     std::size_t renderedVertices{}, hiddenPrimitives{};
     void changed();
     void rebuild();
     void open(const std::string& path);
+    [[nodiscard]] Vec3 actorPosition(std::size_t index) const;
+    [[nodiscard]] ActorDefinition* selectedActor();
 };
 void drawPanels(Application& app);
 void drawViewport(Application& app);
 void drawObjectPalette(Application& app);
 void drawObjectInspector(Application& app);
+void drawObjectProperties(Application& app);
+void drawScenePopups(Application& app);
+void drawActorList(Application& app);
+void drawActorInspector(Application& app);
+void sceneViewportInput(Application& app, Vec3 origin, Vec3 direction, std::optional<Vec3> hit);
+void drawActorContext(Application& app);
 void initializeRenderer();
 void shutdownRenderer();
 } // namespace bts_editor

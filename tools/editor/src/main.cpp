@@ -14,6 +14,7 @@
 
 #include <bts_editor/application.h>
 #include <bts_editor/capture.h>
+#include <bts_editor/scene_edit.h>
 #include <util/sokol_gl.h>
 #include <util/sokol_imgui.h>
 
@@ -25,6 +26,7 @@ std::string initialFile;
 std::string capturePath;
 int simulationSteps{};
 int initialTab{};
+bts_editor::EditTarget initialInspector{bts_editor::EditTarget::none};
 int frameCount{};
 void initialize() {
     sg_desc graphics{};
@@ -78,6 +80,11 @@ void frame() {
     gui.delta_time = sapp_frame_duration();
     gui.dpi_scale = sapp_dpi_scale();
     simgui_new_frame(gui);
+    if (frameCount == 2 && initialInspector != bts_editor::EditTarget::none) {
+        app->popup = initialInspector;
+        app->selection = initialInspector;
+        initialInspector = bts_editor::EditTarget::none;
+    }
     bts_editor::drawPanels(*app);
     if (app->playing) {
         app->accumulator += std::min(sapp_frame_duration(), .1) * app->speed;
@@ -99,7 +106,8 @@ void frame() {
     sg_begin_pass(pass);
     simgui_render();
     sg_end_pass();
-    if (!capturePath.empty() && ++frameCount == 5) {
+    ++frameCount;
+    if (!capturePath.empty() && frameCount == 5) {
         if (!bts_editor::captureFrame(capturePath)) {
             std::cerr << "Capture impossible\n";
             std::_Exit(EXIT_FAILURE);
@@ -138,9 +146,16 @@ sapp_desc sokol_main(int argc, char* argv[]) {
             if (view != "terrain" && view != "navigation")
                 std::_Exit(EXIT_FAILURE);
             initialTab = view == "terrain" ? 1 : 0;
+        } else if (std::string(argv[i]) == "--inspect" && i + 1 < argc) {
+            const std::string inspector = argv[++i];
+            if (inspector != "agent" && inspector != "object")
+                std::_Exit(EXIT_FAILURE);
+            initialInspector = inspector == "agent" ? bts_editor::EditTarget::agent
+                                                    : bts_editor::EditTarget::object;
         } else if (std::string(argv[i]).starts_with("--") || !initialFile.empty()) {
             std::cerr << "Usage: beyond-the-stars.editor [scene.json|terrain.obj|capture.btscase] "
-                         "[--capture image.ppm] [--steps 0..100000] [--view terrain|navigation]\n";
+                         "[--capture image.ppm] [--steps 0..100000] [--view terrain|navigation] "
+                         "[--inspect agent|object]\n";
             std::_Exit(EXIT_FAILURE);
         } else
             initialFile = argv[i];

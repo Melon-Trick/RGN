@@ -1,11 +1,14 @@
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
 #include <utility>
 #include <vector>
 
+#include <bts_editor/actor_body.h>
+#include <bts_editor/behavior.h>
 #include <bts_editor/scene_object.h>
 
 #include "settings_json.h" // IWYU pragma: keep -- ADL serializers for native policy values.
@@ -101,6 +104,13 @@ Document loadDocument(const std::filesystem::path& path) {
         result.procedural.terrain.resolution = terrain.at("resolution").get<std::size_t>();
         result.procedural.terrain.amplitude = terrain.at("amplitude").get<float>();
         result.procedural.terrain.cellSize = terrain.at("cell_size").get<float>();
+        result.procedural.terrain.baseHeight = terrain.value("base_height", 0.F);
+        result.procedural.terrain.frequency = terrain.value("frequency", .055F);
+        result.procedural.terrain.octaves = terrain.value("octaves", std::size_t{4});
+        result.procedural.terrain.persistence = terrain.value("persistence", .5F);
+        result.procedural.seed = terrain.value("seed", std::uint64_t{42});
+        if (!result.procedural.terrain.valid())
+            throw std::runtime_error("Parametres de relief invalides");
     }
     result.voxelSize = data.value("voxel_size", 1.F);
     result.groundMode = data.value("ground_mode", true);
@@ -128,6 +138,25 @@ Document loadDocument(const std::filesystem::path& path) {
         actor.profile.radius = a.value("radius", .4F);
         actor.profile.maximumSpeed = a.value("speed", 3.F);
         actor.enabled = a.value("enabled", true);
+        actor.body = static_cast<BodyKind>(a.value("body", 0));
+        if (actor.body != BodyKind::capsule && actor.body != BodyKind::box)
+            throw std::runtime_error("Corps inconnu");
+        if (a.contains("behavior")) {
+            const auto& behavior = a.at("behavior");
+            actor.behavior.kind = static_cast<BehaviorKind>(behavior.at("kind").get<int>());
+            actor.behavior.center = vector(behavior.at("center"));
+            actor.behavior.radius = behavior.at("radius").get<float>();
+            actor.behavior.pauseSeconds = behavior.at("pause_seconds").get<float>();
+            actor.behavior.samples = behavior.at("samples").get<int>();
+            actor.behavior.cycles = behavior.at("cycles").get<int>();
+            actor.behavior.clockwise = behavior.at("clockwise").get<bool>();
+            if (!behavior.at("points").is_array() || behavior.at("points").size() > 256)
+                throw std::runtime_error("Budget points depasse");
+            for (const auto& point : behavior.at("points"))
+                actor.behavior.points.push_back(vector(point));
+        }
+        if (!actor.behavior.valid())
+            throw std::runtime_error("Comportement invalide");
         if (a.contains("profile"))
             actor.profile = a.at("profile").get<beyond_the_stars::NavigationAgentProfile>();
         if (a.contains("controller"))
@@ -160,7 +189,12 @@ void saveDocument(const Document& document, const std::filesystem::path& path) {
     data["ground"] = document.ground;
     data["procedural"] = {{"resolution", document.procedural.terrain.resolution},
                           {"amplitude", document.procedural.terrain.amplitude},
-                          {"cell_size", document.procedural.terrain.cellSize}};
+                          {"cell_size", document.procedural.terrain.cellSize},
+                          {"base_height", document.procedural.terrain.baseHeight},
+                          {"frequency", document.procedural.terrain.frequency},
+                          {"octaves", document.procedural.terrain.octaves},
+                          {"persistence", document.procedural.terrain.persistence},
+                          {"seed", document.procedural.seed}};
     if (document.importedBounds)
         data["bounds"] = {vector(document.importedBounds->min),
                           vector(document.importedBounds->max)};
@@ -175,16 +209,32 @@ void saveDocument(const Document& document, const std::filesystem::path& path) {
                                    {"segments", object.segments},
                                    {"enabled", object.enabled}});
     data["actors"] = Json::array();
-    for (const auto& a : document.actors)
+    for (const auto& a : document.actors) {
         data["actors"].push_back({{"name", a.name},
                                   {"start", vector(a.start)},
                                   {"goal", vector(a.goal)},
                                   {"radius", a.profile.radius},
                                   {"speed", a.profile.maximumSpeed},
                                   {"enabled", a.enabled},
+                                  {"body", static_cast<int>(a.body)},
                                   {"profile", a.profile},
                                   {"controller", a.controller},
                                   {"query", a.query}});
+        const auto& behavior = a.behavior;
+        if (!behavior.valid())
+            throw std::runtime_error("Comportement invalide");
+        auto& saved = data["actors"].back()["behavior"];
+        saved = {{"kind", static_cast<int>(behavior.kind)},
+                 {"center", vector(behavior.center)},
+                 {"radius", behavior.radius},
+                 {"pause_seconds", behavior.pauseSeconds},
+                 {"samples", behavior.samples},
+                 {"cycles", behavior.cycles},
+                 {"clockwise", behavior.clockwise},
+                 {"points", Json::array()}};
+        for (const auto point : behavior.points)
+            saved["points"].push_back(vector(point));
+    }
     for (std::size_t i = 0; i < layerDefinitions.size(); ++i)
         data["layers"][layerDefinitions[i].name] = document.view.visible[i];
     const auto temporary = std::filesystem::path(path.string() + ".tmp");

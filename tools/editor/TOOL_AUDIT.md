@@ -5,6 +5,8 @@ des fonctions réellement reprises par l'éditeur. `test/integrations/foxglove` 
 
 | Élément | Décision et justification |
 | --- | --- |
+| Propriétés fixes dans les panneaux et outils d'agents numérotés par onglet | Retirés au profit des popups agent/objet, du placement dans l'éditeur terrain et d'un enum d'outils partagé. `scene_input` centralise la souris, `scene_edit` le déplacement ; les anciennes branches de picking et d'inspection concurrentes sont retirées. La liste de scène, les calques et réglages de construction restent utiles. |
+| Anciens agents filaires, bouton d'ajout par copie et requête unique dans le runner | Remplacés par corps partagés capsule/boîte, placement 3D, inspecteur dédié et `planLeg` commun au départ et aux étapes. Le helper filaire de boîte reste utilisé pour les tuiles/bornes/voxels. Aucun ancien contrat de croisement n'est supprimé. |
 | Ancienne édition par ajout de boîte aplatie et disposition en deux demi-vues | Remplacées par objets paramétriques, inspecteur et onglets ; retirés `boxSize`, l'ancien chemin d'insertion UI et le bouton d'annulation redondant. Le contrat `addBox` reste un adaptateur testé vers la primitive commune. |
 | `native/tests/ground_corpus_mesh.h` | Supprimé : lecteur déplacé dans `tools/scene/obj_mesh.h`, consommé par les deux anciens tests et l'éditeur. Aucun second parseur OBJ. |
 | Génération de terrain / boîtes du laboratoire | Conservée et réutilisée directement par l'éditeur ; aucun générateur concurrent. |

@@ -16,7 +16,10 @@
 #include <utility>
 #include <vector>
 
+#include <bts_editor/actor_body.h>
+#include <bts_editor/behavior.h>
 #include <bts_editor/scene_object.h>
+#include <bts_editor/terrain_brush.h>
 
 namespace bts_editor {
 using beyond_the_stars::Aabb;
@@ -39,6 +42,7 @@ enum class Layer : std::size_t {
     bounds,
     voxels,
     regions,
+    program,
     count
 };
 struct LayerDefinition {
@@ -55,14 +59,15 @@ inline constexpr std::array<LayerDefinition, static_cast<std::size_t>(Layer::cou
                       {"Corridors", "Surfaces retenues par les chemins", {.16F, .83F, .62F}, true},
                       {"Tuiles", "Limites des tuiles natives", {.58F, .50F, .95F}, false},
                       {"Liens", "Sauts et chutes generes", {.95F, .35F, .62F}, true},
-                      {"Chemins", "Routes calculees par acteur", {.98F, .70F, .25F}, true},
+                      {"Chemins", "Routes calculees par acteur", {.2F, .8F, 1.F}, true},
                       {"Acteurs", "Corps et destinations", {.96F, .80F, .39F}, true},
                       {"Vitesses", "Vitesse appliquee", {.95F, .96F, .97F}, false},
                       {"Avoidance", "Rayon de perception des voisins", {.68F, .49F, .91F}, false},
                       {"Traces", "Positions executees", {.98F, .51F, .28F}, true},
                       {"Limites", "Bornes du monde", {.52F, .58F, .70F}, false},
                       {"Voxels", "Cellules occupees du volume", {.65F, .43F, .82F}, false},
-                      {"Regions", "Une couleur par region Ground", {.7F, .5F, .8F}, true}}};
+                      {"Regions", "Une couleur par region Ground", {.7F, .5F, .8F}, true},
+                      {"Programme", "Objectifs ordonnes des agents", {.8F, .45F, 1.F}, true}}};
 
 struct ViewOptions {
     std::array<bool, layerDefinitions.size()> visible{};
@@ -75,6 +80,8 @@ struct ViewOptions {
     [[nodiscard]] bool show(Layer layer) const;
 };
 struct ActorDefinition {
+    BodyKind body{BodyKind::capsule};
+    Behavior behavior;
     std::string name{"Acteur"};
     Vec3 start{-12, -12, 1};
     Vec3 goal{12, 12, 1};
@@ -106,7 +113,12 @@ struct Document {
         return owners_.at(index);
     }
     void generate();
-    void sculpt(Vec3 center, float radius, float amount);
+    void paint(Vec3 center, const TerrainBrush& brush, bool checkpoint = true);
+    void sculpt(Vec3 center,
+                float radius,
+                float amount,
+                bool checkpoint = true,
+                std::optional<float> targetHeight = {});
     void addBox(Vec3 center, Vec3 size);
     bool undo();
     bool redo();

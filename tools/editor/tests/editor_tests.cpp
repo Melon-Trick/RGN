@@ -2,20 +2,17 @@
 #include <exception>
 #include <filesystem>
 #include <iostream>
-#include <stdexcept>
 
 #include <bts_editor/document.h>
 #include <bts_editor/runner.h>
 
+#include "assertions.h"
+#include "behavior_contracts.h"
 #include "btscase_importer.h"
 #include "object_contracts.h"
+#include "scene_edit_contracts.h"
 
-namespace {
-void require(bool value, const char* message) {
-    if (!value)
-        throw std::runtime_error(message);
-}
-} // namespace
+using editor_tests::require;
 int main(int argc, char* argv[]) {
     try {
         bts_editor::Document document;
@@ -108,6 +105,7 @@ int main(int argc, char* argv[]) {
             const std::filesystem::path output = argv[3];
             std::filesystem::create_directories(output);
             editor_tests::objectContracts(output);
+            editor_tests::behaviorContracts(output);
             if (argc > 1) {
                 auto regions = bts_editor::loadDocument(argv[1]);
                 regions.view.visible[static_cast<std::size_t>(bts_editor::Layer::terrain)] = false;
@@ -123,8 +121,11 @@ int main(int argc, char* argv[]) {
             document.view = bts_editor::ViewOptions{};
             bts_editor::saveDocument(document, output / "avoidance-crossing.json");
         }
-        if (argc <= 3)
+        if (argc <= 3) {
             editor_tests::objectContracts();
+            editor_tests::behaviorContracts();
+        }
+        editor_tests::sceneEditContracts();
         std::cout << "Editor contracts passed\n";
         return EXIT_SUCCESS;
     } catch (const std::exception& error) {

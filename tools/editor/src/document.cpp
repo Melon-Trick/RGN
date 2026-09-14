@@ -1,6 +1,5 @@
 #include <beyond_the_stars/test_lab/terrain.h>
 
-#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <limits>
@@ -11,6 +10,7 @@
 
 #include <bts_editor/document.h>
 #include <bts_editor/scene_object.h>
+#include <bts_editor/terrain_brush.h>
 
 #include "beyond_the_stars/navigation/foundation/navigation_types.h"
 #include "beyond_the_stars/test_lab/scenario.h"
@@ -56,18 +56,19 @@ void Document::generate() {
         throw std::runtime_error("Parametres de terrain invalides");
     replaceGeometry(terrain.geometry().triangles());
 }
-void Document::sculpt(Vec3 center, float radius, float amount) {
-    if (!center.finite() || !std::isfinite(radius) || radius <= 0 || !std::isfinite(amount))
-        throw std::runtime_error("Pinceau invalide");
+void Document::sculpt(
+    Vec3 center, float radius, float amount, bool checkpoint, std::optional<float> targetHeight) {
+    paint(center,
+          {radius,
+           amount,
+           targetHeight.value_or(0),
+           targetHeight ? BrushOperation::flatten : BrushOperation::elevate},
+          checkpoint);
+}
+void Document::paint(Vec3 center, const TerrainBrush& brush, bool checkpoint) {
     auto changed = base_;
-    for (auto& triangle : changed) {
-        for (auto* point : {&triangle.a, &triangle.b, &triangle.c}) {
-            const auto delta = *point - center;
-            const float t = std::max(0.F, 1.F - std::hypot(delta.x, delta.y) / radius);
-            point->z += amount * t * t * (3.F - 2.F * t);
-        }
-    }
-    setScene(std::move(changed), objects_);
+    applyTerrainBrush(changed, center, brush);
+    setScene(std::move(changed), objects_, checkpoint);
 }
 void Document::addBox(Vec3 center, Vec3 size) {
     auto object = makeObject(ObjectKind::box, center - Vec3{0, 0, size.z * .5F});

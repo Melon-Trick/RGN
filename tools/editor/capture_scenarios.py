@@ -35,10 +35,17 @@ def main():
                                ('objects', output / 'object-gallery.json', 0, 'terrain'),
                                ('regions', output / 'recast-regions.json', 0, 'navigation'),
                                ('avoidance', output / 'avoidance-crossing.json', 1200, 'navigation'),
-                               ('minecraft', fixture, 0, 'navigation')]:
+                               ('minecraft', fixture, 0, 'navigation'),
+                               ('agents', output / 'agent-gallery.json', 600, 'navigation'),
+                               ('circle', output / 'agent-circle.json', 600, 'navigation'),
+                               ('agent-properties', output / 'agent-gallery.json', 0, 'terrain'),
+                               ('object-properties', output / 'object-gallery.json', 0, 'terrain')]:
         image = output / (name + '.ppm')
         image.unlink(missing_ok=True)
-        run(name, [editor, scene, '--steps', steps, '--view', view, '--capture', image])
+        command = [editor, scene, '--steps', steps, '--view', view, '--capture', image]
+        if name.endswith('-properties'):
+            command.extend(['--inspect', name.split('-')[0]])
+        run(name, command)
         content = image.read_bytes()
         magic, dimensions, maximum, pixels = content.split(b'\n', 3)
         width, height = map(int, dimensions.split())

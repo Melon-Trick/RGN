@@ -2,7 +2,7 @@ if(NOT BEYONDTHESTARS_NATIVE_ENABLE_GROUND OR NOT BEYONDTHESTARS_NATIVE_ENABLE_A
     message(FATAL_ERROR "The editor requires Ground and avoidance")
 endif()
 
-add_library(bts_editor_model STATIC src/document.cpp src/runner.cpp src/scene_io.cpp src/scene_object.cpp src/scene_history.cpp
+add_library(bts_editor_model STATIC src/document.cpp src/runner.cpp src/runner_behavior.cpp src/behavior.cpp src/actor_body.cpp src/scene_edit.cpp src/terrain_brush.cpp src/scene_io.cpp src/scene_object.cpp src/scene_history.cpp
     "${PROJECT_SOURCE_DIR}/test/lab/src/terrain.cpp"
     "${PROJECT_SOURCE_DIR}/test/lab/src/scenario.cpp")
 target_include_directories(bts_editor_model PUBLIC include
@@ -35,7 +35,7 @@ else()
     message(FATAL_ERROR "Supported editor hosts: Windows, Linux, macOS")
 endif()
 
-add_executable(beyond-the-stars.editor src/main.cpp src/panels.cpp src/object_panel.cpp src/viewport.cpp src/capture.cpp src/render_target.cpp)
+add_executable(beyond-the-stars.editor src/main.cpp src/panels.cpp src/object_panel.cpp src/actor_panel.cpp src/scene_input.cpp src/viewport.cpp src/capture.cpp src/render_target.cpp)
 target_link_libraries(beyond-the-stars.editor PRIVATE bts_editor_model bts_editor_graphics)
 if(MINGW)
     get_filename_component(_editor_runtime_directory "${CMAKE_CXX_COMPILER}" DIRECTORY)

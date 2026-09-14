@@ -344,7 +344,8 @@ Preuves et commandes : [Navigation Studio](tools/editor/README.md),
 - [x] Runner natif multi-acteurs, pas/reset et calques expliqués ; blocage ORCA explicite.
 - [x] Mutualiser le lecteur OBJ et supprimer l'ancien helper remplacé ; réutiliser le terrain du laboratoire.
 - [ ] Raccorder streaming/chunks et hiérarchie détaillée, physique/actions et obstacles mobiles.
-- [ ] Placement d'agents dans la vue, menu contextuel, corps visibles et comportements trajet/aller-retour/patrouille/boucle/cercle.
+- [x] Placement d'agents dans la vue, menu contextuel, corps capsule/boîte raccordés à ORCA, programmes trajet/aller-retour/patrouille/boucle/cercle/immobile, pauses et cycles, sauvegarde. Six modes sur 6 000 pas chacun, répétition sans fin, destination inaccessible et ancien croisement conservés ; [preuves et captures Windows/Linux](test/benchmarks/reports/editor-agents-20260914/README.md). L'interaction souris reste à exercer manuellement ; les captures automatisées valident le rendu natif.
+- [x] Regrouper l'édition en popups, placer les agents dans l'éditeur terrain, glisser objets/agents et placer/replacer les points à la souris ; peinture continue élever/creuser/aplanir/lisser et paramètres de relief persistants. Retirer les anciens inspecteurs fixes et distinguer programme violet, route cyan et trace orange. [Contrats des gestes et captures des popups](test/benchmarks/reports/editor-agents-20260914/README.md).
 - [ ] Reprendre télémétrie temporelle et scénarios physiques, puis supprimer Rerun/anciens lanceurs.
 - [ ] Exécuter la matrice macOS et préparer des distributions autonomes pour chaque PC.
 - [ ] Builds asynchrones, picking accéléré et validation UX sur très grands imports.

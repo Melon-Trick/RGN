@@ -1,0 +1,194 @@
+
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <imgui.h>
+#include <string>
+
+#include <bts_editor/actor_body.h>
+#include <bts_editor/application.h>
+#include <bts_editor/behavior.h>
+#include <bts_editor/document.h>
+#include <bts_editor/scene_edit.h>
+
+namespace bts_editor {
+namespace {
+void chooseBehavior(Application& app, ActorDefinition& actor, BehaviorKind kind) {
+    if (actor.behavior.kind != kind && kind == BehaviorKind::circle)
+        actor.behavior.center = actor.start - Vec3{actor.behavior.radius, 0, 0};
+    actor.behavior.kind = kind;
+    app.changed();
+}
+} // namespace
+ActorDefinition* Application::selectedActor() {
+    const int index = document.view.selectedActor;
+    return index >= 0 && static_cast<std::size_t>(index) < document.actors.size()
+               ? &document.actors[static_cast<std::size_t>(index)]
+               : nullptr;
+}
+Vec3 Application::actorPosition(std::size_t index) const {
+    return runner.current(document) ? runner.actors().at(index).position
+                                    : document.actors.at(index).start;
+}
+void drawActorList(Application& app) {
+    ImGui::SeparatorText("Agents");
+    for (std::size_t i = 0; i < app.document.actors.size(); ++i) {
+        ImGui::PushID(static_cast<int>(i));
+        if (ImGui::Selectable(app.document.actors[i].name.c_str(),
+                              app.selection == EditTarget::agent
+                                  && app.document.view.selectedActor == static_cast<int>(i))
+            || ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+            app.document.view.selectedActor = static_cast<int>(i);
+            app.selectedObject = -1;
+            app.selection = EditTarget::agent;
+            app.popup = EditTarget::agent;
+            app.playing = false;
+        }
+        ImGui::PopID();
+    }
+    if (app.terrainWorkspace && ImGui::Button("Placer un agent"))
+        app.tool = EditTool::agent;
+}
+void drawScenePopups(Application& app) {
+    if (app.popup != EditTarget::none) {
+        ImGui::OpenPopup(app.popup == EditTarget::agent ? "Agent" : "Objet");
+        app.popup = EditTarget::none;
+    }
+    drawActorContext(app);
+    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, {.5F, .5F});
+    ImGui::SetNextWindowSizeConstraints({380, 150}, {520, ImGui::GetIO().DisplaySize.y - 50});
+    if (ImGui::BeginPopup("Objet")) {
+        ImGui::SeparatorText("Proprietes de l'objet");
+        drawObjectProperties(app);
+        if (ImGui::Button("Fermer"))
+            ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+    }
+}
+namespace {
+void placeFromPopup(Application& app, EditTool tool, int point = -1) {
+    app.tool = tool;
+    app.pointToPlace = point;
+    ImGui::CloseCurrentPopup();
+}
+} // namespace
+void drawActorContext(Application& app) {
+    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, {.5F, .5F});
+    ImGui::SetNextWindowSizeConstraints({400, 150}, {540, ImGui::GetIO().DisplaySize.y - 50});
+    if (!ImGui::BeginPopup("Agent"))
+        return;
+    if (auto* actor = app.selectedActor()) {
+        ImGui::SeparatorText("Proprietes de l'agent");
+        drawActorInspector(app);
+        ImGui::SeparatorText("Actions");
+        ImGui::Separator();
+        if (ImGui::MenuItem("Placer le depart"))
+            placeFromPopup(app, EditTool::start);
+        if (ImGui::MenuItem("Placer la destination"))
+            placeFromPopup(app, EditTool::goal);
+        if (ImGui::MenuItem("Ajouter un point de parcours"))
+            placeFromPopup(app, EditTool::waypoint);
+        if (ImGui::MenuItem("Placer le centre du cercle"))
+            placeFromPopup(app, EditTool::center);
+        if (ImGui::MenuItem("Calculer et executer")) {
+            app.rebuild();
+            app.playing = app.runner.current(app.document);
+            ImGui::CloseCurrentPopup();
+        }
+        if (ImGui::MenuItem("Supprimer l'agent")) {
+            app.document.actors.erase(app.document.actors.begin()
+                                      + app.document.view.selectedActor);
+            app.document.view.selectedActor = 0;
+            app.selection = EditTarget::none;
+            app.changed();
+            ImGui::CloseCurrentPopup();
+        }
+    }
+    ImGui::EndPopup();
+}
+void drawActorInspector(Application& app) {
+    auto* actor = app.selectedActor();
+    if (!actor)
+        return;
+    std::array<char, 128> name{};
+    std::copy_n(actor->name.data(), std::min(actor->name.size(), name.size() - 1), name.data());
+    if (ImGui::InputText("Nom", name.data(), name.size()))
+        actor->name = name.data();
+    if (ImGui::Checkbox("Actif", &actor->enabled))
+        app.changed();
+    if (ImGui::DragFloat3("Depart", &actor->start.x, .1F))
+        app.changed();
+    if (ImGui::DragFloat3("Arrivee", &actor->goal.x, .1F))
+        app.changed();
+    ImGui::SeparatorText("Corps et mouvement");
+    int body = static_cast<int>(actor->body);
+    if (ImGui::Combo("Corps", &body, "Capsule\0Boite\0")) {
+        actor->body = static_cast<BodyKind>(body);
+        app.changed();
+    }
+    if (ImGui::SliderFloat("Rayon", &actor->profile.radius, .1F, 2, "%.2f m"))
+        app.changed();
+    if (ImGui::SliderFloat("Hauteur", &actor->profile.height, .3F, 4, "%.2f m"))
+        app.changed();
+    if (ImGui::SliderFloat("Vitesse", &actor->profile.maximumSpeed, .1F, 10, "%.1f m/s"))
+        app.changed();
+    ImGui::SeparatorText("Programme");
+    if (ImGui::BeginCombo("Mode",
+                          behaviorNames.at(static_cast<std::size_t>(actor->behavior.kind)))) {
+        for (std::size_t i = 0; i < behaviorNames.size(); ++i)
+            if (ImGui::Selectable(behaviorNames[i],
+                                  actor->behavior.kind == static_cast<BehaviorKind>(i)))
+                chooseBehavior(app, *actor, static_cast<BehaviorKind>(i));
+        ImGui::EndCombo();
+    }
+    auto& behavior = actor->behavior;
+    if (behavior.repeats()) {
+        if (ImGui::SliderFloat("Pause", &behavior.pauseSeconds, 0, 10, "%.1f s"))
+            app.changed();
+        if (ImGui::InputInt("Cycles", &behavior.cycles)) {
+            behavior.cycles = std::clamp(behavior.cycles, 0, 100000);
+            app.changed();
+        }
+        ImGui::TextDisabled("0 cycles = sans fin");
+    }
+    if (behavior.kind == BehaviorKind::circle) {
+        if (ImGui::DragFloat3("Centre", &behavior.center.x, .1F))
+            app.changed();
+        if (ImGui::SliderFloat("Rayon cercle", &behavior.radius, .1F, 50))
+            app.changed();
+        if (ImGui::SliderInt("Points", &behavior.samples, 3, 128))
+            app.changed();
+        if (ImGui::Checkbox("Sens horaire", &behavior.clockwise))
+            app.changed();
+        if (ImGui::Button("Placer le centre"))
+            placeFromPopup(app, EditTool::center);
+    }
+    if (behavior.kind == BehaviorKind::patrol || behavior.kind == BehaviorKind::loop) {
+        ImGui::TextWrapped(behavior.kind == BehaviorKind::patrol
+                               ? "Points puis retour en sens inverse."
+                               : "Points puis retour direct au depart.");
+        if (ImGui::Button("Ajouter des points dans la vue"))
+            placeFromPopup(app, EditTool::waypoint);
+        for (std::size_t i = 0; i < behavior.points.size(); ++i) {
+            ImGui::PushID(static_cast<int>(i));
+            ImGui::SetNextItemWidth(-35);
+            if (ImGui::DragFloat3("##point", &behavior.points[i].x, .1F))
+                app.changed();
+            ImGui::SameLine();
+            if (ImGui::SmallButton("X")) {
+                behavior.points.erase(behavior.points.begin() + static_cast<std::ptrdiff_t>(i));
+                app.changed();
+                ImGui::PopID();
+                break;
+            }
+            if (ImGui::SmallButton("Replacer dans la vue"))
+                placeFromPopup(app, EditTool::waypoint, static_cast<int>(i));
+            if (i > 0 && ImGui::SmallButton("Monter")) {
+                std::swap(behavior.points[i], behavior.points[i - 1]);
+                app.changed();
+            }
+            ImGui::PopID();
+        }
+    }
+}
+} // namespace bts_editor
